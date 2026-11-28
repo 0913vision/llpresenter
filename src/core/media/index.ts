@@ -14,7 +14,6 @@ export {
 export {type Crop, coverCrop} from './coverCrop';
 export {type MediaDefaults, importedProps} from './importedProps';
 export {mediaLoops} from './mediaEndRule';
-export {countMediaUses} from './mediaUses';
 export {mediaObjectFit} from './objectFit';
 export {
   APP_PICTURE_PREFIX,
