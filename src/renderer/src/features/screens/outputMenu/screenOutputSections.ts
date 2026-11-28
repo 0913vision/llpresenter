@@ -26,7 +26,7 @@ export interface ScreenOutputSections {
 
 /**
  * Builds the screen choices. There is no live theme choice: 준비 sets each
- * item's theme (USER Nov 27).
+ * item's theme.
  */
 export function screenOutputSections(
   input: ScreenOutputInput,

@@ -33,7 +33,7 @@ function Palette({
   );
 }
 
-it('has no 라이브러리 title row of its own inside 준비, and puts 새 곡 in the palette row (USER Nov 27)', () => {
+it('has no 라이브러리 title row of its own inside 준비, and puts 새 곡 in the palette row', () => {
   const fixture = libraryFixture([]);
   render(<Palette api={fixture.api} />);
   expect(screen.queryByRole('tab', {name: '라이브러리'})).toBeNull();

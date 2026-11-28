@@ -8,7 +8,7 @@ import {useShow} from '@renderer/session/show/showStore';
 /**
  * Which workspace the window shows, and the switch between them. Every
  * workspace stays built, so a switch only hides one and shows another, in the
- * same frame (USER Nov 21, Nov 27): a song open in 라이브러리 stays open, as an
+ * same frame: a song open in 라이브러리 stays open, as an
  * item open in 준비 does. Only a theme changed in 테마 is asked about first. A
  * request to open something in 준비 or 라이브러리 moves there.
  */

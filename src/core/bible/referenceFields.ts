@@ -33,8 +33,8 @@ export function selectedBook(input: string) {
 export const LOADING_CHAPTER = '장 정보 불러오는 중';
 
 /**
- * What a number out of its range says, as "1~50 중에서 입력하십시오." (USER
- * Nov 27: the range to type, for the 장 and the 절 alike).
+ * What a number out of its range says, as "1~50 중에서 입력하십시오." (the range to
+ * type, for the 장 and the 절 alike).
  */
 function rangeReason(first: number, last: number): string {
   return `${first}~${last} 중에서 입력하십시오.`;

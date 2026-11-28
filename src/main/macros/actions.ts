@@ -162,7 +162,7 @@ export const macroActionHandlers = [
       );
       const first = playlist.items[0];
       if (first === undefined) throw new Error('Audio playlist is empty');
-      // NOTE(0913vision): Main skips the tracks that can't play (USER Nov 26),
+      // NOTE(0913vision): Main skips the tracks that can't play,
       // so the playlist needs only one that can.
       requireMacroTarget(
         catalog.media.items.find(

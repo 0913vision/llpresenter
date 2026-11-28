@@ -35,7 +35,7 @@ function setup(doubleClickPrep: boolean) {
   return onOpenPrep;
 }
 
-it('opens a double clicked 진행 item in 준비 when 환경설정 says so (USER Nov 28)', async () => {
+it('opens a double clicked 진행 item in 준비 when 환경설정 says so', async () => {
   const onOpenPrep = setup(true);
   const row = screen.getAllByRole('option')[1];
   if (row === undefined) throw new Error('Missing row');

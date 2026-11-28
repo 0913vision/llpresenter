@@ -10,7 +10,7 @@
 }
 
 /* NOTE(0913vision): A window that is not the active one shows a lighter bar
-   with dimmer words and buttons, as Windows and VS Code do (USER Nov 27). */
+   with dimmer words and buttons, as Windows and VS Code do. */
 .bar[data-window-active='false'] {
   --text: var(--text-3);
   --text-2: var(--text-3);

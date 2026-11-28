@@ -83,8 +83,7 @@ const COMMANDS_WITHOUT_HANDLER: ReadonlySet<string> = new Set([
 
 /**
  * The registry commands with a handler, then one command for each 그래픽,
- * 매크로, 타이머, and 화면. No theme has one: 준비 sets each item's theme (USER
- * Nov 27).
+ * 매크로, 타이머, and 화면. No theme has one: 준비 sets each item's theme.
  */
 export function allCommands(names: ObjectNames): readonly ShortcutCommand[] {
   const registry = shortcutCommands.filter(

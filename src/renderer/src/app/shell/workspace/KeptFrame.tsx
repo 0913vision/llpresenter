@@ -80,7 +80,7 @@ function useFocusMemory(visible: boolean): {
  * out of the focus order, and with its commands' keys off, so going back
  * shows it in the next frame instead of building it again, with the focus
  * where it was. Every workspace has one, built once: a switch never builds a
- * view again nor shows another one on the way (USER Nov 21, Nov 27).
+ * view again nor shows another one on the way.
  */
 export function KeptFrame({
   workspace,

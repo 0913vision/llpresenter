@@ -4,7 +4,7 @@ import styles from './MatchedText.module.css';
 
 /**
  * A search result's text with the part that matches the query marked, as a
- * web search marks it (USER Nov 25). A long line shows the part around the
+ * web search marks it. A long line shows the part around the
  * match, with "…" where it was cut.
  */
 export function MatchedText({

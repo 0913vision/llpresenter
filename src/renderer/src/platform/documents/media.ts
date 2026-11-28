@@ -31,7 +31,7 @@ const APP_PICTURES = new Set<string>(
 /**
  * Whether a media id can't be shown: its file is missing, or the list, once
  * read, has no item for it and it is not a picture that comes with the app,
- * as when it was deleted or its file left the media folder (USER Nov 26).
+ * as when it was deleted or its file left the media folder.
  */
 export function unavailableMedia(
   {document, items, missing}: Pick<MediaView, 'document' | 'items' | 'missing'>,

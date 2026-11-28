@@ -145,7 +145,7 @@ function watchMissingFiles(
 }
 
 /**
- * Keeps the 미디어 list to the files of the media folder (USER Nov 26): new
+ * Keeps the 미디어 list to the files of the media folder: new
  * files join it as imports of files already in the folder do.
  *
  * @returns A function that stops following the folder.

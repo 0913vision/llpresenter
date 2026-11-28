@@ -85,7 +85,7 @@ interface FolderFile {
 }
 
 /**
- * Keeps the 미디어 list to the files of the fixed media folder (USER Nov 26):
+ * Keeps the 미디어 list to the files of the fixed media folder:
  * a file in the folder is in the list, coming back as it was when the list
  * keeps a record of it; an item whose file left the folder leaves the list as
  * a record. It follows the folder at launch and whenever it changes. A folder

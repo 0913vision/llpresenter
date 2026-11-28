@@ -21,7 +21,7 @@ export function TilePicture({
   const screens = useThemes(view => view.screens);
   const missingFileOf = useMissingFileOf();
   // NOTE(0913vision): A slide whose background file is missing goes out on
-  // its theme's background (USER Nov 26), so its picture shows that too.
+  // its theme's background, so its picture shows that too.
   const shown =
     missingFileOf(tile.slide) === undefined ? tile : withoutBackground(tile);
   return <SlidePicture {...tileDrawing(shown, {themes, screens}, options)} />;

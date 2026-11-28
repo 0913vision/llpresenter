@@ -18,7 +18,7 @@ import {
 } from '@fixtures/main/macros/testing';
 
 describe('macro compiler', () => {
-  it('compiles a 그래픽 action, skips a deleted one, and runs no 테마 바꾸기 kept from before (USER Nov 27)', () => {
+  it('compiles a 그래픽 action, skips a deleted one, and runs no 테마 바꾸기 kept from before', () => {
     const {catalog} = environment([
       macro(IDS.macro, [
         {kind: 'prop', prop: IDS.prop},

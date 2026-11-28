@@ -116,7 +116,7 @@ describe('Workspace theme loading', () => {
 });
 
 describe('Workspace switches', () => {
-  it('builds 진행, 준비, 라이브러리 and 테마 once and only hides and shows them on a switch, never another one on the way (USER Nov 21, Nov 27)', () => {
+  it('builds 진행, 준비, 라이브러리 and 테마 once and only hides and shows them on a switch, never another one on the way', () => {
     vi.spyOn(screensPanels, 'useScreensPanels').mockImplementation(() => ({
       ready: true,
       columns: [['테마']],

@@ -6,7 +6,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('turns off while another window has the focus and on again when it comes back (USER Nov 27)', () => {
+it('turns off while another window has the focus and on again when it comes back', () => {
   const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   const view = renderHook(() => useWindowActive());
   expect(view.result.current).toBe(true);

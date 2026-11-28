@@ -29,8 +29,7 @@ export interface UndoOwner {
 
 /**
  * The toolbar tab a step was made in. 실행 취소 runs back only the steps of
- * the tab on screen, each tab with its own history (USER Nov 25: "실행취소는
- * 이제 각 탭별로 별도적용되어야하는거아님?").
+ * the tab on screen, each tab with its own history.
  */
 export type UndoTab = 'show' | 'prep' | 'library' | 'screens';
 

@@ -240,7 +240,7 @@ describe('media import', () => {
     expect(reports.at(-1)).toMatchObject({phase: 'complete', percent: 100});
   });
 
-  it('adopts files already in the folder, a picture the app made from slides hidden (USER Nov 26)', async () => {
+  it('adopts files already in the folder, a picture the app made from slides hidden', async () => {
     const {importer, items, reports, media} = await setup();
     await mkdir(media, {recursive: true});
     const picture = join(media, 'llp-ppt-4f1b.png');

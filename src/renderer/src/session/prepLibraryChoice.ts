@@ -10,7 +10,7 @@ interface PrepLibraryChoice {
 
 /**
  * A song 준비 is asked to show in its left 라이브러리 list, as 실행 취소 brings
- * back the screen a deletion was made on (USER Nov 28).
+ * back the screen a deletion was made on.
  */
 export const usePrepLibraryChoice = create<PrepLibraryChoice>(() => ({
   songId: null,

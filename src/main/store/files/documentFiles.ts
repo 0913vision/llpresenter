@@ -18,7 +18,7 @@ export interface DocumentFilesOptions {
   readonly failures?: SaveFailureSink | undefined;
   /**
    * Holds the file of a deleted document until the app closes, when it goes
-   * to the Windows 휴지통 (USER Nov 26); it is erased when this is absent.
+   * to the Windows 휴지통; it is erased when this is absent.
    */
   readonly held?: DeletionHold | undefined;
 }

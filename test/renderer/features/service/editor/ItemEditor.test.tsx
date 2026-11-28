@@ -131,7 +131,7 @@ it('has the name of a song only to read', () => {
   expect(screen.getByRole('button', {name: '라이브러리에 저장…'})).toBeTruthy();
 });
 
-it('opens the song of a song item in 라이브러리 from 준비 (USER Nov 27)', async () => {
+it('opens the song of a song item in 라이브러리 from 준비', async () => {
   const song = createSongId('00000000-0000-4000-8000-000000000301');
   openServiceFixture(
     [

@@ -49,7 +49,7 @@ function withHotKeyOf(source: Slide, copy: Slide): Slide {
 }
 
 /**
- * The slides a song has in the 예배 순서 (`team/song-title-design.md`): its
+ * The slides a song has in the 예배 순서: its
  * title with 이름표 전주, its other slides as they are, and, when the 환경설정
  * says so, its title again with 이름표 후주. Both titles come in with the 곡
  * 제목 transition. A song without a title slide of its own gets one made from
@@ -117,8 +117,8 @@ function isItemTitle(
 }
 
 /**
- * The slides of a song item as they go back to the song in the library
- * (USER Nov 25): every title slide stays out, so the song keeps its own title
+ * The slides of a song item as they go back to the song in the library:
+ * every title slide stays out, so the song keeps its own title
  * and the 예배 순서 adds 전주 and 후주 again the next time.
  */
 export function songItemBody(

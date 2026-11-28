@@ -104,7 +104,7 @@ class ContentDeleteHistory implements UndoOwner {
 /**
  * Whose deletions a history keeps: the library's songs, deleted in the
  * 라이브러리 tab, or the 예배 and 템플릿 of the service list. Each is its own
- * history, as each tab runs back only its own steps (USER Nov 25).
+ * history, as each tab runs back only its own steps.
  */
 export type ContentDeleteGroup = 'songs' | 'services';
 

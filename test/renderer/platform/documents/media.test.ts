@@ -26,7 +26,7 @@ const document = expectSuccess(
 );
 const view = {document, items: document.value.items, missing: new Set([])};
 
-it('counts a media id the list has no item for as unavailable, as one whose file is missing (USER Nov 26)', () => {
+it('counts a media id the list has no item for as unavailable, as one whose file is missing', () => {
   expect(unavailableMedia(view, LISTED)).toBe(false);
   expect(unavailableMedia(view, GONE)).toBe(true);
   expect(unavailableMedia({...view, missing: new Set([LISTED])}, LISTED)).toBe(

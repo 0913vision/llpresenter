@@ -54,7 +54,7 @@ it('rejects unsupported actions, bad IDs, operations and message settings', () =
   expect(
     prepareMacroAction({kind: 'macro', target: 'missing'}),
   ).toBeUndefined();
-  // NOTE(0913vision): 테마 바꾸기 is gone (USER Nov 27); a saved one is kept
+  // NOTE(0913vision): 테마 바꾸기 is gone; a saved one is kept
   // as an action this version doesn't run.
   expect(parseKnownMacroAction({kind: 'theme', theme: id}).ok).toBe(false);
   expect(

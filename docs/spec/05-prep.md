@@ -255,11 +255,11 @@ Source: `Reflow`, `PrepService`, `AddSongs`, `ListRow` README.
 - The right-click menu of a 라이브러리 row has 삭제. It deletes immediately
   without a confirmation or notice; undo restores the song.
 - Saving a song over its own file keeps its steps, so 실행 취소 still runs back
-  what was saved, as in PowerPoint (USER, November 26). A song saved as another
-  one (다른 이름으로 저장) starts with no steps.
+  what was saved, as in PowerPoint. A song saved as another one (다른 이름으로
+  저장) starts with no steps.
 - A song open in the editor closes when it is deleted. When undo brings it back,
   it opens again as it was: with its unsaved changes, still unsaved, and its
-  steps. Nothing asks to save (USER, November 26).
+  steps. Nothing asks to save.
 - After the delete, 예배 순서 items of the song keep their own slides and still
   go out, also while one is live; its 원본 shows that the library song is gone.
   Checked Nov 24 with the live item (screens unchanged, stepping goes on).
@@ -602,10 +602,10 @@ The service list opens from the service name in the 예배 순서 header in both
   삭제함) with its name offers 되돌리기, which brings that one back (user
   decision, November 24). The file moves out of its folder at once and goes to
   the Windows 휴지통 when the app closes, or at the next launch after a run that
-  didn't close; songs and media go the same way (USER, November 26). The open
-  service can't be deleted: the menu item is unavailable with the tooltip 열린
-  예배는 삭제할 수 없습니다, and main also refuses the delete. A refused delete
-  reports 삭제할 수 없음.
+  didn't close; songs and media go the same way. The open service can't be
+  deleted: the menu item is unavailable with the tooltip 열린 예배는 삭제할 수
+  없습니다, and main also refuses the delete. A refused delete reports 삭제할 수
+  없음.
 - Both prompts wait for their operation's result before dismissal. A rename's
   document read and write both take part in the window's close flush, so the
   window can't close before an already-started rename reaches main; closing also
