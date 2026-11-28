@@ -219,7 +219,7 @@ it('has no back button, since the 준비 tab of the toolbar leaves the song', as
   expect(screen.queryByRole('button', {name: /라이브러리/})).toBeNull();
 });
 
-it('closes a song deleted while open and brings it back as it was, unsaved changes and steps, when it returns (USER Nov 26)', async () => {
+it('closes a song deleted while open and brings it back as it was, unsaved changes and steps, when it returns', async () => {
   const fixture = await setup();
   act(() => openSongDraft(fixture.first));
   act(() => editSong(song => ({...song, title: `${song.title} 수정`})));
@@ -241,7 +241,7 @@ it('closes a song deleted while open and brings it back as it was, unsaved chang
   expect(draft().song.title).toBe(fixture.first.song.title);
 });
 
-it('keeps the steps of a song saved over its own file, so 실행 취소 runs back what was saved (USER Nov 26)', async () => {
+it('keeps the steps of a song saved over its own file, so 실행 취소 runs back what was saved', async () => {
   const fixture = await setup();
   act(() => openSongDraft(fixture.first));
   act(() => editSong(song => ({...song, title: `${song.title} 수정`})));

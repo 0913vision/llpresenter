@@ -82,7 +82,7 @@ async function deleteSource(
 /**
  * The notice of a deleted 예배 or 템플릿, whose 되돌리기 brings it back (user
  * decision, November 24). Its file goes to the Windows 휴지통 when the app
- * closes (USER Nov 26), so the notice doesn't say 휴지통.
+ * closes, so the notice doesn't say 휴지통.
  */
 function deletedNotice(
   row: SourceRow,

@@ -193,7 +193,7 @@ export function ServiceOrderList({
     openMenu: menu.open,
     openOrderEditor,
     // NOTE(0913vision): In 진행 a double click opens the item in 준비 only
-    // when 환경설정 says so (USER Nov 28).
+    // when 환경설정 says so.
     openOnDoubleClick: doubleClickPrep
       ? id => {
           if (id === null || serviceId === null) return;

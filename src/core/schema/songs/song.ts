@@ -107,7 +107,7 @@ export function songSlidesOf(
  * The song with these slides, read title first, kept as its file keeps them:
  * the slide that opens it with its title is the song's title, without its
  * 이름표, and a title at the very end goes, because the 예배 순서 adds the
- * closing title (`team/song-title-design.md`, {@link splitSongTitle}).
+ * closing title ({@link splitSongTitle}).
  */
 export function withSongSlides(song: Song, slides: readonly Slide[]): Song {
   const {titleSlide: _old, ...rest} = song;

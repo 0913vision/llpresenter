@@ -10,7 +10,7 @@ import styles from './Tooltip.module.css';
 /**
  * The reason a field refuses what it holds, in a bubble under the field at
  * once and for as long as the field has focus, where a tooltip would wait for
- * the pointer and close at the next key (USER Nov 27).
+ * the pointer and close at the next key.
  */
 export function FieldBubble({
   target,

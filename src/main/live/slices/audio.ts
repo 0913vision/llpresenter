@@ -42,8 +42,8 @@ function playablePosition(
   start: number,
   step: -1 | 1,
 ): number | undefined {
-  // NOTE(0913vision): A track whose file is missing is skipped (USER Nov 26
-  // "건너뛰고 다음 곡"), so a list never stops on it with a failure card.
+  // NOTE(0913vision): A track whose file is missing is skipped, so a list
+  // never stops on it with a failure card.
   let at = start;
   let checked = 0;
   while (checked < playlist.items.length) {

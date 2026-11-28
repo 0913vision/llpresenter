@@ -2,8 +2,7 @@ import {createContext} from 'react';
 
 /**
  * The four workspaces of the control window, one per toolbar tab. Each is
- * built once and kept: a switch only hides one and shows another (USER Nov 21,
- * Nov 27).
+ * built once and kept: a switch only hides one and shows another.
  */
 export type Workspace = 'show' | 'prep' | 'library' | 'screens';
 

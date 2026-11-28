@@ -152,7 +152,7 @@ const membershipSchema = jsonObject({
 /**
  * A media item that left the list, deleted or with its file gone from the
  * media folder, kept with its place in the list and in each playlist, so it
- * comes back as it was when its file is in the folder again (USER Nov 26).
+ * comes back as it was when its file is in the folder again.
  */
 export const removedMediaSchema = jsonObject({
   item: mediaItemSchema,

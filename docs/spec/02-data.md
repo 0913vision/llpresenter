@@ -688,11 +688,11 @@ change this picker preference.
 ## Media list (`Settings\media.json`)
 
 A fresh media catalog and `Media` folder are empty. The `Media` folder decides
-which media exist (USER, November 26): every picture, video and sound file in it
-(top level, known kinds, not hidden) is in the list, and `media.json` keeps only
-what a file can't hold: the ID other files refer to, the display name, the
-settings, the playlists, and the hidden pictures of PowerPoint imports. The list
-follows the folder at launch and whenever the folder changes:
+which media exist: every picture, video and sound file in it (top level, known
+kinds, not hidden) is in the list, and `media.json` keeps only what a file can't
+hold: the ID other files refer to, the display name, the settings, the
+playlists, and the hidden pictures of PowerPoint imports. The list follows the
+folder at launch and whenever the folder changes:
 
 - A file that is new to the folder joins the list as an import of a file already
   in the folder does, named after its file, once it has not changed for 5
@@ -735,7 +735,7 @@ files.
 | `.props.volume`           | 0 to 100                            | 음량 (volume).                                                                                                                                                                                    | `Media` properties              |
 | `playlists[]`             | Array                               | Media playlists, for example 배경 영상 (background videos), 예배 전 반복 (pre-service loop), 광고 이미지 (announcement images), 설교 이미지 (sermon images): `id`, `name`, `items[]` (media IDs). | `Media`                         |
 | `audioPlaylists[]`        | Array                               | Audio playlists, for example 예배 전 음악 (pre-service music), 헌금 연주 (offering music), 효과음 (sound effects): `id`, `name`, `items[]`, `loop` (Boolean).                                     | `Media`, `Overlays` 오디오 tab  |
-| `removed[]`               | Array                               | Items that left the list, newest last, at most 1,000: `item` (as in `items[]`), `index` and `next` (its place in the list), `memberships` (its places in each playlist).                          | USER, November 26               |
+| `removed[]`               | Array                               | Items that left the list, newest last, at most 1,000: `item` (as in `items[]`), `index` and `next` (its place in the list), `memberships` (its places in each playlist).                          | Decided                         |
 
 - One media item can be in several playlists (proposal). Removing it from a
   playlist keeps it in the media list.

@@ -328,7 +328,7 @@ describe('media list edits and saves', () => {
     expect(store.get().value.removed?.map(row => row.item.id)).toEqual([VIDEO]);
   });
 
-  it('retires items whose file left the folder and revives one with its id, settings and playlist place when its file is back (USER Nov 26)', async () => {
+  it('retires items whose file left the folder and revives one with its id, settings and playlist place when its file is back', async () => {
     const {store} = setup();
     const original = store.get().value;
     expect((await saved(store.retire([VIDEO, AUDIO]))).ok).toBe(true);

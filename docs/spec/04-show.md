@@ -137,7 +137,7 @@ order, no row dims.
 The rest of this section is how 준비 edits the 예배 순서.
 
 - The item that is on the screens can't be deleted (삭제 is off with "화면에
-  나가는 중입니다.", USER Nov 24); moving it doesn't change the output.
+  나가는 중입니다."); moving it doesn't change the output.
 - Ctrl C and 복사 copy the selected 예배 순서 rows. Shift selects a range (also
   with the up/down arrows, Home and End), Ctrl toggles individual rows, and an
   unmodified click or arrow returns to one selected row. 구역 labels remain
@@ -378,8 +378,8 @@ the 슬라이드 panel change at once.
 The LIVE outline follows the same source slide through text edits and
 insertions. The live slide and its service item can't be deleted or cut: 삭제
 and 잘라내기 are off with "화면에 나가는 중입니다." until another slide goes out
-or the screen is cleared (USER Nov 24, "못지우게하자"). This applies to song,
-Bible, sermon, and liturgy decks, including edits made in preparation.
+or the screen is cleared. This applies to song, Bible, sermon, and liturgy
+decks, including edits made in preparation.
 
 Source: `ShowH` (슬라이드 grid, 9 tiles in item slide order, background select),
 `Problems` (missing background file and 다시 연결), `SlideThumbnail` README,
@@ -569,8 +569,8 @@ panel past the resizable border or disappears below that border.
   starts over if 반복 is on, and stops otherwise (proposal).
 - A track whose file is missing (08) can't be clicked, and it is skipped: when
   the track before it ends, on 다음 and 이전, and when the list starts from its
-  first track. The list stops when no track can play. No notification card opens
-  (USER, November 26).
+  first track. The list stops when no track can play. No notification card
+  opens.
 - A track is identified by its audio playlist and its position in that playlist,
   so the same file can appear twice in one playlist (proposal).
 - A 매크로's 오디오 action plays one media ID on its own, outside any playlist
@@ -1185,7 +1185,7 @@ integration use this contract, with a distinct cancellable ID per lookup.
   keep their keys, and holding a key adds only one verse. A failed or superseded
   lookup keeps the last good output.
 - Enter on an entered passage outputs its first verse, also when the same
-  passage is live and another verse of it is on the screens (USER Nov 24).
+  passage is live and another verse of it is on the screens.
 - Enter in any reference field outputs the selected passage. Tab moves between
   fields; selecting a recent passage preserves its stored reference.
 - If the reference isn't valid, the field shows an error ring with the reason in
@@ -1263,7 +1263,7 @@ keys are changed are in 10, "Shortcut system".
 | Ctrl L                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                 | Follows ProPresenter (Show Triggered Presentation, S1)                                   |
 | Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist           | Follows ProPresenter (Next and Previous Background, S1)                                  |
 | F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                          | Follows ProPresenter (S1)                                                                |
-| Ctrl Z                                           | Off in 진행, except in a text field; 실행 취소 runs in 준비              | USER Nov 24; never restores cleared output (03, 10)                                      |
+| Ctrl Z                                           | Off in 진행, except in a text field; 실행 취소 runs in 준비              | Decided; never restores cleared output (03, 10)                                          |
 | Ctrl 1                                           | Audience screen outputs (청중 화면 and 방송 화면) on or off              | Follows ProPresenter (Toggle Output Screens, S1; S4 p. 172)                              |
 | Ctrl 2                                           | 무대 화면 output on or off                                               | Follows ProPresenter (Toggle Stage Display Screens, S1)                                  |
 | Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette        | Follows ProPresenter (S1)                                                                |

@@ -71,7 +71,7 @@ export const appLayoutSchema = jsonObject({
   wide: sizeClassLayout,
 });
 
-/** The tabs of the 진행 tools panel (USER Nov 27: no 무대 tab). */
+/** The tabs of the 진행 tools panel (no 무대 tab). */
 export const SHOW_TOOL_TABS = [
   'message',
   'timer',

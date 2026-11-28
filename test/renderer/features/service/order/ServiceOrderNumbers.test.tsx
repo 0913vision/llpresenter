@@ -7,7 +7,7 @@ afterEach(() => {
   cleanup();
 });
 
-it('numbers the items of the 예배 순서 in 진행 as 준비 does (USER Nov 27)', () => {
+it('numbers the items of the 예배 순서 in 진행 as 준비 does', () => {
   seedSampleService();
   render(<ServiceOrderList workspace="show" />);
   const rows = screen.getAllByRole('option');

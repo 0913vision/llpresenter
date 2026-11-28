@@ -57,7 +57,7 @@ async function guarded(work: () => Promise<boolean>): Promise<boolean> {
 
 /**
  * Puts the saved file under the open song. The same song keeps its steps, so
- * 실행 취소 still runs back what was saved (USER Nov 26, as in PowerPoint); a
+ * 실행 취소 still runs back what was saved (as in PowerPoint); a
  * song saved as another one starts anew.
  */
 async function reopen(id: SongId, saved: Song): Promise<boolean> {

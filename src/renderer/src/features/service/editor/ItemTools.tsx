@@ -19,7 +19,7 @@ import {useShow} from '@renderer/session/show/showStore';
 
 /**
  * Saves the slides of a song item as the song of the library, and opens that
- * song in 라이브러리 (USER Nov 27: from 준비 straight to the song).
+ * song in 라이브러리 (from 준비 straight to the song).
  */
 function SongTools({
   item,

@@ -77,7 +77,7 @@ export function createPresentedOutputWindow(
   // NOTE(0913vision): A fallback lasts only while the output stays in full
   // screen. Once it leaves (turned off, a window, or its monitor gone in a TV
   // dropout), the next full screen asks the presenter again, so a TV that
-  // comes back gets the presenter at once (USER Nov 25).
+  // comes back gets the presenter at once.
   const leaveFullScreen = (): void => {
     lastFullScreen = null;
     failed = false;

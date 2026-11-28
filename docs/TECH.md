@@ -279,7 +279,7 @@ A pull request is approved only when it meets everything below
   and a throw. A process the app started is remembered by its id until it is
   gone, so one left behind is ended on the next use, also after the app
   restarts; one the operator may be using (it shows a window) is never ended
-  without asking (USER Nov 25: "일원화를 하고 RAII로제대로하며 leaking없이").
+  without asking.
 - Output windows reuse a fixed number of video elements (one for the current
   background and one for the next background). When a video is done, clear its
   source (remove `src`, then call `load()`) to give back decoder memory.

@@ -71,8 +71,8 @@ export interface SongParts<TSlide extends {readonly label?: string}> {
 }
 
 /**
- * Splits the slides of the song `title` into its title slide and the rest
- * (USER Nov 25, `team/song-title-design.md`): the slide that opens the song
+ * Splits the slides of the song `title` into its title slide and the rest:
+ * the slide that opens the song
  * with its title is the song's title, without its label, because the 예배
  * 순서 gives the titles their 이름표; a last slide that shows that same title
  * again, as a title slide or as a 후주 copy, goes, because the 예배 순서 adds

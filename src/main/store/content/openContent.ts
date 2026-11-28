@@ -135,7 +135,7 @@ function createContent(
         return library.labels;
       },
       content,
-      // NOTE(0913vision): The media store follows the folder (USER Nov 26);
+      // NOTE(0913vision): The media store follows the folder;
       // the launch read of the list stands in only when it could not open.
       hasMedia: id => (media ?? store.media).fileOf(id) !== null,
     },

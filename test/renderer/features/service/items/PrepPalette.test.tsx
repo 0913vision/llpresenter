@@ -36,7 +36,7 @@ describe('preparation palette', () => {
     expect(screen.getAllByRole('button', {name: '광고'})).toHaveLength(1);
     expect(screen.queryByRole('tab', {name: '미디어'})).not.toBeTruthy();
     // NOTE(0913vision): The songs tab is 라이브러리, as the toolbar tab of the
-    // same songs (USER Nov 27).
+    // same songs.
     fireEvent.click(screen.getByRole('tab', {name: '라이브러리'}));
     expect(screen.getByText('song library content')).toBeTruthy();
   });

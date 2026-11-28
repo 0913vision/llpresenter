@@ -219,8 +219,8 @@ export class MediaStore implements MediaLibrary {
 
   /**
    * Takes items whose file left the media folder out of the list, each kept
-   * as a record with its places, so it comes back when its file does (USER
-   * Nov 26). Not a step of 실행 취소: nobody chose it.
+   * as a record with its places, so it comes back when its file does. Not a
+   * step of 실행 취소: nobody chose it.
    */
   retire(mediaIds: readonly MediaId[]): Promise<MediaEditResult> {
     return this.safely(() => {

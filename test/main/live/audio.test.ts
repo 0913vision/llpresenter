@@ -62,7 +62,7 @@ function setup(loop = false, missing: readonly string[] = []) {
   };
 }
 
-describe('a playlist track whose file is missing (USER Nov 26, skip it)', () => {
+describe('a playlist track whose file is missing (skip it)', () => {
   const position = (store: LiveStore) => {
     const source = store.state.layers.audio?.playback?.source;
     return source?.kind === 'playlist' ? source.position : null;

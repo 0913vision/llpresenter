@@ -5,7 +5,7 @@ import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
 /**
  * A toolbar search shown in full: Enter in the search field with no result
  * chosen shows all its matches in the center column of the tab, as a web
- * search shows its results page (USER Nov 25).
+ * search shows its results page.
  */
 export interface ShownSearch {
   readonly query: string;

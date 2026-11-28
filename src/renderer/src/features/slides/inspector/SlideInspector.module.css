@@ -3,7 +3,7 @@
 }
 
 /* NOTE(0913vision): A text box sizes to its text, and a long line must wrap at
-   the panel's width instead of widening the panel (USER Nov 28, 사도신경). */
+   the panel's width instead of widening the panel. */
 .texts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

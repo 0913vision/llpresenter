@@ -38,7 +38,7 @@ export interface SlideGridProps {
   readonly scalePercent: number;
   readonly onOpenPrep?:
     ((itemId: string, position?: number) => void) | undefined;
-  /** A double click on a 슬라이드 opens it in 준비 (환경설정, USER Nov 28). */
+  /** A double click on a 슬라이드 opens it in 준비 (환경설정). */
   readonly doubleClickPrep?: boolean | undefined;
 }
 

@@ -214,7 +214,7 @@ export class MediaImporter {
   /**
    * Puts files that are already in the media folder into the list, as
    * importing them does but without asking; a picture the app made from
-   * slides joins hidden (USER Nov 26: the folder decides which media exist).
+   * slides joins hidden (the folder decides which media exist).
    */
   async adopt(files: readonly string[], signal: AbortSignal): Promise<void> {
     if (this.isClosing(signal) || files.length === 0) return;

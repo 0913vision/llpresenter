@@ -110,7 +110,7 @@ describe('parseAppConfig', () => {
     },
   );
 
-  it('opens the first 진행 도구 tab for a remembered tab the app no longer has, as 무대, and keeps the rest of the file (USER Nov 27)', () => {
+  it('opens the first 진행 도구 tab for a remembered tab the app no longer has, as 무대, and keeps the rest of the file', () => {
     const config = expectSuccess(
       parse({...fullConfig(), showToolTab: 'stage'}),
     ).data;

@@ -33,8 +33,7 @@ export function show(
 
 /**
  * The drafts of songs deleted while they were open, each with its changes and
- * steps, for when 실행 취소 brings the song back (USER Nov 26, "지우기 전 그대로
- * 되살림").
+ * steps, for when 실행 취소 brings the song back as it was.
  */
 const parked = new Map<SongId, SongDraft>();
 
@@ -91,7 +90,7 @@ export function settleSongDraft(document: SongDocument, saved: Song): void {
 
 /**
  * Opens a song of the library with the slides of one of its 예배 순서 items in
- * place of its own, to be checked and saved over the song (USER Nov 25): the
+ * place of its own, to be checked and saved over the song: the
  * song keeps its own title slide, the item's title slides stay out. The change
  * is one step, so 실행 취소 shows the song as the library has it.
  */

@@ -24,7 +24,7 @@ export function withText(slide: Slide, box: string, text: string): Slide {
   const {[box]: before, ...others} = slide.texts;
   if ((before ?? '') === text) return slide;
   // NOTE(0913vision): The (계속) of a part stays when its text changes: it is
-  // a checkbox of its own in 슬라이드 속성 (USER Nov 29, card 97).
+  // a checkbox of its own in 슬라이드 속성.
   return {...slide, texts: text === '' ? others : {...others, [box]: text}};
 }
 

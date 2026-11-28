@@ -26,7 +26,7 @@ function useStageReason(onProblem: Report): string | undefined {
 
 /**
  * The timer the 무대 screens show, at the top of the 타이머 tab of the 진행
- * tools (USER Nov 27: no 무대 tab).
+ * tools (no 무대 tab).
  */
 export function StageTimer({
   onProblem,
@@ -80,7 +80,7 @@ export function StageTimer({
 
 /**
  * The text sent to the 무대 screens, at the top of the 메시지 tab of the 진행
- * tools (USER Nov 27: no 무대 tab).
+ * tools (no 무대 tab).
  */
 export function StageMessageSection({
   onProblem,

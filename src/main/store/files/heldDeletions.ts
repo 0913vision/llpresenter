@@ -23,7 +23,7 @@ export type DeletionHold = Pick<HeldDeletions, 'hold' | 'holds' | 'restore'>;
 
 /**
  * The files of deleted songs, 예배, 템플릿 and media, held until the app
- * closes (USER Nov 26, "모두 닫을 때 휴지통"): a deleted file moves into
+ * closes: a deleted file moves into
  * `.deleted` next to it at once, or stays where it is when the caller asks,
  * comes back on 실행 취소, and goes to the Windows 휴지통 from its own place
  * when the app closes, or at the next launch after a run that didn't close.

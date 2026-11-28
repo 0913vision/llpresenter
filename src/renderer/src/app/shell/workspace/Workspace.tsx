@@ -43,7 +43,7 @@ import type {SizeClass} from '@core/schema/app/appConfig';
 /**
  * 실행 취소 follows the workspace on screen: it is off in 진행, which sends
  * what is on the screens, so a step run back there would change them behind
- * the operator; and each tab runs back only its own steps (USER Nov 25).
+ * the operator; and each tab runs back only its own steps.
  */
 function useWorkspaceUndo(visible: WorkspaceId): void {
   const showVisible = visible === 'show';

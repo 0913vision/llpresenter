@@ -15,7 +15,7 @@ import {
 
 const codec = {parse: parseMacros, serialize: serializeMacros};
 
-it('knows no 테마 바꾸기 action any more, and reads a file that still has one (USER Nov 27)', () => {
+it('knows no 테마 바꾸기 action any more, and reads a file that still has one', () => {
   expect(
     parseKnownMacroAction({
       kind: 'theme',

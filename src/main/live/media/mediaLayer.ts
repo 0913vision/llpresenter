@@ -35,7 +35,7 @@ export function showMedia(
 
 /**
  * The slide as it goes out: one whose own background file is missing shows
- * the background of its theme instead (USER Nov 26, spec 08 "Missing media
+ * the background of its theme instead (spec 08 "Missing media
  * file"), so the screens never try a file that is gone.
  */
 export function withShownBackground(

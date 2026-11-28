@@ -46,7 +46,7 @@ it('keeps the 라이브러리 columns with an empty editor when the open song is
   ]);
 });
 
-it('leaves 준비 to the 예배 순서 and its items while a library song is open in 라이브러리 (USER Nov 27)', () => {
+it('leaves 준비 to the 예배 순서 and its items while a library song is open in 라이브러리', () => {
   act(openSong);
   const view = renderHook(() =>
     usePrepPanels({

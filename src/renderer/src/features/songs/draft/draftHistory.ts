@@ -9,7 +9,7 @@ import {draftView as view, useSongDraft} from './draftStore';
 
 /**
  * The open song's steps, as a history of the window's 실행 취소. They are
- * made in the 라이브러리 tab, so they run back only there (USER Nov 25). Its
+ * made in the 라이브러리 tab, so they run back only there. Its
  * steps go with the draft: a song opened, saved anew or closed starts anew.
  */
 export const songUndoHistory: UndoOwner = {

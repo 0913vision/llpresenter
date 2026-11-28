@@ -120,7 +120,7 @@ function listedIds(store: ReturnType<typeof mockStore>): string[] {
   return store.get().value.items.map(item => item.id);
 }
 
-it('takes an item whose file left the folder out of the list, and brings it back by its record when the file returns (USER Nov 26)', async () => {
+it('takes an item whose file left the folder out of the list, and brings it back by its record when the file returns', async () => {
   const {folder, store, sync} = await setup();
   const away = await makeTempDir();
   await rename(join(folder, 'video.webm'), join(away, 'video.webm'));

@@ -697,7 +697,7 @@ describe('shared Bible reference form', () => {
     },
   );
 
-  it('shows the reason under 장 at once as it is typed, and drops it once the chapter is right or focus leaves (USER Nov 27)', async () => {
+  it('shows the reason under 장 at once as it is typed, and drops it once the chapter is right or focus leaves', async () => {
     const view = setup();
     await view.user.type(view.book, '요한복음');
     await view.user.click(view.chapter);

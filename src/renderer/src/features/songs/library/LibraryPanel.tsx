@@ -36,7 +36,7 @@ export interface LibraryPanelProps {
   readonly navigating?: boolean | undefined;
   /**
    * Inside 준비's palette, whose own title row is the 라이브러리 tab: no title
-   * row of its own, and 새 곡 goes to the palette's row (USER Nov 27).
+   * row of its own, and 새 곡 goes to the palette's row.
    */
   readonly embedded?: boolean | undefined;
   /**

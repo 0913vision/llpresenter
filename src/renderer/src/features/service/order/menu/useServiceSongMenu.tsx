@@ -68,8 +68,8 @@ async function readSongMenu(
 }
 /**
  * Opens the song of a song item in the song editor with the item's slides,
- * its title slides left out, to be saved over the library song there (USER
- * Nov 25). The edits on their way are waited for and the item and the song
+ * its title slides left out, to be saved over the library song there. The edits
+ * on their way are waited for and the item and the song
  * read again, so the editor gets the last edits.
  */
 async function openItemInSongEditor(

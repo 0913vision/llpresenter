@@ -117,19 +117,18 @@ Source: `Problems`, `Notification` README, `ToolbarButton` README.
 - Check that the file exists when the app loads the media list, and again when a
   file fails to play (proposal for the launch check).
 - An item whose file left the media folder leaves the 미디어 list and comes back
-  when the file does (02, USER November 26). The places that use it show the
-  marks below; a media tile shows them only for an item whose file is outside
-  the media folder.
+  when the file does (02). The places that use it show the marks below; a media
+  tile shows them only for an item whose file is outside the media folder.
 
 ### Showing it
 
-| Place                                              | Appearance                                                                                                                        | Tooltip                                                                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Media tile (media strip, media view)               | Hatched frame with an amber file icon. The picture and duration are hidden.                                                       | "파일을 찾을 수 없습니다: D:\예배 미디어\배경\따뜻한 빛.mp4" (file not found, with the path)                    |
-| Background select in the 슬라이드 panel header     | No picture, and a 14px amber warning icon beside the select (`Select` README, missing saved reference)                            | "배경 파일을 찾을 수 없습니다: 따뜻한 빛. 다른 배경을 선택하십시오." (background file not found, with its name) |
-| 예배 순서 row                                      | Amber warning icon after the name                                                                                                 | "미디어 파일을 찾을 수 없습니다." (media file not found)                                                        |
-| 슬라이드 thumbnail with an image                   | Drawn as it goes out, on its theme's background, with a 2px amber ring and an amber file icon at the top left (USER, November 26) | The path, as above                                                                                              |
-| 표시 중 row and preview of a background that froze | Pause icon                                                                                                                        | "배경 영상 파일을 찾을 수 없어 정지 화면으로 표시 중" (background video file not found, showing a still)        |
+| Place                                              | Appearance                                                                                                    | Tooltip                                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Media tile (media strip, media view)               | Hatched frame with an amber file icon. The picture and duration are hidden.                                   | "파일을 찾을 수 없습니다: D:\예배 미디어\배경\따뜻한 빛.mp4" (file not found, with the path)                    |
+| Background select in the 슬라이드 panel header     | No picture, and a 14px amber warning icon beside the select (`Select` README, missing saved reference)        | "배경 파일을 찾을 수 없습니다: 따뜻한 빛. 다른 배경을 선택하십시오." (background file not found, with its name) |
+| 예배 순서 row                                      | Amber warning icon after the name                                                                             | "미디어 파일을 찾을 수 없습니다." (media file not found)                                                        |
+| 슬라이드 thumbnail with an image                   | Drawn as it goes out, on its theme's background, with a 2px amber ring and an amber file icon at the top left | The path, as above                                                                                              |
+| 표시 중 row and preview of a background that froze | Pause icon                                                                                                    | "배경 영상 파일을 찾을 수 없어 정지 화면으로 표시 중" (background video file not found, showing a still)        |
 
 - A missing media file doesn't open a notification card. It shows in place
   (`Notification` README).
@@ -140,8 +139,8 @@ Source: `Problems`, `Notification` README, `ToolbarButton` README.
 - If the file disappears while it plays, keep the last frame on the screens as a
   still. The output never turns black because of a missing background.
 - If the file of a slide's own background is missing when the operator outputs
-  it, the slide goes out on its theme's background, and the problem marks show
-  (USER, November 26). The screens never try a file that is missing.
+  it, the slide goes out on its theme's background, and the problem marks show.
+  The screens never try a file that is missing.
 
 ### Relinking
 

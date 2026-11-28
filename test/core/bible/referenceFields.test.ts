@@ -166,7 +166,7 @@ describe('four-field Bible reference validation', () => {
     );
   });
 
-  it('says the range to type for the 장 and the 절 (USER Nov 27)', () => {
+  it('says the range to type for the 장 and the 절', () => {
     expect(
       referenceFieldsState(
         {book: '창세기', chapter: '51', start: '', end: ''},

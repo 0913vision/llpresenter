@@ -16,7 +16,7 @@ const ALL_SCREENS = 'all';
 
 /**
  * The screen the previews of 준비 show, one for all its panels: a screen's
- * id, or every screen at once (USER Nov 25: "고를 수 있게 해 줘. 진행처럼.").
+ * id, or every screen at once, as in 진행.
  */
 const usePreviewChoice = create<{readonly selected: string | null}>(() => ({
   selected: null,

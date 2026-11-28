@@ -90,7 +90,7 @@ it('leaves 방송 화면 off when 청중 화면 turns on, and the reverse', () =
   expect(label('broadcast-output', {[audience.id]: true})).toBe('출력 켜기');
 });
 
-it('opens the screen settings window, and offers no live theme choice (USER Nov 27)', () => {
+it('opens the screen settings window, and offers no live theme choice', () => {
   const {input, send} = fixture();
   const rows = menuItems(screenEntries(input));
   expect(rows.find(row => row.id === 'theme')).toBeUndefined();
