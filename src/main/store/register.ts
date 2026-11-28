@@ -31,7 +31,6 @@ import {registerLibrarySong} from './content/librarySong';
 import {type LocationContext} from './locations/locations';
 import type {MediaBackendPort} from './media/mediaBackend';
 import {registerMediaChannels} from './media/mediaChannels';
-import {registerMediaUses} from './media/mediaUses';
 import {LoadingMediaLibrary} from './media/mediaLibrary';
 import {openMediaStore} from './media/mediaLoader';
 import {SUNDAY_PICTURES} from './pictures/bundledPictures';
@@ -157,10 +156,6 @@ export function registerStore({
     log,
     onServiceChanged,
   });
-  const removeMediaUses = registerMediaUses(
-    {media, settings, content: opened},
-    log,
-  );
   const removeContentChannels = registerContentChannels(contentOf(opened), log);
   const removeLibrarySong = registerLibrarySong(
     opened.then(ready => ready?.library ?? null),
@@ -204,7 +199,6 @@ export function registerStore({
       await serviceClosing;
       await mediaClosing;
       ipc.close();
-      removeMediaUses();
       removeContentChannels();
       removeLibrarySong();
       await upkeep;

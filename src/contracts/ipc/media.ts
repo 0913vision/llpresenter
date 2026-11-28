@@ -15,12 +15,6 @@ import {
   type MediaImportResult,
 } from '@core/schema/media/mediaEdit';
 import {
-  parseMediaUses,
-  parseMediaUsesRequest,
-  type MediaUses,
-  type MediaUsesRequest,
-} from '@core/schema/media/mediaUses';
-import {
   parseMediaCheckRequest,
   parseMediaRefreshed,
   parseMediaRevealRequest,
@@ -61,10 +55,6 @@ export const mediaEndpoints = {
     'media:import:changed',
     parseMediaImportProgress,
   ),
-  uses: request<MediaUsesRequest, MediaUses>('media:uses', {
-    request: parseMediaUsesRequest,
-    reply: parseMediaUses,
-  }),
   missing: query<MissingMedia>('media:missing:get', parseMissingMedia),
   missingChanged: push<MissingMedia>(
     'media:missing:changed',
@@ -98,8 +88,6 @@ export function mediaApi(port: IpcPort, platform: WindowPlatform) {
      * @returns A function that removes the listener. Always call it.
      */
     subscribeImports: port.subscribe(mediaEndpoints.importChanged),
-    /** Counts the places that use one media item, for the delete question. */
-    uses: port.request(mediaEndpoints.uses),
     /**
      * Reads the media whose file main can't find now. Rejects, after logging,
      * when the call fails or the answer is malformed.

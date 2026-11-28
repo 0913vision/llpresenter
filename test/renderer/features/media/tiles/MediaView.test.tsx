@@ -786,40 +786,14 @@ describe('media view', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('does not look up usages before deleting media', async () => {
+  it('deletes media at once, without a question', async () => {
     const fixture = mediaFixture(
       mediaDocument([mediaItem(1, {name: 'Dawn', size: 1024})]),
     );
-    const uses = vi.spyOn(fixture.api.media, 'uses').mockResolvedValue({
-      playlists: 2,
-      graphics: 1,
-      songBackgrounds: 3,
-      serviceItems: 4,
-      itemOverlays: 0,
-      themes: 1,
-      macros: 2,
-    });
     setup(fixture);
     fireEvent.contextMenu(await tile('Dawn'));
     fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
     await vi.waitFor(() => expect(fixture.edit).toHaveBeenCalledOnce());
-    expect(uses).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
-
-  it('deletes even when usage lookup is unavailable', async () => {
-    const fixture = mediaFixture(
-      mediaDocument([mediaItem(1, {name: 'Dawn', size: 1024})]),
-    );
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const uses = vi
-      .spyOn(fixture.api.media, 'uses')
-      .mockRejectedValue(new Error('Unreachable'));
-    setup(fixture);
-    fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
-    await vi.waitFor(() => expect(fixture.edit).toHaveBeenCalledOnce());
-    expect(uses).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
