@@ -3,7 +3,7 @@ import {bibleApi, bibleEndpoints} from '@contracts/ipc/bible';
 import {createIpcPort, type IpcRendererPort} from '../../src/preload/port';
 
 describe('Bible AI preload contract', () => {
-  it('checks chooser requests, returned indices, cancellation and both status paths', async () => {
+  it('checks chooser requests, returned indices, cancellation and the status query', async () => {
     const listeners = new Map<
       string,
       (event: unknown, ...args: unknown[]) => void
@@ -47,17 +47,8 @@ describe('Bible AI preload contract', () => {
     const state = {status: 'ready', available: true, reason: ''};
     ipc.invoke.mockResolvedValueOnce(state);
     expect(await api.getLlmStatus()).toEqual(state);
-    const listener = vi.fn();
-    const stop = api.onLlmStatus(listener);
-    listeners.get(bibleEndpoints.llmStatusChanged.channel)?.(
-      {},
-      {...state, available: false},
-    );
-    expect(listener).not.toHaveBeenCalled();
-    listeners.get(bibleEndpoints.llmStatusChanged.channel)?.({}, state);
-    expect(listener).toHaveBeenCalledExactlyOnceWith(state);
-    stop();
-    expect(listeners.size).toBe(0);
+    ipc.invoke.mockResolvedValueOnce({...state, available: false});
+    await expect(api.getLlmStatus()).rejects.toThrow();
     expect(log).toHaveBeenCalledTimes(4);
   });
 });

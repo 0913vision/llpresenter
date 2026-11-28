@@ -1086,8 +1086,8 @@ dialog open and reports the failure. There is no editable verse text.
 The optional local chooser follows Copible 1.6's Korean prompt, completion
 settings, probabilities, and two-way comparison against the rule winner. Its
 states are `missing`, `starting`, `ready`, `failed`, and `stopped`; `available`
-is true only for `ready`. A query and a change event expose
-`{status, available, reason}`. Startup continues while the model loads.
+is true only for `ready`. A query exposes `{status, available, reason}`, and a
+lookup reads it when it starts. Startup continues while the model loads.
 
 An existing healthy server at `http://127.0.0.1:8080` is reused. Otherwise, main
 looks for `llama/llama-server.exe` and

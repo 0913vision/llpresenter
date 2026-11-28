@@ -96,7 +96,6 @@ describe('BibleQuickField', () => {
         available: true,
         reason: '',
       });
-    const subscribe = vi.spyOn(fixture.api.bible, 'onLlmStatus');
     const chooseBoundary = vi.spyOn(fixture.api.bible, 'chooseBoundary');
     render(
       <>
@@ -123,7 +122,6 @@ describe('BibleQuickField', () => {
       verseNumbers: false,
     });
     expect(status).not.toHaveBeenCalled();
-    expect(subscribe).not.toHaveBeenCalled();
     expect(chooseBoundary).not.toHaveBeenCalled();
     expect(screen.queryByText('AI 켜짐')).toBeNull();
   });

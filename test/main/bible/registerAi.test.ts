@@ -88,8 +88,8 @@ function setup() {
 }
 
 describe('main Bible AI registration', () => {
-  it('registers immediately while startup is pending and publishes status without private paths', async () => {
-    const {stop, call} = setup();
+  it('registers immediately while startup is pending and logs each status change', async () => {
+    const {stop, call, log} = setup();
     try {
       expect(mocks.start).toHaveBeenCalledOnce();
       expect(await call(bibleEndpoints.llmStatus)).toEqual(mocks.state);
@@ -99,10 +99,11 @@ describe('main Bible AI registration', () => {
         reason: 'Missing model',
       };
       mocks.callbacks.onStatus?.(state);
-      expect(mocks.send).toHaveBeenCalledExactlyOnceWith(
-        bibleEndpoints.llmStatusChanged.channel,
+      expect(log.info).toHaveBeenCalledExactlyOnceWith(
+        'local LLM status changed',
         state,
       );
+      expect(mocks.send).not.toHaveBeenCalled();
     } finally {
       stop();
     }
