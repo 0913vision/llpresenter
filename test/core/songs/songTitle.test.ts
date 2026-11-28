@@ -4,6 +4,7 @@ import {
   DUPLICATE_TITLE_REASON,
   EMPTY_TITLE_REASON,
   LONG_TITLE_REASON,
+  songTitleFault,
   songTitleReason,
 } from '@core/songs/songTitle';
 
@@ -20,6 +21,23 @@ describe('copyTitle', () => {
     const title = '가'.repeat(200);
 
     expect(copyTitle(title, [])).toHaveLength(200);
+  });
+});
+
+describe('songTitleFault', () => {
+  const songs = [
+    {id: 'a', title: '만복의 근원 하나님'},
+    {id: 'b', title: '내가 매일 기쁘게'.normalize('NFD')},
+  ];
+
+  it.each([
+    {name: 'blank', value: ' \t ', fault: 'blank'},
+    {name: 'over the limit', value: '가'.repeat(201), fault: 'long'},
+    {name: 'of another song', value: ' 내가 매일 기쁘게 ', fault: 'taken'},
+    {name: 'its own', value: '만복의 근원 하나님 ', fault: undefined},
+    {name: 'at the limit', value: '가'.repeat(200), fault: undefined},
+  ])('finds a title that is $name: $fault', ({value, fault}) => {
+    expect(songTitleFault(value, 'a', songs)).toBe(fault);
   });
 });
 

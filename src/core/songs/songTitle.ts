@@ -23,21 +23,44 @@ export function copyTitle(title: string, taken: Iterable<string>): string {
   });
 }
 
+/** What keeps a text from being a song title: blank, too long, or taken. */
+export type SongTitleFault = 'blank' | 'long' | 'taken';
+
 /**
- * Why `value` cannot be the title of song `songId`: it is blank, too long, or
- * the title of another song of the 라이브러리.
+ * What keeps `value` from being the title of song `songId`: it is blank, longer
+ * than {@link SONG_TITLE_LIMIT}, or the title of another song of the 라이브러리.
+ * Undefined when it can be the title.
+ */
+export function songTitleFault(
+  value: string,
+  songId: string,
+  songs: ReadonlyArray<{readonly id: string; readonly title: string}>,
+): SongTitleFault | undefined {
+  const title = normalizeSongTitle(value);
+  if (title === '') return 'blank';
+  if (title.length > SONG_TITLE_LIMIT) return 'long';
+  return songs.some(
+    song => song.id !== songId && normalizeSongTitle(song.title) === title,
+  )
+    ? 'taken'
+    : undefined;
+}
+
+const TITLE_FAULT_REASONS: Readonly<Record<SongTitleFault, string>> = {
+  blank: EMPTY_TITLE_REASON,
+  long: LONG_TITLE_REASON,
+  taken: DUPLICATE_TITLE_REASON,
+};
+
+/**
+ * Why `value` cannot be the title of song `songId`, in the window's words, by
+ * {@link songTitleFault}.
  */
 export function songTitleReason(
   value: string,
   songId: string,
   songs: ReadonlyArray<{readonly id: string; readonly title: string}>,
 ): string | undefined {
-  const title = normalizeSongTitle(value);
-  if (title === '') return EMPTY_TITLE_REASON;
-  if (title.length > SONG_TITLE_LIMIT) return LONG_TITLE_REASON;
-  return songs.some(
-    song => song.id !== songId && normalizeSongTitle(song.title) === title,
-  )
-    ? DUPLICATE_TITLE_REASON
-    : undefined;
+  const fault = songTitleFault(value, songId, songs);
+  return fault === undefined ? undefined : TITLE_FAULT_REASONS[fault];
 }

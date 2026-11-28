@@ -15,7 +15,11 @@ import {freeName} from '@core/common/freeName';
 import {newSongSlides} from '@core/slides';
 import type {ContentCommandContext, ContentHandlers} from './contentCommands';
 import {slideMakingOf} from './slideMaking';
-import {normalizeSongTitle} from '@core/songs';
+import {
+  normalizeSongTitle,
+  SONG_TITLE_LIMIT,
+  songTitleFault,
+} from '@core/songs';
 
 const NEW_SONG_TITLE = '새 곡';
 const SONG_EXTENSION = '.llsong';
@@ -54,12 +58,8 @@ class SongContentCommands {
     }
     const id = current?.data.id ?? createSongId(this.context.newId());
     const title = normalizeSongTitle(draft.title);
-    if (this.hasOtherSongTitled(title, id)) {
-      return this.context.refuse(
-        'duplicate-title',
-        `Another song is titled ${title}`,
-      );
-    }
+    const refused = this.titleRefusal(title, id);
+    if (refused !== null) return refused;
     const checked = checkPart(
       songSchema,
       preserveUnknownFields(songSchema, current?.data, {
@@ -117,15 +117,8 @@ class SongContentCommands {
 
   private async saveSongAs(input: Song): Promise<EditResult> {
     const title = normalizeSongTitle(input.title);
-    if (title === '') {
-      return this.context.refuse('invalid', 'The song title must not be blank');
-    }
-    if (this.hasOtherSongTitled(title, '')) {
-      return this.context.refuse(
-        'duplicate-title',
-        `Another song is titled ${title}`,
-      );
-    }
+    const refused = this.titleRefusal(title, '');
+    if (refused !== null) return refused;
     const id = createSongId(this.context.newId());
     const checked = checkPart(songSchema, {
       ...withSongSlides(input, songSlidesOf(input)),
@@ -154,6 +147,9 @@ class SongContentCommands {
     if (!checked.ok) {
       return checked.error;
     }
+    const title = normalizeSongTitle(input.title);
+    const refused = this.titleRefusal(title, input.id);
+    if (refused !== null) return refused;
     const validated = checkPart(
       songSchema,
       preserveUnknownFields(
@@ -166,16 +162,6 @@ class SongContentCommands {
       return this.context.refuse('invalid', validated.error.message);
     }
     const song = validated.value;
-    const title = normalizeSongTitle(song.title);
-    if (title === '') {
-      return this.context.refuse('invalid', 'The song title must not be blank');
-    }
-    if (this.hasOtherSongTitled(title, song.id)) {
-      return this.context.refuse(
-        'duplicate-title',
-        `Another song is titled ${title}`,
-      );
-    }
     const full = this.context.savesFull([checked.value.file]);
     if (full !== null) return full;
     const {
@@ -226,13 +212,31 @@ class SongContentCommands {
     return this.context.answer({id: songId, revision: null}, [written]);
   }
 
-  private hasOtherSongTitled(title: string, songId: string): boolean {
-    return this.context.songs
-      .all()
-      .some(
-        ({data}) =>
-          data.id !== songId && normalizeSongTitle(data.title) === title,
-      );
+  /**
+   * The refusal of `title` for song `songId` by the one song title rule, or
+   * null when the song may have it.
+   */
+  private titleRefusal(title: string, songId: string): EditResult | null {
+    const songs = this.context.songs.all().map(({data}) => data);
+    switch (songTitleFault(title, songId, songs)) {
+      case 'blank':
+        return this.context.refuse(
+          'invalid',
+          'The song title must not be blank',
+        );
+      case 'long':
+        return this.context.refuse(
+          'invalid',
+          `The song title must have at most ${SONG_TITLE_LIMIT} characters`,
+        );
+      case 'taken':
+        return this.context.refuse(
+          'duplicate-title',
+          `Another song is titled ${title}`,
+        );
+      case undefined:
+        return null;
+    }
   }
 }
 

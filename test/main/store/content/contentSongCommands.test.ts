@@ -41,6 +41,7 @@ const verses = [lyricsSlide(1, ['찬양 첫 줄'], {label: '1절'})];
 describe('song titles', () => {
   it.each([
     {name: 'a blank title', title: '   ', reason: 'invalid'},
+    {name: 'a title too long', title: '가'.repeat(201), reason: 'invalid'},
     {
       name: 'the title of another song',
       title: otherTitleAsTyped,
@@ -62,6 +63,7 @@ describe('song titles', () => {
 
   it.each([
     {name: 'a blank title', title: '   ', reason: 'invalid'},
+    {name: 'a title too long', title: '가'.repeat(201), reason: 'invalid'},
     {
       name: 'the title of another song',
       title: otherTitleAsTyped,
@@ -116,6 +118,22 @@ describe('song titles', () => {
       expect(files.written).toEqual([]);
     },
   );
+
+  it('refuses an import under a title too long, and takes one at the limit', async () => {
+    const {store} = twoSongs();
+    const imported = (title: string) =>
+      store.apply({
+        type: 'song.import',
+        draft: {title, slides: verses},
+        target: {kind: 'new'},
+      });
+
+    expect(await imported('가'.repeat(201))).toMatchObject({
+      ok: false,
+      error: {reason: 'invalid'},
+    });
+    expect(await imported('가'.repeat(200))).toMatchObject({ok: true});
+  });
 
   it('lets an import overwrite a song under its own title', async () => {
     const {store} = twoSongs();
