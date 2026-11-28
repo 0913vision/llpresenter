@@ -16,8 +16,10 @@ export {
   EMPTY_TITLE_REASON,
   LONG_TITLE_REASON,
   SONG_TITLE_LIMIT,
+  type SongTitleFault,
   copyTitle,
   normalizeSongTitle,
+  songTitleFault,
   songTitleReason,
 } from './songTitle';
 export {
