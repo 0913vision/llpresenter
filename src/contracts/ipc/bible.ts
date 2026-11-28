@@ -12,7 +12,7 @@ import {
   parseBibleAiState,
   type BibleAiRequest,
 } from '@core/schema/bible/bibleAi';
-import {push, query, request, type IpcPort} from './endpoint';
+import {query, request, type IpcPort} from './endpoint';
 
 /** The Bible calls between windows and main. */
 export const bibleEndpoints = {
@@ -29,7 +29,6 @@ export const bibleEndpoints = {
     reply: parseBibleAiCancelled,
   }),
   llmStatus: query('bible:llm-status:get', parseBibleAiState),
-  llmStatusChanged: push('bible:llm-status:changed', parseBibleAiState),
 };
 
 /** The Bible part of `window.llp`. */
@@ -42,7 +41,6 @@ export function bibleApi(port: IpcPort) {
     /** Cancels this window's active and waiting work for the lookup ID. */
     cancelBoundary: port.request(bibleEndpoints.cancelBoundary),
     getLlmStatus: port.query(bibleEndpoints.llmStatus),
-    onLlmStatus: port.subscribe(bibleEndpoints.llmStatusChanged),
   };
 }
 

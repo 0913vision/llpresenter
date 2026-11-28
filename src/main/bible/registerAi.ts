@@ -9,7 +9,7 @@ import {LlmServer} from './llm/server';
 export function registerBibleAi({log}: {readonly log: Logger}): () => void {
   const ipc = new IpcHost(log);
   const server = new LlmServer({
-    onStatusChange: state => ipc.push(bibleEndpoints.llmStatusChanged, state),
+    onStatusChange: state => log.info('local LLM status changed', state),
   });
   const queue = new ChooserQueue((request, signal) =>
     createChooser({endpoint: server.endpoint, signal})(

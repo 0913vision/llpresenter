@@ -80,7 +80,6 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       cancelBoundary: () => Promise.resolve(false),
       getLlmStatus: () =>
         Promise.resolve({status: 'stopped', available: false, reason: ''}),
-      onLlmStatus: () => () => undefined,
       lookup: request =>
         Promise.resolve({
           ...request,
