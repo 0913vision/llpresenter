@@ -23,7 +23,7 @@ it('binds to loopback and answers a validated request', async () => {
   });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ok: true, data: {version: 1}});
-  expect(handle).toHaveBeenCalledWith({name: 'version'});
+  expect(handle).toHaveBeenCalledWith({kind: 'version'});
   const malformed = await fetch(`http://127.0.0.1:${port}/v1/version`);
   expect(malformed.status).toBe(400);
 });

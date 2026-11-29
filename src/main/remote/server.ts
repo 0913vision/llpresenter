@@ -137,7 +137,7 @@ export class RemoteServer {
         this.bad(response, client, path);
         return;
       }
-      if (route.name === 'updates') {
+      if (route.kind === 'updates') {
         response.writeHead(200, {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache',

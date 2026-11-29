@@ -7,6 +7,7 @@ import {
   type SettingsDocument,
 } from '@core/schema/app/settingsDocuments';
 import {defaultPreferences} from '@core/schema/app/preferences';
+import type {RemoteRoute} from '@core/schema/remote/routes';
 
 const id = '00000000-0000-4000-8000-000000000001';
 
@@ -94,7 +95,7 @@ function setup() {
 
 it('lists data and forwards service and shortcut requests', async () => {
   const {api, ask} = setup();
-  for (const name of [
+  for (const kind of [
     'version',
     'commands',
     'service',
@@ -104,15 +105,13 @@ it('lists data and forwards service and shortcut requests', async () => {
     'messages',
     'screens',
     'status',
-  ]) {
-    expect((await api.handle({name})).ok).toBe(true);
+  ] as const) {
+    expect((await api.handle({kind})).ok).toBe(true);
   }
-  expect((await api.handle({name: 'command', id: 'show.next'})).ok).toBe(true);
-  expect((await api.handle({name: 'item', id, body: {slide: 2}})).ok).toBe(
-    true,
-  );
+  expect((await api.handle({kind: 'command', id: 'show.next'})).ok).toBe(true);
+  expect((await api.handle({kind: 'item', id, slide: 2})).ok).toBe(true);
   expect(ask).toHaveBeenCalledWith({kind: 'item', id, slide: 2});
-  expect(await api.handle({name: 'command', id: 'app.quit'})).toMatchObject({
+  expect(await api.handle({kind: 'command', id: 'app.quit'})).toMatchObject({
     ok: false,
     code: 'unknown',
   });
@@ -120,26 +119,33 @@ it('lists data and forwards service and shortcut requests', async () => {
 
 it('routes live operations and rejects unknown targets', async () => {
   const {api, dispatchCommitted} = setup();
-  for (const route of [
-    ...['start', 'pause', 'reset'].map(op => ({name: 'timers', id, op})),
-    {name: 'messages', id, op: 'show'},
-    {name: 'stage', body: {text: 'Notice'}},
-    {name: 'stage-clear'},
-    ...['toggle', 'next', 'previous'].map(op => ({name: 'audio', op})),
-    ...['all', 'slide', 'media', 'prop', 'audio', 'message'].map(op => ({
-      name: 'clear',
-      op,
-    })),
-    {name: 'screen', id, body: {on: true}},
-  ]) {
+  const routes: readonly RemoteRoute[] = [
+    {kind: 'timer', id, op: 'start'},
+    {kind: 'timer', id, op: 'pause'},
+    {kind: 'timer', id, op: 'reset'},
+    {kind: 'message', id, op: 'show'},
+    {kind: 'stage', text: 'Notice'},
+    {kind: 'stage-clear'},
+    {kind: 'audio', op: 'toggle'},
+    {kind: 'audio', op: 'next'},
+    {kind: 'audio', op: 'previous'},
+    {kind: 'clear', layer: 'all'},
+    {kind: 'clear', layer: 'slide'},
+    {kind: 'clear', layer: 'media'},
+    {kind: 'clear', layer: 'prop'},
+    {kind: 'clear', layer: 'audio'},
+    {kind: 'clear', layer: 'message'},
+    {kind: 'screen', id, on: true},
+  ];
+  for (const route of routes) {
     expect((await api.handle(route)).ok).toBe(true);
   }
   expect(dispatchCommitted).toHaveBeenCalled();
-  expect(await api.handle({name: 'props', id, op: 'toggle'})).toMatchObject({
+  expect(await api.handle({kind: 'prop', id})).toMatchObject({
     ok: false,
     code: 'unknown',
   });
-  expect(await api.handle({name: 'messages', id, op: 'clear'})).toMatchObject({
+  expect(await api.handle({kind: 'message', id, op: 'clear'})).toMatchObject({
     ok: false,
     code: 'unavailable',
   });

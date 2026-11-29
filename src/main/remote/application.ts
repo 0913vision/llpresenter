@@ -22,39 +22,12 @@ interface RemoteOptions {
   readonly log: Logger;
 }
 
-type RouteHandler = (
-  route: RemoteRoute,
-) => RemoteAnswer | Promise<RemoteAnswer>;
 const unknown: RemoteAnswer = {ok: false, code: 'unknown'};
 const notReady: RemoteAnswer = {ok: false, code: 'not-ready'};
 const unavailable: RemoteAnswer = {ok: false, code: 'unavailable'};
 
 /** The data and live-command boundary of the remote API. */
 export class RemoteApplication implements RemoteServerPort {
-  private readonly handlers: Readonly<Record<string, RouteHandler>> = {
-    version: () => ({
-      ok: true,
-      value: {...this.options.app, interfaceVersion: 1},
-    }),
-    commands: () => ({ok: true, value: remoteCommands}),
-    status: () => ({ok: true, value: this.status()}),
-    service: () => this.control({kind: 'service'}),
-    command: route => this.command(route),
-    item: route => this.item(route),
-    macros: route => this.macros(route),
-    props: route => this.props(route),
-    timers: route => this.timers(route),
-    messages: route => this.messages(route),
-    screens: () => ({ok: true, value: this.status().screens}),
-    screen: route => this.screen(route),
-    stage: route =>
-      this.dispatch({type: 'stage.message.set', text: route.body?.['text']}),
-    'stage-clear': () => this.dispatch({type: 'stage.message.set', text: null}),
-    audio: route => this.audio(route),
-    clear: route =>
-      this.dispatch({type: 'layer.clear.toggle', target: route.op}),
-  };
-
   constructor(private readonly options: RemoteOptions) {}
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -91,27 +64,57 @@ export class RemoteApplication implements RemoteServerPort {
 
   /** Dispatches a validated route to its own handler. */
   async handle(route: RemoteRoute): Promise<RemoteAnswer> {
-    const handler = Object.hasOwn(this.handlers, route.name)
-      ? this.handlers[route.name]
-      : undefined;
-    return handler === undefined
-      ? {ok: false, code: 'bad-request'}
-      : handler(route);
+    switch (route.kind) {
+      case 'version':
+        return {ok: true, value: {...this.options.app, interfaceVersion: 1}};
+      case 'commands':
+        return {ok: true, value: remoteCommands};
+      case 'command':
+        return this.command(route.id);
+      case 'service':
+        return this.control({kind: 'service'});
+      case 'item':
+        return this.control(route);
+      case 'macros':
+        return this.listMacros();
+      case 'macro':
+        return this.runMacro(route.id);
+      case 'props':
+        return this.listProps();
+      case 'prop':
+        return this.toggleProp(route.id);
+      case 'timers':
+        return this.listTimers();
+      case 'timer':
+        return this.timer(route);
+      case 'messages':
+        return this.listMessages();
+      case 'message':
+        return this.message(route);
+      case 'stage':
+        return this.dispatch({type: 'stage.message.set', text: route.text});
+      case 'stage-clear':
+        return this.dispatch({type: 'stage.message.set', text: null});
+      case 'audio':
+        return this.audio(route);
+      case 'clear':
+        return this.dispatch({type: 'layer.clear.toggle', target: route.layer});
+      case 'screens':
+        return {ok: true, value: this.status().screens};
+      case 'screen':
+        return this.screen(route);
+      case 'status':
+        return {ok: true, value: this.status()};
+      case 'updates':
+        // NOTE(0913vision): The HTTP server answers the updates stream directly.
+        return {ok: false, code: 'bad-request'};
+    }
   }
 
   /** Runs an allowed shortcut in the control window. */
-  private async command({id}: RemoteRoute): Promise<RemoteAnswer> {
+  private async command(id: string): Promise<RemoteAnswer> {
     if (!remoteCommands.some(command => command.id === id)) return unknown;
-    return this.control({kind: 'command', ...(id === undefined ? {} : {id})});
-  }
-
-  /** Shows one service item and its requested slide. */
-  private async item({id, body}: RemoteRoute): Promise<RemoteAnswer> {
-    return this.control({
-      kind: 'item',
-      ...(id === undefined ? {} : {id}),
-      ...(typeof body?.['slide'] === 'number' ? {slide: body['slide']} : {}),
-    });
+    return this.control({kind: 'command', id});
   }
 
   /** Forwards a request and preserves the control window's refusal reason. */
@@ -134,55 +137,76 @@ export class RemoteApplication implements RemoteServerPort {
     };
   }
 
-  /** Lists or runs a saved macro. */
-  private async macros({id}: RemoteRoute): Promise<RemoteAnswer> {
+  /** Lists saved macros with their display names and colors. */
+  private listMacros(): RemoteAnswer {
     const doc = this.options.settings.get('macros');
     if (doc.name !== 'macros') return notReady;
-    if (id === undefined) {
-      return {
-        ok: true,
-        value: doc.value.macros.map(({id: key, name, color}) => ({
-          id: key,
-          name,
-          color,
-        })),
-      };
-    }
+    return {
+      ok: true,
+      value: doc.value.macros.map(({id, name, color}) => ({id, name, color})),
+    };
+  }
+
+  /** Runs one saved macro. */
+  private async runMacro(id: string): Promise<RemoteAnswer> {
+    const doc = this.options.settings.get('macros');
+    if (doc.name !== 'macros') return notReady;
     return doc.value.macros.some(item => item.id === id)
       ? this.dispatch({type: 'macro.run', macroId: id})
       : unknown;
   }
 
-  /** Lists or toggles a saved prop. */
-  private async props({id}: RemoteRoute): Promise<RemoteAnswer> {
+  /** Lists saved props with their display names. */
+  private listProps(): RemoteAnswer {
     const doc = this.options.settings.get('props');
     if (doc.name !== 'props') return notReady;
-    if (id === undefined) {
-      return {
-        ok: true,
-        value: doc.value.props.map(({id: key, name}) => ({id: key, name})),
-      };
-    }
+    return {ok: true, value: doc.value.props.map(({id, name}) => ({id, name}))};
+  }
+
+  /** Toggles one saved prop. */
+  private async toggleProp(id: string): Promise<RemoteAnswer> {
+    const doc = this.options.settings.get('props');
+    if (doc.name !== 'props') return notReady;
     return doc.value.props.some(item => item.id === id)
       ? this.dispatch({type: 'prop.toggle', propId: id})
       : unknown;
   }
 
-  /** Lists or controls a saved timer. */
-  private async timers({id, op}: RemoteRoute): Promise<RemoteAnswer> {
+  /** Lists saved timer definitions. */
+  private listTimers(): RemoteAnswer {
+    const doc = this.options.settings.get('timers');
+    return doc.name === 'timers'
+      ? {ok: true, value: doc.value.timers}
+      : notReady;
+  }
+
+  /** Starts, pauses, or resets one saved timer. */
+  private async timer({
+    id,
+    op,
+  }: Extract<RemoteRoute, {kind: 'timer'}>): Promise<RemoteAnswer> {
     const doc = this.options.settings.get('timers');
     if (doc.name !== 'timers') return notReady;
-    if (id === undefined) return {ok: true, value: doc.value.timers};
     return doc.value.timers.some(item => item.id === id)
       ? this.dispatch({type: `timer.${op}`, timerId: id})
       : unknown;
   }
 
-  /** Lists messages or sends and clears one template. */
-  private async messages({id, op}: RemoteRoute): Promise<RemoteAnswer> {
+  /** Lists saved message templates. */
+  private listMessages(): RemoteAnswer {
+    const doc = this.options.settings.get('messages');
+    return doc.name === 'messages'
+      ? {ok: true, value: doc.value.templates}
+      : notReady;
+  }
+
+  /** Shows or clears a message from one saved template. */
+  private async message({
+    id,
+    op,
+  }: Extract<RemoteRoute, {kind: 'message'}>): Promise<RemoteAnswer> {
     const doc = this.options.settings.get('messages');
     if (doc.name !== 'messages') return notReady;
-    if (id === undefined) return {ok: true, value: doc.value.templates};
     const template = doc.value.templates.find(item => item.id === id);
     if (template === undefined) return unknown;
     return op === 'show'
@@ -224,15 +248,20 @@ export class RemoteApplication implements RemoteServerPort {
         });
   }
   /** Turns one known screen on or off. */
-  private async screen({id, body}: RemoteRoute): Promise<RemoteAnswer> {
+  private async screen({
+    id,
+    on,
+  }: Extract<RemoteRoute, {kind: 'screen'}>): Promise<RemoteAnswer> {
     const doc = this.options.settings.get('screens');
     if (doc.name !== 'screens') return notReady;
     if (!doc.value.screens.some(item => item.id === id)) return unknown;
-    return this.dispatch({type: 'output.set', screenId: id, on: body?.['on']});
+    return this.dispatch({type: 'output.set', screenId: id, on});
   }
 
   /** Runs the audio transport, asking 진행 for its selection when idle. */
-  private async audio({op}: RemoteRoute): Promise<RemoteAnswer> {
+  private async audio({
+    op,
+  }: Extract<RemoteRoute, {kind: 'audio'}>): Promise<RemoteAnswer> {
     if (
       op === 'toggle' &&
       this.options.store.state.layers.audio?.playback === undefined
