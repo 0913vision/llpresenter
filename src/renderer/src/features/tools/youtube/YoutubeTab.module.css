@@ -1,0 +1,30 @@
+.tab {
+  padding-inline: var(--space-12);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.error {
+  color: var(--warning);
+}
+
+.templateField {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.filled {
+  width: 100%;
+  min-height: var(--size-control-xs);
+  color: var(--text-2);
+  font: var(--type-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

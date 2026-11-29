@@ -1,4 +1,4 @@
-import {useState, type JSX} from 'react';
+import {Activity, useState, type JSX} from 'react';
 import {useShowToolTab} from '@renderer/features/tools/showToolTab';
 import {Panel, PanelBody, PanelHeader} from '@renderer/ui/panels/Panel';
 import {ResponsivePanelTabs} from '@renderer/ui/panels/ResponsivePanelTabs';
@@ -13,6 +13,7 @@ import {MessageTab} from './messages/MessageTab';
 import {TimerTab} from './timers/TimerTab';
 import {PropTab} from './props/PropTab';
 import {MacroTab} from './macros/MacroTab';
+import {YoutubeTab} from './youtube/YoutubeTab';
 import styles from './ShowToolsPanel.module.css';
 import type {SizeClass} from '@core/schema/app/appConfig';
 
@@ -53,6 +54,9 @@ export function ShowToolsPanel({
             ) : null}
             {selected === 'prop' ? <PropTab onProblem={onProblem} /> : null}
             {selected === 'macro' ? <MacroTab onProblem={onProblem} /> : null}
+            <Activity mode={selected === 'youtube' ? 'visible' : 'hidden'}>
+              <YoutubeTab />
+            </Activity>
           </PanelActionScope>
         </PanelBody>
       </Panel>

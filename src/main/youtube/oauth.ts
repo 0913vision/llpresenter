@@ -72,6 +72,10 @@ export class OAuth {
     return (await this.options.store.read()) !== null;
   }
 
+  async clientId(): Promise<string | undefined> {
+    return (await this.options.store.read())?.clientId;
+  }
+
   async token(force = false): Promise<string> {
     if (!force && this.accessToken && Date.now() < this.expiresAt) {
       return this.accessToken;

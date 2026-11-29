@@ -8,6 +8,7 @@ import {OAuth} from './oauth';
 import {YoutubeClient} from './client';
 import {YoutubeController} from './controller';
 import {youtubePersistence} from './persistence';
+import {youtubePreferencesFile} from './preferences';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 /** Sends a state update only when the current control window is available. */
@@ -30,6 +31,7 @@ export function registerYoutube(
   options: {
     settings: Parameters<typeof youtubePersistence>[1];
     apply: Parameters<typeof youtubePersistence>[2];
+    settingsContents: () => Electron.WebContents | undefined;
   },
 ): () => void {
   const oauth = new OAuth({
@@ -54,13 +56,22 @@ export function registerYoutube(
     options.apply,
   );
   const controller = new YoutubeController(oauth, client, {
-    changed: state => pushYoutubeState(() => control.webContents, state, log),
+    changed: state => {
+      pushYoutubeState(() => control.webContents, state, log);
+      const settings = options.settingsContents();
+      if (settings) pushYoutubeState(() => settings, state, log);
+    },
     persistence,
+    preferences: youtubePreferencesFile(
+      join(app.getPath('userData'), 'youtube-preferences.json'),
+    ),
   });
   const ready = controller.initialize();
   const ipc = new IpcHost(log);
   const allowed = ({contents, isMainFrame}: Caller): boolean =>
-    contents === control.webContents && isMainFrame;
+    isMainFrame &&
+    (contents === control.webContents ||
+      contents === options.settingsContents());
   ipc.query(youtubeEndpoints.state, async caller => {
     if (!allowed(caller)) {
       throw new Error('Only the control window may access YouTube');

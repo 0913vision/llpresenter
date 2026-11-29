@@ -1,8 +1,14 @@
 import {describe, expect, it} from 'vitest';
 import * as v from 'valibot';
-import {broadcastSettingsSchema} from '@core/schema/youtube/youtube';
-import {templateSchema} from '@core/schema/services/service';
-import {parseYoutubeCommand} from '@core/schema/youtube/youtubeIpc';
+import {
+  broadcastSettingsSchema,
+  DEFAULT_BROADCAST_DETAILS,
+} from '@core/schema/youtube/youtube';
+import {serviceSchema, templateSchema} from '@core/schema/services/service';
+import {
+  parseYoutubeCommand,
+  parseYoutubeState,
+} from '@core/schema/youtube/youtubeIpc';
 import {
   preferencesSchema,
   withPreferenceDefaults,
@@ -22,6 +28,130 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('accepts the new preference and broadcast-scoped commands with bounded fields', () => {
+    expect(
+      parseYoutubeCommand({kind: 'saveDetails', details: {dvr: false}}).ok,
+    ).toBe(true);
+    expect(parseYoutubeCommand({kind: 'saveDetails', details: {}}).ok).toBe(
+      false,
+    );
+    expect(
+      parseYoutubeCommand({
+        kind: 'saveDetails',
+        details: DEFAULT_BROADCAST_DETAILS,
+      }).ok,
+    ).toBe(true);
+    expect(
+      parseYoutubeCommand({
+        kind: 'saveDetails',
+        details: {...DEFAULT_BROADCAST_DETAILS, category: 'text'},
+      }).ok,
+    ).toBe(false);
+    const preview = {
+      name: 'preview.png',
+      mime: 'image/png',
+      data: 'iVBORw0KGgo=',
+    };
+    expect(
+      parseYoutubeCommand({kind: 'saveThumbnail', thumbnail: preview}).ok,
+    ).toBe(true);
+    expect(
+      parseYoutubeCommand({
+        kind: 'saveThumbnail',
+        thumbnail: {...preview, mime: 'image/gif'},
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseYoutubeCommand({kind: 'saveThumbnail', thumbnail: null}).ok,
+    ).toBe(true);
+    const transition = {
+      kind: 'transitionBroadcast',
+      broadcastId: 'broadcast',
+      action: 'stop',
+    };
+    expect(parseYoutubeCommand(transition).ok).toBe(true);
+    expect(parseYoutubeCommand({...transition, broadcastId: ''}).ok).toBe(
+      false,
+    );
+    const privacy = {
+      kind: 'updatePrivacy',
+      broadcastId: 'broadcast',
+      privacy: 'private',
+    };
+    expect(parseYoutubeCommand(privacy).ok).toBe(true);
+    expect(parseYoutubeCommand({...privacy, privacy: 'everybody'}).ok).toBe(
+      false,
+    );
+    const metadata = {
+      ...privacy,
+      kind: 'updateBroadcast',
+      title: 'Title',
+      description: '',
+    };
+    expect(parseYoutubeCommand(metadata).ok).toBe(true);
+    expect(parseYoutubeCommand({...metadata, title: ''}).ok).toBe(false);
+    expect(
+      parseYoutubeCommand({
+        kind: 'create',
+        serviceId: 'service',
+        settings: SETTINGS,
+        directStart: true,
+      }).ok,
+    ).toBe(true);
+    expect(
+      parseYoutubeCommand({
+        kind: 'create',
+        serviceId: 'service',
+        settings: SETTINGS,
+        directStart: 'yes',
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('passes the stored client ID and strips credentials from state', () => {
+    const result = parseYoutubeState({
+      signedIn: true,
+      streams: [],
+      health: 'noData',
+      clientId: 'client-id',
+      clientSecret: 'private-field',
+      refreshToken: 'private-field',
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        signedIn: true,
+        streams: [],
+        health: 'noData',
+        clientId: 'client-id',
+      },
+    });
+  });
+
+  it('accepts bounded broadcast templates on service and template files', () => {
+    const file = {
+      format: 'llservice',
+      schemaVersion: 1,
+      id: 'a41e0c52-7e1f-4a2b-8c3d-4e5f60718293',
+      name: 'Service A',
+      order: [],
+    };
+    const youtube = {
+      title: '',
+      description: '',
+      privacy: 'private',
+    };
+    for (const schema of [serviceSchema, templateSchema]) {
+      expect(v.safeParse(schema, file).success).toBe(true);
+      expect(v.safeParse(schema, {...file, youtube}).success).toBe(true);
+      expect(
+        v.safeParse(schema, {
+          ...file,
+          youtube: {...youtube, description: 'x'.repeat(10001)},
+        }).success,
+      ).toBe(false);
+    }
+  });
   it('stores a bounded selected stream in preferences', () => {
     const input = {
       format: 'llsettings.preferences',
@@ -42,36 +172,7 @@ describe('broadcast settings', () => {
       }).success,
     ).toBe(false);
   });
-  it('stores bounded optional template fields and validates IPC commands', () => {
-    const template = {
-      format: 'llservice',
-      schemaVersion: 1,
-      id: 'a41e0c52-7e1f-4a2b-8c3d-4e5f60718293',
-      name: '예배',
-      order: [],
-      youtube: {
-        titleTemplate: '{예배}',
-        descriptionTemplate: '{본문}',
-        settings: SETTINGS,
-      },
-    };
-    expect(v.safeParse(templateSchema, template).success).toBe(true);
-    expect(
-      v.safeParse(templateSchema, {
-        ...template,
-        youtube: {
-          ...template.youtube,
-          titleTemplate: '',
-          descriptionTemplate: '',
-        },
-      }).success,
-    ).toBe(true);
-    expect(
-      v.safeParse(templateSchema, {
-        ...template,
-        youtube: {...template.youtube, titleTemplate: 'a'.repeat(1001)},
-      }).success,
-    ).toBe(false);
+  it('accepts broadcast creation and refuses an empty OAuth client ID', () => {
     expect(
       parseYoutubeCommand({
         kind: 'create',

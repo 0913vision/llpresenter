@@ -4,6 +4,7 @@ export interface Passage {
   chapter: string | number;
   verseStart: string | number;
   verseEnd: string | number;
+  endChapter?: number;
 }
 
 /** A song title and its optional hymn number. */
@@ -19,7 +20,6 @@ export interface WorshipSnapshot {
   worship?: string;
   sermonTitle?: string;
   passages?: readonly Passage[];
-  preacher?: string;
   songs?: readonly Song[];
   closingSong?: Song;
 }
@@ -30,7 +30,6 @@ export const TEMPLATE_VARIABLES = [
   '{예배}',
   '{설교 제목}',
   '{본문}',
-  '{설교자}',
   '{찬양 목록}',
   '{마지막 찬양}',
 ] as const;
@@ -41,15 +40,23 @@ export function formatPassages(passages: readonly Passage[]): string {
     .map((passage, index) => {
       const start = String(passage.verseStart).trim();
       const end = String(passage.verseEnd).trim();
-      const range = !end || start === end ? start : `${start}~${end}`;
       const chapter = String(passage.chapter).trim();
+      const range =
+        passage.endChapter !== undefined &&
+        String(passage.endChapter) !== chapter
+          ? `${start}~${passage.endChapter}:${end}`
+          : !end || start === end
+            ? start
+            : `${start}~${end}`;
+      const address = range ? `${chapter}:${range}` : `${chapter}장`;
       const previous = passages[index - 1];
       if (previous?.book === passage.book) {
-        return String(previous.chapter).trim() === chapter
+        return start &&
+          String(previous.endChapter ?? previous.chapter).trim() === chapter
           ? range
-          : `${chapter}:${range}`;
+          : address;
       }
-      return `${passage.book} ${chapter}:${range}`;
+      return `${passage.book} ${address}`;
     })
     .join(', ');
 }
@@ -66,7 +73,6 @@ export function fillTemplate(
     본문: snapshot.passages?.length
       ? formatPassages(snapshot.passages)
       : undefined,
-    설교자: snapshot.preacher,
     '찬양 목록': snapshot.songs
       ?.filter(song => song.title.trim())
       .map((song, index) => `${index + 1}. ${formatSong(song)}`)

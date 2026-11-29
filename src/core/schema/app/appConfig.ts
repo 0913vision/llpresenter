@@ -78,6 +78,7 @@ export const SHOW_TOOL_TABS = [
   'audio',
   'prop',
   'macro',
+  'youtube',
 ] as const;
 /** How the 매크로 panel shows its macros. */
 export const MACRO_VIEWS = ['grid', 'list'] as const;

@@ -1,0 +1,26 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.password {
+  width: 100%;
+  height: var(--size-control-md);
+  padding-inline: var(--space-10);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-well);
+  color: var(--text);
+  font: var(--type-body);
+}
+
+.password:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-field-focus);
+}
+
+.error {
+  color: var(--warning);
+}

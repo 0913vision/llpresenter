@@ -1,0 +1,239 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {afterEach, expect, it, vi} from 'vitest';
+import {createServiceId} from '@core/schema/common/ids';
+import type {ContentEdit, EditResult} from '@core/schema/services/contentEdit';
+import type {
+  YoutubeCommand,
+  YoutubeReply,
+  YoutubeState,
+} from '@core/schema/youtube/youtubeIpc';
+import type {Service} from '@core/schema/services/service';
+import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
+import {YoutubeTab} from '@renderer/features/tools/youtube/YoutubeTab';
+import {useOpenService} from '@renderer/session/service/openService';
+
+const SERVICE_ID = createServiceId('f144baf0-9751-4d7d-a743-4ab5d4d437a1');
+const SERVICE: Service = {
+  format: 'llservice',
+  schemaVersion: 1,
+  id: SERVICE_ID,
+  name: '예배 A',
+  youtube: {
+    title: '{예배} {날짜}',
+    description: '{설교 제목}',
+    privacy: 'private',
+  },
+  order: [],
+};
+const READY: YoutubeState = {
+  signedIn: true,
+  streams: [],
+  streamId: 'stream',
+  health: 'noData',
+};
+const CREATED: YoutubeState = {
+  ...READY,
+  broadcastId: 'broadcast',
+  serviceId: SERVICE_ID,
+  lifecycle: 'ready',
+  title: '방송 A',
+  description: '',
+  privacy: 'unlisted',
+  link: 'https://www.youtube.com/watch?v=broadcast',
+};
+
+function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
+  const command = vi
+    .fn<(request: YoutubeCommand) => Promise<YoutubeReply>>()
+    .mockResolvedValue(result);
+  const openPreferences = vi.fn();
+  const edit = vi
+    .fn<(request: ContentEdit) => Promise<EditResult>>()
+    .mockResolvedValue({
+      ok: true,
+      value: {id: SERVICE_ID, revision: 2},
+    });
+  window.llp = mockLlpApi({
+    youtube: {state: async () => state, command},
+    window: {openPreferences},
+    services: {
+      get: async () => ({revision: 1, access: 'editable', service: SERVICE}),
+    },
+    content: {edit},
+  });
+  useOpenService.setState({service: SERVICE});
+  render(<YoutubeTab />);
+  return {command, edit, openPreferences};
+}
+
+afterEach(() => {
+  cleanup();
+  useOpenService.setState({service: null});
+  delete window.llp;
+});
+
+it.each([
+  [{...READY, signedIn: false}, 'Google 로그인이 필요합니다.'],
+  [
+    {signedIn: true, streams: [], health: 'noData'} satisfies YoutubeState,
+    '스트림을 선택하십시오.',
+  ],
+] as const)('opens settings from an unavailable tab', async (state, label) => {
+  const {openPreferences, command} = mount(state);
+  await screen.findByText(label);
+  expect(screen.queryByRole('button', {name: '방송 생성'})).toBeNull();
+  await userEvent.click(screen.getByRole('button', {name: '자세히 보기'}));
+  expect(openPreferences).toHaveBeenCalledWith('youtube');
+  expect(command).not.toHaveBeenCalled();
+});
+
+it('saves raw service text and creates the broadcast from the filled preview', async () => {
+  const {command, edit} = mount(READY);
+  const title = await screen.findByRole<HTMLInputElement>('textbox', {
+    name: '방송 제목',
+  });
+  expect(title.value).toBe('{예배} {날짜}');
+  expect(
+    screen.getByRole('status', {name: '방송 제목 미리보기'}).textContent,
+  ).toMatch(/^예배 A \d{4}\.\d{2}\.\d{2}$/);
+  expect(
+    screen.getByRole<HTMLTextAreaElement>('textbox', {name: '방송 설명'}).value,
+  ).toBe('{설교 제목}');
+  fireEvent.change(title, {target: {value: '{예배} 방송'}});
+  await userEvent.click(screen.getByRole('button', {name: '방송 생성'}));
+  await waitFor(() => expect(command).toHaveBeenCalledOnce());
+  expect(edit).toHaveBeenCalledWith({
+    type: 'service.update',
+    baseRevision: 1,
+    service: {
+      ...SERVICE,
+      youtube: {
+        title: '{예배} 방송',
+        description: '{설교 제목}',
+        privacy: 'private',
+      },
+    },
+  });
+  expect(command.mock.calls[0]?.[0]).toMatchObject({
+    kind: 'create',
+    serviceId: SERVICE_ID,
+    directStart: true,
+    settings: {title: '예배 A 방송', privacy: 'private'},
+  });
+});
+
+it('inserts a variable at the caret and saves the template without creating a broadcast', async () => {
+  const {command, edit} = mount(READY);
+  const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: '방송 설명',
+  });
+  fireEvent.change(description, {target: {value: '[]'}});
+  description.setSelectionRange(1, 1);
+  await userEvent.click(
+    screen.getByRole('button', {name: '방송 설명 변수 삽입'}),
+  );
+  await userEvent.click(screen.getByRole('menuitemradio', {name: '{예배}'}));
+  expect(description.value).toBe('[{예배}]');
+  expect(
+    screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
+  ).toBe('[예배 A]');
+  await userEvent.click(screen.getByRole('button', {name: '공개 범위'}));
+  await userEvent.click(screen.getByRole('menuitemradio', {name: '일부 공개'}));
+  await userEvent.click(screen.getByRole('button', {name: '템플릿 저장'}));
+  expect(edit).toHaveBeenCalledWith({
+    type: 'service.update',
+    baseRevision: 1,
+    service: {
+      ...SERVICE,
+      youtube: {
+        title: '{예배} {날짜}',
+        description: '[{예배}]',
+        privacy: 'unlisted',
+      },
+    },
+  });
+  expect(command).not.toHaveBeenCalled();
+});
+
+it('does not create a broadcast if saving the revised template is refused', async () => {
+  const {command, edit} = mount(READY);
+  edit.mockResolvedValue({
+    ok: false,
+    error: {reason: 'read-only', message: 'Read only'},
+  });
+  const title = await screen.findByRole('textbox', {name: '방송 제목'});
+  fireEvent.change(title, {target: {value: 'Changed'}});
+  await userEvent.click(screen.getByRole('button', {name: '방송 생성'}));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '방송 템플릿을 저장하지 못했습니다.',
+  );
+  expect(command).not.toHaveBeenCalled();
+});
+
+it('copies the created link and shows a refused start reason', async () => {
+  const user = userEvent.setup();
+  const {command} = mount(CREATED, {
+    ok: false,
+    state: CREATED,
+    reason: '방송 신호가 없습니다.',
+  });
+  await screen.findByText('준비');
+  await user.click(screen.getByRole('button', {name: '복사'}));
+  expect(await navigator.clipboard.readText()).toBe(CREATED.link);
+  await user.click(screen.getByRole('button', {name: '방송 시작'}));
+  expect(command).toHaveBeenCalledWith({
+    kind: 'transitionBroadcast',
+    broadcastId: 'broadcast',
+    action: 'start',
+  });
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '방송 신호가 없습니다.',
+  );
+});
+
+it('changes visibility live and requires confirmation before stopping', async () => {
+  const state: YoutubeState = {...CREATED, lifecycle: 'live', health: 'good'};
+  const {command} = mount(state);
+  await screen.findByText('라이브');
+  expect(screen.getByText('좋음')).toBeDefined();
+  await userEvent.click(screen.getByRole('button', {name: '공개 범위'}));
+  await userEvent.click(screen.getByRole('menuitemradio', {name: '비공개'}));
+  expect(command).toHaveBeenCalledWith({
+    kind: 'updatePrivacy',
+    broadcastId: 'broadcast',
+    privacy: 'private',
+  });
+  await userEvent.click(screen.getByRole('button', {name: '방송 중단'}));
+  const dialog = screen.getByRole('alertdialog');
+  expect(command).toHaveBeenCalledTimes(1);
+  await userEvent.click(within(dialog).getByRole('button', {name: '취소'}));
+  expect(command).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', {name: '방송 중단'}));
+  await userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: '방송 중단',
+    }),
+  );
+  expect(command).toHaveBeenLastCalledWith({
+    kind: 'transitionBroadcast',
+    broadcastId: 'broadcast',
+    action: 'stop',
+  });
+});
+
+it('preserves the ended state until the operator starts a new setup', async () => {
+  const {command} = mount({...CREATED, lifecycle: 'complete'});
+  await screen.findByText('종료');
+  expect(screen.queryByRole('button', {name: '방송 시작'})).toBeNull();
+  await userEvent.click(screen.getByRole('button', {name: '새 방송'}));
+  expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
+  expect(command).not.toHaveBeenCalled();
+});

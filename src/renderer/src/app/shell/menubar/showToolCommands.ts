@@ -10,6 +10,7 @@ export const TOOL_COMMANDS: Readonly<Record<ShowTool, string>> = {
   message: 'tools.messages',
   prop: 'tools.props',
   macro: 'tools.macros',
+  youtube: 'tools.youtube',
 };
 
 /** Opens a 진행 도구 tab in 진행. */

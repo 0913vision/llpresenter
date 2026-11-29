@@ -12,7 +12,6 @@ describe('broadcast templates', () => {
       '{예배}',
       '{설교 제목}',
       '{본문}',
-      '{설교자}',
       '{찬양 목록}',
       '{마지막 찬양}',
     ]);
@@ -34,6 +33,22 @@ describe('broadcast templates', () => {
         {book: '창세기', chapter: 1, verseStart: 1, verseEnd: 2},
       ]),
     ).toBe('요한복음 3:16~18, 20, 4:1, 창세기 1:1~2');
+  });
+
+  it('formats cross-chapter ranges and whole chapters', () => {
+    expect(
+      formatPassages([
+        {
+          book: '요한복음',
+          chapter: 3,
+          verseStart: 16,
+          endChapter: 4,
+          verseEnd: 2,
+        },
+        {book: '요한복음', chapter: 4, verseStart: 5, verseEnd: 5},
+        {book: '요한복음', chapter: 6, verseStart: '', verseEnd: ''},
+      ]),
+    ).toBe('요한복음 3:16~4:2, 5, 6장');
   });
 
   it('leaves missing variables visible and numbers hymns', () => {

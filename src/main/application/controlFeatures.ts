@@ -121,6 +121,7 @@ export function startControlFeatures(
   const stopYoutube = registerYoutube(control, log, {
     settings: data.settings,
     apply: data.applySettingsEdit,
+    settingsContents: () => settingsWindow.webContents,
   });
   shutdown.add({name: 'stop YouTube channels', run: stopYoutube});
   const stopMediaBackend = registerMediaBackend({

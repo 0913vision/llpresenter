@@ -1,13 +1,19 @@
-import type {BroadcastSettings} from '@core/schema/youtube/youtube';
+import {
+  parseYoutubeCategory,
+  type BroadcastSettings,
+} from '@core/schema/youtube/youtube';
 import {
   parseYoutubeResponse,
   type YoutubeItem,
 } from '@core/schema/youtube/youtubeResponse';
 import type {OAuth} from './oauth';
+import type {YoutubeThumbnail} from '@core/schema/youtube/youtubeIpc';
+import {thumbnailBytes} from './preferences';
 
 interface CallOptions {
   query: Record<string, string>;
   body?: unknown;
+  media?: YoutubeThumbnail;
   broadcastId: string;
 }
 
@@ -50,6 +56,26 @@ export class YoutubeClient {
     return items.slice(0, 500);
   }
 
+  async categories(): Promise<Array<{id: string; title: string}>> {
+    const result = await this.call('videoCategories', 'GET', {
+      query: {part: 'snippet', regionCode: 'KR', hl: 'ko'},
+      broadcastId: '',
+    });
+    return (result.items ?? [])
+      .flatMap(item => {
+        const title = item.snippet?.title?.trim();
+        if (
+          !item.snippet?.assignable ||
+          !title ||
+          !parseYoutubeCategory(item.id).ok
+        ) {
+          return [];
+        }
+        return [{id: item.id, title: title.slice(0, 256)}];
+      })
+      .slice(0, 100);
+  }
+
   async stream(id: string): Promise<YoutubeItem | undefined> {
     const result = await this.call('liveStreams', 'GET', {
       query: {part: 'snippet,status', id},
@@ -66,7 +92,10 @@ export class YoutubeClient {
     return result.items?.find(item => item.id === id);
   }
 
-  async create(settings: BroadcastSettings): Promise<YoutubeItem> {
+  async create(
+    settings: BroadcastSettings,
+    directStart = false,
+  ): Promise<YoutubeItem> {
     return this.itemCall('liveBroadcasts', 'POST', {
       query: {part: 'snippet,status,contentDetails'},
       broadcastId: '',
@@ -85,6 +114,7 @@ export class YoutubeClient {
           enableAutoStart: settings.autoStart,
           enableAutoStop: settings.autoStop,
           enableDvr: settings.dvr,
+          ...(directStart ? {monitorStream: {enableMonitorStream: false}} : {}),
         },
       },
     });
@@ -112,6 +142,14 @@ export class YoutubeClient {
     });
   }
 
+  async setThumbnail(id: string, media: YoutubeThumbnail): Promise<void> {
+    await this.call('/upload/youtube/v3/thumbnails/set', 'POST', {
+      query: {videoId: id, uploadType: 'media'},
+      broadcastId: id,
+      media,
+    });
+  }
+
   async update(
     id: string,
     settings: Pick<BroadcastSettings, 'title' | 'description' | 'privacy'>,
@@ -130,6 +168,17 @@ export class YoutubeClient {
         },
         status: {privacyStatus: settings.privacy},
       },
+    });
+  }
+
+  async updatePrivacy(
+    id: string,
+    privacy: BroadcastSettings['privacy'],
+  ): Promise<void> {
+    await this.itemCall('liveBroadcasts', 'PUT', {
+      query: {part: 'status'},
+      broadcastId: id,
+      body: {id, status: {privacyStatus: privacy}},
     });
   }
 
@@ -156,20 +205,28 @@ export class YoutubeClient {
   private async call(
     operation: string,
     method: string,
-    {query, body, broadcastId}: CallOptions,
+    {query, body, broadcastId, media}: CallOptions,
   ) {
     let outcome = 'failed';
     try {
       const url = new URL(operation, this.options.baseUrl);
       url.search = new URLSearchParams(query).toString();
+      const content = media
+        ? new Uint8Array(thumbnailBytes(media))
+        : body === undefined
+          ? undefined
+          : JSON.stringify(body);
       const send = async (token: string): Promise<Response> =>
         this.options.fetch(url, {
           method,
           headers: {
             authorization: `Bearer ${token}`,
-            ...(body === undefined ? {} : {'content-type': 'application/json'}),
+            ...(content === undefined
+              ? {}
+              : {'content-type': media?.mime ?? 'application/json'}),
           },
-          ...(body === undefined ? {} : {body: JSON.stringify(body)}),
+          ...(content === undefined ? {} : {body: content}),
+          signal: AbortSignal.timeout(15000),
         });
       let response = await send(await this.options.oauth.token());
       if (response.status === 401) {

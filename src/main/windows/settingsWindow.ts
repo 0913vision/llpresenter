@@ -40,6 +40,7 @@ export interface SettingsWindowOptions extends SettingsWindowFrameOptions {
  * removes it, and `replaceControl` points it at a new control window.
  */
 export interface SettingsWindowRegistration {
+  readonly webContents?: WebContents | undefined;
   readonly close: (requireSaved?: boolean) => Promise<boolean>;
   readonly dispose: () => Promise<void>;
   readonly replaceControl: (control: BrowserWindow) => void;
@@ -74,6 +75,10 @@ class PreparedSettingsWindow implements SettingsWindowRegistration {
   };
 
   private readonly ipc: IpcHost;
+
+  get webContents(): WebContents | undefined {
+    return this.win?.isDestroyed() === false ? this.win.webContents : undefined;
+  }
 
   constructor(private readonly options: SettingsWindowOptions) {
     this.control = options.control;

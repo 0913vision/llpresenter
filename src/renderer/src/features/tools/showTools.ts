@@ -8,6 +8,7 @@ export const SHOW_TOOLS = [
   {value: 'audio', label: '오디오', scrolls: false},
   {value: 'prop', label: '그래픽', scrolls: true},
   {value: 'macro', label: '매크로', scrolls: false},
+  {value: 'youtube', label: '유튜브', scrolls: true},
 ] as const satisfies ReadonlyArray<{
   value: string;
   label: string;

@@ -1,0 +1,222 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {afterEach, expect, it, vi} from 'vitest';
+import type {
+  YoutubeCommand,
+  YoutubeReply,
+  YoutubeState,
+} from '@core/schema/youtube/youtubeIpc';
+import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
+import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
+import {YoutubePage} from '@renderer/features/preferences/pages/YoutubePage';
+
+const SIGNED_OUT: YoutubeState = {
+  signedIn: false,
+  streams: [],
+  health: 'noData',
+};
+const SIGNED_IN: YoutubeState = {
+  ...SIGNED_OUT,
+  signedIn: true,
+  clientId: 'saved-client',
+  channel: 'Channel A',
+  streams: [{id: 'stream', title: 'Studio A'}],
+};
+const CATEGORIES = [
+  {id: '22', title: '인물 및 블로그'},
+  {id: '24', title: '엔터테인먼트'},
+];
+
+function mount(
+  initialState: YoutubeState,
+  catalog: typeof CATEGORIES | null = CATEGORIES,
+) {
+  let state = initialState;
+  const command = vi
+    .fn<(request: YoutubeCommand) => Promise<YoutubeReply>>()
+    .mockImplementation(async request => {
+      if (request.kind === 'signIn') state = SIGNED_IN;
+      if (request.kind === 'signOut') state = SIGNED_OUT;
+      if (request.kind === 'pickStream') {
+        state = {...state, streamId: request.streamId};
+      }
+      if (request.kind === 'listCategories') {
+        return catalog
+          ? {ok: true, state: {...state, categories: catalog}}
+          : {ok: false, state};
+      }
+      if (request.kind === 'saveDetails') {
+        state = {
+          ...state,
+          details: {
+            ...(state.details ?? DEFAULT_BROADCAST_DETAILS),
+            ...request.details,
+          },
+        };
+      }
+      return {ok: true, state};
+    });
+  window.llp = mockLlpApi({
+    youtube: {state: async () => state, command},
+  });
+  const view = render(<YoutubePage />);
+  return {command, ...view};
+}
+
+afterEach(() => {
+  cleanup();
+  delete window.llp;
+});
+
+it('submits the entered credentials and only shows the stored client ID', async () => {
+  const {command} = mount(SIGNED_OUT);
+  const id = screen.getByRole<HTMLInputElement>('textbox', {
+    name: '클라이언트 ID',
+  });
+  const secret =
+    screen.getByLabelText<HTMLInputElement>('클라이언트 보안 비밀번호');
+  expect(secret.type).toBe('password');
+  fireEvent.change(id, {target: {value: 'entered-client'}});
+  fireEvent.change(secret, {target: {value: 'typed-secret'}});
+  await userEvent.click(screen.getByRole('button', {name: '로그인'}));
+  await screen.findByText('Channel A');
+  expect(command).toHaveBeenCalledWith({
+    kind: 'signIn',
+    clientId: 'entered-client',
+    clientSecret: 'typed-secret',
+  });
+  expect(id.value).toBe('saved-client');
+  expect(secret.value).toBe('');
+  await userEvent.click(screen.getByRole('button', {name: '스트림'}));
+  await userEvent.click(screen.getByRole('menuitemradio', {name: 'Studio A'}));
+  expect(command).toHaveBeenCalledWith({
+    kind: 'pickStream',
+    streamId: 'stream',
+  });
+  await waitFor(() =>
+    expect(screen.getByRole('button', {name: '스트림'}).textContent).toBe(
+      'Studio A',
+    ),
+  );
+  await userEvent.click(screen.getByRole('button', {name: '로그아웃'}));
+  expect(command).toHaveBeenCalledWith({kind: 'signOut'});
+  expect(await screen.findByRole('button', {name: '로그인'})).toBeDefined();
+  expect(secret.value).toBe('');
+});
+
+it('loads named categories and applies every broadcast detail as it changes', async () => {
+  const {command, container} = mount({
+    ...SIGNED_IN,
+    thumbnailName: 'previous.png',
+  });
+  await screen.findByText('인물 및 블로그');
+  expect(command).toHaveBeenCalledWith({kind: 'listCategories'});
+  await userEvent.click(screen.getByRole('button', {name: '카테고리'}));
+  await userEvent.click(
+    screen.getByRole('menuitemradio', {name: '엔터테인먼트'}),
+  );
+  expect(command).toHaveBeenLastCalledWith({
+    kind: 'saveDetails',
+    details: {category: '24'},
+  });
+  expect(await screen.findByText('엔터테인먼트')).toBeDefined();
+  await userEvent.click(screen.getByRole('button', {name: '지연 시간'}));
+  await userEvent.click(screen.getByRole('menuitemradio', {name: '매우 짧음'}));
+  expect(command).toHaveBeenLastCalledWith({
+    kind: 'saveDetails',
+    details: {latency: 'ultraLow'},
+  });
+  for (const [name, details] of [
+    ['아동용 영상인가요?', {madeForKids: true}],
+    ['자동 시작 사용', {autoStart: true}],
+    ['자동 중단 사용', {autoStop: true}],
+    ['DVR 사용', {dvr: false}],
+  ] as const) {
+    await userEvent.click(screen.getByRole('checkbox', {name}));
+    expect(command).toHaveBeenLastCalledWith({kind: 'saveDetails', details});
+  }
+  expect(
+    within(screen.getByRole('group', {name: '방송 설정'})).queryByRole(
+      'button',
+      {name: '저장'},
+    ),
+  ).toBeNull();
+  const fileInput =
+    container.querySelector<HTMLInputElement>('input[type=file]');
+  if (!fileInput) throw new Error('Expected thumbnail file input');
+  fireEvent.change(fileInput, {
+    target: {files: [new File(['invalid'], 'bad.gif', {type: 'image/gif'})]},
+  });
+  expect(screen.getByRole('alert').textContent).toContain('PNG');
+  expect(
+    command.mock.calls.some(([request]) => request.kind === 'saveThumbnail'),
+  ).toBe(false);
+  await act(async () => {
+    fireEvent.change(fileInput, {
+      target: {
+        files: [
+          new File(
+            [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+            'image.png',
+            {type: 'image/png'},
+          ),
+        ],
+      },
+    });
+  });
+  await waitFor(() =>
+    expect(command).toHaveBeenCalledWith({
+      kind: 'saveThumbnail',
+      thumbnail: {name: 'image.png', mime: 'image/png', data: 'iVBORw0KGgo='},
+    }),
+  );
+  await userEvent.click(screen.getByRole('button', {name: '삭제'}));
+  expect(command).toHaveBeenCalledWith({
+    kind: 'saveThumbnail',
+    thumbnail: null,
+  });
+});
+
+it.each([
+  {
+    state: {...SIGNED_OUT, categoryName: '보관한 이름'},
+    display: '보관한 이름',
+    request: false,
+  },
+  {state: SIGNED_OUT, display: '22', request: false},
+  {
+    state: {...SIGNED_IN, categoryName: '보관한 이름'},
+    display: '보관한 이름',
+    request: true,
+  },
+])(
+  'disables category selection when signed out or offline',
+  async ({state, display, request}) => {
+    const {command} = mount(state, null);
+    await screen.findByText(display);
+    const category = screen.getByRole('button', {name: '카테고리'});
+    expect(category.getAttribute('aria-disabled')).toBe('true');
+    if (request) {
+      await waitFor(() =>
+        expect(command).toHaveBeenCalledWith({kind: 'listCategories'}),
+      );
+    } else expect(command).not.toHaveBeenCalled();
+    await userEvent.click(category);
+    expect(screen.queryByRole('menu', {name: '카테고리'})).toBeNull();
+    await userEvent.click(
+      screen.getByRole('checkbox', {name: '자동 시작 사용'}),
+    );
+    expect(command).toHaveBeenCalledWith({
+      kind: 'saveDetails',
+      details: {autoStart: true},
+    });
+  },
+);

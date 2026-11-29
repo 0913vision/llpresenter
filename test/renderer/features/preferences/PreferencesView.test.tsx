@@ -364,12 +364,22 @@ describe('PreferencesView', () => {
       '이름표',
       '미디어',
       '성경',
+      '유튜브',
       '단축키',
       '정보',
     ]);
     await openPage('단축키');
     expect(screen.getByRole('heading').textContent).toBe('단축키');
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('opens the YouTube account and defaults from the preferences list', async () => {
+    await mount();
+    await openPage('유튜브');
+    expect(screen.getByRole('heading', {name: '유튜브'})).toBeDefined();
+    expect(
+      screen.getByLabelText('클라이언트 보안 비밀번호').getAttribute('type'),
+    ).toBe('password');
   });
 
   it('saves the clear fade duration for the selected target', async () => {

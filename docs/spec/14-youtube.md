@@ -40,34 +40,45 @@ before; the app never starts or stops OBS.
 
 ## Templates
 
-- Each 템플릿 has a 방송 제목 and a 방송 설명 with variables in braces, and a
-  공개 범위 and the other OBS fields as its defaults. The title and description
-  start empty, and the operator writes their own wording. The app offers the
-  variables for insertion and never selects text based on a 예배 name. Any
-  Friday notice or closing section is text written in that template.
+- Each 예배 can store its own 방송 제목 and 방송 설명 with variables in braces,
+  and a 공개 범위 default. A reused 예배 keeps the same template text between
+  broadcasts. Saving the 예배 as a 템플릿 copies those settings, and creating a
+  예배 from a 템플릿 copies them into the new file. The title and description
+  start empty, and the operator writes their own wording, including any speaker
+  name or notice. The app offers variables for insertion.
 - `{날짜}` is today's local date when the template is filled, formatted as
   `2026.11.29`. It is not a field of the 예배: one 예배 file can be reused each
   week. The filling snapshot carries the current date supplied at fill time.
 - The remaining variables come from the open 예배: `{예배}` (the 예배 name),
   `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the book once
-  per book, the chapter once per chapter, joined with commas), `{설교자}`,
-  `{찬양 목록}` (numbered, hymns as `제목 (새찬송가 N장)`), `{마지막 찬양}`. A
-  variable with nothing to fill stays visible as the variable, so a missing
-  value is seen before the broadcast is made.
+  per book, the chapter once per chapter, joined with commas), `{찬양 목록}`
+  (numbered, hymns as `제목 (새찬송가 N장)`), `{마지막 찬양}`. A variable with
+  nothing to fill stays visible as the variable, so a missing value is seen
+  before the broadcast is made.
 
 ## Use
 
-- **Before the service.** In the 예배's 유튜브 방송 rows the operator sees the
-  filled title and description, can edit them for this 예배, and presses 방송
-  생성. The app creates the broadcast with the 템플릿's settings, binds it to
-  the picked stream, and shows its link.
-- **During the service.** The rows show the broadcast's state (준비, 테스트,
+- **Before the service.** The 유튜브 tab follows 매크로 in 진행 도구. The
+  operator edits the open 예배's title and description templates and visibility
+  default. A variable picker inserts into each field. A read-only preview under
+  the field shows the text YouTube receives. 템플릿 저장 saves the edits to the
+  예배. 방송 생성 also saves edits before sending the filled text. The app uses
+  the broadcast defaults in 환경설정, binds the broadcast to the picked stream,
+  and shows a link with a copy button. When an account or stream is missing, the
+  tab shows its status and 자세히 보기.
+- **During the service.** The tab shows the broadcast's state (준비, 테스트,
   라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
   takes the broadcast live when OBS is sending; with 자동 시작 사용 it goes live
   by itself when OBS starts. 방송 중단 ends it after a question, as OBS asks,
   because an ended broadcast can't continue; a Stream Deck button needs a second
   press within 3 seconds instead. The 공개 범위 and the title can be changed
   while it is live.
+- **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. It holds the
+  Google OAuth client ID and masked secret entry, account and stream selection,
+  broadcast defaults (category, made for kids, latency, auto-start, auto-stop,
+  DVR, and thumbnail). Changes take effect as they are made. YouTube supplies
+  the category names in Korean. The category selector is disabled when signed
+  out or offline and shows the saved name, or the ID when the name is unknown.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
 - Every call to YouTube writes one INFO line (what, the broadcast id, the

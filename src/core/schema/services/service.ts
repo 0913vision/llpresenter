@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import {broadcastSettingsSchema} from '../youtube/youtube';
+import {youtubeTemplateFields} from '../youtube/youtube';
 import type {Result} from '@core/common/result';
 import {biblePassageSchema} from '../bible/biblePassage';
 import {
@@ -111,6 +111,8 @@ const orderSchema = v.pipe(
   v.maxLength(SERVICE_LIMITS.items),
 );
 
+const youtubeTemplate = jsonObject(youtubeTemplateFields);
+
 /**
  * A 예배 순서 as its file holds it. A value from another process goes through
  * `checkPart`, which handles keys the way a file read does.
@@ -120,6 +122,7 @@ export const serviceSchema = jsonObject({
   schemaVersion: positiveInteger,
   id: serviceIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
+  youtube: v.exactOptional(youtubeTemplate),
   order: orderSchema,
 });
 
@@ -129,13 +132,7 @@ export const templateSchema = jsonObject({
   schemaVersion: positiveInteger,
   id: templateIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
-  youtube: v.exactOptional(
-    jsonObject({
-      titleTemplate: v.pipe(v.string(), v.maxLength(1000)),
-      descriptionTemplate: v.pipe(v.string(), v.maxLength(10000)),
-      settings: broadcastSettingsSchema,
-    }),
-  ),
+  youtube: v.exactOptional(youtubeTemplate),
   order: orderSchema,
 });
 

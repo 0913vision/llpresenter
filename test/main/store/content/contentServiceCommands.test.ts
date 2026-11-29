@@ -46,6 +46,38 @@ describe('ContentStore 예배 순서 and 템플릿 edits', () => {
     expect(order.map(({id: itemIdOf}) => itemIdOf)).not.toContain(itemId(21));
     const emptyId = empty.ok ? empty.value.id : '';
     expect(store.service(emptyId)?.service.order).toEqual([]);
+    expect(store.service(emptyId)?.service.youtube).toBeUndefined();
+  });
+
+  it('copies the broadcast template to a saved template and a new service', async () => {
+    const {store} = setUp([serviceFile(SUNDAY_ID, [])]);
+    const source = store.service(SUNDAY);
+    if (!source) throw new Error('Expected the existing service');
+    const youtube = {
+      title: '{예배} {날짜}',
+      description: '{본문}',
+      privacy: 'unlisted',
+    } as const;
+    const updated = await store.apply({
+      type: 'service.update',
+      baseRevision: source.revision,
+      service: {...source.service, youtube},
+    });
+    expect(updated.ok).toBe(true);
+    const saved = await store.apply({
+      type: 'service.saveAsTemplate',
+      serviceId: SUNDAY,
+      name: 'Broadcast',
+    });
+    if (!saved.ok) throw new Error('Expected the saved template');
+    expect(store.template(saved.value.id)?.template.youtube).toEqual(youtube);
+    const created = await store.apply({
+      type: 'service.create',
+      name: 'Service B',
+      templateId: testId(templateIdSchema, saved.value.id),
+    });
+    if (!created.ok) throw new Error('Expected the new service');
+    expect(store.service(created.value.id)?.service.youtube).toEqual(youtube);
   });
 
   it('appends imported items in source order with new ids, from a 예배 순서 or a 템플릿', async () => {

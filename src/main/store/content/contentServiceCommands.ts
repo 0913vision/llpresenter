@@ -57,6 +57,9 @@ class ServiceContentCommands {
       schemaVersion: SCHEMA_VERSION,
       id,
       name,
+      ...(template?.data.youtube === undefined
+        ? {}
+        : {youtube: template.data.youtube}),
       order: template === null ? [] : copiedItems(template.data.order),
     };
     const file = join(
@@ -193,6 +196,9 @@ class ServiceContentCommands {
       schemaVersion: SCHEMA_VERSION,
       id,
       name,
+      ...(service.data.youtube === undefined
+        ? {}
+        : {youtube: service.data.youtube}),
       order: copiedItems(service.data.order),
     };
     const file = join(

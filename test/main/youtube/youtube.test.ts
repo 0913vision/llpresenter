@@ -8,7 +8,11 @@ import {
 } from '@main/youtube/oauth';
 import {YoutubeClient} from '@main/youtube/client';
 import {YoutubeController} from '@main/youtube/controller';
-import type {SavedYoutubeBroadcast} from '@core/schema/youtube/youtubeIpc';
+import type {
+  SavedYoutubeBroadcast,
+  YoutubePreferences,
+} from '@core/schema/youtube/youtubeIpc';
+import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
 import type {YoutubePersistence} from '@main/youtube/persistence';
 
 let server: Server | undefined;
@@ -55,6 +59,7 @@ describe('YouTube account and broadcast', () => {
     let calls = 0;
     let exchangeBody = '';
     let bindAttempts = 0;
+    let categoriesAvailable = true;
     server = createServer((request, response) => {
       const url = new URL(request.url ?? '/', 'http://127.0.0.1');
       if (url.pathname === '/token') {
@@ -79,6 +84,22 @@ describe('YouTube account and broadcast', () => {
       calls += 1;
       if (request.headers.authorization === 'Bearer old') {
         response.writeHead(401).end('{}');
+      } else if (url.pathname === '/videoCategories') {
+        expect(url.searchParams.get('regionCode')).toBe('KR');
+        expect(url.searchParams.get('hl')).toBe('ko');
+        if (categoriesAvailable) {
+          response.end(
+            JSON.stringify({
+              items: [
+                {id: '22', snippet: {title: '항목 A', assignable: true}},
+                {id: '24', snippet: {title: '항목 B', assignable: true}},
+                {id: '25', snippet: {title: '항목 C', assignable: false}},
+              ],
+            }),
+          );
+        } else {
+          response.writeHead(503).end('{}');
+        }
       } else if (url.pathname === '/liveStreams') {
         response.end(
           JSON.stringify({
@@ -100,6 +121,12 @@ describe('YouTube account and broadcast', () => {
         bindAttempts += 1;
         if (bindAttempts === 1) response.writeHead(403).end('{}');
         else response.end(JSON.stringify({id: 'broadcast'}));
+      } else if (
+        url.pathname === '/liveBroadcasts' &&
+        request.method === 'PUT'
+      ) {
+        expect(url.searchParams.get('part')).toBe('status');
+        response.end(JSON.stringify({id: 'broadcast'}));
       } else if (url.pathname === '/videos') {
         response.end(JSON.stringify({id: 'broadcast'}));
       } else if (url.pathname === '/liveBroadcasts/transition') {
@@ -199,9 +226,18 @@ describe('YouTube account and broadcast', () => {
     expect(result.ok).toBe(false);
     expect(result.reason).toContain('OBS');
     controller.dispose();
+    let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
     const restarted = new YoutubeController(oauth, client, {
       changed: () => undefined,
       persistence,
+      preferences: {
+        async read() {
+          return preferences;
+        },
+        async write(value) {
+          preferences = value;
+        },
+      },
     });
     await restarted.initialize();
     expect(restarted.get()).toMatchObject({
@@ -209,10 +245,70 @@ describe('YouTube account and broadcast', () => {
       serviceId: 'service',
       streamId: 'stream',
     });
+    expect(
+      await restarted.command({
+        kind: 'updatePrivacy',
+        broadcastId: 'old-broadcast',
+        privacy: 'private',
+      }),
+    ).toMatchObject({ok: false});
+    expect(
+      await restarted.command({
+        kind: 'updatePrivacy',
+        broadcastId: 'broadcast',
+        privacy: 'private',
+      }),
+    ).toMatchObject({ok: true, state: {privacy: 'private'}});
+    expect(
+      await restarted.command({
+        kind: 'transitionBroadcast',
+        broadcastId: 'broadcast',
+        action: 'stop',
+      }),
+    ).toMatchObject({ok: false});
     expect((await restarted.command({kind: 'stop'})).ok).toBe(true);
     expect(saved).toBeNull();
+    const choices = await restarted.command({kind: 'listCategories'});
+    expect(choices.ok).toBe(true);
+    expect(choices.state.categories).toEqual([
+      {id: '22', title: '항목 A'},
+      {id: '24', title: '항목 B'},
+    ]);
+    expect(preferences.categoryName).toBe('항목 A');
+    expect(
+      (
+        await restarted.command({
+          kind: 'saveDetails',
+          details: {category: '24'},
+        })
+      ).ok,
+    ).toBe(true);
+    expect(
+      (await restarted.command({kind: 'saveDetails', details: {dvr: false}}))
+        .ok,
+    ).toBe(true);
+    expect(
+      (
+        await restarted.command({
+          kind: 'saveDetails',
+          details: {category: '25'},
+        })
+      ).ok,
+    ).toBe(false);
+    expect(preferences).toMatchObject({
+      category: '24',
+      categoryName: '항목 B',
+      dvr: false,
+    });
+    categoriesAvailable = false;
+    const offline = await restarted.command({kind: 'listCategories'});
+    expect(offline.ok).toBe(false);
+    expect(offline.state.categories).toBeUndefined();
+    expect(offline.state.categoryName).toBe('항목 B');
+    expect(
+      (await restarted.command({kind: 'signOut'})).state.categoryName,
+    ).toBe('항목 B');
     restarted.dispose();
-    await oauth.signOut();
     expect(credentials).toBeNull();
   });
 });

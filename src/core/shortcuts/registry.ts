@@ -174,6 +174,7 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
     ['tools.messages', '메시지', '진행 도구', ['show'], ['ctrl KeyM']],
     ['tools.props', '그래픽', '진행 도구', ['show'], ['ctrl shift KeyP']],
     ['tools.macros', '매크로', '진행 도구', ['show'], []],
+    ['tools.youtube', '유튜브', '진행 도구', ['show'], []],
     ['tools.actionPalette', '동작 팔레트', '진행 도구', ['show'], ['alt KeyC']],
     ['bible.focus', '성경 구절 찾기', '진행 도구', ['show'], ['ctrl KeyB']],
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(

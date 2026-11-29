@@ -43,14 +43,14 @@ function stageReady() {
 }
 
 it.each([
-  ['normal', ['메시지', '타이머', '오디오', '그래픽', '매크로'], []],
-  ['wide', ['메시지', '타이머', '오디오', '그래픽', '매크로'], []],
-  ['narrow', ['메시지', '타이머'], ['오디오', '그래픽', '매크로']],
+  ['normal', ['메시지', '타이머', '오디오', '그래픽', '매크로', '유튜브'], []],
+  ['wide', ['메시지', '타이머', '오디오', '그래픽', '매크로', '유튜브'], []],
+  ['narrow', ['메시지', '타이머'], ['오디오', '그래픽', '매크로', '유튜브']],
 ] as const)(
   'keeps every tool accessible in a %s window',
   async (sizeClass, visible, overflow) => {
     widths.resize(
-      sizeClass === 'wide' ? 1000 : sizeClass === 'narrow' ? 180 : 300,
+      sizeClass === 'wide' ? 1000 : sizeClass === 'narrow' ? 180 : 360,
     );
     render(<ShowToolsPanel sizeClass={sizeClass} />);
     await stageReady();
@@ -80,7 +80,7 @@ it.each([
         screen.getByRole('tab', {name}).getAttribute('aria-selected'),
       ).toBe('true');
     }
-    expect(screen.getByRole('tabpanel', {name: '매크로'})).toBeDefined();
+    expect(screen.getByRole('tabpanel', {name: '유튜브'})).toBeDefined();
     expect(
       screen.getByRole('button', {name: '더 보기'}).hasAttribute('data-active'),
     ).toBe(false);
@@ -88,6 +88,7 @@ it.each([
 );
 
 it('opens macro controls and marks the latest live macro', async () => {
+  widths.resize(360);
   render(<ShowToolsPanel sizeClass="normal" />);
   await stageReady();
   await userEvent.click(screen.getByRole('tab', {name: '매크로'}));

@@ -6,6 +6,7 @@ const snippet = v.object({
   description: v.optional(v.string()),
   scheduledStartTime: v.optional(v.string()),
   channelId: v.optional(v.string()),
+  assignable: v.optional(v.boolean()),
 });
 const status = v.object({
   privacyStatus: v.optional(v.string()),

@@ -1,6 +1,34 @@
 import * as v from 'valibot';
 import {parsePayload, payloadObject} from '../common/payload';
-import {broadcastSettingsSchema} from './youtube';
+import {
+  broadcastDetailFields,
+  broadcastSettingsSchema,
+  youtubePrivacySchema,
+} from './youtube';
+
+export const THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+const thumbnailName = v.pipe(v.string(), v.minLength(1), v.maxLength(255));
+const categoryName = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
+const thumbnail = payloadObject({
+  name: thumbnailName,
+  mime: v.picklist(['image/jpeg', 'image/png']),
+  data: v.pipe(
+    v.string(),
+    v.minLength(4),
+    v.maxLength(4 * Math.ceil(THUMBNAIL_MAX_BYTES / 3)),
+    v.regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  ),
+});
+export type YoutubeThumbnail = v.InferOutput<typeof thumbnail>;
+const preferences = payloadObject({
+  ...broadcastDetailFields,
+  categoryName: v.optional(categoryName),
+  thumbnail: v.optional(thumbnail),
+});
+export type YoutubePreferences = v.InferOutput<typeof preferences>;
+export function parseYoutubePreferences(value: unknown) {
+  return parsePayload(preferences, value);
+}
 
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
 const savedBroadcast = payloadObject({
@@ -16,15 +44,39 @@ export function parseSavedYoutubeBroadcast(value: unknown) {
   return parsePayload(savedBroadcast, value);
 }
 const text = v.pipe(v.string(), v.maxLength(5000));
+const detailChanges = v.pipe(
+  payloadObject({
+    category: v.exactOptional(broadcastDetailFields.category),
+    madeForKids: v.exactOptional(broadcastDetailFields.madeForKids),
+    latency: v.exactOptional(broadcastDetailFields.latency),
+    autoStart: v.exactOptional(broadcastDetailFields.autoStart),
+    autoStop: v.exactOptional(broadcastDetailFields.autoStop),
+    dvr: v.exactOptional(broadcastDetailFields.dvr),
+  }),
+  v.check(
+    value => Object.keys(value).length > 0,
+    'Choose a broadcast detail to save',
+  ),
+);
 const command = v.union([
   payloadObject({kind: v.literal('signIn'), clientId: id, clientSecret: id}),
   payloadObject({kind: v.literal('signOut')}),
   payloadObject({kind: v.literal('listStreams')}),
+  payloadObject({kind: v.literal('listCategories')}),
   payloadObject({kind: v.literal('pickStream'), streamId: id}),
+  payloadObject({
+    kind: v.literal('saveDetails'),
+    details: detailChanges,
+  }),
+  payloadObject({
+    kind: v.literal('saveThumbnail'),
+    thumbnail: v.nullable(thumbnail),
+  }),
   payloadObject({
     kind: v.literal('create'),
     serviceId: id,
     settings: broadcastSettingsSchema,
+    directStart: v.optional(v.boolean()),
   }),
   payloadObject({
     kind: v.literal('update'),
@@ -32,9 +84,26 @@ const command = v.union([
     description: text,
     privacy: v.picklist(['public', 'unlisted', 'private']),
   }),
+  payloadObject({
+    kind: v.literal('updateBroadcast'),
+    broadcastId: id,
+    title: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
+    description: text,
+    privacy: youtubePrivacySchema,
+  }),
+  payloadObject({
+    kind: v.literal('updatePrivacy'),
+    broadcastId: id,
+    privacy: youtubePrivacySchema,
+  }),
   payloadObject({kind: v.literal('start')}),
   payloadObject({kind: v.literal('test')}),
   payloadObject({kind: v.literal('stop')}),
+  payloadObject({
+    kind: v.literal('transitionBroadcast'),
+    broadcastId: id,
+    action: v.picklist(['start', 'stop']),
+  }),
 ]);
 const state = payloadObject({
   signedIn: v.boolean(),
@@ -51,10 +120,33 @@ const state = payloadObject({
   privacy: v.optional(v.picklist(['public', 'unlisted', 'private'])),
   link: v.optional(v.pipe(v.string(), v.maxLength(512))),
   lifecycle: v.optional(
-    v.picklist(['created', 'ready', 'testing', 'live', 'complete']),
+    v.picklist([
+      'created',
+      'ready',
+      'testStarting',
+      'testing',
+      'liveStarting',
+      'live',
+      'complete',
+    ]),
   ),
   health: v.picklist(['good', 'ok', 'bad', 'noData']),
   reason: v.optional(v.pipe(v.string(), v.maxLength(240))),
+  details: v.optional(payloadObject(broadcastDetailFields)),
+  categoryName: v.optional(categoryName),
+  thumbnailName: v.optional(thumbnailName),
+  clientId: v.optional(id),
+  categories: v.optional(
+    v.pipe(
+      v.array(
+        payloadObject({
+          id: broadcastDetailFields.category,
+          title: categoryName,
+        }),
+      ),
+      v.maxLength(100),
+    ),
+  ),
 });
 const reply = payloadObject({
   ok: v.boolean(),

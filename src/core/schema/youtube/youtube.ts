@@ -1,4 +1,55 @@
 import * as v from 'valibot';
+import {parsePayload} from '../common/payload';
+
+export const youtubePrivacySchema = v.picklist([
+  'public',
+  'unlisted',
+  'private',
+]);
+export const youtubeCategorySchema = v.pipe(
+  v.string(),
+  v.regex(/^[1-9][0-9]{0,5}$/),
+);
+export function parseYoutubeCategory(value: unknown) {
+  return parsePayload(youtubeCategorySchema, value);
+}
+export const broadcastDetailFields = {
+  category: youtubeCategorySchema,
+  madeForKids: v.boolean(),
+  latency: v.picklist(['normal', 'low', 'ultraLow']),
+  autoStart: v.boolean(),
+  autoStop: v.boolean(),
+  dvr: v.boolean(),
+};
+export const broadcastDetailsSchema = v.object(broadcastDetailFields);
+export type BroadcastDetails = v.InferOutput<typeof broadcastDetailsSchema>;
+export const DEFAULT_BROADCAST_DETAILS: BroadcastDetails = {
+  category: '22',
+  madeForKids: false,
+  latency: 'normal',
+  autoStart: false,
+  autoStop: false,
+  dvr: true,
+};
+
+export const YOUTUBE_TITLE_TEMPLATE_MAX = 1000;
+export const YOUTUBE_DESCRIPTION_TEMPLATE_MAX = 10000;
+export const youtubeTemplateFields = {
+  title: v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_TEMPLATE_MAX)),
+  description: v.pipe(
+    v.string(),
+    v.maxLength(YOUTUBE_DESCRIPTION_TEMPLATE_MAX),
+  ),
+  privacy: youtubePrivacySchema,
+};
+export type YoutubeTemplate = v.InferOutput<
+  v.ObjectSchema<typeof youtubeTemplateFields, undefined>
+>;
+export const EMPTY_YOUTUBE_TEMPLATE: YoutubeTemplate = {
+  title: '',
+  description: '',
+  privacy: 'private',
+};
 
 export const broadcastSettingsSchema = v.object({
   title: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
@@ -18,7 +69,9 @@ export type BroadcastSettings = v.InferOutput<typeof broadcastSettingsSchema>;
 export const broadcastLabels = {
   created: '준비',
   ready: '준비',
+  testStarting: '테스트 시작 중',
   testing: '테스트',
+  liveStarting: '방송 시작 중',
   live: '라이브',
   complete: '종료',
 } as const;
