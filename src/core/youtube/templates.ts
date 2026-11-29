@@ -1,0 +1,86 @@
+/** A single scripture passage in reading order. */
+export interface Passage {
+  book: string;
+  chapter: string | number;
+  verseStart: string | number;
+  verseEnd: string | number;
+}
+
+/** A song title and its optional hymn number. */
+export interface Song {
+  title: string;
+  hymnNumber?: number;
+}
+
+/** Values available when filling a template, including the current local date. */
+export interface WorshipSnapshot {
+  /** Today's local date at fill time, formatted as YYYY.MM.DD; not a service field. */
+  today: string;
+  worship?: string;
+  sermonTitle?: string;
+  passages?: readonly Passage[];
+  preacher?: string;
+  songs?: readonly Song[];
+  closingSong?: Song;
+}
+
+/** Variables the operator can insert into a title or description. */
+export const TEMPLATE_VARIABLES = [
+  '{날짜}',
+  '{예배}',
+  '{설교 제목}',
+  '{본문}',
+  '{설교자}',
+  '{찬양 목록}',
+  '{마지막 찬양}',
+] as const;
+
+/** Joins consecutive passages while omitting repeated books and chapters. */
+export function formatPassages(passages: readonly Passage[]): string {
+  return passages
+    .map((passage, index) => {
+      const start = String(passage.verseStart).trim();
+      const end = String(passage.verseEnd).trim();
+      const range = !end || start === end ? start : `${start}~${end}`;
+      const chapter = String(passage.chapter).trim();
+      const previous = passages[index - 1];
+      if (previous?.book === passage.book) {
+        return String(previous.chapter).trim() === chapter
+          ? range
+          : `${chapter}:${range}`;
+      }
+      return `${passage.book} ${chapter}:${range}`;
+    })
+    .join(', ');
+}
+
+/** Replaces populated variables and leaves missing values visible. */
+export function fillTemplate(
+  template: string,
+  snapshot: WorshipSnapshot,
+): string {
+  const values: Record<string, string | undefined> = {
+    날짜: snapshot.today,
+    예배: snapshot.worship,
+    '설교 제목': snapshot.sermonTitle,
+    본문: snapshot.passages?.length
+      ? formatPassages(snapshot.passages)
+      : undefined,
+    설교자: snapshot.preacher,
+    '찬양 목록': snapshot.songs
+      ?.filter(song => song.title.trim())
+      .map((song, index) => `${index + 1}. ${formatSong(song)}`)
+      .join('\n\n'),
+    '마지막 찬양': snapshot.closingSong && formatSong(snapshot.closingSong),
+  };
+  return template.replace(/\{([^{}]+)\}/g, (match, key: string) => {
+    const value = values[key];
+    return value?.trim() ? value : match;
+  });
+}
+
+function formatSong(song: Song): string {
+  return song.hymnNumber
+    ? `${song.title} (새찬송가 ${song.hymnNumber}장)`
+    : song.title;
+}

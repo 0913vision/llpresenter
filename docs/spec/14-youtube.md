@@ -41,14 +41,19 @@ before; the app never starts or stops OBS.
 ## Templates
 
 - Each 템플릿 has a 방송 제목 and a 방송 설명 with variables in braces, and a
-  공개 범위 and the other OBS fields as its defaults. Nothing about them is
-  fixed in the code: the church's current wording is only the built-in default.
-- Variables come from the open 예배: `{날짜}` (2026.11.29), `{예배}` (the 예배
-  name), `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the
-  book once per book, the chapter once per chapter, joined with commas),
-  `{설교자}`, `{찬양 목록}` (numbered, hymns as `제목 (새찬송가 N장)`),
-  `{마지막 찬양}`. A variable with nothing to fill stays visible as the
-  variable, so a missing value is seen before the broadcast is made.
+  공개 범위 and the other OBS fields as its defaults. The title and description
+  start empty, and the operator writes their own wording. The app offers the
+  variables for insertion and never selects text based on a 예배 name. Any
+  Friday notice or closing section is text written in that template.
+- `{날짜}` is today's local date when the template is filled, formatted as
+  `2026.11.29`. It is not a field of the 예배: one 예배 file can be reused each
+  week. The filling snapshot carries the current date supplied at fill time.
+- The remaining variables come from the open 예배: `{예배}` (the 예배 name),
+  `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the book once
+  per book, the chapter once per chapter, joined with commas), `{설교자}`,
+  `{찬양 목록}` (numbered, hymns as `제목 (새찬송가 N장)`), `{마지막 찬양}`. A
+  variable with nothing to fill stays visible as the variable, so a missing
+  value is seen before the broadcast is made.
 
 ## Use
 

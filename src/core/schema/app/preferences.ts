@@ -149,6 +149,7 @@ export const textImportEncodingSchema = v.picklist(['auto', 'utf-8', 'cp949']);
 export const preferencesSchema = jsonObject({
   format: v.literal(PREFERENCES_FORMAT),
   schemaVersion: positiveInteger,
+  youtubeStreamId: v.exactOptional(v.pipe(v.string(), v.maxLength(256))),
   general: v.exactOptional(
     jsonObject({
       launchAtLogin: optionalBoolean,
@@ -288,6 +289,7 @@ export const DEFAULT_AUDIO_DEVICE = {id: '', label: ''} as const;
 
 /** Every 환경설정 default of `docs/spec/02-data.md`, as a complete file. */
 export const defaultPreferences: Preferences = {
+  youtubeStreamId: '',
   clearKeys: {},
   format: PREFERENCES_FORMAT,
   schemaVersion: 1,

@@ -1,0 +1,47 @@
+import * as v from 'valibot';
+import {parsePayload} from '../common/payload';
+
+const snippet = v.object({
+  title: v.optional(v.string()),
+  description: v.optional(v.string()),
+  scheduledStartTime: v.optional(v.string()),
+  channelId: v.optional(v.string()),
+});
+const status = v.object({
+  privacyStatus: v.optional(v.string()),
+  lifeCycleStatus: v.optional(v.string()),
+  streamStatus: v.optional(v.string()),
+  healthStatus: v.optional(v.object({status: v.optional(v.string())})),
+});
+const item = v.object({
+  id: v.string(),
+  snippet: v.optional(snippet),
+  status: v.optional(status),
+  contentDetails: v.optional(v.record(v.string(), v.unknown())),
+});
+export const youtubeItemSchema = item;
+export type YoutubeItem = v.InferOutput<typeof item>;
+const response = v.object({
+  items: v.optional(v.array(item)),
+  nextPageToken: v.optional(v.string()),
+  id: v.optional(v.string()),
+  snippet: v.optional(snippet),
+  status: v.optional(status),
+  contentDetails: v.optional(v.record(v.string(), v.unknown())),
+  error: v.optional(
+    v.object({
+      errors: v.optional(v.array(v.object({reason: v.optional(v.string())}))),
+    }),
+  ),
+});
+export function parseYoutubeResponse(value: unknown) {
+  return parsePayload(response, value);
+}
+const token = v.object({
+  access_token: v.optional(v.string()),
+  refresh_token: v.optional(v.string()),
+  expires_in: v.optional(v.number()),
+});
+export function parseYoutubeToken(value: unknown) {
+  return parsePayload(token, value);
+}

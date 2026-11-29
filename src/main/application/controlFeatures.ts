@@ -11,6 +11,7 @@ import {registerMediaBackend} from '../media/register';
 import {registerSongReveal} from '../store/content/revealSong';
 import {recoveryMarkerRemoved} from '../update/recovery';
 import {registerUpdates, updatesAllowed} from '../update/register';
+import {registerYoutube} from '../youtube/register';
 import {
   cancelRestartOutputs,
   saveRestartOutputs,
@@ -117,6 +118,11 @@ export function startControlFeatures(
       (await control.confirmClose(requireSaved)),
   );
   startUpdates(foundation, control);
+  const stopYoutube = registerYoutube(control, log, {
+    settings: data.settings,
+    apply: data.applySettingsEdit,
+  });
+  shutdown.add({name: 'stop YouTube channels', run: stopYoutube});
   const stopMediaBackend = registerMediaBackend({
     uiState: appConfig,
     get control() {

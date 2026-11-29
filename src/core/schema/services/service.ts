@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import {broadcastSettingsSchema} from './youtube';
 import type {Result} from '@core/common/result';
 import {biblePassageSchema} from '../bible/biblePassage';
 import {
@@ -132,6 +133,13 @@ export const templateSchema = jsonObject({
   id: templateIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
   time: v.exactOptional(timeOfDay),
+  youtube: v.exactOptional(
+    jsonObject({
+      titleTemplate: v.pipe(v.string(), v.maxLength(1000)),
+      descriptionTemplate: v.pipe(v.string(), v.maxLength(10000)),
+      settings: broadcastSettingsSchema,
+    }),
+  ),
   order: orderSchema,
 });
 

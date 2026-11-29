@@ -44,26 +44,45 @@ describe('never during a service', () => {
   });
 
   // NOTE(0913vision): The live Bible adapter also fetches missing service chapters in the background.
-  it('limits network access to the loopback LLM and the live Bible adapter', () => {
+  it('limits network access to the Bible and YouTube adapters', () => {
     const productCode = code.filter(file => !file.includes('gallery'));
     expect(
       mentions(
         /\bfetch\(|XMLHttpRequest|new WebSocket|net\.(request|fetch)|https?\.(get|request)\(/,
         productCode,
       ),
-    ).toEqual(['src/main/bible/liveChapter.ts', 'src/main/bible/llm/http.ts']);
+    ).toEqual([
+      'src/main/bible/liveChapter.ts',
+      'src/main/bible/llm/http.ts',
+      'src/main/youtube/client.ts',
+      'src/main/youtube/oauth.ts',
+    ]);
     expect(
       mentions(
         /https?:\/\/(?!localhost|127\.0\.0\.1|www\.w3\.org)/,
         productCode,
       ),
-    ).toEqual(['src/main/bible/liveChapter.ts']);
+    ).toEqual([
+      'src/main/bible/liveChapter.ts',
+      'src/main/youtube/controller.ts',
+      'src/main/youtube/oauth.ts',
+      'src/main/youtube/register.ts',
+    ]);
     const adapter = readFileSync(
       join(SOURCE, 'main/bible/liveChapter.ts'),
       'utf8',
     );
     expect(adapter.match(/https?:\/\/[a-z0-9.-]+\/[^?`'"\s]+/g)).toEqual([
       'https://www.bskorea.or.kr/bible/korbibReadpage.php',
+    ]);
+    const youtube = readFileSync(
+      join(SOURCE, 'main/youtube/register.ts'),
+      'utf8',
+    );
+    expect(youtube.match(/https?:\/\/[a-z0-9.-]+\/[^?`'"\s]+/g)).toEqual([
+      'https://accounts.google.com/o/oauth2/v2/auth',
+      'https://oauth2.googleapis.com/token',
+      'https://www.googleapis.com/youtube/v3/',
     ]);
   });
 

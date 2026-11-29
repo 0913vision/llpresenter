@@ -1,0 +1,82 @@
+import {app, shell} from 'electron';
+import {join} from 'node:path';
+import {youtubeEndpoints} from '@contracts/ipc/youtube';
+import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
+import type {Logger} from '../base/log';
+import {credentialStore} from './credentials';
+import {OAuth} from './oauth';
+import {YoutubeClient} from './client';
+import {YoutubeController} from './controller';
+import {youtubePersistence} from './persistence';
+import type {YoutubeState} from '@core/schema/services/youtubeIpc';
+
+/** Sends a state update only when the current control window is available. */
+export function pushYoutubeState(
+  contents: () => Pick<Electron.WebContents, 'isDestroyed' | 'send'>,
+  state: YoutubeState,
+  log: Pick<Logger, 'warn' | 'error'>,
+): void {
+  try {
+    pushToWindow(contents(), youtubeEndpoints.changed, {value: state, log});
+  } catch {
+    log.warn('Could not send YouTube state to the control window');
+  }
+}
+
+/** Registers the control window's YouTube IPC endpoints. */
+export function registerYoutube(
+  control: {webContents: Electron.WebContents},
+  log: Logger,
+  options: {
+    settings: Parameters<typeof youtubePersistence>[1];
+    apply: Parameters<typeof youtubePersistence>[2];
+  },
+): () => void {
+  const oauth = new OAuth({
+    store: credentialStore(
+      join(app.getPath('userData'), 'youtube-credentials.dat'),
+    ),
+    openBrowser: url => shell.openExternal(url),
+    authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: 'https://oauth2.googleapis.com/token',
+    fetch,
+  });
+  const client = new YoutubeClient({
+    baseUrl: 'https://www.googleapis.com/youtube/v3/',
+    fetch,
+    oauth,
+    log: (operation, broadcastId, outcome) =>
+      log.info('YouTube call', {operation, broadcastId, outcome}),
+  });
+  const persistence = youtubePersistence(
+    join(app.getPath('userData'), 'youtube-broadcast.json'),
+    options.settings,
+    options.apply,
+  );
+  const controller = new YoutubeController(oauth, client, {
+    changed: state => pushYoutubeState(() => control.webContents, state, log),
+    persistence,
+  });
+  const ready = controller.initialize();
+  const ipc = new IpcHost(log);
+  const allowed = ({contents, isMainFrame}: Caller): boolean =>
+    contents === control.webContents && isMainFrame;
+  ipc.query(youtubeEndpoints.state, async caller => {
+    if (!allowed(caller)) {
+      throw new Error('Only the control window may access YouTube');
+    }
+    await ready;
+    return controller.get();
+  });
+  ipc.request(youtubeEndpoints.command, async (command, caller) => {
+    if (!allowed(caller)) {
+      throw new Error('Only the control window may access YouTube');
+    }
+    await ready;
+    return controller.command(command);
+  });
+  return () => {
+    controller.dispose();
+    ipc.close();
+  };
+}

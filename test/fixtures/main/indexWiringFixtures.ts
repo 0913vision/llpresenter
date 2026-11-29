@@ -408,7 +408,10 @@ vi.mock('@main/windows/control', () => ({
     mocks.zoomForControl.push(zoom);
     mocks.order.push('control window');
     const win = Object.assign(new EventEmitter(), mocks.controlWindow, {
-      webContents: new EventEmitter(),
+      webContents: Object.assign(new EventEmitter(), {
+        isDestroyed: () => false,
+        send: () => undefined,
+      }),
     });
     mocks.opened.control = win;
     return win;

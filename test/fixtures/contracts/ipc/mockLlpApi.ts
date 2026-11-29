@@ -54,6 +54,17 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       reply: () => undefined,
       ...overrides.remote,
     },
+    youtube: {
+      state: () =>
+        Promise.resolve({signedIn: false, streams: [], health: 'noData'}),
+      command: () =>
+        Promise.resolve({
+          ok: false,
+          state: {signedIn: false, streams: [], health: 'noData'},
+        }),
+      subscribe: () => () => undefined,
+      ...overrides.youtube,
+    },
     powerpoint: {
       storeImages: () => Promise.resolve({ok: false, message: 'not available'}),
       images: () => Promise.resolve({ok: true, value: null}),

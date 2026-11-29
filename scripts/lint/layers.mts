@@ -34,6 +34,7 @@ const CORE_MODULES: Readonly<Record<string, readonly string[]>> = {
   songs: [],
   theme: ['canvas'],
   timers: [],
+  youtube: [],
 };
 
 function coreLayer(name: string, imports: readonly string[]): Layer {
@@ -69,6 +70,7 @@ const MAIN_MODULES: Readonly<Record<string, readonly string[]>> = {
   import: ['store', 'uiState'],
   outputs: ['displays', 'live', 'store'],
   update: ['live'],
+  youtube: [],
   windows: ['outputs', 'store'],
   soak: ['outputs'],
   remote: ['live'],
