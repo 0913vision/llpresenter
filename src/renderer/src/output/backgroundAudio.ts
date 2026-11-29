@@ -97,8 +97,14 @@ export class BackgroundAudio {
     if (this.disposed || document.revision <= this.mediaRevision) return;
     this.mediaRevision = document.revision;
     this.mediaReady = true;
+    // NOTE(0913vision): A picture deleted while it shows leaves the items for
+    // the removed ones and is still a picture there, so this window never
+    // tries to play it as sound.
     this.pictures = new Set(
-      document.value.items
+      [
+        ...document.value.items,
+        ...(document.value.removed ?? []).map(({item}) => item),
+      ]
         .filter(item => item.kind === 'image')
         .map(item => item.id),
     );

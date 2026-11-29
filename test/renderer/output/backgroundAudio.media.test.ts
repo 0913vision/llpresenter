@@ -149,6 +149,31 @@ it.each(['video', 'audio'] as const)(
   },
 );
 
+it('keeps a picture silent after it is deleted while it shows', async () => {
+  const {initial, receive, player, state, report} = setup();
+  initial.resolve(document('image'));
+  await initial.promise;
+  player.show(state);
+  const shown = document('image');
+  const [picture] = shown.value.items;
+  if (picture === undefined) throw new Error('No picture');
+
+  receive({
+    ...shown,
+    revision: 2,
+    value: {
+      ...shown.value,
+      items: [],
+      removed: [{item: picture, index: 0, next: null, memberships: []}],
+    },
+  });
+
+  expect(layer.show).not.toHaveBeenCalledWith(media);
+  expect(layer.show).toHaveBeenLastCalledWith(null);
+  expect(report).not.toHaveBeenCalled();
+  player.dispose();
+});
+
 it('does not load a stale item when metadata arrives, or revive audio after disposal', async () => {
   const {initial, receive, player, state} = setup();
   const view = layer;
