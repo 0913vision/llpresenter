@@ -306,8 +306,8 @@ editor can change meanwhile.
 - Enter presses 다시 시도 when it is available. Esc does nothing, and the dialog
   has no close button.
 
-Source: user decision, October 26 (the app holds its window while it saves, as
-VS Code does), `AlertDialog` README.
+Source: the app holds its window while it saves, as VS Code does; `AlertDialog`
+README.
 
 The status bar keeps its height and stays empty in normal operation. It shows
 readable text only for a problem or standby.
@@ -374,8 +374,7 @@ session over it. A second answer is refused while a restore is in progress.
 - If the item of the last 슬라이드 no longer exists, hide the 마지막 슬라이드
   row (proposal).
 
-Wording: user decision, November 25 (the earlier title 출력 내용을 복구할까요?
-was unclear).
+Wording: decided; the earlier title 출력 내용을 복구할까요? was unclear.
 
 Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
 "복구는 출력 상태만", product log versions 61 and 62.
@@ -404,8 +403,8 @@ Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
   While a screen's warning holds, the menu bar's 출력 menu lists an item for
   that screen, such as "무대 화면 문제 보기", which reopens its card; with no
   unresolved warning there is no such item. The status bar stays plain text, and
-  the toolbar output button keeps its toggle and its tooltip (lead decision,
-  October 26: the StatusBar README allows nothing clickable).
+  the toolbar output button keeps its toggle and its tooltip (the StatusBar
+  README allows nothing clickable).
 - Cards never take focus, never make a sound, and don't close with Esc. They
   show above dialogs, and their buttons work while a dialog is open.
 

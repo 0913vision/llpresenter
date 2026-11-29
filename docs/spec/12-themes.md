@@ -59,8 +59,8 @@ The user's needs (October 30 and November 22):
   7장), or the name alone for a song that is not a hymn.
 - **The song band on 방송.** The built-in song 테마 (가사, 곡 제목, 찬송가 제목,
   and their light versions) put the lyrics on a black band across the bottom of
-  방송 at 90% (user decision, November 27; 70% from November 16 was too clear):
-  lyrics 72 px, 40 px above and below them, so the band is 260 px high.
+  방송 at 90% (70% from November 16 was too clear): lyrics 72 px, 40 px above
+  and below them, so the band is 260 px high.
 - **Title bands on 방송.** The built-in 타이틀 and 설교 제목 테마 put their
   texts on a black band that fades out at its top and bottom edges. Its darkest
   part is 90%, as dark as the song band.
@@ -263,7 +263,7 @@ not preset names or indices, so the rename does not change existing themes.
 - A picture or video from the 미디어 panel that takes the 슬라이드's place is
   drawn out of sight the same way and cuts in when it is ready, so the lyrics
   leave in the frame it comes in: 무대 never shows black and 청중 never shows
-  the background without its lyrics in between (user rule: no flash).
+  the background without its lyrics in between: nothing may flash.
 - Leaving a 슬라이드 ends a transition that still runs: the one it was going to
   shows whole, and the next transition starts from it. Showing the same 슬라이드
   again ends its transition too.

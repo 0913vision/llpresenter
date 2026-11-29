@@ -14,8 +14,8 @@ Terms: 슬라이드 (slide), 예배 순서 (service order), 템플릿 (template)
 
 | Rule           | Requirement                                                                                                                                                                                         | Source                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Encoding       | Files are UTF-8 JSON without a byte order mark. The chapter-based Bible container has the framing defined under "Bible translations".                                                               | `Main` song file sample; user decision, 2026-10-26               |
-| Header fields  | Each file's JSON header declares `format` (the file type) and `schemaVersion`. Most formats use version 1; the chapter-based Bible container uses version 2 and the prefix defined below.           | `Main` samples; user decision, 2026-10-26                        |
+| Encoding       | Files are UTF-8 JSON without a byte order mark. The chapter-based Bible container has the framing defined under "Bible translations".                                                               | `Main` song file sample; decided                                 |
+| Header fields  | Each file's JSON header declares `format` (the file type) and `schemaVersion`. Most formats use version 1; the chapter-based Bible container uses version 2 and the prefix defined below.           | `Main` samples; decided                                          |
 | IDs            | Songs, 예배 순서, 템플릿, media, screens, 테마, 메시지 styles, 매크로, collections, 빠른 실행 items, 메시지, 그래픽, 타이머, and 예배 순서 items have a UUID v4 ID in lowercase. Never reuse an ID. | `Main` samples (song and media IDs). The rest is a proposal.     |
 | Unknown fields | When you read a file, keep every unknown field in memory and write it back unchanged. This also applies to nested objects (슬라이드, 구성, items).                                                  | `Main` song file notes, product log 2026-10-24 (room for scores) |
 | Dates          | A service date is local time without a time zone, `YYYY-MM-DDTHH:mm`. Record timestamps such as `updatedAt` are ISO 8601 with a time zone offset (proposal).                                        | `Main` service sample                                            |
@@ -261,8 +261,8 @@ every other one has `continued`.
   including an empty section. See 04 and 05.
 - Slot is not an item kind. A section row replaces it.
 
-Source: the user's decision from the m3-check3 check, October 26. It replaces
-the slot behavior in the earlier service samples and draft boards.
+Source: decided. It replaces the slot behavior in the earlier service samples
+and draft boards.
 
 ## Templates
 
@@ -441,16 +441,16 @@ black).
 
 ### 타이머 (`timers.json`)
 
-| Field          | Type                                                         | Meaning                                                                                                                                                               | Source                                               |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `timers[]`     | Array                                                        | The 타이머.                                                                                                                                                           | `Overlays` 타이머 tab                                |
-| `.id`, `.name` | String                                                       | ID and name, for example 예배 시작 (service start), 설교 (sermon), 예배 경과 (service elapsed), 현재 시각 (current time).                                             | `Overlays`                                           |
-| `.kind`        | `"countdownTo"` \| `"countdown"` \| `"elapsed"` \| `"clock"` | Date/time countdown, fixed duration, stopwatch elapsed duration, or clock.                                                                                            | `Overlays`; October 27 user decision adds `elapsed`. |
-| `.time`        | `HH:mm`                                                      | Reference time for `countdownTo`.                                                                                                                                     | `Overlays`                                           |
-| `.duration`    | Seconds                                                      | Duration of a `countdown`.                                                                                                                                            | `Overlays`                                           |
-| `.date`        | `YYYY-MM-DD`, or absent                                      | Calendar date for `countdownTo`, in the computer's local time zone with `.time`. Required by the new date/time editor. Absence preserves the legacy start-day anchor. | October 27 user decision                             |
-| `.overrun`     | Boolean, or absent                                           | `countdown` and `countdownTo`: true keeps counting with "-" after zero; false stops and holds zero. Absence means true.                                               | October 27 user decision; 10                         |
-| `.start`       | Nonnegative seconds                                          | Initial counted duration of `elapsed`, including zero. It is a duration rather than a time of day.                                                                    | October 27 user decision                             |
+| Field          | Type                                                         | Meaning                                                                                                                                                               | Source                      |
+| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `timers[]`     | Array                                                        | The 타이머.                                                                                                                                                           | `Overlays` 타이머 tab       |
+| `.id`, `.name` | String                                                       | ID and name, for example 예배 시작 (service start), 설교 (sermon), 예배 경과 (service elapsed), 현재 시각 (current time).                                             | `Overlays`                  |
+| `.kind`        | `"countdownTo"` \| `"countdown"` \| `"elapsed"` \| `"clock"` | Date/time countdown, fixed duration, stopwatch elapsed duration, or clock.                                                                                            | `Overlays`; adds `elapsed`. |
+| `.time`        | `HH:mm`                                                      | Reference time for `countdownTo`.                                                                                                                                     | `Overlays`                  |
+| `.duration`    | Seconds                                                      | Duration of a `countdown`.                                                                                                                                            | `Overlays`                  |
+| `.date`        | `YYYY-MM-DD`, or absent                                      | Calendar date for `countdownTo`, in the computer's local time zone with `.time`. Required by the new date/time editor. Absence preserves the legacy start-day anchor. | Decided                     |
+| `.overrun`     | Boolean, or absent                                           | `countdown` and `countdownTo`: true keeps counting with "-" after zero; false stops and holds zero. Absence means true.                                               | Decided; 10                 |
+| `.start`       | Nonnegative seconds                                          | Initial counted duration of `elapsed`, including zero. It is a duration rather than a time of day.                                                                    | Decided                     |
 
 Don't save whether a 타이머 is running or how much time is left. That is output
 state (see the recovery record).
@@ -556,22 +556,22 @@ Cancelling or failing an import may remove only copies created by that job,
 never the original. Removing an item from the media list does not delete its
 source file.
 
-| Area    | Field                                                     | Type and default                             | UI name                                                                                                                                                                                                                              | Source                    |
-| ------- | --------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| General | `backupCopies`                                            | Integer, 10                                  | 이전 판 > 파일마다 10개 (10 previous versions per file). See recovery copies below.                                                                                                                                                  | `Prefs`                   |
-| Output  | `showOnLaunch`                                            | Boolean, false                               | 앱을 켤 때 출력 (output on launch)                                                                                                                                                                                                   | `Prefs`                   |
-| Show    | `show.continuousGrid`                                     | boolean, `false`                             | Display all service items in one windowed show grid (04).                                                                                                                                                                            | `Prefs`                   |
-| Show    | `show.atLastSlide`                                        | `"stop"` \| `"nextItem"`, `"stop"`           | 마지막 슬라이드에서 다음 슬라이드: 정지 or 다음 항목 (see 04)                                                                                                                                                                        | `Prefs`                   |
-| Show    | `show.dimPastItems`                                       | boolean, `false`                             | 지난 순서 흐리게: dim every row above the current output item by position (04, 10)                                                                                                                                                   | User decision, November 9 |
+| Area    | Field                                                     | Type and default                             | UI name                                                                                                                                                                                                                              | Source                |
+| ------- | --------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| General | `backupCopies`                                            | Integer, 10                                  | 이전 판 > 파일마다 10개 (10 previous versions per file). See recovery copies below.                                                                                                                                                  | `Prefs`               |
+| Output  | `showOnLaunch`                                            | Boolean, false                               | 앱을 켤 때 출력 (output on launch)                                                                                                                                                                                                   | `Prefs`               |
+| Show    | `show.continuousGrid`                                     | boolean, `false`                             | Display all service items in one windowed show grid (04).                                                                                                                                                                            | `Prefs`               |
+| Show    | `show.atLastSlide`                                        | `"stop"` \| `"nextItem"`, `"stop"`           | 마지막 슬라이드에서 다음 슬라이드: 정지 or 다음 항목 (see 04)                                                                                                                                                                        | `Prefs`               |
+| Show    | `show.dimPastItems`                                       | boolean, `false`                             | 지난 순서 흐리게: dim every row above the current output item by position (04, 10)                                                                                                                                                   | Decided               |
 | Show    | `show.doubleClickPrep`                                    | boolean, `false`                             | 진행: a double click on an 예배 순서 item or a 슬라이드 opens it in 준비, as 준비에서 열기 does.                                                                                                                                     |
-| 저장    | `backup.auto`                                             | Boolean, true                                | 자동 백업 (automatic backup)                                                                                                                                                                                                         | `Prefs`                   |
-| 저장    | `backup.keep`                                             | Integer, 30                                  | 보관 30개 (keep 30)                                                                                                                                                                                                                  | `Prefs`                   |
-| Bible   | `bible.defaults.reference`, `bible.defaults.verseNumbers` | `every` \| `first` \| `last` \| `none`, true | 구절 표시, 절 번호 of a new passage; a saved passage keeps its own values (`bible.verseNumbers` is now `bible.defaults.verseNumbers`). 역본 이름 has no default: a new passage shows it unless its translation is the 기본 역본 (04) | `Prefs`                   |
-| Import  | `import.txt.split`                                        | `"blankLine"` \| `"lineBreak"` \| `"symbol"` | 슬라이드 나누기: 빈 줄 (split: blank line)                                                                                                                                                                                           | `Prefs`, `ImportText`     |
-| Import  | `import.txt.labels`                                       | `"bracketLine"` \| `"off"`                   | 이름표: 대괄호 줄 (이름표: bracket lines)                                                                                                                                                                                            | `Prefs`                   |
-| Import  | `import.txt.firstLine`                                    | `"title"` \| `"lyrics"`                      | 첫 줄: 제목 (first line: title)                                                                                                                                                                                                      | `Prefs`                   |
-| Import  | `import.txt.encoding`                                     | `"auto"` \| `"utf-8"` \| `"cp949"`           | 글자 인코딩: 자동 (encoding: auto)                                                                                                                                                                                                   | `Prefs`                   |
-| Import  | `import.pptx.*`                                           |                                              | Later (see 09)                                                                                                                                                                                                                       | `Prefs`                   |
+| 저장    | `backup.auto`                                             | Boolean, true                                | 자동 백업 (automatic backup)                                                                                                                                                                                                         | `Prefs`               |
+| 저장    | `backup.keep`                                             | Integer, 30                                  | 보관 30개 (keep 30)                                                                                                                                                                                                                  | `Prefs`               |
+| Bible   | `bible.defaults.reference`, `bible.defaults.verseNumbers` | `every` \| `first` \| `last` \| `none`, true | 구절 표시, 절 번호 of a new passage; a saved passage keeps its own values (`bible.verseNumbers` is now `bible.defaults.verseNumbers`). 역본 이름 has no default: a new passage shows it unless its translation is the 기본 역본 (04) | `Prefs`               |
+| Import  | `import.txt.split`                                        | `"blankLine"` \| `"lineBreak"` \| `"symbol"` | 슬라이드 나누기: 빈 줄 (split: blank line)                                                                                                                                                                                           | `Prefs`, `ImportText` |
+| Import  | `import.txt.labels`                                       | `"bracketLine"` \| `"off"`                   | 이름표: 대괄호 줄 (이름표: bracket lines)                                                                                                                                                                                            | `Prefs`               |
+| Import  | `import.txt.firstLine`                                    | `"title"` \| `"lyrics"`                      | 첫 줄: 제목 (first line: title)                                                                                                                                                                                                      | `Prefs`               |
+| Import  | `import.txt.encoding`                                     | `"auto"` \| `"utf-8"` \| `"cp949"`           | 글자 인코딩: 자동 (encoding: auto)                                                                                                                                                                                                   | `Prefs`               |
+| Import  | `import.pptx.*`                                           |                                              | Later (see 09)                                                                                                                                                                                                                       | `Prefs`               |
 
 - The song, media, and backup locations are needed before the app reads any
   data. Store them in `app.json` in the app data folder, not in this file.
@@ -1116,8 +1116,8 @@ preferred), `docs/HANDOFF.md` (개역한글 and KJV).
   the reason in a tooltip (proposal).
 - If `format` is wrong, the JSON is broken, or the content fails its schema,
   never lose the file's content. Write a log entry and show one warning
-  notification. What happens next depends on the file (`docs/TECH.md` "Storage",
-  lead decision of October 25, 2026):
+  notification. What happens next depends on the file (`docs/TECH.md`
+  "Storage"):
   - **A song, 예배 순서, or 템플릿 file** isn't touched. It's skipped: it
     doesn't appear in its list, and items that point to a skipped song show the
     problem state (08).
@@ -1192,13 +1192,12 @@ being used to delete a file.
   without `.partial` is always a complete backup (proposal).
 - The last backup time (마지막 백업 in 환경설정) is the time in the name of the
   newest complete backup folder; with none, it shows 없음 (none). It isn't
-  stored anywhere, so `app.json` keeps a single writer (lead decision, October
-  25, 2026).
+  stored anywhere, so `app.json` keeps a single writer.
 - 환경설정 refuses a backup location that a backup would copy into itself: one
   inside, or equal to, the song, service, 템플릿, settings, 미디어, or data
   folder, or one that holds any of them. It likewise refuses a 곡 or 미디어
   folder inside or equal to the backup location. The row's tooltip gives the
-  reason, and nothing is stored (lead decision, November 2, 2026).
+  reason, and nothing is stored.
 - One backup runs at a time in the app: while the launch backup or 지금 백업
   copies, another request is refused as running, and 환경설정 shows 지금 백업
   disabled (lint-312).

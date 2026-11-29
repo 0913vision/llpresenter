@@ -198,7 +198,7 @@ and 61.
   decided in M2 check 1, row 11).
 - Shortcuts are matched by physical key, so they work with the Korean IME on,
   and their names are written in English as Windows writes them: Ctrl, Alt,
-  Shift, Page Up (decided, 10).
+  Shift, Page Up (10).
 
 Source: design system README (implementation notes, window sizes), `KeyCap`
 README.
@@ -364,15 +364,15 @@ All four workspaces use the same three-column frame (left, center, right).
 | 준비      | 예배 순서, 라이브러리 | Song editor or 예배 순서 item. | Preview and 슬라이드 list, or preview and item settings | 05      |
 | 테마      | 테마 list, 요소       | 테마 canvas                    | 요소 and 화면 properties                                | 12      |
 
-- **Switching is only hiding and showing (hard user rule, November 21 and
-  November 27).** 진행, 준비, 라이브러리 and 테마 are each built once, at
-  launch, and stay built. A toolbar tab hides the view on screen and shows its
-  own in the same frame: no view is built again, nothing in a view is dropped
-  and made again (lists, tiles, previews, editors), and no other view shows on
-  the way. What a view has open stays open while another view shows: 준비's open
-  item, 라이브러리's open song, 테마's theme. A change that rebuilds a view on a
-  switch, or draws one view on the way to another, is refused; the workspace
-  test checks that every view is the same element after each switch.
+- **Switching is only hiding and showing.** 진행, 준비, 라이브러리 and 테마 are
+  each built once, at launch, and stay built. A toolbar tab hides the view on
+  screen and shows its own in the same frame: no view is built again, nothing in
+  a view is dropped and made again (lists, tiles, previews, editors), and no
+  other view shows on the way. What a view has open stays open while another
+  view shows: 준비's open item, 라이브러리's open song, 테마's theme. A change
+  that rebuilds a view on a switch, or draws one view on the way to another, is
+  refused; the workspace test checks that every view is the same element after
+  each switch.
 - A view that shows again gives the focus back to where it was in it, as a
   browser tab does, so the keys act there at once after a switch by the mouse
   (the toolbar tabs leave the focus where it was). A focus in use elsewhere,
@@ -395,16 +395,15 @@ All four workspaces use the same three-column frame (left, center, right).
 - 라이브러리: the third toolbar tab, between 준비 and 테마, is where library
   songs are edited, in 준비's song layout (라이브러리 list, song editor,
   슬라이드 속성). Library songs are renamed, copied and deleted here and in
-  준비's 라이브러리 list alike, where the list also adds songs to the 예배 순서
-  (user decision, November 28: "라이브러리를 사용하는 거니까"); 실행 취소 runs a
-  change back in the tab where it was made. Choosing 라이브러리 opens the song
-  left open, else the song edited last, else the first library song, else a new
-  song. Another tab only hides 라이브러리: the song stays open, with its unsaved
-  changes, until it is closed in 라이브러리 (Esc in the editor, which keeps
-  라이브러리 on screen with an empty editor) or saved; 준비 keeps its own 예배
-  순서 and open item meanwhile. The song editor has no back button; the tabs
-  move between them. A separate song window was turned down: it would block
-  running slides during a service.
+  준비's 라이브러리 list alike, where the list also adds songs to the 예배 순서;
+  실행 취소 runs a change back in the tab where it was made. Choosing 라이브러리
+  opens the song left open, else the song edited last, else the first library
+  song, else a new song. Another tab only hides 라이브러리: the song stays open,
+  with its unsaved changes, until it is closed in 라이브러리 (Esc in the editor,
+  which keeps 라이브러리 on screen with an empty editor) or saved; 준비 keeps
+  its own 예배 순서 and open item meanwhile. The song editor has no back button;
+  the tabs move between them. A separate song window was turned down: it would
+  block running slides during a service.
 
 Source: `Main` decision "작업 공간 세 개", design system README (window sizes
 and layout), `ClearButton` README, `Dialog` README, product log (2026-10-24
