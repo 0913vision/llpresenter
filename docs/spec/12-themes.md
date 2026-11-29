@@ -49,7 +49,7 @@ The user's needs (October 30 and November 22):
 - **설교 제목 on 방송.** The built-in 설교 제목 테마 runs the title on one line
   on 방송 (its 제목 text has 한 줄로 잇기 1): a title broken into two lines for
   청중 shows as one line over the camera, and a title too long for one line
-  wraps by the box width (user decision, November 26).
+  wraps by the box width.
 - **Hymns.** 찬송가 제목 is a second 테마 for 찬양 제목. Its 슬라이드 says only
   which hymn it is, and its boxes fill themselves: 찬송가 with the number
   (새찬송가 91장), and 제목 under it with the title in the hymnal.
@@ -154,7 +154,7 @@ The user's needs (October 30 and November 22):
   of the 슬라이드 draws it; a 슬라이드 without texts is drawn as a 빈 슬라이드.
 - **No live 테마 choice.** 준비 sets each item's 테마; there is no toolbar 테마
   button, no 출력 > 테마 menu, no 매크로 action and no shortcut that changes the
-  live 테마 (user decision, November 27).
+  live 테마.
 - Edits to the live 테마 reach the output when the editor saves them.
 
 ## Drawing a screen
@@ -312,8 +312,8 @@ not preset names or indices, so the rename does not change existing themes.
 - 오버레이 추가… is in the menu of a 슬라이드 in 준비. The grid of the editor
   shows each 오버레이 as a bar under its 슬라이드; drag an end to change the
   range.
-- Example (user, October 30): a 특송 item with an MR video on 무대 화면 only,
-  across every lyric 슬라이드.
+- Example: a 특송 item with an MR video on 무대 화면 only, across every lyric
+  슬라이드.
 
 ## 항목 끄기 and the 대기 화면
 

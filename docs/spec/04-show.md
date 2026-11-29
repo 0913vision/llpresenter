@@ -41,17 +41,17 @@ Source: `Main` decisions "진행 화면은 절충안" and "작업 공간 세 개
 
 ## 예배 순서 panel
 
-Each item row starts with its number in the order, as in 준비 (user decision,
-November 27). 진행 and 준비 remember their selections separately; selecting or
-editing an item in either workspace does not change the other's selection. On
-entering 진행, the order list follows the live item, or 진행's last selected
-item when none is live. It keeps an item already in the middle band in place;
-otherwise it sets the position before the first paint at 40% of the viewport
-height, without visible scrolling. While 진행 is open, only a change of live
-item can move the list; if the new live row is outside the viewport, it is
-brought just into view immediately. Manual scrolling, selection changes, and
-service refreshes do not cause the list to return to the live row. Following
-never changes selection, focus, or output.
+Each item row starts with its number in the order, as in 준비. 진행 and 준비
+remember their selections separately; selecting or editing an item in either
+workspace does not change the other's selection. On entering 진행, the order
+list follows the live item, or 진행's last selected item when none is live. It
+keeps an item already in the middle band in place; otherwise it sets the
+position before the first paint at 40% of the viewport height, without visible
+scrolling. While 진행 is open, only a change of live item can move the list; if
+the new live row is outside the viewport, it is brought just into view
+immediately. Manual scrolling, selection changes, and service refreshes do not
+cause the list to return to the live row. Following never changes selection,
+focus, or output.
 
 ### Header
 
@@ -70,7 +70,7 @@ never changes selection, focus, or output.
 
 | Row            | Shows                                                                                            | Clicking it                                                                               |
 | -------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Section (구역) | Group name, for example 예배 전 (before service), 찬양 (praise), 말씀 (sermon), 마무리 (closing) | Nothing: a plain label with no hover or selection (November 7 user decision).             |
+| Section (구역) | Group name, for example 예배 전 (before service), 찬양 (praise), 말씀 (sermon), 마무리 (closing) | Nothing: a plain label with no hover or selection.                                        |
 | Song           | Song icon, song title                                                                            | Selects the row and opens the song's 슬라이드 in the 슬라이드 panel, in item slide order. |
 | Bible passage  | Book icon, passage name, for example 요한복음 3장 16절                                           | Selects the row and opens the passage's 슬라이드 in the 슬라이드 panel.                   |
 | Media          | Video icon, media name, for example 예배 전 카운트다운                                           | Selects the row and opens one media tile in the 슬라이드 panel.                           |
@@ -334,33 +334,33 @@ source was found.
 
 The independent `show.continuousGrid` preference is off by default. When on, the
 show grid displays the service in order in one windowed grid. Each item starts
-on a new row with a band naming it, without a slide count (user decision,
-November 27). Service section headers use the order list's heading style. The
-panel header shows the live item's name and its position within that item; when
-no slide is live it shows the item at the top of the view. Slide numbers remain
-service-wide. Selecting an order item smoothly scrolls to its band. The blue row
-of the order list leans to LIVE (decision November 28): it marks the live item
-while the live slide is in sight of the grid or the grid itself is bringing it
-into sight (as long as 현 위치로 is off), and the item at the top once the
-operator scrolls the live slide out of sight; a row picked by a click or by 다음
-항목 and 이전 항목 keeps it, through the whole smooth scroll to it, until the
-operator scrolls again or another slide goes out. 다음 항목 and 이전 항목 (Ctrl
-↓, Ctrl ↑) go from the live item, so the next item is always the one after what
-goes out (decision November 28, after the Saturday rehearsal put an earlier item
-live from a selection left behind by the scroll), or, pressed again, from the
-item they reached while it is still pending; with nothing of the service live
-they go from the item at the top, or the one being scrolled to. They scroll to
-the next or previous item the same way. The keyboard stays in the grid: when the
-band that holds the focus scrolls out of the drawn part, the focus moves to a
-band still drawn, never onto the page; a click or Tab elsewhere lets the grid
-go. Clicking a tile outputs it. When off, the grid shows only the open item. The
-grid stays where the operator scrolled; it moves only when the live tile leaves
-the view, or when a key moves the live tile down past the lower part of the
-view, including across items; a scroll of the operator after that key press
-wins, and the grid stays where it was scrolled. A click on a tile never moves
-it. While the continuous grid shows, the footer has 현 위치로, which smoothly
-brings the live tile back to the reading line; it is off while the live tile is
-in view. This choice does not change the last-slide action.
+on a new row with a band naming it, without a slide count. Service section
+headers use the order list's heading style. The panel header shows the live
+item's name and its position within that item; when no slide is live it shows
+the item at the top of the view. Slide numbers remain service-wide. Selecting an
+order item smoothly scrolls to its band. The blue row of the order list leans to
+LIVE (decision November 28): it marks the live item while the live slide is in
+sight of the grid or the grid itself is bringing it into sight (as long as 현
+위치로 is off), and the item at the top once the operator scrolls the live slide
+out of sight; a row picked by a click or by 다음 항목 and 이전 항목 keeps it,
+through the whole smooth scroll to it, until the operator scrolls again or
+another slide goes out. 다음 항목 and 이전 항목 (Ctrl ↓, Ctrl ↑) go from the
+live item, so the next item is always the one after what goes out (decision
+November 28, after the Saturday rehearsal put an earlier item live from a
+selection left behind by the scroll), or, pressed again, from the item they
+reached while it is still pending; with nothing of the service live they go from
+the item at the top, or the one being scrolled to. They scroll to the next or
+previous item the same way. The keyboard stays in the grid: when the band that
+holds the focus scrolls out of the drawn part, the focus moves to a band still
+drawn, never onto the page; a click or Tab elsewhere lets the grid go. Clicking
+a tile outputs it. When off, the grid shows only the open item. The grid stays
+where the operator scrolled; it moves only when the live tile leaves the view,
+or when a key moves the live tile down past the lower part of the view,
+including across items; a scroll of the operator after that key press wins, and
+the grid stays where it was scrolled. A click on a tile never moves it. While
+the continuous grid shows, the footer has 현 위치로, which smoothly brings the
+live tile back to the reading line; it is off while the live tile is in view.
+This choice does not change the last-slide action.
 
 ### Editing a song that is on output
 
@@ -535,13 +535,13 @@ behavior. Ctrl Z never undoes a clear.
 
 ## 진행 도구
 
-The tabs are 메시지, 타이머, 오디오 (Audio), 그래픽, and 매크로, in that order
-(user decision, November 27). There is no 무대 tab: its 타이머 row heads the
-타이머 tab and its stage message heads the 메시지 tab. A remembered tab the app
-no longer has opens 메시지. Fit complete tab labels to the actual panel width;
-keep the selected tab visible and put the remaining tabs in 더 보기 (B21).
-Per-screen output state belongs in the previews, whole-layer take-down in the
-지우기 row, and per-item controls in the owning tool tab (October 31 B16).
+The tabs are 메시지, 타이머, 오디오 (Audio), 그래픽, and 매크로, in that order.
+There is no 무대 tab: its 타이머 row heads the 타이머 tab and its stage message
+heads the 메시지 tab. A remembered tab the app no longer has opens 메시지. Fit
+complete tab labels to the actual panel width; keep the selected tab visible and
+put the remaining tabs in 더 보기 (B21). Per-screen output state belongs in the
+previews, whole-layer take-down in the 지우기 row, and per-item controls in the
+owning tool tab (October 31 B16).
 
 A button that turns something on and off (재생 or 일시 정지, a 타이머's 시작 or
 일시 정지, a 그래픽 tile, and the 그래픽 and 타이머 items of 빠른 실행) asks
@@ -610,7 +610,7 @@ panel past the resizable border or disappears below that border.
 - Each timer has its own ID, configuration and running state. Starting, stopping
   or resetting one timer never changes another. 빠른 실행, the timer tab, 그래픽
   tokens and the stage timer picker refer to that same timer by ID; the operator
-  sees its name (user decision from the October 26 check).
+  sees its name.
 - One row per 타이머: an icon, the name and kind ("10:30까지" until 10:30,
   "35분" 35 minutes, "경과" elapsed, "시계" clock), a large value, 시작 (start)
   or 일시 정지 (pause), and 처음으로 (reset). The clock has no buttons.
@@ -626,7 +626,7 @@ panel past the resizable border or disappears below that border.
   - Until a date and time (`countdownTo`): the operator chooses a calendar date
     and a local 24-hour time. While running, it counts toward that fixed target,
     including tomorrow or a later date. Starting it does not replace the target
-    date with the start date (user decision, October 27).
+    date with the start date.
   - Both countdown kinds have 0 지나면: 계속 or 정지. 계속 counts below zero
     with a leading "-". 정지 stops at zero, holds zero and clears the running
     state. Starting a finished fixed-duration countdown starts again from its
@@ -671,7 +671,7 @@ panel past the resizable border or disappears below that border.
   its target; an elapsed timer starts at its start value. A paused timer
   resumes. Clicking a running timer resets it to its configured stopped value.
   The quick row does not pause. The separate timer-tab pause and 처음으로
-  controls above remain available (user decision from the October 26 check).
+  controls above remain available.
 - No board shows where to add or edit a 타이머. The app has a plus button at the
   right end of the tab row and a right-click menu on each row (수정…, 복제, 이름
   바꾸기, 삭제). 수정… opens 타이머 수정 with the saved kind and values; 저장
@@ -825,8 +825,7 @@ this:
   never adds a second control for an existing timer. Another addition always
   creates another timer, even if its duration matches. It uses the name 타이머
   1, 타이머 2, and so on; 이름 바꾸기 renames the timer and its row together.
-  These replace the earlier existing-timer submenu and pause toggle (user
-  decision from the October 26 check).
+  These replace the earlier existing-timer submenu and pause toggle.
 - Dragging rows reorders them. The right-click menu has rename and delete.
 - A row takes a shortcut, `quick.<item ID>`, with no default key; the operator
   sets it in 환경설정 > 단축키 (10).
@@ -906,13 +905,12 @@ name. Chapter and verse bounds always use the built-in GAE number table.
 
 ### Finding a passage
 
-- The 빠른 실행 Bible input has four fields, 책, 장, 시작절, and optional 끝절
-  (user decision, October 26). The three number fields center their contents and
-  placeholders. 책 occupies the first row; the three number fields share the
-  next row so they also fit the narrow workspace. Once book and chapter are
-  known, the end field placeholder is the last verse number. Ctrl B opens the
-  compact reference modal. The same component is used in 준비 항목 추가 성경
-  구절.
+- The 빠른 실행 Bible input has four fields, 책, 장, 시작절, and optional 끝절.
+  The three number fields center their contents and placeholders. 책 occupies
+  the first row; the three number fields share the next row so they also fit the
+  narrow workspace. Once book and chapter are known, the end field placeholder
+  is the last verse number. Ctrl B opens the compact reference modal. The same
+  component is used in 준비 항목 추가 성경 구절.
 - 책 lists matching Korean names, standard abbreviations, 초성, English names
   and codes, and IME-off QWERTY input in relevance order (02). Current codes
   include `ezk`, `jol`, `jnh`, `nam`, `mrk`, `jhn`, and `php`; the previous
@@ -951,12 +949,11 @@ name. Chapter and verse bounds always use the built-in GAE number table.
   while the field has focus. A 장 or 절 out of its range shows, at once and for
   as long as the field has focus, a red bubble under the field with the range to
   type: "1~50 중에서 입력하십시오." for 창세기's 장, "1~36 중에서 입력하십시오."
-  for a 시작절, "16~36 중에서 입력하십시오." for a 끝절 after 16 (user decision,
-  November 27). The verse fields keep their names (시작절, 끝절), not 불러오는
-  중, after a 장 the book has not. Lookup clamps an oversized 끝절 to the
-  chapter's last verse; Enter also normalizes the displayed end. A reversed end
-  blocks lookup. Shift Tab keeps backward navigation and IME composition keeps
-  its keys.
+  for a 시작절, "16~36 중에서 입력하십시오." for a 끝절 after 16. The verse
+  fields keep their names (시작절, 끝절), not 불러오는 중, after a 장 the book
+  has not. Lookup clamps an oversized 끝절 to the chapter's last verse; Enter
+  also normalizes the displayed end. A reversed end blocks lookup. Shift Tab
+  keeps backward navigation and IME composition keeps its keys.
 - Suggestions open below 책 and list matching books without the former
   eight-book cap. Recent passages appear in the passage dialog. Selecting one
   outputs its original stored range, including whole chapters and cross-chapter
@@ -971,12 +968,11 @@ name. Chapter and verse bounds always use the built-in GAE number table.
   passages retain the full grammar in 02. When book suggestions are open, arrows
   move the highlight, Enter or Tab accepts the highlighted book and focuses
   chapter; with nothing highlighted and 장 empty, Enter completes the typed book
-  as Tab does and focuses 장 (user decision, November 21). In the Ctrl+B dialog
-  Escape clears the fields, and a second Escape closes the empty dialog;
-  preparation Escape closes the dialog immediately. Ctrl B pressed again while
-  the dialog is open never closes it: it puts the focus back in 책 with its text
-  selected, so typing can't fall through to the 진행 keys. An unmatched book
-  shows the error ring in the dialog too.
+  as Tab does and focuses 장. In the Ctrl+B dialog Escape clears the fields, and
+  a second Escape closes the empty dialog; preparation Escape closes the dialog
+  immediately. Ctrl B pressed again while the dialog is open never closes it: it
+  puts the focus back in 책 with its text selected, so typing can't fall through
+  to the 진행 keys. An unmatched book shows the error ring in the dialog too.
 - Once a quick passage is resolved, it goes live while the slide grid prepares
   its pictures independently.
 - While a quick Bible passage is live, Escape outside text fields and open menus
@@ -1115,14 +1111,13 @@ integration use this contract, with a distinct cancellable ID per lookup.
   - These change this passage only; they do not change the defaults or saved
     items. The translation select, 절 번호 and 역본 이름 keep the passage the
     same item and each verse part the same slide, so a verse on output changes
-    at once, without a transition, like an edited lyric (user decisions,
-    November 24). A new translation also takes the 역본 이름 rule of a new
-    passage. A change of one retains the range and the selected verse when
-    available. If the selected verse is omitted, choose the next available
-    verse, or the last one when no later verse remains. A failed or superseded
-    lookup keeps the old preview. A translation that can't be read, such as one
-    whose file is missing, keeps the passage as it is and shows the warning 역본
-    불러오기 실패 with the translation's name.
+    at once, without a transition, like an edited lyric. A new translation also
+    takes the 역본 이름 rule of a new passage. A change of one retains the range
+    and the selected verse when available. If the selected verse is omitted,
+    choose the next available verse, or the last one when no later verse
+    remains. A failed or superseded lookup keeps the old preview. A translation
+    that can't be read, such as one whose file is missing, keeps the passage as
+    it is and shows the warning 역본 불러오기 실패 with the translation's name.
   - Each verse starts a new slide. A long verse splits by Copible 1.6's boundary
     scores and global minimum-slide DP, using the font, size, width and height
     of the theme's 본문 box and its `maxLines`. The font is measured at its
@@ -1147,7 +1142,7 @@ integration use this contract, with a distinct cancellable ID per lookup.
     `1 John` for KJV. An address typed on a 슬라이드 replaces it there.
   - A new passage, in 진행 or 준비, starts with 역본 이름 on unless its
     translation is the 기본 역본 of 환경설정 > 성경; the 기본 역본 starts with
-    it off (user decision, November 24). The checkbox still changes one passage.
+    it off. The checkbox still changes one passage.
   - Turning on 역본 이름 appends the translation's `shortName` in parentheses:
     `요한복음 3:16~18 (개역한글)`.
 - Bible 슬라이드 grid: each 슬라이드 shows its verse numbers and text, and the
@@ -1156,8 +1151,8 @@ integration use this contract, with a distinct cancellable ID per lookup.
   진행 and 준비. Clicking a tile outputs that 슬라이드 at once. The next and
   previous keys work within the passage.
 - Buttons: 앞 절 추가 (add the previous verse) and 뒤 절 추가 (add the next
-  verse). 진행 never changes the 예배 순서 (user decision, November 24), so the
-  panel has no 예배 순서에 넣기; a passage goes into the 예배 순서 in 준비.
+  verse). 진행 never changes the 예배 순서, so the panel has no 예배 순서에
+  넣기; a passage goes into the 예배 순서 in 준비.
 - Bible passages opened or shown from 빠른 실행 use a 0.7-second wipe to the
   left on every part, including the first slide and split verses. Inserting the
   passage into the service retains that default; existing service items are not
@@ -1177,13 +1172,12 @@ integration use this contract, with a distinct cancellable ID per lookup.
   preview; editing a field starts a new lookup from those fields.
 - Shift+→ outputs the verse after the live one in the open passage; on the
   passage's last verse it first adds the next verse to the passage. Shift+← does
-  the same toward the first verse (user decision, October 30). In the middle of
-  a passage the keys move like → and ←, so no verse is skipped. The open passage
-  must contain the live verse. These keys keep the translation and verse-number
-  option, cross chapters within the book, and leave a saved 예배 순서 passage
-  unchanged. A plain → on the last verse does nothing. Text fields and dialogs
-  keep their keys, and holding a key adds only one verse. A failed or superseded
-  lookup keeps the last good output.
+  the same toward the first verse. In the middle of a passage the keys move like
+  → and ←, so no verse is skipped. The open passage must contain the live verse.
+  These keys keep the translation and verse-number option, cross chapters within
+  the book, and leave a saved 예배 순서 passage unchanged. A plain → on the last
+  verse does nothing. Text fields and dialogs keep their keys, and holding a key
+  adds only one verse. A failed or superseded lookup keeps the last good output.
 - Enter on an entered passage outputs its first verse, also when the same
   passage is live and another verse of it is on the screens.
 - Enter in any reference field outputs the selected passage. Tab moves between
@@ -1273,8 +1267,7 @@ keys are changed are in 10, "Shortcut system".
 
 In 준비, Ctrl Z from the 곡 tab, like everywhere, runs back the latest step of
 the window. Renaming a 예배, a 템플릿 or a playlist is a step too: Ctrl Z gives
-the name before, Ctrl Shift Z or Ctrl Y the new one again (user decision,
-November 24).
+the name before, Ctrl Shift Z or Ctrl Y the new one again.
 
 Stage and broadcast next-slide elements follow the live slide and its item, not
 the item or slide being browsed in Show or Prep. Continuous navigation may

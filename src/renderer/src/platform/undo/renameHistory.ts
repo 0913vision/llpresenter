@@ -15,7 +15,7 @@ export interface RenameStep {
 
 /**
  * The renames of 예배, 템플릿 and playlists in this window, as one history of
- * its 실행 취소 (user decision, November 24).
+ * its 실행 취소.
  */
 class RenameHistory implements UndoOwner {
   private undo: RenameStep[] = [];

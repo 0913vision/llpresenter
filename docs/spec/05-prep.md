@@ -166,13 +166,13 @@ the compact 예배 순서, or the library; its right column shows the selected
 - In the editor, Bible and media items show their current item panels in the
   center. Slide and section-card items use the slide editor.
 - The operator drags rows to reorder them. Dragging a 구역 moves it with its
-  items, up to the next 구역, as one section (user decision, October 26). Delete
-  immediately removes all selected rows without a confirmation or notice, and
-  Ctrl Z restores them in one step. The selection, counted drag image, duplicate
-  and context-menu rules are shared with 진행 (04, 11). Ctrl Z and 편집 > 실행
-  취소 undo every edit of an item the same way, one step each: a change in the
-  right column (테마, 배경, 오버레이) as well as the order edits (10, "Focus
-  precedence"). The right-click menu has 삭제 (delete) (proposal).
+  items, up to the next 구역, as one section. Delete immediately removes all
+  selected rows without a confirmation or notice, and Ctrl Z restores them in
+  one step. The selection, counted drag image, duplicate and context-menu rules
+  are shared with 진행 (04, 11). Ctrl Z and 편집 > 실행 취소 undo every edit of
+  an item the same way, one step each: a change in the right column (테마, 배경,
+  오버레이) as well as the order edits (10, "Focus precedence"). The right-click
+  menu has 삭제 (delete) (proposal).
 - Every press counts, as in PowerPoint's slide list: a Delete, Alt Up or Down,
   Ctrl D or Ctrl Z pressed before the previous change is saved acts on what that
   change left. Delete moves the selection to the next row at once, so Delete
@@ -185,10 +185,10 @@ Source: `Reflow`, `PrepService`, `AddSongs`, `ListRow` README.
 ## 준비 element palette
 
 - In the list view, the left panel starts with 예배 요소 and 라이브러리 tabs,
-  the second named as the toolbar tab of the same songs (user decision, November
-  27). 라이브러리 keeps the library list without a second "라이브러리" title
-  row; its 새 곡 sits at the right end of the tab row. The foldable media bin
-  remains available in the list and editor.
+  the second named as the toolbar tab of the same songs. 라이브러리 keeps the
+  library list without a second "라이브러리" title row; its 새 곡 sits at the
+  right end of the tab row. The foldable media bin remains available in the list
+  and editor.
 - 순서 offers 예배 준비, 사도신경, 주기도문, 설교, 성경 구절, 광고, 빈 슬라이드,
   구역, and 대기 화면. Creeds and prayers use the new translation by default;
   their context menu also offers the old one. 사도신경 and 광고 start with their
@@ -312,16 +312,16 @@ add the name to the shared catalog.
 
 이름표 관리… opens one dialog for the shared catalog (October 31 B22 user
 decision). The same editor is also available at 환경설정 > 이름표, after
-라이브러리 in the page list (November 5 user decision). Both surfaces share
-their controls, validation, rename contract and immediate catalog updates; edits
-appear in open dialogs and song editors at once. Each row contains an editable
-name, a small color button with a 16px sample and chevron, and 삭제. A 16px grip
-at the left is the only drag source. Its focusable handle accepts Alt Up and Alt
-Down to move one row, retaining focus; a drop line marks insertion. Every label
-menu, including import matching, follows this saved catalog order. Name changes
-use the shared rename contract: Enter or blur accepts a valid draft, Esc cancels
-it, and a failed save keeps its applied identity for retry or correction. Color
-and rename tooltips explain their library-wide scope.
+라이브러리 in the page list. Both surfaces share their controls, validation,
+rename contract and immediate catalog updates; edits appear in open dialogs and
+song editors at once. Each row contains an editable name, a small color button
+with a 16px sample and chevron, and 삭제. A 16px grip at the left is the only
+drag source. Its focusable handle accepts Alt Up and Alt Down to move one row,
+retaining focus; a drop line marks insertion. Every label menu, including import
+matching, follows this saved catalog order. Name changes use the shared rename
+contract: Enter or blur accepts a valid draft, Esc cancels it, and a failed save
+keeps its applied identity for retry or correction. Color and rename tooltips
+explain their library-wide scope.
 
 새 이름표 at the bottom left appends a uniquely named row with no color and
 focuses and selects its name. Creation does not assign it to the current slide.
@@ -600,13 +600,12 @@ The service list opens from the service name in the 예배 순서 header in both
   rename and keeps the newer document intact. A refusal keeps the rename dialog
   and reports 이름을 바꿀 수 없음.
 - 삭제 acts immediately without a confirmation. A notice 예배를 삭제함 (템플릿을
-  삭제함) with its name offers 되돌리기, which brings that one back (user
-  decision, November 24). The file moves out of its folder at once and goes to
-  the Windows 휴지통 when the app closes, or at the next launch after a run that
-  didn't close; songs and media go the same way. The open service can't be
-  deleted: the menu item is unavailable with the tooltip 열린 예배는 삭제할 수
-  없습니다, and main also refuses the delete. A refused delete reports 삭제할 수
-  없음.
+  삭제함) with its name offers 되돌리기, which brings that one back. The file
+  moves out of its folder at once and goes to the Windows 휴지통 when the app
+  closes, or at the next launch after a run that didn't close; songs and media
+  go the same way. The open service can't be deleted: the menu item is
+  unavailable with the tooltip 열린 예배는 삭제할 수 없습니다, and main also
+  refuses the delete. A refused delete reports 삭제할 수 없음.
 - Both prompts wait for their operation's result before dismissal. A rename's
   document read and write both take part in the window's close flush, so the
   window can't close before an already-started rename reaches main; closing also

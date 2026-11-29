@@ -1,7 +1,7 @@
 import {expect, it} from 'vitest';
 import {BUILT_IN_THEMES} from '@core/theme/builtIn';
 
-it('runs the sermon title on one line on 방송, however it is broken for 청중 (user, Nov 26)', () => {
+it('runs the sermon title on one line on 방송, however it is broken for 청중', () => {
   const theme = BUILT_IN_THEMES.find(found => found.purpose === 'sermonTitle');
   const broadcast = theme?.screens.broadcast;
   const title =

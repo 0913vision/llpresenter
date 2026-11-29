@@ -24,7 +24,7 @@ function textOf(
 
 /**
  * Whether a new passage shows its translation name: every translation but the
- * 기본 역본 does (user decision, November 24). The live 개역개정 counts as the
+ * 기본 역본 does. The live 개역개정 counts as the
  * 기본 역본 when that is 개역개정 too. The operator can still turn the name on
  * or off for one passage.
  */

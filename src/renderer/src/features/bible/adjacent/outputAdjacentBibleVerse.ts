@@ -66,7 +66,7 @@ function edgeIndex(
 /**
  * Outputs the verse beside the live one in the open passage. On the passage's
  * first or last verse, it adds the adjacent verse to the passage first, so no
- * verse is skipped (user decision, October 30).
+ * verse is skipped.
  */
 export async function outputAdjacentBibleVerse(
   direction: VerseDirection,

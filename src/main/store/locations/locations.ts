@@ -24,8 +24,7 @@ export const DATA_FOLDER_NAME = 'LoveLight';
 export const BACKUP_FOLDER_NAME = 'LoveLightBackups';
 
 // NOTE(0913vision): Names on disk are ASCII with no spaces, so zip, backup,
-// and sync tools and the command line handle them; the UI shows Korean words
-// (user decision, October 30).
+// and sync tools and the command line handle them; the UI shows Korean words.
 /** The folders inside the data folder. A backup keeps the same names. */
 export const FOLDER_NAMES = {
   songs: 'Songs',

@@ -10,9 +10,8 @@ export type FlushOutcome = 'flushed' | 'refused' | 'forced' | 'no-reply';
 export type CloseStep = 'close' | 'warn';
 
 /**
- * The one close rule that main and the control window share (user decision,
- * "Closing the app while edits are still being saved"): a refused flush keeps
- * the window open, and its 저장 중 dialog offers 다시 시도 and 강제로 닫기, so
+ * The one close rule that main and the control window share for closing the
+ * app while edits are still being saved: a refused flush keeps the window open, and its 저장 중 dialog offers 다시 시도 and 강제로 닫기, so
  * an edit is never dropped unless the operator chooses to; any other outcome
  * closes.
  */

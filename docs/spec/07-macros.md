@@ -114,9 +114,8 @@ Source: `Macros`, 11-menus.md.
 - The 동작 팔레트 (action palette) is a panel with a close button, a search
   field (placeholder "동작 찾기", find action), and groups of draggable rows:
 
-There is no 테마 바꾸기 action: 준비 sets each item's 테마 (user decision,
-November 27). A 매크로 that still holds one keeps it as an action this version
-doesn't run.
+There is no 테마 바꾸기 action: 준비 sets each item's 테마. A 매크로 that still
+holds one keeps it as an action this version doesn't run.
 
 | Group          | Actions                                              |
 | -------------- | ---------------------------------------------------- |

@@ -186,8 +186,7 @@ and 61.
   the target row's midpoint: over its upper half the row goes above it, over its
   lower half below it, so the top of a list is easy to reach.
 - Once the pointer passes the drag threshold, releasing never counts as a click,
-  so a drag can't select a row or run a 빠른 실행 action (user decision,
-  m3-check3).
+  so a drag can't select a row or run a 빠른 실행 action.
 
 ### Windows only
 
@@ -342,8 +341,7 @@ Source: `ShowH`, `Toolbar` README, `ToolbarButton` README, `Media`.
 ### Status bar
 
 - It stays empty when nothing needs attention. The toolbar output buttons
-  already show which screens are on, so it never lists the screens (user
-  decision, October 29).
+  already show which screens are on, so it never lists the screens.
 - It shows text only for a problem or a wait: a screen showing in a window
   ("무대 화면 창으로 표시 중"), an output window restarting or at its restart
   limit, a low frame rate, a slow or failed save ("저장을 시도하는 중..."), and
@@ -380,33 +378,31 @@ All four workspaces use the same three-column frame (left, center, right).
   (the toolbar tabs leave the focus where it was). A focus in use elsewhere,
   such as the search field, stays; in 진행 the live slides take it as before.
 - Switching workspaces never changes the output.
-- 진행 and 준비 must be told apart at a glance (user decision, October 31). The
-  first trial is ours: 진행 uses one warm palette at the same lightness steps
-  with an amber accent, and 준비 keeps the default colors. The user judges it in
-  a check build.
+- 진행 and 준비 must be told apart at a glance. The first trial is ours: 진행
+  uses one warm palette at the same lightness steps with an amber accent, and
+  준비 keeps the default colors. The user judges it in a check build.
 - All workspaces share the current service. The 예배 순서 panels in 진행 and
   준비 show the same 예배 순서.
 - F1 to F6 work in every workspace, even with a dialog open (10, focus
   precedence). Ctrl Z only undoes edits, and each toolbar tab has its own 실행
-  취소 (user decision, November 25): a step runs back only in the tab where it
-  was made. 진행 has none; 준비 holds the 예배 순서, its items, the media bin,
-  예배 and 템플릿 renames and deletes; 라이브러리 the open song and the library
-  list; 테마 its theme editor's own history. Clear undo has no default key and
-  its optional button is hidden by default (proposal; 03, 10; M2 check 1 rows 7
-  and 8). The `ClearButton` README needs the same scope and button update.
+  취소: a step runs back only in the tab where it was made. 진행 has none; 준비
+  holds the 예배 순서, its items, the media bin, 예배 and 템플릿 renames and
+  deletes; 라이브러리 the open song and the library list; 테마 its theme
+  editor's own history. Clear undo has no default key and its optional button is
+  hidden by default (proposal; 03, 10; M2 check 1 rows 7 and 8). The
+  `ClearButton` README needs the same scope and button update.
 - The app always opens in the 진행 workspace (proposal).
-- 라이브러리 (user decision, November 25): the third toolbar tab, between 준비
-  and 테마 (user, November 25), is where library songs are edited, in 준비's
-  song layout (라이브러리 list, song editor, 슬라이드 속성). Library songs are
-  renamed, copied and deleted here and in 준비's 라이브러리 list alike, where
-  the list also adds songs to the 예배 순서 (user decision, November 28:
-  "라이브러리를 사용하는 거니까"); 실행 취소 runs a change back in the tab where
-  it was made. Choosing 라이브러리 opens the song left open, else the song
-  edited last, else the first library song, else a new song. Another tab only
-  hides 라이브러리: the song stays open, with its unsaved changes, until it is
-  closed in 라이브러리 (Esc in the editor, which keeps 라이브러리 on screen with
-  an empty editor) or saved; 준비 keeps its own 예배 순서 and open item
-  meanwhile (user, November 27). The song editor has no back button; the tabs
+- 라이브러리: the third toolbar tab, between 준비 and 테마, is where library
+  songs are edited, in 준비's song layout (라이브러리 list, song editor,
+  슬라이드 속성). Library songs are renamed, copied and deleted here and in
+  준비's 라이브러리 list alike, where the list also adds songs to the 예배 순서
+  (user decision, November 28: "라이브러리를 사용하는 거니까"); 실행 취소 runs a
+  change back in the tab where it was made. Choosing 라이브러리 opens the song
+  left open, else the song edited last, else the first library song, else a new
+  song. Another tab only hides 라이브러리: the song stays open, with its unsaved
+  changes, until it is closed in 라이브러리 (Esc in the editor, which keeps
+  라이브러리 on screen with an empty editor) or saved; 준비 keeps its own 예배
+  순서 and open item meanwhile. The song editor has no back button; the tabs
   move between them. A separate song window was turned down: it would block
   running slides during a service.
 

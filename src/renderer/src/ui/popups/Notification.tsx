@@ -73,8 +73,7 @@ function useLifetime(notice: Notice, held: boolean, close: () => void): void {
  * How long a card shows before it closes by itself, or null when it stays: an
  * information card shows six seconds, the warning about one failed action
  * twelve, and a warning about a lasting problem stays until it is solved or
- * closed (user rule after the November 25 church check: a failed lookup must
- * not keep covering the song editor's 저장).
+ * closed, so a failed lookup never keeps covering the song editor's 저장.
  */
 function lifetimeOf(notice: Notice): number | null {
   if (notice.persistent) return null;
