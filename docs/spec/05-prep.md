@@ -788,23 +788,23 @@ Hidden slides are skipped. A 4:3 file is refused: "4:3 파일은 가져올 수
 
 ### 곡 가져오기
 
-There is no dialog. A notice with 취소 shows while the file is read, and then
-the song editor opens every slide as one unsaved song, asking first about
-another song with unsaved changes. Which slides are titles is in 02,
-"PowerPoint". Slides that are not wanted are deleted in the editor.
+There is no dialog. A notice with 취소 shows while the file is read and its
+backgrounds are exported, and then the song editor opens every slide as one
+unsaved song with its backgrounds in place, asking first about another song with
+unsaved changes. Nothing comes in after the editor shows the song. 취소 stops
+the export and opens nothing. Which slides are titles is in 02, "PowerPoint".
+Slides that are not wanted are deleted in the editor.
 
-The whole background of each slide, as PowerPoint draws it without the text,
-comes in while the song can be edited already; slides that look the same share
-one picture. Until then the slide is plain, black, or white under dark texts. A
-small bar in the header shows that pictures still come in, and 저장 waits for
-them. Leaving the song stops the export.
+The whole background of each slide is the picture PowerPoint draws without the
+text; slides that look the same share one picture.
 
-Saving puts the backgrounds that the slides still use into the media library. A
-picture that is there already is used again; others are named after the song. A
-song that is left unsaved leaves nothing behind.
+Saving puts the backgrounds that the slides still use into the media library,
+with a small bar in the header while it does. A picture that is there already is
+used again; others are named after the song. A song that is left unsaved leaves
+nothing behind.
 
 If PowerPoint is missing or can't export a slide, its background stays empty and
-a notice says so. Another file can't be read while pictures come in.
+a notice says so. Another file can't be read while the backgrounds are exported.
 
 ### 이미지로 가져오기
 

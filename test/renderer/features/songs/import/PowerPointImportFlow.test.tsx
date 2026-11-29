@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import type {LlpApi} from '@contracts/ipc/api';
-import {createMediaId, createSlideId} from '@core/schema/common/ids';
+import {createMediaId} from '@core/schema/common/ids';
 import type {
   PowerPointImageExportProgress,
   PowerPointReading,
@@ -16,7 +16,6 @@ import {
   editSong,
   editSongTitle,
   openNewSong,
-  replaySong,
   startSongDraftSync,
   useSongDraft,
 } from '@renderer/features/songs/draft';
@@ -153,8 +152,31 @@ function draft() {
 function opened() {
   return waitFor(() => expect(view().draft).not.toBeNull());
 }
-function filled() {
-  return waitFor(() => expect(view().pictures?.busy).toBe(false));
+/** A background export that ends when the test says so. */
+function pending() {
+  let finish: (
+    files: Awaited<ReturnType<LlpApi['powerpoint']['backgrounds']>>,
+  ) => void = () => undefined;
+  const backgrounds = () =>
+    new Promise<Awaited<ReturnType<LlpApi['powerpoint']['backgrounds']>>>(
+      resolve => {
+        finish = resolve;
+      },
+    );
+  return {
+    backgrounds,
+    finish: async () => {
+      await act(async () => {
+        finish([{index: 0, path: 'C:\\work\\0.png'}]);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+    },
+  };
+}
+function warnings(onProblem: ReturnType<typeof setup>['onProblem']) {
+  return onProblem.mock.calls
+    .map(([notice]) => notice)
+    .filter(notice => notice.kind === 'warning');
 }
 function backgrounds() {
   return draft().slides.map(slide =>
@@ -181,11 +203,22 @@ afterEach(() => {
   delete window.llp;
 });
 
-it('opens the song in the editor at once, without a dialog', async () => {
-  const {show, onDone} = setup({
-    backgrounds: () => new Promise(() => undefined),
+it('opens the song in the editor only once its backgrounds are there, without a dialog', async () => {
+  const coming = pending();
+  const {show, onDone, onProblem, exported} = setup({
+    backgrounds: coming.backgrounds,
   });
   show();
+  await waitFor(() =>
+    expect(onProblem.mock.calls.at(-1)?.[0]).toMatchObject({
+      title: 'PowerPoint 읽는 중',
+      meta: ['Invented.pptx'],
+    }),
+  );
+  expect(view().draft).toBeNull();
+
+  await coming.finish();
+
   await opened();
   expect(onDone).toHaveBeenCalledOnce();
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -197,19 +230,6 @@ it('opens the song in the editor at once, without a dialog', async () => {
     [BUILT_IN_THEME_IDS.lyrics, {가사: '셋째 줄'}],
   ]);
   expect(view().draft?.document).toBeNull();
-  expect(
-    screen.getByRole('progressbar', {name: '배경 가져오는 중'}),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole('button', {name: '저장'}).getAttribute('aria-disabled'),
-  ).toBe('true');
-});
-
-it('fills the backgrounds in as they come, exporting each picture once', async () => {
-  const {show, exported} = setup();
-  show();
-  await opened();
-  await filled();
   expect(exported).toHaveBeenCalledExactlyOnceWith({indices: [0]});
   const [first] = backgrounds();
   expect(first).not.toBeNull();
@@ -217,46 +237,25 @@ it('fills the backgrounds in as they come, exporting each picture once', async (
   expect(screen.queryByRole('progressbar')).toBeNull();
 });
 
-it('puts a background behind the slides it was changed into meanwhile', async () => {
-  const {show, progress} = setup({
-    backgrounds: () => new Promise(() => undefined),
+it('opens nothing and frees the pictures when the import is cancelled while its backgrounds come', async () => {
+  const coming = pending();
+  const {show, onProblem, cancelImages, cancelRead, release} = setup({
+    backgrounds: coming.backgrounds,
   });
   show();
-  await opened();
-  const [plain] = backgrounds();
-  expect(plain).not.toBeNull();
-  act(() =>
-    editSong(current => ({
-      ...current,
-      slides: current.slides.flatMap((slide, index) => {
-        const {background, ...bare} = slide;
-        if (index === 0) return [bare];
-        if (index === 1) return [{...slide, texts: {가사: '고친 줄'}}];
-        return [
-          slide,
-          {...bare, id: createSlideId(crypto.randomUUID()), background},
-        ];
-      }),
-    })),
+  await waitFor(() => expect(onProblem).toHaveBeenCalled());
+  const notice = onProblem.mock.calls.at(-1)?.[0];
+  expect(notice?.title).toBe('PowerPoint 읽는 중');
+
+  act(() => notice?.actions?.[0]?.onSelect());
+  await coming.finish();
+
+  expect(cancelImages).toHaveBeenCalledOnce();
+  expect(cancelRead).toHaveBeenCalled();
+  expect(view().draft).toBeNull();
+  await waitFor(() =>
+    expect(release).toHaveBeenCalledWith({path: 'C:\\work\\0.png'}),
   );
-  await act(async () => {
-    progress({
-      done: 1,
-      total: 1,
-      picture: {index: 0, path: 'C:\\work\\0.png'},
-    });
-    await Promise.resolve();
-  });
-  await waitFor(() => expect(backgrounds()[1]).not.toBe(plain));
-  const [own, first, ...rest] = backgrounds();
-  expect(own).toBeNull();
-  expect(rest).toEqual([first, first]);
-  expect(draft().slides[1]?.texts['가사']).toBe('고친 줄');
-  act(() => {
-    replaySong('undo');
-  });
-  expect(draft().slides[1]?.texts['가사']).toBe('첫 줄\n둘째 줄');
-  expect(backgrounds()).toEqual([first, first, first]);
 });
 
 it('makes media files only of the backgrounds that are saved', async () => {
@@ -273,7 +272,6 @@ it('makes media files only of the backgrounds that are saved', async () => {
   });
   show();
   await opened();
-  await filled();
   expect(stored).not.toHaveBeenCalled();
   act(() =>
     editSong(current => ({...current, slides: current.slides.slice(0, 2)})),
@@ -306,7 +304,6 @@ it('keeps the song open when its backgrounds cannot be stored', async () => {
   });
   show();
   await opened();
-  await filled();
   const before = backgrounds();
   await userEvent.click(screen.getByRole('button', {name: '저장'}));
   await waitFor(() => expect(view().saving).toBe(false));
@@ -352,9 +349,8 @@ it('says so when PowerPoint cannot export the backgrounds', async () => {
   });
   show();
   await opened();
-  await filled();
   expect(backgrounds()).toEqual([null, null, null]);
-  expect(onProblem.mock.calls.map(([notice]) => notice.title)).toEqual([
+  expect(warnings(onProblem).map(notice => notice.title)).toEqual([
     '배경을 모두 가져오지 못했습니다.',
   ]);
   log.mockRestore();
@@ -366,9 +362,8 @@ it('says what to do when PowerPoint does not answer', async () => {
   });
   show();
   await opened();
-  await filled();
   expect(
-    onProblem.mock.calls.map(([notice]) => [notice.title, notice.meta]),
+    warnings(onProblem).map(notice => [notice.title, notice.meta]),
   ).toEqual([
     [
       'PowerPoint가 응답하지 않아 배경을 가져오지 못했습니다.',
@@ -397,23 +392,11 @@ it('frees the pictures when the song is left', async () => {
   const {show, release, cancelImages, cancelRead} = setup();
   show();
   await opened();
-  await filled();
   expect(cancelRead).toHaveBeenCalledOnce();
   expect(release).not.toHaveBeenCalled();
   act(closeSongDraft);
   expect(release).toHaveBeenCalledExactlyOnceWith({path: 'C:\\work\\0.png'});
   expect(cancelImages).not.toHaveBeenCalled();
-  expect(cancelRead).toHaveBeenCalledOnce();
-});
-
-it('stops the export when the song is left before it ends', async () => {
-  const {show, cancelImages, cancelRead} = setup({
-    backgrounds: () => new Promise(() => undefined),
-  });
-  show();
-  await opened();
-  act(closeSongDraft);
-  expect(cancelImages).toHaveBeenCalledOnce();
   expect(cancelRead).toHaveBeenCalledOnce();
 });
 

@@ -149,7 +149,7 @@ export function openImportedSong(
     true,
   );
   if (pictures !== undefined) {
-    useSongDraft.setState({pictures: {source: pictures, busy: true}});
+    useSongDraft.setState({pictures: {source: pictures}});
   }
   focusTitle();
 }

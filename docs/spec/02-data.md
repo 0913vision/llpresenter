@@ -164,7 +164,7 @@ There are two imports: 곡 가져오기 and 이미지로 가져오기.
   number and a title is an ordinary one. The song is named after both.
 - The titles of 새찬송가 (645) and 통일찬송가 (558) come with the app
   (`core/hymns/`).
-- PowerPoint exports the backgrounds. They show as they come in, each kind once.
+- PowerPoint exports the backgrounds, each kind once, before the song opens.
 - The slides of a background whose texts are mostly dark get the 테마 for a
   bright background.
 - 이미지로 가져오기 makes one 빈 슬라이드 item with a picture for each slide.
