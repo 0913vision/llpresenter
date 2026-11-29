@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -31,6 +32,8 @@ import {useRevealInsertedSlide} from './useRevealInsertedSlide';
 import {useSlideTextShortcuts} from '../texts/useSlideTextShortcuts';
 import {GRID_GAP, useSlideRowWindow} from './useSlideRowWindow';
 import styles from '../SlideEditor.module.css';
+import {DraftPicture, draftEdit} from '../DraftPicture';
+import {TilePicture} from '@renderer/pictures/TilePicture';
 
 const NO_BOXES: readonly string[] = [];
 /** The height of a row of the list without its picture, and the picture's. */
@@ -94,6 +97,14 @@ export function SlideRows({
   const catalog = useLabelCatalog();
   const rowThemes = useRowThemes(tiles);
   const viewport = useRef<HTMLDivElement>(null);
+  const [openSlide, setOpenSlide] = useState<SlideId | null>(null);
+  useEffect(() => {
+    if (openSlide !== null) {
+      viewport.current
+        ?.querySelector<HTMLElement>('[data-draft-large]')
+        ?.focus();
+    }
+  }, [openSlide]);
   const [label, setLabel] = useState<{
     readonly anchor: HTMLElement;
     readonly id: SlideId;
@@ -171,6 +182,7 @@ export function SlideRows({
     };
   };
   const last = deck.slides.length;
+  const opened = tiles.find(tile => tile.slide.id === openSlide);
   const endGap = (
     <button
       type="button"
@@ -211,62 +223,82 @@ export function SlideRows({
       data-view={view.mode}
       data-slide-columns={columns}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
+      onKeyDownCapture={event => {
+        if (opened !== undefined && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpenSlide(null);
+        }
+      }}
     >
-      <div className={styles.blockWindow} style={{height: total}}>
-        {indices.map(index => {
-          const tile = tiles[index];
-          if (tile === undefined) return null;
-          const {slide} = tile;
-          const own = rowThemes.get(slide.theme);
-          return (
-            <SlideRow
-              key={slide.id}
-              deck={deck}
-              tile={tile}
-              tiles={tiles}
-              index={index}
-              theme={own?.theme}
-              boxes={grid ? NO_BOXES : (own?.boxes ?? NO_BOXES)}
-              selected={selection.ids.has(slide.id)}
-              focused={focusedIndex === index}
-              caret={selection.caret === index}
-              grid={grid}
-              column={index % columns}
-              style={placeOf(index)}
-              labelOpen={label?.id === slide.id}
-              onLabel={openLabel}
-              onHeight={saveHeight}
+      {draftEdit === 'b' && opened !== undefined ? (
+        <div className={styles.draftLarge} data-draft-large tabIndex={0}>
+          <div className={styles.draftCanvas}>
+            <DraftPicture deck={deck} tile={opened} tiles={tiles}>
+              <TilePicture tile={opened} tiles={tiles} />
+            </DraftPicture>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className={styles.blockWindow} style={{height: total}}>
+            {indices.map(index => {
+              const tile = tiles[index];
+              if (tile === undefined) return null;
+              const {slide} = tile;
+              const own = rowThemes.get(slide.theme);
+              return (
+                <SlideRow
+                  key={slide.id}
+                  deck={deck}
+                  tile={tile}
+                  tiles={tiles}
+                  index={index}
+                  theme={own?.theme}
+                  boxes={grid ? NO_BOXES : (own?.boxes ?? NO_BOXES)}
+                  selected={selection.ids.has(slide.id)}
+                  focused={focusedIndex === index}
+                  caret={selection.caret === index}
+                  grid={grid}
+                  column={index % columns}
+                  style={placeOf(index)}
+                  labelOpen={label?.id === slide.id}
+                  onLabel={openLabel}
+                  onHeight={saveHeight}
+                  onOpen={draftEdit === 'b' && grid ? setOpenSlide : undefined}
+                />
+              );
+            })}
+            {grid ? endGap : null}
+            {grid
+              ? decoration?.(
+                  `${cellWidth}:${indices.join(',')}:${offsets.join(',')}`,
+                )
+              : null}
+          </div>
+          {grid ? null : endGap}
+          {label === null || catalog === null ? null : (
+            <LabelMenu
+              store={catalog}
+              anchor={label.anchor}
+              selected={deck.slides.find(slide => slide.id === label.id)?.label}
+              onChoose={name => {
+                const {ids: chosen} = selectionOf(deck);
+                deck.edit(slides =>
+                  changeSlides(
+                    slides,
+                    chosen.has(label.id) ? chosen : new Set([label.id]),
+                    slide => withLabel(slide, name),
+                  ),
+                );
+              }}
+              onClose={restore => {
+                setLabel(null);
+                if (restore) label.anchor.focus();
+              }}
             />
-          );
-        })}
-        {grid ? endGap : null}
-        {grid
-          ? decoration?.(
-              `${cellWidth}:${indices.join(',')}:${offsets.join(',')}`,
-            )
-          : null}
-      </div>
-      {grid ? null : endGap}
-      {label === null || catalog === null ? null : (
-        <LabelMenu
-          store={catalog}
-          anchor={label.anchor}
-          selected={deck.slides.find(slide => slide.id === label.id)?.label}
-          onChoose={name => {
-            const {ids: chosen} = selectionOf(deck);
-            deck.edit(slides =>
-              changeSlides(
-                slides,
-                chosen.has(label.id) ? chosen : new Set([label.id]),
-                slide => withLabel(slide, name),
-              ),
-            );
-          }}
-          onClose={restore => {
-            setLabel(null);
-            if (restore) label.anchor.focus();
-          }}
-        />
+          )}
+        </>
       )}
     </div>
   );

@@ -12,6 +12,22 @@
   min-height: 0;
 }
 
+.draftLarge {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  padding: var(--space-16);
+}
+
+.draftCanvas {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--aspect-output);
+  background: var(--output-black);
+}
+
 .blocks {
   --slides-thumbnail-width: calc(
     (var(--size-editor-label) - var(--space-8)) * var(--slides-scale, 1)

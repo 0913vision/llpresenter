@@ -74,6 +74,9 @@ export default defineConfig({
     build: {externalizeDeps: false},
   },
   renderer: {
+    define: {
+      LLP_DRAFT_EDIT: JSON.stringify(process.env['LLP_DRAFT_EDIT'] ?? ''),
+    },
     resolve: {
       alias: {...shared, '@renderer': resolve('src/renderer/src')},
     },

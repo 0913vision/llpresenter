@@ -50,7 +50,7 @@ function clickedGap(
   const viewport = event.target.closest<HTMLElement>('[data-view]');
   const onSomething =
     event.target.closest(
-      '[data-song-slide], [data-slide-gap], button, input, textarea, select',
+      '[data-song-slide], [data-slide-gap], [data-draft-large], button, input, textarea, select',
     ) !== null;
   if (
     viewport === null ||
@@ -169,7 +169,16 @@ export function SlideSurface({
         event.preventDefault();
         event.stopPropagation();
       }}
-      onKeyDownCapture={keys.onKeyDownCapture}
+      onKeyDownCapture={event => {
+        if (
+          event.key === 'Escape' &&
+          event.target instanceof Element &&
+          event.target.closest('[data-draft-large]') !== null
+        ) {
+          return;
+        }
+        keys.onKeyDownCapture(event);
+      }}
       onKeyDown={keys.onKeyDown}
       onContextMenu={event => {
         if (isInTextEntry(event.target)) return;

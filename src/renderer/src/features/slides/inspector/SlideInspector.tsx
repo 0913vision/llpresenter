@@ -86,6 +86,7 @@ export function SlideInspector({
             index={index}
             screen={screen}
             nextAtEnd={nextAtEnd}
+            deck={only === undefined ? undefined : deck}
           />
           <div className={styles.tabs}>
             <PanelTabs

@@ -10,6 +10,8 @@ import {TilePicture} from '@renderer/pictures/TilePicture';
 import {SlideThumbnailBand} from '@renderer/ui/tiles/SlideThumbnail';
 import styles from './SlidePreview.module.css';
 import {SCREEN_KIND_ORDER} from '@core/schema/screens/screens';
+import {DraftPicture, draftEdit} from './DraftPicture';
+import type {SlideDeck} from './slideDeck';
 
 /** The choice that shows every screen at once, as 진행's preview has it. */
 const ALL_SCREENS = 'all';
@@ -77,12 +79,14 @@ export function SlidePreview({
   index,
   screen,
   nextAtEnd,
+  deck,
 }: {
   readonly tiles: readonly ShowTile[];
   readonly index: number;
   readonly screen: PreviewScreen;
   /** What the last slide of the list shows as its next text. */
   readonly nextAtEnd: string | null;
+  readonly deck?: SlideDeck | undefined;
 }): JSX.Element {
   const tile = tiles[index];
   return (
@@ -97,6 +101,7 @@ export function SlidePreview({
                   index={index}
                   view={view}
                   nextAtEnd={nextAtEnd}
+                  deck={deck}
                 />
               )}
             </div>
@@ -123,6 +128,7 @@ export function PreviewPicture({
   index,
   view: {id, role},
   nextAtEnd,
+  deck,
 }: Omit<Parameters<typeof SlidePreview>[0], 'screen'> & {
   readonly view: PreviewView;
 }): JSX.Element | null {
@@ -135,15 +141,30 @@ export function PreviewPicture({
       : hidesNext(tile.slide)
         ? null
         : nextTextOfTile(after, themeOfTile);
+  const picture = (
+    <TilePicture
+      tile={tile}
+      tiles={tiles}
+      role={role}
+      screenId={id}
+      next={role === 'audience' ? null : next}
+    />
+  );
   return (
     <div className={styles.canvas}>
-      <TilePicture
-        tile={tile}
-        tiles={tiles}
-        role={role}
-        screenId={id}
-        next={role === 'audience' ? null : next}
-      />
+      {draftEdit === 'a' && deck !== undefined ? (
+        <DraftPicture
+          deck={deck}
+          tile={tile}
+          tiles={tiles}
+          role={role}
+          screenId={id}
+        >
+          {picture}
+        </DraftPicture>
+      ) : (
+        picture
+      )}
     </div>
   );
 }
