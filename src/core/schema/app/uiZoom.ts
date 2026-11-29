@@ -11,11 +11,17 @@ export const UI_ZOOM = {
 } as const;
 
 const PERCENT_PER_FACTOR = 100;
+
+/** The browser zoom factor of a UI zoom in percent, where 1 is 100 percent. */
+export function uiZoomFactor(percent: number): number {
+  return percent / PERCENT_PER_FACTOR;
+}
+
 /** The same range as a browser zoom factor, where 1 is 100 percent. */
 export const UI_ZOOM_FACTOR = {
-  min: UI_ZOOM.min / PERCENT_PER_FACTOR,
-  max: UI_ZOOM.max / PERCENT_PER_FACTOR,
-  default: UI_ZOOM.defaultPercent / PERCENT_PER_FACTOR,
+  min: uiZoomFactor(UI_ZOOM.min),
+  max: uiZoomFactor(UI_ZOOM.max),
+  default: uiZoomFactor(UI_ZOOM.defaultPercent),
 } as const;
 
 const uiZoomFactorSchema = v.pipe(

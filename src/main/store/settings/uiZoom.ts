@@ -1,10 +1,12 @@
 import {uiEndpoints} from '@contracts/ipc/ui';
-import {UI_ZOOM, type UiZoomCommand} from '@core/schema/app/uiZoom';
+import {
+  UI_ZOOM,
+  uiZoomFactor,
+  type UiZoomCommand,
+} from '@core/schema/app/uiZoom';
 import {IpcHost, type Caller} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
 import type {AppConfigFile} from '../locations/appConfigFile';
-
-const PERCENT_PER_FACTOR = 100;
 
 /** The parts of a control window's page that UI zoom uses. */
 export interface ZoomControl {
@@ -74,7 +76,7 @@ export function registerUiZoom(
       const apply = (): void => {
         if (contents.isDestroyed()) return;
         try {
-          contents.setZoomFactor(config.uiZoomPercent / PERCENT_PER_FACTOR);
+          contents.setZoomFactor(uiZoomFactor(config.uiZoomPercent));
         } catch (error: unknown) {
           log.error('could not apply control window zoom', error);
         }
