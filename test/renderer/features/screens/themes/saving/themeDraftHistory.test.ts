@@ -1,12 +1,10 @@
 import {expect, it} from 'vitest';
+import {UNDO_HISTORY_LIMIT} from '@core/common/undoHistory';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {Themes} from '@core/schema/screens/themes';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {builtIn, themes} from '@fixtures/core/themeOutput';
-import {
-  THEME_HISTORY_LIMIT,
-  ThemeDraftHistory,
-} from '@renderer/features/screens/themes/saving/themeDraftHistory';
+import {ThemeDraftHistory} from '@renderer/features/screens/themes/saving/themeDraftHistory';
 
 function copy(name: string): ThemeFile {
   return {...builtIn(BUILT_IN_THEME_IDS.lyrics), name};
@@ -68,12 +66,12 @@ it('takes no step while a save step is written', () => {
   expect(history.can('undo')).toBe(false);
 });
 
-it(`keeps the latest ${THEME_HISTORY_LIMIT} steps and forgets them all on save`, () => {
+it(`keeps the latest ${UNDO_HISTORY_LIMIT} steps and forgets them all on save`, () => {
   const history = new ThemeDraftHistory();
-  for (let index = 0; index <= THEME_HISTORY_LIMIT; index += 1) {
+  for (let index = 0; index <= UNDO_HISTORY_LIMIT; index += 1) {
     history.edited(copy(String(index)));
   }
-  for (let index = 0; index < THEME_HISTORY_LIMIT; index += 1) {
+  for (let index = 0; index < UNDO_HISTORY_LIMIT; index += 1) {
     history.tookDraft('undo', null);
   }
   expect(history.can('undo')).toBe(false);

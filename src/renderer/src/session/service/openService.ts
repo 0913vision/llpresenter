@@ -3,6 +3,7 @@ import {create} from 'zustand';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {Result} from '@core/common/result';
 import {sameJson} from '@core/common/sameJson';
+import {withTypedUndoStep} from '@core/common/undoHistory';
 import type {ServiceDocument} from '@core/schema/services/contentDocuments';
 import type {EditFailure} from '@core/schema/services/contentEdit';
 import {
@@ -25,10 +26,6 @@ import {changedPlace} from '@core/services';
 
 type Order = Service['order'];
 type EditApi = Pick<LlpApi, 'services' | 'content' | 'log'>;
-
-const HISTORY_LIMIT = 100;
-/** Typing that goes on within this time is undone as one step. */
-const TYPING_PAUSE_MS = 1500;
 
 interface Step {
   readonly serviceId: Service['id'];
@@ -151,27 +148,15 @@ class OpenServiceEditor {
   }
 
   private record(service: Service, after: Order, key: string | undefined) {
-    const {past} = useOpenService.getState();
-    const last = past.at(-1);
-    const time = Date.now();
-    const step: Step = {
+    const {past, joined} = withTypedUndoStep(useOpenService.getState().past, {
       serviceId: service.id,
       before: service.order,
       after,
       key,
-      time,
-    };
-    const goesOn =
-      key !== undefined &&
-      last?.key === key &&
-      time - last.time < TYPING_PAUSE_MS;
-    useOpenService.setState({
-      past: goesOn
-        ? [...past.slice(0, -1), {...step, before: last.before}]
-        : [...past, step].slice(-HISTORY_LIMIT),
-      future: [],
+      time: Date.now(),
     });
-    if (!goesOn) undoTimeline.record(serviceHistory);
+    useOpenService.setState({past, future: []});
+    if (!joined) undoTimeline.record(serviceHistory);
   }
 
   /** What is shown: the document with every change that waits. */

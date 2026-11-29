@@ -1,4 +1,5 @@
 import {sameJson} from '@core/common/sameJson';
+import {withTypedUndoStep} from '@core/common/undoHistory';
 import type {
   LibrarySong,
   SongDocument,
@@ -12,11 +13,6 @@ import {
   SONG_TITLE_LIMIT,
   songTitleReason,
 } from '@core/songs';
-
-/** How many steps 실행 취소 can go back in a draft. */
-export const SONG_HISTORY_LIMIT = 100;
-/** Typing in one field within this pause is one step, in milliseconds. */
-export const TYPING_PAUSE_MS = 1500;
 
 /** One change of a draft: the song before and after it. */
 export interface SongStep {
@@ -86,33 +82,21 @@ export function songTitleProblem(
 
 /**
  * The draft with `after` as its song and one more step, which clears what
- * 다시 실행 had. Typing in the same field within {@link TYPING_PAUSE_MS} adds to
- * the last step instead.
+ * 다시 실행 had. Typing in the same field goes on in the last step, by the one
+ * undo rule ({@link withTypedUndoStep}).
  */
 export function editedDraft(
   draft: SongDraft,
   after: Song,
   {key, time}: {readonly key?: string | undefined; readonly time: number},
 ): SongDraft {
-  const last = draft.past.at(-1);
-  const goesOn =
-    key !== undefined &&
-    last?.key === key &&
-    time - last.time < TYPING_PAUSE_MS;
-  const step: SongStep = {
-    before: goesOn ? last.before : draft.song,
+  const {past} = withTypedUndoStep(draft.past, {
+    before: draft.song,
     after,
     key,
     time,
-  };
-  return {
-    ...draft,
-    song: after,
-    past: [...(goesOn ? draft.past.slice(0, -1) : draft.past), step].slice(
-      -SONG_HISTORY_LIMIT,
-    ),
-    future: [],
-  };
+  });
+  return {...draft, song: after, past, future: []};
 }
 
 /** The draft one step back or forward; null when there is no step. */

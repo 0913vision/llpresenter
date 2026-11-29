@@ -1,4 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import {
+  UNDO_HISTORY_LIMIT,
+  UNDO_TYPING_PAUSE_MS,
+} from '@core/common/undoHistory';
 import {createSongId} from '@core/schema/common/ids';
 import type {
   LibrarySong,
@@ -12,9 +16,7 @@ import {
   freshDraft,
   isUnsaved,
   replayedDraft,
-  SONG_HISTORY_LIMIT,
   songTitleProblem,
-  TYPING_PAUSE_MS,
 } from '@renderer/features/songs/songDraftModel';
 import {song} from '@fixtures/core/songs/blockFixtures';
 
@@ -58,23 +60,23 @@ describe('editing a draft', () => {
     });
     const twice = editedDraft(once, titled(start, 'AB'), {
       key: 'title',
-      time: TYPING_PAUSE_MS - 1,
+      time: UNDO_TYPING_PAUSE_MS - 1,
     });
     expect(twice.past).toHaveLength(1);
     expect(twice.past[0]?.before).toBe(start);
     const later = editedDraft(twice, titled(start, 'ABC'), {
       key: 'title',
-      time: TYPING_PAUSE_MS * 2,
+      time: UNDO_TYPING_PAUSE_MS * 2,
     });
     expect(later.past).toHaveLength(2);
   });
 
   it('keeps only the latest steps', () => {
     let draft = freshDraft(song(), null);
-    for (let index = 0; index <= SONG_HISTORY_LIMIT; index++) {
+    for (let index = 0; index <= UNDO_HISTORY_LIMIT; index++) {
       draft = editedDraft(draft, titled(draft.song, `${index}`), {time: index});
     }
-    expect(draft.past).toHaveLength(SONG_HISTORY_LIMIT);
+    expect(draft.past).toHaveLength(UNDO_HISTORY_LIMIT);
     expect(draft.past[0]?.after.title).toBe('1');
   });
 });
