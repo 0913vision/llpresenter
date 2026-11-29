@@ -56,7 +56,11 @@ function Visibility(): JSX.Element {
   );
 }
 
-function LiveControls(): JSX.Element {
+function LiveControls({
+  visibility = true,
+}: {
+  readonly visibility?: boolean;
+}): JSX.Element {
   const phase = useDraft(s => s.phase);
   const set = useDraft(s => s.set);
   const [confirm, setConfirm] = useState(false);
@@ -72,7 +76,7 @@ function LiveControls(): JSX.Element {
         label="스트림 상태"
         value={phase === 'live' ? '좋음' : '신호 없음'}
       />
-      <Visibility />
+      {visibility ? <Visibility /> : null}
       <PropertyRow label="방송">
         {() => (
           <div className={styles.actions}>
@@ -211,7 +215,7 @@ export function DraftYouTube({
         </PropertyGroup>
         {mode === 'all' && phase !== 'before' ? (
           <PropertyGroup title="방송 상태">
-            <LiveControls />
+            <LiveControls visibility={false} />
           </PropertyGroup>
         ) : null}
         {template ? <TemplateFields /> : null}
