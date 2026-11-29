@@ -225,6 +225,11 @@ function returnAfterShowClick(event: MouseEvent): void {
   });
 }
 
+/** Keeps 진행 commands available to remote requests while another workspace is open. */
+export function useShowCommandHandlers(): void {
+  useWindowShortcuts(commands);
+}
+
 /** Listens for the live keys while the 진행 workspace is shown. */
 export function useShowKeys(): void {
   useNumberJumpKeys();

@@ -24,6 +24,7 @@ import {
 } from '@renderer/app/shell/columns/loadColumnWidthStore';
 import {App} from './App';
 import {ControlSession} from './controlSession';
+import {startRemoteControl} from './remoteControl';
 import {logUncaughtErrors} from './uncaughtErrors';
 
 const root = document.getElementById('root');
@@ -99,6 +100,10 @@ async function start(container: HTMLElement): Promise<void> {
     });
     return;
   }
+  const stopRemote =
+    window.llp === undefined
+      ? () => undefined
+      : startRemoteControl(window.llp.remote);
   const stopService = startServiceSync();
   const stopOpenService = startOpenServiceSync();
   const session = new ControlSession(window.llp);
@@ -113,6 +118,7 @@ async function start(container: HTMLElement): Promise<void> {
       stopLive();
       stopThemes();
       stopMedia();
+      stopRemote();
       stopService();
       stopOpenService();
       stopSong();

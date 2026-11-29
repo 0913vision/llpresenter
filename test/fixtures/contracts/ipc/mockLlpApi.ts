@@ -48,6 +48,12 @@ export type MockLlpApiParts = {
  */
 export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
   return {
+    remote: {
+      ready: () => undefined,
+      subscribe: () => () => undefined,
+      reply: () => undefined,
+      ...overrides.remote,
+    },
     powerpoint: {
       storeImages: () => Promise.resolve({ok: false, message: 'not available'}),
       images: () => Promise.resolve({ok: true, value: null}),

@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => {
   const appHandlers = new Map<string, Array<(...args: unknown[]) => void>>();
   return {
     order,
+    remoteContexts: new Array<unknown>(),
+    remoteStop: vi.fn<() => void>(),
     updateContexts: new Array<Parameters<typeof registerUpdates>[0]>(),
     updateStop: vi.fn<() => void>(),
     overlayContexts: new Array<unknown>(),
@@ -176,6 +178,12 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('electron', () => mocks.electron);
+vi.mock('@main/application/remote', () => ({
+  registerRemote: (foundation: unknown, control: unknown) => {
+    mocks.remoteContexts.push({foundation, control});
+    return mocks.remoteStop;
+  },
+}));
 vi.mock('@main/update/register', () => ({
   registerUpdates: (context: Parameters<typeof registerUpdates>[0]) => {
     mocks.updateContexts.push(context);
@@ -475,6 +483,8 @@ beforeEach(async () => {
   mocks.electron.dialog.showErrorBox.mockReset();
   mocks.updateContexts.length = 0;
   mocks.updateStop.mockClear();
+  mocks.remoteContexts.length = 0;
+  mocks.remoteStop.mockClear();
   mocks.screensWindowContexts.length = 0;
   mocks.screensWindowStop.mockClear();
   mocks.screensWindowClose.mockReset().mockResolvedValue(true);

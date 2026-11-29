@@ -483,7 +483,14 @@ describe('PreferencesView', () => {
     for (const gone of ['언어', '복구 사본', '지우기 되돌리기']) {
       expect(screen.queryByText(new RegExp(`^${gone}`))).toBeNull();
     }
-    expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
+    expect(
+      screen.getByRole('spinbutton', {name: '원격 제어 포트'}),
+    ).toHaveProperty('value', '52301');
+    expect(
+      screen
+        .getByRole('checkbox', {name: '원격 제어'})
+        .getAttribute('aria-checked'),
+    ).toBe('false');
   });
 
   it('shows Windows 시작할 때 실행 off by default and saves it under general at once', async () => {

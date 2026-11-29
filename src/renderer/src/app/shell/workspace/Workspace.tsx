@@ -17,7 +17,11 @@ import {useUndoReveal} from './useUndoReveal';
 import {KeptFrame} from './KeptFrame';
 import type {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
 import {useScreensPanels} from '../../workspaces/screensPanels';
-import {ShowShortcuts, useShowPanels} from '../../workspaces/showPanels';
+import {
+  HiddenShowCommands,
+  ShowShortcuts,
+  useShowPanels,
+} from '../../workspaces/showPanels';
 import {ColumnGap} from '../columns/ColumnGap';
 import {SidebarCollapseButton, useSidebarToggle} from './SidebarToggle';
 import type {ColumnWidthStore} from '../columns/columnWidthStore';
@@ -190,7 +194,11 @@ export function Workspace({
         mediaOpen && styles.mediaOpen,
       )}
     >
-      {showVisible ? <ShowShortcuts onProblem={problem} /> : null}
+      {showVisible ? (
+        <ShowShortcuts onProblem={problem} />
+      ) : (
+        <HiddenShowCommands />
+      )}
       <div data-resize-panel="media.upper" className={styles.frames}>
         <KeptFrame workspace="show" visible={showVisible}>
           <Suspense fallback={null}>

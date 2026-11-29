@@ -24,6 +24,33 @@ function parse(json: unknown) {
 }
 
 describe('parsePreferences', () => {
+  it('keeps the remote interface off by default and bounds its port', () => {
+    expect(withPreferenceDefaults(parse(HEADER)).remote).toEqual({
+      enabled: false,
+      port: 52301,
+    });
+    expectRoundTrip(codec, {...HEADER, remote: {enabled: true, port: 1024}});
+    expectRoundTrip(codec, {...HEADER, remote: {enabled: true, port: 65535}});
+    expectInvalidField(
+      codec,
+      {...HEADER, remote: {enabled: 'yes'}},
+      'remote.enabled',
+    );
+    for (const port of [1023, 65536]) {
+      const loaded = expectSuccess(
+        parsePreferences(
+          JSON.stringify({...HEADER, remote: {port}}),
+          'preferences.json',
+        ),
+      );
+      expect(loaded.dropped.map(value => value.field)).toContain('remote.port');
+      expect(withPreferenceDefaults(loaded.data).remote.port).toBe(52301);
+      expect(
+        serializePreferences({...HEADER, remote: {port}}, 'preferences.json')
+          .ok,
+      ).toBe(false);
+    }
+  });
   it('defaults and validates the startup maximization choice', () => {
     expect(withPreferenceDefaults(parse(HEADER)).general.startMaximized).toBe(
       true,

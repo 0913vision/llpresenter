@@ -14,7 +14,10 @@ import {
   SlidePanelMeta,
   SlidePanelFooter,
 } from '@renderer/features/presentation/grid/SlidePanel';
-import {useShowKeys} from '@renderer/features/presentation/keyboard/showKeys';
+import {
+  useShowCommandHandlers,
+  useShowKeys,
+} from '@renderer/features/presentation/keyboard/showKeys';
 import {useLibrarySongSync} from '@renderer/features/presentation/useLibrarySongSync';
 import {useVerseSplit} from '@renderer/features/bible/split/useVerseSplit';
 import {useItemDeck} from '@renderer/features/slides/slideDeck';
@@ -38,6 +41,12 @@ const SHOW_COLUMNS = [
   ['슬라이드'],
   ['미리보기', '지우기', '진행 도구'],
 ] as const;
+
+/** Keeps 진행 commands registered while another workspace is visible. */
+export function HiddenShowCommands(): null {
+  useShowCommandHandlers();
+  return null;
+}
 
 /** The 진행 keys and the 라이브러리 song sync, while 진행 is open. */
 export function ShowShortcuts({

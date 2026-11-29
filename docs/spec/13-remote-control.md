@@ -25,6 +25,9 @@ streams the state a button shows. It changes nothing on disk.
   (`127.0.0.1`) and nowhere else. The port is a 환경설정 value, 52301 by
   default, from 1024 to 65535. A port that is taken shows a problem in the
   notification area and leaves the interface off; the app keeps running.
+- **Browser isolation.** The `Host` header must be `127.0.0.1:<port>` or
+  `localhost:<port>`, and any `Origin` header is refused. Requests that fail
+  either rule receive 403 `forbidden`.
 - **What a key can do, nothing more.** A request runs the same command a key or
   menu row runs, through the same path, with the same reasons for refusing. The
   interface never edits, deletes, imports, or saves anything, and never opens a
@@ -42,6 +45,7 @@ streams the state a button shows. It changes nothing on disk.
 | ------ | ------------- | --------------------------------------------------------------- |
 | 200    | none          | Done, or the list or state asked for                            |
 | 400    | `bad-request` | A malformed path, body, or value                                |
+| 403    | `forbidden`   | The Host or Origin header is not allowed                        |
 | 404    | `unknown`     | No such command, item, macro, 그래픽, timer, message, or screen |
 | 409    | `unavailable` | The command can't run now; the message says why                 |
 | 503    | `not-ready`   | The control window isn't ready yet (launch, reload)             |

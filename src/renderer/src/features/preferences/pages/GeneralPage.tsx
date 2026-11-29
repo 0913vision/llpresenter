@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import {UI_ZOOM} from '@core/schema/app/uiZoom';
 import {PropertyGroup} from '@renderer/ui/panels/PropertyRow';
-import {CheckboxRow, SelectRow} from '../PreferenceRows';
+import {CheckboxRow, CountRow, SelectRow} from '../PreferenceRows';
 import {useUiZoom} from '../useUiZoom';
 import type {PageProps} from './pageProps';
 
@@ -50,6 +50,27 @@ export function GeneralPage({edits}: PageProps): JSX.Element | null {
             ...stored,
             general: {...stored.general, launchAtLogin},
           }))
+        }
+      />
+      <CheckboxRow
+        label="원격 제어"
+        disabled={disabled}
+        title={lockedReason}
+        checked={preferences.remote.enabled}
+        onChange={enabled =>
+          change(stored => ({...stored, remote: {...stored.remote, enabled}}))
+        }
+      />
+      <CountRow
+        label="원격 제어 포트"
+        disabled={disabled}
+        title={lockedReason}
+        value={preferences.remote.port}
+        min={1024}
+        max={65535}
+        unit=""
+        onChange={port =>
+          change(stored => ({...stored, remote: {...stored.remote, port}}))
         }
       />
     </PropertyGroup>

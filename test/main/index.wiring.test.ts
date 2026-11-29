@@ -48,6 +48,24 @@ describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
     expect(mocks.updateContexts).toHaveLength(1);
   });
 
+  it('starts remote control with the control window and releases it at shutdown', async () => {
+    const control = await startMain();
+    expect(mocks.remoteContexts).toHaveLength(1);
+    expect(mocks.remoteContexts[0]).toHaveProperty(
+      'control.webContents',
+      control.webContents,
+    );
+    expect(mocks.remoteContexts[0]).toHaveProperty(
+      'foundation.launchIdle.ready',
+      expect.any(Promise),
+    );
+    beforeQuit();
+    await vi.waitFor(() => expect(mocks.storeDispose).toHaveBeenCalledOnce());
+    expect(mocks.remoteStop).toHaveBeenCalledOnce();
+    expect(mocks.remoteStop.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.storeDispose.mock.invocationCallOrder[0] ?? Infinity,
+    );
+  });
   it('defers the updater until launch readiness and disposes it during shutdown', async () => {
     const control = await startMain();
     expect(mocks.updateContexts).toHaveLength(1);

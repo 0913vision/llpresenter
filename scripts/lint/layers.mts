@@ -25,6 +25,7 @@ const CORE_MODULES: Readonly<Record<string, readonly string[]>> = {
   output: [],
   overlays: [],
   presentation: ['slides', 'theme'],
+  remote: ['shortcuts', 'timers'],
   screens: [],
   search: [],
   services: ['presentation'],
@@ -70,6 +71,7 @@ const MAIN_MODULES: Readonly<Record<string, readonly string[]>> = {
   update: ['live'],
   windows: ['outputs', 'store'],
   soak: ['outputs'],
+  remote: ['live'],
 };
 
 /** Shared by every process: pure rules, then the contracts between processes. */

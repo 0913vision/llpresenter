@@ -45,6 +45,7 @@ const appProblemSchema = v.pipe(
         v.maxLength(LAUNCH_TASK_IDS.length),
       ),
     }),
+    v.object({kind: v.literal('remote-port-failed')}),
     v.object({kind: v.literal('control-reloaded')}),
     v.object({kind: v.literal('graphics-recovered')}),
     v.object({

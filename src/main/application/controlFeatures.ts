@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {launchEndpoints} from '@contracts/ipc/launch';
 import {VIEW_TASK_IDS} from '@core/schema/app/launch';
 import {IpcHost, type Caller} from '../base/ipcHost';
+import {registerRemote} from './remote';
 import {registerFonts} from '../fonts/register';
 import {registerTextImport} from '../import/text/registerTextImport';
 import {registerPowerPointImport} from '../import/powerpoint/registerPowerPoint';
@@ -95,6 +96,10 @@ export function startControlFeatures(
   const {data, appConfig, zoom, launchIdle, windowMode, log, shutdown} =
     foundation;
   watchReadiness(foundation, control);
+  shutdown.add({
+    name: 'stop remote control',
+    run: registerRemote(foundation, control),
+  });
   const settingsWindow = registerSettingsWindow({
     config: appConfig,
     get control() {

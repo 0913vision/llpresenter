@@ -1,3 +1,4 @@
+import {remoteApi, type RemoteApi} from './remote';
 import {powerpointApi, type PowerPointApi} from './powerpoint';
 import {appApi, problemsApi, type AppApi, type ProblemsApi} from './app';
 import {launchApi, type LaunchApi} from './launch';
@@ -53,6 +54,7 @@ import type {
  * part is declared with its calls in its own file in this folder.
  */
 export interface LlpApi {
+  readonly remote: RemoteApi;
   readonly update: UpdateApi;
   readonly bible: BibleApi;
   readonly app: AppApi;
@@ -99,6 +101,7 @@ export function llpApi(
   } = {},
 ): LlpApi {
   return {
+    remote: remoteApi(port),
     update: custom.update ?? updateApi(port),
     bible: custom.bible ?? bibleApi(port),
     app: appApi(port),

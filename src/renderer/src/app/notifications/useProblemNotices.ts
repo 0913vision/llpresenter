@@ -87,6 +87,16 @@ export function useProblemNotices(
             }),
           );
           return;
+        case 'remote-port-failed':
+          show({
+            key: 'remote-port-failed',
+            kind: 'warning',
+            icon: 'warning',
+            title: '원격 제어를 켤 수 없습니다',
+            meta: ['포트가 사용 중입니다. 다른 포트를 선택해 주세요.'],
+            time: noticeTime(),
+          });
+          return;
         case 'control-reloaded':
           show(controlReloadedCard(noticeTime()));
           return;

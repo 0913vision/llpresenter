@@ -33,7 +33,10 @@ function handlerAt(
   place: Element | null,
   event: KeyboardEvent,
 ): WindowShortcut | undefined {
-  const workspace = currentWorkspace();
+  const workspace =
+    place !== null && place.closest('[data-workspace-frame=show]') !== null
+      ? 'show'
+      : currentWorkspace();
   // NOTE(0913vision): The menu ignores `owner.blocked()`: it is an effect
   // event, which React forbids calling while a menu renders, and a drag that
   // blocks keys has ended before a menu row can be opened.

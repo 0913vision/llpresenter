@@ -96,6 +96,12 @@ const mediaDefaultsSchema = jsonObject({
   fit: v.exactOptional(pictureFitSchema),
   audio: optionalBoolean,
 });
+const remotePortSchema = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(1024),
+  v.maxValue(65535),
+);
 const backupCopiesSchema = countWithin(PREFERENCE_LIMITS.backupCopies);
 const backupKeepSchema = countWithin(PREFERENCE_LIMITS.backupKeep);
 
@@ -105,6 +111,7 @@ const topLevelRanges = {
 
 const groupRanges = {
   backup: {keep: backupKeepSchema},
+  remote: {port: remotePortSchema},
 };
 
 /** What the next-슬라이드 key does on the last 슬라이드 of an item. */
@@ -146,6 +153,12 @@ export const preferencesSchema = jsonObject({
     jsonObject({
       launchAtLogin: optionalBoolean,
       startMaximized: optionalBoolean,
+    }),
+  ),
+  remote: v.exactOptional(
+    jsonObject({
+      enabled: optionalBoolean,
+      port: v.exactOptional(remotePortSchema),
     }),
   ),
   backupCopies: v.exactOptional(backupCopiesSchema),
@@ -279,6 +292,7 @@ export const defaultPreferences: Preferences = {
   format: PREFERENCES_FORMAT,
   schemaVersion: 1,
   general: {launchAtLogin: false, startMaximized: true},
+  remote: {enabled: false, port: 52301},
   backupCopies: 10,
   showOnLaunch: false,
   show: {
@@ -318,6 +332,7 @@ export function withPreferenceDefaults(stored: PreferencesFile): Preferences {
     ...defaultPreferences,
     ...stored,
     general: {...defaultPreferences.general, ...stored.general},
+    remote: {...defaultPreferences.remote, ...stored.remote},
     show: {
       ...defaultPreferences.show,
       ...stored.show,
