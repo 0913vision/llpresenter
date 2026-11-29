@@ -298,7 +298,7 @@ describe('a shape', () => {
       expect(shape).toMatchObject({
         radius: 24,
         shadow: {blur: 16, color: '#000000', opacity: 35},
-        fill: {angle: 90, stops: [{position: 100}, {position: 100}]},
+        fill: {angle: 0, stops: [{position: 100}, {position: 100}]},
       });
     });
   });

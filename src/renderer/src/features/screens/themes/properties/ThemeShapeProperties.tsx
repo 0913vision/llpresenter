@@ -17,7 +17,6 @@ import {THEME_CANVAS} from '@core/schema/screens/screens';
 const MAX_RADIUS = 540;
 const MAX_BORDER = 60;
 const MAX_BLUR = 100;
-const MAX_ANGLE = 359;
 const BESIDE = {above: '위', below: '아래'} as const;
 
 /** The look of a shape, and how it follows texts. */
@@ -237,7 +236,7 @@ function FillProperties({
               if ('color' in fill) {
                 const {color, opacity} = fill;
                 change({
-                  angle: 90,
+                  angle: 0,
                   stops: [
                     {color, opacity, position: 0},
                     {color, opacity: 0, position: 100},
@@ -272,7 +271,7 @@ function FillProperties({
           <ThemeNumber
             label="각도"
             value={fill.angle}
-            max={MAX_ANGLE}
+            max={THEME_FILE_LIMITS.gradientAngle}
             reason={reason}
             change={angle => change({...fill, angle})}
           />

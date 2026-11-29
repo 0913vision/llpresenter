@@ -50,7 +50,16 @@ export const THEME_FILE_LIMITS = {
   gradientStops: 6,
   /** The most size steps a long text tries. */
   sizeSteps: 8,
+  /** The largest gradient angle, in degrees. */
+  gradientAngle: 359,
 } as const;
+
+/**
+ * The angle of a gradient, as PowerPoint gives it: 0 runs left to right and
+ * the angle turns clockwise, so 90 runs top to bottom. Backgrounds and shape
+ * fills read it alike.
+ */
+const gradientAngle = range(0, THEME_FILE_LIMITS.gradientAngle);
 
 /** What a slide is for; a theme is offered only to slides of its purpose. */
 export const slidePurposes = [
@@ -169,7 +178,7 @@ const colorStop = jsonObject({
 const fillSchema = v.union([
   jsonObject({color: hexColor, opacity: percent}),
   jsonObject({
-    angle: finiteNumber,
+    angle: gradientAngle,
     stops: v.pipe(
       v.array(colorStop),
       v.minLength(2),
@@ -337,7 +346,7 @@ export const slideBackgroundSchema = v.pipe(
     v.looseObject({kind: v.literal('color'), color: hexColor}),
     v.looseObject({
       kind: v.literal('gradient'),
-      angle: range(0, 359),
+      angle: gradientAngle,
       stops: v.pipe(
         v.array(gradientStop),
         v.minLength(2),

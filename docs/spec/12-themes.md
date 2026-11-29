@@ -195,7 +195,9 @@ A thumbnail and a preview are the 슬라이드 drawn by the same code as the out
   change it.
 - A gradient is linear, with a clockwise angle from 0 to 359 degrees: 0 runs
   left to right, 90 top to bottom, and 135 top-right to bottom-left. It uses the
-  screen rectangle's projected gradient line, including its aspect ratio.
+  screen rectangle's projected gradient line, including its aspect ratio. A
+  사각형's gradient fill reads its angle the same way, from 0 to 359; a new one
+  runs left to right.
 - A gradient has 2 to 4 colors at nondecreasing positions from 0 to 100 percent.
   Equal positions create a hard edge. Its 화면 properties show preset picture
   tiles, 각도, and a full-width left-to-right stop bar. New gradients start from

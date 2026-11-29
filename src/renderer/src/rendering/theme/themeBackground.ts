@@ -1,5 +1,6 @@
 import type {SlideBackground} from '@core/schema/screens/theme';
 import type {GradientBackground} from '@core/theme';
+import {cssGradientAngle} from './gradientAngle';
 
 const NOISE_SIZE = 64;
 const NEUTRAL_CHANNEL_SPREAD = 2;
@@ -72,7 +73,7 @@ export function backgroundPaint(background: SlideBackground | undefined) {
     .join(', ');
   return {
     backgroundColor: color ?? 'transparent',
-    backgroundImage: `${NOISE}, linear-gradient(${(background.angle + 90) % 360}deg in oklch shorter hue, ${stops})`,
+    backgroundImage: `${NOISE}, linear-gradient(${cssGradientAngle(background.angle)}deg in oklch shorter hue, ${stops})`,
     backgroundSize: `${NOISE_SIZE}px ${NOISE_SIZE}px, 100% 100%`,
     backgroundRepeat: 'repeat, no-repeat',
   };

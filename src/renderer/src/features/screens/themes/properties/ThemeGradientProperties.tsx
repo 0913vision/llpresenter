@@ -19,8 +19,6 @@ import {GradientStopBar} from './GradientStopBar';
 import type {ThemeModel} from '../useThemeEditor';
 import styles from './ThemeGradient.module.css';
 
-const MAX_ANGLE = 359;
-
 /** Chooses a preset of a gradient, or its angle and colors. */
 export function ThemeGradientProperties({
   gradient,
@@ -84,7 +82,7 @@ export function ThemeGradientProperties({
       <ThemeNumber
         label="각도"
         value={gradient.angle}
-        max={MAX_ANGLE}
+        max={THEME_FILE_LIMITS.gradientAngle}
         reason={reason}
         change={angle => change({...gradient, angle})}
       />
