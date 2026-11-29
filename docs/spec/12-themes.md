@@ -49,7 +49,8 @@ The user's needs (October 30 and November 22):
 - **설교 제목 on 방송.** The built-in 설교 제목 테마 runs the title on one line
   on 방송 (its 제목 text has 한 줄로 잇기 1): a title broken into two lines for
   청중 shows as one line over the camera, and a title too long for one line
-  wraps by the box width.
+  wraps by the box width. The title is 80 px under its 50 px 주소, 12.6 px
+  apart, larger than the lyrics (72 px) and smaller than a 타이틀 (88 px).
 - **Hymns.** 찬송가 제목 is a second 테마 for 찬양 제목. Its 슬라이드 says only
   which hymn it is, and its boxes fill themselves: 찬송가 with the number
   (새찬송가 91장), and 제목 under it with the title in the hymnal.
@@ -59,10 +60,10 @@ The user's needs (October 30 and November 22):
   7장), or the name alone for a song that is not a hymn.
 - **The song band on 방송.** The built-in song 테마 (가사, 곡 제목, 찬송가 제목,
   and their light versions) put the lyrics on a black band across the bottom of
-  방송 at 90% (70% from November 16 was too clear): lyrics 72 px, 40 px above
-  and below them, so the band is 260 px high.
+  방송 at 90%: lyrics 72 px, 40 px above and below them, so the band is 260 px
+  high.
 - **Title bands on 방송.** The built-in 타이틀 and 설교 제목 테마 put their
-  texts on a black band that fades out at its top and bottom edges. Its darkest
+  texts on a black band that fades out at its left and right ends. Its darkest
   part is 90%, as dark as the song band.
 - **Labels on title 슬라이드.** On 무대 a title 슬라이드 shows its label like a
   lyrics 슬라이드: (전주) above the title, or in front of it as the 환경설정
