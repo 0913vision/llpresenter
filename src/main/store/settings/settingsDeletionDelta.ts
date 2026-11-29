@@ -1,22 +1,31 @@
 import {sameJson} from '@core/common/sameJson';
 
+/** The difference no longer fits the current document. */
 class Conflict extends Error {}
+/** Stands for a field an object does not have. */
 const missing = Symbol('missing');
 
+/** Whether `value` is a plain object, not null or a list. */
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+/** The identity of a list row: its `id`, or else its `name`, when it is a string. */
 function keyOf(value: unknown): string | undefined {
   if (!record(value)) return undefined;
   const id = value['id'] ?? value['name'];
   return typeof id === 'string' ? id : undefined;
 }
+/** Whether every row of a list has its own identity, so rows match by it. */
 function keyed(values: readonly unknown[]): boolean {
   const keys = values.map(keyOf);
   return (
     keys.every(key => key !== undefined) && new Set(keys).size === keys.length
   );
 }
+/**
+ * Where the values of `subset` are in `sequence`, in order, or null when
+ * `subset` is not a subsequence of it.
+ */
 function subsetIndices(
   subset: readonly unknown[],
   sequence: readonly unknown[],
@@ -32,6 +41,7 @@ function subsetIndices(
   }
   return indices;
 }
+/** The index of the `ordinal`-th (from 0) value equal to `value`, or -1. */
 function nthIndex(
   values: readonly unknown[],
   value: unknown,
@@ -40,6 +50,12 @@ function nthIndex(
   let seen = 0;
   return values.findIndex(row => sameJson(row, value) && seen++ === ordinal);
 }
+/**
+ * Applies the change of a list without identities: values `to` added to
+ * `from` are inserted before the value that follows them, or after the last
+ * value of `from`; values `to` dropped from `from` are removed. Repeated values
+ * are told apart by their count before them.
+ */
 function sequenceDelta(
   current: readonly unknown[],
   from: readonly unknown[],
@@ -87,6 +103,11 @@ function sequenceDelta(
   }
   return result;
 }
+/**
+ * Applies the change of a list whose rows have identities: a row `to` dropped
+ * is removed when it is still as `from` had it, a row that changed is changed
+ * field by field, and a row `to` added goes before the row that follows it.
+ */
 function keyedDelta(
   current: readonly unknown[],
   from: readonly unknown[],
@@ -124,6 +145,7 @@ function keyedDelta(
   }
   return result;
 }
+/** Applies the change from `from` to `to` onto `current`, or throws Conflict. */
 function delta(current: unknown, from: unknown, to: unknown): unknown {
   if (sameJson(from, to)) return current;
   if (sameJson(current, from)) return to;
@@ -156,7 +178,13 @@ function delta(current: unknown, from: unknown, to: unknown): unknown {
   throw new Conflict();
 }
 
-/** Applies only the deleted fields and references, preserving unrelated later edits. */
+/**
+ * Replays a settings deletion or its undo as a three-way change: what the
+ * document was (`from`), what the step made it (`to`), and what it is now
+ * (`current`, with the edits made since). Only the difference between `from`
+ * and `to`, the deleted rows and their references, is applied to `current`;
+ * every other later edit stays. Not ok when the difference no longer fits.
+ */
 export function applySettingsDeletionDelta(
   current: unknown,
   from: unknown,
