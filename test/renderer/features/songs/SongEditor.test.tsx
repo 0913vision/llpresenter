@@ -1,4 +1,11 @@
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -6,6 +13,7 @@ import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {
   closeSongDraft,
   editSong,
+  editSongTitle,
   openImportedSong,
   openNewSong,
   openSongDraft,
@@ -162,6 +170,26 @@ it('leaves an unchanged song at once, and asks about changes', async () => {
   await userEvent.click(screen.getByRole('button', {name: '저장 안 함'}));
   expect(proceed).toHaveBeenCalledTimes(2);
   expect(useSongDraft.getState().draft).toBeNull();
+});
+
+it('offers no 저장 when leaving a song whose title the editor refuses, and leaves it unsaved', async () => {
+  const fixture = await setup();
+  const proceed = vi.fn();
+  act(() => openSongDraft(editorSong(1)));
+  act(() => editSongTitle('   '));
+  act(() => requestLeaveSong(proceed));
+  const dialog = screen.getByRole('alertdialog');
+  expect(dialog.textContent).toContain('이 곡의 변경을 저장하시겠습니까?');
+  const save = within(dialog).getByRole('button', {name: '저장'});
+  expect(save.getAttribute('aria-disabled')).toBe('true');
+
+  await userEvent.click(save);
+  expect(fixture.edits).toEqual([]);
+  expect(proceed).not.toHaveBeenCalled();
+  await userEvent.click(
+    within(dialog).getByRole('button', {name: '저장 안 함'}),
+  );
+  expect(proceed).toHaveBeenCalledOnce();
 });
 
 it('leaves an untouched new song at once', async () => {

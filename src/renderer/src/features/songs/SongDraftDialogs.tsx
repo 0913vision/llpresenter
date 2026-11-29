@@ -22,6 +22,7 @@ import {
   suggestedCopyTitle,
   useSongDraft,
 } from './draft';
+import {songTitleProblem} from './songDraftModel';
 
 function unusedTitle(title: string, taken: ReadonlySet<string>): string | null {
   let number = 2;
@@ -156,17 +157,22 @@ export function SongDraftDialogs(): JSX.Element | null {
         closeSongDraft();
         question.proceed();
       };
+      // NOTE(0913vision): 저장 here follows the title rule of the editor's
+      // 저장, so a song with a title it refuses is never sent to be saved.
+      const refused = songTitleProblem(draft, library);
+      const song = title.trim() === '' ? '이 곡' : `‘${title}’ 곡`;
       return (
         <AlertDialog
           icon="song"
-          title={`‘${title}’ 곡의 변경을 저장하시겠습니까?`}
+          title={`${song}의 변경을 저장하시겠습니까?`}
           onCancel={close}
           actions={[
             {label: '저장 안 함', disabled: saving, onSelect: leave},
             {
               label: '저장',
               primary: true,
-              disabled: saving,
+              disabled: saving || refused !== undefined,
+              title: refused,
               onSelect: () =>
                 run(
                   draft.document === null
