@@ -1,8 +1,6 @@
+import {UNDO_HISTORY_LIMIT} from '@core/common/undoHistory';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {Themes} from '@core/schema/screens/themes';
-
-/** The most steps the theme editor can go back through. */
-export const THEME_HISTORY_LIMIT = 100;
 
 /**
  * One step of the theme editor: the working copy before an edit, or a save
@@ -99,7 +97,7 @@ export class ThemeDraftHistory {
   }
 
   private remember(step: ThemeStep): void {
-    this.past = [...this.past, step].slice(-THEME_HISTORY_LIMIT);
+    this.past = [...this.past, step].slice(-UNDO_HISTORY_LIMIT);
     this.future = [];
   }
 
