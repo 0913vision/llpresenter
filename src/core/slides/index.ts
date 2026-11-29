@@ -1,6 +1,9 @@
+export {adjacentSlide} from './adjacentSlide';
 export {
   NEXT_BOX,
   boxesOf,
+  boxOfTextElement,
+  canTypeInBox,
   filledText,
   fillsItself,
   ownText,

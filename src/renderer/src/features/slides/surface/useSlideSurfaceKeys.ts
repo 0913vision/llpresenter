@@ -1,5 +1,6 @@
 import type {KeyboardEvent, RefObject} from 'react';
 import type {Slide} from '@core/schema/slides/slide';
+import type {SlideId} from '@core/schema/common/ids';
 import {takeMenuKey} from '@renderer/ui/menus/contextMenu';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {isInTextEntry} from '@renderer/ui/fields/textEntry';
@@ -38,6 +39,7 @@ export function useSlideSurfaceKeys({
   focusSurface,
   openMenu,
   onBack,
+  onOpen,
 }: {
   readonly deck: SlideDeck;
   readonly selection: ReturnType<typeof useDeckSelection>;
@@ -46,6 +48,7 @@ export function useSlideSurfaceKeys({
   readonly focusSurface: () => void;
   readonly openMenu: (anchor: MenuAnchor, id: string | undefined) => void;
   readonly onBack: (() => void) | undefined;
+  readonly onOpen: ((id: SlideId) => void) | undefined;
 }): {
   readonly onKeyDownCapture: (event: SurfaceKey) => void;
   readonly onKeyDown: (event: SurfaceKey) => void;
@@ -104,6 +107,22 @@ export function useSlideSurfaceKeys({
         event.metaKey
       ) {
         return;
+      }
+      if (
+        event.key === 'Enter' &&
+        plainKey(event) &&
+        onOpen !== undefined &&
+        (event.target === event.currentTarget ||
+          (event.target instanceof Element &&
+            event.target.matches('[data-song-slide]')))
+      ) {
+        const row = slideOf(slideIdAt(event.target));
+        const slide = row ?? (selection.caret === null ? focused : undefined);
+        if (slide !== undefined) {
+          consume(event);
+          onOpen(slide.id);
+          return;
+        }
       }
       const move = slideMove(event.key, event.shiftKey, {
         slides: deck.slides,

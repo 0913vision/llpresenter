@@ -1,16 +1,20 @@
-import type {JSX, KeyboardEvent} from 'react';
+import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
 import {hidesNext} from '@core/slides';
 import {themeOfSlide} from '@core/theme';
 import {useThemes} from '@renderer/platform/documents/themes';
-import {isHiddenBeforeItem, outputSlideOf} from '@renderer/session/show/show';
-import {isComposing} from '@renderer/ui/fields/ime';
+import {isHiddenBeforeItem} from '@renderer/session/show/show';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
 import {Properties} from '@renderer/ui/panels/PropertyRow';
 import {focusedSlide, selectedSlides, useDeckSelection} from '../deckSelection';
-import {SlidePreview, usePreviewScreen} from '../SlidePreview';
+import {
+  previewNextAtEnd,
+  SlidePreview,
+  usePreviewScreen,
+} from '../SlidePreview';
 import {SlideSidePanel} from '../SlideSidePanel';
 import type {SlideDeck} from '../slideDeck';
+import {replayFromFields} from '../texts/useSlideText';
 import {
   INSPECTOR_TABS,
   showInspectorTab,
@@ -20,23 +24,6 @@ import {LookTab} from './LookTab';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
 import {TransitionTab} from './TransitionTab';
-
-/** Undoes and redoes from the fields, as everywhere in the editor. */
-function replayFromFields(deck: SlideDeck, event: KeyboardEvent): void {
-  if (
-    deck.readOnly ||
-    isComposing(event) ||
-    event.altKey ||
-    !(event.ctrlKey || event.metaKey)
-  ) {
-    return;
-  }
-  const key = event.key.toLowerCase();
-  if (key !== 'z' && key !== 'y') return;
-  event.preventDefault();
-  event.stopPropagation();
-  deck.replay(key === 'y' || event.shiftKey ? 'redo' : 'undo');
-}
 
 /** Whether the slide before one shows nothing of it. */
 function isHiddenBefore(
@@ -67,10 +54,7 @@ export function SlideInspector({
   const tile = chosen.length === 0 ? undefined : tiles[index];
   const themes = useThemes(view => view.themes);
   const theme = slide === undefined ? undefined : themeOfSlide(themes, slide);
-  const nextAtEnd =
-    deck.item === undefined
-      ? null
-      : (outputSlideOf({itemId: deck.id, index})?.next ?? null);
+  const nextAtEnd = previewNextAtEnd(deck, index);
   const only = chosen.length === 1 ? tile : undefined;
   const tab = useInspectorTab();
   return (

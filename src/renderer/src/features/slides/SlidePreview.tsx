@@ -10,6 +10,8 @@ import {TilePicture} from '@renderer/pictures/TilePicture';
 import {SlideThumbnailBand} from '@renderer/ui/tiles/SlideThumbnail';
 import styles from './SlidePreview.module.css';
 import {SCREEN_KIND_ORDER} from '@core/schema/screens/screens';
+import {outputSlideOf} from '@renderer/session/show/show';
+import type {SlideDeck} from './slideDeck';
 
 /** The choice that shows every screen at once, as 진행's preview has it. */
 const ALL_SCREENS = 'all';
@@ -70,6 +72,16 @@ export function usePreviewScreen() {
  * that chooses another, and the choices.
  */
 export type PreviewScreen = ReturnType<typeof usePreviewScreen>;
+
+/** The next text shown beyond the end of an item's deck. */
+export function previewNextAtEnd(
+  deck: SlideDeck,
+  index: number,
+): string | null {
+  return deck.item === undefined
+    ? null
+    : (outputSlideOf({itemId: deck.id, index})?.next ?? null);
+}
 
 /** A slide of a list on the chosen screen, as every side panel shows it. */
 export function SlidePreview({

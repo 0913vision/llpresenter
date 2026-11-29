@@ -1,7 +1,7 @@
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
 import {AUTO_TOKENS} from '@core/schema/slides/slideContent';
-import type {ThemeFile} from '@core/schema/screens/theme';
+import type {ThemeFile, ThemeTextElement} from '@core/schema/screens/theme';
 import {contentValues, nextPhraseOf} from '@core/theme';
 import {hymnAt, isTitleOf} from '@core/hymns';
 import {withHymn, withNext, withText} from './edits';
@@ -20,6 +20,32 @@ export function fillsItself(theme: ThemeFile, box: string): boolean {
   return (
     box === NEXT_BOX ||
     theme.boxes.find(entry => entry.name === box)?.default !== undefined
+  );
+}
+
+/** The box an element shows by itself, without a literal or a fallback. */
+export function boxOfTextElement(
+  theme: ThemeFile,
+  {content}: Pick<ThemeTextElement, 'content'>,
+): string | undefined {
+  if (content.length !== 1) return undefined;
+  return boxesOf(theme).find(box => content[0] === `{${box}}`);
+}
+
+/** Whether the slide's text for this box can be typed over. */
+export function canTypeInBox(
+  theme: ThemeFile,
+  box: string,
+  {
+    slide,
+    readOnly,
+    unlocked,
+  }: {slide: Slide; readOnly: boolean; unlocked: boolean},
+): boolean {
+  return (
+    !readOnly &&
+    (box === NEXT_BOX || theme.boxes.some(entry => entry.name === box)) &&
+    (!fillsItself(theme, box) || unlocked || ownText(slide, box) !== '')
   );
 }
 

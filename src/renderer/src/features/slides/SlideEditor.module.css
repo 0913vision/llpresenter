@@ -44,6 +44,24 @@
   outline: none;
 }
 
+.slideArea,
+.gridArea {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.slideArea {
+  position: relative;
+}
+
+.gridArea[inert] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
 .thumbnail {
   position: relative;
   width: 100%;

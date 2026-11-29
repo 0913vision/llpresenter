@@ -1,6 +1,5 @@
 import {
   useLayoutEffect,
-  useRef,
   type JSX,
   type KeyboardEvent,
   type RefObject,
@@ -8,20 +7,14 @@ import {
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {ThemeFile} from '@core/schema/screens/theme';
-import {
-  filledText,
-  ownText,
-  withTypedText,
-  changeSlides,
-  takesManyRows,
-} from '@core/slides';
+import {filledText} from '@core/slides';
 import {classNames} from '@renderer/ui/classNames';
 import {isComposing} from '@renderer/ui/fields/ime';
-import {useTypedValue} from '@renderer/ui/fields/typedValue';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import field from '@renderer/ui/fields/TextField.module.css';
 import {clearTextFocus, focusSlides, useTextFocus} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
+import {useSlideText} from './useSlideText';
 import styles from './SlideTextField.module.css';
 
 /** One text box of one slide of a deck, with the theme that defines it. */
@@ -67,24 +60,11 @@ export function SlideTextArea({
 }): JSX.Element {
   const {deck, tile, theme, box} = place;
   const {slide} = tile;
-  const value = ownText(slide, box);
-  const many = takesManyRows(theme, box);
   const readOnly = deck.readOnly || locked;
-  const input = useRef<HTMLTextAreaElement>(null);
   // NOTE(0913vision): The value goes into the box before the wanted caret is
   // placed in it, as both run after the same render.
-  const shown = useTypedValue(input, value);
+  const {input, value, many, initial, write} = useSlideText(place);
   useWantedCaret(input, place, inList);
-  const set = (text: string): void => {
-    const own = many ? text : text.replace(/\s*\n\s*/gu, ' ');
-    deck.edit(
-      slides =>
-        changeSlides(slides, new Set([slide.id]), entry =>
-          withTypedText(theme, entry, {box, text: own}),
-        ),
-      `text:${slide.id}:${box}`,
-    );
-  };
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (isComposing(event)) return;
     // NOTE(0913vision): A one-row box holds no line break, so Shift+Enter
@@ -111,14 +91,13 @@ export function SlideTextArea({
       className={classNames(field.textarea, styles.input)}
       rows={many ? Math.max(1, value.split('\n').length) : 1}
       maxLength={SLIDE_LIMITS.text}
-      defaultValue={shown.initial}
+      defaultValue={initial}
       placeholder={filledText(theme, tile, box)}
       readOnly={readOnly}
       spellCheck={false}
       onChange={event => {
         if (readOnly) return;
-        set(event.currentTarget.value);
-        shown.typed(event.currentTarget.value);
+        write(event.currentTarget.value);
       }}
       onKeyDown={keyDown}
     />

@@ -8,6 +8,7 @@ export function useRevealInsertedSlide({
   columns,
   focused,
   intent,
+  hidden,
 }: {
   readonly viewport: RefObject<HTMLDivElement | null>;
   readonly ids: readonly string[];
@@ -15,9 +16,11 @@ export function useRevealInsertedSlide({
   readonly columns: number;
   readonly focused: number;
   readonly intent: number;
+  readonly hidden: boolean;
 }): void {
   const shown = useRef({intent, id: ids[focused], count: ids.length});
   useLayoutEffect(() => {
+    if (hidden) return;
     const before = shown.current;
     const id = ids[focused];
     shown.current = {intent, id, count: ids.length};
@@ -44,5 +47,5 @@ export function useRevealInsertedSlide({
       top: target,
       behavior: before.count === ids.length ? 'instant' : 'smooth',
     });
-  }, [viewport, ids, offsets, columns, focused, intent]);
+  }, [viewport, ids, offsets, columns, focused, intent, hidden]);
 }

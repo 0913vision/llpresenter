@@ -1,5 +1,5 @@
 import {useId, type JSX} from 'react';
-import {fillsItself} from '@core/slides';
+import {canTypeInBox, fillsItself} from '@core/slides';
 import {Icon} from '@renderer/ui/Icon';
 import {OwnTextButton} from './OwnTextButton';
 import {SlideTextArea, type SlideBox} from './SlideTextArea';
@@ -39,7 +39,13 @@ export function SlideTextField({
         id={id}
         label={alone && !filled ? box : undefined}
         inList={inList}
-        locked={filled && !own.on}
+        locked={
+          !canTypeInBox(theme, box, {
+            slide: place.tile.slide,
+            readOnly: place.deck.readOnly,
+            unlocked: own.unlocked,
+          })
+        }
       />
       {note === undefined ? null : (
         <span className={styles.note}>

@@ -277,6 +277,138 @@ it('shows pictures alone in the grid', () => {
   expect(document.querySelectorAll('[data-song-slide]')).toHaveLength(3);
 });
 
+describe('the large slide', () => {
+  const large = () => screen.getByRole('group', {name: '슬라이드 편집'});
+  const drawn = (text: string) => within(large()).getByText(text);
+
+  it('edits a slide on its picture and returns focus to the mounted grid', async () => {
+    const {current} = renderEditor(song(), {grid: true});
+    const thumbnail = row(2);
+    const picture = thumbnail.querySelector('[data-theme-view]');
+    fireEvent.doubleClick(thumbnail);
+    expect(thumbnail.closest('[inert]')).not.toBeNull();
+    expect(thumbnail.querySelector('[data-theme-view]')).toBe(picture);
+    expect(selected()).toEqual([2]);
+    fireEvent.click(drawn('빛을 따라가요'));
+    const input = within(large()).getByRole('textbox', {name: '가사'});
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveProperty('value', '빛을 따라가요');
+    await userEvent.keyboard('{Enter}');
+    expect(current.slides[2]?.texts['가사']).toBe('빛을 따라가요\n');
+    fireEvent.change(input, {target: {value: '바뀐 가사'}});
+    expect(current.slides[2]?.texts['가사']).toBe('바뀐 가사');
+    expect(inspector().getByRole('textbox', {name: '가사'})).toHaveProperty(
+      'value',
+      '바뀐 가사',
+    );
+    fireEvent.keyDown(input, {key: 'z', ctrlKey: true});
+    expect(input).toHaveProperty('value', '빛을 따라가요\n');
+    fireEvent.keyDown(input, {key: 'Escape'});
+    expect(within(large()).queryByRole('textbox')).toBeNull();
+    expect(document.activeElement).toBe(large());
+    fireEvent.keyDown(large(), {key: 'Escape'});
+    expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+    expect(row(2)).toBe(thumbnail);
+    expect(thumbnail.closest('[inert]')).toBeNull();
+    expect(selected()).toEqual([2]);
+    expect(document.activeElement).toBe(thumbnail);
+  });
+
+  it('opens with Enter and moves past a title before returning from the margin', () => {
+    renderEditor(
+      [lyricsSlide(1, 'First'), slideOf(2, 'title'), lyricsSlide(3, 'Last')],
+      {grid: true},
+    );
+    key('Enter');
+    expect(drawn('First')).toBeTruthy();
+    fireEvent.keyDown(large(), {key: 'PageDown'});
+    expect(drawn('Last')).toBeTruthy();
+    expect(selected()).toEqual([2]);
+    fireEvent.keyDown(large(), {key: 'PageUp'});
+    expect(drawn('First')).toBeTruthy();
+    fireEvent.click(large());
+    expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+    expect(document.activeElement).toBe(row(0));
+  });
+
+  it('keeps the large slide open when an arrow key is pressed outside a field', () => {
+    renderEditor([lyricsSlide(1, 'First'), lyricsSlide(2, 'Last')], {
+      grid: true,
+    });
+    fireEvent.doubleClick(row(0));
+    fireEvent.keyDown(large(), {key: 'ArrowRight'});
+    expect(drawn('First')).toBeTruthy();
+    expect(selected()).toEqual([0]);
+
+    fireEvent.keyDown(large(), {key: 'PageDown'});
+    fireEvent.keyDown(large(), {key: 'ArrowLeft'});
+    expect(drawn('Last')).toBeTruthy();
+    expect(selected()).toEqual([1]);
+  });
+
+  it('keeps a one-row box on one row and ends typing on the slide background', async () => {
+    const {current} = renderEditor(song(), {grid: true});
+    fireEvent.doubleClick(row(0));
+    const title = drawn('새 노래');
+    fireEvent.click(title);
+    const input = within(large()).getByRole('textbox', {name: '제목'});
+    await userEvent.keyboard('{Enter}');
+    expect(input).toHaveProperty('value', '새 노래');
+    expect(current.slides[0]?.texts['제목']).toBe('새 노래');
+    const background = title.closest('[data-theme-view]');
+    if (background === null) throw new Error('Missing picture');
+    fireEvent.click(background);
+    expect(within(large()).queryByRole('textbox')).toBeNull();
+    expect(document.activeElement).toBe(large());
+  });
+
+  it('offers no fields over a read-only slide', () => {
+    renderEditor(song(), {grid: true, readOnly: true});
+    fireEvent.doubleClick(row(2));
+    fireEvent.click(drawn('빛을 따라가요'));
+    expect(within(large()).queryByRole('textbox')).toBeNull();
+  });
+
+  it('uses the same override for a default box in the picture and the inspector', async () => {
+    const {current} = renderEditor(
+      [slideOf(1, 'scripture', {texts: {본문: 'Verse'}})],
+      {
+        grid: true,
+        source: {kind: 'bible', title: 'Bible', passage: 'John 1:1'},
+      },
+    );
+    fireEvent.doubleClick(row(0));
+    fireEvent.click(drawn('John 1:1'));
+    expect(within(large()).queryByRole('textbox', {name: '주소'})).toBeNull();
+    const properties = within(
+      inspector().getByRole('group', {name: '부가 정보'}),
+    );
+    const [editAddress] = properties.getAllByRole('button', {name: '편집'});
+    if (editAddress === undefined) throw new Error('Missing address override');
+    await userEvent.click(editAddress);
+    fireEvent.click(drawn('John 1:1'));
+    const address = within(large()).getByRole('textbox', {name: '주소'});
+    expect(address).toHaveProperty('value', 'John 1:1');
+    fireEvent.change(address, {target: {value: ''}});
+    expect(document.activeElement).toBe(address);
+    expect(inspector().getByRole('textbox', {name: '주소'})).toHaveProperty(
+      'readOnly',
+      false,
+    );
+    fireEvent.change(address, {target: {value: 'John 1:2'}});
+    expect(current.slides[0]?.texts['주소']).toBe('John 1:2');
+  });
+
+  it('returns to the grid if an editor undo removes the open slide', async () => {
+    renderEditor(song(), {grid: true});
+    await userEvent.click(screen.getByRole('button', {name: '슬라이드 추가'}));
+    fireEvent.doubleClick(row(1));
+    fireEvent.keyDown(large(), {key: 'z', ctrlKey: true});
+    expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+    expect(row(1).dataset['songSlide']).toBe(slideId(2));
+  });
+});
+
 it('changes nothing in a file of a newer version', async () => {
   const {current} = renderEditor(song(), {readOnly: true});
   await userEvent.type(field(2, '가사'), '!');

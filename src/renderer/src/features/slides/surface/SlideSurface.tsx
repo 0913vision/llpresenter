@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type {Slide} from '@core/schema/slides/slide';
+import type {SlideId} from '@core/schema/common/ids';
 import {changeSlides, withLabel} from '@core/slides';
 import {LabelMenu} from '@renderer/features/labels/LabelMenu';
 import {useLabelCatalog} from '@renderer/features/labels/labels';
@@ -82,12 +83,14 @@ export function SlideSurface({
   deck,
   children,
   onBack,
+  onOpen,
   onHotKey,
   extraMenu,
 }: {
   readonly deck: SlideDeck;
   readonly children: ReactNode;
   readonly onBack?: (() => void) | undefined;
+  readonly onOpen?: ((id: SlideId) => void) | undefined;
   readonly onHotKey?: ((slide: Slide) => void) | undefined;
   /** Entries of the kind of item, above the ones every list has. */
   readonly extraMenu?: ((index: number) => readonly MenuEntry[]) | undefined;
@@ -127,6 +130,7 @@ export function SlideSurface({
     focusSurface,
     openMenu: menu.open,
     onBack,
+    onOpen,
   });
   const dragClick = useDragClickGuard();
   const drag = useSlideDrag({

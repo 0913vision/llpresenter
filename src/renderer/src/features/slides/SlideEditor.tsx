@@ -1,4 +1,4 @@
-import {useRef, useState, type JSX, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type JSX, type ReactNode} from 'react';
 import type {UiApi} from '@contracts/ipc/ui';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
@@ -13,6 +13,9 @@ import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
 import {SlideSurface} from './surface/SlideSurface';
 import {SlideSurfaceView, useSlideSurfaceView} from './rows/SlideSurfaceView';
+import {useOpenedSlide} from './rows/useOpenedSlide';
+import {LargeSlide} from './large/LargeSlide';
+import {forgetOpenBoxes} from './texts/useOwnText';
 import {useEditorBack} from './useEditorBack';
 import styles from './SlideEditor.module.css';
 
@@ -39,8 +42,13 @@ export function SlideEditor({
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
-  useEditorBack(root, onBack);
   const view = useSlideSurfaceView();
+  const grid = view.mode === 'grid';
+  const large = useOpenedSlide({deck, tiles, grid, root});
+  const {tile} = large;
+  const open = grid ? large.open : undefined;
+  useEditorBack(root, tile === undefined ? onBack : large.close);
+  useEffect(() => () => forgetOpenBoxes(deck.id), [deck.id]);
   const [keyed, setKeyed] = useState<Slide | null>(null);
   const reason = addReason(deck);
   const keyedIndex = deck.slides.findIndex(slide => slide.id === keyed?.id);
@@ -48,15 +56,36 @@ export function SlideEditor({
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
         {header}
-        <SlideSurface
-          key={deck.id}
-          deck={deck}
-          onBack={onBack}
-          onHotKey={setKeyed}
-          extraMenu={extraMenu}
-        >
-          <SlideRows deck={deck} tiles={tiles} decoration={decoration} />
-        </SlideSurface>
+        <div className={styles.slideArea}>
+          <div className={styles.gridArea} inert={tile !== undefined}>
+            <SlideSurface
+              key={deck.id}
+              deck={deck}
+              onBack={onBack}
+              onOpen={open}
+              onHotKey={setKeyed}
+              extraMenu={extraMenu}
+            >
+              <SlideRows
+                deck={deck}
+                tiles={tiles}
+                decoration={decoration}
+                onOpen={open}
+                hidden={tile !== undefined}
+              />
+            </SlideSurface>
+          </div>
+          {tile === undefined ? null : (
+            <LargeSlide
+              deck={deck}
+              tiles={tiles}
+              index={large.index}
+              tile={tile}
+              onOpen={large.open}
+              onClose={large.close}
+            />
+          )}
+        </div>
         <GridFooter
           count={deck.slides.length}
           zoom={

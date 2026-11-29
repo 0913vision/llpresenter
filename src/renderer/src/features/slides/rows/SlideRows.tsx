@@ -81,11 +81,15 @@ export function SlideRows({
   deck,
   tiles,
   decoration,
+  onOpen,
+  hidden,
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
   /** Drawn over the grid, such as the clips of overlays. */
   readonly decoration?: ((revision: string) => ReactNode) | undefined;
+  readonly onOpen?: ((id: SlideId) => void) | undefined;
+  readonly hidden: boolean;
 }): JSX.Element {
   const view = useSlideSurfaceView();
   const grid = view.mode === 'grid';
@@ -141,6 +145,7 @@ export function SlideRows({
     columns,
     focused: focusedIndex,
     intent: reveal,
+    hidden,
   });
   useSlideTextShortcuts(deck, {
     firstBox: theme => rowThemes.get(theme)?.boxes[0],
@@ -236,6 +241,7 @@ export function SlideRows({
               labelOpen={label?.id === slide.id}
               onLabel={openLabel}
               onHeight={saveHeight}
+              onOpen={onOpen}
             />
           );
         })}
