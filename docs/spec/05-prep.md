@@ -294,8 +294,9 @@ A library song opens in the same editor ("The editor of an item"). What differs:
   song, so the title of the song it comes from is taken too. Saving refuses the
   same titles by the same rule, whatever window sends the song.
 - Changes wait for 저장, which asks before it overwrites the song. Leaving with
-  unsaved changes asks 저장, 저장 안 함, or 취소. An imported song is unsaved
-  until 저장 adds it to the library.
+  unsaved changes asks 저장, 저장 안 함, or 취소. Its 저장 follows the same
+  title rule and is unavailable while the title can't be saved. An imported song
+  is unsaved until 저장 adds it to the library.
 - A new song begins with a 찬양 제목 슬라이드 and one of 찬양 가사. Renaming the
   song renames the title on the 슬라이드 that shows it, also a first 슬라이드
   whose 가사 is only the title. The menu of a 슬라이드 has 제목 슬라이드 추가.
