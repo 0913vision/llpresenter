@@ -8,20 +8,49 @@ import {
 } from '@core/schema/youtube/youtubeResponse';
 import type {OAuth} from './oauth';
 import type {YoutubeThumbnail} from '@core/schema/youtube/youtubeIpc';
+import {YoutubeError} from './failure';
 import {thumbnailBytes} from './preferences';
 
-interface CallOptions {
+type YoutubeResponse = Extract<
+  ReturnType<typeof parseYoutubeResponse>,
+  {ok: true}
+>['value'];
+
+interface ReadResult<Value> {
+  value: Value;
+  broadcastId?: string;
+}
+
+interface CallOptions<Value> {
   query: Record<string, string>;
   body?: unknown;
   media?: YoutubeThumbnail;
   broadcastId: string;
+  read: (response: YoutubeResponse) => ReadResult<Value>;
 }
 
 interface ClientOptions {
   baseUrl: string;
   fetch: typeof fetch;
   oauth: Pick<OAuth, 'token'>;
-  log: (operation: string, broadcastId: string, outcome: string) => void;
+  log: (entry: CallLog) => void;
+}
+
+interface CallLog {
+  operation: string;
+  broadcastId: string;
+  outcome: 'success' | 'failed';
+  reason?: string;
+}
+
+const MISSING_ITEM_ID = 'YouTube response did not contain an ID';
+
+class MissingItemIdError extends YoutubeError {
+  constructor() {
+    super('YouTube 응답이 올바르지 않습니다.', {
+      cause: new YoutubeError(MISSING_ITEM_ID),
+    });
+  }
 }
 
 /** Calls the YouTube Data API with refresh on an expired access token. */
@@ -30,6 +59,7 @@ export class YoutubeClient {
 
   async channel(): Promise<YoutubeItem | undefined> {
     const result = await this.call('channels', 'GET', {
+      read: readResponse,
       query: {part: 'snippet', mine: 'true'},
       broadcastId: '',
     });
@@ -47,6 +77,7 @@ export class YoutubeClient {
       };
       if (pageToken) query['pageToken'] = pageToken;
       const result = await this.call('liveStreams', 'GET', {
+        read: readResponse,
         query,
         broadcastId: '',
       });
@@ -58,6 +89,7 @@ export class YoutubeClient {
 
   async categories(): Promise<Array<{id: string; title: string}>> {
     const result = await this.call('videoCategories', 'GET', {
+      read: readResponse,
       query: {part: 'snippet', regionCode: 'KR', hl: 'ko'},
       broadcastId: '',
     });
@@ -78,6 +110,7 @@ export class YoutubeClient {
 
   async stream(id: string): Promise<YoutubeItem | undefined> {
     const result = await this.call('liveStreams', 'GET', {
+      read: readResponse,
       query: {part: 'snippet,status', id},
       broadcastId: '',
     });
@@ -86,6 +119,7 @@ export class YoutubeClient {
 
   async broadcast(id: string): Promise<YoutubeItem | undefined> {
     const result = await this.call('liveBroadcasts', 'GET', {
+      read: readResponse,
       query: {part: 'snippet,status,contentDetails', id},
       broadcastId: id,
     });
@@ -96,7 +130,8 @@ export class YoutubeClient {
     settings: BroadcastSettings,
     directStart = false,
   ): Promise<YoutubeItem> {
-    return this.itemCall('liveBroadcasts', 'POST', {
+    return this.call('liveBroadcasts', 'POST', {
+      read: readItem,
       query: {part: 'snippet,status,contentDetails'},
       broadcastId: '',
       body: {
@@ -121,14 +156,16 @@ export class YoutubeClient {
   }
 
   async bind(id: string, streamId: string): Promise<YoutubeItem> {
-    return this.itemCall('liveBroadcasts/bind', 'POST', {
+    return this.call('liveBroadcasts/bind', 'POST', {
+      read: readItem,
       query: {part: 'id,contentDetails', id, streamId},
       broadcastId: id,
     });
   }
 
   async setCategory(id: string, settings: BroadcastSettings): Promise<void> {
-    await this.itemCall('videos', 'PUT', {
+    await this.call('videos', 'PUT', {
+      read: readItem,
       query: {part: 'snippet'},
       broadcastId: id,
       body: {
@@ -144,6 +181,7 @@ export class YoutubeClient {
 
   async setThumbnail(id: string, media: YoutubeThumbnail): Promise<void> {
     await this.call('/upload/youtube/v3/thumbnails/set', 'POST', {
+      read: readResponse,
       query: {videoId: id, uploadType: 'media'},
       broadcastId: id,
       media,
@@ -155,8 +193,9 @@ export class YoutubeClient {
     settings: Pick<BroadcastSettings, 'title' | 'description' | 'privacy'>,
   ): Promise<YoutubeItem> {
     const existing = await this.broadcast(id);
-    if (!existing) throw new Error('방송을 찾을 수 없습니다.');
-    return this.itemCall('liveBroadcasts', 'PUT', {
+    if (!existing) throw new YoutubeError('방송을 찾을 수 없습니다.');
+    return this.call('liveBroadcasts', 'PUT', {
+      read: readItem,
       query: {part: 'snippet,status'},
       broadcastId: id,
       body: {
@@ -175,7 +214,8 @@ export class YoutubeClient {
     id: string,
     privacy: BroadcastSettings['privacy'],
   ): Promise<void> {
-    await this.itemCall('liveBroadcasts', 'PUT', {
+    await this.call('liveBroadcasts', 'PUT', {
+      read: readItem,
       query: {part: 'status'},
       broadcastId: id,
       body: {id, status: {privacyStatus: privacy}},
@@ -186,28 +226,19 @@ export class YoutubeClient {
     id: string,
     status: 'testing' | 'live' | 'complete',
   ): Promise<YoutubeItem> {
-    return this.itemCall('liveBroadcasts/transition', 'POST', {
+    return this.call('liveBroadcasts/transition', 'POST', {
+      read: readItem,
       query: {part: 'id,status', id, broadcastStatus: status},
       broadcastId: id,
     });
   }
 
-  private async itemCall(
+  private async call<Value>(
     operation: string,
     method: string,
-    options: CallOptions,
-  ): Promise<YoutubeItem> {
-    const value = await this.call(operation, method, options);
-    if (!value.id) throw new Error('YouTube 응답이 올바르지 않습니다.');
-    return {...value, id: value.id};
-  }
-
-  private async call(
-    operation: string,
-    method: string,
-    {query, body, broadcastId, media}: CallOptions,
-  ) {
-    let outcome = 'failed';
+    {query, body, broadcastId, media, read}: CallOptions<Value>,
+  ): Promise<Value> {
+    const entry: CallLog = {operation, broadcastId, outcome: 'failed'};
     try {
       const url = new URL(operation, this.options.baseUrl);
       url.search = new URLSearchParams(query).toString();
@@ -235,20 +266,37 @@ export class YoutubeClient {
       const input: unknown = await response.json().catch(() => null);
       const parsed = parseYoutubeResponse(input);
       if (!response.ok) {
-        throw new Error(
+        throw new YoutubeError(
           koreanReason(
             parsed.ok ? parsed.value.error?.errors?.[0]?.reason : undefined,
           ),
+          {cause: new YoutubeError(`HTTP ${response.status}`)},
         );
       }
-      if (!parsed.ok) throw new Error('YouTube 응답이 올바르지 않습니다.');
-      const result = parsed.value;
-      outcome = 'success';
-      return result;
+      if (!parsed.ok) {
+        throw new YoutubeError('YouTube 응답이 올바르지 않습니다.');
+      }
+      const result = read(parsed.value);
+      entry.broadcastId ||= result.broadcastId ?? '';
+      entry.outcome = 'success';
+      return result.value;
+    } catch (error) {
+      if (error instanceof MissingItemIdError) entry.reason = MISSING_ITEM_ID;
+      throw error;
     } finally {
-      this.options.log(operation, broadcastId, outcome);
+      this.options.log(entry);
     }
   }
+}
+
+function readResponse(value: YoutubeResponse): ReadResult<YoutubeResponse> {
+  return {value};
+}
+
+function readItem(response: YoutubeResponse): ReadResult<YoutubeItem> {
+  const {id} = response;
+  if (!id) throw new MissingItemIdError();
+  return {value: {...response, id}, broadcastId: id};
 }
 
 function koreanReason(reason: string | undefined): string {

@@ -1,0 +1,205 @@
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {YoutubeClient} from '@main/youtube/client';
+import {YoutubeController} from '@main/youtube/controller';
+import {OAuth} from '@main/youtube/oauth';
+
+const ACCESS_TOKEN = 'test-access-token';
+const REFRESH_TOKEN = 'test-refresh-token';
+const CLIENT_SECRET = 'test-client-secret';
+const AUTHORIZATION_CODE = 'test-authorization-code';
+
+function failure(): Error {
+  return new Error(`Transport failed with ${ACCESS_TOKEN}`, {
+    cause: Object.assign(new Error(`${REFRESH_TOKEN} ${AUTHORIZATION_CODE}`), {
+      code: 'ECONNRESET',
+      request: {client_secret: CLIENT_SECRET},
+    }),
+  });
+}
+
+function setup() {
+  const oauth = new OAuth({
+    store: {read: vi.fn(), write: vi.fn(), clear: vi.fn()},
+    openBrowser: vi.fn(),
+    authorizationUrl: 'https://example.test/authorize',
+    tokenUrl: 'https://example.test/token',
+    fetch: vi.fn(),
+  });
+  vi.spyOn(oauth, 'signedIn').mockResolvedValue(true);
+  vi.spyOn(oauth, 'clientId').mockResolvedValue('client');
+  const client = new YoutubeClient({
+    baseUrl: 'https://example.test/',
+    fetch: vi.fn(),
+    oauth,
+    log: vi.fn(),
+  });
+  vi.spyOn(client, 'channel').mockResolvedValue(undefined);
+  const persistence = {
+    readBroadcast: vi.fn().mockResolvedValue(null),
+    readStream: vi.fn().mockResolvedValue('stream'),
+    writeBroadcast: vi.fn(),
+    writeStream: vi.fn(),
+  };
+  const preferences = {read: vi.fn(), write: vi.fn()};
+  const log = {warn: vi.fn(), error: vi.fn()};
+  const controller = new YoutubeController(oauth, client, {
+    changed: vi.fn(),
+    persistence,
+    preferences,
+    log,
+  });
+  return {controller, oauth, client, persistence, preferences, log};
+}
+
+function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
+  const calls = [...log.warn.mock.calls, ...log.error.mock.calls];
+  expect(calls).toEqual([[message, expect.stringContaining('ECONNRESET')]]);
+  const text = JSON.stringify(calls);
+  for (const secret of [
+    ACCESS_TOKEN,
+    REFRESH_TOKEN,
+    CLIENT_SECRET,
+    AUTHORIZATION_CODE,
+  ]) {
+    expect(text).not.toContain(secret);
+  }
+}
+
+describe('YouTube controller failure logging', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('logs a preferences read failure and retains the operator reason', async () => {
+    const {controller, preferences, log} = setup();
+    preferences.read.mockRejectedValue(failure());
+    await controller.initialize();
+    expect(controller.get().reason).toBe('방송 설정을 불러오지 못했습니다.');
+    expectLogged(log, 'Could not read YouTube preferences');
+  });
+
+  it('logs a stream read failure and continues loading the account', async () => {
+    const {controller, persistence, log} = setup();
+    persistence.readStream.mockRejectedValue(failure());
+    await controller.initialize();
+    expect(controller.get()).toMatchObject({
+      signedIn: true,
+      reason: '스트림 선택을 불러오지 못했습니다.',
+    });
+    expectLogged(log, 'Could not read the selected YouTube stream');
+  });
+
+  it('logs an account read failure and retains the operator reason', async () => {
+    const {controller, oauth, log} = setup();
+    vi.mocked(oauth.signedIn).mockRejectedValue(failure());
+    await controller.initialize();
+    expect(controller.get().reason).toBe(
+      'YouTube 계정 정보를 불러오지 못했습니다.',
+    );
+    expectLogged(log, 'Could not restore the YouTube account or broadcast');
+  });
+
+  it('logs a failed command with its action', async () => {
+    const {controller, client, log} = setup();
+    vi.spyOn(client, 'streams').mockRejectedValue(failure());
+    expect(await controller.command({kind: 'listStreams'})).toMatchObject({
+      ok: false,
+    });
+    expectLogged(log, 'YouTube command failed (listStreams)');
+  });
+
+  it('logs a category read failure once for concurrent requests', async () => {
+    const {controller, client, log} = setup();
+    await controller.initialize();
+    vi.spyOn(client, 'categories').mockRejectedValue(failure());
+    const replies = await Promise.all([
+      controller.command({kind: 'listCategories'}),
+      controller.command({kind: 'listCategories'}),
+    ]);
+    for (const reply of replies) {
+      expect(reply).toMatchObject({
+        ok: false,
+        reason: '카테고리 목록을 불러오지 못했습니다.',
+      });
+    }
+    expectLogged(log, 'Could not load YouTube categories');
+  });
+
+  it('logs a bind failure once and keeps the broadcast and its reason', async () => {
+    const {controller, client, persistence, log} = setup();
+    persistence.readBroadcast.mockResolvedValue({
+      broadcastId: 'broadcast',
+      serviceId: 'service',
+      streamId: 'stream',
+      bound: false,
+    });
+    vi.spyOn(client, 'bind').mockRejectedValue(failure());
+    await controller.initialize();
+    try {
+      expect(await controller.command({kind: 'start'})).toMatchObject({
+        ok: false,
+        reason: '방송은 만들었지만 스트림에 연결하지 못했습니다.',
+        state: {broadcastId: 'broadcast'},
+      });
+      expectLogged(log, 'Could not bind the YouTube broadcast to its stream');
+    } finally {
+      controller.dispose();
+    }
+  });
+
+  it('logs a poll failure and clears the reason after the next good poll', async () => {
+    vi.useFakeTimers();
+    const {controller, client, persistence, log} = setup();
+    persistence.readBroadcast.mockResolvedValue({
+      broadcastId: 'broadcast',
+      serviceId: 'service',
+      streamId: 'stream',
+      bound: true,
+    });
+    vi.spyOn(client, 'broadcast')
+      .mockRejectedValueOnce(failure())
+      .mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'stream').mockResolvedValue(undefined);
+    await controller.initialize();
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(controller.get().reason).toBe('방송 상태를 불러오지 못했습니다.');
+      expectLogged(log, 'Could not poll the YouTube broadcast');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(controller.get().reason).toBeUndefined();
+      expectLogged(log, 'Could not poll the YouTube broadcast');
+    } finally {
+      controller.dispose();
+    }
+  });
+
+  it('clears a completed broadcast from disk and reads its last stream health', async () => {
+    vi.useFakeTimers();
+    const {controller, client, persistence, log} = setup();
+    persistence.readBroadcast.mockResolvedValue({
+      broadcastId: 'broadcast',
+      serviceId: 'service',
+      streamId: 'stream',
+      bound: true,
+    });
+    const broadcast = vi.spyOn(client, 'broadcast').mockResolvedValue({
+      id: 'broadcast',
+      status: {lifeCycleStatus: 'complete'},
+    });
+    vi.spyOn(client, 'stream').mockResolvedValue({
+      id: 'stream',
+      status: {healthStatus: {status: 'good'}},
+    });
+    await controller.initialize();
+    try {
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(controller.get()).toMatchObject({
+        lifecycle: 'complete',
+        health: 'good',
+      });
+      expect(persistence.writeBroadcast.mock.calls).toEqual([[null]]);
+      expect(broadcast).toHaveBeenCalledTimes(1);
+      expect(log.warn).not.toHaveBeenCalled();
+    } finally {
+      controller.dispose();
+    }
+  });
+});

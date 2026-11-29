@@ -3,7 +3,11 @@ import {parsePayload, payloadObject} from '../common/payload';
 import {
   broadcastDetailFields,
   broadcastSettingsSchema,
+  youtubeHealthSchema,
+  youtubeLifecycleSchema,
   youtubePrivacySchema,
+  YOUTUBE_DESCRIPTION_MAX,
+  YOUTUBE_TITLE_MAX,
 } from './youtube';
 
 export const THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
@@ -43,7 +47,12 @@ export type SavedYoutubeBroadcast = v.InferOutput<typeof savedBroadcast>;
 export function parseSavedYoutubeBroadcast(value: unknown) {
   return parsePayload(savedBroadcast, value);
 }
-const text = v.pipe(v.string(), v.maxLength(5000));
+const text = v.pipe(v.string(), v.maxLength(YOUTUBE_DESCRIPTION_MAX));
+const title = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(YOUTUBE_TITLE_MAX),
+);
 const detailChanges = v.pipe(
   payloadObject({
     category: v.exactOptional(broadcastDetailFields.category),
@@ -80,14 +89,14 @@ const command = v.union([
   }),
   payloadObject({
     kind: v.literal('update'),
-    title: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
+    title,
     description: text,
-    privacy: v.picklist(['public', 'unlisted', 'private']),
+    privacy: youtubePrivacySchema,
   }),
   payloadObject({
     kind: v.literal('updateBroadcast'),
     broadcastId: id,
-    title: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
+    title,
     description: text,
     privacy: youtubePrivacySchema,
   }),
@@ -115,22 +124,12 @@ const state = payloadObject({
   streamId: v.optional(id),
   serviceId: v.optional(id),
   broadcastId: v.optional(id),
-  title: v.optional(v.pipe(v.string(), v.maxLength(100))),
+  title: v.optional(v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_MAX))),
   description: v.optional(text),
-  privacy: v.optional(v.picklist(['public', 'unlisted', 'private'])),
+  privacy: v.optional(youtubePrivacySchema),
   link: v.optional(v.pipe(v.string(), v.maxLength(512))),
-  lifecycle: v.optional(
-    v.picklist([
-      'created',
-      'ready',
-      'testStarting',
-      'testing',
-      'liveStarting',
-      'live',
-      'complete',
-    ]),
-  ),
-  health: v.picklist(['good', 'ok', 'bad', 'noData']),
+  lifecycle: v.optional(youtubeLifecycleSchema),
+  health: youtubeHealthSchema,
   reason: v.optional(v.pipe(v.string(), v.maxLength(240))),
   details: v.optional(payloadObject(broadcastDetailFields)),
   categoryName: v.optional(categoryName),

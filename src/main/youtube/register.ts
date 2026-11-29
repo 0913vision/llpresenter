@@ -47,8 +47,7 @@ export function registerYoutube(
     baseUrl: 'https://www.googleapis.com/youtube/v3/',
     fetch,
     oauth,
-    log: (operation, broadcastId, outcome) =>
-      log.info('YouTube call', {operation, broadcastId, outcome}),
+    log: entry => log.info('YouTube call', entry),
   });
   const persistence = youtubePersistence(
     join(app.getPath('userData'), 'youtube-broadcast.json'),
@@ -56,6 +55,7 @@ export function registerYoutube(
     options.apply,
   );
   const controller = new YoutubeController(oauth, client, {
+    log,
     changed: state => {
       pushYoutubeState(() => control.webContents, state, log);
       const settings = options.settingsContents();

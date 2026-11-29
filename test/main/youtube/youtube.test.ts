@@ -1,6 +1,6 @@
 import {createServer, type Server} from 'node:http';
 import {once} from 'node:events';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {
   OAuth,
   type CredentialStore,
@@ -12,8 +12,19 @@ import type {
   SavedYoutubeBroadcast,
   YoutubePreferences,
 } from '@core/schema/youtube/youtubeIpc';
-import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
+import {
+  DEFAULT_BROADCAST_DETAILS,
+  type BroadcastSettings,
+} from '@core/schema/youtube/youtube';
 import type {YoutubePersistence} from '@main/youtube/persistence';
+
+const CREATE_SETTINGS: BroadcastSettings = {
+  ...DEFAULT_BROADCAST_DETAILS,
+  title: 'Title',
+  description: '',
+  privacy: 'public',
+  scheduleTime: '2026-11-29T01:00:00Z',
+};
 
 let server: Server | undefined;
 afterEach(async () => {
@@ -25,7 +36,51 @@ afterEach(async () => {
   server = undefined;
 });
 
+function clientWithResponse(response: Response) {
+  const log = vi.fn();
+  const client = new YoutubeClient({
+    baseUrl: 'https://example.test/',
+    fetch: vi.fn<typeof fetch>().mockResolvedValueOnce(response),
+    oauth: {token: vi.fn().mockResolvedValue('token')},
+    log,
+  });
+  return {client, log};
+}
+
 describe('YouTube account and broadcast', () => {
+  it('logs the returned broadcast ID and success once on creation', async () => {
+    const {client, log} = clientWithResponse(Response.json({id: 'broadcast'}));
+    await expect(client.create(CREATE_SETTINGS)).resolves.toMatchObject({
+      id: 'broadcast',
+    });
+    expect(log.mock.calls).toEqual([
+      [
+        {
+          operation: 'liveBroadcasts',
+          broadcastId: 'broadcast',
+          outcome: 'success',
+        },
+      ],
+    ]);
+  });
+
+  it('logs one failed creation with the reason when the response lacks an ID', async () => {
+    const {client, log} = clientWithResponse(Response.json({}));
+    await expect(client.create(CREATE_SETTINGS)).rejects.toThrow(
+      'YouTube 응답이 올바르지 않습니다.',
+    );
+    expect(log.mock.calls).toEqual([
+      [
+        {
+          operation: 'liveBroadcasts',
+          broadcastId: '',
+          outcome: 'failed',
+          reason: 'YouTube response did not contain an ID',
+        },
+      ],
+    ]);
+  });
+
   it('reports quota and permission refusals in Korean', async () => {
     let reason = 'quotaExceeded';
     server = createServer((_request, response) => {
@@ -183,6 +238,7 @@ describe('YouTube account and broadcast', () => {
     expect(refreshes).toBe(1);
     expect(calls).toBe(2);
     let saved: SavedYoutubeBroadcast | null = null;
+    const log = {warn: vi.fn(), error: vi.fn()};
     let selected = '';
     const persistence: YoutubePersistence = {
       async readStream() {
@@ -199,6 +255,7 @@ describe('YouTube account and broadcast', () => {
       },
     };
     const controller = new YoutubeController(oauth, client, {
+      log,
       changed: () => undefined,
       persistence,
     });
@@ -228,6 +285,7 @@ describe('YouTube account and broadcast', () => {
     controller.dispose();
     let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
     const restarted = new YoutubeController(oauth, client, {
+      log,
       changed: () => undefined,
       persistence,
       preferences: {

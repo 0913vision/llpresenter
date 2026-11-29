@@ -1,6 +1,7 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
 import {createServer} from 'node:http';
 import {parseYoutubeToken} from '@core/schema/youtube/youtubeResponse';
+import {YoutubeError} from './failure';
 
 /** The installed-app credential and refresh token kept in encrypted storage. */
 export interface OAuthCredentials {
@@ -52,7 +53,7 @@ export class OAuth {
       redirect_uri: code.redirectUri,
     });
     if (!token.refresh_token || !token.access_token) {
-      throw new Error('로그인 토큰을 받지 못했습니다.');
+      throw new YoutubeError('로그인 토큰을 받지 못했습니다.');
     }
     await this.options.store.write({
       clientId,
@@ -91,7 +92,7 @@ export class OAuth {
 
   private async refresh(): Promise<string> {
     const credentials = await this.options.store.read();
-    if (!credentials) throw new Error('Google 로그인이 필요합니다.');
+    if (!credentials) throw new YoutubeError('Google 로그인이 필요합니다.');
     const token = await this.exchange({
       client_id: credentials.clientId,
       client_secret: credentials.clientSecret,
@@ -99,7 +100,7 @@ export class OAuth {
       grant_type: 'refresh_token',
     });
     if (!token.access_token) {
-      throw new Error('로그인 토큰을 갱신하지 못했습니다.');
+      throw new YoutubeError('로그인 토큰을 갱신하지 못했습니다.');
     }
     if (token.refresh_token) {
       await this.options.store.write({
@@ -125,10 +126,14 @@ export class OAuth {
       headers: {'content-type': 'application/x-www-form-urlencoded'},
       body: new URLSearchParams(fields),
     });
-    if (!response.ok) throw new Error('Google 로그인에 실패했습니다.');
+    if (!response.ok) {
+      throw new YoutubeError('Google 로그인에 실패했습니다.', {
+        cause: new YoutubeError(`HTTP ${response.status}`),
+      });
+    }
     const input: unknown = await response.json();
     const parsed = parseYoutubeToken(input);
-    if (!parsed.ok) throw new Error('로그인 응답이 올바르지 않습니다.');
+    if (!parsed.ok) throw new YoutubeError('로그인 응답이 올바르지 않습니다.');
     return parsed.value;
   }
 
@@ -145,7 +150,7 @@ export class OAuth {
     const address = server.address();
     if (!address || typeof address === 'string') {
       server.close();
-      throw new Error('로그인 수신기를 열지 못했습니다.');
+      throw new YoutubeError('로그인 수신기를 열지 못했습니다.');
     }
     const redirectUri = `http://127.0.0.1:${address.port}/oauth`;
     const url = new URL(this.options.authorizationUrl);
@@ -164,7 +169,7 @@ export class OAuth {
     try {
       const result = new Promise<string>((resolve, reject) => {
         timer = setTimeout(
-          () => reject(new Error('로그인 시간이 초과되었습니다.')),
+          () => reject(new YoutubeError('로그인 시간이 초과되었습니다.')),
           180000,
         );
         server.on('request', (request, response) => {
@@ -191,7 +196,7 @@ export class OAuth {
                 : '로그인이 취소되었습니다.',
             );
           if (code) resolve(code);
-          else reject(new Error('로그인이 취소되었습니다.'));
+          else reject(new YoutubeError('로그인이 취소되었습니다.'));
         });
       });
       await this.options.openBrowser(url.toString());

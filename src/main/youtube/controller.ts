@@ -1,3 +1,8 @@
+import {InTurn} from '@core/common/inTurn';
+import {
+  DEFAULT_BROADCAST_DETAILS,
+  isYoutubeHealth,
+} from '@core/schema/youtube/youtube';
 import type {
   YoutubeCommand,
   YoutubeReply,
@@ -5,15 +10,24 @@ import type {
   YoutubePreferences,
   SavedYoutubeBroadcast,
 } from '@core/schema/youtube/youtubeIpc';
+import {broadcastState} from '@core/youtube';
+import type {Logger} from '../base/log';
 import type {OAuth} from './oauth';
 import type {YoutubeClient} from './client';
+import {describeYoutubeFailure, YoutubeError} from './failure';
 import type {YoutubePersistence} from './persistence';
-import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
 import type {youtubePreferencesFile} from './preferences';
-import {InTurn} from '@core/common/inTurn';
+
+type OperatorCommand = Exclude<YoutubeCommand, {kind: 'listCategories'}>;
+type Action<Kind extends OperatorCommand['kind']> = Extract<
+  OperatorCommand,
+  {kind: Kind}
+>;
 
 const POLL_FAILURE = '방송 상태를 불러오지 못했습니다.';
 const POLL_INTERVAL = 5000;
+
+class BroadcastBindError extends YoutubeError {}
 
 /** Coordinates the account, durable broadcast identity and polling. */
 export class YoutubeController {
@@ -38,6 +52,7 @@ export class YoutubeController {
       changed: (state: YoutubeState) => void;
       persistence: YoutubePersistence;
       preferences?: ReturnType<typeof youtubePreferencesFile>;
+      log: Pick<Logger, 'warn' | 'error'>;
     },
   ) {}
 
@@ -46,7 +61,11 @@ export class YoutubeController {
     try {
       const preferences = await this.options.preferences?.read();
       if (preferences) this.setPreferences(preferences);
-    } catch {
+    } catch (error) {
+      this.options.log.warn(
+        'Could not read YouTube preferences',
+        describeYoutubeFailure(error),
+      );
       this.state.reason = '방송 설정을 불러오지 못했습니다.';
     }
     try {
@@ -60,7 +79,11 @@ export class YoutubeController {
       try {
         const streamId = await this.options.persistence.readStream();
         if (streamId && !this.saved) this.state.streamId = streamId;
-      } catch {
+      } catch (error) {
+        this.options.log.warn(
+          'Could not read the selected YouTube stream',
+          describeYoutubeFailure(error),
+        );
         this.state.reason = '스트림 선택을 불러오지 못했습니다.';
       }
       this.state.signedIn = await this.oauth.signedIn();
@@ -69,7 +92,11 @@ export class YoutubeController {
         if (this.saved) this.schedule(0);
         this.state.channel = (await this.client.channel())?.snippet?.title;
       }
-    } catch {
+    } catch (error) {
+      this.options.log.warn(
+        'Could not restore the YouTube account or broadcast',
+        describeYoutubeFailure(error),
+      );
       this.state.reason = 'YouTube 계정 정보를 불러오지 못했습니다.';
     }
     this.emit();
@@ -99,155 +126,17 @@ export class YoutubeController {
     try {
       await this.polling;
       delete this.state.reason;
-      if (
-        (command.kind === 'updateBroadcast' ||
-          command.kind === 'updatePrivacy' ||
-          command.kind === 'transitionBroadcast') &&
-        (this.state.broadcastId !== command.broadcastId ||
-          this.state.lifecycle === 'complete' ||
-          !this.state.signedIn)
-      ) {
-        throw new Error('방송 상태가 변경되었습니다.');
-      }
-      switch (command.kind) {
-        case 'signIn':
-          await this.oauth.signIn(command.clientId, command.clientSecret);
-          this.state.signedIn = true;
-          this.state.clientId = command.clientId;
-          if (this.saved) this.schedule(0);
-          this.state.channel = (await this.client.channel())?.snippet?.title;
-          break;
-        case 'signOut':
-          await this.categoryRequest;
-          await this.oauth.signOut();
-          this.cancelTimer();
-          this.state.signedIn = false;
-          this.state.streams = [];
-          this.state.health = 'noData';
-          delete this.state.channel;
-          delete this.state.clientId;
-          delete this.state.categories;
-          break;
-        case 'saveDetails':
-          await this.preferenceWrites.run(() =>
-            this.saveDetails(command.details),
-          );
-          break;
-        case 'saveThumbnail':
-          await this.preferenceWrites.run(() =>
-            this.savePreferences({
-              ...this.preferences,
-              thumbnail: command.thumbnail ?? undefined,
-            }),
-          );
-          break;
-        case 'listStreams':
-          this.state.streams = (await this.client.streams()).map(item => ({
-            id: item.id,
-            title: item.snippet?.title?.slice(0, 256) ?? '',
-          }));
-          if (
-            this.state.streamId &&
-            !this.saved &&
-            !this.state.streams.some(
-              stream => stream.id === this.state.streamId,
-            )
-          ) {
-            await this.options.persistence.writeStream('');
-            delete this.state.streamId;
-          }
-          break;
-        case 'pickStream':
-          if (this.state.broadcastId && this.state.lifecycle !== 'complete') {
-            throw new Error('방송 중에는 스트림을 변경할 수 없습니다.');
-          }
-          if (
-            !this.state.streams.some(stream => stream.id === command.streamId)
-          ) {
-            throw new Error('목록에서 스트림을 고르십시오.');
-          }
-          await this.options.persistence.writeStream(command.streamId);
-          this.state.streamId = command.streamId;
-          this.state.health = 'noData';
-          break;
-        case 'create': {
-          const streamId = this.state.streamId;
-          if (!streamId) {
-            throw new Error('스트림을 먼저 고르십시오.');
-          }
-          if (this.state.broadcastId && this.state.lifecycle !== 'complete') {
-            throw new Error('진행 중인 방송이 있습니다.');
-          }
-          if (!(await this.client.stream(streamId))) {
-            await this.options.persistence.writeStream('');
-            delete this.state.streamId;
-            throw new Error(
-              '스트림을 찾을 수 없습니다. 스트림을 다시 선택하십시오.',
-            );
-          }
-          const broadcast = await this.client.create(
-            command.settings,
-            command.directStart,
-          );
-          this.state.broadcastId = broadcast.id;
-          this.state.serviceId = command.serviceId;
-          this.state.title = command.settings.title;
-          this.state.description = command.settings.description;
-          this.state.privacy = command.settings.privacy;
-          this.state.link = `https://www.youtube.com/watch?v=${encodeURIComponent(broadcast.id)}`;
-          this.state.lifecycle = 'created';
-          this.saved = {
-            broadcastId: broadcast.id,
-            serviceId: command.serviceId,
-            streamId,
-            bound: false,
-          };
-          this.emit();
-          this.schedule();
-          await this.options.persistence.writeBroadcast(this.saved);
-          await this.bind();
-          await this.client.setCategory(broadcast.id, command.settings);
-          if (this.preferences.thumbnail) {
-            await this.client.setThumbnail(
-              broadcast.id,
-              this.preferences.thumbnail,
-            );
-          }
-          break;
-        }
-        case 'updateBroadcast':
-        case 'update':
-          await this.client.update(this.broadcastId(), command);
-          this.state.title = command.title;
-          this.state.description = command.description;
-          this.state.privacy = command.privacy;
-          break;
-        case 'updatePrivacy':
-          await this.client.updatePrivacy(command.broadcastId, command.privacy);
-          this.state.privacy = command.privacy;
-          break;
-        case 'test':
-        case 'start':
-          await this.start(command.kind === 'test' ? 'testing' : 'live');
-          break;
-        case 'transitionBroadcast':
-          if (
-            command.action === 'stop' &&
-            this.state.lifecycle !== 'live' &&
-            this.state.lifecycle !== 'testing'
-          ) {
-            throw new Error('방송 상태가 변경되었습니다.');
-          }
-          if (command.action === 'start') await this.start('live');
-          else await this.stop();
-          break;
-        case 'stop':
-          await this.stop();
-          break;
-      }
+      this.checkCurrentBroadcast(command);
+      await this.dispatch(command);
       this.emit();
       return {ok: true, state: this.get()};
     } catch (error) {
+      if (!(error instanceof BroadcastBindError)) {
+        this.options.log.warn(
+          `YouTube command failed (${command.kind})`,
+          describeYoutubeFailure(error),
+        );
+      }
       const reason =
         error instanceof Error
           ? error.message.slice(0, 240)
@@ -266,14 +155,212 @@ export class YoutubeController {
     this.cancelTimer();
   }
 
+  private checkCurrentBroadcast(command: OperatorCommand): void {
+    if (
+      (command.kind === 'updateBroadcast' ||
+        command.kind === 'updatePrivacy' ||
+        command.kind === 'transitionBroadcast') &&
+      !this.isEditableBroadcast(command.broadcastId)
+    ) {
+      throw new YoutubeError('방송 상태가 변경되었습니다.');
+    }
+  }
+
+  private isEditableBroadcast(id: string): boolean {
+    return (
+      this.state.broadcastId === id &&
+      this.state.lifecycle !== 'complete' &&
+      this.state.signedIn
+    );
+  }
+
+  private dispatch(command: OperatorCommand): Promise<void> {
+    switch (command.kind) {
+      case 'signIn':
+        return this.signIn(command);
+      case 'signOut':
+        return this.signOut();
+      case 'saveDetails':
+        return this.saveDetails(command.details);
+      case 'saveThumbnail':
+        return this.saveThumbnail(command.thumbnail);
+      case 'listStreams':
+        return this.listStreams();
+      case 'pickStream':
+        return this.pickStream(command.streamId);
+      case 'create':
+        return this.create(command);
+      case 'updateBroadcast':
+      case 'update':
+        return this.update(command);
+      case 'updatePrivacy':
+        return this.updatePrivacy(command);
+      case 'test':
+        return this.start('testing');
+      case 'start':
+        return this.start('live');
+      case 'transitionBroadcast':
+        return this.transitionBroadcast(command.action);
+      case 'stop':
+        return this.stop();
+    }
+  }
+
+  /** Signs in and restores polling if there is a saved broadcast. */
+  private async signIn({
+    clientId,
+    clientSecret,
+  }: Action<'signIn'>): Promise<void> {
+    await this.oauth.signIn(clientId, clientSecret);
+    this.state.signedIn = true;
+    this.state.clientId = clientId;
+    if (this.saved) this.schedule(0);
+    this.state.channel = (await this.client.channel())?.snippet?.title;
+  }
+
+  /** Forgets the account and clears its transient state. */
+  private async signOut(): Promise<void> {
+    await this.categoryRequest;
+    await this.oauth.signOut();
+    this.cancelTimer();
+    this.state.signedIn = false;
+    this.state.streams = [];
+    this.state.health = 'noData';
+    delete this.state.channel;
+    delete this.state.clientId;
+    delete this.state.categories;
+  }
+
+  /** Saves or removes the default thumbnail. */
+  private saveThumbnail(
+    thumbnail: Action<'saveThumbnail'>['thumbnail'],
+  ): Promise<void> {
+    return this.preferenceWrites.run(() =>
+      this.savePreferences({
+        ...this.preferences,
+        thumbnail: thumbnail ?? undefined,
+      }),
+    );
+  }
+
+  /** Refreshes the available streams and clears a missing saved selection. */
+  private async listStreams(): Promise<void> {
+    this.state.streams = (await this.client.streams()).map(item => ({
+      id: item.id,
+      title: item.snippet?.title?.slice(0, 256) ?? '',
+    }));
+    if (
+      this.state.streamId &&
+      !this.saved &&
+      !this.hasStream(this.state.streamId)
+    ) {
+      await this.clearStream();
+    }
+  }
+
+  /** Saves the selected stream for future broadcasts. */
+  private async pickStream(streamId: string): Promise<void> {
+    if (this.hasActiveBroadcast()) {
+      throw new YoutubeError('방송 중에는 스트림을 변경할 수 없습니다.');
+    }
+    if (!this.hasStream(streamId)) {
+      throw new YoutubeError('목록에서 스트림을 고르십시오.');
+    }
+    await this.options.persistence.writeStream(streamId);
+    this.state.streamId = streamId;
+    this.state.health = 'noData';
+  }
+
+  /** Creates the broadcast and sets up its stream, category and thumbnail. */
+  private async create({
+    settings,
+    serviceId,
+    directStart,
+  }: Action<'create'>): Promise<void> {
+    const streamId = this.state.streamId;
+    if (!streamId) throw new YoutubeError('스트림을 먼저 고르십시오.');
+    if (this.hasActiveBroadcast()) {
+      throw new YoutubeError('진행 중인 방송이 있습니다.');
+    }
+    if (!(await this.client.stream(streamId))) {
+      await this.clearStream();
+      throw new YoutubeError(
+        '스트림을 찾을 수 없습니다. 스트림을 다시 선택하십시오.',
+      );
+    }
+    const broadcast = await this.client.create(settings, directStart);
+    this.state.broadcastId = broadcast.id;
+    this.state.serviceId = serviceId;
+    this.state.title = settings.title;
+    this.state.description = settings.description;
+    this.state.privacy = settings.privacy;
+    this.state.link = `https://www.youtube.com/watch?v=${encodeURIComponent(broadcast.id)}`;
+    this.state.lifecycle = 'created';
+    this.saved = {broadcastId: broadcast.id, serviceId, streamId, bound: false};
+    this.emit();
+    this.schedule();
+    await this.options.persistence.writeBroadcast(this.saved);
+    await this.bind();
+    await this.client.setCategory(broadcast.id, settings);
+    if (this.preferences.thumbnail) {
+      await this.client.setThumbnail(broadcast.id, this.preferences.thumbnail);
+    }
+  }
+
+  /** Updates the current broadcast metadata after YouTube accepts it. */
+  private async update(
+    command: Action<'update' | 'updateBroadcast'>,
+  ): Promise<void> {
+    await this.client.update(this.broadcastId(), command);
+    this.state.title = command.title;
+    this.state.description = command.description;
+    this.state.privacy = command.privacy;
+  }
+
+  /** Changes visibility without updating the rest of the broadcast metadata. */
+  private async updatePrivacy({
+    broadcastId,
+    privacy,
+  }: Action<'updatePrivacy'>): Promise<void> {
+    await this.client.updatePrivacy(broadcastId, privacy);
+    this.state.privacy = privacy;
+  }
+
+  /** Starts a broadcast or ends it if testing or live. */
+  private async transitionBroadcast(
+    action: Action<'transitionBroadcast'>['action'],
+  ): Promise<void> {
+    if (action === 'start') return this.start('live');
+    if (this.state.lifecycle !== 'live' && this.state.lifecycle !== 'testing') {
+      throw new YoutubeError('방송 상태가 변경되었습니다.');
+    }
+    await this.stop();
+  }
+
+  private hasActiveBroadcast(): boolean {
+    return (
+      Boolean(this.state.broadcastId) && this.state.lifecycle !== 'complete'
+    );
+  }
+
+  private hasStream(id: string): boolean {
+    return this.state.streams.some(stream => stream.id === id);
+  }
+
+  private async clearStream(): Promise<void> {
+    await this.options.persistence.writeStream('');
+    delete this.state.streamId;
+  }
+
   private async savePreferences(value: YoutubePreferences): Promise<void> {
     if (!this.options.preferences) {
-      throw new Error('방송 설정을 저장하지 못했습니다.');
+      throw new YoutubeError('방송 설정을 저장하지 못했습니다.');
     }
     await this.options.preferences.write(value);
     this.setPreferences(value);
   }
 
+  /** Loads category labels and refreshes the saved label if it changed. */
   private async loadCategories(): Promise<YoutubeReply> {
     if (!this.state.signedIn) return {ok: false, state: this.get()};
     try {
@@ -291,7 +378,11 @@ export class YoutubeController {
         }
       });
       return {ok: true, state: this.get()};
-    } catch {
+    } catch (error) {
+      this.options.log.warn(
+        'Could not load YouTube categories',
+        describeYoutubeFailure(error),
+      );
       delete this.state.categories;
       return {
         ok: false,
@@ -303,20 +394,23 @@ export class YoutubeController {
     }
   }
 
-  private async saveDetails(
-    details: Extract<YoutubeCommand, {kind: 'saveDetails'}>['details'],
+  /** Saves edited defaults after checking any change to the category. */
+  private saveDetails(
+    details: Action<'saveDetails'>['details'],
   ): Promise<void> {
-    const value = {...this.preferences, ...details};
-    if (value.category !== this.preferences.category) {
-      const category = this.state.categories?.find(
-        entry => entry.id === value.category,
-      );
-      if (!this.state.signedIn || !category) {
-        throw new Error('목록에서 카테고리를 선택하십시오.');
+    return this.preferenceWrites.run(async () => {
+      const value = {...this.preferences, ...details};
+      if (value.category !== this.preferences.category) {
+        const category = this.state.categories?.find(
+          entry => entry.id === value.category,
+        );
+        if (!this.state.signedIn || !category) {
+          throw new YoutubeError('목록에서 카테고리를 선택하십시오.');
+        }
+        value.categoryName = category.title;
       }
-      value.categoryName = category.title;
-    }
-    await this.savePreferences(value);
+      await this.savePreferences(value);
+    });
   }
 
   private setPreferences({
@@ -332,6 +426,7 @@ export class YoutubeController {
     else delete this.state.thumbnailName;
   }
 
+  /** Requests a test or live transition when the selected stream is active. */
   private async start(target: 'testing' | 'live'): Promise<void> {
     const id = this.broadcastId();
     if (this.state.lifecycle === target) return;
@@ -339,7 +434,7 @@ export class YoutubeController {
     const stream =
       this.state.streamId && (await this.client.stream(this.state.streamId));
     if (!stream || stream.status?.streamStatus !== 'active') {
-      throw new Error('OBS에서 방송 신호를 보내고 있지 않습니다.');
+      throw new YoutubeError('OBS에서 방송 신호를 보내고 있지 않습니다.');
     }
     const result = await this.client.transition(id, target);
     const lifecycle = result.status?.lifeCycleStatus;
@@ -350,24 +445,33 @@ export class YoutubeController {
     this.schedule();
   }
 
+  /** Ends the current broadcast and forgets its saved identity. */
   private async stop(): Promise<void> {
     await this.client.transition(this.broadcastId(), 'complete');
     this.state.lifecycle = 'complete';
     this.cancelTimer();
-    await this.options.persistence.writeBroadcast(null);
-    this.saved = null;
+    await this.clearSavedBroadcast();
   }
 
   private broadcastId(): string {
-    if (!this.state.broadcastId) throw new Error('생성된 방송이 없습니다.');
+    if (!this.state.broadcastId) {
+      throw new YoutubeError('생성된 방송이 없습니다.');
+    }
     return this.state.broadcastId;
   }
   private async bind(): Promise<void> {
-    if (!this.saved) throw new Error('생성된 방송이 없습니다.');
+    if (!this.saved) throw new YoutubeError('생성된 방송이 없습니다.');
     try {
       await this.client.bind(this.saved.broadcastId, this.saved.streamId);
-    } catch {
-      throw new Error('방송은 만들었지만 스트림에 연결하지 못했습니다.');
+    } catch (error) {
+      this.options.log.warn(
+        'Could not bind the YouTube broadcast to its stream',
+        describeYoutubeFailure(error),
+      );
+      throw new BroadcastBindError(
+        '방송은 만들었지만 스트림에 연결하지 못했습니다.',
+        {cause: error},
+      );
     }
     this.saved = {...this.saved, bound: true};
     await this.options.persistence.writeBroadcast(this.saved);
@@ -404,52 +508,39 @@ export class YoutubeController {
     try {
       const broadcast = await this.client.broadcast(id);
       if (!this.isCurrent(id)) return;
-      if (broadcast?.snippet?.title !== undefined) {
-        this.state.title = broadcast.snippet.title.slice(0, 100);
+      const fields = broadcastState(broadcast);
+      Object.assign(this.state, fields);
+      if (fields.lifecycle === 'complete') {
+        await this.clearSavedBroadcast();
       }
-      if (broadcast?.snippet?.description !== undefined) {
-        this.state.description = broadcast.snippet.description.slice(0, 5000);
-      }
-      const privacy = broadcast?.status?.privacyStatus;
-      if (
-        privacy === 'public' ||
-        privacy === 'unlisted' ||
-        privacy === 'private'
-      ) {
-        this.state.privacy = privacy;
-      }
-      const life = broadcast?.status?.lifeCycleStatus;
-      if (
-        life === 'created' ||
-        life === 'ready' ||
-        life === 'testStarting' ||
-        life === 'testing' ||
-        life === 'liveStarting' ||
-        life === 'live' ||
-        life === 'complete'
-      ) {
-        this.state.lifecycle = life;
-        if (life === 'complete') {
-          await this.options.persistence.writeBroadcast(null);
-          this.saved = null;
-        }
-      }
-      const stream =
-        this.state.streamId && (await this.client.stream(this.state.streamId));
+      const health = await this.readHealth();
       if (!this.isCurrent(id)) return;
-      const health = stream && stream.status?.healthStatus?.status;
-      this.state.health =
-        health === 'good' || health === 'ok' || health === 'bad'
-          ? health
-          : 'noData';
+      this.state.health = health;
       if (this.state.reason === POLL_FAILURE) delete this.state.reason;
-    } catch {
+    } catch (error) {
+      this.options.log.warn(
+        'Could not poll the YouTube broadcast',
+        describeYoutubeFailure(error),
+      );
       this.state.reason ??= POLL_FAILURE;
     } finally {
       this.emit();
       this.schedule();
     }
   }
+
+  private async readHealth(): Promise<YoutubeState['health']> {
+    if (!this.state.streamId) return 'noData';
+    const stream = await this.client.stream(this.state.streamId);
+    const health = stream?.status?.healthStatus?.status;
+    return isYoutubeHealth(health) ? health : 'noData';
+  }
+
+  private async clearSavedBroadcast(): Promise<void> {
+    await this.options.persistence.writeBroadcast(null);
+    this.saved = null;
+  }
+
   private isCurrent(id: string): boolean {
     return !this.disposed && this.state.broadcastId === id;
   }

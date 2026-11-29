@@ -10,6 +10,7 @@ import {
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {writeFileAtomically} from '../base/files/atomicWrite';
+import {YoutubeError} from './failure';
 
 /** The durable preferences and active broadcast needed after restart. */
 export interface YoutubePersistence {
@@ -28,15 +29,15 @@ export function youtubePersistence(
   return {
     async readStream() {
       const store = await settings;
-      if (!store) throw new Error('환경설정을 불러오지 못했습니다.');
+      if (!store) throw new YoutubeError('환경설정을 불러오지 못했습니다.');
       return store.preferences().youtubeStreamId;
     },
     async writeStream(id) {
       const store = await settings;
-      if (!store) throw new Error('환경설정을 저장하지 못했습니다.');
+      if (!store) throw new YoutubeError('환경설정을 저장하지 못했습니다.');
       const document = store.get('preferences');
       if (document.name !== 'preferences' || document.access !== 'editable') {
-        throw new Error('환경설정을 저장하지 못했습니다.');
+        throw new YoutubeError('환경설정을 저장하지 못했습니다.');
       }
       const edit = parseSettingsEdit({
         type: 'settings.update',
@@ -45,18 +46,18 @@ export function youtubePersistence(
         value: {...document.value, youtubeStreamId: id},
       });
       if (!edit.ok || !(await apply(edit.value)).ok) {
-        throw new Error('스트림 선택을 저장하지 못했습니다.');
+        throw new YoutubeError('스트림 선택을 저장하지 못했습니다.');
       }
     },
     async readBroadcast() {
       try {
         if ((await stat(file)).size > 4096) {
-          throw new Error('Broadcast state too large');
+          throw new YoutubeError('Broadcast state too large');
         }
         const input: unknown = JSON.parse(await readFile(file, 'utf8'));
         if (input === null) return null;
         const parsed = parseSavedYoutubeBroadcast(input);
-        if (!parsed.ok) throw new Error('Invalid broadcast state');
+        if (!parsed.ok) throw new YoutubeError('Invalid broadcast state');
         return parsed.value;
       } catch (error) {
         if (
@@ -71,7 +72,9 @@ export function youtubePersistence(
     },
     async writeBroadcast(value) {
       const result = await writeFileAtomically(file, JSON.stringify(value));
-      if (!result.ok) throw new Error('방송 상태를 저장하지 못했습니다.');
+      if (!result.ok) {
+        throw new YoutubeError('방송 상태를 저장하지 못했습니다.');
+      }
     },
   };
 }

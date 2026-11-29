@@ -6,6 +6,32 @@ export const youtubePrivacySchema = v.picklist([
   'unlisted',
   'private',
 ]);
+export const youtubeLatencySchema = v.picklist(['normal', 'low', 'ultraLow']);
+export const youtubeLifecycleSchema = v.picklist([
+  'created',
+  'ready',
+  'testStarting',
+  'testing',
+  'liveStarting',
+  'live',
+  'complete',
+]);
+export const youtubeHealthSchema = v.picklist(['good', 'ok', 'bad', 'noData']);
+export const YOUTUBE_TITLE_MAX = 100;
+export const YOUTUBE_DESCRIPTION_MAX = 5000;
+
+export function isYoutubePrivacy(value: unknown) {
+  return v.is(youtubePrivacySchema, value);
+}
+
+export function isYoutubeLifecycle(value: unknown) {
+  return v.is(youtubeLifecycleSchema, value);
+}
+
+export function isYoutubeHealth(value: unknown) {
+  return v.is(youtubeHealthSchema, value);
+}
+
 export const youtubeCategorySchema = v.pipe(
   v.string(),
   v.regex(/^[1-9][0-9]{0,5}$/),
@@ -16,7 +42,7 @@ export function parseYoutubeCategory(value: unknown) {
 export const broadcastDetailFields = {
   category: youtubeCategorySchema,
   madeForKids: v.boolean(),
-  latency: v.picklist(['normal', 'low', 'ultraLow']),
+  latency: youtubeLatencySchema,
   autoStart: v.boolean(),
   autoStop: v.boolean(),
   dvr: v.boolean(),
@@ -52,12 +78,12 @@ export const EMPTY_YOUTUBE_TEMPLATE: YoutubeTemplate = {
 };
 
 export const broadcastSettingsSchema = v.object({
-  title: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
-  description: v.pipe(v.string(), v.maxLength(5000)),
-  privacy: v.picklist(['public', 'unlisted', 'private']),
+  title: v.pipe(v.string(), v.minLength(1), v.maxLength(YOUTUBE_TITLE_MAX)),
+  description: v.pipe(v.string(), v.maxLength(YOUTUBE_DESCRIPTION_MAX)),
+  privacy: youtubePrivacySchema,
   category: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
   madeForKids: v.boolean(),
-  latency: v.picklist(['normal', 'low', 'ultraLow']),
+  latency: youtubeLatencySchema,
   autoStart: v.boolean(),
   autoStop: v.boolean(),
   dvr: v.boolean(),
@@ -74,11 +100,14 @@ export const broadcastLabels = {
   liveStarting: '방송 시작 중',
   live: '라이브',
   complete: '종료',
-} as const;
+} as const satisfies Record<
+  v.InferOutput<typeof youtubeLifecycleSchema>,
+  string
+>;
 
 export const streamHealthLabels = {
   good: '좋음',
   ok: '보통',
   bad: '나쁨',
   noData: '신호 없음',
-} as const;
+} as const satisfies Record<v.InferOutput<typeof youtubeHealthSchema>, string>;
