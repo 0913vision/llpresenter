@@ -18,6 +18,7 @@ import {
 } from '@core/theme';
 import {mediaObjectFit} from '@core/media';
 import {BackgroundLayerView} from '../media/backgroundLayer';
+import {cssGradientAngle} from './gradientAngle';
 import type {PreviewMediaSource} from '../media/previewMedia';
 import {backgroundPaint} from './themeBackground';
 import {measuredText} from './measureRows';
@@ -338,7 +339,7 @@ function rgba(color: string, opacity: number): string {
 function fillStyle(fill: ThemeFill): string {
   return 'color' in fill
     ? rgba(fill.color, fill.opacity)
-    : `linear-gradient(${fill.angle}deg, ${fill.stops
+    : `linear-gradient(${cssGradientAngle(fill.angle)}deg, ${fill.stops
         .map(stop => `${rgba(stop.color, stop.opacity)} ${stop.position}%`)
         .join(', ')})`;
 }
