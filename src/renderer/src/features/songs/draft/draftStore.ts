@@ -36,11 +36,8 @@ export type SongQuestion =
  */
 export interface SongDraftView {
   readonly draft: SongDraft | null;
-  /** The pictures of the import that is open, and whether more come in. */
-  readonly pictures: {
-    readonly source: ImportPictures;
-    readonly busy: boolean;
-  } | null;
+  /** The pictures of the import that is open. */
+  readonly pictures: {readonly source: ImportPictures} | null;
   readonly question: SongQuestion | null;
   readonly saving: boolean;
   readonly library: readonly LibrarySong[];

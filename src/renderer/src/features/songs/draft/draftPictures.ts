@@ -1,43 +1,20 @@
 import type {MediaId} from '@core/schema/common/ids';
 import type {Song} from '@core/schema/songs/song';
-import {amend} from './draftHistory';
-import {
-  draftView as view,
-  useSongDraft,
-  type ImportPictures,
-} from './draftStore';
+import {draftView as view} from './draftStore';
 
-/** Null takes the picture away. */
-type Replacements = ReadonlyMap<MediaId, MediaId | null>;
-
-function withPictures(song: Song, pictures: Replacements): Song {
+/** The song with each picture of `files` put where its preview stood. */
+function withPictures(song: Song, files: ReadonlyMap<MediaId, MediaId>): Song {
   return {
     ...song,
     slides: song.slides.map(slide => {
-      const {background, ...rest} = slide;
+      const {background} = slide;
       if (background?.kind !== 'media') return slide;
-      const picture = pictures.get(background.media);
-      if (picture === undefined) return slide;
-      return picture === null
-        ? rest
+      const picture = files.get(background.media);
+      return picture === undefined
+        ? slide
         : {...slide, background: {...background, media: picture}};
     }),
   };
-}
-
-/** Puts pictures that came in where others stood in for them. */
-export function replaceImportedPictures(
-  source: ImportPictures,
-  pictures: Replacements,
-): void {
-  if (view().pictures?.source !== source) return;
-  amend(song => withPictures(song, pictures));
-}
-
-/** No more pictures come in. */
-export function finishImportedPictures(source: ImportPictures): void {
-  if (view().pictures?.source !== source) return;
-  useSongDraft.setState({pictures: {source, busy: false}});
 }
 
 /** The song with the files of the pictures it was imported with. */

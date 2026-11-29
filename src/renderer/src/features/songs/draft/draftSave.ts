@@ -155,12 +155,8 @@ export function saveSongAs(title: string): Promise<boolean> {
 
 /** Saves the open song, asking first when another song would be replaced. */
 export async function requestSave(): Promise<boolean> {
-  const {draft, library, libraryStatus, pictures} = view();
-  if (
-    draft === null ||
-    pictures?.busy === true ||
-    songTitleProblem(draft, library) !== undefined
-  ) {
+  const {draft, library, libraryStatus} = view();
+  if (draft === null || songTitleProblem(draft, library) !== undefined) {
     return false;
   }
   if (draft.document !== null) {

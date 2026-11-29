@@ -23,7 +23,6 @@ export {
   openSongDraft,
   openSongDraftWithItem,
 } from './draftOpen';
-export {finishImportedPictures, replaceImportedPictures} from './draftPictures';
 export {
   overwriteSong,
   requestSave,

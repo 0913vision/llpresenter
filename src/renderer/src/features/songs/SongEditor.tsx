@@ -91,7 +91,7 @@ function SongHeader(): JSX.Element | null {
   if (draft === null) return null;
   const unsaved = isUnsaved(draft);
   const readOnly = draft.document?.access === 'readOnly';
-  const busy = pictures !== null && (pictures.busy || saving);
+  const busy = pictures !== null && saving;
   const titleReason = songTitleProblem(draft, library);
   const reason = titleReason ?? (busy ? PICTURES_REASON : undefined);
   const usage = songUsage(library, libraryStatus, draft.song.id);

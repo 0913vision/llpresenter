@@ -1,16 +1,12 @@
 import type {LlpApi} from '@contracts/ipc/api';
-import type {MediaId} from '@core/schema/common/ids';
 import type {PowerPointSource} from '@core/schema/songs/powerpointImport';
 import type {TextImportDraft} from '@core/schema/songs/textImport';
 import {importedSongTitle} from '@core/slides';
 import {powerpointBrightBackgrounds, powerpointSlides} from '@core/songs';
-import {lendPreviewImage} from '@renderer/rendering/media/previewMedia';
 import {openInLibrary} from '@renderer/session/prepTarget';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {
-  finishImportedPictures,
   openImportedSong,
-  replaceImportedPictures,
   requestLeaveSong,
   type ImportPictures,
 } from '../draft';
@@ -61,158 +57,137 @@ function titleOf({fileName, slides}: PowerPointSource): string {
   return name === '' ? fileName.replace(/\.[^.]+$/u, '') : name;
 }
 
-/** Stands in for a background until it comes, in the color its texts need. */
-function plainPicture(bright: boolean): Blob {
-  const fill = bright ? 'white' : 'black';
-  return new Blob(
-    [
-      `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="${fill}"/></svg>`,
-    ],
-    {type: 'image/svg+xml'},
-  );
+/** The song the slides become, each on the background found for it. */
+function songDraft(
+  source: PowerPointSource,
+  found: PowerPointBackgrounds['found'],
+): TextImportDraft {
+  const bright = powerpointBrightBackgrounds(source.slides);
+  const slides = powerpointSlides(source.slides).map((slide, index) => {
+    const key = source.slides[index]?.background ?? '';
+    const picture = found.get(key)?.preview;
+    return {
+      ...slide,
+      lines: [...slide.lines],
+      ...(picture === undefined ? {} : {picture}),
+      ...(bright.has(key) ? {light: true as const} : {}),
+    };
+  });
+  return {title: titleOf(source), preserveSlides: true, slides};
 }
 
-/** Fills the backgrounds in while the song is already open in the editor. */
-class SongBackgrounds implements ImportPictures {
-  private active = true;
-  private reading = true;
-  private found: PowerPointBackgrounds['found'] = new Map();
-  private free = (): void => undefined;
-  /** The pictures that stand in for backgrounds that are still to come. */
-  private readonly waiting = new Map<string, MediaId>();
-  private readonly plain: Array<() => void> = [];
-  /** The song the slides become. */
-  readonly draft: TextImportDraft;
-
+/** The backgrounds of an open import: media files are made of the saved ones. */
+class ImportedBackgrounds implements ImportPictures {
   constructor(
     private readonly api: LlpApi,
-    private readonly source: PowerPointSource,
-    private readonly reports: Reports,
-  ) {
-    const bright = powerpointBrightBackgrounds(source.slides);
-    for (const {background} of source.slides) {
-      if (this.waiting.has(background)) continue;
-      const plain = lendPreviewImage(plainPicture(bright.has(background)));
-      if (plain === null) continue;
-      this.waiting.set(background, plain.id);
-      this.plain.push(plain.release);
-    }
-    const slides = powerpointSlides(source.slides).map((slide, index) => {
-      const key = source.slides[index]?.background ?? '';
-      const picture = this.waiting.get(key);
-      return {
-        ...slide,
-        lines: [...slide.lines],
-        ...(picture === undefined ? {} : {picture}),
-        ...(bright.has(key) ? {light: true as const} : {}),
-      };
-    });
-    this.draft = {title: titleOf(source), preserveSlides: true, slides};
-  }
-
-  async fill(): Promise<void> {
-    let failure: PowerPointBackgrounds['failure'];
-    try {
-      const exported = await exportPowerPointBackgrounds(
-        this.api,
-        this.source.slides,
-        {
-          active: () => this.active,
-          onFound: found => {
-            this.found = found;
-            for (const [key, {preview}] of found) this.replace(key, preview);
-          },
-        },
-      );
-      failure = exported.failure;
-      if (this.active) this.free = exported.release;
-      else exported.release();
-    } catch (error) {
-      console.error('Could not export the PowerPoint backgrounds', error);
-    }
-    if (!this.active) return;
-    const missing = this.waiting.size > 0;
-    for (const key of [...this.waiting.keys()]) this.replace(key, null);
-    finishImportedPictures(this);
-    this.close();
-    if (missing) {
-      warn(this.reports, ...missingBackgrounds(failure));
-    }
-  }
+    private readonly backgrounds: PowerPointBackgrounds,
+  ) {}
 
   readonly keep: ImportPictures['keep'] = (ids, title) =>
     storePowerPointBackgrounds(
       this.api,
-      [...this.found.values()].filter(({preview}) => ids.has(preview)),
+      [...this.backgrounds.found.values()].filter(({preview}) =>
+        ids.has(preview),
+      ),
       title,
     );
 
   readonly release = (): void => {
-    if (!this.active) return;
-    this.active = false;
-    this.free();
-    for (const release of this.plain) release();
-    if (!this.reading) return;
-    this.api.powerpoint.cancelImages().catch(() => undefined);
-    this.close();
+    this.backgrounds.release();
   };
-
-  private replace(key: string, picture: MediaId | null): void {
-    const plain = this.waiting.get(key);
-    if (plain === undefined) return;
-    this.waiting.delete(key);
-    replaceImportedPictures(this, new Map([[plain, picture]]));
-  }
-
-  /** Frees the file that was read. */
-  private close(): void {
-    this.reading = false;
-    this.api.powerpoint
-      .cancelRead()
-      .catch((error: unknown) =>
-        console.error('PowerPoint source release failed', error),
-      );
-  }
 }
 
-function open(api: LlpApi, source: PowerPointSource, reports: Reports): void {
-  const backgrounds = new SongBackgrounds(api, source, reports);
-  openImportedSong(backgrounds.draft, backgrounds);
-  openInLibrary();
-  backgrounds
-    .fill()
+/** Says the file is read until its backgrounds are there, with 취소. */
+function reportReading(
+  api: LlpApi,
+  {report}: Reports,
+  {fileName, cancel}: {readonly fileName: string; readonly cancel: () => void},
+): void {
+  report({
+    key: READING,
+    kind: 'info',
+    icon: 'fileppt',
+    title: 'PowerPoint 읽는 중',
+    meta: [fileName],
+    time: noticeTime(),
+    persistent: true,
+    actions: [
+      {
+        icon: 'close',
+        label: '취소',
+        onSelect: () => {
+          cancel();
+          api.powerpoint.cancelRead().catch(() => undefined);
+        },
+      },
+    ],
+  });
+}
+
+/** Frees the file that was read. */
+function closeRead(api: LlpApi): void {
+  api.powerpoint
+    .cancelRead()
     .catch((error: unknown) =>
-      console.error('Could not fill the backgrounds in', error),
+      console.error('PowerPoint source release failed', error),
     );
 }
 
 /**
- * Asks for a presentation and opens the song it is in the editor at once. Its
- * backgrounds come in while it is open.
+ * Exports the backgrounds first and then opens the song with them in place,
+ * so nothing comes in after the editor shows it.
+ */
+async function open(
+  api: LlpApi,
+  source: PowerPointSource,
+  reports: Reports,
+): Promise<void> {
+  const reading = {cancelled: false};
+  reportReading(api, reports, {
+    fileName: source.fileName,
+    cancel: () => {
+      reading.cancelled = true;
+      api.powerpoint.cancelImages().catch(() => undefined);
+    },
+  });
+  let backgrounds: PowerPointBackgrounds = {
+    found: new Map(),
+    release: () => undefined,
+  };
+  try {
+    backgrounds = await exportPowerPointBackgrounds(api, source.slides, {
+      active: () => !reading.cancelled,
+      onFound: () => undefined,
+    });
+  } catch (error) {
+    console.error('Could not export the PowerPoint backgrounds', error);
+  } finally {
+    closeRead(api);
+  }
+  if (reading.cancelled) {
+    backgrounds.release();
+    return;
+  }
+  reports.dismiss(READING);
+  const draft = songDraft(source, backgrounds.found);
+  openImportedSong(draft, new ImportedBackgrounds(api, backgrounds));
+  openInLibrary();
+  const keys = new Set(source.slides.map(({background}) => background));
+  if ([...keys].some(key => !backgrounds.found.has(key))) {
+    warn(reports, ...missingBackgrounds(backgrounds.failure));
+  }
+}
+
+/**
+ * Asks for a presentation and opens the song it is in the editor, with its
+ * backgrounds, without a dialog.
  */
 export async function importPowerPointSong(
   api: LlpApi,
   reports: Reports,
 ): Promise<void> {
   const stop = api.powerpoint.subscribeReading(({fileName}) =>
-    reports.report({
-      key: READING,
-      kind: 'info',
-      icon: 'fileppt',
-      title: 'PowerPoint 읽는 중',
-      meta: [fileName],
-      time: noticeTime(),
-      persistent: true,
-      actions: [
-        {
-          icon: 'close',
-          label: '취소',
-          onSelect: () => {
-            api.powerpoint.cancelRead().catch(() => undefined);
-          },
-        },
-      ],
-    }),
+    reportReading(api, reports, {fileName, cancel: () => undefined}),
   );
   let result: Awaited<ReturnType<typeof api.powerpoint.read>> | undefined;
   try {
@@ -230,7 +205,11 @@ export async function importPowerPointSong(
   const source = result.value;
   if (source === null) return;
   requestLeaveSong(
-    () => open(api, source, reports),
+    () => {
+      open(api, source, reports).catch((error: unknown) =>
+        console.error('Could not open the PowerPoint song', error),
+      );
+    },
     () => {
       api.powerpoint.cancelRead().catch(() => undefined);
     },
