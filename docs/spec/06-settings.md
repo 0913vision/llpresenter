@@ -167,8 +167,7 @@ Source: `Screens`, `Main` board guide (화면 설정), 12.
 ### Screen properties
 
 There is no 절전 막기 row (fixed on while any output is on, 10). 항상 위
-defaults off for every method and can be enabled in the screen's properties
-(user decision, m3-check3).
+defaults off for every method and can be enabled in the screen's properties.
 
 | Group              | Row                                   | Control                                                                           | Behavior                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | ------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

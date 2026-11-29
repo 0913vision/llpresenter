@@ -115,7 +115,7 @@ export const MESSAGE_BAND_BACKGROUND = {color: '#000000', opacity: 72} as const;
 
 /**
  * The fixed appearance used before a screen chooses a message style: a band
- * across the top of the screen (user decision, November 3). The size is 5% of
+ * across the top of the screen. The size is 5% of
  * the 1080-line reference screen.
  */
 export const DEFAULT_MESSAGE_STYLE: MessageStyle = v.parse(messageStyleSchema, {

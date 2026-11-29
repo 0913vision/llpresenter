@@ -1,7 +1,6 @@
 # Typography
 
-The October 27 user decision sizes the operator UI for a 1920x1080 full-screen
-window. No UI text is smaller than 14px, including tooltips and LIVE badges.
+The operator UI is sized for a 1920x1080 full-screen window. No UI text is smaller than 14px, including tooltips and LIVE badges.
 This replaces the earlier one-step proposal and its micro exception. The
 project README is the current size reference for every component; examples use
 the named `type-*` tokens.

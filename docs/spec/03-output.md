@@ -40,10 +40,10 @@ Rules for output windows:
 - 항상 위 defaults off for every screen method. On reveal, raise the output once
   without taking focus. Other windows may cover it afterwards; clicking the
   output raises it again. No background keeper raises an output while 항상 위 is
-  off (user decision, m3-check3).
+  off.
 - Changing 항상 위 changes only that output window's stacking. It never
   re-enters full screen, moves or resizes the picture, raises the control window
-  or changes its focus (user decision, M3-C3-9).
+  or changes its focus.
 - If 항상 위 (always on top) is on, keep the full screen window above other
   windows. While any output is on, prevent display sleep and system sleep
   (fixed; see 10).
@@ -385,10 +385,10 @@ range, speed, fit, sound), `Problems`.
 The clear row in the right column of 진행, and the shortcuts, clear the screens.
 The clear happens without confirmation on every screen. The default is at once.
 Each F1 to F6 key and each macro clear action has its own fade choice and
-duration (user decision, m3-check3). An absent choice, disabled fade or zero
-duration clears at once; an enabled fade uses its configured duration, capped at
-30 seconds. Key options belong to `preferences.clearKeys`; macro actions carry
-`transition`. Macro clears use their own options and do not inherit key options.
+duration. An absent choice, disabled fade or zero duration clears at once; an
+enabled fade uses its configured duration, capped at 30 seconds. Key options
+belong to `preferences.clearKeys`; macro actions carry `transition`. Macro
+clears use their own options and do not inherit key options.
 
 | Shortcut | Button         | What it clears                                                           |
 | -------- | -------------- | ------------------------------------------------------------------------ |
@@ -408,7 +408,7 @@ duration clears at once; an enabled fade uses its configured duration, capped at
 - F1 to F6 and their buttons toggle: the first press clears the target, and the
   next press restores what that same key cleared. Each key retains one capture;
   F1 restores every layer it actually cleared without replacing other restored
-  layers (user decision, m3-check3).
+  layers.
 - Any new output content resets all key captures, so the next press clears
   again. Output switches, 테마 changes and transport pause/resume do not send
   new content. Captures are temporary and are not restored after app recovery.
@@ -493,18 +493,18 @@ supersedes the drafts' Ctrl Z binding and always-visible undo button.
   replaces the previous one (proposal).
 - Several 그래픽 can be on at the same time (proposal).
 - A 메시지 with a set display time comes down by itself when the time ends.
-- The built-in 기본 메시지 style is a band across the top of the screen (user
-  decision, November 3): full width, black at 72% behind white text of weight
-  600, centered. The text is 5% of the screen height per line, with padding of
-  1.6% of the height above and below and 4% of the width at the sides, at most
-  two lines and then an ellipsis. All sizes scale with the screen like every
-  other output element, and the band fades with the 메시지 layer as before. It
-  applies on every kind of screen whose 메시지 스타일 is 기본 (06). The stage
-  message uses its own bottom band above the theme (04). Where the screen's
-  background is the chroma key green (a 캡처용 창 screen whose 테마 background
-  or empty color is `#00B140`), the band is opaque black instead, so a keyer
-  leaves a clean band rather than a half-keyed dark green box. A saved 메시지
-  style draws as before, as text in its own font, size, and position.
+- The built-in 기본 메시지 style is a band across the top of the screen: full
+  width, black at 72% behind white text of weight 600, centered. The text is 5%
+  of the screen height per line, with padding of 1.6% of the height above and
+  below and 4% of the width at the sides, at most two lines and then an
+  ellipsis. All sizes scale with the screen like every other output element, and
+  the band fades with the 메시지 layer as before. It applies on every kind of
+  screen whose 메시지 스타일 is 기본 (06). The stage message uses its own bottom
+  band above the theme (04). Where the screen's background is the chroma key
+  green (a 캡처용 창 screen whose 테마 background or empty color is `#00B140`),
+  the band is opaque black instead, so a keyer leaves a clean band rather than a
+  half-keyed dark green box. A saved 메시지 style draws as before, as text in
+  its own font, size, and position.
 
 Source: `Overlays`, `ShowH` (target screens in the showing list), product log
 (메시지 to specific screens or all screens).

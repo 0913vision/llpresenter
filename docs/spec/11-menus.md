@@ -31,8 +31,8 @@ feature we lack), Moved, Removed.
   and selection follow the shared rules above for every object menu.
 - **Rows PP has and we lack:** Show them as disabled rows (text-off, no hover,
   tooltip "아직 없는 기능"), including nested rows and placeholder submenu
-  parents, so the feature can be built later (user decision, October 30).
-  Implemented commands that cannot run now stay disabled with their reason.
+  parents, so the feature can be built later. Implemented commands that cannot
+  run now stay disabled with their reason.
 - **Appearance:** Measured from PP and scaled to our 16px text: width 276 (or
   wider for long rows), vertical padding 6, radius 12, row 28, highlight inset 5
   with radius 9, text starts 28 from the menu edge, separator 1px

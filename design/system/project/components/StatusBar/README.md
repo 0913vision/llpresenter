@@ -61,4 +61,4 @@ The 28px row at the very bottom of the window. It stays empty when nothing needs
 ## Changes from the drafts
 
 - Compact: status bar height 24 → 28, horizontal padding 16 → 18, gap 14 → 18.
-- The drafts showed the last save time on the left and each screen's fps on the right in the normal state. Both were removed after a screenshot review, where three dim names read as unexplained text (user, October 29).
+- The drafts showed the last save time on the left and each screen's fps on the right in the normal state. Both were removed after a screenshot review, where three dim names read as unexplained text.

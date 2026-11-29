@@ -59,9 +59,8 @@ export function slideChangeOf(
   }
   // NOTE(0913vision): A picture or video that takes the slide's place, or
   // 대기 화면 on its own background, waits out of sight too, so the lyrics
-  // leave in the frame it comes in and no screen shows a frame without both
-  // (user rule: no flash; the church frame check of Nov 28 caught one frame of
-  // the item's background without its texts on every switch to 대기 화면).
+  // leave in the frame it comes in and no screen shows a frame without both:
+  // never the item's background without its texts on a switch to 대기 화면.
   // A clear (F1 to F6) never changes the 테마, so its fade still draws at once.
   const backdropChanged =
     next.layers.media === null

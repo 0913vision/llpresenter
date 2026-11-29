@@ -47,8 +47,8 @@ Documents\LoveLight\                 data folder (default)
 
 - Name every folder and file that the app creates in ASCII with no spaces
   (Songs, Templates, LoveLightBackups), so zip, backup, and sync tools and the
-  command line handle them. The UI shows the Korean words (user decision,
-  October 30). Media files keep the names the operator gave them.
+  command line handle them. The UI shows the Korean words. Media files keep the
+  names the operator gave them.
 - Name each file by its ID. Then a title change or a duplicate title never
   changes a file name (proposal).
 - If `LLP_USER_DATA` is set for development, put both the app data folder and
@@ -57,9 +57,9 @@ Documents\LoveLight\                 data folder (default)
 - When the operator changes the 곡 (songs) or 미디어 (media) location in
   환경설정 (Preferences), the stores keep their folders from launch, so the new
   folder applies at the next launch, and the row says "다음에 켤 때 적용" until
-  then. Existing files never move (user decision, November 2). A new 백업 위치
-  applies to the next backup. A folder that can't be written is refused with the
-  reason, and nothing is stored.
+  then. Existing files never move. A new 백업 위치 applies to the next backup. A
+  folder that can't be written is refused with the reason, and nothing is
+  stored.
 
 Source: `Prefs` (저장 > 폴더: 곡, 미디어; 저장 > 백업: 백업 폴더), `Main` notes
 on song and service files. The folder names and the rest are proposals.
@@ -333,22 +333,22 @@ locations (the defaults), and no other fields.
 
 ### Screens (`screens.json`)
 
-| Field                | Type                                                   | Meaning                                                                                                                                                                                                                                                                                       | Source                                                       |
-| -------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `screens[]`          | Array                                                  | The screens, in list order within the 청중 (audience) and 무대 (stage) groups.                                                                                                                                                                                                                | `Screens`                                                    |
-| `.id`                | String                                                 | Screen ID.                                                                                                                                                                                                                                                                                    | Proposal                                                     |
-| `.name`              | String                                                 | Name, for example "청중 화면"; at most 256 characters (`NAME_LIMIT`).                                                                                                                                                                                                                         | `Screens` property 이름 (name)                               |
-| `.kind`              | `"audience"` \| `"broadcast"` \| `"stage"`             | 종류 (kind): 청중 (audience), 방송 (broadcast), or 무대 (stage).                                                                                                                                                                                                                              | `Screens` property 종류                                      |
-| `.messageStyleId`    | Message style ID, optional                             | 메시지 스타일 (message style). Absent, or an ID with no entry in `messageStyles` of `messages.json`, means the built-in 기본 style.                                                                                                                                                           | `Screens` property 메시지 스타일 (user decision, November 2) |
-| `.method`            | `"fullscreen"` \| `"window"` \| `"capture"` \| `"ndi"` | 방식 (method): 전체 화면 (full screen), 창 (window), 캡처용 창 (capture window), NDI. The broadcast default is NDI; an unavailable runtime falls back to capture without changing the saved method.                                                                                           | `Screens`, `ScreensNDI`                                      |
-| `.display`           | Object or absent                                       | The target monitor for full screen: `{ id, name, number, bounds: { x, y, width, height }, scaleFactor, identity? }`. Optional Windows identity has `{ kind: "windows", devicePath, edid?: { manufacturer, product, serial } }`. The app uses these values to find the monitor again (see 03). | `Screens` property 장치 (device), display layout.            |
-| `.resolution`        | `{ width, height }`                                    | Size of the capture window. Full screen always uses the monitor's resolution (proposal).                                                                                                                                                                                                      | `Screens` property 해상도 (resolution)                       |
-| `.onDisconnect`      | `"window"` \| `"off"`                                  | 연결이 끊기면 (when disconnected): 창으로 바꾸기 (switch to a window) or turn the output off. `"off"` is a proposal.                                                                                                                                                                          | `Screens`                                                    |
-| `.alwaysOnTop`       | Boolean                                                | 항상 위 (always on top).                                                                                                                                                                                                                                                                      | `Screens`                                                    |
-| `.edgeMargin`        | Number (%)                                             | 가장자리 여백 (edge margin).                                                                                                                                                                                                                                                                  | `Screens` 보정 (correction) group                            |
-| `.offset`            | `{ x, y }` (px)                                        | 위치 미세 조정 (position fine-tuning).                                                                                                                                                                                                                                                        | `Screens` 보정 group                                         |
-| `.previewBackground` | `"green"` \| `"black"` \| `"checker"`                  | Background of the in-app preview of the 방송 화면. Default `"green"`.                                                                                                                                                                                                                         | `ScreensNDI`, product log version 56                         |
-| `.ndi`               | Object                                                 | NDI settings: `sourceName`, `resolution`, `fps` (29.97, 30, 59.94, or 60; default 30), `alpha`, `networkInterface`, `group`, and `hardwareAcceleration` (Boolean, default true).                                                                                                              | `ScreensNDI`                                                 |
+| Field                | Type                                                   | Meaning                                                                                                                                                                                                                                                                                       | Source                                            |
+| -------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `screens[]`          | Array                                                  | The screens, in list order within the 청중 (audience) and 무대 (stage) groups.                                                                                                                                                                                                                | `Screens`                                         |
+| `.id`                | String                                                 | Screen ID.                                                                                                                                                                                                                                                                                    | Proposal                                          |
+| `.name`              | String                                                 | Name, for example "청중 화면"; at most 256 characters (`NAME_LIMIT`).                                                                                                                                                                                                                         | `Screens` property 이름 (name)                    |
+| `.kind`              | `"audience"` \| `"broadcast"` \| `"stage"`             | 종류 (kind): 청중 (audience), 방송 (broadcast), or 무대 (stage).                                                                                                                                                                                                                              | `Screens` property 종류                           |
+| `.messageStyleId`    | Message style ID, optional                             | 메시지 스타일 (message style). Absent, or an ID with no entry in `messageStyles` of `messages.json`, means the built-in 기본 style.                                                                                                                                                           | `Screens` property 메시지 스타일                  |
+| `.method`            | `"fullscreen"` \| `"window"` \| `"capture"` \| `"ndi"` | 방식 (method): 전체 화면 (full screen), 창 (window), 캡처용 창 (capture window), NDI. The broadcast default is NDI; an unavailable runtime falls back to capture without changing the saved method.                                                                                           | `Screens`, `ScreensNDI`                           |
+| `.display`           | Object or absent                                       | The target monitor for full screen: `{ id, name, number, bounds: { x, y, width, height }, scaleFactor, identity? }`. Optional Windows identity has `{ kind: "windows", devicePath, edid?: { manufacturer, product, serial } }`. The app uses these values to find the monitor again (see 03). | `Screens` property 장치 (device), display layout. |
+| `.resolution`        | `{ width, height }`                                    | Size of the capture window. Full screen always uses the monitor's resolution (proposal).                                                                                                                                                                                                      | `Screens` property 해상도 (resolution)            |
+| `.onDisconnect`      | `"window"` \| `"off"`                                  | 연결이 끊기면 (when disconnected): 창으로 바꾸기 (switch to a window) or turn the output off. `"off"` is a proposal.                                                                                                                                                                          | `Screens`                                         |
+| `.alwaysOnTop`       | Boolean                                                | 항상 위 (always on top).                                                                                                                                                                                                                                                                      | `Screens`                                         |
+| `.edgeMargin`        | Number (%)                                             | 가장자리 여백 (edge margin).                                                                                                                                                                                                                                                                  | `Screens` 보정 (correction) group                 |
+| `.offset`            | `{ x, y }` (px)                                        | 위치 미세 조정 (position fine-tuning).                                                                                                                                                                                                                                                        | `Screens` 보정 group                              |
+| `.previewBackground` | `"green"` \| `"black"` \| `"checker"`                  | Background of the in-app preview of the 방송 화면. Default `"green"`.                                                                                                                                                                                                                         | `ScreensNDI`, product log version 56              |
+| `.ndi`               | Object                                                 | NDI settings: `sourceName`, `resolution`, `fps` (29.97, 30, 59.94, or 60; default 30), `alpha`, `networkInterface`, `group`, and `hardwareAcceleration` (Boolean, default true).                                                                                                              | `ScreensNDI`                                      |
 
 Defaults: 청중 화면 (audience, full screen), 방송 화면 (audience, capture
 window, 1920 x 1080), 무대 화면 (stage, full screen). Full screen monitors start
@@ -395,7 +395,7 @@ timer's ID in `.ref`. Two quick rows never share that ID. Adding the timer and
 its row is one applied edit: a refusal creates neither; a persistence failure
 keeps the applied pair in memory and uses the existing save retry mechanism.
 Renaming a timer row updates its `.name` and the referenced timer's `.name`
-together. Other quick item names remain independent (user decision, October 26).
+together. Other quick item names remain independent.
 
 ### 메시지 and styles (`messages.json`)
 
@@ -480,8 +480,8 @@ Completion and pause remain live state, never fields in this settings file.
 
 Elapsed records use `.start`, keep counting on main's monotonic clock, hold
 their value while paused and return to `.start` when reset. Existing IDs and
-unknown fields are preserved; stage and prop references continue resolving by ID
-(October 27 user decision, see 04).
+unknown fields are preserved; stage and prop references continue resolving by
+ID.
 
 ### 이름표 list (`labels.json`)
 
@@ -563,7 +563,7 @@ source file.
 | Show    | `show.continuousGrid`                                     | boolean, `false`                             | Display all service items in one windowed show grid (04).                                                                                                                                                                            | `Prefs`                   |
 | Show    | `show.atLastSlide`                                        | `"stop"` \| `"nextItem"`, `"stop"`           | 마지막 슬라이드에서 다음 슬라이드: 정지 or 다음 항목 (see 04)                                                                                                                                                                        | `Prefs`                   |
 | Show    | `show.dimPastItems`                                       | boolean, `false`                             | 지난 순서 흐리게: dim every row above the current output item by position (04, 10)                                                                                                                                                   | User decision, November 9 |
-| Show    | `show.doubleClickPrep`                                    | boolean, `false`                             | 진행: a double click on an 예배 순서 item or a 슬라이드 opens it in 준비, as 준비에서 열기 does (user decision, November 28).                                                                                                        |
+| Show    | `show.doubleClickPrep`                                    | boolean, `false`                             | 진행: a double click on an 예배 순서 item or a 슬라이드 opens it in 준비, as 준비에서 열기 does.                                                                                                                                     |
 | 저장    | `backup.auto`                                             | Boolean, true                                | 자동 백업 (automatic backup)                                                                                                                                                                                                         | `Prefs`                   |
 | 저장    | `backup.keep`                                             | Integer, 30                                  | 보관 30개 (keep 30)                                                                                                                                                                                                                  | `Prefs`                   |
 | Bible   | `bible.defaults.reference`, `bible.defaults.verseNumbers` | `every` \| `first` \| `last` \| `none`, true | 구절 표시, 절 번호 of a new passage; a saved passage keeps its own values (`bible.verseNumbers` is now `bible.defaults.verseNumbers`). 역본 이름 has no default: a new passage shows it unless its translation is the 기본 역본 (04) | `Prefs`                   |
@@ -744,7 +744,7 @@ files.
   item's file, and keeps the picture for good; a relinked or replaced file has a
   new revision, so its new thumbnail shows at once.
 - Importing media always copies the file into the media folder, except a file
-  already inside it (November 7 user decision; see 05).
+  already inside it.
 
 ## Bible translations
 
@@ -811,9 +811,9 @@ The app bundles one table of the 66 books in code. It isn't a user file.
 ### Translation file (`.llbible`, schema version 2)
 
 Each installed translation is one read-only, chapter-based file in `bible\`
-under the app data folder (user decision, 2026-10-26). The settings file keeps
-its existing translation IDs and file names. The runtime reads schema version 2;
-the former whole-file JSON schema version 1 is build-time converter input.
+under the app data folder. The settings file keeps its existing translation IDs
+and file names. The runtime reads schema version 2; the former whole-file JSON
+schema version 1 is build-time converter input.
 
 The container has this byte layout:
 
@@ -918,11 +918,11 @@ only; never commit Bible text or output derived from a crawl.
 ### Reference input
 
 The 진행 and 준비 reference form uses four shared fields: 책, 장, 시작절, and
-optional 끝절 (user decision, 2026-10-26). The form builds a normalized
-single-chapter reference for the grammar below; stored references still accept
-whole chapters and ranges across chapters. Typing a complete single-chapter
-reference in 책 and pressing Enter resolves it; Tab fills the numeric fields.
-Whole-chapter input retains its chapter reference.
+optional 끝절. The form builds a normalized single-chapter reference for the
+grammar below; stored references still accept whole chapters and ranges across
+chapters. Typing a complete single-chapter reference in 책 and pressing Enter
+resolves it; Tab fills the numeric fields. Whole-chapter input retains its
+chapter reference.
 
 - 책 lists Korean names, standard abbreviations, their 초성, English names and
   codes, and Korean text typed with the IME off. It ranks exact abbreviations,

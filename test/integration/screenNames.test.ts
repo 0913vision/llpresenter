@@ -3,7 +3,7 @@ import {join, relative, sep} from 'node:path';
 import {expect, it} from 'vitest';
 
 // NOTE(0913vision): The screens are named 청중 화면, 방송 화면, and 무대 화면
-// everywhere (user decision, November 2). The old names must not come back.
+// everywhere. The old names must not come back.
 
 const ROOT = join(__dirname, '..', '..');
 

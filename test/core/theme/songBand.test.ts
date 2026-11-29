@@ -7,7 +7,7 @@ const songThemes = [
   ...Object.values(SONG_THEME_IDS.light),
 ];
 
-it('puts the lyrics of every built-in song theme on a 90 percent black band on 방송 (user, Nov 27)', () => {
+it('puts the lyrics of every built-in song theme on a 90 percent black band on 방송', () => {
   for (const id of songThemes) {
     const theme = BUILT_IN_THEMES.find(found => found.id === id);
     const broadcast = theme?.screens.broadcast;
