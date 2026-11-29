@@ -764,3 +764,82 @@ describe('edits that change two settings files', () => {
     expect(write.mock.calls.length).toBe(writes + 2);
   });
 });
+
+describe('settings deletion replays that no longer fit', () => {
+  const id = '44000000-0000-4000-8000-000000000031';
+  const macro = {id, name: '점검', icon: 'macro', color: 'teal', actions: []};
+
+  /** Waits for an edit and the debounced save it waits on. */
+  async function settled<T>(answer: Promise<T>): Promise<T> {
+    await vi.advanceTimersByTimeAsync(500);
+    return answer;
+  }
+
+  function replay(type: 'settings.undoDelete' | 'settings.redoDelete') {
+    return expectSuccess(
+      parseSettingsEdit({
+        type,
+        name: 'delete-history',
+        area: 'macros',
+        expectedRevision: 2,
+      }),
+    );
+  }
+
+  it('refuses to redo a deletion after the restored macro was renamed, and keeps it', async () => {
+    const macros = settingsDocument('macros', {
+      macros: [macro],
+      collections: [],
+    });
+    const shortcuts = settingsDocument('shortcuts', {
+      bindings: {[`macro.${id}`]: [{code: 'F8', mods: []}]},
+    });
+    const {store} = setup('editable', [macros, shortcuts]);
+    const update = (baseRevision: number, rows: readonly object[]) =>
+      settled(
+        store.apply(
+          expectSuccess(
+            parseSettingsEdit({
+              type: 'settings.update',
+              name: 'macros',
+              baseRevision,
+              value: {...macros.value, macros: rows},
+            }),
+          ),
+        ),
+      );
+    expect((await update(1, [])).ok).toBe(true);
+    expect((await settled(store.apply(replay('settings.undoDelete')))).ok).toBe(
+      true,
+    );
+    expect((await update(3, [{...macro, name: '점검 2'}])).ok).toBe(true);
+
+    const redo = await settled(store.apply(replay('settings.redoDelete')));
+
+    expect(redo).toMatchObject({
+      ok: false,
+      error: {reason: 'stale', message: 'The deleted settings were changed'},
+    });
+    expect(store.get('macros').value).toMatchObject({
+      macros: [{id, name: '점검 2'}],
+    });
+    expect(store.get('shortcuts').value).toEqual(shortcuts.value);
+  });
+
+  it('refuses an undo when nothing was deleted', async () => {
+    const macros = settingsDocument('macros', {
+      macros: [macro],
+      collections: [],
+    });
+    const {store, write} = setup('editable', [macros]);
+
+    expect(
+      await settled(store.apply(replay('settings.undoDelete'))),
+    ).toMatchObject({
+      ok: false,
+      error: {reason: 'not-found', message: 'No deletion to undo'},
+    });
+    expect(store.get('macros').value).toEqual(macros.value);
+    expect(write).not.toHaveBeenCalled();
+  });
+});
