@@ -475,7 +475,8 @@ writing rules.
   loopback HTTP server and never follow a redirect. Missing or failed AI uses
   rules for that verse (04, "Local AI boundary chooser"). The remote control
   interface listens only on the IPv4 loopback address, and only while its option
-  is on (13).
+  is on (13). YouTube live (14) is the only feature that uses the internet, and
+  nothing else waits on it.
 - Never install an update, restart the app on its own, or show an update prompt
   while any output is on. The updater defers its questions until every output is
   off, and installs only after an explicit click and clean shutdown (01, "App

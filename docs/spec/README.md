@@ -71,6 +71,7 @@ Current boards:
 | [11-menus.md](11-menus.md)                                   | Every menu and popover: rows, groups, order, and status, following ProPresenter (decided 2026-10-30).                                 |
 | [12-themes.md](12-themes.md)                                 | 테마 (what each screen shows per item), 오버레이, 항목 끄기, and the 대기 화면 (M4).                                                  |
 | [13-remote-control.md](13-remote-control.md)                 | The local HTTP interface a Stream Deck plugin runs the app through: rules, routes, and the state stream.                              |
+| [14-youtube.md](14-youtube.md)                               | The YouTube live broadcast of a 예배: account, templates with variables, creating, starting, and ending it.                           |
 
 ## Conventions
 
