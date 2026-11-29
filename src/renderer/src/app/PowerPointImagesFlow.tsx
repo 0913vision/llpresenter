@@ -24,20 +24,36 @@ function imagesItem(fileName: string, media: readonly MediaId[]): ServiceItem {
   };
 }
 
+/** Where the item went: after the row of this title, or at the end (null). */
+type Place = string | null;
+
 /**
  * Puts the item after the open one, or at the end when there is none or the
- * order no longer has it.
+ * order no longer has it, and says where it went.
  */
 async function insertAfter(
   item: ServiceItem,
   selected: string | null,
-): Promise<OpenServiceResult> {
+): Promise<{readonly saved: OpenServiceResult; readonly place: Place}> {
   const row = useShow.getState().rows.find(entry => entry.id === selected);
-  if (row === undefined) return insertItems([item], null);
+  if (row === undefined) {
+    return {saved: await insertItems([item], null), place: null};
+  }
   const placed = await insertItems([item], createServiceItemId(row.id));
   return !placed.ok && placed.error.reason === 'not-found'
-    ? insertItems([item], null)
-    : placed;
+    ? {saved: await insertItems([item], null), place: null}
+    : {saved: placed, place: row.title};
+}
+
+/** What the notice says once the item is in the order: what it is and where. */
+function addedTitle(name: string, place: Place): string {
+  const where =
+    place === null
+      ? '예배 순서 맨 끝에'
+      : place.trim() === ''
+        ? '열린 항목 다음에'
+        : `‘${place}’ 다음에`;
+  return `‘${name}’ 항목을 ${where} 추가했습니다.`;
 }
 
 /** Imports a complete deck before modifying the service. */
@@ -142,12 +158,14 @@ export function PowerPointImagesFlow({
           }
           step = INSERT_FAILED;
           const item = imagesItem(fileName, media);
-          const saved = await insertAfter(item, selected);
+          const {saved, place} = await insertAfter(item, selected);
           if (!saved.ok && saved.error.reason !== 'write-failed') {
             throw new Error(`${saved.error.reason}: ${saved.error.message}`);
           }
           step = undefined;
-          notify(`PowerPoint 이미지 ${media.length}개를 가져왔습니다.`, 'info');
+          notify(addedTitle(item.name, place), 'info', {
+            meta: `PowerPoint 이미지 ${media.length}장`,
+          });
         } finally {
           await Promise.all(
             slides.map(slide => api.powerpoint.release({path: slide.path})),

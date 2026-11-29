@@ -67,7 +67,10 @@ it('puts one item of the pictures after the open one, named after the file, and 
     item !== undefined && 'slides' in item ? item.slides : [],
   ).toHaveLength(2);
   expect(report).toHaveBeenLastCalledWith(
-    expect.objectContaining({title: 'PowerPoint 이미지 2개를 가져왔습니다.'}),
+    expect.objectContaining({
+      title: '‘광고 슬라이드’ 항목을 ‘은혜로다’ 다음에 추가했습니다.',
+      meta: ['PowerPoint 이미지 2장'],
+    }),
   );
   expect(release).toHaveBeenCalledTimes(2);
 });
@@ -79,10 +82,15 @@ it('puts the item at the end when the open one left the order meanwhile', async 
       error: {reason: 'not-found', message: 'The paste target is gone'},
     })
     .mockResolvedValueOnce({ok: true, value: true});
-  const {onDone} = setUp();
+  const {onDone, report} = setUp();
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(inserted(0).after).toBe(SELECTED);
   expect(inserted(1).after).toBeNull();
+  expect(report).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      title: '‘광고 슬라이드’ 항목을 예배 순서 맨 끝에 추가했습니다.',
+    }),
+  );
 });
 
 it('says where it stopped when the order refuses the item, and logs why', async () => {

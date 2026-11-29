@@ -810,7 +810,9 @@ a notice says so. Another file can't be read while pictures come in.
 
 Each visible slide is exported as a 1920 × 1080 picture into one 빈 슬라이드
 item after the selected row. The pictures belong to the item and its copies and
-never appear in media lists. A notice shows the progress with 취소.
+never appear in media lists. A notice shows the progress with 취소. When it
+ends, the notice names the item and where it went: after which row, or at the
+end of the 예배 순서.
 
 ## Shared bottom 미디어 bin
 
