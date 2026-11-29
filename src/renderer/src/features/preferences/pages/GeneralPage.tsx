@@ -1,4 +1,8 @@
 import type {JSX} from 'react';
+import {
+  DraftYouTubeAccount,
+  draftVariant,
+} from '@renderer/features/youtube/DraftYouTube';
 import {UI_ZOOM} from '@core/schema/app/uiZoom';
 import {PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {CheckboxRow, CountRow, SelectRow} from '../PreferenceRows';
@@ -20,59 +24,62 @@ export function GeneralPage({edits}: PageProps): JSX.Element | null {
   if (preferences === null) return null;
   const disabled = lockedReason !== undefined;
   return (
-    <PropertyGroup>
-      <SelectRow
-        label="화면 확대"
-        disabled={zoom.percent === null}
-        options={ZOOM_OPTIONS}
-        value={String(zoom.percent ?? UI_ZOOM.defaultPercent)}
-        onChange={percent => zoom.setPercent(Number(percent))}
-      />
-      <CheckboxRow
-        label="시작할 때 최대화"
-        disabled={disabled}
-        title={lockedReason}
-        checked={preferences.general.startMaximized}
-        onChange={startMaximized =>
-          change(stored => ({
-            ...stored,
-            general: {...stored.general, startMaximized},
-          }))
-        }
-      />
-      <CheckboxRow
-        label="Windows 시작할 때 실행"
-        disabled={disabled}
-        title={lockedReason}
-        checked={preferences.general.launchAtLogin}
-        onChange={launchAtLogin =>
-          change(stored => ({
-            ...stored,
-            general: {...stored.general, launchAtLogin},
-          }))
-        }
-      />
-      <CheckboxRow
-        label="원격 제어"
-        disabled={disabled}
-        title={lockedReason}
-        checked={preferences.remote.enabled}
-        onChange={enabled =>
-          change(stored => ({...stored, remote: {...stored.remote, enabled}}))
-        }
-      />
-      <CountRow
-        label="원격 제어 포트"
-        disabled={disabled}
-        title={lockedReason}
-        value={preferences.remote.port}
-        min={1024}
-        max={65535}
-        unit=""
-        onChange={port =>
-          change(stored => ({...stored, remote: {...stored.remote, port}}))
-        }
-      />
-    </PropertyGroup>
+    <>
+      <PropertyGroup>
+        <SelectRow
+          label="화면 확대"
+          disabled={zoom.percent === null}
+          options={ZOOM_OPTIONS}
+          value={String(zoom.percent ?? UI_ZOOM.defaultPercent)}
+          onChange={percent => zoom.setPercent(Number(percent))}
+        />
+        <CheckboxRow
+          label="시작할 때 최대화"
+          disabled={disabled}
+          title={lockedReason}
+          checked={preferences.general.startMaximized}
+          onChange={startMaximized =>
+            change(stored => ({
+              ...stored,
+              general: {...stored.general, startMaximized},
+            }))
+          }
+        />
+        <CheckboxRow
+          label="Windows 시작할 때 실행"
+          disabled={disabled}
+          title={lockedReason}
+          checked={preferences.general.launchAtLogin}
+          onChange={launchAtLogin =>
+            change(stored => ({
+              ...stored,
+              general: {...stored.general, launchAtLogin},
+            }))
+          }
+        />
+        <CheckboxRow
+          label="원격 제어"
+          disabled={disabled}
+          title={lockedReason}
+          checked={preferences.remote.enabled}
+          onChange={enabled =>
+            change(stored => ({...stored, remote: {...stored.remote, enabled}}))
+          }
+        />
+        <CountRow
+          label="원격 제어 포트"
+          disabled={disabled}
+          title={lockedReason}
+          value={preferences.remote.port}
+          min={1024}
+          max={65535}
+          unit=""
+          onChange={port =>
+            change(stored => ({...stored, remote: {...stored.remote, port}}))
+          }
+        />
+      </PropertyGroup>
+      {draftVariant ? <DraftYouTubeAccount /> : null}
+    </>
   );
 }

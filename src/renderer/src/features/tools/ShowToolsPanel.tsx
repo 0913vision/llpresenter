@@ -14,6 +14,7 @@ import {TimerTab} from './timers/TimerTab';
 import {PropTab} from './props/PropTab';
 import {MacroTab} from './macros/MacroTab';
 import styles from './ShowToolsPanel.module.css';
+import {DraftYouTube, draftVariant} from '../youtube/DraftYouTube';
 import type {SizeClass} from '@core/schema/app/appConfig';
 
 /** Shows the 진행 도구 tabs whose panels have working controls. */
@@ -26,7 +27,16 @@ export function ShowToolsPanel({
   const tool = useShowToolTab(state => state.tool);
   const setTool = useShowToolTab(state => state.setTool);
   const selectedTab = showTool(tool);
-  const selected = selectedTab.value;
+  const [youtube, setYoutube] = useState(false);
+  const selected =
+    youtube && draftVariant === 'a' ? 'youtube' : selectedTab.value;
+  const tabs =
+    draftVariant === 'a'
+      ? [
+          ...SHOW_TOOLS,
+          {value: 'youtube' as const, label: '유튜브', scrolls: true},
+        ]
+      : SHOW_TOOLS;
   const [actions, setActions] = useState<HTMLElement | null>(null);
 
   return (
@@ -34,18 +44,22 @@ export function ShowToolsPanel({
       <Panel label="진행 도구" className={styles.panel}>
         <PanelHeader>
           <ResponsivePanelTabs
-            tabs={SHOW_TOOLS}
+            tabs={tabs}
             value={selected}
-            onChange={setTool}
+            onChange={value => {
+              setYoutube(value === 'youtube');
+              if (value !== 'youtube') setTool(value);
+            }}
             moreLabel="더 보기"
           />
           <PanelActionTarget onPlace={setActions} />
         </PanelHeader>
         <PanelBody
-          variant={selectedTab.scrolls ? 'flush' : 'fixed'}
+          variant={youtube || selectedTab.scrolls ? 'flush' : 'fixed'}
           tab={selected}
         >
           <PanelActionScope place={actions}>
+            {selected === 'youtube' ? <DraftYouTube mode="all" /> : null}
             {selected === 'audio' ? <AudioTab onProblem={onProblem} /> : null}
             {selected === 'timer' ? <TimerTab onProblem={onProblem} /> : null}
             {selected === 'message' ? (

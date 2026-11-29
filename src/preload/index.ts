@@ -29,3 +29,8 @@ contextBridge.exposeInMainWorld(
     update: updateApi(port),
   }),
 );
+
+contextBridge.exposeInMainWorld(
+  'llpDraftYouTube',
+  typeof process === 'undefined' ? '' : (process.env['LLP_DRAFT_YT'] ?? ''),
+);

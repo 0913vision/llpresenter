@@ -1,0 +1,50 @@
+.content {
+  padding: var(--space-14);
+}
+.textarea,
+.select {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  box-shadow: var(--ring-field);
+  border-radius: var(--radius-sm);
+  background: var(--bg-control);
+  color: var(--text);
+  font: var(--type-body);
+  padding: var(--space-8);
+}
+.textarea {
+  min-height: var(--size-field-number);
+  resize: vertical;
+}
+.actions,
+.variables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.chipRoot {
+  position: absolute;
+  right: var(--size-window-control-width);
+  margin-right: calc(var(--size-window-control-width) * 2);
+  -webkit-app-region: no-drag;
+}
+.chip {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-control);
+  color: var(--text);
+  padding: var(--space-4) var(--space-8);
+  font: var(--type-label);
+}
+.popover {
+  position: absolute;
+  z-index: 100;
+  top: 100%;
+  right: 0;
+  width: var(--col-right-compact);
+  padding: var(--space-14);
+  background: var(--bg-panel);
+  border: 0;
+  box-shadow: var(--shadow-popover);
+}

@@ -127,6 +127,7 @@ const FEATURE_BASE = [
  */
 export const FEATURE_ORDER = [
   'labels',
+  'youtube',
   'media',
   'slides',
   'preferences',

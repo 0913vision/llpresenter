@@ -202,6 +202,7 @@ function ControlApp({
       {update.dialog}
       <PanelBoundary label="메뉴 모음">
         <MenuBar
+          workspace={shownWorkspace}
           onWorkspace={onWorkspace}
           onMedia={onMedia}
           clipboardAvailable={

@@ -50,6 +50,16 @@ import {usePrepLibraryChoice} from '@renderer/session/prepLibraryChoice';
 import type {SizeClass} from '@core/schema/app/appConfig';
 import {readLibrarySong} from '@renderer/features/songs/library/readLibrarySong';
 import {editorTask} from '@renderer/platform/editorTask';
+import {
+  DraftYouTube,
+  draftVariant,
+} from '@renderer/features/youtube/DraftYouTube';
+import {
+  Panel,
+  PanelHeader,
+  PanelTitle,
+  PanelBody,
+} from '@renderer/ui/panels/Panel';
 
 const COLUMNS = [['라이브러리'], [SERVICE_ORDER], ['세부정보']] as const;
 const ITEM_COLUMNS = [[SERVICE_ORDER], ['편집'], ['슬라이드 속성']] as const;
@@ -270,6 +280,20 @@ export function usePrepPanels({
       case '슬라이드 속성':
         return {embedded: item?.inspector};
       case '세부정보':
+        if (draftVariant === 'b') {
+          return {
+            embedded: (
+              <Panel label="YouTube">
+                <PanelHeader>
+                  <PanelTitle title="YouTube" />
+                </PanelHeader>
+                <PanelBody variant="flush">
+                  <DraftYouTube mode="before" />
+                </PanelBody>
+              </Panel>
+            ),
+          };
+        }
         return {
           embedded: (
             <DetailsPanel

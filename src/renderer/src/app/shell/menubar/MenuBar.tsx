@@ -44,6 +44,10 @@ import {fullScreenRow, useFullScreen} from './viewToggles';
 import {focusMenu} from '@renderer/ui/menus/useMenuNavigation';
 import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {helpMenuEntries} from './helpMenuEntries';
+import {
+  DraftYouTubeChip,
+  draftVariant,
+} from '@renderer/features/youtube/DraftYouTube';
 
 const EDIT_MENU = '편집';
 const WINDOW_MENU = '창';
@@ -410,6 +414,7 @@ function useOpenMenu(
 
 export function MenuBar({
   title,
+  workspace,
   warnings = noWarnings,
   onShowWarning = ignoreWarning,
   onProblem = logProblem,
@@ -420,6 +425,7 @@ export function MenuBar({
   onMedia,
 }: {
   readonly title: string;
+  readonly workspace?: Workspace | undefined;
   /** The screens whose warning still holds, for the 출력 menu. */
   readonly warnings?: readonly WarningScreen[] | undefined;
   readonly onShowWarning?: ((screenId: string) => void) | undefined;
@@ -502,6 +508,9 @@ export function MenuBar({
       </div>
       <HistoryButtons />
       <span className={styles.title}>{title}</span>
+      {draftVariant === 'b' && workspace === 'show' ? (
+        <DraftYouTubeChip />
+      ) : null}
       <WindowControls />
     </div>
   );
