@@ -6,6 +6,7 @@ import {
   parseUiZoomPercent,
   UI_ZOOM,
   UI_ZOOM_FACTOR,
+  uiZoomFactor,
 } from '@core/schema/app/uiZoom';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 
@@ -89,4 +90,9 @@ describe('UI zoom contract', () => {
       ).toEqual({...json, uiZoomPercent: UI_ZOOM.defaultPercent});
     },
   );
+});
+
+it('turns a UI zoom in percent into the browser zoom factor of the same size', () => {
+  expect([100, 150, 200].map(uiZoomFactor)).toEqual([1, 1.5, 2]);
+  expect(UI_ZOOM_FACTOR).toEqual({min: 1, max: 2, default: 1});
 });
