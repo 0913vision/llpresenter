@@ -39,7 +39,7 @@ describe('registerStore', () => {
         schemaVersion: 1,
         id,
         name: `Invented service ${index}`,
-        date: '2026-10-26T10:00',
+
         order: [],
       });
     }
@@ -105,7 +105,7 @@ describe('registerStore', () => {
         schemaVersion: 1,
         id,
         name: `Invented service ${index}`,
-        date: '2026-10-26T10:00',
+
         order: [],
       });
     }

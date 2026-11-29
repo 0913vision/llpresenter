@@ -9,7 +9,7 @@ import {
   templateIdSchema,
 } from '../common/ids';
 import {payloadObject, plainObject, type PayloadError} from '../common/payload';
-import {localDateTime, NAME_LIMIT} from '../common/primitives';
+import {NAME_LIMIT} from '../common/primitives';
 import {serviceSchema, templateSchema} from './service';
 import {songSchema} from '../songs/song';
 import {
@@ -55,7 +55,6 @@ const serviceEditSchemas = [
   v.object({
     type: v.literal('service.create'),
     name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
-    date: localDateTime,
     templateId: v.nullable(templateIdSchema),
   }),
   v.object({

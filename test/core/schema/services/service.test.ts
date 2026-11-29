@@ -78,14 +78,13 @@ function service(order: readonly object[] = ITEMS) {
     schemaVersion: 1,
     id: 'a41e0c52-7e1f-4a2b-8c3d-4e5f60718293',
     name: '주일 예배',
-    date: '2026-11-01T11:00',
+
     order,
   };
 }
 
 function template(order: readonly object[] = ITEMS) {
-  const {date: _date, ...rest} = service(order);
-  return {...rest, time: '11:00'};
+  return {...service(order), time: '11:00'};
 }
 
 function parse(data: unknown) {
@@ -148,12 +147,13 @@ describe('a service file', () => {
     expectFailure(parse(service([first ?? {}, first ?? {}])));
   });
 
-  it.each(['2026-02-29T11:00', '2026-11-01', '2026-11-01T24:00', ''])(
-    'refuses the date %s',
-    date => {
-      expect(parse({...service(), date}).ok).toBe(false);
-    },
-  );
+  it('preserves an old service date when loading and saving', () => {
+    const input = {...service(), date: '2026-11-01T11:00'};
+    const read = expectSuccess(parse(input));
+    expect(
+      JSON.parse(expectSuccess(serializeService(read.data, FILE))),
+    ).toEqual(input);
+  });
 
   it('takes an item name as long as a 설교 title, with line breaks, and refuses a longer one', () => {
     const named = (name: string) => parse(service([{...ITEMS[0], name}])).ok;
@@ -197,13 +197,6 @@ describe('a template file', () => {
       expect(named('예'.repeat(256))).toBe(true);
       expect(named('예'.repeat(257))).toBe(false);
     }
-  });
-
-  it('refuses a time that is none, and a service refuses a template', () => {
-    expect(
-      parseTemplate(JSON.stringify({...template(), time: '11시'}), FILE).ok,
-    ).toBe(false);
-    expect(parse(template()).ok).toBe(false);
   });
 });
 

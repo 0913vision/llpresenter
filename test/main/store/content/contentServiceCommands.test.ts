@@ -28,13 +28,13 @@ describe('ContentStore 예배 순서 and 템플릿 edits', () => {
     const fromTemplate = await store.apply({
       type: 'service.create',
       name: '주일 예배',
-      date: '2026-11-08T11:00',
+
       templateId: TEMPLATE,
     });
     const empty = await store.apply({
       type: 'service.create',
       name: '',
-      date: '2026-11-11T19:30',
+
       templateId: null,
     });
 
@@ -211,7 +211,7 @@ describe('ContentStore 예배 순서 and 템플릿 edits', () => {
         await store.apply({
           type: 'service.create',
           name: '주일 예배',
-          date: '2026-11-08T11:00',
+
           templateId: MISSING_TEMPLATE,
         }),
       ).toMatchObject({ok: false, error: {reason: 'not-found'}});

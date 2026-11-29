@@ -138,7 +138,7 @@ async function writeTemplateName(
 }
 
 /**
- * A copy of a 예배: a new service file with the copy name, the same date, and
+ * A copy of a 예배: a new service file with the copy name and
  * the same items and settings (each item with a new id).
  *
  * When the copy cannot be filled, the empty new service is deleted again, as
@@ -166,7 +166,6 @@ export async function duplicateService(
     api.content.edit({
       type: 'service.create',
       name,
-      date: source.service.date,
       templateId: null,
     }),
   );

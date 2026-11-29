@@ -37,7 +37,7 @@ export function openServiceFixture(
       schemaVersion: 1,
       id: SERVICE,
       name: '주일 예배',
-      date: '2026-11-01T11:00',
+
       order: [...order],
     },
     revision: 1,

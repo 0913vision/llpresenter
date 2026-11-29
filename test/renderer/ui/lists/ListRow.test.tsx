@@ -207,12 +207,12 @@ describe('ListRow', () => {
           value="last"
           icon="cal"
           title="주일 예배"
-          sub={['10월 25일 일요일', '항목 12개']}
+          sub={['항목 12개']}
         />
       </ListBox>,
     );
     expect(screen.getByRole('option', {name: '주일 예배'}).textContent).toBe(
-      '주일 예배10월 25일 일요일항목 12개',
+      '주일 예배항목 12개',
     );
   });
 });

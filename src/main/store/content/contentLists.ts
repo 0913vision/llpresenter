@@ -1,4 +1,3 @@
-import {serviceDay} from '@core/services';
 import {
   ENTRY_ITEM_COUNT_MAX,
   type LibrarySong,
@@ -48,7 +47,7 @@ function itemCount({order}: Service | Template): number {
   );
 }
 
-/** The 예배 순서 list, the latest date first. */
+/** The 예배 순서 list, sorted by name. */
 export function serviceEntries(
   services: ReadonlyArray<StoredDocument<Service>>,
 ): readonly ServiceEntry[] {
@@ -56,11 +55,10 @@ export function serviceEntries(
     .map(({data, access}) => ({
       id: data.id,
       name: data.name,
-      date: data.date,
       access,
       itemCount: itemCount(data),
     }))
-    .sort((a, b) => serviceDay(b.date).localeCompare(serviceDay(a.date)));
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
 /** The 템플릿 list by name. */

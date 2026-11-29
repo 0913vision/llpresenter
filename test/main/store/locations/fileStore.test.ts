@@ -157,17 +157,17 @@ describe('loadStore', () => {
     ]);
   });
 
-  it('opens the last opened service, or else the newest one', async () => {
+  it('opens the last opened service, or else the first by name', async () => {
     const context = await developmentContext();
     const services = join(dataRoot(context), 'Services');
-    await writeJson(
-      join(services, 'a.llservice'),
-      service(SUNDAY_ID, '2026-10-31T11:00', []),
-    );
-    await writeJson(
-      join(services, 'b.llservice'),
-      service(EVENING_ID, '2026-11-01T19:30', []),
-    );
+    await writeJson(join(services, 'a.llservice'), {
+      ...service(SUNDAY_ID, '2026-10-31T11:00', []),
+      name: 'Zulu',
+    });
+    await writeJson(join(services, 'b.llservice'), {
+      ...service(EVENING_ID, '2026-11-01T19:30', []),
+      name: 'Alpha',
+    });
 
     expect((await loadedStore(context)).openServiceId).toBe(EVENING_ID);
 

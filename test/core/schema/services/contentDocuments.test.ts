@@ -95,7 +95,7 @@ describe('the list checks', () => {
     const entry = {
       id: SERVICE_ID,
       name: '주일 예배',
-      date: '2026-11-01T11:00',
+
       access: 'editable',
     };
     expect(parseServiceEntries([entry])).toEqual({ok: true, value: [entry]});
@@ -111,7 +111,7 @@ describe('the list checks', () => {
       const service = {
         id: SERVICE_ID,
         name: '주일 예배',
-        date: '2026-11-01T11:00',
+
         access: 'editable',
         itemCount,
       };
@@ -170,7 +170,7 @@ describe('the change checks', () => {
       schemaVersion: 1,
       id: SERVICE_ID,
       name: '주일 예배',
-      date: '2026-11-01T11:00',
+
       order: [],
     };
     const template = {

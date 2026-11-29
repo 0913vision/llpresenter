@@ -3,11 +3,7 @@ import type {Result} from '@core/common/result';
 import {checkPart, type ReadonlyKnown} from '../common/fileFormat';
 import {serviceIdSchema, songIdSchema, templateIdSchema} from '../common/ids';
 import {payloadObject, type PayloadError} from '../common/payload';
-import {
-  localDateTime,
-  nonNegativeInteger,
-  positiveInteger,
-} from '../common/primitives';
+import {nonNegativeInteger, positiveInteger} from '../common/primitives';
 import {serviceSchema, templateSchema} from './service';
 import {songSchema} from '../songs/song';
 
@@ -63,7 +59,6 @@ const itemCountSchema = v.exactOptional(
 const serviceEntrySchema = payloadObject({
   id: serviceIdSchema,
   name: v.string(),
-  date: localDateTime,
   access: accessSchema,
   itemCount: itemCountSchema,
 });

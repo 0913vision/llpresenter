@@ -1,5 +1,4 @@
 import {PartCounter, type OnProgress} from '../../base/launchTracker';
-import {serviceDay} from '@core/services';
 import type {Result} from '@core/common/result';
 import type {FileError, LoadedFile} from '@core/schema/common/fileFormat';
 import {parseMediaList} from '@core/schema/media/mediaList';
@@ -62,7 +61,7 @@ export interface LoadedStore {
   readonly media: MediaLibrary;
   /**
    * The service 진행 opens: the last opened one when it loaded, otherwise the
-   * one with the latest date, or `null` when there is none.
+   * first by name, or `null` when there is none.
    */
   readonly openServiceId: string | null;
   /** Files that were skipped, or parts of files that were dropped. */
@@ -113,8 +112,7 @@ export async function loadStore(
 }
 
 /**
- * The last opened service when it loaded, otherwise the one with the latest
- * date. Dates are `YYYY-MM-DDTHH:mm`, so they sort as text.
+ * The last opened service when it loaded, otherwise the first by name.
  */
 export function chooseOpenService(
   services: ReadonlyMap<string, LoadedFile<Service>>,
@@ -123,13 +121,11 @@ export function chooseOpenService(
   if (lastServiceId !== undefined && services.has(lastServiceId)) {
     return lastServiceId;
   }
-  let newest: Service | null = null;
-  for (const {data} of services.values()) {
-    if (newest === null || serviceDay(data.date) > serviceDay(newest.date)) {
-      newest = data;
-    }
-  }
-  return newest?.id ?? null;
+  return (
+    [...services.values()].sort((a, b) =>
+      a.data.name.localeCompare(b.data.name, 'ko'),
+    )[0]?.data.id ?? null
+  );
 }
 
 async function readData(

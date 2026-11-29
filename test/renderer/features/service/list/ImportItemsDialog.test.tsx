@@ -44,7 +44,7 @@ const currentId = createServiceId('40000000-0000-4000-8000-000000000009');
 const current: ServiceEntry = {
   id: currentId,
   name: '이번 주일 예배',
-  date: '2026-11-01T11:00',
+
   access: 'editable',
 };
 const REFUSED: EditResult = {

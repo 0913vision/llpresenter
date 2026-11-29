@@ -19,7 +19,7 @@ export const macro = {
 };
 export const group = {id: groupId, name: '주일', macroIds: [id]};
 const entries = parseServiceEntries([
-  {id: serviceId, name: '예배', date: '2026-11-01T11:00', access: 'editable'},
+  {id: serviceId, name: '예배', access: 'editable'},
 ]);
 const service = parseServiceDocument({
   revision: 1,
@@ -29,7 +29,7 @@ const service = parseServiceDocument({
     schemaVersion: 1,
     id: serviceId,
     name: '예배',
-    date: '2026-11-01T11:00',
+
     order: [
       {
         id: '00000000-0000-4000-8000-000000000004',

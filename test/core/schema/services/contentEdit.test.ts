@@ -27,7 +27,7 @@ function service() {
     schemaVersion: 1,
     id: SERVICE_ID,
     name: '주일 예배',
-    date: '2026-11-01T11:00',
+
     order: [
       {
         id: ITEM_ID,
@@ -41,7 +41,7 @@ function service() {
 }
 
 function template() {
-  const {date: _date, ...rest} = service();
+  const rest = service();
   return {...rest, id: TEMPLATE_ID, time: '11:00'};
 }
 
@@ -93,7 +93,7 @@ describe('parseContentEdit', () => {
       {
         type: 'service.create',
         name: '수요 예배',
-        date: '2026-11-04T19:30',
+
         templateId: TEMPLATE_ID,
       },
     ],
@@ -101,7 +101,7 @@ describe('parseContentEdit', () => {
       {
         type: 'service.create',
         name: '',
-        date: '2026-11-04T19:30',
+
         templateId: null,
       },
     ],
@@ -137,7 +137,7 @@ describe('parseContentEdit', () => {
       {
         type: 'service.create',
         name: '예'.repeat(257),
-        date: '2026-11-04T19:30',
+
         templateId: null,
       },
       'name',
@@ -210,16 +210,6 @@ describe('parseContentEdit', () => {
         itemIds: [ITEM_ID],
       },
       'from',
-    ],
-    [
-      'a service date without the time',
-      {
-        type: 'service.create',
-        name: '',
-        date: '2026-11-04',
-        templateId: null,
-      },
-      'date',
     ],
     [
       'a song id that is not a UUID',

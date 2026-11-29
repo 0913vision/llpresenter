@@ -9,7 +9,7 @@ import {ids, serviceEntries, templateEntries} from '@fixtures/core/serviceList';
 const newer: ServiceEntry = {
   id: createServiceId('40000000-0000-4000-8000-000000000003'),
   name: '추수감사 예배',
-  date: '2026-11-01T11:00',
+
   access: 'editable',
 };
 
@@ -18,25 +18,22 @@ function names(): readonly string[] {
 }
 
 describe('SourceList', () => {
-  it('orders services on the same day by name, not legacy time', () => {
+  it('orders services by name', () => {
     render(
       <SourceList
         templates={[]}
         services={[
-          {...newer, name: '가 예배', date: '2026-11-01T01:00'},
-          {...newer, id: ids.past, name: '나 예배', date: '2026-11-01T23:00'},
+          {...newer, name: '가 예배'},
+          {...newer, id: ids.past, name: '나 예배'},
         ]}
         selected={null}
         onSelect={() => undefined}
         withEmpty={false}
       />,
     );
-    expect(names()).toEqual([
-      '가 예배11월 1일 일요일',
-      '나 예배11월 1일 일요일',
-    ]);
+    expect(names()).toEqual(['가 예배', '나 예배']);
   });
-  it('lists 빈 예배, the 템플릿, and the services newest first with dates and counts', () => {
+  it('lists 빈 예배, the 템플릿, and the services by name with counts', () => {
     render(
       <SourceList
         templates={templateEntries}
@@ -49,8 +46,8 @@ describe('SourceList', () => {
     expect(names()).toEqual([
       '빈 예배',
       '주일 예배항목 3개',
-      '추수감사 예배11월 1일 일요일',
-      '지난 주일 예배10월 25일 일요일항목 1개',
+      '지난 주일 예배항목 1개',
+      '추수감사 예배',
     ]);
     expect(
       screen
@@ -90,7 +87,7 @@ describe('SourceList', () => {
         withEmpty={false}
       />,
     );
-    expect(names()).toEqual(['지난 주일 예배10월 25일 일요일항목 1개']);
+    expect(names()).toEqual(['지난 주일 예배항목 1개']);
     expect(screen.queryByRole('group', {name: '템플릿'})).toBeNull();
   });
 

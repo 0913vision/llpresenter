@@ -101,7 +101,7 @@ describe('quick editing', () => {
           schemaVersion: 1,
           id: quickId(900),
           name: '테스트 예배',
-          date: '2026-10-26T09:00',
+
           order: [
             kind === 'song'
               ? {

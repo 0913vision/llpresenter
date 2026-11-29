@@ -5,10 +5,8 @@ import type {ServiceEntry} from '@core/schema/services/contentDocuments';
 import {applyService} from '@renderer/session/show/show';
 import {useServiceSwitchGuard} from '../../useServiceSwitchGuard';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
-import {serviceDay} from '@core/services';
 import {useShow} from '@renderer/session/show/showStore';
 
-const names = new Intl.Collator('ko', {numeric: true});
 const problemTitles = {
   load: '예배 목록 불러오기 실패',
   open: '예배 열기 실패',
@@ -29,8 +27,7 @@ function problemNotice(cause: keyof typeof problemTitles): Notice {
 function sorted(entries: readonly ServiceEntry[]): readonly ServiceEntry[] {
   return [...entries].sort(
     (left, right) =>
-      serviceDay(right.date).localeCompare(serviceDay(left.date)) ||
-      names.compare(left.name, right.name) ||
+      left.name.localeCompare(right.name, 'ko') ||
       left.id.localeCompare(right.id),
   );
 }

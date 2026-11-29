@@ -28,7 +28,7 @@ it('explains busy commands without hiding read-only and open-service protections
   const entry: ServiceEntry = {
     id: ids.past,
     name: pastName,
-    date: pastDocument.service.date,
+
     access: 'editable',
   };
   const input = {
@@ -77,13 +77,13 @@ function setup() {
     {
       id: ids.created,
       name: '열린 예배',
-      date: '2026-11-01T11:00',
+
       access: 'editable',
     },
     {
       id: ids.past,
       name: pastName,
-      date: pastDocument.service.date,
+
       access: 'editable',
     },
   ];
@@ -200,7 +200,7 @@ it('copies the clicked service as a new service file with the copy name and new 
   expect(edit.mock.calls[0]?.[0]).toEqual({
     type: 'service.create',
     name: `${pastName} 복사본`,
-    date: source.service.date,
+
     templateId: null,
   });
   const fill = edit.mock.calls[1]?.[0];

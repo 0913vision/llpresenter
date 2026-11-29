@@ -41,7 +41,6 @@ class ServiceContentCommands {
 
   private async createService({
     name,
-    date,
     templateId,
   }: Extract<ContentEdit, {type: 'service.create'}>): Promise<EditResult> {
     const template =
@@ -58,7 +57,6 @@ class ServiceContentCommands {
       schemaVersion: SCHEMA_VERSION,
       id,
       name,
-      date,
       order: template === null ? [] : copiedItems(template.data.order),
     };
     const file = join(
@@ -223,9 +221,8 @@ class ServiceContentCommands {
     }
     const full = this.context.savesFull([checked.value.file]);
     if (full !== null) return full;
-    const {time: _time, ...kept} = checked.value.data;
     const stored = this.context.templates.replace(checked.value, {
-      ...kept,
+      ...checked.value.data,
       ...template,
     });
     this.context.saveLater(

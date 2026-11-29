@@ -146,14 +146,8 @@ describe('NewServiceDialog', () => {
       'value',
       '주일 예배',
     );
-    expect(screen.getByRole('button', {name: '날짜'}).textContent).toBe(
-      '10월 26일 월요일',
-    );
     expect(screen.queryByRole('button', {name: '시간'})).toBeNull();
     expect(screen.getByRole('option', {name: /빈 예배/})).toBeDefined();
-    expect(
-      screen.getByRole('option', {name: /지난 주일 예배/}).textContent,
-    ).toContain('10월 25일 일요일');
   });
 
   it('draws nothing until the lists and the first source have answered, then opens full', async () => {
@@ -178,7 +172,7 @@ describe('NewServiceDialog', () => {
       {
         type: 'service.create',
         name: '주일 예배',
-        date: '2026-10-26T00:00',
+
         templateId: null,
       },
       {
@@ -265,7 +259,7 @@ describe('NewServiceDialog', () => {
         accepted({
           type: 'service.create',
           name: '',
-          date: '',
+
           templateId: null,
         }),
       );
@@ -304,7 +298,7 @@ describe('NewServiceDialog', () => {
       {
         type: 'service.create',
         name: '새 예배',
-        date: '2026-10-26T00:00',
+
         templateId: null,
       },
     ]);
@@ -325,7 +319,6 @@ describe('NewServiceDialog', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(edits[0]).toMatchObject({
       type: 'service.create',
-      date: '2026-10-26T00:00',
     });
     expect(edits[1]).toEqual({
       type: 'service.importItems',

@@ -80,7 +80,7 @@ export function itemFixture() {
       schemaVersion: 1,
       id: fixtureServiceId,
       name: '주일 예배',
-      date: '2026-10-25T11:00',
+
       order: [
         {id: fixtureItems.header, kind: 'header', name: '찬양'},
         {

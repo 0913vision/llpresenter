@@ -2,7 +2,6 @@ import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useMemo, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {applyService} from '@renderer/session/show/show';
-import {localDate} from './serviceDates';
 import {appliedId, asServiceId, editApplied, settle} from './serviceEdits';
 import {checkAll, selectedIds} from './serviceTree';
 import {
@@ -41,18 +40,16 @@ function defaultName(document: SourceDocument | null): string {
 async function createService({
   api,
   name,
-  date,
   document,
   itemIds,
 }: {
   readonly api: NewServiceApi;
   readonly name: string;
-  readonly date: string;
   readonly document: SourceDocument;
   readonly itemIds: ReturnType<typeof selectedIds>;
 }): Promise<CreateProblem | null> {
   const made = await settle(api, 'Could not create a service', () =>
-    api.content.edit({type: 'service.create', name, date, templateId: null}),
+    api.content.edit({type: 'service.create', name, templateId: null}),
   );
   const id = made === undefined ? null : asServiceId(appliedId(made));
   if (id === null) return 'not-made';
@@ -114,8 +111,6 @@ export function useNewService({
 
   const [typedName, setName] = useState<string | null>(null);
   const name = typedName ?? defaultName(document);
-  const [today] = useState(() => new Date());
-  const [date, setDate] = useState(() => localDate(today));
 
   const [busy, setBusy] = useState(false);
   const alive = useAlive();
@@ -128,7 +123,6 @@ export function useNewService({
     createService({
       api,
       name: trimmed,
-      date: `${date}T00:00`,
       document,
       itemIds: selectedIds(rows, selection),
     })
@@ -159,8 +153,6 @@ export function useNewService({
     setSelection: pick.setSelection,
     name,
     setName,
-    date,
-    setDate,
     busy,
     canCreate,
     create,

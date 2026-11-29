@@ -22,7 +22,7 @@ const service: ServiceDocument = {
     schemaVersion: 1,
     id: serviceId,
     name: 'Invented service',
-    date: '2026-10-26T09:00',
+
     order: [
       {id: itemId, kind: 'media', name: '영상', media: mediaId, slides: []},
     ],

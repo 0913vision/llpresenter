@@ -63,7 +63,7 @@ export function useServicePickerMenu(onProblem: (notice: Notice) => void) {
               kind: 'item',
               id: entry.id,
               label: entry.name,
-              meta: `${Number(entry.date.slice(5, 7))}월 ${Number(entry.date.slice(8, 10))}일`,
+
               check: 'radio',
               checked: entry.id === currentId,
               onSelect: () => picker.select(entry),

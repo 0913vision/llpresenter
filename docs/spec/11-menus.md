@@ -369,7 +369,7 @@ An empty item clipboard, read-only destination or full destination disables
 
 | Group | Row                                                 | Does                                                                                      | Status |
 | ----- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------ |
-| list  | 검색 and the services with dates                    | As today.                                                                                 | Now    |
+| list  | 검색 and the services by name                       | As today.                                                                                 | Now    |
 | cmd   | 새 예배…                                            | Opens the 새 예배 dialog (it already offers 템플릿).                                      | Now    |
 | cmd   | 다른 예배에서 가져오기, 지금 예배를 템플릿으로 저장 | Moved: to 파일 > 가져오기 > 다른 예배… and to the service right-click (템플릿으로 저장…). | Moved  |
 

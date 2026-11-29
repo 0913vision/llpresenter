@@ -45,7 +45,7 @@ it(
         schemaVersion: 1,
         id: SERVICE,
         name: '복구 점검 예배',
-        date: '2026-01-01T10:00',
+
         order: [
           {
             id: ITEM,

@@ -11,7 +11,6 @@ import type {
 } from '@core/schema/services/contentDocuments';
 import {Button} from '@renderer/ui/buttons/Button';
 import {ListGroup, ListRow} from '@renderer/ui/lists/ListRow';
-import {dateLabel} from './serviceDates';
 import type {SourceRow} from './useSourceActions';
 import {EMPTY_SOURCE, sourceKey} from './useServiceSources';
 import styles from './ServiceDialogs.module.css';
@@ -20,23 +19,18 @@ import {
   type ContextMenuEvent,
 } from '@renderer/ui/menus/contextMenu';
 import {useReflow} from '@renderer/ui/panels/useReflow';
-import {serviceDay} from '@core/services';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 import {type ServiceSource} from './serviceSource';
-
-const names = new Intl.Collator('ko', {numeric: true});
 
 function countText(count: number | undefined): readonly string[] {
   return count === undefined ? [] : [`항목 ${count}개`];
 }
 
-function newestFirst(
+function sortedByName(
   entries: readonly ServiceEntry[],
 ): readonly ServiceEntry[] {
-  return [...entries].sort(
-    (left, right) =>
-      serviceDay(right.date).localeCompare(serviceDay(left.date)) ||
-      names.compare(left.name, right.name),
+  return [...entries].sort((left, right) =>
+    left.name.localeCompare(right.name, 'ko'),
   );
 }
 
@@ -71,7 +65,7 @@ function withMenu(
 
 /**
  * The sources on the left of the service dialogs: 빈 예배 when `withEmpty`,
- * then the 템플릿 and the 지난 예배 groups, newest service first. With `onRetry`,
+ * then the 템플릿 and the 지난 예배 groups, services sorted by name. With `onRetry`,
  * a line under the list says a list couldn't be read and offers 다시 시도;
  * with `onRowMenu`, a right click on a 템플릿 or 예배 순서 row opens its menu.
  */
@@ -97,7 +91,7 @@ export function SourceList({
   readonly onHistoryKey?:
     ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
 }): JSX.Element {
-  const sorted = useMemo(() => newestFirst(services), [services]);
+  const sorted = useMemo(() => sortedByName(services), [services]);
   const root = useRef<HTMLDivElement>(null);
   useReflow(root, {
     ids: [
@@ -174,10 +168,7 @@ export function SourceList({
                   value={sourceKey(serviceSource(entry))}
                   icon="cal"
                   title={entry.name}
-                  sub={[
-                    dateLabel(entry.date.slice(0, 10)),
-                    ...countText(entry.itemCount),
-                  ]}
+                  sub={countText(entry.itemCount)}
                 />,
               ),
             )}

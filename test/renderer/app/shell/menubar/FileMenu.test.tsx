@@ -79,7 +79,7 @@ describe('the 파일 menu', () => {
         {
           id,
           name: service.name,
-          date: '2026-11-09T19:00',
+
           access: 'editable',
         },
       ]);
@@ -123,7 +123,7 @@ describe('the 파일 menu', () => {
       {
         id,
         name: 'Evening sermon',
-        date: '2026-11-09T19:00',
+
         access: 'editable',
       },
     ]);

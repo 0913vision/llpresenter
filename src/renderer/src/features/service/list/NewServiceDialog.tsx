@@ -1,7 +1,6 @@
 import {type JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
 import {Dialog, DialogField} from '@renderer/ui/popups/Dialog';
-import {DateSelect} from '@renderer/ui/fields/DateSelect';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {SourceList} from './SourceList';
@@ -90,13 +89,6 @@ export function NewServiceDialog({
                 value={state.name}
                 maxLength={NAME_LIMIT}
                 onChange={state.setName}
-              />
-            </DialogField>
-            <DialogField label="날짜">
-              <DateSelect
-                aria-label="날짜"
-                value={state.date}
-                onChange={state.setDate}
               />
             </DialogField>
           </>

@@ -100,7 +100,6 @@ export const templateDocument: TemplateDocument = {
     schemaVersion: 1,
     id: ids.template,
     name: '주일 예배',
-    time: '11:00',
     order: templateOrder,
   },
   revision: 1,
@@ -115,7 +114,7 @@ export const pastDocument: ServiceDocument = {
     schemaVersion: 1,
     id: ids.past,
     name: '지난 주일 예배',
-    date: '2026-10-25T09:30',
+
     order: [
       {id: ids.pastHeader, kind: 'header', name: '찬양'},
       songItem(ids.pastSong, ids.firstSong, titles.first),
@@ -133,7 +132,7 @@ export const serviceEntries: readonly ServiceEntry[] = [
   {
     id: ids.past,
     name: '지난 주일 예배',
-    date: '2026-10-25T09:30',
+
     access: 'editable',
     itemCount: 1,
   },

@@ -18,7 +18,7 @@ Terms: 슬라이드 (slide), 예배 순서 (service order), 템플릿 (template)
 | Header fields  | Each file's JSON header declares `format` (the file type) and `schemaVersion`. Most formats use version 1; the chapter-based Bible container uses version 2 and the prefix defined below.           | `Main` samples; decided                                          |
 | IDs            | Songs, 예배 순서, 템플릿, media, screens, 테마, 메시지 styles, 매크로, collections, 빠른 실행 items, 메시지, 그래픽, 타이머, and 예배 순서 items have a UUID v4 ID in lowercase. Never reuse an ID. | `Main` samples (song and media IDs). The rest is a proposal.     |
 | Unknown fields | When you read a file, keep every unknown field in memory and write it back unchanged. This also applies to nested objects (슬라이드, 구성, items).                                                  | `Main` song file notes, product log 2026-10-24 (room for scores) |
-| Dates          | A service date is local time without a time zone, `YYYY-MM-DDTHH:mm`. Record timestamps such as `updatedAt` are ISO 8601 with a time zone offset (proposal).                                        | `Main` service sample                                            |
+| Dates          | Record timestamps such as `updatedAt` are ISO 8601 with a time zone offset (proposal).                                                                                                              | `Main` service sample                                            |
 | Paths          | Song and service files never contain file paths. They refer to media by ID only. File paths exist only in the media list.                                                                           | `Main` song file notes                                           |
 | Line endings   | Files use LF line endings (proposal).                                                                                                                                                               |                                                                  |
 
@@ -179,7 +179,6 @@ Each 예배 순서 is one file. It holds only items.
   "schemaVersion": 1,
   "id": "a41e...",
   "name": "주일 예배",
-  "date": "2026-11-01T11:00",
   "order": [
     {"id": "...", "kind": "header", "name": "찬양"},
     {
@@ -193,14 +192,13 @@ Each 예배 순서 is one file. It holds only items.
 }
 ```
 
-| Field           | Type                      | Required | Meaning                                                             |
-| --------------- | ------------------------- | -------- | ------------------------------------------------------------------- |
-| `format`        | `"llservice"`             | Yes      | File type.                                                          |
-| `schemaVersion` | Integer                   | Yes      | 1 in version 1.                                                     |
-| `id`            | UUID                      | Yes      | Service ID. "Open the last service" and the recovery record use it. |
-| `name`          | String                    | Yes      | Service name, at most 256 characters (`NAME_LIMIT`).                |
-| `date`          | String `YYYY-MM-DDTHH:mm` | Yes      | Service date and time.                                              |
-| `order`         | Array, at most 1,000      | Yes      | The items, in the order they show.                                  |
+| Field           | Type                 | Required | Meaning                                                             |
+| --------------- | -------------------- | -------- | ------------------------------------------------------------------- |
+| `format`        | `"llservice"`        | Yes      | File type.                                                          |
+| `schemaVersion` | Integer              | Yes      | 1 in version 1.                                                     |
+| `id`            | UUID                 | Yes      | Service ID. "Open the last service" and the recovery record use it. |
+| `name`          | String               | Yes      | Service name, at most 256 characters (`NAME_LIMIT`).                |
+| `order`         | Array, at most 1,000 | Yes      | The items, in the order they show.                                  |
 
 ### Items
 
@@ -270,10 +268,9 @@ and draft boards.
   `Templates\` folder of the data folder (proposal).
 - A 템플릿 name has at most 256 characters (`NAME_LIMIT`), like a service name;
   a copy name (`… 복사본`) is cut to fit.
-- A 템플릿 has no `date`. Existing optional `time` (`HH:mm`) values remain
-  readable and preserved, but do not set a new service's time. New services use
-  `T00:00` in the existing date-time format; old service dates are preserved.
-  Service ordering and startup selection compare dates without legacy times.
+- Services and templates have no date or time. Older files' unknown `date` and
+  `time` fields are preserved. Services sort by name; startup opens the last
+  opened service or the first by name.
 - A 템플릿 holds empty sections where content will be added later. Empty
   sections stay in its order and in the 새 예배 source tree. It can also hold
   content such as songs, media. For example, the `NewService` board shows 예배

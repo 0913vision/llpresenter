@@ -65,7 +65,7 @@ export function setup(
       schemaVersion: 1,
       id: serviceId,
       name: 'Invented service',
-      date: '2026-10-26T09:00',
+
       order: [
         ...(extra.unheaded
           ? []

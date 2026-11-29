@@ -435,7 +435,7 @@ Source: `Main` decisions "화면 세 개" and "방송 화면은 NDI로", product
 | 라이브러리 song                | A song to make items of: its title and 슬라이드.                                                              | One `.llsong` file per song              | Song ID        |
 | 슬라이드                       | The texts of one 테마, with a label, background, transition and hot key of its own (02).                      | Inside the song or service file          | Slide ID (02)  |
 | 이름표                         | The name of a 슬라이드. Its color comes from the shared list; a hot key belongs to a particular source slide. | App-wide 이름표 list                     | Name (string)  |
-| 예배 순서                      | The item list of one service. Name, date, items.                                                              | One `.llservice` file per service        | Service ID     |
+| 예배 순서                      | The item list of one service. Name and items.                                                                 | One `.llservice` file per service        | Service ID     |
 | 예배 순서 item                 | A section (구역, stored as `header`), or a name and 슬라이드 of one kind (02).                                | Inside the service file                  | Item ID        |
 | 템플릿                         | A 예배 순서 used to create a new one. It retains empty sections (구역) instead of slot items (02, 05).        | One `.llservice` file per 템플릿         | 템플릿 ID      |
 | Media                          | One video, image, or audio file and its playback properties.                                                  | Media list                               | Media ID       |

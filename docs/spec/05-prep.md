@@ -454,17 +454,16 @@ Source: decided.
   shortcut the operator sets.
 - The dialog is "새 예배" (new service).
   - Left: 빈 예배 (empty service), the 템플릿 group (two-line rows: name and
-    "항목 9개", 9 items), and the 지난 예배 (past services) group (name, date
-    such as "10월 25일 일요일", and item count). Below the list: 지금 예배를
-    템플릿으로 저장 (save the current service as a 템플릿).
+    "항목 9개", 9 items), and the 지난 예배 (past services) group (name and item
+    count). Below the list: 지금 예배를 템플릿으로 저장 (save the current
+    service as a 템플릿).
   - Right: the "예배 순서" box with a check-all box and the count ("항목 9개"),
     and a tree of sections and items with check boxes. Empty sections stay
     visible and can be checked on their own.
-  - Bottom bar: 이름 (name) and 날짜 (date).
+  - Bottom bar: 이름 (name).
   - Footer: 취소 (cancel) and 만들기 (create).
 - Behavior:
-  - 지난 예배 lists every service, including the open service and future-dated
-    services, newest first.
+  - 지난 예배 lists every service, including the open service, sorted by name.
   - The first 템플릿 is selected initially, or 빈 예배 when there is no 템플릿.
   - Choosing a 템플릿 checks every item.
   - Choosing a past service also checks every item. Returning to a source checks
@@ -474,9 +473,7 @@ Source: decided.
     shows the mixed state. An empty section is checked on its own and is copied
     when checked, so a template's empty sections survive creation.
   - The name defaults to the name of the chosen 템플릿 or service, or "새 예배"
-    for 빈 예배. The date defaults to today and is chosen with a calendar. New
-    files store `T00:00` to satisfy the existing date-time format; a source
-    template's time and a past service's time do not affect the new service.
+    for 빈 예배.
   - 만들기 is unavailable while the name is empty, with the reason in a tooltip.
   - 만들기 creates a new service file with the checked items, in order, with new
     item IDs. Song references, independent slide decks, and background overrides
@@ -501,7 +498,7 @@ Source: decided.
     copy failure, and close the dialog.
   - If opening a created service fails, report the failure and close the dialog,
     leaving the created service in main.
-  - Two services can share a name and date.
+  - Two services can share a name.
   - Source lists update while the dialog is open. Keep the selected source id,
     including an automatic choice, when a rename changes its sort order. Keep
     its checks and read its updated contents. If it is deleted, select the first

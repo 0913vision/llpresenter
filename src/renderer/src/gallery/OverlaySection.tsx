@@ -227,7 +227,7 @@ function NewServiceDialog({
               value="last"
               icon="cal"
               title="주일 예배"
-              sub={['10월 25일 일요일', '항목 12개']}
+              sub={['항목 12개']}
             />
           </ListGroup>
         </ListBox>

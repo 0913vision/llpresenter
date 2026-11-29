@@ -23,10 +23,8 @@ import type {MigrationStep} from '../common/migration';
 import {
   jsonObject,
   listWithUniqueIds,
-  localDateTime,
   NAME_LIMIT,
   positiveInteger,
-  timeOfDay,
 } from '../common/primitives';
 import {SLIDE_LIMITS, slidesSchema} from '../slides/slide';
 
@@ -122,7 +120,6 @@ export const serviceSchema = jsonObject({
   schemaVersion: positiveInteger,
   id: serviceIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
-  date: localDateTime,
   order: orderSchema,
 });
 
@@ -132,7 +129,6 @@ export const templateSchema = jsonObject({
   schemaVersion: positiveInteger,
   id: templateIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
-  time: v.exactOptional(timeOfDay),
   youtube: v.exactOptional(
     jsonObject({
       titleTemplate: v.pipe(v.string(), v.maxLength(1000)),
@@ -161,7 +157,7 @@ const templateFormat: FileFormat<typeof templateSchema> = {
 export type Service = ReadonlyKnown<v.InferOutput<typeof serviceSchema>>;
 
 /**
- * A 템플릿: the service file format with no `date` and an optional legacy `time`.
+ * A 템플릿: the service file format.
  * It lives in the 템플릿 folder.
  */
 export type Template = ReadonlyKnown<v.InferOutput<typeof templateSchema>>;

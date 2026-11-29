@@ -19,7 +19,7 @@ function entries(count: number) {
     Array.from({length: count}, (_, i) => ({
       id: serviceId(i + 10),
       name: '예배',
-      date: '2026-11-01T11:00',
+
       access: 'editable',
     })),
   );
@@ -35,7 +35,7 @@ function document(service: string, uses: number) {
       schemaVersion: 1,
       id: service,
       name: '예배',
-      date: '2026-11-01T11:00',
+
       order: Array.from({length: uses}, (_, i) => ({
         id: serviceId(i + 100),
         kind: 'song',

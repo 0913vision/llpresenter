@@ -44,7 +44,7 @@ beforeEach(() => {
               schemaVersion: 1,
               id: SERVICE_ID,
               name: 'Invented',
-              date: '2026-11-08T09:00',
+
               order: [
                 {
                   id: SONG_ITEM,

@@ -20,9 +20,9 @@ const first = createServiceId('00000000-0000-4000-8000-000000000001');
 const second = createServiceId('00000000-0000-4000-8000-000000000002');
 const third = createServiceId('00000000-0000-4000-8000-000000000003');
 const entries: readonly ServiceEntry[] = [
-  {id: third, name: '수요 예배', date: '2026-10-24T11:00', access: 'readOnly'},
-  {id: first, name: '주일 예배', date: '2026-10-25T11:00', access: 'editable'},
-  {id: second, name: '저녁 예배', date: '2026-10-26T19:00', access: 'editable'},
+  {id: third, name: '수요 예배', access: 'readOnly'},
+  {id: first, name: '주일 예배', access: 'editable'},
+  {id: second, name: '저녁 예배', access: 'editable'},
 ];
 function projection(id: string = first): ShowService {
   return {
@@ -105,17 +105,16 @@ describe('service picker', () => {
     expect(await screen.findAllByRole('menuitemradio')).toHaveLength(3);
   });
 
-  it('sorts by latest date, checks the current service, filters names, and restores focus on Esc', async () => {
+  it('sorts by name, checks the current service, filters names, and restores focus on Esc', async () => {
     const {user, stopList} = setup();
     await user.tab();
     await user.keyboard('{ArrowDown}');
     await screen.findAllByRole('menuitemradio');
     expect(document.activeElement).toBe(screen.getByRole('combobox'));
     const rows = screen.getAllByRole('menuitemradio');
-    expect(rows[0]?.textContent).toContain('저녁 예배');
-    expect(rows[0]?.textContent).toContain('10월 26일');
-    expect(rows[1]?.getAttribute('aria-checked')).toBe('true');
-    expect(rows[2]?.textContent).toContain('수요 예배');
+    expect(rows[0]?.textContent).toContain('수요 예배');
+    expect(rows[1]?.textContent).toContain('저녁 예배');
+    expect(rows[2]?.getAttribute('aria-checked')).toBe('true');
     await user.type(screen.getByRole('combobox'), '저녁');
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(1);
     await user.keyboard('{Escape}');

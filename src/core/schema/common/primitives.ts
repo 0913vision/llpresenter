@@ -1,7 +1,5 @@
 import * as v from 'valibot';
 
-const LOCAL_DATE_TIME =
-  /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_LENGTH = 'YYYY-MM-DD'.length;
 const NOT_AN_OBJECT = 'Invalid type: Expected Object';
@@ -85,16 +83,6 @@ export const pixelSize = jsonObject({
 export const nonBlankText = v.pipe(
   v.string(),
   v.check(text => text.trim().length > 0, 'Expected text that is not blank'),
-);
-
-/** A service date: local time without a time zone, `YYYY-MM-DDTHH:mm`. */
-export const localDateTime = v.pipe(
-  v.string(),
-  v.regex(
-    LOCAL_DATE_TIME,
-    'Expected a local date and time as YYYY-MM-DDTHH:mm',
-  ),
-  v.check(isCalendarDate, 'Expected a date that exists in the calendar'),
 );
 
 /** A time of day as `HH:mm`, from 00:00 to 23:59. */
