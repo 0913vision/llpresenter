@@ -305,29 +305,29 @@ source was found.
   슬라이드, and after a click on a 매크로, Space still outputs the next 슬라이드
   instead of running the 매크로 again.
 - Next and previous are the tiles after and before the live 슬라이드 in the
-  current item's sequence, and stay in the live item (user decision, November
-  28: an item opened to look ahead never takes over). If there is no live
-  슬라이드, next outputs the first tile of the item in the 슬라이드 panel. An
-  item reached with 다음 항목 or 이전 항목 is started by next at its first tile
-  while the same slide is still live and, with the continuous grid, while the
-  blue row still marks it, so the blue row and next always name the same item;
-  any other slide going out, a tile click in the live song too, forgets it for
-  good (a slide sung twice counts as two slides).
+  current item's sequence, and stay in the live item (an item opened to look
+  ahead never takes over). If there is no live 슬라이드, next outputs the first
+  tile of the item in the 슬라이드 panel. An item reached with 다음 항목 or 이전
+  항목 is started by next at its first tile while the same slide is still live
+  and, with the continuous grid, while the blue row still marks it, so the blue
+  row and next always name the same item; any other slide going out, a tile
+  click in the live song too, forgets it for good (a slide sung twice counts as
+  two slides).
 - On the last tile, next does nothing with 마지막 슬라이드에서: 멈춤, the
-  default (decided, no ProPresenter source found; 10). To move on, the operator
-  picks the next item (다음 항목, Ctrl ↓) and presses →. With 다음 항목
-  (환경설정, or the check row 진행 > 마지막 슬라이드에서 다음 항목으로;
-  `show.atLastSlide`, applied at once), next on the last tile starts the next
-  item that can output on its first tile, with that item's 테마, and opens it in
-  the 슬라이드 panel, as 다음 항목 and then → do. 구역 rows and items without a
-  슬라이드 are skipped, and on the last item next does nothing. At the end of a
-  Bible item that is also the last service item, the stage next text stays
-  empty. Every command that means next 슬라이드 follows this (the → key, Space,
-  Page Down). On the first tile, previous does nothing (proposal).
+  default (no ProPresenter source found; 10). To move on, the operator picks the
+  next item (다음 항목, Ctrl ↓) and presses →. With 다음 항목 (환경설정, or the
+  check row 진행 > 마지막 슬라이드에서 다음 항목으로; `show.atLastSlide`,
+  applied at once), next on the last tile starts the next item that can output
+  on its first tile, with that item's 테마, and opens it in the 슬라이드 panel,
+  as 다음 항목 and then → do. 구역 rows and items without a 슬라이드 are
+  skipped, and on the last item next does nothing. At the end of a Bible item
+  that is also the last service item, the stage next text stays empty. Every
+  command that means next 슬라이드 follows this (the → key, Space, Page Down).
+  On the first tile, previous does nothing (proposal).
 - A slide hot key outputs its identified `{songId, slideId}` in the open item
   deck, independently of label names. Further presses target that same slide.
   Direct library playback uses the library deck.
-- Live commands run once per key press and ignore key repeat (decided, 10).
+- Live commands run once per key press and ignore key repeat (10).
 - These keys don't work while a text field has focus (10, focus precedence).
 
 ### Continuous slide grid
@@ -598,8 +598,7 @@ panel past the resizable border or disappears below that border.
 - 타이머 row, at the top of the 타이머 tab under 무대 화면: the 타이머 to show
   in the 타이머 element of the 무대 화면's 테마 (the board shows "시계 11:24")
   (proposal). The choice belongs to the current output: a 테마 change keeps it,
-  it isn't saved, and deleting that 타이머 clears it (lead decision, October
-  26).
+  it isn't saved, and deleting that 타이머 clears it.
 - Stage message, at the top of the 메시지 tab under 무대 메시지: a text field, a
   LIVE badge while the message is on, 지우기 (take down), and 보내기 (send).
   보내기 or Enter sends the text to the 무대 화면 (Enter is a proposal). A new
@@ -632,26 +631,26 @@ panel past the resizable border or disappears below that border.
     state. Starting a finished fixed-duration countdown starts again from its
     full duration; 처음으로 restores its configured value without starting.
     Existing records without the option keep 계속, the current default (10).
-    This replaces the earlier always-overrun rule (user decision, October 27,
-    following ProPresenter's Overrun option).
+    This replaces the earlier always-overrun rule (following ProPresenter's
+    Overrun option).
   - Elapsed (`elapsed`): counts up from a nonnegative start value, like a
     stopwatch. The operator enters the start value as a duration. A stopped
     timer starts at that value; pausing holds it and resuming continues from the
     held value. 처음으로 returns to the configured start value. Changing the
-    wall clock does not change the counted duration (user decision, October 27,
-    following ProPresenter's Elapsed Time).
+    wall clock does not change the counted duration (following ProPresenter's
+    Elapsed Time).
   - Before it starts, `countdownTo` shows its value as of the moment it is
     drawn, without counting, so a row is never blank; a paused one keeps the
-    value it had when it paused (lead decision, October 26; the article doesn't
-    say what these timers show before they start).
+    value it had when it paused (the article doesn't say what these timers show
+    before they start).
   - Clock (`clock`): the current time as 24-hour "HH:mm:ss". It has no buttons
-    (lead decision, October 26; a format choice is later work).
+    (a format choice is later work).
 - Fixed-duration countdown and elapsed duration count on main's monotonic clock:
   the time it has counted never goes down, even when the computer's clock is
-  corrected (lead decision, October 26).
+  corrected.
 - `countdownTo` shows the time to the set time by the wall clock, including
   after a correction of the computer's clock, so a "10:30까지" countdown reaches
-  0 when the clock in the room reads 10:30 (lead decision, October 26).
+  0 when the clock in the room reads 10:30.
 - Dated `countdownTo` timers retain their configured date across midnight. A
   `countdownTo` record with no date retains the start-day anchor, including
   while paused. The editor adds an explicit date when the operator edits an
@@ -701,8 +700,7 @@ panel past the resizable border or disappears below that border.
 
 Source for Overrun and elapsed start-value behavior:
 [Setting up Timers in ProPresenter 7](https://support.renewedvision.com/hc/en-us/articles/360050782494-Setting-up-Timers-in-ProPresenter-7).
-Explicit calendar-date selection is the October 27 user decision. See qa-12 rows
-T03, T07 and T09.
+Explicit calendar-date selection is decided. See qa-12 rows T03, T07 and T09.
 
 ### 메시지
 
@@ -886,15 +884,14 @@ product log (빠른 실행 shortcuts: no default keys).
   tile's right-click 속성 selects it and shows its properties without output. In
   준비, one click selects and shows properties; double-clicking outputs (05). A
   copying tile cannot output; a missing tile offers 다시 연결 (08). This follows
-  the October 31 user decision and ProPresenter's click-to-fire and right-click
-  Inspector actions (S4 in 10, pp. 21 and 104).
+  ProPresenter's click-to-fire and right-click Inspector actions (S4 in 10, pp.
+  21 and 104).
 
-Source: the user's October 26 decision that media lives in one bottom 미디어
-bin. Renewed Vision's
+Source: media lives in one bottom 미디어 bin. Renewed Vision's
 [interface documentation](https://support.renewedvision.com/hc/en-us/articles/360041345954-Understanding-The-ProPresenter-User-Interface)
 (S21 in 10, checked October 26) documents the toolbar Media toggle, bottom Media
 Bin and its left playlist column. Sharing that bin with 준비 and keeping
-properties inside it are this app's user decision; the source does not establish
+properties inside it are this app's own choice; the source does not establish
 that ProPresenter's Edit mode has the same behavior.
 
 ## Bible passages
@@ -918,17 +915,16 @@ name. Chapter and verse bounds always use the built-in GAE number table.
   wins over an incidental IME-off containment match: `mrk` completes to
   마가복음. Nothing is highlighted initially. With 책 empty and no suggestion
   pointed, forward Tab moves on like in any field, because there is nothing to
-  complete (lead decision, November 2). With text in 책, forward Tab completes
-  an exact match or a sole candidate to the full name and moves to 장. Tab
-  pressed while Korean input is still composing (합) does the same once the IME
-  commits the syllable, so 합 then Tab gives 하박국 and moves to 장. With
-  several candidates and no exact match, completion stays until an arrow-key
-  selection is made. As in copible, Tab gives the exact name priority over a
-  highlighted partial match; a click selects a highlighted suggestion. Matching
-  partial names are not errors. Only an unmatched name has a red ring with a
-  plain Korean tooltip reason. `ckd` and `ckdtprl` complete to 창세기; `chd`
-  means 총 and has no match, as in copible. A valid full name in an installed
-  translation is never marked red.
+  complete. With text in 책, forward Tab completes an exact match or a sole
+  candidate to the full name and moves to 장. Tab pressed while Korean input is
+  still composing (합) does the same once the IME commits the syllable, so 합
+  then Tab gives 하박국 and moves to 장. With several candidates and no exact
+  match, completion stays until an arrow-key selection is made. As in copible,
+  Tab gives the exact name priority over a highlighted partial match; a click
+  selects a highlighted suggestion. Matching partial names are not errors. Only
+  an unmatched name has a red ring with a plain Korean tooltip reason. `ckd` and
+  `ckdtprl` complete to 창세기; `chd` means 총 and has no match, as in copible.
+  A valid full name in an installed translation is never marked red.
 - Up from no highlight leaves it unselected; Up from the first row clears the
   highlight. Down from no highlight selects the first row. An ambiguous book
   still blocks Tab after Up clears its selection.
@@ -1207,15 +1203,14 @@ this:
 - In 진행, typing in the toolbar search field opens a list of 라이브러리 songs
   below the field, matched by title, lyrics, or initial consonants with the
   rules of 05 "Search". The list shows at most 20 songs in alphabetical title
-  order, including lyric matches (October 27 user decision, P03). A lyrics match
-  shows its first matching line under the title (proposal).
+  order, including lyric matches (P03). A lyrics match shows its first matching
+  line under the title (proposal).
 - Choosing a song opens it in the 슬라이드 panel in its own slide order. It
   isn't added to the 예배 순서. Clicking its 슬라이드 outputs them.
 - In 준비, choosing a result selects the song in the 라이브러리 and opens the
   song editor (see 05).
-- Keys in the field (user decision, November 25: "기본적으로 검색이니까 엔터치면
-  검색이 되어야하고"): the arrows choose a result in the list and Enter opens
-  it; Enter with no result chosen shows all results (up to 200) in the 검색 결과
+- Keys in the field: the arrows choose a result in the list and Enter opens it;
+  Enter with no result chosen shows all results (up to 200) in the 검색 결과
   panel, which takes the center column of the tab until closed, as the 성경
   panel does in 진행; Alt Enter opens the first result at once; Ctrl Enter adds
   the chosen result to the 예배 순서 in 준비. The list's footer says "Enter 검색
@@ -1249,21 +1244,21 @@ Source: `Compact`, `Main` board guide (진행 화면 1366×768), design system R
 Decided on 2026-10-25. The full command list, where each command works, and how
 keys are changed are in 10, "Shortcut system".
 
-| Key                                              | Action                                                                   | Basis                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| →, ↓, Space, Page Down                           | Next 슬라이드                                                            | Follows ProPresenter (S1; S4 p. 70); Page Down for presentation remotes                  |
-| ←, ↑, Page Up                                    | Previous 슬라이드                                                        | Follows ProPresenter (S1); Page Up for presentation remotes                              |
-| Ctrl ↓, Ctrl ↑                                   | Select the next or previous item (다음 항목, 이전 항목)                  | No ProPresenter source found                                                             |
-| Ctrl L                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                 | Follows ProPresenter (Show Triggered Presentation, S1)                                   |
-| Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist           | Follows ProPresenter (Next and Previous Background, S1)                                  |
-| F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                          | Follows ProPresenter (S1)                                                                |
-| Ctrl Z                                           | Off in 진행, except in a text field; 실행 취소 runs in 준비              | Decided; never restores cleared output (03, 10)                                          |
-| Ctrl 1                                           | Audience screen outputs (청중 화면 and 방송 화면) on or off              | Follows ProPresenter (Toggle Output Screens, S1; S4 p. 172)                              |
-| Ctrl 2                                           | 무대 화면 output on or off                                               | Follows ProPresenter (Toggle Stage Display Screens, S1)                                  |
-| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette        | Follows ProPresenter (S1)                                                                |
-| Ctrl B                                           | The Bible field in 빠른 실행                                             | Ctrl B; ProPresenter uses Ctrl Alt B (Open Bibles Mode)                                  |
-| Slide hot key (a bare letter or digit)           | Its particular source slide in the open song, first projected occurrence | Follows ProPresenter per-slide assignment (S4 p. 58); S26 user decision; no default keys |
-| A key set for a 테마, 그래픽, 매크로, or 타이머  | That object's command                                                    | No default keys; follows ProPresenter's Key Mappings for 그래픽 and 매크로 (S2, S3)      |
+| Key                                              | Action                                                                   | Basis                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| →, ↓, Space, Page Down                           | Next 슬라이드                                                            | Follows ProPresenter (S1; S4 p. 70); Page Down for presentation remotes             |
+| ←, ↑, Page Up                                    | Previous 슬라이드                                                        | Follows ProPresenter (S1); Page Up for presentation remotes                         |
+| Ctrl ↓, Ctrl ↑                                   | Select the next or previous item (다음 항목, 이전 항목)                  | No ProPresenter source found                                                        |
+| Ctrl L                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                 | Follows ProPresenter (Show Triggered Presentation, S1)                              |
+| Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist           | Follows ProPresenter (Next and Previous Background, S1)                             |
+| F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                          | Follows ProPresenter (S1)                                                           |
+| Ctrl Z                                           | Off in 진행, except in a text field; 실행 취소 runs in 준비              | Decided; never restores cleared output (03, 10)                                     |
+| Ctrl 1                                           | Audience screen outputs (청중 화면 and 방송 화면) on or off              | Follows ProPresenter (Toggle Output Screens, S1; S4 p. 172)                         |
+| Ctrl 2                                           | 무대 화면 output on or off                                               | Follows ProPresenter (Toggle Stage Display Screens, S1)                             |
+| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette        | Follows ProPresenter (S1)                                                           |
+| Ctrl B                                           | The Bible field in 빠른 실행                                             | Ctrl B; ProPresenter uses Ctrl Alt B (Open Bibles Mode)                             |
+| Slide hot key (a bare letter or digit)           | Its particular source slide in the open song, first projected occurrence | Follows ProPresenter per-slide assignment (S4 p. 58); decided; no default keys      |
+| A key set for a 테마, 그래픽, 매크로, or 타이머  | That object's command                                                    | No default keys; follows ProPresenter's Key Mappings for 그래픽 and 매크로 (S2, S3) |
 
 In 준비, Ctrl Z from the 곡 tab, like everywhere, runs back the latest step of
 the window. Renaming a 예배, a 템플릿 or a playlist is a step too: Ctrl Z gives

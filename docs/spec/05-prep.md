@@ -226,8 +226,7 @@ Source: `Reflow`, `PrepService`, `AddSongs`, `ListRow` README.
   (proposal). For example, "ㅁㅂㅇ" matches "만복의 근원 하나님".
 - All matching songs appear together in alphabetical title order, regardless of
   whether the title or lyrics matched. Keep the match indicator and first
-  matching lyric line. This follows the October 27 user decision for qa-12 P03
-  and
+  matching lyric line. This follows
   [ProPresenter's Quick Search ordering](https://support.renewedvision.com/hc/en-us/articles/9808905773715-How-to-Use-Quick-Search-within-ProPresenter).
 - Before matching, the query and the song text are both normalized (proposal):
   Unicode NFC, Latin letters in lowercase, and spaces removed, so "만복의근원"
@@ -310,18 +309,17 @@ add the name to the shared catalog.
 
 ### Managing the 이름표 list
 
-이름표 관리… opens one dialog for the shared catalog (October 31 B22 user
-decision). The same editor is also available at 환경설정 > 이름표, after
-라이브러리 in the page list. Both surfaces share their controls, validation,
-rename contract and immediate catalog updates; edits appear in open dialogs and
-song editors at once. Each row contains an editable name, a small color button
-with a 16px sample and chevron, and 삭제. A 16px grip at the left is the only
-drag source. Its focusable handle accepts Alt Up and Alt Down to move one row,
-retaining focus; a drop line marks insertion. Every label menu, including import
-matching, follows this saved catalog order. Name changes use the shared rename
-contract: Enter or blur accepts a valid draft, Esc cancels it, and a failed save
-keeps its applied identity for retry or correction. Color and rename tooltips
-explain their library-wide scope.
+이름표 관리… opens one dialog for the shared catalog. The same editor is also
+available at 환경설정 > 이름표, after 라이브러리 in the page list. Both surfaces
+share their controls, validation, rename contract and immediate catalog updates;
+edits appear in open dialogs and song editors at once. Each row contains an
+editable name, a small color button with a 16px sample and chevron, and 삭제. A
+16px grip at the left is the only drag source. Its focusable handle accepts Alt
+Up and Alt Down to move one row, retaining focus; a drop line marks insertion.
+Every label menu, including import matching, follows this saved catalog order.
+Name changes use the shared rename contract: Enter or blur accepts a valid
+draft, Esc cancels it, and a failed save keeps its applied identity for retry or
+correction. Color and rename tooltips explain their library-wide scope.
 
 새 이름표 at the bottom left appends a uniquely named row with no color and
 focuses and selects its name. Creation does not assign it to the current slide.
@@ -330,8 +328,7 @@ The preferences page has the same 새 이름표 action without a completion foot
 Leaving the page, through either navigation or a requested preferences page,
 settles name drafts first. A refused save keeps the page and typed name open for
 correction; an in-flight save must finish before navigation proceeds. Hot keys
-belong to particular source slides, not this shared name/color registry (October
-27 S26 user decision).
+belong to particular source slides, not this shared name/color registry.
 
 The color is `#RRGGBB` or `none`; palette names are not stored. Click, Enter,
 Space or Alt Down opens the menu-surface popover below the color button, left
@@ -448,7 +445,7 @@ title and two content lines.
   converts its legacy slots into section rows with their titles and unknown
   fields preserved, as 02 defines.
 
-Source: the user's decision from the m3-check3 check, October 26.
+Source: decided.
 
 ## New service
 
@@ -879,18 +876,18 @@ end of the 예배 순서.
   (03). In 진행, clicking a playable tile or pressing Enter on a focused tile
   outputs it without changing selection or properties (04). LIVE marks what is
   on output. In both workspaces, right-click 속성 selects the tile and shows its
-  properties without output. These actions follow the October 31 user decision
-  and ProPresenter's click-to-fire and right-click Inspector actions (S4 in 10,
-  pp. 21 and 104). Playing the local preview does not affect output. Changing
-  playlists clears an excluded selection.
+  properties without output. These actions follow ProPresenter's click-to-fire
+  and right-click Inspector actions (S4 in 10, pp. 21 and 104). Playing the
+  local preview does not affect output. Changing playlists clears an excluded
+  selection.
 - The same 가져오기 action in both workspaces opens a file dialog immediately
   for one or more video, image, or audio files, starting in the last import
   folder (02). Cancellation keeps that folder. Supported formats come from the
   technical test in `docs/TECH.md`.
-  - Every imported file is copied into the configured media folder (November 7
-    user decision, so a moved file or a pulled USB stick can't break a service);
-    there is no option. A file already inside the media folder is not copied
-    again. Explorer drops do the same.
+  - Every imported file is copied into the configured media folder (so a moved
+    file or a pulled USB stick can't break a service); there is no option. A
+    file already inside the media folder is not copied again. Explorer drops do
+    the same.
   - A copying tile shows progress (dimmed picture, percent, progress bar). It
     can't be clicked, and its right-click menu has only 복사 멈추기. A file
     already in the media folder shows analysis progress only. Cancellation or

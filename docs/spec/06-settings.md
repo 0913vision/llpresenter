@@ -95,19 +95,18 @@ Source: `Screens`, `Main` board guide (화면 설정), 12.
   monitor for 3 seconds, so the operator can match boxes to monitors (proposal
   for the duration). Each number shows in a borderless window above everything,
   output windows included, and never takes focus or the mouse (proposal).
-  - Appearance (lead decision, October 26; no board draws it): a 240 x 240
-    square at the centre of each monitor, sized in device-independent pixels so
-    a monitor at 150% shows it at the same physical size. The square is
-    `--output-black` with `--text-on-fill` text. It holds the monitor number,
-    the same number as the monitor's display layout box, with tabular figures,
-    and the details below it. ui can restyle it through the design system.
+  - Appearance (no board draws it): a 240 x 240 square at the centre of each
+    monitor, sized in device-independent pixels so a monitor at 150% shows it at
+    the same physical size. The square is `--output-black` with `--text-on-fill`
+    text. It holds the monitor number, the same number as the monitor's display
+    layout box, with tabular figures, and the details below it. ui can restyle
+    it through the design system.
   - The details follow ProPresenter's Identify, which overlays screen and output
-    names with technical data (S4 p. 33; user decision, October 27, confirmed
-    November 2). Each screen whose output is on that monitor gets its own square
-    with the screen name, its resolution and refresh rate, and its kind and 방식
-    (method). A second square on the same monitor takes the first free corner. A
-    monitor with no screen on it shows its own name, resolution, and refresh
-    rate.
+    names with technical data (S4 p. 33). Each screen whose output is on that
+    monitor gets its own square with the screen name, its resolution and refresh
+    rate, and its kind and 방식 (method). A second square on the same monitor
+    takes the first free corner. A monitor with no screen on it shows its own
+    name, resolution, and refresh rate.
   - A number never covers a shown 방송 화면 capture window. When the centre
     would, the number moves to the first free corner, 48 device-independent
     pixels in from the edges (top left, top right, bottom left, bottom right);
@@ -153,14 +152,14 @@ Source: `Screens`, `Main` board guide (화면 설정), 12.
   - The output window prints the real pixels it covers as the resolution, for
     example "3840×2160" for a 4K monitor at 150%, and a 창 follows its window's
     size. A preview prints the screen name only, since it can't know the
-    output's size (lead decision, October 26).
+    output's size.
   - The pattern covers every layer while the layers keep playing underneath, so
     the content is back at once. Clears and 되돌리기 don't touch it, only a
     saved screen can show it, and it never comes back after a restart
     (proposal).
   - So a pattern never stays on a projector during a service, the app also hides
     every pattern when the main window closes, crashes, or reloads, and hides a
-    screen's pattern when its output turns off (lead decision, October 26).
+    screen's pattern when its output turns off.
 - The caption shows the target and monitor name ("모니터 2 EPSON 프로젝터"), and
   the resolution and refresh rate ("1920×1080 60Hz").
 
@@ -169,21 +168,21 @@ Source: `Screens`, `Main` board guide (화면 설정), 12.
 There is no 절전 막기 row (fixed on while any output is on, 10). 항상 위
 defaults off for every method and can be enabled in the screen's properties.
 
-| Group              | Row                                   | Control                                                                           | Behavior                                                                                                                                                                                                                                                                                                                          |
-| ------------------ | ------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 화면 (screen)      | 이름 (name)                           | Text field                                                                        | Screen name. Toolbar labels and tooltips use it.                                                                                                                                                                                                                                                                                  |
-| 화면               | 종류 (kind)                           | 청중, 무대, or 방송                                                               | The kind decides which elements the 테마 editor offers on the screen (12). A screen that still has its default name (새 청중 화면) takes the default name of its new kind when the kind changes; a name the user typed stays.                                                                                                     |
-| 화면               | 찬양 자막 (song captions)             | Segmented: 띠, 글씨만                                                             | Broadcast screens only; defaults to 띠. Changes apply to live output immediately (12).                                                                                                                                                                                                                                            |
-| 화면               | 메시지 스타일 (message style)         | Select: 기본 and each saved 메시지 style by name                                  | How a 메시지 sent to this screen is drawn, whatever the 테마 (12; user decision, November 2). Default 기본, the built-in style, a band across the top of the screen (03; user decision, November 3). A 메시지 showing on this screen redraws in the new style at once. Until 메시지 styles can be made, the list holds only 기본. |
-| 출력 (output)      | 방식 (method)                         | 전체 화면, 창, 캡처용 창, NDI                                                     | See 03. Broadcast screens offer NDI and the capture window; NDI is the default.                                                                                                                                                                                                                                                   |
-| 출력               | 장치 (device)                         | Select with the monitor name as a detail ("모니터 2 EPSON 프로젝터")              | The monitor for full screen.                                                                                                                                                                                                                                                                                                      |
-| 출력               | 해상도 (resolution)                   | Select                                                                            | For full screen, shows the monitor's resolution and can't change (proposal). For the capture window, offers 1920×1080, 1280×720, and 3840×2160 (proposal).                                                                                                                                                                        |
-| 출력               | 주사율 (refresh rate)                 | Read-only value ("60Hz")                                                          |                                                                                                                                                                                                                                                                                                                                   |
-| 출력               | 빈 화면 색 (empty color)              | Color swatch and hex field                                                        | Optional `emptyColor` in `screens.json`, as `#RRGGBB`. Defaults to black, or `#00B140` for 캡처용 창. The output and preview use it for empty areas, including picture correction margins. A 테마 screen's 배경색 overrides it for that 테마 (12).                                                                                |
-| 안정성 (stability) | 연결이 끊기면 (when disconnected)     | Select: 창으로 바꾸기 (switch to a window), and turning the output off (proposal) | See 03.                                                                                                                                                                                                                                                                                                                           |
-| 안정성             | 항상 위 (always on top)               | Checkbox                                                                          | Default off. Changes only this output's stacking, without taking focus or moving any window. See 03, M3-C3-9 (user decision).                                                                                                                                                                                                     |
-| 보정 (correction)  | 가장자리 여백 (edge margin)           | Number field (%)                                                                  | See 03.                                                                                                                                                                                                                                                                                                                           |
-| 보정               | 위치 미세 조정 (position fine-tuning) | Two number fields (x, y)                                                          | See 03.                                                                                                                                                                                                                                                                                                                           |
+| Group              | Row                                   | Control                                                                           | Behavior                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 화면 (screen)      | 이름 (name)                           | Text field                                                                        | Screen name. Toolbar labels and tooltips use it.                                                                                                                                                                                                                            |
+| 화면               | 종류 (kind)                           | 청중, 무대, or 방송                                                               | The kind decides which elements the 테마 editor offers on the screen (12). A screen that still has its default name (새 청중 화면) takes the default name of its new kind when the kind changes; a name the user typed stays.                                               |
+| 화면               | 찬양 자막 (song captions)             | Segmented: 띠, 글씨만                                                             | Broadcast screens only; defaults to 띠. Changes apply to live output immediately (12).                                                                                                                                                                                      |
+| 화면               | 메시지 스타일 (message style)         | Select: 기본 and each saved 메시지 style by name                                  | How a 메시지 sent to this screen is drawn, whatever the 테마 (12). Default 기본, the built-in style, a band across the top of the screen (03). A 메시지 showing on this screen redraws in the new style at once. Until 메시지 styles can be made, the list holds only 기본. |
+| 출력 (output)      | 방식 (method)                         | 전체 화면, 창, 캡처용 창, NDI                                                     | See 03. Broadcast screens offer NDI and the capture window; NDI is the default.                                                                                                                                                                                             |
+| 출력               | 장치 (device)                         | Select with the monitor name as a detail ("모니터 2 EPSON 프로젝터")              | The monitor for full screen.                                                                                                                                                                                                                                                |
+| 출력               | 해상도 (resolution)                   | Select                                                                            | For full screen, shows the monitor's resolution and can't change (proposal). For the capture window, offers 1920×1080, 1280×720, and 3840×2160 (proposal).                                                                                                                  |
+| 출력               | 주사율 (refresh rate)                 | Read-only value ("60Hz")                                                          |                                                                                                                                                                                                                                                                             |
+| 출력               | 빈 화면 색 (empty color)              | Color swatch and hex field                                                        | Optional `emptyColor` in `screens.json`, as `#RRGGBB`. Defaults to black, or `#00B140` for 캡처용 창. The output and preview use it for empty areas, including picture correction margins. A 테마 screen's 배경색 overrides it for that 테마 (12).                          |
+| 안정성 (stability) | 연결이 끊기면 (when disconnected)     | Select: 창으로 바꾸기 (switch to a window), and turning the output off (proposal) | See 03.                                                                                                                                                                                                                                                                     |
+| 안정성             | 항상 위 (always on top)               | Checkbox                                                                          | Default off. Changes only this output's stacking, without taking focus or moving any window. See 03.                                                                                                                                                                        |
+| 보정 (correction)  | 가장자리 여백 (edge margin)           | Number field (%)                                                                  | See 03.                                                                                                                                                                                                                                                                     |
+| 보정               | 위치 미세 조정 (position fine-tuning) | Two number fields (x, y)                                                          | See 03.                                                                                                                                                                                                                                                                     |
 
 ### NDI properties
 
@@ -234,7 +233,7 @@ that editor uses.
   canvas zoom, and take precedence over the grid on their matched axis. Alt
   temporarily bypasses snapping. At most two one-pixel guide lines appear,
   disappearing immediately when the gesture ends; guides are never saved or
-  rendered on output (user decision, "Smart guides in the stage layout editor").
+  rendered on output.
 - The arrow keys move the selected element 1 px, and Shift with an arrow key
   moves it 10 px. Delete removes it (proposal).
 - 시계 elements also offer 시계 형식: 24시간 (default) or 12시간. The latter
@@ -300,7 +299,7 @@ full command list.
   10's command list. Each 그래픽, 매크로, and 타이머 has its own row under its
   group. Bare letters/digits are reserved for source-slide hot keys, which are
   edited on that song's particular source slide (05), not in a global 이름표
-  binding group (October 27 S26 user decision).
+  binding group.
 - A bar at the bottom shows the selected command, its default ("기본값 없음", no
   default), and the buttons 기본값으로 (reset to default) and 지우기 (remove the
   shortcut). Here 지우기 is the board's label for removing a shortcut, not a
@@ -319,7 +318,7 @@ full command list.
   command), for example "출력 켜기와 겹침".
 - While a conflict exists, the binding that existed first keeps the key. The
   other one doesn't run on that key until the operator resolves the conflict
-  (decided, 10).
+  (10).
 - Source-slide key conflicts are checked within the song's editor control (05).
   They are not global command conflicts or conflicts across songs.
 

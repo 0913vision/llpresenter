@@ -459,9 +459,9 @@ it visibly beside the name field.
 
 새 이름표 at the footer's left adds a uniquely named row and selects its name
 for editing. It does not assign the label to a slide. 닫기 is the only footer
-completion action in the dialog (October 31 B22 user decision). The preferences
-page shares the row controls, save and rename behavior, immediate deletion and
-새 이름표 action. Its changes appear in open dialogs and song editors at once.
+completion action in the dialog. The preferences page shares the row controls,
+save and rename behavior, immediate deletion and 새 이름표 action. Its changes
+appear in open dialogs and song editors at once.
 
 - No 복제: PP groups have no duplicate.
 

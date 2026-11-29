@@ -69,10 +69,10 @@ ProPresenter).
   between tiles or rows, and Enter or Space runs the 매크로. Shift+F10 or the
   menu key opens the right-click menu.
 - A mouse click on a tile doesn't give it keyboard focus, so Space after a click
-  still goes to 다음 슬라이드 instead of running the 매크로 again (decided; 10,
-  focus precedence). In 진행, only text fields, the 슬라이드 grid, and the 예배
-  순서 list take keyboard focus on a click.
-- Each 매크로 can have its own shortcut, with no default key (decided; follows
+  still goes to 다음 슬라이드 instead of running the 매크로 again (10, focus
+  precedence). In 진행, only text fields, the 슬라이드 grid, and the 예배 순서
+  list take keyboard focus on a click.
+- Each 매크로 can have its own shortcut, with no default key (follows
   ProPresenter's Key Mappings for macros, S2 and S3).
 
 Source: `Macros`, `Overlays` 매크로 tab, `MacroTile` README.
@@ -207,7 +207,6 @@ Source: `Macros` (collection 주일 예배, 8개), `Main` decision "매크로".
 
 - Version 1 has no button that clears a chosen set of layers at once
   (ProPresenter's Clear Groups, S3 and S7, called "다중 레이어 지우기" here).
-  The user decided this on 2026-10-24.
 - To clear several layers at once, put several 레이어 지우기 actions in a 매크로
   and run it with its key or from 빠른 실행. For example, a 매크로 with 레이어
   지우기 가사, 레이어 지우기 그래픽, and 테마 말씀 before the sermon.

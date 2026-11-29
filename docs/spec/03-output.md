@@ -30,8 +30,7 @@ Rules for output windows:
   an error happens in an output window, log it and keep the last good picture.
 - Showing an output or changing its settings never takes focus. The mouse
   pointer stays visible over every output, including when 항상 위 is on. Output
-  windows accept mouse clicks, which bring them to the front (user decision,
-  m3-check3, including M3-C3-9).
+  windows accept mouse clicks, which bring them to the front.
 - On Windows, a full-screen output is non-focusable and omitted from the
   taskbar; a windowed or capture output remains focusable and discoverable.
 - A focused output forwards its keys to the control window's existing handlers,
@@ -75,11 +74,10 @@ Rules for output windows:
   screen edge isn't drawn, and the empty area is the screen's empty color
   (proposal).
   - 위치 미세 조정 counts pixels of a 1920 x 1080 reference picture, scaled to
-    whatever draws the picture, the same rule as lyric sizes (lead decision,
-    October 26). One unit holds for the whole picture, a preview or a lost
-    monitor's window is an exact scaled copy, a resolution change keeps the same
-    share of the picture, and no pixel size has to be reported. On a 4K output
-    one step moves two real pixels.
+    whatever draws the picture, the same rule as lyric sizes. One unit holds for
+    the whole picture, a preview or a lost monitor's window is an exact scaled
+    copy, a resolution change keeps the same share of the picture, and no pixel
+    size has to be reported. On a 4K output one step moves two real pixels.
   - Previews of a screen draw its picture with the correction, as the screen
     shows it (proposal).
 
@@ -156,11 +154,10 @@ screen's output on and off. There is no confirmation.
   무대 화면 (stage). Each toolbar button, each 출력 menu row, and each shortcut
   command turns on and off only the screens of its own role. Ctrl 1 turns the
   청중 화면 outputs on and off together, Ctrl 2 turns the 무대 화면 outputs on
-  and off (decided; follows ProPresenter's Toggle Output Screens and Toggle
-  Stage Display Screens, S1; S4 p. 172 for Ctrl 1), and 방송 화면 has its own
-  command with no default key. If some outputs of a role are on and some off,
-  the shortcut turns them all on (proposal). Turning on 청중 화면 leaves 방송
-  화면 as it is.
+  and off (follows ProPresenter's Toggle Output Screens and Toggle Stage Display
+  Screens, S1; S4 p. 172 for Ctrl 1), and 방송 화면 has its own command with no
+  default key. If some outputs of a role are on and some off, the shortcut turns
+  them all on (proposal). Turning on 청중 화면 leaves 방송 화면 as it is.
 - Don't save whether outputs are on. At launch, if the 환경설정 option 켤 때
   화면 출력 (output on launch, default off) is on, turn every screen output on.
   Otherwise start with all outputs off. After a crash, the answer to the output
@@ -270,12 +267,12 @@ A new page appears only when its pictures are ready to draw.
   in 진행 and the song editor's preview in 준비 show the size it really draws at
   (04, 05), so a 슬라이드 that is too long shows there before it goes out
   (proposal).
-- The October 28 decision gives the lyric outline a width and color, and the
-  shadow a blur, distance, angle, opacity, and color. These are properties of
-  the text elements of a 테마 (12). Until M3-X2 activates the staged stored
-  fields, the existing switches draw the provisional defaults: a 3 px black
-  outline and an 8 px blur, 4 px distance down and to the right, 60 % opacity,
-  black shadow (user decision, October 28: follow ProPresenter's controls).
+- The lyric outline has a width and color, and the shadow a blur, distance,
+  angle, opacity, and color. These are properties of the text elements of a 테마
+  (12). Until M3-X2 activates the staged stored fields, the existing switches
+  draw the provisional defaults: a 3 px black outline and an 8 px blur, 4 px
+  distance down and to the right, 60 % opacity, black shadow (following
+  ProPresenter's controls).
 
 ### Transitions
 
@@ -427,9 +424,9 @@ clears use their own options and do not inherit key options.
 - F1 to F6 work wherever the focus is: in every workspace, in the 환경설정
   window, with a dialog or a confirmation dialog open, and while a text field
   has focus. The only exception is the key field on the 단축키 page while it
-  records (decided; 10, focus precedence).
-- Ctrl Z only undoes edits. It never restores cleared output (decided, M2 check
-  1 row 8; 10).
+  records (10, focus precedence).
+- Ctrl Z only undoes edits. It never restores cleared output (M2 check 1 row 8;
+  10).
 - The 지우기 (take down) button on each row of the 진행 도구 표시 중 (Showing)
   tab takes down only that one thing (see 04).
 
@@ -445,9 +442,9 @@ key or from 빠른 실행. See 07.
 - 되돌리기 (clear undo) is our optional extension. No checked ProPresenter
   source documents undoing a clear: S1 lists Undo under Edit, and S21 describes
   the clear controls without clear undo. The previous claim that Ctrl Z restores
-  a clear like ProPresenter was unsupported. The m3-check3 user decision above
-  adds per-key toggle restore; re-triggering a slide also shows it again. The
-  toggle is a user rule, not a documented ProPresenter behavior.
+  a clear like ProPresenter was unsupported. The rule above adds per-key toggle
+  restore; re-triggering a slide also shows it again. The toggle is this app's
+  rule, not a documented ProPresenter behavior.
 - The clear row shows a separator and 되돌리기 after 메시지 while a clear can be
   brought back, and hides both when there is nothing to bring back. No
   preference controls it. The command `clear.undo` has no default key; Ctrl Z
@@ -555,9 +552,8 @@ A song slide labelled 전주 shows the (전주) cue on stage whether it contains
 lyrics, a title, or no extracted text, including a picture-backed slide.
 
 - The control window sends the next 슬라이드 with the live one, from the
-  sequence it already walks, and main checks it like the rest of the command
-  (lead decision, October 26). If the item deck changes while a 슬라이드 is
-  live, its next text follows at once.
+  sequence it already walks, and main checks it like the rest of the command. If
+  the item deck changes while a 슬라이드 is live, its next text follows at once.
 
 Source: `Overlays` 무대 tab, 12.
 
@@ -662,8 +658,7 @@ already off before disconnect produces no new notification on reconnection.
   outputs.
 
 Source: `Problems`, `Notification` README, `ToolbarButton` README, `StatusBar`
-README, `PreviewFrame` README, `Screens` (연결이 끊기면: 창으로 바꾸기), and the
-user's fallback-window decision of October 25.
+README, `PreviewFrame` README, `Screens` (연결이 끊기면: 창으로 바꾸기).
 
 ## When an output window crashes
 
