@@ -25,7 +25,8 @@ import type {SlideDeck} from './slideDeck';
 import {draftBox} from './draftBox';
 
 declare const LLP_DRAFT_EDIT: string;
-export const draftEdit = LLP_DRAFT_EDIT;
+export const draftEdit =
+  typeof LLP_DRAFT_EDIT === 'undefined' ? '' : LLP_DRAFT_EDIT;
 
 interface EditBox {
   readonly name: string;
