@@ -10,6 +10,7 @@ import type {KeptValues, PluginValue} from '@core/schema/plugins/panel';
 import {writeFileAtomically} from '../base/files/atomicWrite';
 import {encryptedJson} from '../base/files/encryptedJson';
 
+/** A plugin's kept field values, plain ones and secret ones apart. */
 export interface PluginValues {
   readonly plain: KeptValues;
   readonly secret: KeptValues;
@@ -21,6 +22,10 @@ interface Field {
   readonly secret: boolean;
 }
 
+/**
+ * One plugin's data folder: its on/off choice (state.json) and its kept field
+ * values, plain ones in values.json and secret ones encrypted in secrets.dat.
+ */
 export interface PluginData {
   readonly folder: string;
   enabled(): Promise<boolean>;

@@ -7,6 +7,7 @@ import {
 } from '@core/schema/plugins/messages';
 import {MAX_PANEL_TEXT, type PluginAction} from '@core/schema/plugins/panel';
 
+/** The message channel between the loader and the app's plugin supervisor. */
 export interface HostPort {
   postMessage(message: PluginMessage): void;
   listen(listener: (message: unknown) => void): void;

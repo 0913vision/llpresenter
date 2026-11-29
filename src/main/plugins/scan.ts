@@ -8,6 +8,10 @@ import {
   type PluginManifest,
 } from '@core/schema/plugins/manifest';
 
+/**
+ * One folder found in the plugins folder: its manifest and entry file when both
+ * read, or the reason it can't start.
+ */
 export interface PluginFolder {
   readonly name: string;
   readonly manifest?: PluginManifest;
