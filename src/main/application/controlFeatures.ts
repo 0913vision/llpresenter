@@ -135,8 +135,8 @@ export function startControlFeatures(
   shutdown.add({
     name: 'begin stopping plugins',
     run: () => {
-      pluginsStopped = stopPlugins().catch(() => {
-        log.warn('Could not finish stopping plugins');
+      pluginsStopped = stopPlugins().catch((error: unknown) => {
+        log.warn('Could not finish stopping plugins', error);
       });
     },
   });

@@ -39,7 +39,9 @@ export class PluginSupervisor {
       .then(async ready => {
         if (ready) await this.inventory.initialize();
       })
-      .catch(() => options.log.warn('Could not scan the plugin folder'));
+      .catch((error: unknown) =>
+        options.log.warn('Could not scan the plugin folder', error),
+      );
   }
 
   /** Includes panel state only for the control window. */

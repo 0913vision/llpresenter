@@ -240,3 +240,28 @@ it('restores kept values on the first set and reopens the panel when its plugin 
   second?.message({kind: 'stopped'});
   await stopped;
 });
+
+it('logs the cause when the plugin folder cannot be scanned', async () => {
+  const log = {warn: vi.fn(), info: vi.fn(), error: vi.fn()};
+  const failure = new Error('EACCES: plugins');
+  new PluginSupervisor({
+    ready: Promise.resolve(true),
+    scan: async () => {
+      throw failure;
+    },
+    data: () => {
+      throw new Error('no plugin to read');
+    },
+    start: () => new Child(),
+    appVersion: '1',
+    changed: vi.fn(),
+    openFolder: async () => undefined,
+    log,
+  });
+  await vi.waitFor(() =>
+    expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+      'Could not scan the plugin folder',
+      failure,
+    ),
+  );
+});

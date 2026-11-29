@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import type {ActionReply} from '@core/schema/plugins/messages';
 import type {PluginCommand, PluginState} from '@core/schema/plugins/state';
+import {logFailure} from '@renderer/platform/logFailure';
 
 export const PLUGIN_STARTING = '플러그인을 시작하는 중입니다.';
 export const PLUGIN_UNAVAILABLE = '플러그인을 사용할 수 없습니다.';
@@ -22,7 +23,9 @@ export function usePlugins(): PluginState {
       value => {
         if (current && !received) setState(value);
       },
-      () => undefined,
+      (cause: unknown) => {
+        logFailure(window.llp, 'Could not read the plugin state', cause);
+      },
     );
     return () => {
       current = false;
@@ -32,6 +35,10 @@ export function usePlugins(): PluginState {
   return state;
 }
 
+/**
+ * Sends a command to the plugins and never rejects: a failed request comes
+ * back as an `error` reply, and its cause goes to the app log.
+ */
 export async function runPlugin(command: PluginCommand): Promise<ActionReply> {
   try {
     return (
@@ -39,7 +46,12 @@ export async function runPlugin(command: PluginCommand): Promise<ActionReply> {
         error: PLUGIN_UNAVAILABLE,
       }
     );
-  } catch {
+  } catch (cause) {
+    logFailure(
+      window.llp,
+      `Could not run the plugin command ${command.kind}`,
+      cause,
+    );
     return {error: '플러그인 작업에 실패했습니다.'};
   }
 }

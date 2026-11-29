@@ -169,3 +169,26 @@ it('shows the problem in an already-open panel', () => {
   expect(screen.getByRole('status').textContent).toBe('Stopped');
   expect(screen.queryByText('Options')).toBeNull();
 });
+
+it('shows a failed request under the row and logs its cause', async () => {
+  const command = vi.fn(async () => {
+    throw new Error('channel closed');
+  });
+  const write = vi.fn();
+  window.llp = mockLlpApi({plugins: {command}, log: {write}});
+  const user = userEvent.setup();
+  render(<PluginPanel state={state} />);
+  const toggle = screen.getByRole('switch', {name: 'Enabled'});
+  await user.click(toggle);
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '플러그인 작업에 실패했습니다.',
+  );
+  expect(toggle.closest('[aria-busy="true"]')).toBeNull();
+  expect(write).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      level: 'error',
+      message: 'Could not run the plugin command action',
+    }),
+  );
+  expect(JSON.stringify(write.mock.calls[0])).toContain('channel closed');
+});

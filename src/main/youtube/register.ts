@@ -19,8 +19,8 @@ export function pushYoutubeState(
 ): void {
   try {
     pushToWindow(contents(), youtubeEndpoints.changed, {value: state, log});
-  } catch {
-    log.warn('Could not send YouTube state to the control window');
+  } catch (error) {
+    log.warn('Could not send YouTube state to the control window', error);
   }
 }
 
