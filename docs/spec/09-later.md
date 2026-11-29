@@ -98,8 +98,8 @@ No source describes this feature. This section only lists properties of version
 - Songs and services are self-contained JSON files that refer to media by ID.
   File paths exist only in the media list.
 - Every change to the output state is a serializable command that goes through
-  one path in the main process (see 01). A remote control or a second machine
-  could send the same commands later.
+  one path in the main process (see 01). The remote control interface (13) sends
+  the same commands; a second machine could too.
 - The song, media, and backup locations are configurable.
 
 ## Lobby screen
