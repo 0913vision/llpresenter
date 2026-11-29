@@ -24,6 +24,7 @@ export interface TextFieldProps extends Omit<
 > {
   readonly ref?: Ref<HTMLInputElement> | undefined;
   readonly value: string;
+  readonly type?: 'text' | 'password' | undefined;
   readonly onChange: (value: string) => void;
   readonly size?: ControlSize | undefined;
   readonly variant?: TextFieldVariant | undefined;
@@ -98,6 +99,7 @@ function frameClass({
 export function TextField({
   ref: externalRef,
   value,
+  type = 'text',
   onChange,
   size = 'md',
   variant = 'default',
@@ -185,7 +187,7 @@ export function TextField({
       <input
         {...rest}
         ref={inputRef}
-        type="text"
+        type={type}
         defaultValue={shown.initial}
         disabled={disabled}
         readOnly={readOnly}

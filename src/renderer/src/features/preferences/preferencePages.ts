@@ -12,6 +12,7 @@ export const preferencePages = [
   {id: 'media', label: '미디어', icon: 'audio'},
   {id: 'bible', label: '성경', icon: 'book'},
   {id: 'youtube', label: '유튜브', icon: 'mplay'},
+  {id: 'plugins', label: '플러그인', icon: 'gear'},
   {id: 'shortcuts', label: '단축키', icon: 'keyboard'},
   {id: 'about', label: '정보', icon: 'info'},
 ] as const satisfies ReadonlyArray<{

@@ -3,6 +3,7 @@ import {powerpointApi, type PowerPointApi} from './powerpoint';
 import {appApi, problemsApi, type AppApi, type ProblemsApi} from './app';
 import {launchApi, type LaunchApi} from './launch';
 import {updateApi, type UpdateApi} from './update';
+import {pluginsApi, type PluginsApi} from './plugins';
 import {youtubeApi, type YoutubeApi} from './youtube';
 import {bibleApi, type BibleApi} from './bible';
 import {
@@ -56,6 +57,7 @@ import type {
  */
 export interface LlpApi {
   readonly remote: RemoteApi;
+  readonly plugins: PluginsApi;
   readonly youtube: YoutubeApi;
   readonly update: UpdateApi;
   readonly bible: BibleApi;
@@ -104,6 +106,7 @@ export function llpApi(
 ): LlpApi {
   return {
     remote: remoteApi(port),
+    plugins: pluginsApi(port),
     youtube: youtubeApi(port),
     update: custom.update ?? updateApi(port),
     bible: custom.bible ?? bibleApi(port),

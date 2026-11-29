@@ -13,6 +13,7 @@ const NAMES = [
   '보기',
   '진행',
   '출력',
+  '도구',
   '창',
   'LoveLight',
 ] as const;
@@ -130,10 +131,13 @@ describe('the menu bar keyboard', () => {
     expect(screen.getAllByRole('menu')).toHaveLength(1);
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('menu', {name: '출력'})).toBeDefined();
-    await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}');
-    expect(screen.getByRole('menu', {name: '편집'})).toBeDefined();
+    // NOTE(0913vision): The initial test-pattern row takes Right for its submenu.
+    await user.keyboard('{End}{ArrowRight}');
+    expect(screen.getByRole('menu', {name: '도구'})).toBeDefined();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menu', {name: '창'})).toBeDefined();
     await user.keyboard('{Escape}');
-    expect(document.activeElement).toBe(trigger('편집'));
+    expect(document.activeElement).toBe(trigger('창'));
   });
 
   it('keeps → for a submenu row instead of switching menus', async () => {

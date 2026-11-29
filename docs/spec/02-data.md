@@ -43,6 +43,8 @@ Documents\LoveLight\                 data folder (default)
   bible\                             Bible translation files
   cache\                             thumbnails, media durations, and other data you can rebuild
   logs\                              log files
+  plugins\<plugin folder>\            installed plugins (15)
+  plugin-data\<plugin id>\            plugin files and app-managed plugin settings
 ```
 
 - Name every folder and file that the app creates in ASCII with no spaces
@@ -63,6 +65,14 @@ Documents\LoveLight\                 data folder (default)
 
 Source: `Prefs` (저장 > 폴더: 곡, 미디어; 저장 > 백업: 백업 폴더), `Main` notes
 on song and service files. The folder names and the rest are proposals.
+
+### Plugin settings
+
+Under the app data folder, `plugins` holds installed plugin folders. The app
+keeps each plugin's on/off choice in `plugin-data\<id>\state.json` and its kept
+fields in `values.json` in the same folder. `secrets.dat` holds kept password
+fields encrypted with the current user's safeStorage. Removing a plugin folder
+preserves these files for the same plugin ID if it is installed again.
 
 ## 슬라이드
 

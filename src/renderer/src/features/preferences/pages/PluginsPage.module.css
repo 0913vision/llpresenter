@@ -1,0 +1,22 @@
+.entry,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.entry {
+  flex: 1;
+}
+
+.details {
+  display: grid;
+  flex: 1;
+  color: var(--text-2);
+  font: var(--type-caption);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--warning);
+}

@@ -11,6 +11,7 @@ import {registerMediaBackend} from '../media/register';
 import {registerSongReveal} from '../store/content/revealSong';
 import {recoveryMarkerRemoved} from '../update/recovery';
 import {registerUpdates, updatesAllowed} from '../update/register';
+import {registerPlugins} from '../plugins/register';
 import {registerYoutube} from '../youtube/register';
 import {
   cancelRestartOutputs,
@@ -124,6 +125,21 @@ export function startControlFeatures(
     settingsContents: () => settingsWindow.webContents,
   });
   shutdown.add({name: 'stop YouTube channels', run: stopYoutube});
+  const stopPlugins = registerPlugins({
+    ready: launchIdle.ready,
+    control: () => control.webContents,
+    settings: () => settingsWindow.webContents,
+    log,
+  });
+  let pluginsStopped: Promise<void> | undefined;
+  shutdown.add({
+    name: 'begin stopping plugins',
+    run: () => {
+      pluginsStopped = stopPlugins().catch(() => {
+        log.warn('Could not finish stopping plugins');
+      });
+    },
+  });
   const stopMediaBackend = registerMediaBackend({
     uiState: appConfig,
     get control() {
@@ -163,6 +179,7 @@ export function startControlFeatures(
   });
   return {
     settingsWindow,
+    finishStoppingPlugins: () => pluginsStopped,
     stopFonts,
     stopMediaBackend,
     stopSongReveal,

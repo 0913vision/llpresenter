@@ -43,6 +43,11 @@ import type {Preferences, PreferencesFile} from '@core/schema/app/preferences';
 import {fullScreenRow, useFullScreen} from './viewToggles';
 import {focusMenu} from '@renderer/ui/menus/useMenuNavigation';
 import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
+import {
+  PLUGIN_MENU,
+  pluginMenuEntries,
+} from '@renderer/features/plugins/pluginMenuEntries';
+import {runPlugin, usePlugins} from '@renderer/features/plugins/usePlugins';
 import {helpMenuEntries} from './helpMenuEntries';
 
 const EDIT_MENU = '편집';
@@ -63,6 +68,7 @@ type MenuName =
   | typeof VIEW_MENU
   | typeof SHOW_MENU
   | typeof OUTPUT_MENU
+  | typeof PLUGIN_MENU
   | typeof WINDOW_MENU
   | typeof HELP_MENU;
 
@@ -95,6 +101,7 @@ const MENU_NAMES = [
   VIEW_MENU,
   SHOW_MENU,
   OUTPUT_MENU,
+  PLUGIN_MENU,
   WINDOW_MENU,
   HELP_MENU,
 ] as const;
@@ -288,6 +295,29 @@ function OutputMenu({
         onWorkspace={onWorkspace}
       />
     </>
+  );
+}
+
+function PluginToolsMenu({
+  control,
+}: {
+  readonly control: MenuControl;
+}): JSX.Element {
+  const {entries} = usePlugins();
+  return (
+    <EntryMenu
+      label={PLUGIN_MENU}
+      control={control}
+      entries={() =>
+        pluginMenuEntries(
+          entries,
+          key => {
+            runPlugin({kind: 'open', key}).catch(() => undefined);
+          },
+          () => window.llp?.window.openPreferences('plugins'),
+        )
+      }
+    />
   );
 }
 
@@ -493,6 +523,7 @@ export function MenuBar({
           control={controlFor(OUTPUT_MENU)}
           onWorkspace={onWorkspace}
         />
+        <PluginToolsMenu control={controlFor(PLUGIN_MENU)} />
         <EntryMenu
           label={WINDOW_MENU}
           control={controlFor(WINDOW_MENU)}

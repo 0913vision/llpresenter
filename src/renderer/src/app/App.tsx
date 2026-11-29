@@ -27,6 +27,8 @@ import type {UiState} from '@core/schema/app/uiState';
 import type {ColumnWidthStore} from '@renderer/app/shell/columns/columnWidthStore';
 import {useClearKeys} from '@renderer/features/presentation/keyboard/clearKeys';
 import {useLiveStateShortcuts} from '@renderer/features/tools/useLiveStateShortcuts';
+import {PluginPanel} from '@renderer/features/plugins/PluginPanel';
+import {usePlugins} from '@renderer/features/plugins/usePlugins';
 import {MenuBar} from '@renderer/app/shell/menubar/MenuBar';
 import {ScreenSummariesProvider} from '@renderer/platform/screens/ScreenSummaries';
 import {StatusBar} from '@renderer/app/shell/StatusBar';
@@ -263,6 +265,7 @@ function ControlApp({
         />
       </PanelBoundary>
       {prepActions.surface}
+      <PluginDialog />
       <RecoveryPrompt recovery={recovery} />
       <NotificationStack
         notices={
@@ -298,4 +301,8 @@ function ControlApp({
       </WorkspaceNavigation>
     </Labels>
   );
+}
+
+function PluginDialog(): JSX.Element | null {
+  return <PluginPanel state={usePlugins()} />;
 }

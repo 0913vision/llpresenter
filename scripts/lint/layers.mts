@@ -34,6 +34,7 @@ const CORE_MODULES: Readonly<Record<string, readonly string[]>> = {
   songs: [],
   theme: ['canvas'],
   timers: [],
+  plugins: [],
   youtube: [],
 };
 
@@ -70,6 +71,7 @@ const MAIN_MODULES: Readonly<Record<string, readonly string[]>> = {
   import: ['store', 'uiState'],
   outputs: ['displays', 'live', 'store'],
   update: ['live'],
+  plugins: [],
   youtube: [],
   windows: ['outputs', 'store'],
   soak: ['outputs'],
@@ -129,6 +131,7 @@ export const FEATURE_ORDER = [
   'labels',
   'media',
   'slides',
+  'plugins',
   'preferences',
   'songs',
   'bible',

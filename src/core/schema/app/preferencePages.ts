@@ -10,6 +10,7 @@ export const PREFERENCE_PAGE_IDS = [
   'media',
   'bible',
   'youtube',
+  'plugins',
   'shortcuts',
   'about',
 ] as const;

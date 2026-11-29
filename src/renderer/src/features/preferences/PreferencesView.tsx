@@ -24,6 +24,7 @@ import {ShowPage} from './pages/ShowPage';
 import {StoragePage} from './pages/StoragePage';
 import {useLibraryLocations} from './useLibraryLocations';
 import {BiblePage} from './pages/BiblePage';
+import {PluginsPage} from './pages/PluginsPage';
 import {YoutubePage} from './pages/YoutubePage';
 import {ShortcutsPage} from './shortcuts/ShortcutsPage';
 import {useBibleEdits} from './useBibleEdits';
@@ -215,6 +216,7 @@ function PreferencesContent({
             <MediaPage edits={edits} audioOutputs={audioOutputs} />
           ) : null}
           {page === 'bible' ? <BiblePage edits={edits} bible={bible} /> : null}
+          {page === 'plugins' ? <PluginsPage /> : null}
           {page === 'youtube' ? <YoutubePage /> : null}
         </Properties>
       </section>

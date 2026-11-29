@@ -23,6 +23,7 @@ export default defineConfig({
       rolldownOptions: {
         input: {
           index: resolve('src/main/index.ts'),
+          pluginHost: resolve('src/main/plugins/host/entry.ts'),
           powerpointWorker: resolve('src/main/import/pptx/powerpointWorker.ts'),
         },
         output: {

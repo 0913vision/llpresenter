@@ -595,6 +595,17 @@ appear in open dialogs and song editors at once.
 | 2         | 화면 설정…                              | Opens or focuses the single 화면 설정 window. Last, after a separator. Ctrl Alt 1. | Moved  |
 | -         | Per-screen checks                       | Moved to 화면 설정 (사용 안 함).                                                   | Moved  |
 
+### 도구
+
+- Where: Menu bar, between 출력 and 창
+
+| Group | Row              | Status | Notes                                                                                                                           |
+| ----- | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `<plugin name>…` | Now    | One row per enabled plugin, sorted by name. Opens its 조작 창. Starting and problem states disable the row and show the reason. |
+| 2     | 플러그인 관리…   | Now    | Opens 환경설정 > 플러그인.                                                                                                      |
+
+See [15-plugins.md](15-plugins.md) for plugin controls and states.
+
 ### 편집
 
 - Where: Menu bar

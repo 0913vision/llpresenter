@@ -80,6 +80,7 @@ export function shutdownSteps({
       name: 'finish the recovery record write',
       run: () => services.record.writer.settled(),
     },
+    {name: 'finish stopping plugins', run: features.finishStoppingPlugins},
     {name: 'finish the recovery session', run: () => session.cleanExit()},
   ];
 }

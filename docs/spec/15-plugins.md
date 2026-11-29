@@ -64,7 +64,7 @@ used and the second shows "같은 ID의 플러그인이 이미 있습니다.".
 
 ## 도구 menu
 
-A menu bar menu between 출력 and 편집.
+A menu bar menu between 출력 and 창.
 
 | Group | Row                                                      | Does                                                                                                            |
 | ----- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -103,8 +103,9 @@ With no plugin on, the menu has only 플러그인 관리….
 - **Kept values.** `text`, `number`, `toggle`, `choice` and `secret` rows with
   `keep` are kept by the app for that plugin and handed back at the next start.
   `secret` values are encrypted with Windows' protection for this user
-  (safeStorage), the same way as the YouTube sign-in (14), and never written in
-  plain files, logs or messages.
+  (safeStorage), the same way as the YouTube sign-in (14). The app never copies
+  a secret field into a plain file, its own log lines, or the panel state. The
+  plugin is responsible for the text it sends to the panel or log.
 
 ## 환경설정 > 플러그인
 

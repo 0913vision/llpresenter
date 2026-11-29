@@ -54,6 +54,12 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       reply: () => undefined,
       ...overrides.remote,
     },
+    plugins: {
+      state: async () => ({entries: [], panel: null}),
+      command: async () => ({}),
+      subscribe: () => () => undefined,
+      ...overrides.plugins,
+    },
     youtube: {
       state: () =>
         Promise.resolve({signedIn: false, streams: [], health: 'noData'}),
