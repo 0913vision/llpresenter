@@ -61,6 +61,9 @@ The user's needs (October 30 and November 22):
   and their light versions) put the lyrics on a black band across the bottom of
   방송 at 90% (user decision, November 27; 70% from November 16 was too clear):
   lyrics 72 px, 40 px above and below them, so the band is 260 px high.
+- **Title bands on 방송.** The built-in 타이틀 and 설교 제목 테마 put their
+  texts on a black band that fades out at its top and bottom edges. Its darkest
+  part is 90%, as dark as the song band.
 - **Labels on title 슬라이드.** On 무대 a title 슬라이드 shows its label like a
   lyrics 슬라이드: (전주) above the title, or in front of it as the 환경설정
   says.
