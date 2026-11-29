@@ -2,7 +2,7 @@ import {
   parseYoutubeCommand,
   parseYoutubeReply,
   parseYoutubeState,
-} from '@core/schema/services/youtubeIpc';
+} from '@core/schema/youtube/youtubeIpc';
 import {push, query, request, type IpcPort} from './endpoint';
 
 /** YouTube operations and state changes at the IPC boundary. */

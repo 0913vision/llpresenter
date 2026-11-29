@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import * as v from 'valibot';
-import {broadcastSettingsSchema} from '@core/schema/services/youtube';
+import {broadcastSettingsSchema} from '@core/schema/youtube/youtube';
 import {templateSchema} from '@core/schema/services/service';
-import {parseYoutubeCommand} from '@core/schema/services/youtubeIpc';
+import {parseYoutubeCommand} from '@core/schema/youtube/youtubeIpc';
 import {
   preferencesSchema,
   withPreferenceDefaults,

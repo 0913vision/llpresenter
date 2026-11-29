@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import {broadcastSettingsSchema} from './youtube';
+import {broadcastSettingsSchema} from '../youtube/youtube';
 import type {Result} from '@core/common/result';
 import {biblePassageSchema} from '../bible/biblePassage';
 import {

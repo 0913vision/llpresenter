@@ -2,7 +2,7 @@ import {readFile, stat} from 'node:fs/promises';
 import {
   parseSavedYoutubeBroadcast,
   type SavedYoutubeBroadcast,
-} from '@core/schema/services/youtubeIpc';
+} from '@core/schema/youtube/youtubeIpc';
 import {
   parseSettingsEdit,
   type SettingsEdit,

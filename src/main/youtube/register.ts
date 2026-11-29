@@ -8,7 +8,7 @@ import {OAuth} from './oauth';
 import {YoutubeClient} from './client';
 import {YoutubeController} from './controller';
 import {youtubePersistence} from './persistence';
-import type {YoutubeState} from '@core/schema/services/youtubeIpc';
+import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 /** Sends a state update only when the current control window is available. */
 export function pushYoutubeState(

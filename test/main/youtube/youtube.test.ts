@@ -8,7 +8,7 @@ import {
 } from '@main/youtube/oauth';
 import {YoutubeClient} from '@main/youtube/client';
 import {YoutubeController} from '@main/youtube/controller';
-import type {SavedYoutubeBroadcast} from '@core/schema/services/youtubeIpc';
+import type {SavedYoutubeBroadcast} from '@core/schema/youtube/youtubeIpc';
 import type {YoutubePersistence} from '@main/youtube/persistence';
 
 let server: Server | undefined;

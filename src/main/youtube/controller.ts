@@ -3,7 +3,7 @@ import type {
   YoutubeReply,
   YoutubeState,
   SavedYoutubeBroadcast,
-} from '@core/schema/services/youtubeIpc';
+} from '@core/schema/youtube/youtubeIpc';
 import type {OAuth} from './oauth';
 import type {YoutubeClient} from './client';
 import type {YoutubePersistence} from './persistence';

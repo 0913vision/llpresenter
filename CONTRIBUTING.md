@@ -241,6 +241,26 @@ grows:
   and fixtures live in `test/fixtures/` and are imported as `@fixtures/...`.
   Don't test the same behavior twice.
 
+### Where a feature's code goes
+
+Each piece of a feature has one place. A new domain gets its own folder in each
+layer it needs, named by what it is about (`youtube`, `remote`), never by where
+it is used, and its core module is declared in `scripts/lint/layers.mts`.
+
+| Piece                                                       | Place                                                       | Example                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| Data shapes and their checks: files, settings, IPC payloads | `src/core/schema/<domain>/`                                 | `src/core/schema/youtube/youtubeIpc.ts`   |
+| Rules that need no I/O                                      | `src/core/<domain>/`, used through its `index.ts`           | `src/core/youtube/templates.ts`           |
+| Files, network, OS, and Electron in the main process        | `src/main/<feature>/`, wired in `src/main/application/`     | `src/main/youtube/client.ts`              |
+| An IPC call                                                 | Its area's file in `src/contracts/ipc/`, listed in `api.ts` | `src/contracts/ipc/youtube.ts`            |
+| Screens and panels                                          | `src/renderer/src/features/<feature>/`, composed in `app/`  | `src/renderer/src/features/tools/timers/` |
+| Components with no app state                                | `src/renderer/src/ui/` (design system only)                 | `src/renderer/src/ui/fields/`             |
+| Tests                                                       | The `test/` folder that mirrors the code                    | `test/core/schema/youtube/`               |
+
+A domain never borrows another domain's folder: YouTube data does not live in
+`schema/services/` because a 템플릿 refers to it. The 템플릿 imports it from
+`schema/youtube/`.
+
 ## Tests
 
 Every test is one of two kinds:

@@ -1,8 +1,8 @@
-import type {BroadcastSettings} from '@core/schema/services/youtube';
+import type {BroadcastSettings} from '@core/schema/youtube/youtube';
 import {
   parseYoutubeResponse,
   type YoutubeItem,
-} from '@core/schema/services/youtubeResponse';
+} from '@core/schema/youtube/youtubeResponse';
 import type {OAuth} from './oauth';
 
 interface CallOptions {

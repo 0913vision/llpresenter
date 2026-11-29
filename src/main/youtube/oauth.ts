@@ -1,6 +1,6 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
 import {createServer} from 'node:http';
-import {parseYoutubeToken} from '@core/schema/services/youtubeResponse';
+import {parseYoutubeToken} from '@core/schema/youtube/youtubeResponse';
 
 /** The installed-app credential and refresh token kept in encrypted storage. */
 export interface OAuthCredentials {
