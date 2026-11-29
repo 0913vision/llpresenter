@@ -72,6 +72,7 @@ Current boards:
 | [12-themes.md](12-themes.md)                                 | 테마 (what each screen shows per item), 오버레이, 항목 끄기, and the 대기 화면 (M4).                                                  |
 | [13-remote-control.md](13-remote-control.md)                 | The local HTTP interface a Stream Deck plugin runs the app through: rules, routes, and the state stream.                              |
 | [14-youtube.md](14-youtube.md)                               | The YouTube live broadcast of a 예배: account, templates with variables, creating, starting, and ending it.                           |
+| [15-plugins.md](15-plugins.md)                               | Plugins the operator adds: installing, the 도구 menu, the 조작 창 a plugin describes, and the plugin API.                             |
 
 ## Conventions
 
