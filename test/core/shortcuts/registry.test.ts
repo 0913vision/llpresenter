@@ -53,12 +53,20 @@ function press(overrides: Partial<PhysicalKeyPress> = {}): PhysicalKeyPress {
 }
 
 describe('shortcut registry', () => {
-  it('assigns Alt 1–0 to recent passages', () => {
+  it('assigns Alt 1–0 to recent passages only in the Bible finder', () => {
     for (let index = 1; index <= 10; index += 1) {
-      expect(commandBindings(`bible.recent${index}`, {})).toEqual([
-        {code: `Digit${index % 10}`, mods: ['alt']},
-      ]);
+      const id = `bible.recent${index}`;
+      const key = [{code: `Digit${index % 10}`, mods: ['alt']}] as const;
+      expect(shortcutCommand(id)?.contexts).toEqual(['bibleFinder']);
+      expect(commandBindings(id, {})).toEqual(key);
+      expect(shortcutConflicts({'show.next': key})).toEqual([]);
     }
+  });
+  it('reports shared keys between recent passages in the Bible finder', () => {
+    const binding = {code: 'Digit1', mods: ['alt']} as const;
+    expect(shortcutConflicts({'bible.recent2': [binding]})).toEqual([
+      {first: 'bible.recent1', second: 'bible.recent2', binding},
+    ]);
   });
   it.each([
     ['workspace.show', 'Digit1', 'KeyS'],

@@ -989,11 +989,11 @@ name. Chapter and verse bounds always use the built-in GAE number table.
   keys highlight a recent while focus remains in the book field; typing clears
   the highlight. Enter chooses the highlighted recent, otherwise submits the
   typed reference. Alt+1 through Alt+0 choose the corresponding recent
-  immediately. Ctrl+B Escape clears the fields, then closes the empty dialog. In
-  preparation, Escape closes the dialog and the footer provides cancel and
-  validated add or change buttons. Backspace in an empty argument returns to the
-  preceding field. Quick selection outputs immediately; preparation continues to
-  the passage-add flow.
+  immediately while the 성경 구절 찾기 dialog is open. Ctrl+B Escape clears the
+  fields, then closes the empty dialog. In preparation, Escape closes the dialog
+  and the footer provides cancel and validated add or change buttons. Backspace
+  in an empty argument returns to the preceding field. Quick selection outputs
+  immediately; preparation continues to the passage-add flow.
 
 ### 절 나누기
 

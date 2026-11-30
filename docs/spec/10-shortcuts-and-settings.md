@@ -287,9 +287,10 @@ Notes from the current versions (S6):
 
 ## Shortcut system
 
-빠른 실행 has ten configurable recent-passage commands, defaulting to Alt+1
-through Alt+9 and Alt+0 in 진행. Ctrl 1 through Ctrl 4 switch to 진행, 준비,
-라이브러리, and 테마.
+The 성경 구절 찾기 dialog has ten configurable recent-passage commands,
+defaulting to Alt+1 through Alt+9 and Alt+0. Those keys can also be assigned to
+진행 commands for use outside the dialog. Ctrl 1 through Ctrl 4 switch to 진행,
+준비, 라이브러리, and 테마.
 
 This section is decided (see "Decision status"). "(decided)" marks a choice that
 has no ProPresenter source, so this proposal's choice applies.
@@ -436,7 +437,7 @@ Rules this precedence replaces or narrows:
 | 화면 설정, no text field                           | Yes             | Only a user-assigned key (03) | Only commands with a modifier                                                                        | Yes                                 | Yes, in their context             |
 | Any text field                                     | Yes             | No                            | Only commands with Ctrl or Alt that aren't text editing keys                                         | Yes (Ctrl and Alt commands)         | Text editing keys go to the field |
 | An open menu                                       | Yes             | No                            | No                                                                                                   | No                                  | No                                |
-| A dialog or confirmation dialog                    | Yes             | No                            | No                                                                                                   | No                                  | No                                |
+| A dialog or confirmation dialog                    | Yes             | No                            | Recent-passage shortcuts in 성경 구절 찾기                                                           | No                                  | No                                |
 | During a drag                                      | Yes             | No                            | No (Esc cancels the drag)                                                                            | No                                  | No                                |
 | The 환경설정 window                                | Yes             | No                            | No                                                                                                   | Esc or Ctrl W closes the window     | Not applicable                    |
 | The key field on the 단축키 page, while it records | Recorded        | Recorded                      | Recorded                                                                                             | Recorded                            | Recorded                          |
@@ -701,6 +702,14 @@ No command changes the live 테마: 준비 sets each item's 테마.
 | (타이머 name) 처음으로                            | `timer.<타이머 ID>.reset`      | None                                          | None documented                              | Decided, no ProPresenter source found (04).                                                                                                                                                                | All      | 1    |
 | (빠른 실행 item), one per item                    | `quick.<item ID>`              | None                                          | None                                         | Built: the operator sets a key per item; no default key.                                                                                                                                                   | All      | 1    |
 
+#### 성경 구절 찾기
+
+| Command                | ID                                  | Default               | Works in       |
+| ---------------------- | ----------------------------------- | --------------------- | -------------- |
+| 최근 성경 구절 1 to 10 | `bible.recent1` to `bible.recent10` | Alt 1 to Alt 9, Alt 0 | 성경 구절 찾기 |
+
+The shortcut chooses the corresponding recent passage (04).
+
 #### 작업 공간 (workspaces)
 
 | Command    | ID                  | Default        | ProPresenter                              | Basis and reason                                                                                                                                                                | Works in | Ver. |
@@ -879,6 +888,7 @@ same place. Native window and field keys are identified separately.
 | Ctrl Shift P                                | 그래픽 탭                                                    | 진행                                                           |
 | Alt C                                       | 동작 팔레트                                                  | 진행                                                           |
 | Ctrl B                                      | 성경 구절 찾기                                               | 진행                                                           |
+| Alt 1 to Alt 9, Alt 0                       | 최근 성경 구절 1 to 10                                       | 성경 구절 찾기                                                 |
 | Ctrl N                                      | 새 곡                                                        | All                                                            |
 | Ctrl Shift N                                | 새 슬라이드                                                  | Song editor                                                    |
 | Ctrl Shift I                                | 텍스트 파일 가져오기                                         | All                                                            |

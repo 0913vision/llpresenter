@@ -309,7 +309,10 @@ describe('BibleQuickField', () => {
     await act(async () => finish(await formLookupReply(lookupRequest(ref))));
     expect(fixture.send.mock.calls).toHaveLength(count);
   });
-  it('runs the configured recent shortcut only in the finder', async () => {
+  it.each([
+    {code: 'Digit1', key: '1'},
+    {code: 'F8', key: 'F8'},
+  ])('runs the Alt+$key recent shortcut only in the finder', async key => {
     const fixture = panelApi();
     window.llp = fixture.api;
     fixture.push({
@@ -322,17 +325,20 @@ describe('BibleQuickField', () => {
         ],
       },
     });
-    commandBindingStore.set({'bible.recent1': [{code: 'F8', mods: ['alt']}]});
+    if (key.code === 'F8') {
+      commandBindingStore.set({'bible.recent1': [{code: 'F8', mods: ['alt']}]});
+    }
     render(<BibleQuickField api={fixture.api} />);
     const field = await book();
-    fireEvent.keyDown(field, {code: 'F8', key: 'F8', altKey: true});
+    const shortcut = {...key, altKey: true};
+    expect(fireEvent.keyDown(field, shortcut)).toBe(true);
     expect(fixture.send).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, {key: 'b', code: 'KeyB', ctrlKey: true});
     const recent = await screen.findByRole('button', {
       name: /요한복음 3:16~18/,
     });
-    expect(recent.textContent).toContain('AltF8');
-    fireEvent.keyDown(await book(), {code: 'F8', key: 'F8', altKey: true});
+    expect(recent.textContent).toContain(`Alt${key.key}`);
+    expect(fireEvent.keyDown(await book(), shortcut)).toBe(false);
     await waitFor(() =>
       expect(
         lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
@@ -341,6 +347,10 @@ describe('BibleQuickField', () => {
         slide: {title: '요한복음 3:16~18'},
       }),
     );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const sendCount = fixture.send.mock.calls.length;
+    expect(fireEvent.keyDown(await book(), shortcut)).toBe(true);
+    expect(fixture.send).toHaveBeenCalledTimes(sendCount);
   });
   it.each([
     {code: 'KeyB', key: 'b', ctrlKey: true},

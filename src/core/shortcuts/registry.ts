@@ -4,6 +4,7 @@ import type {KeyBinding, KeyModifier} from '@core/schema/app/shortcuts';
 export type CommandContext =
   | 'control'
   | 'show'
+  | 'bibleFinder'
   | 'prep'
   | 'screens'
   | 'import'
@@ -201,7 +202,7 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
           `bible.recent${number}`,
           `최근 성경 구절 ${number}`,
           '진행 도구',
-          ['show'],
+          ['bibleFinder'],
           [`alt Digit${number % 10}`],
         ] as const,
     ),
