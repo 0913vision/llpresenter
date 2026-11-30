@@ -246,6 +246,7 @@ function ControlApp({
           sizeClass={sizeClass}
           store={columnWidthStore}
           onShowInLibrary={prepActions.openSong}
+          onRevealSong={prepActions.revealSong}
           onProblem={session.report}
           prep={prepActions.prep}
           prepTarget={shownFrame.prep}

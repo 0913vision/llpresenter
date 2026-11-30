@@ -145,19 +145,20 @@ describe('shortcut registry', () => {
       );
     }
   });
-  it('reserves Ctrl E for Bible splitting while Ctrl R opens preparation', () => {
-    expect(shortcutCommand('bible.splitEdit')?.contexts).toEqual([
-      'show',
-      'prep',
-    ]);
-    expect(commandBindings('bible.splitEdit', {})).toEqual([
-      {code: 'KeyE', mods: ['ctrl']},
-    ]);
-    expect(commandBindings('workspace.prep', {})).toContainEqual({
-      code: 'KeyR',
-      mods: ['ctrl'],
-    });
-  });
+  it.each([
+    ['service.revealLibrary', 'KeyL', ['show', 'prep']],
+    ['service.revealLive', 'KeyE', ['show']],
+    ['bible.splitEdit', 'KeyT', ['show', 'prep']],
+  ])(
+    'assigns %s without taking keys from a text field',
+    (id, code, contexts) => {
+      expect(shortcutCommand(id)).toMatchObject({
+        contexts,
+        textAllowed: false,
+        defaults: [{code, mods: ['ctrl']}],
+      });
+    },
+  );
   it('keeps unique IDs and schema-valid current defaults without conflicts', () => {
     expect(new Set(shortcutCommands.map(command => command.id)).size).toBe(
       shortcutCommands.length,

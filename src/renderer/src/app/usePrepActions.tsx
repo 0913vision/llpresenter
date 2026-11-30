@@ -1,6 +1,7 @@
 import {songSlidesOf} from '@core/schema/songs/song';
-import {useCallback, useState, type JSX} from 'react';
+import {useCallback, useRef, useState, type JSX} from 'react';
 import type {SongId} from '@core/schema/common/ids';
+import type {SongDocument} from '@core/schema/services/contentDocuments';
 import {PowerPointImportFlow} from '@renderer/features/songs/import/PowerPointImportFlow';
 import {TextImportFlow} from '@renderer/features/songs/import/TextImportFlow';
 import {SongDraftDialogs} from '@renderer/features/songs/SongDraftDialogs';
@@ -37,6 +38,7 @@ export interface PrepActions {
   /** 새 곡: opens 준비 and makes a song, as the library's plus does. */
   readonly newSong: () => void;
   readonly openSong: (songId: SongId, position?: number) => void;
+  readonly revealSong: (songId: SongId) => Promise<void>;
   readonly onOpenPrep: (itemId: string, position?: number) => void;
   readonly surface: JSX.Element | null;
 }
@@ -51,6 +53,7 @@ export function usePrepActions(
 ): PrepActions {
   const {api, report} = session;
   const [source, setSource] = useState<ImportSource | null>(null);
+  const revealRequest = useRef(0);
   const done = useCallback(() => setSource(null), []);
   const draft = useSongDraft(view => view.draft);
   const songOpen = workspace === 'library';
@@ -58,7 +61,13 @@ export function usePrepActions(
     logFailure(api, `Could not open song ${songId} in 준비`, cause);
     report(warningNotice('prep:song-open', SONG_OPEN_FAILED));
   };
-  const openSong = (songId: SongId, position = 0): void =>
+  const showSong = (document: SongDocument, position = 0): void => {
+    openSongDraft(document);
+    openDeckAt(document.song.id, songSlidesOf(document.song)[position]?.id);
+    openInLibrary();
+  };
+  const openSong = (songId: SongId, position = 0): void => {
+    revealRequest.current++;
     requestLeaveSong(() => {
       api?.songs.get(songId).then(
         document => {
@@ -66,21 +75,27 @@ export function usePrepActions(
             failed(songId, new Error('The song is not in the library'));
             return;
           }
-          openSongDraft(document);
-          openDeckAt(
-            document.song.id,
-            songSlidesOf(document.song)[position]?.id,
-          );
-          openInLibrary();
+          showSong(document, position);
         },
         (cause: unknown) => failed(songId, cause),
       );
     });
-  const newSong = (): void =>
+  };
+  const revealSong = async (songId: SongId): Promise<void> => {
+    const request = ++revealRequest.current;
+    const document = await api?.songs.get(songId);
+    if (request !== revealRequest.current || document?.song.id !== songId) {
+      return;
+    }
+    requestLeaveSong(() => showSong(document));
+  };
+  const newSong = (): void => {
+    revealRequest.current++;
     requestLeaveSong(() => {
       openNewSong();
       openInLibrary();
     });
+  };
   const onOpenPrep = (itemId: string, position?: number): void => {
     const view = useShow.getState();
     if (isLibrarySource(view, itemId)) {
@@ -98,6 +113,7 @@ export function usePrepActions(
     },
     newSong,
     openSong,
+    revealSong,
     onOpenPrep,
     surface:
       api === undefined ? null : (

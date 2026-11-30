@@ -37,11 +37,15 @@ import {
   useShowPanelNavigation,
 } from '@renderer/features/presentation/keyboard/showPanelNavigation';
 import type {PrepTarget} from '@renderer/session/prepTarget';
-import {ShownItemProvider} from '@renderer/session/show/shownItem';
+import {
+  ShownItemProvider,
+  useShownItemId,
+} from '@renderer/session/show/shownItem';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {useWorkspaceServiceHistory} from './useWorkspaceServiceHistory';
 import type {Workspace as WorkspaceId} from '@renderer/platform/WorkspaceNavigation';
 import type {SizeClass} from '@core/schema/app/appConfig';
+import {useRevealLibraryShortcut} from '@renderer/features/presentation/keyboard/revealLibraryShortcut';
 
 /** 실행 취소 follows the workspace on screen. */
 function useWorkspaceUndo(visible: WorkspaceId): void {
@@ -63,6 +67,7 @@ export function Workspace({
   onProblem,
   onOpenPrep,
   onShowInLibrary,
+  onRevealSong,
   prep,
   prepTarget = null,
   warningHeight = 0,
@@ -80,6 +85,7 @@ export function Workspace({
   readonly onOpenPrep?:
     ((itemId: string, position?: number) => void) | undefined;
   readonly onShowInLibrary?: ((songId: SongId) => void) | undefined;
+  readonly onRevealSong?: ((songId: SongId) => Promise<void>) | undefined;
   readonly prep?: PrepBinding | undefined;
   readonly prepTarget?: PrepTarget | null | undefined;
   readonly warningHeight?: number;
@@ -157,6 +163,12 @@ export function Workspace({
   // which leaves the item the app opened.
   const prepShown =
     prepPanels.shownItem === undefined ? prepItemId : prepPanels.shownItem;
+  const shownItem = useShownItemId();
+  useRevealLibraryShortcut(
+    visibleId,
+    visibleId === 'prep' ? (prepShown ?? null) : shownItem,
+    onRevealSong,
+  );
   const columnFrame = (
     workspace: WorkspaceId,
     panels: WorkspacePanels,

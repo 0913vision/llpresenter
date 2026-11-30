@@ -265,6 +265,44 @@ it('says why a verse that was changed by hand cannot be cut', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+it('opens the current cuts with Ctrl T outside a text field', async () => {
+  onTestFinished(
+    installPassageSplitter(
+      new PassageSplitter({themes: themes(), saved: undefined, canvas}),
+    ),
+  );
+  open({
+    id: ITEM,
+    kind: 'bible',
+    name: '요한복음 3:16',
+    passage: {
+      translation: SAMPLE,
+      ref: '요한복음 3:16',
+      verseNumbers: false,
+      translationName: false,
+    },
+    slides: [
+      slideOf(1, 'scripture', {
+        texts: {본문: 'Invented book 43, chapter 3, verse 16'},
+        verse: {translation: SAMPLE, book: 43, chapter: 3, verse: 16},
+      }),
+    ],
+  });
+  const split = await screen.findByRole('button', {name: '절 나누기'});
+  await waitFor(() =>
+    expect(split.getAttribute('aria-disabled')).not.toBe('true'),
+  );
+
+  const field = screen.getByRole('textbox', {name: '이름'});
+  field.focus();
+  expect(fireEvent.keyDown(field, {code: 'KeyT', ctrlKey: true})).toBe(true);
+  expect(screen.queryByRole('dialog', {name: '절 나누기'})).toBeNull();
+
+  field.blur();
+  fireEvent.keyDown(document.body, {code: 'KeyT', ctrlKey: true});
+  expect(await screen.findByRole('dialog', {name: '절 나누기'})).toBeDefined();
+});
+
 it('goes back to the service with its button', async () => {
   open({id: ITEM, kind: 'blank', name: '빈 슬라이드', slides: []});
   await userEvent.click(screen.getByRole('button', {name: '‹ 주일 예배'}));

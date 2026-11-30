@@ -91,7 +91,11 @@ export function LibraryPanel({
   }, [chosen?.turn, chosen?.songId]);
   const openSongId = useSongDraft(view => view.draft?.song.id ?? null);
   const chooseOpenSong = useEffectEvent((id: SongId): void => {
-    if (library.selected !== id) library.select(id);
+    if (library.selected === id) return;
+    if (!library.visible.some(row => row.song.id === id)) {
+      library.setQuery('');
+    }
+    library.select(id);
   });
   useEffect(() => {
     if (navigating && openSongId !== null) chooseOpenSong(openSongId);

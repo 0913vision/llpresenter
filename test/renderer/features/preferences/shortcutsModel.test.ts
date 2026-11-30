@@ -44,7 +44,6 @@ const HIDDEN = [
   'screens.redetect',
   'screens.showFallbackWindow',
   'service.quickAdd',
-  'service.revealLibrary',
   'stageEditor.addElement',
   'stageEditor.fit',
   'tools.showing',
@@ -78,6 +77,7 @@ describe('allCommands', () => {
     for (const id of HIDDEN) expect(ids).not.toContain(id);
     expect(ids).toContain('clear.slide');
     expect(ids).toContain('service.switcher');
+    expect(ids).toContain('service.revealLibrary');
   });
 
   it('adds a command for each 그래픽 and two for each 타이머', () => {

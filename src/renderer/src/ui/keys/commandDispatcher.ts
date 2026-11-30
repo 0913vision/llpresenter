@@ -260,7 +260,7 @@ function pressAction(
     textHistoryOwner:
       (handler.context === 'song' || handler.context === 'screens') &&
       (handler.id === 'edit.undo' || handler.id === 'edit.redo'),
-    textAllowed: handler.id !== 'clear.undo',
+    textAllowed: spec?.textAllowed ?? true,
     live: spec?.output ?? true,
     workspace: press.workspace,
   });

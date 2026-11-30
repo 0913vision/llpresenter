@@ -121,7 +121,7 @@ describe('workspace shortcuts', () => {
     expect(onWorkspace).toHaveBeenCalledExactlyOnceWith(workspace);
   });
 
-  it('leaves Ctrl E for the selected Bible verse editor', () => {
+  it('leaves Ctrl T for the selected Bible verse editor', () => {
     const onWorkspace = vi.fn();
     renderHook(() =>
       useWindowShortcuts(
@@ -134,7 +134,7 @@ describe('workspace shortcuts', () => {
       ),
     );
     const edit = new KeyboardEvent('keydown', {
-      code: 'KeyE',
+      code: 'KeyT',
       ctrlKey: true,
       cancelable: true,
     });

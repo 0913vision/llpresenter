@@ -88,9 +88,10 @@ it('explains protected edits and unavailable library actions', () => {
   expect(
     missing.some(row => ['hide', 'color', 'destination'].includes(row.id)),
   ).toBe(false);
-  expect(missing.find(row => row.id === 'show-in-library')?.title).toBe(
-    '이 창에서는 쓸 수 없음',
-  );
+  expect(missing.find(row => row.id === 'show-in-library')).toMatchObject({
+    command: 'service.revealLibrary',
+    title: '이 창에서는 쓸 수 없음',
+  });
   const loading = menuItems(
     serviceOrderMenuEntries({
       ...song,

@@ -75,7 +75,6 @@ const COMMANDS_WITHOUT_HANDLER: ReadonlySet<string> = new Set([
   'screens.redetect',
   'screens.showFallbackWindow',
   'service.quickAdd',
-  'service.revealLibrary',
   'stageEditor.addElement',
   'stageEditor.fit',
   'tools.showing',

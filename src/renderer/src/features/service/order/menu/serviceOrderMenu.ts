@@ -164,6 +164,7 @@ function exportRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
       id: 'show-in-library',
       contextGroup: 'library',
       label: '라이브러리에서 보기',
+      command: 'service.revealLibrary',
       ...menuAvailability(
         input.song?.reason ??
           (input.song?.showInLibrary === undefined

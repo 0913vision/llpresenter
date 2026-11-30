@@ -249,8 +249,8 @@ describe('handleShowKey item keys', () => {
     expect(showState.openPreviousItem).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the live item with Ctrl L', () => {
-    press('KeyL', {ctrlKey: true});
+  it('opens the live item with Ctrl E', () => {
+    press('KeyE', {ctrlKey: true});
     expect(showState.revealLiveItem).toHaveBeenCalledTimes(1);
   });
 
@@ -278,14 +278,14 @@ describe('handleShowKey item keys', () => {
     expect(showState.outputNext).not.toHaveBeenCalled();
   });
 
-  it('opens the live item from a text field, but leaves Ctrl arrows to the caret', () => {
+  it('leaves Ctrl E and Ctrl arrows to text fields', () => {
     const input = appendTo('input');
     const textarea = appendTo('textarea');
-    const live = press('KeyL', {ctrlKey: true}, input);
+    const live = press('KeyE', {ctrlKey: true}, input);
     const down = press('ArrowDown', {ctrlKey: true}, textarea);
     const up = press('ArrowUp', {ctrlKey: true}, input);
-    expect(showState.revealLiveItem).toHaveBeenCalledTimes(1);
-    expect(live.defaultPrevented).toBe(true);
+    expect(showState.revealLiveItem).not.toHaveBeenCalled();
+    expect(live.defaultPrevented).toBe(false);
     expect(showState.openNextItem).not.toHaveBeenCalled();
     expect(showState.openPreviousItem).not.toHaveBeenCalled();
     expect(down.defaultPrevented).toBe(false);
@@ -297,7 +297,7 @@ describe('handleShowKey item keys', () => {
     const checkbox = appendTo('input', {type: 'checkbox'});
     press('ArrowDown', {ctrlKey: true}, slider);
     press('ArrowUp', {ctrlKey: true}, slider);
-    press('KeyL', {ctrlKey: true}, slider);
+    press('KeyE', {ctrlKey: true}, slider);
     press('ArrowDown', {ctrlKey: true}, checkbox);
     expect(showState.openNextItem).toHaveBeenCalledTimes(2);
     expect(showState.openPreviousItem).toHaveBeenCalledTimes(1);

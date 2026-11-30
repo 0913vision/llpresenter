@@ -1,5 +1,6 @@
 import {StrictMode} from 'react';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,11 +11,20 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
-import {editorFixture} from '@fixtures/renderer/features/songs/editorFixture';
-import {seedSampleService} from '@fixtures/renderer/session/sampleService';
+import type {SongId} from '@core/schema/common/ids';
+import {
+  editorFixture,
+  editorSong,
+} from '@fixtures/renderer/features/songs/editorFixture';
+import {
+  sampleService,
+  seedSampleService,
+} from '@fixtures/renderer/session/sampleService';
 import {createMemoryColumnWidthStore} from '@renderer/app/shell/columns/columnWidthStore';
 import {useLive} from '@renderer/session/live';
-import {applyService} from '@renderer/session/show/show';
+import {applyService, openItem} from '@renderer/session/show/show';
+import {closeSongDraft} from '@renderer/features/songs/draft';
+import {usePrepTarget} from '@renderer/session/prepTarget';
 import {App} from '@renderer/app/App';
 import {useClearKeys} from '@renderer/features/presentation/keyboard/clearKeys';
 import * as clearState from '@renderer/session/show/clear';
@@ -36,6 +46,7 @@ const sessions: ControlSession[] = [];
 function mountApp() {
   const fixture = editorFixture();
   const send = vi.spyOn(fixture.api.live, 'send');
+  const getSong = vi.spyOn(fixture.api.songs, 'get');
   const openPreferences = vi.spyOn(fixture.api.window, 'openPreferences');
   window.llp = fixture.api;
   const session = new ControlSession(fixture.api);
@@ -48,7 +59,7 @@ function mountApp() {
       />
     </StrictMode>,
   );
-  return {send, openPreferences};
+  return {send, getSong, openPreferences, session};
 }
 
 beforeEach(() => {
@@ -59,6 +70,8 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   for (const session of sessions.splice(0)) session.dispose();
+  closeSongDraft();
+  usePrepTarget.setState({target: null, request: 0, requested: 'prep'});
   applyService(null);
   useLive.setState({state: null});
   delete window.llp;
@@ -119,6 +132,75 @@ it('leaves a focused text field in control of number keys', () => {
   ).toBe(true);
   expect(fireEvent.keyDown(field, {key: '1', code: 'Digit1'})).toBe(true);
   expect(toolbar.getByRole('tab', {selected: true}).textContent).toBe('준비');
+});
+
+function seedSongReference(songId: SongId): void {
+  applyService({
+    ...sampleService,
+    revision: sampleService.revision + 1,
+    rows: sampleService.rows.map(row =>
+      row.id === 'song-morning' ? {...row, song: songId} : row,
+    ),
+  });
+}
+
+it.each(['진행', '준비'])(
+  'opens and selects the referenced song in 라이브러리 from %s without output',
+  async workspace => {
+    const {song} = editorSong(2);
+    seedSongReference(song.id);
+    const {send} = mountApp();
+    fireEvent.click(screen.getByRole('tab', {name: workspace}));
+    act(() => openItem('song-morning'));
+
+    fireEvent.keyDown(document.body, {code: 'KeyL', ctrlKey: true});
+
+    const toolbar = within(screen.getByRole('tablist', {name: '화면 전환'}));
+    await waitFor(() =>
+      expect(toolbar.getByRole('tab', {selected: true}).textContent).toBe(
+        '라이브러리',
+      ),
+    );
+    expect(
+      await screen.findByRole('option', {name: song.title, selected: true}),
+    ).toBeDefined();
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {name: '곡 제목'}).value,
+    ).toBe(song.title);
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
+it.each(['psalm-23', 'song-morning'])(
+  'leaves the workspace and notices alone when %s has no library document',
+  async itemId => {
+    seedSongReference(editorSong(3).song.id);
+    const {send, session} = mountApp();
+    await act(async () => openItem(itemId));
+    const notices = session.getNotices();
+
+    await act(async () => {
+      fireEvent.keyDown(document.body, {code: 'KeyL', ctrlKey: true});
+    });
+
+    expect(
+      screen.getByRole('tab', {name: '진행', selected: true}),
+    ).toBeDefined();
+    expect(session.getNotices()).toBe(notices);
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
+it('leaves Ctrl L to a focused text field even for an available song', () => {
+  seedSongReference(editorSong(2).song.id);
+  const {getSong} = mountApp();
+  act(() => openItem('song-morning'));
+  render(<TextField aria-label="이름" value="" onChange={vi.fn()} />);
+  const field = screen.getByRole('textbox', {name: '이름'});
+  field.focus();
+
+  expect(fireEvent.keyDown(field, {code: 'KeyL', ctrlKey: true})).toBe(true);
+  expect(getSong).not.toHaveBeenCalled();
 });
 
 it('opens 환경설정 from the LoveLight menu without an output command', async () => {

@@ -38,6 +38,8 @@ export interface ShortcutCommand {
   readonly defaults: readonly KeyBinding[];
   readonly scopedBindings?: readonly ScopedBinding[];
   readonly priority: CommandPriority;
+  /** Set to false when the command yields every key to a focused text field. */
+  readonly textAllowed?: false;
   readonly repeat: boolean;
   readonly output: boolean;
 }
@@ -51,6 +53,13 @@ type CommandDefinition = readonly [
   contexts: readonly CommandContext[],
   keys: readonly DefaultKey[],
 ];
+
+const TEXT_FIELD_COMMANDS: ReadonlySet<string> = new Set([
+  'clear.undo',
+  'service.revealLive',
+  'service.revealLibrary',
+  'bible.splitEdit',
+]);
 
 function parseKey(key: string): KeyBinding {
   const parts = key.split(' ');
@@ -84,6 +93,7 @@ function command([
     contexts,
     defaults,
     ...(scopedBindings.length === 0 ? {} : {scopedBindings}),
+    ...(TEXT_FIELD_COMMANDS.has(id) ? {textAllowed: false} : {}),
     priority:
       id.startsWith('clear.') && id !== 'clear.undo'
         ? 'clear'
@@ -152,14 +162,14 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
       '출력 중인 항목 열기',
       '예배 순서',
       ['show'],
-      ['ctrl KeyL'],
+      ['ctrl KeyE'],
     ],
     [
       'service.revealLibrary',
       '라이브러리에서 열기',
       '예배 순서',
-      ['control'],
-      [],
+      ['show', 'prep'],
+      ['ctrl KeyL'],
     ],
     ['service.switcher', '예배 열기', '예배 순서', ['control'], ['ctrl KeyO']],
     ['service.quickAdd', '항목 추가', '예배 순서', ['control'], []],
@@ -242,7 +252,7 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
       ['ctrl Digit3'],
     ],
     ['workspace.themes', '테마', '작업 공간', ['control'], ['ctrl Digit4']],
-    ['bible.splitEdit', '절 나누기', '성경', ['show', 'prep'], ['ctrl KeyE']],
+    ['bible.splitEdit', '절 나누기', '성경', ['show', 'prep'], ['ctrl KeyT']],
     [
       'workspace.screens',
       '화면 설정',
