@@ -10,6 +10,7 @@ import {
   resetTooltips,
 } from '@fixtures/renderer/ui/tooltipTesting';
 import {Toolbar} from '@renderer/app/shell/toolbar/Toolbar';
+import {commandBindingStore} from '@renderer/ui/keys/commandBindings';
 import {renderWithScreenSummaries as render} from '@fixtures/renderer/platform/screenSummaries';
 import {ScreenSummariesContext} from '@renderer/platform/screens/ScreenSummaries';
 import type {ScreenSummary} from '@renderer/platform/screens/screenSummary';
@@ -31,6 +32,20 @@ afterEach(() => {
   useLive.setState({state: null});
   delete window.llp;
   vi.unstubAllGlobals();
+  commandBindingStore.set({});
+});
+
+it('shows the workspace shortcut in a tab tooltip and follows saved keys', async () => {
+  render(<Toolbar sizeClass="narrow" workspace="show" onWorkspace={vi.fn()} />);
+  const library = screen.getByRole('tab', {name: '라이브러리'});
+  expect((await hoverForTooltip(library))?.textContent).toBe(
+    '라이브러리Ctrl 3',
+  );
+  expect(library.getAttribute('aria-keyshortcuts')).toBe('Control+3');
+  act(() =>
+    commandBindingStore.set({'workspace.library': [{code: 'F8', mods: []}]}),
+  );
+  expect(screen.getByRole('tooltip').textContent).toBe('라이브러리F8');
 });
 
 const manyScreens: readonly ScreenSummary[] = Array.from(

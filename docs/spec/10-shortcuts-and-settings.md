@@ -138,13 +138,13 @@ The Windows keys of every row in S1, and what this app does with each.
 | Show Triggered Presentation                                                    | Ctrl L                                                                                  | 출력 중인 항목 열기, Ctrl L (same idea)                                                         |
 | Reveal in Library                                                              | Ctrl Alt L                                                                              | 라이브러리에서 열기, Ctrl Alt L (same idea)                                                     |
 | Show Slide on Stage Display Only                                               | Ctrl 0                                                                                  | None. The app has no stage-only 슬라이드 output. Later if needed.                               |
-| Toggle Output Screens On/Off                                                   | Ctrl 1                                                                                  | 청중 화면 출력, Ctrl 1 (same, Kept)                                                             |
-| Open the Edit Looks Screen                                                     | Ctrl Shift 1                                                                            | 테마 편집, no default key (the 테마 editor has no ProPresenter-style key)                       |
-| Toggle Stage Display Screens On/Off                                            | Ctrl 2                                                                                  | 무대 화면 출력, Ctrl 2 (same, Kept)                                                             |
-| Open Edit Layouts Screen                                                       | Ctrl 4                                                                                  | 테마 편집, no default key (the 테마 editor holds the layouts of all screens)                    |
+| Toggle Output Screens On/Off                                                   | Ctrl 1                                                                                  | 청중 화면 출력, no default key.                                                                 |
+| Open the Edit Looks Screen                                                     | Ctrl Shift 1                                                                            | 테마 opens with Ctrl 4.                                                                         |
+| Toggle Stage Display Screens On/Off                                            | Ctrl 2                                                                                  | 무대 화면 출력, no default key.                                                                 |
+| Open Edit Layouts Screen                                                       | Ctrl 4                                                                                  | 테마, Ctrl 4. The editor holds the layouts of all screens.                                      |
 | Open Configure Screens Window                                                  | Ctrl Alt 1                                                                              | 화면 설정, Ctrl Alt 1 (same idea: the 화면 설정 workspace)                                      |
-| Open Show Mode                                                                 | Ctrl S                                                                                  | 진행, Ctrl S (same; open question 1)                                                            |
-| Open Edit Mode, Open Reflow Mode                                               | Ctrl E, Ctrl R                                                                          | 준비, Ctrl E and Ctrl R (the song editor follows the Reflow editor, 05)                         |
+| Open Show Mode                                                                 | Ctrl S                                                                                  | 진행, Ctrl 1 or Ctrl S.                                                                         |
+| Open Edit Mode, Open Reflow Mode                                               | Ctrl E, Ctrl R                                                                          | 준비, Ctrl 2 or Ctrl R. The song editor follows the Reflow editor (05).                         |
 | Open Bibles Mode                                                               | Ctrl Alt B                                                                              | 성경 구절 찾기, Ctrl B, focuses the Bible field in 빠른 실행                                    |
 | Open Timers, Messages, Props                                                   | Ctrl Shift C, Ctrl M, Ctrl Shift P                                                      | The 타이머, 메시지, and 그래픽 tabs of 진행 도구 (same keys)                                    |
 | Open Stage                                                                     | Alt S                                                                                   | None. There is no 무대 tab; the stage message is at the top of 메시지                           |
@@ -288,8 +288,8 @@ Notes from the current versions (S6):
 ## Shortcut system
 
 빠른 실행 has ten configurable recent-passage commands, defaulting to Alt+1
-through Alt+9 and Alt+0 in 진행. Ctrl+1 and Ctrl+2 continue to toggle 청중 and
-무대.
+through Alt+9 and Alt+0 in 진행. Ctrl 1 through Ctrl 4 switch to 진행, 준비,
+라이브러리, and 테마.
 
 This section is decided (see "Decision status"). "(decided)" marks a choice that
 has no ProPresenter source, so this proposal's choice applies.
@@ -311,9 +311,9 @@ has no ProPresenter source, so this proposal's choice applies.
   and Key Mappings need a modifier (S2, S4 p. 58). It also means slide hot keys
   and commands can never collide, and typing in the wrong place never outputs
   anything by a letter.
-- **Live keys stay where ProPresenter has them.** F1 to F6, →, ←, Space, Ctrl 1,
-  and Ctrl 2 keep the ProPresenter keys (S1). Operators who move between the two
-  apps keep their habits.
+- **Live navigation and clear keys.** F1 to F6, →, ←, and Space keep the
+  ProPresenter keys (S1). Ctrl 1 through Ctrl 4 switch toolbar tabs in order. A
+  focused text field keeps number keys.
 - **Defaults only where a key earns it.** A command gets a default key when it's
   used during a service or very often, and the key is safe to press by mistake.
   Every other command exists in the list with no default, so the operator can
@@ -432,7 +432,7 @@ Rules this precedence replaces or narrows:
 | 진행, no text field                                | Yes             | Only a user-assigned key (03) | Yes                                                                                                  | Yes                                 | Edit undo for editable lists      |
 | 진행, the 슬라이드 grid or the 예배 순서 list      | Yes             | Only a user-assigned key (03) | Yes. The grid passes ↑, ↓ to the slide commands; the list keeps ↑, ↓, Home, End, and Enter (rule 5). | Yes                                 | Edit undo for editable lists      |
 | 진행, another control with keyboard focus          | Yes             | Only a user-assigned key (03) | Only keys the control doesn't use (rule 6)                                                           | Yes                                 | Edit undo for editable lists      |
-| 준비, no text field                                | Yes             | Only a user-assigned key (03) | Only commands with a modifier (Ctrl 1, Ctrl 2, 테마 keys, item keys)                                 | Yes                                 | Yes, in their context             |
+| 준비, no text field                                | Yes             | Only a user-assigned key (03) | Only commands with a modifier (theme or item keys, for example)                                      | Yes                                 | Yes, in their context             |
 | 화면 설정, no text field                           | Yes             | Only a user-assigned key (03) | Only commands with a modifier                                                                        | Yes                                 | Yes, in their context             |
 | Any text field                                     | Yes             | No                            | Only commands with Ctrl or Alt that aren't text editing keys                                         | Yes (Ctrl and Alt commands)         | Text editing keys go to the field |
 | An open menu                                       | Yes             | No                            | No                                                                                                   | No                                  | No                                |
@@ -544,7 +544,7 @@ The page in 06 stays. This proposal changes these points:
     "format": "llsettings.shortcuts",
     "schemaVersion": 1,
     "bindings": {
-      "output.audience": [{"code": "Digit1", "mods": ["ctrl"]}],
+      "output.audience": [{"code": "F8", "mods": []}],
       "theme.5d2f...": [{"code": "Digit2", "mods": ["alt"]}],
       "show.next": []
     }
@@ -659,15 +659,15 @@ decision; no equivalent generic ProPresenter panel command is claimed.
 
 #### 화면 (screen outputs)
 
-| Command                            | ID                           | Default | ProPresenter                                | Basis and reason                                                                                                                         | Works in | Ver. |
-| ---------------------------------- | ---------------------------- | ------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| 청중 화면 출력                     | `output.audience`            | Ctrl 1  | Toggle Output Screens On/Off, Ctrl 1        | Decided, follows ProPresenter (Kept, 03 and 06). Turns the 청중 화면 outputs on or off together, and leaves 방송 화면 alone (S4 p. 172). | All      | 1    |
-| 방송 화면 출력                     | `output.broadcast`           | None    | none                                        | Independent broadcast toggle. No matching key in S1, S22, S23, S9 or S24; stays user-assigned.                                           | All      | 1    |
-| 무대 화면 출력                     | `output.stage`               | Ctrl 2  | Toggle Stage Display Screens On/Off, Ctrl 2 | Decided, follows ProPresenter (Kept)                                                                                                     | All      | 1    |
-| (screen name) 출력, one per screen | `output.screen.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. The toolbar has one button per screen. Turns one screen's output on or off.                       | All      | 1    |
-| 모니터 다시 찾기                   | `screens.redetect`           | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (08).                                                  | All      | 1    |
-| 크게 보기, one per screen          | `preview.focus.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. Makes that screen the large preview (04).                                                         | 진행     | 1    |
-| 창 보기 (show the fallback window) | `screens.showFallbackWindow` | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (03, 08).                                              | All      | 1    |
+| Command                            | ID                           | Default | ProPresenter                                | Basis and reason                                                                                                   | Works in | Ver. |
+| ---------------------------------- | ---------------------------- | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | ---- |
+| 청중 화면 출력                     | `output.audience`            | None    | Toggle Output Screens On/Off, Ctrl 1        | Assignable. Toggles the 청중 화면 output group (03 and 06).                                                        | All      | 1    |
+| 방송 화면 출력                     | `output.broadcast`           | None    | none                                        | Independent broadcast toggle. No matching key in S1, S22, S23, S9 or S24; stays user-assigned.                     | All      | 1    |
+| 무대 화면 출력                     | `output.stage`               | None    | Toggle Stage Display Screens On/Off, Ctrl 2 | Assignable. Toggles the 무대 화면 output group.                                                                    | All      | 1    |
+| (screen name) 출력, one per screen | `output.screen.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. The toolbar has one button per screen. Turns one screen's output on or off. | All      | 1    |
+| 모니터 다시 찾기                   | `screens.redetect`           | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (08).                            | All      | 1    |
+| 크게 보기, one per screen          | `preview.focus.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. Makes that screen the large preview (04).                                   | 진행     | 1    |
+| 창 보기 (show the fallback window) | `screens.showFallbackWindow` | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (03, 08).                        | All      | 1    |
 
 #### 테마
 
@@ -703,13 +703,14 @@ No command changes the live 테마: 준비 sets each item's 테마.
 
 #### 작업 공간 (workspaces)
 
-| Command   | ID                  | Default      | ProPresenter                                     | Basis and reason                                                                                                                                                                | Works in | Ver. |
-| --------- | ------------------- | ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| 진행      | `workspace.show`    | Ctrl S       | Open Show Mode, Ctrl S                           | Decided, follows ProPresenter. The app has no save command (01), so Ctrl S is free. In the 테마 workspace, Ctrl S runs 저장 instead. Open question 1.                           | All      | 1    |
-| 준비      | `workspace.prep`    | Ctrl R       | Open Edit Mode, Ctrl E; Open Reflow Mode, Ctrl R | Decided, follows ProPresenter. 준비 holds the song editor modeled on the Reflow editor (05). Electron's default reload key is gone (see "Fixed behaviors").                     | All      | 1    |
-| 화면 설정 | `workspace.screens` | Ctrl Alt 1   | Open Configure Screens Window, Ctrl Alt 1        | Decided, follows ProPresenter                                                                                                                                                   | All      | 1    |
-| 테마 편집 | `workspace.themes`  | None         | None                                             | Decided, no ProPresenter source found for a key. Opens the 테마 workspace with the 테마 editor.                                                                                 | All      | 1    |
-| 미디어    | `workspace.media`   | Ctrl Shift V | Open Media Bin, Ctrl Shift V                     | Decided, follows ProPresenter. Shows or hides the shared bottom 미디어 bin in 진행 and 준비 (01, 04, 05). Inside a text field, Ctrl Shift V stays the plain paste of the field. | All      | 1    |
+| Command    | ID                  | Default        | ProPresenter                              | Basis and reason                                                                                                                                                                | Works in | Ver. |
+| ---------- | ------------------- | -------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
+| 진행       | `workspace.show`    | Ctrl 1, Ctrl S | Open Show Mode, Ctrl S                    | Toolbar tab 1. Ctrl S stays with the active song or theme editor's save command.                                                                                                | All      | 1    |
+| 준비       | `workspace.prep`    | Ctrl 2, Ctrl R | Open Reflow Mode, Ctrl R                  | Toolbar tab 2.                                                                                                                                                                  | All      | 1    |
+| 화면 설정  | `workspace.screens` | Ctrl Alt 1     | Open Configure Screens Window, Ctrl Alt 1 | Decided, follows ProPresenter                                                                                                                                                   | All      | 1    |
+| 라이브러리 | `workspace.library` | Ctrl 3         | None                                      | Toolbar tab 3.                                                                                                                                                                  | All      | 1    |
+| 테마       | `workspace.themes`  | Ctrl 4         | Open Edit Layouts Screen, Ctrl 4          | Toolbar tab 4.                                                                                                                                                                  | All      | 1    |
+| 미디어     | `workspace.media`   | Ctrl Shift V   | Open Media Bin, Ctrl Shift V              | Decided, follows ProPresenter. Shows or hides the shared bottom 미디어 bin in 진행 and 준비 (01, 04, 05). Inside a text field, Ctrl Shift V stays the plain paste of the field. | All      | 1    |
 
 - Switching workspaces never changes the output (01), so these keys are safe to
   press by mistake during a service.
@@ -821,16 +822,16 @@ documented in those tables, not that a product cannot perform it.
 | Commands                                                                                                          | Decision and source                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `show.first`, `show.last`                                                                                         | Home, End (S22; also S9). Output the first or last tile of the open presentation. No open item or no tiles means no action. Text fields and focused lists keep their Home/End keys.                                         |
-| `output.audience`, `output.stage`                                                                                 | Ctrl 1, Ctrl 2 (S1). Existing output-group toggles; repeat stays disabled.                                                                                                                                                  |
+| `output.audience`, `output.stage`                                                                                 | None. Both output-group toggles are assignable.                                                                                                                                                                             |
 | `tools.timers`, `tools.messages`, `tools.props`, `tools.actionPalette`, `bible.focus`, `app.preferences`          | S1 defaults from the command tables. Opening a tool or settings does not change output.                                                                                                                                     |
 | `audio.playPause`                                                                                                 | Alt P (S22). Applies to audio transport here. Omit the Ctrl Space alternative because input methods use it (S24).                                                                                                           |
-| `output.broadcast`                                                                                                | None. S1 has no separate broadcast toggle; S22, S23, S9 and S24 provide no counterpart. Do not invent Ctrl 3.                                                                                                               |
+| `output.broadcast`                                                                                                | None. The broadcast output-group toggle is assignable.                                                                                                                                                                      |
 | `item.stop`                                                                                                       | None. Removes/restores only the current item's content (12). S1 clears, S22's Esc ends a show and B blacks a slide, and S9's Ctrl B blacks output; none has this toggle's scope. Esc is also reserved for cancellation.     |
 | `clear.undo`, `stage.hideMessage`                                                                                 | None. Edit undo in S1/S23/S9/S24 does not undo live output; no stage-message hide key found. Keep the clear-undo decision.                                                                                                  |
 | `service.revealLibrary`, `media.nextBackground`, `media.previousBackground`                                       | None until handlers exist. S1 offers Ctrl Alt L and Alt arrows, but the registry entries currently have no executable handler and are hidden in settings.                                                                   |
 | `service.quickAdd`                                                                                                | None. No matching command key or handler yet.                                                                                                                                                                               |
 | `screens.redetect`, `screens.showFallbackWindow`, `screens.identify`                                              | None. No matching key found; recovery/setup actions without handlers.                                                                                                                                                       |
-| `workspace.themes`                                                                                                | None. S1's Looks/layout editors and S23's ribbon theme selection are different operations; no matching shortcut.                                                                                                            |
+| `workspace.show`, `workspace.prep`, `workspace.library`, `workspace.themes`                                       | Ctrl 1 through Ctrl 4, in toolbar order.                                                                                                                                                                                    |
 | `tools.showing`, `tools.audio`, `tools.macros`                                                                    | None. No matching tab key found; showing also has no handler.                                                                                                                                                               |
 | `audio.next`, `audio.previous`, `audio.fadeOut`, `audio.toggleRepeat`                                             | None. No matching key found; S22's media bookmarks, seeking and stop are not playlist navigation, fade-out or repeat.                                                                                                       |
 | `stage.sendMessage`, `message.send`, `macro.new`                                                                  | None. No matching global key; keep field-local Enter for sending. An accidental send or macro creation is undesirable.                                                                                                      |
@@ -864,7 +865,7 @@ same place. Native window and field keys are identified separately.
 | Alt →, Alt ←                                | 이름표 오른쪽으로, 이름표 왼쪽으로                           | Chip strip in 준비 (no overlap with 진행)                      |
 | Ctrl Z                                      | 실행 취소 (edit undo only)                                   | 진행 list edits, 준비 and 테마; no clear undo                  |
 | Ctrl Y, Ctrl Shift Z                        | 다시 실행                                                    | Editable lists, 준비 edits, text fields                        |
-| Ctrl 1, Ctrl 2                              | 청중 화면 출력, 무대 화면 출력                               | All                                                            |
+| Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4              | 진행, 준비, 라이브러리, 테마                                 | All                                                            |
 | Ctrl Alt 1                                  | 화면 설정                                                    | All                                                            |
 | Ctrl 0                                      | 화면 확대 기본값 (100%)                                      | All control windows                                            |
 | Ctrl +, Ctrl -                              | 화면 확대, 화면 축소                                         | All control windows; physical aliases listed under "Conflicts" |

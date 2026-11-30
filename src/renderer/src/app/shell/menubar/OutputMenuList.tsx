@@ -7,7 +7,6 @@ import {Menu} from '@renderer/ui/menus/Menu';
 import {useScreenSummaries} from '@renderer/platform/screens/ScreenSummaries';
 import {outputMenuEntries} from './outputMenuEntries';
 import type {WarningScreen} from './MenuBar';
-import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 
 /** The 출력 menu, opened from the menu bar. */
 export function OutputMenuList({
@@ -16,14 +15,12 @@ export function OutputMenuList({
   onClose,
   warnings,
   onShowWarning,
-  onWorkspace,
 }: {
   readonly anchor: HTMLElement | null;
   readonly returnTo?: HTMLElement | null | undefined;
   readonly onClose: () => void;
   readonly warnings: readonly WarningScreen[];
   readonly onShowWarning: (id: string) => void;
-  readonly onWorkspace: ((workspace: Workspace) => void) | undefined;
 }): JSX.Element | null {
   const screens = useScreenSummaries();
   const outputs = useOutputs();
@@ -40,11 +37,6 @@ export function OutputMenuList({
   });
   useMenuShortcuts(entries);
   useWindowShortcuts([
-    {
-      id: 'workspace.themes',
-      when: () => onWorkspace !== undefined,
-      run: () => onWorkspace?.('screens'),
-    },
     ...screens.map(screen => ({
       id: `output.screen.${screen.id}`,
       run: () => {

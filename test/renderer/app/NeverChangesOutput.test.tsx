@@ -5,6 +5,8 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -74,6 +76,49 @@ it('sends no output command for any workspace switch', () => {
   }
 
   expect(send).not.toHaveBeenCalled();
+});
+
+it('switches to each toolbar tab with Ctrl 1 through Ctrl 4 from any tab', async () => {
+  const {send} = mountApp();
+  const toolbar = within(screen.getByRole('tablist', {name: '화면 전환'}));
+  const tabs = ['진행', '준비', '라이브러리', '테마'];
+  expect(toolbar.getAllByRole('tab').map(tab => tab.textContent)).toEqual(tabs);
+  for (const start of tabs) {
+    for (const [index, target] of tabs.entries()) {
+      fireEvent.click(toolbar.getByRole('tab', {name: start}));
+      await waitFor(() =>
+        expect(toolbar.getByRole('tab', {selected: true}).textContent).toBe(
+          start,
+        ),
+      );
+      const digit = String(index + 1);
+      fireEvent.keyDown(document.body, {
+        key: digit,
+        code: `Digit${digit}`,
+        ctrlKey: true,
+      });
+      await waitFor(() =>
+        expect(toolbar.getByRole('tab', {selected: true}).textContent).toBe(
+          target,
+        ),
+      );
+    }
+  }
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('leaves a focused text field in control of number keys', () => {
+  mountApp();
+  const toolbar = within(screen.getByRole('tablist', {name: '화면 전환'}));
+  fireEvent.click(toolbar.getByRole('tab', {name: '준비'}));
+  render(<TextField aria-label="이름" value="" onChange={vi.fn()} />);
+  const field = screen.getByRole('textbox', {name: '이름'});
+  field.focus();
+  expect(
+    fireEvent.keyDown(field, {key: '1', code: 'Digit1', ctrlKey: true}),
+  ).toBe(true);
+  expect(fireEvent.keyDown(field, {key: '1', code: 'Digit1'})).toBe(true);
+  expect(toolbar.getByRole('tab', {selected: true}).textContent).toBe('준비');
 });
 
 it('opens 환경설정 from the LoveLight menu without an output command', async () => {

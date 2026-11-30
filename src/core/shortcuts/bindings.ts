@@ -1,5 +1,9 @@
 import type {KeyBinding, ShortcutsFile} from '@core/schema/app/shortcuts';
-import {shortcutCommands, type ShortcutCommand} from './registry';
+import {
+  shortcutCommands,
+  type CommandContext,
+  type ShortcutCommand,
+} from './registry';
 
 const commandsById = new Map(
   shortcutCommands.map(command => [command.id, command]),
@@ -70,14 +74,25 @@ export function commandBindings(
   return overrides[id] ?? shortcutCommand(id)?.defaults ?? [];
 }
 
+/** The contexts of one key, falling back to the command's contexts. */
+export function bindingContexts(
+  command: ShortcutCommand,
+  binding: KeyBinding,
+): readonly CommandContext[] {
+  const scoped = command.scopedBindings?.find(
+    entry => bindingKey(entry.binding) === bindingKey(binding),
+  );
+  return scoped?.contexts ?? command.contexts;
+}
+
 function contextsOverlap(
-  first: ShortcutCommand,
-  second: ShortcutCommand,
+  first: readonly CommandContext[],
+  second: readonly CommandContext[],
 ): boolean {
   return (
-    first.contexts.includes('control') ||
-    second.contexts.includes('control') ||
-    first.contexts.some(context => second.contexts.includes(context))
+    first.includes('control') ||
+    second.includes('control') ||
+    first.some(context => second.includes(context))
   );
 }
 
@@ -98,7 +113,10 @@ export function shortcutConflicts(
     for (const binding of commandBindings(command.id, overrides)) {
       const key = bindingKey(binding);
       const previous = owners.get(key) ?? [];
-      const first = previous.find(owner => contextsOverlap(owner, command));
+      const contexts = bindingContexts(command, binding);
+      const first = previous.find(owner =>
+        contextsOverlap(bindingContexts(owner, binding), contexts),
+      );
       if (first !== undefined) {
         conflicts.push({first: first.id, second: command.id, binding});
       } else {

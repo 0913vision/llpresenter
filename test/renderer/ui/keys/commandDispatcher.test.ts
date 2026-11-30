@@ -64,8 +64,8 @@ describe('dispatchShortcut', () => {
     owner.unmount();
   });
   it.each([
-    ['output.audience', 'Digit1', {ctrlKey: true}],
-    ['output.stage', 'Digit2', {ctrlKey: true}],
+    ['workspace.show', 'Digit1', {ctrlKey: true}],
+    ['workspace.prep', 'Digit2', {ctrlKey: true}],
     ['audio.playPause', 'KeyP', {altKey: true}],
   ])(
     'runs %s once using its physical default and respects composition',

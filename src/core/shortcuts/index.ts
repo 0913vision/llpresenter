@@ -1,4 +1,5 @@
 export {
+  bindingContexts,
   bindingKey,
   commandBindings,
   objectShortcutCommand,

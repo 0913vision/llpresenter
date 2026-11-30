@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
+  bindingContexts,
   commandBindings,
   shortcutCommand,
   matchesBinding,
@@ -146,13 +147,17 @@ export function currentWorkspace(): string | null | undefined {
 export function fitsWorkspace(
   handler: WindowShortcut,
   workspace: string | null | undefined,
+  binding?: KeyBinding,
 ): boolean {
   const spec = shortcutCommand(handler.id);
   return (
     workspace === undefined ||
     workspace === null ||
     spec === undefined ||
-    spec.contexts.some(
+    (binding === undefined
+      ? spec.contexts
+      : bindingContexts(spec, binding)
+    ).some(
       context =>
         context === 'control' ||
         context === workspace ||
@@ -200,10 +205,19 @@ interface Press {
 function pressesHandlerKey(handler: WindowShortcut, press: Press): boolean {
   const {event} = press;
   const slideCode = slideCodeOf(handler.id);
-  if (slideCode !== null) return sourceSlideCode(event) === slideCode;
+  if (slideCode !== null) {
+    return (
+      fitsWorkspace(handler, press.workspace) &&
+      sourceSlideCode(event) === slideCode
+    );
+  }
   const bindings =
     handler.fixedBindings ?? commandBindings(handler.id, press.overrides);
-  return bindings.some(binding => matchesBinding(event, binding));
+  return bindings.some(
+    binding =>
+      matchesBinding(event, binding) &&
+      fitsWorkspace(handler, press.workspace, binding),
+  );
 }
 
 /** Whether another command had this key first, and keeps it. */
@@ -226,7 +240,6 @@ function pressAction(
   const {event} = press;
   const spec = shortcutCommand(handler.id);
   if (
-    !fitsWorkspace(handler, press.workspace) ||
     ('llpOutput' in event &&
       event.llpOutput === true &&
       spec?.output !== true &&

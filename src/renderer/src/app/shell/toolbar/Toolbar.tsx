@@ -13,10 +13,20 @@ import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
 import type {SizeClass} from '@core/schema/app/appConfig';
 
 const workspaceTabs: ReadonlyArray<ToolbarTab<WorkspaceTab>> = [
-  {value: 'show', icon: 'slides', label: '진행'},
-  {value: 'prep', icon: 'edit', label: '준비'},
-  {value: 'library', icon: 'song', label: '라이브러리'},
-  {value: 'screens', icon: 'layers', label: '테마'},
+  {value: 'show', icon: 'slides', label: '진행', command: 'workspace.show'},
+  {value: 'prep', icon: 'edit', label: '준비', command: 'workspace.prep'},
+  {
+    value: 'library',
+    icon: 'song',
+    label: '라이브러리',
+    command: 'workspace.library',
+  },
+  {
+    value: 'screens',
+    icon: 'layers',
+    label: '테마',
+    command: 'workspace.themes',
+  },
 ];
 
 const INLINE_OUTPUT_LIMIT = 3;

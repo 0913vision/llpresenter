@@ -19,6 +19,11 @@ export type CommandContext =
  */
 export type CommandPriority = 'clear' | 'zoom' | 'normal';
 
+interface ScopedBinding {
+  readonly binding: KeyBinding;
+  readonly contexts: readonly CommandContext[];
+}
+
 /**
  * A command that a key can run: its id, name, group, where it is offered,
  * default keys, priority, whether a held key repeats it, and whether it acts on
@@ -30,18 +35,31 @@ export interface ShortcutCommand {
   readonly group: string;
   readonly contexts: readonly CommandContext[];
   readonly defaults: readonly KeyBinding[];
+  readonly scopedBindings?: readonly ScopedBinding[];
   readonly priority: CommandPriority;
   readonly repeat: boolean;
   readonly output: boolean;
 }
+
+type DefaultKey = string | readonly [string, readonly CommandContext[]];
 
 type CommandDefinition = readonly [
   id: string,
   name: string,
   group: string,
   contexts: readonly CommandContext[],
-  keys: readonly string[],
+  keys: readonly DefaultKey[],
 ];
+
+function parseKey(key: string): KeyBinding {
+  const parts = key.split(' ');
+  const code = parts.pop() ?? '';
+  const mods: KeyModifier[] = [];
+  if (parts.includes('ctrl')) mods.push('ctrl');
+  if (parts.includes('alt')) mods.push('alt');
+  if (parts.includes('shift')) mods.push('shift');
+  return {code, mods};
+}
 
 function command([
   id,
@@ -50,20 +68,21 @@ function command([
   contexts,
   keys,
 ]: CommandDefinition): ShortcutCommand {
+  const scopedBindings: ScopedBinding[] = [];
+  const defaults = keys.map(key => {
+    if (typeof key === 'string') return parseKey(key);
+    const [bindingText, contexts] = key;
+    const binding = parseKey(bindingText);
+    scopedBindings.push({binding, contexts});
+    return binding;
+  });
   return {
     id,
     name,
     group,
     contexts,
-    defaults: keys.map(key => {
-      const parts = key.split(' ');
-      const code = parts.pop() ?? '';
-      const mods: KeyModifier[] = [];
-      if (parts.includes('ctrl')) mods.push('ctrl');
-      if (parts.includes('alt')) mods.push('alt');
-      if (parts.includes('shift')) mods.push('shift');
-      return {code, mods};
-    }),
+    defaults,
+    ...(scopedBindings.length === 0 ? {} : {scopedBindings}),
     priority:
       id.startsWith('clear.') && id !== 'clear.undo'
         ? 'clear'
@@ -153,12 +172,11 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
     ['clear.undo', '되돌리기', '지우기', ['control'], []],
     ['item.stop', '항목 끄기', '지우기', ['control'], []],
     ['stage.hideMessage', '무대 메시지 지우기', '지우기', ['control'], []],
-    ['output.audience', '청중 화면 출력', '화면', ['control'], ['ctrl Digit1']],
+    ['output.audience', '청중 화면 출력', '화면', ['control'], []],
     ['output.broadcast', '방송 화면 출력', '화면', ['control'], []],
-    ['output.stage', '무대 화면 출력', '화면', ['control'], ['ctrl Digit2']],
+    ['output.stage', '무대 화면 출력', '화면', ['control'], []],
     ['screens.redetect', '모니터 다시 찾기', '화면', ['control'], []],
     ['screens.showFallbackWindow', '창 보기', '화면', ['control'], []],
-    ['workspace.themes', '테마 편집', '작업 공간', ['control'], []],
     ['panel.order', '예배 순서로', '패널 이동', ['show'], []],
     ['panel.slides', '슬라이드로', '패널 이동', ['show'], []],
     ['panel.quick', '빠른 실행으로', '패널 이동', ['show'], []],
@@ -201,8 +219,28 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
     ['message.send', '메시지 보내기', '진행 도구', ['show'], []],
     ['audio.toggleRepeat', '오디오 반복', '진행 도구', ['control'], []],
     ['macro.new', '새 매크로', '진행 도구', ['show'], []],
-    ['workspace.show', '진행', '작업 공간', ['show', 'prep'], ['ctrl KeyS']],
-    ['workspace.prep', '준비', '작업 공간', ['control'], ['ctrl KeyR']],
+    [
+      'workspace.show',
+      '진행',
+      '작업 공간',
+      ['control'],
+      ['ctrl Digit1', ['ctrl KeyS', ['show', 'prep']]],
+    ],
+    [
+      'workspace.prep',
+      '준비',
+      '작업 공간',
+      ['control'],
+      ['ctrl Digit2', 'ctrl KeyR'],
+    ],
+    [
+      'workspace.library',
+      '라이브러리',
+      '작업 공간',
+      ['control'],
+      ['ctrl Digit3'],
+    ],
+    ['workspace.themes', '테마', '작업 공간', ['control'], ['ctrl Digit4']],
     ['bible.splitEdit', '절 나누기', '성경', ['show', 'prep'], ['ctrl KeyE']],
     [
       'workspace.screens',

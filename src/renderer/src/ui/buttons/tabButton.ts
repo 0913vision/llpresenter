@@ -8,12 +8,14 @@ import {titleTooltip, useTooltip} from '../popups/Tooltip';
  */
 export function useTabButton({
   title,
+  command,
   disabled,
   selected,
   onSelect,
   onKeyDown,
 }: {
   readonly title: string | undefined;
+  readonly command?: string | undefined;
   readonly disabled: boolean;
   readonly selected: boolean;
   readonly onSelect: () => void;
@@ -22,7 +24,10 @@ export function useTabButton({
   readonly props: ComponentPropsWithoutRef<'button'>;
   readonly tooltip: ReactNode;
 } {
-  const {targetProps, tooltip} = useTooltip(titleTooltip(title));
+  const content = titleTooltip(title);
+  const {targetProps, tooltip} = useTooltip(
+    content === undefined ? undefined : {...content, command},
+  );
   const press = useButtonPress<HTMLButtonElement>({
     disabled,
     onPress: onSelect,

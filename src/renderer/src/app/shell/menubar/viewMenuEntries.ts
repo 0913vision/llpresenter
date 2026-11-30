@@ -42,6 +42,11 @@ export function viewMenuEntries({
     workspaceRow({id: 'show', label: '진행'}, onWorkspace),
     laterRow('workspace.slides', '슬라이드 편집기'),
     workspaceRow({id: 'prep', label: '준비'}, onWorkspace),
+    workspaceRow({id: 'library', label: '라이브러리'}, onWorkspace),
+    workspaceRow(
+      {id: 'screens', label: '테마', command: 'workspace.themes'},
+      onWorkspace,
+    ),
     laterRow('workspace.bible', '성경'),
     menuSeparator('slide-view'),
     laterRow('slide-view', '슬라이드 보기', {submenu: true}),
@@ -117,15 +122,20 @@ export function showViewMenuEntries(
 const VIEW_TOOLS: readonly ShowTool[] = SHOW_TOOLS.map(tool => tool.value);
 
 function workspaceRow(
-  row: {readonly id: Workspace; readonly label: string; readonly meta?: string},
+  row: {
+    readonly id: Workspace;
+    readonly label: string;
+    readonly command?: string;
+  },
   onWorkspace: ((workspace: Workspace) => void) | undefined,
 ): MenuItem {
+  const command = row.command ?? `workspace.${row.id}`;
   return {
     kind: 'item',
-    id: `workspace.${row.id}`,
+    id: command,
     label: row.label,
-    meta: shortcutText(`workspace.${row.id}`),
-    command: `workspace.${row.id}`,
+    meta: shortcutText(command),
+    command,
     ...menuAvailability(
       onWorkspace === undefined ? NOT_IN_THIS_WINDOW : undefined,
     ),

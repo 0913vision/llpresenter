@@ -98,8 +98,10 @@ describe('buildRows', () => {
   it.each([
     ['show.first', 'Home'],
     ['show.last', 'End'],
-    ['output.audience', 'Ctrl 1'],
-    ['output.stage', 'Ctrl 2'],
+    ['workspace.show', 'Ctrl 1'],
+    ['workspace.prep', 'Ctrl 2'],
+    ['workspace.library', 'Ctrl 3'],
+    ['workspace.themes', 'Ctrl 4'],
     ['tools.timers', 'Ctrl Shift C'],
     ['tools.messages', 'Ctrl M'],
     ['tools.props', 'Ctrl Shift P'],

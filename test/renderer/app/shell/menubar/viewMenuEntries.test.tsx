@@ -72,6 +72,8 @@ describe('the 보기 menu', () => {
     for (const id of [
       'workspace.show',
       'workspace.prep',
+      'workspace.library',
+      'workspace.themes',
       'tool.timer',
       'palette',
     ]) {
@@ -84,6 +86,34 @@ describe('the 보기 menu', () => {
       disabled: true,
       title: '이 창에서는 쓸 수 없음',
     });
+  });
+
+  it('shows the workspace tab shortcuts in toolbar order', () => {
+    const onWorkspace = vi.fn();
+    const rows = menuItems(
+      viewMenuEntries({
+        onWorkspace,
+        onMedia: undefined,
+        fullScreen: idleFullScreen,
+      }),
+    ).filter(
+      row =>
+        row.command?.startsWith('workspace.') &&
+        row.command !== 'workspace.media',
+    );
+    expect(rows.map(row => [row.label, row.meta])).toEqual([
+      ['진행', 'Ctrl 1'],
+      ['준비', 'Ctrl 2'],
+      ['라이브러리', 'Ctrl 3'],
+      ['테마', 'Ctrl 4'],
+    ]);
+    for (const row of rows) row.onSelect?.();
+    expect(onWorkspace.mock.calls).toEqual([
+      ['show'],
+      ['prep'],
+      ['library'],
+      ['screens'],
+    ]);
   });
 
   it('opens a 진행 도구 tab in 진행', () => {

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseShortcuts} from '@core/schema/app/shortcuts';
 import {
+  bindingContexts,
   commandBindings,
   shortcutCommand,
   shortcutConflicts,
@@ -13,7 +14,7 @@ import {
   sourceSlideCode,
   type PhysicalKeyPress,
 } from '@core/shortcuts/matching';
-import {shortcutNames} from '@core/shortcuts/keys';
+import {shortcutNames, shortcutPress} from '@core/shortcuts/keys';
 
 it('registers Item Off without a default key and accepts assigned theme commands', () => {
   expect(shortcutCommand('item.stop')).toMatchObject({
@@ -52,18 +53,55 @@ function press(overrides: Partial<PhysicalKeyPress> = {}): PhysicalKeyPress {
 }
 
 describe('shortcut registry', () => {
-  it('assigns Alt 1–0 to recent passages while retaining the output toggles', () => {
+  it('assigns Alt 1–0 to recent passages', () => {
     for (let index = 1; index <= 10; index += 1) {
       expect(commandBindings(`bible.recent${index}`, {})).toEqual([
         {code: `Digit${index % 10}`, mods: ['alt']},
       ]);
     }
-    expect(commandBindings('output.audience', {})).toEqual([
-      {code: 'Digit1', mods: ['ctrl']},
+  });
+  it.each([
+    ['workspace.show', 'Digit1', 'KeyS'],
+    ['workspace.prep', 'Digit2', 'KeyR'],
+    ['workspace.library', 'Digit3', undefined],
+    ['workspace.themes', 'Digit4', undefined],
+  ])('assigns and accepts the numbered default for %s', (id, code, alias) => {
+    const binding = {code, mods: ['ctrl']};
+    expect(commandBindings(id, {})).toEqual(
+      alias === undefined
+        ? [binding]
+        : [binding, {code: alias, mods: ['ctrl']}],
+    );
+    expect(shortcutPress(press({code, ctrlKey: true}))).toEqual({
+      kind: 'record',
+      binding,
+    });
+  });
+  it.each(['output.audience', 'output.stage'])(
+    'leaves %s unassigned and reports a saved key that conflicts with a default',
+    id => {
+      expect(shortcutCommand(id)?.defaults).toEqual([]);
+      const binding = {code: 'Digit1', mods: ['ctrl']} as const;
+      const overrides = {[id]: [binding]};
+      expect(commandBindings(id, overrides)).toEqual([binding]);
+      expect(shortcutConflicts(overrides)).toEqual([
+        {first: 'workspace.show', second: id, binding},
+      ]);
+    },
+  );
+  it('uses the configured context for a scoped key and command contexts for other keys', () => {
+    const show = shortcutCommand('workspace.show');
+    if (show === undefined) throw new Error('Missing workspace.show');
+    expect(bindingContexts(show, {code: 'KeyS', mods: ['ctrl']})).toEqual([
+      'show',
+      'prep',
     ]);
-    expect(commandBindings('output.stage', {})).toEqual([
-      {code: 'Digit2', mods: ['ctrl']},
+    expect(bindingContexts(show, {code: 'Digit1', mods: ['ctrl']})).toEqual([
+      'control',
     ]);
+    expect(
+      bindingContexts(show, {code: 'KeyS', mods: ['ctrl', 'shift']}),
+    ).toEqual(['control']);
   });
   it('opens the service picker with Ctrl O in every control workspace', () => {
     expect(shortcutCommand('service.switcher')).toMatchObject({
@@ -107,9 +145,10 @@ describe('shortcut registry', () => {
     expect(commandBindings('bible.splitEdit', {})).toEqual([
       {code: 'KeyE', mods: ['ctrl']},
     ]);
-    expect(commandBindings('workspace.prep', {})).toEqual([
-      {code: 'KeyR', mods: ['ctrl']},
-    ]);
+    expect(commandBindings('workspace.prep', {})).toContainEqual({
+      code: 'KeyR',
+      mods: ['ctrl'],
+    });
   });
   it('keeps unique IDs and schema-valid current defaults without conflicts', () => {
     expect(new Set(shortcutCommands.map(command => command.id)).size).toBe(
@@ -143,6 +182,7 @@ describe('shortcut registry', () => {
     );
     expect(commandBindings('show.next', bindings)).toEqual([]);
     expect(commandBindings('workspace.show', bindings)).toEqual([
+      {code: 'Digit1', mods: ['ctrl']},
       {code: 'KeyS', mods: ['ctrl']},
     ]);
     expect(commandBindings('future.command', bindings)).toEqual(

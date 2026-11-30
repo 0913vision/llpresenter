@@ -276,12 +276,10 @@ function OutputMenu({
   warnings,
   onShowWarning,
   control,
-  onWorkspace,
 }: {
   readonly warnings: readonly WarningScreen[];
   readonly onShowWarning: (screenId: string) => void;
   readonly control: MenuControl;
-  readonly onWorkspace: ((workspace: Workspace) => void) | undefined;
 }): JSX.Element {
   return (
     <>
@@ -292,7 +290,6 @@ function OutputMenu({
         onClose={control.close}
         warnings={warnings}
         onShowWarning={onShowWarning}
-        onWorkspace={onWorkspace}
       />
     </>
   );
@@ -521,7 +518,6 @@ export function MenuBar({
           warnings={warnings}
           onShowWarning={onShowWarning}
           control={controlFor(OUTPUT_MENU)}
-          onWorkspace={onWorkspace}
         />
         <PluginToolsMenu control={controlFor(PLUGIN_MENU)} />
         <EntryMenu

@@ -167,6 +167,7 @@ function ControlApp({
   useWindowShortcuts([
     ...workspaceShortcuts({
       onWorkspace,
+      onTab: tabs.onTab,
       onMedia,
       imported: prepActions.imported,
       editingSong: prepActions.editingSong,
@@ -204,7 +205,7 @@ function ControlApp({
       {update.dialog}
       <PanelBoundary label="메뉴 모음">
         <MenuBar
-          onWorkspace={onWorkspace}
+          onWorkspace={tabs.onTab}
           onMedia={onMedia}
           clipboardAvailable={
             textImport && (() => textImport.clipboardAvailable())

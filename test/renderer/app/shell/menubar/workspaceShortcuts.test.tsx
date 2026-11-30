@@ -1,4 +1,10 @@
-import {act, cleanup, renderHook} from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useMacroPalette} from '@renderer/features/tools/macros/actions/useMacroPalette';
@@ -11,7 +17,29 @@ afterEach(() => {
   useMacroPalette.getState().close();
 });
 
-describe('workspace defaults from S1', () => {
+describe('workspace shortcuts', () => {
+  it('keeps Ctrl S with theme save and lets Ctrl 1 open Show from Theme', () => {
+    const onTab = vi.fn();
+    const save = vi.fn();
+    const {container} = render(<main data-workspace-layout="screens" />);
+    renderHook(() =>
+      useWindowShortcuts([
+        ...workspaceShortcuts({
+          onWorkspace: vi.fn(),
+          onTab,
+          onMedia: vi.fn(),
+          imported: false,
+        }),
+        {id: 'theme.save', run: save},
+      ]),
+    );
+    fireEvent.keyDown(container, {code: 'KeyS', ctrlKey: true});
+    expect(save).toHaveBeenCalledOnce();
+    expect(onTab).not.toHaveBeenCalled();
+    fireEvent.keyDown(container, {code: 'Digit1', ctrlKey: true});
+    expect(onTab).toHaveBeenCalledExactlyOnceWith('show');
+  });
+
   it('keeps Ctrl S in the inline song editor instead of switching to 진행', () => {
     const onWorkspace = vi.fn();
     const save = vi.fn();
@@ -19,6 +47,7 @@ describe('workspace defaults from S1', () => {
       useWindowShortcuts([
         ...workspaceShortcuts({
           onWorkspace,
+          onTab: onWorkspace,
           onMedia: vi.fn(),
           imported: false,
           editingSong: true,
@@ -44,7 +73,12 @@ describe('workspace defaults from S1', () => {
     const onWorkspace = vi.fn();
     renderHook(() =>
       useWindowShortcuts(
-        workspaceShortcuts({onWorkspace, onMedia: vi.fn(), imported: false}),
+        workspaceShortcuts({
+          onWorkspace,
+          onTab: onWorkspace,
+          onMedia: vi.fn(),
+          imported: false,
+        }),
       ),
     );
     act(() => {
@@ -67,7 +101,12 @@ describe('workspace defaults from S1', () => {
     const onWorkspace = vi.fn();
     renderHook(() =>
       useWindowShortcuts(
-        workspaceShortcuts({onWorkspace, onMedia: vi.fn(), imported: false}),
+        workspaceShortcuts({
+          onWorkspace,
+          onTab: onWorkspace,
+          onMedia: vi.fn(),
+          imported: false,
+        }),
       ),
     );
     act(() => {
@@ -86,7 +125,12 @@ describe('workspace defaults from S1', () => {
     const onWorkspace = vi.fn();
     renderHook(() =>
       useWindowShortcuts(
-        workspaceShortcuts({onWorkspace, onMedia: vi.fn(), imported: false}),
+        workspaceShortcuts({
+          onWorkspace,
+          onTab: onWorkspace,
+          onMedia: vi.fn(),
+          imported: false,
+        }),
       ),
     );
     const edit = new KeyboardEvent('keydown', {
@@ -106,7 +150,12 @@ describe('workspace defaults from S1', () => {
     const onMedia = vi.fn();
     renderHook(() =>
       useWindowShortcuts(
-        workspaceShortcuts({onWorkspace, onMedia, imported: true}),
+        workspaceShortcuts({
+          onWorkspace,
+          onTab: onWorkspace,
+          onMedia,
+          imported: true,
+        }),
       ),
     );
     const save = new KeyboardEvent('keydown', {

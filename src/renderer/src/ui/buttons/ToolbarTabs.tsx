@@ -14,6 +14,8 @@ export interface ToolbarTab<T extends string> {
   readonly disabled?: boolean | undefined;
   /** Tooltip text, such as the reason the tab is disabled. */
   readonly title?: string | undefined;
+  /** Command whose shortcut appears in the tooltip. */
+  readonly command?: string | undefined;
 }
 
 export interface ToolbarTabsProps<T extends string> {
@@ -49,7 +51,8 @@ function TabButton<T extends string>({
   keepPointerFocus,
 }: TabButtonProps<T>): JSX.Element {
   const {props, tooltip} = useTabButton({
-    title: tab.title,
+    title: tab.title ?? (tab.command === undefined ? undefined : tab.label),
+    command: tab.command,
     disabled: tab.disabled === true,
     selected,
     onSelect,
