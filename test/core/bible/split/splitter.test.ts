@@ -59,6 +59,24 @@ describe('copible global DP splitter', () => {
     expect(chooser.mock.calls.length).toBeGreaterThan(1);
   });
 
+  it('ranks a cut before 백이십칠 지방 first for Esther 8:9', async () => {
+    const beforeNumeral =
+      '그 때 시완월 곧 삼월 이십삼일에 왕의 서기관이 소집되고 모르드개가 시키는 대로 조서를 써서 인도로부터 구스까지의';
+    const fromNumeral =
+      '백이십칠 지방 유다인과 대신과 총독과 관원에게 전할새 각 지방의 문자와 각 민족의 언어와 유다인의 문자와 언어로 쓰되';
+    const text = `${beforeNumeral} ${fromNumeral}`;
+    const layout = mockSplitLayout(73, 1);
+    const chooser = vi.fn<BoundaryChooser>(async () => 0);
+    const result = await splitVerseWithChooser(text, layout, {chooser});
+
+    expect(chooser.mock.calls[0]?.[2][0]?.text).toBe(beforeNumeral);
+    expect(result.minSlides).toBe(2);
+    expect(result.chunks.map(chunk => chunk.text)).toEqual([
+      beforeNumeral,
+      fromNumeral,
+    ]);
+  });
+
   it('skips the chooser for fitting and forced parts', async () => {
     const chooser = vi.fn<BoundaryChooser>();
     await splitVerseWithChooser('작은 새', mockSplitLayout(), {chooser});

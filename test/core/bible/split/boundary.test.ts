@@ -1,12 +1,15 @@
 import {describe, expect, it} from 'vitest';
 import {
+  PENALTY_MAX,
+  PENALTY_PARTICLE,
+  PENALTY_WORD,
   boundaryPenalty,
   classifyEnding,
   penaltyLabel,
   tokenize,
 } from '@core/bible/split/boundary';
 
-describe('copible boundary classes', () => {
+describe('Bible split boundaries', () => {
   it.each([
     ['끝났다.”', 'final'],
     ['걸어가려고', 'forward'],
@@ -57,5 +60,25 @@ describe('copible boundary classes', () => {
       {text: '가나', start: 1, end: 3},
       {text: '다😀', start: 4, end: 7},
     ]);
+  });
+
+  it.each(['백이십칠', '이십삼', '백이십칠,'])(
+    'adds the determiner penalty after %s',
+    numeral => {
+      expect(boundaryPenalty(numeral, '고을')).toBe(PENALTY_WORD + 35);
+    },
+  );
+
+  it('caps the combined penalties after 백이십칠 before 지방', () => {
+    expect(boundaryPenalty('백이십칠', '지방')).toBe(PENALTY_MAX);
+  });
+
+  it.each([
+    ['이십삼일에', '고을', PENALTY_PARTICLE],
+    ['이', '사람', PENALTY_WORD + 35],
+    ['일', '하다', PENALTY_WORD],
+    ['백이십칠2', '고을', PENALTY_WORD],
+  ])('preserves the penalty for %s | %s', (left, right, penalty) => {
+    expect(boundaryPenalty(left, right)).toBe(penalty);
   });
 });

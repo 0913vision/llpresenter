@@ -5,7 +5,8 @@ export interface Token {
   readonly end: number;
 }
 
-// NOTE(0913vision): These tables and penalties follow Copible 1.6's boundary rules.
+// NOTE(0913vision): These tables and penalties started from Copible 1.6.
+// Multi-syllable Sino-Korean numeral words now get the determiner penalty.
 
 const FINAL_LAST = new Set(['다', '라', '까', '냐', '뇨', '오', '요', '되']);
 
@@ -123,6 +124,8 @@ const DETERMINERS = new Set([
   '우리의',
 ]);
 
+const NUMERAL_WORD_RE = /^[일이삼사오육칠팔구십백천만억]{2,}\p{P}*$/u;
+
 /** Penalty for cutting after a sentence ending; the lowest. */
 export const PENALTY_SENTENCE = 0;
 /** Penalty for cutting after a clause ending. */
@@ -207,7 +210,7 @@ export function boundaryPenalty(left: string, right: string) {
   if (cls === 'particle' && isParallel(left, right)) cls = 'clause';
 
   let penalty = CLASS_PENALTY[cls];
-  if (DETERMINERS.has(left)) penalty += 35;
+  if (DETERMINERS.has(left) || NUMERAL_WORD_RE.test(left)) penalty += 35;
   if (
     right &&
     Array.from(right).length <= 4 &&

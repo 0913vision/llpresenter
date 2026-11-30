@@ -1006,6 +1006,8 @@ stays cut, since a cut verse is known by several slides holding the same verse,
 not by its marker. Changing the 본문 text keeps the marker as it is. Cutting the
 verse again (절 나누기 확정, 새 번역) sets it on every part but the last.
 
+Cuts after words of two or more Sino-Korean numeral syllables cost 35 more.
+
 Rules split all verses first. Valid confirmed cuts skip both AI and review. If
 the local AI is ready when a lookup starts, unconfirmed multi-part verses are
 refined in queue order, one at a time. A fitting candidate is forced when it is
