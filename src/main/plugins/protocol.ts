@@ -15,7 +15,6 @@ const CSP = [
   "connect-src 'none'",
   "frame-src 'none'",
   "object-src 'none'",
-  "webrtc 'block'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');

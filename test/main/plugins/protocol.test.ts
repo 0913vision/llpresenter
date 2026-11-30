@@ -46,3 +46,34 @@ it('refuses an unknown plugin, malformed paths, and links outside the plugin', a
     expect((await get({url, method: 'GET'})).status, url).toBe(404);
   }
 });
+
+it('uses only directives Chromium knows, so the page logs no CSP error', async () => {
+  const get = createPluginHandler({
+    folderFor: () => undefined,
+    theme: '',
+    bridge: '',
+  });
+  const page = await get({url: 'llp-plugin://host/theme.css', method: 'GET'});
+  const known = new Set([
+    'default-src',
+    'script-src',
+    'style-src',
+    'img-src',
+    'font-src',
+    'connect-src',
+    'frame-src',
+    'object-src',
+    'base-uri',
+    'form-action',
+    'media-src',
+    'worker-src',
+    'child-src',
+    'manifest-src',
+  ]);
+  const names = (page.headers.get('content-security-policy') ?? '')
+    .split(';')
+    .map(part => part.trim().split(/\s+/)[0] ?? '')
+    .filter(Boolean);
+  expect(names.length).toBeGreaterThan(0);
+  expect(names.filter(name => !known.has(name))).toEqual([]);
+});
