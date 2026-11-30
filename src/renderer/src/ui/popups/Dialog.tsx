@@ -28,6 +28,8 @@ export interface DialogProps {
   readonly subtitle?:
     {readonly text: string; readonly icon?: string | undefined} | undefined;
   readonly size: DialogSize;
+  /** A content-driven width, bounded by the available window width. */
+  readonly width?: number | undefined;
   /** A fixed height, such as 700 for 새 예배; the content decides otherwise. */
   readonly height?: number | undefined;
   /** What [취소], the close button, and Esc do. */
@@ -168,6 +170,7 @@ export function Dialog({
   title,
   subtitle,
   size,
+  width,
   height,
   onCancel,
   closeOnOutside = false,
@@ -202,7 +205,11 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         className={classNames(styles.dialog, sizeClass[size])}
-        style={height === undefined ? undefined : {height}}
+        style={
+          height === undefined && width === undefined
+            ? undefined
+            : {height, width}
+        }
         onKeyDown={onKeyDown}
       >
         <div className={styles.header}>

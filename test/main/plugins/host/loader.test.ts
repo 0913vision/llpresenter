@@ -19,74 +19,74 @@ async function host(file: string, source: string) {
       send = listener;
     },
   });
-  send({
-    kind: 'start',
-    api: 1,
-    appVersion: '1',
-    main,
-    dataFolder: folder,
-    kept: {title: 'Saved'},
-  });
+  send({kind: 'start', api: 2, appVersion: '1', main, dataFolder: folder});
   return {messages, send};
 }
 
 it.each([
   ['index.cjs', 'module.exports = {activate, deactivate};'],
   ['index.mjs', 'export {activate, deactivate};'],
-])(
-  'runs %s and replies to actions and lifecycle messages',
-  async (file, exports) => {
-    const {messages, send} = await host(
-      file,
-      `
+])('runs %s and relays UI messages only while open', async (file, exports) => {
+  const {messages, send} = await host(
+    file,
+    `
     function activate(host) {
-      host.panel.set([{id: 'title', kind: 'text', label: 'Title', value: host.kept.title}]);
-      host.on('open', () => host.log.info('open'));
-      host.on('close', () => host.log.info('close'));
-      host.on('action', action => {
-        if (action.id === 'hang') return new Promise(() => {});
-        if (action.id === 'error') throw new Error('Action refused');
-        return {ok: true};
+      host.ui.post('closed');
+      host.on('open', () => host.ui.post('open'));
+      host.on('close', () => host.ui.post('closed'));
+      host.on('ui', data => {
+        host.ui.post(data);
+        host.ui.post(new Uint8Array(1));
       });
     }
     async function deactivate() {}
-    ${exports}
+    ${exports}`,
+  );
+  await vi.waitFor(() => expect(messages).toEqual([{kind: 'ready'}]));
+  send({kind: 'open'});
+  send({kind: 'ui', message: {llp: 2, data: 'echo'}});
+  send({kind: 'close'});
+  send({kind: 'ui', message: {llp: 2, data: 'dropped'}});
+  send({kind: 'stop'});
+  await vi.waitFor(() =>
+    expect(messages).toEqual([
+      {kind: 'ready'},
+      {kind: 'ui', message: {llp: 2, data: 'open'}},
+      {kind: 'ui', message: {llp: 2, data: 'echo'}},
+      {kind: 'invalid'},
+      {kind: 'stopped'},
+    ]),
+  );
+});
+
+it('supports asynchronous secret access during activation', async () => {
+  const {messages, send} = await host(
+    'secrets.mjs',
+    `
+    export async function activate(host) {
+      if (await host.secrets.get('token') !== 'saved') throw Error('unexpected value');
+      await host.secrets.delete('token');
+    }
   `,
-    );
-    await vi.waitFor(() =>
-      expect(messages.some(message => message.kind === 'ready')).toBe(true),
-    );
-    expect(messages[0]).toMatchObject({
-      kind: 'set',
-      rows: [{id: 'title', value: 'Saved'}],
-    });
-    send({kind: 'open'});
-    send({kind: 'action', ticket: 1, action: {id: 'hang'}});
-    send({kind: 'action', ticket: 2, action: {id: 'error'}});
-    send({kind: 'action', ticket: 3, action: {id: 'ok'}});
-    send({kind: 'close'});
-    await vi.waitFor(() =>
-      expect(messages).toContainEqual({kind: 'answer', ticket: 3, result: {}}),
-    );
+  );
+  await vi.waitFor(() =>
     expect(messages).toContainEqual({
-      kind: 'answer',
+      kind: 'secret',
+      ticket: 1,
+      request: {operation: 'get', name: 'token'},
+    }),
+  );
+  send({kind: 'secret', ticket: 1, ok: true, value: 'saved'});
+  await vi.waitFor(() =>
+    expect(messages).toContainEqual({
+      kind: 'secret',
       ticket: 2,
-      result: {error: 'Action refused'},
-    });
-    expect(
-      messages.some(
-        message => message.kind === 'answer' && message.ticket === 1,
-      ),
-    ).toBe(false);
-    expect(
-      messages
-        .filter(message => message.kind === 'log')
-        .map(message => message.text),
-    ).toEqual(['open', 'close']);
-    send({kind: 'stop'});
-    await vi.waitFor(() => expect(messages.at(-1)).toEqual({kind: 'stopped'}));
-  },
-);
+      request: {operation: 'delete', name: 'token'},
+    }),
+  );
+  send({kind: 'secret', ticket: 2, ok: true});
+  await vi.waitFor(() => expect(messages.at(-1)).toEqual({kind: 'ready'}));
+});
 
 it('reports activation failure without forwarding thrown data', async () => {
   const {messages} = await host(

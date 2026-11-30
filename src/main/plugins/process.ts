@@ -1,47 +1,36 @@
 import {
   parsePluginMessage,
-  type ActionReply,
   type HostMessage,
   type PluginEvent,
+  type SecretRequest,
 } from '@core/schema/plugins/messages';
-import {ACTION_TIMEOUT_MS, type PluginAction} from '@core/schema/plugins/panel';
+import type {PluginUiMessage} from '@core/schema/plugins/uiMessage';
 
-/** The maximum time for the plugin to activate. */
 export const ACTIVATE_TIMEOUT_MS = 10_000;
-/** The grace period before killing a deactivating child. */
 export const DEACTIVATE_TIMEOUT_MS = 2_000;
-const MAX_PENDING_ACTIONS = 100;
-const NOT_RUNNING = '플러그인이 실행 중이 아닙니다.';
-const NO_ANSWER = '플러그인이 응답하지 않습니다.';
-
+const MAX_SECRET_REQUESTS = 32;
 type StartMessage = Extract<HostMessage, {kind: 'start'}>;
 
-/** The message and shutdown port for a utility child. */
 export interface PluginProcess {
   postMessage(message: HostMessage): void;
   watch(hooks: {message: (value: unknown) => void; exit: () => void}): void;
   kill(): void;
 }
 
-interface PendingAction {
-  readonly resolve: (reply: ActionReply) => void;
-  readonly timer: ReturnType<typeof setTimeout>;
-}
-
 interface RunHooks {
   ready(): void;
   failed(reason: string): void;
   invalid(reason: string): void;
-  receive(message: PluginEvent): void;
+  receive(message: Exclude<PluginEvent, {kind: 'secret'}>): void;
+  secret(request: SecretRequest): Promise<string | undefined>;
   stopped(): void;
 }
 
-/** Owns one utility process, its deadlines and outstanding requests. */
+/** Owns one utility process and its activation and shutdown deadlines. */
 export class PluginRun {
   private phase: 'starting' | 'running' | 'stopping' | 'stopped' = 'starting';
   private readonly activated: ReturnType<typeof setTimeout>;
-  private readonly pending = new Map<number, PendingAction>();
-  private nextTicket = 0;
+  private readonly secrets = new Set<number>();
   private stopping: ReturnType<typeof setTimeout> | undefined;
   private readonly ended = Promise.withResolvers<undefined>();
 
@@ -55,7 +44,6 @@ export class PluginRun {
     );
   }
 
-  /** Attaches the child listeners before sending the activation data. */
   start(message: StartMessage): void {
     this.child.watch({
       message: value => this.receive(value),
@@ -67,29 +55,14 @@ export class PluginRun {
     this.send(message);
   }
 
-  /** Reports a panel event while the child is active. */
   panel(event: 'open' | 'close'): void {
     if (this.phase === 'running') this.send({kind: event});
   }
 
-  /** Sends a request and returns its bounded reply. */
-  action(action: PluginAction): Promise<ActionReply> {
-    if (this.phase !== 'running') return Promise.resolve({error: NOT_RUNNING});
-    if (this.pending.size >= MAX_PENDING_ACTIONS) {
-      return Promise.resolve({error: '플러그인이 작업을 처리 중입니다.'});
-    }
-    const ticket = ++this.nextTicket;
-    const reply = Promise.withResolvers<ActionReply>();
-    const timer = setTimeout(
-      () => this.answer(ticket, {error: NO_ANSWER}),
-      ACTION_TIMEOUT_MS,
-    );
-    this.pending.set(ticket, {resolve: reply.resolve, timer});
-    this.send({kind: 'action', ticket, action});
-    return reply.promise;
+  ui(message: PluginUiMessage): void {
+    if (this.phase === 'running') this.send({kind: 'ui', message});
   }
 
-  /** Requests deactivation and kills the child when it replies or times out. */
   [Symbol.asyncDispose](): Promise<void> {
     if (this.phase === 'starting' || this.phase === 'running') {
       this.phase = 'stopping';
@@ -111,6 +84,12 @@ export class PluginRun {
       return;
     }
     const message = parsed.value;
+    if (message.kind === 'secret') {
+      this.handleSecret(message.ticket, message.request).catch(() =>
+        this.hooks.invalid('secret request failed'),
+      );
+      return;
+    }
     if (this.phase === 'stopping') {
       if (message.kind === 'stopped') this.finish(true);
       return;
@@ -128,29 +107,43 @@ export class PluginRun {
       case 'failed':
         this.fail('플러그인을 시작할 수 없습니다.');
         break;
-      case 'answer':
-        this.answer(message.ticket, message.result);
-        break;
       case 'stopped':
       case 'invalid':
         this.hooks.invalid('invalid plugin API call');
         break;
       case 'log':
-      case 'set':
-      case 'update':
+      case 'ui':
         this.hooks.receive(message);
     }
   }
 
-  private answer(ticket: number, reply: ActionReply): void {
-    const action = this.pending.get(ticket);
-    if (!action) return;
-    this.pending.delete(ticket);
-    clearTimeout(action.timer);
-    action.resolve(reply);
+  private async handleSecret(
+    ticket: number,
+    request: SecretRequest,
+  ): Promise<void> {
+    if (this.secrets.has(ticket)) return;
+    if (this.secrets.size >= MAX_SECRET_REQUESTS) {
+      this.send({kind: 'secret', ticket, ok: false});
+      return;
+    }
+    this.secrets.add(ticket);
+    try {
+      const value = await this.hooks.secret(request);
+      this.send({
+        kind: 'secret',
+        ticket,
+        ok: true,
+        ...(value === undefined ? {} : {value}),
+      });
+    } catch {
+      this.send({kind: 'secret', ticket, ok: false});
+    } finally {
+      this.secrets.delete(ticket);
+    }
   }
 
   private send(message: HostMessage): void {
+    if (this.phase === 'stopped') return;
     try {
       this.child.postMessage(message);
     } catch {
@@ -169,9 +162,6 @@ export class PluginRun {
     this.phase = 'stopped';
     clearTimeout(this.activated);
     clearTimeout(this.stopping);
-    for (const ticket of this.pending.keys()) {
-      this.answer(ticket, {error: NOT_RUNNING});
-    }
     try {
       if (kill) this.child.kill();
     } finally {

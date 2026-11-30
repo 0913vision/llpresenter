@@ -1,6 +1,7 @@
 import {app, protocol} from 'electron';
 import {join} from 'node:path';
 import {MEDIA_SCHEME} from '@contracts/ipc/mediaUrls';
+import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
 import {createLogger, flushWithin} from './base/log';
 import {
   applyUserDataOverride,
@@ -17,6 +18,7 @@ const problem = applyUserDataOverride(
   defaultUserDataPath(app.getPath('appData')),
 );
 protocol.registerSchemesAsPrivileged([
+  {scheme: PLUGIN_SCHEME, privileges: {standard: true, secure: true}},
   {
     scheme: MEDIA_SCHEME,
     privileges: {standard: true, secure: true, stream: true, corsEnabled: true},

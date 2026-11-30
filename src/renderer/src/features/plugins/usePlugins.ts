@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import type {ActionReply} from '@core/schema/plugins/messages';
+import type {CommandReply} from '@core/schema/plugins/messages';
 import type {PluginCommand, PluginState} from '@core/schema/plugins/state';
 import {logFailure} from '@renderer/platform/logFailure';
 
@@ -39,7 +39,7 @@ export function usePlugins(): PluginState {
  * Sends a command to the plugins and never rejects: a failed request comes
  * back as an `error` reply, and its cause goes to the app log.
  */
-export async function runPlugin(command: PluginCommand): Promise<ActionReply> {
+export async function runPlugin(command: PluginCommand): Promise<CommandReply> {
   try {
     return (
       (await window.llp?.plugins.command(command)) ?? {

@@ -7,7 +7,7 @@ import {scanPlugins} from '@main/plugins/scan';
 const manifest = {
   id: 'clock',
   name: 'Clock',
-  api: 1,
+  api: 2,
   version: '1',
   main: 'index.cjs',
 };
@@ -22,7 +22,7 @@ it('creates an empty plugin directory and scans valid and invalid folders in ord
     if (name === 'missing') continue;
     await writeFile(
       join(plugin, 'manifest.json'),
-      JSON.stringify(name === 'unsupported' ? {...manifest, api: 2} : manifest),
+      JSON.stringify(name === 'unsupported' ? {...manifest, api: 1} : manifest),
     );
     await writeFile(join(plugin, 'index.cjs'), '');
   }
@@ -55,5 +55,19 @@ it('refuses to load an entry that resolves outside its plugin folder', async () 
   );
   expect(await scanPlugins(root)).toMatchObject([
     {name: 'clock', reason: '플러그인 실행 파일을 읽을 수 없습니다.'},
+  ]);
+});
+
+it('reports the reserved host ID as an invalid manifest', async () => {
+  const root = await makeTempDir();
+  const plugin = join(root, 'reserved');
+  await mkdir(plugin);
+  await writeFile(join(plugin, 'index.cjs'), '');
+  await writeFile(
+    join(plugin, 'manifest.json'),
+    JSON.stringify({...manifest, id: 'host'}),
+  );
+  expect(await scanPlugins(root)).toEqual([
+    {name: 'reserved', reason: '플러그인 정보를 읽을 수 없습니다.'},
   ]);
 });

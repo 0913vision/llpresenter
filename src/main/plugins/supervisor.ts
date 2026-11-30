@@ -1,7 +1,11 @@
-import type {ActionReply} from '@core/schema/plugins/messages';
-import type {PluginCommand, PluginState} from '@core/schema/plugins/state';
+import type {CommandReply} from '@core/schema/plugins/messages';
+import type {
+  PluginCommand,
+  PluginState,
+  PluginUiDelivery,
+} from '@core/schema/plugins/state';
+import {PluginControlWindow} from './controlWindow';
 import {PluginInventory, type PluginInventoryOptions} from './inventory';
-import {PluginPanel} from './panel';
 
 const UNAVAILABLE = {error: '플러그인을 사용할 수 없습니다.'};
 
@@ -13,17 +17,18 @@ interface Options extends Pick<
   readonly ready: Promise<boolean>;
   readonly start: PluginInventoryOptions['launch'];
   readonly changed: (state: PluginState, inventory: boolean) => void;
+  readonly deliver: (value: PluginUiDelivery) => void;
   readonly openFolder: () => Promise<void>;
 }
 
 /** Routes plugin IPC, coordinates startup, and publishes inventory and panel state. */
 export class PluginSupervisor {
   private readonly inventory: PluginInventory;
-  private readonly panel: PluginPanel;
+  private readonly panel: PluginControlWindow;
   private closing: Promise<void> | undefined;
 
   constructor(private readonly options: Options) {
-    this.panel = new PluginPanel(
+    this.panel = new PluginControlWindow(
       key => this.inventory.instance(key),
       () => this.changed(false),
     );
@@ -32,8 +37,11 @@ export class PluginSupervisor {
       launch: options.start,
       changed: () => this.changed(true),
       removing: key => this.panel.remove(key),
-      rowsChanged: key => this.panel.rowsChanged(key),
-      ready: key => this.panel.ready(key),
+      starting: key => this.panel.starting(key),
+      deliver: (key, message) => {
+        const output = this.panel.output(key, message);
+        if (output) options.deliver(output);
+      },
     });
     options.ready
       .then(async ready => {
@@ -42,6 +50,22 @@ export class PluginSupervisor {
       .catch((error: unknown) =>
         options.log.warn('Could not scan the plugin folder', error),
       );
+  }
+
+  folderFor(id: string): string | undefined {
+    return this.inventory.folderFor(id);
+  }
+
+  openPage() {
+    const panel = this.panel.state();
+    return panel ? this.inventory.pageFor(panel.key) : undefined;
+  }
+
+  closeWindow(): boolean {
+    const panel = this.panel.state();
+    if (!panel) return false;
+    this.panel.close(panel.key);
+    return true;
   }
 
   /** Includes panel state only for the control window. */
@@ -53,14 +77,19 @@ export class PluginSupervisor {
   }
 
   /** Routes validated renderer requests and reports failures without logging inputs. */
-  async command(command: PluginCommand): Promise<ActionReply> {
+  async command(command: PluginCommand): Promise<CommandReply> {
     if (this.closing) return UNAVAILABLE;
     try {
       switch (command.kind) {
-        case 'action':
-          return await this.panel.action(command.key, command.action);
+        case 'ui':
+          return this.panel.input(command) ? {} : UNAVAILABLE;
+        case 'frame-ready':
+          return this.panel.frameReady(command.session) ? {} : UNAVAILABLE;
         case 'open':
-          return this.panel.open(command.key) ? {} : UNAVAILABLE;
+          return this.inventory.pageFor(command.key) &&
+            this.panel.open(command.key)
+            ? {}
+            : UNAVAILABLE;
         case 'close':
           this.panel.close(command.key);
           return {};

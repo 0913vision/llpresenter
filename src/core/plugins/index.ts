@@ -1,2 +1,2 @@
-export {applyPanelPatch, acceptsAction, restoreKept} from './panelRules';
+export {UiRateLimit} from './uiRateLimit';
 export {uniqueManifests} from './uniqueManifests';

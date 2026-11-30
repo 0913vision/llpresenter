@@ -1,10 +1,9 @@
 # Plugins
 
 A plugin is a small program the operator adds to the app, as with OBS plugins,
-to reach another program (the first one: a church media server). In this version
-a plugin has one thing: its own window of controls, which the operator opens
-from the 도구 menu. A plugin draws nothing on the screens and runs nothing by
-itself; the app works the same without any plugin.
+to reach another program (the first one: a church media server). The operator
+opens its 조작 창 from the 도구 menu. A plugin can also run without a window.
+Plugins do not draw on the screens. The app works the same without any plugin.
 
 ## References
 
@@ -37,7 +36,7 @@ itself; the app works the same without any plugin.
   the log has one WARN line. The app does not restart it by itself; 다시 시작 on
   its row does. Outputs, 진행 and the service never wait for a plugin.
 - **Checked messages.** Every message from a plugin is checked against the API
-  version 1 shapes and limits. A message that fails is dropped with one WARN
+  version 2 shapes and limits. A message that fails is dropped with one WARN
   line naming the plugin and the reason.
 - **Quit.** At quit every plugin gets `deactivate` and 2 seconds, then its
   process is ended.
@@ -48,14 +47,15 @@ itself; the app works the same without any plugin.
 
 Each plugin folder holds `manifest.json`:
 
-| Field         | Rule                                                                       |
-| ------------- | -------------------------------------------------------------------------- |
-| `id`          | Lowercase ASCII letters, digits and hyphens, 1 to 40, unique among plugins |
-| `name`        | The name the app shows, 1 to 40 characters                                 |
-| `version`     | 1 to 20 characters, shown as written                                       |
-| `api`         | The plugin API version the plugin was written for; this version offers `1` |
-| `main`        | The plugin's JavaScript file, a relative path that stays inside the folder |
-| `description` | Optional, up to 200 characters, shown under the name in 환경설정           |
+| Field         | Rule                                                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Lowercase ASCII letters, digits and hyphens, 1 to 40, unique among plugins. The app reserves `host`.                             |
+| `name`        | The name the app shows, 1 to 40 characters                                                                                       |
+| `version`     | 1 to 20 characters, shown as written                                                                                             |
+| `api`         | `2`                                                                                                                              |
+| `ui`          | Optional. `page` is an HTML path inside the folder. `width` is 320 to 1200 and `height` is 200 to 900, both in whole CSS pixels. |
+| `main`        | The plugin's JavaScript file, a relative path that stays inside the folder                                                       |
+| `description` | Optional, up to 200 characters, shown under the name in 환경설정                                                                 |
 
 A folder without a readable manifest, with a field that breaks a rule, or asking
 for an API version the app doesn't offer, shows as 문제 with the reason and
@@ -66,46 +66,32 @@ used and the second shows "같은 ID의 플러그인이 이미 있습니다.".
 
 A menu bar menu between 출력 and 창.
 
-| Group | Row                                                      | Does                                                                                                            |
-| ----- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1     | `<plugin name>…`, one row per plugin that is on, by name | Opens that plugin's 조작 창. Disabled with "플러그인을 시작하는 중입니다." while it starts, or with its problem |
-| 2     | 플러그인 관리…                                           | Opens 환경설정 at the 플러그인 page                                                                             |
+| Group | Row                                                      | Does                                                                                        |
+| ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1     | `<plugin name>…`, one row per plugin that is on, by name | Opens that plugin's 조작 창. Disabled while it starts, has a problem, or provides no window |
+| 2     | 플러그인 관리…                                           | Opens 환경설정 at the 플러그인 page                                                         |
 
 With no plugin on, the menu has only 플러그인 관리….
 
 ## The 조작 창
 
-- A dialog in the control window, titled with the plugin's name, with one 닫기
-  button. Esc closes it. Only one 조작 창 is open at a time.
-- The plugin describes the rows; the app draws them with its own controls, so
-  every plugin looks like the rest of the app.
-
-| Kind      | Shows                                       | The operator                                                |
-| --------- | ------------------------------------------- | ----------------------------------------------------------- |
-| `heading` | A group name                                |                                                             |
-| `value`   | A label and a text the plugin keeps current | reads it                                                    |
-| `text`    | A label and a text field                    | edits it; sent on Enter or on leaving the field             |
-| `secret`  | A label and a password field                | types a new value; the stored value is never shown          |
-| `number`  | A label and a number field (min, max, step) | edits it; sent like `text`                                  |
-| `toggle`  | A label and a switch                        | switches it; sent at once                                   |
-| `choice`  | A label and a select with its options       | picks one; sent at once                                     |
-| `button`  | A button with its label                     | presses it; with `confirm`, the app asks 확인 or 취소 first |
-
-- Every row has an `id` (ASCII, 1 to 40, unique in the window) and a `label` (up
-  to 40 characters). Any row may carry `disabled` (a reason, shown when the
-  pointer rests on it) and `note` (a short line under it, up to 200 characters).
-  A window has at most 100 rows; a text is at most 500 characters.
-- A pressed button stays busy until the plugin answers, at most 30 seconds, then
-  shows "플러그인이 응답하지 않습니다.". An answer that is an error shows its
-  message under the row.
-- While the plugin starts or has a problem, the window shows that line instead
-  of the rows.
-- **Kept values.** `text`, `number`, `toggle`, `choice` and `secret` rows with
-  `keep` are kept by the app for that plugin and handed back at the next start.
-  `secret` values are encrypted with Windows' protection for this user
-  (safeStorage), the same way as the YouTube sign-in (14). The app never copies
-  a secret field into a plain file, its own log lines, or the panel state. The
-  plugin is responsible for the text it sends to the panel or log.
+- The control window opens one dialog at a time. Its title is the plugin's name.
+  닫기 and Esc close it. An enabled plugin without `ui` has a disabled menu row
+  with the reason "조작 창이 없는 플러그인입니다.".
+- The plugin draws the contents with the HTML, CSS, and JavaScript in its own
+  folder. The dialog uses the declared page size. Its body scrolls when the
+  dialog would exceed the control window.
+- The app serves the files at `llp-plugin://<plugin id>/<path>`. Each path must
+  stay in the plugin's folder after resolving links. A content security policy
+  limits the page to its own scripts, styles, images, and fonts, data images,
+  and the two host files below. The page runs in a sandboxed frame without app
+  access. It exchanges data with its plugin process, which handles any network
+  requests.
+- To use the app's colors, fonts, and spacing, load
+  `llp-plugin://host/theme.css`. It provides the current app design tokens as
+  CSS variables.
+- While the plugin starts or has a problem, the dialog shows its state and
+  reason. When the process restarts successfully, the page loads again.
 
 ## 환경설정 > 플러그인
 
@@ -116,21 +102,35 @@ With no plugin on, the menu has only 플러그인 관리….
   새로 고침 (reads the folder again; new plugins appear off, removed ones are
   stopped).
 
-## Plugin API, version 1
+## Plugin API, version 2
 
-The `main` file is a CommonJS or ES module that exports `activate(host)` (it may
-return a promise) and may export `deactivate()`. `host` has:
+The `main` file is a CommonJS or ES module that exports `activate(host)`. It may
+export `deactivate()`. Both may return promises.
 
-| Member                                | Does                                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `host.api`, `host.appVersion`         | `1` and the app's version                                                                               |
-| `host.kept`                           | The kept values by row id, as the last run left them                                                    |
-| `host.dataFolder`                     | `plugin-data/<id>` in the app data folder, made for the plugin's own files                              |
-| `host.panel.set(rows)`                | Replaces the rows of the 조작 창                                                                        |
-| `host.panel.update(id, patch)`        | Changes one row (`label`, `text`, `value`, `options`, `disabled`, `note`)                               |
-| `host.on('action', handler)`          | A button press `{id}` or a sent value `{id, value}`; the handler's result or thrown error is the answer |
-| `host.on('open' \| 'close', handler)` | The 조작 창 opened or closed                                                                            |
-| `host.log.info/warn/error(text)`      | One line in the app's log, marked with the plugin's id, up to 500 characters                            |
+| Member                                                       | Does                                                                                     |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `host.api`, `host.appVersion`                                | `2` and the app's version                                                                |
+| `host.dataFolder`                                            | `plugin-data/<id>` in the app data folder. The plugin may store its plain settings here. |
+| `host.ui.post(data)`                                         | Sends data to the open page. If no page is open, the message is dropped.                 |
+| `host.on('ui', handler)`                                     | Calls the handler with data sent by the page.                                            |
+| `host.on('open', handler)`, `host.on('close', handler)`      | Calls the handler when the page is ready or the dialog closes.                           |
+| `host.secrets.get(name)`                                     | Resolves to the secret string or `undefined` if absent.                                  |
+| `host.secrets.set(name, value)`, `host.secrets.delete(name)` | Resolves when the encrypted store has saved the change.                                  |
+| `host.log.info/warn/error(text)`                             | Writes a line marked with the plugin's id, up to 500 characters.                         |
+
+A secret name is 1 to 40 visible ASCII characters. A secret value is a string up
+to 4 KiB in UTF-8. The app stores up to 100 secrets per plugin, encrypted with
+safeStorage in `plugin-data/<id>/secrets.dat`. Secret operations reject on
+failure. The app never shows or logs secret storage data. The plugin chooses
+what it sends to its own page and log.
+
+A page can load `llp-plugin://host/plugin-ui.js` as a script. The script
+provides `LoveLightPlugin.send(data)` and `LoveLightPlugin.onMessage(handler)`.
+The latter returns a function that unsubscribes the handler. The page and the
+app exchange `postMessage` envelopes `{llp: 2, data}`, with JSON data nested at
+most 64 levels. The app checks the source window and drops malformed or excess
+messages. Each direction allows 50 messages per second, up to 64 KiB per
+envelope as UTF-8 JSON.
 
 The app's log writes INFO when a plugin starts and stops, with its id and
-version, and WARN for every failure above.
+version, and WARN for the failures and dropped messages above.

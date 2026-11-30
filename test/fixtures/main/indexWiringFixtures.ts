@@ -105,7 +105,11 @@ const mocks = vi.hoisted(() => {
         on: vi.fn(),
         removeListener: vi.fn(),
       },
-      protocol: {registerSchemesAsPrivileged: vi.fn()},
+      protocol: {
+        registerSchemesAsPrivileged: vi.fn(),
+        handle: vi.fn(),
+        unhandle: vi.fn(),
+      },
       screen: {on: vi.fn(), removeListener: vi.fn()},
       app: {
         setPath: vi.fn(),
@@ -484,6 +488,8 @@ beforeEach(async () => {
   mocks.barAdvance.mockReset();
   mocks.barEnd.mockReset();
   mocks.electron.dialog.showErrorBox.mockReset();
+  mocks.electron.protocol.handle.mockClear();
+  mocks.electron.protocol.unhandle.mockClear();
   mocks.updateContexts.length = 0;
   mocks.updateStop.mockClear();
   mocks.remoteContexts.length = 0;

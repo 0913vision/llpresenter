@@ -10,6 +10,7 @@ it('sorts enabled plugins and carries the starting and failure reasons', () => {
     status: 'on',
     enabled: true,
     available: true,
+    ui: {page: 'index.html', width: 400, height: 300},
   };
   const open = vi.fn();
   const manage = vi.fn();
@@ -37,4 +38,16 @@ it('sorts enabled plugins and carries the starting and failure reasons', () => {
   expect(pluginMenuEntries([], open, manage).map(entry => entry.kind)).toEqual([
     'item',
   ]);
+});
+
+it('disables an enabled plugin that supplies no page', () => {
+  const entries = pluginMenuEntries(
+    [{key: 1, name: 'Worker', status: 'on', enabled: true, available: true}],
+    vi.fn(),
+    vi.fn(),
+  );
+  expect(menuItems(entries)[0]).toMatchObject({
+    disabled: true,
+    title: '조작 창이 없는 플러그인입니다.',
+  });
 });

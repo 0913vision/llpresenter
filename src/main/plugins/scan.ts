@@ -14,6 +14,7 @@ import {
  */
 export interface PluginFolder {
   readonly name: string;
+  readonly folder?: string;
   readonly manifest?: PluginManifest;
   readonly main?: string;
   readonly reason?: string;
@@ -70,18 +71,32 @@ async function readFolder(root: string, name: string): Promise<PluginFolder> {
   } catch {
     return {name, reason: BAD_MANIFEST};
   }
+  let main: string;
   try {
-    const main = await containedPath(folder, ...manifest.main.split(/[\\/]/));
+    main = await containedPath(folder, ...manifest.main.split(/[\\/]/));
     if (!(await stat(main)).isFile()) {
       return {name, manifest, reason: BAD_ENTRY};
     }
-    return {name, manifest, main};
   } catch {
     return {name, manifest, reason: BAD_ENTRY};
   }
+  if (manifest.ui && !(await hasPage(folder, manifest.ui.page))) {
+    return {name, manifest, reason: '플러그인 조작 창을 읽을 수 없습니다.'};
+  }
+  return {name, manifest, main, folder};
 }
 
-async function containedPath(
+async function hasPage(folder: string, page: string): Promise<boolean> {
+  try {
+    const file = await containedPath(folder, ...page.split('/'));
+    return (await stat(file)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves an existing descendant, refusing links that leave its root. */
+export async function containedPath(
   root: string,
   ...parts: string[]
 ): Promise<string> {

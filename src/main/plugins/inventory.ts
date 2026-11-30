@@ -1,4 +1,5 @@
 import type {PluginEntry} from '@core/schema/plugins/state';
+import type {PluginUiMessage} from '@core/schema/plugins/uiMessage';
 import type {Logger} from '../base/log';
 import {PluginInstance} from './instance';
 import type {PluginProcess} from './process';
@@ -13,9 +14,9 @@ export interface PluginInventoryOptions {
   readonly appVersion: string;
   readonly log: Pick<Logger, 'info' | 'warn' | 'error'>;
   readonly changed: () => void;
-  readonly rowsChanged: (key: number) => void;
+  readonly deliver: (key: number, message: PluginUiMessage) => void;
   readonly removing: (key: number) => void;
-  readonly ready: (key: number) => void;
+  readonly starting: (key: number) => void;
 }
 
 interface Entry {
@@ -52,6 +53,21 @@ export class PluginInventory {
   /** Finds the current instance selected by a renderer key. */
   instance(key: number): PluginInstance | undefined {
     return this.entries.get(key)?.instance;
+  }
+
+  folderFor(id: string): string | undefined {
+    return this.entries
+      .values()
+      .find(entry => !entry.folder.reason && entry.folder.manifest?.id === id)
+      ?.folder.folder;
+  }
+
+  pageFor(key: number) {
+    const entry = this.entries.get(key);
+    const manifest = entry?.folder.manifest;
+    return entry?.folder.reason || !manifest?.ui
+      ? undefined
+      : {id: manifest.id, page: manifest.ui.page};
   }
 
   /** Scans again after launch, preserving unchanged running or failed instances. */
@@ -177,6 +193,7 @@ export class PluginInventory {
       folder: {main, manifest},
     } = entry;
     if (this.phase !== 'open' || !data || !main || !manifest) return;
+    this.options.starting(entry.key);
     const instance = new PluginInstance({
       id: manifest.id,
       version: manifest.version,
@@ -185,11 +202,8 @@ export class PluginInventory {
       launch: this.options.launch,
       appVersion: this.options.appVersion,
       log: this.options.log,
-      statusChanged: () => {
-        if (instance.status.status === 'on') this.options.ready(entry.key);
-        this.changed();
-      },
-      rowsChanged: () => this.options.rowsChanged(entry.key),
+      statusChanged: () => this.changed(),
+      deliver: message => this.options.deliver(entry.key, message),
     });
     entry.instance = instance;
     instance
@@ -231,6 +245,9 @@ function samePlugin(previous: PluginFolder, current: PluginFolder): boolean {
   return (
     previous.manifest?.id === current.manifest?.id &&
     previous.manifest?.version === current.manifest?.version &&
+    previous.manifest?.ui?.page === current.manifest?.ui?.page &&
+    previous.manifest?.ui?.width === current.manifest?.ui?.width &&
+    previous.manifest?.ui?.height === current.manifest?.ui?.height &&
     previous.main === current.main &&
     previous.reason === current.reason
   );
@@ -256,6 +273,7 @@ function describe({
     ...(manifest?.description === undefined
       ? {}
       : {description: manifest.description}),
+    ...(manifest?.ui === undefined ? {} : {ui: manifest.ui}),
     ...(reason === undefined ? {} : {reason}),
     available: manifest !== undefined && folder.reason === undefined,
     enabled,

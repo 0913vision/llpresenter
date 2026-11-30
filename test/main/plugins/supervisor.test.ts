@@ -3,19 +3,21 @@ import type {HostMessage} from '@core/schema/plugins/messages';
 import {PluginSupervisor} from '@main/plugins/supervisor';
 import type {PluginProcess} from '@main/plugins/process';
 import type {PluginFolder} from '@main/plugins/scan';
-import type {PluginData, PluginValues} from '@main/plugins/storage';
 
 const clock: PluginFolder = {
   name: 'clock',
+  folder: 'plugins/clock',
   main: 'plugins/clock/index.js',
   manifest: {
     id: 'clock',
     name: 'Clock',
     version: '1',
-    api: 1,
+    api: 2,
     main: 'index.js',
+    ui: {page: 'index.html', width: 400, height: 300},
   },
 };
+const message = {llp: 2, data: 'echo'} as const;
 
 class Child implements PluginProcess {
   private hooks?: Parameters<PluginProcess['watch']>[0];
@@ -36,26 +38,29 @@ class Child implements PluginProcess {
 }
 
 function setup(enabled = true) {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'performance']});
   const launch = Promise.withResolvers<boolean>();
   const children: Child[] = [];
   const log = {warn: vi.fn(), info: vi.fn(), error: vi.fn()};
-  const data: PluginData = {
-    folder: 'plugin-data/clock',
-    enabled: async () => enabled,
-    setEnabled: async value => {
-      enabled = value;
-    },
-    read: async () => ({
-      plain: {title: 'Kept title'},
-      secret: {password: 'sensitive-value'},
-    }),
-    save: vi.fn(async (values: PluginValues) => values),
+  const secrets = {
+    get: vi.fn(async () => 'test-secret'),
+    set: vi.fn(async () => undefined),
+    delete: vi.fn(async () => undefined),
   };
+  const deliver = vi.fn();
   const folders = [clock];
   const supervisor = new PluginSupervisor({
     ready: launch.promise,
     scan: async () => folders,
-    data: () => data,
+    data: () => ({
+      folder: 'plugin-data/clock',
+      enabled: async () => enabled,
+      setEnabled: async value => {
+        enabled = value;
+      },
+      prepare: async () => undefined,
+      secrets,
+    }),
     start: () => {
       const child = new Child();
       children.push(child);
@@ -63,26 +68,30 @@ function setup(enabled = true) {
     },
     appVersion: '1',
     changed: vi.fn(),
+    deliver,
     openFolder: async () => undefined,
     log,
   });
-  return {supervisor, launch, children, log, folders, data};
+  async function start() {
+    launch.resolve(true);
+    await vi.advanceTimersByTimeAsync(0);
+  }
+  async function stop() {
+    const quitting = supervisor[Symbol.asyncDispose]();
+    children.at(-1)?.message({kind: 'stopped'});
+    await quitting;
+  }
+  return {supervisor, children, log, folders, secrets, deliver, start, stop};
 }
 
 afterEach(() => vi.useRealTimers());
 
-it('waits for launch, times out activation, and restarts only on request', async () => {
-  vi.useFakeTimers();
-  const {supervisor, launch, children, log} = setup();
+it('waits for launch, times out activation and restarts only on request', async () => {
+  const {supervisor, children, log, start, stop} = setup();
   await vi.advanceTimersByTimeAsync(20_000);
   expect(children).toHaveLength(0);
-  launch.resolve(true);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(children[0]?.sent[0]).toMatchObject({
-    kind: 'start',
-    api: 1,
-    kept: {password: 'sensitive-value'},
-  });
+  await start();
+  expect(children[0]?.sent[0]).toMatchObject({kind: 'start', api: 2});
   expect(supervisor.state(true).entries[0]?.status).toBe('starting');
   await vi.advanceTimersByTimeAsync(9_999);
   expect(children[0]?.kill).not.toHaveBeenCalled();
@@ -93,35 +102,32 @@ it('waits for launch, times out activation, and restarts only on request', async
   await supervisor.command({kind: 'refresh'});
   expect(children).toHaveLength(1);
   await supervisor.command({kind: 'restart', key: 1});
-  await vi.advanceTimersByTimeAsync(0);
   expect(children).toHaveLength(2);
   children[1]?.message({kind: 'ready'});
   expect(supervisor.state(true).entries[0]?.status).toBe('on');
   children[1]?.exit();
   expect(supervisor.state(true).entries[0]?.status).toBe('problem');
   expect(children[1]?.kill).not.toHaveBeenCalled();
-  await supervisor[Symbol.asyncDispose]();
+  await stop();
 });
 
-it('starts new plugins off and stops a removed plugin after closing its panel', async () => {
-  vi.useFakeTimers();
-  const {supervisor, launch, folders, children} = setup(false);
-  launch.resolve(true);
-  await vi.advanceTimersByTimeAsync(0);
+it('starts new plugins off and closes and deactivates a removed plugin', async () => {
+  const {supervisor, start, folders, children, stop} = setup(false);
+  await start();
   expect(supervisor.state(true).entries[0]?.status).toBe('off');
   expect(children).toHaveLength(0);
   expect(
     (await supervisor.command({kind: 'open', key: 1})).error,
   ).toBeDefined();
   await supervisor.command({kind: 'enable', key: 1, enabled: true});
-  await vi.advanceTimersByTimeAsync(0);
   const child = children[0];
   child?.message({kind: 'ready'});
-  expect(await supervisor.command({kind: 'open', key: 1})).toEqual({});
+  await supervisor.command({kind: 'open', key: 1});
+  await supervisor.command({kind: 'frame-ready', session: 1});
   folders.length = 0;
   const refreshing = supervisor.command({kind: 'refresh'});
   await vi.advanceTimersByTimeAsync(0);
-  expect(child?.sent.map(message => message.kind)).toEqual([
+  expect(child?.sent.map(value => value.kind)).toEqual([
     'start',
     'open',
     'close',
@@ -132,113 +138,111 @@ it('starts new plugins off and stops a removed plugin after closing its panel', 
   await refreshing;
   expect(child?.kill).toHaveBeenCalledOnce();
   expect(supervisor.state(true)).toEqual({entries: [], panel: null});
-  await supervisor[Symbol.asyncDispose]();
+  await stop();
 });
 
-it('drops malformed messages and bounds actions and shutdown', async () => {
-  vi.useFakeTimers();
-  const {supervisor, launch, children, log, data} = setup();
-  launch.resolve(true);
-  await vi.advanceTimersByTimeAsync(0);
+it('relays both ways only for the current frame and rate-limits the relay', async () => {
+  const {supervisor, children, log, deliver, start, stop} = setup();
+  await start();
   const child = children[0];
-  child?.message({kind: 'set', rows: [{kind: 'image'}]});
-  expect(log.warn).toHaveBeenCalledExactlyOnceWith('Dropped plugin message', {
+  child?.message({kind: 'ready'});
+  child?.message({kind: 'ui', message});
+  expect(deliver).not.toHaveBeenCalled();
+  await supervisor.command({kind: 'open', key: 1});
+  expect(supervisor.state(false).panel).toBeNull();
+  expect(
+    (await supervisor.command({kind: 'ui', session: 2, message})).error,
+  ).toBeDefined();
+  await supervisor.command({kind: 'frame-ready', session: 1});
+  expect(child?.sent.at(-1)).toEqual({kind: 'open'});
+  for (let index = 0; index < 51; index++) {
+    await supervisor.command({kind: 'ui', session: 1, message});
+  }
+  expect(child?.sent.filter(value => value.kind === 'ui')).toHaveLength(50);
+  await vi.advanceTimersByTimeAsync(1000);
+  child?.message({kind: 'ui', message: {llp: 2, data: 'a'.repeat(64 * 1024)}});
+  expect(deliver).not.toHaveBeenCalled();
+  for (let index = 0; index < 51; index++) {
+    child?.message({kind: 'ui', message});
+  }
+  expect(deliver).toHaveBeenCalledTimes(50);
+  expect(deliver).toHaveBeenLastCalledWith({session: 1, message});
+  expect(log.warn).toHaveBeenCalledWith('Dropped plugin message', {
+    id: 'clock',
+    reason: 'UI message rate exceeded',
+  });
+  expect(log.warn).toHaveBeenCalledWith('Dropped plugin message', {
     id: 'clock',
     reason: 'invalid message shape',
   });
-  child?.message({
-    kind: 'set',
-    rows: [
-      {id: 'run', kind: 'button', label: 'Run'},
-      {
-        id: 'value',
-        kind: 'value',
-        label: 'Value',
-        text: 'Plugin-authored value',
-      },
-      {id: 'password', kind: 'secret', label: 'Password', keep: true},
-    ],
-  });
-  child?.message({kind: 'ready'});
-  await supervisor.command({kind: 'open', key: 1});
-  expect(supervisor.state(true).panel?.rows[1]).toMatchObject({
-    text: 'Plugin-authored value',
-  });
-  expect(supervisor.state(false).panel).toBeNull();
-  const secret = supervisor.command({
-    kind: 'action',
-    key: 1,
-    action: {id: 'password', value: 'new-password'},
-  });
-  child?.message({kind: 'log', level: 'info', text: 'Saving\r\npassword'});
-  expect(log.info).toHaveBeenLastCalledWith('Plugin log', {
-    id: 'clock',
-    text: 'Saving  password',
-  });
-  child?.message({kind: 'answer', ticket: 1, result: {}});
-  expect(await secret).toEqual({});
-  expect(data.save).toHaveBeenCalledWith(expect.anything(), {
-    id: 'password',
-    value: 'new-password',
-    secret: true,
-  });
-  const hanging = supervisor.command({
-    kind: 'action',
-    key: 1,
-    action: {id: 'run'},
-  });
-  await vi.advanceTimersByTimeAsync(30_000);
-  expect(await hanging).toEqual({error: '플러그인이 응답하지 않습니다.'});
-  const quitting = supervisor[Symbol.asyncDispose]();
-  expect(child?.sent.slice(-2)).toEqual([{kind: 'close'}, {kind: 'stop'}]);
-  await vi.advanceTimersByTimeAsync(1_999);
-  expect(child?.kill).not.toHaveBeenCalled();
-  await vi.advanceTimersByTimeAsync(1);
-  await quitting;
-  expect(child?.kill).toHaveBeenCalledOnce();
-  expect(vi.getTimerCount()).toBe(0);
+  await stop();
 });
 
-it('restores kept values on the first set and reopens the panel when its plugin restarts', async () => {
-  vi.useFakeTimers();
-  const {supervisor, launch, children} = setup();
-  launch.resolve(true);
-  await vi.advanceTimersByTimeAsync(0);
+it('reloads the frame with a fresh session and sends close before stopping', async () => {
+  const {supervisor, children, start} = setup();
+  await start();
   const first = children[0];
   first?.message({kind: 'ready'});
   await supervisor.command({kind: 'open', key: 1});
-  const row = {
-    id: 'title',
-    kind: 'text',
-    label: 'Title',
-    value: 'Default',
-    keep: true,
-  };
-  first?.message({kind: 'set', rows: [row]});
-  expect(supervisor.state(true).panel?.rows[0]).toMatchObject({
-    value: 'Kept title',
-  });
-  first?.message({kind: 'set', rows: [{...row, value: 'Latest'}]});
-  expect(supervisor.state(true).panel?.rows[0]).toMatchObject({
-    value: 'Latest',
-  });
+  await supervisor.command({kind: 'frame-ready', session: 1});
   first?.exit();
   expect(supervisor.state(true)).toMatchObject({
-    entries: [{key: 1, status: 'problem'}],
-    panel: {key: 1, rows: []},
+    entries: [{status: 'problem'}],
+    panel: {key: 1, session: 1},
   });
   await supervisor.command({kind: 'restart', key: 1});
-  await vi.advanceTimersByTimeAsync(0);
   expect(supervisor.state(true)).toMatchObject({
-    entries: [{key: 1, status: 'starting'}],
-    panel: {key: 1, rows: []},
+    entries: [{status: 'starting'}],
+    panel: {key: 1, session: 2},
   });
   const second = children[1];
   second?.message({kind: 'ready'});
+  expect(
+    (await supervisor.command({kind: 'frame-ready', session: 1})).error,
+  ).toBeDefined();
+  await supervisor.command({kind: 'frame-ready', session: 2});
   expect(second?.sent.at(-1)).toEqual({kind: 'open'});
-  const stopped = supervisor[Symbol.asyncDispose]();
-  second?.message({kind: 'stopped'});
-  await stopped;
+  const quitting = supervisor[Symbol.asyncDispose]();
+  expect(second?.sent.slice(-2)).toEqual([{kind: 'close'}, {kind: 'stop'}]);
+  await vi.advanceTimersByTimeAsync(1999);
+  expect(second?.kill).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  await quitting;
+  expect(second?.kill).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('answers secrets only over the utility port and logs failures without their data', async () => {
+  const {children, log, deliver, start, stop, secrets} = setup();
+  await start();
+  const child = children[0];
+  child?.message({
+    kind: 'secret',
+    ticket: 1,
+    request: {operation: 'get', name: 'token'},
+  });
+  secrets.set.mockRejectedValueOnce(new Error('private-write-error'));
+  child?.message({
+    kind: 'secret',
+    ticket: 2,
+    request: {operation: 'set', name: 'token', value: 'private-value'},
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(child?.sent).toContainEqual({
+    kind: 'secret',
+    ticket: 1,
+    ok: true,
+    value: 'test-secret',
+  });
+  expect(child?.sent).toContainEqual({kind: 'secret', ticket: 2, ok: false});
+  expect(deliver).not.toHaveBeenCalled();
+  const lines = JSON.stringify([
+    log.info.mock.calls,
+    log.warn.mock.calls,
+    log.error.mock.calls,
+  ]);
+  expect(lines).not.toMatch(/test-secret|private-write-error|private-value/);
+  await stop();
 });
 
 it('logs the cause when the plugin folder cannot be scanned', async () => {
@@ -255,6 +259,7 @@ it('logs the cause when the plugin folder cannot be scanned', async () => {
     start: () => new Child(),
     appVersion: '1',
     changed: vi.fn(),
+    deliver: vi.fn(),
     openFolder: async () => undefined,
     log,
   });

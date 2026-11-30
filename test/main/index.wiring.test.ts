@@ -7,6 +7,7 @@ import {
 } from '@fixtures/main/indexWiringFixtures';
 import {join} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
+import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
 
 describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
   it('requires strict renderer confirmation and durable stores before update disposal', async () => {
@@ -87,6 +88,22 @@ describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
       expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
     );
     expect(mocks.updateStop).toHaveBeenCalledOnce();
+  });
+
+  it('serves plugin pages during the session and removes the protocol on quit', async () => {
+    await startMain();
+    expect(mocks.electron.protocol.handle).toHaveBeenCalledExactlyOnceWith(
+      PLUGIN_SCHEME,
+      expect.any(Function),
+    );
+    expect(mocks.electron.protocol.unhandle).not.toHaveBeenCalled();
+    beforeQuit();
+    await vi.waitFor(() =>
+      expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
+    );
+    expect(mocks.electron.protocol.unhandle).toHaveBeenCalledExactlyOnceWith(
+      PLUGIN_SCHEME,
+    );
   });
   it('registers fonts for the control window and stops enumeration before closing data', async () => {
     const control = await startMain();

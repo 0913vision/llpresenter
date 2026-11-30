@@ -3,6 +3,7 @@ import type * as FsPromises from 'node:fs/promises';
 import {join} from 'node:path';
 import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {MEDIA_SCHEME} from '@contracts/ipc/mediaUrls';
+import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
 import {makeTempDir} from '@fixtures/tempDir';
 
 const WRITE_DELAY_MS = 50;
@@ -86,6 +87,8 @@ beforeEach(async () => {
     logAtExit = readMainLog();
   });
   electron.app.requestSingleInstanceLock.mockClear();
+  electron.app.whenReady.mockClear();
+  electron.protocol.registerSchemesAsPrivileged.mockClear();
 });
 
 describe(
@@ -130,12 +133,20 @@ describe(
       expect(electron.app.exit).not.toHaveBeenCalled();
     });
 
-    it('registers the media scheme before the app is ready', async () => {
+    it('registers the media and plugin schemes together before the app is ready', async () => {
       vi.stubEnv('LLP_USER_DATA', ABSOLUTE);
       await loadMain();
       expect(
         electron.protocol.registerSchemesAsPrivileged,
-      ).toHaveBeenCalledWith([expect.objectContaining({scheme: MEDIA_SCHEME})]);
+      ).toHaveBeenCalledExactlyOnceWith(
+        expect.arrayContaining([
+          expect.objectContaining({scheme: MEDIA_SCHEME}),
+          expect.objectContaining({scheme: PLUGIN_SCHEME}),
+        ]),
+      );
+      expect(
+        electron.protocol.registerSchemesAsPrivileged,
+      ).toHaveBeenCalledBefore(electron.app.whenReady);
     });
   },
 );

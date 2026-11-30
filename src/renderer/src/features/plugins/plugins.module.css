@@ -1,5 +1,4 @@
-.note,
-.error {
+.note {
   margin: 0;
   padding-block: var(--space-4);
   font: var(--type-caption);
@@ -10,8 +9,14 @@
   color: var(--text-2);
 }
 
-.error {
-  color: var(--warning);
+.controlBody.controlBody {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+
+.frame {
+  display: block;
+  border: 0;
 }
 
 .switch {
