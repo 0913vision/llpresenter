@@ -1,8 +1,11 @@
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
+import {createTimerId} from '@core/schema/common/ids';
 import {parseLiveCommand} from '@core/schema/live/liveCommand';
 import type {SkippedLiveCommand} from '@main/live/registry/sliceRegistry';
+import {startOverlays} from '@main/live/overlays/overlays';
 import {LiveStore} from '@main/live/store';
+import {recordingLogger} from '@fixtures/main/displays/testing';
 import {
   CAPTIONS,
   MAIN,
@@ -60,4 +63,39 @@ describe('stage.timer.set', () => {
     );
     expect(store.state).not.toHaveProperty('stageTimerId');
   });
+});
+
+it('releases a deleted timer from the stage and restores only its list entry', async () => {
+  const store = new LiveStore();
+  const settings = overlaySettings();
+  const original = settingsDocument('timers', {
+    timers: [{id: SERMON, name: '설교', kind: 'countdown', duration: 60}],
+  });
+  const deleted = settingsDocument('timers', {timers: []});
+  settings.update(original);
+  onTestFinished(
+    startOverlays({
+      store,
+      settings: Promise.resolve(settings.reader),
+      log: recordingLogger(),
+    }),
+  );
+  await Promise.resolve();
+  const timerId = createTimerId(SERMON);
+  const choose = {type: 'stage.timer.set', timerId} as const;
+  expect(store.dispatch(choose)).toBe(true);
+  expect(store.dispatch({type: 'timer.start', timerId})).toBe(true);
+
+  settings.update(deleted);
+  expect(store.state.stageTimerId).toBeUndefined();
+  expect(store.state.timers).toEqual({});
+  expect(store.dispatch(choose)).toBe(false);
+
+  settings.update(original);
+  expect(store.state.stageTimerId).toBeUndefined();
+  expect(store.state.timers).toEqual({});
+  expect(store.dispatch(choose)).toBe(true);
+
+  settings.update(deleted);
+  expect(store.state.stageTimerId).toBeUndefined();
 });

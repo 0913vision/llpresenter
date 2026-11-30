@@ -21,7 +21,7 @@ import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {updateActiveCopies, type CopyJob} from './import/mediaCopyJobs';
 import {MediaDeleteHistory, type HistoryStep} from './mediaDeleteHistory';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
-import {renameHistory} from '@renderer/platform/undo/renameHistory';
+import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {chosenPlaylist, type ChosenPlaylist} from './mediaEntries';
 import {
   createdId,
@@ -101,6 +101,7 @@ export class MediaLibrary {
 
   /** Its deletions, as one history of the window's 실행 취소. */
   readonly history: UndoOwner = {
+    effect: 'show-list',
     replay: kind => this.deleting.run(() => this.historyDelete(kind)),
     place: () =>
       this.restored === undefined
@@ -306,7 +307,7 @@ export class MediaLibrary {
     const rename = (next: string): Promise<boolean> =>
       this.writePlaylistName(playlist, next);
     if (await rename(trimmed)) {
-      renameHistory.record({before, after: trimmed, rename});
+      playlistRenameHistory.record({before, after: trimmed, rename});
       return true;
     }
     this.onProblem(

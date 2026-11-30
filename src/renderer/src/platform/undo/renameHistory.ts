@@ -21,6 +21,8 @@ class RenameHistory implements UndoOwner {
   private undo: RenameStep[] = [];
   private redo: RenameStep[] = [];
 
+  constructor(readonly effect?: UndoOwner['effect']) {}
+
   /** A rename that went through; an unchanged name is no step. */
   record(step: RenameStep): void {
     if (step.before === step.after) return;
@@ -54,5 +56,8 @@ class RenameHistory implements UndoOwner {
   }
 }
 
-/** The renames of this window that 실행 취소 runs back. */
+/** The 예배 and 템플릿 renames that 실행 취소 runs back. */
 export const renameHistory = new RenameHistory();
+
+/** Playlist renames can also be replayed in 진행. */
+export const playlistRenameHistory = new RenameHistory('show-list');

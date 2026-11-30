@@ -7,10 +7,13 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import {afterEach, beforeEach, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, expect, it, onTestFinished, vi} from 'vitest';
+import {emptyLayers} from '@core/schema/live/live';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {CAPTIONS_ID} from '@fixtures/core/screenDocuments';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
+import {settingsDeleteHistory} from '@renderer/platform/undo/settingsDeleteHistory';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {deferred} from '@fixtures/renderer/features/tools/quickTesting';
 import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
 import {MessageTab} from '@renderer/features/tools/messages/MessageTab';
@@ -228,8 +231,32 @@ it('saves message target defaults', async () => {
   expect(fixture.current().value.templates[0]?.targets).toBe('all');
 });
 
-it('deletes from the keyboard menu without asking and supports undo', async () => {
+it('replays a message template deletion in 진행 without touching the sent message', async () => {
   const fixture = setup();
+  undoTimeline.showTab('show');
+  onTestFinished(() => {
+    undoTimeline.forget(settingsDeleteHistory(fixture.api, 'messages'));
+    undoTimeline.showTab('prep');
+  });
+  fixture.live({
+    layers: {
+      ...emptyLayers(),
+      message: {
+        messageId: newId,
+        text: 'Sent message',
+        items: [
+          {
+            messageId: newId,
+            text: 'Sent message',
+            targets: 'all',
+            excludedTargets: [],
+            startedAt: Date.now(),
+            expiresAt: null,
+          },
+        ],
+      },
+    },
+  });
   render(<MessageTab />);
   const row = await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.keyDown(row, {key: 'F10', shiftKey: true});
@@ -241,6 +268,10 @@ it('deletes from the keyboard menu without asking and supports undo', async () =
   await waitFor(() =>
     expect(fixture.current().value.templates).toHaveLength(1),
   );
+  expect(screen.getByRole('option', {name: '차량 이동'})).toBeDefined();
+  fireEvent.keyDown(list, {key: 'y', code: 'KeyY', ctrlKey: true});
+  await waitFor(() => expect(fixture.current().value.templates).toEqual([]));
+  expect(screen.getByText('Sent message')).toBeDefined();
   expect(fixture.send).not.toHaveBeenCalled();
 });
 

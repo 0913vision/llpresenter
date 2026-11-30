@@ -1,4 +1,4 @@
-import {renameHistory} from '@renderer/platform/undo/renameHistory';
+import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
 import type {MediaId} from '@core/schema/common/ids';
@@ -99,12 +99,19 @@ describe('media library for the media view', () => {
     expect(await library.renamePlaylist(playlist, 'New')).toBe(true);
     expect(edit).toHaveBeenCalledTimes(3);
   });
-  it('runs a playlist rename back with 실행 취소 and forward with 다시 실행', async () => {
+  it('replays a playlist rename in 진행 without sending a live command', async () => {
+    undoTimeline.showTab('show');
+    onTestFinished(() => {
+      playlistRenameHistory.forget();
+      undoTimeline.showTab('prep');
+    });
     const list = (name: string, revision: number) =>
       mediaDocument([], revision, {
         playlists: [{id: playlistId(1), name, items: []}],
       });
-    const {library, edit, pushDocument} = setup(mediaFixture(list('Old', 1)));
+    const {library, edit, pushDocument, send} = setup(
+      mediaFixture(list('Old', 1)),
+    );
     await vi.waitFor(() =>
       expect(library.getSnapshot().document).not.toBeNull(),
     );
@@ -128,8 +135,50 @@ describe('media library for the media view', () => {
     pushDocument(list('Old', 3));
     await undoTimeline.replay('redo', () => undefined);
     expect(lastName()).toBe('New');
-    renameHistory.forget();
+    expect(send).not.toHaveBeenCalled();
   });
+
+  it.each(['media', 'playlist'] as const)(
+    'restores a deleted %s to its list in 진행 and removes it again',
+    async kind => {
+      undoTimeline.showTab('show');
+      onTestFinished(() => undoTimeline.showTab('prep'));
+      const item = mediaItem(1);
+      const playlist = {id: playlistId(1), name: 'Mixed', items: [item.id]};
+      const list = (revision: number, deleted: boolean) =>
+        mediaDocument(deleted && kind === 'media' ? [] : [item], revision, {
+          playlists:
+            deleted && kind === 'playlist'
+              ? []
+              : [{...playlist, items: deleted ? [] : [item.id]}],
+        });
+      const {library, edit, pushDocument, send} = setup(
+        mediaFixture(list(1, false)),
+      );
+      await vi.waitFor(() =>
+        expect(library.getSnapshot().document).toEqual(list(1, false)),
+      );
+      const id = kind === 'media' ? item.id : playlist.id;
+      edit.mockImplementation(change => {
+        const restored = change.type === 'media.undoDelete';
+        const revision = (library.getSnapshot().document?.revision ?? 0) + 1;
+        pushDocument(list(revision, !restored));
+        return Promise.resolve({ok: true, value: {id, revision}});
+      });
+
+      const removed =
+        kind === 'media'
+          ? await library.deleteMedia(item.id, item.name)
+          : await library.deletePlaylist({...playlist, kind: 'media'});
+      expect(removed).toBe(true);
+      expect(library.getSnapshot().document).toEqual(list(2, true));
+      expect(await undoTimeline.replay('undo', vi.fn())).toBe(true);
+      expect(library.getSnapshot().document).toEqual(list(3, false));
+      expect(await undoTimeline.replay('redo', vi.fn())).toBe(true);
+      expect(library.getSnapshot().document).toEqual(list(4, true));
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
   it.each(['media', 'audio'] as const)(
     'imports dropped files into a %s playlist with its copy progress',
     async kind => {

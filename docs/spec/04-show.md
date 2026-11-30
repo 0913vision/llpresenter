@@ -127,7 +127,16 @@ order, no row dims.
 
 - 진행 doesn't change the 예배 순서: it has no 항목 추가 button, no row menu, no
   dragging, and no keys that delete, paste, duplicate or move rows (Ctrl C still
-  copies). The 예배 순서 changes in 준비 (05). 실행 취소 is off in 진행.
+  copies). The 예배 순서 changes in 준비 (05).
+- 편집 > 실행 취소 and 다시 실행 replay deletions of 미디어, 재생목록, 메시지
+  templates, 타이머, 그래픽 and 매크로 made in 진행, and 재생목록 renames.
+  Deleting a 타이머 stops its run and clears its 무대 choice. Deleting a shown
+  그래픽 takes it off output. A sent 메시지 follows its display duration and
+  clear controls, and 미디어 already on output stays there (08). Undo restores
+  the list entry. To show a restored item, choose it again. Redo applies the
+  deletion again.
+- A timer token in content already on output resolves again when its 타이머
+  returns to the list.
 - What 진행 adds is quick: a song chosen in the toolbar search opens as the 진행
   source and doesn't go into the 예배 순서 (no Ctrl Enter there); 빠른 실행
   takes songs and media; the 미디어 panel imports and shows media and makes
@@ -485,8 +494,7 @@ each preview follows ProPresenter's rule: it shows what goes out.
   방송 화면. The 무대 화면 keeps the elements that no clear touches: the clock,
   the 타이머, and the stage message (03, "Clear buttons and shortcuts").
 - The optional 되돌리기 button brings the cleared layers back in the previews
-  and the outputs together (03). Ctrl Z never brings cleared layers back, and is
-  off in 진행.
+  and the outputs together (03). Ctrl Z never brings cleared layers back.
 - The clear buttons show which layers have something to clear (`ClearButton`
   README). ProPresenter turns a clear button red when its layer has content
   (guide p. 25); this app shows it with brightness, because red is only for 출력
@@ -1245,21 +1253,21 @@ Source: `Compact`, `Main` board guide (진행 화면 1366×768), design system R
 Decided on 2026-10-25. The full command list, where each command works, and how
 keys are changed are in 10, "Shortcut system".
 
-| Key                                              | Action                                                                   | Basis                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| →, ↓, Space, Page Down                           | Next 슬라이드                                                            | Follows ProPresenter (S1; S4 p. 70); Page Down for presentation remotes             |
-| ←, ↑, Page Up                                    | Previous 슬라이드                                                        | Follows ProPresenter (S1); Page Up for presentation remotes                         |
-| Ctrl ↓, Ctrl ↑                                   | Select the next or previous item (다음 항목, 이전 항목)                  | No ProPresenter source found                                                        |
-| Ctrl L                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                 | Follows ProPresenter (Show Triggered Presentation, S1)                              |
-| Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist           | Follows ProPresenter (Next and Previous Background, S1)                             |
-| F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                          | Follows ProPresenter (S1)                                                           |
-| Ctrl Z                                           | Off in 진행, except in a text field; 실행 취소 runs in 준비              | Decided; never restores cleared output (03, 10)                                     |
-| Ctrl 1                                           | Audience screen outputs (청중 화면 and 방송 화면) on or off              | Follows ProPresenter (Toggle Output Screens, S1; S4 p. 172)                         |
-| Ctrl 2                                           | 무대 화면 output on or off                                               | Follows ProPresenter (Toggle Stage Display Screens, S1)                             |
-| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette        | Follows ProPresenter (S1)                                                           |
-| Ctrl B                                           | The Bible field in 빠른 실행                                             | Ctrl B; ProPresenter uses Ctrl Alt B (Open Bibles Mode)                             |
-| Slide hot key (a bare letter or digit)           | Its particular source slide in the open song, first projected occurrence | Follows ProPresenter per-slide assignment (S4 p. 58); decided; no default keys      |
-| A key set for a 테마, 그래픽, 매크로, or 타이머  | That object's command                                                    | No default keys; follows ProPresenter's Key Mappings for 그래픽 and 매크로 (S2, S3) |
+| Key                                              | Action                                                                          | Basis                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| →, ↓, Space, Page Down                           | Next 슬라이드                                                                   | Follows ProPresenter (S1; S4 p. 70); Page Down for presentation remotes             |
+| ←, ↑, Page Up                                    | Previous 슬라이드                                                               | Follows ProPresenter (S1); Page Up for presentation remotes                         |
+| Ctrl ↓, Ctrl ↑                                   | Select the next or previous item (다음 항목, 이전 항목)                         | No ProPresenter source found                                                        |
+| Ctrl L                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                        | Follows ProPresenter (Show Triggered Presentation, S1)                              |
+| Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist                  | Follows ProPresenter (Next and Previous Background, S1)                             |
+| F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                                 | Follows ProPresenter (S1)                                                           |
+| Ctrl Z, Ctrl Y                                   | 실행 취소 and 다시 실행 for 진행 list edits; text fields keep their own history | Decided; never restores cleared output (03, 10)                                     |
+| Ctrl 1                                           | Audience screen outputs (청중 화면 and 방송 화면) on or off                     | Follows ProPresenter (Toggle Output Screens, S1; S4 p. 172)                         |
+| Ctrl 2                                           | 무대 화면 output on or off                                                      | Follows ProPresenter (Toggle Stage Display Screens, S1)                             |
+| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette               | Follows ProPresenter (S1)                                                           |
+| Ctrl B                                           | The Bible field in 빠른 실행                                                    | Ctrl B; ProPresenter uses Ctrl Alt B (Open Bibles Mode)                             |
+| Slide hot key (a bare letter or digit)           | Its particular source slide in the open song, first projected occurrence        | Follows ProPresenter per-slide assignment (S4 p. 58); decided; no default keys      |
+| A key set for a 테마, 그래픽, 매크로, or 타이머  | That object's command                                                           | No default keys; follows ProPresenter's Key Mappings for 그래픽 and 매크로 (S2, S3) |
 
 In 준비, Ctrl Z from the 곡 tab, like everywhere, runs back the latest step of
 the window. Renaming a 예배, a 템플릿 or a playlist is a step too: Ctrl Z gives

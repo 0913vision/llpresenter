@@ -24,7 +24,6 @@ function made(name: string, log: string[], works = true): UndoOwner {
 
 afterEach(() => {
   for (const each of owners.splice(0)) undoTimeline.forget(each);
-  undoTimeline.block(undefined);
   undoTimeline.showTab('prep');
   report.mockReset();
 });
@@ -105,17 +104,27 @@ describe('undo timeline', () => {
     expect(undoTimeline.get()).toEqual({undo: 0, redo: 2, busy: false});
   });
 
-  it('runs nothing while it is blocked, and says why', async () => {
+  it('replays list edits in 진행 while preserving other owners and tabs', async () => {
     const log: string[] = [];
     const service = made('service', log);
+    const media: UndoOwner = {...made('media', log), effect: 'show-list'};
+    owners.push(media);
     undoTimeline.record(service);
-    undoTimeline.block('진행에서는 실행 취소를 쓰지 않습니다.');
-    expect(undoReason('undo')).toBe('진행에서는 실행 취소를 쓰지 않습니다.');
-    expect(await undoTimeline.replay('undo', report)).toBe(false);
-    expect(log).toEqual([]);
-    undoTimeline.block(undefined);
+    undoTimeline.showTab('show');
+    undoTimeline.record(media);
+    const other = made('other', log);
+    undoTimeline.record(other);
+    expect(undoTimeline.get()).toEqual({undo: 1, redo: 0, busy: false});
+    expect(undoReason('undo')).toBeUndefined();
     expect(await undoTimeline.replay('undo', report)).toBe(true);
-    expect(log).toEqual(['service:undo']);
+    expect(undoReason('undo')).toBe('되돌릴 편집이 없습니다.');
+    expect(await undoTimeline.replay('undo', report)).toBe(false);
+    expect(undoReason('redo')).toBeUndefined();
+    expect(await undoTimeline.replay('redo', report)).toBe(true);
+    expect(await undoTimeline.replay('redo', report)).toBe(false);
+    undoTimeline.showTab('prep');
+    expect(await undoTimeline.replay('undo', report)).toBe(true);
+    expect(log).toEqual(['media:undo', 'media:redo', 'service:undo']);
   });
 });
 

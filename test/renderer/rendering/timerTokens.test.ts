@@ -47,6 +47,15 @@ describe('timer tokens', () => {
     ).toBe('설교 5:00 지금 10:00:00');
   });
 
+  it('resolves the token again when its timer returns to the list', () => {
+    const restored = timersWith({});
+    const text = `Time left: {timer:${SERMON}}`;
+    expect(fillTimerTokens(text, {...restored, list: []}, NOW)).toBe(
+      'Time left: ',
+    );
+    expect(fillTimerTokens(text, restored, NOW)).toBe('Time left: 5:00');
+  });
+
   it('ticks for a running 타이머 or a clock, not for a stopped or paused one', () => {
     const stopped = timersWith({});
     const running = timersWith({

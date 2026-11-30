@@ -15,6 +15,8 @@ export type UndoPlace =
 
 /** A history that keeps its own steps: service edits, or deletions of one kind. */
 export interface UndoOwner {
+  /** Marks replay that only changes one of the editable lists in 진행. */
+  readonly effect?: 'show-list' | undefined;
   /**
    * Runs this history's latest step back, or forward again; false when it
    * could not, after telling `report` why if the operator should know.
@@ -64,7 +66,6 @@ class UndoTimeline {
   private undo: Entry[] = [];
   private redo: Entry[] = [];
   private tab: UndoTab = 'prep';
-  private blockedBy: string | undefined;
   /** The steps that run, one after another in the order pressed. */
   private readonly running = new InTurn();
   private state: UndoTimelineState = {undo: 0, redo: 0, busy: false};
@@ -131,18 +132,6 @@ class UndoTimeline {
     return () => this.placeListeners.delete(listener);
   };
 
-  /** Why no step may run now, such as 진행 being shown; nothing to allow it again. */
-  block(reason: string | undefined): void {
-    if (this.blockedBy === reason) return;
-    this.blockedBy = reason;
-    this.publish(this.state.busy);
-  }
-
-  /** Why no step may run now. */
-  blocked(): string | undefined {
-    return this.blockedBy;
-  }
-
   /** Drops the steps of an owner whose history is gone, such as a closed service. */
   forget(owner: UndoOwner): void {
     this.undo = this.undo.filter(entry => entry.owner !== owner);
@@ -167,9 +156,9 @@ class UndoTimeline {
     report: (notice: Notice) => void,
   ): Promise<boolean> {
     const from = kind === 'undo' ? this.undo : this.redo;
-    const index = from.findLastIndex(entry => entry.tab === this.tab);
+    const index = from.findLastIndex(this.canReplay);
     const entry = from[index];
-    if (this.blockedBy !== undefined || entry === undefined) return false;
+    if (entry === undefined) return false;
     const rest = from.filter((_, at) => at !== index);
     if (kind === 'undo') this.undo = rest;
     else this.redo = rest;
@@ -190,11 +179,13 @@ class UndoTimeline {
     return done;
   }
 
+  private readonly canReplay = ({tab, owner}: Entry): boolean =>
+    tab === this.tab && (tab !== 'show' || owner.effect === 'show-list');
+
   private publish(busy: boolean): void {
-    const here = (entry: Entry): boolean => entry.tab === this.tab;
     this.state = {
-      undo: this.undo.filter(here).length,
-      redo: this.redo.filter(here).length,
+      undo: this.undo.filter(this.canReplay).length,
+      redo: this.redo.filter(this.canReplay).length,
       busy,
     };
     for (const listener of this.listeners) listener();
@@ -211,8 +202,6 @@ export function useUndoTimeline(): UndoTimelineState {
 
 /** Why 실행 취소 or 다시 실행 cannot run now; nothing when it can. */
 export function undoReason(kind: 'undo' | 'redo'): string | undefined {
-  const blocked = undoTimeline.blocked();
-  if (blocked !== undefined) return blocked;
   const state = undoTimeline.get();
   if (!state.busy && state[kind] > 0) return undefined;
   return kind === 'undo' ? NOTHING_TO_UNDO : NOTHING_TO_REDO;

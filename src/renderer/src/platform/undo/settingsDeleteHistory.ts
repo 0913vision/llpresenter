@@ -9,6 +9,14 @@ interface State {
   readonly redo: number;
   readonly busy: boolean;
 }
+
+const SHOW_LIST_AREAS = new Set<SettingsName>([
+  'messages',
+  'timers',
+  'props',
+  'macros',
+]);
+
 class DeleteHistory implements UndoOwner {
   private readonly undo: number[] = [];
   private redo: number[] = [];
@@ -18,6 +26,9 @@ class DeleteHistory implements UndoOwner {
     private readonly api: Pick<LlpApi, 'settings'>,
     private readonly area: SettingsName,
   ) {}
+  get effect(): UndoOwner['effect'] {
+    return SHOW_LIST_AREAS.has(this.area) ? 'show-list' : undefined;
+  }
   readonly get = (): State => this.state;
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);

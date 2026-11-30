@@ -39,21 +39,12 @@ import {
 import type {PrepTarget} from '@renderer/session/prepTarget';
 import {ShownItemProvider} from '@renderer/session/show/shownItem';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
-import {NO_UNDO_IN_SHOW} from '@renderer/platform/problemReasons';
 import {useWorkspaceServiceHistory} from './useWorkspaceServiceHistory';
 import type {Workspace as WorkspaceId} from '@renderer/platform/WorkspaceNavigation';
 import type {SizeClass} from '@core/schema/app/appConfig';
 
-/**
- * 실행 취소 follows the workspace on screen: it is off in 진행, which sends
- * what is on the screens, so a step run back there would change them behind
- * the operator; and each tab runs back only its own steps.
- */
+/** 실행 취소 follows the workspace on screen. */
 function useWorkspaceUndo(visible: WorkspaceId): void {
-  const showVisible = visible === 'show';
-  useEffect(() => {
-    undoTimeline.block(showVisible ? NO_UNDO_IN_SHOW : undefined);
-  }, [showVisible]);
   useEffect(() => {
     undoTimeline.showTab(visible);
   }, [visible]);
