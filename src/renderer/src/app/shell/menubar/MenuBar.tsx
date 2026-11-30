@@ -8,7 +8,7 @@ import type {AppInfo} from '@contracts/ipc/window';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import type {TextImportReadRequest} from '@core/schema/songs/textImport';
 import {useServiceActions} from '@renderer/features/service/list/useServiceActions';
-import {useServicePickerMenu} from '@renderer/features/service/order/picker/useServicePickerMenu';
+import {requestServicePicker} from '@renderer/features/service/order/picker/servicePickerRequests';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {openOnArrowDown} from '@renderer/ui/menus/menuButton';
@@ -160,17 +160,18 @@ function FileMenu({
   onProblem,
   onImportText,
   onNewSong,
+  onWorkspace,
   control,
   clipboard,
 }: {
   readonly onProblem: (notice: Notice) => void;
+  readonly onWorkspace: ((workspace: Workspace) => void) | undefined;
   readonly onImportText: ImportText | undefined;
   readonly onNewSong: (() => void) | undefined;
   readonly control: MenuControl;
   readonly clipboard: ReturnType<typeof useClipboardAvailability>['status'];
 }): JSX.Element {
   const {anchor} = control;
-  const picker = useServicePickerMenu(onProblem);
   const actions = useServiceActions({onProblem, onOpen: control.close});
   const media = useFileMediaImport(onProblem);
   const entries = fileMenuEntries({
@@ -178,12 +179,13 @@ function FileMenu({
     onImportText,
     onNewSong,
     onOpenService:
-      window.llp === undefined || picker.busy
+      window.llp === undefined
         ? undefined
         : () => {
             control.close();
-            const trigger = control.keys.bar.elementOf(FILE_MENU);
-            if (trigger !== null) picker.openAt(trigger);
+            requestServicePicker(
+              onWorkspace === undefined ? undefined : () => onWorkspace('prep'),
+            );
           },
     clipboard,
     media,
@@ -203,7 +205,6 @@ function FileMenu({
         />
       ) : null}
       {actions.dialogs}
-      {picker.overlays}
     </>
   );
 }
@@ -490,6 +491,7 @@ export function MenuBar({
           onProblem={onProblem}
           onImportText={onImportText}
           onNewSong={onNewSong}
+          onWorkspace={onWorkspace}
           clipboard={clipboard}
           control={controlFor(FILE_MENU)}
         />

@@ -26,7 +26,17 @@ import {
   resetTooltips,
 } from '@fixtures/renderer/ui/tooltipTesting';
 import {MenuBar} from '@renderer/app/shell/menubar/MenuBar';
+import {ServiceOrderHeader} from '@renderer/features/service/order/picker/ServiceOrderHeader';
 import {useShow} from '@renderer/session/show/showStore';
+
+function renderWithTitle(): void {
+  render(
+    <>
+      <MenuBar title="" />
+      <ServiceOrderHeader />
+    </>,
+  );
+}
 
 function setup() {
   const edit = vi.fn(() =>
@@ -86,7 +96,7 @@ describe('the 파일 menu', () => {
       const open = vi
         .spyOn(window.llp.service, 'open')
         .mockResolvedValue({ok: true, value: service});
-      render(<MenuBar title="" />);
+      renderWithTitle();
       if (source === 'menu') {
         await userEvent.click(screen.getByRole('menuitem', {name: '파일'}));
         const items = screen
@@ -142,7 +152,7 @@ describe('the 파일 menu', () => {
     useLive.setState({
       state: {...idle, outputs: {screen: true}, stageMessage: 'Live'},
     });
-    render(<MenuBar title="" />);
+    renderWithTitle();
     await userEvent.keyboard('{Control>}o{/Control}');
     await userEvent.click(
       await screen.findByRole('menuitemradio', {name: /Evening sermon/}),
@@ -158,17 +168,26 @@ describe('the 파일 menu', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('cancels the service picker and returns focus to File', async () => {
+  it('opens the picker under the 예배 title, not under 파일, and returns focus to the title', async () => {
     setup();
-    render(<MenuBar title="" />);
+    renderWithTitle();
     await userEvent.keyboard('{Control>}o{/Control}');
     expect(await screen.findByRole('menu', {name: '예배 선택'})).toBeDefined();
+    const title = screen.getByRole('button', {name: '예배 순서'});
+    expect(title.getAttribute('aria-expanded')).toBe('true');
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole('menuitem', {name: '파일'}),
-    );
+    expect(document.activeElement).toBe(title);
     expect(useShow.getState().serviceId).toBeNull();
+  });
+
+  it('brings 준비 when no 예배 title is on screen and opens the picker there', async () => {
+    setup();
+    const onWorkspace = vi.fn();
+    render(<MenuBar title="" onWorkspace={onWorkspace} />);
+    await userEvent.keyboard('{Control>}o{/Control}');
+    expect(onWorkspace).toHaveBeenCalledExactlyOnceWith('prep');
+    expect(screen.queryByRole('menu', {name: '예배 선택'})).toBeNull();
   });
 
   it('keeps Open Service unavailable outside the app connection', async () => {

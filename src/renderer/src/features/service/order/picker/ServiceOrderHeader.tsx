@@ -1,10 +1,19 @@
-import type {JSX} from 'react';
+import {useEffect, useLayoutEffect, useRef, type JSX} from 'react';
 import {Icon} from '@renderer/ui/Icon';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {openOnArrowDown} from '@renderer/ui/menus/menuButton';
 import {useButtonPress} from '@renderer/ui/buttons/press';
+import {
+  isHiddenWorkspace,
+  onWorkspaceVisible,
+  workspaceFrame,
+} from '@renderer/ui/panels/workspaceVisibility';
 import {useServicePickerMenu} from './useServicePickerMenu';
+import {
+  onServicePickerRequest,
+  takePendingServicePicker,
+} from './servicePickerRequests';
 import styles from './ServiceOrderHeader.module.css';
 import {useShow} from '@renderer/session/show/showStore';
 
@@ -25,6 +34,34 @@ export function ServiceOrderHeader({
     view.serviceId === null ? null : view.serviceName,
   );
   const disabled = window.llp === undefined || picker.busy;
+  const button = useRef<HTMLButtonElement>(null);
+  const openHere = useRef<() => boolean>(() => false);
+  useLayoutEffect(() => {
+    openHere.current = () => {
+      const title = button.current;
+      if (title === null || disabled) return false;
+      if (isHiddenWorkspace(workspaceFrame(title))) return false;
+      // NOTE(0913vision): The title takes focus first, so closing the picker
+      // returns there, as it does after a click on the title.
+      title.focus();
+      picker.openAt(title);
+      return true;
+    };
+  });
+  useEffect(() => {
+    const title = button.current;
+    const stopRequests = onServicePickerRequest(() => openHere.current());
+    const stopVisible = onWorkspaceVisible(
+      title === null ? null : workspaceFrame(title),
+      () => {
+        if (takePendingServicePicker()) openHere.current();
+      },
+    );
+    return () => {
+      stopRequests();
+      stopVisible();
+    };
+  }, []);
   const press = useButtonPress<HTMLButtonElement>({
     disabled,
     onPress: event => {
@@ -42,6 +79,7 @@ export function ServiceOrderHeader({
   return (
     <>
       <button
+        ref={button}
         type="button"
         className={styles.heading}
         aria-haspopup="menu"
