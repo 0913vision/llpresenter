@@ -30,7 +30,8 @@ it('draws the sandboxed page at its manifest size and reports when it loads', ()
   const command = vi.fn(async () => ({}));
   window.llp = mockLlpApi({plugins: {command}});
   render(<PluginPanel state={state} />);
-  const frame = screen.getByTitle('Clock');
+  const frame = screen.getByLabelText('Clock', {selector: 'iframe'});
+  expect(frame.getAttribute('title')).toBeNull();
   expect(frame.getAttribute('src')).toBe('llp-plugin://clock/ui/index.html');
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
   expect(frame.getAttribute('width')).toBe('620');
@@ -80,7 +81,7 @@ it('ignores other windows and validates messages from the page', () => {
 
 it('shows a status while starting and on failure and remounts the page on restart', () => {
   const {rerender} = render(<PluginPanel state={state} />);
-  const first = screen.getByTitle('Clock');
+  const first = screen.getByLabelText('Clock', {selector: 'iframe'});
   rerender(
     <PluginPanel
       state={{
@@ -100,7 +101,7 @@ it('shows a status while starting and on failure and remounts the page on restar
     '플러그인을 시작하는 중입니다.',
   );
   rerender(<PluginPanel state={{...state, panel: {key: 1, session: 2}}} />);
-  expect(screen.getByTitle('Clock')).not.toBe(first);
+  expect(screen.getByLabelText('Clock', {selector: 'iframe'})).not.toBe(first);
 });
 
 it('passes process messages only to the matching frame session', () => {

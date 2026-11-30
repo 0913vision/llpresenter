@@ -108,7 +108,9 @@ function PluginFrame({
     <iframe
       ref={element}
       className={styles.frame}
-      title={title}
+      // NOTE(0913vision): The name is for screen readers only; a title
+      // attribute would also float a native tooltip over the plugin's page.
+      aria-label={title}
       src={pluginPageUrl(pluginId, page)}
       sandbox="allow-scripts allow-forms"
       tabIndex={0}
