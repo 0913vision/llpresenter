@@ -40,6 +40,7 @@ import {
   liveTileIndex,
   projectedLiveCursor,
 } from './showLibrary';
+import {liveReturn} from './liveReturn';
 import {beginOutputRequest} from './showOutput';
 import {noService, useShow, type ShowView} from './showStore';
 import {
@@ -423,8 +424,16 @@ export function openPreviousItem(): void {
   openAdjacentItem('previous');
 }
 
-/** 출력 중인 항목 열기: opens the item of the live 장 in the 장 panel. */
+/**
+ * 출력 중인 항목 열기: opens the item of the live 장 in the 장 panel, and in the
+ * continuous view brings the live 장 back into sight as 현 위치로 does.
+ */
 export function revealLiveItem(): void {
+  openLiveItem();
+  if (liveReturn.get() === 'away') liveReturn.go();
+}
+
+function openLiveItem(): void {
   const view = useShow.getState();
   const live = liveCursor();
   if (

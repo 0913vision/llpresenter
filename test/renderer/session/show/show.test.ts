@@ -2,7 +2,7 @@ import {
   onScrollGridToItem,
   revealSlideItem,
 } from '@renderer/session/show/visibleSlideItem';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {LiveCommand} from '@core/schema/live/liveCommand';
 import {emptyLiveState, type SlideLayer} from '@core/schema/live/live';
 import type {ShowService} from '@core/schema/services/showService';
@@ -35,6 +35,7 @@ import {
   seedSampleService,
 } from '@fixtures/renderer/session/sampleService';
 import {useShow} from '@renderer/session/show/showStore';
+import {liveReturn} from '@renderer/session/show/liveReturn';
 import {tilesOf} from '@renderer/session/show/showCursor';
 
 const sent: LiveCommand[] = [];
@@ -141,6 +142,22 @@ describe('opening and selecting', () => {
     openItem('psalm-23');
     revealLiveItem();
     expect(useShow.getState().openItemId).toBe('song-morning');
+  });
+
+  it('brings the live slide back into the continuous view when its item is already open', () => {
+    openItem('song-morning');
+    goLive('song-morning', 1);
+    const back = vi.fn();
+    liveReturn.offer(back);
+    liveReturn.report(true);
+    revealLiveItem();
+    expect(useShow.getState().openItemId).toBe('song-morning');
+    expect(back).toHaveBeenCalledOnce();
+    liveReturn.report(false);
+    revealLiveItem();
+    expect(back).toHaveBeenCalledOnce();
+    liveReturn.offer(null);
+    expect(sent).toEqual([]);
   });
 
   it('keeps the selected slide when slides are added before it', () => {
