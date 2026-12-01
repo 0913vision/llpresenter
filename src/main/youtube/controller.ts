@@ -3,6 +3,7 @@ import {
   DEFAULT_BROADCAST_DETAILS,
   isYoutubeHealth,
 } from '@core/schema/youtube/youtube';
+import type {YoutubeItem} from '@core/schema/youtube/youtubeResponse';
 import type {
   YoutubeCommand,
   YoutubeReply,
@@ -26,6 +27,20 @@ type Action<Kind extends OperatorCommand['kind']> = Extract<
 
 const POLL_FAILURE = '방송 상태를 불러오지 못했습니다.';
 const POLL_INTERVAL = 5000;
+/** How often and how many times 방송 시작 checks that the 테스트 step began. */
+const TEST_CHECK_INTERVAL = 1000;
+const TEST_CHECKS = 20;
+
+/** Whether YouTube keeps a preview (monitor stream) for the broadcast. */
+function hasMonitorStream(broadcast: YoutubeItem | undefined): boolean {
+  const monitor = broadcast?.contentDetails?.['monitorStream'];
+  return (
+    typeof monitor === 'object' &&
+    monitor !== null &&
+    'enableMonitorStream' in monitor &&
+    monitor.enableMonitorStream === true
+  );
+}
 
 class BroadcastBindError extends YoutubeError {}
 
@@ -426,7 +441,11 @@ export class YoutubeController {
     else delete this.state.thumbnailName;
   }
 
-  /** Requests a test or live transition when the selected stream is active. */
+  /**
+   * Requests a test or live transition when the selected stream is active.
+   * YouTube takes a broadcast with a preview (its default) live only from
+   * 테스트, so going live from 준비 passes through 테스트 first.
+   */
   private async start(target: 'testing' | 'live'): Promise<void> {
     const id = this.broadcastId();
     if (this.state.lifecycle === target) return;
@@ -436,6 +455,7 @@ export class YoutubeController {
     if (!stream || stream.status?.streamStatus !== 'active') {
       throw new YoutubeError('OBS에서 방송 신호를 보내고 있지 않습니다.');
     }
+    if (target === 'live') await this.testFirst(id);
     const result = await this.client.transition(id, target);
     const lifecycle = result.status?.lifeCycleStatus;
     this.state.lifecycle =
@@ -443,6 +463,35 @@ export class YoutubeController {
         ? lifecycle
         : target;
     this.schedule();
+  }
+
+  /**
+   * Takes a broadcast with a preview to 테스트 and waits until YouTube reports
+   * it there. A broadcast without a preview, or one already testing, is left
+   * as it is.
+   */
+  private async testFirst(id: string): Promise<void> {
+    const broadcast = await this.client.broadcast(id);
+    if (!hasMonitorStream(broadcast)) return;
+    let lifecycle = broadcast?.status?.lifeCycleStatus;
+    if (lifecycle === 'ready' || lifecycle === 'created') {
+      const result = await this.client.transition(id, 'testing');
+      lifecycle = result.status?.lifeCycleStatus;
+    }
+    for (let check = 0; lifecycle === 'testStarting'; check += 1) {
+      if (check === TEST_CHECKS || !this.isCurrent(id)) break;
+      this.state.lifecycle = 'testStarting';
+      this.emit();
+      await new Promise(resolve => setTimeout(resolve, TEST_CHECK_INTERVAL));
+      lifecycle = (await this.client.broadcast(id))?.status?.lifeCycleStatus;
+    }
+    if (lifecycle !== 'testing') {
+      throw new YoutubeError(
+        '방송이 테스트 단계로 넘어가지 않았습니다. 잠시 뒤 다시 누르십시오.',
+      );
+    }
+    this.state.lifecycle = 'testing';
+    this.emit();
   }
 
   /** Ends the current broadcast and forgets its saved identity. */

@@ -68,18 +68,20 @@ before; the app never starts or stops OBS.
   tab shows its status and 자세히 보기.
 - **During the service.** The tab shows the broadcast's state (준비, 테스트,
   라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
-  takes the broadcast live when OBS is sending; with 자동 시작 사용 it goes live
-  by itself when OBS starts. 방송 중단 ends it after a question, as OBS asks,
-  because an ended broadcast can't continue; a Stream Deck button needs a second
-  press within 3 seconds instead. The 공개 범위 and the title can be changed
-  while it is live.
+  takes the broadcast live when OBS is sending, through 테스트 first when the
+  broadcast keeps a preview (YouTube's default and its rule); with 자동 시작
+  사용 it goes live by itself when OBS starts. 방송 중단 ends it after a
+  question, as OBS asks, because an ended broadcast can't continue; a Stream
+  Deck button needs a second press within 3 seconds instead. The 공개 범위 and
+  the title can be changed while it is live.
 - **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. It holds the
   Google OAuth client ID and masked secret entry, account and stream selection,
   broadcast defaults (category, made for kids, latency, auto-start, auto-stop,
   DVR, and thumbnail). Changes take effect as they are made. YouTube supplies
   the category names in Korean, from the list YouTube Studio offers (YouTube's
-  US list; the Korean list leaves out 비영리/사회운동). The category selector is disabled when signed
-  out or offline and shows the saved name, or the ID when the name is unknown.
+  US list; the Korean list leaves out 비영리/사회운동). The category selector is
+  disabled when signed out or offline and shows the saved name, or the ID when
+  the name is unknown.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
 - Every call to YouTube writes one INFO line (what, the broadcast id, the

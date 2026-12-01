@@ -65,6 +65,120 @@ function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
   }
 }
 
+describe('YouTube controller 방송 시작', () => {
+  afterEach(() => vi.useRealTimers());
+
+  function ready(lifeCycleStatus: string, enableMonitorStream: boolean) {
+    return {
+      id: 'broadcast',
+      status: {lifeCycleStatus},
+      contentDetails: {monitorStream: {enableMonitorStream}},
+    };
+  }
+
+  async function started() {
+    const context = setup();
+    context.persistence.readBroadcast.mockResolvedValue({
+      broadcastId: 'broadcast',
+      serviceId: 'service',
+      streamId: 'stream',
+      bound: true,
+    });
+    vi.spyOn(context.client, 'stream').mockResolvedValue({
+      id: 'stream',
+      status: {streamStatus: 'active'},
+    });
+    await context.controller.initialize();
+    return context;
+  }
+
+  it('goes live through 테스트 when the broadcast keeps a preview', async () => {
+    const {controller, client} = await started();
+    vi.spyOn(client, 'broadcast').mockResolvedValue(ready('ready', true));
+    const transition = vi
+      .spyOn(client, 'transition')
+      .mockImplementation(async (_id, status) => ({
+        id: 'broadcast',
+        status: {lifeCycleStatus: status},
+      }));
+    try {
+      expect(await controller.command({kind: 'start'})).toMatchObject({
+        ok: true,
+        state: {lifecycle: 'live'},
+      });
+      expect(transition.mock.calls.map(([, status]) => status)).toEqual([
+        'testing',
+        'live',
+      ]);
+    } finally {
+      controller.dispose();
+    }
+  });
+
+  it('waits while YouTube starts the 테스트 step', async () => {
+    const {controller, client} = await started();
+    vi.useFakeTimers();
+    vi.spyOn(client, 'broadcast')
+      .mockResolvedValueOnce(ready('ready', true))
+      .mockResolvedValueOnce(ready('testStarting', true))
+      .mockResolvedValue(ready('testing', true));
+    const transition = vi
+      .spyOn(client, 'transition')
+      .mockResolvedValueOnce(ready('testStarting', true))
+      .mockResolvedValue(ready('live', true));
+    try {
+      const reply = controller.command({kind: 'start'});
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await reply).toMatchObject({ok: true, state: {lifecycle: 'live'}});
+      expect(transition.mock.calls.map(([, status]) => status)).toEqual([
+        'testing',
+        'live',
+      ]);
+    } finally {
+      controller.dispose();
+    }
+  });
+
+  it('stops with a reason when the 테스트 step never begins', async () => {
+    const {controller, client} = await started();
+    vi.useFakeTimers();
+    vi.spyOn(client, 'broadcast')
+      .mockResolvedValueOnce(ready('ready', true))
+      .mockResolvedValue(ready('testStarting', true));
+    const transition = vi
+      .spyOn(client, 'transition')
+      .mockResolvedValue(ready('testStarting', true));
+    try {
+      const reply = controller.command({kind: 'start'});
+      await vi.advanceTimersByTimeAsync(21_000);
+      expect(await reply).toMatchObject({
+        ok: false,
+        reason:
+          '방송이 테스트 단계로 넘어가지 않았습니다. 잠시 뒤 다시 누르십시오.',
+      });
+      expect(transition).toHaveBeenCalledTimes(1);
+    } finally {
+      controller.dispose();
+    }
+  });
+
+  it('goes straight live when the broadcast has no preview', async () => {
+    const {controller, client} = await started();
+    vi.spyOn(client, 'broadcast').mockResolvedValue(ready('ready', false));
+    const transition = vi
+      .spyOn(client, 'transition')
+      .mockResolvedValue(ready('live', false));
+    try {
+      expect((await controller.command({kind: 'start'})).ok).toBe(true);
+      expect(transition.mock.calls.map(([, status]) => status)).toEqual([
+        'live',
+      ]);
+    } finally {
+      controller.dispose();
+    }
+  });
+});
+
 describe('YouTube controller failure logging', () => {
   afterEach(() => vi.useRealTimers());
 
