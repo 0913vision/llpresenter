@@ -87,10 +87,15 @@ export class YoutubeClient {
     return items.slice(0, 500);
   }
 
+  /**
+   * The categories a video can be given, named in Korean. The list is
+   * YouTube's US list: it is the one YouTube Studio offers every channel, while
+   * the Korean list leaves out 비영리/사회운동.
+   */
   async categories(): Promise<Array<{id: string; title: string}>> {
     const result = await this.call('videoCategories', 'GET', {
       read: readResponse,
-      query: {part: 'snippet', regionCode: 'KR', hl: 'ko'},
+      query: {part: 'snippet', regionCode: 'US', hl: 'ko'},
       broadcastId: '',
     });
     return (result.items ?? [])

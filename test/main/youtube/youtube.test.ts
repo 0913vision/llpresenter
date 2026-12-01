@@ -140,7 +140,7 @@ describe('YouTube account and broadcast', () => {
       if (request.headers.authorization === 'Bearer old') {
         response.writeHead(401).end('{}');
       } else if (url.pathname === '/videoCategories') {
-        expect(url.searchParams.get('regionCode')).toBe('KR');
+        expect(url.searchParams.get('regionCode')).toBe('US');
         expect(url.searchParams.get('hl')).toBe('ko');
         if (categoriesAvailable) {
           response.end(

@@ -77,7 +77,8 @@ before; the app never starts or stops OBS.
   Google OAuth client ID and masked secret entry, account and stream selection,
   broadcast defaults (category, made for kids, latency, auto-start, auto-stop,
   DVR, and thumbnail). Changes take effect as they are made. YouTube supplies
-  the category names in Korean. The category selector is disabled when signed
+  the category names in Korean, from the list YouTube Studio offers (YouTube's
+  US list; the Korean list leaves out 비영리/사회운동). The category selector is disabled when signed
   out or offline and shows the saved name, or the ID when the name is unknown.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
