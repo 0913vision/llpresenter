@@ -75,7 +75,10 @@ export class PowerPointExports {
   constructor(private readonly options: PowerPointExportsOptions) {}
 
   /** Draws every slide of a file that the operator chooses. */
-  async slides(listener: ExportListener): Promise<PowerPointImageExportResult> {
+  async slides(
+    listener: ExportListener,
+    onFile: (fileName: string) => void,
+  ): Promise<PowerPointImageExportResult> {
     const {choose, log} = this.options;
     if (this.disposed) return BUSY;
     await using scope = await PowerPointExportScope.take(this.options);
@@ -83,7 +86,8 @@ export class PowerPointExports {
     this.cancelled = false;
     try {
       const path = await choose();
-      if (path === null) return NOTHING;
+      if (path === null || this.isStopped()) return NOTHING;
+      onFile(basename(path));
       return await this.drawSlides(path, await scope.folder(), listener);
     } catch (error) {
       if (this.isStopped()) return NOTHING;

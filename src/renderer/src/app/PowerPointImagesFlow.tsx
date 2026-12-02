@@ -1,14 +1,27 @@
-import {useEffect} from 'react';
+import {useEffect, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {createServiceItemId, type MediaId} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
+import type {
+  PowerPointImageExportProgress,
+  PowerPointImageExportResult,
+} from '@core/schema/songs/powerpointImport';
 import {blankItem, pictureSlide} from '@core/slides';
-import {slideMaking} from '@renderer/platform/documents/themes';
-import type {OpenServiceResult} from '@renderer/session/service/openService';
-import {insertItems} from '@renderer/session/service/serviceOrderEdits';
-import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
-import {useShow} from '@renderer/session/show/showStore';
 import {powerPointFailureCard} from '@renderer/features/songs/import/powerPointFailure';
+import {slideMaking} from '@renderer/platform/documents/themes';
+import {logFailure} from '@renderer/platform/logFailure';
+import type {OpenServiceResult} from '@renderer/session/service/openService';
+import {
+  revealAddedItem,
+  selectAddedItem,
+} from '@renderer/session/service/selectAddedItem';
+import {insertItems} from '@renderer/session/service/serviceOrderEdits';
+import {useShow} from '@renderer/session/show/showStore';
+import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
+import {
+  PowerPointImagesDialog,
+  type PowerPointImagesDialogState,
+} from './PowerPointImagesDialog';
 
 const STORE_FAILED = '그림을 미디어에 저장하지 못했습니다.';
 const SERVICE_CHANGED = '가져오는 동안 열린 예배가 바뀌었습니다.';
@@ -56,149 +69,267 @@ function addedTitle(name: string, place: Place): string {
   return `‘${name}’ 항목을 ${where} 추가했습니다.`;
 }
 
-/** Imports a complete deck before modifying the service. */
-export function PowerPointImagesFlow({
-  api,
-  onDone,
-  onProblem,
-}: {
+const CANCELLED: Outcome = {
+  title: 'PowerPoint 이미지 가져오기를 취소했습니다.',
+};
+const IMPORT_FAILED = 'PowerPoint 이미지 가져오기 실패';
+const NOTICE_KEY = 'powerpoint:images';
+
+interface Outcome {
+  readonly title: string;
+  readonly meta?: string | undefined;
+  readonly warning?: boolean | undefined;
+  readonly added?: {readonly id: string; readonly count: number} | undefined;
+}
+
+interface ImportJob {
+  readonly api: LlpApi;
+  readonly serviceId: string;
+  readonly selected: string | null;
+  readonly read: () => Promise<PowerPointImageExportResult>;
+  readonly stopped: () => boolean;
+  readonly saving: (fileName: string) => void;
+  readonly inserting: () => void;
+}
+
+async function importImages(job: ImportJob): Promise<Outcome> {
+  const {api, serviceId, selected, read, stopped, saving, inserting} = job;
+  let step: string | undefined;
+  try {
+    const result = await read();
+    if (!result.ok) {
+      const failure =
+        result.failure === undefined
+          ? {title: result.message}
+          : powerPointFailureCard(result.failure, 'slides');
+      return {...failure, warning: true};
+    }
+    if (result.value === null) return CANCELLED;
+    const {fileName, slides} = result.value;
+    try {
+      if (stopped()) return CANCELLED;
+      saving(fileName);
+      step = STORE_FAILED;
+      const stored = await api.powerpoint.storeImages({
+        paths: slides.map(slide => slide.path),
+      });
+      if (!stored.ok) throw new Error(stored.message);
+      if (stopped()) return CANCELLED;
+      step = SERVICE_CHANGED;
+      if (useShow.getState().serviceId !== serviceId) {
+        throw new Error('Service changed');
+      }
+      step = INSERT_FAILED;
+      inserting();
+      const item = imagesItem(fileName, stored.value);
+      const {saved, place} = await insertAfter(item, selected);
+      if (!saved.ok && saved.error.reason !== 'write-failed') {
+        throw new Error(`${saved.error.reason}: ${saved.error.message}`);
+      }
+      selectAddedItem(serviceId, item.id, useShow.getState().openItemId);
+      step = undefined;
+      return {
+        title: addedTitle(item.name, place),
+        added: {id: item.id, count: stored.value.length},
+      };
+    } finally {
+      await Promise.all(
+        slides.map(slide => api.powerpoint.release({path: slide.path})),
+      );
+    }
+  } catch (error) {
+    api.log.write({
+      level: 'warn',
+      message: 'PowerPoint images import failed',
+      detail: `${step ?? 'after the import'}: ${String(error)}`,
+    });
+    return {title: IMPORT_FAILED, meta: step, warning: true};
+  }
+}
+
+interface FlowProps {
   readonly api: LlpApi;
   readonly onDone: () => void;
   readonly onProblem: (notice: Notice) => void;
-}) {
-  useEffect(() => {
-    let dispose = (): void => undefined;
-    const timer = setTimeout(() => {
-      const view = useShow.getState();
-      const {serviceId} = view;
-      const selected = view.openItemId;
-      const state = {cancelled: false, userCancelled: false};
-      const stopped = (): boolean => state.cancelled || state.userCancelled;
-      const notify = (
-        title: string,
-        kind: Notice['kind'],
-        {
-          cancel = false,
-          meta,
-        }: {cancel?: boolean; meta?: string | undefined} = {},
-      ): void =>
-        onProblem({
-          key: 'powerpoint:images',
-          kind,
-          icon: kind === 'warning' ? 'warning' : 'fileppt',
+}
+
+type ShowDialog = (state: PowerPointImagesDialogState | null) => void;
+
+function startImport(
+  {api, onDone, onProblem}: FlowProps,
+  showDialog: ShowDialog,
+): (() => void) | undefined {
+  const {serviceId, readOnly, openItemId} = useShow.getState();
+  const notice = (
+    title: string,
+    options: Pick<Notice, 'meta' | 'actions' | 'persistent'> = {},
+    kind: Notice['kind'] = 'info',
+  ): void =>
+    onProblem({
+      key: NOTICE_KEY,
+      kind,
+      icon: kind === 'warning' ? 'warning' : 'fileppt',
+      title,
+      time: noticeTime(),
+      ...options,
+    });
+  if (serviceId === null || readOnly) {
+    notice('열린 예배가 필요합니다.', {}, 'warning');
+    onDone();
+    return undefined;
+  }
+
+  let disposed = false;
+  let cancelled = false;
+  let running = true;
+  let canCancel = true;
+  let inBackground = false;
+  let fileName: string | undefined;
+  let progress: PowerPointImageExportProgress | undefined;
+  let savingImages = false;
+  const stopped = (): boolean => disposed || cancelled;
+  const cancel = (): void => {
+    if (!running || !canCancel || stopped()) return;
+    cancelled = true;
+    api.powerpoint.cancelImages().catch(() => undefined);
+  };
+  const background = (): void => {
+    if (inBackground || !running) return;
+    inBackground = true;
+    showDialog(null);
+    showProgress();
+  };
+  const showProgress = (): void => {
+    if (fileName === undefined || stopped()) return;
+    const count =
+      progress === undefined
+        ? undefined
+        : `${progress.done} / ${progress.total}`;
+    if (inBackground) {
+      const title = savingImages
+        ? 'PowerPoint 이미지를 추가하는 중'
+        : count === undefined
+          ? 'PowerPoint 이미지로 가져오는 중'
+          : `PowerPoint 이미지로 가져오는 중 (${count})`;
+      notice(title, {
+        persistent: true,
+        ...(canCancel
+          ? {actions: [{icon: 'close', label: '취소', onSelect: cancel}]}
+          : {}),
+      });
+      return;
+    }
+    showDialog({
+      kind: 'progress',
+      fileName,
+      label: count === undefined ? '준비 중' : `${count}장`,
+      value:
+        progress === undefined || progress.total === 0
+          ? null
+          : (100 * progress.done) / progress.total,
+      cancel: canCancel ? cancel : undefined,
+      background,
+    });
+  };
+
+  const stopReading = api.powerpoint.subscribeReading(chosen => {
+    fileName = chosen.fileName;
+    showProgress();
+  });
+  const stopProgress = api.powerpoint.subscribeImageProgress(next => {
+    progress = next;
+    showProgress();
+  });
+  let listening = true;
+  const stopListening = (): void => {
+    if (!listening) return;
+    listening = false;
+    stopReading();
+    stopProgress();
+  };
+
+  void importImages({
+    api,
+    serviceId,
+    selected: openItemId,
+    stopped,
+    read: async () => {
+      try {
+        return await api.powerpoint.images();
+      } finally {
+        stopListening();
+      }
+    },
+    saving: name => {
+      fileName = name;
+      savingImages = true;
+      showProgress();
+    },
+    inserting: () => {
+      canCancel = false;
+      showProgress();
+    },
+  })
+    .then(outcome => {
+      running = false;
+      if (disposed) return;
+      const {title, meta, warning, added} = cancelled ? CANCELLED : outcome;
+      if (inBackground || (fileName === undefined && !warning)) {
+        const detail =
+          added === undefined ? meta : `PowerPoint 이미지 ${added.count}장`;
+        notice(
           title,
-          time: noticeTime(),
-          ...(meta === undefined ? {} : {meta: [meta]}),
-          ...(cancel ? {persistent: true} : {}),
-          ...(cancel
-            ? {
-                actions: [
-                  {
-                    icon: 'close',
-                    label: '취소',
-                    onSelect: () => {
-                      state.userCancelled = true;
-                      api.powerpoint.cancelImages().catch(() => undefined);
-                    },
-                  },
-                ],
-              }
-            : {}),
-        });
-      if (!serviceId || view.readOnly) {
-        notify('열린 예배가 필요합니다.', 'warning');
+          {
+            ...(detail === undefined ? {} : {meta: [detail]}),
+            ...(added === undefined ? {} : {persistent: true}),
+          },
+          warning ? 'warning' : 'info',
+        );
         onDone();
         return;
       }
-      const unsubscribe = api.powerpoint.subscribeImageProgress(
-        ({done, total}) =>
-          notify(
-            `PowerPoint 이미지로 가져오는 중 (${done} / ${total})`,
-            'info',
-            {cancel: true},
-          ),
+      showDialog({
+        kind: 'result',
+        title,
+        meta: added === undefined ? meta : `이미지 ${added.count}장`,
+        acknowledge: () => {
+          onDone();
+          if (added !== undefined) revealAddedItem(added.id);
+        },
+      });
+    })
+    .catch((error: unknown) => {
+      logFailure(
+        api,
+        'Could not present the PowerPoint image import result',
+        error,
       );
-      notify('PowerPoint 이미지로 가져오는 중', 'info', {cancel: true});
-      // NOTE(0913vision): The step that runs, so a failure says where it
-      // stopped (church Nov 25: the card named no cause).
-      let step: string | undefined;
-      void (async () => {
-        const result = await api.powerpoint.images();
-        unsubscribe();
-        if (!result.ok) {
-          if (stopped()) return;
-          if (result.failure === undefined) notify(result.message, 'warning');
-          else {
-            const {title, meta} = powerPointFailureCard(
-              result.failure,
-              'slides',
-            );
-            notify(title, 'warning', {meta});
-          }
-          return;
-        }
-        if (!result.value) {
-          notify('PowerPoint 이미지 가져오기를 취소했습니다.', 'info');
-          return;
-        }
-        const {fileName, slides} = result.value;
-        try {
-          if (stopped()) return;
-          notify('PowerPoint 이미지를 추가하는 중', 'info');
-          step = STORE_FAILED;
-          const stored = await api.powerpoint.storeImages({
-            paths: slides.map(slide => slide.path),
-          });
-          if (!stored.ok) throw new Error(stored.message);
-          const media = stored.value;
-          if (stopped()) return;
-          step = SERVICE_CHANGED;
-          if (useShow.getState().serviceId !== serviceId) {
-            throw new Error('Service changed');
-          }
-          step = INSERT_FAILED;
-          const item = imagesItem(fileName, media);
-          const {saved, place} = await insertAfter(item, selected);
-          if (!saved.ok && saved.error.reason !== 'write-failed') {
-            throw new Error(`${saved.error.reason}: ${saved.error.message}`);
-          }
-          step = undefined;
-          notify(addedTitle(item.name, place), 'info', {
-            meta: `PowerPoint 이미지 ${media.length}장`,
-          });
-        } finally {
-          await Promise.all(
-            slides.map(slide => api.powerpoint.release({path: slide.path})),
-          );
-        }
-      })()
-        .catch((error: unknown) => {
-          api.log.write({
-            level: 'warn',
-            message: 'PowerPoint images import failed',
-            detail: `${step ?? 'after the import'}: ${String(error)}`,
-          });
-          if (!stopped()) {
-            notify('PowerPoint 이미지 가져오기 실패', 'warning', {meta: step});
-          }
-        })
-        .finally(() => {
-          unsubscribe();
-          if (state.userCancelled && !state.cancelled) {
-            notify('PowerPoint 이미지 가져오기를 취소했습니다.', 'info');
-          }
-          if (!state.cancelled) onDone();
-        });
-      dispose = () => {
-        state.cancelled = true;
-        unsubscribe();
-        api.powerpoint.cancelImages().catch(() => undefined);
-      };
+      if (!disposed) onDone();
+    });
+
+  return () => {
+    if (running) {
+      cancel();
+      stopListening();
+    }
+    disposed = true;
+  };
+}
+
+/** Imports a complete deck before modifying the service. */
+export function PowerPointImagesFlow({api, onDone, onProblem}: FlowProps) {
+  const [dialog, showDialog] = useState<PowerPointImagesDialogState | null>(
+    null,
+  );
+  useEffect(() => {
+    let dispose: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      dispose = startImport({api, onDone, onProblem}, showDialog);
     }, 0);
     return () => {
       clearTimeout(timer);
-      dispose();
+      dispose?.();
     };
   }, [api, onDone, onProblem]);
-  return null;
+  return dialog === null ? null : <PowerPointImagesDialog state={dialog} />;
 }

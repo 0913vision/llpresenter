@@ -1,4 +1,4 @@
-import {render, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {createMediaId} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
@@ -8,6 +8,7 @@ import {PowerPointImagesFlow} from '@renderer/app/PowerPointImagesFlow';
 import {insertItems} from '@renderer/session/service/serviceOrderEdits';
 import {useShow} from '@renderer/session/show/showStore';
 import type {Notice} from '@renderer/ui/popups/notices';
+import type {PowerPointOwnedImagesResult} from '@core/schema/songs/powerpointImport';
 
 vi.mock('@renderer/session/service/serviceOrderEdits', () => ({
   insertItems: vi.fn(),
@@ -31,7 +32,12 @@ beforeEach(() => {
   });
 });
 
-function setUp() {
+function setUp(
+  storeImages = async (): Promise<PowerPointOwnedImagesResult> => ({
+    ok: true,
+    value: [first, second],
+  }),
+) {
   const release = vi.fn(async () => true);
   const write = vi.fn();
   const api = mockLlpApi({
@@ -40,14 +46,23 @@ function setUp() {
         ok: true,
         value: {fileName: '광고 슬라이드.pptx', slides},
       }),
-      storeImages: async () => ({ok: true, value: [first, second]}),
+      storeImages,
       release,
     },
     log: {write},
   });
   const report = vi.fn<(notice: Notice) => void>();
   const onDone = vi.fn();
-  render(<PowerPointImagesFlow api={api} onDone={onDone} onProblem={report} />);
+  const {unmount} = render(
+    <PowerPointImagesFlow
+      api={api}
+      onDone={() => {
+        onDone();
+        unmount();
+      }}
+      onProblem={report}
+    />,
+  );
   return {release, write, report, onDone};
 }
 
@@ -59,20 +74,41 @@ function inserted(call = 0): {item: ServiceItem | undefined; after: unknown} {
 it('puts one item of the pictures after the open one, named after the file, and frees the drawn files', async () => {
   vi.mocked(insertItems).mockResolvedValue({ok: true, value: true});
   const {release, report, onDone} = setUp();
-  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(
+    await screen.findByText(
+      '‘광고 슬라이드’ 항목을 ‘은혜로다’ 다음에 추가했습니다.',
+    ),
+  ).toBeDefined();
+  expect(screen.getByText('이미지 2장')).toBeDefined();
+  expect(report).not.toHaveBeenCalled();
+  expect(onDone).not.toHaveBeenCalled();
   const {item, after} = inserted();
   expect(after).toBe(SELECTED);
   expect(item?.name).toBe('광고 슬라이드');
   expect(
     item !== undefined && 'slides' in item ? item.slides : [],
   ).toHaveLength(2);
-  expect(report).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      title: '‘광고 슬라이드’ 항목을 ‘은혜로다’ 다음에 추가했습니다.',
-      meta: ['PowerPoint 이미지 2장'],
-    }),
-  );
   expect(release).toHaveBeenCalledTimes(2);
+  if (item === undefined) throw new Error('Missing image item');
+  const row = document.createElement('div');
+  row.dataset['orderId'] = item.id;
+  row.scrollIntoView = vi.fn();
+  document.body.append(row);
+  try {
+    act(() =>
+      useShow.setState(view => ({
+        rows: [...view.rows, {kind: 'blank', id: item.id, title: item.name}],
+      })),
+    );
+    expect(useShow.getState().openItemId).toBe(item.id);
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
+    await waitFor(() =>
+      expect(row.scrollIntoView).toHaveBeenCalledWith({block: 'nearest'}),
+    );
+    expect(onDone).toHaveBeenCalledOnce();
+  } finally {
+    row.remove();
+  }
 });
 
 it('puts the item at the end when the open one left the order meanwhile', async () => {
@@ -82,15 +118,39 @@ it('puts the item at the end when the open one left the order meanwhile', async 
       error: {reason: 'not-found', message: 'The paste target is gone'},
     })
     .mockResolvedValueOnce({ok: true, value: true});
-  const {onDone, report} = setUp();
-  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  setUp();
+  expect(
+    await screen.findByText(
+      '‘광고 슬라이드’ 항목을 예배 순서 맨 끝에 추가했습니다.',
+    ),
+  ).toBeDefined();
   expect(inserted(0).after).toBe(SELECTED);
   expect(inserted(1).after).toBeNull();
+});
+
+it('keeps a background success notice and opens the added item', async () => {
+  const pending = Promise.withResolvers<PowerPointOwnedImagesResult>();
+  vi.mocked(insertItems).mockImplementation(async ([item]) => {
+    if (item === undefined) throw new Error('Missing image item');
+    useShow.setState({rows: [{kind: 'blank', id: item.id, title: item.name}]});
+    return {ok: true, value: true};
+  });
+  const {report, onDone} = setUp(() => pending.promise);
+  fireEvent.click(
+    await screen.findByRole('button', {name: '백그라운드에서 계속'}),
+  );
+  await act(async () => pending.resolve({ok: true, value: [first, second]}));
   expect(report).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      title: '‘광고 슬라이드’ 항목을 예배 순서 맨 끝에 추가했습니다.',
+      key: 'powerpoint:images',
+      persistent: true,
+      title: '‘광고 슬라이드’ 항목을 ‘은혜로다’ 다음에 추가했습니다.',
+      meta: ['PowerPoint 이미지 2장'],
     }),
   );
+  expect(useShow.getState().openItemId).toBe(inserted().item?.id);
+  expect(onDone).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('says where it stopped when the order refuses the item, and logs why', async () => {
@@ -101,15 +161,11 @@ it('says where it stopped when the order refuses the item, and logs why', async 
       message: 'A newer app version wrote this file',
     },
   });
-  const {report, write, release} = setUp();
-  await waitFor(() =>
-    expect(report).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        title: 'PowerPoint 이미지 가져오기 실패',
-        meta: ['예배 순서에 넣지 못했습니다.'],
-      }),
-    ),
-  );
+  const {write, release} = setUp();
+  expect(
+    await screen.findByText('PowerPoint 이미지 가져오기 실패'),
+  ).toBeDefined();
+  expect(screen.getByText('예배 순서에 넣지 못했습니다.')).toBeDefined();
   expect(JSON.stringify(write.mock.calls)).toContain('read-only');
   expect(release).toHaveBeenCalledTimes(2);
 });

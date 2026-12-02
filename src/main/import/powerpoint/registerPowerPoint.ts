@@ -105,15 +105,18 @@ export function registerPowerPointImport(
       pushToWindow(contents, powerpointEndpoints.imageProgress, {value, log});
     },
   });
-  ipc.query(powerpointEndpoints.read, ({contents}) =>
-    reader.read(fileName => {
+  const reportFile =
+    ({contents}: Caller) =>
+    (fileName: string): void => {
       const value = {fileName};
       pushToWindow(contents, powerpointEndpoints.reading, {value, log});
-    }),
+    };
+  ipc.query(powerpointEndpoints.read, caller =>
+    reader.read(reportFile(caller)),
   );
   ipc.query(powerpointEndpoints.cancelRead, () => reader.cancel());
   ipc.query(powerpointEndpoints.images, caller =>
-    exports.slides(listenerOf(caller)),
+    exports.slides(listenerOf(caller), reportFile(caller)),
   );
   ipc.query(powerpointEndpoints.cancelImages, () => exports.cancel());
   ipc.request(powerpointEndpoints.backgrounds, ({indices}, caller) =>

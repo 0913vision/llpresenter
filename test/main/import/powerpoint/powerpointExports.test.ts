@@ -129,7 +129,7 @@ describe('slides', () => {
       chosen: path,
       draw: drawing(3),
     });
-    const result = await exports.slides(listener);
+    const result = await exports.slides(listener, vi.fn());
     if (!result.ok || result.value === null) throw new Error('not drawn');
     expect(result.value.fileName).toBe('song.pptx');
     expect(result.value.slides.map(slide => slide.number)).toEqual([1, 2, 3]);
@@ -159,7 +159,7 @@ describe('slides', () => {
         return 'ok';
       },
     });
-    const result = await exports.slides(listener);
+    const result = await exports.slides(listener, vi.fn());
     expect(
       result.ok && result.value?.slides.map(slide => slide.number),
     ).toEqual([1, 2]);
@@ -167,7 +167,12 @@ describe('slides', () => {
 
   it('gives nothing when the operator chooses no file', async () => {
     const {exports, options, listener} = setup();
-    expect(await exports.slides(listener)).toEqual({ok: true, value: null});
+    const onFile = vi.fn();
+    expect(await exports.slides(listener, onFile)).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(onFile).not.toHaveBeenCalled();
     expect(options.images.run).not.toHaveBeenCalled();
   });
 
@@ -176,7 +181,7 @@ describe('slides', () => {
       chosen: await presentation(),
       draw: drawing(0, 'unavailable'),
     });
-    expect(await exports.slides(listener)).toEqual({
+    expect(await exports.slides(listener, vi.fn())).toEqual({
       ok: false,
       message: 'PowerPoint가 설치되어 있지 않습니다.',
       failure: 'unavailable',
@@ -195,7 +200,7 @@ describe('slides', () => {
         return 'ok';
       },
     });
-    expect(await exports.slides(listener)).toEqual({
+    expect(await exports.slides(listener, vi.fn())).toEqual({
       ok: false,
       message: 'PowerPoint 파일을 읽을 수 없습니다.',
     });
@@ -206,7 +211,7 @@ describe('slides', () => {
       chosen: await presentation(),
       size: {widescreen: false, width: 9_144_000, height: 6_858_000},
     });
-    const result = await exports.slides(listener);
+    const result = await exports.slides(listener, vi.fn());
     expect(result.ok).toBe(false);
     expect(result.ok ? '' : result.message).toContain('4:3');
     expect(options.images.run).not.toHaveBeenCalled();
@@ -216,7 +221,7 @@ describe('slides', () => {
     const {exports, options, listener} = setup({chosen: await presentation()});
     await using held = await PowerPointExportScope.take(options);
     expect(held).not.toBeNull();
-    expect(await exports.slides(listener)).toEqual({
+    expect(await exports.slides(listener, vi.fn())).toEqual({
       ok: false,
       message: POWERPOINT_BUSY,
     });
@@ -233,7 +238,7 @@ describe('slides', () => {
         }),
     });
     expect(exports.cancel()).toBe(false);
-    const result = exports.slides(listener);
+    const result = exports.slides(listener, vi.fn());
     await vi.waitFor(() => expect(options.images.run).toHaveBeenCalled());
     expect(exports.cancel()).toBe(true);
     expect(options.images.cancel).toHaveBeenCalled();

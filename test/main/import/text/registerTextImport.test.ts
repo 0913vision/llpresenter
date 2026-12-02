@@ -187,7 +187,15 @@ describe('PowerPoint import', () => {
       canceled: false,
       filePaths: [source],
     });
-    const result = await handler(powerpointEndpoints.images.channel)();
+    const send = vi.fn();
+    const result = await handler(powerpointEndpoints.images.channel)(
+      undefined,
+      windowOf(send),
+    );
+    expect(send.mock.calls).toEqual([
+      [powerpointEndpoints.reading.channel, {fileName: '열린 파일.PPTM'}],
+      [powerpointEndpoints.imageProgress.channel, {done: 1, total: 1}],
+    ]);
     expect(result).toMatchObject({
       ok: true,
       value: {fileName: '열린 파일.PPTM', slides: [{number: 1}]},
