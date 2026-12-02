@@ -76,7 +76,7 @@ afterEach(() => {
   delete window.llp;
 });
 
-it('submits the entered credentials and only shows the stored client ID', async () => {
+it('shows credentials only before sign-in and loads streams after sign-in', async () => {
   const {command} = mount(SIGNED_OUT);
   const id = screen.getByRole<HTMLInputElement>('textbox', {
     name: '클라이언트 ID',
@@ -93,8 +93,11 @@ it('submits the entered credentials and only shows the stored client ID', async 
     clientId: 'entered-client',
     clientSecret: 'typed-secret',
   });
-  expect(id.value).toBe('saved-client');
-  expect(secret.value).toBe('');
+  expect(screen.queryByLabelText('클라이언트 ID')).toBeNull();
+  expect(screen.queryByLabelText('클라이언트 보안 비밀번호')).toBeNull();
+  expect(screen.queryByText('saved-client')).toBeNull();
+  expect(screen.getAllByText('Google 계정')).toHaveLength(1);
+  expect(command).toHaveBeenCalledWith({kind: 'listStreams'});
   await userEvent.click(screen.getByRole('button', {name: '스트림'}));
   await userEvent.click(screen.getByRole('menuitemradio', {name: 'Studio A'}));
   expect(command).toHaveBeenCalledWith({
@@ -109,8 +112,33 @@ it('submits the entered credentials and only shows the stored client ID', async 
   await userEvent.click(screen.getByRole('button', {name: '로그아웃'}));
   expect(command).toHaveBeenCalledWith({kind: 'signOut'});
   expect(await screen.findByRole('button', {name: '로그인'})).toBeDefined();
-  expect(secret.value).toBe('');
+  expect(
+    screen.getByLabelText<HTMLInputElement>('클라이언트 보안 비밀번호').value,
+  ).toBe('');
 });
+
+it.each([undefined, 'Saved stream'])(
+  'loads streams on mount and shows only the optional saved label while loading',
+  async streamName => {
+    const {command, container} = mount(
+      {
+        ...SIGNED_IN,
+        streams: [],
+        streamId: 'unlisted-stream-id',
+        streamName,
+      },
+      null,
+    );
+    await waitFor(() =>
+      expect(command).toHaveBeenCalledWith({kind: 'listStreams'}),
+    );
+    expect(screen.getByRole('button', {name: '스트림'}).textContent).toBe(
+      streamName ?? '',
+    );
+    expect(screen.getByRole('button', {name: '카테고리'}).textContent).toBe('');
+    expect(container.textContent).not.toContain('unlisted-stream-id');
+  },
+);
 
 it('loads named categories and applies every broadcast detail as it changes', async () => {
   const {command, container} = mount({
@@ -191,7 +219,7 @@ it.each([
     display: '보관한 이름',
     request: false,
   },
-  {state: SIGNED_OUT, display: '22', request: false},
+  {state: SIGNED_OUT, display: '', request: false},
   {
     state: {...SIGNED_IN, categoryName: '보관한 이름'},
     display: '보관한 이름',
@@ -201,8 +229,9 @@ it.each([
   'disables category selection when signed out or offline',
   async ({state, display, request}) => {
     const {command} = mount(state, null);
-    await screen.findByText(display);
+    if (display) await screen.findByText(display);
     const category = screen.getByRole('button', {name: '카테고리'});
+    expect(category.textContent).toBe(display);
     expect(category.getAttribute('aria-disabled')).toBe('true');
     if (request) {
       await waitFor(() =>

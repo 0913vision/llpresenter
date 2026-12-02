@@ -5,6 +5,7 @@ const snippet = v.object({
   title: v.optional(v.string()),
   description: v.optional(v.string()),
   scheduledStartTime: v.optional(v.string()),
+  actualStartTime: v.optional(v.string()),
   channelId: v.optional(v.string()),
   assignable: v.optional(v.boolean()),
 });

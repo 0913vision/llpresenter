@@ -14,8 +14,8 @@ import {YoutubeError} from './failure';
 
 /** The durable preferences and active broadcast needed after restart. */
 export interface YoutubePersistence {
-  readStream(): Promise<string>;
-  writeStream(id: string): Promise<void>;
+  readStream(): Promise<{id: string; name?: string | undefined}>;
+  writeStream(id: string, name?: string): Promise<void>;
   readBroadcast(): Promise<SavedYoutubeBroadcast | null>;
   writeBroadcast(value: SavedYoutubeBroadcast | null): Promise<void>;
 }
@@ -30,20 +30,24 @@ export function youtubePersistence(
     async readStream() {
       const store = await settings;
       if (!store) throw new YoutubeError('환경설정을 불러오지 못했습니다.');
-      return store.preferences().youtubeStreamId;
+      const {youtubeStreamId, youtubeStreamName} = store.preferences();
+      return {id: youtubeStreamId, name: youtubeStreamName};
     },
-    async writeStream(id) {
+    async writeStream(id, name) {
       const store = await settings;
       if (!store) throw new YoutubeError('환경설정을 저장하지 못했습니다.');
       const document = store.get('preferences');
       if (document.name !== 'preferences' || document.access !== 'editable') {
         throw new YoutubeError('환경설정을 저장하지 못했습니다.');
       }
+      const value = {...document.value, youtubeStreamId: id};
+      if (name) value.youtubeStreamName = name;
+      else delete value.youtubeStreamName;
       const edit = parseSettingsEdit({
         type: 'settings.update',
         name: 'preferences',
         baseRevision: document.revision,
-        value: {...document.value, youtubeStreamId: id},
+        value,
       });
       if (!edit.ok || !(await apply(edit.value)).ok) {
         throw new YoutubeError('스트림 선택을 저장하지 못했습니다.');

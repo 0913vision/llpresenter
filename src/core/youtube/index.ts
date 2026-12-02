@@ -6,3 +6,4 @@ export {
   type WorshipSnapshot,
 } from './templates';
 export {broadcastState} from './broadcastState';
+export {recentStreamDates, streamTitle} from './recentStreams';

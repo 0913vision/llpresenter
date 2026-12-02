@@ -28,6 +28,39 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('accepts an optional bounded stream name in preferences and IPC', () => {
+    const state = {
+      signedIn: true,
+      streams: [],
+      health: 'noData',
+      streamId: 'past',
+    };
+    const preferences = {
+      format: 'llsettings.preferences',
+      schemaVersion: 1,
+      youtubeStreamId: 'past',
+    };
+    expect(parseYoutubeState(state).ok).toBe(true);
+    expect(v.safeParse(preferencesSchema, preferences).success).toBe(true);
+    const name = '자동 생성된 키 (11월 30일 방송)';
+    expect(parseYoutubeState({...state, streamName: name})).toMatchObject({
+      ok: true,
+      value: {streamName: name},
+    });
+    expect(
+      v.safeParse(preferencesSchema, {...preferences, youtubeStreamName: name}),
+    ).toMatchObject({success: true, output: {youtubeStreamName: name}});
+    for (const invalid of ['', 'x'.repeat(257), 42]) {
+      expect(parseYoutubeState({...state, streamName: invalid}).ok).toBe(false);
+      expect(
+        v.safeParse(preferencesSchema, {
+          ...preferences,
+          youtubeStreamName: invalid,
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it('accepts the new preference and broadcast-scoped commands with bounded fields', () => {
     expect(
       parseYoutubeCommand({kind: 'saveDetails', details: {dvr: false}}).ok,

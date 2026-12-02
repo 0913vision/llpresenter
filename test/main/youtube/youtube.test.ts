@@ -48,6 +48,68 @@ function clientWithResponse(response: Response) {
 }
 
 describe('YouTube account and broadcast', () => {
+  it('stops at ten broadcast pages and requests the newest ten distinct streams', async () => {
+    const requests: URL[] = [];
+    const client = new YoutubeClient({
+      baseUrl: 'https://example.test/',
+      fetch: async url => {
+        if (!(url instanceof URL)) throw new Error('Expected a YouTube URL');
+        requests.push(url);
+        if (url.pathname === '/liveStreams') {
+          const ids = url.searchParams.get('id')?.split(',') ?? [];
+          return Response.json({items: ids.map(id => ({id})).reverse()});
+        }
+        const page = Number(url.searchParams.get('pageToken') ?? '0');
+        return Response.json({
+          nextPageToken: String(page + 1),
+          items: [0, 1].map(offset => {
+            const day = 2 * page + offset + 1;
+            return {
+              id: `broadcast-${day}`,
+              contentDetails: {boundStreamId: `stream-${day}`},
+              snippet: {
+                scheduledStartTime: new Date(
+                  Date.UTC(2026, 10, day),
+                ).toISOString(),
+              },
+            };
+          }),
+        });
+      },
+      oauth: {token: vi.fn().mockResolvedValue('token')},
+      log: vi.fn(),
+    });
+    const newest = Array.from(
+      {length: 10},
+      (_, index) => `stream-${20 - index}`,
+    );
+    const {streams, missing} = await client.recentStreams(new Set());
+    expect(streams.map(({id}) => id)).toEqual(newest);
+    expect(missing).toBe(0);
+    const broadcasts = requests.filter(
+      url => url.pathname === '/liveBroadcasts',
+    );
+    expect(broadcasts.map(url => url.searchParams.get('pageToken'))).toEqual([
+      null,
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+    ]);
+    expect(
+      broadcasts.every(url => url.searchParams.get('maxResults') === '50'),
+    ).toBe(true);
+    const lookups = requests.filter(url => url.pathname === '/liveStreams');
+    expect(lookups.map(url => url.searchParams.get('id'))).toEqual([
+      newest.join(','),
+    ]);
+  });
+
   it('logs the returned broadcast ID and success once on creation', async () => {
     const {client, log} = clientWithResponse(Response.json({id: 'broadcast'}));
     await expect(client.create(CREATE_SETTINGS)).resolves.toMatchObject({
@@ -156,15 +218,30 @@ describe('YouTube account and broadcast', () => {
           response.writeHead(503).end('{}');
         }
       } else if (url.pathname === '/liveStreams') {
+        const id = url.searchParams.get('id');
+        expect(url.searchParams.get('part')).not.toContain('cdn');
+        if (id?.includes(',')) {
+          expect(id).toBe('past,older,missing');
+          expect(url.searchParams.get('part')).toBe(
+            'snippet,status,contentDetails',
+          );
+          expect(url.searchParams.has('mine')).toBe(false);
+        }
         response.end(
           JSON.stringify({
-            items: [
-              {
-                id: 'stream',
-                snippet: {title: 'OBS'},
-                status: {streamStatus: 'inactive'},
-              },
-            ],
+            items: id?.includes(',')
+              ? [
+                  {id: 'older', snippet: {title: 'Named stream'}},
+                  {id: 'past'},
+                  {id: 'past'},
+                ]
+              : [
+                  {
+                    id: id ?? 'stream',
+                    snippet: {title: 'OBS'},
+                    status: {streamStatus: 'inactive'},
+                  },
+                ],
           }),
         );
       } else if (
@@ -174,14 +251,66 @@ describe('YouTube account and broadcast', () => {
         response.end(JSON.stringify({id: 'broadcast'}));
       } else if (url.pathname === '/liveBroadcasts/bind') {
         bindAttempts += 1;
-        if (bindAttempts === 1) response.writeHead(403).end('{}');
-        else response.end(JSON.stringify({id: 'broadcast'}));
+        expect(url.searchParams.get('streamId')).toBe('past');
+        if (bindAttempts === 1) {
+          response.writeHead(403).end(
+            JSON.stringify({
+              error: {errors: [{reason: 'liveBroadcastBindingNotAllowed'}]},
+            }),
+          );
+        } else response.end(JSON.stringify({id: 'broadcast'}));
       } else if (
         url.pathname === '/liveBroadcasts' &&
         request.method === 'PUT'
       ) {
         expect(url.searchParams.get('part')).toBe('status');
         response.end(JSON.stringify({id: 'broadcast'}));
+      } else if (
+        url.pathname === '/liveBroadcasts' &&
+        url.searchParams.has('mine')
+      ) {
+        const pageToken = url.searchParams.get('pageToken');
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+          part: 'snippet,contentDetails,status',
+          mine: 'true',
+          broadcastType: 'all',
+          maxResults: '50',
+          ...(pageToken ? {pageToken: 'second-page'} : {}),
+        });
+        if (pageToken) {
+          response.end(
+            JSON.stringify({
+              items: [
+                {
+                  id: 'older-broadcast',
+                  contentDetails: {boundStreamId: 'older'},
+                  snippet: {actualStartTime: '2026-11-22T00:00:00Z'},
+                },
+                {
+                  id: 'newest',
+                  contentDetails: {boundStreamId: 'past'},
+                  snippet: {scheduledStartTime: '2026-11-29T16:00:00Z'},
+                },
+              ],
+            }),
+          );
+          return;
+        }
+        response.end(
+          JSON.stringify({
+            nextPageToken: 'second-page',
+            items: [
+              {
+                id: 'duplicate',
+                contentDetails: {boundStreamId: 'past'},
+                snippet: {scheduledStartTime: '2026-11-16T00:00:00Z'},
+              },
+              {id: 'already-listed', contentDetails: {boundStreamId: 'stream'}},
+              {id: 'unavailable', contentDetails: {boundStreamId: 'missing'}},
+              {id: 'unbound', contentDetails: {boundStreamId: 42}},
+            ],
+          }),
+        );
       } else if (url.pathname === '/videos') {
         response.end(JSON.stringify({id: 'broadcast'}));
       } else if (url.pathname === '/liveBroadcasts/transition') {
@@ -239,13 +368,15 @@ describe('YouTube account and broadcast', () => {
     expect(calls).toBe(2);
     let saved: SavedYoutubeBroadcast | null = null;
     const log = {warn: vi.fn(), error: vi.fn()};
-    let selected = '';
+    let selected: Awaited<ReturnType<YoutubePersistence['readStream']>> = {
+      id: '',
+    };
     const persistence: YoutubePersistence = {
       async readStream() {
         return selected;
       },
-      async writeStream(id) {
-        selected = id;
+      async writeStream(id, name) {
+        selected = {id, name};
       },
       async readBroadcast() {
         return saved;
@@ -259,8 +390,26 @@ describe('YouTube account and broadcast', () => {
       changed: () => undefined,
       persistence,
     });
-    await controller.command({kind: 'listStreams'});
-    await controller.command({kind: 'pickStream', streamId: 'stream'});
+    expect(await controller.command({kind: 'listStreams'})).toMatchObject({
+      ok: true,
+      state: {
+        streams: [
+          {id: 'stream', title: 'OBS'},
+          {id: 'past', title: '자동 생성된 키 (11월 30일 방송)'},
+          {id: 'older', title: 'Named stream (11월 22일 방송)'},
+        ],
+      },
+    });
+    expect(log.warn).toHaveBeenCalledWith(
+      'Could not find some recent YouTube streams',
+      'YouTube omitted 1 requested streams',
+    );
+    expect(
+      await controller.command({kind: 'pickStream', streamId: 'missing'}),
+    ).toMatchObject({ok: false});
+    expect(
+      await controller.command({kind: 'pickStream', streamId: 'past'}),
+    ).toMatchObject({ok: true});
     const created = await controller.command({
       kind: 'create',
       serviceId: 'service',
@@ -277,7 +426,13 @@ describe('YouTube account and broadcast', () => {
         scheduleTime: '2026-11-29T01:00:00Z',
       },
     });
-    expect(created.reason).toContain('방송은 만들었지만');
+    expect(created.reason).toBe(
+      '유튜브가 이 키를 새 방송에 연결하지 않았습니다.',
+    );
+    expect(log.warn).toHaveBeenCalledWith(
+      'Could not bind the YouTube broadcast to its stream',
+      expect.stringContaining('liveBroadcastBindingNotAllowed'),
+    );
     const result = await controller.command({kind: 'start'});
     expect(bindAttempts).toBe(2);
     expect(result.ok).toBe(false);
@@ -301,7 +456,8 @@ describe('YouTube account and broadcast', () => {
     expect(restarted.get()).toMatchObject({
       broadcastId: 'broadcast',
       serviceId: 'service',
-      streamId: 'stream',
+      streamId: 'past',
+      streamName: '자동 생성된 키 (11월 30일 방송)',
     });
     expect(
       await restarted.command({

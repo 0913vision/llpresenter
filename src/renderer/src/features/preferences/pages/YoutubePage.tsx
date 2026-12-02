@@ -1,4 +1,4 @@
-import {useState, type JSX} from 'react';
+import {useEffect, useRef, useState, type JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -38,20 +38,94 @@ function YoutubeAccount({
   readonly connection: Connection;
 }): JSX.Element {
   const {state, busy, run} = connection;
-  const [clientId, setClientId] = useState('');
-  const [secret, setSecret] = useState('');
   const signedIn = state?.signedIn === true;
+  const requestedStreams = useRef(false);
+  useEffect(
+    () => () => {
+      requestedStreams.current = false;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!signedIn) requestedStreams.current = false;
+    if (signedIn && !busy && !requestedStreams.current) {
+      requestedStreams.current = true;
+      run({kind: 'listStreams'});
+    }
+  }, [signedIn, busy, run]);
   const canPickStream = !state?.broadcastId || state.lifecycle === 'complete';
   const streams = state?.streams ?? [];
   return (
     <PropertyGroup title="Google 계정">
+      {signedIn ? (
+        <>
+          <PropertyValue
+            label="채널"
+            value={state.channel ?? '없음'}
+            action={
+              <Button
+                size="md"
+                disabled={busy}
+                onClick={() => run({kind: 'signOut'})}
+              >
+                로그아웃
+              </Button>
+            }
+          />
+          <PropertyRow label="스트림">
+            {({controlId, labelId}) => (
+              <div className={styles.actions}>
+                <SelectMenu
+                  id={controlId}
+                  aria-labelledby={labelId}
+                  menuLabel="스트림"
+                  options={streams.map(({id, title}) => ({
+                    value: id,
+                    label: title || '자동 생성된 키',
+                  }))}
+                  value={state.streamId}
+                  valueText={
+                    streams.some(stream => stream.id === state.streamId)
+                      ? undefined
+                      : (state.streamName ?? '')
+                  }
+                  disabled={!canPickStream || busy || !streams.length}
+                  onChange={streamId => run({kind: 'pickStream', streamId})}
+                />
+                <Button
+                  size="md"
+                  disabled={busy}
+                  onClick={() => run({kind: 'listStreams'})}
+                >
+                  새로 고침
+                </Button>
+              </div>
+            )}
+          </PropertyRow>
+        </>
+      ) : (
+        <YoutubeSignIn connection={connection} />
+      )}
+    </PropertyGroup>
+  );
+}
+
+function YoutubeSignIn({
+  connection,
+}: {
+  readonly connection: Connection;
+}): JSX.Element {
+  const {state, busy, run} = connection;
+  const [clientId, setClientId] = useState('');
+  const [secret, setSecret] = useState('');
+  return (
+    <>
       <PropertyRow label="클라이언트 ID">
         {({controlId}) => (
           <TextField
             id={controlId}
-            value={signedIn ? (state.clientId ?? '') : clientId}
+            value={clientId}
             onChange={setClientId}
-            readOnly={signedIn}
             disabled={busy}
             maxLength={256}
             autoComplete="off"
@@ -68,84 +142,29 @@ function YoutubeAccount({
             value={secret}
             autoComplete="off"
             spellCheck={false}
-            disabled={busy || signedIn}
+            disabled={busy}
             maxLength={256}
             onChange={event => setSecret(event.target.value)}
           />
         )}
       </PropertyRow>
-      <PropertyRow label="Google 계정">
-        {({controlId}) =>
-          signedIn ? (
-            <Button
-              id={controlId}
-              aria-label="로그아웃"
-              size="md"
-              disabled={busy}
-              onClick={() => run({kind: 'signOut'}, () => setClientId(''))}
-            >
-              로그아웃
-            </Button>
-          ) : (
-            <Button
-              id={controlId}
-              aria-label="로그인"
-              size="md"
-              variant="primary"
-              disabled={busy || !state || !clientId.trim() || !secret.trim()}
-              onClick={() => {
-                setSecret('');
-                run({
-                  kind: 'signIn',
-                  clientId: clientId.trim(),
-                  clientSecret: secret.trim(),
-                });
-              }}
-            >
-              로그인
-            </Button>
-          )
-        }
-      </PropertyRow>
-      <PropertyValue label="채널" value={state?.channel ?? '없음'} />
-      <PropertyRow label="스트림">
-        {({controlId, labelId}) => (
-          <div className={styles.actions}>
-            <SelectMenu
-              id={controlId}
-              aria-labelledby={labelId}
-              menuLabel="스트림"
-              options={streams.map(({id, title}) => ({
-                value: id,
-                label: title || id,
-              }))}
-              value={signedIn ? state.streamId : undefined}
-              valueText={
-                signedIn &&
-                !streams.some(stream => stream.id === state.streamId)
-                  ? state.streamId
-                  : undefined
-              }
-              disabled={!signedIn || !canPickStream || busy}
-              onOpen={() => {
-                if (streams.length === 0) run({kind: 'listStreams'});
-              }}
-              onChange={streamId => {
-                run({kind: 'pickStream', streamId});
-              }}
-            />
-            <Button
-              size="md"
-              disabled={busy || !signedIn}
-              onClick={() => {
-                run({kind: 'listStreams'});
-              }}
-            >
-              새로 고침
-            </Button>
-          </div>
-        )}
-      </PropertyRow>
-    </PropertyGroup>
+      <PropertyControl>
+        <Button
+          size="md"
+          variant="primary"
+          disabled={busy || !state || !clientId.trim() || !secret.trim()}
+          onClick={() => {
+            setSecret('');
+            run({
+              kind: 'signIn',
+              clientId: clientId.trim(),
+              clientSecret: secret.trim(),
+            });
+          }}
+        >
+          로그인
+        </Button>
+      </PropertyControl>
+    </>
   );
 }

@@ -36,7 +36,7 @@ function setup() {
   vi.spyOn(client, 'channel').mockResolvedValue(undefined);
   const persistence = {
     readBroadcast: vi.fn().mockResolvedValue(null),
-    readStream: vi.fn().mockResolvedValue('stream'),
+    readStream: vi.fn().mockResolvedValue({id: 'stream'}),
     writeBroadcast: vi.fn(),
     writeStream: vi.fn(),
   };
@@ -64,6 +64,25 @@ function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
     expect(text).not.toContain(secret);
   }
 }
+
+it('keeps the regular streams and the saved selection when discovery fails', async () => {
+  const {controller, client, persistence, log} = setup();
+  persistence.readStream.mockResolvedValue({id: 'past', name: 'Recent stream'});
+  vi.spyOn(client, 'streams').mockResolvedValue([{id: 'regular'}]);
+  vi.spyOn(client, 'recentStreams').mockRejectedValue(failure());
+  await controller.initialize();
+  expect(await controller.command({kind: 'listStreams'})).toMatchObject({
+    ok: true,
+    state: {
+      streams: [{id: 'regular', title: '자동 생성된 키'}],
+      streamId: 'past',
+      streamName: 'Recent stream',
+    },
+  });
+  expect(persistence.writeStream).not.toHaveBeenCalled();
+  expectLogged(log, 'Could not load recent YouTube streams');
+  controller.dispose();
+});
 
 describe('YouTube controller 방송 시작', () => {
   afterEach(() => vi.useRealTimers());
@@ -250,7 +269,7 @@ describe('YouTube controller failure logging', () => {
     try {
       expect(await controller.command({kind: 'start'})).toMatchObject({
         ok: false,
-        reason: '방송은 만들었지만 스트림에 연결하지 못했습니다.',
+        reason: '유튜브가 이 키를 새 방송에 연결하지 않았습니다.',
         state: {broadcastId: 'broadcast'},
       });
       expectLogged(log, 'Could not bind the YouTube broadcast to its stream');

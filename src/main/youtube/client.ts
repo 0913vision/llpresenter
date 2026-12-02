@@ -7,9 +7,15 @@ import {
   type YoutubeItem,
 } from '@core/schema/youtube/youtubeResponse';
 import type {OAuth} from './oauth';
-import type {YoutubeThumbnail} from '@core/schema/youtube/youtubeIpc';
 import {YoutubeError} from './failure';
 import {thumbnailBytes} from './preferences';
+import {recentStreamDates, streamTitle} from '@core/youtube';
+import {
+  YOUTUBE_MINE_STREAM_LIMIT,
+  YOUTUBE_RECENT_STREAM_LIMIT,
+  type YoutubeState,
+  type YoutubeThumbnail,
+} from '@core/schema/youtube/youtubeIpc';
 
 type YoutubeResponse = Extract<
   ReturnType<typeof parseYoutubeResponse>,
@@ -44,6 +50,21 @@ interface CallLog {
 }
 
 const MISSING_ITEM_ID = 'YouTube response did not contain an ID';
+const YOUTUBE_RECENT_BROADCAST_PAGES = 10;
+const YOUTUBE_BROADCAST_PAGE_SIZE = 50;
+const BIND_ERROR_REASONS = new Set([
+  'internalError',
+  'liveBroadcastBindingNotAllowed',
+  'insufficientLivePermissions',
+  'liveStreamingNotEnabled',
+  'liveBroadcastNotFound',
+  'liveStreamNotFound',
+  'userRequestsExceedRateLimit',
+  'idRequired',
+  'forbidden',
+  'insufficientPermissions',
+  'quotaExceeded',
+]);
 
 class MissingItemIdError extends YoutubeError {
   constructor() {
@@ -82,9 +103,63 @@ export class YoutubeClient {
         broadcastId: '',
       });
       items.push(...(result.items ?? []));
-      pageToken = items.length < 500 ? (result.nextPageToken ?? '') : '';
+      pageToken =
+        items.length < YOUTUBE_MINE_STREAM_LIMIT
+          ? (result.nextPageToken ?? '')
+          : '';
     } while (pageToken);
-    return items.slice(0, 500);
+    return items.slice(0, YOUTUBE_MINE_STREAM_LIMIT);
+  }
+
+  async recentStreams(knownIds: ReadonlySet<string>): Promise<{
+    streams: YoutubeState['streams'];
+    missing: number;
+  }> {
+    const broadcasts = await this.recentBroadcasts();
+    const dates = [...recentStreamDates(broadcasts, knownIds)].slice(
+      0,
+      YOUTUBE_RECENT_STREAM_LIMIT,
+    );
+    if (dates.length === 0) return {streams: [], missing: 0};
+    const result = await this.call('liveStreams', 'GET', {
+      read: readResponse,
+      query: {
+        part: 'snippet,status,contentDetails',
+        id: dates.map(([id]) => id).join(','),
+        maxResults: String(dates.length),
+      },
+      broadcastId: '',
+    });
+    const items = new Map(result.items?.map(item => [item.id, item]));
+    const streams = dates.flatMap(([id, date]) => {
+      const item = items.get(id);
+      return item ? [{id, title: streamTitle(item, date)}] : [];
+    });
+    return {streams, missing: dates.length - streams.length};
+  }
+
+  private async recentBroadcasts(): Promise<YoutubeItem[]> {
+    const items: YoutubeItem[] = [];
+    let pageToken: string | undefined;
+    for (let page = 0; page < YOUTUBE_RECENT_BROADCAST_PAGES; page += 1) {
+      const result = await this.call('liveBroadcasts', 'GET', {
+        read: readResponse,
+        query: {
+          part: 'snippet,contentDetails,status',
+          mine: 'true',
+          broadcastType: 'all',
+          maxResults: String(YOUTUBE_BROADCAST_PAGE_SIZE),
+          ...(pageToken ? {pageToken} : {}),
+        },
+        broadcastId: '',
+      });
+      items.push(
+        ...(result.items?.slice(0, YOUTUBE_BROADCAST_PAGE_SIZE) ?? []),
+      );
+      pageToken = result.nextPageToken;
+      if (!pageToken) break;
+    }
+    return items;
   }
 
   /**
@@ -271,12 +346,18 @@ export class YoutubeClient {
       const input: unknown = await response.json().catch(() => null);
       const parsed = parseYoutubeResponse(input);
       if (!response.ok) {
-        throw new YoutubeError(
-          koreanReason(
-            parsed.ok ? parsed.value.error?.errors?.[0]?.reason : undefined,
-          ),
-          {cause: new YoutubeError(`HTTP ${response.status}`)},
-        );
+        const reason = parsed.ok
+          ? parsed.value.error?.errors?.[0]?.reason
+          : undefined;
+        const detail =
+          operation === 'liveBroadcasts/bind' &&
+          reason &&
+          BIND_ERROR_REASONS.has(reason)
+            ? ` (${reason})`
+            : '';
+        throw new YoutubeError(koreanReason(reason), {
+          cause: new YoutubeError(`HTTP ${response.status}${detail}`),
+        });
       }
       if (!parsed.ok) {
         throw new YoutubeError('YouTube 응답이 올바르지 않습니다.');

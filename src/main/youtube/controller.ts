@@ -11,7 +11,7 @@ import type {
   YoutubePreferences,
   SavedYoutubeBroadcast,
 } from '@core/schema/youtube/youtubeIpc';
-import {broadcastState} from '@core/youtube';
+import {broadcastState, streamTitle} from '@core/youtube';
 import type {Logger} from '../base/log';
 import type {OAuth} from './oauth';
 import type {YoutubeClient} from './client';
@@ -92,8 +92,9 @@ export class YoutubeController {
         this.state.link = `https://www.youtube.com/watch?v=${encodeURIComponent(this.saved.broadcastId)}`;
       }
       try {
-        const streamId = await this.options.persistence.readStream();
-        if (streamId && !this.saved) this.state.streamId = streamId;
+        const {id, name} = await this.options.persistence.readStream();
+        if (id && !this.saved) this.state.streamId = id;
+        if (id && id === this.state.streamId) this.state.streamName = name;
       } catch (error) {
         this.options.log.warn(
           'Could not read the selected YouTube stream',
@@ -258,18 +259,26 @@ export class YoutubeController {
     );
   }
 
-  /** Refreshes the available streams and clears a missing saved selection. */
+  /** Refreshes the catalog without discarding selections outside the recent page. */
   private async listStreams(): Promise<void> {
-    this.state.streams = (await this.client.streams()).map(item => ({
-      id: item.id,
-      title: item.snippet?.title?.slice(0, 256) ?? '',
-    }));
-    if (
-      this.state.streamId &&
-      !this.saved &&
-      !this.hasStream(this.state.streamId)
-    ) {
-      await this.clearStream();
+    const streams = new Map(
+      (await this.client.streams()).map(item => [item.id, streamTitle(item)]),
+    );
+    this.state.streams = [...streams].map(([id, title]) => ({id, title}));
+    try {
+      const recent = await this.client.recentStreams(new Set(streams.keys()));
+      if (recent.missing) {
+        this.options.log.warn(
+          'Could not find some recent YouTube streams',
+          `YouTube omitted ${recent.missing} requested streams`,
+        );
+      }
+      this.state.streams.push(...recent.streams);
+    } catch (error) {
+      this.options.log.warn(
+        'Could not load recent YouTube streams',
+        describeYoutubeFailure(error),
+      );
     }
   }
 
@@ -278,11 +287,13 @@ export class YoutubeController {
     if (this.hasActiveBroadcast()) {
       throw new YoutubeError('방송 중에는 스트림을 변경할 수 없습니다.');
     }
-    if (!this.hasStream(streamId)) {
+    const stream = this.state.streams.find(({id}) => id === streamId);
+    if (!stream) {
       throw new YoutubeError('목록에서 스트림을 고르십시오.');
     }
-    await this.options.persistence.writeStream(streamId);
+    await this.options.persistence.writeStream(streamId, stream.title);
     this.state.streamId = streamId;
+    this.state.streamName = stream.title;
     this.state.health = 'noData';
   }
 
@@ -358,13 +369,10 @@ export class YoutubeController {
     );
   }
 
-  private hasStream(id: string): boolean {
-    return this.state.streams.some(stream => stream.id === id);
-  }
-
   private async clearStream(): Promise<void> {
     await this.options.persistence.writeStream('');
     delete this.state.streamId;
+    delete this.state.streamName;
   }
 
   private async savePreferences(value: YoutubePreferences): Promise<void> {
@@ -518,7 +526,7 @@ export class YoutubeController {
         describeYoutubeFailure(error),
       );
       throw new BroadcastBindError(
-        '방송은 만들었지만 스트림에 연결하지 못했습니다.',
+        '유튜브가 이 키를 새 방송에 연결하지 않았습니다.',
         {cause: error},
       );
     }

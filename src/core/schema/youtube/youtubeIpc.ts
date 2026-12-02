@@ -11,6 +11,14 @@ import {
 } from './youtube';
 
 export const THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+export const YOUTUBE_MINE_STREAM_LIMIT = 500;
+export const YOUTUBE_RECENT_STREAM_LIMIT = 10;
+export const YOUTUBE_STREAM_TITLE_LIMIT = 256;
+export const youtubeStreamNameSchema = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(YOUTUBE_STREAM_TITLE_LIMIT),
+);
 const thumbnailName = v.pipe(v.string(), v.minLength(1), v.maxLength(255));
 const categoryName = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
 const thumbnail = payloadObject({
@@ -119,9 +127,10 @@ const state = payloadObject({
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
   streams: v.pipe(
     v.array(payloadObject({id, title: v.pipe(v.string(), v.maxLength(256))})),
-    v.maxLength(500),
+    v.maxLength(YOUTUBE_MINE_STREAM_LIMIT + YOUTUBE_RECENT_STREAM_LIMIT),
   ),
   streamId: v.optional(id),
+  streamName: v.optional(youtubeStreamNameSchema),
   serviceId: v.optional(id),
   broadcastId: v.optional(id),
   title: v.optional(v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_MAX))),

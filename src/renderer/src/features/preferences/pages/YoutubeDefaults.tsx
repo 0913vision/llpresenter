@@ -140,7 +140,7 @@ function CategorySelect({
   const name =
     categories?.find(category => category.id === value)?.title ??
     state?.categoryName ??
-    value;
+    '';
   return (
     <SelectMenu
       id={ids.controlId}

@@ -21,6 +21,7 @@ import {
   slideTransitionSchema,
   type SlideTransition,
 } from '../slides/slideTransition';
+import {youtubeStreamNameSchema} from '../youtube/youtubeIpc';
 
 const PREFERENCES_FORMAT = 'llsettings.preferences';
 
@@ -150,6 +151,7 @@ export const preferencesSchema = jsonObject({
   format: v.literal(PREFERENCES_FORMAT),
   schemaVersion: positiveInteger,
   youtubeStreamId: v.exactOptional(v.pipe(v.string(), v.maxLength(256))),
+  youtubeStreamName: v.exactOptional(youtubeStreamNameSchema),
   general: v.exactOptional(
     jsonObject({
       launchAtLogin: optionalBoolean,
@@ -269,16 +271,17 @@ type Complete<T> = T extends readonly unknown[]
 /** 환경설정 with every field present. */
 export type Preferences = Omit<
   Complete<PreferencesFile>,
-  'clearKeys' | 'show'
-> & {
-  readonly clearKeys: NonNullable<PreferencesFile['clearKeys']>;
-  readonly show: Omit<
-    Complete<NonNullable<PreferencesFile['show']>>,
-    'slideDefaults'
-  > & {
-    readonly slideDefaults: SlideTransitionDefaults;
+  'clearKeys' | 'show' | 'youtubeStreamName'
+> &
+  Pick<PreferencesFile, 'youtubeStreamName'> & {
+    readonly clearKeys: NonNullable<PreferencesFile['clearKeys']>;
+    readonly show: Omit<
+      Complete<NonNullable<PreferencesFile['show']>>,
+      'slideDefaults'
+    > & {
+      readonly slideDefaults: SlideTransitionDefaults;
+    };
   };
-};
 
 /**
  * The Windows default output device, which every audio choice starts as. The
