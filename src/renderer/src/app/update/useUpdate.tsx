@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import type {UpdateApi} from '@contracts/ipc/update';
-import type {UpdateAction} from '@core/schema/app/update';
-import {Dialog} from '@renderer/ui/popups/Dialog';
+import type {UpdateAction, UpdateStatus} from '@core/schema/app/update';
+import {AlertDialog, type AlertAction} from '@renderer/ui/popups/AlertDialog';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {useOutputs} from '@renderer/session/live';
 import {isInProgress, UpdateProgressDialog} from './UpdateProgressDialog';
@@ -10,6 +10,26 @@ import {useUpdateSnapshot} from './useUpdateSnapshot';
 
 /** The notice key of the update notice. */
 export const UPDATE_NOTICE_KEY = 'app:update';
+
+/** The icon of the update dialog: what the status is about. */
+function updateIcon(status: UpdateStatus): string {
+  switch (status.kind) {
+    case 'available':
+    case 'downloaded':
+      return 'download';
+    case 'latest':
+      return 'checkc';
+    case 'error':
+      return 'warning';
+    case 'idle':
+    case 'unsupported':
+    case 'checking':
+    case 'downloading':
+    case 'installing':
+    case 'restarting':
+      return 'info';
+  }
+}
 
 /**
  * What the update shows: a dialog that asks or reports, a notice while it
@@ -75,23 +95,35 @@ export function useUpdate(
     };
   }
   const choices = updateChoices(status);
+  // NOTE(0913vision): A result to read closes with its one button or Esc; a
+  // failure also offers 닫기 beside 다시 시도, since a confirmation has no close
+  // button.
+  const closes = choices.action === 'dismiss';
+  const actions: AlertAction[] = [
+    ...(choices.later || closes
+      ? []
+      : [{label: '닫기', onSelect: dismiss, escape: true}]),
+    {
+      label: choices.label,
+      primary: true,
+      escape: closes,
+      onSelect: () => act(choices.action),
+    },
+  ];
   return {
     notice: null,
     dismiss,
     dialog: (
-      <Dialog
+      <AlertDialog
         key={status.kind}
-        size="s"
+        icon={updateIcon(status)}
         title={title}
-        initialFocus="primary"
-        onCancel={() => act(choices.later ? 'later' : 'dismiss')}
-        cancelLabel={choices.later ? '나중에' : null}
-        primary={{label: choices.label, onSelect: () => act(choices.action)}}
-      >
-        {facts.map(fact => (
-          <p key={fact}>{fact}</p>
-        ))}
-      </Dialog>
+        meta={facts}
+        {...(choices.later
+          ? {onCancel: () => act('later'), cancelLabel: '나중에'}
+          : {})}
+        actions={actions}
+      />
     ),
   };
 }
