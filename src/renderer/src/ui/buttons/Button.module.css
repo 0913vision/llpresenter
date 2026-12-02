@@ -32,14 +32,13 @@
   padding-left: var(--space-12);
 }
 
+/* NOTE(0913vision): A primary button keeps its size's type and only weighs
+   more, so it stands level with the buttons beside it (design system 10
+   Button). */
 .primary {
   background: var(--accent-fill);
   color: var(--text-on-fill);
-  font: var(--type-label-strong);
-}
-
-.md.primary {
-  font: var(--type-body-strong);
+  font-weight: 600;
 }
 
 .ghost {

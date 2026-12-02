@@ -109,6 +109,36 @@ describe('update presentation', () => {
       screen.getByText('다시 시작').closest('li')?.getAttribute('aria-current'),
     ).toBe('step');
   });
+  it('reports the latest version in a confirmation that 확인 or Esc closes', async () => {
+    const snapshot: UpdateSnapshot = {
+      revision: 1,
+      status: {kind: 'latest', version: '1.2.3'},
+      visible: true,
+      outputsOn: false,
+      busy: false,
+    };
+    const view = setup(snapshot);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.querySelector('h2')?.textContent).toBe(
+      '최신 버전 1.2.3을 사용하고 있습니다.',
+    );
+    expect(screen.queryByRole('button', {name: '닫기'})).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'dismiss'});
+  });
+  it('closes a failure with 닫기 as well as retrying it', async () => {
+    const snapshot: UpdateSnapshot = {
+      revision: 1,
+      status: {kind: 'error', stage: 'check', reason: 'Offline'},
+      visible: true,
+      outputsOn: false,
+      busy: false,
+    };
+    const view = setup(snapshot);
+    await screen.findByRole('alertdialog');
+    fireEvent.click(screen.getByRole('button', {name: '닫기'}));
+    expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'dismiss'});
+  });
   it('offers a retry after a download failure', async () => {
     const snapshot: UpdateSnapshot = {
       revision: 1,
@@ -123,7 +153,7 @@ describe('update presentation', () => {
       busy: false,
     };
     const view = setup(snapshot);
-    expect((await screen.findByRole('dialog')).textContent).toContain(
+    expect((await screen.findByRole('alertdialog')).textContent).toContain(
       '내려받기 실패',
     );
     fireEvent.click(screen.getByRole('button', {name: '다시 시도'}));
@@ -159,7 +189,7 @@ describe('update presentation', () => {
       notice: false,
     };
     const view = setup(snapshot);
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('1.2.3');
     expect(dialog.textContent).toContain('화면이 꺼지고');
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));
@@ -177,7 +207,7 @@ describe('update presentation', () => {
     const view = setup(snapshot);
     await screen.findByRole('status');
     view.push({...snapshot, revision: 2, outputsOn: false});
-    expect(screen.getByRole('dialog').textContent).toContain('1.2.3');
+    expect(screen.getByRole('alertdialog').textContent).toContain('1.2.3');
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));
     expect(view.send).toHaveBeenCalledWith({revision: 2, action: 'download'});
     view.push({
@@ -201,8 +231,8 @@ describe('update presentation', () => {
     };
     const view = setup(snapshot);
     expect((await screen.findByRole('status')).textContent).toContain('1.2.3');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('button', {name: '????'})).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('button', {name: '업데이트'})).toBeNull();
     fireEvent.click(screen.getByRole('button', {name: '알림 닫기'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'dismiss'});
   });
