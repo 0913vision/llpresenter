@@ -5,6 +5,7 @@ import {withHymn} from '@core/slides';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
+import {focusSlides} from '../deckSelection';
 import {changeSelected, type ChosenSlides} from './changeSelected';
 
 const HYMNALS: ReadonlyArray<{readonly value: Hymnal; readonly label: string}> =
@@ -46,6 +47,7 @@ export function HymnGroup({deck, chosen}: ChosenSlides): JSX.Element {
             max={HYMN_COUNTS[hymnal]}
             unit="장"
             updateOn="commit"
+            onEscape={focusSlides}
             readOnly={deck.readOnly}
             formatValue={value => (value === 0 ? '' : String(value))}
             onChange={number => set({number})}

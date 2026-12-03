@@ -45,7 +45,7 @@ export function useEditorBack(
     onBack();
   });
   useEffect(() => {
-    document.addEventListener('keydown', escape, true);
-    return () => document.removeEventListener('keydown', escape, true);
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
   }, []);
 }

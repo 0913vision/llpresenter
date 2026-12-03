@@ -9,6 +9,9 @@ function Editor({onBack}: {readonly onBack: () => void}): JSX.Element {
   return (
     <section ref={root}>
       <button type="button">본문 변경…</button>
+      <button type="button" onKeyDown={event => event.preventDefault()}>
+        취소
+      </button>
       <input aria-label="이름" />
       <div
         data-slide-surface
@@ -25,9 +28,16 @@ const escape = {key: 'Escape'};
 it('leaves the editor from its buttons and after the focus is lost', () => {
   const back = vi.fn();
   render(<Editor onBack={back} />);
-  fireEvent.keyDown(screen.getByRole('button'), escape);
+  fireEvent.keyDown(screen.getByRole('button', {name: '본문 변경…'}), escape);
   fireEvent.keyDown(document.body, escape);
   expect(back).toHaveBeenCalledTimes(2);
+});
+
+it('leaves Esc to a control that handles it', () => {
+  const back = vi.fn();
+  render(<Editor onBack={back} />);
+  fireEvent.keyDown(screen.getByRole('button', {name: '취소'}), escape);
+  expect(back).not.toHaveBeenCalled();
 });
 
 it('leaves Esc to a field and to the slides', () => {

@@ -27,8 +27,8 @@ function gridColumns(surface: HTMLElement | null): number {
 }
 
 /**
- * The keys of a list of slides: Space adds a slide to the selection, Esc
- * leaves a text for its slide, the menu key opens the slide menu, and the
+ * The keys of a list of slides: Space adds a slide to the selection,
+ * the menu key opens the slide menu, and the
  * arrows, Home and End move the selection.
  */
 export function useSlideSurfaceKeys({
@@ -69,14 +69,6 @@ export function useSlideSurfaceKeys({
     }
   };
 
-  const leaveText = (event: SurfaceKey): void => {
-    const slide = slideOf(slideIdAt(event.target));
-    if (slide === undefined) return;
-    consume(event);
-    focusSurface();
-    selectInDeck(deck, {type: 'click', id: slide.id});
-  };
-
   const openMenuOnFocused = (event: SurfaceKey): void => {
     const target =
       event.target instanceof HTMLElement ? event.target : event.currentTarget;
@@ -87,13 +79,16 @@ export function useSlideSurfaceKeys({
 
   return {
     onKeyDownCapture: event => {
-      if (event.defaultPrevented || isComposing(event)) return;
-      const inText = isInTextEntry(event.target);
-      if (event.key === ' ' && plainKey(event) && !inText) {
+      if (
+        event.defaultPrevented ||
+        isComposing(event) ||
+        isInTextEntry(event.target)
+      ) {
+        return;
+      }
+      if (event.key === ' ' && plainKey(event)) {
         toggleWithSpace(event);
-      } else if (event.key === 'Escape' && plainKey(event) && inText) {
-        leaveText(event);
-      } else if (!inText && takeMenuKey(event)) {
+      } else if (takeMenuKey(event)) {
         openMenuOnFocused(event);
       }
     },

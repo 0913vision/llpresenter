@@ -44,6 +44,8 @@ export interface DialogProps {
   readonly bodyClassName?: string | undefined;
   /** Focus the surface to keep existing autosaving names unarmed on open. */
   readonly initialFocus?: InitialFocus | undefined;
+  /** Where focus goes when the dialog closes. Defaults to its opener. */
+  readonly restoreFocus?: (() => void) | undefined;
   /** The one primary button at the far right; Enter presses it. */
   readonly primary: DialogAction;
   /** Other buttons, between [취소] and the primary button. */
@@ -180,6 +182,7 @@ export function Dialog({
   headerEnd,
   bodyClassName,
   initialFocus = 'text-field',
+  restoreFocus,
   primary,
   secondary = [],
   topBar,
@@ -195,6 +198,7 @@ export function Dialog({
     onEscape: onCancel,
     onEnter: primary.disabled === true ? undefined : primary.onSelect,
     initialFocus,
+    restoreFocus,
   });
   return (
     <ModalScrim onOutside={closeOnOutside ? onCancel : undefined}>

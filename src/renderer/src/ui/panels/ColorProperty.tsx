@@ -47,6 +47,7 @@ export function ColorProperty({
   allowNone = false,
   noneLabel = '없음',
   inheritedColor,
+  returnFocus,
 }: {
   label: string;
   value: string;
@@ -55,6 +56,8 @@ export function ColorProperty({
   allowNone?: boolean;
   noneLabel?: string;
   inheritedColor?: string;
+  /** Returns focus from the field or picker to the editing surface. */
+  returnFocus?: (() => void) | undefined;
 }): JSX.Element {
   const latest = useRef(value);
   const [draft, setDraft] = useState<Channels | null>(null);
@@ -74,6 +77,7 @@ export function ColorProperty({
         value={value}
         maxLength={COLOR_CODE_LENGTH}
         reason={reason}
+        returnFocus={returnFocus}
         placeholder={allowNone ? noneLabel : undefined}
         validate={text =>
           (allowNone && text === '') || isLyricTextColor(text)
@@ -115,6 +119,7 @@ export function ColorProperty({
           title={`${label} 선택`}
           size="s"
           onCancel={() => setDraft(null)}
+          restoreFocus={returnFocus}
           primary={{label: '적용', onSelect: () => apply(preview)}}
           secondary={
             allowNone

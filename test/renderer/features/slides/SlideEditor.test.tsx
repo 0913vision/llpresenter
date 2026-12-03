@@ -299,6 +299,88 @@ describe('the large slide', () => {
     fireEvent.pointerUp(large(), press);
   };
 
+  async function expectEscapeOrder(
+    user: ReturnType<typeof userEvent.setup>,
+    onBack: () => void,
+  ): Promise<void> {
+    expect(document.activeElement).toBe(large());
+    expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
+    expect(onBack).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+    expect(document.activeElement).toBe(row(2));
+    expect(onBack).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onBack).toHaveBeenCalledOnce();
+  }
+
+  it('commits the box color with Enter and leaves the field first with Esc', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    const {current} = renderEditor(song(), {grid: true, onBack});
+    fireEvent.doubleClick(row(2));
+    choose(drawn('빛을 따라가요'));
+    await openTab('디자인');
+    const color = inspector().getByRole('textbox', {name: '글꼴 색'});
+    await user.clear(color);
+    await user.type(color, '#F5D570{Enter}');
+    expect(current.slides[2]?.boxOverrides?.['가사']?.color).toBe('#F5D570');
+    expect(document.activeElement).toBe(color);
+    await user.keyboard('{Escape}');
+    await expectEscapeOrder(user, onBack);
+  });
+
+  it.each(['글꼴 색', '크기'] as const)(
+    'discards an uncommitted %s value before returning focus to the box',
+    async name => {
+      const user = userEvent.setup();
+      const onBack = vi.fn();
+      const {current} = renderEditor(song(), {grid: true, onBack});
+      fireEvent.doubleClick(row(2));
+      choose(drawn('빛을 따라가요'));
+      await openTab('디자인');
+      const input = inspector().getByRole(
+        name === '크기' ? 'spinbutton' : 'textbox',
+        {name},
+      );
+      if (!(input instanceof HTMLInputElement)) throw new Error('Not an input');
+      const original = input.value;
+      await user.clear(input);
+      await user.type(input, name === '크기' ? '96' : '#AABBCC');
+      await user.keyboard('{Escape}');
+      expect(input).toHaveProperty('value', original);
+      expect(current.slides[2]?.boxOverrides).toBeUndefined();
+      await expectEscapeOrder(user, onBack);
+    },
+  );
+
+  it('closes the color picker with Esc and returns focus to the selected box', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    const {current} = renderEditor(song(), {grid: true, onBack});
+    fireEvent.doubleClick(row(2));
+    choose(drawn('빛을 따라가요'));
+    await openTab('디자인');
+    await user.click(inspector().getByRole('button', {name: '글꼴 색 선택'}));
+    const dialog = screen.getByRole('dialog', {name: '글꼴 색 선택'});
+    await user.click(within(dialog).getByRole('slider', {name: '빨강'}));
+    await user.keyboard('{ArrowLeft}{Escape}');
+    expect(screen.queryByRole('dialog', {name: '글꼴 색 선택'})).toBeNull();
+    expect(current.slides[2]?.boxOverrides).toBeUndefined();
+    await expectEscapeOrder(user, onBack);
+  });
+
+  it('leaves an inspector text field without closing the large slide', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    renderEditor(song(), {grid: true, onBack});
+    fireEvent.doubleClick(row(2));
+    choose(drawn('빛을 따라가요'));
+    await user.click(inspector().getByRole('textbox', {name: '가사'}));
+    await user.keyboard('{Escape}');
+    await expectEscapeOrder(user, onBack);
+  });
+
   it('edits a slide on its picture and returns focus to the mounted grid', async () => {
     const {current} = renderEditor(song(), {grid: true});
     const thumbnail = row(2);

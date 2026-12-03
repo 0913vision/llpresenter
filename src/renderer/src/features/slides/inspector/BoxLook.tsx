@@ -17,6 +17,7 @@ import {
   PropertyRow,
 } from '@renderer/ui/panels/PropertyRow';
 import {editSlideBox} from '../large/slideBoxSelection';
+import {focusSlides} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 
 /** The formatting for one box on the open slide. */
@@ -61,6 +62,7 @@ export function BoxLook({
         label="글꼴 색"
         value={style.color}
         reason={reason}
+        returnFocus={focusSlides}
         commit={color => change({color})}
       />
       <PropertyRow label="크기">
@@ -70,6 +72,7 @@ export function BoxLook({
             value={style.size}
             {...THEME_FILE_LIMITS.fontSize}
             updateOn="commit"
+            onEscape={focusSlides}
             readOnly={disabled}
             title={reason}
             onChange={size => change({size})}

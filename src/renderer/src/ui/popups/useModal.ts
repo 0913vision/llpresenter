@@ -42,6 +42,7 @@ export interface ModalOptions {
   /** Enter: what the primary button does, unless it is disabled. */
   readonly onEnter: (() => void) | undefined;
   readonly initialFocus: InitialFocus;
+  readonly restoreFocus?: (() => void) | undefined;
 }
 
 /**
@@ -186,7 +187,12 @@ export function useModal({
   onEscape,
   onEnter,
   initialFocus,
+  restoreFocus,
 }: ModalOptions): (event: ReactKeyboardEvent<HTMLElement>) => void {
+  const restore = useEffectEvent((opener: HTMLElement | null): void => {
+    if (restoreFocus === undefined) returnFocus(opener);
+    else restoreFocus();
+  });
   useEffect(() => {
     const element = surface.current;
     if (element === null) return undefined;
@@ -200,7 +206,7 @@ export function useModal({
     focusInitial(element, initialFocus);
     return () => {
       close();
-      returnFocus(opener);
+      restore(opener);
     };
   }, [surface, initialFocus]);
   useKeysFromNotificationCards(surface, onEscape);

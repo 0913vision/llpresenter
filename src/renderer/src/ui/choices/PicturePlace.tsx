@@ -39,10 +39,12 @@ function placed(fit: PictureFit | undefined, area: PictureArea): PicturePlace {
 export function PicturePlaceRows({
   value,
   disabled,
+  onEscape,
   onChange,
 }: {
   readonly value: PicturePlace;
   readonly disabled: boolean;
+  readonly onEscape?: (() => void) | undefined;
   /** The whole new place; what it leaves out is back to the start. */
   readonly onChange: (value: PicturePlace) => void;
 }): JSX.Element {
@@ -71,6 +73,7 @@ export function PicturePlaceRows({
               max={max}
               unit="%"
               updateOn="commit"
+              onEscape={onEscape}
               readOnly={disabled}
               onChange={number =>
                 onChange(

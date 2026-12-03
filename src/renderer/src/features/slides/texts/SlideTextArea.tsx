@@ -12,7 +12,12 @@ import {classNames} from '@renderer/ui/classNames';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import field from '@renderer/ui/fields/TextField.module.css';
-import {clearTextFocus, focusSlides, useTextFocus} from '../deckSelection';
+import {
+  clearTextFocus,
+  focusSlides,
+  selectInDeck,
+  useTextFocus,
+} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 import {useSlideText} from './useSlideText';
 import styles from './SlideTextField.module.css';
@@ -66,7 +71,7 @@ export function SlideTextArea({
   const {input, value, many, initial, write} = useSlideText(place);
   useWantedCaret(input, place, inList);
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (isComposing(event)) return;
+    if (event.defaultPrevented || isComposing(event)) return;
     // NOTE(0913vision): A one-row box holds no line break, so Shift+Enter
     // leaves it as Enter does instead of typing a space.
     const enter =
@@ -75,11 +80,18 @@ export function SlideTextArea({
       !event.ctrlKey &&
       !event.altKey &&
       !event.metaKey;
-    const escape = event.key === 'Escape' && !inList && !hasModifier(event);
+    const escape = event.key === 'Escape' && !hasModifier(event);
     if (!enter && !escape) return;
     event.preventDefault();
     event.stopPropagation();
-    focusSlides();
+    if (inList) {
+      event.currentTarget
+        .closest<HTMLElement>('[data-slide-surface]')
+        ?.focus({preventScroll: true});
+      if (escape) selectInDeck(deck, {type: 'click', id: slide.id});
+    } else {
+      focusSlides();
+    }
   };
   return (
     <textarea

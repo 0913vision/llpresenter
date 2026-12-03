@@ -1,10 +1,13 @@
 import {useState, type JSX} from 'react';
+import {flushSync} from 'react-dom';
 import {
   SLIDE_TRANSITION_LIMITS,
   type SlideTransition,
 } from '@core/schema/slides/slideTransition';
 import {withTransition} from '@core/slides';
 import {TextField} from '@renderer/ui/fields/TextField';
+import {isComposing} from '@renderer/ui/fields/ime';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {
   INITIAL_SLIDE_EFFECT,
@@ -71,14 +74,16 @@ function TimeField({
         onChange={setDraft}
         onBlur={commit}
         onKeyDown={event => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+          if (isComposing(event) || hasModifier(event)) return;
+          if (event.key === 'Enter') {
             event.preventDefault();
             event.currentTarget.blur();
             focusSlides();
           } else if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            setDraft(null);
+            flushSync(() => setDraft(null));
+            focusSlides();
           }
         }}
       />

@@ -5,6 +5,7 @@ import type {SlideBackground} from '@core/schema/screens/theme';
 import {withBackground} from '@core/slides';
 import {PicturePlaceRows} from '@renderer/ui/choices/PicturePlace';
 import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
+import {focusSlides} from '../deckSelection';
 import {OwnTextButton} from '../texts/OwnTextButton';
 import {ApplyToAll} from './ApplyToAll';
 import {changeSelected, type ChosenSlides} from './changeSelected';
@@ -53,6 +54,7 @@ function PlaceGroup({
       <PicturePlaceRows
         value={picture}
         disabled={deck.readOnly || !on}
+        onEscape={focusSlides}
         onChange={place => set({...unplaced(picture), ...place})}
       />
       {children}

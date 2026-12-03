@@ -51,6 +51,8 @@ export interface NumberFieldProps extends Omit<
   readonly rounding?: 'step' | 'none';
   /** `commit` buffers typing until Enter or blur; Escape cancels it. */
   readonly updateOn?: 'change' | 'commit' | undefined;
+  /** Where focus goes after Escape in a commit-mode field. */
+  readonly onEscape?: (() => void) | undefined;
   /** A unit drawn outside the field, such as 개 or 줄. */
   readonly unit?: string | undefined;
   /** A unit that is part of the value, such as `%`. */
@@ -92,6 +94,7 @@ export function NumberField({
   className,
   onBlur,
   onKeyDown,
+  onEscape,
   readOnly = false,
   'aria-describedby': describedBy,
   ...rest
@@ -157,7 +160,7 @@ export function NumberField({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     onKeyDown?.(event);
-    if (event.defaultPrevented || readOnly) return;
+    if (event.defaultPrevented) return;
     if (isComposing(event)) return;
     if (
       hasModifier(event) &&
@@ -165,12 +168,22 @@ export function NumberField({
     ) {
       return;
     }
-    if (event.key === 'Escape' && updateOn === 'commit' && draft !== null) {
+    if (
+      event.key === 'Escape' &&
+      updateOn === 'commit' &&
+      (onEscape !== undefined || (!readOnly && draft !== null))
+    ) {
       event.preventDefault();
       event.stopPropagation();
-      setDraft(null);
+      if (onEscape === undefined) {
+        setDraft(null);
+      } else {
+        flushSync(() => setDraft(null));
+        onEscape();
+      }
       return;
     }
+    if (readOnly) return;
     if (event.key === 'Enter') {
       if (updateOn === 'commit') event.preventDefault();
       commit();
