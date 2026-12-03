@@ -32,6 +32,8 @@ import {useOpenBoxes} from '../texts/useOwnText';
 import {replayFromFields} from '../texts/useSlideText';
 import {PictureTextField} from './PictureTextField';
 import {DraftBox} from './DraftBox';
+import {selectDraftBox} from './draftBoxState';
+import {showInspectorTab} from '../inspector/inspectorTab';
 import {caretAt, markPictureBoxes, type PictureBox} from './pictureBoxes';
 import styles from './LargeSlide.module.css';
 
@@ -137,6 +139,7 @@ function EditablePicture({
   readonly onFocus: () => void;
 }): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => () => selectDraftBox(null), []);
   const screens = useThemes(state => state.screens);
   const screen = themeScreenOf(
     theme,
@@ -203,6 +206,8 @@ function EditablePicture({
     const id = node?.dataset['themeElement'];
     const chosen = id === undefined ? undefined : boxes.get(id);
     if (node === null || chosen === undefined) {
+      selectDraftBox(null);
+      setSelected(null);
       setEditing(null);
       onFocus();
       return;
@@ -221,6 +226,8 @@ function EditablePicture({
           },
         });
       }
+      selectDraftBox(chosen.element.id, chosen.element.style.size);
+      if (draft === 'panel') showInspectorTab('look');
       setEditing(null);
       return;
     }

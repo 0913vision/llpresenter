@@ -1,7 +1,7 @@
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {COLOR_CODE_REASON} from '@core/schema/slides/textStyle';
-import {ColorProperty} from '@renderer/features/screens/ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 
 afterEach(cleanup);
 

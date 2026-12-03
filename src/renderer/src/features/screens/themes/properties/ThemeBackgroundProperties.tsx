@@ -3,7 +3,7 @@ import type {SlideBackground} from '@core/schema/screens/theme';
 import {createGradient, GRADIENT_PRESETS, APP_PICTURE_IDS} from '@core/theme';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
-import {ColorProperty} from '../../ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import {ThemeGradientProperties} from './ThemeGradientProperties';
 import {ThemeFitRow} from './ThemePropertyFields';
 import {ThemeImageChoice} from './ThemeImageChoice';

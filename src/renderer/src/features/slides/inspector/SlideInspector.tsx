@@ -21,6 +21,8 @@ import {
   useInspectorTab,
 } from './inspectorTab';
 import {LookTab} from './LookTab';
+import {DraftFormatting} from '../large/DraftFormatting';
+import {useDraftBox} from '../large/draftBoxState';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
 import {TransitionTab} from './TransitionTab';
@@ -57,6 +59,8 @@ export function SlideInspector({
   const nextAtEnd = previewNextAtEnd(deck, index);
   const only = chosen.length === 1 ? tile : undefined;
   const tab = useInspectorTab();
+  const draftId = useDraftBox(state => state.id);
+  const draftValue: unknown = import.meta.env.VITE_SLIDE_EDIT_DRAFT;
   return (
     <SlideSidePanel label="슬라이드 속성" screen={screen}>
       {tile === undefined ? null : (
@@ -89,7 +93,12 @@ export function SlideInspector({
                 hidden={isHiddenBefore(deck, tiles, index)}
               />
             ) : tab === 'look' ? (
-              <LookTab deck={deck} chosen={chosen} />
+              <>
+                {draftValue === 'panel' && draftId !== null ? (
+                  <DraftFormatting scope="테마" />
+                ) : null}
+                <LookTab deck={deck} chosen={chosen} />
+              </>
             ) : (
               <TransitionTab deck={deck} chosen={chosen} />
             )}

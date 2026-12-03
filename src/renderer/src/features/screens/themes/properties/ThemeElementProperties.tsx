@@ -20,7 +20,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
-import {ColorProperty} from '../../ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import {ThemeImageChoice} from './ThemeImageChoice';
 import {
   ThemeCheck,

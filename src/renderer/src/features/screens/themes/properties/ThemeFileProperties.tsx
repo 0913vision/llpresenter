@@ -27,7 +27,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
-import {StringProperty} from '../../StringProperty';
+import {StringProperty} from '@renderer/ui/panels/StringProperty';
 import {ThemeBackgroundProperties} from './ThemeBackgroundProperties';
 import {ThemeTextArea} from './ThemePropertyFields';
 import {ThemeTemplates} from './ThemeTemplates';

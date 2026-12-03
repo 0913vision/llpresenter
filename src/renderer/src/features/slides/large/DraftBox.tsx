@@ -6,6 +6,8 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
+import {DraftFormatting} from './DraftFormatting';
+import {useDraftBox} from './draftBoxState';
 import {pictureBoxNode} from './pictureBoxes';
 import styles from './DraftBox.module.css';
 
@@ -36,10 +38,7 @@ export function DraftBox({
   readonly onEdit: () => void;
 }): JSX.Element | null {
   const [frame, setFrame] = useState<Frame>(initial);
-  const [bold, setBold] = useState(false);
-  const [color, setColor] = useState('#ffffff');
-  const [size, setSize] = useState(100);
-  const [align, setAlign] = useState('center');
+  const {bold, color, size, align} = useDraftBox();
   const original = useRef<Frame>(initial);
   const gesture = useRef<Gesture | null>(null);
   useLayoutEffect(() => {
@@ -65,7 +64,7 @@ export function DraftBox({
     node.style.fontWeight = bold ? 'bold' : '';
     node.style.color = color;
     node.style.textAlign = align;
-    node.style.scale = String(size / 100);
+    node.style.fontSize = `${size}px`;
   }, [host, id, frame, bold, color, align, size]);
   function start(event: PointerEvent<HTMLDivElement>, handle: string): void {
     event.stopPropagation();
@@ -98,45 +97,6 @@ export function DraftBox({
       height,
     });
   }
-  const toolbar = (
-    <div className={styles.toolbar} onClick={event => event.stopPropagation()}>
-      <strong>{variant === 'panel' ? '테마' : '이 슬라이드'}</strong>
-      <button
-        type="button"
-        aria-label="굵게"
-        aria-pressed={bold}
-        onClick={() => setBold(!bold)}
-      >
-        B
-      </button>
-      <input
-        aria-label="글꼴 색"
-        type="color"
-        value={color}
-        onChange={event => setColor(event.currentTarget.value)}
-      />
-      <label>
-        크기{' '}
-        <input
-          aria-label="글꼴 크기"
-          type="number"
-          min="50"
-          max="200"
-          value={size}
-          onChange={event => setSize(Number(event.currentTarget.value))}
-        />
-      </label>
-      <select
-        aria-label="맞춤"
-        value={align}
-        onChange={event => setAlign(event.currentTarget.value)}
-      >
-        <option value="left">왼쪽 맞춤</option>
-        <option value="center">가운데 맞춤</option>
-        <option value="right">오른쪽 맞춤</option>
-      </select>
-    </div>
-  );
   return (
     <>
       <div
@@ -171,12 +131,15 @@ export function DraftBox({
           />
         ))}
         {variant !== 'panel' ? (
-          <div className={styles.floating}>{toolbar}</div>
+          <div
+            className={styles.floating}
+            onPointerDown={event => event.stopPropagation()}
+            onClick={event => event.stopPropagation()}
+          >
+            <DraftFormatting scope="이 슬라이드만" />
+          </div>
         ) : null}
       </div>
-      {variant === 'panel' ? (
-        <div className={styles.panel}>{toolbar}</div>
-      ) : null}
     </>
   );
 }

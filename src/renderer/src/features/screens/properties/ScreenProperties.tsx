@@ -10,7 +10,7 @@ import {
   monitorAssignment,
   lastOfKind,
 } from '@core/screens';
-import {ColorProperty} from '../ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import {
   Properties,
   PropertyGroup,
