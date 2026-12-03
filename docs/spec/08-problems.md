@@ -437,6 +437,11 @@ Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
   the failed operation is known, the title can stand alone.
 - Use existing app labels and 합니다체. End requests with ~하십시오. Keep
   filenames and fallback states in their existing metadata.
+- Show the confirmed cause of a skipped file, waiting save, or launch backup
+  failure when available. When the card names one file and counts the rest, the
+  reason applies to the named file. The save card keeps its retry button and
+  gives a step to free space when the disk is full. Raw paths and error text
+  stay in the local log.
 - Up to two action buttons, named with verbs, for example "모니터 다시 찾기" and
   "창 보기".
 - Use plain language without apologies or exclamations.

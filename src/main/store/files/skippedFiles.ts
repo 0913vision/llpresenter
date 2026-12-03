@@ -3,11 +3,14 @@ import {
   fileSkippedProblem,
   type AppProblem,
 } from '@core/schema/app/appProblem';
+import type {IoFailureKind} from '@core/common/ioFailure';
 import type {Logger} from '../../base/log';
 
 /** A data file that couldn't be read, by its path. */
 export interface SkippedFile {
   readonly file: string;
+  readonly reasonKind?: IoFailureKind;
+  readonly error?: {readonly reasonKind?: IoFailureKind};
 }
 
 /**
@@ -22,7 +25,7 @@ export class SkippedFiles {
   constructor(private readonly log: Logger) {}
 
   /** Keeps a skipped file once; returns its problem when it is new and fits. */
-  addSkippedFile(file: string): AppProblem | null {
+  addSkippedFile(file: string, reasonKind?: IoFailureKind): AppProblem | null {
     if (this.problems.has(file)) return null;
     if (this.problems.size >= APP_PROBLEM_LIMITS.listed) {
       if (!this.overflowLogged) {
@@ -31,7 +34,11 @@ export class SkippedFiles {
       }
       return null;
     }
-    const problem = fileSkippedProblem(this.problems.size + 1, file);
+    const problem = fileSkippedProblem(
+      this.problems.size + 1,
+      file,
+      reasonKind,
+    );
     this.problems.set(file, problem);
     return problem;
   }
@@ -66,9 +73,12 @@ export function startSkippedFileProblems({
   readonly log: Logger;
 }): () => void {
   let stopped = false;
-  const add = ({file}: SkippedFile): void => {
+  const add = ({file, reasonKind, error}: SkippedFile): void => {
     if (stopped) return;
-    const problem = skipped.addSkippedFile(file);
+    const problem = skipped.addSkippedFile(
+      file,
+      reasonKind ?? error?.reasonKind,
+    );
     if (problem !== null) announce(problem);
   };
   const stopSettings = sources.settings(add);

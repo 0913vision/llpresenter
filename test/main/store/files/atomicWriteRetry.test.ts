@@ -51,6 +51,7 @@ describe('writeFileAtomically on a locked file', () => {
     const result = await writeFileAtomically(file, 'text');
 
     expect(result.ok ? undefined : result.error.message).toContain('EBUSY');
+    expect(result).toMatchObject({ok: false, error: {reasonKind: 'locked'}});
     expect(await readdir(folder)).toEqual([]);
   });
 
@@ -61,6 +62,7 @@ describe('writeFileAtomically on a locked file', () => {
     const result = await writeFileAtomically(join(folder, 'a.json'), 'text');
 
     expect(result.ok ? undefined : result.error.message).toContain('ENOSPC');
+    expect(result).toMatchObject({ok: false, error: {reasonKind: 'disk-full'}});
     expect(renameFailures.codes).toEqual(['EBUSY']);
   });
 

@@ -44,6 +44,18 @@ describe('app problem payloads', () => {
   });
 
   it.each([
+    saveFailedProblem('song.llsong', 2, 'disk-full'),
+    fileSkippedProblem(1, 'C:/private/song.llsong', 'invalid-content'),
+    backupFailedProblem('C:/private/Backups', 'permission'),
+  ])('preserves a bounded cause in %j and rejects raw details', problem => {
+    expect(parseAppProblem(problem)).toEqual({ok: true, value: problem});
+    expect(
+      parseAppProblem({...problem, reasonKind: 'C:/private/log.txt'}).ok,
+    ).toBe(false);
+    expect(parseAppProblem({...problem, reasonKind: undefined}).ok).toBe(false);
+  });
+
+  it.each([
     {kind: 'protection-write', target: 'other', failed: true},
     {kind: 'protection-write', target: 'copies', failed: 'true'},
     {kind: 'protection-write', target: 'record'},

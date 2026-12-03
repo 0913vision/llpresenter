@@ -1,10 +1,21 @@
 import * as v from 'valibot';
+import {IO_FAILURE_KINDS} from '@core/common/ioFailure';
 import {parsePayload, payloadObject, plainObject} from '../common/payload';
 import {screenIdSchema} from '../common/ids';
 import {LIVE_STATE_LIMITS} from '../live/liveLimits';
 
 /** One update operation and one visible result, with bounded IPC strings. */
 export const UPDATE_LIMITS = {version: 64, reason: 240, percent: 100} as const;
+
+const updateFailureKind = v.picklist([
+  ...IO_FAILURE_KINDS,
+  'network',
+  'release-unavailable',
+  'verification-failed',
+]);
+
+/** Confirmed reasons for an update operation to fail. */
+export type UpdateFailureKind = v.InferOutput<typeof updateFailureKind>;
 
 const revision = v.pipe(
   v.number(),
@@ -43,6 +54,7 @@ const status = v.pipe(
       kind: v.literal('error'),
       version: v.exactOptional(version),
       stage: v.exactOptional(v.picklist(['check', 'download', 'install'])),
+      reasonKind: v.exactOptional(updateFailureKind),
       reason: v.pipe(
         v.string(),
         v.minLength(1),

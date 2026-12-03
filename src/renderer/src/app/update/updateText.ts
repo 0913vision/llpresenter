@@ -1,4 +1,4 @@
-import {UPDATE_RETRY_REASON} from '@core/app';
+import {updateFailureText} from '@core/app';
 import type {UpdateAction, UpdateStatus} from '@core/schema/app/update';
 import {objectParticle, subjectParticle} from '@core/common/korean';
 
@@ -33,7 +33,7 @@ export function updateTitle(status: UpdateStatus): string {
 }
 
 /**
- * The lines under the title: for a failure, its reason and version; for
+ * The lines under the title: for a classified failure, its reason and version; for
  * an update to take while outputs are on, that the screens go off and come
  * back, unless the notice already says so.
  */
@@ -44,13 +44,11 @@ export function updateFacts(
     asNotice,
   }: {readonly outputsOn: boolean; readonly asNotice: boolean},
 ): string[] {
-  const facts =
-    status.kind === 'error'
-      ? [
-          ...(status.reason === UPDATE_RETRY_REASON ? [] : [status.reason]),
-          ...(status.version === undefined ? [] : [`버전 ${status.version}`]),
-        ]
-      : [];
+  const facts: string[] = [];
+  if (status.kind === 'error' && status.reasonKind !== undefined) {
+    facts.push(updateFailureText(status.reasonKind));
+    if (status.version !== undefined) facts.push(`버전 ${status.version}`);
+  }
   const takes = status.kind === 'available' || status.kind === 'downloaded';
   if (status.kind === 'unsupported') {
     facts.push('설치된 Windows 앱에서 업데이트를 확인하십시오.');

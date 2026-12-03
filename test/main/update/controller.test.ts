@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {UpdateController, updateErrorReason} from '@main/update/controller';
+import {UpdateController} from '@main/update/controller';
 import type {UpdaterPort} from '@main/update/port';
 import type {UpdateAction, UpdateSnapshot} from '@core/schema/app/update';
 import {recordingLogger} from '@fixtures/main/displays/testing';
@@ -182,7 +182,7 @@ describe('UpdateController', () => {
   });
 
   it.each(['check', 'download'] as const)(
-    'reports a plain manual %s error',
+    'reports a confirmed network cause for a manual %s error',
     async operation => {
       const {controller, updater, act} = setup();
       updater[operation].mockRejectedValue(
@@ -195,7 +195,9 @@ describe('UpdateController', () => {
           visible: true,
           status: {
             kind: 'error',
-            reason: '잠시 후 다시 시도하십시오.',
+            stage: operation,
+            reasonKind: 'network',
+            reason: '네트워크에 연결하지 못했습니다.',
           },
         }),
       );
@@ -251,32 +253,5 @@ describe('UpdateController', () => {
     controller.dispose();
     controller.launch();
     expect(options.updater.check).not.toHaveBeenCalled();
-  });
-});
-
-describe('updateErrorReason', () => {
-  it.each([
-    ['getaddrinfo ENOTFOUND github.com', '잠시 후 다시 시도하십시오.'],
-    ['net::ERR_INTERNET_DISCONNECTED', '잠시 후 다시 시도하십시오.'],
-    ['HttpError: 404 Not Found latest.yml', '업데이트 정보를 찾지 못했습니다.'],
-    [
-      'ENOSPC: no space left on device',
-      '저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하십시오.',
-    ],
-    [
-      'sha512 checksum mismatch',
-      '설치 파일을 확인하지 못했습니다. 다시 내려받으십시오.',
-    ],
-    [
-      'EPERM: operation not permitted',
-      '업데이트 파일을 저장할 권한이 없습니다.',
-    ],
-    ['Invented failure', '잠시 후 다시 시도하십시오.'],
-  ])('tells the operator what to do about %s', (message, reason) => {
-    expect(updateErrorReason(new Error(message))).toBe(reason);
-  });
-
-  it('reads a thrown value that is not an Error by its text', () => {
-    expect(updateErrorReason('ETIMEDOUT')).toBe('잠시 후 다시 시도하십시오.');
   });
 });

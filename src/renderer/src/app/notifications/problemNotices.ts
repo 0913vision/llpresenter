@@ -1,4 +1,5 @@
-import {launchTaskName} from '@core/app';
+import {ioFailureText, launchTaskName} from '@core/app';
+import type {IoFailureKind} from '@core/common/ioFailure';
 import type {AppProblemOf} from '@core/schema/app/appProblem';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 
@@ -27,6 +28,7 @@ const UNNAMED_MACRO = '이름 없는 매크로';
 export function skippedFilesCard(
   names: readonly string[],
   time: string,
+  reasonKind?: IoFailureKind,
 ): Notice | null {
   const [first] = names;
   if (first === undefined) return null;
@@ -39,6 +41,9 @@ export function skippedFilesCard(
         ? '파일을 읽지 못했습니다.'
         : '일부 파일을 읽지 못했습니다.',
     time,
+    ...(reasonKind === undefined
+      ? {}
+      : {detail: ioFailureText(reasonKind, 'read')}),
     meta: [nameWithMore(first, names.length), '건너뜀'],
   };
 }
@@ -52,7 +57,7 @@ function nameWithMore(name: string, count: number): string {
  * name and how many more, with 다시 시도 (spec 02, "Save failures").
  */
 export function waitingSavesCard(
-  {name, count}: AppProblemOf<'save-failed'>,
+  {name, count, reasonKind}: AppProblemOf<'save-failed'>,
   {time, retry}: {readonly time: string; readonly retry: () => void},
 ): Notice {
   return {
@@ -61,6 +66,9 @@ export function waitingSavesCard(
     icon: 'warning',
     title: '변경 내용을 저장하지 못했습니다.',
     time,
+    ...(reasonKind === undefined
+      ? {}
+      : {detail: ioFailureText(reasonKind, 'write')}),
     meta: [nameWithMore(name, count)],
     actions: [{icon: 'refresh', label: '다시 시도', onSelect: retry}],
   };
@@ -89,7 +97,7 @@ export function macroDroppedCard(
  * the detail names the folder and says nothing was backed up.
  */
 export function backupFailedCard(
-  {name}: AppProblemOf<'backup-failed'>,
+  {name, reasonKind}: AppProblemOf<'backup-failed'>,
   time: string,
 ): Notice {
   return {
@@ -98,6 +106,9 @@ export function backupFailedCard(
     icon: 'warning',
     title: '백업 위치를 쓸 수 없습니다.',
     time,
+    ...(reasonKind === undefined
+      ? {}
+      : {detail: ioFailureText(reasonKind, 'write')}),
     meta: [name, '백업 안 함'],
   };
 }

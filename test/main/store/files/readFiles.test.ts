@@ -63,7 +63,7 @@ describe('loadFile', () => {
     });
     expect(await loadFile(broken, parseSong)).toMatchObject({
       ok: false,
-      error: {kind: 'invalid', field: 'title'},
+      error: {kind: 'invalid', field: 'title', reasonKind: 'invalid-content'},
     });
   });
 
@@ -89,7 +89,7 @@ describe('loadFile', () => {
       await writeFile(file, bytes);
       expect(await loadFile(file, parseSong)).toMatchObject({
         ok: false,
-        error: {kind: 'read', file},
+        error: {kind: 'read', file, reasonKind: 'invalid-content'},
       });
       expect(await readFile(file)).toEqual(bytes);
     },

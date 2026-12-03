@@ -40,6 +40,14 @@ it('gives no card when no file was skipped', () => {
   expect(skippedFilesCard([], TIME)).toBeNull();
 });
 
+it('explains a confirmed read failure and keeps the existing filename metadata', () => {
+  expect(skippedFilesCard(['themes.json'], TIME, 'permission')).toMatchObject({
+    title: '파일을 읽지 못했습니다.',
+    detail: '읽을 권한이 없습니다.',
+    meta: ['themes.json', '건너뜀'],
+  });
+});
+
 it('warns that a 매크로 was not applied, keyed by the 매크로', () => {
   expect(
     macroDroppedCard(
@@ -65,15 +73,19 @@ it('names a 매크로 without a name', () => {
 
 it('says one file cannot be saved, with 다시 시도', () => {
   const retry = vi.fn();
-  const card = waitingSavesCard(saveFailedProblem('주일 예배', 1), {
-    time: TIME,
-    retry,
-  });
+  const card = waitingSavesCard(
+    saveFailedProblem('주일 예배', 1, 'disk-full'),
+    {
+      time: TIME,
+      retry,
+    },
+  );
   expect(card).toMatchObject({
     key: 'save-failed',
     kind: 'warning',
     icon: 'warning',
     title: '변경 내용을 저장하지 못했습니다.',
+    detail: '저장 공간이 부족합니다. 저장 공간을 확보한 뒤 다시 시도하십시오.',
     time: TIME,
     meta: ['주일 예배'],
   });

@@ -1,6 +1,10 @@
 import {useEffect, useEffectEvent, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
-import {APP_PROBLEM_LIMITS, type AppProblem} from '@core/schema/app/appProblem';
+import {
+  APP_PROBLEM_LIMITS,
+  type AppProblem,
+  type AppProblemOf,
+} from '@core/schema/app/appProblem';
 import {noticeTime} from '@renderer/ui/popups/notices';
 import type {NoticeTarget} from './useOutputNotices';
 import {
@@ -47,7 +51,7 @@ export function useProblemNotices(
   useEffect(() => {
     if (api === undefined) return undefined;
     const {problems} = api;
-    const skipped = new Map<number, string>();
+    const skipped = new Map<number, AppProblemOf<'file-skipped'>>();
     let stopped = false;
     const pushed = new Set<string>();
     const take = (problem: AppProblem): void => {
@@ -113,8 +117,15 @@ export function useProblemNotices(
         case 'file-skipped': {
           if (skipped.has(problem.fileId)) return;
           if (skipped.size >= APP_PROBLEM_LIMITS.listed) return;
-          skipped.set(problem.fileId, problem.name);
-          const card = skippedFilesCard([...skipped.values()], noticeTime());
+          skipped.set(problem.fileId, problem);
+          const files = [...skipped.values()].sort(
+            (a, b) => a.fileId - b.fileId,
+          );
+          const card = skippedFilesCard(
+            files.map(file => file.name),
+            noticeTime(),
+            files[0]?.reasonKind,
+          );
           if (card !== null) show(card);
           return;
         }

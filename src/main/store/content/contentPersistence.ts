@@ -1,4 +1,5 @@
 import {basename} from 'node:path';
+import {ioFailureDetails, type IoFailureKind} from '@core/common/ioFailure';
 import type {Logger} from '../../base/log';
 import type {WriteResult} from '../files/fileWriter';
 import type {RecoveryTarget} from '../files/recoveryCopies';
@@ -13,9 +14,10 @@ export interface DocumentFiles {
   readonly failures?: SaveFailureSink | undefined;
 }
 
-type Pending =
+type Pending = {reasonKind?: IoFailureKind} & (
   | {readonly kind: 'write'; readonly request: SaveRequest}
-  | {readonly kind: 'remove'; readonly target: RecoveryTarget};
+  | {readonly kind: 'remove'; readonly target: RecoveryTarget}
+);
 
 /** A file that was written, and how the write ended. */
 export interface PersistedFile {
@@ -99,11 +101,13 @@ export class ContentPersistence {
     if (!result.ok) {
       this.log.warn('could not persist a content file', result.error);
     }
-    if (this.pending.get(file) === operation) this.report(file, result);
+    if (this.pending.get(file) === operation) {
+      this.report(file, operation, result);
+    }
     return result;
   }
 
-  private report(file: string, result: WriteResult): void {
+  private report(file: string, operation: Pending, result: WriteResult): void {
     if (result.ok) {
       this.pending.delete(file);
       this.waiting.delete(file);
@@ -111,9 +115,15 @@ export class ContentPersistence {
       return;
     }
     this.waiting.add(file);
+    if (result.error.reasonKind !== undefined) {
+      operation.reasonKind = result.error.reasonKind;
+    }
     this.files.failures?.waiting({
       file,
       name: this.nameOf(file),
+      ...(operation.reasonKind === undefined
+        ? {}
+        : {reasonKind: operation.reasonKind}),
       retry: () => this.retry(file),
     });
   }
@@ -128,7 +138,7 @@ export class ContentPersistence {
         : this.files.remove(operation.target));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      return {ok: false, error: {file, message}};
+      return {ok: false, error: {file, message, ...ioFailureDetails(error)}};
     }
   }
 }

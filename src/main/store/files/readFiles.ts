@@ -1,5 +1,6 @@
 import {readdir, readFile} from 'node:fs/promises';
 import type {Result} from '@core/common/result';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import type {FileError, LoadedFile} from '@core/schema/common/fileFormat';
 import {isMissingFile} from '../../base/files/fsErrors';
 
@@ -42,9 +43,11 @@ export async function loadFile<T>(
   if (!text.ok) {
     return text;
   }
-  return text.value === null
-    ? {ok: true, value: null}
-    : parse(text.value, file);
+  if (text.value === null) return {ok: true, value: null};
+  const loaded = parse(text.value, file);
+  return loaded.ok
+    ? loaded
+    : {ok: false, error: {...loaded.error, reasonKind: 'invalid-content'}};
 }
 
 /**
@@ -65,5 +68,5 @@ export async function listFolder(
 
 function readProblem(file: string, error: unknown): FileError {
   const message = error instanceof Error ? error.message : String(error);
-  return {kind: 'read', file, field: '', message};
+  return {kind: 'read', file, field: '', message, ...ioFailureDetails(error)};
 }

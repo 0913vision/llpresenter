@@ -35,7 +35,7 @@ export async function listFiles(
 /**
  * Loads files through their schema. A file that fails is skipped and
  * reported, and so is a second file with an id that another file already
- * has; the rest load. A file deleted meanwhile is left out. Never throws.
+ * has or a file that disappeared after listing; the rest load. Never throws.
  */
 export async function loadFiles<T extends {readonly id: string}>(
   files: Result<readonly string[], FileError>,
@@ -66,6 +66,13 @@ export async function loadFiles<T extends {readonly id: string}>(
         continue;
       }
       if (loaded.value === null) {
+        problems.push({
+          kind: 'read',
+          file,
+          field: '',
+          message: 'The listed file no longer exists',
+          reasonKind: 'missing',
+        });
         continue;
       }
       const {id} = loaded.value.data;
@@ -94,6 +101,7 @@ export async function loadFolder<T extends {readonly id: string}>(
 function duplicateProblem(file: string): FileError {
   return {
     kind: 'invalid',
+    reasonKind: 'invalid-content',
     file,
     field: 'id',
     message: 'Another file in the folder already has this id',

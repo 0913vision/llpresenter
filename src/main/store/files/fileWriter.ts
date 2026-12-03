@@ -1,4 +1,5 @@
 import type {Result} from '@core/common/result';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import type {WriteProblem} from '../../base/files/atomicWrite';
 
 /** How a file write ended: nothing on success, or the write problem. */
@@ -67,7 +68,7 @@ export class FileWriter<TJob> {
       return await this.writeFile(file, job);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      return {ok: false, error: {file, message}};
+      return {ok: false, error: {file, message, ...ioFailureDetails(error)}};
     }
   }
 }

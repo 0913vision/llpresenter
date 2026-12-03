@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdir, open, rename, rm} from 'node:fs/promises';
 import {basename, dirname, join} from 'node:path';
 import type {Result} from '@core/common/result';
+import {ioFailureDetails, type IoFailureKind} from '@core/common/ioFailure';
 
 // NOTE(0913vision): On Windows, antivirus and search indexers hold a file open
 // for a moment after it changes, so renaming over it can fail with EPERM,
@@ -16,6 +17,7 @@ const TEMPORARY_NAME =
 export interface WriteProblem {
   readonly file: string;
   readonly message: string;
+  readonly reasonKind?: IoFailureKind;
 }
 
 /**
@@ -50,6 +52,7 @@ export async function writeFileAtomically(
       error: {
         file,
         message: leftover === null ? message : `${message}; ${leftover}`,
+        ...ioFailureDetails(error),
       },
     };
   }

@@ -1,4 +1,5 @@
 import {appEndpoints} from '@contracts/ipc/app';
+import type {IoFailureKind} from '@core/common/ioFailure';
 import {
   backupFailedProblem,
   type AppProblem,
@@ -349,7 +350,7 @@ function openStores({
  * 백업 복구됨 once a later backup completes.
  */
 function trackBackupProblem(problems: ProblemFeed): {
-  readonly failed: (folder: string) => void;
+  readonly failed: (folder: string, reasonKind?: IoFailureKind) => void;
   readonly dispose: () => void;
 } {
   let problem: AppProblem | null = null;
@@ -362,8 +363,8 @@ function trackBackupProblem(problems: ProblemFeed): {
     problem === null ? [] : [problem],
   );
   return {
-    failed: folder => {
-      problem = backupFailedProblem(folder);
+    failed: (folder, reasonKind) => {
+      problem = backupFailedProblem(folder, reasonKind);
       problems.push(problem);
     },
     dispose: () => {

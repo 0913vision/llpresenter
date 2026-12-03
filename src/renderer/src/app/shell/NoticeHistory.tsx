@@ -32,6 +32,9 @@ function RecordRow({record}: {readonly record: NoticeRecord}): JSX.Element {
       <Icon name={record.icon} size={ROW_ICON_SIZE} className={styles.icon} />
       <div className={styles.text}>
         <span className={styles.title}>{record.title}</span>
+        {record.detail === undefined ? null : (
+          <NoticeMeta values={[record.detail]} />
+        )}
         {meta.length === 0 ? null : <NoticeMeta values={meta} />}
       </div>
       <span className={styles.time}>{record.time}</span>

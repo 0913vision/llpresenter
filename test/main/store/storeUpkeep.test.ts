@@ -203,15 +203,23 @@ describe('upkeepAtLaunch', () => {
         onBackupFailed: failed,
       });
     }
-    expect(failed).toHaveBeenCalledExactlyOnceWith(locations.backups);
+    expect(failed).toHaveBeenCalledExactlyOnceWith(
+      locations.backups,
+      undefined,
+    );
 
     failed.mockClear();
-    const log = setup(() => Promise.reject(new Error('disk')));
+    const log = setup(() =>
+      Promise.reject(Object.assign(new Error('disk'), {code: 'ENOSPC'})),
+    );
     await upkeepAtLaunch(Promise.resolve(store()), () => false, {
       log,
       onBackupFailed: failed,
     });
-    expect(failed).toHaveBeenCalledExactlyOnceWith(locations.backups);
+    expect(failed).toHaveBeenCalledExactlyOnceWith(
+      locations.backups,
+      'disk-full',
+    );
   });
 
   it('logs a backup that throws as an error', async () => {

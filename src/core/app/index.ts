@@ -14,4 +14,5 @@ export {
   launchTaskName,
   learnedTimes,
 } from './launch';
-export {UPDATE_RETRY_REASON} from './updateReason';
+export {ioFailureText} from './ioFailureText';
+export {UPDATE_RETRY_REASON, updateFailureText} from './updateReason';

@@ -25,6 +25,19 @@ describe('update payloads', () => {
   ])('accepts a bounded %j result', status => {
     expect(parseUpdateSnapshot({...snapshot, status}).ok).toBe(true);
   });
+  it('preserves a known reason kind without accepting a raw message as a kind', () => {
+    const status = {kind: 'error', reason: 'Offline', reasonKind: 'network'};
+    expect(parseUpdateSnapshot({...snapshot, status})).toEqual({
+      ok: true,
+      value: {...snapshot, status},
+    });
+    expect(
+      parseUpdateSnapshot({
+        ...snapshot,
+        status: {...status, reasonKind: 'net::ERR_INTERNET_DISCONNECTED'},
+      }).ok,
+    ).toBe(false);
+  });
   it.each([
     null,
     [],

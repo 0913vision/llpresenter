@@ -140,6 +140,9 @@ export function NotificationCard({
             </span>
             <span className={styles.time}>{notice.time}</span>
           </div>
+          {notice.detail === undefined ? null : (
+            <NoticeMeta values={[notice.detail]} />
+          )}
           {notice.meta === undefined ? null : (
             <NoticeMeta values={notice.meta} />
           )}

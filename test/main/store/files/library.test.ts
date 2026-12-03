@@ -2,7 +2,7 @@ import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {parseSong} from '@core/schema/songs/song';
 import {makeTempDir} from '@fixtures/tempDir';
-import {loadFolder} from '@main/store/files/library';
+import {loadFiles, loadFolder} from '@main/store/files/library';
 import {HYMN_ONE_ID, hymnOne, writeJson} from '@fixtures/main/store/testFiles';
 
 const OTHER_SONG_ID = '7a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -42,7 +42,23 @@ describe('loadFolder', () => {
       expect.objectContaining({
         kind: 'json',
         file: join(folder, 'broken.llsong'),
+        reasonKind: 'invalid-content',
       }),
+    ]);
+  });
+
+  it('reports a listed file that disappears and keeps the files still present', async () => {
+    const folder = await makeTempDir();
+    const missing = join(folder, 'missing.llsong');
+    const present = join(folder, 'present.llsong');
+    await writeJson(present, hymnOne());
+    const loaded = await loadFiles(
+      {ok: true, value: [missing, present]},
+      {parse: parseSong},
+    );
+    expect([...loaded.items.keys()]).toEqual([HYMN_ONE_ID]);
+    expect(loaded.problems).toEqual([
+      expect.objectContaining({file: missing, reasonKind: 'missing'}),
     ]);
   });
 

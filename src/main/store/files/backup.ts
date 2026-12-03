@@ -1,5 +1,6 @@
 import {cp, mkdir, readdir, realpath, rename, rm, stat} from 'node:fs/promises';
-import {basename, join} from 'node:path';
+import {basename, dirname, join} from 'node:path';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import type {Result} from '@core/common/result';
 import type {Preferences} from '@core/schema/app/preferences';
 import {
@@ -201,9 +202,9 @@ export async function runBackup({
 }: BackupRun): Promise<Result<BackupDone, WriteProblem>> {
   const folder = join(locations.backups, backupFolderName(now));
   const partial = `${folder}${PARTIAL_SUFFIX}`;
-  const staged = await createStaging(locations.backups, partial);
+  const staged = await createStaging(folder, partial);
   if (!staged.ok) {
-    return {ok: false, error: {file: folder, message: staged.error}};
+    return staged;
   }
   try {
     await copyDataFolders(locations, partial, developmentFolder);
@@ -245,15 +246,22 @@ export function backupFolderName(time: Date): string {
 // or a link already at its name fails the backup and is left as it is. Only a
 // staging folder this run created is ever removed.
 async function createStaging(
-  backupsFolder: string,
+  folder: string,
   partial: string,
-): Promise<Result<void, string>> {
+): Promise<Result<void, WriteProblem>> {
   try {
-    await mkdir(backupsFolder, {recursive: true});
+    await mkdir(dirname(folder), {recursive: true});
     await mkdir(partial);
     return {ok: true, value: undefined};
   } catch (error: unknown) {
-    return {ok: false, error: messageOf(error)};
+    return {
+      ok: false,
+      error: {
+        file: folder,
+        message: messageOf(error),
+        ...ioFailureDetails(error),
+      },
+    };
   }
 }
 
@@ -339,13 +347,17 @@ async function failedBackup(
   partial: string,
   error: unknown,
 ): Promise<WriteProblem> {
-  const message = messageOf(error);
+  const problem = {
+    file: folder,
+    message: messageOf(error),
+    ...ioFailureDetails(error),
+  };
   try {
     await rm(partial, {recursive: true, force: true});
-    return {file: folder, message};
+    return problem;
   } catch (cleanupError: unknown) {
     const cleanup = `${partial} was left behind: ${messageOf(cleanupError)}`;
-    return {file: folder, message: `${message}; ${cleanup}`};
+    return {...problem, message: `${problem.message}; ${cleanup}`};
   }
 }
 
@@ -396,7 +408,14 @@ async function backupFolders(
   } catch (error: unknown) {
     return isMissingFile(error)
       ? {ok: true, value: {complete: [], partial: []}}
-      : {ok: false, error: {file: backupsFolder, message: messageOf(error)}};
+      : {
+          ok: false,
+          error: {
+            file: backupsFolder,
+            message: messageOf(error),
+            ...ioFailureDetails(error),
+          },
+        };
   }
 }
 

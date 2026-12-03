@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import {IO_FAILURE_KINDS, type IoFailureKind} from '@core/common/ioFailure';
 import {macroIdSchema, type MacroId} from '../common/ids';
 import {LAUNCH_TASK_IDS, launchTaskIdSchema} from './launch';
 import {parsePayload, plainObject} from '../common/payload';
@@ -13,6 +14,7 @@ const nameSchema = v.pipe(
   v.string(),
   v.maxLength(APP_PROBLEM_LIMITS.nameCharacters),
 );
+const reasonKind = v.exactOptional(v.picklist(IO_FAILURE_KINDS));
 
 const appProblemSchema = v.pipe(
   plainObject,
@@ -29,6 +31,7 @@ const appProblemSchema = v.pipe(
       kind: v.literal('save-failed'),
       name: v.pipe(nameSchema, v.nonEmpty()),
       count: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+      reasonKind,
     }),
     v.object({kind: v.literal('save-recovered')}),
     v.object({kind: v.literal('backup-recovered')}),
@@ -51,6 +54,7 @@ const appProblemSchema = v.pipe(
     v.object({
       kind: v.literal('backup-failed'),
       name: v.pipe(nameSchema, v.nonEmpty()),
+      reasonKind,
     }),
     v.object({
       kind: v.literal('file-skipped'),
@@ -61,6 +65,7 @@ const appProblemSchema = v.pipe(
         v.maxValue(APP_PROBLEM_LIMITS.listed),
       ),
       name: v.pipe(nameSchema, v.nonEmpty()),
+      reasonKind,
     }),
   ]),
 );
@@ -126,11 +131,13 @@ function clipped(text: string, length: number): string {
 export function saveFailedProblem(
   name: string,
   count: number,
+  reasonKind?: IoFailureKind,
 ): AppProblemOf<'save-failed'> {
   return {
     kind: 'save-failed',
     name: clipped(name, APP_PROBLEM_LIMITS.nameCharacters),
     count,
+    ...(reasonKind === undefined ? {} : {reasonKind}),
   };
 }
 
@@ -159,12 +166,14 @@ const FOLDER_SEPARATOR = /[\\/]/;
 export function fileSkippedProblem(
   fileId: number,
   file: string,
+  reasonKind?: IoFailureKind,
 ): AppProblemOf<'file-skipped'> {
   const name = file.split(FOLDER_SEPARATOR).at(-1) ?? file;
   return {
     kind: 'file-skipped',
     fileId,
     name: clipped(name, APP_PROBLEM_LIMITS.nameCharacters),
+    ...(reasonKind === undefined ? {} : {reasonKind}),
   };
 }
 
@@ -174,10 +183,12 @@ export function fileSkippedProblem(
  */
 export function backupFailedProblem(
   folder: string,
+  reasonKind?: IoFailureKind,
 ): AppProblemOf<'backup-failed'> {
   const name = folder.split(FOLDER_SEPARATOR).filter(Boolean).at(-1) ?? folder;
   return {
     kind: 'backup-failed',
+    ...(reasonKind === undefined ? {} : {reasonKind}),
     name: clipped(
       name === '' ? '백업' : name,
       APP_PROBLEM_LIMITS.nameCharacters,

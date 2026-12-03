@@ -4,6 +4,7 @@ import {
   type AppProblemOf,
 } from '@core/schema/app/appProblem';
 import type {Logger} from '../../base/log';
+import type {IoFailureKind} from '@core/common/ioFailure';
 
 /** How long waiting files wait before main writes them again by itself. */
 export const SAVE_RETRY_INTERVAL_MS = 30_000;
@@ -27,6 +28,7 @@ export const MAX_TRACKED_COPY_FAILURES = 100;
 /** A file that couldn't be written, and how its store writes it again. */
 export interface WaitingSave {
   readonly file: string;
+  readonly reasonKind?: IoFailureKind;
   /** What the 저장할 수 없음 card calls it, such as a song's title. */
   readonly name: string;
   readonly retry: () => Promise<void>;
@@ -211,7 +213,11 @@ export class SaveFailures implements SaveFailureSink {
     const oldest = firstOf(this.saves.values());
     return oldest === undefined
       ? null
-      : saveFailedProblem(oldest.save.name, this.saves.size);
+      : saveFailedProblem(
+          oldest.save.name,
+          this.saves.size,
+          oldest.save.reasonKind,
+        );
   }
 
   private changed(): void {
@@ -224,7 +230,8 @@ export class SaveFailures implements SaveFailureSink {
     const previous = this.published;
     if (
       current?.name === previous?.name &&
-      current?.count === previous?.count
+      current?.count === previous?.count &&
+      current?.reasonKind === previous?.reasonKind
     ) {
       return;
     }

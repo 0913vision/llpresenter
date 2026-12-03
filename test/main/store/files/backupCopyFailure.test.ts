@@ -50,7 +50,7 @@ describe('runBackup when a copy fails halfway', () => {
 
     expect(backup).toMatchObject({
       ok: false,
-      error: {message: 'ENOENT: a file vanished'},
+      error: {message: 'ENOENT: a file vanished', reasonKind: 'missing'},
     });
     expect(await readdir(locations.backups)).toEqual([older]);
   });

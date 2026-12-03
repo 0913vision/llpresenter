@@ -27,6 +27,8 @@ export interface Notice {
    * information card, only later; a warning about a lasting problem stays.
    */
   readonly passing?: boolean | undefined;
+  /** The confirmed cause of a failure and the next step, if available. */
+  readonly detail?: string | undefined;
   /** The current state, such as 모니터 3 → 창으로 표시 중, one value per entry. */
   readonly meta?: readonly string[] | undefined;
   readonly actions?: readonly NoticeAction[] | undefined;
@@ -98,6 +100,7 @@ export interface NoticeRecord {
   readonly icon: string;
   readonly title: string;
   readonly time: string;
+  readonly detail?: string | undefined;
   readonly meta?: readonly string[] | undefined;
   /** Whether its card was closed; a closed record is never rewritten. */
   readonly closed: boolean;
@@ -126,6 +129,7 @@ export function recordNotice(
     icon: notice.icon,
     title: notice.title,
     time: notice.time,
+    ...(notice.detail === undefined ? {} : {detail: notice.detail}),
     meta: notice.meta,
     closed: false,
   };

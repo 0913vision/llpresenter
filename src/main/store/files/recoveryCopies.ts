@@ -1,6 +1,7 @@
 import {copyFile, mkdir, readdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import type {Result} from '@core/common/result';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import {PREFERENCE_LIMITS} from '@core/schema/app/preferences';
 import type {WriteProblem} from '../../base/files/atomicWrite';
 import {isMissingFile} from '../../base/files/fsErrors';
@@ -79,7 +80,10 @@ export class RecoveryCopies {
     } catch (error: unknown) {
       this.lastCopyAt.delete(target.file);
       const message = error instanceof Error ? error.message : String(error);
-      return {ok: false, error: {file: target.file, message}};
+      return {
+        ok: false,
+        error: {file: target.file, message, ...ioFailureDetails(error)},
+      };
     }
   }
 

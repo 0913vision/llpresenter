@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import {isRecord} from '@core/common/guards';
 import type {Result} from '@core/common/result';
+import type {IoFailureKind} from '@core/common/ioFailure';
 import {currentVersion, migrate, type MigrationStep} from './migration';
 import {jsonObject, positiveInteger} from './primitives';
 import {escapeKeys, restoreKeyPath, restoreKeys} from './safeKeys';
@@ -20,6 +21,7 @@ export type FileErrorKind =
  */
 export interface FileError {
   readonly kind: FileErrorKind;
+  readonly reasonKind?: IoFailureKind;
   readonly file: string;
   /** Dot path of the failing field, such as `slides.0.lines`, or `''`. */
   readonly field: string;

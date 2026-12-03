@@ -1,4 +1,5 @@
 import {rm} from 'node:fs/promises';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import type {Logger} from '../../base/log';
 import type {DocumentFiles} from '../content/contentPersistence';
 import type {RecoveryCopies} from './recoveryCopies';
@@ -65,7 +66,10 @@ export function documentFiles({
         return {ok: true, value: undefined};
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        return {ok: false, error: {file: target.file, message}};
+        return {
+          ok: false,
+          error: {file: target.file, message, ...ioFailureDetails(error)},
+        };
       }
     },
   };

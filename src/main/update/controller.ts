@@ -1,10 +1,11 @@
-import {UPDATE_RETRY_REASON} from '@core/app';
+import {UPDATE_RETRY_REASON, updateFailureText} from '@core/app';
 import type {
   UpdateAction,
   UpdateSnapshot,
   UpdateStatus,
 } from '@core/schema/app/update';
 import type {Logger} from '../base/log';
+import {updateFailureKind} from './failureReason';
 import type {UpdaterPort} from './port';
 
 interface UpdateOptions {
@@ -18,27 +19,6 @@ interface UpdateOptions {
     onHandoff: () => void,
   ) => Promise<boolean>;
   readonly log: Logger;
-}
-
-/** Network details stay in the log; operators get a short actionable reason. */
-export function updateErrorReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/ENOTFOUND|ENET|ECONN|ETIMEDOUT|net::|network|offline/iu.test(message)) {
-    return UPDATE_RETRY_REASON;
-  }
-  if (/404|No published|No releases|latest.yml/iu.test(message)) {
-    return '업데이트 정보를 찾지 못했습니다.';
-  }
-  if (/ENOSPC|disk space/iu.test(message)) {
-    return '저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하십시오.';
-  }
-  if (/sha512|checksum|signature/iu.test(message)) {
-    return '설치 파일을 확인하지 못했습니다. 다시 내려받으십시오.';
-  }
-  if (/EACCES|EPERM|permission/iu.test(message)) {
-    return '업데이트 파일을 저장할 권한이 없습니다.';
-  }
-  return UPDATE_RETRY_REASON;
 }
 
 /** Owns one check/download and one deferred question, never an unbounded queue. */
@@ -242,12 +222,17 @@ export class UpdateController {
       const version =
         'version' in status && stage !== 'check' ? status.version : undefined;
       this.retry = {stage, ...(version === undefined ? {} : {version})};
+      const reasonKind = updateFailureKind(error);
       this.set(
         {
           kind: 'error',
           stage,
           ...(version === undefined ? {} : {version}),
-          reason: updateErrorReason(error),
+          ...(reasonKind === undefined ? {} : {reasonKind}),
+          reason:
+            reasonKind === undefined
+              ? UPDATE_RETRY_REASON
+              : updateFailureText(reasonKind),
         },
         this.manual,
       );

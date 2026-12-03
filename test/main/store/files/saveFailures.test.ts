@@ -24,6 +24,17 @@ function setup() {
 }
 
 describe('save failures', () => {
+  it('publishes a changed reason even if the file and waiting count match', () => {
+    const {failures, pushed, retry} = setup();
+    failures.waiting({file: 'a', name: 'a', retry, reasonKind: 'disk-full'});
+    failures.waiting({file: 'a', name: 'a', retry, reasonKind: 'disk-full'});
+    failures.waiting({file: 'a', name: 'a', retry, reasonKind: 'locked'});
+    expect(pushed.mock.calls).toEqual([
+      [{kind: 'save-failed', name: 'a', count: 1, reasonKind: 'disk-full'}],
+      [{kind: 'save-failed', name: 'a', count: 1, reasonKind: 'locked'}],
+    ]);
+  });
+
   it('recovers at the copy diagnostic cap without counting duplicates or recovered files', () => {
     const {failures, pushed} = setup();
     for (let index = 0; index < MAX_TRACKED_COPY_FAILURES; index++) {

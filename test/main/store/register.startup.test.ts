@@ -79,8 +79,16 @@ describe('registerStore', () => {
         .flatMap(source => source())
         .filter(problem => problem.kind === 'file-skipped');
     const expected = [
-      expect.objectContaining({kind: 'file-skipped', name: 'broken.llsong'}),
-      expect.objectContaining({kind: 'file-skipped', name: 'themes.json'}),
+      expect.objectContaining({
+        kind: 'file-skipped',
+        name: 'broken.llsong',
+        reasonKind: 'invalid-content',
+      }),
+      expect.objectContaining({
+        kind: 'file-skipped',
+        name: 'themes.json',
+        reasonKind: 'invalid-content',
+      }),
     ];
 
     await vi.waitFor(() =>

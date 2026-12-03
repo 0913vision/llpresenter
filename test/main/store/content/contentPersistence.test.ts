@@ -40,6 +40,26 @@ function setup(nameOf?: (file: string) => string) {
 }
 
 describe('content persistence failures', () => {
+  it('retains a reason through retries and clears it for a superseding edit', async () => {
+    const {persistence, waiting, write} = setup();
+    write.mockRejectedValueOnce(
+      Object.assign(new Error('Full'), {code: 'ENOSPC'}),
+    );
+    await persistence.write(request('first'));
+    await waiting[0]?.retry();
+    write.mockRejectedValueOnce(
+      Object.assign(new Error('Busy'), {code: 'EBUSY'}),
+    );
+    await waiting[0]?.retry();
+    await persistence.write(request('second'));
+    expect(waiting.map(save => save.reasonKind)).toEqual([
+      'disk-full',
+      'disk-full',
+      'locked',
+      undefined,
+    ]);
+  });
+
   it('reports a failed file by its name and the retry writes the newest text', async () => {
     const {persistence, waiting, saved, write} = setup();
     await persistence.write(request('first'));

@@ -1,5 +1,6 @@
 import type {Preferences} from '@core/schema/app/preferences';
 import type {FileError} from '@core/schema/common/fileFormat';
+import {classifyIoFailure, type IoFailureKind} from '@core/common/ioFailure';
 import {settingsNames} from '@core/schema/app/settingsDocuments';
 import type {Logger} from '../base/log';
 import {Backups, type BackupOutcome} from './files/backup';
@@ -31,7 +32,8 @@ export interface UpkeepReport {
   readonly log: Logger;
   readonly launchIdle?: Promise<boolean>;
   /** Called with the backup folder when the launch backup could not be made. */
-  readonly onBackupFailed?: ((folder: string) => void) | undefined;
+  readonly onBackupFailed?:
+    ((folder: string, reasonKind?: IoFailureKind) => void) | undefined;
   /** Sends what a run that didn't close left deleted in these folders to the 휴지통. */
   readonly sweepDeleted?:
     ((folders: readonly string[]) => Promise<void>) | undefined;
@@ -86,10 +88,12 @@ async function backUpAtLaunch(
     });
     const outcome = await backups.atLaunch();
     logBackupOutcome(outcome, log);
-    if (outcome.kind === 'failed') onBackupFailed?.(store.locations.backups);
+    if (outcome.kind === 'failed') {
+      onBackupFailed?.(store.locations.backups, outcome.problem.reasonKind);
+    }
   } catch (error: unknown) {
     log.error('the launch backup failed', error);
-    onBackupFailed?.(store.locations.backups);
+    onBackupFailed?.(store.locations.backups, classifyIoFailure(error));
   }
 }
 

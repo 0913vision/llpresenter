@@ -25,7 +25,11 @@ export function createUpdater(log: Logger): UpdaterPort {
       if (result === null) throw new Error('Update check unavailable');
       if (!result.isUpdateAvailable) return null;
       const version = parseUpdateVersion(result.updateInfo.version);
-      if (!version.ok) throw new Error('Invalid release version');
+      if (!version.ok) {
+        throw Object.assign(new Error('Invalid release version'), {
+          code: 'ERR_UPDATER_INVALID_VERSION',
+        });
+      }
       return version.value;
     },
     async download(progress) {
