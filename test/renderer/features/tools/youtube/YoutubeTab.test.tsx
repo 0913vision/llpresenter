@@ -47,7 +47,7 @@ const CREATED: YoutubeState = {
   title: '방송 A',
   description: '',
   privacy: 'unlisted',
-  link: 'https://www.youtube.com/watch?v=broadcast',
+  link: 'https://youtu.be/broadcast',
 };
 
 function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {

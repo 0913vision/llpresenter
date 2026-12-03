@@ -43,6 +43,14 @@ function hasMonitorStream(broadcast: YoutubeItem | undefined): boolean {
   );
 }
 
+/**
+ * The broadcast's short link, the form YouTube Studio's 공유 gives and the
+ * church shares in KakaoTalk.
+ */
+function watchLink(id: string): string {
+  return `https://youtu.be/${encodeURIComponent(id)}`;
+}
+
 class BroadcastBindError extends YoutubeError {}
 
 interface RecentStreamCache {
@@ -98,7 +106,7 @@ export class YoutubeController {
         this.state.broadcastId = this.saved.broadcastId;
         this.state.serviceId = this.saved.serviceId;
         this.state.streamId = this.saved.streamId;
-        this.state.link = `https://www.youtube.com/watch?v=${encodeURIComponent(this.saved.broadcastId)}`;
+        this.state.link = watchLink(this.saved.broadcastId);
       }
       try {
         const {id, name} = await this.options.persistence.readStream();
@@ -394,7 +402,7 @@ export class YoutubeController {
     this.state.title = settings.title;
     this.state.description = settings.description;
     this.state.privacy = settings.privacy;
-    this.state.link = `https://www.youtube.com/watch?v=${encodeURIComponent(broadcast.id)}`;
+    this.state.link = watchLink(broadcast.id);
     this.state.lifecycle = 'created';
     this.saved = {broadcastId: broadcast.id, serviceId, streamId, bound: false};
     this.emit();

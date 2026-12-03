@@ -445,6 +445,7 @@ describe('YouTube controller 방송 생성', () => {
         ok: true,
         state: {
           broadcastId: 'broadcast',
+          link: 'https://youtu.be/broadcast',
           reason:
             '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣지 못했습니다.',
         },
