@@ -120,7 +120,7 @@ export function orderMenuEntries(
         paste: closing(() => editorTask(clipboard.paste(target.id))),
         copyReason:
           window.llp === undefined || serviceId === null
-            ? '예배 순서 불러오기 불가'
+            ? '현재 상태에서는 예배 순서를 불러올 수 없습니다.'
             : undefined,
         pasteReason: clipboard.pasteReason,
       },

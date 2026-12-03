@@ -98,7 +98,8 @@ export async function convertLegacyPowerPoint(
 }
 
 /** Why a PowerPoint file cannot be read now: another one is being read. */
-export const POWERPOINT_BUSY = 'PowerPoint 파일을 읽는 중입니다.';
+export const POWERPOINT_BUSY =
+  'PowerPoint 파일을 읽지 못했습니다. 다른 PowerPoint 파일을 읽는 중입니다. 잠시 후 다시 가져오십시오.';
 
 /** Why PowerPoint could not do its part, when that was PowerPoint itself. */
 export function powerPointFailureOf(
@@ -116,10 +117,10 @@ export function powerPointMessage(error: unknown, fallback: string): string {
   switch (error.reason) {
     case 'unavailable':
       return error.use === 'convert'
-        ? '이 파일을 가져오려면 PowerPoint가 설치되어 있어야 합니다.'
-        : 'PowerPoint가 설치되어 있지 않습니다.';
+        ? 'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.'
+        : 'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 없습니다.';
     case 'unresponsive':
-      return 'PowerPoint가 응답하지 않습니다.';
+      return 'PowerPoint 파일을 가져오지 못했습니다. PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.';
     case 'ok':
     case 'file':
     case 'cancelled':
@@ -149,5 +150,5 @@ export function unsupportedSlideSize(value: unknown): string | null {
     throw new Error('Invalid PowerPoint slide size');
   }
   if (!isPowerPointFourThree(value.width, value.height)) return null;
-  return '4:3 파일은 가져올 수 없습니다. PowerPoint에서 16:9로 바꾸십시오.';
+  return '4:3 슬라이드를 가져오지 못했습니다. PowerPoint에서 16:9로 바꾸십시오.';
 }

@@ -142,7 +142,8 @@ it('says PowerPoint is needed when a .ppt can not be converted', async () => {
   const result = await reader.read(vi.fn());
   expect(result).toEqual({
     ok: false,
-    message: '이 파일을 가져오려면 PowerPoint가 설치되어 있어야 합니다.',
+    message:
+      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
   });
 });
 

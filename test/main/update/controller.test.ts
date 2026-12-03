@@ -195,7 +195,7 @@ describe('UpdateController', () => {
           visible: true,
           status: {
             kind: 'error',
-            reason: '인터넷 연결을 확인한 뒤 다시 시도하십시오.',
+            reason: '잠시 후 다시 시도하십시오.',
           },
         }),
       );
@@ -256,38 +256,27 @@ describe('UpdateController', () => {
 
 describe('updateErrorReason', () => {
   it.each([
+    ['getaddrinfo ENOTFOUND github.com', '잠시 후 다시 시도하십시오.'],
+    ['net::ERR_INTERNET_DISCONNECTED', '잠시 후 다시 시도하십시오.'],
+    ['HttpError: 404 Not Found latest.yml', '업데이트 정보를 찾지 못했습니다.'],
     [
-      'getaddrinfo ENOTFOUND github.com',
-      '인터넷 연결을 확인한 뒤 다시 시도하십시오.',
+      'ENOSPC: no space left on device',
+      '저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하십시오.',
     ],
-    [
-      'net::ERR_INTERNET_DISCONNECTED',
-      '인터넷 연결을 확인한 뒤 다시 시도하십시오.',
-    ],
-    [
-      'HttpError: 404 Not Found latest.yml',
-      '공개된 업데이트를 찾을 수 없습니다.',
-    ],
-    ['ENOSPC: no space left on device', '저장 공간이 부족합니다.'],
     [
       'sha512 checksum mismatch',
-      '설치 파일을 확인할 수 없습니다. 다시 내려받으십시오.',
+      '설치 파일을 확인하지 못했습니다. 다시 내려받으십시오.',
     ],
     [
       'EPERM: operation not permitted',
       '업데이트 파일을 저장할 권한이 없습니다.',
     ],
-    [
-      'Invented failure',
-      '업데이트를 완료할 수 없습니다. 잠시 후 다시 시도하십시오.',
-    ],
+    ['Invented failure', '잠시 후 다시 시도하십시오.'],
   ])('tells the operator what to do about %s', (message, reason) => {
     expect(updateErrorReason(new Error(message))).toBe(reason);
   });
 
   it('reads a thrown value that is not an Error by its text', () => {
-    expect(updateErrorReason('ETIMEDOUT')).toBe(
-      '인터넷 연결을 확인한 뒤 다시 시도하십시오.',
-    );
+    expect(updateErrorReason('ETIMEDOUT')).toBe('잠시 후 다시 시도하십시오.');
   });
 });

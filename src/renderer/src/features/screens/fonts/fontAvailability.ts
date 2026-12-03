@@ -64,7 +64,7 @@ export function weightChoices(
         title:
           state.status === 'loading'
             ? '설치 글꼴을 불러오는 중'
-            : '설치 글꼴을 불러올 수 없음',
+            : '설치 글꼴을 불러오지 못했습니다.',
       },
     ];
   }

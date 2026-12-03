@@ -32,7 +32,11 @@ export function useThemeClipboard(model: ThemeModel) {
         return result?.screen;
       });
     if (pasted) model.selectMany(ids);
-    else model.report('붙여넣을 수 없는 요소');
+    else {
+      model.report(
+        '요소를 붙여넣지 못했습니다. 테마 요소를 복사한 뒤 다시 붙여넣으십시오.',
+      );
+    }
   };
   const events: ThemeEditorEvents = {
     onKeyDownCapture: event => {

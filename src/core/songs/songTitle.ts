@@ -4,11 +4,12 @@ import {copyName} from '@core/common/copyName';
 export const SONG_TITLE_LIMIT = 200;
 
 /** Why a song with a blank title cannot be saved. */
-export const EMPTY_TITLE_REASON = '곡 제목을 적어야 저장할 수 있습니다.';
+export const EMPTY_TITLE_REASON = '곡 제목을 입력하십시오.';
 /** Why a song whose title is already in the 라이브러리 cannot be saved. */
-export const DUPLICATE_TITLE_REASON = '라이브러리에 같은 제목의 곡이 있습니다.';
+export const DUPLICATE_TITLE_REASON =
+  '라이브러리에 같은 제목의 곡이 있습니다. 다른 제목을 입력하십시오.';
 /** Why a song with a title longer than {@link SONG_TITLE_LIMIT} cannot be saved. */
-export const LONG_TITLE_REASON = '곡 제목이 너무 깁니다.';
+export const LONG_TITLE_REASON = '곡 제목이 너무 깁니다. 글자 수를 줄이십시오.';
 
 /** Matches main's title identity before duplicate checks and persistence. */
 export function normalizeSongTitle(value: string): string {

@@ -79,12 +79,12 @@ describe('the 보기 menu', () => {
     ]) {
       expect(rows.find(row => row.id === id)).toMatchObject({
         disabled: true,
-        title: '이 창에서는 쓸 수 없음',
+        title: '이 창에서는 사용할 수 없습니다.',
       });
     }
     expect(rows.find(row => row.id === 'workspace.media')).toMatchObject({
       disabled: true,
-      title: '이 창에서는 쓸 수 없음',
+      title: '이 창에서는 사용할 수 없습니다.',
     });
   });
 

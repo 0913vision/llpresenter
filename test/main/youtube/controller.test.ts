@@ -136,7 +136,7 @@ it('copies a recent stream’s key and server without exposing either outside th
 
 it.each([
   {signedIn: false, streamId: 'stream', reason: 'YouTube에 로그인하십시오.'},
-  {signedIn: true, streamId: undefined, reason: '스트림을 먼저 고르십시오.'},
+  {signedIn: true, streamId: undefined, reason: '스트림을 선택하십시오.'},
 ])(
   'refuses to copy without a signed-in account and selected stream',
   async ({signedIn, streamId, reason}) => {
@@ -385,7 +385,7 @@ describe('YouTube controller 방송 시작', () => {
       expect(await reply).toMatchObject({
         ok: false,
         reason:
-          '방송이 테스트 단계로 넘어가지 않았습니다. 잠시 뒤 다시 누르십시오.',
+          '방송을 시작하지 못했습니다. 테스트 단계로 전환되지 않았습니다. 잠시 후 다시 시도하십시오.',
       });
       expect(transition).toHaveBeenCalledTimes(1);
     } finally {
@@ -531,7 +531,8 @@ describe('YouTube controller failure logging', () => {
     try {
       expect(await controller.command({kind: 'start'})).toMatchObject({
         ok: false,
-        reason: '유튜브가 이 키를 새 방송에 연결하지 않았습니다.',
+        reason:
+          '스트림 키를 방송에 연결하지 못했습니다. YouTube에서 연결을 확인하지 못했습니다.',
         state: {broadcastId: 'broadcast'},
       });
       expectLogged(log, 'Could not bind the YouTube broadcast to its stream');

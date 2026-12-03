@@ -46,12 +46,12 @@ export function useYoutube() {
         finish();
         if (pushCount.current === before) setState(reply.state);
         if (reply.ok) onSaved?.();
-        else setReason(reply.reason ?? '유튜브 요청이 실패했습니다.');
+        else setReason(reply.reason ?? 'YouTube 요청을 처리하지 못했습니다.');
       },
       (error: unknown) => {
         finish();
         logFailure(window.llp, 'YouTube command failed', error);
-        setReason('유튜브 요청이 실패했습니다.');
+        setReason('YouTube 요청을 처리하지 못했습니다.');
       },
     );
   }

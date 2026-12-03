@@ -14,3 +14,4 @@ export {
   launchTaskName,
   learnedTimes,
 } from './launch';
+export {UPDATE_RETRY_REASON} from './updateReason';

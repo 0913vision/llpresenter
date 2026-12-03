@@ -44,7 +44,9 @@ describe('rename history', () => {
     });
     await undoTimeline.replay('undo', report);
     expect(report).toHaveBeenCalledWith(
-      expect.objectContaining({title: '이름 바꾸기 실행 취소 실패'}),
+      expect.objectContaining({
+        title: '이름 바꾸기 작업을 되돌리지 못했습니다.',
+      }),
     );
   });
 });

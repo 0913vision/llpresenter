@@ -11,8 +11,8 @@ import {useServiceSwitchGuard} from '../useServiceSwitchGuard';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 
 const DIALOG_HEIGHT = 700;
-const NAME_NEEDED = '이름을 적어야 만들 수 있습니다.';
-const MISSING = '예배 읽기 실패';
+const NAME_NEEDED = '예배 이름을 입력하십시오.';
+const MISSING = '예배를 불러오지 못했습니다.';
 
 /**
  * The 새 예배 dialog: start empty, from a 템플릿, or from a past service. 취소,

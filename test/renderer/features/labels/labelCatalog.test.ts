@@ -101,7 +101,7 @@ it('says the 이름표 could not be read, and reads them again on 다시 시도'
   );
   await vi.waitFor(() => expect(second.getSnapshot().status).toBe('failed'));
   const [notice] = notices;
-  expect(notice?.title).toBe('이름표 불러오기 실패');
+  expect(notice?.title).toBe('이름표를 불러오지 못했습니다.');
   notice?.actions?.[0]?.onSelect();
   await vi.waitFor(() => expect(second.getSnapshot().status).toBe('ready'));
   catalog.dispose();
@@ -172,7 +172,7 @@ it('tells the slides of a rename, and keeps one that was applied but not written
   expect(renamed).toHaveBeenCalledWith('찬양', '경배');
   expect(onApplied).toHaveBeenCalledWith({name: '경배', revision: 2});
   expect(notices.map(notice => notice.title)).toEqual([
-    '이름표 파일 저장 실패',
+    '이름표 파일을 저장하지 못했습니다.',
   ]);
 
   await expect(
@@ -199,7 +199,9 @@ it('renames a 이름표 to its own name only when it has it, and says why a chan
   await expect(
     catalog.updateLabels([{name: '찬양', color: 'none'}]),
   ).resolves.toBe(false);
-  expect(notices.map(notice => notice.title)).toEqual(['이름표 변경 실패']);
+  expect(notices.map(notice => notice.title)).toEqual([
+    '이름표를 변경하지 못했습니다.',
+  ]);
 });
 
 it('changes nothing in a file a newer app wrote', async () => {

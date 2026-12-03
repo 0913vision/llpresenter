@@ -31,15 +31,15 @@ export function usePlaybackNotices(
         const titles = {
           playback:
             source === 'audio'
-              ? '오디오 재생 실패'
-              : `${name} 미디어 재생 실패`,
-          'device-missing': '오디오 출력 장치 연결 끊김',
-          'device-failed': '오디오 출력 장치 변경 실패',
-          'font-missing': `${name} 글꼴 없음`,
-          'theme-missing': `${name} 테마 없음`,
-          'media-missing': `${name} 테마 미디어 읽기 실패`,
-          restarting: '오디오 다시 시작 중',
-          limited: '오디오 다시 시작 중단',
+              ? '오디오를 재생하지 못했습니다.'
+              : `${name}에서 미디어를 재생하지 못했습니다.`,
+          'device-missing': '오디오 출력 장치 연결이 끊겼습니다.',
+          'device-failed': '오디오 출력 장치를 변경하지 못했습니다.',
+          'font-missing': `${name} 글꼴을 찾지 못했습니다.`,
+          'theme-missing': `${name}의 테마를 찾지 못했습니다.`,
+          'media-missing': `${name}의 테마 미디어를 찾지 못했습니다.`,
+          restarting: '오디오를 다시 시작하고 있습니다.',
+          limited: '오디오를 다시 시작하지 못했습니다.',
         };
         const current: ReadonlyArray<
           PlaybackProblemKind | 'restarting' | 'limited'

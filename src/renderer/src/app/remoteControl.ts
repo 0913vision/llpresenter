@@ -59,7 +59,8 @@ export function startRemoteControl(api: RemoteApi): () => void {
       api.reply({
         requestId,
         result: 'unavailable',
-        reason: '진행 화면이 아직 준비되지 않았습니다.',
+        reason:
+          '요청을 처리하지 못했습니다. 진행 화면이 아직 준비되지 않았습니다.',
       });
       return;
     }

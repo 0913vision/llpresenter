@@ -129,7 +129,10 @@ export function MacroView({
       id: 'edit.delete',
       context: 'service',
       when: event => onDelete !== undefined && focused(event) !== undefined,
-      unavailable: () => (collectionLocked ? '매크로 편집 불가' : undefined),
+      unavailable: () =>
+        collectionLocked
+          ? '현재 모음에서는 매크로를 편집할 수 없습니다.'
+          : undefined,
       run: event => {
         const item = focused(event);
         if (item && !collectionLocked) onDelete?.(item);

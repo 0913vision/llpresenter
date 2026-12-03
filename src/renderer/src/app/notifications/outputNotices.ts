@@ -8,7 +8,7 @@ import type {Notice, NoticeAction} from '@renderer/ui/popups/notices';
 export interface ScreenNames {
   /** Before 모니터, such as 무대 화면 in 무대 화면 모니터 연결 끊김. */
   readonly monitor: string;
-  /** Before 출력 창, such as 청중 화면 in 청중 화면 출력 창 다시 열림. */
+  /** Before 출력 창, such as 청중 화면 in 청중 화면 출력 창이 다시 열렸습니다.. */
   readonly window: string;
 }
 
@@ -91,7 +91,7 @@ function lostCard(
     key: monitorNoticeKey(screenId),
     kind: 'warning',
     icon: 'plug',
-    title: `${names.monitor} 모니터 연결 끊김`,
+    title: `${names.monitor} 모니터 연결이 끊겼습니다.`,
     time,
     meta: [...monitorLabel(after), outputOn ? SHOWING_IN_WINDOW : OUTPUT_OFF],
     actions: outputOn ? [findMonitors, showWindow] : [findMonitors],
@@ -112,7 +112,7 @@ function reconnectedCard({
     key: monitorNoticeKey(screenId),
     kind: 'info',
     icon: 'monitor',
-    title: `${names.monitor} 모니터 다시 연결됨`,
+    title: `${names.monitor} 모니터가 다시 연결되었습니다.`,
     time,
     ...(monitor.length === 0 ? {} : {meta: monitor}),
   };
@@ -174,7 +174,7 @@ function windowChange({
         key,
         kind: 'warning',
         icon: 'warning',
-        title: `${names.window} 출력 창 열기 실패`,
+        title: `${names.window} 출력 창을 다시 열지 못했습니다.`,
         time,
         meta: [SHOWING_EMPTY],
         actions: [
@@ -193,7 +193,7 @@ function windowChange({
       key,
       kind: 'info',
       icon: 'monitor',
-      title: `${names.window} 출력 창 다시 열림`,
+      title: `${names.window} 출력 창이 다시 열렸습니다.`,
       time,
     },
   };

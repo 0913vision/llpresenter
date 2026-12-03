@@ -83,12 +83,12 @@ export function PropDialog({
   const prop = content ? {id, name, content, targets} : undefined;
   const reason =
     kind === 'text' && !textStyle.font.trim()
-      ? '글꼴을 입력해야 저장할 수 있습니다.'
+      ? '그래픽에 사용할 글꼴을 선택하십시오.'
       : kind === 'text' && !isLyricTextColor(textStyle.color)
         ? COLOR_CODE_REASON
         : prop
           ? propReason(prop)
-          : '이미지를 골라야 저장할 수 있습니다.';
+          : '그래픽에 사용할 이미지를 선택하십시오.';
   return (
     <Dialog
       title={initial ? '그래픽 수정' : '그래픽 추가'}
@@ -153,7 +153,7 @@ export function PropDialog({
                 disabled={locked}
                 valueText={
                   mediaId && !selectedMedia
-                    ? '이미지를 찾을 수 없습니다.'
+                    ? '이미지를 찾지 못했습니다. 다른 이미지를 선택하십시오.'
                     : undefined
                 }
                 options={images.map(item => ({

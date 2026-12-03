@@ -64,7 +64,7 @@ it.each([true, false])(
     expect(screen.getByRole('button', {name: '새 매크로'})).toBe(add);
     if (!accepted) {
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '매크로 변경 실패'}),
+        expect.objectContaining({title: '매크로를 변경하지 못했습니다.'}),
       );
     }
   },

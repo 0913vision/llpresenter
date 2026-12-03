@@ -108,7 +108,7 @@ export class PluginSupervisor {
       }
     } catch {
       this.options.log.warn('Plugin operation failed', {kind: command.kind});
-      return {error: '플러그인 작업에 실패했습니다.'};
+      return {error: '플러그인 작업을 완료하지 못했습니다.'};
     }
   }
 

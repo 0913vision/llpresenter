@@ -309,7 +309,8 @@ describe('media import', () => {
           fileName: 'words.txt',
           phase: 'failed',
           percent: 0,
-          message: '지원하지 않는 형식',
+          message:
+            '미디어를 가져오지 못했습니다. 지원하는 형식의 파일을 선택하십시오.',
         },
       ],
     });
@@ -356,7 +357,7 @@ describe('media import', () => {
     await ended(reports, 1);
     expect(reports.at(-1)).toMatchObject({
       phase: 'failed',
-      message: '목록 저장 실패',
+      message: '미디어 목록을 저장하지 못했습니다.',
     });
     expect(await readdir(media)).toEqual([]);
   });
@@ -558,7 +559,7 @@ describe('media import boundaries', () => {
     await ended(reports, 1);
     expect(reports.at(-1)).toMatchObject({
       phase: 'failed',
-      message: '재생할 수 없는 형식',
+      message: '이 파일을 재생하지 못했습니다. 다른 파일을 선택하십시오.',
     });
     expect(items).toEqual([]);
     expect(await readdir(media)).toEqual([]);

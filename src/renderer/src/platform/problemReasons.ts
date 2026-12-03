@@ -3,9 +3,9 @@ import type {Notice} from '@renderer/ui/popups/notices';
 export const NEWER_FILE_REASON = '새 버전의 파일이라 바꿀 수 없습니다.';
 /** Why a still picture shows where a background video should play. */
 export const MISSING_STILL_BACKGROUND_TIP =
-  '배경 영상 파일을 찾을 수 없어 정지 화면으로 표시 중';
+  '배경 영상 파일을 찾지 못했습니다. 정지 화면으로 표시 중입니다.';
 /** Why a control is off when the window has no app connection to act with. */
-export const NOT_IN_THIS_WINDOW = '이 창에서는 쓸 수 없음';
+export const NOT_IN_THIS_WINDOW = '이 창에서는 사용할 수 없습니다.';
 /** Why 실행 취소 is off: the place that has focus has no edit to take back. */
 export const NOTHING_TO_UNDO = '되돌릴 편집이 없습니다.';
 /** Why 다시 실행 is off. */
@@ -13,7 +13,7 @@ export const NOTHING_TO_REDO = '다시 실행할 편집이 없습니다.';
 
 /** Why a 그래픽 cannot be shown: its media left the library. */
 /** The title of a passage that could not be read. */
-export const PASSAGE_LOAD_FAILED = '구절 불러오기 실패';
+export const PASSAGE_LOAD_FAILED = '구절을 불러오지 못했습니다.';
 /** Why a passage can't be read where the window has no connection to the app. */
 export const PASSAGE_UNAVAILABLE = '구절을 불러올 수 없습니다.';
 /** A song item whose song file is gone. */
@@ -36,9 +36,9 @@ const FAILURE_REASON_LINES: Readonly<Record<string, readonly string[]>> = {
     '디스크 공간과 폴더 권한을 확인하십시오.',
   ],
   stale: ['다른 곳에서 먼저 변경되었습니다.', '다시 시도하십시오.'],
-  'not-found': ['대상을 찾을 수 없습니다.'],
+  'not-found': ['대상을 찾지 못했습니다. 목록에서 다시 선택하십시오.'],
   'read-only': [NEWER_FILE_REASON],
-  'duplicate-title': ['같은 이름이 이미 있습니다.'],
+  'duplicate-title': ['같은 이름이 이미 있습니다. 다른 이름을 입력하십시오.'],
   invalid: ['올바르지 않은 값입니다.'],
   'saves-full': [
     '저장을 기다리는 변경이 너무 많습니다.',

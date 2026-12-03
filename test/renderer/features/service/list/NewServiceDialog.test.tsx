@@ -280,7 +280,7 @@ describe('NewServiceDialog', () => {
     await userEvent.keyboard('{Enter}');
     expect(edits).toEqual([]);
     const tooltip = await hoverForTooltip(createButton());
-    expect(tooltip?.textContent).toBe('이름을 적어야 만들 수 있습니다.');
+    expect(tooltip?.textContent).toBe('예배 이름을 입력하십시오.');
   });
 
   it('creates an empty service from 빈 예배 without using the current hour', async () => {
@@ -351,7 +351,7 @@ describe('NewServiceDialog', () => {
       'service.delete',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배 만들기 실패',
+      title: '새 예배를 만들지 못했습니다.',
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(createButton().getAttribute('aria-disabled')).toBeNull();
@@ -390,7 +390,7 @@ describe('NewServiceDialog', () => {
     await userEvent.click(createButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배 열기 실패',
+      title: '새 예배를 열지 못했습니다.',
     });
     expect(useShow.getState().serviceId).toBeNull();
   });
@@ -451,7 +451,7 @@ describe('NewServiceDialog', () => {
       'service.delete',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배 만들기 실패',
+      title: '새 예배를 만들지 못했습니다.',
     });
     expect(open).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -472,7 +472,7 @@ describe('NewServiceDialog', () => {
     expect(open).toHaveBeenCalledWith({serviceId: ids.created});
     expect(useShow.getState().serviceId).toBe(ids.created);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '항목 가져오기 실패',
+      title: '항목을 가져오지 못했습니다.',
     });
   });
 
@@ -487,7 +487,7 @@ describe('NewServiceDialog', () => {
       'service.importItems',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배 열기 실패',
+      title: '새 예배를 열지 못했습니다.',
     });
   });
 });

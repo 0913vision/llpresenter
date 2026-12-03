@@ -61,7 +61,7 @@ describe('shortcutPress', () => {
     ['KeyC', {}, '슬라이드 단축키에 쓰는 키'],
     ['Digit1', {}, '슬라이드 단축키에 쓰는 키'],
     ['Numpad1', {}, '슬라이드 단축키에 쓰는 키'],
-    ['Unidentified', {}, '지원하지 않는 키'],
+    ['Unidentified', {}, '이 키는 단축키로 사용할 수 없습니다.'],
   ])('rejects %s %j and says why', (code, options, reason) => {
     expect(shortcutPress(press(code, options))).toEqual({
       kind: 'reject',

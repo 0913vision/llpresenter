@@ -277,7 +277,7 @@ describe('저장 > 폴더 and 백업', () => {
 
     await waitFor(() => expect(onProblem).toHaveBeenCalledOnce());
     expect(onProblem).toHaveBeenCalledWith(
-      expect.objectContaining({title: '이 폴더에는 쓸 수 없음'}),
+      expect.objectContaining({title: '이 폴더에 파일을 저장할 수 없습니다.'}),
     );
   });
 
@@ -303,7 +303,9 @@ describe('저장 > 폴더 and 백업', () => {
           screen.getByDisplayValue(BACKUPS).parentElement ?? document.body,
         )
       )?.textContent,
-    ).toBe('백업 폴더와 겹치는 폴더');
+    ).toBe(
+      '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
+    );
   });
 
   it('shows 없음 when there is no backup', async () => {
@@ -358,7 +360,7 @@ describe('저장 > 폴더 and 백업', () => {
 
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '백업하지 못함'}),
+        expect.objectContaining({title: '백업하지 못했습니다.'}),
       ),
     );
   });

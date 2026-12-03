@@ -69,7 +69,9 @@ describe('addScreen', () => {
 
   it('rejects duplicate ids and the runtime screen limit without mutating the input', () => {
     const first = addScreen([], INPUT);
-    expect(() => addScreen(first, INPUT)).toThrow('화면 추가 실패');
+    expect(() => addScreen(first, INPUT)).toThrow(
+      '화면을 추가하지 못했습니다.',
+    );
     const full: Screen[] = Array.from(
       {length: MAX_TARGET_SCREENS},
       (_, index) => ({

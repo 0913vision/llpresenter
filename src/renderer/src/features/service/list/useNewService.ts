@@ -17,9 +17,9 @@ const DEFAULT_NAME = '새 예배';
 type CreateProblem = 'not-made' | 'not-copied' | 'not-opened';
 
 const problemTitles: Readonly<Record<CreateProblem, string>> = {
-  'not-made': '새 예배 만들기 실패',
-  'not-copied': '항목 가져오기 실패',
-  'not-opened': '새 예배 열기 실패',
+  'not-made': '새 예배를 만들지 못했습니다.',
+  'not-copied': '항목을 가져오지 못했습니다.',
+  'not-opened': '새 예배를 열지 못했습니다.',
 };
 
 type NewServiceApi = Pick<

@@ -141,7 +141,12 @@ export function ItemAdders({
           onInsert={(value, defaults) => {
             addPassage(deck, value, defaults).catch((error: unknown) => {
               console.error('Could not add a passage', error);
-              report(warningNotice('slides:passage', '성경 구절 추가 실패'));
+              report(
+                warningNotice(
+                  'slides:passage',
+                  '성경 구절을 추가하지 못했습니다.',
+                ),
+              );
             });
           }}
           onClose={() => setPassage(false)}

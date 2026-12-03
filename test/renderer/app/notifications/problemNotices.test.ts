@@ -24,7 +24,7 @@ it('names one skipped file and says it was skipped', () => {
     key: 'file-skipped',
     kind: 'warning',
     icon: 'filex',
-    title: '파일 읽기 실패',
+    title: '파일을 읽지 못했습니다.',
     time: TIME,
     meta: ['themes.json', '건너뜀'],
   });
@@ -50,7 +50,7 @@ it('warns that a 매크로 was not applied, keyed by the 매크로', () => {
     key: `macro-dropped:${MACRO_ID}`,
     kind: 'warning',
     icon: 'macro',
-    title: '매크로 적용 실패',
+    title: '매크로를 적용하지 못했습니다.',
     time: TIME,
     meta: ['예배 시작'],
   });
@@ -73,7 +73,7 @@ it('says one file cannot be saved, with 다시 시도', () => {
     key: 'save-failed',
     kind: 'warning',
     icon: 'warning',
-    title: '저장 실패',
+    title: '변경 내용을 저장하지 못했습니다.',
     time: TIME,
     meta: ['주일 예배'],
   });
@@ -109,7 +109,7 @@ it('tells that the control window loaded again, as information that closes by it
     key: 'control-reloaded',
     kind: 'info',
     icon: 'refresh',
-    title: '제어 창 다시 불러옴',
+    title: '제어 창을 다시 불러왔습니다.',
     time: TIME,
     meta: ['출력은 그대로'],
   });
@@ -124,7 +124,7 @@ it('names what the launch could not prepare, with the log folder', () => {
   expect(card).toMatchObject({
     key: 'launch-failed',
     kind: 'warning',
-    title: '시작 준비 실패',
+    title: '프로그램 시작 준비를 마치지 못했습니다.',
     meta: ['출력 화면, 슬라이드 배경 그림'],
     actions: [{label: '로그 폴더 열기'}],
   });
@@ -136,25 +136,31 @@ it('names each NDI problem under its own key, with the capture window where it h
   expect(ndiCard('ndi-runtime-missing')).toMatchObject({
     key: 'ndi-runtime-missing',
     kind: 'warning',
-    title: 'NDI Runtime을 찾을 수 없습니다.',
-    meta: ['캡처용 창을 사용할 수 있습니다.'],
+    title: 'NDI로 출력하지 못했습니다.',
+    meta: [
+      'NDI Runtime을 찾을 수 없습니다.',
+      '캡처용 창을 사용할 수 있습니다.',
+    ],
   });
   expect(ndiCard('ndi-gpu-fallback')).toMatchObject({
     key: 'ndi-gpu-fallback',
-    title: '하드웨어 가속을 쓸 수 없어 일반 방식으로 보냅니다.',
+    title: '하드웨어 가속으로 출력하지 못했습니다.',
+    meta: ['일반 방식으로 보내고 있습니다.'],
   });
   expect(ndiCard('ndi-failed')).toMatchObject({
     key: 'ndi-failed',
-    title: 'NDI 출력 실패',
+    title: 'NDI 출력을 시작하지 못했습니다.',
     meta: ['캡처용 창으로 표시 중'],
   });
 });
 
 it('names the recovery record and the earlier versions apart when they cannot be saved', () => {
   expect(protectionWriteCard('k', 'record').title).toBe(
-    '진행 복구 기록 저장 실패',
+    '진행 복구 기록을 저장하지 못했습니다.',
   );
-  expect(protectionWriteCard('k', 'copies').title).toBe('이전 판 저장 실패');
+  expect(protectionWriteCard('k', 'copies').title).toBe(
+    '이전 판을 저장하지 못했습니다.',
+  );
 });
 
 it('says the window was drawn again, as information', () => {

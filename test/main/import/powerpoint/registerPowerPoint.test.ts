@@ -49,7 +49,10 @@ const STRANGER = join('C:', 'Users', 'someone', 'secret.png');
 
 it('stores no picture it did not make, nor one asked for twice', async () => {
   const {media} = setUp();
-  const refused = {ok: false, message: 'PowerPoint 이미지 가져오기 실패'};
+  const refused = {
+    ok: false,
+    message: 'PowerPoint 이미지를 가져오지 못했습니다.',
+  };
   await expect(
     ipc.invoke(powerpointEndpoints.storeImages, {paths: [STRANGER]}),
   ).resolves.toEqual(refused);

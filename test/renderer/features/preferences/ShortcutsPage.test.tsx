@@ -152,12 +152,12 @@ describe('ShortcutsPage', () => {
 
     expect(
       within(rowOf(/^가사 지우기/)).getByRole('img', {
-        name: '모두 지우기와 겹침',
+        name: '모두 지우기와 같은 키를 사용합니다.',
       }),
     ).toBeTruthy();
     expect(
       within(rowOf(/^모두 지우기/)).getByRole('img', {
-        name: '가사 지우기와 겹침',
+        name: '가사 지우기와 같은 키를 사용합니다.',
       }),
     ).toBeTruthy();
   });
@@ -358,7 +358,7 @@ describe('ShortcutsPage', () => {
 
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '단축키 저장 실패'}),
+        expect.objectContaining({title: '단축키를 저장하지 못했습니다.'}),
       ),
     );
   });

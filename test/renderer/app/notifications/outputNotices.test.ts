@@ -56,7 +56,7 @@ describe('outputNoticeChanges, lost monitor', () => {
         kind: 'update',
         notice: {
           kind: 'info',
-          title: '무대 화면 모니터 다시 연결됨',
+          title: '무대 화면 모니터가 다시 연결되었습니다.',
           meta: ['모니터 3', '출력 꺼짐'],
         },
       },
@@ -78,7 +78,7 @@ describe('outputNoticeChanges, lost monitor', () => {
       key: 'screen:stage',
       kind: 'warning',
       icon: 'plug',
-      title: '무대 화면 모니터 연결 끊김',
+      title: '무대 화면 모니터 연결이 끊겼습니다.',
       time: TIME,
       meta: ['모니터 3', '창으로 표시 중'],
     });
@@ -115,7 +115,7 @@ describe('outputNoticeChanges, lost monitor', () => {
       key: 'screen:stage',
       kind: 'info',
       icon: 'monitor',
-      title: '무대 화면 모니터 다시 연결됨',
+      title: '무대 화면 모니터가 다시 연결되었습니다.',
       time: TIME,
       meta: ['모니터 3'],
     });
@@ -132,7 +132,7 @@ describe('outputNoticeChanges, lost monitor', () => {
     expect(notice).toMatchObject({
       key: 'screen:main',
       kind: 'warning',
-      title: '청중 화면 모니터 연결 끊김',
+      title: '청중 화면 모니터 연결이 끊겼습니다.',
       meta: ['모니터 2', '출력 꺼짐'],
     });
     expect(notice.actions?.map(action => action.label)).toEqual([
@@ -153,7 +153,7 @@ describe('outputNoticeChanges, lost monitor', () => {
       {},
       {stage: status({placement: 'monitorMissing'})},
     );
-    expect(shown(result[0]).title).toBe('무대 화면 모니터 연결 끊김');
+    expect(shown(result[0]).title).toBe('무대 화면 모니터 연결이 끊겼습니다.');
   });
 
   it('names no monitor when the screen never had one', () => {
@@ -230,7 +230,7 @@ describe('outputNoticeChanges, restart limit', () => {
     expect(notice).toMatchObject({
       key: 'output-window:main',
       kind: 'warning',
-      title: '청중 화면 출력 창 열기 실패',
+      title: '청중 화면 출력 창을 다시 열지 못했습니다.',
       meta: ['빈 화면으로 표시 중'],
     });
     notice.actions?.[0]?.onSelect();
@@ -245,7 +245,7 @@ describe('outputNoticeChanges, restart limit', () => {
     expect(shown(result[0])).toMatchObject({
       key: 'output-window:stage',
       kind: 'info',
-      title: '무대 화면 출력 창 다시 열림',
+      title: '무대 화면 출력 창이 다시 열렸습니다.',
     });
   });
 

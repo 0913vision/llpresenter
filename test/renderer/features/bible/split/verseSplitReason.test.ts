@@ -31,7 +31,7 @@ it('says why a verse can not be cut now', () => {
     '본문을 불러오는 중입니다.',
   );
   expect(verseSplitReason(deckOf(TEXT), verseOf(5), passage)).toBe(
-    '이 절의 본문을 찾을 수 없습니다.',
+    '이 절의 본문을 찾지 못했습니다. 본문이 있는 절을 선택하십시오.',
   );
   expect(verseSplitReason(deckOf('직접 바꾼 글'), verseOf(1), passage)).toBe(
     '직접 고친 절은 여기서 나눌 수 없습니다.',

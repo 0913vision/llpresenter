@@ -42,11 +42,11 @@ export function StatusBar({
       problems.push(`${screen.statusLabel} 출력 창 다시 시작 중`);
     }
     if (status.renderer === 'limited') {
-      problems.push(`${screen.statusLabel} 다시 시작 중단`);
+      problems.push(`${screen.statusLabel} 출력 창을 다시 열지 못했습니다.`);
     }
     if (status.fpsLow && status.fps !== null) {
       problems.push(
-        `${screen.statusLabel} 프레임 낮음 (${Math.round(status.fps)}fps)`,
+        `${screen.statusLabel} 프레임 속도가 낮습니다 (${Math.round(status.fps)}fps).`,
       );
     }
     return problems;
@@ -55,10 +55,12 @@ export function StatusBar({
     <footer role="status" className={styles.bar}>
       {standby ? <span>대기</span> : null}
       {monitors.some(monitor => monitor.identityUnavailable) ? (
-        <span>모니터 정보 확인 안 됨</span>
+        <span>모니터 정보를 확인하지 못했습니다.</span>
       ) : null}
       {saveState === 'saving' ? <span>저장을 시도하는 중...</span> : null}
-      {saveState === 'failed' ? <span role="alert">저장하지 못함</span> : null}
+      {saveState === 'failed' ? (
+        <span role="alert">변경 내용을 저장하지 못했습니다.</span>
+      ) : null}
       {messages.map((message, index) => (
         <span key={`${index}:${message}`}>{message}</span>
       ))}

@@ -128,7 +128,7 @@ describe('PowerPoint image progress', () => {
     expect(report).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         key: 'powerpoint:images',
-        title: 'PowerPoint 이미지로 가져오는 중 (1 / 4)',
+        title: 'PowerPoint 이미지를 가져오고 있습니다. (1 / 4)',
         persistent: true,
       }),
     );
@@ -136,7 +136,7 @@ describe('PowerPoint image progress', () => {
     const next = report.mock.lastCall?.[0];
     expect(next).toMatchObject({
       key: 'powerpoint:images',
-      title: 'PowerPoint 이미지로 가져오는 중 (2 / 4)',
+      title: 'PowerPoint 이미지를 가져오고 있습니다. (2 / 4)',
     });
     const cancel = next?.actions?.find(action => action.label === '취소');
     if (cancel === undefined) throw new Error('Missing cancel action');
@@ -214,7 +214,7 @@ describe('PowerPoint image failures', () => {
       release: async () => true,
     });
     expect(
-      await screen.findByText('PowerPoint 이미지 가져오기 실패'),
+      await screen.findByText('PowerPoint 이미지를 가져오지 못했습니다.'),
     ).toBeDefined();
     expect(
       dialog().getByText('그림을 미디어에 저장하지 못했습니다.'),
@@ -237,13 +237,11 @@ describe('PowerPoint image failures', () => {
       }),
     );
     expect(
-      dialog().getByText(
-        'PowerPoint가 응답하지 않아 슬라이드 그림을 가져오지 못했습니다.',
-      ),
+      dialog().getByText('슬라이드 그림을 가져오지 못했습니다.'),
     ).toBeDefined();
     expect(
       dialog().getByText(
-        '열린 PowerPoint의 대화 상자를 닫거나 PowerPoint를 모두 닫은 뒤 다시 가져오십시오.',
+        'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
       ),
     ).toBeDefined();
     fireEvent.click(dialog().getByRole('button', {name: '확인'}));

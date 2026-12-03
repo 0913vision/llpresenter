@@ -4,10 +4,10 @@ import {ORDER_FULL_REASON} from './serviceOrderEdits';
 import {useShow} from '../show/showStore';
 
 /** What an add to the 예배 순서 says when no service is open. */
-export const NO_SERVICE_REASON = '열린 예배 없음';
+export const NO_SERVICE_REASON = '열린 예배가 없습니다. 예배를 먼저 여십시오.';
 
 /** What a command that changes the 예배 순서 says where it may not. */
-export const ORDER_LOCKED_REASON = '예배 순서 편집 불가';
+export const ORDER_LOCKED_REASON = '현재 예배 순서는 편집할 수 없습니다.';
 
 /**
  * Why a command can't change the 예배 순서: where it may change, the command's

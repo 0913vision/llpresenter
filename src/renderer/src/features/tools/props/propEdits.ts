@@ -33,10 +33,14 @@ export type PropEdit =
 export function propReason(prop: Prop): string | undefined {
   const named = nameReason(prop.name, NAME_LIMIT);
   if (named !== undefined) return named;
-  if (prop.targets.length === 0) return '화면을 골라야 저장할 수 있습니다.';
+  if (prop.targets.length === 0) return '그래픽을 표시할 화면을 선택하십시오.';
   if (prop.content.kind === 'text') {
-    if (!prop.content.text.trim()) return '내용을 적어야 저장할 수 있습니다.';
-    if (prop.content.text.length > MAX_TEXT) return '내용이 너무 깁니다.';
+    if (!prop.content.text.trim()) {
+      return '그래픽에 표시할 내용을 입력하십시오.';
+    }
+    if (prop.content.text.length > MAX_TEXT) {
+      return '내용이 너무 깁니다. 글자 수를 줄이십시오.';
+    }
   }
   return undefined;
 }

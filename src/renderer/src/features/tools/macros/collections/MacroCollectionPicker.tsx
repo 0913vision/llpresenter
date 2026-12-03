@@ -251,7 +251,7 @@ function CollectionPopover({
           actions={{
             reason:
               target === undefined
-                ? '모든 매크로는 바꿀 수 없습니다.'
+                ? '모든 매크로 모음은 편집할 수 없습니다.'
                 : locked
                   ? '지금은 모음을 바꿀 수 없습니다.'
                   : undefined,

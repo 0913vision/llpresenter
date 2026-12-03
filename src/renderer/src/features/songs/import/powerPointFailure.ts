@@ -1,3 +1,4 @@
+import {objectParticle} from '@core/common/korean';
 import type {PowerPointFailure} from '@core/schema/songs/powerpointImport';
 
 /** What an import was making when PowerPoint failed. */
@@ -20,19 +21,20 @@ export function powerPointFailureCard(
   work: PowerPointWork,
 ): {readonly title: string; readonly meta: string} {
   const name = WORK_NAMES[work];
+  const title = `${name}${objectParticle(name)} 가져오지 못했습니다.`;
   switch (failure) {
     case 'unresponsive':
       return {
-        title: `PowerPoint가 응답하지 않아 ${name}을 가져오지 못했습니다.`,
-        meta: '열린 PowerPoint의 대화 상자를 닫거나 PowerPoint를 모두 닫은 뒤 다시 가져오십시오.',
+        title,
+        meta: 'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
       };
     case 'unavailable':
       return {
-        title: `PowerPoint가 없어 ${name}을 가져오지 못했습니다.`,
+        title,
         meta:
           work === 'backgrounds'
-            ? '가사는 그대로 가져왔습니다.'
-            : 'PowerPoint가 설치된 PC에서 가져오십시오.',
+            ? 'PowerPoint를 사용할 수 없습니다. 가사는 그대로 가져왔습니다.'
+            : 'PowerPoint를 사용할 수 없습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
       };
   }
 }

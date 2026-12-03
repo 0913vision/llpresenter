@@ -121,7 +121,7 @@ describe('media view', () => {
     await userEvent.click(button);
     await waitFor(() =>
       expect(f.problems).toHaveBeenCalledWith(
-        expect.objectContaining({title: '미디어 새로 고침 실패'}),
+        expect.objectContaining({title: '미디어를 새로 고치지 못했습니다.'}),
       ),
     );
   });

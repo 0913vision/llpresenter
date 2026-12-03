@@ -24,7 +24,8 @@ import {
 } from './PowerPointImagesDialog';
 
 const STORE_FAILED = '그림을 미디어에 저장하지 못했습니다.';
-const SERVICE_CHANGED = '가져오는 동안 열린 예배가 바뀌었습니다.';
+const SERVICE_CHANGED =
+  '슬라이드 그림을 가져오지 못했습니다. 가져오는 동안 열린 예배가 바뀌었습니다.';
 const INSERT_FAILED = '예배 순서에 넣지 못했습니다.';
 
 /** One item with a slide for each picture. */
@@ -72,7 +73,7 @@ function addedTitle(name: string, place: Place): string {
 const CANCELLED: Outcome = {
   title: 'PowerPoint 이미지 가져오기를 취소했습니다.',
 };
-const IMPORT_FAILED = 'PowerPoint 이미지 가져오기 실패';
+const IMPORT_FAILED = 'PowerPoint 이미지를 가져오지 못했습니다.';
 const NOTICE_KEY = 'powerpoint:images';
 
 interface Outcome {
@@ -174,7 +175,11 @@ function startImport(
       ...options,
     });
   if (serviceId === null || readOnly) {
-    notice('열린 예배가 필요합니다.', {}, 'warning');
+    notice(
+      '슬라이드 그림을 가져오지 못했습니다.',
+      {meta: ['편집할 수 있는 예배를 연 뒤 다시 가져오십시오.']},
+      'warning',
+    );
     onDone();
     return undefined;
   }
@@ -207,10 +212,10 @@ function startImport(
         : `${progress.done} / ${progress.total}`;
     if (inBackground) {
       const title = savingImages
-        ? 'PowerPoint 이미지를 추가하는 중'
+        ? 'PowerPoint 이미지를 추가하고 있습니다.'
         : count === undefined
-          ? 'PowerPoint 이미지로 가져오는 중'
-          : `PowerPoint 이미지로 가져오는 중 (${count})`;
+          ? 'PowerPoint 이미지를 가져오고 있습니다.'
+          : `PowerPoint 이미지를 가져오고 있습니다. (${count})`;
       notice(title, {
         persistent: true,
         ...(canCancel

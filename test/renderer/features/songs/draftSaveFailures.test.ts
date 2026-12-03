@@ -63,7 +63,7 @@ it('says why a save was refused and keeps the edit unsaved', async () => {
   await expect(overwriteSong()).resolves.toBe(false);
   expect(notices.map(notice => [notice.title, notice.meta])).toEqual([
     [
-      '곡 저장 실패',
+      '곡을 저장하지 못했습니다.',
       ['다른 곳에서 먼저 변경되었습니다.', '다시 시도하십시오.'],
     ],
   ]);
@@ -96,7 +96,7 @@ it('says the file was not written although the song was kept, with what to check
   );
   await overwriteSong();
   expect(notices[0]).toMatchObject({
-    title: '곡 파일 저장 실패',
+    title: '곡 파일을 저장하지 못했습니다.',
     meta: [
       '변경 내용을 파일에 저장할 수 없습니다.',
       '디스크 공간과 폴더 권한을 확인하십시오.',
@@ -104,13 +104,13 @@ it('says the file was not written although the song was kept, with what to check
   });
 });
 
-it('says 곡 저장 실패 alone for a request that failed, and logs its cause', async () => {
+it('shows only the failed save and logs its cause', async () => {
   const {write} = await editedSong(() =>
     Promise.reject(new Error('Invented failure')),
   );
   await expect(overwriteSong()).resolves.toBe(false);
   expect(notices.map(notice => [notice.title, notice.meta ?? []])).toEqual([
-    ['곡 저장 실패', []],
+    ['곡을 저장하지 못했습니다.', []],
   ]);
   expect(JSON.stringify(write.mock.calls)).toContain('Invented failure');
   expect(isUnsaved(draft())).toBe(true);

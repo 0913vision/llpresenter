@@ -128,7 +128,7 @@ function kindRow(
         : empty
           ? input.targets === undefined
             ? '대상 불러오는 중'
-            : '대상 없음'
+            : '선택할 대상이 없습니다.'
           : undefined,
     ),
     loadSubmenu: () =>
@@ -236,7 +236,11 @@ function editEntries(
       label: `동작 편집: ${macroActionName(action, targets)}`,
       icon: actionIcon(action),
       ...menuAvailability(
-        !known ? '아직 없는 기능' : locked ? lockedReason(input) : undefined,
+        !known
+          ? '이 동작은 현재 버전에서 지원하지 않습니다.'
+          : locked
+            ? lockedReason(input)
+            : undefined,
       ),
       loadSubmenu: known
         ? () => [

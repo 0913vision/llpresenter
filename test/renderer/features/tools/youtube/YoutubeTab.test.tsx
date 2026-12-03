@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 it.each([
-  [{...READY, signedIn: false}, 'Google 로그인이 필요합니다.'],
+  [{...READY, signedIn: false}, 'Google에 로그인하십시오.'],
   [
     {signedIn: true, streams: [], health: 'noData'} satisfies YoutubeState,
     '스트림을 선택하십시오.',

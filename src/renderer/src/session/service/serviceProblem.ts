@@ -3,7 +3,7 @@ import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
 
 /** The title of the card of a 예배, 템플릿 or row that could not be renamed. */
-export const RENAME_FAILED = '이름 바꾸기 실패';
+export const RENAME_FAILED = '이름을 바꾸지 못했습니다.';
 
 interface Refusal {
   readonly reason: string;
@@ -27,7 +27,7 @@ export function orderFailureNotice(
   return warningNotice(
     key,
     error.reason === 'write-failed'
-      ? '예배 저장 실패'
+      ? '예배를 저장하지 못했습니다.'
       : orderFailureTitle(error, fallback),
     failureReasonLines(error.reason),
   );
@@ -41,6 +41,6 @@ export function serviceEditNotice(
   return orderFailureNotice(
     `slides:${result.error.reason}`,
     result.error,
-    '슬라이드 변경 실패',
+    '슬라이드를 변경하지 못했습니다.',
   );
 }

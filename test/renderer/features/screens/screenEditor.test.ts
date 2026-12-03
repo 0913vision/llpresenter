@@ -539,7 +539,7 @@ describe('ScreenEditor', () => {
     expect(write).toHaveBeenCalledWith(
       expect.objectContaining({level: 'error', detail: failure.stack}),
     );
-    expect(report).toHaveBeenCalledWith('화면 설정 저장 실패');
+    expect(report).toHaveBeenCalledWith('화면 설정을 저장하지 못했습니다.');
     expect(edit).toHaveBeenCalledTimes(2);
   });
 });

@@ -36,7 +36,12 @@ export function useImportPreview({
     let active = true;
     const isActive = (): boolean => active;
     const report = (): void =>
-      onProblem(warningNotice('text-import:preview', '가져오기 미리보기 실패'));
+      onProblem(
+        warningNotice(
+          'text-import:preview',
+          '가져올 내용을 미리 보지 못했습니다.',
+        ),
+      );
     runner.submit(async () => {
       if (!isActive()) return;
       try {

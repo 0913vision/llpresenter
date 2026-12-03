@@ -76,7 +76,7 @@ it('explains protected edits and unavailable library actions', () => {
   for (const id of ['rename', 'delete']) {
     expect(header.find(row => row.id === id)).toMatchObject({
       disabled: true,
-      title: '예배 순서 편집 불가',
+      title: '현재 예배 순서는 편집할 수 없습니다.',
     });
   }
   const song = {
@@ -90,7 +90,7 @@ it('explains protected edits and unavailable library actions', () => {
   ).toBe(false);
   expect(missing.find(row => row.id === 'show-in-library')).toMatchObject({
     command: 'service.revealLibrary',
-    title: '이 창에서는 쓸 수 없음',
+    title: '이 창에서는 사용할 수 없습니다.',
   });
   const loading = menuItems(
     serviceOrderMenuEntries({

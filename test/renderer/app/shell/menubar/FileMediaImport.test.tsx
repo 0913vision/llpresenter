@@ -75,7 +75,7 @@ it('explains a missing import connection and a pending import request', async ()
   const {result, unmount} = renderHook(() => useFileMediaImport(vi.fn()));
   expect(result.current).toMatchObject({
     disabled: true,
-    title: '이 창에서는 쓸 수 없음',
+    title: '이 창에서는 사용할 수 없습니다.',
   });
   unmount();
   window.llp = mockLlpApi({media: {import: () => new Promise(() => {})}});

@@ -49,9 +49,9 @@ describe('usePlaybackNotices', () => {
       },
     ]);
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '청중 화면 글꼴 없음',
-      '청중 화면 테마 없음',
-      '청중 화면 테마 미디어 읽기 실패',
+      '청중 화면 글꼴을 찾지 못했습니다.',
+      '청중 화면의 테마를 찾지 못했습니다.',
+      '청중 화면의 테마 미디어를 찾지 못했습니다.',
     ]);
     expect(useOutputWarnings.getState().warnings.size).toBe(3);
     push([]);
@@ -70,7 +70,8 @@ describe('usePlaybackNotices', () => {
     ];
     push(problems);
     const card = target.report.mock.lastCall?.[0];
-    expect(card?.title).toBe('청중 화면 미디어 재생 실패');
+    expect(card?.title).toBe('청중 화면에서 미디어를 재생하지 못했습니다.');
+    expect(card?.meta).toBeUndefined();
     expect(card?.actions?.[0]?.label).toBe('다시 시도');
     push(problems);
     expect(target.report).toHaveBeenCalledOnce();
@@ -85,6 +86,24 @@ describe('usePlaybackNotices', () => {
     expect(target.report).toHaveBeenCalledTimes(count);
   });
 
+  it('names the failed audio operation without assuming a cause', () => {
+    const {push, target} = setup();
+    push([
+      {
+        source: 'audio',
+        name: '오디오',
+        renderer: 'running',
+        kinds: ['playback', 'device-failed'],
+      },
+    ]);
+    const notices = target.report.mock.calls.map(([notice]) => notice);
+    expect(notices.map(notice => notice.title)).toEqual([
+      '오디오를 재생하지 못했습니다.',
+      '오디오 출력 장치를 변경하지 못했습니다.',
+    ]);
+    expect(notices.every(notice => notice.meta === undefined)).toBe(true);
+  });
+
   it('shows missing-device fallback and suppresses stale playback warnings while audio restarts', () => {
     const {push, target} = setup();
     push([
@@ -96,7 +115,7 @@ describe('usePlaybackNotices', () => {
       },
     ]);
     expect(target.report.mock.lastCall?.[0]).toMatchObject({
-      title: '오디오 출력 장치 연결 끊김',
+      title: '오디오 출력 장치 연결이 끊겼습니다.',
       meta: ['Windows 기본 장치로 재생 중'],
     });
     push([
@@ -108,7 +127,7 @@ describe('usePlaybackNotices', () => {
       },
     ]);
     expect(target.report.mock.lastCall?.[0]?.title).toBe(
-      '오디오 다시 시작 중단',
+      '오디오를 다시 시작하지 못했습니다.',
     );
     expect(target.dismiss).toHaveBeenCalledWith(
       'playback:audio:device-missing',

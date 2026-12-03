@@ -37,8 +37,10 @@ export type MessageEdit =
 
 /** Why a message text can't be saved, or undefined when it can. */
 export function messageTextReason(text: string): string | undefined {
-  if (text.trim() === '') return '문구를 적어야 저장할 수 있습니다.';
-  if (text.length > MAX_MESSAGE_CHARACTERS) return '문구가 너무 깁니다.';
+  if (text.trim() === '') return '저장할 문구를 입력하십시오.';
+  if (text.length > MAX_MESSAGE_CHARACTERS) {
+    return '문구가 너무 깁니다. 글자 수를 줄이십시오.';
+  }
   return undefined;
 }
 /**

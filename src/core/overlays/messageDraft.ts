@@ -8,9 +8,10 @@ import {
 } from './messageText';
 
 /** Why a message with no text cannot be sent, on any screen. */
-export const EMPTY_MESSAGE_REASON = '메시지를 적어야 보낼 수 있습니다.';
+export const EMPTY_MESSAGE_REASON = '보낼 메시지를 입력하십시오.';
 /** Why a message longer than a screen holds cannot be sent. */
-export const LONG_MESSAGE_REASON = '메시지가 너무 깁니다.';
+export const LONG_MESSAGE_REASON =
+  '메시지가 너무 깁니다. 글자 수를 줄이십시오.';
 
 /** The screens a message is sent to: every screen, or a list of screen ids. */
 export type DraftTargets = Exclude<MessageTemplate['targets'], undefined>;
@@ -62,7 +63,7 @@ export function prepareMessage({
   }
   const blanks = messageBlankNames(template.text);
   if (blanks.some(name => (values.get(name) ?? '').trim() === '')) {
-    return {reason: '빈칸을 채워야 보낼 수 있습니다.', text: ''};
+    return {reason: '메시지의 빈칸을 채우십시오.', text: ''};
   }
   let text: string;
   try {
@@ -75,10 +76,13 @@ export function prepareMessage({
   }
   const count = targets === 'all' ? screenCount : targets.length;
   if (count === 0) {
-    return {reason: '보낼 화면을 골라야 보낼 수 있습니다.', text};
+    return {reason: '메시지를 보낼 화면을 선택하십시오.', text};
   }
   if (count > MAX_TARGET_SCREENS) {
-    return {reason: '보낼 화면이 너무 많습니다.', text};
+    return {
+      reason: '보낼 화면이 너무 많습니다. 선택한 화면 수를 줄이십시오.',
+      text,
+    };
   }
   return {reason: undefined, text};
 }

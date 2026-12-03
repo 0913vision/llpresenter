@@ -189,7 +189,9 @@ function YoutubeThumbnail({
       file.size === 0 ||
       file.size > THUMBNAIL_MAX_BYTES
     ) {
-      setError('미리보기 이미지는 2MB 이하의 PNG 또는 JPEG여야 합니다.');
+      setError(
+        '미리보기 이미지로 2MB 이하의 PNG 또는 JPEG 파일을 선택하십시오.',
+      );
       return;
     }
     setError(undefined);

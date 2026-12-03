@@ -92,8 +92,8 @@ export function useProblemNotices(
             key: 'remote-port-failed',
             kind: 'warning',
             icon: 'warning',
-            title: '원격 제어를 켤 수 없습니다',
-            meta: ['포트가 사용 중입니다. 다른 포트를 선택해 주세요.'],
+            title: '원격 제어를 켜지 못했습니다.',
+            meta: ['포트가 사용 중입니다. 다른 포트를 선택하십시오.'],
             time: noticeTime(),
           });
           return;

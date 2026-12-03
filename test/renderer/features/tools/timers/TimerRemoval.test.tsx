@@ -124,7 +124,7 @@ it('reports persistence failure after the row unmounts without stealing later fo
   );
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({title: '타이머 저장 실패'}),
+    expect.objectContaining({title: '타이머를 저장하지 못했습니다.'}),
   );
 });
 
@@ -139,7 +139,7 @@ it('reports refusal and blocks a read-only deletion', async () => {
   await openRemoval();
   await waitFor(() =>
     expect(notice).toHaveBeenCalledWith(
-      expect.objectContaining({title: '타이머 변경 실패'}),
+      expect.objectContaining({title: '타이머를 변경하지 못했습니다.'}),
     ),
   );
   expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -190,7 +190,7 @@ it('lets the operator run another timer while a deletion is pending', async () =
     }),
   );
   expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({title: '타이머 저장 실패'}),
+    expect.objectContaining({title: '타이머를 저장하지 못했습니다.'}),
   );
   expect(document.activeElement).toBe(start);
 });

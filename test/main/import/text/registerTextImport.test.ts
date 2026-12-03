@@ -213,8 +213,14 @@ describe('PowerPoint import', () => {
   });
 
   it.each([
-    ['unavailable', 'PowerPoint가 설치되어 있지 않습니다.'],
-    ['unresponsive', 'PowerPoint가 응답하지 않습니다.'],
+    [
+      'unavailable',
+      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 없습니다.',
+    ],
+    [
+      'unresponsive',
+      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
+    ],
     ['file', 'PowerPoint 파일을 읽을 수 없습니다.'],
   ] as const)(
     'reports %s and removes the temporary copy',
@@ -313,7 +319,7 @@ describe('PowerPoint import', () => {
   );
 
   it.each(['read', 'images'] as const)(
-    'reports missing PowerPoint while converting .ppt for %s',
+    'reports unavailable PowerPoint while converting .ppt for %s',
     async kind => {
       const {control, log} = setup();
       electron.tempDir = await makeTempDir();
@@ -337,7 +343,8 @@ describe('PowerPoint import', () => {
       });
       expect(await handler(powerpointEndpoints[kind].channel)()).toEqual({
         ok: false,
-        message: '이 파일을 가져오려면 PowerPoint가 설치되어 있어야 합니다.',
+        message:
+          'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
         ...(kind === 'images' ? {failure: 'unavailable'} : {}),
       });
       expect(jobs.run).not.toHaveBeenCalled();

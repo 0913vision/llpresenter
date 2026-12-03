@@ -240,7 +240,7 @@ describe('the 파일 menu', () => {
           }),
         )
       )?.textContent,
-    ).toBe('열린 예배 없음');
+    ).toBe('열린 예배가 없습니다. 예배를 먼저 여십시오.');
   });
 
   it.each([
@@ -324,7 +324,7 @@ describe('the 파일 menu', () => {
     await userEvent.click(screen.getByRole('menuitem', {name: '미디어…'}));
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '미디어 가져오기 실패'}),
+        expect.objectContaining({title: '미디어를 가져오지 못했습니다.'}),
       ),
     );
   });

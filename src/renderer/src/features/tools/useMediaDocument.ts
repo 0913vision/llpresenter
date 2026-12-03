@@ -10,12 +10,12 @@ const READERS = {
   audio: {
     key: 'audio:load',
     log: 'Could not load audio playlists',
-    title: '오디오 재생목록 불러오기 실패',
+    title: '오디오 재생목록을 불러오지 못했습니다.',
   },
   prop: {
     key: 'prop:load',
     log: 'Could not load prop media',
-    title: '그래픽 이미지 불러오기 실패',
+    title: '그래픽 이미지를 불러오지 못했습니다.',
   },
   macro: {
     key: 'macro:media',

@@ -20,7 +20,9 @@ export function verseSplitReason(
   const original = versesOfPassage(text).find(entry =>
     sameVerse(entry.reference, verse),
   );
-  if (original === undefined) return '이 절의 본문을 찾을 수 없습니다.';
+  if (original === undefined) {
+    return '이 절의 본문을 찾지 못했습니다. 본문이 있는 절을 선택하십시오.';
+  }
   return isCutOfVerse(deck.slides, original)
     ? undefined
     : '직접 고친 절은 여기서 나눌 수 없습니다.';

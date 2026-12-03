@@ -18,7 +18,7 @@ import {
 } from './powerPointBackgrounds';
 
 const READING = 'powerpoint:read';
-const FAILED = 'PowerPoint 가져오기 실패';
+const FAILED = 'PowerPoint 파일을 가져오지 못했습니다.';
 
 interface Reports {
   readonly report: (notice: Notice) => void;
@@ -107,7 +107,7 @@ function reportReading(
     key: READING,
     kind: 'info',
     icon: 'fileppt',
-    title: 'PowerPoint 읽는 중',
+    title: 'PowerPoint 파일을 읽고 있습니다.',
     meta: [fileName],
     time: noticeTime(),
     persistent: true,

@@ -56,7 +56,10 @@ describe('quick editing', () => {
     expect(screen.getByDisplayValue('적용된 이름')).toBeDefined();
     expect(fixture.current().value.items[0]?.name).toBe('적용된 이름');
     expect(fixture.problem).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({kind: 'warning', title: '빠른 실행 저장 실패'}),
+      expect.objectContaining({
+        kind: 'warning',
+        title: '빠른 실행을 저장하지 못했습니다.',
+      }),
     );
     expect(fixture.edit).toHaveBeenCalledOnce();
   });
@@ -84,7 +87,10 @@ describe('quick editing', () => {
     expect(fixture.current().value.items).toHaveLength(7);
     expect(fixture.edit).toHaveBeenCalledOnce();
     expect(fixture.problem).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({kind: 'warning', title: '빠른 실행 저장 실패'}),
+      expect.objectContaining({
+        kind: 'warning',
+        title: '빠른 실행을 저장하지 못했습니다.',
+      }),
     );
   });
   it.each(['song', 'bible'] as const)(

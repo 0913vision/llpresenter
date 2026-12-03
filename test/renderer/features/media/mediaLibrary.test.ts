@@ -212,7 +212,7 @@ describe('media library for the media view', () => {
     await library.importFiles([file], null);
     expect(importFiles).not.toHaveBeenCalled();
     expect(problems).toHaveBeenCalledWith(
-      expect.objectContaining({title: '미디어 가져오기 실패'}),
+      expect.objectContaining({title: '미디어를 가져오지 못했습니다.'}),
     );
     pathForFile
       .mockReturnValueOnce('')
@@ -368,7 +368,7 @@ describe('media library for the media view', () => {
     expect(library.getSnapshot().jobs).toEqual([]);
     expect(problems).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: '미디어 가져오기 실패',
+        title: '미디어를 가져오지 못했습니다.',
         meta: ['Invented.mp4', '재생할 수 없는 형식'],
       }),
     );
@@ -402,9 +402,9 @@ describe('media library for the media view', () => {
     await library.cancel(mediaId(9), 'Invented.mp4');
     await library.relink(mediaId(1), 'Invented 1');
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '미디어 가져오기 실패',
-      '복사 멈추기 실패',
-      '다시 연결 실패',
+      '미디어를 가져오지 못했습니다.',
+      '복사를 멈추지 못했습니다.',
+      '미디어 파일을 다시 연결하지 못했습니다.',
     ]);
     expect(write).toHaveBeenCalledTimes(3);
     expect(write).toHaveBeenCalledWith(
@@ -449,7 +449,7 @@ describe('media library for the media view', () => {
     const stop = library.start(problems);
     await vi.waitFor(() =>
       expect(problems).toHaveBeenCalledWith(
-        expect.objectContaining({title: '미디어 불러오기 실패'}),
+        expect.objectContaining({title: '미디어를 불러오지 못했습니다.'}),
       ),
     );
     stop();
@@ -521,9 +521,9 @@ describe('media library for the media view', () => {
     await library.cancel(mediaId(9), 'Invented.mp4');
     await library.relink(mediaId(1), 'Invented 1');
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '미디어 가져오기 실패',
-      '복사 멈추기 실패',
-      '다시 연결 실패',
+      '미디어를 가져오지 못했습니다.',
+      '복사를 멈추지 못했습니다.',
+      '미디어 파일을 다시 연결하지 못했습니다.',
     ]);
     expect(write).toHaveBeenCalledWith(
       expect.objectContaining({detail: 'Invented malformed reply'}),
@@ -580,7 +580,7 @@ describe('media library for the media view', () => {
     edit.mockRejectedValueOnce(new Error('Invented failure'));
     expect(await library.createPlaylist('media')).toBeNull();
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '재생목록 만들기 실패',
+      '재생목록을 만들지 못했습니다.',
     ]);
   });
 
@@ -616,7 +616,7 @@ describe('media library for the media view', () => {
     });
     expect(await library.renamePlaylist(playlist, 'Newer')).toBe(false);
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '재생목록 이름 바꾸기 실패',
+      '재생목록 이름을 바꾸지 못했습니다.',
     ]);
     edit.mockResolvedValueOnce({
       ok: false,
@@ -646,7 +646,7 @@ describe('media library for the media view', () => {
     edit.mockRejectedValueOnce(new Error('Invented failure'));
     expect(await library.deletePlaylist(playlist)).toBe(false);
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '재생목록 삭제 실패',
+      '재생목록을 삭제하지 못했습니다.',
     ]);
   });
 
@@ -672,7 +672,7 @@ describe('media library for the media view', () => {
       problems.mock.calls.map(([notice]) => [notice.title, notice.meta]),
     ).toEqual([
       [
-        '미디어 변경 실패',
+        '미디어를 변경하지 못했습니다.',
         ['다른 곳에서 먼저 변경되었습니다.', '다시 시도하십시오.'],
       ],
     ]);
@@ -732,8 +732,8 @@ describe('media library for the media view', () => {
     await library.removeFromPlaylist(playlist, mediaId(2), 'Invented 2');
     expect(await library.deleteMedia(mediaId(2), 'Invented 2')).toBe(false);
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '재생목록에서 빼기 실패',
-      '미디어 삭제 실패',
+      '미디어를 재생목록에서 빼지 못했습니다.',
+      '미디어를 삭제하지 못했습니다.',
     ]);
   });
 
@@ -761,7 +761,7 @@ describe('media library for the media view', () => {
     });
     await library.updateProps(mediaId(1), {in: 9});
     expect(problems.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '미디어 속성 저장 실패',
+      '미디어 속성을 저장하지 못했습니다.',
     ]);
   });
 });

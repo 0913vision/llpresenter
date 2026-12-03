@@ -76,7 +76,9 @@ export function TextImportFlow({
     [],
   );
   const readFailed = (): void =>
-    onProblem(warningNotice('text-import:read', '텍스트 가져오기 실패'));
+    onProblem(
+      warningNotice('text-import:read', '텍스트를 가져오지 못했습니다.'),
+    );
   const encode = (encoding: TextEncoding): void => {
     const ticket = ++latestRead.current;
     const isLatest = (): boolean => latestRead.current === ticket;
@@ -108,7 +110,9 @@ export function TextImportFlow({
     let active = true;
     const isActive = (): boolean => active;
     const failed = (): void => {
-      onProblem(warningNotice('text-import:read', '텍스트 가져오기 실패'));
+      onProblem(
+        warningNotice('text-import:read', '텍스트를 가져오지 못했습니다.'),
+      );
       onDone();
     };
     pending.current ??= read(api, source);

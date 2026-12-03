@@ -12,7 +12,7 @@ import {hideStageMessage} from '../toolCommands';
 import styles from './StageTab.module.css';
 
 function messageReason(text: string, available: boolean): string | undefined {
-  if (!available) return '무대 화면 없음';
+  if (!available) return '무대 화면이 없습니다.';
   if (text.trim() === '') return EMPTY_MESSAGE_REASON;
   if (text.length > LIVE_STATE_LIMITS.textCharacters) {
     return LONG_MESSAGE_REASON;
@@ -73,7 +73,7 @@ export function StageMessage({
         <Button
           aria-label="무대 메시지 지우기"
           disabled={!live}
-          title={!live ? '표시 중인 무대 메시지가 없습니다.' : undefined}
+          title={!live ? '지울 무대 메시지가 없습니다.' : undefined}
           onClick={hideStageMessage}
         >
           지우기

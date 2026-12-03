@@ -21,7 +21,7 @@ function useStageReason(onProblem: Report): string | undefined {
   const screens = useScreenList(onProblem);
   return screens?.some(screen => screen.kind === 'stage') === true
     ? undefined
-    : '무대 화면 없음';
+    : '무대 화면이 없습니다.';
 }
 
 /**

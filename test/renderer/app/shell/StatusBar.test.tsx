@@ -53,13 +53,13 @@ describe('StatusBar', () => {
     view.rerender(<StatusBar />);
     expect(
       Array.from(screen.getByRole('status').children, item => item.textContent),
-    ).toEqual(['방송 자막 NDI 30fps', '하드웨어 가속 안 됨']);
+    ).toEqual(['방송 자막 NDI 30fps', '하드웨어 가속을 사용할 수 없습니다.']);
   });
   it('shows identity fallback as quiet text and clears it when available', () => {
     identity.unavailable = true;
     const {rerender} = render(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe(
-      '모니터 정보 확인 안 됨',
+      '모니터 정보를 확인하지 못했습니다.',
     );
     expect(screen.queryByRole('alert')).toBeNull();
     identity.unavailable = false;
@@ -113,7 +113,7 @@ describe('StatusBar', () => {
       '무대 화면 창으로 표시 중',
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '방송 자막 프레임 낮음 (41fps)',
+      '방송 자막 프레임 속도가 낮습니다 (41fps).',
     );
     fixture.statuses = {};
     view.rerender(<StatusBar />);
@@ -131,7 +131,9 @@ describe('StatusBar', () => {
       '저장을 시도하는 중...',
     );
     view.rerender(<StatusBar saveState="failed" />);
-    expect(screen.getByRole('status').textContent).toBe('저장하지 못함');
+    expect(screen.getByRole('status').textContent).toBe(
+      '변경 내용을 저장하지 못했습니다.',
+    );
     view.rerender(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe('');
   });
@@ -140,7 +142,9 @@ describe('StatusBar', () => {
     const view = render(<StatusBar saveState="saving" />);
     expect(screen.queryByRole('alert')).toBeNull();
     view.rerender(<StatusBar saveState="failed" />);
-    expect(screen.getByRole('alert').textContent).toBe('저장하지 못함');
+    expect(screen.getByRole('alert').textContent).toBe(
+      '변경 내용을 저장하지 못했습니다.',
+    );
   });
 
   it('keeps every long message in the scrollable direction', () => {

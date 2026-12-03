@@ -33,7 +33,10 @@ export function useTimerEditDialog({
   const openAfterMenu = useMenuHandoff(menuOpen, () => setChanging(true));
   return {
     open: () => openAfterMenu(true),
-    reason: timer === undefined ? '타이머를 찾을 수 없습니다.' : undefined,
+    reason:
+      timer === undefined
+        ? '타이머를 찾지 못했습니다. 목록에서 다른 타이머를 선택하십시오.'
+        : undefined,
     dialog:
       changing && timer ? (
         <TimerEditDialog

@@ -14,20 +14,20 @@ const READ_FAILED_NOTICE: Omit<Notice, 'time' | 'actions'> = {
   key: 'recovery:read',
   kind: 'warning',
   icon: 'history',
-  title: '복구 항목 읽기 실패',
+  title: '복구 항목을 읽지 못했습니다.',
 };
 
 const FAILED_NOTICE: Omit<Notice, 'time'> = {
   key: 'recovery',
   kind: 'warning',
   icon: 'history',
-  title: '복구 실패',
+  title: '출력 상태를 복구하지 못했습니다.',
 };
 
 /**
  * The crash offer and its answer. Main holds the outputs off and the startup
  * 매크로 until one answer arrives; a stale or invalid selection reads the
- * offer again, a failed restore reports 복구 실패 and reloads the offer,
+ * offer again, a failed restore reports a warning and reloads the offer,
  * and a request that fails keeps the dialog so the operator can answer again.
  * An offer that can't be read reports a card whose 다시 시도 reads it again,
  * so main is never left waiting with no way to answer.

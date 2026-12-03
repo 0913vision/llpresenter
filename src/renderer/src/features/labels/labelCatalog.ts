@@ -150,7 +150,7 @@ export class LabelCatalog {
     }
     return this.run(async () => {
       const result = await this.api.content.edit({type: 'saves.retry'});
-      if (!result.ok) this.problem('이름표 파일 저장 실패');
+      if (!result.ok) this.problem('이름표 파일을 저장하지 못했습니다.');
       return result.ok;
     });
   }
@@ -186,7 +186,7 @@ export class LabelCatalog {
           : null;
       if (outcome === null) {
         this.problem(
-          '이름표 변경 실패',
+          '이름표를 변경하지 못했습니다.',
           undefined,
           result.ok ? undefined : result.error.reason,
         );
@@ -195,7 +195,11 @@ export class LabelCatalog {
       applied({revision: outcome.revision, saved: result.ok});
       await this.read();
       if (!result.ok) {
-        this.problem('이름표 파일 저장 실패', undefined, result.error.reason);
+        this.problem(
+          '이름표 파일을 저장하지 못했습니다.',
+          undefined,
+          result.error.reason,
+        );
       }
       return result.ok || edit.type !== 'labels.rename';
     });
@@ -209,7 +213,7 @@ export class LabelCatalog {
       return await task();
     } catch (error) {
       console.error('Could not change the labels', error);
-      this.problem('이름표 변경 실패');
+      this.problem('이름표를 변경하지 못했습니다.');
       return false;
     } finally {
       this.state = {...this.state, busy: false};
@@ -231,7 +235,7 @@ export class LabelCatalog {
       if (this.disposed) return;
       this.state = {...this.state, status: 'failed'};
       this.publish();
-      this.problem('이름표 불러오기 실패', () => this.load());
+      this.problem('이름표를 불러오지 못했습니다.', () => this.load());
     }
   }
 

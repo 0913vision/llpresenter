@@ -27,7 +27,7 @@ import {useReflow} from '@renderer/ui/panels/useReflow';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 
-const ALREADY_THERE = '이 화면에 이미 있습니다.';
+const ALREADY_THERE = '이 화면에 같은 요소가 이미 있습니다.';
 /**
  * The drag type of a tile from the element palette, whose data is the kind to
  * add.

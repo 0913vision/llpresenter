@@ -36,11 +36,11 @@ export function ItemOverlayRange({
     setRangeDraft({from: next.from, to: next.to});
     const failure =
       next.from > next.to
-        ? '끝은 시작보다 앞일 수 없습니다.'
+        ? '끝을 시작과 같은 슬라이드나 그 뒤로 옮기십시오.'
         : overlayRangesOverlap(
               rows.map(row => (row.id === overlay.id ? next : row)),
             )
-          ? '다른 오버레이와 겹칩니다.'
+          ? '다른 오버레이와 겹칩니다. 겹치지 않는 범위를 지정하십시오.'
           : undefined;
     setRangeReason(failure);
     if (failure === undefined) {

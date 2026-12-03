@@ -25,14 +25,14 @@ export type TimerConfiguration =
 export function timerDateReason(date: string): string | undefined {
   return checkPart(calendarDate, date).ok
     ? undefined
-    : '날짜 형식이 맞지 않습니다.';
+    : '날짜를 연-월-일 형식으로 입력하십시오.';
 }
 
 /** Why a time of day text is not valid, or undefined when it is. */
 export function timerTimeReason(time: string): string | undefined {
   return checkPart(timeOfDay, time).ok
     ? undefined
-    : '시각 형식이 맞지 않습니다.';
+    : '시각을 시:분 형식으로 입력하십시오.';
 }
 
 /**

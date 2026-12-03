@@ -74,7 +74,7 @@ it('rolls back a refused macro creation and reports the failure', async () => {
   });
   expect(result.current.macros.map(item => item.name)).toEqual(['찬양']);
   expect(onProblem).toHaveBeenCalledWith(
-    expect.objectContaining({title: '매크로 변경 실패'}),
+    expect.objectContaining({title: '매크로를 변경하지 못했습니다.'}),
   );
 });
 

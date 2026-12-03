@@ -10,7 +10,7 @@ import {
 } from '@renderer/ui/popups/notices';
 
 /** The title of the card of media that could not be brought in. */
-export const MEDIA_IMPORT_FAILED = '미디어 가져오기 실패';
+export const MEDIA_IMPORT_FAILED = '미디어를 가져오지 못했습니다.';
 
 /** The warning for a failed import, or undefined for any other progress. */
 export function mediaImportFailureNotice(

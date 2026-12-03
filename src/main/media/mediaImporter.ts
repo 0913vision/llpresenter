@@ -30,15 +30,16 @@ import {
 /** The most import jobs that wait or run at once. */
 export const MAX_IMPORT_JOBS = MEDIA_LIMITS.importBatch;
 
-const UNSUPPORTED = '지원하지 않는 형식';
-const COPY_FAILED = '복사 실패';
-const NOT_ADDED = '목록 저장 실패';
+const UNSUPPORTED =
+  '미디어를 가져오지 못했습니다. 지원하는 형식의 파일을 선택하십시오.';
+const COPY_FAILED = '파일을 복사하지 못했습니다.';
+const NOT_ADDED = '미디어 목록을 저장하지 못했습니다.';
 
 const CANT_PLAY: Readonly<Record<AnalysisFailureReason, string>> = {
-  unsupported: '재생할 수 없는 형식',
-  decode: '손상된 파일',
-  network: '읽을 수 없는 파일',
-  aborted: '읽을 수 없는 파일',
+  unsupported: '이 파일을 재생하지 못했습니다. 다른 파일을 선택하십시오.',
+  decode: '이 파일을 재생하지 못했습니다. 다른 파일을 선택하십시오.',
+  network: '파일을 읽지 못했습니다.',
+  aborted: '파일을 읽지 못했습니다.',
 };
 
 /** What the importer uses of the media store. */

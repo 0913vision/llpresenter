@@ -133,7 +133,9 @@ it('retries once after a stale revision and then reports a refused save', async 
   fireEvent.click(screen.getByRole('button', {name: '저장'}));
   await waitFor(() => expect(notice).toHaveBeenCalledOnce());
   expect(f.edit).toHaveBeenCalledTimes(2);
-  expect(notice.mock.calls[0]?.[0]).toMatchObject({title: '타이머 변경 실패'});
+  expect(notice.mock.calls[0]?.[0]).toMatchObject({
+    title: '타이머를 변경하지 못했습니다.',
+  });
   expect(screen.getByRole('dialog', {name: '타이머 수정'})).toBeTruthy();
 });
 

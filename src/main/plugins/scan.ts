@@ -37,7 +37,11 @@ export async function scanPlugins(root: string): Promise<PluginFolder[]> {
   const duplicates = uniqueManifests(entries);
   return entries.map(entry =>
     duplicates.has(entry)
-      ? {...entry, reason: '같은 ID의 플러그인이 이미 있습니다.'}
+      ? {
+          ...entry,
+          reason:
+            '플러그인을 불러오지 못했습니다. 같은 ID의 플러그인이 이미 있습니다.',
+        }
       : entry,
   );
 }
@@ -63,7 +67,7 @@ async function readFolder(root: string, name: string): Promise<PluginFolder> {
         name,
         reason:
           parsed.error.field === 'api'
-            ? '지원하지 않는 플러그인 API입니다.'
+            ? '플러그인을 불러오지 못했습니다. 이 앱에서 지원하지 않는 플러그인 API 버전입니다.'
             : BAD_MANIFEST,
       };
     }

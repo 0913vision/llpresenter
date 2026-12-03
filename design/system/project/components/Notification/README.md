@@ -67,8 +67,16 @@ controls keep `motion-hover`. Reduced motion has the same immediate behavior.
 
 ## Writing and implementation
 
-Use a noun phrase without punctuation for the title, a 24-hour `HH:MM` time,
-short current-state details and verb action labels. No apologies or exclamations.
+A failure title says what did not happen in one short sentence, for example
+"곡을 열지 못했습니다." On the next line, give the confirmed reason and one
+concrete action when available. Use an existing action button when it offers
+that action. If only the failed operation is known, the title can stand alone.
+Use existing app labels and 합니다체. End requests with ~하십시오. Keep
+filenames and fallback states in their existing metadata.
+
+Information notices also use sentences, for example "제어 창을 다시 불러왔습니다."
+Use a 24-hour `HH:MM` time and verb action labels. Use plain language without
+apologies or exclamations.
 
 `addNotice` replaces by key and caps the list; `removeNotice` removes by key.
 Keep each notice object stable while displayed, because a replacement restarts

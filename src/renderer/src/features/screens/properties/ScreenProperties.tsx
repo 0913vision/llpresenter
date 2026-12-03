@@ -217,7 +217,7 @@ export function ScreenProperties({
             if (result.ok) return;
             const title =
               result.error === 'missing'
-                ? '화면을 찾을 수 없음'
+                ? '화면을 찾지 못했습니다. 다른 화면을 선택하십시오.'
                 : SCREEN_NAME_PROBLEMS[result.error];
             onProblem?.(warningNotice('screens:rename', title));
           })

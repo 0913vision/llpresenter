@@ -43,7 +43,7 @@ it('offers 매크로 targets, no 테마 바꾸기, and marks an action of an unk
   expect(rows.find(row => row.id === 'edit-0')).toMatchObject({
     label: '동작 편집: 알 수 없는 동작',
     disabled: true,
-    title: '아직 없는 기능',
+    title: '이 동작은 현재 버전에서 지원하지 않습니다.',
     loadSubmenu: undefined,
   });
   const lockedRows = menuItems(
@@ -51,7 +51,7 @@ it('offers 매크로 targets, no 테마 바꾸기, and marks an action of an unk
   );
   expect(lockedRows.find(row => row.id === 'edit-0')).toMatchObject({
     disabled: true,
-    title: '아직 없는 기능',
+    title: '이 동작은 현재 버전에서 지원하지 않습니다.',
   });
   const remove = menuItems(
     rows.find(row => row.id === 'remove-actions')?.submenu ?? [],

@@ -96,7 +96,7 @@ function YoutubeStream({
     ? 'YouTube에 로그인하십시오.'
     : streamId
       ? undefined
-      : '스트림을 먼저 고르십시오.';
+      : '스트림을 선택하십시오.';
   function copy(field: Extract<YoutubeCommand, {kind: 'copyStream'}>['field']) {
     setCopiedStreamId(undefined);
     run({kind: 'copyStream', field}, () => setCopiedStreamId(streamId));

@@ -35,9 +35,13 @@ it('creates an empty plugin directory and scans valid and invalid folders in ord
   ]);
   expect(list[0]?.main).toBe(await realpath(join(root, 'a', 'index.cjs')));
   expect(list[0]?.reason).toBeUndefined();
-  expect(list[1]?.reason).toBe('같은 ID의 플러그인이 이미 있습니다.');
+  expect(list[1]?.reason).toBe(
+    '플러그인을 불러오지 못했습니다. 같은 ID의 플러그인이 이미 있습니다.',
+  );
   expect(list[2]?.reason).toBe('플러그인 정보를 읽을 수 없습니다.');
-  expect(list[3]?.reason).toBe('지원하지 않는 플러그인 API입니다.');
+  expect(list[3]?.reason).toBe(
+    '플러그인을 불러오지 못했습니다. 이 앱에서 지원하지 않는 플러그인 API 버전입니다.',
+  );
 });
 
 it('refuses to load an entry that resolves outside its plugin folder', async () => {

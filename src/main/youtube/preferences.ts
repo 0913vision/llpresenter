@@ -23,7 +23,7 @@ export function thumbnailBytes(thumbnail: YoutubeThumbnail): Buffer {
       .equals(Buffer.from(signature, 'hex'))
   ) {
     throw new YoutubeError(
-      '미리보기 이미지는 2MB 이하의 PNG 또는 JPEG여야 합니다.',
+      '미리보기 이미지로 2MB 이하의 PNG 또는 JPEG 파일을 선택하십시오.',
     );
   }
   return bytes;

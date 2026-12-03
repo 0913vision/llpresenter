@@ -15,8 +15,8 @@ afterEach(resetTooltips);
 
 describe('conflictText', () => {
   it('names the other command with the right particle', () => {
-    expect(conflictText('출력 켜기')).toBe('출력 켜기와 겹침');
-    expect(conflictText('다음 슬라이드')).toBe('다음 슬라이드와 겹침');
+    expect(conflictText('출력 켜기')).toBe('출력 켜기와 같은 키를 사용합니다.');
+    expect(conflictText('환경설정')).toBe('환경설정과 같은 키를 사용합니다.');
   });
 });
 
@@ -29,8 +29,9 @@ describe('KeyCombo', () => {
         conflictWith="출력 켜기"
       />,
     );
-    const icon = screen.getByRole('img', {name: '출력 켜기와 겹침'});
-    expect((await hoverForTooltip(icon))?.textContent).toBe('출력 켜기와 겹침');
+    const text = '출력 켜기와 같은 키를 사용합니다.';
+    const icon = screen.getByRole('img', {name: text});
+    expect((await hoverForTooltip(icon))?.textContent).toBe(text);
   });
 });
 

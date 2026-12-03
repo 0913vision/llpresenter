@@ -143,7 +143,9 @@ export function MacroActionDialog({
                 disabled={locked || options.length === 0}
                 value={selected?.id}
                 valueText={
-                  target && !selected ? '대상을 찾을 수 없습니다.' : undefined
+                  target && !selected
+                    ? '동작의 대상을 찾지 못했습니다. 다른 대상을 선택하십시오.'
+                    : undefined
                 }
                 options={options.map(option => ({
                   value: option.id,

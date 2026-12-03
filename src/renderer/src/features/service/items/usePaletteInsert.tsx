@@ -70,7 +70,12 @@ export function usePaletteInsert(report: Report): {
       },
       (error: unknown) => {
         console.error('Could not make a passage item', error);
-        report(warningNotice('service-order:passage', '성경 구절 추가 실패'));
+        report(
+          warningNotice(
+            'service-order:passage',
+            '성경 구절을 추가하지 못했습니다.',
+          ),
+        );
       },
     );
   };

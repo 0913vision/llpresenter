@@ -66,19 +66,35 @@ beforeEach(() => {
 });
 
 describe('useProblemNotices', () => {
+  it('explains a port conflict and points to another port', async () => {
+    const {target, push} = setup();
+    await act(async () => undefined);
+    push({kind: 'remote-port-failed'});
+    expect(target.report).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '원격 제어를 켜지 못했습니다.',
+        meta: ['포트가 사용 중입니다. 다른 포트를 선택하십시오.'],
+      }),
+    );
+  });
+
   it('shows the runtime warning with the capture-window fallback', async () => {
     const {target} = setup([{kind: 'ndi-runtime-missing'}]);
     await waitFor(() => expect(target.report).toHaveBeenCalled());
     expect(target.report.mock.lastCall?.[0]).toMatchObject({
-      title: 'NDI Runtime을 찾을 수 없습니다.',
-      meta: ['캡처용 창을 사용할 수 있습니다.'],
+      title: 'NDI로 출력하지 못했습니다.',
+      meta: [
+        'NDI Runtime을 찾을 수 없습니다.',
+        '캡처용 창을 사용할 수 있습니다.',
+      ],
     });
   });
   it('shows the GPU fallback notice', async () => {
     const {target} = setup([{kind: 'ndi-gpu-fallback'}]);
     await waitFor(() => expect(target.report).toHaveBeenCalledOnce());
     expect(target.report.mock.lastCall?.[0]).toMatchObject({
-      title: '하드웨어 가속을 쓸 수 없어 일반 방식으로 보냅니다.',
+      title: '하드웨어 가속으로 출력하지 못했습니다.',
+      meta: ['일반 방식으로 보내고 있습니다.'],
     });
   });
   it('shows protection warnings independently and clears each after recovery', async () => {
@@ -87,8 +103,8 @@ describe('useProblemNotices', () => {
     push({kind: 'protection-write', target: 'record', failed: true});
     push({kind: 'protection-write', target: 'copies', failed: true});
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '진행 복구 기록 저장 실패',
-      '이전 판 저장 실패',
+      '진행 복구 기록을 저장하지 못했습니다.',
+      '이전 판을 저장하지 못했습니다.',
     ]);
     push({kind: 'protection-write', target: 'record', failed: false});
     expect(target.dismiss).toHaveBeenCalledExactlyOnceWith(
@@ -126,7 +142,9 @@ describe('useProblemNotices', () => {
     await waitFor(() =>
       expect(skippedNames()).toEqual(['themes.json', 'a1.llsong']),
     );
-    expect(target.report.mock.lastCall?.[0].title).toBe('파일 읽기 실패');
+    expect(target.report.mock.lastCall?.[0].title).toBe(
+      '일부 파일을 읽지 못했습니다.',
+    );
   });
 
   it('counts a file that arrives by push and by the list only once', async () => {
@@ -188,7 +206,9 @@ describe('useProblemNotices', () => {
 
     push(saveFailedProblem('주일 예배', 1));
     expect(result.current).toBe(true);
-    expect(target.report.mock.lastCall?.[0].title).toBe('저장 실패');
+    expect(target.report.mock.lastCall?.[0].title).toBe(
+      '변경 내용을 저장하지 못했습니다.',
+    );
     vi.mocked(waitingSavesCard).mock.lastCall?.[1].retry();
     expect(retrySaves).toHaveBeenCalledOnce();
     push({kind: 'save-recovered'});

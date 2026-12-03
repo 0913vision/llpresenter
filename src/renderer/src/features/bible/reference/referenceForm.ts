@@ -195,7 +195,7 @@ export function fieldReason(
     return fields.book.trim() !== '' &&
       !bookFound &&
       !parseReference(fields.book).ok
-      ? '입력한 이름과 일치하는 성경 책이 없습니다.'
+      ? '성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.'
       : undefined;
   }
   if (part === 'start' && lookup !== undefined) {

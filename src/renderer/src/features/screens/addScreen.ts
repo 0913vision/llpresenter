@@ -24,7 +24,7 @@ export function addScreen(
     throw new Error(limitReason('화면', MAX_TARGET_SCREENS));
   }
   if (screens.some(screen => screen.id === input.id)) {
-    throw new Error('화면 추가 실패');
+    throw new Error('화면을 추가하지 못했습니다.');
   }
   const name = defaultScreenName(input.kind, screens);
   const next = [

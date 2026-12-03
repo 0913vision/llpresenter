@@ -63,7 +63,7 @@ async function guarded(work: () => Promise<boolean>): Promise<boolean> {
 async function reopen(id: SongId, saved: Song): Promise<boolean> {
   const document = (await songDraftApi()?.songs.get(id)) ?? null;
   if (document === null) {
-    problem('저장한 곡 불러오기 실패');
+    problem('저장한 곡을 불러오지 못했습니다.');
     return false;
   }
   settleSongDraft(document, saved);
@@ -91,10 +91,12 @@ export function overwriteSong(): Promise<boolean> {
     if (id === undefined) {
       if (result?.ok === false && result.error.reason === 'duplicate-title') {
         problem(DUPLICATE_TITLE_REASON);
-      } else problem('곡 저장 실패', why(result));
+      } else problem('곡을 저장하지 못했습니다.', why(result));
       return false;
     }
-    if (result?.ok === false) problem('곡 파일 저장 실패', why(result));
+    if (result?.ok === false) {
+      problem('곡 파일을 저장하지 못했습니다.', why(result));
+    }
     return reopen(id, draft.song);
   });
 }
@@ -111,7 +113,7 @@ export function saveNewSong(
       song = await withPictureFiles(sent(draft));
     } catch (error) {
       console.error('Could not keep the pictures of a song', error);
-      problem('배경 가져오기 실패');
+      problem('배경을 가져오지 못했습니다.');
       return false;
     }
     const {title, slides} = song;
@@ -122,10 +124,12 @@ export function saveNewSong(
     });
     const id = savedId(result);
     if (id === undefined) {
-      problem('곡 저장 실패', why(result));
+      problem('곡을 저장하지 못했습니다.', why(result));
       return false;
     }
-    if (result?.ok === false) problem('곡 파일 저장 실패', why(result));
+    if (result?.ok === false) {
+      problem('곡 파일을 저장하지 못했습니다.', why(result));
+    }
     return reopen(id, draft.song);
   });
 }
@@ -146,7 +150,7 @@ export function saveSongAs(title: string): Promise<boolean> {
     });
     const id = savedId(result);
     if (id === undefined) {
-      problem('다른 이름으로 저장 실패', why(result));
+      problem('다른 이름으로 저장하지 못했습니다.', why(result));
       return false;
     }
     return reopen(id, song);

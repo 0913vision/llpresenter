@@ -70,7 +70,9 @@ export function useSplitSave({
         console.error('Could not save the verse split', cause);
         if (alive.current) {
           setProblem(
-            cause instanceof Error ? cause.message : '절 나누기 저장 실패',
+            cause instanceof Error
+              ? cause.message
+              : '절 나누기를 저장하지 못했습니다.',
           );
         }
       })

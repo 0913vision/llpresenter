@@ -5,7 +5,7 @@ export const USAGE_LABEL = '쓰는 곳';
 /** What a 쓰는 곳 line says while the places are being counted. */
 export const USAGE_LOADING = '쓰는 곳 확인 중';
 /** What a 쓰는 곳 line says when the places couldn't be counted. */
-export const USAGE_UNAVAILABLE = '쓰는 곳 확인 실패';
+export const USAGE_UNAVAILABLE = '쓰는 곳을 확인하지 못했습니다.';
 
 /** The line a delete question shows: `쓰는 곳: 예배 2곳`; nothing at 0. */
 export function usageMeta(count: number, where: string): readonly string[] {

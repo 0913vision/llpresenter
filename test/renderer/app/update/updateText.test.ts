@@ -1,17 +1,34 @@
 import {expect, it} from 'vitest';
+import {UPDATE_RETRY_REASON} from '@core/app';
 import {
   updateChoices,
   updateFacts,
   updateTitle,
 } from '@renderer/app/update/updateText';
 
-it('says the version, the step and the reason of a failed download', () => {
-  expect(
-    updateFacts(
-      {kind: 'error', stage: 'download', version: '1.2.3', reason: 'network'},
-      {outputsOn: false, asNotice: false},
-    ),
-  ).toEqual(['버전 1.2.3', '내려받기 실패', 'network']);
+it('puts the failed operation in the title and the reason before version metadata', () => {
+  const status = {
+    kind: 'error',
+    stage: 'download',
+    version: '1.2.3',
+    reason: '저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하십시오.',
+  } as const;
+  expect(updateTitle(status)).toBe('업데이트를 내려받지 못했습니다.');
+  expect(updateFacts(status, {outputsOn: false, asNotice: false})).toEqual([
+    status.reason,
+    '버전 1.2.3',
+  ]);
+});
+
+it('uses only the failed step and retry button when the cause is unknown', () => {
+  const status = {
+    kind: 'error',
+    stage: 'check',
+    reason: UPDATE_RETRY_REASON,
+  } as const;
+  expect(updateTitle(status)).toBe('업데이트를 확인하지 못했습니다.');
+  expect(updateFacts(status, {outputsOn: false, asNotice: false})).toEqual([]);
+  expect(updateChoices(status).label).toBe('다시 시도');
 });
 
 it('warns that the screens go off only for an update to take while they are on', () => {

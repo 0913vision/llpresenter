@@ -116,7 +116,9 @@ function QuickAddMenu({
       (cause: unknown) => {
         logFailure(api, 'Could not read the quick add source', cause);
         if (active) {
-          onProblem(warningNotice('quick:source', '항목 불러오기 실패'));
+          onProblem(
+            warningNotice('quick:source', '항목을 불러오지 못했습니다.'),
+          );
         }
       },
     );

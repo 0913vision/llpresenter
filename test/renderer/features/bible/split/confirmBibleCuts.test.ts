@@ -100,7 +100,7 @@ describe('confirmed cut writes', () => {
       {reference: {...reference, verse: 2}, text: '다 라'},
       [1],
     );
-    await expect(first).rejects.toThrow('절 나누기 저장 실패');
+    await expect(first).rejects.toThrow('절 나누기를 저장하지 못했습니다.');
     const saved = await second;
     expect(edit).toHaveBeenCalledTimes(2);
     const request = edit.mock.calls[1]?.[0];

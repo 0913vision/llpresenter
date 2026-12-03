@@ -32,15 +32,15 @@ function unavailable(
   service: Service | null | undefined,
 ): string | undefined {
   if (!state) return '유튜브 상태를 불러오는 중입니다.';
-  if (!state.signedIn) return 'Google 로그인이 필요합니다.';
+  if (!state.signedIn) return 'Google에 로그인하십시오.';
   if (!state.streamId) return '스트림을 선택하십시오.';
-  if (!service) return '열린 예배가 없습니다.';
+  if (!service) return '예배를 먼저 여십시오.';
   if (
     state.broadcastId &&
     state.lifecycle !== 'complete' &&
     state.serviceId !== service.id
   ) {
-    return '다른 예배의 방송이 진행 중입니다.';
+    return '다른 예배의 방송이 진행 중입니다. 해당 예배를 여십시오.';
   }
   return undefined;
 }

@@ -56,7 +56,7 @@ function chapterError(
   if (book && (!chapter || chapter > book.chapters)) {
     return rangeReason(1, book.chapters);
   }
-  if (!chapter) return '장을 확인하십시오.';
+  if (!chapter) return '올바른 장을 입력하십시오.';
   if (!counts) return LOADING_CHAPTER;
   return counts[chapter - 1] ? undefined : '역본에 없는 장';
 }
@@ -69,7 +69,7 @@ function startError(
   if (verseCount !== undefined && (!start || start > verseCount)) {
     return rangeReason(1, verseCount);
   }
-  if (!start) return '시작절을 확인하십시오.';
+  if (!start) return '올바른 시작 절을 입력하십시오.';
   return verseCount === undefined ? LOADING_CHAPTER : undefined;
 }
 
@@ -88,7 +88,7 @@ function endError(
     return rangeReason(Math.min(start ?? 1, verseCount), verseCount);
   }
   if (end === undefined || (start !== undefined && end < start)) {
-    return '끝절을 확인하십시오.';
+    return '시작 절과 같거나 그 뒤의 끝 절을 입력하십시오.';
   }
   return verseCount === undefined ? LOADING_CHAPTER : undefined;
 }

@@ -42,7 +42,7 @@ it('does not save again what was already written, nor for an edit that only has 
   expect(edit).not.toHaveBeenCalled();
 });
 
-it('says 예배 저장 실패 with the standard reason when the second save fails too', async () => {
+it('shows the failed save with the standard reason when the second save fails too', async () => {
   const {editing, notices} = setup(() =>
     Promise.resolve({
       ok: false,
@@ -57,7 +57,7 @@ it('says 예배 저장 실패 with the standard reason when the second save fail
   await expect(editing.save(applied(false))).resolves.toBe(false);
   expect(notices.map(notice => [notice.title, notice.meta])).toEqual([
     [
-      '예배 저장 실패',
+      '예배를 저장하지 못했습니다.',
       [
         '변경 내용을 파일에 저장할 수 없습니다.',
         '디스크 공간과 폴더 권한을 확인하십시오.',
@@ -80,8 +80,8 @@ it('says why an edit was refused, and logs a request that failed with its cause'
     editing.apply(() => Promise.reject(new Error('Invented failure'))),
   ).resolves.toBe(false);
   expect(notices.map(notice => notice.title)).toEqual([
-    '예배 변경 실패',
-    '예배 변경 실패',
+    '예배를 변경하지 못했습니다.',
+    '예배를 변경하지 못했습니다.',
   ]);
   expect(notices[0]?.meta).toEqual([
     '다른 곳에서 먼저 변경되었습니다.',

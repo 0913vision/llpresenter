@@ -10,11 +10,12 @@ const statuses: Record<RemoteErrorCode, number> = {
   'not-ready': 503,
 };
 const messages: Record<RemoteErrorCode, string> = {
-  'bad-request': '요청이 올바르지 않습니다.',
-  forbidden: '이 요청은 허용되지 않습니다.',
-  unknown: '요청한 항목을 찾을 수 없습니다.',
+  'bad-request': '요청을 처리하지 못했습니다. 요청 형식을 확인하십시오.',
+  forbidden: '요청을 처리하지 못했습니다. 이 요청을 실행할 권한이 없습니다.',
+  unknown: '요청한 항목을 찾지 못했습니다. 목록을 새로 고치십시오.',
   unavailable: '지금 실행할 수 없습니다.',
-  'not-ready': '진행 창이 아직 준비되지 않았습니다.',
+  'not-ready':
+    '요청을 처리하지 못했습니다. 진행 창이 아직 준비되지 않았습니다.',
 };
 
 /** Maps a failure to its HTTP status and JSON answer. */

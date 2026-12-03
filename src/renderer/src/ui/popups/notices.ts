@@ -43,7 +43,7 @@ export function noticeTime(now: Date = new Date()): string {
 }
 
 /**
- * A warning card made now, such as 예배 저장 실패 with the names it is about:
+ * A warning card made now, such as 예배를 저장하지 못했습니다. with the names it is about:
  * every part of the app reports a failure with this.
  */
 export function warningNotice(

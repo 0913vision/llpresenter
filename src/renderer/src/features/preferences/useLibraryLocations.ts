@@ -11,13 +11,15 @@ import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 const FOLDER_REFUSALS: Readonly<
   Record<Exclude<ChooseLocationFailure, 'canceled'>, string>
 > = {
-  'not-writable': '이 폴더에는 쓸 수 없음',
-  'outside-development': '개발용 폴더 밖은 쓸 수 없음',
-  'overlaps-backup': '백업 폴더와 겹치는 폴더',
+  'not-writable': '이 폴더에 파일을 저장할 수 없습니다.',
+  'outside-development':
+    '폴더를 지정하지 못했습니다. 개발용 폴더 안에서 선택하십시오.',
+  'overlaps-backup':
+    '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
   'settings-locked': NEWER_FILE_REASON,
 };
-const BACKUP_FAILED = '백업하지 못함';
-const BACKUP_OUTPUT_ON = '출력 중에는 백업 안 함';
+const BACKUP_FAILED = '백업하지 못했습니다.';
+const BACKUP_OUTPUT_ON = '백업하지 못했습니다. 출력을 끈 뒤 다시 시도하십시오.';
 
 /** What the 저장 page can read and ask for about the library folders. */
 export interface LibraryLocationsState {

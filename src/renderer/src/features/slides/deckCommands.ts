@@ -22,8 +22,8 @@ import {copySlides, slidesCopiedAs} from './slideClipboard';
 import type {SlideDeck} from './slideDeck';
 
 /** Why slides can't be added: the deck has as many slides as it may. */
-export const FULL_REASON = '슬라이드가 너무 많습니다.';
-const NOTHING_SELECTED = '선택한 슬라이드가 없습니다.';
+export const FULL_REASON = '슬라이드 수가 제한을 넘었습니다.';
+const NOTHING_SELECTED = '편집할 슬라이드를 선택하십시오.';
 
 /** Why slides can't be added to a deck. */
 export function addReason(deck: SlideDeck, count = 1): string | undefined {

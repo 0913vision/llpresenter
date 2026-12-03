@@ -27,10 +27,14 @@ async function saveConfirmedCuts(
   for (let attempt = 0; attempt < 3; attempt++) {
     const document = await api.get({name: 'bibleCuts'});
     if (document.name !== 'bibleCuts' || document.access !== 'editable') {
-      throw new Error('절 나누기 저장 실패');
+      throw new Error('절 나누기를 저장하지 못했습니다.');
     }
     const value = saveCuts(document.value, verse.reference, entry);
-    if (value === null) throw new Error('구절이 너무 많아 저장할 수 없습니다.');
+    if (value === null) {
+      throw new Error(
+        '절 나누기를 저장하지 못했습니다. 구절 수가 제한을 넘었습니다.',
+      );
+    }
     const result = await api.edit({
       type: 'settings.update',
       name: 'bibleCuts',
@@ -38,7 +42,11 @@ async function saveConfirmedCuts(
       value,
     });
     if (result.ok) return entry;
-    if (result.error.reason !== 'stale') throw new Error('절 나누기 저장 실패');
+    if (result.error.reason !== 'stale') {
+      throw new Error('절 나누기를 저장하지 못했습니다.');
+    }
   }
-  throw new Error('다른 창에서 절 나누기를 바꿨습니다.');
+  throw new Error(
+    '절 나누기를 저장하지 못했습니다. 다른 창에서 절 나누기를 변경했습니다.',
+  );
 }

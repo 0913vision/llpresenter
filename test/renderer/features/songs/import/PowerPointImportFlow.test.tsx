@@ -211,7 +211,7 @@ it('opens the song in the editor only once its backgrounds are there, without a 
   show();
   await waitFor(() =>
     expect(onProblem.mock.calls.at(-1)?.[0]).toMatchObject({
-      title: 'PowerPoint 읽는 중',
+      title: 'PowerPoint 파일을 읽고 있습니다.',
       meta: ['Invented.pptx'],
     }),
   );
@@ -245,7 +245,7 @@ it('opens nothing and frees the pictures when the import is cancelled while its 
   show();
   await waitFor(() => expect(onProblem).toHaveBeenCalled());
   const notice = onProblem.mock.calls.at(-1)?.[0];
-  expect(notice?.title).toBe('PowerPoint 읽는 중');
+  expect(notice?.title).toBe('PowerPoint 파일을 읽고 있습니다.');
 
   act(() => notice?.actions?.[0]?.onSelect());
   await coming.finish();
@@ -366,9 +366,9 @@ it('says what to do when PowerPoint does not answer', async () => {
     warnings(onProblem).map(notice => [notice.title, notice.meta]),
   ).toEqual([
     [
-      'PowerPoint가 응답하지 않아 배경을 가져오지 못했습니다.',
+      '배경을 가져오지 못했습니다.',
       [
-        '열린 PowerPoint의 대화 상자를 닫거나 PowerPoint를 모두 닫은 뒤 다시 가져오십시오.',
+        'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
       ],
     ],
   ]);
@@ -418,7 +418,7 @@ it('says that a chosen file is read, and lets it be cancelled', async () => {
   act(() => reading({fileName: '찬양.ppt'}));
   const [notice] = onProblem.mock.calls[0] ?? [];
   expect(notice).toMatchObject({
-    title: 'PowerPoint 읽는 중',
+    title: 'PowerPoint 파일을 읽고 있습니다.',
     meta: ['찬양.ppt'],
   });
   notice?.actions?.[0]?.onSelect();
@@ -442,7 +442,9 @@ it.each([
   show();
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(onProblem.mock.calls.map(([{title, meta}]) => [title, meta])).toEqual(
-    message === undefined ? [] : [['PowerPoint 가져오기 실패', [message]]],
+    message === undefined
+      ? []
+      : [['PowerPoint 파일을 가져오지 못했습니다.', [message]]],
   );
   expect(view().draft).toBeNull();
 });

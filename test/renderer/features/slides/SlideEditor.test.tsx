@@ -832,12 +832,12 @@ describe('the background of a slide', () => {
     );
     useMedia.setState({missing: new Set([warm])});
     renderEditor(slides);
-    const marked = row(1).querySelector('[title^="파일을 찾을 수 없습니다: "]');
+    const marked = row(1).querySelector('[title^="파일을 찾지 못했습니다: "]');
     expect(marked?.getAttribute('title')).toContain(
       useMedia.getState().items.find(item => item.id === warm)?.file,
     );
     expect(
-      row(2).querySelector('[title^="파일을 찾을 수 없습니다"]'),
+      row(2).querySelector('[title^="파일을 찾지 못했습니다: "]'),
     ).toBeNull();
     expect(row(1).querySelector('[data-state~="warning"]')).not.toBeNull();
     expect(row(2).querySelector('[data-state~="warning"]')).toBeNull();
@@ -857,7 +857,7 @@ describe('the background of a slide', () => {
         ),
       );
       expect(
-        row(1).querySelector('[title^="파일을 찾을 수 없습니다"]'),
+        row(1).querySelector('[title^="파일을 찾지 못했습니다: "]'),
       ).toBeNull();
       expect(row(1).querySelector('[data-state~="warning"]')).toBeNull();
     } finally {
@@ -877,7 +877,7 @@ describe('the background of a slide', () => {
     await openTab('디자인');
     expect(
       inspector().getByRole('img', {
-        name: /^배경 파일을 찾을 수 없습니다: 따뜻한 빛\./,
+        name: '배경 파일을 찾지 못했습니다: 따뜻한 빛. 다른 배경을 선택하십시오.',
       }),
     ).toBeTruthy();
     expect(

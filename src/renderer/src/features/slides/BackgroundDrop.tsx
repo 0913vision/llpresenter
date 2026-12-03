@@ -56,7 +56,7 @@ export function BackgroundDrop({
       return;
     }
     if (media.kind === 'audio') {
-      problem('오디오는 배경으로 사용할 수 없습니다.');
+      problem('오디오를 배경으로 사용할 수 없습니다.');
       return;
     }
     if (deck.readOnly) {

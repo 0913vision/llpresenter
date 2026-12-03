@@ -92,7 +92,7 @@ export class OAuth {
 
   private async refresh(): Promise<string> {
     const credentials = await this.options.store.read();
-    if (!credentials) throw new YoutubeError('Google 로그인이 필요합니다.');
+    if (!credentials) throw new YoutubeError('Google에 로그인하십시오.');
     const token = await this.exchange({
       client_id: credentials.clientId,
       client_secret: credentials.clientSecret,
@@ -127,13 +127,17 @@ export class OAuth {
       body: new URLSearchParams(fields),
     });
     if (!response.ok) {
-      throw new YoutubeError('Google 로그인에 실패했습니다.', {
+      throw new YoutubeError('Google에 로그인하지 못했습니다.', {
         cause: new YoutubeError(`HTTP ${response.status}`),
       });
     }
     const input: unknown = await response.json();
     const parsed = parseYoutubeToken(input);
-    if (!parsed.ok) throw new YoutubeError('로그인 응답이 올바르지 않습니다.');
+    if (!parsed.ok) {
+      throw new YoutubeError(
+        'Google에 로그인하지 못했습니다. 응답 형식이 올바르지 않습니다.',
+      );
+    }
     return parsed.value;
   }
 
@@ -169,7 +173,12 @@ export class OAuth {
     try {
       const result = new Promise<string>((resolve, reject) => {
         timer = setTimeout(
-          () => reject(new YoutubeError('로그인 시간이 초과되었습니다.')),
+          () =>
+            reject(
+              new YoutubeError(
+                'Google에 로그인하지 못했습니다. 로그인 시간이 초과되었습니다. 다시 로그인하십시오.',
+              ),
+            ),
           180000,
         );
         server.on('request', (request, response) => {
@@ -193,10 +202,10 @@ export class OAuth {
             .end(
               code
                 ? '로그인이 완료되었습니다. 이 창을 닫아도 됩니다.'
-                : '로그인이 취소되었습니다.',
+                : 'Google 로그인을 완료하지 못했습니다.',
             );
           if (code) resolve(code);
-          else reject(new YoutubeError('로그인이 취소되었습니다.'));
+          else reject(new YoutubeError('Google 로그인을 완료하지 못했습니다.'));
         });
       });
       await this.options.openBrowser(url.toString());

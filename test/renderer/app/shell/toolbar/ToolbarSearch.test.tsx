@@ -465,7 +465,10 @@ it('reports a result read that outlasts the lookup timeout', async () => {
     vi.useRealTimers();
   }
   expect(report).toHaveBeenCalledWith(
-    expect.objectContaining({title: '곡 불러오기 실패', meta: ['새벽빛']}),
+    expect.objectContaining({
+      title: '곡을 불러오지 못했습니다.',
+      meta: ['새벽빛'],
+    }),
   );
   expect(useShow.getState().librarySong).toBeNull();
 });
@@ -497,7 +500,7 @@ it.each(['source-change', 'unmount'] as const)(
 
 it.each([
   {failure: 'missing', title: '곡을 찾을 수 없습니다.'},
-  {failure: 'rejected', title: '곡 불러오기 실패'},
+  {failure: 'rejected', title: '곡을 불러오지 못했습니다.'},
 ])(
   'reports a $failure source through its problem handler',
   async ({failure, title}) => {

@@ -296,7 +296,7 @@ it('reports a refused inline rename and keeps the original service', async () =>
   fireEvent.keyDown(field, {key: 'Enter', code: 'Enter'});
   await waitFor(() =>
     expect(onProblem).toHaveBeenCalledWith(
-      expect.objectContaining({title: '이름 바꾸기 실패'}),
+      expect.objectContaining({title: '이름을 바꾸지 못했습니다.'}),
     ),
   );
   expect(screen.getByDisplayValue('저장할 수 없는 이름')).toBe(field);

@@ -390,7 +390,9 @@ describe('the screen properties', () => {
 
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '같은 이름의 화면이 있습니다.'}),
+        expect.objectContaining({
+          title: '같은 이름의 화면이 있습니다. 다른 이름을 입력하십시오.',
+        }),
       ),
     );
     expect(edits).toHaveLength(1);

@@ -230,7 +230,7 @@ describe('media preview player', () => {
       expect(
         (await hoverForTooltip(screen.getByRole('button', {name})))
           ?.textContent,
-      ).toBe('파일 없음');
+      ).toBe('미디어 파일을 찾을 수 없습니다. 다시 연결하십시오.');
     },
   );
   it('plays a video in this window from its media URL and pauses it', () => {

@@ -248,7 +248,7 @@ describe('screen creation and group outputs', () => {
     );
     fireEvent.click(screen.getByRole('menuitem', {name: '사용'}));
     expect(onProblem).toHaveBeenCalledWith(
-      expect.objectContaining({title: '화면 출력 변경 실패'}),
+      expect.objectContaining({title: '화면 출력을 변경하지 못했습니다.'}),
     );
     expect(useLive.getState().state?.outputs[MAIN_ID]).toBeUndefined();
   });
@@ -295,8 +295,11 @@ describe('screen creation and group outputs', () => {
   });
 
   it.each([
-    {draft: '', reason: '이름을 적어야 저장할 수 있습니다.'},
-    {draft: '방송 화면', reason: '같은 이름의 화면이 있습니다.'},
+    {draft: '', reason: '이름을 입력하십시오.'},
+    {
+      draft: '방송 화면',
+      reason: '같은 이름의 화면이 있습니다. 다른 이름을 입력하십시오.',
+    },
   ])(
     'shows inline draft validation for $reason before committing',
     async ({draft, reason}) => {

@@ -202,7 +202,7 @@ describe('ImportItemsDialog', () => {
     expect(screen.getByRole('option', {name: /지난 주일 예배/})).toBeDefined();
     expect(importButton().getAttribute('aria-disabled')).toBe('true');
     const tooltip = await hoverForTooltip(importButton());
-    expect(tooltip?.textContent).toBe('항목을 골라야 가져올 수 있습니다.');
+    expect(tooltip?.textContent).toBe('가져올 항목을 선택하십시오.');
   });
 
   it('appends the checked items to the open service without an output command', async () => {
@@ -409,7 +409,7 @@ describe('ImportItemsDialog', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(edits).toHaveLength(2);
     expect(onProblem.mock.calls[1]?.[0]).toMatchObject({
-      title: '항목 가져오기 실패',
+      title: '항목을 가져오지 못했습니다.',
     });
     expect(onClose).not.toHaveBeenCalled();
   });

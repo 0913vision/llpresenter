@@ -64,7 +64,7 @@ describe('the reason a passage field shows', () => {
         fields: {...fields, book: '없는책'},
         bookFound: false,
       }),
-    ).toBe('입력한 이름과 일치하는 성경 책이 없습니다.');
+    ).toBe('성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.');
     expect(fieldReason('book', {...base, fields})).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe('the reason a passage field shows', () => {
       fieldReason('start', {...base, fields, lookup: {code: 'omitted'}}),
     ).toBe('이 역본에 없는 절');
     expect(fieldReason('start', {...base, fields, lookup: {code: 'io'}})).toBe(
-      '구절 불러오기 실패',
+      '구절을 불러오지 못했습니다.',
     );
   });
 

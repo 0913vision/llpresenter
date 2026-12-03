@@ -154,7 +154,7 @@ describe('update presentation', () => {
     };
     const view = setup(snapshot);
     expect((await screen.findByRole('alertdialog')).textContent).toContain(
-      '내려받기 실패',
+      '업데이트를 내려받지 못했습니다.',
     );
     fireEvent.click(screen.getByRole('button', {name: '다시 시도'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'retry'});

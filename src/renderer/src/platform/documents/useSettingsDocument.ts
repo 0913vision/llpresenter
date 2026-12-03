@@ -1,4 +1,5 @@
 import {rendererErrorEntry} from '@core/schema/app/ipcPayloads';
+import {objectParticle} from '@core/common/korean';
 import {useContext, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import type {LlpApi} from '@contracts/ipc/api';
@@ -128,7 +129,7 @@ export function useApiSettingsDocument<TName extends SettingsName>({
         key: `screens:load:${name}`,
         kind: 'warning',
         icon: 'warning',
-        title: `${title} 불러오기 실패`,
+        title: `${title}${objectParticle(title)} 불러오지 못했습니다.`,
         time: noticeTime(),
       });
     };

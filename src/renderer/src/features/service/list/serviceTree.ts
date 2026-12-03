@@ -39,7 +39,10 @@ function rowOf(
 ): Pick<TreeRow, 'label' | 'icon'> {
   if (isItemOfKind(item, 'header')) return {label: item.name};
   if (!hasSlides(item)) {
-    return {label: '알 수 없는 항목', icon: iconByKind.unknown};
+    return {
+      label: '이 항목은 현재 버전에서 지원하지 않습니다.',
+      icon: iconByKind.unknown,
+    };
   }
   const label =
     item.kind === 'song'

@@ -74,7 +74,7 @@ const BIND_ERROR_REASONS = new Set([
 
 class MissingItemIdError extends YoutubeError {
   constructor() {
-    super('YouTube 응답이 올바르지 않습니다.', {
+    super('YouTube 응답을 읽지 못했습니다. 응답 형식이 올바르지 않습니다.', {
       cause: new YoutubeError(MISSING_ITEM_ID),
     });
   }
@@ -293,7 +293,11 @@ export class YoutubeClient {
     settings: Pick<BroadcastSettings, 'title' | 'description' | 'privacy'>,
   ): Promise<YoutubeItem> {
     const existing = await this.broadcast(id);
-    if (!existing) throw new YoutubeError('방송을 찾을 수 없습니다.');
+    if (!existing) {
+      throw new YoutubeError(
+        '방송을 찾지 못했습니다. 다른 방송을 선택하십시오.',
+      );
+    }
     return this.call('liveBroadcasts', 'PUT', {
       read: readItem,
       query: {part: 'snippet,status'},
@@ -380,7 +384,9 @@ export class YoutubeClient {
         });
       }
       if (!parsed.ok && reply !== 'ignored') {
-        throw new YoutubeError('YouTube 응답이 올바르지 않습니다.');
+        throw new YoutubeError(
+          'YouTube 응답을 읽지 못했습니다. 응답 형식이 올바르지 않습니다.',
+        );
       }
       const result = read(parsed.ok && reply !== 'ignored' ? parsed.value : {});
       entry.broadcastId ||= result.broadcastId ?? '';
@@ -408,18 +414,18 @@ function readItem(response: YoutubeResponse): ReadResult<YoutubeItem> {
 function koreanReason(reason: string | undefined): string {
   switch (reason) {
     case 'quotaExceeded':
-      return 'YouTube 요청 할당량을 초과했습니다.';
+      return 'YouTube 요청을 처리하지 못했습니다. 요청 한도를 초과했습니다.';
     case 'forbidden':
     case 'insufficientPermissions':
-      return 'YouTube에서 요청 권한을 거부했습니다.';
+      return 'YouTube 요청을 처리하지 못했습니다. YouTube에서 이 요청을 거부했습니다.';
     case 'liveStreamNotReady':
     case 'errorStreamInactive':
-      return 'OBS에서 방송 신호를 보내고 있지 않습니다.';
+      return '방송 상태를 전환하지 못했습니다. YouTube에 들어오는 방송 신호가 없습니다. 방송 신호를 확인하십시오.';
     case 'invalidTransition':
-      return '현재 방송 상태에서 전환할 수 없습니다.';
+      return '방송 상태를 전환하지 못했습니다. 현재 방송 상태에서는 이 전환을 할 수 없습니다.';
     case undefined:
-      return 'YouTube 요청에 실패했습니다.';
+      return 'YouTube 요청을 처리하지 못했습니다.';
     default:
-      return 'YouTube 요청에 실패했습니다.';
+      return 'YouTube 요청을 처리하지 못했습니다.';
   }
 }

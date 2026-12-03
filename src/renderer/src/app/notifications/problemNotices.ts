@@ -20,7 +20,7 @@ export const LAUNCH_FAILED_KEY = 'launch-failed';
 const UNNAMED_MACRO = '이름 없는 매크로';
 
 /**
- * The 파일 읽기 실패 card for the skipped files, in the order they came:
+ * The card for the skipped files, in the order they came:
  * the first name, and how many more there are (spec 08, "File can't be
  * read"). Gives nothing when no file was skipped.
  */
@@ -34,7 +34,10 @@ export function skippedFilesCard(
     key: SKIPPED_FILES_KEY,
     kind: 'warning',
     icon: 'filex',
-    title: '파일 읽기 실패',
+    title:
+      names.length === 1
+        ? '파일을 읽지 못했습니다.'
+        : '일부 파일을 읽지 못했습니다.',
     time,
     meta: [nameWithMore(first, names.length), '건너뜀'],
   };
@@ -56,7 +59,7 @@ export function waitingSavesCard(
     key: WAITING_SAVES_KEY,
     kind: 'warning',
     icon: 'warning',
-    title: '저장 실패',
+    title: '변경 내용을 저장하지 못했습니다.',
     time,
     meta: [nameWithMore(name, count)],
     actions: [{icon: 'refresh', label: '다시 시도', onSelect: retry}],
@@ -64,7 +67,7 @@ export function waitingSavesCard(
 }
 
 /**
- * The 매크로 적용 실패 card for a dispatch that was dropped whole (spec 08);
+ * The warning for a macro dispatch that was dropped whole (spec 08);
  * the same 매크로 again replaces its card.
  */
 export function macroDroppedCard(
@@ -75,7 +78,7 @@ export function macroDroppedCard(
     key: `macro-dropped:${macroId}`,
     kind: 'warning',
     icon: 'macro',
-    title: '매크로 적용 실패',
+    title: '매크로를 적용하지 못했습니다.',
     time,
     meta: [name === '' ? UNNAMED_MACRO : name],
   };
@@ -100,22 +103,21 @@ export function backupFailedCard(
 }
 
 /**
- * The 제어 창 다시 불러옴 information card after the control window's renderer
- * died and loaded again (spec 08); it closes by itself.
+ * Reports when the control window loads again after a renderer crash (spec 08).
  */
 export function controlReloadedCard(time: string): Notice {
   return {
     key: CONTROL_RELOADED_KEY,
     kind: 'info',
     icon: 'refresh',
-    title: '제어 창 다시 불러옴',
+    title: '제어 창을 다시 불러왔습니다.',
     time,
     meta: ['출력은 그대로'],
   };
 }
 
 /**
- * The 시작 준비 실패 card for a launch in which tasks failed or did not end in
+ * The warning for a launch in which tasks failed or did not end in
  * time, with what they prepare.
  */
 export function launchFailedCard(
@@ -126,7 +128,7 @@ export function launchFailedCard(
     key: LAUNCH_FAILED_KEY,
     kind: 'warning',
     icon: 'warning',
-    title: '시작 준비 실패',
+    title: '프로그램 시작 준비를 마치지 못했습니다.',
     time,
     meta: [tasks.map(launchTaskName).join(', ')],
     actions: [{icon: 'folder', label: '로그 폴더 열기', onSelect: openLogs}],
@@ -143,16 +145,18 @@ export function ndiCard(
 ): Notice {
   switch (kind) {
     case 'ndi-runtime-missing':
-      return warningNotice(kind, 'NDI Runtime을 찾을 수 없습니다.', [
+      return warningNotice(kind, 'NDI로 출력하지 못했습니다.', [
+        'NDI Runtime을 찾을 수 없습니다.',
         '캡처용 창을 사용할 수 있습니다.',
       ]);
     case 'ndi-gpu-fallback':
-      return warningNotice(
-        kind,
-        '하드웨어 가속을 쓸 수 없어 일반 방식으로 보냅니다.',
-      );
+      return warningNotice(kind, '하드웨어 가속으로 출력하지 못했습니다.', [
+        '일반 방식으로 보내고 있습니다.',
+      ]);
     case 'ndi-failed':
-      return warningNotice(kind, 'NDI 출력 실패', ['캡처용 창으로 표시 중']);
+      return warningNotice(kind, 'NDI 출력을 시작하지 못했습니다.', [
+        '캡처용 창으로 표시 중',
+      ]);
   }
 }
 
@@ -163,7 +167,9 @@ export function protectionWriteCard(
 ): Notice {
   return warningNotice(
     key,
-    target === 'record' ? '진행 복구 기록 저장 실패' : '이전 판 저장 실패',
+    target === 'record'
+      ? '진행 복구 기록을 저장하지 못했습니다.'
+      : '이전 판을 저장하지 못했습니다.',
   );
 }
 

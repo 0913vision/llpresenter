@@ -37,7 +37,7 @@ const back: Notice = {
   key: 'screen:main',
   kind: 'info',
   icon: 'monitor',
-  title: '본 모니터 다시 연결됨',
+  title: '본 모니터가 다시 연결되었습니다.',
   time: '11:26',
   meta: ['모니터 2'],
 };
@@ -71,7 +71,7 @@ describe('NotificationCard', () => {
   it('reports information as a status', () => {
     render(<NotificationCard notice={back} onClose={() => {}} />);
     expect(
-      screen.getByRole('status', {name: '본 모니터 다시 연결됨'}),
+      screen.getByRole('status', {name: '본 모니터가 다시 연결되었습니다.'}),
     ).toBeDefined();
   });
 
@@ -115,7 +115,10 @@ describe('NotificationCard', () => {
     const onClose = vi.fn<(key: string) => void>();
     render(
       <NotificationCard
-        notice={warningNotice('bible-panel:translation', '역본 불러오기 실패')}
+        notice={warningNotice(
+          'bible-panel:translation',
+          '역본을 불러오지 못했습니다.',
+        )}
         onClose={onClose}
       />,
     );

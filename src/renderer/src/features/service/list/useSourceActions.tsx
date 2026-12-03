@@ -49,7 +49,7 @@ type SourceActionsApi = Pick<
 
 const problemTitles = {
   rename: RENAME_FAILED,
-  delete: '삭제 실패',
+  delete: '항목을 삭제하지 못했습니다.',
 } as const;
 
 function kindName(source: NamedSource): string {
@@ -92,7 +92,10 @@ function deletedNotice(
     key: `source-actions:deleted:${row.source.id}`,
     kind: 'info',
     icon: 'trash',
-    title: row.source.kind === 'template' ? '템플릿을 삭제함' : '예배를 삭제함',
+    title:
+      row.source.kind === 'template'
+        ? '템플릿을 삭제했습니다.'
+        : '예배를 삭제했습니다.',
     time: noticeTime(),
     meta: [row.name],
     actions: [{icon: 'undo', label: '되돌리기', onSelect: () => restore(row)}],
@@ -200,7 +203,7 @@ export function useSourceActions({
           onProblem(
             warningNotice(
               `source-actions:restore:${row.source.id}`,
-              '되돌리기 실패',
+              '변경을 되돌리지 못했습니다.',
               [row.name],
             ),
           );

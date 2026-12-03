@@ -15,7 +15,11 @@ import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivac
 import {logFailure} from '@renderer/platform/logFailure';
 import {Button} from '@renderer/ui/buttons/Button';
 import {PropertyControl, PropertyRow} from '@renderer/ui/panels/PropertyRow';
-import {invalidMetadata, saveBroadcastTemplate} from './broadcastMetadata';
+import {
+  broadcastMetadataReason,
+  invalidMetadata,
+  saveBroadcastTemplate,
+} from './broadcastMetadata';
 import {TemplateField} from './TemplateField';
 import {worshipSnapshot} from './worshipSnapshot';
 import styles from './YoutubeTab.module.css';
@@ -50,7 +54,7 @@ export function NewBroadcast({
   const {run, busy} = connection;
   const pending = busy || saving;
   const locked = pending || readOnly;
-  const invalid = invalidMetadata(title, description);
+  const metadataReason = broadcastMetadataReason(title, description);
 
   function save(onSaved?: () => void): void {
     const api = window.llp;
@@ -152,12 +156,8 @@ export function NewBroadcast({
             <Button
               size="sm"
               variant="primary"
-              disabled={pending || invalid}
-              title={
-                invalid
-                  ? '방송 제목은 1~100자, 설명은 5,000자까지 입력하십시오.'
-                  : undefined
-              }
+              disabled={pending || metadataReason !== undefined}
+              title={metadataReason}
               onClick={create}
             >
               방송 생성

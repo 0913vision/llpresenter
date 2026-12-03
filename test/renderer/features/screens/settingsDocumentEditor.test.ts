@@ -32,7 +32,7 @@ it('retains applied revisions but requires disk success for rename completion', 
         baseRevision: base.revision,
       }),
       report,
-      failureTitle: '저장 실패',
+      failureTitle: '변경 내용을 저장하지 못했습니다.',
       logMessage: 'Could not save themes',
     },
   );
@@ -73,7 +73,7 @@ it('writes an unchanged retry at the applied revision until saving succeeds', as
         baseRevision: base.revision,
       }),
       report: vi.fn(),
-      failureTitle: '저장 실패',
+      failureTitle: '변경 내용을 저장하지 못했습니다.',
       logMessage: 'Could not save themes',
     },
   );

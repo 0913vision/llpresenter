@@ -15,6 +15,8 @@ import styles from './MediaPreviewPlayer.module.css';
 
 const AUDIO_ICON_SIZE = 28;
 const MAX_VOLUME = 100;
+const MISSING_MEDIA_REASON =
+  '미디어 파일을 찾을 수 없습니다. 다시 연결하십시오.';
 
 export interface MediaPreviewPlayerProps {
   readonly item: MediaItem;
@@ -227,7 +229,7 @@ export function MediaPreviewPlayer({
             icon={playing ? 'pause' : 'play'}
             label={playing ? '일시 정지' : '재생'}
             disabled={!playable}
-            title={missing ? '파일 없음' : undefined}
+            title={missing ? MISSING_MEDIA_REASON : undefined}
             onClick={toggle}
           />
           <span className={styles.time}>{durationText(position)}</span>
@@ -247,7 +249,7 @@ export function MediaPreviewPlayer({
           icon="folderopen"
           label="파일 위치 열기"
           disabled={missing}
-          title={missing ? '파일 없음' : undefined}
+          title={missing ? MISSING_MEDIA_REASON : undefined}
           onClick={onReveal}
         />
       </div>

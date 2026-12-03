@@ -4,7 +4,7 @@ import type {CloseFlush, CloseFlushView} from './closeFlush';
 
 const TITLES: Readonly<Record<Exclude<CloseFlushView, 'hidden'>, string>> = {
   saving: '저장 중',
-  failed: '저장 실패',
+  failed: '변경 내용을 저장하지 못했습니다.',
 };
 
 /**

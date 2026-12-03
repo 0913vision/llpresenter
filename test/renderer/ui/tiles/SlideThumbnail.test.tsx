@@ -258,7 +258,7 @@ describe('SlideThumbnail', () => {
       missingFileText(path),
     );
     expect(missingFileText(path)).toBe(
-      '파일을 찾을 수 없습니다: D:\\예배 미디어\\광고\\11월 1일 광고.png',
+      '파일을 찾지 못했습니다: D:\\예배 미디어\\광고\\11월 1일 광고.png',
     );
   });
 

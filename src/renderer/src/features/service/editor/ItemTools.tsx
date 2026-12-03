@@ -106,7 +106,9 @@ function PassageTools({
     setChoosing(false);
     changePassage(item, passage, report).catch((error: unknown) => {
       console.error('Could not change a passage', error);
-      report(warningNotice('bible-passage', '성경 구절 변경 실패'));
+      report(
+        warningNotice('bible-passage', '성경 구절을 변경하지 못했습니다.'),
+      );
     });
   };
   return (

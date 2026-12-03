@@ -49,7 +49,10 @@ export function useMediaDurations(
     const report = (_cause: unknown, pushed: boolean): void => {
       if (alive && !pushed) {
         onProblem(
-          warningNotice('service-order:details', '예배 정보 불러오기 실패'),
+          warningNotice(
+            'service-order:details',
+            '예배 정보를 불러오지 못했습니다.',
+          ),
         );
       }
     };

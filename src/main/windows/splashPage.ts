@@ -56,7 +56,7 @@ const SCRIPT = `
       const task = tasks[current];
       const counted = task !== undefined && task.counted && task.total > 0 ? ' ' + task.done + '/' + task.total : '';
       says.className = failed.length > 0 ? 'failed' : '';
-      if (failed.length > 0) says.textContent = failed[failed.length - 1].name + ' 준비 실패';
+      if (failed.length > 0) says.textContent = failed[failed.length - 1].name + ' 준비를 마치지 못했습니다.';
       else if (task !== undefined) says.textContent = task.label + counted;
       requestAnimationFrame(draw);
     };

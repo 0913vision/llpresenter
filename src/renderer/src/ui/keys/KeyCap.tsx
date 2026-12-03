@@ -17,7 +17,7 @@ export function formatShortcut(keys: readonly string[]): string {
 
 /** The tooltip of a shortcut that another command also uses. */
 export function conflictText(command: string): string {
-  return `${command}${withParticle(command)} 겹침`;
+  return `${command}${withParticle(command)} 같은 키를 사용합니다.`;
 }
 
 /** A shortcut as it is, changed from its default, or in conflict. */

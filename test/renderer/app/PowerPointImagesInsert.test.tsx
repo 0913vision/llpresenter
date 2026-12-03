@@ -163,7 +163,7 @@ it('says where it stopped when the order refuses the item, and logs why', async 
   });
   const {write, release} = setUp();
   expect(
-    await screen.findByText('PowerPoint 이미지 가져오기 실패'),
+    await screen.findByText('PowerPoint 이미지를 가져오지 못했습니다.'),
   ).toBeDefined();
   expect(screen.getByText('예배 순서에 넣지 못했습니다.')).toBeDefined();
   expect(JSON.stringify(write.mock.calls)).toContain('read-only');
@@ -175,7 +175,7 @@ it('asks for an open service it can change before it draws anything', async () =
   const {report, onDone} = setUp();
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(report).toHaveBeenCalledWith(
-    expect.objectContaining({title: '열린 예배가 필요합니다.'}),
+    expect.objectContaining({title: '슬라이드 그림을 가져오지 못했습니다.'}),
   );
   expect(insertItems).not.toHaveBeenCalled();
 });

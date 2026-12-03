@@ -86,7 +86,7 @@ export function useVerseSplit(
       theme: slide?.theme,
     });
     if (split == null) {
-      report(warningNotice('bible-split', '성경 구절 나누기 실패'));
+      report(warningNotice('bible-split', '성경 구절을 나누지 못했습니다.'));
       return;
     }
     setCut({split, reference: verse});

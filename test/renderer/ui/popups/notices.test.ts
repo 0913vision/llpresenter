@@ -27,10 +27,13 @@ describe('addNotice', () => {
 
   it('replaces the card with the same cause instead of stacking another', () => {
     const lost = notice('screen:stage', 'warning');
-    const back = {...notice('screen:stage'), title: '무대 모니터 다시 연결됨'};
+    const back = {
+      ...notice('screen:stage'),
+      title: '무대 모니터가 다시 연결되었습니다.',
+    };
     const stack = addNotice(addNotice([notice('x'), lost], notice('y')), back);
     expect(keys(stack)).toEqual(['screen:stage', 'y', 'x']);
-    expect(stack[0]?.title).toBe('무대 모니터 다시 연결됨');
+    expect(stack[0]?.title).toBe('무대 모니터가 다시 연결되었습니다.');
   });
 
   it('closes the oldest information card first beyond three cards', () => {

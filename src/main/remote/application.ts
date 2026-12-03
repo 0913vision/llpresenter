@@ -220,7 +220,7 @@ export class RemoteApplication implements RemoteServerPort {
       return {
         ok: false,
         code: 'unavailable',
-        message: '메시지의 빈칸을 먼저 입력해야 합니다.',
+        message: '메시지의 빈칸을 채우십시오.',
       };
     }
     return this.dispatch({
@@ -240,7 +240,7 @@ export class RemoteApplication implements RemoteServerPort {
       ? {
           ok: false,
           code: 'unavailable',
-          message: '표시 중인 메시지가 없습니다.',
+          message: '메시지를 지우지 못했습니다. 표시 중인 메시지가 없습니다.',
         }
       : this.dispatch({
           type: 'overlay.clear',

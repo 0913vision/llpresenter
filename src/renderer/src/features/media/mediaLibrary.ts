@@ -245,7 +245,10 @@ export class MediaLibrary {
       {type: 'media.playlist.create', kind},
       {
         log: 'Creating a playlist was refused',
-        notice: warningNotice('media-view:playlist', '재생목록 만들기 실패'),
+        notice: warningNotice(
+          'media-view:playlist',
+          '재생목록을 만들지 못했습니다.',
+        ),
       },
     );
     return result === null ? null : createdId(result);
@@ -262,7 +265,10 @@ export class MediaLibrary {
       {type: 'media.duplicate', mediaId},
       {
         log: 'Copying the media was refused',
-        notice: warningNotice('media-view:duplicate', '미디어 복제 실패'),
+        notice: warningNotice(
+          'media-view:duplicate',
+          '미디어를 복제하지 못했습니다.',
+        ),
       },
     );
     return result === null ? null : createdId(result);
@@ -280,7 +286,7 @@ export class MediaLibrary {
         log: 'Copying the playlist was refused',
         notice: warningNotice(
           'media-view:playlist-duplicate',
-          '재생목록 복제 실패',
+          '재생목록을 복제하지 못했습니다.',
         ),
       },
     );
@@ -311,9 +317,11 @@ export class MediaLibrary {
       return true;
     }
     this.onProblem(
-      warningNotice('media-view:playlist-name', '재생목록 이름 바꾸기 실패', [
-        playlist.name,
-      ]),
+      warningNotice(
+        'media-view:playlist-name',
+        '재생목록 이름을 바꾸지 못했습니다.',
+        [playlist.name],
+      ),
     );
     return false;
   }
@@ -359,9 +367,11 @@ export class MediaLibrary {
       return;
     }
     this.onProblem(
-      warningNotice(`media-view:leave:${mediaId}`, '재생목록에서 빼기 실패', [
-        name,
-      ]),
+      warningNotice(
+        `media-view:leave:${mediaId}`,
+        '미디어를 재생목록에서 빼지 못했습니다.',
+        [name],
+      ),
     );
   }
 
@@ -378,7 +388,7 @@ export class MediaLibrary {
         log: 'Deleting media was refused',
         notice: warningNotice(
           `media-view:delete:${mediaId}`,
-          '미디어 삭제 실패',
+          '미디어를 삭제하지 못했습니다.',
           [name],
         ),
       },
@@ -427,7 +437,7 @@ export class MediaLibrary {
     this.refused('Changing media history was refused', result.error.message);
     this.onProblem(
       withFailureReason(
-        warningNotice('media-view:history', '미디어 변경 실패'),
+        warningNotice('media-view:history', '미디어를 변경하지 못했습니다.'),
         result.error.reason,
       ),
     );
@@ -505,7 +515,7 @@ export class MediaLibrary {
         log: 'Deleting a playlist was refused',
         notice: warningNotice(
           'media-view:playlist-delete',
-          '재생목록 삭제 실패',
+          '재생목록을 삭제하지 못했습니다.',
           [playlist.name],
         ),
       },
@@ -543,7 +553,7 @@ export class MediaLibrary {
         log: 'Changing media properties was refused',
         notice: warningNotice(
           `media-view:props:${mediaId}`,
-          '미디어 속성 저장 실패',
+          '미디어 속성을 저장하지 못했습니다.',
           [item.name],
         ),
       },
@@ -580,7 +590,7 @@ export class MediaLibrary {
         log: 'Renaming media was refused',
         notice: warningNotice(
           `media-view:rename:${mediaId}`,
-          '미디어 이름 바꾸기 실패',
+          '미디어 이름을 바꾸지 못했습니다.',
           [item.name],
         ),
       },
@@ -614,7 +624,7 @@ export class MediaLibrary {
         log: 'Stopping a media copy was refused',
         notice: warningNotice(
           `media-view:cancel:${mediaId}`,
-          '복사 멈추기 실패',
+          '복사를 멈추지 못했습니다.',
           [name],
         ),
       },
@@ -636,7 +646,7 @@ export class MediaLibrary {
           log: 'Relinking media was refused',
           notice: warningNotice(
             `media-view:relink:${mediaId}`,
-            '다시 연결 실패',
+            '미디어 파일을 다시 연결하지 못했습니다.',
             [name],
           ),
         },

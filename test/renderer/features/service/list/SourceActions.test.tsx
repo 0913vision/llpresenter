@@ -272,7 +272,7 @@ describe('the service source menu', () => {
     await userEvent.click(screen.getByRole('button', {name: '저장'}));
     await waitFor(() => expect(onProblem).toHaveBeenCalled());
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '이름 바꾸기 실패',
+      title: '이름을 바꾸지 못했습니다.',
     });
     expect(screen.getByRole('dialog', {name: /이름 바꾸기$/})).toBeDefined();
   });
@@ -318,7 +318,7 @@ describe('the service source menu', () => {
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: 'info',
-          title: '템플릿을 삭제함',
+          title: '템플릿을 삭제했습니다.',
           meta: [expect.stringMatching(/^주일 예배/)],
         }),
       ),

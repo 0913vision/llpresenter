@@ -130,7 +130,7 @@ describe('the page of the launch window', () => {
     const {launch, draw, says} = open();
     launch.end('files', true);
     const shown = draw(600);
-    expect(says()).toBe('곡과 예배 파일 준비 실패');
+    expect(says()).toBe('곡과 예배 파일 준비를 마치지 못했습니다.');
     expect(shown.at(-1)).toBeGreaterThan(0.4);
   });
 

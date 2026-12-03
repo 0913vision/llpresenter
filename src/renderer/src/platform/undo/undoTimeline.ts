@@ -213,7 +213,7 @@ export function undoFailure(kind: 'undo' | 'redo', what: string): Notice {
     key: `undo:${what}`,
     kind: 'warning',
     icon: 'warning',
-    title: `${what} ${kind === 'undo' ? '실행 취소' : '다시 실행'} 실패`,
+    title: `${what} 작업을 ${kind === 'undo' ? '되돌리지' : '다시 실행하지'} 못했습니다.`,
     time: noticeTime(),
   };
 }

@@ -94,7 +94,7 @@ it('renames by ID, retains an unsaved draft and keeps the current run unchanged'
   expect(useLive.getState().state).toBe(before);
   expect(f.send).not.toHaveBeenCalled();
   expect(notice).toHaveBeenCalledWith(
-    expect.objectContaining({title: '타이머 이름 저장 실패'}),
+    expect.objectContaining({title: '타이머 이름을 저장하지 못했습니다.'}),
   );
 });
 

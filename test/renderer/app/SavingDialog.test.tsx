@@ -47,7 +47,9 @@ it('shows nothing, then 저장 중 with 다시 시도 off, then 저장할 수 �
     finish(false);
     await Promise.resolve();
   });
-  expect(screen.getByRole('alertdialog', {name: '저장 실패'})).toBeTruthy();
+  expect(
+    screen.getByRole('alertdialog', {name: '변경 내용을 저장하지 못했습니다.'}),
+  ).toBeTruthy();
   const retry = screen.getByRole('button', {name: '다시 시도'});
   expect(retry.getAttribute('aria-disabled')).toBeNull();
   expect(document.activeElement).toBe(retry);

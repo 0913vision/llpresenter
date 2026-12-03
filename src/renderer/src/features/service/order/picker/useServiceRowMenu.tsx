@@ -79,7 +79,12 @@ export function useServiceRowMenu(
       })
       .then(done => {
         if (!done) {
-          onProblem(warningNotice('service-row:duplicate', '예배 복제 실패'));
+          onProblem(
+            warningNotice(
+              'service-row:duplicate',
+              '예배를 복제하지 못했습니다.',
+            ),
+          );
         }
       })
       .catch((cause: unknown) => {

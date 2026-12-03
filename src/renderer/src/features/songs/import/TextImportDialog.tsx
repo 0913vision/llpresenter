@@ -151,7 +151,7 @@ export function TextImportDialog({
               : preview.pending
                 ? '미리보기 준비 중'
                 : preview.draft === null
-                  ? '가져올 슬라이드가 없습니다.'
+                  ? '가져올 슬라이드가 없습니다. 슬라이드 내용을 입력하십시오.'
                   : undefined),
           onSelect: () => {
             if (!reading && draft && draftReason === undefined) {

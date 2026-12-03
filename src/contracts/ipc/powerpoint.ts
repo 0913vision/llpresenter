@@ -33,7 +33,10 @@ export const powerpointEndpoints = {
   >('import:powerpoint:images:store', {
     request: parsePowerPointOwnedImagesRequest,
     reply: parsePowerPointOwnedImagesResult,
-    refuse: () => ({ok: false, message: 'PowerPoint 이미지 가져오기 실패'}),
+    refuse: () => ({
+      ok: false,
+      message: 'PowerPoint 이미지를 가져오지 못했습니다.',
+    }),
   }),
   images: query<PowerPointImageExportResult>(
     'import:powerpoint:images',

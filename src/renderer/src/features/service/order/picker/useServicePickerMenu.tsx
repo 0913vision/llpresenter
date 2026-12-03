@@ -80,7 +80,7 @@ export function useServicePickerMenu(onProblem: (notice: Notice) => void) {
               label: '이름 바꾸기…',
               ...menuAvailability(
                 current === undefined
-                  ? '열린 예배 없음'
+                  ? '열린 예배가 없습니다. 예배를 먼저 여십시오.'
                   : current.access === 'editable'
                     ? undefined
                     : NEWER_FILE_REASON,

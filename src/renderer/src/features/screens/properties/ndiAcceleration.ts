@@ -8,7 +8,9 @@ export function ndiAccelerationLabel(
   status: OutputScreenStatus | undefined,
 ): string {
   if (status?.ndiAcceleration === 'hardware') return '하드웨어 가속';
-  if (status?.ndiAcceleration === 'bitmap') return '하드웨어 가속 안 됨';
+  if (status?.ndiAcceleration === 'bitmap') {
+    return '하드웨어 가속을 사용할 수 없습니다.';
+  }
   return '하드웨어 가속 확인 중';
 }
 
@@ -29,7 +31,7 @@ export function ndiAccelerationReason(
       return 'GPU 합성을 사용할 수 없습니다.';
     case 'error':
     case undefined:
-      return 'GPU 출력에 실패하여 비트맵 출력으로 전환했습니다.';
+      return 'GPU로 출력하지 못했습니다. 비트맵으로 출력합니다.';
   }
   return undefined;
 }

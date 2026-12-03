@@ -16,8 +16,9 @@ import type {useServiceOrderEditing} from '@renderer/session/service/useServiceO
 import {useShow} from '@renderer/session/show/showStore';
 
 /** Why 붙여넣기 has nothing to put in the 예배 순서. */
-export const EMPTY_CLIPBOARD = '복사한 예배 순서 항목이 없습니다.';
-const NO_ITEMS = '선택한 항목이 없습니다.';
+export const EMPTY_CLIPBOARD =
+  '붙여넣을 예배 순서 항목이 없습니다. 항목을 복사한 뒤 다시 붙여넣으십시오.';
+const NO_ITEMS = '복사할 항목을 선택하십시오.';
 function noop(): void {
   return undefined;
 }
@@ -105,8 +106,8 @@ export function useServiceItemClipboard({
         warningNotice(
           'service-order:copy',
           result.error === 'full'
-            ? '복사할 항목이 너무 큽니다.'
-            : '항목 복사 실패',
+            ? '항목을 복사하지 못했습니다. 복사할 데이터가 너무 큽니다.'
+            : '항목을 복사하지 못했습니다.',
         ),
       );
     }

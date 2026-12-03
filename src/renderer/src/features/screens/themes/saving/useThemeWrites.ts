@@ -10,7 +10,7 @@ import {useAlive} from '@renderer/ui/useAlive';
 import type {NamedDocument} from '@core/schema/app/settingsDocuments';
 
 /** The title of the card of a theme change that could not be made. */
-export const THEME_CHANGE_FAILED = '테마 변경 실패';
+export const THEME_CHANGE_FAILED = '테마를 변경하지 못했습니다.';
 
 /** The saved themes, the draft of one of them, and the writes of both. */
 export function useThemeWrites(

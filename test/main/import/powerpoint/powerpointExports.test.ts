@@ -176,14 +176,15 @@ describe('slides', () => {
     expect(options.images.run).not.toHaveBeenCalled();
   });
 
-  it('says PowerPoint is not installed, with the failure for the window', async () => {
+  it('says PowerPoint is unavailable, with the failure for the window', async () => {
     const {exports, log, listener} = setup({
       chosen: await presentation(),
       draw: drawing(0, 'unavailable'),
     });
     expect(await exports.slides(listener, vi.fn())).toEqual({
       ok: false,
-      message: 'PowerPoint가 설치되어 있지 않습니다.',
+      message:
+        'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 없습니다.',
       failure: 'unavailable',
     });
     expect(log.entries.map(entry => entry.message)).toContain(

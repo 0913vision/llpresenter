@@ -20,7 +20,7 @@ import {
   type SongCommandContext,
 } from './songCommands';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
-import {SONG_NOT_FOUND, SONG_OPEN_FAILED} from './readLibrarySong';
+import {SONG_OPEN_FAILED} from './readLibrarySong';
 
 /** The parts of the app API that the library uses. */
 export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> & {
@@ -39,14 +39,14 @@ export interface LibrarySelection {
 
 const titles = new Intl.Collator('ko', {numeric: true});
 const problemTitles = {
-  load: '라이브러리 불러오기 실패',
-  search: '라이브러리 검색 실패',
+  load: '라이브러리를 불러오지 못했습니다.',
+  search: '라이브러리에서 검색하지 못했습니다.',
   open: SONG_OPEN_FAILED,
-  missing: SONG_NOT_FOUND,
-  create: '새 곡 만들기 실패',
-  delete: '곡 삭제 실패',
-  save: '곡 파일 저장 실패',
-  change: '곡 변경 실패',
+  missing: '곡을 열지 못했습니다.',
+  create: '새 곡을 만들지 못했습니다.',
+  delete: '곡을 삭제하지 못했습니다.',
+  save: '곡 파일을 저장하지 못했습니다.',
+  change: '곡을 변경하지 못했습니다.',
 } as const;
 
 function loadAction(onSelect: () => void): NoticeAction {
@@ -70,7 +70,13 @@ function useLibraryReport(
       const notice = warningNotice(
         `library:${cause}`,
         problemTitles[cause],
-        reason === undefined ? undefined : failureReasonLines(reason),
+        cause === 'missing'
+          ? [
+              '선택한 곡이 라이브러리에 없습니다. 라이브러리에서 다시 고르십시오.',
+            ]
+          : reason === undefined
+            ? undefined
+            : failureReasonLines(reason),
       );
       problemHandler.current(
         action === undefined ? notice : {...notice, actions: [action]},

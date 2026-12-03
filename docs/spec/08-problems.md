@@ -30,33 +30,36 @@ Live media playback failures, audio playback failures, and audio output device
 failures appear in the control window's existing warning cards and the 출력
 menu. They never add text to an output. A missing selected audio device shows
 `오디오 출력 장치 연결 끊김` with `Windows 기본 장치로 재생 중`. A refused
-device change shows `오디오 출력 장치 변경 실패`.
+device change shows `오디오 출력 장치를 변경하지 못했습니다.`.
 
-Playback cards name the affected screen (`청중 화면 미디어 재생 실패`) or audio
-(`오디오 재생 실패`). `다시 시도` reloads only that output's renderer, which
-reads the current state and playback position from main. Problems remain
-available after the control window reloads; a recovered or removed player clears
-its problem. One recovered player does not clear another player's failure.
-Turning a screen off hides its playback warnings until it is on again. The
-dedicated audio window reports `오디오 다시 시작 중` and, at the restart limit,
-`오디오 다시 시작 중단` with `다시 시도`; the card clears when it recovers.
+Playback cards name the affected screen
+(`청중 화면에서 미디어를 재생하지 못했습니다.`) or audio
+(`오디오를 재생하지 못했습니다.`). `다시 시도` reloads only that output's
+renderer, which reads the current state and playback position from main.
+Problems remain available after the control window reloads; a recovered or
+removed player clears its problem. One recovered player does not clear another
+player's failure. Turning a screen off hides its playback warnings until it is
+on again. The dedicated audio window reports `오디오 다시 시작 중` and, at the
+restart limit, `오디오 다시 시작 중단` with `다시 시도`; the card clears when it
+recovers.
 
 An active theme with unavailable resources uses the same control warning cards
 and output menu: `<screen> 테마 없음`, `<screen> 글꼴 없음`, or
-`<screen> 테마 미디어 읽기 실패`. Font fallback keeps the text readable.
-Recovered resources and removed elements clear their warnings; output windows
-never display these labels.
+`<screen>의 테마 미디어를 찾지 못했습니다.`. Font fallback keeps the text
+readable. Recovered resources and removed elements clear their warnings; output
+windows never display these labels.
 
-Failed writes of the live recovery record show `진행 복구 기록 저장 실패`.
-Failed previous-version copies show `이전 판 저장 실패`, independently of
-whether the current edit was saved. Each warning survives a control reload and
-clears after its affected writes succeed. Copy diagnostics retain at most 100
-distinct file paths. If more files fail before recovery, the paths are discarded
-and one warning stays for the rest of the app session: later successes cannot
-prove that every untracked copy recovered. This does not block current edits. A
-successful backup clears the launch backup warning and the manual backup
-warning. A Bible file that failed to load is checked again on the next lookup,
-so restoring the file does not require an app restart.
+Failed writes of the live recovery record show
+`진행 복구 기록을 저장하지 못했습니다.`. Failed previous-version copies show
+`이전 판을 저장하지 못했습니다.`, independently of whether the current edit was
+saved. Each warning survives a control reload and clears after its affected
+writes succeed. Copy diagnostics retain at most 100 distinct file paths. If more
+files fail before recovery, the paths are discarded and one warning stays for
+the rest of the app session: later successes cannot prove that every untracked
+copy recovered. This does not block current edits. A successful backup clears
+the launch backup warning and the manual backup warning. A Bible file that
+failed to load is checked again on the next lookup, so restoring the file does
+not require an app restart.
 
 The launch window names the task that runs and, for files, settings, pictures
 and screens, how many of them are done: 곡과 예배 파일 읽는 중, 설정 파일 읽는
@@ -69,23 +72,23 @@ parts are done, and never passes a task that runs. The control window shows as
 soon as everything is prepared; a task that takes over 15 seconds is failed and
 not waited for. The log has when each task began and ended.
 
-Unavailable monitor identity shows only `모니터 정보 확인 안 됨` in the status
-bar after the query finishes. It adds no warning card; safe output placement
-continues, and a successful query clears the line.
+Unavailable monitor identity shows only `모니터 정보를 확인하지 못했습니다.` in
+the status bar after the query finishes. It adds no warning card; safe output
+placement continues, and a successful query clears the line.
 
-| Problem                    | Where it shows                                                                                                                                                        | What keeps working                                                                                                     | How the operator fixes it                                                                 | Source                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Output monitor lost        | Toolbar button (amber dot and icon), status bar ("무대 화면 창으로 표시 중"), amber outline on the preview frame, warning notification                                | The output continues in a window on the control monitor                                                                | 모니터 다시 찾기 (find monitor again), 창 보기 (show window), or reconnecting the monitor | `Problems`                                  |
-| Media file missing         | Media tile, background select in the 슬라이드 panel header, 예배 순서 row, 표시 중 row                                                                                | The output holds a still frame                                                                                         | Clicking the tile, or 다시 연결                                                           | `Problems`, `MediaTile` README              |
-| Output window crashed      | Log file. After 3 crashes in 60 seconds, a warning notification and an amber outline on the preview frame                                                             | The main process loads the window again; at the limit, the window shows an empty picture and retries after a cool-down | Automatic, or 다시 시도 (try again)                                                       | `docs/TECH.md` process structure, lead rule |
-| Launch not complete        | Warning notification "시작 준비 실패" with what failed and 로그 폴더 열기; the launch window names it in yellow; the log and 진단 정보 list every task with its times | The app opens without what failed                                                                                      | Open the log folder                                                                       | None                                        |
-| Control window crashed     | Nothing on the outputs. After it loads again, an information card                                                                                                     | The outputs keep their picture                                                                                         | The main process reloads the control window                                               | `docs/TECH.md`                              |
-| A panel fails to draw      | That panel shows "<panel> 표시 실패" with 다시 시도; the log has the error with its stack. Uncaught errors of the control and settings windows go to the log too      | The other panels and the outputs keep working                                                                          | 다시 시도 draws the panel again                                                           | `docs/TECH.md`                              |
-| App crashed                | 출력 상태 복구 dialog at the next launch                                                                                                                              | Songs, services, and settings are already saved                                                                        | 복구 (restore) or 새로 시작 (start fresh)                                                 | `Recovery`                                  |
-| Frame rate dropped         | Status bar text ("방송 화면 프레임 낮음 (41fps)")                                                                                                                     | Output continues                                                                                                       | None in the UI. The cause needs a fix in the app.                                         | `StatusBar` README                          |
-| Save failed                | Warning notification "저장 실패" (save failed) (proposal)                                                                                                             | The content stays in memory                                                                                            | 다시 시도 (try again)                                                                     | 02                                          |
-| File can't be read         | Warning notification, and a log entry                                                                                                                                 | The app skips that file and keeps running                                                                              | Fix or remove the file                                                                    | `docs/TECH.md` storage                      |
-| Song of an item is missing | Warning icon on the 예배 순서 row, tooltip "곡을 찾을 수 없습니다." (song not found). The item has no 슬라이드 (proposal).                                            | Other items                                                                                                            | Fill the item again or delete it                                                          | Proposal                                    |
+| Problem                    | Where it shows                                                                                                                                                                                 | What keeps working                                                                                                     | How the operator fixes it                                                                 | Source                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Output monitor lost        | Toolbar button (amber dot and icon), status bar ("무대 화면 창으로 표시 중"), amber outline on the preview frame, warning notification                                                         | The output continues in a window on the control monitor                                                                | 모니터 다시 찾기 (find monitor again), 창 보기 (show window), or reconnecting the monitor | `Problems`                                  |
+| Media file missing         | Media tile, background select in the 슬라이드 panel header, 예배 순서 row, 표시 중 row                                                                                                         | The output holds a still frame                                                                                         | Clicking the tile, or 다시 연결                                                           | `Problems`, `MediaTile` README              |
+| Output window crashed      | Log file. After 3 crashes in 60 seconds, a warning notification and an amber outline on the preview frame                                                                                      | The main process loads the window again; at the limit, the window shows an empty picture and retries after a cool-down | Automatic, or 다시 시도 (try again)                                                       | `docs/TECH.md` process structure, lead rule |
+| Launch not complete        | Warning notification "프로그램 시작 준비를 마치지 못했습니다." with what failed and 로그 폴더 열기; the launch window names it in yellow; the log and 진단 정보 list every task with its times | The app opens without what failed                                                                                      | Open the log folder                                                                       | None                                        |
+| Control window crashed     | Nothing on the outputs. After it loads again, an information card                                                                                                                              | The outputs keep their picture                                                                                         | The main process reloads the control window                                               | `docs/TECH.md`                              |
+| A panel fails to draw      | That panel shows "<panel> 패널을 표시하지 못했습니다." with 다시 시도; the log has the error with its stack. Uncaught errors of the control and settings windows go to the log too             | The other panels and the outputs keep working                                                                          | 다시 시도 draws the panel again                                                           | `docs/TECH.md`                              |
+| App crashed                | 출력 상태 복구 dialog at the next launch                                                                                                                                                       | Songs, services, and settings are already saved                                                                        | 복구 (restore) or 새로 시작 (start fresh)                                                 | `Recovery`                                  |
+| Frame rate dropped         | Status bar text ("방송 화면 프레임 속도가 낮습니다 (41fps).")                                                                                                                                  | Output continues                                                                                                       | None in the UI. The cause needs a fix in the app.                                         | `StatusBar` README                          |
+| Save failed                | Warning notification "변경 내용을 저장하지 못했습니다." (save failed) (proposal)                                                                                                               | The content stays in memory                                                                                            | 다시 시도 (try again)                                                                     | 02                                          |
+| File can't be read         | Warning notification, and a log entry                                                                                                                                                          | The app skips that file and keeps running                                                                              | Fix or remove the file                                                                    | `docs/TECH.md` storage                      |
+| Song of an item is missing | Warning icon on the 예배 순서 row, tooltip "곡을 찾을 수 없습니다." (song not found). The item has no 슬라이드 (proposal).                                                                     | Other items                                                                                                            | Fill the item again or delete it                                                          | Proposal                                    |
 
 ## Lost monitor
 
@@ -96,17 +99,17 @@ continues, and a successful query clears the line.
 2. The toolbar, the status bar, and the preview frame show the problem.
 3. A warning notification appears:
 
-| Part    | Content                                                      |
-| ------- | ------------------------------------------------------------ |
-| Icon    | Plug icon, amber                                             |
-| Title   | "무대 화면 모니터 연결 끊김" (stage monitor disconnected)    |
-| Time    | "11:24"                                                      |
-| Detail  | "모니터 3 → 창으로 표시 중" (monitor 3, showing in a window) |
-| Actions | 모니터 다시 찾기 (find monitor again), 창 보기 (show window) |
+| Part    | Content                                                            |
+| ------- | ------------------------------------------------------------------ |
+| Icon    | Plug icon, amber                                                   |
+| Title   | "무대 화면 모니터 연결이 끊겼습니다." (stage monitor disconnected) |
+| Time    | "11:24"                                                            |
+| Detail  | "모니터 3 → 창으로 표시 중" (monitor 3, showing in a window)       |
+| Actions | 모니터 다시 찾기 (find monitor again), 창 보기 (show window)       |
 
 4. When the monitor comes back, the output returns to full screen on it, and the
-   card turns into the information notification "무대 화면 모니터 다시 연결됨"
-   (stage monitor reconnected), which closes after 6 seconds.
+   card turns into the information notification "무대 화면 모니터가 다시
+   연결되었습니다." (stage monitor reconnected), which closes after 6 seconds.
 
 Source: `Problems`, `Notification` README, `ToolbarButton` README.
 
@@ -245,10 +248,10 @@ the quick restarts:
 
 While the limit holds:
 
-- The warning notification "청중 화면 출력 창 열기 실패" (can't reopen the main
-  screen output window) shows, with the detail "빈 화면으로 표시 중" (showing an
-  empty screen) and the action 다시 시도 (try again). 다시 시도 starts an
-  attempt at once; if it dies, the next cool-down follows (proposal).
+- The warning notification "청중 화면 출력 창을 다시 열지 못했습니다." (can't
+  reopen the main screen output window) shows, with the detail "빈 화면으로 표시
+  중" (showing an empty screen) and the action 다시 시도 (try again). 다시 시도
+  starts an attempt at once; if it dies, the next cool-down follows (proposal).
 - The screen's preview shows the same empty picture as the window (04), and its
   frame gets the amber outline, with the tooltip "출력 창을 다시 열 수 없어 빈
   화면으로 표시 중" (output window can't be reopened, showing an empty screen)
@@ -259,9 +262,9 @@ While the limit holds:
 - Turning the output off hides the window and stops the attempts. Turning it on
   again starts an attempt at once.
 - When an attempt works, the warning card turns into the information card "본
-  화면 출력 창 다시 열림" (main screen output window reopened), which closes
-  after 6 seconds, the amber outline goes away, and the preview draws the live
-  content again (proposal).
+  화면 출력 창이 다시 열렸습니다." (main screen output window reopened), which
+  closes after 6 seconds, the amber outline goes away, and the preview draws the
+  live content again (proposal).
 - Each attempt, its result, and the end of the limit are logged.
 
 Source: `docs/TECH.md` process structure, the lead's rule in
@@ -295,11 +298,11 @@ editor can change meanwhile.
   (`AlertDialog`, saved icon): title "저장 중", buttons 강제로 닫기 and 다시
   시도 (primary, unavailable while saving). A normal close never shows it.
 - When saving succeeds, the app closes by itself.
-- When saving fails, the title becomes "저장 실패", as for other save failures
-  (02), and the app stays open. 다시 시도 saves again and closes when that
-  succeeds; 강제로 닫기 closes without the unsaved edits, and its tooltip says
-  so: "저장하지 못한 편집은 사라집니다.". Edits are never dropped unless the
-  operator picks 강제로 닫기.
+- When saving fails, the title becomes "변경 내용을 저장하지 못했습니다.", as
+  for other save failures (02), and the app stays open. 다시 시도 saves again
+  and closes when that succeeds; 강제로 닫기 closes without the unsaved edits,
+  and its tooltip says so: "저장하지 못한 편집은 사라집니다.". Edits are never
+  dropped unless the operator picks 강제로 닫기.
 - When the control window doesn't answer within 5 seconds, the app closes
   without the dialog, because a frozen window can't draw it and must never keep
   the app from closing.
@@ -392,9 +395,9 @@ Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
 - A warning card has an amber icon and an amber bar at its left edge. A warning
   about a lasting problem (a monitor, saves that wait, a backup) stays until the
   problem is fixed or the operator closes it. A warning about one action that
-  failed, such as 역본 불러오기 실패 or 이름 바꾸기 실패, closes after 12
-  seconds like an information card, so it never keeps covering a control such as
-  the song editor's 저장; the 알림 기록 keeps it (November 25 church check).
+  failed, such as "곡을 열지 못했습니다.", closes after 12 seconds like an
+  information card, so it never keeps covering a control such as the song
+  editor's 저장; the 알림 기록 keeps it (November 25 church check).
 - An information card closes after 6 seconds. The timer pauses while the pointer
   or focus is on the card, and starts over when they leave.
 - While a warning card shows, the right column moves down by the card height, so
@@ -425,14 +428,18 @@ Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
 
 ### Writing
 
-- The title is a noun phrase without a period, for example "무대 모니터 연결
-  끊김".
+- A failure title says what did not happen in one short sentence, for example
+  "곡을 열지 못했습니다." Information notices also use sentences, for example
+  "제어 창을 다시 불러왔습니다."
 - The time is 24-hour without seconds, for example "11:24".
-- The detail line states the current state, for example "모니터 3 → 창으로 표시
-  중".
+- On the next line, give the confirmed reason and one concrete action when
+  available. Use an existing action button when it offers that action. If only
+  the failed operation is known, the title can stand alone.
+- Use existing app labels and 합니다체. End requests with ~하십시오. Keep
+  filenames and fallback states in their existing metadata.
 - Up to two action buttons, named with verbs, for example "모니터 다시 찾기" and
   "창 보기".
-- No apologies, exclamations, or explanations.
+- Use plain language without apologies or exclamations.
 
 ### What uses notifications in version 1
 
@@ -452,9 +459,9 @@ results of the operator's own actions.
 
 When the main process drops a whole dispatch because its result would break the
 live state limits (01), and that dispatch ran a 매크로 (`macro.run`), a warning
-card titled "매크로 적용 실패" shows, with that 매크로's name as its detail
-line. A dropped dispatch with no 매크로 is only logged. Nothing changes on
-output: the screens keep the state from before the dispatch.
+card titled "매크로를 적용하지 못했습니다." shows, with that 매크로's name as
+its detail line. A dropped dispatch with no 매크로 is only logged. Nothing
+changes on output: the screens keep the state from before the dispatch.
 
 Source: `Notification` README, `Problems`, `StatusBar` README, design system
 writing rules.

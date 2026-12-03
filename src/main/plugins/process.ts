@@ -39,7 +39,10 @@ export class PluginRun {
     private readonly hooks: RunHooks,
   ) {
     this.activated = setTimeout(
-      () => this.fail('플러그인 시작 시간이 초과되었습니다.'),
+      () =>
+        this.fail(
+          '플러그인을 시작하지 못했습니다. 시작 시간이 초과되었습니다.',
+        ),
       ACTIVATE_TIMEOUT_MS,
     );
   }
@@ -49,7 +52,12 @@ export class PluginRun {
       message: value => this.receive(value),
       exit: () => {
         if (this.phase === 'stopping') this.finish(false);
-        else this.fail('플러그인 실행이 종료되었습니다.', false);
+        else {
+          this.fail(
+            '플러그인 실행을 계속하지 못했습니다. 플러그인 프로세스가 종료되었습니다.',
+            false,
+          );
+        }
       },
     });
     this.send(message);

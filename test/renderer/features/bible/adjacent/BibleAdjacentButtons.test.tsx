@@ -242,7 +242,10 @@ describe('adjacent Bible verses', () => {
             suggestions: [],
             result: {
               ok: false,
-              error: {code: 'translation', message: '역본 불러오기 실패'},
+              error: {
+                code: 'translation',
+                message: '역본을 불러오지 못했습니다.',
+              },
             },
           });
       }

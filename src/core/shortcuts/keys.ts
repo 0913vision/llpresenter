@@ -88,7 +88,7 @@ export function shortcutPress(event: PhysicalKeyPress): ShortcutPress {
   if (reason !== undefined) return {kind: 'reject', reason};
   if (/^(Control|Alt|Shift)(Left|Right)$/.test(code)) return {kind: 'modifier'};
   if (!isKeyCode(code)) {
-    return {kind: 'reject', reason: '지원하지 않는 키'};
+    return {kind: 'reject', reason: '이 키는 단축키로 사용할 수 없습니다.'};
   }
   return {
     kind: 'record',

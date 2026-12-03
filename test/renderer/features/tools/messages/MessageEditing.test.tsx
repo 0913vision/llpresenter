@@ -302,7 +302,7 @@ it('keeps an applied addition with a disk warning and prevents duplicate clicks'
   expect(fixture.edit).toHaveBeenCalledOnce();
   expect(fixture.current().value.templates).toHaveLength(2);
   expect(fixture.problem).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({title: '메시지 저장 실패'}),
+    expect.objectContaining({title: '메시지를 저장하지 못했습니다.'}),
   );
   expect(await pendingWritesOf(fixture.api).flush()).toBe(true);
 });

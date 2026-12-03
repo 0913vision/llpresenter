@@ -1,4 +1,5 @@
 import {logFailure} from '@renderer/platform/logFailure';
+import {objectParticle} from '@core/common/korean';
 import {useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {EditResult} from '@core/schema/services/contentEdit';
@@ -75,7 +76,7 @@ export function useToolEditing<Edit>({
           key: `${area.key}:${kind}`,
           kind: 'warning',
           icon: 'warning',
-          title: `${area.label} ${kind === 'save' ? '저장' : '변경'} 실패`,
+          title: `${area.label}${objectParticle(area.label)} ${kind === 'save' ? '저장하지' : '변경하지'} 못했습니다.`,
           time: noticeTime(),
           ...(why.length === 0 ? {} : {meta: why}),
         });

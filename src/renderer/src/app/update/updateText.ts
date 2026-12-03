@@ -1,3 +1,4 @@
+import {UPDATE_RETRY_REASON} from '@core/app';
 import type {UpdateAction, UpdateStatus} from '@core/schema/app/update';
 import {objectParticle, subjectParticle} from '@core/common/korean';
 
@@ -7,9 +8,9 @@ export function updateTitle(status: UpdateStatus): string {
     case 'idle':
       return '';
     case 'unsupported':
-      return '설치된 Windows 앱에서 업데이트를 확인할 수 있습니다.';
+      return '업데이트를 확인할 수 없습니다.';
     case 'checking':
-      return '업데이트 확인 중';
+      return '업데이트를 확인하고 있습니다.';
     case 'available':
       return `새 버전 ${status.version}${subjectParticle(status.version)} 있습니다.`;
     case 'downloading':
@@ -23,12 +24,16 @@ export function updateTitle(status: UpdateStatus): string {
     case 'latest':
       return `최신 버전 ${status.version}${objectParticle(status.version)} 사용하고 있습니다.`;
     case 'error':
-      return '업데이트 실패';
+      if (status.stage === 'download') return '업데이트를 내려받지 못했습니다.';
+      if (status.stage === 'install') {
+        return '업데이트 설치를 준비하지 못했습니다.';
+      }
+      return '업데이트를 확인하지 못했습니다.';
   }
 }
 
 /**
- * The lines under the title: for a failure, its version, step and reason; for
+ * The lines under the title: for a failure, its reason and version; for
  * an update to take while outputs are on, that the screens go off and come
  * back, unless the notice already says so.
  */
@@ -42,16 +47,14 @@ export function updateFacts(
   const facts =
     status.kind === 'error'
       ? [
+          ...(status.reason === UPDATE_RETRY_REASON ? [] : [status.reason]),
           ...(status.version === undefined ? [] : [`버전 ${status.version}`]),
-          status.stage === 'download'
-            ? '내려받기 실패'
-            : status.stage === 'install'
-              ? '설치 준비 실패'
-              : '업데이트 확인 실패',
-          status.reason,
         ]
       : [];
   const takes = status.kind === 'available' || status.kind === 'downloaded';
+  if (status.kind === 'unsupported') {
+    facts.push('설치된 Windows 앱에서 업데이트를 확인하십시오.');
+  }
   if (takes && outputsOn && !asNotice) {
     facts.push('업데이트 중 화면이 꺼지고 다시 시작하면 복원됩니다.');
   }

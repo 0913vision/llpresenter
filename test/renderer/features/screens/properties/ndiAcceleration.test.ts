@@ -23,7 +23,9 @@ describe('NDI acceleration status', () => {
       ndiAcceleration: 'bitmap',
       ndiAccelerationReason: 'no-texture',
     } as const;
-    expect(ndiAccelerationLabel(fallback)).toBe('하드웨어 가속 안 됨');
+    expect(ndiAccelerationLabel(fallback)).toBe(
+      '하드웨어 가속을 사용할 수 없습니다.',
+    );
     expect(ndiAccelerationReason(fallback)).toContain('공유 텍스처');
     expect(
       ndiAccelerationReason({

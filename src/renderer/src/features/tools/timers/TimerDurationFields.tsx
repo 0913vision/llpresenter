@@ -25,16 +25,16 @@ export function parseTimerDuration(
 ) {
   const minutesReason = wholeNumber(minutes, MAX_MINUTES)
     ? undefined
-    : '분은 0 이상이어야 합니다.';
+    : '분은 0 이상으로 입력하십시오.';
   const secondsReason = wholeNumber(seconds, SECONDS_MAX)
     ? undefined
-    : '초는 0에서 59 사이여야 합니다.';
+    : '초는 0에서 59 사이로 입력하십시오.';
   const duration = Number(minutes) * SECONDS_PER_MINUTE + Number(seconds);
   const totalReason =
     duration < minimum
-      ? '시간은 0보다 커야 합니다.'
+      ? '시간을 0보다 크게 지정하십시오.'
       : duration > MAX_TIMER_SECONDS
-        ? '시간이 너무 깁니다.'
+        ? '시간이 너무 깁니다. 시간을 줄이십시오.'
         : undefined;
   return {
     minutesReason: minutesReason ?? totalReason,

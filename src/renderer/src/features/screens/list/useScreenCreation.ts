@@ -25,7 +25,7 @@ export function useScreenCreation(
   const latest = useRef<string | null>(null);
   const report = (cause: unknown): void => {
     logFailure(window.llp, 'Could not create a screen', cause);
-    onProblem?.(warningNotice('screens:add', '화면 추가 실패'));
+    onProblem?.(warningNotice('screens:add', '화면을 추가하지 못했습니다.'));
   };
   return (
     kind: Screen['kind'],

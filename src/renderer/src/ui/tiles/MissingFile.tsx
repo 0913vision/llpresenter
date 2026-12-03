@@ -7,7 +7,7 @@ const BADGE_ICON_SIZE = 16;
 
 /** The tooltip of a 슬라이드 or a media tile whose file can't be found. */
 export function missingFileText(path: string): string {
-  return `파일을 찾을 수 없습니다: ${path}`;
+  return `파일을 찾지 못했습니다: ${path}`;
 }
 
 /**

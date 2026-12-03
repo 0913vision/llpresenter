@@ -68,7 +68,9 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
     rows({targets: {prop: []}}).find(row => row.id === 'add-action')?.submenu ??
       [],
   );
-  expect(empty.find(row => row.id === 'prop')?.title).toBe('대상 없음');
+  expect(empty.find(row => row.id === 'prop')?.title).toBe(
+    '선택할 대상이 없습니다.',
+  );
   const full = menuItems(
     rows({
       item: {
@@ -111,5 +113,5 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
   expect(
     rows({item: unknown.value.macros[0]}).find(row => row.id === 'edit-0')
       ?.title,
-  ).toBe('아직 없는 기능');
+  ).toBe('이 동작은 현재 버전에서 지원하지 않습니다.');
 });

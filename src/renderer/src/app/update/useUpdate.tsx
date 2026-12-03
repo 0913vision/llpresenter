@@ -69,7 +69,7 @@ export function useUpdate(
   const outputsOn = live || snapshot.outputsOn;
   const asNotice = snapshot.notice === true;
   const title = snapshot.busy
-    ? '이미 업데이트를 확인하거나 내려받고 있습니다.'
+    ? '업데이트를 확인 중이거나 내려받는 중입니다. 작업이 끝난 뒤 다시 시도하십시오.'
     : updateTitle(status);
   const facts = updateFacts(status, {outputsOn, asNotice});
   // NOTE(0913vision): An offer that comes while the outputs are on waits as a
@@ -87,7 +87,7 @@ export function useUpdate(
         icon: 'info',
         title:
           status.kind === 'available'
-            ? `새 버전이 있습니다 (${status.version})`
+            ? `새 버전이 있습니다. (${status.version})`
             : title,
         time: noticeTime(),
         meta: facts,

@@ -96,7 +96,9 @@ describe('useRecovery', () => {
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(result.current.offer).toEqual(offer);
     expect(summary).toHaveBeenCalledTimes(2);
-    expect(onProblem.mock.lastCall?.[0].title).toBe('복구 실패');
+    expect(onProblem.mock.lastCall?.[0].title).toBe(
+      '출력 상태를 복구하지 못했습니다.',
+    );
 
     act(() => result.current.restore(['outputs']));
     await waitFor(() => expect(result.current.offer).toBeNull());
@@ -116,7 +118,9 @@ describe('useRecovery', () => {
     await waitFor(() => expect(result.current.offer).not.toBeNull());
     act(() => result.current.startFresh());
     await waitFor(() => expect(result.current.offer).toBeNull());
-    expect(onProblem.mock.lastCall?.[0].title).toBe('복구 실패');
+    expect(onProblem.mock.lastCall?.[0].title).toBe(
+      '출력 상태를 복구하지 못했습니다.',
+    );
   });
 
   it('keeps the offer and warns when the answer cannot be sent', async () => {
@@ -127,7 +131,9 @@ describe('useRecovery', () => {
     act(() => result.current.startFresh());
 
     await waitFor(() => expect(result.current.busy).toBe(false));
-    expect(onProblem.mock.lastCall?.[0].title).toBe('복구 실패');
+    expect(onProblem.mock.lastCall?.[0].title).toBe(
+      '출력 상태를 복구하지 못했습니다.',
+    );
     expect(write.mock.lastCall?.[0].message).toBe(
       'could not answer the recovery offer',
     );
@@ -142,7 +148,7 @@ describe('useRecovery', () => {
     ]);
     await waitFor(() => expect(onProblem).toHaveBeenCalledOnce());
     const notice = onProblem.mock.lastCall?.[0];
-    expect(notice?.title).toBe('복구 항목 읽기 실패');
+    expect(notice?.title).toBe('복구 항목을 읽지 못했습니다.');
 
     act(() => notice?.actions?.[0]?.onSelect());
 

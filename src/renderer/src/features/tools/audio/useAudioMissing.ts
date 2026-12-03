@@ -26,7 +26,10 @@ export function useAudioMissing(
           if (pushed) return;
           logFailure(api, 'Could not check audio files', cause);
           report.current?.(
-            warningNotice('audio:missing', '오디오 파일 상태 확인 실패'),
+            warningNotice(
+              'audio:missing',
+              '오디오 파일 상태를 확인하지 못했습니다.',
+            ),
           );
         },
       },

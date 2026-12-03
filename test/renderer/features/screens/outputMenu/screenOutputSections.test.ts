@@ -108,7 +108,7 @@ it('opens screen settings and explains a missing window bridge', () => {
   const unavailable = menuItems(screenEntries(input));
   expect(unavailable.find(row => row.id === 'screens')).toMatchObject({
     disabled: true,
-    title: '이 창에서는 쓸 수 없음',
+    title: '이 창에서는 사용할 수 없습니다.',
   });
 });
 
