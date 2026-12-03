@@ -23,11 +23,6 @@
   cursor: text;
 }
 
-.picture[data-box-editing] [data-slide-edit-box] {
-  cursor: move;
-  touch-action: none;
-}
-
 .picture [data-slide-edit-box][hidden] {
   display: block;
   left: var(--empty-box-left) !important;
@@ -52,11 +47,15 @@
   resize: none;
   border: 0;
   background: transparent;
-  outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid
-    var(--accent);
+  outline: none;
   word-break: keep-all;
   overflow-wrap: break-word;
   paint-order: stroke fill;
+}
+
+.picture:not([data-box-editing]) .field[data-active='true'] {
+  outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid
+    var(--accent);
 }
 
 .field[data-active='false'] {
@@ -66,10 +65,45 @@
 
 .selection {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   box-sizing: border-box;
   outline: var(--space-2) solid var(--accent);
   pointer-events: none;
+}
+
+.edge {
+  position: absolute;
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.edge:is([data-box-edge='n'], [data-box-edge='s']) {
+  left: 0;
+  right: 0;
+  height: var(--space-4);
+}
+
+.edge:is([data-box-edge='w'], [data-box-edge='e']) {
+  top: 0;
+  bottom: 0;
+  width: var(--space-4);
+}
+
+.edge[data-box-edge='n'] {
+  bottom: 100%;
+}
+
+.edge[data-box-edge='s'] {
+  top: 100%;
+}
+
+.edge[data-box-edge='w'] {
+  right: 100%;
+}
+
+.edge[data-box-edge='e'] {
+  left: 100%;
 }
 
 .handle {

@@ -4,6 +4,8 @@ import {BOX_HANDLES, boxPlane} from './boxFrame';
 import type {PictureBox} from './pictureBoxes';
 import styles from './LargeSlide.module.css';
 
+const BOX_EDGES = ['n', 'e', 's', 'w'] as const;
+
 /** Selection bounds in CSS coordinates with handles anchored to the frame. */
 export function BoxHandles({
   host,
@@ -48,6 +50,9 @@ export function BoxHandles({
       data-slide-box-selection
       aria-hidden
     >
+      {BOX_EDGES.map(edge => (
+        <span key={edge} className={styles.edge} data-box-edge={edge} />
+      ))}
       {BOX_HANDLES.map(handle => (
         <span key={handle} className={styles.handle} data-box-handle={handle} />
       ))}

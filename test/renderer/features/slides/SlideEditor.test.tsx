@@ -300,21 +300,22 @@ describe('the large slide', () => {
     expect(selected()).toEqual([2]);
     choose(drawn('빛을 따라가요'));
     const input = within(large()).getByRole('textbox', {name: '가사'});
-    expect(document.activeElement).toBe(large());
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveProperty('selectionStart', '빛을 따라가요'.length);
+    expect(input).toHaveProperty('selectionEnd', '빛을 따라가요'.length);
+    expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
+    expect(inspector().getByRole('button', {name: '굵게'})).toBeTruthy();
     expect(input).toHaveProperty('value', '빛을 따라가요');
     await userEvent.keyboard('{Enter}');
     expect(document.activeElement).toBe(input);
     expect(current.slides[2]?.texts['가사']).toBe('빛을 따라가요\n');
     fireEvent.change(input, {target: {value: '바뀐 가사'}});
     expect(current.slides[2]?.texts['가사']).toBe('바뀐 가사');
-    expect(inspector().getByRole('textbox', {name: '가사'})).toHaveProperty(
-      'value',
-      '바뀐 가사',
-    );
     fireEvent.keyDown(input, {key: 'z', ctrlKey: true});
     expect(input).toHaveProperty('value', '빛을 따라가요\n');
     fireEvent.keyDown(input, {key: 'Escape'});
-    expect(within(large()).queryByRole('textbox')).toBeNull();
+    expect(input.getAttribute('data-active')).toBe('false');
+    expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
     expect(document.activeElement).toBe(large());
     fireEvent.keyDown(large(), {key: 'Escape'});
     expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
@@ -361,7 +362,6 @@ describe('the large slide', () => {
     fireEvent.doubleClick(row(0));
     const title = drawn('새 노래');
     choose(title);
-    fireEvent.doubleClick(title);
     const input = within(large()).getByRole('textbox', {name: '제목'});
     await userEvent.keyboard('{Enter}');
     expect(input).toHaveProperty('value', '새 노래');
@@ -400,17 +400,16 @@ describe('the large slide', () => {
     if (editAddress === undefined) throw new Error('Missing address override');
     await userEvent.click(editAddress);
     choose(drawn('John 1:1'));
-    fireEvent.doubleClick(drawn('John 1:1'));
     const address = within(large()).getByRole('textbox', {name: '주소'});
     expect(address).toHaveProperty('value', 'John 1:1');
     fireEvent.change(address, {target: {value: ''}});
     expect(document.activeElement).toBe(address);
-    expect(inspector().getByRole('textbox', {name: '주소'})).toHaveProperty(
-      'readOnly',
-      false,
-    );
     fireEvent.change(address, {target: {value: 'John 1:2'}});
     expect(current.slides[0]?.texts['주소']).toBe('John 1:2');
+    await openTab('내용');
+    const inspectorAddress = inspector().getByRole('textbox', {name: '주소'});
+    expect(inspectorAddress).toHaveProperty('readOnly', false);
+    expect(inspectorAddress).toHaveProperty('value', 'John 1:2');
   });
 
   it('shows box formatting after selection and resets the box in its own undo step', async () => {
@@ -468,12 +467,24 @@ describe('the large slide', () => {
       hasPointerCapture: () => false,
       setPointerCapture: vi.fn(),
     });
-    fireEvent.pointerDown(text, {...press, clientX: 50, clientY: 50});
-    fireEvent.pointerMove(host, {...press, clientX: 80, clientY: 65});
-    fireEvent.pointerMove(host, {...press, clientX: 90, clientY: 70});
+    choose(text);
+    const input = within(host).getByRole('textbox', {name: '가사'});
+    const edge = host.querySelector('[data-box-edge="n"]');
+    if (edge === null) throw new Error('Missing frame edge');
     const frame = () => current.slides[0]?.boxOverrides?.['가사']?.frame;
+    expect(
+      fireEvent.pointerDown(input, {...press, clientX: 100, clientY: 100}),
+    ).toBe(true);
+    fireEvent.pointerMove(input, {...press, clientX: 150, clientY: 130});
+    fireEvent.pointerUp(input, {...press, clientX: 150, clientY: 130});
     expect(frame()).toEqual(startingFrame);
-    fireEvent.pointerUp(host, {...press, clientX: 90, clientY: 70});
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.pointerDown(edge, {...press, clientX: 100, clientY: 80});
+    fireEvent.pointerMove(host, {...press, clientX: 130, clientY: 95});
+    fireEvent.pointerMove(host, {...press, clientX: 140, clientY: 100});
+    expect(frame()).toEqual(startingFrame);
+    fireEvent.pointerUp(host, {...press, clientX: 140, clientY: 100});
     const moved = {...startingFrame, x: 90, y: 100};
     expect(frame()).toEqual(moved);
     const handle = host.querySelector('[data-box-handle="se"]');
@@ -487,7 +498,7 @@ describe('the large slide', () => {
     expect(frame()).toEqual(moved);
     fireEvent.keyDown(host, {key: 'z', ctrlKey: true});
     expect(frame()).toEqual(startingFrame);
-    fireEvent.pointerDown(drawn('Lyrics'), press);
+    fireEvent.pointerDown(edge, press);
     fireEvent.pointerMove(host, {...press, clientX: 20, clientY: 20});
     fireEvent.pointerCancel(host, press);
     fireEvent.pointerUp(host, {...press, clientX: 20, clientY: 20});
@@ -519,13 +530,12 @@ describe('the large slide', () => {
     fireEvent.keyDown(host, {key: 'ArrowRight'});
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
 
-    fireEvent.doubleClick(drawn('Lyrics'));
+    choose(drawn('Lyrics'));
     expect(document.activeElement).toBe(text);
     fireEvent.keyDown(text, {key: 'ArrowRight'});
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
 
     fireEvent.keyDown(text, {key: 'Escape'});
-    choose(drawn('Lyrics'));
     expect(document.activeElement).toBe(host);
     fireEvent.keyDown(host, {key: 'ArrowRight'});
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual({
@@ -538,6 +548,7 @@ describe('the large slide', () => {
     const {current} = renderEditor([lyricsSlide(1, 'Lyrics')], {grid: true});
     fireEvent.doubleClick(row(0));
     choose(drawn('Lyrics'));
+    fireEvent.keyDown(within(large()).getByRole('textbox'), {key: 'Escape'});
     const user = userEvent.setup();
     await user.keyboard('x');
     expect(current.slides[0]?.texts['가사']).toBe('Lyricsx');

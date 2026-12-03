@@ -58,8 +58,8 @@ export function useBoxGesture(
         handle,
       }: {
         readonly box: PictureBox;
-        readonly frame?: ThemeFrame | undefined;
-        readonly handle?: BoxHandle;
+        readonly frame: ThemeFrame | undefined;
+        readonly handle: BoxHandle | undefined;
       },
     ): void {
       const ground = host.current;

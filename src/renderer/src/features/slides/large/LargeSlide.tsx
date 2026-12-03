@@ -5,7 +5,6 @@ import {
   useState,
   type JSX,
   type KeyboardEvent,
-  type MouseEvent,
   type PointerEvent,
 } from 'react';
 import type {SlideId} from '@core/schema/common/ids';
@@ -189,19 +188,22 @@ function EditablePicture({
 
   function choose(chosen: PictureBox | undefined): void {
     setSelected(chosen?.element.id ?? null);
-    setEditing(false);
     useSlideBoxSelection.setState({
       box:
         audience && chosen !== undefined
           ? {deckId: deck.id, slideId: slide.id, elementId: chosen.element.id}
           : null,
     });
+  }
+
+  function stopTyping(): void {
+    setEditing(false);
     host.current?.focus({preventScroll: true});
   }
 
   function activate(
     chosen: PictureBox,
-    event: MouseEvent<HTMLDivElement> | PointerEvent<HTMLDivElement>,
+    event: PointerEvent<HTMLDivElement>,
   ): void {
     const node =
       host.current === null
@@ -220,7 +222,7 @@ function EditablePicture({
 
   function startTyping(): void {
     setEditing(true);
-    showInspectorTab('texts');
+    showInspectorTab(audience ? 'look' : 'texts');
   }
 
   function pointerDown(event: PointerEvent<HTMLDivElement>): void {
@@ -235,9 +237,12 @@ function EditablePicture({
     const handle = BOX_HANDLES.find(
       value => value === target.dataset['boxHandle'],
     );
-    if (handle !== undefined && box !== undefined) {
+    if (
+      box !== undefined &&
+      (handle !== undefined || target.hasAttribute('data-box-edge'))
+    ) {
       event.preventDefault();
-      host.current?.focus({preventScroll: true});
+      stopTyping();
       if (canAddBoxOverride(slide, box.name)) {
         gesture.start(event, {box, frame: savedFrame, handle});
       }
@@ -253,21 +258,12 @@ function EditablePicture({
     const chosen = id === undefined ? selectedBoxAt(event) : boxes.get(id);
     if (chosen === undefined) {
       choose(undefined);
+      stopTyping();
       return;
     }
     event.preventDefault();
     choose(chosen);
-    if (audience) {
-      showInspectorTab('look');
-      if (canAddBoxOverride(slide, chosen.name)) {
-        gesture.start(event, {
-          box: chosen,
-          frame: boxOverrideOf(slide, chosen.name)?.frame,
-        });
-      }
-    } else {
-      activate(chosen, event);
-    }
+    activate(chosen, event);
   }
 
   function selectedBoxAt(
@@ -377,18 +373,6 @@ function EditablePicture({
       onPointerUp={gesture.end}
       onPointerCancel={gesture.cancel}
       onLostPointerCapture={gesture.cancel}
-      onDoubleClick={event => {
-        const target = event.target;
-        if (
-          audience &&
-          box !== undefined &&
-          target instanceof HTMLElement &&
-          target.closest('[data-box-handle]') === null &&
-          !(target instanceof HTMLTextAreaElement)
-        ) {
-          activate(box, event);
-        }
-      }}
     >
       <PreviewPicture
         tiles={shown}
@@ -396,7 +380,7 @@ function EditablePicture({
         view={view}
         nextAtEnd={previewNextAtEnd(deck, index)}
       />
-      {audience && box !== undefined && !editing ? (
+      {audience && box !== undefined ? (
         <BoxHandles
           host={host}
           box={box}
@@ -414,8 +398,9 @@ function EditablePicture({
           active={editing}
           onStart={startTyping}
           onClose={restoreFocus => {
-            if (audience && !restoreFocus) setEditing(false);
-            else choose(undefined);
+            if (!audience) choose(undefined);
+            if (restoreFocus) stopTyping();
+            else setEditing(false);
           }}
         />
       )}
