@@ -31,6 +31,7 @@ import {
 import {useOpenBoxes} from '../texts/useOwnText';
 import {replayFromFields} from '../texts/useSlideText';
 import {PictureTextField} from './PictureTextField';
+import {DraftBox} from './DraftBox';
 import {caretAt, markPictureBoxes, type PictureBox} from './pictureBoxes';
 import styles from './LargeSlide.module.css';
 
@@ -161,6 +162,13 @@ function EditablePicture({
     }
     return eligible;
   }, [screen, theme, slide, deck.readOnly, unlocked]);
+  const draftValue: unknown = import.meta.env.VITE_SLIDE_EDIT_DRAFT;
+  const draft = typeof draftValue === 'string' ? draftValue : '';
+
+  const [selected, setSelected] = useState<{
+    id: string;
+    frame: {x: number; y: number; width: number; height: number};
+  } | null>(null);
   const [editing, setEditing] = useState<{id: string; caret: number} | null>(
     null,
   );
@@ -199,6 +207,23 @@ function EditablePicture({
       onFocus();
       return;
     }
+    if (draft && event.detail < 2) {
+      const bounds = node.getBoundingClientRect();
+      const root = host.current?.getBoundingClientRect();
+      if (root !== undefined) {
+        setSelected({
+          id: chosen.element.id,
+          frame: {
+            x: bounds.left - root.left,
+            y: bounds.top - root.top,
+            width: bounds.width,
+            height: bounds.height,
+          },
+        });
+      }
+      setEditing(null);
+      return;
+    }
     setEditing({
       id: chosen.element.id,
       caret: caretAt(
@@ -216,6 +241,21 @@ function EditablePicture({
         view={view}
         nextAtEnd={previewNextAtEnd(deck, index)}
       />
+      {draft && selected !== null && editing === null ? (
+        <DraftBox
+          key={selected.id}
+          host={host}
+          id={selected.id}
+          initial={selected.frame}
+          variant={draft}
+          onEdit={() => {
+            setEditing({
+              id: selected.id,
+              caret: ownText(slide, boxes.get(selected.id)?.name ?? '').length,
+            });
+          }}
+        />
+      ) : null}
       {box === undefined || editing === null ? null : (
         <PictureTextField
           key={editing.id}
