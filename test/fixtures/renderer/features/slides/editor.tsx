@@ -1,10 +1,12 @@
 import {render} from '@testing-library/react';
 import {useMemo, useState, type JSX} from 'react';
+import {withTypedUndoStep, type TypedUndoStep} from '@core/common/undoHistory';
 import type {Slide} from '@core/schema/slides/slide';
 import type {SlideSource} from '@core/slides/tiles';
 import {BackgroundDrop} from '@renderer/features/slides/BackgroundDrop';
 import {SlideEditor} from '@renderer/features/slides/SlideEditor';
 import {SlideInspector} from '@renderer/features/slides/inspector/SlideInspector';
+import {showInspectorTab} from '@renderer/features/slides/inspector/inspectorTab';
 import {
   useDeckTiles,
   type SlideDeck,
@@ -35,6 +37,7 @@ export function renderEditor(
   } = {},
 ) {
   useThemes.setState({themes: themes(), screens: themeScreens});
+  showInspectorTab('texts');
   seedSlideSurfaceView({
     layout: {normal: {editorSlideView: grid ? 'grid' : 'list'}},
   });
@@ -42,7 +45,9 @@ export function renderEditor(
   const id = `deck-${decks}`;
   const current: {slides: readonly Slide[]} = {slides: first};
   function Harness(): JSX.Element {
-    const [past, setPast] = useState<ReadonlyArray<readonly Slide[]>>([]);
+    const [past, setPast] = useState<
+      ReadonlyArray<TypedUndoStep<readonly Slide[]>>
+    >([]);
     const [slides, setSlides] = useState(first);
     current.slides = slides;
     const deck = useMemo<SlideDeck>(
@@ -54,14 +59,17 @@ export function renderEditor(
         readOnly,
         canUndo: past.length > 0,
         canRedo: false,
-        edit: change => {
+        edit: (change, key) => {
           const next = change(slides);
           if (next === slides) return;
-          setPast([...past, slides]);
+          setPast(
+            withTypedUndoStep(past, {before: slides, key, time: Date.now()})
+              .past,
+          );
           setSlides(next);
         },
         replay: () => {
-          const before = past.at(-1);
+          const before = past.at(-1)?.before;
           if (before === undefined) return;
           setPast(past.slice(0, -1));
           setSlides(before);

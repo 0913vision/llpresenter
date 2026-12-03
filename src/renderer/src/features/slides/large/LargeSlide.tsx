@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import {flushSync} from 'react-dom';
 import type {SlideId} from '@core/schema/common/ids';
 import type {ThemeFile, ThemeFrame} from '@core/schema/screens/theme';
 import type {ShowTile} from '@core/schema/services/showService';
@@ -32,7 +33,6 @@ import {
   usePreviewScreen,
   type PreviewView,
 } from '../SlidePreview';
-import {showInspectorTab} from '../inspector/inspectorTab';
 import {useOpenBoxes} from '../texts/useOwnText';
 import {replayFromFields} from '../texts/useSlideText';
 import {BoxHandles} from './BoxHandles';
@@ -116,7 +116,7 @@ function EditablePicture({
   readonly advance: (direction: -1 | 1) => void;
 }): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
-  const enterField = useRef<((text?: string) => void) | null>(null);
+  const enterField = useRef<((text: string) => void) | null>(null);
   const screens = useThemes(state => state.screens);
   const {slide} = tile;
   const audience = view.role === 'audience';
@@ -217,12 +217,7 @@ function EditablePicture({
         ownText(slide, chosen.name),
       ),
     );
-    startTyping();
-  }
-
-  function startTyping(): void {
     setEditing(true);
-    showInspectorTab(audience ? 'look' : 'texts');
   }
 
   function pointerDown(event: PointerEvent<HTMLDivElement>): void {
@@ -281,9 +276,11 @@ function EditablePicture({
   }
 
   function typeInSelection(text?: string): void {
-    setCaret(null);
-    enterField.current?.(text);
-    startTyping();
+    flushSync(() => {
+      setCaret(null);
+      setEditing(true);
+    });
+    if (text !== undefined) enterField.current?.(text);
   }
 
   function keyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -387,7 +384,7 @@ function EditablePicture({
           frame={gesture.draft?.frame ?? savedFrame}
         />
       ) : null}
-      {box === undefined ? null : (
+      {box === undefined || !editing ? null : (
         <PictureTextField
           key={box.element.id}
           ref={enterField}
@@ -395,10 +392,8 @@ function EditablePicture({
           picture={box}
           host={host}
           caret={caret}
-          active={editing}
-          onStart={startTyping}
           onClose={restoreFocus => {
-            if (!audience) choose(undefined);
+            if (restoreFocus || !audience) choose(undefined);
             if (restoreFocus) stopTyping();
             else setEditing(false);
           }}

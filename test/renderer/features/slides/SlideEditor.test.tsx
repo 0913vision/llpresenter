@@ -304,18 +304,23 @@ describe('the large slide', () => {
     expect(input).toHaveProperty('selectionStart', '빛을 따라가요'.length);
     expect(input).toHaveProperty('selectionEnd', '빛을 따라가요'.length);
     expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
-    expect(inspector().getByRole('button', {name: '굵게'})).toBeTruthy();
+    expect(
+      inspector().getByRole('tab', {name: '내용', selected: true}),
+    ).toBeTruthy();
     expect(input).toHaveProperty('value', '빛을 따라가요');
     await userEvent.keyboard('{Enter}');
     expect(document.activeElement).toBe(input);
     expect(current.slides[2]?.texts['가사']).toBe('빛을 따라가요\n');
     fireEvent.change(input, {target: {value: '바뀐 가사'}});
     expect(current.slides[2]?.texts['가사']).toBe('바뀐 가사');
+    expect(inspector().getByRole('textbox', {name: '가사'})).toHaveProperty(
+      'value',
+      '바뀐 가사',
+    );
     fireEvent.keyDown(input, {key: 'z', ctrlKey: true});
-    expect(input).toHaveProperty('value', '빛을 따라가요\n');
+    expect(input).toHaveProperty('value', '빛을 따라가요');
     fireEvent.keyDown(input, {key: 'Escape'});
-    expect(input.getAttribute('data-active')).toBe('false');
-    expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
+    expect(large().querySelector('textarea')).toBeNull();
     expect(document.activeElement).toBe(large());
     fireEvent.keyDown(large(), {key: 'Escape'});
     expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
@@ -323,6 +328,35 @@ describe('the large slide', () => {
     expect(thumbnail.closest('[inert]')).toBeNull();
     expect(selected()).toEqual([2]);
     expect(document.activeElement).toBe(thumbnail);
+  });
+
+  it('undoes the whole picture typing run after leaving and paging through the large view', async () => {
+    const frame = {x: 50, y: 80, w: 800, h: 150};
+    const slides = [
+      lyricsSlide(1, 'First', {boxOverrides: {가사: {frame}}}),
+      lyricsSlide(2, 'Last'),
+    ];
+    const {current} = renderEditor(slides, {grid: true});
+    fireEvent.doubleClick(row(0));
+    const text = drawn('First');
+    const canvas = text.closest('[data-kind="text"]')?.parentElement;
+    if (canvas === null || canvas === undefined) {
+      throw new Error('Missing canvas');
+    }
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 1920, 1080),
+    );
+    choose(text);
+    const user = userEvent.setup();
+    await user.keyboard(' QA74{Escape}{ArrowRight}');
+    expect(current.slides[0]?.texts['가사']).toBe('First QA74');
+    expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
+    await user.keyboard('{PageDown}');
+    expect(drawn('Last')).toBeTruthy();
+    await user.keyboard('{PageUp}');
+    expect(drawn('First QA74')).toBeTruthy();
+    await user.keyboard('{Escape}{Control>}z{/Control}');
+    expect(current.slides).toEqual(slides);
   });
 
   it('opens with Enter and moves past a title before returning from the margin', () => {
@@ -418,7 +452,12 @@ describe('the large slide', () => {
     choose(drawn('빛을 따라가요'));
     expect(large().querySelectorAll('[data-box-handle]')).toHaveLength(8);
     expect(current.slides[2]?.boxOverrides).toBeUndefined();
+    await openTab('디자인');
+    choose(drawn('빛을 따라가요'));
     const panel = inspector();
+    expect(
+      panel.getByRole('tab', {name: '디자인', selected: true}),
+    ).toBeTruthy();
     const bold = panel.getByRole('button', {name: '굵게'});
     const color = panel.getByRole('textbox', {name: '글꼴 색'});
     const size = panel.getByRole('spinbutton', {name: '크기'});
@@ -507,7 +546,7 @@ describe('the large slide', () => {
     expect(frame()).toEqual({...startingFrame, x: 40});
   });
 
-  it('keeps arrows in the focused text field or inspector after a box is selected', () => {
+  it('keeps arrows in the focused text field or inspector and nudges from the frame', async () => {
     const frame = {x: 50, y: 80, w: 800, h: 150};
     const {current} = renderEditor(
       [lyricsSlide(1, 'Lyrics', {boxOverrides: {가사: {frame}}})],
@@ -516,7 +555,6 @@ describe('the large slide', () => {
     fireEvent.doubleClick(row(0));
     choose(drawn('Lyrics'));
     const host = large();
-    const text = within(host).getByRole('textbox', {name: '가사'});
     const canvas = drawn('Lyrics').closest('[data-kind="text"]')?.parentElement;
     if (canvas === null || canvas === undefined) {
       throw new Error('Missing canvas');
@@ -524,6 +562,7 @@ describe('the large slide', () => {
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 0, 1920, 1080),
     );
+    await openTab('디자인');
     const format = inspector().getByRole('textbox', {name: '글꼴 색'});
     act(() => format.focus());
     fireEvent.keyDown(format, {key: 'ArrowRight', shiftKey: true});
@@ -531,11 +570,18 @@ describe('the large slide', () => {
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
 
     choose(drawn('Lyrics'));
+    const text = within(host).getByRole('textbox', {name: '가사'});
     expect(document.activeElement).toBe(text);
     fireEvent.keyDown(text, {key: 'ArrowRight'});
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
 
-    fireEvent.keyDown(text, {key: 'Escape'});
+    const edge = host.querySelector<HTMLElement>('[data-box-edge="n"]');
+    if (edge === null) throw new Error('Missing frame edge');
+    Object.assign(host, {
+      hasPointerCapture: () => false,
+      setPointerCapture: vi.fn(),
+    });
+    choose(edge);
     expect(document.activeElement).toBe(host);
     fireEvent.keyDown(host, {key: 'ArrowRight'});
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual({
@@ -548,7 +594,10 @@ describe('the large slide', () => {
     const {current} = renderEditor([lyricsSlide(1, 'Lyrics')], {grid: true});
     fireEvent.doubleClick(row(0));
     choose(drawn('Lyrics'));
-    fireEvent.keyDown(within(large()).getByRole('textbox'), {key: 'Escape'});
+    const host = large();
+    const edge = host.querySelector<HTMLElement>('[data-box-edge="n"]');
+    if (edge === null) throw new Error('Missing frame edge');
+    choose(edge);
     const user = userEvent.setup();
     await user.keyboard('x');
     expect(current.slides[0]?.texts['가사']).toBe('Lyricsx');

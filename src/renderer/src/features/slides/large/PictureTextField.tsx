@@ -25,17 +25,13 @@ export function PictureTextField({
   picture,
   host,
   caret,
-  active,
-  onStart,
   onClose,
 }: {
-  readonly ref: Ref<(text?: string) => void>;
+  readonly ref: Ref<(text: string) => void>;
   readonly place: SlideBox;
   readonly picture: PictureBox;
   readonly host: RefObject<HTMLDivElement | null>;
   readonly caret: number | null;
-  readonly active: boolean;
-  readonly onStart: () => void;
   readonly onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
   const {input, initial, many, write} = useSlideText(place);
@@ -43,11 +39,7 @@ export function PictureTextField({
   useImperativeHandle(ref, () => text => {
     const field = input.current;
     if (field === null) return;
-    field.focus({preventScroll: true});
-    const end = field.value.length;
-    field.setSelectionRange(end, end);
-    if (text === undefined) return;
-    const added = text.slice(0, SLIDE_LIMITS.text - end);
+    const added = text.slice(0, SLIDE_LIMITS.text - field.value.length);
     if (added === '') return;
     field.value += added;
     field.setSelectionRange(field.value.length, field.value.length);
@@ -55,10 +47,11 @@ export function PictureTextField({
   });
   useLayoutEffect(() => {
     const field = input.current;
-    if (field === null || !active) return;
+    if (field === null) return;
     field.focus({preventScroll: true});
-    if (caret !== null) field.setSelectionRange(caret, caret);
-  }, [input, caret, active]);
+    const at = caret ?? field.value.length;
+    field.setSelectionRange(at, at);
+  }, [input, caret]);
   useLayoutEffect(() => {
     const ground = host.current;
     const field = input.current;
@@ -71,7 +64,7 @@ export function PictureTextField({
         hidden = node;
       }
       if (node !== undefined) {
-        node.toggleAttribute('data-slide-editing', active);
+        node.setAttribute('data-slide-editing', '');
         placePictureField(field, node, {
           host: ground,
           element,
@@ -93,10 +86,10 @@ export function PictureTextField({
       redraw.disconnect();
       hidden?.removeAttribute('data-slide-editing');
     };
-  }, [host, input, element, active]);
+  }, [host, input, element]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (isComposing(event)) return;
-    if (active && event.key === 'Escape' && !hasModifier(event)) {
+    if (event.key === 'Escape' && !hasModifier(event)) {
       event.stopPropagation();
       event.preventDefault();
       onClose(true);
@@ -110,20 +103,12 @@ export function PictureTextField({
     <textarea
       ref={input}
       className={styles.field}
-      data-active={active}
-      tabIndex={active ? undefined : -1}
       aria-label={picture.name}
       defaultValue={initial}
       maxLength={SLIDE_LIMITS.text}
       spellCheck={false}
-      onBlur={() => {
-        if (active) onClose(false);
-      }}
-      onCompositionStart={onStart}
-      onChange={event => {
-        onStart();
-        write(event.currentTarget.value);
-      }}
+      onBlur={() => onClose(false)}
+      onChange={event => write(event.currentTarget.value)}
       onKeyDown={keyDown}
     />
   );

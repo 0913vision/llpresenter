@@ -96,16 +96,17 @@ the compact 예배 순서, or the library; its right column shows the selected
   pictures. Double-click a picture to open it in place of the grid, fitted and
   centred. It shows the screen chosen at the right, or 청중 for 전체. Click a
   text box to put the caret at the pointer and edit in place. On 청중, the
-  selection frame, handles, and 디자인 tools stay available while typing. Drag
-  the text to select it, the frame edge to move the box, or a corner or side
-  handle to resize it. Esc ends typing and keeps the box selected on 청중. With
-  the large picture focused, arrow keys move the selected box by 1 reference
-  pixel, or 10 with Shift. Type to resume editing the selected box. On other
-  screens, the 내용 tab follows text entry. The picture can edit an element that
-  draws a single box token. Locked boxes and read-only slides stay locked on the
-  picture. Page Up and Page Down step through slides outside text entry. Esc
-  outside text entry or a click in the margin returns to the grid. The size
-  slider sizes the pictures in 목록 and 격자.
+  selection frame and handles stay available while typing. The inspector keeps
+  its current tab. 내용 shows the current text, and 디자인 shows the selected
+  box's tools. Drag the text to select it, the frame edge to move the box, or a
+  corner or side handle to resize it. Click the frame edge to focus the picture
+  with the box selected. Arrow keys then move the selected box by 1 reference
+  pixel, or 10 with Shift. Type to resume editing the selected box. The picture
+  can edit an element that draws a single box token. Locked boxes and read-only
+  slides stay locked on the picture. Esc ends typing, clears the box selection,
+  and keeps the picture open. Page Up and Page Down step through slides outside
+  text entry. Esc outside text entry or a click in the margin returns to the
+  grid. The size slider sizes the pictures in 목록 and 격자.
 - **Typing.** Enter adds a row. Ctrl Enter cuts the 슬라이드 at the caret.
   Backspace at the beginning joins it to the one before when both have one 테마;
   parts of one verse join in one row. Pasted text starts a 슬라이드 at each

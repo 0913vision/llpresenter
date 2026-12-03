@@ -53,14 +53,9 @@
   paint-order: stroke fill;
 }
 
-.picture:not([data-box-editing]) .field[data-active='true'] {
+.picture:not([data-box-editing]) .field {
   outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid
     var(--accent);
-}
-
-.field[data-active='false'] {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .selection {
