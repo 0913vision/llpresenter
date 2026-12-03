@@ -88,13 +88,17 @@ before; the app never starts or stops OBS.
 - **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. It shows the
   Google OAuth client ID and masked secret entry while signed out. After sign-in
   it shows the channel and stream selector and loads the stream list. The page
-  also holds the broadcast defaults (category, made for kids, latency,
-  auto-start, auto-stop, DVR, and thumbnail). Changes take effect as they are
-  made. YouTube supplies the category names in Korean, from the list YouTube
-  Studio offers (YouTube's US list; the Korean list leaves out 비영리/사회운동).
-  The category selector is disabled when signed out or offline. Both selectors
-  show their saved names while the lists are unavailable, or an empty value when
-  no name is saved.
+  offers 키 복사 and 서버 주소 복사 after 새로 고침 for the selected stream,
+  including automatically generated streams. Each button fetches its value on
+  demand and copies it to the system clipboard for pasting into OBS. The app
+  never displays, stores, or logs the key, and the key and address never cross
+  IPC. The page also holds the broadcast defaults (category, made for kids,
+  latency, auto-start, auto-stop, DVR, and thumbnail). Changes take effect as
+  they are made. YouTube supplies the category names in Korean, from the list
+  YouTube Studio offers (YouTube's US list; the Korean list leaves out
+  비영리/사회운동). The category selector is disabled when signed out or
+  offline. Both selectors show their saved names while the lists are
+  unavailable, or an empty value when no name is saved.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
 - Every call to YouTube writes one INFO line (what, the broadcast id, the

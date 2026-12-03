@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState, type JSX} from 'react';
+import type {YoutubeCommand} from '@core/schema/youtube/youtubeIpc';
 import {Button} from '@renderer/ui/buttons/Button';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -53,60 +54,111 @@ function YoutubeAccount({
       run({kind: 'listStreams'});
     }
   }, [signedIn, busy, run]);
-  const canPickStream = !state?.broadcastId || state.lifecycle === 'complete';
-  const streams = state?.streams ?? [];
   return (
     <PropertyGroup title="Google 계정">
       {signedIn ? (
-        <>
-          <PropertyValue
-            label="채널"
-            value={state.channel ?? '없음'}
-            action={
-              <Button
-                size="md"
-                disabled={busy}
-                onClick={() => run({kind: 'signOut'})}
-              >
-                로그아웃
-              </Button>
-            }
-          />
-          <PropertyRow label="스트림">
-            {({controlId, labelId}) => (
-              <div className={styles.actions}>
-                <SelectMenu
-                  id={controlId}
-                  aria-labelledby={labelId}
-                  menuLabel="스트림"
-                  options={streams.map(({id, title}) => ({
-                    value: id,
-                    label: title || '자동 생성된 키',
-                  }))}
-                  value={state.streamId}
-                  valueText={
-                    streams.some(stream => stream.id === state.streamId)
-                      ? undefined
-                      : (state.streamName ?? '')
-                  }
-                  disabled={!canPickStream || busy || !streams.length}
-                  onChange={streamId => run({kind: 'pickStream', streamId})}
-                />
-                <Button
-                  size="md"
-                  disabled={busy}
-                  onClick={() => run({kind: 'listStreams', refresh: true})}
-                >
-                  새로 고침
-                </Button>
-              </div>
-            )}
-          </PropertyRow>
-        </>
+        <PropertyValue
+          label="채널"
+          value={state.channel ?? '없음'}
+          action={
+            <Button
+              size="md"
+              disabled={busy}
+              onClick={() => run({kind: 'signOut'})}
+            >
+              로그아웃
+            </Button>
+          }
+        />
       ) : (
         <YoutubeSignIn connection={connection} />
       )}
+      <YoutubeStream
+        key={signedIn ? 'signed-in' : 'signed-out'}
+        connection={connection}
+      />
     </PropertyGroup>
+  );
+}
+
+function YoutubeStream({
+  connection,
+}: {
+  readonly connection: Connection;
+}): JSX.Element {
+  const {state, busy, run} = connection;
+  const [copiedStreamId, setCopiedStreamId] = useState<string>();
+  const signedIn = state?.signedIn === true;
+  const streamId = signedIn ? state.streamId : undefined;
+  const streams = signedIn ? state.streams : [];
+  const canPickStream = !state?.broadcastId || state.lifecycle === 'complete';
+  const copyDisabledReason = !signedIn
+    ? 'YouTube에 로그인하십시오.'
+    : streamId
+      ? undefined
+      : '스트림을 먼저 고르십시오.';
+  function copy(field: Extract<YoutubeCommand, {kind: 'copyStream'}>['field']) {
+    setCopiedStreamId(undefined);
+    run({kind: 'copyStream', field}, () => setCopiedStreamId(streamId));
+  }
+  return (
+    <PropertyRow label="스트림">
+      {({controlId, labelId}) => (
+        <div className={styles.actions}>
+          <SelectMenu
+            id={controlId}
+            aria-labelledby={labelId}
+            menuLabel="스트림"
+            options={streams.map(({id, title}) => ({
+              value: id,
+              label: title || '자동 생성된 키',
+            }))}
+            value={streamId}
+            valueText={
+              streams.some(stream => stream.id === streamId)
+                ? undefined
+                : ((signedIn ? state.streamName : undefined) ?? '')
+            }
+            disabled={!signedIn || !canPickStream || busy || !streams.length}
+            onChange={streamId => {
+              setCopiedStreamId(undefined);
+              run({kind: 'pickStream', streamId});
+            }}
+          />
+          <Button
+            size="md"
+            disabled={!signedIn || busy}
+            onClick={() => {
+              setCopiedStreamId(undefined);
+              run({kind: 'listStreams', refresh: true});
+            }}
+          >
+            새로 고침
+          </Button>
+          <Button
+            size="md"
+            disabled={busy || !streamId}
+            title={copyDisabledReason}
+            onClick={() => copy('key')}
+          >
+            키 복사
+          </Button>
+          <Button
+            size="md"
+            disabled={busy || !streamId}
+            title={copyDisabledReason}
+            onClick={() => copy('server')}
+          >
+            서버 주소 복사
+          </Button>
+          <span role="status" className={styles.result}>
+            {copiedStreamId && copiedStreamId === streamId
+              ? '복사했습니다.'
+              : ''}
+          </span>
+        </div>
+      )}
+    </PropertyRow>
   );
 }
 

@@ -149,6 +149,41 @@ it('requests fresh streams when the refresh button is pressed', async () => {
   expect(command).toHaveBeenCalledWith({kind: 'listStreams', refresh: true});
 });
 
+it.each([{...SIGNED_OUT, streamId: 'stream'}, SIGNED_IN])(
+  'disables the copy buttons when there is no signed-in stream selection',
+  async state => {
+    const {command} = mount(state, null);
+    await act(async () => {});
+    for (const name of ['키 복사', '서버 주소 복사']) {
+      const button = screen.getByRole('button', {name});
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      await userEvent.click(button);
+    }
+    expect(
+      command.mock.calls.some(([request]) => request.kind === 'copyStream'),
+    ).toBe(false);
+  },
+);
+
+it.each([
+  {name: '키 복사', field: 'key'},
+  {name: '서버 주소 복사', field: 'server'},
+])(
+  'reports success after pressing $name with a stream selected',
+  async ({name, field}) => {
+    const {command} = mount({...SIGNED_IN, streamId: 'stream'}, null);
+    await screen.findByText('Channel A');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {name}).getAttribute('aria-disabled'),
+      ).toBeNull(),
+    );
+    await userEvent.click(screen.getByRole('button', {name}));
+    expect(command).toHaveBeenCalledWith({kind: 'copyStream', field});
+    expect(await screen.findByText('복사했습니다.')).toBeDefined();
+  },
+);
+
 it('loads named categories and applies every broadcast detail as it changes', async () => {
   const {command, container} = mount({
     ...SIGNED_IN,

@@ -48,6 +48,53 @@ function clientWithResponse(response: Response) {
 }
 
 describe('YouTube account and broadcast', () => {
+  it('requests CDN data by the selected ID only for ingestion value reads', async () => {
+    const streamId = 'recent-stream';
+    const server = 'rtmp://example.test/live2';
+    const requests: URL[] = [];
+    const client = new YoutubeClient({
+      baseUrl: 'https://example.test/',
+      fetch: async url => {
+        if (!(url instanceof URL)) throw new Error('Expected a YouTube URL');
+        requests.push(url);
+        if (url.pathname === '/liveBroadcasts') {
+          return Response.json({
+            items: [{id: 'past', contentDetails: {boundStreamId: streamId}}],
+          });
+        }
+        if (url.searchParams.get('part') === 'cdn') {
+          return Response.json({
+            items: [
+              {id: 'other', cdn: {ingestionInfo: {ingestionAddress: 'other'}}},
+              {id: streamId, cdn: {ingestionInfo: {ingestionAddress: server}}},
+            ],
+          });
+        }
+        return Response.json({items: [{id: streamId}]});
+      },
+      oauth: {token: vi.fn().mockResolvedValue('token')},
+      log: vi.fn(),
+    });
+    await client.streams();
+    await client.stream(streamId);
+    await client.recentStreams(new Set());
+    expect(
+      requests.every(url => !url.searchParams.get('part')?.includes('cdn')),
+    ).toBe(true);
+
+    await expect(
+      client.streamIngestionValue(streamId, 'ingestionAddress'),
+    ).resolves.toBe(server);
+    expect(requests.at(-1)?.pathname).toBe('/liveStreams');
+    expect(Object.fromEntries(requests.at(-1)?.searchParams ?? [])).toEqual({
+      part: 'cdn',
+      id: streamId,
+    });
+    await expect(
+      client.streamIngestionValue(streamId, 'streamName'),
+    ).resolves.toBeUndefined();
+  });
+
   it('accepts the thumbnail reply, which lists sizes without an id', async () => {
     const {client, log} = clientWithResponse(
       new Response(
@@ -421,6 +468,7 @@ describe('YouTube account and broadcast', () => {
     };
     const controller = new YoutubeController(oauth, client, {
       log,
+      writeClipboard: vi.fn(),
       changed: () => undefined,
       persistence,
     });
@@ -488,6 +536,7 @@ describe('YouTube account and broadcast', () => {
     let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
     const restarted = new YoutubeController(oauth, client, {
       log,
+      writeClipboard: vi.fn(),
       changed: () => undefined,
       persistence,
       preferences: {

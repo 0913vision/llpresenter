@@ -1,4 +1,4 @@
-import {app, shell} from 'electron';
+import {app, clipboard, shell} from 'electron';
 import {join} from 'node:path';
 import {youtubeEndpoints} from '@contracts/ipc/youtube';
 import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
@@ -56,6 +56,7 @@ export function registerYoutube(
   );
   const controller = new YoutubeController(oauth, client, {
     log,
+    writeClipboard: text => clipboard.writeText(text),
     changed: state => {
       pushYoutubeState(() => control.webContents, state, log);
       const settings = options.settingsContents();

@@ -15,11 +15,22 @@ const status = v.object({
   streamStatus: v.optional(v.string()),
   healthStatus: v.optional(v.object({status: v.optional(v.string())})),
 });
+const ingestionValue = v.pipe(v.string(), v.minLength(1), v.maxLength(4096));
 const item = v.object({
   id: v.string(),
   snippet: v.optional(snippet),
   status: v.optional(status),
   contentDetails: v.optional(v.record(v.string(), v.unknown())),
+  cdn: v.optional(
+    v.object({
+      ingestionInfo: v.optional(
+        v.object({
+          streamName: v.optional(ingestionValue),
+          ingestionAddress: v.optional(ingestionValue),
+        }),
+      ),
+    }),
+  ),
 });
 export const youtubeItemSchema = item;
 export type YoutubeItem = v.InferOutput<typeof item>;

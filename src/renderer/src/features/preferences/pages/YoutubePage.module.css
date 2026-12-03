@@ -24,3 +24,12 @@
 .error {
   color: var(--warning);
 }
+
+.result {
+  color: var(--text-2);
+  font: var(--type-label);
+}
+
+.result:empty {
+  position: absolute;
+}

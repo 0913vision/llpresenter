@@ -27,11 +27,13 @@ function setup() {
   });
   vi.spyOn(oauth, 'signedIn').mockResolvedValue(true);
   vi.spyOn(oauth, 'clientId').mockResolvedValue('client');
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  const callLog = vi.fn();
   const client = new YoutubeClient({
     baseUrl: 'https://example.test/',
-    fetch: vi.fn(),
+    fetch,
     oauth,
-    log: vi.fn(),
+    log: callLog,
   });
   vi.spyOn(client, 'channel').mockResolvedValue(undefined);
   const persistence = {
@@ -43,13 +45,28 @@ function setup() {
   const preferences = {read: vi.fn(), write: vi.fn()};
   const log = {warn: vi.fn(), error: vi.fn()};
   const changed = vi.fn();
+  const writeClipboard = vi
+    .fn<(text: string) => Promise<void>>()
+    .mockResolvedValue(undefined);
   const controller = new YoutubeController(oauth, client, {
     changed,
     persistence,
     preferences,
     log,
+    writeClipboard,
   });
-  return {controller, oauth, client, persistence, preferences, log, changed};
+  return {
+    controller,
+    oauth,
+    client,
+    persistence,
+    preferences,
+    log,
+    changed,
+    writeClipboard,
+    fetch,
+    callLog,
+  };
 }
 
 function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
@@ -65,6 +82,115 @@ function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
     expect(text).not.toContain(secret);
   }
 }
+
+it('copies a recent stream’s key and server without exposing either outside the clipboard', async () => {
+  const context = setup();
+  const {controller, oauth, persistence, preferences, changed, log, callLog} =
+    context;
+  const streamId = 'recent';
+  const key = 'synthetic-ingestion-value';
+  const server = 'rtmp://example.test/live2';
+  persistence.readStream.mockResolvedValue({
+    id: streamId,
+    name: '자동 생성된 키',
+  });
+  vi.spyOn(oauth, 'token').mockResolvedValue(ACCESS_TOKEN);
+  context.fetch.mockImplementation(async () =>
+    Response.json({
+      items: [
+        {
+          id: streamId,
+          cdn: {ingestionInfo: {streamName: key, ingestionAddress: server}},
+        },
+      ],
+    }),
+  );
+  await controller.initialize();
+  const keyReply = await controller.command({kind: 'copyStream', field: 'key'});
+  const serverReply = await controller.command({
+    kind: 'copyStream',
+    field: 'server',
+  });
+  expect(keyReply.ok).toBe(true);
+  expect(serverReply.ok).toBe(true);
+  expect(context.writeClipboard.mock.calls).toEqual([[key], [server]]);
+  expect(persistence.writeStream).not.toHaveBeenCalled();
+  expect(preferences.write).not.toHaveBeenCalled();
+  expect(callLog.mock.calls).toEqual(
+    Array.from({length: 2}, () => [
+      {operation: 'liveStreams', broadcastId: '', outcome: 'success'},
+    ]),
+  );
+  const visible = JSON.stringify([
+    keyReply,
+    serverReply,
+    changed.mock.calls,
+    log.warn.mock.calls,
+    log.error.mock.calls,
+    callLog.mock.calls,
+  ]);
+  expect(visible).not.toContain(key);
+  expect(visible).not.toContain(server);
+  controller.dispose();
+});
+
+it.each([
+  {signedIn: false, streamId: 'stream', reason: 'YouTube에 로그인하십시오.'},
+  {signedIn: true, streamId: undefined, reason: '스트림을 먼저 고르십시오.'},
+])(
+  'refuses to copy without a signed-in account and selected stream',
+  async ({signedIn, streamId, reason}) => {
+    const {controller, oauth, client, persistence, writeClipboard} = setup();
+    vi.mocked(oauth.signedIn).mockResolvedValue(signedIn);
+    persistence.readStream.mockResolvedValue({id: streamId});
+    const read = vi.spyOn(client, 'streamIngestionValue');
+    await controller.initialize();
+    const reply = await controller.command({kind: 'copyStream', field: 'key'});
+    expect(reply).toMatchObject({ok: false, reason});
+    expect(read).not.toHaveBeenCalled();
+    expect(writeClipboard).not.toHaveBeenCalled();
+    controller.dispose();
+  },
+);
+
+it('reports copy failures with diagnostics that omit the stream key', async () => {
+  const {controller, client, changed, log, writeClipboard} = setup();
+  const secret = 'synthetic-ingestion-value';
+  const read = vi.spyOn(client, 'streamIngestionValue');
+  read
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(
+      Object.assign(new Error(secret), {code: 'ECONNRESET'}),
+    )
+    .mockResolvedValueOnce(secret);
+  writeClipboard.mockRejectedValueOnce(new TypeError(secret));
+  await controller.initialize();
+  for (const reason of [
+    '키를 불러오지 못했습니다.',
+    '키를 불러오지 못했습니다.',
+    '클립보드에 복사하지 못했습니다.',
+  ]) {
+    const reply = await controller.command({kind: 'copyStream', field: 'key'});
+    expect(reply).toMatchObject({ok: false, reason});
+    expect(JSON.stringify(reply)).not.toContain(secret);
+  }
+  expect(writeClipboard).toHaveBeenCalledTimes(1);
+  expect(log.warn.mock.calls).toEqual([
+    ['YouTube command failed (copyStream)', '키를 불러오지 못했습니다.'],
+    [
+      'YouTube command failed (copyStream)',
+      '키를 불러오지 못했습니다. caused by ECONNRESET',
+    ],
+    [
+      'YouTube command failed (copyStream)',
+      '클립보드에 복사하지 못했습니다. caused by TypeError',
+    ],
+  ]);
+  expect(
+    JSON.stringify([changed.mock.calls, log.warn.mock.calls]),
+  ).not.toContain(secret);
+  controller.dispose();
+});
 
 it('keeps the regular streams and the saved selection when discovery fails', async () => {
   const {controller, client, persistence, log} = setup();

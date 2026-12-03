@@ -75,6 +75,7 @@ export class YoutubeController {
       changed: (state: YoutubeState) => void;
       persistence: YoutubePersistence;
       preferences?: ReturnType<typeof youtubePreferencesFile>;
+      writeClipboard: (text: string) => Promise<void>;
       log: Pick<Logger, 'warn' | 'error'>;
     },
   ) {}
@@ -213,6 +214,8 @@ export class YoutubeController {
         return this.listStreams(command);
       case 'pickStream':
         return this.pickStream(command.streamId);
+      case 'copyStream':
+        return this.copyStream(command.field);
       case 'create':
         return this.create(command);
       case 'updateBroadcast':
@@ -338,6 +341,34 @@ export class YoutubeController {
     this.state.streamId = streamId;
     this.state.streamName = stream.title;
     this.state.health = 'noData';
+  }
+
+  private async copyStream(
+    field: Action<'copyStream'>['field'],
+  ): Promise<void> {
+    if (!this.state.signedIn) {
+      throw new YoutubeError('YouTube에 로그인하십시오.');
+    }
+    const {streamId} = this.state;
+    if (!streamId) throw new YoutubeError('스트림을 먼저 고르십시오.');
+    const missing =
+      field === 'key'
+        ? '키를 불러오지 못했습니다.'
+        : '서버 주소를 불러오지 못했습니다.';
+    const value = await this.client
+      .streamIngestionValue(
+        streamId,
+        field === 'key' ? 'streamName' : 'ingestionAddress',
+      )
+      .catch((error: unknown) => {
+        throw new YoutubeError(missing, {cause: error});
+      });
+    if (!value || this.disposed) throw new YoutubeError(missing);
+    try {
+      await this.options.writeClipboard(value);
+    } catch (error) {
+      throw new YoutubeError('클립보드에 복사하지 못했습니다.', {cause: error});
+    }
   }
 
   /** Creates the broadcast and sets up its stream, category and thumbnail. */

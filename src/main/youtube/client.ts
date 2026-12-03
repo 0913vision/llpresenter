@@ -202,6 +202,20 @@ export class YoutubeClient {
     return result.items?.find(item => item.id === id);
   }
 
+  async streamIngestionValue(
+    id: string,
+    field: 'streamName' | 'ingestionAddress',
+  ): Promise<string | undefined> {
+    return this.call('liveStreams', 'GET', {
+      query: {part: 'cdn', id},
+      broadcastId: '',
+      read: response => ({
+        value: response.items?.find(item => item.id === id)?.cdn
+          ?.ingestionInfo?.[field],
+      }),
+    });
+  }
+
   async broadcast(id: string): Promise<YoutubeItem | undefined> {
     const result = await this.call('liveBroadcasts', 'GET', {
       read: readResponse,

@@ -85,6 +85,10 @@ const command = v.union([
   payloadObject({kind: v.literal('listCategories')}),
   payloadObject({kind: v.literal('pickStream'), streamId: id}),
   payloadObject({
+    kind: v.literal('copyStream'),
+    field: v.picklist(['key', 'server']),
+  }),
+  payloadObject({
     kind: v.literal('saveDetails'),
     details: detailChanges,
   }),

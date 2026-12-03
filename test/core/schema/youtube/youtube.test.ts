@@ -9,6 +9,7 @@ import {
   parseYoutubeCommand,
   parseYoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
+import {parseYoutubeResponse} from '@core/schema/youtube/youtubeResponse';
 import {
   preferencesSchema,
   withPreferenceDefaults,
@@ -28,6 +29,27 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('accepts only key and server copy commands', () => {
+    for (const field of ['key', 'server']) {
+      const command = {kind: 'copyStream', field};
+      expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
+    }
+    for (const field of [undefined, 'cdn', 0]) {
+      expect(parseYoutubeCommand({kind: 'copyStream', field}).ok).toBe(false);
+    }
+  });
+
+  it('accepts optional ingestion fields and rejects invalid values', () => {
+    const response = (ingestionAddress: unknown) => ({
+      items: [{id: 'stream', cdn: {ingestionInfo: {ingestionAddress}}}],
+    });
+    const value = response('rtmp://example.test/live2');
+    expect(parseYoutubeResponse(value)).toEqual({ok: true, value});
+    for (const invalid of ['', 'x'.repeat(4097), 42]) {
+      expect(parseYoutubeResponse(response(invalid)).ok).toBe(false);
+    }
+  });
+
   it('accepts optional stream refresh and rejects non-boolean values', () => {
     expect(parseYoutubeCommand({kind: 'listStreams'})).toEqual({
       ok: true,
