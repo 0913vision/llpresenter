@@ -1,4 +1,5 @@
 import {
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -59,6 +60,7 @@ interface LargeSlideProps {
 
 const AUDIENCE: PreviewView = {id: undefined, role: 'audience'};
 const LARGE_NUDGE = 10;
+const NUDGE_PAUSE_MS = 1_000;
 const NUDGES = new Map([
   ['ArrowLeft', {x: -1, y: 0}],
   ['ArrowRight', {x: 1, y: 0}],
@@ -117,6 +119,8 @@ function EditablePicture({
 }): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
   const enterField = useRef<((text: string) => void) | null>(null);
+  const pictureId = useId();
+  const nudgeRun = useRef({number: 0, lastAt: -Infinity});
   const screens = useThemes(state => state.screens);
   const {slide} = tile;
   const audience = view.role === 'audience';
@@ -150,8 +154,16 @@ function EditablePicture({
   const box = selected === null ? undefined : boxes.get(selected);
   const savedFrame =
     box === undefined ? undefined : boxOverrideOf(slide, box.name)?.frame;
-  function commit(chosen: PictureBox, frame: ThemeFrame): void {
-    editSlideBox(deck, {slideId: slide.id, name: chosen.name}, {frame});
+  function commit(
+    chosen: PictureBox,
+    frame: ThemeFrame,
+    undoKey?: string,
+  ): void {
+    editSlideBox(
+      deck,
+      {slideId: slide.id, name: chosen.name, undoKey},
+      {frame},
+    );
   }
   const gesture = useBoxGesture(host, commit);
   const shown =
@@ -201,6 +213,10 @@ function EditablePicture({
     host.current?.focus({preventScroll: true});
   }
 
+  function endNudgeRun(): void {
+    nudgeRun.current.lastAt = -Infinity;
+  }
+
   function activate(
     chosen: PictureBox,
     event: PointerEvent<HTMLDivElement>,
@@ -222,6 +238,7 @@ function EditablePicture({
 
   function pointerDown(event: PointerEvent<HTMLDivElement>): void {
     if (event.button !== 0 || !event.isPrimary) return;
+    endNudgeRun();
     const {target} = event;
     if (
       !(target instanceof HTMLElement) ||
@@ -297,7 +314,10 @@ function EditablePicture({
       return;
     }
     replayFromFields(deck, event);
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      endNudgeRun();
+      return;
+    }
     if (event.key === 'Escape' && !event.shiftKey) {
       event.preventDefault();
       event.stopPropagation();
@@ -342,9 +362,14 @@ function EditablePicture({
     const plane = boxPlane(ground, box, savedFrame);
     if (plane === undefined) return;
     const step = event.shiftKey ? LARGE_NUDGE : 1;
+    const run = nudgeRun.current;
+    const now = Date.now();
+    if (now - run.lastAt >= NUDGE_PAUSE_MS) run.number += 1;
+    run.lastAt = now;
     commit(
       box,
       moveBoxFrame(plane.frame, {x: delta.x * step, y: delta.y * step}),
+      `nudge:${pictureId}:${run.number}`,
     );
   }
 
@@ -357,6 +382,7 @@ function EditablePicture({
       role="group"
       aria-label="슬라이드 편집"
       tabIndex={-1}
+      onBlur={endNudgeRun}
       onKeyDown={keyDown}
       onPaste={event => {
         if (event.target !== event.currentTarget || box === undefined) return;
@@ -393,7 +419,7 @@ function EditablePicture({
           host={host}
           caret={caret}
           onClose={restoreFocus => {
-            if (restoreFocus || !audience) choose(undefined);
+            if (!audience) choose(undefined);
             if (restoreFocus) stopTyping();
             else setEditing(false);
           }}

@@ -284,6 +284,15 @@ describe('the large slide', () => {
     if (picture === null) throw new Error('Missing picture');
     return within(picture).getByText(text);
   }
+  function measureCanvas(text: HTMLElement): void {
+    const canvas = text.closest('[data-kind="text"]')?.parentElement;
+    if (canvas === null || canvas === undefined) {
+      throw new Error('Missing canvas');
+    }
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 1920, 1080),
+    );
+  }
   const press = {pointerId: 1, isPrimary: true, button: 0, buttons: 1};
   const choose = (node: HTMLElement): void => {
     fireEvent.pointerDown(node, press);
@@ -338,17 +347,9 @@ describe('the large slide', () => {
     ];
     const {current} = renderEditor(slides, {grid: true});
     fireEvent.doubleClick(row(0));
-    const text = drawn('First');
-    const canvas = text.closest('[data-kind="text"]')?.parentElement;
-    if (canvas === null || canvas === undefined) {
-      throw new Error('Missing canvas');
-    }
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 1920, 1080),
-    );
-    choose(text);
+    choose(drawn('First'));
     const user = userEvent.setup();
-    await user.keyboard(' QA74{Escape}{ArrowRight}');
+    await user.keyboard(' QA74{Escape}');
     expect(current.slides[0]?.texts['가사']).toBe('First QA74');
     expect(current.slides[0]?.boxOverrides?.['가사']?.frame).toEqual(frame);
     await user.keyboard('{PageDown}');
@@ -357,6 +358,53 @@ describe('the large slide', () => {
     expect(drawn('First QA74')).toBeTruthy();
     await user.keyboard('{Escape}{Control>}z{/Control}');
     expect(current.slides).toEqual(slides);
+  });
+
+  it('keeps the box selected after Escape and undoes each nudge run once', async () => {
+    const frame = {x: 50, y: 80, w: 800, h: 150};
+    const {current} = renderEditor(
+      [lyricsSlide(1, 'Lyrics', {boxOverrides: {가사: {frame}}})],
+      {grid: true},
+    );
+    fireEvent.doubleClick(row(0));
+    await openTab('디자인');
+    const text = drawn('Lyrics');
+    measureCanvas(text);
+    choose(text);
+    const input = within(large()).getByRole('textbox', {name: '가사'});
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(9_999);
+    fireEvent.change(input, {target: {value: 'Edited lyrics'}});
+    fireEvent.keyDown(input, {key: 'Escape'});
+    const host = large();
+    expect(document.activeElement).toBe(host);
+    expect(within(host).queryByRole('textbox')).toBeNull();
+    expect(host.querySelector('[data-box-edge="n"]')).toBeTruthy();
+    expect(host.querySelectorAll('[data-box-handle]')).toHaveLength(8);
+    expect(
+      inspector().getByRole('tab', {name: '디자인', selected: true}),
+    ).toBeTruthy();
+    expect(inspector().getByRole('button', {name: '굵게'})).toBeTruthy();
+
+    clock.mockReturnValue(10_000);
+    const saved = () => current.slides[0]?.boxOverrides?.['가사']?.frame;
+    fireEvent.keyDown(host, {key: 'ArrowRight'});
+    expect(saved()).toEqual({...frame, x: 51});
+    clock.mockReturnValue(10_999);
+    fireEvent.keyDown(host, {key: 'ArrowUp', shiftKey: true});
+    const firstRun = {...frame, x: 51, y: 70};
+    expect(saved()).toEqual(firstRun);
+
+    clock.mockReturnValue(11_999);
+    fireEvent.keyDown(host, {key: 'ArrowLeft', shiftKey: true});
+    fireEvent.keyDown(host, {key: 'ArrowDown'});
+    expect(saved()).toEqual({...frame, x: 41, y: 71});
+    fireEvent.keyDown(host, {key: 'z', ctrlKey: true});
+    expect(saved()).toEqual(firstRun);
+    fireEvent.keyDown(host, {key: 'z', ctrlKey: true});
+    expect(saved()).toEqual(frame);
+    expect(current.slides[0]?.texts['가사']).toBe('Edited lyrics');
+    fireEvent.keyDown(host, {key: 'z', ctrlKey: true});
+    expect(current.slides[0]?.texts['가사']).toBe('Lyrics');
   });
 
   it('opens with Enter and moves past a title before returning from the margin', () => {
@@ -484,24 +532,20 @@ describe('the large slide', () => {
 
   it('saves each completed drag and resize once, and ignores a cancelled gesture', () => {
     const startingFrame = {x: 50, y: 80, w: 800, h: 150};
+    const next = lyricsSlide(2, 'Next slide');
     const {current} = renderEditor(
       [
         lyricsSlide(1, 'Lyrics', {
           boxOverrides: {가사: {frame: startingFrame}},
         }),
+        next,
       ],
       {grid: true},
     );
     fireEvent.doubleClick(row(0));
     const host = large();
     const text = drawn('Lyrics');
-    const canvas = text.closest('[data-kind="text"]')?.parentElement;
-    if (canvas === null || canvas === undefined) {
-      throw new Error('Missing canvas');
-    }
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 1920, 1080),
-    );
+    measureCanvas(text);
     Object.assign(host, {
       hasPointerCapture: () => false,
       setPointerCapture: vi.fn(),
@@ -526,6 +570,11 @@ describe('the large slide', () => {
     fireEvent.pointerUp(host, {...press, clientX: 140, clientY: 100});
     const moved = {...startingFrame, x: 90, y: 100};
     expect(frame()).toEqual(moved);
+    expect(drawn('Lyrics').closest('[data-kind="text"]')).toHaveProperty(
+      'style.left',
+      '90px',
+    );
+    expect(current.slides[1]).toEqual(next);
     const handle = host.querySelector('[data-box-handle="se"]');
     if (handle === null) throw new Error('Missing resize handle');
     fireEvent.pointerDown(handle, {...press, clientX: 80, clientY: 80});
@@ -555,13 +604,7 @@ describe('the large slide', () => {
     fireEvent.doubleClick(row(0));
     choose(drawn('Lyrics'));
     const host = large();
-    const canvas = drawn('Lyrics').closest('[data-kind="text"]')?.parentElement;
-    if (canvas === null || canvas === undefined) {
-      throw new Error('Missing canvas');
-    }
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 1920, 1080),
-    );
+    measureCanvas(drawn('Lyrics'));
     await openTab('디자인');
     const format = inspector().getByRole('textbox', {name: '글꼴 색'});
     act(() => format.focus());

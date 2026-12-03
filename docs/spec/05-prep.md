@@ -103,10 +103,10 @@ the compact 예배 순서, or the library; its right column shows the selected
   with the box selected. Arrow keys then move the selected box by 1 reference
   pixel, or 10 with Shift. Type to resume editing the selected box. The picture
   can edit an element that draws a single box token. Locked boxes and read-only
-  slides stay locked on the picture. Esc ends typing, clears the box selection,
-  and keeps the picture open. Page Up and Page Down step through slides outside
-  text entry. Esc outside text entry or a click in the margin returns to the
-  grid. The size slider sizes the pictures in 목록 and 격자.
+  slides stay locked on the picture. Esc ends typing and keeps the picture open
+  with the box selected on 청중. Page Up and Page Down step through slides
+  outside text entry. Esc outside text entry or a click in the margin returns to
+  the grid. The size slider sizes the pictures in 목록 and 격자.
 - **Typing.** Enter adds a row. Ctrl Enter cuts the 슬라이드 at the caret.
   Backspace at the beginning joins it to the one before when both have one 테마;
   parts of one verse join in one row. Pasted text starts a 슬라이드 at each
@@ -125,8 +125,9 @@ the compact 예배 순서, or the library; its right column shows the selected
 - While a box on the large 청중 picture is selected, 디자인 shows 굵게, 글꼴 색,
   크기, 맞춤, and 테마대로 되돌리기. These controls edit the selected box on
   this slide. 테마대로 되돌리기 removes its changes and restores the current
-  theme's properties. A drag, resize, nudge, format change, or reset adds one
-  undo step. Moving and resizing save on release.
+  theme's properties. A drag, resize, format change, or reset adds one undo
+  step. Consecutive nudges of a box less than a second apart share one undo
+  step. Moving and resizing save on release.
 - **What fills itself** and is seldom changed is locked: 부가 정보 (boxes with a
   default such as 주소, and 미리 보여줄 내용), and 배경 위치 (맞춤, size, and
   place of a picture). Each shows its default until 편집 is pressed; a text then

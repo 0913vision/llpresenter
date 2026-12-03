@@ -15,18 +15,28 @@ export const useSlideBoxSelection = create<{
   readonly box: SelectedSlideBox | null;
 }>(() => ({box: null}));
 
-/** Applies one box edit through the deck's ordinary save and history path. */
+/** Applies a box edit through the deck's ordinary save and history path. */
 export function editSlideBox(
   deck: SlideDeck,
-  box: {readonly slideId: SlideId; readonly name: string},
+  {
+    slideId,
+    name,
+    undoKey,
+  }: {
+    readonly slideId: SlideId;
+    readonly name: string;
+    readonly undoKey?: string | undefined;
+  },
   change: SlideBoxOverride | null,
 ): void {
   if (deck.readOnly) return;
-  deck.edit(slides =>
-    changeSlides(slides, new Set([box.slideId]), slide =>
-      change === null
-        ? resetBoxOverride(slide, box.name)
-        : withBoxOverride(slide, box.name, change),
-    ),
+  deck.edit(
+    slides =>
+      changeSlides(slides, new Set([slideId]), slide =>
+        change === null
+          ? resetBoxOverride(slide, name)
+          : withBoxOverride(slide, name, change),
+      ),
+    undoKey,
   );
 }
