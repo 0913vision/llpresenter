@@ -4,6 +4,7 @@ import {
   DEFAULT_BROADCAST_DETAILS,
   EMPTY_YOUTUBE_TEMPLATE,
   YOUTUBE_DESCRIPTION_TEMPLATE_MAX,
+  YOUTUBE_SHARE_TEMPLATE_MAX,
   YOUTUBE_TITLE_TEMPLATE_MAX,
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
@@ -40,9 +41,11 @@ export function NewBroadcast({
   const snapshot = worshipSnapshot(service, new Date());
   const title = fillTemplate(template.title, snapshot);
   const description = fillTemplate(template.description, snapshot);
+  const kakaoMessage = template.kakaoMessage ?? '';
   const dirty =
     template.title !== saved.title ||
     template.description !== saved.description ||
+    kakaoMessage !== (saved.kakaoMessage ?? '') ||
     template.privacy !== saved.privacy;
   const {run, busy} = connection;
   const pending = busy || saving;
@@ -118,6 +121,15 @@ export function NewBroadcast({
         disabled={locked}
         multiline
       />
+      <TemplateField
+        label="카톡 문구"
+        value={kakaoMessage}
+        preview={fillTemplate(kakaoMessage, snapshot)}
+        onChange={kakaoMessage => setDraft({...draft, kakaoMessage})}
+        limit={YOUTUBE_SHARE_TEMPLATE_MAX}
+        disabled={locked}
+        multiline
+      />
       <YoutubePrivacy
         value={template.privacy}
         onChange={privacy => setDraft({...draft, privacy})}
@@ -127,6 +139,9 @@ export function NewBroadcast({
       <PropertyRow label="방송">
         {({controlId}) => (
           <div id={controlId} className={styles.actions}>
+            <Button size="sm" disabled>
+              카톡 링크 복사
+            </Button>
             <Button
               size="sm"
               disabled={locked || !dirty}

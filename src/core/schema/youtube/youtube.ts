@@ -60,11 +60,15 @@ export const DEFAULT_BROADCAST_DETAILS: BroadcastDetails = {
 
 export const YOUTUBE_TITLE_TEMPLATE_MAX = 1000;
 export const YOUTUBE_DESCRIPTION_TEMPLATE_MAX = 10000;
+export const YOUTUBE_SHARE_TEMPLATE_MAX = 10000;
 export const youtubeTemplateFields = {
   title: v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_TEMPLATE_MAX)),
   description: v.pipe(
     v.string(),
     v.maxLength(YOUTUBE_DESCRIPTION_TEMPLATE_MAX),
+  ),
+  kakaoMessage: v.optional(
+    v.pipe(v.string(), v.maxLength(YOUTUBE_SHARE_TEMPLATE_MAX)),
   ),
   privacy: youtubePrivacySchema,
 };

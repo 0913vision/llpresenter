@@ -17,6 +17,7 @@ export interface Song {
 export interface WorshipSnapshot {
   /** Today's local date at fill time, formatted as YYYY.MM.DD; not a service field. */
   today: string;
+  broadcastLink?: string;
   worship?: string;
   sermonTitle?: string;
   passages?: readonly Passage[];
@@ -24,9 +25,11 @@ export interface WorshipSnapshot {
   closingSong?: Song;
 }
 
-/** Variables the operator can insert into a title or description. */
+/** Variables the operator can insert into a broadcast template. */
 export const TEMPLATE_VARIABLES = [
   '{날짜}',
+  '{월 일}',
+  '{방송 링크}',
   '{예배}',
   '{설교 제목}',
   '{본문}',
@@ -66,8 +69,12 @@ export function fillTemplate(
   template: string,
   snapshot: WorshipSnapshot,
 ): string {
+  const [, month, day] =
+    /^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.exec(snapshot.today) ??
+    [];
   const values: Record<string, string | undefined> = {
     날짜: snapshot.today,
+    '월 일': month && day ? `${Number(month)}월 ${Number(day)}일` : undefined,
     예배: snapshot.worship,
     '설교 제목': snapshot.sermonTitle,
     본문: snapshot.passages?.length
@@ -80,9 +87,18 @@ export function fillTemplate(
     '마지막 찬양': snapshot.closingSong && formatSong(snapshot.closingSong),
   };
   return template.replace(/\{([^{}]+)\}/g, (match, key: string) => {
+    if (key === '방송 링크') return snapshot.broadcastLink ?? '';
     const value = values[key];
-    return value?.trim() ? value : match;
+    return typeof value === 'string' && value.trim() ? value : match;
   });
+}
+
+/** Uses the broadcast link alone when the operator has left the message blank. */
+export function fillShareTemplate(
+  template: string,
+  snapshot: WorshipSnapshot,
+): string {
+  return fillTemplate(template.trim() ? template : '{방송 링크}', snapshot);
 }
 
 function formatSong(song: Song): string {

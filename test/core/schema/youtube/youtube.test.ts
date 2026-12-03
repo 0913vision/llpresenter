@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import {
   broadcastSettingsSchema,
   DEFAULT_BROADCAST_DETAILS,
+  YOUTUBE_SHARE_TEMPLATE_MAX,
 } from '@core/schema/youtube/youtube';
 import {serviceSchema, templateSchema} from '@core/schema/services/service';
 import {
@@ -213,6 +214,18 @@ describe('broadcast settings', () => {
     for (const schema of [serviceSchema, templateSchema]) {
       expect(v.safeParse(schema, file).success).toBe(true);
       expect(v.safeParse(schema, {...file, youtube}).success).toBe(true);
+      const kakaoMessage = '{방송 링크}\n{월 일} {예배}';
+      expect(
+        v.safeParse(schema, {...file, youtube: {...youtube, kakaoMessage}}),
+      ).toMatchObject({success: true, output: {youtube: {kakaoMessage}}});
+      for (const invalid of [0, 'x'.repeat(YOUTUBE_SHARE_TEMPLATE_MAX + 1)]) {
+        expect(
+          v.safeParse(schema, {
+            ...file,
+            youtube: {...youtube, kakaoMessage: invalid},
+          }).success,
+        ).toBe(false);
+      }
       expect(
         v.safeParse(schema, {
           ...file,

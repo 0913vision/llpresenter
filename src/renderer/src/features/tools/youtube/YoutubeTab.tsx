@@ -97,6 +97,7 @@ function BroadcastRows(props: RowsProps): JSX.Element {
       {current && current !== nextBroadcast ? (
         <ExistingBroadcast
           key={current}
+          service={service}
           state={state}
           connection={props.connection}
           broadcastId={current}

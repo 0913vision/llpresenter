@@ -49,15 +49,18 @@ before; the app never starts or stops OBS.
 
 ## Templates
 
-- Each 예배 can store its own 방송 제목 and 방송 설명 with variables in braces,
-  and a 공개 범위 default. A reused 예배 keeps the same template text between
-  broadcasts. Saving the 예배 as a 템플릿 copies those settings, and creating a
-  예배 from a 템플릿 copies them into the new file. The title and description
-  start empty, and the operator writes their own wording, including any speaker
-  name or notice. The app offers variables for insertion.
+- Each 예배 can store its own 방송 제목, 방송 설명, and 카톡 문구 with variables
+  in braces, and a 공개 범위 default. A reused 예배 keeps the same template text
+  between broadcasts. Saving the 예배 as a 템플릿 copies those settings, and
+  creating a 예배 from a 템플릿 copies them into the new file. All three text
+  fields start empty, and the operator writes their own wording, including any
+  speaker name or notice. The app offers variables for insertion.
 - `{날짜}` is today's local date when the template is filled, formatted as
-  `2026.11.29`. It is not a field of the 예배: one 예배 file can be reused each
+  `2026.11.29`. `{월 일}` formats the same date as `11월 29일`, with no zero
+  padding. The date is not a field of the 예배: one 예배 file can be reused each
   week. The filling snapshot carries the current date supplied at fill time.
+- `{방송 링크}` gives the YouTube link shown in 방송 링크. It fills with an
+  empty value before the broadcast is created.
 - The remaining variables come from the open 예배: `{예배}` (the 예배 name),
   `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the book once
   per book, the chapter once per chapter, joined with commas), `{찬양 목록}`
@@ -68,15 +71,15 @@ before; the app never starts or stops OBS.
 ## Use
 
 - **Before the service.** The 유튜브 tab follows 매크로 in 진행 도구. The
-  operator edits the open 예배's title and description templates and visibility
-  default. A variable picker inserts into each field. A read-only preview under
-  the field shows the text YouTube receives. 템플릿 저장 saves the edits to the
-  예배. 방송 생성 also saves edits before sending the filled text. The app uses
-  the broadcast defaults in 환경설정, binds the broadcast to the picked stream,
-  and shows a link with a copy button. The category and the thumbnail are set
-  after the broadcast is bound; when YouTube refuses either, the broadcast stays
-  and the tab says which of them did not reach YouTube. When an account or
-  stream is missing, the tab shows its status and 자세히 보기.
+  operator edits the open 예배's title, description, and KakaoTalk templates and
+  visibility default. A variable picker inserts into each field. A read-only
+  preview under the field shows the filled text. 템플릿 저장 saves the edits to
+  the 예배. 방송 생성 also saves edits before sending the filled text. The app
+  uses the broadcast defaults in 환경설정, binds the broadcast to the picked
+  stream, and shows a link with a copy button. The category and the thumbnail
+  are set after the broadcast is bound; when YouTube refuses either, the
+  broadcast stays and the tab says which of them did not reach YouTube. When an
+  account or stream is missing, the tab shows its status and 자세히 보기.
 - **During the service.** The tab shows the broadcast's state (준비, 테스트,
   라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
   takes the broadcast live when OBS is sending, through 테스트 first when the
@@ -84,7 +87,9 @@ before; the app never starts or stops OBS.
   사용 it goes live by itself when OBS starts. 방송 중단 ends it after a
   question, as OBS asks, because an ended broadcast can't continue; a Stream
   Deck button needs a second press within 3 seconds instead. The 공개 범위 and
-  the title can be changed while it is live.
+  the title can be changed while it is live. 카톡 링크 복사 is enabled when the
+  broadcast link is available. It copies the filled 카톡 문구, or just the link
+  if the template is empty.
 - **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. It shows the
   Google OAuth client ID and masked secret entry while signed out. After sign-in
   it shows the channel and stream selector and loads the stream list. The page

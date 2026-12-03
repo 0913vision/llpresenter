@@ -178,6 +178,52 @@ it('does not create a broadcast if saving the revised template is refused', asyn
   expect(command).not.toHaveBeenCalled();
 });
 
+it('saves the KakaoTalk template and copies its message once the broadcast has a link', async () => {
+  const user = userEvent.setup();
+  const {command, edit} = mount(READY, {ok: true, state: CREATED});
+  edit.mockImplementation(async request => {
+    if (request.type === 'service.update') {
+      useOpenService.setState({service: request.service});
+    }
+    return {ok: true, value: {id: SERVICE_ID, revision: 2}};
+  });
+  const message = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: '카톡 문구',
+  });
+  const copy = () => screen.getByRole('button', {name: '카톡 링크 복사'});
+  expect(message.value).toBe('');
+  expect(copy().getAttribute('aria-disabled')).toBe('true');
+  expect(
+    screen
+      .getByRole('button', {name: '템플릿 저장'})
+      .getAttribute('aria-disabled'),
+  ).toBe('true');
+  const kakaoMessage = '{예배}\n{방송 링크}';
+  fireEvent.change(message, {target: {value: kakaoMessage}});
+  expect(
+    screen.getByRole('status', {name: '카톡 문구 미리보기'}).textContent,
+  ).toBe('예배 A\n');
+  await user.click(screen.getByRole('button', {name: '템플릿 저장'}));
+  expect(edit).toHaveBeenCalledWith({
+    type: 'service.update',
+    baseRevision: 1,
+    service: {...SERVICE, youtube: {...SERVICE.youtube, kakaoMessage}},
+  });
+  expect(command).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', {name: '방송 생성'}));
+  await screen.findByText('준비');
+  expect(copy().getAttribute('aria-disabled')).toBeNull();
+  await user.click(copy());
+  expect(await navigator.clipboard.readText()).toBe(`예배 A\n${CREATED.link}`);
+});
+
+it('copies only the broadcast link for a service without a KakaoTalk template', async () => {
+  const user = userEvent.setup();
+  mount(CREATED);
+  await user.click(await screen.findByRole('button', {name: '카톡 링크 복사'}));
+  expect(await navigator.clipboard.readText()).toBe(CREATED.link);
+});
+
 it('copies the created link and shows a refused start reason', async () => {
   const user = userEvent.setup();
   const {command} = mount(CREATED, {

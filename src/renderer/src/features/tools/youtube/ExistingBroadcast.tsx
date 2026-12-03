@@ -1,9 +1,11 @@
 import {useState, type JSX} from 'react';
+import type {Service} from '@core/schema/services/service';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {
   broadcastLabels,
   streamHealthLabels,
 } from '@core/schema/youtube/youtube';
+import {fillShareTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivacy';
 import {logFailure} from '@renderer/platform/logFailure';
@@ -17,6 +19,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {invalidMetadata} from './broadcastMetadata';
+import {worshipSnapshot} from './worshipSnapshot';
 import styles from './YoutubeTab.module.css';
 
 function MetadataRows({
@@ -64,11 +67,13 @@ function MetadataRows({
 }
 
 export function ExistingBroadcast({
+  service,
   state,
   connection,
   broadcastId,
   onNew,
 }: {
+  readonly service: Service;
   readonly state: YoutubeState;
   readonly connection: ReturnType<typeof useYoutube>;
   readonly broadcastId: string;
@@ -88,9 +93,23 @@ export function ExistingBroadcast({
     state.description !== undefined &&
     state.privacy !== undefined;
   const dirty = title !== state.title || description !== state.description;
+  const link = state.link;
   const transition = (action: 'start' | 'stop'): void => {
     run({kind: 'transitionBroadcast', broadcastId, action});
   };
+
+  function copy(text: string): void {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopyFailed(false);
+      },
+      (error: unknown) => {
+        logFailure(window.llp, 'Could not copy the YouTube link', error);
+        setCopyFailed(true);
+      },
+    );
+  }
+
   return (
     <>
       <MetadataRows
@@ -138,35 +157,35 @@ export function ExistingBroadcast({
           )}
         </PropertyRow>
       ) : null}
-      {state.link ? (
-        <PropertyValue
-          label="방송 링크"
-          value={state.link}
-          action={
+      <PropertyValue
+        label="방송 링크"
+        value={link ?? ''}
+        action={
+          <span className={styles.actions}>
+            {link ? (
+              <Button size="sm" onClick={() => copy(link)}>
+                복사
+              </Button>
+            ) : null}
             <Button
               size="sm"
+              disabled={!link}
               onClick={() => {
-                if (!state.link) return;
-                navigator.clipboard.writeText(state.link).then(
-                  () => {
-                    setCopyFailed(false);
-                  },
-                  (error: unknown) => {
-                    logFailure(
-                      window.llp,
-                      'Could not copy the YouTube link',
-                      error,
-                    );
-                    setCopyFailed(true);
-                  },
+                if (!link) return;
+                const snapshot = worshipSnapshot(service, new Date());
+                copy(
+                  fillShareTemplate(service.youtube?.kakaoMessage ?? '', {
+                    ...snapshot,
+                    broadcastLink: link,
+                  }),
                 );
               }}
             >
-              복사
+              카톡 링크 복사
             </Button>
-          }
-        />
-      ) : null}
+          </span>
+        }
+      />
       {copyFailed ? (
         <PropertyControl>
           <span role="alert">링크를 복사하지 못했습니다.</span>

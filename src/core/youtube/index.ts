@@ -1,4 +1,5 @@
 export {
+  fillShareTemplate,
   fillTemplate,
   TEMPLATE_VARIABLES,
   type Passage,
