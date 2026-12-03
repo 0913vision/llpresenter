@@ -268,6 +268,68 @@ describe('what a screen draws of the live slide', () => {
     expect(drawn?.next).toBe('다음 가사');
   });
 
+  it('draws a box with its saved geometry and formatting in the first audience picture', () => {
+    const {view, nodes} = setup();
+    const edited = {
+      ...slide,
+      boxOverrides: {
+        가사: {
+          frame: {x: 40, y: 70, w: 1250, h: 300},
+          color: '#F5D570',
+          size: 88,
+          align: 'right',
+          bold: false,
+        },
+      },
+    } satisfies SlideLayer;
+    const paints = (['audience', 'stage', 'broadcast'] as const).map(kind => {
+      const output = frame(kind);
+      view.draw(liveDrawing({...emptyLayers(), slide: edited}, output, false));
+      const text = nodes().find(node => node.textContent === '가사');
+      if (text === undefined) throw new Error('Missing drawn box');
+      const {left, top, width, color, fontSize, fontWeight, textAlign} =
+        text.style;
+      return {left, top, width, color, fontSize, fontWeight, textAlign};
+    });
+    expect(paints[0]).toEqual({
+      left: '40px',
+      top: '70px',
+      width: '1250px',
+      color: 'rgb(245, 213, 112)',
+      fontSize: '88px',
+      fontWeight: '400',
+      textAlign: 'right',
+    });
+    expect(paints[1]?.color).not.toBe(paints[0]?.color);
+    expect(paints[2]?.color).not.toBe(paints[0]?.color);
+  });
+
+  it('draws the same override through a linked screen chain', () => {
+    const theme = themeOutput();
+    const chain = {
+      ...theme,
+      theme: {
+        ...theme.theme,
+        screens: {
+          ...theme.theme.screens,
+          stage: {mode: 'same', as: 'broadcast'} as const,
+          broadcast: {mode: 'same', as: 'audience'} as const,
+        },
+      },
+    };
+    const layers = {
+      ...emptyLayers(),
+      slide: {...slide, boxOverrides: {가사: {color: '#F5D570'}}},
+    };
+    const colors = (kind: 'stage' | 'broadcast') => {
+      const drawn = liveDrawing(layers, {...frame(kind), theme: chain}, false);
+      if (drawn === null) throw new Error('Missing linked drawing');
+      return [...shownTexts(drawn).values()].map(text => text.rows.style.color);
+    };
+    expect(colors('stage')).toContain('#F5D570');
+    expect(colors('broadcast')).toContain('#F5D570');
+  });
+
   it('draws nothing on a screen the theme leaves empty', () => {
     const theme = themeOutput();
     const screens: {broadcast: {mode: 'empty'} | OwnThemeScreen} = {

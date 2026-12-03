@@ -10,7 +10,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {withParticle} from '@core/common/korean';
-import {ColorProperty} from '../../ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import type {ThemeModel} from '../useThemeEditor';
 
 const kindNames: Readonly<Record<ScreenKind, string>> = {

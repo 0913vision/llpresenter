@@ -71,9 +71,14 @@ The user's needs (October 30 and November 22):
 - **Not in a 테마.** The clock, timers, and the stage message show at fixed
   places on 무대, whatever the 슬라이드.
 - **Files.** A 테마 is one JSON file with the layouts of the 청중, 무대, and
-  방송 screens. Every size, place, and font is in that file. The drawing code
-  reads the file and has no rule for a kind of item. Built-in 테마 are such
-  files too.
+  방송 screens. Default sizes, places, and fonts are in that file. A slide can
+  override the frame, weight, color, size, and alignment of a named text box on
+  청중. Each edited property applies wherever that name is used and the others
+  take their values from the current theme. A `same` chain through 청중 draws
+  the override too. A directly placed 무대 or 방송 layout uses its own values.
+  An overridden frame places the box outside the theme's stack or split. The
+  drawing code has no rule for a kind of item. Built-in 테마 use the same file
+  format.
 - **Filling.** Importing a song, inserting a passage, or adding a notice only
   says which box of which 테마 gets which text. Sizes and places of an imported
   file are never taken over.

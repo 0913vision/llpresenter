@@ -75,6 +75,14 @@ export function themeScreenOf(
   theme: ThemeFile,
   screen: Pick<Screen, 'id' | 'kind'>,
 ): OwnThemeScreen | null {
+  return resolveThemeScreen(theme, screen)?.layout ?? null;
+}
+
+/** Resolves a screen and records whether its link chain includes 청중. */
+export function resolveThemeScreen(
+  theme: ThemeFile,
+  screen: Pick<Screen, 'id' | 'kind'>,
+): {readonly layout: OwnThemeScreen; readonly usesAudience: boolean} | null {
   let layout = theme.others?.[screen.id] ?? theme.screens[screen.kind];
   const seen = new Set<string>([screen.kind]);
   while (layout.mode === 'same') {
@@ -82,5 +90,7 @@ export function themeScreenOf(
     seen.add(layout.as);
     layout = theme.screens[layout.as];
   }
-  return layout.mode === 'own' ? layout : null;
+  return layout.mode === 'own'
+    ? {layout, usesAudience: seen.has('audience')}
+    : null;
 }

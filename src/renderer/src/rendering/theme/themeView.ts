@@ -60,6 +60,25 @@ function shownMedia(
     : null;
 }
 
+function usesSameNodes(
+  before: OwnThemeScreen | null,
+  next: OwnThemeScreen,
+): boolean {
+  if (before === next) return true;
+  if (before?.elements.length !== next.elements.length) {
+    return false;
+  }
+  return before.elements.every((element, index) => {
+    const other = next.elements[index];
+    return (
+      element === other ||
+      (element.kind !== 'picture' &&
+        element.id === other?.id &&
+        element.kind === other.kind)
+    );
+  });
+}
+
 /**
  * Draws one screen of one slide from its theme file. The output, previews,
  * thumbnails and editors all draw with this and nothing else.
@@ -108,7 +127,8 @@ export class ThemeView {
       this.backdrop.style.background = 'transparent';
       return;
     }
-    if (this.built !== drawing.screen) this.build(drawing.screen);
+    if (!usesSameNodes(this.built, drawing.screen)) this.build(drawing.screen);
+    this.built = drawing.screen;
     this.backdrop.style.background =
       this.options.transparent === true
         ? 'transparent'
@@ -164,7 +184,6 @@ export class ThemeView {
   }
 
   private build(screen: OwnThemeScreen): void {
-    this.built = screen;
     this.images.clear();
     for (const node of this.nodes.values()) node.remove();
     this.nodes.clear();

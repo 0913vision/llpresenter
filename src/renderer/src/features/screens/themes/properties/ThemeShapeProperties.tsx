@@ -8,7 +8,7 @@ import {Button} from '@renderer/ui/buttons/Button';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
-import {ColorProperty} from '../../ColorProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import {ThemeCheck, ThemeNumber} from './ThemePropertyFields';
 import type {ThemeModel} from '../useThemeEditor';
 import styles from '../Themes.module.css';

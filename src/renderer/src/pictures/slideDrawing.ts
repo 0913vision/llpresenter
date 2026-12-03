@@ -87,6 +87,7 @@ export function tileDrawing(
       {theme, screen},
       {
         content: tileContent(tile),
+        boxOverrides: tile.slide.boxOverrides,
         next: options.next ?? null,
         background: tile.slide.background ?? theme.background,
         ...(options.tiles === undefined

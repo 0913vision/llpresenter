@@ -12,6 +12,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  outline: none;
 }
 
 .picture [data-theme-view] {
@@ -20,6 +21,11 @@
 
 .picture [data-slide-edit-box] {
   cursor: text;
+}
+
+.picture[data-box-editing] [data-slide-edit-box] {
+  cursor: move;
+  touch-action: none;
 }
 
 .picture [data-slide-edit-box][hidden] {
@@ -51,4 +57,57 @@
   word-break: keep-all;
   overflow-wrap: break-word;
   paint-order: stroke fill;
+}
+
+.field[data-active='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.selection {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  outline: var(--space-2) solid var(--accent);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  left: var(--handle-x, 50%);
+  top: var(--handle-y, 50%);
+  width: var(--space-8);
+  height: var(--space-8);
+  transform: translate(-50%, -50%);
+  border: var(--space-2) solid var(--accent);
+  background: var(--bg-panel);
+  cursor: var(--handle-cursor, ew-resize);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.handle[data-box-handle^='n'] {
+  --handle-y: 0%;
+  --handle-cursor: ns-resize;
+}
+
+.handle[data-box-handle^='s'] {
+  --handle-y: 100%;
+  --handle-cursor: ns-resize;
+}
+
+.handle[data-box-handle$='w'] {
+  --handle-x: 0%;
+}
+
+.handle[data-box-handle$='e'] {
+  --handle-x: 100%;
+}
+
+.handle:is([data-box-handle='nw'], [data-box-handle='se']) {
+  --handle-cursor: nwse-resize;
+}
+
+.handle:is([data-box-handle='ne'], [data-box-handle='sw']) {
+  --handle-cursor: nesw-resize;
 }

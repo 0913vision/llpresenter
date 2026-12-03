@@ -78,4 +78,5 @@ export {
   themeOf,
   themeOfSlide,
   themeScreenOf,
+  resolveThemeScreen,
 } from './themes';

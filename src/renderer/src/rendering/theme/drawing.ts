@@ -2,7 +2,8 @@ import type {LiveLayers, SlideLayer} from '@core/schema/live/live';
 import type {LiveThemeOutput} from '@core/schema/live/liveTheme';
 import {isKeyBackground} from '@core/screens';
 import type {SlideContent} from '@core/schema/slides/slideContent';
-import {themeScreenOf} from '@core/theme';
+import type {Slide} from '@core/schema/slides/slide';
+import {slideScreenOf} from '@core/slides';
 import type {RenderFrame, RenderScreen} from '../layer';
 import type {ThemeDrawing} from './shownTexts';
 
@@ -19,8 +20,9 @@ export function layerContent(slide: SlideLayer): SlideContent {
 function themeOn(
   theme: LiveThemeOutput['theme'],
   screen: Pick<RenderScreen, 'id' | 'kind'>,
+  boxOverrides: Slide['boxOverrides'],
 ): Pick<ThemeDrawing, 'theme' | 'screen'> | null {
-  const own = themeScreenOf(theme, screen);
+  const own = slideScreenOf(theme, screen, boxOverrides);
   return own === null ? null : {theme, screen: own};
 }
 
@@ -28,7 +30,7 @@ function themeOn(
 export type SlideOnScreen = Pick<
   ThemeDrawing,
   'content' | 'next' | 'background' | 'media' | 'peers' | 'standby'
->;
+> & {readonly boxOverrides?: Slide['boxOverrides']};
 
 /**
  * What one screen draws of one slide; null when the theme has nothing for that
@@ -45,9 +47,9 @@ export function drawingOn(
     readonly screen: RenderScreen;
     readonly transparent?: boolean | undefined;
   },
-  slide: SlideOnScreen,
+  {boxOverrides, ...slide}: SlideOnScreen,
 ): ThemeDrawing | null {
-  const on = themeOn(theme, screen);
+  const on = themeOn(theme, screen, boxOverrides);
   if (on === null) return null;
   const emptyColor = screen.emptyColor ?? '#000000';
   return {
@@ -75,6 +77,7 @@ export function liveDrawing(
     {theme: output.theme, screen, transparent},
     {
       content: slide === null ? null : layerContent(slide),
+      boxOverrides: slide?.boxOverrides,
       next: slide?.next ?? null,
       background: output.background,
       ...(standby ? {} : {media}),

@@ -503,6 +503,22 @@ describe('the next text', () => {
 });
 
 describe('a live slide that is edited', () => {
+  it('sends one slide update when only the live box override changes', () => {
+    const first = lyricsSlide(1, '가');
+    const next = lyricsSlide(2, '나');
+    applyService(serviceOf({deck: [first, next]}));
+    const live = goLive('deck', 0);
+    const frame = {x: 20, y: 140, w: 1640, h: 450};
+    const boxOverrides = {가사: {frame, color: '#F5D570'}};
+    const deck = [{...first, boxOverrides}, next];
+
+    applyService(serviceOf({deck}, 3));
+    applyService(serviceOf({deck}, 4));
+    expect(commands()).toEqual([
+      {type: 'slide.update', slide: {...live, boxOverrides}},
+    ]);
+  });
+
   it('follows its text without being shown again', () => {
     applyService(
       serviceOf({deck: [lyricsSlide(1, '가'), lyricsSlide(2, '나')]}),

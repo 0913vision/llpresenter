@@ -83,14 +83,16 @@ function range(min: number, max: number) {
   return v.pipe(v.number(), v.finite(), v.minValue(min), v.maxValue(max));
 }
 
-const frameSchema = jsonObject({
+/** A rectangle in theme canvas pixels. */
+export const themeFrameSchema = jsonObject({
   x: finiteNumber,
   y: finiteNumber,
   w: positiveNumber,
   h: positiveNumber,
 });
 
-const boxName = v.pipe(
+/** A name that can be used in a theme box token. */
+export const themeBoxNameSchema = v.pipe(
   nonBlankText,
   v.maxLength(THEME_FILE_LIMITS.name),
   v.regex(/^[^{}[\]]+$/u, 'Expected a name without brackets'),
@@ -104,7 +106,7 @@ const templates = v.pipe(
 
 /** A named text box: what a slide with this theme has text for. */
 const boxSchema = jsonObject({
-  name: boxName,
+  name: themeBoxNameSchema,
   /** Shows while the slide has no text of its own for this box. */
   default: v.exactOptional(template),
   rows: v.picklist(['one', 'many']),
@@ -167,7 +169,7 @@ const fitSchema = jsonObject({
 
 const elementBase = {
   id: themeElementIdSchema,
-  frame: frameSchema,
+  frame: themeFrameSchema,
 };
 
 const colorStop = jsonObject({

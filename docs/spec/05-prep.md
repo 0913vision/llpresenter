@@ -94,13 +94,16 @@ the compact 예배 순서, or the library; its right column shows the selected
   named box of its 테마. The 열 menu switches the columns, 미리 보여줄 내용
   included, on and off; the choice is kept for each 테마. **격자** shows the
   pictures. Double-click a picture to open it in place of the grid, fitted and
-  centred. It shows the screen chosen at the right, or 청중 for 전체. Click an
-  editable text box to type where you clicked, using its own font and wrapping.
-  The picture can edit an element that draws a single box token. The 내용 tab
-  follows the edit. Locked boxes and read-only slides stay locked on the picture
-  too. A click elsewhere on the slide leaves the field, and a click in the
-  margin goes back to the grid. The size slider sizes the pictures in 목록 and
-  격자.
+  centred. It shows the screen chosen at the right, or 청중 for 전체. On 청중,
+  click a text box to select it, drag to move it, and drag a corner or side
+  handle to resize it. While the large picture has focus, arrow keys move a
+  selected box by 1 reference pixel, or 10 with Shift. Type to edit the selected
+  box or double-click it to put the caret at the pointer. Other screen pictures
+  open the text field on click. The picture can edit an element that draws a
+  single box token. The 내용 tab follows text entry. Locked boxes and read-only
+  slides stay locked on the picture. Page Up and Page Down step through slides
+  outside text entry. Esc or a click in the margin returns to the grid. The size
+  slider sizes the pictures in 목록 and 격자.
 - **Typing.** Enter adds a row. Ctrl Enter cuts the 슬라이드 at the caret.
   Backspace at the beginning joins it to the one before when both have one 테마;
   parts of one verse join in one row. Pasted text starts a 슬라이드 at each
@@ -116,6 +119,11 @@ the compact 예배 순서, or the library; its right column shows the selected
   as wide as its name, gives the background or the transition to every 슬라이드.
   A setting changes every selected 슬라이드; differing values are shown as
   mixed.
+- While a box on the large 청중 picture is selected, 디자인 shows 굵게, 글꼴 색,
+  크기, 맞춤, and 테마대로 되돌리기. These controls edit the selected box on
+  this slide. 테마대로 되돌리기 removes its changes and restores the current
+  theme's properties. A drag, resize, nudge, format change, or reset adds one
+  undo step. Moving and resizing save on release.
 - **What fills itself** and is seldom changed is locked: 부가 정보 (boxes with a
   default such as 주소, and 미리 보여줄 내용), and 배경 위치 (맞춤, size, and
   place of a picture). Each shows its default until 편집 is pressed; a text then

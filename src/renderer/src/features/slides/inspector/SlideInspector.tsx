@@ -1,7 +1,8 @@
 import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
-import {hidesNext} from '@core/slides';
+import {boxOfTextElement, hidesNext, slideScreenOf} from '@core/slides';
 import {themeOfSlide} from '@core/theme';
+import {pictureScreen} from '@renderer/pictures/slideDrawing';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isHiddenBeforeItem} from '@renderer/session/show/show';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
@@ -15,12 +16,14 @@ import {
 import {SlideSidePanel} from '../SlideSidePanel';
 import type {SlideDeck} from '../slideDeck';
 import {replayFromFields} from '../texts/useSlideText';
+import {useSlideBoxSelection} from '../large/slideBoxSelection';
 import {
   INSPECTOR_TABS,
   showInspectorTab,
   useInspectorTab,
 } from './inspectorTab';
 import {LookTab} from './LookTab';
+import {BoxLook} from './BoxLook';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
 import {TransitionTab} from './TransitionTab';
@@ -57,6 +60,25 @@ export function SlideInspector({
   const nextAtEnd = previewNextAtEnd(deck, index);
   const only = chosen.length === 1 ? tile : undefined;
   const tab = useInspectorTab();
+  const box = useSlideBoxSelection(state => state.box);
+  const screens = useThemes(view => view.screens);
+  const audience = screen.views.find(view => view.role === 'audience');
+  const element =
+    box?.deckId === deck.id &&
+    box.slideId === only?.slide.id &&
+    theme !== undefined &&
+    audience !== undefined
+      ? slideScreenOf(
+          theme,
+          pictureScreen(screens, {screenId: audience.id}),
+          only.slide.boxOverrides,
+        )?.elements.find(element => element.id === box.elementId)
+      : undefined;
+  const boxElement = element?.kind === 'text' ? element : undefined;
+  const boxName =
+    theme === undefined || boxElement === undefined
+      ? undefined
+      : boxOfTextElement(theme, boxElement);
   return (
     <SlideSidePanel label="슬라이드 속성" screen={screen}>
       {tile === undefined ? null : (
@@ -89,7 +111,19 @@ export function SlideInspector({
                 hidden={isHiddenBefore(deck, tiles, index)}
               />
             ) : tab === 'look' ? (
-              <LookTab deck={deck} chosen={chosen} />
+              boxName !== undefined &&
+              boxElement !== undefined &&
+              only !== undefined ? (
+                <BoxLook
+                  key={boxElement.id}
+                  deck={deck}
+                  slide={only.slide}
+                  name={boxName}
+                  element={boxElement}
+                />
+              ) : (
+                <LookTab deck={deck} chosen={chosen} />
+              )
             ) : (
               <TransitionTab deck={deck} chosen={chosen} />
             )}

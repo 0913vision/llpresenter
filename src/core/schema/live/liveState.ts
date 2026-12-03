@@ -35,6 +35,7 @@ import {
 import {
   bibleVerseReferenceSchema,
   SLIDE_LIMITS,
+  slideBoxOverridesSchema,
   slideTextsSchema,
 } from '../slides/slide';
 import {slideBackgroundSchema} from '../screens/theme';
@@ -97,6 +98,7 @@ export const layerSchemas = {
     title: v.exactOptional(liveTextSchema),
     theme: themeIdSchema,
     texts: slideTextsSchema,
+    boxOverrides: v.exactOptional(slideBoxOverridesSchema),
     auto: autoValuesSchema,
     continued: v.exactOptional(v.literal(true)),
     background: v.exactOptional(slideBackgroundSchema),

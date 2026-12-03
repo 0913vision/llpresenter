@@ -1,5 +1,13 @@
 export {adjacentSlide} from './adjacentSlide';
 export {
+  BOLD_BOX_WEIGHT,
+  boxOverrideOf,
+  canAddBoxOverride,
+  resetBoxOverride,
+  slideScreenOf,
+  withBoxOverride,
+} from './boxOverrides';
+export {
   NEXT_BOX,
   boxesOf,
   boxOfTextElement,

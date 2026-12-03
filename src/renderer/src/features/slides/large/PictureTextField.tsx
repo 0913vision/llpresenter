@@ -1,7 +1,9 @@
 import {
+  useImperativeHandle,
   useLayoutEffect,
   type JSX,
   type KeyboardEvent,
+  type Ref,
   type RefObject,
 } from 'react';
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
@@ -18,26 +20,45 @@ import styles from './LargeSlide.module.css';
 
 /** The field shown at the place and size of a drawn text box. */
 export function PictureTextField({
+  ref,
   place,
   picture,
   host,
   caret,
+  active,
+  onStart,
   onClose,
 }: {
+  readonly ref: Ref<(text?: string) => void>;
   readonly place: SlideBox;
   readonly picture: PictureBox;
   readonly host: RefObject<HTMLDivElement | null>;
-  readonly caret: number;
+  readonly caret: number | null;
+  readonly active: boolean;
+  readonly onStart: () => void;
   readonly onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
   const {input, initial, many, write} = useSlideText(place);
   const {element} = picture;
-  useLayoutEffect(() => {
+  useImperativeHandle(ref, () => text => {
     const field = input.current;
     if (field === null) return;
     field.focus({preventScroll: true});
-    field.setSelectionRange(caret, caret);
-  }, [input, caret]);
+    const end = field.value.length;
+    field.setSelectionRange(end, end);
+    if (text === undefined) return;
+    const added = text.slice(0, SLIDE_LIMITS.text - end);
+    if (added === '') return;
+    field.value += added;
+    field.setSelectionRange(field.value.length, field.value.length);
+    write(field.value);
+  });
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (field === null || !active) return;
+    field.focus({preventScroll: true});
+    if (caret !== null) field.setSelectionRange(caret, caret);
+  }, [input, caret, active]);
   useLayoutEffect(() => {
     const ground = host.current;
     const field = input.current;
@@ -48,9 +69,9 @@ export function PictureTextField({
       if (hidden !== node) {
         hidden?.removeAttribute('data-slide-editing');
         hidden = node;
-        node?.setAttribute('data-slide-editing', '');
       }
       if (node !== undefined) {
+        node.toggleAttribute('data-slide-editing', active);
         placePictureField(field, node, {
           host: ground,
           element,
@@ -72,10 +93,10 @@ export function PictureTextField({
       redraw.disconnect();
       hidden?.removeAttribute('data-slide-editing');
     };
-  }, [host, input, element]);
+  }, [host, input, element, active]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (isComposing(event)) return;
-    if (event.key === 'Escape' && !hasModifier(event)) {
+    if (active && event.key === 'Escape' && !hasModifier(event)) {
       event.stopPropagation();
       event.preventDefault();
       onClose(true);
@@ -89,12 +110,20 @@ export function PictureTextField({
     <textarea
       ref={input}
       className={styles.field}
+      data-active={active}
+      tabIndex={active ? undefined : -1}
       aria-label={picture.name}
       defaultValue={initial}
       maxLength={SLIDE_LIMITS.text}
       spellCheck={false}
-      onBlur={() => onClose(false)}
-      onChange={event => write(event.currentTarget.value)}
+      onBlur={() => {
+        if (active) onClose(false);
+      }}
+      onCompositionStart={onStart}
+      onChange={event => {
+        onStart();
+        write(event.currentTarget.value);
+      }}
       onKeyDown={keyDown}
     />
   );

@@ -15,8 +15,8 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {FontPicker} from '../../fonts/FontPicker';
 import {missingFontReason, weightChoices} from '../../fonts/fontAvailability';
 import {useFontCatalog} from '../../fonts/useFontCatalog';
-import {ColorProperty} from '../../ColorProperty';
-import {StringProperty} from '../../StringProperty';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
+import {StringProperty} from '@renderer/ui/panels/StringProperty';
 import {
   ThemeCheck,
   ThemeNumber,

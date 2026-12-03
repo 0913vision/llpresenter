@@ -7,11 +7,17 @@ import {LIVE_STATE_LIMITS, liveTextSchema} from '../live/liveLimits';
 import {
   jsonObject,
   jsonRecord,
+  hexColor,
   listWithUniqueIds,
   nonBlankText,
   positiveInteger,
 } from '../common/primitives';
-import {slideBackgroundSchema, THEME_FILE_LIMITS} from '../screens/theme';
+import {
+  slideBackgroundSchema,
+  themeBoxNameSchema,
+  themeFrameSchema,
+  THEME_FILE_LIMITS,
+} from '../screens/theme';
 import {slideHotKeySchema} from './slideHotKey';
 import {slideTransitionSchema} from './slideTransition';
 
@@ -42,6 +48,32 @@ export const slideTextsSchema = v.pipe(
   v.maxEntries(THEME_FILE_LIMITS.boxes * 4),
 );
 
+const slideBoxOverrideSchema = jsonObject({
+  frame: v.exactOptional(themeFrameSchema),
+  bold: v.exactOptional(v.boolean()),
+  color: v.exactOptional(hexColor),
+  size: v.exactOptional(
+    v.pipe(
+      v.number(),
+      v.finite(),
+      v.minValue(THEME_FILE_LIMITS.fontSize.min),
+      v.maxValue(THEME_FILE_LIMITS.fontSize.max),
+    ),
+  ),
+  align: v.exactOptional(v.picklist(['left', 'center', 'right'])),
+});
+
+/** Local changes to a theme's named text boxes. */
+export const slideBoxOverridesSchema = v.pipe(
+  jsonRecord(themeBoxNameSchema, slideBoxOverrideSchema),
+  v.maxEntries(THEME_FILE_LIMITS.boxes),
+);
+
+/** The edited properties of one named text box. */
+export type SlideBoxOverride = ReadonlyKnown<
+  v.InferOutput<typeof slideBoxOverrideSchema>
+>;
+
 /** The verse a text was taken from. */
 export const bibleVerseReferenceSchema = jsonObject({
   translation: v.pipe(
@@ -55,12 +87,13 @@ export const bibleVerseReferenceSchema = jsonObject({
 
 /**
  * One slide of anything that has slides. It names the theme that draws it and
- * holds the text of that theme's boxes; how they look is in the theme alone.
+ * holds the text and any local edits to that theme's boxes.
  */
 export const slideSchema = jsonObject({
   id: slideIdSchema,
   theme: themeIdSchema,
   texts: slideTextsSchema,
+  boxOverrides: v.exactOptional(slideBoxOverridesSchema),
   /** What the slide before shows as its next text; the theme's when absent. */
   next: v.exactOptional(liveTextSchema),
   /** Whether it shows nothing of the next slide; the theme's rule when absent. */

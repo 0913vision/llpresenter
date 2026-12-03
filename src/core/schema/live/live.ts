@@ -1,4 +1,4 @@
-import type {SlideTexts, VerseReference} from '../slides/slide';
+import type {Slide, SlideTexts, VerseReference} from '../slides/slide';
 import type {SlideBackground} from '../screens/theme';
 import type {SlideTransition} from '../slides/slideTransition';
 import type {AutoValues, SlideContent} from '../slides/slideContent';
@@ -61,6 +61,7 @@ export interface SlideLayer {
   readonly title?: string;
   readonly theme: ThemeId;
   readonly texts: SlideTexts;
+  readonly boxOverrides?: NonNullable<Slide['boxOverrides']>;
   readonly auto: AutoValues;
   readonly continued?: true;
   /** The slide's own background; the theme's when absent. */
