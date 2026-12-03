@@ -31,16 +31,18 @@ before; the app never starts or stops OBS.
   loopback port for the answer and keeps the refresh token. The secret and the
   token are stored encrypted by Windows for the signed-in Windows user, never in
   a settings file, a log, or a message. 로그아웃 forgets both.
-- **The stream.** After sign-in the app lists the channel's streams (the stream
-  keys) by name and scans up to 10 pages of 50 broadcasts from the channel's
-  broadcast list. It looks up at most 10 distinct additional streams, selected
-  by broadcast date across those pages. Each appears once, newest broadcast
-  first, with the broadcast's date in Korea time when available. The channel's
-  regular streams stay available if the additional lookup fails. The app
-  requests stream metadata and saves the selected stream ID with its display
-  name. The operator picks the stream OBS sends to. The app asks YouTube to bind
-  a new broadcast to that stream and reports a refusal in Korean. YouTube limits
-  a non-reusable stream to one broadcast.
+- **The stream.** After sign-in the app shows the channel's streams (the stream
+  keys) by name as soon as their list arrives. It then scans up to 10 pages of
+  50 broadcasts and appends at most 10 distinct additional streams, newest
+  broadcast first. Each appears as `자동 생성된 키 (M월 D일 방송)` using the
+  latest broadcast date in Korea time, or `자동 생성된 키` if no date is
+  available. The app reuses the recent lookup for 10 minutes, repeats it on 새로
+  고침, and clears it on 로그아웃. The channel's regular streams stay available
+  if the additional lookup fails. The app requests stream metadata and saves the
+  selected stream ID with its display name. The operator picks the stream OBS
+  sends to. The app asks YouTube to bind a new broadcast to that stream and
+  reports a refusal in Korean. YouTube limits a non-reusable stream to one
+  broadcast.
 - **Internet.** This is the app's only feature that uses the internet. It never
   blocks anything else: without a connection the YouTube rows show the problem
   and the rest of the app runs as before.

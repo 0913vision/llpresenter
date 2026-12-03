@@ -176,6 +176,7 @@ describe('YouTube account and broadcast', () => {
     let calls = 0;
     let exchangeBody = '';
     let bindAttempts = 0;
+    let discoveryPages = 0;
     let categoriesAvailable = true;
     server = createServer((request, response) => {
       const url = new URL(request.url ?? '/', 'http://127.0.0.1');
@@ -269,6 +270,7 @@ describe('YouTube account and broadcast', () => {
         url.pathname === '/liveBroadcasts' &&
         url.searchParams.has('mine')
       ) {
+        discoveryPages += 1;
         const pageToken = url.searchParams.get('pageToken');
         expect(Object.fromEntries(url.searchParams)).toEqual({
           part: 'snippet,contentDetails,status',
@@ -392,18 +394,31 @@ describe('YouTube account and broadcast', () => {
     });
     expect(await controller.command({kind: 'listStreams'})).toMatchObject({
       ok: true,
-      state: {
+      state: {streams: [{id: 'stream', title: 'OBS'}]},
+    });
+    await vi.waitFor(() =>
+      expect(controller.get()).toMatchObject({
         streams: [
           {id: 'stream', title: 'OBS'},
           {id: 'past', title: '자동 생성된 키 (11월 30일 방송)'},
-          {id: 'older', title: 'Named stream (11월 22일 방송)'},
+          {id: 'older', title: '자동 생성된 키 (11월 22일 방송)'},
         ],
-      },
-    });
+      }),
+    );
     expect(log.warn).toHaveBeenCalledWith(
       'Could not find some recent YouTube streams',
       'YouTube omitted 1 requested streams',
     );
+    expect(discoveryPages).toBe(2);
+    expect(
+      (await controller.command({kind: 'listStreams'})).state.streams,
+    ).toHaveLength(3);
+    expect(discoveryPages).toBe(2);
+
+    await controller.command({kind: 'listStreams', refresh: true});
+    await vi.waitFor(() => expect(controller.get().streams).toHaveLength(3));
+    expect(discoveryPages).toBe(4);
+
     expect(
       await controller.command({kind: 'pickStream', streamId: 'missing'}),
     ).toMatchObject({ok: false});

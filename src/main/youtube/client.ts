@@ -9,7 +9,7 @@ import {
 import type {OAuth} from './oauth';
 import {YoutubeError} from './failure';
 import {thumbnailBytes} from './preferences';
-import {recentStreamDates, streamTitle} from '@core/youtube';
+import {recentStreamDates, recentStreamTitle} from '@core/youtube';
 import {
   YOUTUBE_MINE_STREAM_LIMIT,
   YOUTUBE_RECENT_STREAM_LIMIT,
@@ -130,10 +130,9 @@ export class YoutubeClient {
       },
       broadcastId: '',
     });
-    const items = new Map(result.items?.map(item => [item.id, item]));
+    const ids = new Set(result.items?.map(item => item.id));
     const streams = dates.flatMap(([id, date]) => {
-      const item = items.get(id);
-      return item ? [{id, title: streamTitle(item, date)}] : [];
+      return ids.has(id) ? [{id, title: recentStreamTitle(date)}] : [];
     });
     return {streams, missing: dates.length - streams.length};
   }

@@ -95,7 +95,7 @@ function YoutubeAccount({
                 <Button
                   size="md"
                   disabled={busy}
-                  onClick={() => run({kind: 'listStreams'})}
+                  onClick={() => run({kind: 'listStreams', refresh: true})}
                 >
                   새로 고침
                 </Button>

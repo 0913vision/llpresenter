@@ -28,6 +28,20 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('accepts optional stream refresh and rejects non-boolean values', () => {
+    expect(parseYoutubeCommand({kind: 'listStreams'})).toEqual({
+      ok: true,
+      value: {kind: 'listStreams'},
+    });
+    expect(parseYoutubeCommand({kind: 'listStreams', refresh: true})).toEqual({
+      ok: true,
+      value: {kind: 'listStreams', refresh: true},
+    });
+    expect(parseYoutubeCommand({kind: 'listStreams', refresh: 'true'}).ok).toBe(
+      false,
+    );
+  });
+
   it('accepts an optional bounded stream name in preferences and IPC', () => {
     const state = {
       signedIn: true,

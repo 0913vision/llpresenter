@@ -42,13 +42,14 @@ function setup() {
   };
   const preferences = {read: vi.fn(), write: vi.fn()};
   const log = {warn: vi.fn(), error: vi.fn()};
+  const changed = vi.fn();
   const controller = new YoutubeController(oauth, client, {
-    changed: vi.fn(),
+    changed,
     persistence,
     preferences,
     log,
   });
-  return {controller, oauth, client, persistence, preferences, log};
+  return {controller, oauth, client, persistence, preferences, log, changed};
 }
 
 function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
@@ -82,6 +83,91 @@ it('keeps the regular streams and the saved selection when discovery fails', asy
   expect(persistence.writeStream).not.toHaveBeenCalled();
   expectLogged(log, 'Could not load recent YouTube streams');
   controller.dispose();
+});
+
+it('publishes the channel streams and accepts a selection before recent discovery finishes', async () => {
+  const {controller, client, persistence, changed} = setup();
+  persistence.readStream.mockResolvedValue({id: 'recent', name: 'Saved key'});
+  const regular = {id: 'regular', title: 'My key'};
+  const recent = {id: 'recent', title: '자동 생성된 키 (12월 3일 방송)'};
+  const discovery =
+    Promise.withResolvers<
+      Awaited<ReturnType<YoutubeClient['recentStreams']>>
+    >();
+  vi.spyOn(client, 'streams').mockResolvedValue([
+    {id: regular.id, snippet: {title: regular.title}},
+  ]);
+  const lookup = vi
+    .spyOn(client, 'recentStreams')
+    .mockReturnValue(discovery.promise);
+  await controller.initialize();
+  changed.mockClear();
+
+  expect(await controller.command({kind: 'listStreams'})).toMatchObject({
+    ok: true,
+    state: {streams: [regular], streamId: recent.id, streamName: 'Saved key'},
+  });
+  expect(changed).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({streams: [regular], streamName: 'Saved key'}),
+  );
+  await controller.command({kind: 'listStreams'});
+  expect(lookup).toHaveBeenCalledTimes(1);
+  expect(
+    await controller.command({kind: 'pickStream', streamId: regular.id}),
+  ).toMatchObject({ok: true});
+
+  discovery.resolve({streams: [recent], missing: 0});
+  await discovery.promise;
+  expect(changed).toHaveBeenLastCalledWith(
+    expect.objectContaining({streams: [regular, recent], streamId: regular.id}),
+  );
+  controller.dispose();
+});
+
+it('reuses recent discovery until it expires, is refreshed, or the account signs out', async () => {
+  vi.useFakeTimers();
+  try {
+    const {controller, client, oauth} = setup();
+    vi.spyOn(oauth, 'signIn').mockResolvedValue(undefined);
+    vi.spyOn(client, 'streams').mockResolvedValue([{id: 'regular'}]);
+    const discovery = vi.spyOn(client, 'recentStreams').mockResolvedValue({
+      streams: [{id: 'recent', title: '자동 생성된 키'}],
+      missing: 0,
+    });
+    await controller.initialize();
+
+    await controller.command({kind: 'listStreams'});
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+    vi.setSystemTime(expiresAt - 1);
+    await controller.command({kind: 'listStreams'});
+    expect(discovery).toHaveBeenCalledTimes(1);
+    expect(controller.get().streams.map(({id}) => id)).toEqual([
+      'regular',
+      'recent',
+    ]);
+
+    vi.setSystemTime(expiresAt);
+    await controller.command({kind: 'listStreams'});
+    expect(discovery).toHaveBeenCalledTimes(2);
+
+    await controller.command({kind: 'listStreams', refresh: true});
+    expect(discovery).toHaveBeenCalledTimes(3);
+
+    expect(await controller.command({kind: 'signOut'})).toMatchObject({
+      ok: true,
+      state: {signedIn: false, streams: []},
+    });
+    await controller.command({
+      kind: 'signIn',
+      clientId: 'client',
+      clientSecret: 'secret',
+    });
+    await controller.command({kind: 'listStreams'});
+    expect(discovery).toHaveBeenCalledTimes(4);
+    controller.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 describe('YouTube controller 방송 시작', () => {

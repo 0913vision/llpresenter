@@ -6,6 +6,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('ko-KR', {
   month: 'long',
   day: 'numeric',
 });
+const AUTO_GENERATED_KEY = '자동 생성된 키';
 
 /** Finds the latest broadcast date for each bound stream omitted from the catalog. */
 export function recentStreamDates(
@@ -36,11 +37,15 @@ export function recentStreamDates(
   return new Map([...dates].sort((a, b) => b[1] - a[1]));
 }
 
-export function streamTitle(item: YoutubeItem, date = -Infinity): string {
+export function streamTitle(item: YoutubeItem): string {
   const name = item.snippet?.title?.trim() ?? '';
-  const title = name.length === 0 ? '자동 생성된 키' : name;
-  const suffix = Number.isFinite(date)
-    ? ` (${DATE_FORMAT.format(date)} 방송)`
-    : '';
-  return title.slice(0, YOUTUBE_STREAM_TITLE_LIMIT - suffix.length) + suffix;
+  return name.length === 0
+    ? AUTO_GENERATED_KEY
+    : name.slice(0, YOUTUBE_STREAM_TITLE_LIMIT);
+}
+
+export function recentStreamTitle(date: number): string {
+  return Number.isFinite(date)
+    ? `${AUTO_GENERATED_KEY} (${DATE_FORMAT.format(date)} 방송)`
+    : AUTO_GENERATED_KEY;
 }

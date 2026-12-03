@@ -27,6 +27,7 @@ type Action<Kind extends OperatorCommand['kind']> = Extract<
 
 const POLL_FAILURE = '방송 상태를 불러오지 못했습니다.';
 const POLL_INTERVAL = 5000;
+const RECENT_STREAM_CACHE_TTL = 10 * 60 * 1000;
 /** How often and how many times 방송 시작 checks that the 테스트 step began. */
 const TEST_CHECK_INTERVAL = 1000;
 const TEST_CHECKS = 20;
@@ -44,6 +45,11 @@ function hasMonitorStream(broadcast: YoutubeItem | undefined): boolean {
 
 class BroadcastBindError extends YoutubeError {}
 
+interface RecentStreamCache {
+  streams: YoutubeState['streams'];
+  expiresAt: number;
+}
+
 /** Coordinates the account, durable broadcast identity and polling. */
 export class YoutubeController {
   private readonly state: YoutubeState = {
@@ -55,6 +61,8 @@ export class YoutubeController {
   private disposed = false;
   private busy = false;
   private categoryRequest: Promise<YoutubeReply> | undefined;
+  private recentStreamRequest: Promise<void> | undefined;
+  private recentStreamCache: RecentStreamCache | undefined;
   private readonly preferenceWrites = new InTurn();
   private polling: Promise<void> | undefined;
   private saved: SavedYoutubeBroadcast | null = null;
@@ -144,7 +152,7 @@ export class YoutubeController {
       delete this.state.reason;
       this.checkCurrentBroadcast(command);
       await this.dispatch(command);
-      this.emit();
+      if (command.kind !== 'listStreams') this.emit();
       return {ok: true, state: this.get()};
     } catch (error) {
       if (!(error instanceof BroadcastBindError)) {
@@ -168,6 +176,7 @@ export class YoutubeController {
   /** Releases the polling timer. */
   dispose(): void {
     this.disposed = true;
+    this.recentStreamCache = undefined;
     this.cancelTimer();
   }
 
@@ -201,7 +210,7 @@ export class YoutubeController {
       case 'saveThumbnail':
         return this.saveThumbnail(command.thumbnail);
       case 'listStreams':
-        return this.listStreams();
+        return this.listStreams(command);
       case 'pickStream':
         return this.pickStream(command.streamId);
       case 'create':
@@ -227,7 +236,9 @@ export class YoutubeController {
     clientId,
     clientSecret,
   }: Action<'signIn'>): Promise<void> {
+    await this.recentStreamRequest;
     await this.oauth.signIn(clientId, clientSecret);
+    this.recentStreamCache = undefined;
     this.state.signedIn = true;
     this.state.clientId = clientId;
     if (this.saved) this.schedule(0);
@@ -236,8 +247,9 @@ export class YoutubeController {
 
   /** Forgets the account and clears its transient state. */
   private async signOut(): Promise<void> {
-    await this.categoryRequest;
+    await Promise.all([this.categoryRequest, this.recentStreamRequest]);
     await this.oauth.signOut();
+    this.recentStreamCache = undefined;
     this.cancelTimer();
     this.state.signedIn = false;
     this.state.streams = [];
@@ -259,27 +271,58 @@ export class YoutubeController {
     );
   }
 
-  /** Refreshes the catalog without discarding selections outside the recent page. */
-  private async listStreams(): Promise<void> {
+  /** Publishes the channel streams before looking up keys from recent broadcasts. */
+  private async listStreams({refresh}: Action<'listStreams'>): Promise<void> {
     const streams = new Map(
       (await this.client.streams()).map(item => [item.id, streamTitle(item)]),
     );
+    if (refresh) await this.recentStreamRequest;
     this.state.streams = [...streams].map(([id, title]) => ({id, title}));
+    this.emit();
+    if (this.disposed) return;
+    const cached = this.recentStreamCache;
+    if (!refresh && cached && Date.now() < cached.expiresAt) {
+      this.appendRecentStreams(cached.streams);
+      return;
+    }
+    if (this.recentStreamRequest) return;
+    this.recentStreamCache = undefined;
+    this.recentStreamRequest = this.loadRecentStreams(
+      new Set(streams.keys()),
+    ).finally(() => {
+      this.recentStreamRequest = undefined;
+    });
+  }
+
+  private async loadRecentStreams(
+    knownIds: ReadonlySet<string>,
+  ): Promise<void> {
     try {
-      const recent = await this.client.recentStreams(new Set(streams.keys()));
+      const recent = await this.client.recentStreams(knownIds);
+      if (this.disposed) return;
       if (recent.missing) {
         this.options.log.warn(
           'Could not find some recent YouTube streams',
           `YouTube omitted ${recent.missing} requested streams`,
         );
       }
-      this.state.streams.push(...recent.streams);
+      this.recentStreamCache = {
+        streams: recent.streams,
+        expiresAt: Date.now() + RECENT_STREAM_CACHE_TTL,
+      };
+      this.appendRecentStreams(recent.streams);
     } catch (error) {
       this.options.log.warn(
         'Could not load recent YouTube streams',
         describeYoutubeFailure(error),
       );
     }
+  }
+
+  private appendRecentStreams(streams: YoutubeState['streams']): void {
+    const knownIds = new Set(this.state.streams.map(({id}) => id));
+    this.state.streams.push(...streams.filter(({id}) => !knownIds.has(id)));
+    this.emit();
   }
 
   /** Saves the selected stream for future broadcasts. */

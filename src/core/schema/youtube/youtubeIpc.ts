@@ -78,7 +78,10 @@ const detailChanges = v.pipe(
 const command = v.union([
   payloadObject({kind: v.literal('signIn'), clientId: id, clientSecret: id}),
   payloadObject({kind: v.literal('signOut')}),
-  payloadObject({kind: v.literal('listStreams')}),
+  payloadObject({
+    kind: v.literal('listStreams'),
+    refresh: v.optional(v.boolean()),
+  }),
   payloadObject({kind: v.literal('listCategories')}),
   payloadObject({kind: v.literal('pickStream'), streamId: id}),
   payloadObject({

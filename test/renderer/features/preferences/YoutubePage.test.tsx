@@ -140,6 +140,15 @@ it.each([undefined, 'Saved stream'])(
   },
 );
 
+it('requests fresh streams when the refresh button is pressed', async () => {
+  const {command} = mount(SIGNED_IN, null);
+  await waitFor(() =>
+    expect(command).toHaveBeenCalledWith({kind: 'listStreams'}),
+  );
+  await userEvent.click(screen.getByRole('button', {name: '새로 고침'}));
+  expect(command).toHaveBeenCalledWith({kind: 'listStreams', refresh: true});
+});
+
 it('loads named categories and applies every broadcast detail as it changes', async () => {
   const {command, container} = mount({
     ...SIGNED_IN,
