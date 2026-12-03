@@ -370,9 +370,42 @@ export class YoutubeController {
     this.schedule();
     await this.options.persistence.writeBroadcast(this.saved);
     await this.bind();
-    await this.client.setCategory(broadcast.id, settings);
-    if (this.preferences.thumbnail) {
-      await this.client.setThumbnail(broadcast.id, this.preferences.thumbnail);
+    await this.finishSetup(broadcast.id, settings);
+  }
+
+  /**
+   * Sets the category and the thumbnail of a broadcast that exists and is
+   * bound. A failure here leaves a usable broadcast, so it is reported as what
+   * did not happen instead of failing 방송 생성.
+   */
+  private async finishSetup(
+    id: string,
+    settings: Action<'create'>['settings'],
+  ): Promise<void> {
+    const missed: string[] = [];
+    try {
+      await this.client.setCategory(id, settings);
+    } catch (error) {
+      this.options.log.warn(
+        'Could not set the YouTube category',
+        describeYoutubeFailure(error),
+      );
+      missed.push('카테고리');
+    }
+    const thumbnail = this.preferences.thumbnail;
+    if (thumbnail) {
+      try {
+        await this.client.setThumbnail(id, thumbnail);
+      } catch (error) {
+        this.options.log.warn(
+          'Could not set the YouTube thumbnail',
+          describeYoutubeFailure(error),
+        );
+        missed.push('미리보기 이미지');
+      }
+    }
+    if (missed.length > 0) {
+      this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣지 못했습니다.`;
     }
   }
 

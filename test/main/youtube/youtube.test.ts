@@ -48,6 +48,38 @@ function clientWithResponse(response: Response) {
 }
 
 describe('YouTube account and broadcast', () => {
+  it('accepts the thumbnail reply, which lists sizes without an id', async () => {
+    const {client, log} = clientWithResponse(
+      new Response(
+        JSON.stringify({
+          kind: 'youtube#thumbnailSetResponse',
+          items: [
+            {
+              default: {
+                url: 'https://i.ytimg.com/vi/x/default.jpg',
+                width: 120,
+              },
+            },
+          ],
+        }),
+        {status: 200},
+      ),
+    );
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]).toString('base64');
+    await expect(
+      client.setThumbnail('broadcast', {
+        name: 'cover.jpg',
+        mime: 'image/jpeg',
+        data: jpeg,
+      }),
+    ).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: '/upload/youtube/v3/thumbnails/set',
+        outcome: 'success',
+      }),
+    );
+  });
   it('stops at ten broadcast pages and requests the newest ten distinct streams', async () => {
     const requests: URL[] = [];
     const client = new YoutubeClient({

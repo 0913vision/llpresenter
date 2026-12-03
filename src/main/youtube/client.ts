@@ -33,6 +33,12 @@ interface CallOptions<Value> {
   media?: YoutubeThumbnail;
   broadcastId: string;
   read: (response: YoutubeResponse) => ReadResult<Value>;
+  /**
+   * `ignored` for a reply the app does not read. thumbnails.set answers with
+   * the thumbnail sizes, items without an id, which the item reply shape
+   * refuses although the upload succeeded.
+   */
+  reply?: 'ignored';
 }
 
 interface ClientOptions {
@@ -264,6 +270,7 @@ export class YoutubeClient {
       query: {videoId: id, uploadType: 'media'},
       broadcastId: id,
       media,
+      reply: 'ignored',
     });
   }
 
@@ -315,7 +322,7 @@ export class YoutubeClient {
   private async call<Value>(
     operation: string,
     method: string,
-    {query, body, broadcastId, media, read}: CallOptions<Value>,
+    {query, body, broadcastId, media, read, reply}: CallOptions<Value>,
   ): Promise<Value> {
     const entry: CallLog = {operation, broadcastId, outcome: 'failed'};
     try {
@@ -358,10 +365,10 @@ export class YoutubeClient {
           cause: new YoutubeError(`HTTP ${response.status}${detail}`),
         });
       }
-      if (!parsed.ok) {
+      if (!parsed.ok && reply !== 'ignored') {
         throw new YoutubeError('YouTube 응답이 올바르지 않습니다.');
       }
-      const result = read(parsed.value);
+      const result = read(parsed.ok && reply !== 'ignored' ? parsed.value : {});
       entry.broadcastId ||= result.broadcastId ?? '';
       entry.outcome = 'success';
       return result.value;

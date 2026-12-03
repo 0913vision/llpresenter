@@ -284,6 +284,55 @@ describe('YouTube controller 방송 시작', () => {
   });
 });
 
+describe('YouTube controller 방송 생성', () => {
+  const settings = {
+    title: '예배',
+    description: '',
+    privacy: 'private',
+    category: '29',
+    madeForKids: false,
+    latency: 'normal',
+    autoStart: false,
+    autoStop: false,
+    dvr: false,
+    scheduleTime: '2026-12-03T09:00:00Z',
+  } as const;
+
+  it('keeps a bound broadcast when its category and thumbnail fail', async () => {
+    const {controller, client, preferences, log} = setup();
+    preferences.read.mockResolvedValue({
+      thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
+    });
+    await controller.initialize();
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'setCategory').mockRejectedValue(failure());
+    vi.spyOn(client, 'setThumbnail').mockRejectedValue(failure());
+    try {
+      const reply = await controller.command({
+        kind: 'create',
+        serviceId: 'service',
+        settings,
+      });
+      expect(reply).toMatchObject({
+        ok: true,
+        state: {
+          broadcastId: 'broadcast',
+          reason:
+            '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣지 못했습니다.',
+        },
+      });
+      expect(log.warn.mock.calls.map(([message]): unknown => message)).toEqual([
+        'Could not set the YouTube category',
+        'Could not set the YouTube thumbnail',
+      ]);
+    } finally {
+      controller.dispose();
+    }
+  });
+});
+
 describe('YouTube controller failure logging', () => {
   afterEach(() => vi.useRealTimers());
 

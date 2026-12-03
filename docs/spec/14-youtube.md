@@ -73,8 +73,10 @@ before; the app never starts or stops OBS.
   the field shows the text YouTube receives. 템플릿 저장 saves the edits to the
   예배. 방송 생성 also saves edits before sending the filled text. The app uses
   the broadcast defaults in 환경설정, binds the broadcast to the picked stream,
-  and shows a link with a copy button. When an account or stream is missing, the
-  tab shows its status and 자세히 보기.
+  and shows a link with a copy button. The category and the thumbnail are set
+  after the broadcast is bound; when YouTube refuses either, the broadcast stays
+  and the tab says which of them did not reach YouTube. When an account or
+  stream is missing, the tab shows its status and 자세히 보기.
 - **During the service.** The tab shows the broadcast's state (준비, 테스트,
   라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
   takes the broadcast live when OBS is sending, through 테스트 first when the
