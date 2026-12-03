@@ -7,13 +7,10 @@ import {
   useState,
   type JSX,
 } from 'react';
-import type {ServiceRow, SlideTile} from '@core/presentation';
+import {continuousSections, type ContinuousSection} from '@core/presentation';
 import {useLive} from '@renderer/session/live';
-import {
-  projectedLiveCursor,
-  tilesForView,
-} from '@renderer/session/show/showLibrary';
-import {type ShowView, useShow} from '@renderer/session/show/showStore';
+import {projectedLiveCursor} from '@renderer/session/show/showLibrary';
+import {useShow} from '@renderer/session/show/showStore';
 import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
 import {firstSlideWindowSize} from './useSlideWindow';
 import {useGridMeasure} from '@renderer/ui/lists/measure/useGridMeasure';
@@ -39,35 +36,6 @@ const FOLLOW_MS = 1500;
 const HEADING = 37;
 const INSET = 14;
 
-interface Section {
-  row: ServiceRow;
-  tiles: readonly SlideTile[];
-  top: number;
-  height: number;
-  number: number;
-}
-
-function makeSections(
-  view: ShowView,
-  {tracks, stride, rowGap}: {tracks: number; stride: number; rowGap: number},
-): Section[] {
-  const result: Section[] = [];
-  let top = INSET;
-  let number = 0;
-  for (const row of view.rows) {
-    const itemTiles = row.kind === 'header' ? [] : tilesForView(view, row.id);
-    const height =
-      (row.kind === 'header' ? HEADING : BAND) +
-      (itemTiles.length
-        ? Math.ceil(itemTiles.length / tracks) * stride - rowGap + INSET
-        : 0);
-    result.push({row, tiles: itemTiles, top, height, number});
-    top += height;
-    number += itemTiles.length;
-  }
-  return result;
-}
-
 interface Viewport {
   readonly top: number;
   readonly height: number;
@@ -77,9 +45,9 @@ interface Viewport {
 
 /** The sections that reach into the viewport, one tile row of margin each way. */
 function visibleSections(
-  sections: readonly Section[],
+  sections: readonly ContinuousSection[],
   {top, height, stride}: Viewport,
-): Section[] {
+): ContinuousSection[] {
   return sections.filter(
     section =>
       section.top + section.height >= top - stride &&
@@ -89,7 +57,7 @@ function visibleSections(
 
 /** The first and the end tile row of a section drawn for the viewport. */
 function drawnRows(
-  section: Section,
+  section: ContinuousSection,
   {top, height, stride, tracks}: Viewport,
 ): {first: number; last: number} {
   const first = Math.max(
@@ -115,7 +83,10 @@ function readingTop(
 }
 
 /** Identifies the sections and tile rows rendered for a viewport position. */
-function windowKey(sections: readonly Section[], viewport: Viewport): string {
+function windowKey(
+  sections: readonly ContinuousSection[],
+  viewport: Viewport,
+): string {
   const active =
     [...sections].reverse().find(section => section.top <= viewport.top + 2)
       ?.row.id ?? sections[0]?.row.id;
@@ -139,10 +110,10 @@ export function ContinuousSlideGrid({
   const [menu, setMenu] = useState<TileMenu | null>(null);
   const initialized = useRef(false);
   const slide = useLive(view => view.state?.layers.slide ?? null);
-  const view = useShow();
-  const projected = projectedLiveCursor(view, slide);
-  const cursorItem = projected?.itemId;
-  const cursorIndex = projected?.index;
+  const cursorIndex = useShow(view => projectedLiveCursor(view, slide)?.index);
+  const cursorItem = cursorIndex === undefined ? undefined : slide?.itemId;
+  const rows = useShow(view => view.rows);
+  const tiles = useShow(view => view.tiles);
   const progress = useSlideTransitionProgress();
   const {width, gap} = useGridMeasure(keeper, '[data-continuous-measure]');
   const tileWidth = thumbnailWidth({
@@ -183,8 +154,16 @@ export function ContinuousSlideGrid({
   const stride =
     tileWidth > 0 ? (tileWidth * 9) / 16 + metrics.band + metrics.rowGap : 1;
   const sections = useMemo(
-    () => makeSections(view, {tracks, stride, rowGap: metrics.rowGap}),
-    [view, tracks, stride, metrics.rowGap],
+    () =>
+      continuousSections(rows, tiles, {
+        tracks,
+        stride,
+        rowGap: metrics.rowGap,
+        inset: INSET,
+        band: BAND,
+        heading: HEADING,
+      }),
+    [rows, tiles, tracks, stride, metrics.rowGap],
   );
   useReflow(keeper, {
     ids: sections.flatMap(section => [
@@ -280,12 +259,9 @@ export function ContinuousSlideGrid({
     () =>
       onScrollGridToItem(itemId => {
         const section = sections.find(value => value.row.id === itemId);
-        if (!section) return;
-        scrolling.pause();
-        keeper.current?.parentElement?.scrollTo({
-          top: section.top,
-          behavior: 'smooth',
-        });
+        const viewport = keeper.current?.parentElement;
+        if (!section || !viewport) return;
+        scrolling.toItem(viewport, section.top);
       }),
     [sections, scrolling],
   );
@@ -394,7 +370,7 @@ export function ContinuousSlideGrid({
                   start={start}
                   end={end}
                   numberOffset={section.number}
-                  columns={columns}
+                  columns={tracks}
                   tileWidth={tileWidth}
                   live={
                     cursorItem === section.row.id ? (cursorIndex ?? null) : null

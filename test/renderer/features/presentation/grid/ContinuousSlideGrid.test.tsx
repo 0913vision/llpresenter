@@ -14,6 +14,7 @@ import {emptyLiveState} from '@core/schema/live/live';
 import {liveReturn} from '@renderer/session/show/liveReturn';
 import {SlidePanelMeta} from '@renderer/features/presentation/grid/SlidePanel';
 import {useShow} from '@renderer/session/show/showStore';
+import {ServiceOrderList} from '@renderer/features/service/order/ServiceOrderList';
 
 class Observer implements ResizeObserver {
   static all: Observer[] = [];
@@ -169,9 +170,12 @@ function setLive(itemId: string): void {
   );
 }
 
-function measuredViewport(): HTMLElement {
+function measuredViewport(withOrder = false): HTMLElement {
   const {container} = render(
-    <ContinuousSlideGrid columns={4} scalePercent={100} />,
+    <>
+      {withOrder ? <ServiceOrderList /> : null}
+      <ContinuousSlideGrid columns={4} scalePercent={100} />
+    </>,
   );
   const viewport = container.querySelector<HTMLElement>(
     '[data-show-slide-grid]',
@@ -231,6 +235,56 @@ function applyLongService(): void {
   openItem('a');
 }
 
+it('lands on a distant clicked order item immediately and keeps its position', () => {
+  applyLongService();
+  const viewport = measuredViewport(true);
+  const samples = [viewport.scrollTop];
+  viewport.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
+    if (typeof options !== 'object' || options.behavior !== 'instant') return;
+    viewport.scrollTop = options.top ?? viewport.scrollTop;
+    samples.push(viewport.scrollTop);
+  });
+
+  const row = screen.getByRole('option', {name: /Song f/});
+  fireEvent.click(row);
+  const band = viewport.querySelector('[data-reflow-id="heading:f"]');
+  expect(band?.parentElement?.style.top).toBe(`${viewport.scrollTop}px`);
+  expect(samples).toHaveLength(2);
+  expect(samples[1]).toBeGreaterThan(samples[0] ?? 0);
+  fireEvent.scroll(viewport);
+  expect(viewport.scrollTop).toBe(samples[1]);
+  expect(pickedSlideItem()?.id).toBe('f');
+});
+
+it('keeps a nearby item pick smooth', () => {
+  applyLongService();
+  const viewport = measuredViewport();
+  act(() => scrollGridToItem('b'));
+  expect(viewport.scrollTo).toHaveBeenLastCalledWith(
+    expect.objectContaining({behavior: 'smooth'}),
+  );
+});
+
+it('keeps the same target offset as earlier bands leave and rejoin the window', () => {
+  applyLongService();
+  const viewport = measuredViewport();
+  const band = (id: string) =>
+    viewport.querySelector(`[data-reflow-id="heading:${id}"]`);
+  const original = band('c')?.parentElement?.style.top;
+  expect(original).toBeTruthy();
+  expect(band('a')).toBeTruthy();
+
+  viewport.scrollTop = Number.parseFloat(original ?? '');
+  fireEvent.scroll(viewport);
+  expect(band('a')).toBeNull();
+  expect(band('c')?.parentElement?.style.top).toBe(original);
+
+  viewport.scrollTop = 14;
+  fireEvent.scroll(viewport);
+  expect(band('a')).toBeTruthy();
+  expect(band('c')?.parentElement?.style.top).toBe(original);
+});
+
 it('keeps the keyboard in the grid when the band that held it scrolls out of its window', () => {
   applyLongService();
   const viewport = measuredViewport();
@@ -283,7 +337,9 @@ it('keeps the live slide in sight while the grid itself scrolls to it', () => {
   const viewport = measuredViewport();
   expect(liveReturn.get()).toBe('here');
   goLive('e');
-  expect(viewport.scrollTo).toHaveBeenCalled();
+  expect(viewport.scrollTo).toHaveBeenCalledWith(
+    expect.objectContaining({behavior: 'smooth'}),
+  );
   expect(liveReturn.get()).toBe('here');
 });
 

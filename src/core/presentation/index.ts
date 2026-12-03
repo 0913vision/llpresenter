@@ -15,3 +15,4 @@ export {
   previousTileAtFirst,
 } from './navigation';
 export {nextTextOfTile, peersOf, slideLayerOf} from './slideLayer';
+export {continuousSections, type ContinuousSection} from './continuousSections';

@@ -57,7 +57,11 @@
   font: var(--type-caption-strong);
 }
 
-.continuousTiles {
+.continuousSection .continuousTiles {
+  grid-template-columns: repeat(
+    var(--thumb-columns),
+    minmax(0, var(--thumb-width, 1fr))
+  );
   gap: var(--space-24);
   padding: 0;
 }

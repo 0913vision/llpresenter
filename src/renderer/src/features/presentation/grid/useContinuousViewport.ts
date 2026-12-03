@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import {watchUserScroll} from './userScroll';
 
 /** How long following the live slide waits after the operator scrolls. */
 const PAUSE_MS = 1500;
+const SMOOTH_ITEM_VIEWPORTS = 1.5;
 
 /**
  * The sizes of the continuous view, in pixels, that its rows are laid out with.
@@ -44,6 +46,22 @@ export function useContinuousViewport(
   const pausedUntil = useRef(0);
   const dragging = useRef(false);
   const keyedAt = useRef(0);
+  const updateTop = useCallback(
+    (top: number): void => {
+      const old = metricsRef.current;
+      const key = windowKey.current;
+      if (
+        top === old.top ||
+        (key !== undefined && key(old.top, old.height) === key(top, old.height))
+      ) {
+        return;
+      }
+      const next = {...old, top};
+      metricsRef.current = next;
+      setMetrics(next);
+    },
+    [windowKey],
+  );
   useLayoutEffect(() => {
     const viewport = keeper.current?.parentElement;
     const grid = keeper.current?.querySelector<HTMLElement>(
@@ -57,7 +75,7 @@ export function useContinuousViewport(
       const next = {
         height: viewport.clientHeight,
         top: viewport.scrollTop,
-        band: px('--size-control-xs') + px('--space-6'),
+        band: px('--size-thumb-band'),
         rowGap: px('row-gap'),
       };
       const old = metricsRef.current;
@@ -72,20 +90,7 @@ export function useContinuousViewport(
       metricsRef.current = next;
       setMetrics(next);
     };
-    const scroll = (): void => {
-      const old = metricsRef.current;
-      const top = viewport.scrollTop;
-      const key = windowKey.current;
-      if (
-        top === old.top ||
-        (key !== undefined && key(old.top, old.height) === key(top, old.height))
-      ) {
-        return;
-      }
-      const next = {...old, top};
-      metricsRef.current = next;
-      setMetrics(next);
-    };
+    const scroll = (): void => updateTop(viewport.scrollTop);
     // NOTE(0913vision): Where the user scrolls, the grid stays; it follows
     // the live slide again only when the live slide changes. A scroll after a
     // key press wins over that key too, so a wheel turned right after → isn't
@@ -130,16 +135,22 @@ export function useContinuousViewport(
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('pointerdown', pointer, true);
     };
-  }, [keeper, windowKey, onOperatorScroll]);
+  }, [keeper, updateTop, onOperatorScroll]);
   const control = useMemo(
     () => ({
       /** A drag of the view is on. */
       dragging: (): boolean => dragging.current,
       /** The operator scrolled a moment ago, so following waits. */
       paused: (): boolean => Date.now() < pausedUntil.current,
-      /** Makes following wait, as after a scroll by hand. */
-      pause: (): void => {
+      /** Scrolls to a picked item and suspends live follow during the move. */
+      toItem: (viewport: HTMLElement, top: number): void => {
         pausedUntil.current = Date.now() + PAUSE_MS;
+        const far =
+          Math.abs(top - viewport.scrollTop) >
+          viewport.clientHeight * SMOOTH_ITEM_VIEWPORTS;
+        viewport.scrollTo({top, behavior: far ? 'instant' : 'smooth'});
+        // NOTE(0913vision): Mount the destination before a long jump paints.
+        if (far) flushSync(() => updateTop(viewport.scrollTop));
       },
       /** Lets following go on at once. */
       resume: (): void => {
@@ -148,7 +159,7 @@ export function useContinuousViewport(
       /** A key, not the pointer, moved last, within `ms`. */
       keyedWithin: (ms: number): boolean => Date.now() - keyedAt.current < ms,
     }),
-    [],
+    [updateTop],
   );
   return {metrics, control};
 }

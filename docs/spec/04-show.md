@@ -346,9 +346,10 @@ on a new row with a band naming it, without a slide count. Service section
 headers use the order list's heading style. The panel header shows the live
 item's name and its position within that item; when no slide is live it shows
 the item at the top of the view. Slide numbers remain service-wide. Selecting an
-order item smoothly scrolls to its band. The blue row of the order list leans to
-LIVE (decision November 28): it marks the live item while the live slide is in
-sight of the grid or the grid itself is bringing it into sight (as long as 현
+order item smoothly scrolls to its band, or lands there at once when the band is
+more than one and a half view heights away. The blue row of the order list leans
+to LIVE (decision November 28): it marks the live item while the live slide is
+in sight of the grid or the grid itself is bringing it into sight (as long as 현
 위치로 is off), and the item at the top once the operator scrolls the live slide
 out of sight; a row picked by a click or by 다음 항목 and 이전 항목 keeps it,
 through the whole smooth scroll to it, until the operator scrolls again or
