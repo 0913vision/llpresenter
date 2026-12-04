@@ -63,10 +63,16 @@ before; the app never starts or stops OBS.
   empty value before the broadcast is created.
 - The remaining variables come from the open 예배: `{예배}` (the 예배 name),
   `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the book once
-  per book, the chapter once per chapter, joined with commas), `{찬양 목록}`
-  (numbered, hymns as `제목 (새찬송가 N장)`), `{마지막 찬양}`. A variable with
-  nothing to fill stays visible as the variable, so a missing value is seen
-  before the broadcast is made.
+  per book, the chapter once per chapter, joined with commas), `{찬양 목록}`,
+  and `{마지막 찬양}`. A variable with nothing to fill stays visible as the
+  variable, so a missing value is seen before the broadcast is made.
+- `{찬양 목록}` numbers the songs before the first sermon or Bible passage in
+  the 예배 순서. If the title repeats, the list keeps its first occurrence. An
+  order with neither kind of item uses all its songs. Hymns are shown as
+  `제목 (새찬송가 N장)`.
+- `{마지막 찬양}` uses the last song after the first sermon or Bible passage.
+  The variable stays visible if the order has neither kind of item or no song
+  follows it. Both song variables use item position regardless of section name.
 
 ## Use
 
