@@ -4,7 +4,13 @@ import type {
   BroadcastSettings,
 } from '@core/schema/youtube/youtube';
 import {Button} from '@renderer/ui/buttons/Button';
-import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
+import {SelectMenu, type SelectOption} from '@renderer/ui/choices/SelectMenu';
+import {Switch} from '@renderer/ui/choices/Switch';
+import {
+  PropertyControl,
+  PropertyGroup,
+  type PropertyControlIds,
+} from '@renderer/ui/panels/PropertyRow';
 import type {DraftFields} from './BroadcastEditDraft';
 import styles from './BroadcastEditDraft.module.css';
 
@@ -33,42 +39,55 @@ const SWITCHES = [
   ['embed', '퍼가기 허용'],
 ] as const;
 
-interface Choice<T extends string> {
-  readonly value: T;
+interface LabeledChoices<T extends string> {
   readonly label: string;
+  readonly options: ReadonlyArray<SelectOption<T>>;
 }
 
-function choices<K extends 'privacy' | 'category' | 'latency' | 'captions'>(
-  fields: DraftFields,
-  key: K,
-  {
-    label,
-    options,
-  }: {
-    readonly label: string;
-    readonly options: ReadonlyArray<Choice<DraftValues[K]>>;
-  },
-): JSX.Element {
-  return fields.row(key, label, id => (
-    <select
-      id={id}
-      className={styles.select}
-      value={fields.values[key]}
+type ChoiceField = 'privacy' | 'category' | 'latency' | 'captions';
+
+function DraftSelect<K extends ChoiceField>({
+  fields,
+  field,
+  ids,
+  choices,
+}: {
+  readonly fields: DraftFields;
+  readonly field: K;
+  readonly ids: PropertyControlIds;
+  readonly choices: LabeledChoices<DraftValues[K]>;
+}): JSX.Element {
+  const open = useRef(false);
+  return (
+    <SelectMenu
+      id={ids.controlId}
+      aria-labelledby={ids.labelId}
+      menuLabel={choices.label}
+      options={choices.options}
+      value={fields.values[field]}
       disabled={fields.disabled}
-      onChange={event => {
-        const selected = options.find(
-          option => option.value === event.target.value,
-        );
-        if (selected) fields.change(key, selected.value);
+      block
+      onChange={value => fields.change(field, value)}
+      onOpen={() => {
+        open.current = true;
       }}
-      onBlur={() => fields.finish(key)}
-    >
-      {options.map(option => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      onClose={() => {
+        open.current = false;
+      }}
+      onBlur={() => {
+        if (!open.current) fields.finish(field);
+      }}
+    />
+  );
+}
+
+function choiceRow<K extends ChoiceField>(
+  fields: DraftFields,
+  field: K,
+  choices: LabeledChoices<DraftValues[K]>,
+): JSX.Element {
+  return fields.row(field, choices.label, ids => (
+    <DraftSelect fields={fields} field={field} ids={ids} choices={choices} />
   ));
 }
 
@@ -82,7 +101,7 @@ export function BroadcastDraftOptions({
   const {values, disabled, row, change, finish} = fields;
   return (
     <>
-      {choices(fields, 'privacy', {
+      {choiceRow(fields, 'privacy', {
         label: '공개 범위',
         options: [
           {value: 'public', label: '공개'},
@@ -92,6 +111,7 @@ export function BroadcastDraftOptions({
       })}
       <PropertyControl>
         <Button
+          size="md"
           aria-expanded={open}
           icon={open ? 'up' : 'down'}
           onClick={() => setOpen(!open)}
@@ -101,7 +121,7 @@ export function BroadcastDraftOptions({
       </PropertyControl>
       {open ? (
         <PropertyGroup title="방송 옵션">
-          {choices(fields, 'category', {
+          {choiceRow(fields, 'category', {
             label: '카테고리',
             options: [
               {value: '22', label: '인물/블로그'},
@@ -109,7 +129,7 @@ export function BroadcastDraftOptions({
               {value: '27', label: '교육'},
             ],
           })}
-          {row('thumbnail', '미리보기', id => (
+          {row('thumbnail', '미리보기', ({controlId}) => (
             <span className={styles.thumbnail}>
               <input
                 ref={thumbnailInput}
@@ -123,18 +143,19 @@ export function BroadcastDraftOptions({
                   event.currentTarget.value = '';
                 }}
               />
+              <span>{values.thumbnail || '없음'}</span>
               <Button
-                id={id}
+                id={controlId}
+                size="md"
                 disabled={disabled}
                 onClick={() => thumbnailInput.current?.click()}
                 onBlur={() => finish('thumbnail')}
               >
                 이미지 선택
               </Button>
-              <span>{values.thumbnail || '없음'}</span>
             </span>
           ))}
-          {choices(fields, 'latency', {
+          {choiceRow(fields, 'latency', {
             label: '지연 시간',
             options: [
               {value: 'normal', label: '기본'},
@@ -142,7 +163,7 @@ export function BroadcastDraftOptions({
               {value: 'ultraLow', label: '매우 짧음'},
             ],
           })}
-          {choices(fields, 'captions', {
+          {choiceRow(fields, 'captions', {
             label: '자막',
             options: [
               {value: 'disabled', label: '사용 안 함'},
@@ -151,15 +172,12 @@ export function BroadcastDraftOptions({
             ],
           })}
           {SWITCHES.map(([key, label]) =>
-            row(key, label, id => (
-              <button
-                id={id}
-                type="button"
-                role="switch"
-                className={styles.switch}
-                aria-checked={values[key]}
+            row(key, label, ({controlId}) => (
+              <Switch
+                id={controlId}
+                checked={values[key]}
                 disabled={disabled}
-                onClick={() => change(key, !values[key])}
+                onChange={checked => change(key, checked)}
                 onBlur={() => finish(key)}
               />
             )),

@@ -1,5 +1,5 @@
 import {useRef, useState, type JSX} from 'react';
-import {Button} from '@renderer/ui/buttons/Button';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {menuAvailability} from '@renderer/ui/menus/menuModel';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
@@ -18,17 +18,14 @@ export function BroadcastDraftMenu({
   const [confirm, setConfirm] = useState(false);
   return (
     <>
-      <Button
+      <IconButton
         ref={trigger}
-        size="sm"
-        variant="ghost"
-        aria-label="방송 메뉴"
-        aria-haspopup="menu"
-        aria-expanded={!!anchor}
+        icon="more"
+        label="방송 메뉴"
+        menu
+        expanded={!!anchor}
         onClick={event => setAnchor(event.currentTarget)}
-      >
-        ⋯
-      </Button>
+      />
       {anchor ? (
         <Menu
           label="방송 메뉴"

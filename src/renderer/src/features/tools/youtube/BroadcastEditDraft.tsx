@@ -4,7 +4,11 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {Button} from '@renderer/ui/buttons/Button';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
-import {PropertyControl, PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyControl,
+  PropertyRow,
+  type PropertyControlIds,
+} from '@renderer/ui/panels/PropertyRow';
 import {broadcastMetadataReason} from './broadcastMetadata';
 import {BroadcastDraftOptions, type DraftValues} from './BroadcastDraftOptions';
 import styles from './BroadcastEditDraft.module.css';
@@ -27,7 +31,7 @@ export interface DraftFields {
   readonly row: (
     key: keyof DraftValues,
     label: string,
-    control: (id: string) => ReactNode,
+    control: (ids: PropertyControlIds) => ReactNode,
   ) => JSX.Element;
 }
 
@@ -111,15 +115,15 @@ export function BroadcastEditDraft({
   function row(
     key: keyof DraftValues,
     label: string,
-    control: (id: string) => ReactNode,
+    control: (ids: PropertyControlIds) => ReactNode,
   ): JSX.Element {
     const fieldDirty = values[key] !== saved[key];
     const result = results[key];
     return (
       <PropertyRow key={key} label={label} alignTop={key === 'description'}>
-        {({controlId}) => (
+        {ids => (
           <span className={styles.field}>
-            {control(controlId)}
+            {control(ids)}
             {result?.reason ? (
               <span className={styles.failure} role="alert">
                 {result.reason}
@@ -143,10 +147,9 @@ export function BroadcastEditDraft({
 
   return (
     <>
-      {row('title', '방송 제목', id => (
+      {row('title', '방송 제목', ({controlId}) => (
         <TextField
-          id={id}
-          size="sm"
+          id={controlId}
           value={values.title}
           maxLength={100}
           block
@@ -155,9 +158,9 @@ export function BroadcastEditDraft({
           onBlur={() => finish('title')}
         />
       ))}
-      {row('description', '방송 설명', id => (
+      {row('description', '방송 설명', ({controlId}) => (
         <TextArea
-          id={id}
+          id={controlId}
           rows={2}
           value={values.description}
           maxLength={5000}
@@ -180,6 +183,7 @@ export function BroadcastEditDraft({
               </span>
             )}
             <Button
+              size="md"
               disabled={disabled || !dirty}
               onClick={() => {
                 setValues(saved);
@@ -189,6 +193,7 @@ export function BroadcastEditDraft({
               되돌리기
             </Button>
             <Button
+              size="md"
               variant="primary"
               disabled={disabled || !dirty}
               onClick={save}
