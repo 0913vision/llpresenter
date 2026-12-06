@@ -65,7 +65,7 @@
   height: var(--size-switch-height);
   padding: calc((var(--size-switch-height) - var(--size-switch-thumb)) / 2);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: calc(var(--size-switch-height) / 2);
   background: var(--bg-control);
 }
 
