@@ -98,7 +98,11 @@ export const TimerRow = memo(
                 title={reason}
                 onClick={toggle}
               >
-                {running ? timerCommandLabels.pause : timerCommandLabels.start}
+                {running
+                  ? import.meta.env['VITE_TIMER_DRAFT'] === 'a'
+                    ? '정지'
+                    : timerCommandLabels.pause
+                  : timerCommandLabels.start}
               </Button>
               <Button
                 disabled={run === undefined}

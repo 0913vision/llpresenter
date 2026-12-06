@@ -31,7 +31,10 @@ export interface NewCountdown {
   readonly overrun: boolean;
 }
 /** A 타이머 of any kind to make, with its id. */
-export type NewTimer = TimerConfiguration & {readonly id: TimerId};
+export type NewTimer = TimerConfiguration & {
+  readonly id: TimerId;
+  readonly name?: string;
+};
 
 /**
  * Adds a new countdown to the timers file; throws when its duration is invalid.
