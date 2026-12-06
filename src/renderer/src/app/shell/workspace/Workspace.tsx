@@ -74,6 +74,7 @@ export function Workspace({
   mediaVisible = true,
   onMediaOpenChange,
   mediaApi,
+  initialNotesPaneCollapsed = false,
   sidebar,
   themeLeave,
 }: {
@@ -92,6 +93,7 @@ export function Workspace({
   readonly mediaVisible?: boolean | undefined;
   readonly onMediaOpenChange?: ((open: boolean) => void) | undefined;
   readonly mediaApi?: MediaApi | undefined;
+  readonly initialNotesPaneCollapsed?: boolean | undefined;
   readonly sidebar?: SidebarCollapse | undefined;
   readonly themeLeave?: ThemeLeaveGuard | undefined;
 }): JSX.Element {
@@ -113,6 +115,18 @@ export function Workspace({
     onProblem,
     leaveGuard: themeLeave,
   });
+  const [notesPaneCollapsed, setNotesPaneCollapsed] = useState(
+    initialNotesPaneCollapsed,
+  );
+  const notesPane = {
+    collapsed: notesPaneCollapsed,
+    sizeClass,
+    store,
+    onCollapsedChange: (collapsed: boolean): void => {
+      setNotesPaneCollapsed(collapsed);
+      prep?.api.ui.setRememberedView({notesPaneCollapsed: collapsed});
+    },
+  };
   const [lastVisible, setLastVisible] = useState<WorkspaceId>('show');
   const visibleId = id === 'screens' && !screens.ready ? lastVisible : id;
   if (visibleId !== lastVisible) setLastVisible(visibleId);
@@ -142,11 +156,12 @@ export function Workspace({
     target: prepTarget,
     selectedItem: prepItemId,
     sizeClass,
+    notesPane,
     onProblem,
     onOpenPrep,
     onShowInLibrary,
   });
-  const libraryPanels = useLibraryPanels({prep, onProblem});
+  const libraryPanels = useLibraryPanels({prep, onProblem, notesPane});
   const hasMediaView = useHasMediaView();
   const api = mediaApi ?? prep?.api ?? window.llp;
   const mediaShown = visibleId !== 'screens' && api !== undefined;

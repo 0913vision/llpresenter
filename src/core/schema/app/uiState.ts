@@ -66,6 +66,7 @@ const uiStateSchema = payloadObject(rememberedViewEntries);
 
 const rememberedViewChangeSchema = v.pipe(
   payloadObject({
+    notesPaneCollapsed: v.exactOptional(v.boolean()),
     mediaStrip: v.exactOptional(v.boolean()),
     /** Only the given fields change. */
     mediaBrowser: v.exactOptional(mediaBrowserChangeSchema),
@@ -100,6 +101,7 @@ export function parseRememberedViewChange(value: unknown) {
 export type UiState = Pick<
   AppConfig,
   | 'layout'
+  | 'notesPaneCollapsed'
   | 'mediaStrip'
   | 'mediaBrowser'
   | 'previewBig'

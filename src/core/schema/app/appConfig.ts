@@ -99,6 +99,7 @@ export const rememberedViewEntries = {
     v.fallback(v.picklist(SHOW_TOOL_TABS), SHOW_TOOL_TABS[0]),
   ),
   slideColumns: v.exactOptional(slideColumnsSchema),
+  notesPaneCollapsed: v.exactOptional(v.boolean()),
   mediaStrip: v.exactOptional(v.boolean()),
   mediaBrowser: v.exactOptional(mediaBrowserSchema),
 };
@@ -116,6 +117,7 @@ const appConfigSchema = jsonObject({
   ),
   screensWindow: v.exactOptional(windowPlacementSchema),
   preferencesWindow: v.exactOptional(windowPlacementSchema),
+  notesWindow: v.exactOptional(windowPlacementSchema),
   preferencesPage: v.exactOptional(v.picklist(PREFERENCE_PAGE_IDS)),
   ...rememberedViewEntries,
   mediaImportFolder: v.exactOptional(v.string()),

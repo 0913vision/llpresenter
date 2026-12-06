@@ -21,6 +21,7 @@ const NEWER_WARNING =
 export type UiFields = Pick<
   AppConfig,
   | 'layout'
+  | 'notesPaneCollapsed'
   | 'previewBig'
   | 'previewBigVisible'
   | 'macroView'
@@ -155,6 +156,15 @@ export class AppConfigFile implements UiStateFields {
     return this.config.preferencesPage;
   }
 
+  get notesWindow(): AppConfig['notesWindow'] {
+    return this.config.notesWindow;
+  }
+
+  setNotesWindow(placement: NonNullable<AppConfig['notesWindow']>): void {
+    this.config = {...this.config, notesWindow: placement};
+    this.scheduleSave();
+  }
+
   setPreferencesPage(page: PreferencePageId): void {
     this.config = {...this.config, preferencesPage: page};
     this.scheduleSave();
@@ -194,6 +204,7 @@ export class AppConfigFile implements UiStateFields {
       macroCollection,
       showToolTab,
       slideColumns,
+      notesPaneCollapsed,
       mediaStrip,
       mediaBrowser,
       mediaImportFolder,
@@ -209,6 +220,7 @@ export class AppConfigFile implements UiStateFields {
       ...(macroCollection === undefined ? {} : {macroCollection}),
       ...(showToolTab === undefined ? {} : {showToolTab}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
+      ...(notesPaneCollapsed === undefined ? {} : {notesPaneCollapsed}),
       ...(mediaStrip === undefined ? {} : {mediaStrip}),
       ...(mediaBrowser === undefined ? {} : {mediaBrowser}),
       ...(mediaImportFolder === undefined ? {} : {mediaImportFolder}),

@@ -8,8 +8,21 @@ import {
 import {join} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
 import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
+import {slideNotesEndpoints} from '@contracts/ipc/slideNotes';
 
 describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
+  it('registers slide notes in the packaged app and disposes their channels', async () => {
+    const {ipcMain} = mocks.electron;
+    await startMain();
+    const {channel} = slideNotesEndpoints.get;
+    expect(ipcMain.handle).toHaveBeenCalledWith(channel, expect.any(Function));
+    beforeQuit();
+    await vi.waitFor(() =>
+      expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
+    );
+    expect(ipcMain.removeHandler).toHaveBeenCalledWith(channel);
+  });
+
   it('requires strict renderer confirmation and durable stores before update disposal', async () => {
     await startMain();
     const update = mocks.updateContexts[0];

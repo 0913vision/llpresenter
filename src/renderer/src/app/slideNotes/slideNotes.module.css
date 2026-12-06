@@ -1,0 +1,78 @@
+.windowFrame {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: var(--bg-panel);
+}
+
+.window {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--panel-inset);
+  background: var(--bg-panel);
+  font: var(--type-heading);
+}
+
+.cues {
+  max-height: calc(4 * var(--size-row) + 2 * var(--panel-inset));
+}
+
+.window p,
+.cues p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.next {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.dragTitle {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dragTitle:active {
+  cursor: grabbing;
+}
+
+.dockHost {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dockMarker {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  visibility: hidden;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 var(--space-2) var(--accent);
+  pointer-events: none;
+}
+
+.dockMarker[data-notes-dock-hover] {
+  visibility: visible;
+}
+
+.dockMeasure {
+  visibility: hidden;
+}
+
+.dockMeasureHeader {
+  height: var(--size-panel-header);
+}

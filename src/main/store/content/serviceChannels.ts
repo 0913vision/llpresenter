@@ -1,5 +1,7 @@
 import {InTurn} from '@core/common/inTurn';
 import {serviceEndpoints} from '@contracts/ipc/service';
+import {isOutputPage} from '../../base/renderers/page';
+import {serviceForOutput} from './serviceForOutput';
 import type {
   ServiceOpenRefusal,
   ServiceOpenRequest,
@@ -127,13 +129,15 @@ export function registerServiceChannels(
     log.error('could not open service channels', error);
     return null;
   });
-  ipc.query(serviceEndpoints.get, async () => {
+  ipc.query(serviceEndpoints.get, async ({contents}) => {
     const opened = await ready;
     if (disposed || opened === null) return null;
     opened.feed.refresh();
-    return opened.feed.current();
+    const service = opened.feed.current();
+    return isOutputPage(contents) ? serviceForOutput(service) : service;
   });
-  ipc.request(serviceEndpoints.open, async request => {
+  ipc.request(serviceEndpoints.open, async (request, {contents}) => {
+    if (isOutputPage(contents)) return refused('failed');
     const opened = await ready;
     return disposed || opened === null
       ? refused('failed')

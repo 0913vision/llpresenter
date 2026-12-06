@@ -1,0 +1,72 @@
+import type {BrowserWindow} from 'electron';
+import {isNotesDrag} from '@core/app';
+import type {NotesDrag, NotesPoint} from '@core/schema/app/slideNotes';
+
+type DragWindow = Pick<BrowserWindow, 'getPosition' | 'setPosition'>;
+
+interface DragStart {
+  readonly cursor: NotesPoint;
+  readonly offset: NotesPoint;
+}
+
+interface DockCallbacks {
+  readonly over: (point: NotesPoint) => boolean;
+  readonly highlight: (visible: boolean) => void;
+  readonly dock: () => void;
+}
+
+/** Moves a captured title drag and commits docking only at release. */
+export class NotesWindowDrag {
+  private start: DragStart | null = null;
+  private highlighted = false;
+  private moving = false;
+
+  constructor(private readonly callbacks: DockCallbacks) {}
+
+  handle(win: DragWindow, {phase, point}: NotesDrag): void {
+    if (phase === 'start') {
+      this.clear();
+      const [x = 0, y = 0] = win.getPosition();
+      this.start = {cursor: point, offset: {x: point.x - x, y: point.y - y}};
+      return;
+    }
+    if (phase === 'cancel') {
+      this.clear();
+      return;
+    }
+    const start = this.start;
+    if (start === null) return;
+    this.moving ||= isNotesDrag(start.cursor, point);
+    const over = this.moving && this.callbacks.over(point);
+    if (this.moving && !over) {
+      win.setPosition(point.x - start.offset.x, point.y - start.offset.y);
+    }
+    if (phase === 'drop') {
+      if (over) this.callbacks.dock();
+      this.clear();
+    } else {
+      this.highlight(over);
+    }
+  }
+
+  dock(): void {
+    this.callbacks.dock();
+    this.clear();
+  }
+
+  clear(): void {
+    this.start = null;
+    this.moving = false;
+    this.clearHighlight();
+  }
+
+  clearHighlight(): void {
+    this.highlight(false);
+  }
+
+  private highlight(value: boolean): void {
+    if (this.highlighted === value) return;
+    this.highlighted = value;
+    this.callbacks.highlight(value);
+  }
+}

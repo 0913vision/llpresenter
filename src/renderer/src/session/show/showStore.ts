@@ -1,4 +1,5 @@
 import {create} from 'zustand';
+import type {Preferences} from '@core/schema/app/preferences';
 import type {ShowLibrarySong} from '@core/schema/songs/showLibrarySong';
 import type {BibleSource} from './bibleSource';
 import type {ItemId, ServiceRow, SlideTile} from '@core/presentation';
@@ -21,6 +22,7 @@ export interface ShowView {
   readonly tiles: Readonly<Record<ItemId, readonly SlideTile[]>>;
   readonly openItemId: ItemId | null;
   readonly selectedTile: number;
+  readonly atLastSlide: Preferences['show']['atLastSlide'];
 }
 
 /** The parts of the 진행 view while no 예배 순서 is open. */
@@ -41,4 +43,5 @@ export const useShow = create<ShowView>(() => ({
   bibleSources: [],
   openItemId: null,
   selectedTile: 0,
+  atLastSlide: 'stop',
 }));

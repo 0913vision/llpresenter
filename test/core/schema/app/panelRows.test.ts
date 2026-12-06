@@ -11,6 +11,7 @@ describe('panel rows', () => {
   it('knows the rows of the panels and nothing else', () => {
     expect(isPanelRowId('show.order')).toBe(true);
     expect(isPanelRowId('media.audio')).toBe(true);
+    expect(isPanelRowId('prep.notes')).toBe(true);
     expect(isPanelRowId('show.unknown')).toBe(false);
     expect(isPanelRowId('toString')).toBe(false);
   });
@@ -31,8 +32,14 @@ describe('panel rows', () => {
 
   it('takes a change of at least one row', () => {
     expect(
-      v.safeParse(panelRowsChangeSchema, {'show.tools': 240}).success,
+      v.safeParse(panelRowsChangeSchema, {
+        'show.tools': 240,
+        'prep.notes': 164,
+      }).success,
     ).toBe(true);
+    expect(v.safeParse(panelRowsChangeSchema, {'prep.notes': 0}).success).toBe(
+      false,
+    );
     expect(v.safeParse(panelRowsChangeSchema, {}).success).toBe(false);
   });
 });

@@ -19,6 +19,7 @@ export class UiStateStore {
   get state(): UiState {
     const {
       layout,
+      notesPaneCollapsed,
       mediaStrip,
       mediaBrowser,
       previewBig,
@@ -30,6 +31,7 @@ export class UiStateStore {
     } = this.fields.read();
     return {
       ...(layout === undefined ? {} : {layout}),
+      ...(notesPaneCollapsed === undefined ? {} : {notesPaneCollapsed}),
       ...(mediaStrip === undefined ? {} : {mediaStrip}),
       ...(mediaBrowser === undefined ? {} : {mediaBrowser}),
       ...(previewBig === undefined ? {} : {previewBig}),

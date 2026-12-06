@@ -27,13 +27,20 @@ import {slideTransitionSchema} from './slideTransition';
 
 /**
  * The most slides a list holds, the most characters of a slide text, and the
- * most characters of a 이름표.
+ * most characters of a slide label or note.
  */
 export const SLIDE_LIMITS = {
   slides: 10_000,
   text: LIVE_STATE_LIMITS.textCharacters,
   label: 64,
+  notes: 4000,
 } as const;
+
+/** Private, multiline cues for the operator. */
+export const slideNotesSchema = v.pipe(
+  v.string(),
+  v.maxLength(SLIDE_LIMITS.notes),
+);
 
 /** The 이름표 of a slide. */
 export const slideLabelSchema = v.pipe(
@@ -107,6 +114,7 @@ export const slideSchema = jsonObject({
   id: slideIdSchema,
   theme: themeIdSchema,
   texts: slideTextsSchema,
+  notes: v.exactOptional(slideNotesSchema),
   boxOverrides: v.exactOptional(slideBoxOverridesSchema),
   /** What the slide before shows as its next text; the theme's when absent. */
   next: v.exactOptional(liveTextSchema),

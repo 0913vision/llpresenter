@@ -39,6 +39,7 @@ import {
   isLibrarySource,
   liveTileIndex,
   projectedLiveCursor,
+  tilesForView,
 } from './showLibrary';
 import {liveReturn} from './liveReturn';
 import {beginOutputRequest} from './showOutput';
@@ -50,6 +51,8 @@ import {
   scrollGridToItem,
   scrolledSlideItem,
 } from './visibleSlideItem';
+
+import type {NotesSnapshot} from '@core/schema/app/slideNotes';
 
 type AtLastSlide = Preferences['show']['atLastSlide'];
 
@@ -172,8 +175,6 @@ function startServiceItem(itemId: ItemId): SingleLiveCommand | undefined {
   return id.ok ? {type: 'item.start', itemId: id.value} : undefined;
 }
 
-let atLastSlide: AtLastSlide = 'stop';
-
 /** What an item outside the 예배 순서 is. */
 function outsideItem(
   view: ShowView,
@@ -191,15 +192,46 @@ function outsideItem(
 /** The slide that outputting a tile sends, with what comes after it. */
 export function outputSlideOf(cursor: TileCursor): SlideLayer | null {
   const view = useShow.getState();
-  const following = nextTileAtLast(
-    {live: cursor, openItemId: cursor.itemId, tilesOf},
-    view.rows,
-    atLastSlide,
-  );
+  const following = followingLiveTile(view, cursor);
   const slide = slideLayerOf(cursor, tilesOf, {theme: themeOfTile, following});
   return slide === null
     ? null
     : {...slide, ...outsideItem(view, cursor.itemId)};
+}
+
+/** The next tile when following a live slide and the show sequence setting. */
+function followingLiveTile(
+  view: ShowView,
+  cursor: TileCursor,
+): TileCursor | null {
+  return nextTileAtLast(
+    {
+      live: cursor,
+      openItemId: cursor.itemId,
+      tilesOf: itemId => tilesForView(view, itemId),
+    },
+    view.rows,
+    view.atLastSlide,
+  );
+}
+
+/** Resolves notes against the slide on output, even when browsing another item. */
+export function notesOfLiveSlide(
+  view: ShowView,
+  slide: SlideLayer | null,
+): NotesSnapshot | null {
+  const cursor = projectedLiveCursor(view, slide);
+  if (cursor === null) return null;
+  const following = followingLiveTile(view, cursor);
+  return {
+    current:
+      tilesForView(view, cursor.itemId)[cursor.index]?.slide.notes ?? null,
+    next:
+      following === null
+        ? null
+        : (tilesForView(view, following.itemId)[following.index]?.slide.notes ??
+          null),
+  };
 }
 
 /** Whether the item before one ends on a slide that shows nothing of it. */
@@ -266,7 +298,7 @@ export function returnFromQuickPassage(): void {
  * live slide.
  */
 export function setAtLastSlide(value: AtLastSlide): void {
-  atLastSlide = value;
+  useShow.setState({atLastSlide: value});
   refreshLiveSlide();
 }
 
@@ -318,7 +350,7 @@ export function outputNext(): void {
       ? liveSuccessor(view, slide)
       : null;
   const cursor =
-    gone ?? nextTileAtLast(sequenceState(), view.rows, atLastSlide);
+    gone ?? nextTileAtLast(sequenceState(), view.rows, view.atLastSlide);
   const open =
     cursor !== null &&
     cursor.itemId !== liveCursor()?.itemId &&
@@ -332,9 +364,10 @@ export function outputNext(): void {
  * goes to the previous item's last slide when the step crosses items.
  */
 export function outputPrevious(): void {
+  const {rows, atLastSlide} = useShow.getState();
   const cursor = previousTileAtFirst(
     previousSequenceState(),
-    useShow.getState().rows,
+    rows,
     atLastSlide,
   );
   if (cursor === null) return;

@@ -13,6 +13,7 @@ import {useLive} from '@renderer/session/live';
 import {
   applyService,
   hasSlideHotKey,
+  notesOfLiveSlide,
   openItem,
   openNextItem,
   openPreviousItem,
@@ -112,6 +113,45 @@ afterEach(() => {
   stop();
   setAtLastSlide('stop');
   delete window.llp;
+});
+
+describe('live slide notes', () => {
+  it('follows the current and next output slide while browsing a different item', () => {
+    applyService(
+      serviceOf({
+        first: [
+          {...lyricsSlide(1, 'first text'), notes: 'Current cue'},
+          {...lyricsSlide(2, 'next text'), notes: 'Next cue'},
+        ],
+        second: [{...lyricsSlide(3, 'other text'), notes: 'Other item cue'}],
+      }),
+    );
+    const live = goLive('first', 0);
+    openItem('second');
+    expect(notesOfLiveSlide(useShow.getState(), live)).toEqual({
+      current: 'Current cue',
+      next: 'Next cue',
+    });
+    expect(JSON.stringify(live)).not.toContain('cue');
+
+    const last = goLive('first', 1);
+    expect(notesOfLiveSlide(useShow.getState(), last)).toEqual({
+      current: 'Next cue',
+      next: null,
+    });
+    setAtLastSlide('nextItem');
+    expect(notesOfLiveSlide(useShow.getState(), last)).toEqual({
+      current: 'Next cue',
+      next: 'Other item cue',
+    });
+  });
+
+  it('has no cues when there is no live slide or its identity is absent', () => {
+    const slide = goLive('song-morning', 0);
+    const view = useShow.getState();
+    expect(notesOfLiveSlide(view, null)).toBeNull();
+    expect(notesOfLiveSlide(view, {...slide, itemId: 'missing'})).toBeNull();
+  });
 });
 
 describe('opening and selecting', () => {

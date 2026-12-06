@@ -32,6 +32,7 @@ import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
 import type {SlideSurfaceMode} from '../slides/rows/useSlideRowWindow';
 import styles from '../slides/SlideEditorHeader.module.css';
 import {SlideInspector} from '../slides/inspector/SlideInspector';
+import {SelectedSlideNotes} from '../slides/notes/SlideNotesField';
 import {useDeckTiles, type SlideDeck} from '../slides/slideDeck';
 import {songUsage} from './library/songUsage';
 import {ask, editSong, editSongTitle, requestSave, useSongDraft} from './draft';
@@ -196,7 +197,11 @@ export function useSongEditor({
   readonly report: Report;
   readonly onBack: () => void;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
-}): {readonly editor: ReactNode; readonly inspector: ReactNode} | null {
+}): {
+  readonly editor: ReactNode;
+  readonly inspector: ReactNode;
+  readonly notes: ReactNode;
+} | null {
   const deck = useSongDeck(report);
   const colors = useLabelColors();
   const tiles = useDeckTiles(
@@ -261,6 +266,7 @@ export function useSongEditor({
         />
       </BackgroundDrop>
     ),
+    notes: <SelectedSlideNotes deck={deck} />,
     inspector: (
       <BackgroundDrop deck={deck} report={report}>
         <SlideInspector deck={deck} tiles={tiles} />

@@ -64,6 +64,20 @@ describe('UiStateStore state', () => {
 });
 
 describe('panel visibility state', () => {
+  it('remembers the notes pane independently of the media strip', () => {
+    const {store, changes} = createHarness({mediaStrip: true, layout});
+    store.setRememberedView({notesPaneCollapsed: true});
+    expect(changes.at(-1)).toEqual({notesPaneCollapsed: true});
+    expect(store.state).toEqual({
+      mediaStrip: true,
+      layout,
+      notesPaneCollapsed: true,
+    });
+
+    store.setRememberedView({notesPaneCollapsed: false});
+    expect(store.state.notesPaneCollapsed).toBe(false);
+  });
+
   it('merges alternating media fields without replacing layout or strip choices', () => {
     const {store, changes} = createHarness({
       layout,

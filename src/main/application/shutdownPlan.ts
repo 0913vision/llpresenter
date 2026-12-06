@@ -48,6 +48,7 @@ export function shutdownSteps({
     {name: 'stop text import', run: features.stopTextImport},
     {name: 'stop PowerPoint import', run: features.stopPowerPointImport},
     {name: 'stop the settings window', run: features.settingsWindow.dispose},
+    {name: 'close the slide notes window', run: services.stopSlideNotes},
     {name: 'stop the Windows sign-in item', run: services.stopLaunchAtLogin},
     {name: 'stop the location channels', run: services.stopLocations},
     {name: 'stop the song search', run: services.stopSearch},

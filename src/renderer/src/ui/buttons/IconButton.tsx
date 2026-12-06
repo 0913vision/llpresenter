@@ -104,7 +104,7 @@ export function IconButton({
         aria-label={label}
         aria-pressed={pressed}
         aria-haspopup={menu ? 'menu' : undefined}
-        aria-expanded={menu ? expanded : undefined}
+        aria-expanded={menu ? expanded : rest['aria-expanded']}
         aria-disabled={disabled ? true : undefined}
         className={classNames(
           styles.button,

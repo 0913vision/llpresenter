@@ -91,6 +91,10 @@
   gap: 0;
 }
 
+.column[data-notes-dock-zone] {
+  scrollbar-gutter: stable;
+}
+
 [data-workspace-frame='prep'] .columns {
   --ll-col-right: var(--ll-col-prep-right);
 }

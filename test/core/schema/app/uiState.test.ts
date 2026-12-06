@@ -204,6 +204,26 @@ describe('panel visibility changes', () => {
   });
 });
 
+describe('notes pane visibility', () => {
+  it.each([true, false])(
+    'accepts notesPaneCollapsed %s in changes and reads',
+    value => {
+      const state = {notesPaneCollapsed: value};
+      expect(parseRememberedViewChange(state)).toEqual({
+        ok: true,
+        value: state,
+      });
+      expect(parseUiState(state)).toEqual({ok: true, value: state});
+    },
+  );
+
+  it('rejects a non-boolean notes pane state', () => {
+    const state = {notesPaneCollapsed: 'collapsed'};
+    expect(parseRememberedViewChange(state).ok).toBe(false);
+    expect(parseUiState(state).ok).toBe(false);
+  });
+});
+
 describe('parseUiState', () => {
   it('accepts an empty state and a saved layout', () => {
     const state = {

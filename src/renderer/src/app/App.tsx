@@ -69,6 +69,7 @@ import {ServicePictures} from './ServicePictures';
 import {BibleInsertionReview} from '@renderer/features/bible/split/BibleInsertionReview';
 import {LoadReadiness, LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import {useShow} from '@renderer/session/show/showStore';
+import {SlideNotesProvider} from './slideNotes/SlideNotesProvider';
 
 function noSubscription(): () => void {
   return () => undefined;
@@ -86,7 +87,9 @@ export function App(props: AppProps): JSX.Element {
   return (
     <PanelFailureContext value={logPanelFailure}>
       <LoadReadinessContext value={readiness}>
-        <AppContent {...props} readiness={readiness} />
+        <SlideNotesProvider>
+          <AppContent {...props} readiness={readiness} />
+        </SlideNotesProvider>
       </LoadReadinessContext>
     </PanelFailureContext>
   );
@@ -255,6 +258,7 @@ function ControlApp({
           mediaVisible={mediaStrip.visible}
           onMediaOpenChange={mediaStrip.setVisible}
           mediaApi={session.api}
+          initialNotesPaneCollapsed={uiState.notesPaneCollapsed}
           sidebar={sidebar}
           themeLeave={themeLeave}
         />

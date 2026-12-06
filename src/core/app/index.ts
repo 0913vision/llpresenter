@@ -16,3 +16,5 @@ export {
 } from './launch';
 export {ioFailureText} from './ioFailureText';
 export {UPDATE_RETRY_REASON, updateFailureText} from './updateReason';
+
+export {inNotesZone, isNotesDrag} from './notesDock';

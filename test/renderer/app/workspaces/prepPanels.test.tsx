@@ -9,6 +9,15 @@ import {
 import {closeSongDraft, openSongDraft} from '@renderer/features/songs/draft';
 import {closePrepEditor} from '@renderer/session/prepTarget';
 import {lyricsSlide} from '@fixtures/core/slides';
+import type {NotesPaneSettings} from '@renderer/app/slideNotes/PrepNotesLayout';
+import {createMemoryColumnWidthStore} from '@renderer/app/shell/columns/columnWidthStore';
+
+const notesPane: NotesPaneSettings = {
+  sizeClass: 'wide',
+  store: createMemoryColumnWidthStore(),
+  collapsed: false,
+  onCollapsedChange: () => undefined,
+};
 
 afterEach(() => {
   closeSongDraft();
@@ -33,7 +42,7 @@ function openSong(): void {
 it('keeps the 라이브러리 columns with an empty editor when the open song is deleted, never the 예배 순서, so 실행 취소 can bring it back', () => {
   act(openSong);
   const view = renderHook(() =>
-    useLibraryPanels({prep: undefined, onProblem: undefined}),
+    useLibraryPanels({prep: undefined, onProblem: undefined, notesPane}),
   );
   // NOTE(0913vision): A song deleted while it is open closes its draft alone,
   // as here.
@@ -53,6 +62,7 @@ it('leaves 준비 to the 예배 순서 and its items while a library song is ope
       prep: undefined,
       target: null,
       sizeClass: 'wide',
+      notesPane,
       onProblem: undefined,
       onOpenPrep: undefined,
       onShowInLibrary: undefined,
@@ -91,7 +101,7 @@ it('leaves the focus on the row just clicked when the song before closes to open
   const [, clicked] = libraryRows();
   act(openSong);
   const view = renderHook(() =>
-    useLibraryPanels({prep: undefined, onProblem: undefined}),
+    useLibraryPanels({prep: undefined, onProblem: undefined, notesPane}),
   );
   clicked.focus();
   act(closeSongDraft);
@@ -103,7 +113,7 @@ it('gives the focus back to the song row when closing the song took the focus aw
   const [open] = libraryRows();
   act(openSong);
   const view = renderHook(() =>
-    useLibraryPanels({prep: undefined, onProblem: undefined}),
+    useLibraryPanels({prep: undefined, onProblem: undefined, notesPane}),
   );
   act(closeSongDraft);
   view.rerender();

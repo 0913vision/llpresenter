@@ -1,0 +1,261 @@
+import type {BrowserWindowConstructorOptions} from 'electron';
+import {beforeEach, expect, it, vi} from 'vitest';
+import {slideNotesEndpoints as endpoints} from '@contracts/ipc/slideNotes';
+import type {WindowMode} from '@main/base/renderers/windowMode';
+import type {AppConfig} from '@core/schema/app/appConfig';
+import {recordingLogger} from '@fixtures/main/displays/testing';
+import {registerSlideNotes} from '@main/windows/slideNotes';
+
+const ipc = await vi.hoisted(async () =>
+  (await import('@fixtures/main/base/mockIpcMain')).mockIpcMain(),
+);
+
+const {area, opened, NotesWindow} = await vi.hoisted(async () => {
+  const {EventEmitter} = await import('node:events');
+  const area = {x: -1600, y: 0, width: 1600, height: 900};
+  const opened: NotesWindow[] = [];
+
+  class NotesWindow extends EventEmitter {
+    readonly webContents = {
+      id: opened.length + 1,
+      send: vi.fn(),
+      getZoomFactor: () => 1,
+      on: vi.fn(),
+      once: vi.fn(),
+      removeListener: vi.fn(),
+      isDestroyed: () => this.isDestroyed(),
+    };
+    readonly showInactive = vi.fn();
+    readonly isMinimized = vi.fn(() => false);
+    readonly isVisible = vi.fn(() => true);
+    readonly focus = vi.fn();
+    private destroyed = false;
+
+    constructor(readonly options: BrowserWindowConstructorOptions) {
+      super();
+      opened.push(this);
+    }
+
+    static fromWebContents(contents: NotesWindow['webContents']) {
+      return opened.find(win => win.webContents === contents) ?? null;
+    }
+
+    readonly removeMenu = vi.fn();
+    readonly getBounds = () => ({x: -1450, y: 50, width: 1300, height: 760});
+    readonly getContentBounds = this.getBounds;
+    readonly getPosition = (): [number, number] => [
+      this.options.x ?? 0,
+      this.options.y ?? 0,
+    ];
+    readonly setPosition = vi.fn();
+    readonly getNormalBounds = vi.fn(this.getBounds);
+    readonly isDestroyed = () => this.destroyed;
+
+    close(): void {
+      this.emit('close');
+      this.destroy();
+    }
+
+    destroy(): void {
+      this.destroyed = true;
+      this.emit('closed');
+    }
+  }
+
+  return {area, opened, NotesWindow};
+});
+
+let control: InstanceType<typeof NotesWindow>;
+
+vi.mock('electron', () => ({
+  BrowserWindow: NotesWindow,
+  screen: {
+    getDisplayMatching: () => ({workArea: area}),
+    getDisplayNearestPoint: ({x}: {readonly x: number}) => ({
+      workArea: x < 0 ? area : {...area, x: 0},
+    }),
+  },
+  ipcMain: ipc.ipcMain,
+}));
+
+vi.mock('@main/base/renderers/page', () => ({
+  blockNavigation: vi.fn(),
+  startLoading: vi.fn(async () => undefined),
+}));
+
+beforeEach(() => {
+  ipc.reset();
+  opened.length = 0;
+  control = new NotesWindow({});
+});
+
+function setup(
+  placement?: AppConfig['notesWindow'],
+  mode: WindowMode = 'normal',
+) {
+  let saved = placement;
+  const setNotesWindow = vi.fn(
+    (value: NonNullable<AppConfig['notesWindow']>) => {
+      saved = value;
+    },
+  );
+  const stop = registerSlideNotes({
+    config: {
+      get notesWindow() {
+        return saved;
+      },
+      setNotesWindow,
+    },
+    log: recordingLogger(),
+    mode,
+    isControlWindow: win => win.webContents.id === control.webContents.id,
+  });
+  return {setNotesWindow, stop};
+}
+
+it('opens a single window, publishes both cues privately, and redocks on close', async () => {
+  const {stop} = setup();
+  const other = new NotesWindow({});
+  const cues = {current: 'Current cue', next: 'Next cue'};
+  const empty = {current: null, next: null};
+  ipc.send(endpoints.open, undefined, other.webContents);
+  expect(opened).toHaveLength(2);
+
+  ipc.send(endpoints.set, cues, control.webContents);
+  ipc.send(endpoints.open, undefined, control.webContents);
+  const notes = opened[2];
+  if (notes === undefined) throw new Error('Notes window was not opened');
+  expect(control.webContents.send).not.toHaveBeenCalled();
+  ipc.send(endpoints.ready, undefined, other.webContents);
+  expect(control.webContents.send).not.toHaveBeenCalled();
+  ipc.send(endpoints.ready, undefined, notes.webContents);
+  expect(notes.showInactive).toHaveBeenCalledOnce();
+  ipc.send(endpoints.open, undefined, control.webContents);
+  expect(opened).toHaveLength(3);
+  expect(notes.focus).toHaveBeenCalledOnce();
+  expect(control.webContents.send).toHaveBeenLastCalledWith(
+    endpoints.detachedChanged.channel,
+    true,
+  );
+  expect(
+    await ipc.invoke(endpoints.detached, undefined, control.webContents),
+  ).toBe(true);
+  expect(await ipc.invoke(endpoints.get, undefined, notes.webContents)).toEqual(
+    cues,
+  );
+  expect(await ipc.invoke(endpoints.get, undefined, other.webContents)).toEqual(
+    empty,
+  );
+
+  ipc.send(
+    endpoints.set,
+    {current: 'Unauthorized', next: null},
+    other.webContents,
+  );
+  ipc.send(
+    endpoints.set,
+    {current: cues.current, next: 'Changed next cue'},
+    control.webContents,
+  );
+  expect(notes.webContents.send).toHaveBeenCalledExactlyOnceWith(
+    endpoints.changed.channel,
+    {current: cues.current, next: 'Changed next cue'},
+  );
+  notes.close();
+  expect(control.webContents.send).toHaveBeenLastCalledWith(
+    endpoints.detachedChanged.channel,
+    false,
+  );
+  expect(
+    await ipc.invoke(endpoints.detached, undefined, control.webContents),
+  ).toBe(false);
+  stop();
+  expect(ipc.open()).toBe(0);
+});
+
+it('clamps unreachable bounds and reopens at the last recorded move and size', () => {
+  const {setNotesWindow, stop} = setup({
+    x: -3000,
+    y: -400,
+    width: 1900,
+    height: 140,
+    maximized: false,
+  });
+  ipc.send(endpoints.open, undefined, control.webContents);
+  const notes = opened[1];
+  if (notes === undefined) throw new Error('Notes window was not opened');
+  expect(notes.options).toMatchObject({
+    x: -1600,
+    y: 0,
+    width: 1600,
+    height: 180,
+  });
+
+  const bounds = {x: -900, y: 110, width: 550, height: 370};
+  notes.getNormalBounds.mockReturnValue(bounds);
+  notes.emit('moved');
+  expect(setNotesWindow).toHaveBeenLastCalledWith({
+    ...bounds,
+    maximized: false,
+  });
+  notes.close();
+  ipc.send(endpoints.open, undefined, control.webContents);
+  expect(opened[2]?.options).toMatchObject(bounds);
+  stop();
+});
+
+it('uses the release display and waits for the destination to paint before each handoff', async () => {
+  const {stop} = setup(undefined, 'offscreen');
+  try {
+    ipc.send(endpoints.tearOff, {x: 500, y: 320}, control.webContents);
+    const notes = opened[1];
+    if (notes === undefined) throw new Error('Notes window was not opened');
+    expect(notes.options).toMatchObject({
+      x: 484,
+      y: 304,
+      width: 480,
+      height: 360,
+    });
+    expect(
+      await ipc.invoke(endpoints.detached, undefined, control.webContents),
+    ).toBe(false);
+
+    ipc.send(endpoints.ready, undefined, notes.webContents);
+    expect(
+      await ipc.invoke(endpoints.detached, undefined, control.webContents),
+    ).toBe(true);
+
+    ipc.send(
+      endpoints.dockZone,
+      {x: 1000, y: 100, width: 200, height: 600},
+      control.webContents,
+    );
+    ipc.send(
+      endpoints.drag,
+      {phase: 'start', point: {x: 510, y: 330}},
+      notes.webContents,
+    );
+    const point = {x: -400, y: 350};
+    ipc.send(endpoints.drag, {phase: 'move', point}, notes.webContents);
+    expect(control.webContents.send).toHaveBeenLastCalledWith(
+      endpoints.dockHover.channel,
+      true,
+    );
+    expect(notes.setPosition).not.toHaveBeenCalled();
+    expect(
+      await ipc.invoke(endpoints.detached, undefined, control.webContents),
+    ).toBe(true);
+
+    ipc.send(endpoints.drag, {phase: 'drop', point}, notes.webContents);
+    expect(
+      await ipc.invoke(endpoints.detached, undefined, control.webContents),
+    ).toBe(false);
+    expect(notes.isDestroyed()).toBe(false);
+    ipc.send(endpoints.dockedReady, undefined, notes.webContents);
+    expect(notes.isDestroyed()).toBe(false);
+    ipc.send(endpoints.dockedReady, undefined, control.webContents);
+    expect(notes.isDestroyed()).toBe(true);
+  } finally {
+    stop();
+  }
+});

@@ -2,8 +2,10 @@ import {contentEndpoints, type DocumentEndpoints} from '@contracts/ipc/content';
 import {libraryEndpoints} from '@contracts/ipc/library';
 import type {PushEndpoint} from '@contracts/ipc/endpoint';
 import type {EditResult} from '@core/schema/services/contentEdit';
-import {IpcHost, pushToWindows} from '../../base/ipcHost';
+import {BrowserWindow} from 'electron';
+import {IpcHost, pushToWindow} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
+import {isOutputPage} from '../../base/renderers/page';
 import type {ContentStore} from './contentStore';
 import type {ContentEvents} from './contentCommands';
 
@@ -68,7 +70,7 @@ export function registerContentChannels(
 }
 
 /**
- * Sends every content change to every window, and refreshes the open 예배
+ * Sends content changes to operator windows, and refreshes the open 예배
  * 순서 after song and service document changes.
  */
 export function pushContentEvents(
@@ -78,14 +80,18 @@ export function pushContentEvents(
   const push =
     <TValue>(endpoint: PushEndpoint<TValue>) =>
     (value: TValue): void => {
-      pushToWindows(endpoint, value, log);
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (win.isDestroyed() || isOutputPage(win.webContents)) continue;
+        pushToWindow(win.webContents, endpoint, {value, log});
+      }
     };
-  const pushAndRefresh =
-    <TValue>(endpoint: PushEndpoint<TValue>) =>
-    (value: TValue): void => {
-      pushToWindows(endpoint, value, log);
+  const pushAndRefresh = <TValue>(endpoint: PushEndpoint<TValue>) => {
+    const send = push(endpoint);
+    return (value: TValue): void => {
+      send(value);
       refresh();
     };
+  };
   const {songs, services, templates} = contentEndpoints;
   return {
     songChanged: pushAndRefresh(songs.changed),
@@ -104,5 +110,7 @@ function answerReads<TEntry, TDocument, TChange>(
   {list, get}: DocumentReads<TEntry, TDocument>,
 ): void {
   ipc.query(endpoints.list, list);
-  ipc.request(endpoints.get, get);
+  ipc.request(endpoints.get, (id, {contents}) =>
+    isOutputPage(contents) ? null : get(id),
+  );
 }

@@ -9,6 +9,7 @@ import styles from '@renderer/features/slides/SlideEditorHeader.module.css';
 import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
 import type {SlideSurfaceMode} from '@renderer/features/slides/rows/useSlideRowWindow';
 import {singleLineName} from '@core/common/singleLineName';
+import {SelectedSlideNotes} from '@renderer/features/slides/notes/SlideNotesField';
 import {SlideInspector} from '@renderer/features/slides/inspector/SlideInspector';
 import {
   useDeckTiles,
@@ -102,7 +103,11 @@ export function useItemEditor({
   /** Opens a library song in 라이브러리, for a song item's own song. */
   readonly onShowInLibrary?: ((songId: SongId) => void) | undefined;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
-}): {readonly editor: ReactNode; readonly inspector: ReactNode} | null {
+}): {
+  readonly editor: ReactNode;
+  readonly inspector: ReactNode;
+  readonly notes: ReactNode;
+} | null {
   const deck = useItemDeck(itemId, report);
   const colors = useLabelColors();
   const tiles = useDeckTiles(deck ?? EMPTY, colors);
@@ -135,6 +140,7 @@ export function useItemEditor({
         {control.dialog}
       </BackgroundDrop>
     ),
+    notes: <SelectedSlideNotes deck={deck} />,
     inspector: (
       <BackgroundDrop deck={deck} report={report}>
         <SlideInspector deck={deck} tiles={tiles} />

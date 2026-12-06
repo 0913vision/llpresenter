@@ -75,6 +75,9 @@ export function Panel({
         data-panel={title}
         data-editor-escape-zone={editorEscapeZone ? '' : undefined}
         data-resize-panel={rowId ?? ''}
+        data-resize-content={
+          rowId === undefined && parts.size === 'content' ? '' : undefined
+        }
         className={sizedClass(styles.embedded, parts.size)}
       >
         {parts.embedded}

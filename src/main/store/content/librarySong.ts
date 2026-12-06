@@ -10,6 +10,7 @@ import type {Song} from '@core/schema/songs/song';
 import {songTiles} from '@core/slides';
 import {IpcHost} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
+import {isOutputPage} from '../../base/renderers/page';
 
 /** A song of the library with its revision and file access. */
 export interface LibrarySongDocument {
@@ -66,7 +67,8 @@ export function registerLibrarySong(
   const ipc = new IpcHost(log);
   let disposed = false;
   const isDisposed = () => disposed;
-  ipc.request(libraryEndpoints.showSong, async ({songId}) => {
+  ipc.request(libraryEndpoints.showSong, async ({songId}, {contents}) => {
+    if (isOutputPage(contents)) return null;
     try {
       const sources = await ready;
       if (isDisposed()) return null;

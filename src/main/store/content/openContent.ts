@@ -2,8 +2,7 @@ import {DEFAULT_LABELS} from '../settings/defaults';
 import type {SongChange} from '@core/schema/services/contentDocuments';
 import {defaultPreferences} from '@core/schema/app/preferences';
 import type {Song} from '@core/schema/songs/song';
-import {serviceEndpoints} from '@contracts/ipc/service';
-import {pushToWindows} from '../../base/ipcHost';
+import {publishOpenService} from './serviceForOutput';
 import type {Logger} from '../../base/log';
 import {pushContentEvents} from './contentChannels';
 import {ContentStore} from './contentStore';
@@ -147,7 +146,7 @@ function createContent(
       // the launch read of the list stands in only when it could not open.
       hasMedia: id => (media ?? store.media).fileOf(id) !== null,
     },
-    service => pushToWindows(serviceEndpoints.changed, service, log),
+    service => publishOpenService(service, log),
     error => log.error('could not refresh the open 예배 순서', error),
   );
   const removeSettingsListener =

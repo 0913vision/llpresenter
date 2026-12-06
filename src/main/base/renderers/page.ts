@@ -1,4 +1,4 @@
-import {app, type BrowserWindow} from 'electron';
+import {app, type BrowserWindow, type WebContents} from 'electron';
 import {join} from 'node:path';
 import type {Logger} from '../log';
 
@@ -9,6 +9,13 @@ export type PageName = 'index' | 'output' | 'analysis';
 export interface PageRequest {
   readonly name: PageName;
   readonly query?: Readonly<Record<string, string>>;
+}
+
+const outputPages = new WeakSet<WebContents>();
+
+/** Whether this window loads the output renderer, including while it loads. */
+export function isOutputPage(contents: WebContents): boolean {
+  return outputPages.has(contents);
 }
 
 function searchOf(query: Readonly<Record<string, string>>): string {
@@ -25,6 +32,7 @@ export function startLoading(
   win: BrowserWindow,
   {name, query = {}}: PageRequest,
 ): Promise<void> {
+  if (name === 'output') outputPages.add(win.webContents);
   const devServer = app.isPackaged
     ? undefined
     : process.env.ELECTRON_RENDERER_URL;

@@ -20,6 +20,7 @@ const entries = {
   'show.tools': height,
   'prep.preview': height,
   'prep.slides': height,
+  'prep.notes': height,
   'prep.settings': height,
   'draft.preview': height,
   'draft.slides': height,

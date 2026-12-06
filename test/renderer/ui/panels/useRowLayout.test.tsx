@@ -13,13 +13,19 @@ function setup(
   {
     preserveCollapsed = false,
     keptFrame = false,
-  }: {preserveCollapsed?: boolean; keptFrame?: boolean} = {},
+    naturalContent = false,
+  }: {
+    preserveCollapsed?: boolean;
+    keptFrame?: boolean;
+    naturalContent?: boolean;
+  } = {},
 ) {
   const parent = document.createElement('div');
   parent.style.setProperty('--panel-gap', '4px');
   parent.style.setProperty('--size-panel-header', '34px');
   parent.style.display = 'flex';
   let height = fixed ? 616 : minimum ? 304 : 604;
+  let contentHeight = 58;
   Object.defineProperty(parent, 'clientHeight', {get: () => height});
   const ids = fixed
     ? ['show.preview', '', 'show.tools']
@@ -30,6 +36,7 @@ function setup(
     const element = document.createElement('div');
     element.dataset['resizePanel'] = id;
     if (!id) element.dataset['resizeFixed'] = '';
+    if (!id && naturalContent) element.dataset['resizeContent'] = '';
     element.style.minHeight = `${minimums[index] ?? 0}px`;
     vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
       () =>
@@ -39,7 +46,9 @@ function setup(
           300,
           element.style.height
             ? parseFloat(element.style.height)
-            : ((minimum ? minimums[index] : initial[index]) ?? 0),
+            : element.dataset['resizeContent'] !== undefined
+              ? contentHeight
+              : ((minimum ? minimums[index] : initial[index]) ?? 0),
         ),
     );
     parent.append(element);
@@ -90,10 +99,34 @@ function setup(
         window.dispatchEvent(new Event('resize'));
       });
     },
+    resizeContent: (next: number) => {
+      contentHeight = next;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+    },
   };
 }
 
 describe('useRowLayout', () => {
+  it('refits the neighbors when an unsized content row grows or collapses', () => {
+    const h = setup(true, false, {naturalContent: true});
+    const drag = h.result.current.begin(0);
+    if (!drag) throw new Error('Missing drag');
+    act(() => {
+      drag.move(30);
+      drag.end();
+    });
+    expect(h.heights()).toEqual([280, NaN, 270]);
+
+    h.resizeContent(108);
+    expect(h.heights()).toEqual([230, NaN, 270]);
+
+    h.resizeContent(34);
+    expect(h.heights()).toEqual([304, NaN, 270]);
+    h.unmount();
+  });
+
   it('restores and saves the default row heights on reset', () => {
     const h = setup(true);
     const drag = h.result.current.begin(0);

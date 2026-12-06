@@ -1,0 +1,33 @@
+.layout {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) var(--size-panel-header);
+  gap: var(--panel-gap);
+}
+
+.layout[data-notes-pane-expanded] {
+  grid-template-rows:
+    minmax(0, 1fr) var(--panel-gap)
+    min(var(--prep-notes-height), 50%);
+  gap: 0;
+}
+
+.editor,
+.pane {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.pane > section {
+  flex: 1;
+}
+
+.body {
+  overflow: hidden;
+}
+
+.field {
+  height: 100%;
+}

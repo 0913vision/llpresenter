@@ -49,6 +49,10 @@ import {useShow} from '@renderer/session/show/showStore';
 import {usePrepLibraryChoice} from '@renderer/session/prepLibraryChoice';
 import type {SizeClass} from '@core/schema/app/appConfig';
 import {readLibrarySong} from '@renderer/features/songs/library/readLibrarySong';
+import {
+  PrepNotesLayout,
+  type NotesPaneSettings,
+} from '../slideNotes/PrepNotesLayout';
 import {editorTask} from '@renderer/platform/editorTask';
 
 const COLUMNS = [['라이브러리'], [SERVICE_ORDER], ['세부정보']] as const;
@@ -186,6 +190,7 @@ interface PanelsInput {
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onOpenPrep: ((itemId: string) => void) | undefined;
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
+  readonly notesPane: NotesPaneSettings;
 }
 
 /** The library songs at the left of 준비 and of 라이브러리. */
@@ -208,6 +213,7 @@ export function usePrepPanels({
   target,
   selectedItem: retainedItem,
   sizeClass,
+  notesPane,
   onProblem,
   onOpenPrep,
   onShowInLibrary,
@@ -266,7 +272,14 @@ export function usePrepPanels({
       case '라이브러리':
         return libraryParts(prep, false, report);
       case '편집':
-        return {embedded: item?.editor};
+        return {
+          embedded:
+            item === null ? undefined : (
+              <PrepNotesLayout {...notesPane} notes={item.notes}>
+                {item.editor}
+              </PrepNotesLayout>
+            ),
+        };
       case '슬라이드 속성':
         return {embedded: item?.inspector};
       case '세부정보':
@@ -301,7 +314,8 @@ export function usePrepPanels({
 export function useLibraryPanels({
   prep,
   onProblem,
-}: Pick<PanelsInput, 'prep' | 'onProblem'>): WorkspacePanels {
+  notesPane,
+}: Pick<PanelsInput, 'prep' | 'onProblem' | 'notesPane'>): WorkspacePanels {
   const report = onProblem ?? logPanelProblem;
   const song = useSongEditor({
     report,
@@ -322,7 +336,14 @@ export function useLibraryPanels({
       case '라이브러리':
         return libraryParts(prep, true, report);
       case '편집':
-        return {embedded: song?.editor};
+        return {
+          embedded:
+            song === null ? undefined : (
+              <PrepNotesLayout {...notesPane} notes={song.notes}>
+                {song.editor}
+              </PrepNotesLayout>
+            ),
+        };
       case '슬라이드 속성':
         return {embedded: song?.inspector};
       default:

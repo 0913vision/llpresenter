@@ -84,6 +84,25 @@ async function startWindowPage(
 }
 
 async function start(container: HTMLElement): Promise<void> {
+  if (new URLSearchParams(window.location.search).get('window') === 'notes') {
+    document.title = '슬라이드 노트';
+    const stopLogging = logUncaughtErrors(window.llp, 'slide notes window');
+    const lifecycle: {stopped: boolean; root?: Root} = {stopped: false};
+    window.addEventListener(
+      'pagehide',
+      () => {
+        lifecycle.stopped = true;
+        lifecycle.root?.unmount();
+        stopLogging();
+      },
+      {once: true},
+    );
+    const {SlideNotesWindow} = await import('./slideNotes/SlideNotesWindow');
+    if (lifecycle.stopped) return;
+    lifecycle.root = createRoot(container);
+    lifecycle.root.render(<SlideNotesWindow />);
+    return;
+  }
   const page = windowPageOf(window.location.search);
   const stopLogging =
     page === undefined

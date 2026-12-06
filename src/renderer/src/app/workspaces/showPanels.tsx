@@ -35,11 +35,22 @@ import {SERVICE_ORDER, serviceOrderParts} from './serviceOrderPanel';
 import {useShow} from '@renderer/session/show/showStore';
 import {type NamedDocument} from '@core/schema/app/settingsDocuments';
 import type {SizeClass} from '@core/schema/app/appConfig';
+import {NotesDockTarget} from '../slideNotes/NotesDockTarget';
+import notesStyles from '../slideNotes/slideNotes.module.css';
+import {SlideNotesPanel} from '../slideNotes/SlideNotesPanel';
+import {useNotesDetached} from '../slideNotes/useNotesDetached';
 
+const DOCKED_RIGHT_COLUMN = ['미리보기', '지우기', '노트', '진행 도구'];
+const DETACHED_RIGHT_COLUMN = ['미리보기', '지우기', '진행 도구'];
 const SHOW_COLUMNS = [
   [SERVICE_ORDER, '빠른 실행'],
   ['슬라이드'],
-  ['미리보기', '지우기', '진행 도구'],
+  DOCKED_RIGHT_COLUMN,
+] as const;
+const DETACHED_COLUMNS = [
+  SHOW_COLUMNS[0],
+  SHOW_COLUMNS[1],
+  DETACHED_RIGHT_COLUMN,
 ] as const;
 
 /** Keeps 진행 commands registered while another workspace is visible. */
@@ -76,6 +87,7 @@ function showPanelParts({
   onOpenPrep,
   quickDocument,
   shownSearch,
+  notesDetached,
 }: {
   readonly title: string;
   readonly sizeClass: SizeClass;
@@ -86,6 +98,7 @@ function showPanelParts({
     ((itemId: string, position?: number) => void) | undefined;
   readonly quickDocument: NamedDocument<'quick'> | null;
   readonly shownSearch: ShownSearch | null;
+  readonly notesDetached: boolean;
 }): PanelParts {
   switch (title) {
     case '빠른 실행':
@@ -108,14 +121,19 @@ function showPanelParts({
       return {
         size: 'rest',
         embedded: (
-          <ShowToolsPanel
-            sizeClass={sizeClass}
-            onProblem={onProblem ?? logPanelProblem}
-          />
+          <div className={notesStyles.dockHost}>
+            <ShowToolsPanel
+              sizeClass={sizeClass}
+              onProblem={onProblem ?? logPanelProblem}
+            />
+            <NotesDockTarget detached={notesDetached} />
+          </div>
         ),
       };
     case '지우기':
       return {bare: <ClearRow compact={sizeClass === 'narrow'} />};
+    case '노트':
+      return {size: 'content', embedded: <SlideNotesPanel />};
     case '슬라이드':
       if (shownSearch !== null) {
         return {
@@ -165,13 +183,14 @@ export function useShowPanels({
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
   readonly sidebarAction: ReactNode;
 }): WorkspacePanels {
+  const notesDetached = useNotesDetached();
   const [bibleSelection, setBibleSelection] = useState(0);
   const quickDocument = useSettingsDocument('quick', '빠른 실행', onProblem);
   const shownItemId = useShownItemId();
   const bibleOpen = useShow(view => active && isBibleSource(view, shownItemId));
   const shownSearch = useShownSearch('show');
   return {
-    columns: SHOW_COLUMNS,
+    columns: notesDetached ? DETACHED_COLUMNS : SHOW_COLUMNS,
     partsOf: title =>
       title === SERVICE_ORDER
         ? serviceOrderParts({
@@ -191,6 +210,7 @@ export function useShowPanels({
             onOpenPrep,
             quickDocument,
             shownSearch,
+            notesDetached,
           }),
   };
 }

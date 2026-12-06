@@ -24,6 +24,11 @@ interface Row {
   readonly element: HTMLElement;
   readonly id: PanelRowId | undefined;
   readonly minimum: number;
+  readonly natural: boolean;
+}
+
+function minimumHeight(row: Row): number {
+  return row.natural ? row.element.getBoundingClientRect().height : row.minimum;
 }
 
 function rowPair(
@@ -107,6 +112,7 @@ function readRows(container: HTMLElement): Row[] {
       {
         element,
         id: isPanelRowId(id) ? id : undefined,
+        natural: element.dataset['resizeContent'] !== undefined,
         minimum:
           element.dataset['resizeFixed'] === undefined
             ? parseFloat(getComputedStyle(element).minHeight) || 0
@@ -121,7 +127,8 @@ function writeRows(
   rows: readonly Row[],
   heights: readonly number[],
 ): void {
-  rows.forEach(({element}, index) => {
+  rows.forEach(({element, natural}, index) => {
+    if (natural) return;
     const height = heights[index] ?? 0;
     element.style.flex = `0 0 ${height}px`;
     element.style.height = `${height}px`;
@@ -174,7 +181,7 @@ function movableGaps(rows: readonly Row[]): boolean[] {
 function preferredHeights(rows: readonly Row[], saved: PanelRows): number[] {
   return rows.map(row =>
     row.id === undefined
-      ? row.minimum
+      ? minimumHeight(row)
       : (saved[row.id] ?? row.element.getBoundingClientRect().height),
   );
 }
@@ -315,7 +322,7 @@ export function useRowLayout({
         rows,
         fitRows({
           preferred: preferredHeights(rows, saved),
-          minimums: rows.map(row => row.minimum),
+          minimums: rows.map(minimumHeight),
           available: availableHeight(parent, rows.length, preserveCollapsed),
           fill: fill === 'first' ? 0 : rows.length - 1,
         }),
@@ -328,6 +335,9 @@ export function useRowLayout({
         : undefined;
     if (!shownAgain || observer === undefined) refit();
     observer?.observe(parent);
+    for (const row of rows) {
+      if (row.natural) observer?.observe(row.element);
+    }
     window.addEventListener('resize', refit);
     const unwatch = onWorkspaceVisible(frame, refit);
     begin.current = index =>

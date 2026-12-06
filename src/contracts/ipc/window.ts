@@ -5,6 +5,7 @@ import {
   type PreferencePageId,
 } from '@core/schema/app/preferencePages';
 import {message, push, query, request, signal, type IpcPort} from './endpoint';
+import {slideNotesEndpoints} from './slideNotes';
 
 /** A title bar action on the calling window. */
 export type WindowAction =
@@ -223,6 +224,19 @@ export const windowEndpoints = {
 export function windowApi(port: IpcPort) {
   const openPreferences = port.message(windowEndpoints.openPreferences);
   return {
+    openSlideNotes: port.signal(slideNotesEndpoints.open),
+    tearOffSlideNotes: port.message(slideNotesEndpoints.tearOff),
+    slideNotesReady: port.signal(slideNotesEndpoints.ready),
+    dockSlideNotes: port.signal(slideNotesEndpoints.dock),
+    slideNotesDockedReady: port.signal(slideNotesEndpoints.dockedReady),
+    setSlideNotesDockZone: port.message(slideNotesEndpoints.dockZone),
+    dragSlideNotes: port.message(slideNotesEndpoints.drag),
+    onSlideNotesDockHover: port.subscribe(slideNotesEndpoints.dockHover),
+    notesDetached: port.query(slideNotesEndpoints.detached),
+    onNotesDetached: port.subscribe(slideNotesEndpoints.detachedChanged),
+    slideNotes: port.query(slideNotesEndpoints.get),
+    setSlideNotes: port.message(slideNotesEndpoints.set),
+    onSlideNotes: port.subscribe(slideNotesEndpoints.changed),
     /** Reads and follows the latest route of the one settings window. */
     settingsRequest: port.query(windowEndpoints.settingsRequest),
     onSettingsRequest: port.subscribe(windowEndpoints.showSettingsRequest),

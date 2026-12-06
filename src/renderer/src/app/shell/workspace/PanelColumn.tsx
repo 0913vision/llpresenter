@@ -79,6 +79,9 @@ export function PanelColumn({
   return (
     <div
       ref={container}
+      data-notes-dock-zone={
+        workspace === 'show' && titles.includes('진행 도구') ? '' : undefined
+      }
       className={styles.column}
       style={
         warningHeight > 0
