@@ -1,8 +1,6 @@
 import {exactBibleBook} from './bibleMatching';
-import type {
-  BibleLookupPassage,
-  BibleLookupReply,
-} from '@core/schema/bible/bibleLookup';
+import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
+import type {ReferenceBounds} from './referenceFields';
 
 /** Which neighbor of a passage endpoint to move to. */
 export type VerseDirection = 'previous' | 'next';
@@ -19,7 +17,7 @@ export function passageBook(passage: Pick<BibleLookupPassage, 'ref'>) {
 export function adjacentVerseRange(
   passage: Pick<BibleLookupPassage, 'ref'> &
     Partial<Pick<BibleLookupPassage, 'verses'>>,
-  bounds: BibleLookupReply['bounds'],
+  bounds: ReferenceBounds | undefined,
   {
     direction,
     scope = 'book',
@@ -36,9 +34,11 @@ export function adjacentVerseRange(
   const counts = bounds.chapterVerses;
   let start = {chapter: Number(range[1]), verse: Number(range[2] ?? 1)};
   let end = {chapter: Number(range[3] ?? range[1]), verse: 0};
-  end.verse = Number(range[4] ?? range[2] ?? counts[end.chapter - 1]);
   const first = passage.verses?.[0];
   const last = passage.verses?.at(-1);
+  end.verse = Number(
+    range[4] ?? range[2] ?? counts[end.chapter - 1] ?? last?.verse,
+  );
   if (first?.endVerse !== undefined && first.chapter === start.chapter) {
     start.verse = Math.min(start.verse, first.verse);
   }
@@ -55,7 +55,7 @@ export function adjacentVerseRange(
   } else if (end.verse < (counts[end.chapter - 1] ?? 0)) {
     end.verse++;
   } else {
-    if (scope === 'chapter' || counts[end.chapter] === undefined) return null;
+    if (scope === 'chapter' || end.chapter >= counts.length) return null;
     end = {chapter: end.chapter + 1, verse: 1};
   }
   const ending = start.chapter === end.chapter ? '' : `${end.chapter}:`;

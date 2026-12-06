@@ -1,13 +1,16 @@
 import {
   exactBibleBook,
   findBibleBooks,
+  liveBibleOf,
+  liveChapterCount,
   reconcileReferenceFields,
   referenceFieldsState,
   selectedBook,
 } from '@core/bible';
 import type {BibleLookupApi} from '@contracts/ipc/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
-import {LIVE_BOUNDS, fullReferenceCandidate} from './referenceForm';
+import {fullReferenceCandidate, referenceBounds} from './referenceForm';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {useBibleLookup} from './useBibleLookup';
 import type {ReferenceEntry} from './useReferenceEntry';
 
@@ -47,12 +50,35 @@ export function useReferenceLookups({
     input: metadataBook?.korean ?? '',
     onPreview: ignorePreview,
   });
+  const chapterNumber = /^\d+$/u.test(fields.chapter)
+    ? Number(fields.chapter)
+    : 0;
+  const chapterProbe = useBibleLookup({
+    api,
+    translation,
+    input:
+      translation &&
+      translation !== LIVE_BIBLE_ID &&
+      liveBibleOf(translation) &&
+      book &&
+      chapterNumber > 0 &&
+      chapterNumber <= (liveChapterCount(translation, book.id) ?? 0)
+        ? `${book.korean} ${chapterNumber}`
+        : '',
+    onPreview: ignorePreview,
+  });
   const bounds =
-    metadataBook === undefined ? undefined : LIVE_BOUNDS.get(metadataBook.id);
+    metadataBook === undefined
+      ? undefined
+      : referenceBounds(
+          translation,
+          metadataBook.id,
+          chapterProbe?.chapterBounds,
+        );
   const reconciled = reconcileReferenceFields(fields, bounds);
   if (reconciled !== fields) setFields(reconciled);
   const state = referenceFieldsState(reconciled, bounds);
-  const fullReference = fullReferenceCandidate(reconciled.book);
+  const fullReference = fullReferenceCandidate(reconciled.book, translation);
   const ahead = useBibleLookup({
     api,
     translation,
@@ -71,9 +97,6 @@ export function useReferenceLookups({
     translation !== undefined
       ? `${book.korean} ${fields.chapter}`
       : null;
-  const chapterNumber = /^\d+$/u.test(reconciled.chapter)
-    ? Number(reconciled.chapter)
-    : 0;
   return {
     books,
     metadataBook,
@@ -81,6 +104,7 @@ export function useReferenceLookups({
     state,
     fullReference,
     ahead,
+    chapterProbe,
     /** What the fields, or the chosen recent passage, ask for. */
     input,
     reply,

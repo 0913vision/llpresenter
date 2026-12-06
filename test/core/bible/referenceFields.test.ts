@@ -48,19 +48,21 @@ describe('four-field Bible reference validation', () => {
 
   it('clears only descendants of invalid prerequisites, including newly loaded bounds', () => {
     const range = {...fields, end: '18'};
-    expect(changeReferenceField(range, 'book', '베')).toEqual({
+    expect(changeReferenceField(range, {part: 'book', value: '베'})).toEqual({
       book: '베',
       chapter: '',
       start: '',
       end: '',
     });
-    expect(changeReferenceField(range, 'chapter', '22')).toEqual({
-      ...range,
-      chapter: '22',
-      start: '',
-      end: '',
-    });
-    expect(changeReferenceField(range, 'chapter', '')).toEqual({
+    expect(changeReferenceField(range, {part: 'chapter', value: '22'})).toEqual(
+      {
+        ...range,
+        chapter: '22',
+        start: '',
+        end: '',
+      },
+    );
+    expect(changeReferenceField(range, {part: 'chapter', value: ''})).toEqual({
       ...range,
       chapter: '',
       start: '',
@@ -68,7 +70,7 @@ describe('four-field Bible reference validation', () => {
     });
     expect(
       reconcileReferenceFields(
-        changeReferenceField(range, 'chapter', '2'),
+        changeReferenceField(range, {part: 'chapter', value: '2'}),
         bounds,
       ),
     ).toEqual({
@@ -101,10 +103,10 @@ describe('four-field Bible reference validation', () => {
         '가',
         '2\n3',
       ]) {
-        expect(changeReferenceField(range, part, value)).toBe(range);
+        expect(changeReferenceField(range, {part, value: value})).toBe(range);
       }
-      expect(changeReferenceField(range, part, '')[part]).toBe('');
-      expect(changeReferenceField(range, part, '01')[part]).toBe('01');
+      expect(changeReferenceField(range, {part, value: ''})[part]).toBe('');
+      expect(changeReferenceField(range, {part, value: '01'})[part]).toBe('01');
     },
   );
 
@@ -206,8 +208,14 @@ describe('four-field Bible reference validation', () => {
 
   it('clears the end only when the start changes', () => {
     const range = {...fields, end: '18'};
-    expect(changeReferenceField(range, 'start', '17').end).toBe('');
-    expect(changeReferenceField(range, 'start', '16')).toBe(range);
-    expect(changeReferenceField(range, 'chapter', '2').end).toBe('18');
+    expect(changeReferenceField(range, {part: 'start', value: '17'}).end).toBe(
+      '',
+    );
+    expect(changeReferenceField(range, {part: 'start', value: '16'})).toBe(
+      range,
+    );
+    expect(changeReferenceField(range, {part: 'chapter', value: '2'}).end).toBe(
+      '18',
+    );
   });
 });

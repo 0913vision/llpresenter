@@ -6,6 +6,7 @@ import {
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
+import type {TranslationId} from '@core/schema/common/ids';
 import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
@@ -32,6 +33,7 @@ import {
   showBiblePassage,
 } from '../bible/passageActions';
 import {BibleReferenceField} from '../bible/reference/BibleReferenceField';
+import {BibleTranslationMenu} from '../bible/reference/BibleTranslationMenu';
 import {PassageDialog} from '../bible/finder/PassageDialog';
 import {useBibleDisplayDefaults} from './useBibleDisplayDefaults';
 import {focusSlideGrid} from '../presentation/focusSlideGrid';
@@ -155,8 +157,11 @@ export function BibleQuickField({
   const translations = document
     ? withLiveBible(document.value.translations)
     : [];
+  const [selected, setSelected] = useState<TranslationId>();
   const currentTranslation =
-    display === null ? undefined : defaultTranslationOf(translations);
+    display === null
+      ? undefined
+      : (selected ?? defaultTranslationOf(translations));
   /** How a new passage shows: the 절 번호 of 환경설정, and its translation name unless it is the 기본 역본. */
   const displayFor = (passage: BibleLookupPassage): BibleDisplay | null =>
     display === null
@@ -255,16 +260,31 @@ export function BibleQuickField({
           pick(recent).catch((error: unknown) => console.error(error));
         }}
         onIntent={intent}
+        onTranslationChange={setSelected}
         onKeyDownCapture={finder.focusOnOwnKey}
       />
     );
   }
+  const inlineTranslation =
+    selected ?? keyboardRange?.translation ?? currentTranslation;
   return (
     <BibleReferenceField
       key={`${selectionVersion}:${field.session}:${keyboardRange?.ref ?? ''}`}
       api={api.bible}
       initialRef={keyboardRange?.ref}
-      translation={keyboardRange?.translation ?? currentTranslation}
+      translation={inlineTranslation}
+      translationPicker={
+        translations.length > 0 ? (
+          <BibleTranslationMenu
+            translations={translations}
+            value={inlineTranslation}
+            onChange={id => {
+              intent();
+              setSelected(id);
+            }}
+          />
+        ) : null
+      }
       recents={[]}
       onIntent={intent}
       onEdit={equivalent =>

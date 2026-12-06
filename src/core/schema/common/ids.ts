@@ -125,6 +125,11 @@ export type TranslationId = v.InferOutput<typeof translationIdSchema>;
 /** The id of the built-in 개역개정 translation that is shown live. */
 export const LIVE_BIBLE_ID = v.parse(translationIdSchema, 'bsk-gae');
 
+/** Brands a built-in translation id after checking the shared id format. */
+export function createTranslationId(id: string): TranslationId {
+  return v.parse(translationIdSchema, id);
+}
+
 /** Checks a message style ID received from a view. */
 export function parseMessageStyleId(value: unknown) {
   return parsePayload(messageStyleIdSchema, value);

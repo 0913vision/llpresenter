@@ -11,6 +11,7 @@ import {
   type BibleChapterFile,
 } from './chapterFile';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {liveBibleOf} from '@core/bible';
 import {isMissingFile} from '../base/files/fsErrors';
 
 /**
@@ -95,15 +96,20 @@ export class BibleChapterLibrary {
   async cachedLiveChapter(
     book: number,
     chapter: number,
+    translation: string = LIVE_BIBLE_ID,
   ): Promise<LiveBibleChapter | null> {
-    const cached = this.cachedChapter(LIVE_BIBLE_ID, book, chapter);
+    const cached = this.cachedChapter(translation, book, chapter);
     if (cached !== null || this.closed || this.folder === undefined) {
       return cached;
     }
-    const verses = await readLiveChapter(this.folder, book, chapter);
+    const verses = await readLiveChapter(this.folder, {
+      book,
+      chapter,
+      translation,
+    });
     if (verses === null || this.isClosed()) return null;
     this.cache.store({
-      translation: LIVE_BIBLE_ID,
+      translation,
       book,
       chapter,
       bytes: Buffer.byteLength(JSON.stringify(verses)),
@@ -117,11 +123,11 @@ export class BibleChapterLibrary {
     book: number,
     chapter: number,
   ): Promise<LiveBibleChapter | null> {
-    if (translation === LIVE_BIBLE_ID) {
+    if (liveBibleOf(translation)) {
       if (this.closed) return null;
-      const cached = await this.cachedLiveChapter(book, chapter);
+      const cached = await this.cachedLiveChapter(book, chapter, translation);
       if (cached) return cached;
-      const fetched = await fetchLiveChapter(book, chapter);
+      const fetched = await fetchLiveChapter(book, chapter, translation);
       if (!fetched.ok) {
         this.onFetchProblem?.({book, chapter, reason: fetched.reason});
         return null;
@@ -136,7 +142,12 @@ export class BibleChapterLibrary {
         verses,
       });
       if (this.folder !== undefined) {
-        await writeLiveChapter(this.folder, {book, chapter, verses});
+        await writeLiveChapter(this.folder, {
+          book,
+          chapter,
+          verses,
+          translation,
+        });
       }
       return this.isClosed() ? null : verses;
     }
@@ -200,6 +211,7 @@ export async function loadBibleChapterLibrary({
     onProblem(problem);
   };
   for (const installed of translations) {
+    if (liveBibleOf(installed.id)) continue;
     const file = join(folder, installed.file);
     try {
       if (ids.has(installed.id)) {

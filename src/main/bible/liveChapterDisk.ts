@@ -1,6 +1,7 @@
 import {readFile, stat} from 'node:fs/promises';
 import {join} from 'node:path';
-import {BIBLE_VERSE_COUNTS} from '@core/bible';
+import {BIBLE_VERSE_COUNTS, liveBibleOf, liveChapterCount} from '@core/bible';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {
   parseLiveBibleChapter,
   type LiveBibleChapter,
@@ -9,29 +10,38 @@ import {writeFileAtomically} from '../base/files/atomicWrite';
 
 const MAX_BYTES = 8_388_608;
 
+interface ChapterAddress {
+  readonly book: number;
+  readonly chapter: number;
+  readonly translation?: string;
+}
+
 function location(
   folder: string,
-  book: number,
-  chapter: number,
+  {book, chapter, translation = LIVE_BIBLE_ID}: ChapterAddress,
 ): string | null {
+  const source = liveBibleOf(translation);
   if (
+    !source ||
     !Number.isSafeInteger(book) ||
     !Number.isSafeInteger(chapter) ||
     book < 1 ||
     chapter < 1 ||
-    BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1] === undefined
+    chapter > (liveChapterCount(translation, book) ?? 0)
   ) {
     return null;
   }
-  return join(folder, 'live', `${book}-${chapter}.json`);
+  const cache =
+    source.code === 'GAE' ? 'live' : `live-${source.code.toLowerCase()}`;
+  return join(folder, cache, `${book}-${chapter}.json`);
 }
 /** Cached chapters are untrusted input and never trigger a network request. */
 export async function readLiveChapter(
   folder: string,
-  book: number,
-  chapter: number,
+  address: ChapterAddress,
 ): Promise<LiveBibleChapter | null> {
-  const file = location(folder, book, chapter);
+  const {book, chapter, translation = LIVE_BIBLE_ID} = address;
+  const file = location(folder, address);
   if (file === null) return null;
   try {
     const info = await stat(file);
@@ -40,7 +50,8 @@ export async function readLiveChapter(
       JSON.parse(await readFile(file, 'utf8')),
     );
     return value !== null &&
-      value.length === BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1]
+      (translation !== LIVE_BIBLE_ID ||
+        value.length === BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1])
       ? value
       : null;
   } catch {
@@ -55,16 +66,16 @@ export async function writeLiveChapter(
     book,
     chapter,
     verses,
-  }: {
-    readonly book: number;
-    readonly chapter: number;
+    translation = LIVE_BIBLE_ID,
+  }: ChapterAddress & {
     readonly verses: LiveBibleChapter;
   },
 ): Promise<void> {
-  const file = location(folder, book, chapter);
+  const file = location(folder, {book, chapter, translation});
   if (
     file === null ||
-    verses.length !== BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1] ||
+    (translation === LIVE_BIBLE_ID &&
+      verses.length !== BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1]) ||
     parseLiveBibleChapter(verses) === null
   ) {
     return;

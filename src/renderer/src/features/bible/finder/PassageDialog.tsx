@@ -19,6 +19,7 @@ import {KeyCombo} from '@renderer/ui/keys/KeyCap';
 import {layerContainer} from '@renderer/ui/popups/layers';
 import {useModal} from '@renderer/ui/popups/useModal';
 import {BibleReferenceForm} from '../reference/BibleReferenceForm';
+import {BibleTranslationMenu} from '../reference/BibleTranslationMenu';
 import {recentListTakes} from './passageDialogKeys';
 import {RecentPassages} from './RecentPassages';
 import {useShownTranslation} from './useShownTranslation';
@@ -113,6 +114,7 @@ export function PassageDialog({
   preparation = false,
   onSubmitIntent,
   onAhead,
+  onTranslationChange,
 }: {
   readonly api: BibleLookupApi;
   readonly translation: TranslationId | undefined;
@@ -127,6 +129,7 @@ export function PassageDialog({
   readonly onSubmitIntent?: (() => void) | undefined;
   /** A whole reference typed in the 책 field, looked up before Enter. */
   readonly onAhead?: ((passage: BibleLookupPassage) => void) | undefined;
+  readonly onTranslationChange?: ((id: TranslationId) => void) | undefined;
   readonly onClose: () => void;
   readonly onSubmit: (passage: BibleLookupPassage) => void;
   readonly onPick: (recent: RecentPassage) => void;
@@ -143,6 +146,8 @@ export function PassageDialog({
   const [ready, setReady] = useState<BibleLookupPassage | null>(null);
   const [submitCandidate, setSubmitCandidate] = useState(false);
   const [resetKey, setResetKey] = useState(0);
+  const [chosen, setChosen] = useState<TranslationId>();
+  const requested = chosen ?? translation;
   /** A lookup or submit still on its way is for a passage no longer asked. */
   const dropPending = (): void => {
     intentVersion.current += 1;
@@ -168,13 +173,19 @@ export function PassageDialog({
   const firstRef = entries[0]?.ref;
   const named = useShownTranslation({
     api,
-    translation,
+    translation: requested,
     firstRef,
     intent: intentVersion,
   });
   const effective = named.shown;
-  const label =
-    translations.find(item => item.id === effective)?.name ?? effective;
+  const changeTranslation = (id: TranslationId): void => {
+    if (id === requested) return;
+    dropPending();
+    setChosen(id);
+    setReady(null);
+    onTranslationChange?.(id);
+    onIntent?.();
+  };
   const pickRecent = (recent: RecentPassage): void => {
     if (disabled) return;
     restart();
@@ -200,6 +211,9 @@ export function PassageDialog({
     if (
       event.defaultPrevented ||
       isComposingKey(event.nativeEvent) ||
+      (event.target instanceof Element &&
+        event.target.closest('[role="menu"], [aria-haspopup="menu"]') !==
+          null) ||
       modified
     ) {
       return;
@@ -250,7 +264,7 @@ export function PassageDialog({
             autoFocus={children === undefined}
             api={api}
             initialRef={resetKey === 0 ? initialRef : undefined}
-            translation={translation}
+            translation={requested}
             onEffectiveTranslation={named.found}
             onIntent={() => {
               setHighlight(-1);
@@ -268,7 +282,16 @@ export function PassageDialog({
               }
             }}
           />
-          <span className={styles.accessory}>{label}</span>
+          {translations.length > 0 ? (
+            <div className={styles.accessory}>
+              <BibleTranslationMenu
+                translations={translations}
+                value={requested}
+                shown={effective}
+                onChange={changeTranslation}
+              />
+            </div>
+          ) : null}
         </div>
         <RecentPassages
           scope="dialog"

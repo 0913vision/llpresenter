@@ -96,6 +96,25 @@ describe('Bible lookup payloads', () => {
   });
 
   it.each([
+    [{bookId: 29, chapter: 4, verses: 21}, true],
+    [{bookId: 67, chapter: 4, verses: 21}, false],
+    [{bookId: 29, chapter: 151, verses: 21}, false],
+    [{bookId: 29, chapter: 4, verses: 40001}, false],
+    [{bookId: 29, chapter: 4, verses: 0}, false],
+    [{bookId: 29, chapter: 4}, false],
+  ])(
+    'validates optional edition-specific chapter bounds %#',
+    (chapterBounds, valid) => {
+      const result = parseBibleLookupReply(parsedRequest(), {
+        ...reply,
+        chapterBounds,
+      });
+      expect(result.ok).toBe(valid);
+      if (valid) expect(result).toMatchObject({value: {chapterBounds}});
+    },
+  );
+
+  it.each([
     null,
     {},
     {bookId: 0, chapterVerses: [1]},

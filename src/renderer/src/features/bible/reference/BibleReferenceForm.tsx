@@ -224,7 +224,9 @@ export function BibleReferenceForm(
       lookup:
         lookups.reply?.result.ok === false
           ? lookups.reply.result.error
-          : undefined,
+          : lookups.chapterProbe?.result.ok === false
+            ? lookups.chapterProbe.result.error
+            : undefined,
       blocked: entry.blocked,
       errors: lookups.state.errors,
     });
@@ -302,7 +304,8 @@ export function BibleReferenceForm(
           placeholder={numberPlaceholder(part, {
             dialogMode,
             overlayLabels,
-            chapters: lookups.metadataBook?.chapters,
+            chapters:
+              lookups.bounds?.chapterLimit ?? lookups.metadataBook?.chapters,
             chapter: lookups.chapterNumber,
             lastVerse: lookups.lastVerse,
             start: fields.start,

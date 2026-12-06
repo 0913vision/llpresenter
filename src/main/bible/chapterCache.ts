@@ -1,5 +1,6 @@
 import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {liveBibleOf} from '@core/bible';
 
 /**
  * The most installed chapters the cache keeps. The one read longest ago goes
@@ -74,7 +75,7 @@ export class BibleChapterCache {
 
   clearFiles(): void {
     for (const [key, entry] of this.entries) {
-      if (entry.translation !== LIVE_BIBLE_ID) this.remove(key);
+      if (!liveBibleOf(entry.translation)) this.remove(key);
     }
   }
 

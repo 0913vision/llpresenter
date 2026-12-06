@@ -1,13 +1,19 @@
 import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {join, resolve} from 'node:path';
 import type {BibleChapterFile} from '@main/bible/chapterFile';
 import {parseBibleChunkHeader} from '@main/bible/chunkFormat';
+import type {
+  readLiveChapter as readDiskChapter,
+  writeLiveChapter as writeDiskChapter,
+} from '@main/bible/liveChapterDisk';
 import {
   chunkedTranslationFile,
   translationFile,
 } from '@fixtures/core/bible/testFiles';
 
 type Translation = ReturnType<typeof translationFile>;
+type ChapterAddress = Parameters<typeof readDiskChapter>[1];
 
 /** A translation file of the mock Bible folder, or one that can't be read. */
 type TranslationEntry = Translation | 'broken';
@@ -35,8 +41,9 @@ function translationAt(file: string): TranslationEntry {
   return found;
 }
 
-function liveFile(folder: string, book: number, chapter: number): string {
-  return join(folder, 'live', `${book}-${chapter}.json`);
+function liveFile(folder: string, address: ChapterAddress): string {
+  const {book, chapter, translation = LIVE_BIBLE_ID} = address;
+  return join(folder, translation, `${book}-${chapter}.json`);
 }
 
 /**
@@ -69,10 +76,10 @@ export const bibleFolder = {
     book: number,
     chapter: number,
   ): LiveBibleChapter | undefined {
-    return liveChapters.get(liveFile(folder, book, chapter));
+    return liveChapters.get(liveFile(folder, {book, chapter}));
   },
   removeLiveChapter(folder: string, book: number, chapter: number): void {
-    liveChapters.delete(liveFile(folder, book, chapter));
+    liveChapters.delete(liveFile(folder, {book, chapter}));
   },
 };
 
@@ -119,28 +126,10 @@ export function readBibleChapter(
   });
 }
 
-export function readLiveChapter(
-  folder: string,
-  book: number,
-  chapter: number,
-): Promise<LiveBibleChapter | null> {
-  return Promise.resolve(
-    liveChapters.get(liveFile(folder, book, chapter)) ?? null,
-  );
-}
+export const readLiveChapter: typeof readDiskChapter = (folder, address) =>
+  Promise.resolve(liveChapters.get(liveFile(folder, address)) ?? null);
 
-export function writeLiveChapter(
-  folder: string,
-  {
-    book,
-    chapter,
-    verses,
-  }: {
-    readonly book: number;
-    readonly chapter: number;
-    readonly verses: LiveBibleChapter;
-  },
-): Promise<void> {
-  liveChapters.set(liveFile(folder, book, chapter), verses);
+export const writeLiveChapter: typeof writeDiskChapter = (folder, chapter) => {
+  liveChapters.set(liveFile(folder, chapter), chapter.verses);
   return Promise.resolve();
-}
+};

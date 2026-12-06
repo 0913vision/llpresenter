@@ -198,6 +198,47 @@ const KEYBOARD_ALIASES: Readonly<Record<number, readonly string[]>> = {
   52: ['tkftjs'],
 };
 
+const COMMON_TRANSLATION_NAMES: Readonly<Record<number, string>> = {
+  7: '판관기',
+  13: '역대기상',
+  14: '역대기하',
+  15: '에즈라',
+  17: '에스델',
+  25: '애가',
+  26: '에제키엘',
+  31: '오바디야',
+  35: '하바꾹',
+  36: '스바니야',
+  37: '하깨',
+  38: '즈가리야',
+  40: '마태오의 복음서',
+  41: '마르코의 복음서',
+  42: '루가의 복음서',
+  43: '요한의 복음서',
+  45: '로마인들에게 보낸 편지',
+  46: '고린토인들에게 보낸 첫째 편지',
+  47: '고린토인들에게 보낸 둘째 편지',
+  48: '갈라디아인들에게 보낸 편지',
+  49: '에페소인들에게 보낸 편지',
+  50: '필립비인들에게 보낸 편지',
+  51: '골로사이인들에게 보낸 편지',
+  52: '데살로니카인들에게 보낸 첫째 편지',
+  53: '데살로니카인들에게 보낸 둘째 편지',
+  54: '디모테오에게 보낸 첫째 편지',
+  55: '디모테오에게 보낸 둘째 편지',
+  56: '디도에게 보낸 편지',
+  57: '필레몬에게 보낸 편지',
+  58: '히브리인들에게 보낸 편지',
+  59: '야고보의 편지',
+  60: '베드로의 첫째 편지',
+  61: '베드로의 둘째 편지',
+  62: '요한의 첫째 편지',
+  63: '요한의 둘째 편지',
+  64: '요한의 세째 편지',
+  65: '유다의 편지',
+  66: '요한의 묵시록',
+};
+
 function normalize(text: string): string {
   return text
     .normalize('NFKC')
@@ -237,10 +278,12 @@ function initials(text: string): string {
 
 const names = BIBLE_BOOKS.map(book => {
   const code = COPIBLE_CODES[book.id];
+  const commonName = COMMON_TRANSLATION_NAMES[book.id];
   const numberedJohn =
     book.id >= 62 && book.id <= 64 ? `요한${book.id - 61}서` : undefined;
   return {
     book,
+    commonName: commonName === undefined ? undefined : normalize(commonName),
     short: [
       book.koreanShort,
       book.englishShort,
@@ -312,7 +355,13 @@ function rank(entry: (typeof names)[number], query: Query): number {
   const letterStarts = (value: string): boolean =>
     partialLetters && value.startsWith(keyboardLetters);
   if (entry.short.includes(plain) || exactLetters(entry.shortLetters)) return 0;
-  if (entry.full.includes(plain) || exactLetters(entry.fullLetters)) return 1;
+  if (
+    entry.commonName === plain ||
+    entry.full.includes(plain) ||
+    exactLetters(entry.fullLetters)
+  ) {
+    return 1;
+  }
   if (entry.short.some(starts) || letterStarts(entry.shortLetters)) return 2;
   if (entry.full.some(starts) || letterStarts(entry.fullLetters)) return 3;
   if (entry.shortInitials !== '' && initialKeys.includes(entry.shortInitials)) {

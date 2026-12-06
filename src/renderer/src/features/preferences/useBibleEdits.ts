@@ -1,4 +1,5 @@
 import type {BibleFile, Translation} from '@core/schema/bible/bible';
+import {withLiveBible} from '@core/bible';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
@@ -27,9 +28,16 @@ export function withDefaultTranslation(
   stored: BibleFile,
   id: Translation['id'],
 ): BibleFile {
+  const selected = withLiveBible(stored.translations).find(
+    item => item.id === id,
+  );
+  if (!selected) return stored;
+  const translations = stored.translations.some(item => item.id === id)
+    ? stored.translations
+    : [...stored.translations, selected];
   return {
     ...stored,
-    translations: stored.translations.map(translation =>
+    translations: translations.map(translation =>
       translation.default === (translation.id === id)
         ? translation
         : {...translation, default: translation.id === id},
@@ -55,7 +63,8 @@ export function useBibleEdits(onProblem: (notice: Notice) => void): BibleEdits {
     onProblem,
   });
   return {
-    translations: document === null ? null : document.value.translations,
+    translations:
+      document === null ? null : withLiveBible(document.value.translations),
     lockedReason:
       document?.access === 'readOnly' ? NEWER_FILE_REASON : undefined,
     makeDefault: id => change(stored => withDefaultTranslation(stored, id)),

@@ -1,6 +1,11 @@
 import {BibleChapterCache} from './chapterCache';
 import {InTurn} from '@core/common/inTurn';
-import {BOOK_SUGGESTION_LIMIT, findBibleBooks, matchBooks} from '@core/bible';
+import {
+  BOOK_SUGGESTION_LIMIT,
+  findBibleBooks,
+  liveBibleOf,
+  matchBooks,
+} from '@core/bible';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import {
   BIBLE_LOOKUP_LIMITS,
@@ -36,7 +41,7 @@ async function suggestions(request: BibleLookupRequest, library: BibleLibrary) {
     const result = await library.resolve(
       request.translation,
       input,
-      request.translation === LIVE_BIBLE_ID,
+      liveBibleOf(request.translation) !== undefined,
     );
     candidates.push({
       bookId: book.id,
@@ -195,7 +200,7 @@ export class BibleLookupSession {
     // NOTE(0913vision): Only the operator's lookups and the cache-only
     // refreshes may read the web Bible in place of the chosen translation.
     const mayUseWeb =
-      request.translation !== LIVE_BIBLE_ID && (cacheOnly || operatorLookup);
+      !liveBibleOf(request.translation) && (cacheOnly || operatorLookup);
     const target =
       mayUseWeb &&
       this.chosenIsIncomplete(library, request.translation, {
@@ -215,6 +220,7 @@ export class BibleLookupSession {
       result = await library.resolve(LIVE_BIBLE_ID, request.input, cacheOnly);
     }
     const effective = result.ok ? result.value.translation : target;
+    const chapterBounds = library.chapterBounds(effective, request.input);
     const candidates = await suggestions(
       {...request, translation: effective},
       library,
@@ -226,6 +232,7 @@ export class BibleLookupSession {
       effectiveTranslation: effective,
       suggestions: candidates,
       ...(bounds === undefined ? {} : {bounds}),
+      ...(chapterBounds === undefined ? {} : {chapterBounds}),
       result,
     });
     if (!reply.ok) {

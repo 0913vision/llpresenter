@@ -2,15 +2,19 @@ import {
   BIBLE_BOOKS,
   BIBLE_VERSE_COUNTS,
   EMPTY_REFERENCE,
+  liveBibleOf,
+  liveChapterCount,
   parseReference,
   recentPassages,
   referenceFieldsState,
   type BibleBook,
   type ReferenceFields,
+  type ReferenceBounds,
   type ReferencePart,
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
-import type {TranslationId} from '@core/schema/common/ids';
+import {LIVE_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
+import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
 import type {BibleSuggestion} from './bibleSuggestion';
 import {PASSAGE_LOAD_FAILED} from '@renderer/platform/problemReasons';
 
@@ -32,6 +36,32 @@ export const LIVE_BOUNDS = new Map(
   ]),
 );
 
+/** Chapter limits are known before the selected online chapter is read. */
+export function referenceBounds(
+  translation: TranslationId | undefined,
+  bookId: number,
+  chapterBounds?: BibleLookupReply['chapterBounds'],
+): ReferenceBounds | undefined {
+  if (
+    !translation ||
+    translation === LIVE_BIBLE_ID ||
+    !liveBibleOf(translation)
+  ) {
+    return LIVE_BOUNDS.get(bookId);
+  }
+  const chapters = liveChapterCount(translation, bookId);
+  if (chapters === undefined) return undefined;
+  return {
+    bookId,
+    chapterLimit: chapters,
+    chapterVerses: Array.from({length: chapters}, (_, index) =>
+      chapterBounds?.bookId === bookId && chapterBounds.chapter === index + 1
+        ? chapterBounds.verses
+        : undefined,
+    ),
+  };
+}
+
 /** The fields of a reference the form opens with. */
 export function fieldsOfReference(ref: string | undefined): ReferenceFields {
   const parsed = ref === undefined ? null : parseReference(ref);
@@ -49,13 +79,16 @@ export function fieldsOfReference(ref: string | undefined): ReferenceFields {
 }
 
 /** Resolve a complete reference using the same bounds as submission. */
-export function fullReferenceCandidate(value: string) {
+export function fullReferenceCandidate(
+  value: string,
+  translation?: TranslationId,
+) {
   const parsed = parseReference(value);
   if (!parsed.ok || parsed.value.chapter !== parsed.value.endChapter) {
     return null;
   }
   const reference = parsed.value;
-  const bounds = LIVE_BOUNDS.get(reference.book.id);
+  const bounds = referenceBounds(translation, reference.book.id);
   const last = bounds?.chapterVerses[reference.chapter - 1];
   const next: ReferenceFields = {
     book: reference.book.korean,
@@ -64,10 +97,21 @@ export function fullReferenceCandidate(value: string) {
     end: String(reference.endVerse ?? last ?? 1),
   };
   const parsedState = referenceFieldsState(next, bounds);
-  const input =
-    reference.verse === null && parsedState.input
-      ? `${reference.book.korean} ${reference.chapter}`
-      : parsedState.input;
+  const chapterInput = `${reference.book.korean} ${reference.chapter}`;
+  let input = parsedState.input;
+  if (
+    !parsedState.errors.chapter &&
+    (reference.verse === null || last === undefined)
+  ) {
+    input =
+      reference.verse === null
+        ? chapterInput
+        : `${chapterInput}:${reference.verse}${
+            reference.endVerse === reference.verse
+              ? ''
+              : `-${reference.endVerse}`
+          }`;
+  }
   const invalidPart: ReferencePart = parsedState.errors.chapter
     ? 'chapter'
     : parsedState.errors.start

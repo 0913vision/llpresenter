@@ -1,5 +1,6 @@
 import {parse, type DefaultTreeAdapterTypes} from 'parse5';
-import {BIBLE_BOOKS} from '@core/bible';
+import {BIBLE_BOOKS, liveBibleOf, liveChapterCount} from '@core/bible';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {
   parseLiveBibleChapter,
   type LiveBibleChapter,
@@ -9,6 +10,7 @@ import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
 const VERSE_NUMBER = /^(\d+)(?:\s*\p{Dash}\s*(\d+))?$/u;
+const SPLIT_VERSE_NUMBER = /^(\d+)([상하])$/u;
 
 function element(node: Node): node is Element {
   return 'tagName' in node;
@@ -70,14 +72,25 @@ export function parseLiveChapter(html: string): LiveBibleChapter | null {
       );
   if (elements.length === 0) return null;
   const verses: Array<LiveBibleChapter[number]> = [];
+  let firstHalf: number | undefined;
   for (const verse of elements) {
     const numberElement = findElement(verse, node =>
       (attribute(node, 'class') ?? '').split(/\s+/u).includes('number'),
     );
     const numberText = numberElement ? content(numberElement) : '';
-    const [, start, end] = VERSE_NUMBER.exec(numberText.trim()) ?? [];
+    const label = numberText.trim();
+    const split = SPLIT_VERSE_NUMBER.exec(label);
+    const [, start, end] = VERSE_NUMBER.exec(split?.[1] ?? label) ?? [];
     const number = Number(start);
     const endVerse = end === undefined ? number : Number(end);
+    const text = content(verse, true).replace(numberText, '').trim();
+    if (split?.[2] === '하' && firstHalf === number) {
+      const previous = verses[number - 1];
+      if (typeof previous !== 'string') return null;
+      verses[number - 1] = [previous, text].filter(Boolean).join(' ');
+      firstHalf = undefined;
+      continue;
+    }
     if (
       !Number.isSafeInteger(number) ||
       !Number.isSafeInteger(endVerse) ||
@@ -87,9 +100,9 @@ export function parseLiveChapter(html: string): LiveBibleChapter | null {
     ) {
       return null;
     }
-    const text = content(verse, true).replace(numberText, '').trim();
     while (verses.length < endVerse) verses.push('');
     verses[number - 1] = end === undefined ? text : {text, endVerse};
+    firstHalf = split?.[2] === '상' ? number : undefined;
   }
   return parseLiveBibleChapter(verses);
 }
@@ -99,6 +112,12 @@ export type LiveChapterFetch =
   | {readonly ok: true; readonly verses: LiveBibleChapter}
   | {readonly ok: false; readonly reason: string};
 
+async function fetchHtml(url: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
+}
+
 /**
  * Downloads one chapter from the Korean Bible Society site and returns its
  * verse texts, or why not: a book or chapter that does not exist, a failed or
@@ -107,13 +126,16 @@ export type LiveChapterFetch =
 export async function fetchLiveChapter(
   book: number,
   chapter: number,
+  translation: string = LIVE_BIBLE_ID,
 ): Promise<LiveChapterFetch> {
-  const metadata = BIBLE_BOOKS.find(item => item.id === book);
+  const metadata = BIBLE_BOOKS[book - 1];
+  const source = liveBibleOf(translation);
   if (
     !metadata ||
+    !source ||
     !Number.isSafeInteger(chapter) ||
     chapter < 1 ||
-    chapter > metadata.chapters
+    chapter > (liveChapterCount(translation, book) ?? 0)
   ) {
     return {ok: false, reason: 'no such book or chapter'};
   }
@@ -126,13 +148,27 @@ export async function fetchLiveChapter(
     43: 'jhn',
     50: 'php',
   };
+  const code = codes[book] ?? metadata.englishShort;
+  const url = `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=${source.code}&book=${code}&chap=${chapter}`;
   try {
-    const response = await fetch(
-      `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${codes[book] ?? metadata.englishShort}&chap=${chapter}`,
-      {signal: AbortSignal.timeout(10000)},
-    );
-    if (!response.ok) return {ok: false, reason: `HTTP ${response.status}`};
-    const verses = parseLiveChapter(await response.text());
+    const signal = AbortSignal.timeout(10000);
+    const html = await fetchHtml(url, signal);
+    const verses = parseLiveChapter(html);
+    if (source.code === 'COG' && book === 18 && chapter === 24 && verses) {
+      // NOTE(0913vision): The site's chapter selector puts Job 24:18–24 on a second page.
+      const inset = parseLiveChapter(
+        await fetchHtml(url.replace('chap=24', 'chap=(24)'), signal),
+      );
+      if (!inset) return {ok: false, reason: 'the page has no verses'};
+      const combined = parseLiveBibleChapter(
+        verses.map((verse, index) =>
+          verse === '' ? (inset[index] ?? '') : verse,
+        ),
+      );
+      return combined === null
+        ? {ok: false, reason: 'the page has no verses'}
+        : {ok: true, verses: combined};
+    }
     return verses === null
       ? {ok: false, reason: 'the page has no verses'}
       : {ok: true, verses};
@@ -141,7 +177,9 @@ export async function fetchLiveChapter(
       ok: false,
       reason:
         error instanceof Error
-          ? `${error.name}: ${error.message}`
+          ? error.message.startsWith('HTTP ')
+            ? error.message
+            : `${error.name}: ${error.message}`
           : String(error),
     };
   }

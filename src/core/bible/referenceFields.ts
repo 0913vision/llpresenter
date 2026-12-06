@@ -1,5 +1,11 @@
 import {exactBibleBook, findBibleBooks} from './bibleMatching';
-import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
+
+/** The chapter list and the verse counts that have been read so far. */
+export interface ReferenceBounds {
+  readonly bookId: number;
+  readonly chapterVerses: ReadonlyArray<number | undefined>;
+  readonly chapterLimit?: number;
+}
 
 /** The four boxes of the reference field, as typed. */
 export interface ReferenceFields {
@@ -51,14 +57,18 @@ type Book = NonNullable<ReturnType<typeof selectedBook>>;
 function chapterError(
   book: Book | undefined,
   chapter: number | undefined,
-  counts: readonly number[] | undefined,
+  bounds: ReferenceBounds | undefined,
 ): string | undefined {
-  if (book && (!chapter || chapter > book.chapters)) {
-    return rangeReason(1, book.chapters);
+  const limit = bounds?.chapterLimit ?? book?.chapters;
+  if (limit && (!chapter || chapter > limit)) {
+    return rangeReason(1, limit);
   }
   if (!chapter) return '올바른 장을 입력하십시오.';
-  if (!counts) return LOADING_CHAPTER;
-  return counts[chapter - 1] ? undefined : '역본에 없는 장';
+  if (!bounds) return LOADING_CHAPTER;
+  if (bounds.chapterLimit === undefined && !bounds.chapterVerses[chapter - 1]) {
+    return '역본에 없는 장';
+  }
+  return undefined;
 }
 
 /** What is wrong with the 시작절: none, or out of the chapter's verses. */
@@ -96,18 +106,18 @@ function endError(
 /** Tab validates the literal endpoint; lookup can clamp only its upper bound. */
 export function referenceFieldsState(
   fields: ReferenceFields,
-  bounds: BibleLookupReply['bounds'],
+  bounds: ReferenceBounds | undefined,
 ) {
   const book = selectedBook(fields.book);
   const chapter = positiveNumber(fields.chapter);
   const start = positiveNumber(fields.start);
   const end = fields.end === '' ? start : positiveNumber(fields.end);
-  const counts =
-    bounds?.bookId === book?.id ? bounds?.chapterVerses : undefined;
+  const edition = bounds?.bookId === book?.id ? bounds : undefined;
+  const counts = edition?.chapterVerses;
   const verseCount = chapter === undefined ? undefined : counts?.[chapter - 1];
   const errors: Record<ReferencePart, string | undefined> = {
     book: book ? undefined : '성경 책을 골라야 합니다.',
-    chapter: chapterError(book, chapter, counts),
+    chapter: chapterError(book, chapter, edition),
     start: startError(start, verseCount),
     end: endError(start, end, verseCount),
   };
@@ -139,20 +149,24 @@ export function referenceFieldsState(
 /** Clears descendants of invalid input, preserving values while bounds load. */
 export function reconcileReferenceFields(
   fields: ReferenceFields,
-  bounds?: BibleLookupReply['bounds'],
+  bounds?: ReferenceBounds,
 ): ReferenceFields {
   const book = selectedBook(fields.book);
   const chapter = positiveNumber(fields.chapter);
   const start = positiveNumber(fields.start);
-  const counts =
-    bounds?.bookId === book?.id ? bounds?.chapterVerses : undefined;
+  const edition = bounds?.bookId === book?.id ? bounds : undefined;
+  const counts = edition?.chapterVerses;
   const count = chapter === undefined ? undefined : counts?.[chapter - 1];
   if (!book) {
     return fields.chapter || fields.start || fields.end
       ? {...fields, chapter: '', start: '', end: ''}
       : fields;
   }
-  if (!chapter || chapter > book.chapters || (counts && !count)) {
+  if (
+    !chapter ||
+    chapter > (edition?.chapterLimit ?? book.chapters) ||
+    (edition?.chapterLimit === undefined && counts && !count)
+  ) {
     return fields.start || fields.end
       ? {...fields, start: '', end: ''}
       : fields;
@@ -169,34 +183,43 @@ export function reconcileReferenceFields(
  */
 export function changeReferenceField(
   fields: ReferenceFields,
-  part: ReferencePart,
-  value: string,
+  {part, value}: {readonly part: ReferencePart; readonly value: string},
+  bounds?: ReferenceBounds,
 ): ReferenceFields {
   if (part !== 'book') {
     const whole = /^(\d+)\s*:\s*(\d+)\s*[-~\uFF5E]\s*(\d+)$/u.exec(value);
     if (whole) {
-      return reconcileReferenceFields({
-        ...fields,
-        chapter: whole[1] ?? '',
-        start: whole[2] ?? '',
-        end: whole[3] ?? '',
-      });
+      return reconcileReferenceFields(
+        {
+          ...fields,
+          chapter: whole[1] ?? '',
+          start: whole[2] ?? '',
+          end: whole[3] ?? '',
+        },
+        bounds,
+      );
     }
     const verses =
       part === 'start' ? /^(\d+)\s*[-~\uFF5E]\s*(\d+)$/u.exec(value) : null;
     if (verses) {
-      return reconcileReferenceFields({
-        ...fields,
-        start: verses[1] ?? '',
-        end: verses[2] ?? '',
-      });
+      return reconcileReferenceFields(
+        {
+          ...fields,
+          start: verses[1] ?? '',
+          end: verses[2] ?? '',
+        },
+        bounds,
+      );
     }
   }
   if (part !== 'book' && !/^\d*$/u.test(value)) return fields;
   if (fields[part] === value) return fields;
-  return reconcileReferenceFields({
-    ...fields,
-    [part]: value,
-    ...(part === 'start' ? {end: ''} : {}),
-  });
+  return reconcileReferenceFields(
+    {
+      ...fields,
+      [part]: value,
+      ...(part === 'start' ? {end: ''} : {}),
+    },
+    bounds,
+  );
 }

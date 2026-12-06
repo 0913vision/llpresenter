@@ -12,6 +12,17 @@ function versesOf(book: number, chapter: number): string[] {
 }
 
 describe('the disk copy of a live Bible chapter', () => {
+  it('keeps different edition numbering in its own folder', async () => {
+    const folder = await makeTempDir();
+    const address = {book: 29, chapter: 4, translation: 'bsk-cog'};
+    const verses = Array.from({length: 21}, (_, index) => `Verse ${index + 1}`);
+    await writeLiveChapter(folder, {...address, verses});
+    expect(await readLiveChapter(folder, address)).toEqual(verses);
+    expect(await readdir(join(folder, 'live-cog'))).toEqual(['29-4.json']);
+    expect(await readLiveChapter(folder, {book: 29, chapter: 4})).toBeNull();
+    expect(await readLiveChapter(folder, {...address, book: 39})).toBeNull();
+  });
+
   it('keeps a chapter under live as its book and chapter, and reads it back', async () => {
     const folder = await makeTempDir();
     const verses = versesOf(43, 3);
@@ -19,7 +30,9 @@ describe('the disk copy of a live Bible chapter', () => {
     expect(
       JSON.parse(await readFile(join(folder, 'live', '43-3.json'), 'utf8')),
     ).toEqual(verses);
-    expect(await readLiveChapter(folder, 43, 3)).toEqual(verses);
+    expect(await readLiveChapter(folder, {book: 43, chapter: 3})).toEqual(
+      verses,
+    );
     expect(await readdir(join(folder, 'live'))).toEqual(['43-3.json']);
   });
 
@@ -28,7 +41,9 @@ describe('the disk copy of a live Bible chapter', () => {
     const verses = versesOf(45, 9);
     await mkdir(join(folder, 'live'));
     await writeFile(join(folder, 'live', '45-9.json'), JSON.stringify(verses));
-    expect(await readLiveChapter(folder, 45, 9)).toEqual(verses);
+    expect(await readLiveChapter(folder, {book: 45, chapter: 9})).toEqual(
+      verses,
+    );
   });
 
   it('round-trips a joined range with a blank continuation slot', async () => {
@@ -39,7 +54,9 @@ describe('the disk copy of a live Bible chapter', () => {
       ...versesOf(45, 9).slice(2),
     ];
     await writeLiveChapter(folder, {book: 45, chapter: 9, verses});
-    expect(await readLiveChapter(folder, 45, 9)).toEqual(verses);
+    expect(await readLiveChapter(folder, {book: 45, chapter: 9})).toEqual(
+      verses,
+    );
   });
 
   it.each([
@@ -56,21 +73,21 @@ describe('the disk copy of a live Bible chapter', () => {
     await mkdir(join(folder, 'live'));
     const verses = [first, second, ...versesOf(45, 9).slice(2)];
     await writeFile(join(folder, 'live', '45-9.json'), JSON.stringify(verses));
-    expect(await readLiveChapter(folder, 45, 9)).toBeNull();
+    expect(await readLiveChapter(folder, {book: 45, chapter: 9})).toBeNull();
   });
 
   it('reads nothing from a missing, broken or wrong-length copy', async () => {
     const folder = await makeTempDir();
-    expect(await readLiveChapter(folder, 1, 1)).toBeNull();
+    expect(await readLiveChapter(folder, {book: 1, chapter: 1})).toBeNull();
     await writeLiveChapter(folder, {
       book: 1,
       chapter: 1,
       verses: versesOf(1, 1),
     });
     await writeFile(join(folder, 'live', '1-1.json'), '{bad');
-    expect(await readLiveChapter(folder, 1, 1)).toBeNull();
+    expect(await readLiveChapter(folder, {book: 1, chapter: 1})).toBeNull();
     await writeFile(join(folder, 'live', '1-1.json'), '["one"]');
-    expect(await readLiveChapter(folder, 1, 1)).toBeNull();
+    expect(await readLiveChapter(folder, {book: 1, chapter: 1})).toBeNull();
   });
 
   it('keeps nothing that does not fit the chapter, or a chapter the Bible does not have', async () => {
@@ -83,7 +100,7 @@ describe('the disk copy of a live Bible chapter', () => {
     });
     await writeLiveChapter(folder, {book: 1, chapter: 51, verses: ['one']});
     expect(await readdir(folder)).toEqual([]);
-    expect(await readLiveChapter(folder, 0, 1)).toBeNull();
-    expect(await readLiveChapter(folder, 1, 51)).toBeNull();
+    expect(await readLiveChapter(folder, {book: 0, chapter: 1})).toBeNull();
+    expect(await readLiveChapter(folder, {book: 1, chapter: 51})).toBeNull();
   });
 });

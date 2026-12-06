@@ -1,7 +1,6 @@
 import {
   changeReferenceField,
   EMPTY_REFERENCE,
-  reconcileReferenceFields,
   referenceFieldsState,
   type ReferencePart,
 } from '@core/bible';
@@ -49,10 +48,7 @@ export function useReferenceEdits({
   };
 
   const change = (part: ReferencePart, value: string): void => {
-    const next = reconcileReferenceFields(
-      changeReferenceField(fields, part, value),
-      bounds,
-    );
+    const next = changeReferenceField(fields, {part, value}, bounds);
     if (next === fields && value !== fields[part]) return;
     forgetSubmit();
     onIntent?.();

@@ -8,6 +8,8 @@ import {
   type ResolvedPassage,
   exactBibleBook,
   matchBooks,
+  liveBibleOf,
+  liveChapterCount,
 } from '@core/bible';
 import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
 import type {Result} from '@core/common/result';
@@ -17,6 +19,7 @@ import {
   type BibleChapterLibraryOptions,
 } from './chapterLibrary';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 
 /** Resolves passages from an indexed catalog without loading whole files. */
 export class BibleLibrary {
@@ -27,6 +30,7 @@ export class BibleLibrary {
   }
 
   complete(translation: string): boolean {
+    if (liveBibleOf(translation)) return true;
     const header = this.catalog.header(translation);
     return (
       header !== undefined &&
@@ -41,28 +45,45 @@ export class BibleLibrary {
 
   hasTranslation(translation: string): boolean {
     return (
-      translation === LIVE_BIBLE_ID ||
+      liveBibleOf(translation) !== undefined ||
       this.catalog.header(translation) !== undefined
     );
   }
 
   hasBook(translation: string, book: number): boolean {
     return (
-      translation === LIVE_BIBLE_ID ||
+      liveBibleOf(translation) !== undefined ||
       this.catalog
         .header(translation)
         ?.books.some(entry => entry.id === book) === true
     );
   }
 
-  /** Returns canonical GAE verse bounds regardless of installed files. */
-  bounds(_translation: string, name: string) {
+  /** Returns the existing canonical bounds for the legacy reference form. */
+  bounds(translation: string, name: string) {
+    if (translation !== LIVE_BIBLE_ID && liveBibleOf(translation)) {
+      return undefined;
+    }
     const matches = matchBooks(name);
     const book =
       exactBibleBook(name) ?? (matches.length === 1 ? matches[0] : undefined);
     const chapterVerses =
       book === undefined ? undefined : BIBLE_VERSE_COUNTS[book.id - 1];
     return book && chapterVerses ? {bookId: book.id, chapterVerses} : undefined;
+  }
+
+  /** Reports the printed final verse of a chapter read during this lookup. */
+  chapterBounds(translation: string, input: string) {
+    if (translation === LIVE_BIBLE_ID || !liveBibleOf(translation)) {
+      return undefined;
+    }
+    const parsed = parseReference(input);
+    if (!parsed.ok) return undefined;
+    const {book, chapter} = parsed.value;
+    const verses = this.catalog.cachedChapter(translation, book.id, chapter);
+    return verses
+      ? {bookId: book.id, chapter, verses: verses.length}
+      : undefined;
   }
 
   async resolve(
@@ -75,11 +96,13 @@ export class BibleLibrary {
       ReferenceProblem
     >
   > {
-    if (translation === LIVE_BIBLE_ID) {
+    const live = liveBibleOf(translation);
+    if (live) {
       const parsed = parseReference(input);
       if (!parsed.ok) return parsed;
       const {book, chapter, endChapter} = parsed.value;
-      if (chapter > book.chapters || endChapter > book.chapters) {
+      const chapterCount = liveChapterCount(translation, book.id) ?? 0;
+      if (chapter > chapterCount || endChapter > chapterCount) {
         return {
           ok: false,
           error: {code: 'chapter', message: PASSAGE_REASONS.chapter},
@@ -91,14 +114,11 @@ export class BibleLibrary {
           error: {code: 'reversed', message: PASSAGE_REASONS.reversed},
         };
       }
-      const chapters = Array.from({length: book.chapters}, () => ({
-        offset: 0,
-        bytes: 1,
-        verses: 1,
-      }));
+      const contents = new Map<number, LiveBibleChapter>();
+      const chapters = [];
       for (let current = chapter; current <= endChapter; current++) {
         const verses = cacheOnly
-          ? await this.catalog.cachedLiveChapter(book.id, current)
+          ? await this.catalog.cachedLiveChapter(book.id, current, translation)
           : await this.catalog.chapter(translation, book.id, current);
         if (!verses) {
           return {
@@ -110,22 +130,21 @@ export class BibleLibrary {
             },
           };
         }
+        contents.set(current, verses);
         chapters[current - 1] = {offset: 0, bytes: 1, verses: verses.length};
       }
       const result = await resolvePassage(
         {
-          id: LIVE_BIBLE_ID,
+          id: live.translation.id,
           language: 'ko',
           books: [{id: book.id, chapters}],
-          readChapter: async (id, current) =>
-            cacheOnly
-              ? this.catalog.cachedLiveChapter(id, current)
-              : this.catalog.chapter(translation, id, current),
+          readChapter: (_id, current) =>
+            Promise.resolve(contents.get(current) ?? null),
         },
         input,
       );
       return result.ok
-        ? {ok: true, value: {...result.value, translationLabel: '개역개정'}}
+        ? {ok: true, value: {...result.value, translationLabel: live.name}}
         : result;
     }
     const header = this.catalog.header(translation);

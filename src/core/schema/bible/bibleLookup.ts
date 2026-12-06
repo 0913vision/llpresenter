@@ -104,6 +104,16 @@ const replySchema = payloadObject({
   input: referenceText,
   translation: translationId,
   effectiveTranslation: v.exactOptional(translationId),
+  chapterBounds: v.exactOptional(
+    payloadObject({
+      bookId: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),
+      chapter: v.pipe(
+        positiveInteger,
+        v.maxValue(BIBLE_LOOKUP_LIMITS.chapters),
+      ),
+      verses: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses)),
+    }),
+  ),
   bounds: v.exactOptional(
     payloadObject({
       bookId: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),

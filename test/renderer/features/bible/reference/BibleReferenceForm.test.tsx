@@ -17,7 +17,7 @@ import {Dialog} from '@renderer/ui/popups/Dialog';
 import {formLookupReply} from '@fixtures/core/bibleReplies';
 import {lookupRequest} from '@fixtures/core/bibleLookups';
 import {BIBLE_BOOKS} from '@core/bible/bibleBooks';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {createTranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
 
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -68,6 +68,42 @@ async function enterPassage(
 }
 
 describe('shared Bible reference form', () => {
+  it('shows the 공동번역 chapter range and reads its selected chapter’s last verse', async () => {
+    const lookup = vi.fn(
+      async (request: Parameters<typeof formLookupReply>[0]) => ({
+        ...(await formLookupReply(request)),
+        ...(request.input === '요엘 4'
+          ? {chapterBounds: {bookId: 29, chapter: 4, verses: 21}}
+          : {}),
+      }),
+    );
+    render(
+      <BibleReferenceForm
+        dialogMode
+        api={{lookup}}
+        translation={createTranslationId('bsk-cog')}
+        onPreview={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByRole('combobox', {name: '책'}), {
+      target: {value: '요엘'},
+    });
+    const chapter = screen.getByRole<HTMLInputElement>('textbox', {name: '장'});
+    expect(chapter.placeholder).toBe('1~4');
+    fireEvent.change(chapter, {target: {value: '4'}});
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLInputElement>('textbox', {name: '시작절'})
+          .placeholder,
+      ).toBe('1~21'),
+    );
+    expect(lookup).toHaveBeenCalledWith({
+      translation: 'bsk-cog',
+      input: '요엘 4',
+    });
+  });
+
   it('keeps the live translation row in place while quick-run metadata loads', async () => {
     const lookup = vi.fn(
       async (request: Parameters<typeof formLookupReply>[0]) => {

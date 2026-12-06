@@ -1,6 +1,6 @@
 import type {Translation} from '@core/schema/bible/bible';
-import {LIVE_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
-import {LIVE_BIBLE_TEXT} from './liveTranslation';
+import type {TranslationId} from '@core/schema/common/ids';
+import {liveBibleOf} from './liveTranslation';
 
 /**
  * The 기본 역본 of 환경설정 \> 성경: the translation marked 기본, else the first
@@ -17,9 +17,10 @@ function textOf(
   translation: TranslationId,
   translations: readonly Translation[],
 ): string | undefined {
-  return translation === LIVE_BIBLE_ID
-    ? LIVE_BIBLE_TEXT
-    : translations.find(item => item.id === translation)?.name;
+  return (
+    liveBibleOf(translation)?.name ??
+    translations.find(item => item.id === translation)?.name
+  );
 }
 
 /**

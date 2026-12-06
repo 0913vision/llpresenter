@@ -217,6 +217,13 @@ describe('four-field book candidates', () => {
     expect(findBibleBooks('서').length).toBeGreaterThan(8);
   });
 
+  it('recognizes exact 공동번역 book names in the candidates', () => {
+    expect(findBibleBooks('마르코의 복음서').map(book => book.id)).toEqual([
+      41,
+    ]);
+    expect(exactBibleBook('마르코의 복음서')?.id).toBe(41);
+  });
+
   it.each([
     ['베', [60, 61, 49]],
     ['dhkd', [11, 12]],

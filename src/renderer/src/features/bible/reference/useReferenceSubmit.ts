@@ -105,13 +105,15 @@ export function useReferenceSubmit({
    * @returns Whether the value was a whole reference.
    */
   const acceptFullReference = (value: string, submitNow: boolean): boolean => {
-    const candidate = fullReferenceCandidate(value);
+    const candidate = fullReferenceCandidate(value, translation);
     if (candidate === null) return false;
     const {reference, next, parsedState, input, invalidPart} = candidate;
     onIntent?.();
     onEdit?.(null);
     setRecent(
-      reference.verse === null && input && translation !== undefined
+      (reference.verse === null || (submitNow && !parsedState.input)) &&
+        input &&
+        translation !== undefined
         ? {ref: input, translation}
         : null,
     );

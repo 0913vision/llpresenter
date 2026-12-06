@@ -17,7 +17,7 @@ export {
   displayReference,
   verseLabel,
 } from './displayReference';
-export {withLiveBible} from './liveTranslation';
+export {liveBibleOf, liveChapterCount, withLiveBible} from './liveTranslation';
 export {QUICK_BIBLE_TRANSITION} from './quickTransition';
 export {defaultTranslationOf, showsTranslationName} from './translationName';
 export {
@@ -30,6 +30,7 @@ export {
 export {
   EMPTY_REFERENCE,
   type ReferenceFields,
+  type ReferenceBounds,
   type ReferencePart,
   changeReferenceField,
   reconcileReferenceFields,
