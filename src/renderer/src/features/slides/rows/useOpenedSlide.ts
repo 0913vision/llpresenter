@@ -15,12 +15,10 @@ import {slideRow} from '../surface/slideKeys';
 export function useOpenedSlide({
   deck,
   tiles,
-  grid,
   root,
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
-  readonly grid: boolean;
   readonly root: RefObject<HTMLElement | null>;
 }) {
   const [opened, setOpened] = useState<{deck: string; id: SlideId} | null>(
@@ -28,7 +26,6 @@ export function useOpenedSlide({
   );
   const selection = useDeckSelection(deck);
   const index =
-    grid &&
     opened?.deck === deck.id &&
     selection.ids.size === 1 &&
     selection.ids.has(opened.id)
@@ -44,10 +41,10 @@ export function useOpenedSlide({
     const surface =
       root.current?.querySelector<HTMLElement>('[data-slide-surface]') ?? null;
     const selected = focusedSlide(deck, selectionOf(deck));
-    (grid ? (slideRow(surface, selected?.id) ?? surface) : surface)?.focus({
+    (slideRow(surface, selected?.id) ?? surface)?.focus({
       preventScroll: true,
     });
-  }, [deck, grid, root, tile]);
+  }, [deck, root, tile]);
   return {
     tile,
     index,

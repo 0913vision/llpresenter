@@ -1,4 +1,5 @@
 import {useState, type JSX, type KeyboardEvent} from 'react';
+import {singleLineName} from '@core/common/singleLineName';
 import {isComposing} from './ime';
 import {TextField} from './TextField';
 
@@ -23,11 +24,15 @@ export function RenameText({
       aria-label={label}
       variant="title"
       block
-      value={draft ?? value}
+      value={draft ?? singleLineName(value)}
       readOnly={readOnly}
       onChange={setDraft}
       onBlur={() => {
-        if (draft !== null && draft.trim() !== '' && draft !== value) {
+        if (
+          draft !== null &&
+          draft.trim() !== '' &&
+          draft.trim() !== singleLineName(value)
+        ) {
           onCommit(draft.trim());
         }
         setDraft(null);

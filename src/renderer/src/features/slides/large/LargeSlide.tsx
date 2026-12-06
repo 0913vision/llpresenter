@@ -86,20 +86,13 @@ export function LargeSlide(props: LargeSlideProps): JSX.Element {
     if (after !== undefined) props.onOpen(after);
   }
   return (
-    <div
-      className={styles.view}
-      onClick={event => {
-        if (event.target === event.currentTarget) props.onClose();
-      }}
-    >
-      <EditablePicture
-        {...props}
-        key={`${deck.id}:${tile.slide.id}:${view.id ?? view.role}:${theme.id}`}
-        view={view}
-        theme={theme}
-        advance={advance}
-      />
-    </div>
+    <EditablePicture
+      {...props}
+      key={`${deck.id}:${tile.slide.id}:${view.id ?? view.role}:${theme.id}`}
+      view={view}
+      theme={theme}
+      advance={advance}
+    />
   );
 }
 
@@ -260,20 +253,21 @@ function EditablePicture({
       }
       return;
     }
-    if (target.closest('[data-theme-view]') === null) {
-      onClose();
-      return;
-    }
     const id = target.closest<HTMLElement>('[data-slide-edit-box]')?.dataset[
       'themeElement'
     ];
-    const chosen = id === undefined ? selectedBoxAt(event) : boxes.get(id);
+    const chosen =
+      target.closest('[data-theme-view]') === null
+        ? undefined
+        : id === undefined
+          ? selectedBoxAt(event)
+          : boxes.get(id);
+    event.preventDefault();
     if (chosen === undefined) {
       choose(undefined);
       stopTyping();
       return;
     }
-    event.preventDefault();
     choose(chosen);
     activate(chosen, event);
   }
@@ -375,56 +369,63 @@ function EditablePicture({
 
   return (
     <div
-      ref={host}
-      className={styles.picture}
-      data-slide-surface
-      data-box-editing={audience || undefined}
-      role="group"
-      aria-label="슬라이드 편집"
-      tabIndex={-1}
-      onBlur={endNudgeRun}
-      onKeyDown={keyDown}
-      onPaste={event => {
-        if (event.target !== event.currentTarget || box === undefined) return;
-        const text = event.clipboardData.getData('text/plain');
-        if (text === '') return;
-        event.preventDefault();
-        typeInSelection(text);
+      className={styles.view}
+      onPointerDown={event => {
+        if (event.target === event.currentTarget) pointerDown(event);
       }}
-      onPointerDown={pointerDown}
-      onPointerMove={gesture.move}
-      onPointerUp={gesture.end}
-      onPointerCancel={gesture.cancel}
-      onLostPointerCapture={gesture.cancel}
     >
-      <PreviewPicture
-        tiles={shown}
-        index={index}
-        view={view}
-        nextAtEnd={previewNextAtEnd(deck, index)}
-      />
-      {audience && box !== undefined ? (
-        <BoxHandles
-          host={host}
-          box={box}
-          frame={gesture.draft?.frame ?? savedFrame}
+      <div
+        ref={host}
+        className={styles.picture}
+        data-slide-surface
+        data-box-editing={audience || undefined}
+        role="group"
+        aria-label="슬라이드 편집"
+        tabIndex={-1}
+        onBlur={endNudgeRun}
+        onKeyDown={keyDown}
+        onPaste={event => {
+          if (event.target !== event.currentTarget || box === undefined) return;
+          const text = event.clipboardData.getData('text/plain');
+          if (text === '') return;
+          event.preventDefault();
+          typeInSelection(text);
+        }}
+        onPointerDown={pointerDown}
+        onPointerMove={gesture.move}
+        onPointerUp={gesture.end}
+        onPointerCancel={gesture.cancel}
+        onLostPointerCapture={gesture.cancel}
+      >
+        <PreviewPicture
+          tiles={shown}
+          index={index}
+          view={view}
+          nextAtEnd={previewNextAtEnd(deck, index)}
         />
-      ) : null}
-      {box === undefined || !editing ? null : (
-        <PictureTextField
-          key={box.element.id}
-          ref={enterField}
-          place={{deck, tile, theme, box: box.name}}
-          picture={box}
-          host={host}
-          caret={caret}
-          onClose={restoreFocus => {
-            if (!audience) choose(undefined);
-            if (restoreFocus) stopTyping();
-            else setEditing(false);
-          }}
-        />
-      )}
+        {audience && box !== undefined ? (
+          <BoxHandles
+            host={host}
+            box={box}
+            frame={gesture.draft?.frame ?? savedFrame}
+          />
+        ) : null}
+        {box === undefined || !editing ? null : (
+          <PictureTextField
+            key={box.element.id}
+            ref={enterField}
+            place={{deck, tile, theme, box: box.name}}
+            picture={box}
+            host={host}
+            caret={caret}
+            onClose={restoreFocus => {
+              if (!audience) choose(undefined);
+              if (restoreFocus) stopTyping();
+              else setEditing(false);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

@@ -6,6 +6,9 @@ import {useLabelColors} from '@renderer/features/labels/labels';
 import {BackgroundDrop} from '@renderer/features/slides/BackgroundDrop';
 import {SlideEditor} from '@renderer/features/slides/SlideEditor';
 import styles from '@renderer/features/slides/SlideEditorHeader.module.css';
+import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
+import type {SlideSurfaceMode} from '@renderer/features/slides/rows/useSlideRowWindow';
+import {singleLineName} from '@core/common/singleLineName';
 import {SlideInspector} from '@renderer/features/slides/inspector/SlideInspector';
 import {
   useDeckTiles,
@@ -38,17 +41,24 @@ function ItemHeader({
   report,
   onBack,
   onShowInLibrary,
+  returnTo,
 }: {
   readonly deck: SlideDeck;
   readonly report: Report;
   readonly onBack: () => void;
+  readonly returnTo: SlideSurfaceMode | undefined;
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
 }): JSX.Element {
   const serviceName = useShow(view => view.serviceName);
   const {item} = deck;
   return (
     <header className={styles.header}>
-      <Button onClick={onBack}>‹ {serviceName || '예배 순서'}</Button>
+      <Button onClick={onBack}>
+        ‹{' '}
+        {returnTo === undefined
+          ? singleLineName(serviceName) || '예배 순서'
+          : viewModeLabel(returnTo)}
+      </Button>
       <div className={styles.title}>
         <RenameText
           key={deck.id}
@@ -105,14 +115,15 @@ export function useItemEditor({
         <SlideEditor
           deck={deck}
           tiles={tiles}
-          header={
+          header={(back, returnTo) => (
             <ItemHeader
               deck={deck}
               report={report}
-              onBack={onBack}
+              onBack={back}
+              returnTo={returnTo}
               onShowInLibrary={onShowInLibrary}
             />
-          }
+          )}
           add={<ItemAdders deck={deck} item={deck.item} report={report} />}
           extraMenu={index => control.entries(index + 1)}
           decoration={revision => (

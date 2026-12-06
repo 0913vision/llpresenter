@@ -56,15 +56,9 @@ export function PictureTextField({
     const ground = host.current;
     const field = input.current;
     if (ground === null || field === null) return undefined;
-    let hidden: HTMLElement | undefined;
     const measure = (): void => {
       const node = pictureBoxNode(ground, element.id);
-      if (hidden !== node) {
-        hidden?.removeAttribute('data-slide-editing');
-        hidden = node;
-      }
       if (node !== undefined) {
-        node.setAttribute('data-slide-editing', '');
         placePictureField(field, node, {
           host: ground,
           element,
@@ -84,7 +78,6 @@ export function PictureTextField({
     return () => {
       resize.disconnect();
       redraw.disconnect();
-      hidden?.removeAttribute('data-slide-editing');
     };
   }, [host, input, element]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {

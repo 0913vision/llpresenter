@@ -79,9 +79,11 @@ const TEXT_STYLES = [
   'letter-spacing',
   'text-indent',
   'text-align',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
   'color',
-  'text-shadow',
-  '-webkit-text-stroke',
 ] as const;
 
 function emptyTextStyle(element: ThemeTextElement): CSSStyleDeclaration {

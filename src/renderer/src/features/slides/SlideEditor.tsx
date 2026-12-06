@@ -13,6 +13,7 @@ import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
 import {SlideSurface} from './surface/SlideSurface';
 import {SlideSurfaceView, useSlideSurfaceView} from './rows/SlideSurfaceView';
+import type {SlideSurfaceMode} from './rows/useSlideRowWindow';
 import {useOpenedSlide} from './rows/useOpenedSlide';
 import {LargeSlide} from './large/LargeSlide';
 import {forgetOpenBoxes} from './texts/useOwnText';
@@ -32,7 +33,7 @@ export function SlideEditor({
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
-  readonly header: ReactNode;
+  readonly header: (back: () => void, returnTo?: SlideSurfaceMode) => ReactNode;
   /** What else can be added, such as 타이틀 or 그림. */
   readonly add?: ReactNode;
   /** Entries for the slide at a place, above the ones of every list. */
@@ -43,11 +44,10 @@ export function SlideEditor({
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
   const view = useSlideSurfaceView();
-  const grid = view.mode === 'grid';
-  const large = useOpenedSlide({deck, tiles, grid, root});
+  const large = useOpenedSlide({deck, tiles, root});
   const {tile} = large;
-  const open = grid ? large.open : undefined;
-  useEditorBack(root, tile === undefined ? onBack : large.close);
+  const back = tile === undefined ? onBack : large.close;
+  useEditorBack(root, back);
   useEffect(() => () => forgetOpenBoxes(deck.id), [deck.id]);
   const [keyed, setKeyed] = useState<Slide | null>(null);
   const reason = addReason(deck);
@@ -55,14 +55,14 @@ export function SlideEditor({
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
-        {header}
+        {header(back, tile === undefined ? undefined : view.mode)}
         <div className={styles.slideArea}>
           <div className={styles.gridArea} inert={tile !== undefined}>
             <SlideSurface
               key={deck.id}
               deck={deck}
               onBack={onBack}
-              onOpen={open}
+              onOpen={large.open}
               onHotKey={setKeyed}
               extraMenu={extraMenu}
             >
@@ -70,7 +70,7 @@ export function SlideEditor({
                 deck={deck}
                 tiles={tiles}
                 decoration={decoration}
-                onOpen={open}
+                onOpen={large.open}
                 hidden={tile !== undefined}
               />
             </SlideSurface>
@@ -91,7 +91,7 @@ export function SlideEditor({
           zoom={
             <>
               {view.mode === 'list' ? <ColumnMenu tiles={tiles} /> : null}
-              <SlideSurfaceView ui={ui} />
+              <SlideSurfaceView ui={ui} lockMode={tile !== undefined} />
             </>
           }
         >

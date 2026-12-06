@@ -1,4 +1,5 @@
 import type {ComponentPropsWithoutRef, JSX, KeyboardEvent} from 'react';
+import {singleLineName} from '@core/common/singleLineName';
 import {classNames} from '../classNames';
 import {Icon} from '../Icon';
 import {useRovingSelection} from '../lists/selection/roving';
@@ -48,8 +49,10 @@ const ICON_SIZE = 14;
 function accessibleName<T extends string>(
   option: SegmentOption<T>,
 ): string | undefined {
-  if (option.icon !== undefined) return option.label;
-  if (option.count !== undefined) return `${option.label} ${option.count}`;
+  if (option.icon !== undefined) return singleLineName(option.label);
+  if (option.count !== undefined) {
+    return `${singleLineName(option.label)} ${option.count}`;
+  }
   return undefined;
 }
 
@@ -88,7 +91,7 @@ function SegmentContent<T extends string>({
   }
   return (
     <>
-      <span className={styles.label}>{option.label}</span>
+      <span className={styles.label}>{singleLineName(option.label)}</span>
       {option.count === undefined ? null : (
         <span
           className={classNames(styles.count, option.warning && styles.warning)}

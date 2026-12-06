@@ -17,6 +17,7 @@ import {TextField} from '../fields/TextField';
 import {useRenameDraft} from '../fields/useRenameDraft';
 import {TruncatedText} from '../text/TruncatedText';
 import {ListBoxContext, workspaceActivationKeys, isRowKey} from './ListBox';
+import {singleLineName} from '@core/common/singleLineName';
 import styles from './ListRow.module.css';
 import {ROW_POINTER_CLASS} from './rowPointer';
 import {type RenameContract} from '../fields/renameContract';
@@ -325,12 +326,13 @@ export function NameField({
   readonly label: string;
   readonly rename: RenameContract;
 }): JSX.Element {
-  const draft = useRenameDraft(label, rename);
+  const name = singleLineName(label);
+  const draft = useRenameDraft(name, rename);
   return (
     <TextField
       {...draft.field}
       id={id}
-      aria-label={`${label} 이름`}
+      aria-label={`${name} 이름`}
       className={styles.groupField}
       size="sm"
       autoFocus
@@ -372,7 +374,7 @@ export function ListGroup({
         className={classNames(styles.group, styles.groupRow)}
       />
     ) : rename === undefined ? (
-      label
+      singleLineName(label)
     ) : (
       <NameField label={label} rename={rename} />
     );
@@ -428,7 +430,7 @@ export function ListDragGhost({
       {icon === undefined ? null : (
         <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
       )}
-      <span className={styles.title}>{title}</span>
+      <span className={styles.title}>{singleLineName(title)}</span>
       {adding ? (
         <span className={styles.add}>
           <Icon name="plus" size={ADD_ICON_SIZE} />

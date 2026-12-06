@@ -489,7 +489,7 @@ describe('the large slide', () => {
     expect(current.slides[0]?.texts['가사']).toBe('Lyrics');
   });
 
-  it('opens with Enter and moves past a title before returning from the margin', () => {
+  it('opens with Enter and moves past a title before returning with Escape', () => {
     renderEditor(
       [lyricsSlide(1, 'First'), slideOf(2, 'title'), lyricsSlide(3, 'Last')],
       {grid: true},
@@ -501,10 +501,58 @@ describe('the large slide', () => {
     expect(selected()).toEqual([2]);
     fireEvent.keyDown(large(), {key: 'PageUp'});
     expect(drawn('First')).toBeTruthy();
-    fireEvent.pointerDown(large(), press);
+    fireEvent.keyDown(large(), {key: 'Escape'});
     expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
     expect(document.activeElement).toBe(row(0));
   });
+
+  it.each([true, false])(
+    'returns to the mounted slide surface with Back (grid: %s)',
+    grid => {
+      const onBack = vi.fn();
+      renderEditor(song(), {grid, onBack});
+      const thumbnail = row(1).querySelector('[data-editor-thumbnail]');
+      if (thumbnail === null) throw new Error('Missing thumbnail');
+      const viewport = row(1).closest('[data-view]');
+      const previousRow = row(2);
+      if (!grid) {
+        fireEvent.doubleClick(field(1, '가사'));
+        expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+      }
+      fireEvent.doubleClick(thumbnail);
+      expect(drawn('새 아침을 노래해요')).toBeTruthy();
+      fireEvent.keyDown(large(), {key: 'PageDown'});
+      fireEvent.click(screen.getByRole('button', {name: '뒤로'}));
+      expect(screen.queryByRole('group', {name: '슬라이드 편집'})).toBeNull();
+      expect(row(2)).toBe(previousRow);
+      expect(row(2).closest('[data-view]')).toBe(viewport);
+      expect(selected()).toEqual([2]);
+      expect(document.activeElement).toBe(row(2));
+      expect(onBack).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['letterbox', 'padding'])(
+    'clears selection on pointer down in the %s',
+    margin => {
+      const onBack = vi.fn();
+      renderEditor(song(), {grid: true, onBack});
+      fireEvent.doubleClick(row(2));
+      const text = drawn('빛을 따라가요');
+      choose(text);
+      expect(within(large()).getByRole('textbox', {name: '가사'})).toBeTruthy();
+      expect(
+        text.closest('[data-kind="text"]')?.hasAttribute('data-slide-editing'),
+      ).toBe(false);
+      const target = margin === 'letterbox' ? large() : large().parentElement;
+      if (target === null) throw new Error('Missing margin');
+      fireEvent.pointerDown(target, press);
+      expect(within(large()).queryByRole('textbox')).toBeNull();
+      expect(large().querySelector('[data-box-handle]')).toBeNull();
+      expect(document.activeElement).toBe(large());
+      expect(onBack).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps the large slide open when an arrow key is pressed outside a field', () => {
     renderEditor([lyricsSlide(1, 'First'), lyricsSlide(2, 'Last')], {

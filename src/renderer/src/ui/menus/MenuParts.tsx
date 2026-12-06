@@ -1,4 +1,5 @@
 import {labelInk} from '@renderer/ui/labels/labelInk';
+import {singleLineName} from '@core/common/singleLineName';
 import {useShortcutText} from '../keys/commandBindings';
 import {pointerMenuAnchor} from '@renderer/ui/menus/contextMenu';
 import {useEffect, useEffectEvent, useRef, type JSX} from 'react';
@@ -176,7 +177,7 @@ export function MenuItemRow({
         data-renaming={item.rename !== undefined || undefined}
       >
         {item.rename === undefined ? (
-          item.label
+          singleLineName(item.label)
         ) : (
           <NameField
             label={item.label}
@@ -305,7 +306,7 @@ export function MenuBlocks({
             return (
               <div key={block.id} role="group" aria-labelledby={labelId}>
                 <div id={labelId} className={styles.group}>
-                  {block.label}
+                  {singleLineName(block.label)}
                 </div>
                 {render(block.items)}
               </div>

@@ -55,8 +55,10 @@ function saveScale(
  */
 export function SlideSurfaceView({
   ui,
+  lockMode,
 }: {
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
+  readonly lockMode: boolean;
 }): JSX.Element {
   const current = useSlideSurfaceView();
   return (
@@ -64,6 +66,7 @@ export function SlideSurfaceView({
       <ViewModeSwitch
         label="슬라이드 보기 방식"
         value={current.mode}
+        disabled={lockMode}
         onChange={mode => saveMode(mode, ui)}
       />
       <ThumbnailSizeControl

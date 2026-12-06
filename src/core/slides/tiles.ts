@@ -1,4 +1,5 @@
 import {BIBLE_BOOKS, displayReference} from '@core/bible';
+import {singleLineName} from '@core/common/singleLineName';
 import {hymnAt, hymnLabel, hymnTitle} from '@core/hymns';
 import {NO_LABEL_COLOR, type LabelColor} from '@core/labels';
 import type {Hymn} from '@core/schema/songs/hymn';
@@ -37,10 +38,12 @@ interface SongName {
  * the hymnal.
  */
 function songName(name: string, shown: Hymn | undefined): SongName {
-  const first = name.split(/\r?\n/u)[0]?.trim() ?? '';
+  const first = name.split(/\r?\n/u, 1)[0] ?? '';
   const named = hymnAt(first);
   const hymn = named?.hymn ?? shown;
-  const own = named === null ? first : named.rest;
+  const own = (
+    named === null ? name : named.rest + name.slice(first.length)
+  ).trim();
   return {title: own || (hymn === undefined ? '' : hymnTitle(hymn)), hymn};
 }
 
@@ -108,10 +111,10 @@ function captions(
         return (parts.get(key) ?? 0) > 1 ? `${name} (${part})` : name;
       }
     }
-    if (label !== undefined) return label;
+    if (label !== undefined) return singleLineName(label);
     if (kind === 'song') return null;
     const text = Object.values(slide.texts).find(value => value.trim() !== '');
-    return text?.trim().split('\n')[0] ?? null;
+    return text === undefined ? null : singleLineName(text);
   });
 }
 
@@ -144,22 +147,26 @@ export function tileContent({slide, auto}: ShowTile): SlideContent {
   };
 }
 
-/** What an item is called: its own name, or what its slides are. */
-export function itemTitle(item: ServiceItem): string {
+function itemName(item: ServiceItem): string {
   if (!hasSlides(item)) return item.name;
   if (item.kind === 'bible') return displayReference(item.passage.ref);
   if (item.kind !== 'sermon') return item.name;
   const title = item.slides.find(
     slide => (slide.texts['제목'] ?? '').trim() !== '',
   )?.texts['제목'];
-  return title?.trim().split('\n')[0] ?? item.name;
+  return title ?? item.name;
+}
+
+/** The item name for a single-line heading or list. */
+export function itemTitle(item: ServiceItem): string {
+  return singleLineName(itemName(item));
 }
 
 /** What an item says about its slides. */
 export function slideSourceOf(item: SlidesItem): SlideSource {
   return {
     kind: item.kind,
-    title: itemTitle(item),
+    title: itemName(item),
     ...('passage' in item ? {passage: displayReference(item.passage.ref)} : {}),
   };
 }

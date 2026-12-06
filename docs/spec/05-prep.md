@@ -47,6 +47,8 @@ in place; returning does not animate the list or change output.
 - Lists, editor bodies, property panels, dialogs and pickers reserve vertical
   scrollbar space. Crossing the overflow threshold must not change their content
   width or move neighboring controls.
+- Single-line names in rows, titles, tabs, menus and search results show a space
+  at each line break. Slides and the 내용 fields retain the line breaks.
 
 Source: `Reflow`, `PrepService`, `Main` decision "작업 공간 세 개", design
 system README (window sizes and layout).
@@ -93,7 +95,7 @@ the compact 예배 순서, or the library; its right column shows the selected
 - **목록** has a row for each 슬라이드 with its picture and a column for each
   named box of its 테마. The 열 menu switches the columns, 미리 보여줄 내용
   included, on and off; the choice is kept for each 테마. **격자** shows the
-  pictures. Double-click a picture to open it in place of the grid, fitted and
+  pictures. Double-click a picture in either view to open it large, fitted and
   centred. It shows the screen chosen at the right, or 청중 for 전체. Click a
   text box to put the caret at the pointer and edit in place. On 청중, the
   selection frame and handles stay available while typing. The inspector keeps
@@ -105,8 +107,10 @@ the compact 예배 순서, or the library; its right column shows the selected
   can edit an element that draws a single box token. Locked boxes and read-only
   slides stay locked on the picture. Esc ends typing and keeps the picture open
   with the box selected on 청중. Page Up and Page Down step through slides
-  outside text entry. Esc outside text entry or a click in the margin returns to
-  the grid. The size slider sizes the pictures in 목록 and 격자.
+  outside text entry. A click in the margin ends typing and clears the box
+  selection. Back or Esc outside text entry returns to the previous list or
+  grid, with the current slide in view. The size slider sizes the pictures in
+  목록 and 격자.
 - **Typing.** Enter adds a row. Ctrl Enter cuts the 슬라이드 at the caret.
   Backspace at the beginning joins it to the one before when both have one 테마;
   parts of one verse join in one row. Pasted text starts a 슬라이드 at each
@@ -172,10 +176,10 @@ the compact 예배 순서, or the library; its right column shows the selected
   슬라이드; an item may be empty.
 - Esc in a text field leaves it and selects its 슬라이드. The next Esc clears
   the selection; with none, Esc returns to the table or the library.
-- In 격자, Enter opens the focused slide large. In the large view, Enter breaks
-  a line only in a many-row box. Esc leaves the field, then returns to the grid
-  and focuses the selected slide. Outside a field, Page Up opens the previous
-  slide and Page Down the next, skipping 타이틀.
+- Outside text entry, Enter opens the focused slide large. In the large view,
+  Enter breaks a line only in a many-row box. Esc leaves the field, then returns
+  to the list or grid and focuses the selected slide. Outside a field, Page Up
+  opens the previous slide and Page Down the next, skipping 타이틀.
 
 ## 예배 순서 panel in 준비
 

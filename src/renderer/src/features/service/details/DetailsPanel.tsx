@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useState, type JSX} from 'react';
+import {singleLineName} from '@core/common/singleLineName';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {ServiceItemId, SongId} from '@core/schema/common/ids';
 import {hasSlides, isItemOfKind} from '@core/schema/services/service';
@@ -108,10 +109,11 @@ export function DetailsPanel({
     [slidesItem, library, colors],
   );
   if (item !== undefined && isItemOfKind(item, 'header')) {
+    const name = singleLineName(item.name);
     return (
       <SlideSidePanel label={LABEL}>
-        <div className={styles.title} title={item.name}>
-          {item.name}
+        <div className={styles.title} title={name}>
+          {name}
         </div>
         <div className={styles.meta}>
           구역, 항목 {sectionItemCount(order ?? [], item.id)}개

@@ -83,7 +83,11 @@ export function renderEditor(
         <SlideEditor
           deck={deck}
           tiles={tiles}
-          header={<h2>{source.title}</h2>}
+          header={back => (
+            <button type="button" onClick={back}>
+              뒤로
+            </button>
+          )}
           onBack={onBack}
         />
         <SlideInspector deck={deck} tiles={tiles} />

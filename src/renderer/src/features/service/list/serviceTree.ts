@@ -1,4 +1,5 @@
 import type {CheckState} from '@renderer/ui/choices/Checkbox';
+import {singleLineName} from '@core/common/singleLineName';
 import type {ServiceItemId} from '@core/schema/common/ids';
 import {iconByKind} from '../serviceItemIcons';
 import {
@@ -37,7 +38,7 @@ function rowOf(
   item: ServiceItem,
   songTitles: ReadonlyMap<string, string>,
 ): Pick<TreeRow, 'label' | 'icon'> {
-  if (isItemOfKind(item, 'header')) return {label: item.name};
+  if (isItemOfKind(item, 'header')) return {label: singleLineName(item.name)};
   if (!hasSlides(item)) {
     return {
       label: '이 항목은 현재 버전에서 지원하지 않습니다.',
@@ -46,7 +47,7 @@ function rowOf(
   }
   const label =
     item.kind === 'song'
-      ? (songTitles.get(item.song) ?? item.name)
+      ? singleLineName(songTitles.get(item.song) ?? item.name)
       : itemTitle(item);
   return {label: label || UNNAMED[item.kind], icon: iconByKind[item.kind]};
 }

@@ -112,7 +112,7 @@ export const SlideRow = memo(
         data-song-slide={slide.id}
         data-slide-index={index}
         data-grid={grid || undefined}
-        tabIndex={grid ? -1 : undefined}
+        tabIndex={-1}
         draggable={!deck.readOnly}
         onFocusCapture={event => {
           if (!isInTextEntry(event.target) || selected) return;
@@ -135,7 +135,8 @@ export const SlideRow = memo(
         onDoubleClick={event => {
           if (
             event.target instanceof Element &&
-            event.target.closest('button') === null
+            event.target.closest('button, textarea, input') === null &&
+            (grid || event.target.closest('[data-editor-thumbnail]') !== null)
           ) {
             onOpen?.(slide.id);
           }
@@ -172,6 +173,7 @@ export const SlideRow = memo(
         )}
         <div
           className={styles.thumbnail}
+          data-editor-thumbnail
           data-state={missingFile === undefined ? undefined : 'warning'}
         >
           <div

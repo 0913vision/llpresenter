@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import type {UiApi} from '@contracts/ipc/ui';
+import {lineBreaksAsSpaces} from '@core/common/singleLineName';
 import {makeSlide} from '@core/slides';
 import {useLabelColors} from '@renderer/features/labels/labels';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
@@ -26,6 +27,8 @@ import {Tooltip} from '@renderer/ui/popups/Tooltip';
 import {BackgroundDrop} from '../slides/BackgroundDrop';
 import {addReason, addSlides} from '../slides/deckCommands';
 import {SlideEditor} from '../slides/SlideEditor';
+import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
+import type {SlideSurfaceMode} from '../slides/rows/useSlideRowWindow';
 import styles from '../slides/SlideEditorHeader.module.css';
 import {SlideInspector} from '../slides/inspector/SlideInspector';
 import {useDeckTiles, type SlideDeck} from '../slides/slideDeck';
@@ -74,9 +77,14 @@ function save(): void {
 
 /**
  * The head of the song editor: the unsaved mark, the title and the saves.
- * The toolbar's 준비 tab leaves the song, so there is no back button.
  */
-function SongHeader(): JSX.Element | null {
+function SongHeader({
+  back,
+  returnTo,
+}: {
+  readonly back: () => void;
+  readonly returnTo: SlideSurfaceMode | undefined;
+}): JSX.Element | null {
   const {draft, library, libraryStatus, pictures, saving, titleFocus} =
     useSongDraft();
   const frame = useRef<HTMLDivElement>(null);
@@ -97,6 +105,9 @@ function SongHeader(): JSX.Element | null {
   const usage = songUsage(library, libraryStatus, draft.song.id);
   return (
     <header className={styles.header}>
+      {returnTo === undefined ? null : (
+        <Button onClick={back}>‹ {viewModeLabel(returnTo)}</Button>
+      )}
       {unsaved ? (
         <Tooltip text="저장하지 않은 변경">
           <span
@@ -113,7 +124,7 @@ function SongHeader(): JSX.Element | null {
           aria-label="곡 제목"
           variant="title"
           block
-          value={draft.song.title}
+          value={lineBreaksAsSpaces(draft.song.title)}
           onChange={editSongTitle}
           readOnly={readOnly || saving}
           title={readOnly ? NEWER_FILE_REASON : undefined}
@@ -217,7 +228,9 @@ export function useSongEditor({
         <SlideEditor
           deck={deck}
           tiles={tiles}
-          header={<SongHeader />}
+          header={(back, returnTo) => (
+            <SongHeader back={back} returnTo={returnTo} />
+          )}
           extraMenu={() => [
             {
               kind: 'item',

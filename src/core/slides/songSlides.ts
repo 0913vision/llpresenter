@@ -1,4 +1,5 @@
 import type {TextImportDraft} from '@core/schema/songs/textImport';
+import {singleLineName} from '@core/common/singleLineName';
 import type {Hymn} from '@core/schema/songs/hymn';
 import type {Slide} from '@core/schema/slides/slide';
 import {isTitleText} from '@core/schema/songs/songTitle';
@@ -37,7 +38,7 @@ function titleOf({lines, titleLineCount: count = 1}: ImportedSlide): SongTitle {
 /** The name of the song that a title slide is of. */
 export function importedSongTitle(slide: ImportedSlide): string {
   const {hymn, title} = titleOf(slide);
-  const name = title.split('\n').join(' ').trim();
+  const name = singleLineName(title);
   if (hymn === null) return name;
   return `${hymnLabel(hymn)} ${name || hymnTitle(hymn)}`;
 }

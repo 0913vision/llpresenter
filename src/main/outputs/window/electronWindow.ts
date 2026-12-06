@@ -1,4 +1,5 @@
 import {BrowserWindow, screen as displays} from 'electron';
+import {singleLineName} from '@core/common/singleLineName';
 import {
   centeredRect,
   sameRect,
@@ -67,7 +68,7 @@ function createBrowserWindow(
     show: false,
     paintWhenInitiallyHidden: true,
     focusable: true,
-    title: screen.name,
+    title: singleLineName(screen.name),
     icon: appIconPath,
     backgroundColor:
       screen.method === 'capture' ? CAPTURE_BACKGROUND : OUTPUT_BACKGROUND,
@@ -386,7 +387,7 @@ export function createElectronOutputWindow(
       log.info('capture window bounds', {screen: screen.id, ...fitted});
       presentation.showCapture(fitted, alwaysOnTop);
     },
-    configure: screen => win.setTitle(screen.name),
+    configure: screen => win.setTitle(singleLineName(screen.name)),
     prepare: (bounds, kind) => {
       if (mode === 'normal' && kind === 'fullscreen') {
         if (process.platform === 'win32') win.setFocusable(false);

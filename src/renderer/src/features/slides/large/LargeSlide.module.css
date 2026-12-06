@@ -31,8 +31,7 @@
   height: var(--empty-box-height) !important;
 }
 
-.picture [data-slide-edit-box][hidden] > *,
-.picture [data-slide-editing] {
+.picture [data-slide-edit-box][hidden] > * {
   visibility: hidden;
 }
 
@@ -50,7 +49,10 @@
   outline: none;
   word-break: keep-all;
   overflow-wrap: break-word;
-  paint-order: stroke fill;
+  /* NOTE(0913vision): The theme draws the text in both modes. The field
+     supplies only the caret, selection and native editing. */
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke-width: 0;
 }
 
 .picture:not([data-box-editing]) .field {

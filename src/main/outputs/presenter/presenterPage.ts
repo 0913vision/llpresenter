@@ -1,4 +1,5 @@
 import {THEME_CANVAS} from '@core/schema/screens/screens';
+import {singleLineName} from '@core/common/singleLineName';
 import {BrowserWindow, type WebContents} from 'electron';
 import type {Rect, Size} from '../../displays/rect';
 import {
@@ -120,7 +121,7 @@ export class PresenterPage {
   }
 
   setTitle(title: string): void {
-    this.win.setTitle(title);
+    this.win.setTitle(singleLineName(title));
   }
 
   crash(): void {

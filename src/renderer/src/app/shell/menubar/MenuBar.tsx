@@ -26,6 +26,7 @@ import {
 import {useOutsideFocus} from './outsideFocus';
 import {windowMenuEntries} from './windowMenuEntries';
 import {useFileMediaImport} from './useFileMediaImport';
+import {singleLineName} from '@core/common/singleLineName';
 import styles from './MenuBar.module.css';
 import {useWindowActive} from './useWindowActive';
 import {WindowControls} from './WindowControls';
@@ -530,7 +531,7 @@ export function MenuBar({
         <HelpMenu control={controlFor(HELP_MENU)} />
       </div>
       <HistoryButtons />
-      <span className={styles.title}>{title}</span>
+      <span className={styles.title}>{singleLineName(title)}</span>
       <WindowControls />
     </div>
   );

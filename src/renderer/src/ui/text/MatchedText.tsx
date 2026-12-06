@@ -1,4 +1,5 @@
 import type {JSX} from 'react';
+import {singleLineName} from '@core/common/singleLineName';
 import {searchMatchRange, searchSnippet} from '@core/search';
 import styles from './MatchedText.module.css';
 
@@ -16,9 +17,10 @@ export function MatchedText({
   readonly query: string;
   readonly className?: string | undefined;
 }): JSX.Element {
-  const match = searchMatchRange(text, query);
-  if (match === null) return <span className={className}>{text}</span>;
-  const shown = searchSnippet(text, match);
+  const line = singleLineName(text);
+  const match = searchMatchRange(line, query);
+  if (match === null) return <span className={className}>{line}</span>;
+  const shown = searchSnippet(line, match);
   return (
     <span className={className}>
       {shown.text.slice(0, shown.match.start)}

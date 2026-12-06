@@ -1,4 +1,5 @@
 import type {JSX, PointerEvent} from 'react';
+import {singleLineName} from '@core/common/singleLineName';
 import {useTooltip} from '../popups/Tooltip';
 
 /** Whether an element's text is cut off with an ellipsis. */
@@ -19,7 +20,8 @@ export function TruncatedText({
   readonly className?: string | undefined;
   readonly id?: string | undefined;
 }): JSX.Element {
-  const {targetProps, tooltip} = useTooltip({text});
+  const name = singleLineName(text);
+  const {targetProps, tooltip} = useTooltip({text: name});
   const onPointerEnter = (event: PointerEvent<HTMLElement>): void => {
     if (isTruncated(event.currentTarget)) targetProps.onPointerEnter(event);
   };
@@ -30,7 +32,7 @@ export function TruncatedText({
       onPointerEnter={onPointerEnter}
       onPointerLeave={targetProps.onPointerLeave}
     >
-      {text}
+      {name}
       {tooltip}
     </span>
   );
