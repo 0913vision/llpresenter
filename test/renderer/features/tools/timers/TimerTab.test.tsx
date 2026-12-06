@@ -75,6 +75,15 @@ it('adds an inline timer at the end after validation and discards a pending row 
   expect(field.getAttribute('aria-invalid')).toBe('true');
   expect(mock.edit).not.toHaveBeenCalled();
   fireEvent.change(field, {target: {value: '04:59'}});
+  field.setSelectionRange(1, 1);
+  fireEvent.keyDown(field, {key: 'ArrowUp'});
+  expect(field.value).toBe('05:59');
+  expect(field.selectionStart).toBe(1);
+  act(() => field.focus());
+  fireEvent.wheel(field, {deltaY: 120});
+  expect(field.value).toBe('04:59');
+  expect(field.selectionStart).toBe(1);
+  field.setSelectionRange(4, 4);
   fireEvent.keyDown(field, {key: 'ArrowUp'});
   expect(field.value).toBe('05:00');
   fireEvent.keyDown(field, {key: 'Enter'});

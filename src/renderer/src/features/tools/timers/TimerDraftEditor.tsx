@@ -1,12 +1,13 @@
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type JSX,
   type KeyboardEvent,
 } from 'react';
-import {MAX_TIMER_SECONDS, type Timer} from '@core/schema/tools/timers';
+import type {Timer} from '@core/schema/tools/timers';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {localDateText, type TimerConfiguration} from '@core/timers';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -15,6 +16,7 @@ import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {
   draftDurationText,
   draftTimerConfiguration,
+  stepTimerTime,
   type TimerDraftKind,
 } from './timerDraftFields';
 import styles from './TimerTab.module.css';
@@ -29,9 +31,7 @@ function initialTime(
     case 'elapsed':
       return timer?.kind === kind ? draftDurationText(timer.start) : '00:00';
     case 'countdownTo':
-      return timer?.kind === kind
-        ? `${timer.date ?? localDateText(new Date())} ${timer.time}`
-        : `${localDateText(new Date())} 12:00`;
+      return timer?.kind === kind ? timer.time : '12:00';
     case 'clock':
       return '';
   }
@@ -64,13 +64,23 @@ export function TimerDraftEditor({
   const [name, setName] = useState(initialName);
   const [originalTime] = useState(() => initialTime(kind, timer));
   const [time, setTime] = useState(originalTime);
+  const [date] = useState(
+    () =>
+      (timer?.kind === 'countdownTo' ? timer.date : undefined) ??
+      localDateText(new Date()),
+  );
   const form = useRef<HTMLFormElement>(null);
+  const timeField = useRef<HTMLInputElement>(null);
+  const pendingStep = useRef<ReturnType<typeof stepTimerTime> | null>(null);
   const pending = useRef(false);
   const overrun =
     timer?.kind === 'countdown' || timer?.kind === 'countdownTo'
       ? (timer.overrun ?? true)
       : true;
-  const {configuration, reason} = draftTimerConfiguration(kind, time, overrun);
+  const {configuration, reason} = draftTimerConfiguration(kind, time, {
+    date,
+    overrun,
+  });
   const trimmedName = name.trim();
   const nameReason =
     trimmedName === ''
@@ -139,31 +149,57 @@ export function TimerDraftEditor({
       save(true);
     }
   };
-  const stepTime = (event: KeyboardEvent<HTMLInputElement>): void => {
+  const stepTime = (input: HTMLInputElement, direction: 1 | -1): boolean => {
+    if (locked || input.selectionStart === null) return false;
+    const field = pendingStep.current ?? {
+      text: input.value,
+      caret: input.selectionStart,
+    };
+    const {configuration} = draftTimerConfiguration(kind, field.text, {
+      date,
+      overrun,
+    });
+    if (!configuration || configuration.kind === 'clock') return false;
+    const next = stepTimerTime(configuration, field, direction);
+    if (next.text === time) {
+      pendingStep.current = null;
+      input.setSelectionRange(next.caret, next.caret);
+    } else {
+      pendingStep.current = next;
+    }
+    setTime(next.text);
+    return true;
+  };
+  useLayoutEffect(() => {
+    const step = pendingStep.current;
+    if (step?.text !== time) return;
+    pendingStep.current = null;
+    timeField.current?.setSelectionRange(step.caret, step.caret);
+  }, [time]);
+  const wheel = useEffectEvent((event: WheelEvent, input: HTMLInputElement) => {
     if (
-      isComposing(event) ||
+      input !== document.activeElement ||
       hasModifier(event) ||
-      (configuration?.kind !== 'countdown' && configuration?.kind !== 'elapsed')
+      event.deltaY === 0
     ) {
       return;
     }
+    if (stepTime(input, event.deltaY < 0 ? 1 : -1)) event.preventDefault();
+  });
+  useEffect(() => {
+    const input = timeField.current;
+    if (!input) return undefined;
+    const listener = (event: WheelEvent): void => wheel(event, input);
+    input.addEventListener('wheel', listener, {passive: false});
+    return () => input.removeEventListener('wheel', listener);
+  }, [kind]);
+  const stepOnKey = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (isComposing(event) || hasModifier(event)) return;
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (locked) return;
-    const seconds =
-      configuration.kind === 'countdown'
-        ? configuration.duration
-        : configuration.start;
-    const step = event.key === 'ArrowUp' ? 1 : -1;
-    setTime(
-      draftDurationText(
-        Math.min(
-          MAX_TIMER_SECONDS,
-          Math.max(kind === 'elapsed' ? 0 : 1, seconds + step),
-        ),
-      ),
-    );
+    if (stepTime(event.currentTarget, event.key === 'ArrowUp' ? 1 : -1)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
   return (
     <form
@@ -192,18 +228,19 @@ export function TimerDraftEditor({
       />
       {kind === 'clock' ? null : (
         <TextField
+          ref={timeField}
           block
           size="sm"
           numeric
           aria-label="시간"
           value={time}
           onChange={setTime}
-          className={kind === 'countdownTo' ? undefined : styles.timeField}
+          className={styles.timeField}
           readOnly={locked}
-          placeholder={kind === 'countdownTo' ? 'YYYY-MM-DD HH:mm' : 'mm:ss'}
+          placeholder={kind === 'countdownTo' ? 'HH:mm' : 'mm:ss'}
           invalid={reason !== undefined}
           invalidReason={reason}
-          onKeyDown={stepTime}
+          onKeyDown={stepOnKey}
         />
       )}
     </form>
