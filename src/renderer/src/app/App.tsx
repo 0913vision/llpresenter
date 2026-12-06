@@ -69,6 +69,7 @@ import {ServicePictures} from './ServicePictures';
 import {BibleInsertionReview} from '@renderer/features/bible/split/BibleInsertionReview';
 import {LoadReadiness, LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import {useShow} from '@renderer/session/show/showStore';
+import {NotesDraftPublisher} from './notesDraft/NotesDraftPublisher';
 
 function noSubscription(): () => void {
   return () => undefined;
@@ -86,6 +87,9 @@ export function App(props: AppProps): JSX.Element {
   return (
     <PanelFailureContext value={logPanelFailure}>
       <LoadReadinessContext value={readiness}>
+        {import.meta.env.VITE_NOTES_DRAFT === 'a' ? (
+          <NotesDraftPublisher />
+        ) : null}
         <AppContent {...props} readiness={readiness} />
       </LoadReadinessContext>
     </PanelFailureContext>

@@ -23,7 +23,6 @@ import {
   loadUiState,
 } from '@renderer/app/shell/columns/loadColumnWidthStore';
 import {App} from './App';
-import {NotesDraftPublisher} from './notesDraft/NotesDraftPublisher';
 import {ControlSession} from './controlSession';
 import {startRemoteControl} from './remoteControl';
 import {logUncaughtErrors} from './uncaughtErrors';
@@ -160,9 +159,6 @@ async function start(container: HTMLElement): Promise<void> {
   lifecycle.root = createRoot(container);
   lifecycle.root.render(
     <StrictMode>
-      {import.meta.env.VITE_NOTES_DRAFT === 'a' ? (
-        <NotesDraftPublisher />
-      ) : null}
       <App
         columnWidthStore={columnWidthStore}
         session={session}

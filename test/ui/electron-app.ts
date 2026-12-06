@@ -28,7 +28,10 @@ async function withAppLog(
   const log = await readFile(join(data, 'logs', 'main.log'), 'utf8').catch(
     (cause: unknown) => `(no main.log: ${String(cause)})`,
   );
-  const windows = app.windows().map(window => window.url());
+  const windows = app.windows().map(window => {
+    const url = window.url();
+    return url.startsWith('data:') ? 'data: (inline page)' : url;
+  });
   const tail = log.split('\n').slice(-LOG_TAIL_LINES).join('\n');
   return new Error(
     [
@@ -44,6 +47,24 @@ async function withAppLog(
 const BUILD_TIMEOUT = 120_000;
 const START_TIMEOUT = 60_000;
 const POLL_TIMEOUT = 30_000;
+
+async function mountedControl(
+  app: Pick<ElectronApplication, 'windows'>,
+): Promise<Page | undefined> {
+  const page = app
+    .windows()
+    .findLast(
+      window => window.url().endsWith('/index.html') && !window.isClosed(),
+    );
+  if (page === undefined) return undefined;
+  try {
+    const menus = await page.locator('[role="menubar"]').count();
+    return menus > 0 && !page.isClosed() ? page : undefined;
+  } catch (error: unknown) {
+    if (page.isClosed()) return undefined;
+    throw error;
+  }
+}
 
 /** Builds and starts the real app with a private data directory and no visible windows. */
 export async function offscreenApp(): Promise<{
@@ -130,34 +151,26 @@ export async function offscreenApp(): Promise<{
     app = current;
     launcher = current.process();
     const launched = performance.now();
-    await expect
-      .poll(
-        () =>
-          current
-            .windows()
-            .some(window => window.url().endsWith('/index.html')),
-        {timeout: POLL_TIMEOUT},
-      )
-      .toBe(true);
-    const page = current
-      .windows()
-      .find(window => window.url().endsWith('/index.html'));
-    if (page === undefined) throw new Error('Control window not found');
-    const windowed = performance.now();
-    // NOTE(0913vision): The window exists before React has mounted, so wait for
-    // the menu bar, the first thing every control window draws. A test that
-    // starts the control window in another state, such as a recovery or error
-    // screen, must not use this `start()` unchanged.
+    let page: Page | undefined;
+    // NOTE(0913vision): Graphics recovery can replace the control window while
+    // the app starts. Find the current window and check its menu on each poll.
     try {
-      await page
-        .locator('[role="menubar"]')
-        .waitFor({state: 'attached', timeout: POLL_TIMEOUT});
+      await expect
+        .poll(
+          async () => {
+            page = await mountedControl(current);
+            return page !== undefined;
+          },
+          {timeout: POLL_TIMEOUT},
+        )
+        .toBe(true);
     } catch (error: unknown) {
       throw await withAppLog(error, data, current);
     }
+    if (page === undefined) throw new Error('Control window not found');
     const mounted = performance.now();
     console.info(
-      `ui start: launch ${Math.round(launched - began)} ms, window ${Math.round(windowed - launched)} ms, menu bar ${Math.round(mounted - windowed)} ms`,
+      `ui start: launch ${Math.round(launched - began)} ms, control mounted ${Math.round(mounted - launched)} ms later`,
     );
     expect(
       await current.evaluate(({BrowserWindow}) =>
