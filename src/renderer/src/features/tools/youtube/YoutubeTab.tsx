@@ -13,9 +13,17 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
+import {BroadcastDraftMenu} from './BroadcastDraftMenu';
 import styles from './YoutubeTab.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
+
+const draftSwitch: unknown = import.meta.env.VITE_YT_EDIT_DRAFT;
+const DRAFT_MODE =
+  import.meta.env.MODE === 'development' &&
+  (draftSwitch === 'a' || draftSwitch === 'b')
+    ? draftSwitch
+    : undefined;
 
 function DetailsButton(): JSX.Element {
   return (
@@ -90,11 +98,38 @@ function BroadcastRows(props: RowsProps): JSX.Element {
   const {service, state} = props;
   const actions = useBroadcastActions();
   const [nextBroadcast, setNextBroadcast] = useState<string>();
+  const [draftTitle, setDraftTitle] = useState<{id: string; title: string}>();
   const current =
     state.serviceId === service.id ? state.broadcastId : undefined;
+  const existing =
+    current && current !== nextBroadcast && actions.pending !== 'create';
+  const canDelete = ['created', 'ready', 'complete'].some(
+    status => status === state.lifecycle,
+  );
   return (
-    <PropertyGroup title="방송 정보" action={<DetailsButton />}>
-      {current && current !== nextBroadcast && actions.pending !== 'create' ? (
+    <PropertyGroup
+      title="방송 정보"
+      action={
+        DRAFT_MODE && existing ? (
+          <span className={styles.actions}>
+            <DetailsButton />
+            <BroadcastDraftMenu
+              title={
+                (draftTitle?.id === current ? draftTitle.title : state.title) ??
+                ''
+              }
+              deleteReason={
+                canDelete ? undefined : '방송을 종료한 후 삭제하십시오.'
+              }
+              onDelete={() => setNextBroadcast(current)}
+            />
+          </span>
+        ) : (
+          <DetailsButton />
+        )
+      }
+    >
+      {existing ? (
         <ExistingBroadcast
           key={current}
           service={service}
@@ -103,6 +138,8 @@ function BroadcastRows(props: RowsProps): JSX.Element {
           broadcastId={current}
           actions={actions}
           onNew={() => setNextBroadcast(current)}
+          draftMode={DRAFT_MODE}
+          onDraftTitleSaved={title => setDraftTitle({id: current, title})}
         />
       ) : (
         <NewBroadcast {...props} actions={actions} />

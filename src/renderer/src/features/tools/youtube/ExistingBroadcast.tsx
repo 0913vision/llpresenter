@@ -14,6 +14,10 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
+import {
+  BroadcastEditDraft,
+  type BroadcastDraftMode,
+} from './BroadcastEditDraft';
 import {invalidMetadata} from './broadcastMetadata';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
@@ -70,6 +74,8 @@ export function ExistingBroadcast({
   broadcastId,
   actions,
   onNew,
+  draftMode,
+  onDraftTitleSaved,
 }: {
   readonly service: Service;
   readonly state: YoutubeState;
@@ -77,6 +83,8 @@ export function ExistingBroadcast({
   readonly broadcastId: string;
   readonly actions: BroadcastActions;
   readonly onNew: () => void;
+  readonly draftMode?: BroadcastDraftMode | undefined;
+  readonly onDraftTitleSaved: (title: string) => void;
 }): JSX.Element {
   const {request} = connection;
   const {pending, perform, copied} = actions;
@@ -120,58 +128,69 @@ export function ExistingBroadcast({
 
   return (
     <>
-      <MetadataRows
-        {...{title, description}}
-        setTitle={setTitle}
-        setDescription={setDescription}
-        disabled={busy || ended || !canUpdate}
-      />
-      <YoutubePrivacy
-        value={state.privacy}
-        disabled={busy || ended || state.privacy === undefined}
-        size="sm"
-        onChange={privacy => {
-          perform(
-            'privacy',
-            () => request({kind: 'updatePrivacy', broadcastId, privacy}),
-            {success: '공개 범위를 변경했습니다.'},
-          );
-        }}
-      />
-      {(dirty || pending === 'saveMetadata') && canUpdate && !ended ? (
-        <PropertyRow label="방송 정보">
-          {({controlId}) => (
-            <BroadcastButton
-              id={controlId}
-              label="저장"
-              pending={pending === 'saveMetadata'}
-              disabled={busy || invalidMetadata(title, description)}
-              onClick={() => {
-                const {privacy} = state;
-                if (!privacy) return;
-                perform(
-                  'saveMetadata',
-                  async () => {
-                    const saved = await request({
-                      kind: 'updateBroadcast',
-                      broadcastId,
-                      title: title.trim(),
-                      description,
-                      privacy,
-                    });
-                    if (saved) {
-                      setTitle(undefined);
-                      setDescription(undefined);
-                    }
-                    return saved;
-                  },
-                  {success: '방송 정보를 저장했습니다.'},
-                );
-              }}
-            />
-          )}
-        </PropertyRow>
-      ) : null}
+      {draftMode ? (
+        <BroadcastEditDraft
+          mode={draftMode}
+          state={state}
+          disabled={busy || ended || !canUpdate}
+          onTitleSaved={onDraftTitleSaved}
+        />
+      ) : (
+        <>
+          <MetadataRows
+            {...{title, description}}
+            setTitle={setTitle}
+            setDescription={setDescription}
+            disabled={busy || ended || !canUpdate}
+          />
+          <YoutubePrivacy
+            value={state.privacy}
+            disabled={busy || ended || state.privacy === undefined}
+            size="sm"
+            onChange={privacy => {
+              perform(
+                'privacy',
+                () => request({kind: 'updatePrivacy', broadcastId, privacy}),
+                {success: '공개 범위를 변경했습니다.'},
+              );
+            }}
+          />
+          {(dirty || pending === 'saveMetadata') && canUpdate && !ended ? (
+            <PropertyRow label="방송 정보">
+              {({controlId}) => (
+                <BroadcastButton
+                  id={controlId}
+                  label="저장"
+                  pending={pending === 'saveMetadata'}
+                  disabled={busy || invalidMetadata(title, description)}
+                  onClick={() => {
+                    const {privacy} = state;
+                    if (!privacy) return;
+                    perform(
+                      'saveMetadata',
+                      async () => {
+                        const saved = await request({
+                          kind: 'updateBroadcast',
+                          broadcastId,
+                          title: title.trim(),
+                          description,
+                          privacy,
+                        });
+                        if (saved) {
+                          setTitle(undefined);
+                          setDescription(undefined);
+                        }
+                        return saved;
+                      },
+                      {success: '방송 정보를 저장했습니다.'},
+                    );
+                  }}
+                />
+              )}
+            </PropertyRow>
+          ) : null}
+        </>
+      )}
       <PropertyValue
         label="방송 링크"
         value={link ?? ''}
@@ -231,7 +250,7 @@ export function ExistingBroadcast({
             <div id={controlId} className={styles.actions}>
               <BroadcastButton
                 label="방송 시작"
-                variant="primary"
+                variant={draftMode === 'a' ? 'secondary' : 'primary'}
                 pending={pending === 'start'}
                 disabled={
                   busy ||
