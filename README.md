@@ -7,6 +7,7 @@ it from scratch on the `main` branch. The 2024 code is kept as the tag
 more than features.
 
 - Feature spec: [`docs/spec/`](docs/spec/)
+- [플러그인 개발 가이드](docs/plugins/README.md)
 - Design system: [`design/`](design/)
 - Stack and quality bar: [`docs/TECH.md`](docs/TECH.md)
 - How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md)

@@ -1,5 +1,7 @@
 # Plugins
 
+[플러그인 개발 가이드](../plugins/README.md)
+
 A plugin is a small program the operator adds to the app, as with OBS plugins,
 to reach another program (the first one: a church media server). The operator
 opens its 조작 창 from the 플러그인 menu. A plugin can also run without a
