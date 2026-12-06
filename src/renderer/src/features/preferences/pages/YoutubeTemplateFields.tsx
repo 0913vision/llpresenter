@@ -16,6 +16,7 @@ interface TemplateFieldsProps {
   readonly template: YoutubeTemplate;
   readonly snapshot: WorshipSnapshot;
   readonly disabled: boolean;
+  readonly placement?: 'preferences' | 'tools' | undefined;
   readonly onChange: (change: Partial<YoutubeTemplate>) => void;
 }
 
@@ -23,6 +24,7 @@ export function YoutubeTemplateFields({
   template,
   snapshot,
   disabled,
+  placement,
   onChange,
 }: TemplateFieldsProps): JSX.Element {
   const variables = templateVariables(snapshot.sections);
@@ -30,6 +32,7 @@ export function YoutubeTemplateFields({
   return (
     <>
       <TemplateField
+        placement={placement}
         label="방송 제목"
         value={template.title}
         preview={fillTemplate(template.title, snapshot).trim()}
@@ -39,6 +42,7 @@ export function YoutubeTemplateFields({
         variables={variables}
       />
       <TemplateField
+        placement={placement}
         label="방송 설명"
         value={template.description}
         preview={fillTemplate(template.description, snapshot)}
@@ -49,6 +53,7 @@ export function YoutubeTemplateFields({
         multiline
       />
       <TemplateField
+        placement={placement}
         label="카톡 문구"
         value={kakaoMessage}
         preview={fillTemplate(kakaoMessage, snapshot)}

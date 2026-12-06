@@ -7,6 +7,11 @@ export const youtubePrivacySchema = v.picklist([
   'private',
 ]);
 export const youtubeLatencySchema = v.picklist(['normal', 'low', 'ultraLow']);
+export const youtubeCaptionsSchema = v.picklist([
+  'closedCaptionsDisabled',
+  'closedCaptionsEmbedded',
+  'closedCaptionsHttpPost',
+]);
 export const youtubeLifecycleSchema = v.picklist([
   'created',
   'ready',
@@ -46,6 +51,9 @@ export const broadcastDetailFields = {
   autoStart: v.boolean(),
   autoStop: v.boolean(),
   dvr: v.boolean(),
+  captions: v.exactOptional(youtubeCaptionsSchema),
+  recordFromStart: v.exactOptional(v.boolean()),
+  embed: v.exactOptional(v.boolean()),
 };
 export const broadcastDetailsSchema = v.object(broadcastDetailFields);
 export type BroadcastDetails = v.InferOutput<typeof broadcastDetailsSchema>;
@@ -91,6 +99,9 @@ export const broadcastSettingsSchema = v.object({
   autoStart: v.boolean(),
   autoStop: v.boolean(),
   dvr: v.boolean(),
+  captions: broadcastDetailFields.captions,
+  recordFromStart: broadcastDetailFields.recordFromStart,
+  embed: broadcastDetailFields.embed,
   scheduleTime: v.pipe(v.string(), v.isoTimestamp()),
 });
 

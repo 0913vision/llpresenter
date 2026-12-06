@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {followLatest} from '@core/common/followLatest';
 import type {
   YoutubeCommand,
+  YoutubeReply,
   YoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
@@ -13,6 +14,7 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
   const api = window.llp?.youtube;
   const [state, setState] = useState<YoutubeState | undefined>(prepared?.state);
   const [reason, setReason] = useState(prepared?.reason);
+  const [handledReason, setHandledReason] = useState<string>();
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const pushCount = useRef(0);
@@ -34,25 +36,40 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
     );
   }, [api]);
 
-  async function request(command: YoutubeCommand): Promise<boolean> {
-    if (!api || inFlight.current) return false;
+  async function execute(
+    command: YoutubeCommand,
+    feedback: 'global' | 'form',
+  ): Promise<Omit<YoutubeReply, 'state'> & {readonly state?: YoutubeState}> {
+    if (!api || inFlight.current) return {ok: false, reason: COMMAND_FAILED};
     inFlight.current = true;
     setBusy(true);
     setReason(undefined);
+    setHandledReason(undefined);
     const before = pushCount.current;
     try {
       const reply = await api.command(command);
       if (pushCount.current === before) setState(reply.state);
-      if (!reply.ok) setReason(reply.reason ?? COMMAND_FAILED);
-      return reply.ok;
+      if (reply.ok) return reply;
+      const reason = reply.reason ?? COMMAND_FAILED;
+      if (feedback === 'form') setHandledReason(reason);
+      else setReason(reason);
+      return {...reply, reason};
     } catch (error) {
       logFailure(window.llp, 'YouTube command failed', error);
-      setReason(COMMAND_FAILED);
-      return false;
+      if (feedback === 'global') setReason(COMMAND_FAILED);
+      return {ok: false, reason: COMMAND_FAILED};
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
+  }
+
+  async function request(command: YoutubeCommand): Promise<boolean> {
+    return (await execute(command, 'global')).ok;
+  }
+
+  function requestWithFeedback(command: YoutubeCommand) {
+    return execute(command, 'form');
   }
 
   function run(command: YoutubeCommand, onSaved?: () => void): void {
@@ -65,5 +82,13 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
       );
   }
 
-  return {state, reason: reason ?? state?.reason, busy, request, run};
+  const currentReason = reason ?? state?.reason;
+  return {
+    state,
+    reason: currentReason === handledReason ? undefined : currentReason,
+    busy,
+    request,
+    requestWithFeedback,
+    run,
+  };
 }

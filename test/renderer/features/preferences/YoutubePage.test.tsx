@@ -23,7 +23,10 @@ import type {
   YoutubeReply,
   YoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
-import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
+import {
+  DEFAULT_BROADCAST_DETAILS,
+  YOUTUBE_DESCRIPTION_TEMPLATE_MAX,
+} from '@core/schema/youtube/youtube';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {YoutubePage} from '@renderer/features/preferences/pages/YoutubePage';
 
@@ -62,13 +65,16 @@ function mount(
           ? {ok: true, state: {...state, categories: catalog}}
           : {ok: false, state};
       }
-      if (request.kind === 'saveDetails') {
+      if (request.kind === 'saveBroadcastOptions') {
         state = {
           ...state,
           details: {
             ...(state.details ?? DEFAULT_BROADCAST_DETAILS),
             ...request.details,
           },
+          ...(request.thumbnail === undefined
+            ? {}
+            : {thumbnailName: request.thumbnail?.name}),
         };
       }
       return {ok: true, state};
@@ -151,28 +157,49 @@ it('inserts an open service section variable and previews the title from the ser
   const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {
     name: '방송 설명',
   });
+  const template = screen.getByRole('group', {name: '방송 템플릿'});
+  expect(within(template).getAllByText('미리보기')).toHaveLength(3);
+  for (const name of ['방송 제목', '방송 설명', '카톡 문구']) {
+    const field = within(template).getByRole('textbox', {name});
+    const preview = within(template).getByRole('status', {
+      name: `${name} 미리보기`,
+    });
+    expect(preview.tagName).toBe('OUTPUT');
+    expect(preview.getAttribute('for')).toBe(field.id);
+  }
   expect(
     screen.getByRole('status', {name: '방송 제목 미리보기'}).textContent,
   ).toBe('첫 줄 둘째 줄');
+  expect(
+    screen.getByRole('status', {name: '카톡 문구 미리보기'}).textContent,
+  ).toBe('');
+  const insert = screen.getByRole('button', {name: '방송 설명 변수 삽입'});
+  const fullDescription = 'x'.repeat(YOUTUBE_DESCRIPTION_TEMPLATE_MAX);
+  fireEvent.change(description, {target: {value: fullDescription}});
   description.setSelectionRange(1, 1);
-  await userEvent.click(
-    screen.getByRole('button', {name: '방송 설명 변수 삽입'}),
-  );
+  await userEvent.click(insert);
+  await userEvent.click(screen.getByRole('menuitem', {name: '{말씀 후.0}'}));
+  expect(description.value).toBe(fullDescription);
   expect(
-    screen.getByRole('menuitemradio', {name: '{말씀 후.*}'}),
-  ).toBeDefined();
-  expect(screen.queryByRole('menuitemradio', {name: '{찬양 목록}'})).toBeNull();
-  expect(
-    screen.queryByRole('menuitemradio', {name: '{마지막 찬양}'}),
-  ).toBeNull();
-  await userEvent.click(
-    screen.getByRole('menuitemradio', {name: '{말씀 후.0}'}),
-  );
-  expect(description.value).toBe('[{말씀 후.0}]');
+    screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
+  ).toBe(fullDescription);
+
+  fireEvent.change(description, {target: {value: '[기존]'}});
+  description.setSelectionRange(1, 3);
+  await userEvent.click(insert);
+  expect(screen.getByRole('menuitem', {name: '{말씀 후.*}'})).toBeDefined();
+  expect(screen.queryByRole('menuitem', {name: '{찬양 목록}'})).toBeNull();
+  expect(screen.queryByRole('menuitem', {name: '{마지막 찬양}'})).toBeNull();
+  const variable = '{말씀 후.0}';
+  await userEvent.click(screen.getByRole('menuitem', {name: variable}));
+  expect(description.value).toBe(`[${variable}]`);
+  expect(document.activeElement).toBe(description);
+  expect(description.selectionStart).toBe(1 + variable.length);
+  expect(description.selectionEnd).toBe(description.selectionStart);
   expect(
     screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
   ).toBe('[첫 곡]');
-  await userEvent.click(screen.getByRole('button', {name: '템플릿 저장'}));
+  await userEvent.click(within(template).getByRole('button', {name: '저장'}));
   expect(edit).toHaveBeenCalledWith({
     type: 'service.update',
     baseRevision: 1,
@@ -292,76 +319,116 @@ it.each([
   },
 );
 
-it('loads named categories and applies every broadcast detail as it changes', async () => {
+it('saves the edited broadcast settings and thumbnail together for the named broadcast', async () => {
   const {command, container} = mount({
     ...SIGNED_IN,
+    broadcastId: 'broadcast',
+    lifecycle: 'ready',
+    title: '방송 A',
     thumbnailName: 'previous.png',
   });
+  await screen.findByText('‘방송 A’ 및 새 방송 기본값');
   await screen.findByText('인물 및 블로그');
   expect(command).toHaveBeenCalledWith({kind: 'listCategories'});
+  const settings = within(screen.getByRole('group', {name: '방송 설정'}));
+  const save = settings.getByRole('button', {name: '저장'});
+  expect(save.getAttribute('aria-disabled')).toBe('true');
+  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+  expect(settings.getByText('변경됨')).toBeDefined();
+  await userEvent.click(settings.getByRole('button', {name: '되돌리기'}));
+  expect(settings.queryByText('변경됨')).toBeNull();
+  expect(
+    settings
+      .getByRole('switch', {name: 'DVR 사용'})
+      .getAttribute('aria-checked'),
+  ).toBe('true');
+
   await userEvent.click(screen.getByRole('button', {name: '카테고리'}));
   await userEvent.click(
     screen.getByRole('menuitemradio', {name: '엔터테인먼트'}),
   );
-  expect(command).toHaveBeenLastCalledWith({
-    kind: 'saveDetails',
-    details: {category: '24'},
-  });
-  expect(await screen.findByText('엔터테인먼트')).toBeDefined();
-  await userEvent.click(screen.getByRole('button', {name: '지연 시간'}));
+  await userEvent.click(settings.getByRole('button', {name: '지연 시간'}));
   await userEvent.click(screen.getByRole('menuitemradio', {name: '매우 짧음'}));
-  expect(command).toHaveBeenLastCalledWith({
-    kind: 'saveDetails',
-    details: {latency: 'ultraLow'},
-  });
-  for (const [name, details] of [
-    ['아동용 영상인가요?', {madeForKids: true}],
-    ['자동 시작 사용', {autoStart: true}],
-    ['자동 중단 사용', {autoStop: true}],
-    ['DVR 사용', {dvr: false}],
-  ] as const) {
-    await userEvent.click(screen.getByRole('checkbox', {name}));
-    expect(command).toHaveBeenLastCalledWith({kind: 'saveDetails', details});
-  }
-  expect(
-    within(screen.getByRole('group', {name: '방송 설정'})).queryByRole(
-      'button',
-      {name: '저장'},
-    ),
-  ).toBeNull();
+  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+
   const fileInput =
     container.querySelector<HTMLInputElement>('input[type=file]');
   if (!fileInput) throw new Error('Expected thumbnail file input');
   fireEvent.change(fileInput, {
     target: {files: [new File(['invalid'], 'bad.gif', {type: 'image/gif'})]},
   });
-  expect(screen.getByRole('alert').textContent).toContain('PNG');
-  expect(
-    command.mock.calls.some(([request]) => request.kind === 'saveThumbnail'),
-  ).toBe(false);
-  await act(async () => {
-    fireEvent.change(fileInput, {
-      target: {
-        files: [
-          new File(
-            [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
-            'image.png',
-            {type: 'image/png'},
-          ),
-        ],
-      },
-    });
+  expect(settings.getByRole('alert').textContent).toContain('PNG');
+  expect(settings.getByText('previous.png')).toBeDefined();
+  fireEvent.change(fileInput, {
+    target: {
+      files: [
+        new File(
+          [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+          'image.png',
+          {type: 'image/png'},
+        ),
+      ],
+    },
   });
+  expect(settings.getByText('image.png')).toBeDefined();
+  expect(settings.getAllByText('변경됨')).toHaveLength(4);
+  expect(
+    command.mock.calls.some(
+      ([request]) => request.kind === 'saveBroadcastOptions',
+    ),
+  ).toBe(false);
+
+  await userEvent.click(save);
   await waitFor(() =>
     expect(command).toHaveBeenCalledWith({
-      kind: 'saveThumbnail',
+      kind: 'saveBroadcastOptions',
+      broadcastId: 'broadcast',
+      details: {category: '24', latency: 'ultraLow', dvr: false},
       thumbnail: {name: 'image.png', mime: 'image/png', data: 'iVBORw0KGgo='},
     }),
   );
-  await userEvent.click(screen.getByRole('button', {name: '삭제'}));
-  expect(command).toHaveBeenCalledWith({
-    kind: 'saveThumbnail',
-    thumbnail: null,
+  expect(await settings.findByText('저장했습니다.')).toBeDefined();
+  expect(settings.queryByText('변경됨')).toBeNull();
+});
+
+it('keeps refused options editable after a partial save', async () => {
+  const {command} = mount(
+    {
+      ...SIGNED_IN,
+      broadcastId: 'broadcast',
+      lifecycle: 'ready',
+      title: '방송 A',
+    },
+    null,
+  );
+  await screen.findByText('‘방송 A’ 및 새 방송 기본값');
+  const settings = within(screen.getByRole('group', {name: '방송 설정'}));
+  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+  await userEvent.click(
+    settings.getByRole('switch', {name: '아동용 영상인가요?'}),
+  );
+  command.mockResolvedValueOnce({
+    ok: false,
+    reason: '일부 설정을 저장했습니다. 아동용 영상 변경이 거부되었습니다.',
+    state: {
+      ...SIGNED_IN,
+      broadcastId: 'broadcast',
+      lifecycle: 'ready',
+      title: '방송 A',
+      details: {...DEFAULT_BROADCAST_DETAILS, dvr: false},
+    },
+  });
+  const save = settings.getByRole('button', {name: '저장'});
+  await userEvent.click(save);
+  expect((await settings.findByRole('alert')).textContent).toContain(
+    '거부되었습니다.',
+  );
+  expect(settings.getAllByText('변경됨')).toHaveLength(1);
+  await userEvent.click(save);
+  expect(command).toHaveBeenLastCalledWith({
+    kind: 'saveBroadcastOptions',
+    broadcastId: 'broadcast',
+    details: {madeForKids: true},
   });
 });
 
@@ -392,11 +459,11 @@ it.each([
     } else expect(command).not.toHaveBeenCalled();
     await userEvent.click(category);
     expect(screen.queryByRole('menu', {name: '카테고리'})).toBeNull();
-    await userEvent.click(
-      screen.getByRole('checkbox', {name: '자동 시작 사용'}),
-    );
+    await userEvent.click(screen.getByRole('switch', {name: '자동 시작 사용'}));
+    await userEvent.click(screen.getByRole('button', {name: '저장'}));
     expect(command).toHaveBeenCalledWith({
-      kind: 'saveDetails',
+      kind: 'saveBroadcastOptions',
+      broadcastId: null,
       details: {autoStart: true},
     });
   },

@@ -30,6 +30,38 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('validates targeted broadcast option updates and deletion', () => {
+    const options = {
+      kind: 'saveBroadcastOptions',
+      broadcastId: 'broadcast',
+      details: {captions: 'closedCaptionsEmbedded', recordFromStart: false},
+    };
+    expect(parseYoutubeCommand(options)).toEqual({ok: true, value: options});
+    expect(
+      parseYoutubeCommand({
+        ...options,
+        broadcastId: null,
+        details: {embed: false},
+      }).ok,
+    ).toBe(true);
+    expect(
+      parseYoutubeCommand({...options, details: {captions: 'unknown'}}).ok,
+    ).toBe(false);
+    expect(
+      parseYoutubeCommand({...options, details: {recordFromStart: 'false'}}).ok,
+    ).toBe(false);
+    expect(parseYoutubeCommand({...options, details: {}}).ok).toBe(false);
+    expect(
+      parseYoutubeCommand({kind: options.kind, broadcastId: null}).ok,
+    ).toBe(false);
+    expect(
+      parseYoutubeCommand({kind: 'deleteBroadcast', broadcastId: 'broadcast'})
+        .ok,
+    ).toBe(true);
+    expect(
+      parseYoutubeCommand({kind: 'deleteBroadcast', broadcastId: ''}).ok,
+    ).toBe(false);
+  });
   it('accepts only key and server copy commands', () => {
     for (const field of ['key', 'server']) {
       const command = {kind: 'copyStream', field};

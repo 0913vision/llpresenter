@@ -1,25 +1,22 @@
-import {useEffect, useRef, useState, type JSX} from 'react';
+import {useEffect, useState, type JSX} from 'react';
 import {
   DEFAULT_BROADCAST_DETAILS,
   type BroadcastDetails,
 } from '@core/schema/youtube/youtube';
-import {
-  THUMBNAIL_MAX_BYTES,
-  type YoutubeState,
-} from '@core/schema/youtube/youtubeIpc';
+import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {logFailure} from '@renderer/platform/logFailure';
 import {Button} from '@renderer/ui/buttons/Button';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
+import {Switch} from '@renderer/ui/choices/Switch';
 import {
-  PropertyControl,
   PropertyGroup,
-  PropertyRow,
   PropertyValue,
   type PropertyControlIds,
 } from '@renderer/ui/panels/PropertyRow';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import type {useYoutube} from './useYoutube';
+import {YoutubeEditRow, YoutubeSaveRow} from './YoutubeEditRow';
+import {readYoutubeThumbnail, YoutubeThumbnail} from './YoutubeThumbnail';
 import styles from './YoutubePage.module.css';
 
 const LATENCIES = [
@@ -27,82 +24,231 @@ const LATENCIES = [
   {value: 'low', label: '짧음'},
   {value: 'ultraLow', label: '매우 짧음'},
 ] as const;
-const CHECKS = [
+const CAPTIONS = [
+  {value: 'closedCaptionsDisabled', label: '사용 안 함'},
+  {value: 'closedCaptionsEmbedded', label: '영상에 포함'},
+  {value: 'closedCaptionsHttpPost', label: 'HTTP 전송'},
+] as const;
+const SWITCHES = [
   ['madeForKids', '아동용 영상인가요?'],
   ['autoStart', '자동 시작 사용'],
   ['autoStop', '자동 중단 사용'],
   ['dvr', 'DVR 사용'],
+  ['recordFromStart', '시작부터 녹화'],
+  ['embed', '퍼가기 허용'],
+] as const;
+const OPTION_KEYS = [
+  'category',
+  'latency',
+  'captions',
+  ...SWITCHES.map(([key]) => key),
 ] as const;
 
 type Connection = ReturnType<typeof useYoutube>;
-
-export function YoutubeDefaults({
-  connection,
-  prepared,
-}: {
+interface DefaultsProps {
   readonly connection: Connection;
   readonly prepared?: PreparedYoutubePage | undefined;
-}): JSX.Element {
-  const {state, busy, run} = connection;
-  const details = state?.details ?? DEFAULT_BROADCAST_DETAILS;
-  const disabled = busy || !state;
-  const save = (changes: Partial<BroadcastDetails>): void => {
-    run({kind: 'saveDetails', details: changes});
+}
+
+function changedOptions(
+  edits: Partial<BroadcastDetails>,
+  saved: BroadcastDetails,
+): Partial<BroadcastDetails> {
+  return Object.fromEntries(
+    OPTION_KEYS.filter(
+      key => edits[key] !== undefined && edits[key] !== saved[key],
+    ).map(key => [key, edits[key]] as const),
+  );
+}
+
+export function YoutubeDefaults(props: DefaultsProps): JSX.Element {
+  const {state} = props.connection;
+  const broadcastId = state?.signedIn ? (state.broadcastId ?? null) : null;
+  const key = state?.signedIn
+    ? JSON.stringify([state.clientId, broadcastId])
+    : 'signed-out';
+  return <BroadcastOptions key={key} {...props} broadcastId={broadcastId} />;
+}
+
+function BroadcastOptions({
+  connection,
+  prepared,
+  broadcastId,
+}: DefaultsProps & {readonly broadcastId: string | null}): JSX.Element {
+  const {state, busy, requestWithFeedback} = connection;
+  const [edits, setEdits] = useState<Partial<BroadcastDetails>>({});
+  const [thumbnail, setThumbnail] = useState<File | null>();
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{error?: string}>();
+  const saved: BroadcastDetails = {
+    captions: 'closedCaptionsDisabled',
+    recordFromStart: true,
+    embed: true,
+    ...(state?.details ?? DEFAULT_BROADCAST_DETAILS),
   };
+  const values = {...saved, ...edits};
+  const changes = changedOptions(edits, saved);
+  const changed = Object.keys(changes).length > 0;
+  const thumbnailChanged = thumbnail !== undefined;
+  const dirty = changed || thumbnailChanged;
+  const disabled = busy || saving || !state;
+  const target =
+    broadcastId === null
+      ? '새 방송 기본값'
+      : `‘${state?.title ?? broadcastId}’ 및 새 방송 기본값`;
+
+  function change(value: Partial<BroadcastDetails>): void {
+    setEdits(previous => ({...previous, ...value}));
+    setResult(undefined);
+  }
+
+  async function save(): Promise<void> {
+    if (disabled || !dirty) return;
+    setSaving(true);
+    setResult(undefined);
+    try {
+      const image =
+        thumbnail instanceof File
+          ? await readYoutubeThumbnail(thumbnail)
+          : thumbnail;
+      const reply = await requestWithFeedback({
+        kind: 'saveBroadcastOptions',
+        broadcastId,
+        ...(changed ? {details: changes} : {}),
+        ...(image !== undefined ? {thumbnail: image} : {}),
+      });
+      if (reply.ok || reply.thumbnailSaved) setThumbnail(undefined);
+      if (reply.ok) {
+        setEdits({});
+        setResult({});
+      } else {
+        setEdits(changedOptions(changes, reply.state?.details ?? saved));
+        setResult({error: reply.reason ?? '방송 설정을 저장하지 못했습니다.'});
+      }
+    } catch (cause) {
+      logFailure(window.llp, 'Could not read the YouTube thumbnail', cause);
+      setResult({error: '미리보기 이미지를 열지 못했습니다.'});
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <PropertyGroup title="방송 설정">
-      <PropertyRow label="카테고리">
+      <PropertyValue label="적용 대상" value={target} />
+      <YoutubeEditRow label="카테고리" changed={changes.category !== undefined}>
         {ids => (
           <CategorySelect
-            key={
-              state?.signedIn ? (state.clientId ?? 'signed-in') : 'signed-out'
-            }
             ids={ids}
+            value={values.category}
             state={state}
             prepared={prepared}
             disabled={disabled}
-            onChange={category => save({category})}
+            onChange={category => change({category})}
           />
         )}
-      </PropertyRow>
-      <PropertyRow label="지연 시간">
+      </YoutubeEditRow>
+      <YoutubeThumbnail
+        name={thumbnail === undefined ? state?.thumbnailName : thumbnail?.name}
+        changed={thumbnailChanged}
+        disabled={disabled}
+        onChange={file => {
+          setThumbnail(
+            file === null && !state?.thumbnailName ? undefined : file,
+          );
+          setResult(undefined);
+        }}
+      />
+      <YoutubeEditRow label="지연 시간" changed={changes.latency !== undefined}>
         {({controlId, labelId}) => (
           <SelectMenu
             id={controlId}
             aria-labelledby={labelId}
             options={LATENCIES}
             menuLabel="지연 시간"
-            value={details.latency}
-            onChange={latency => save({latency})}
+            value={values.latency}
+            onChange={latency => change({latency})}
             disabled={disabled}
+            block
           />
         )}
-      </PropertyRow>
-      {CHECKS.map(([key, label]) => (
-        <PropertyRow key={key} label={label}>
+      </YoutubeEditRow>
+      <YoutubeEditRow label="자막" changed={changes.captions !== undefined}>
+        {({controlId, labelId}) => (
+          <SelectMenu
+            id={controlId}
+            aria-labelledby={labelId}
+            options={CAPTIONS}
+            menuLabel="자막"
+            value={values.captions}
+            onChange={captions => change({captions})}
+            disabled={disabled}
+            block
+          />
+        )}
+      </YoutubeEditRow>
+      {SWITCHES.map(([key, label]) => (
+        <YoutubeEditRow
+          key={key}
+          label={label}
+          changed={changes[key] !== undefined}
+        >
           {({controlId}) => (
-            <Checkbox
+            <Switch
               id={controlId}
-              checked={details[key]}
+              checked={values[key] ?? false}
               disabled={disabled}
-              onChange={checked => save({[key]: checked})}
+              onChange={checked => change({[key]: checked})}
             />
           )}
-        </PropertyRow>
+        </YoutubeEditRow>
       ))}
-      <YoutubeThumbnail connection={connection} />
+      <YoutubeSaveRow>
+        {result?.error !== undefined ? (
+          <span role="alert" className={styles.error}>
+            {result.error}
+          </span>
+        ) : (
+          <span role="status">{result ? '저장했습니다.' : ''}</span>
+        )}
+        <Button
+          size="md"
+          disabled={disabled || !dirty}
+          onClick={() => {
+            setEdits({});
+            setThumbnail(undefined);
+            setResult(undefined);
+          }}
+        >
+          되돌리기
+        </Button>
+        <Button
+          size="md"
+          aria-busy={saving || undefined}
+          disabled={disabled || !dirty}
+          onClick={() => {
+            save().catch((error: unknown) =>
+              logFailure(window.llp, 'Could not save YouTube options', error),
+            );
+          }}
+        >
+          저장
+        </Button>
+      </YoutubeSaveRow>
     </PropertyGroup>
   );
 }
 
 function CategorySelect({
   ids,
+  value,
   state,
   prepared,
   disabled,
   onChange,
 }: {
   readonly ids: PropertyControlIds;
+  readonly value: string;
   readonly state: YoutubeState | undefined;
   readonly prepared: PreparedYoutubePage | undefined;
   readonly disabled: boolean;
@@ -144,7 +290,6 @@ function CategorySelect({
       window.removeEventListener('offline', clear);
     };
   }, [signedIn, prepared]);
-  const value = state?.details?.category ?? DEFAULT_BROADCAST_DETAILS.category;
   const name =
     categories?.find(category => category.id === value)?.title ??
     state?.categoryName ??
@@ -164,109 +309,5 @@ function CategorySelect({
       onChange={onChange}
       block
     />
-  );
-}
-
-function readThumbnail(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const value = reader.result;
-      if (typeof value === 'string') {
-        resolve(value.slice(value.indexOf(',') + 1));
-      } else reject(new Error('Missing thumbnail data'));
-    };
-    reader.onerror = () => reject(new Error('Could not read the thumbnail'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function YoutubeThumbnail({
-  connection,
-}: {
-  readonly connection: Connection;
-}): JSX.Element {
-  const {state, busy, run} = connection;
-  const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string>();
-  const [reading, setReading] = useState(false);
-  function save(file: File): void {
-    const mime = file.type;
-    if (
-      (mime !== 'image/png' && mime !== 'image/jpeg') ||
-      file.size === 0 ||
-      file.size > THUMBNAIL_MAX_BYTES
-    ) {
-      setError(
-        '미리보기 이미지로 2MB 이하의 PNG 또는 JPEG 파일을 선택하십시오.',
-      );
-      return;
-    }
-    setError(undefined);
-    setReading(true);
-    readThumbnail(file).then(
-      data => {
-        setReading(false);
-        if (input.current) {
-          run({
-            kind: 'saveThumbnail',
-            thumbnail: {name: file.name, data, mime},
-          });
-        }
-      },
-      (cause: unknown) => {
-        logFailure(window.llp, 'Could not read the YouTube thumbnail', cause);
-        setError('미리보기 이미지를 열지 못했습니다.');
-        setReading(false);
-      },
-    );
-  }
-  return (
-    <>
-      <PropertyValue
-        label="미리보기"
-        value={state?.thumbnailName ?? '없음'}
-        action={
-          <div className={styles.actions}>
-            <input
-              type="file"
-              ref={input}
-              hidden
-              accept="image/png,image/jpeg"
-              onChange={event => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) save(file);
-              }}
-            />
-            <Button
-              size="md"
-              disabled={busy || reading || !state}
-              onClick={() => input.current?.click()}
-            >
-              이미지 선택
-            </Button>
-            {state?.thumbnailName ? (
-              <Button
-                size="md"
-                disabled={busy || reading}
-                onClick={() => {
-                  run({kind: 'saveThumbnail', thumbnail: null});
-                }}
-              >
-                삭제
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
-      {error ? (
-        <PropertyControl>
-          <span role="alert" className={styles.error}>
-            {error}
-          </span>
-        </PropertyControl>
-      ) : null}
-    </>
   );
 }

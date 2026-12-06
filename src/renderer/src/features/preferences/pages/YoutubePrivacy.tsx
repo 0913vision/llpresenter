@@ -3,6 +3,7 @@ import type {BroadcastSettings} from '@core/schema/youtube/youtube';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import type {ControlSize} from '@renderer/ui/types';
+import {YoutubeEditRow} from './YoutubeEditRow';
 
 type Privacy = BroadcastSettings['privacy'];
 const PRIVACY_OPTIONS = [
@@ -16,14 +17,21 @@ export function YoutubePrivacy({
   onChange,
   disabled,
   size,
+  changed,
 }: {
   readonly value: Privacy | undefined;
   readonly onChange: (value: Privacy) => void;
   readonly disabled?: boolean | undefined;
   readonly size?: ControlSize | undefined;
+  readonly changed?: boolean | undefined;
 }): JSX.Element {
+  const Row = changed === undefined ? PropertyRow : YoutubeEditRow;
   return (
-    <PropertyRow label="공개 범위">
+    <Row
+      label="공개 범위"
+      changed={changed ?? false}
+      placement={changed === undefined ? undefined : 'tools'}
+    >
       {({controlId, labelId}) => (
         <SelectMenu
           id={controlId}
@@ -37,6 +45,6 @@ export function YoutubePrivacy({
           block
         />
       )}
-    </PropertyRow>
+    </Row>
   );
 }

@@ -10,11 +10,59 @@ textarea.compactText {
   min-width: 0;
 }
 
+.filled,
+.previewBox {
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .filled {
   width: 100%;
   min-height: var(--size-control-xs);
-  color: var(--text-2);
   font: var(--type-caption);
-  white-space: pre-wrap;
+}
+
+.preferencesField {
+  display: grid;
+  grid-template-columns: var(--property-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--property-gap);
+}
+
+.preferencesField + .preferencesField {
+  margin-block-start: var(--space-16);
+}
+
+.label {
+  min-width: 0;
+  color: var(--text-2);
+  font: var(--type-label);
+  word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+.variable,
+.editor,
+.preview {
+  grid-column: 2;
+}
+
+.variable {
+  justify-self: end;
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.previewBox {
+  display: block;
+  min-height: var(--size-control-md);
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  font: var(--type-body);
 }

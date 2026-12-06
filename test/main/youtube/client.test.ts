@@ -1,0 +1,139 @@
+import {expect, it, vi} from 'vitest';
+import {YoutubeClient} from '@main/youtube/client';
+
+function setup(...responses: Response[]) {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  for (const response of responses) fetch.mockResolvedValueOnce(response);
+  return {
+    fetch,
+    client: new YoutubeClient({
+      baseUrl: 'https://example.test/',
+      fetch,
+      oauth: {token: vi.fn().mockResolvedValue('fixture')},
+      log: vi.fn(),
+    }),
+  };
+}
+
+it('reads live content details and preserves other editable fields when updating DVR', async () => {
+  const editable = {
+    monitorStream: {enableMonitorStream: true, broadcastStreamDelayMs: 1500},
+    closedCaptionsType: 'closedCaptionsEmbedded',
+    latencyPreference: 'normal',
+    projection: '360',
+    enableEmbed: true,
+    enableAutoStart: false,
+    recordFromStart: true,
+    availabilityConfig: {globalConfig: {excludedRegionCodes: ['US']}},
+  };
+  const {client, fetch} = setup(
+    Response.json({
+      items: [
+        {
+          id: 'broadcast',
+          contentDetails: {
+            ...editable,
+            monitorStream: {...editable.monitorStream, embedHtml: '<iframe>'},
+            boundStreamId: 'stream',
+            enableDvr: true,
+          },
+        },
+      ],
+    }),
+    Response.json({id: 'broadcast'}),
+  );
+  await client.updateContentDetails('broadcast', {dvr: false});
+  expect(fetch.mock.calls[0]?.[0]).toHaveProperty(
+    'search',
+    '?part=snippet%2Cstatus%2CcontentDetails&id=broadcast',
+  );
+  const [url, request] = fetch.mock.calls[1] ?? [];
+  expect(url).toHaveProperty('search', '?part=contentDetails');
+  expect(request?.method).toBe('PUT');
+  if (typeof request?.body !== 'string') throw new Error('Expected JSON body');
+  expect(JSON.parse(request.body)).toEqual({
+    id: 'broadcast',
+    contentDetails: {...editable, enableDvr: false},
+  });
+});
+
+it('refuses a content update without a monitor setting or with incompatible captions', async () => {
+  for (const contentDetails of [
+    {closedCaptionsType: 'closedCaptionsEmbedded'},
+    {
+      monitorStream: {enableMonitorStream: false},
+      closedCaptionsType: 'closedCaptionsEmbedded',
+    },
+  ]) {
+    const {client, fetch} = setup(
+      Response.json({items: [{id: 'broadcast', contentDetails}]}),
+    );
+    await expect(
+      client.updateContentDetails('broadcast', {latency: 'ultraLow'}),
+    ).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }
+});
+
+it('updates the category with the current title, description, tags and languages', async () => {
+  const snippet = {
+    title: 'Title',
+    description: 'Description',
+    tags: ['tag'],
+    defaultLanguage: 'ko',
+    defaultAudioLanguage: 'ko',
+    categoryId: '22',
+  };
+  const {client, fetch} = setup(
+    Response.json({
+      items: [{id: 'broadcast', snippet: {...snippet, channelId: 'channel'}}],
+    }),
+    Response.json({id: 'broadcast'}),
+  );
+  await client.updateVideoCategory('broadcast', '24');
+  expect(fetch.mock.calls[1]?.[1]).toMatchObject({
+    method: 'PUT',
+    body: JSON.stringify({
+      id: 'broadcast',
+      snippet: {...snippet, categoryId: '24'},
+    }),
+  });
+});
+
+it('updates the owner declaration with the existing writable video status', async () => {
+  const status = {
+    privacyStatus: 'private',
+    license: 'creativeCommon',
+    embeddable: true,
+    publicStatsViewable: true,
+    selfDeclaredMadeForKids: false,
+  };
+  const {client, fetch} = setup(
+    Response.json({
+      items: [{id: 'broadcast', status: {...status, madeForKids: false}}],
+    }),
+    Response.json({id: 'broadcast'}),
+  );
+  await client.updateMadeForKids('broadcast', true);
+  expect(fetch.mock.calls[1]?.[0]).toHaveProperty('search', '?part=status');
+  expect(fetch.mock.calls[1]?.[1]).toMatchObject({
+    method: 'PUT',
+    body: JSON.stringify({
+      id: 'broadcast',
+      status: {...status, selfDeclaredMadeForKids: true},
+    }),
+  });
+});
+
+it('accepts a successful empty delete response and propagates a refusal', async () => {
+  const {client, fetch} = setup(
+    new Response(null, {status: 204}),
+    Response.json({error: {errors: [{reason: 'forbidden'}]}}, {status: 403}),
+  );
+  await expect(client.deleteBroadcast('broadcast')).resolves.toBeUndefined();
+  expect(fetch.mock.calls[0]?.[0]).toHaveProperty('search', '?id=broadcast');
+  expect(fetch.mock.calls[0]?.[1]).toMatchObject({method: 'DELETE'});
+  await expect(client.deleteBroadcast('broadcast')).rejects.toThrow(
+    '거부했습니다',
+  );
+});

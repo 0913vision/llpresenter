@@ -29,7 +29,7 @@ export function YoutubePage({
   );
   if (initialAccount && !connection.state?.signedIn) setInitialAccount(false);
   return (
-    <>
+    <div className={styles.page}>
       <YoutubeAccount
         connection={connection}
         streamsPrepared={initialAccount}
@@ -46,7 +46,7 @@ export function YoutubePage({
           </span>
         </PropertyControl>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -115,9 +115,9 @@ function YoutubeStream({
     run({kind: 'copyStream', field}, () => setCopiedStreamId(streamId));
   }
   return (
-    <PropertyRow label="스트림">
-      {({controlId, labelId}) => (
-        <div className={styles.actions}>
+    <>
+      <PropertyRow label="스트림">
+        {({controlId, labelId}) => (
           <SelectMenu
             id={controlId}
             aria-labelledby={labelId}
@@ -137,7 +137,12 @@ function YoutubeStream({
               setCopiedStreamId(undefined);
               run({kind: 'pickStream', streamId});
             }}
+            block
           />
+        )}
+      </PropertyRow>
+      <PropertyControl>
+        <div className={styles.streamActions}>
           <Button
             size="md"
             disabled={!signedIn || busy}
@@ -170,8 +175,8 @@ function YoutubeStream({
               : ''}
           </span>
         </div>
-      )}
-    </PropertyRow>
+      </PropertyControl>
+    </>
   );
 }
 
@@ -215,6 +220,7 @@ function YoutubeSignIn({
       </PropertyRow>
       <PropertyControl>
         <Button
+          className={styles.endAction}
           size="md"
           variant="primary"
           disabled={busy || !state || !clientId.trim() || !secret.trim()}

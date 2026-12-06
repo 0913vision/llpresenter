@@ -7,61 +7,13 @@ import {
 } from '@core/schema/youtube/youtube';
 import {fillShareTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
-import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivacy';
 import {BroadcastButton} from './BroadcastButton';
 import type {BroadcastActions} from './useBroadcastActions';
-import {TextField} from '@renderer/ui/fields/TextField';
-import {TextArea} from '@renderer/ui/fields/TextArea';
 import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
-import {invalidMetadata} from './broadcastMetadata';
+import {BroadcastMetadataForm} from './BroadcastMetadataForm';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
-
-function MetadataRows({
-  title,
-  description,
-  setTitle,
-  setDescription,
-  disabled,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly setTitle: (value: string) => void;
-  readonly setDescription: (value: string) => void;
-  readonly disabled: boolean;
-}): JSX.Element {
-  return (
-    <>
-      <PropertyRow label="방송 제목">
-        {({controlId}) => (
-          <TextField
-            id={controlId}
-            size="sm"
-            value={title}
-            onChange={setTitle}
-            disabled={disabled}
-            maxLength={100}
-            block
-          />
-        )}
-      </PropertyRow>
-      <PropertyRow label="방송 설명" alignTop>
-        {({controlId}) => (
-          <TextArea
-            id={controlId}
-            rows={2}
-            className={styles.compactText}
-            value={description}
-            onChange={setDescription}
-            disabled={disabled}
-            maxLength={5000}
-          />
-        )}
-      </PropertyRow>
-    </>
-  );
-}
 
 export function ExistingBroadcast({
   service,
@@ -82,17 +34,8 @@ export function ExistingBroadcast({
   const {pending, perform, copied} = actions;
   const busy = connection.busy || pending !== undefined;
   const [confirm, setConfirm] = useState(false);
-  const [titleEdit, setTitle] = useState<string>();
-  const [descriptionEdit, setDescription] = useState<string>();
   const lifecycle = state.lifecycle ?? 'created';
   const ended = lifecycle === 'complete';
-  const title = titleEdit ?? state.title ?? '';
-  const description = descriptionEdit ?? state.description ?? '';
-  const canUpdate =
-    state.title !== undefined &&
-    state.description !== undefined &&
-    state.privacy !== undefined;
-  const dirty = title !== state.title || description !== state.description;
   const link = state.link;
   const transition = (action: 'start' | 'stop'): void => {
     perform(
@@ -120,58 +63,12 @@ export function ExistingBroadcast({
 
   return (
     <>
-      <MetadataRows
-        {...{title, description}}
-        setTitle={setTitle}
-        setDescription={setDescription}
-        disabled={busy || ended || !canUpdate}
+      <BroadcastMetadataForm
+        broadcastId={broadcastId}
+        state={state}
+        disabled={busy}
+        request={connection.requestWithFeedback}
       />
-      <YoutubePrivacy
-        value={state.privacy}
-        disabled={busy || ended || state.privacy === undefined}
-        size="sm"
-        onChange={privacy => {
-          perform(
-            'privacy',
-            () => request({kind: 'updatePrivacy', broadcastId, privacy}),
-            {success: '공개 범위를 변경했습니다.'},
-          );
-        }}
-      />
-      {(dirty || pending === 'saveMetadata') && canUpdate && !ended ? (
-        <PropertyRow label="방송 정보">
-          {({controlId}) => (
-            <BroadcastButton
-              id={controlId}
-              label="저장"
-              pending={pending === 'saveMetadata'}
-              disabled={busy || invalidMetadata(title, description)}
-              onClick={() => {
-                const {privacy} = state;
-                if (!privacy) return;
-                perform(
-                  'saveMetadata',
-                  async () => {
-                    const saved = await request({
-                      kind: 'updateBroadcast',
-                      broadcastId,
-                      title: title.trim(),
-                      description,
-                      privacy,
-                    });
-                    if (saved) {
-                      setTitle(undefined);
-                      setDescription(undefined);
-                    }
-                    return saved;
-                  },
-                  {success: '방송 정보를 저장했습니다.'},
-                );
-              }}
-            />
-          )}
-        </PropertyRow>
-      ) : null}
       <PropertyValue
         label="방송 링크"
         value={link ?? ''}

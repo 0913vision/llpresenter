@@ -89,6 +89,7 @@ function TemplateEditor({
   return (
     <PropertyGroup title="방송 템플릿">
       <YoutubeTemplateFields
+        placement="preferences"
         template={template}
         snapshot={worshipSnapshot(service, new Date())}
         disabled={disabled}
@@ -96,6 +97,7 @@ function TemplateEditor({
       />
       <PropertyControl>
         <Button
+          className={styles.templateSave}
           size="md"
           disabled={disabled || !dirty}
           onClick={() => {
@@ -109,7 +111,7 @@ function TemplateEditor({
             });
           }}
         >
-          템플릿 저장
+          저장
         </Button>
       </PropertyControl>
       {failed ? (

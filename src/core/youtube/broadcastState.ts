@@ -12,6 +12,25 @@ type PolledBroadcast = Pick<
   'title' | 'description' | 'privacy' | 'lifecycle'
 >;
 
+/** Returns why the tracked broadcast cannot be deleted. */
+export function broadcastDeleteReason(
+  lifecycle: YoutubeState['lifecycle'],
+): string | undefined {
+  switch (lifecycle) {
+    case 'created':
+    case 'ready':
+    case 'complete':
+      return undefined;
+    case 'testStarting':
+    case 'testing':
+    case 'liveStarting':
+    case 'live':
+      return '방송을 먼저 중단하십시오.';
+    case undefined:
+      return '방송 상태를 확인한 뒤 다시 시도하십시오.';
+  }
+}
+
 /** Returns the fields a polled broadcast can supply, omitting unknown values. */
 export function broadcastState(
   broadcast: YoutubeItem | undefined,

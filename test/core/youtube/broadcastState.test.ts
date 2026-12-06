@@ -1,5 +1,23 @@
 import {describe, expect, it} from 'vitest';
-import {broadcastState} from '@core/youtube';
+import {broadcastDeleteReason, broadcastState} from '@core/youtube';
+
+describe('broadcast deletion', () => {
+  it.each(['created', 'ready', 'complete'] as const)(
+    'allows deletion in %s',
+    lifecycle => expect(broadcastDeleteReason(lifecycle)).toBeUndefined(),
+  );
+
+  it.each([
+    'testStarting',
+    'testing',
+    'liveStarting',
+    'live',
+    undefined,
+  ] as const)(
+    'requires a settled or finished broadcast before deletion in %s',
+    lifecycle => expect(broadcastDeleteReason(lifecycle)).toBeDefined(),
+  );
+});
 
 describe('broadcastState', () => {
   it.each([

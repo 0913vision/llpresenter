@@ -1,8 +1,10 @@
 import {
   parseYoutubeCategory,
+  type BroadcastDetails,
   type BroadcastSettings,
 } from '@core/schema/youtube/youtube';
 import {
+  parseEditableContentDetails,
   parseYoutubeResponse,
   type YoutubeItem,
 } from '@core/schema/youtube/youtubeResponse';
@@ -248,6 +250,9 @@ export class YoutubeClient {
           enableAutoStart: settings.autoStart,
           enableAutoStop: settings.autoStop,
           enableDvr: settings.dvr,
+          closedCaptionsType: settings.captions,
+          recordFromStart: settings.recordFromStart,
+          enableEmbed: settings.embed,
           ...(directStart ? {monitorStream: {enableMonitorStream: false}} : {}),
         },
       },
@@ -284,6 +289,126 @@ export class YoutubeClient {
       query: {videoId: id, uploadType: 'media'},
       broadcastId: id,
       media,
+      reply: 'ignored',
+    });
+  }
+
+  async updateContentDetails(
+    id: string,
+    changes: Partial<Omit<BroadcastDetails, 'category' | 'madeForKids'>>,
+  ): Promise<void> {
+    const current = await this.broadcast(id);
+    const parsed = parseEditableContentDetails(current?.contentDetails);
+    if (!parsed.ok) {
+      throw new YoutubeError('현재 방송의 설정을 불러오지 못했습니다.');
+    }
+    const {enableLowLatency, enableClosedCaptions, ...details} = parsed.value;
+    const latency = changes.latency ?? details.latencyPreference;
+    const captions = changes.captions ?? details.closedCaptionsType;
+    if (
+      latency === 'ultraLow' &&
+      (captions === undefined
+        ? enableClosedCaptions
+        : captions !== 'closedCaptionsDisabled')
+    ) {
+      throw new YoutubeError(
+        '매우 짧은 지연 시간에서는 자막을 사용할 수 없습니다.',
+      );
+    }
+    await this.call('liveBroadcasts', 'PUT', {
+      read: readItem,
+      query: {part: 'contentDetails'},
+      broadcastId: id,
+      body: {
+        id,
+        contentDetails: {
+          ...details,
+          latencyPreference: latency,
+          enableLowLatency:
+            latency === undefined ? enableLowLatency : undefined,
+          closedCaptionsType: captions,
+          enableClosedCaptions:
+            captions === undefined ? enableClosedCaptions : undefined,
+          enableAutoStart: changes.autoStart ?? details.enableAutoStart,
+          enableAutoStop: changes.autoStop ?? details.enableAutoStop,
+          enableDvr: changes.dvr ?? details.enableDvr,
+          recordFromStart: changes.recordFromStart ?? details.recordFromStart,
+          enableEmbed: changes.embed ?? details.enableEmbed,
+        },
+      },
+    });
+  }
+
+  async updateVideoCategory(id: string, categoryId: string): Promise<void> {
+    const video = await this.video(id, 'snippet');
+    const snippet = video.snippet;
+    if (!snippet?.title) {
+      throw new YoutubeError('현재 방송의 영상 정보를 불러오지 못했습니다.');
+    }
+    await this.call('videos', 'PUT', {
+      read: readItem,
+      query: {part: 'snippet'},
+      broadcastId: id,
+      body: {
+        id,
+        snippet: {
+          title: snippet.title,
+          description: snippet.description,
+          tags: snippet.tags,
+          defaultLanguage: snippet.defaultLanguage,
+          defaultAudioLanguage: snippet.defaultAudioLanguage,
+          categoryId,
+        },
+      },
+    });
+  }
+
+  async updateMadeForKids(
+    id: string,
+    selfDeclaredMadeForKids: boolean,
+  ): Promise<void> {
+    const video = await this.video(id, 'status');
+    const status = video.status;
+    if (!status) {
+      throw new YoutubeError('현재 방송의 영상 상태를 불러오지 못했습니다.');
+    }
+    await this.call('videos', 'PUT', {
+      read: readItem,
+      query: {part: 'status'},
+      broadcastId: id,
+      body: {
+        id,
+        status: {
+          privacyStatus: status.privacyStatus,
+          license: status.license,
+          publishAt: status.publishAt,
+          embeddable: status.embeddable,
+          publicStatsViewable: status.publicStatsViewable,
+          selfDeclaredMadeForKids,
+        },
+      },
+    });
+  }
+
+  private async video(
+    id: string,
+    part: 'snippet' | 'status',
+  ): Promise<YoutubeItem> {
+    const result = await this.call('videos', 'GET', {
+      read: readResponse,
+      query: {part, id},
+      broadcastId: id,
+    });
+    const video = result.items?.find(item => item.id === id);
+    if (!video) throw new YoutubeError('현재 방송의 영상을 찾지 못했습니다.');
+    return video;
+  }
+
+  async deleteBroadcast(id: string): Promise<void> {
+    await this.call('liveBroadcasts', 'DELETE', {
+      read: () => ({value: undefined}),
+      query: {id},
+      broadcastId: id,
       reply: 'ignored',
     });
   }
@@ -423,6 +548,31 @@ function koreanReason(reason: string | undefined): string {
       return '방송 상태를 전환하지 못했습니다. YouTube에 들어오는 방송 신호가 없습니다. 방송 신호를 확인하십시오.';
     case 'invalidTransition':
       return '방송 상태를 전환하지 못했습니다. 현재 방송 상태에서는 이 전환을 할 수 없습니다.';
+    case 'MODIFICATION_NOT_ALLOWED':
+    case 'modificationNotAllowed':
+    case 'closedCaptionsTypeModificationNotAllowed':
+    case 'enableClosedCaptionsModificationNotAllowed':
+    case 'enableAutoStartModificationNotAllowed':
+    case 'recordFromStartModificationNotAllowed':
+      return '현재 방송 상태에서는 이 설정을 변경할 수 없습니다.';
+    case 'invalidClosedCaptionsType':
+    case 'invalidLatencyPreferenceOptions':
+      return '현재 지연 시간에서 사용할 수 없는 방송 설정입니다.';
+    case 'invalidEmbedSetting':
+      return '이 방송은 퍼가기를 허용할 수 없습니다.';
+    case 'invalidCategoryId':
+    case 'invalidCategory':
+      return 'YouTube에서 선택한 카테고리를 사용할 수 없습니다.';
+    case 'invalidTitle':
+      return 'YouTube에서 방송 제목을 거부했습니다.';
+    case 'invalidDescription':
+      return 'YouTube에서 방송 설명을 거부했습니다.';
+    case 'invalidPrivacyStatus':
+    case 'forbiddenPrivacySetting':
+      return 'YouTube에서 이 공개 범위로 변경할 수 없습니다.';
+    case 'liveBroadcastNotFound':
+    case 'videoNotFound':
+      return 'YouTube에서 이 방송을 찾을 수 없습니다.';
     case undefined:
       return 'YouTube 요청을 처리하지 못했습니다.';
     default:

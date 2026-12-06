@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {YoutubeClient} from '@main/youtube/client';
 import {YoutubeController} from '@main/youtube/controller';
 import {OAuth} from '@main/youtube/oauth';
+import {YoutubeError} from '@main/youtube/failure';
 
 const ACCESS_TOKEN = 'test-access-token';
 const REFRESH_TOKEN = 'test-refresh-token';
@@ -82,6 +83,217 @@ function expectLogged(log: ReturnType<typeof setup>['log'], message: string) {
     expect(text).not.toContain(secret);
   }
 }
+
+const TRACKED = {
+  broadcastId: 'broadcast',
+  streamId: 'stream',
+  serviceId: 'service',
+  bound: true,
+};
+
+it('saves only the successful current-broadcast options as new defaults', async () => {
+  const {controller, client, persistence, preferences} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const content = vi
+    .spyOn(client, 'updateContentDetails')
+    .mockResolvedValue(undefined);
+  const audience = vi
+    .spyOn(client, 'updateMadeForKids')
+    .mockRejectedValue(new YoutubeError('YouTube에서 이 요청을 거부했습니다.'));
+  const thumbnail = vi
+    .spyOn(client, 'setThumbnail')
+    .mockResolvedValue(undefined);
+  const image = {
+    name: 'replacement.png',
+    mime: 'image/png',
+    data: 'iVBORw0KGgo=',
+  } as const;
+  try {
+    await controller.initialize();
+    const result = await controller.command({
+      kind: 'saveBroadcastOptions',
+      broadcastId: 'broadcast',
+      details: {dvr: false, madeForKids: true},
+      thumbnail: image,
+    });
+    expect(content).toHaveBeenCalledWith('broadcast', {dvr: false});
+    expect(audience).toHaveBeenCalledWith('broadcast', true);
+    expect(thumbnail).toHaveBeenCalledWith('broadcast', image);
+    expect(preferences.write).toHaveBeenCalledOnce();
+    expect(preferences.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dvr: false,
+        madeForKids: false,
+        thumbnail: image,
+      }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      thumbnailSaved: true,
+      state: {details: {dvr: false, madeForKids: false}},
+    });
+    expect(result.reason).toContain('아동용 영상');
+  } finally {
+    controller.dispose();
+  }
+});
+
+it('refuses a stale options target and an incompatible default without writes', async () => {
+  const {controller, client, preferences} = setup();
+  const content = vi.spyOn(client, 'updateContentDetails');
+  try {
+    await controller.initialize();
+    const stale = await controller.command({
+      kind: 'saveBroadcastOptions',
+      broadcastId: 'old',
+      details: {embed: false},
+    });
+    expect(stale.ok).toBe(false);
+    expect(stale.reason).toContain('적용 대상');
+    const incompatible = await controller.command({
+      kind: 'saveBroadcastOptions',
+      broadcastId: null,
+      details: {latency: 'ultraLow', captions: 'closedCaptionsEmbedded'},
+    });
+    expect(incompatible.ok).toBe(false);
+    expect(incompatible.reason).toContain('자막');
+    expect(preferences.write).not.toHaveBeenCalled();
+    expect(content).not.toHaveBeenCalled();
+    expect(
+      await controller.command({
+        kind: 'saveBroadcastOptions',
+        broadcastId: null,
+        details: {recordFromStart: false},
+      }),
+    ).toMatchObject({ok: true, state: {details: {recordFromStart: false}}});
+    expect(content).not.toHaveBeenCalled();
+  } finally {
+    controller.dispose();
+  }
+});
+
+it.each(['ready', 'complete'])(
+  'deletes a current %s broadcast and keeps its selected stream',
+  async lifecycle => {
+    const {controller, client, persistence} = setup();
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    vi.spyOn(client, 'broadcast').mockResolvedValue({
+      id: 'broadcast',
+      status: {lifeCycleStatus: lifecycle},
+    });
+    const remove = vi
+      .spyOn(client, 'deleteBroadcast')
+      .mockResolvedValue(undefined);
+    try {
+      await controller.initialize();
+      const result = await controller.command({
+        kind: 'deleteBroadcast',
+        broadcastId: 'broadcast',
+      });
+      expect(remove).toHaveBeenCalledWith('broadcast');
+      expect(persistence.writeBroadcast).toHaveBeenCalledWith(null);
+      expect(result).toMatchObject({ok: true, state: {streamId: 'stream'}});
+      expect(result.state.broadcastId).toBeUndefined();
+      expect(result.state.link).toBeUndefined();
+    } finally {
+      controller.dispose();
+    }
+  },
+);
+
+it('refuses to delete when the requested ID changed or YouTube says it went live', async () => {
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const read = vi.spyOn(client, 'broadcast').mockResolvedValue({
+    id: 'broadcast',
+    status: {lifeCycleStatus: 'live'},
+  });
+  const remove = vi
+    .spyOn(client, 'deleteBroadcast')
+    .mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    expect(
+      await controller.command({kind: 'deleteBroadcast', broadcastId: 'old'}),
+    ).toMatchObject({ok: false});
+    expect(read).not.toHaveBeenCalled();
+    const live = await controller.command({
+      kind: 'deleteBroadcast',
+      broadcastId: 'broadcast',
+    });
+    expect(live).toMatchObject({
+      ok: false,
+      state: {lifecycle: 'live'},
+    });
+    expect(live.reason).toContain('먼저 중단');
+    expect(remove).not.toHaveBeenCalled();
+    expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+  } finally {
+    controller.dispose();
+  }
+});
+
+it('reconciles a deleted broadcast after a temporary persistence failure', async () => {
+  vi.useFakeTimers();
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  persistence.writeBroadcast
+    .mockRejectedValueOnce(new Error('Disk busy'))
+    .mockResolvedValue(undefined);
+  const read = vi.spyOn(client, 'broadcast').mockResolvedValueOnce({
+    id: 'broadcast',
+    status: {lifeCycleStatus: 'ready'},
+  });
+  const remove = vi
+    .spyOn(client, 'deleteBroadcast')
+    .mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    const result = await controller.command({
+      kind: 'deleteBroadcast',
+      broadcastId: 'broadcast',
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain('YouTube에서 방송을 삭제했습니다.');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.get().broadcastId).toBeUndefined();
+    expect(controller.get().reason).toBeUndefined();
+    expect(persistence.writeBroadcast.mock.calls).toEqual([[null], [null]]);
+    expect(read).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledOnce();
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('keeps a tracked broadcast when a status poll omits it', async () => {
+  vi.useFakeTimers();
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const read = vi.spyOn(client, 'broadcast').mockResolvedValue(undefined);
+  vi.spyOn(client, 'stream').mockResolvedValue(undefined);
+  const update = vi.spyOn(client, 'updatePrivacy').mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledWith('broadcast');
+    expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+    const reply = await controller.command({
+      kind: 'updatePrivacy',
+      broadcastId: 'broadcast',
+      privacy: 'private',
+    });
+    expect(reply).toMatchObject({
+      ok: true,
+      state: {broadcastId: 'broadcast', privacy: 'private'},
+    });
+    expect(update).toHaveBeenCalledWith('broadcast', 'private');
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
 
 it('copies a recent stream’s key and server without exposing either outside the clipboard', async () => {
   const context = setup();

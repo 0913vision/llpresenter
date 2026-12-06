@@ -1,5 +1,29 @@
 import * as v from 'valibot';
 import {parsePayload} from '../common/payload';
+import {youtubeCaptionsSchema, youtubeLatencySchema} from './youtube';
+
+const editableContentDetails = v.object({
+  monitorStream: v.object({
+    enableMonitorStream: v.boolean(),
+    broadcastStreamDelayMs: v.optional(v.number()),
+  }),
+  enableEmbed: v.optional(v.boolean()),
+  enableDvr: v.optional(v.boolean()),
+  recordFromStart: v.optional(v.boolean()),
+  enableClosedCaptions: v.optional(v.boolean()),
+  closedCaptionsType: v.optional(youtubeCaptionsSchema),
+  enableLowLatency: v.optional(v.boolean()),
+  latencyPreference: v.optional(youtubeLatencySchema),
+  projection: v.optional(v.picklist(['rectangular', '360', 'mesh'])),
+  mesh: v.optional(v.string()),
+  enableAutoStart: v.optional(v.boolean()),
+  enableAutoStop: v.optional(v.boolean()),
+  availabilityConfig: v.optional(v.record(v.string(), v.unknown())),
+});
+
+export function parseEditableContentDetails(value: unknown) {
+  return parsePayload(editableContentDetails, value);
+}
 
 const snippet = v.object({
   title: v.optional(v.string()),
@@ -8,12 +32,21 @@ const snippet = v.object({
   actualStartTime: v.optional(v.string()),
   channelId: v.optional(v.string()),
   assignable: v.optional(v.boolean()),
+  scheduledEndTime: v.optional(v.string()),
+  categoryId: v.optional(v.string()),
+  tags: v.optional(v.array(v.string())),
+  defaultLanguage: v.optional(v.string()),
+  defaultAudioLanguage: v.optional(v.string()),
 });
 const status = v.object({
   privacyStatus: v.optional(v.string()),
   lifeCycleStatus: v.optional(v.string()),
   streamStatus: v.optional(v.string()),
   healthStatus: v.optional(v.object({status: v.optional(v.string())})),
+  license: v.optional(v.string()),
+  publishAt: v.optional(v.string()),
+  embeddable: v.optional(v.boolean()),
+  publicStatsViewable: v.optional(v.boolean()),
 });
 const ingestionValue = v.pipe(v.string(), v.minLength(1), v.maxLength(4096));
 const item = v.object({

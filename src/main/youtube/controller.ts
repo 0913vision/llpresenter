@@ -11,13 +11,18 @@ import type {
   YoutubePreferences,
   SavedYoutubeBroadcast,
 } from '@core/schema/youtube/youtubeIpc';
-import {broadcastState, streamTitle} from '@core/youtube';
+import {
+  broadcastDeleteReason,
+  broadcastState,
+  streamTitle,
+} from '@core/youtube';
 import type {Logger} from '../base/log';
 import type {OAuth} from './oauth';
 import type {YoutubeClient} from './client';
 import {describeYoutubeFailure, YoutubeError} from './failure';
 import type {YoutubePersistence} from './persistence';
 import type {youtubePreferencesFile} from './preferences';
+import {applyBroadcastOptions} from './broadcastOptions';
 
 type OperatorCommand = Exclude<YoutubeCommand, {kind: 'listCategories'}>;
 type Action<Kind extends OperatorCommand['kind']> = Extract<
@@ -53,6 +58,15 @@ function watchLink(id: string): string {
 
 class BroadcastBindError extends YoutubeError {}
 
+class BroadcastOptionsPartialError extends YoutubeError {
+  constructor(
+    message: string,
+    readonly thumbnailSaved: boolean,
+  ) {
+    super(message);
+  }
+}
+
 interface RecentStreamCache {
   streams: YoutubeState['streams'];
   expiresAt: number;
@@ -74,6 +88,7 @@ export class YoutubeController {
   private readonly preferenceWrites = new InTurn();
   private polling: Promise<void> | undefined;
   private saved: SavedYoutubeBroadcast | null = null;
+  private deletedBroadcastId: string | undefined;
   private preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
 
   constructor(
@@ -177,7 +192,15 @@ export class YoutubeController {
           : 'YouTube 요청을 처리하지 못했습니다.';
       this.state.reason = reason;
       this.emit();
-      return {ok: false, state: this.get(), reason};
+      return {
+        ok: false,
+        state: this.get(),
+        reason,
+        ...(error instanceof BroadcastOptionsPartialError &&
+        error.thumbnailSaved
+          ? {thumbnailSaved: true}
+          : {}),
+      };
     } finally {
       this.busy = false;
     }
@@ -221,6 +244,8 @@ export class YoutubeController {
         return this.saveDetails(command.details);
       case 'saveThumbnail':
         return this.saveThumbnail(command.thumbnail);
+      case 'saveBroadcastOptions':
+        return this.saveBroadcastOptions(command);
       case 'listStreams':
         return this.listStreams(command);
       case 'pickStream':
@@ -242,6 +267,8 @@ export class YoutubeController {
         return this.transitionBroadcast(command.action);
       case 'stop':
         return this.stop();
+      case 'deleteBroadcast':
+        return this.deleteBroadcast(command.broadcastId);
     }
   }
 
@@ -562,6 +589,122 @@ export class YoutubeController {
     });
   }
 
+  private saveBroadcastOptions(
+    command: Action<'saveBroadcastOptions'>,
+  ): Promise<void> {
+    return this.preferenceWrites.run(async () => {
+      const {broadcastId, details, thumbnail} = command;
+      const current = this.state.signedIn
+        ? (this.state.broadcastId ?? null)
+        : null;
+      if (broadcastId !== current) {
+        throw new YoutubeError(
+          '방송이 바뀌었습니다. 적용 대상을 확인하십시오.',
+        );
+      }
+      if (!this.options.preferences) {
+        throw new YoutubeError('방송 설정을 저장하지 못했습니다.');
+      }
+      const next = {...this.preferences, ...details};
+      if (
+        next.latency === 'ultraLow' &&
+        next.captions &&
+        next.captions !== 'closedCaptionsDisabled'
+      ) {
+        throw new YoutubeError(
+          '매우 짧은 지연 시간에서는 자막을 사용할 수 없습니다.',
+        );
+      }
+      const category = this.state.categories?.find(
+        entry => entry.id === details?.category,
+      );
+      if (
+        details?.category !== undefined &&
+        (!this.state.signedIn || !category)
+      ) {
+        throw new YoutubeError('목록에서 카테고리를 선택하십시오.');
+      }
+      if (broadcastId === null) {
+        await this.savePreferences({
+          ...next,
+          categoryName: category?.title ?? next.categoryName,
+          thumbnail:
+            thumbnail === undefined ? next.thumbnail : (thumbnail ?? undefined),
+        });
+        return;
+      }
+      const {applied, failures} = await applyBroadcastOptions(
+        this.client,
+        broadcastId,
+        command,
+      );
+      if (Object.keys(applied).length > 0) {
+        try {
+          await this.savePreferences({
+            ...this.preferences,
+            ...applied,
+            categoryName:
+              applied.category === undefined
+                ? this.preferences.categoryName
+                : category?.title,
+          });
+        } catch (cause) {
+          throw new YoutubeError(
+            [
+              '현재 방송의 일부 설정이 적용되었습니다. 새 방송 기본값을 저장하지 못했습니다.',
+              ...failures,
+            ].join(' '),
+            {cause},
+          );
+        }
+      }
+      if (failures.length > 0) {
+        const prefix =
+          Object.keys(applied).length > 0 ? '일부 설정을 저장했습니다. ' : '';
+        throw new BroadcastOptionsPartialError(
+          prefix + failures.join(' '),
+          applied.thumbnail !== undefined,
+        );
+      }
+    });
+  }
+
+  private async deleteBroadcast(id: string): Promise<void> {
+    if (!this.state.signedIn || this.state.broadcastId !== id) {
+      throw new YoutubeError('방송이 바뀌었습니다. 현재 방송을 확인하십시오.');
+    }
+    const fields = broadcastState(await this.client.broadcast(id));
+    Object.assign(this.state, fields);
+    const reason = broadcastDeleteReason(fields.lifecycle);
+    if (reason) throw new YoutubeError(reason);
+    await this.client.deleteBroadcast(id);
+    this.deletedBroadcastId = id;
+    try {
+      await this.forgetBroadcast();
+    } catch (cause) {
+      this.schedule(0);
+      throw new YoutubeError(
+        'YouTube에서 방송을 삭제했습니다. 앱의 방송 상태를 다시 확인합니다.',
+        {cause},
+      );
+    }
+  }
+
+  private async forgetBroadcast(): Promise<void> {
+    if (this.saved) await this.clearSavedBroadcast();
+    this.deletedBroadcastId = undefined;
+    this.cancelTimer();
+    delete this.state.broadcastId;
+    delete this.state.serviceId;
+    delete this.state.lifecycle;
+    delete this.state.link;
+    delete this.state.title;
+    delete this.state.description;
+    delete this.state.privacy;
+    delete this.state.reason;
+    this.state.health = 'noData';
+  }
+
   private setPreferences({
     thumbnail,
     categoryName,
@@ -678,7 +821,8 @@ export class YoutubeController {
       !this.disposed &&
       this.state.signedIn &&
       this.state.broadcastId &&
-      this.state.lifecycle !== 'complete'
+      (this.state.lifecycle !== 'complete' ||
+        this.deletedBroadcastId === this.state.broadcastId)
     ) {
       this.timer = setTimeout(() => {
         if (this.busy) {
@@ -695,6 +839,10 @@ export class YoutubeController {
     const id = this.state.broadcastId;
     if (!id) return;
     try {
+      if (this.deletedBroadcastId === id) {
+        await this.forgetBroadcast();
+        return;
+      }
       const broadcast = await this.client.broadcast(id);
       if (!this.isCurrent(id)) return;
       const fields = broadcastState(broadcast);

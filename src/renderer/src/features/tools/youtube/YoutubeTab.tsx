@@ -1,6 +1,7 @@
 import {useState, type JSX} from 'react';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {Service} from '@core/schema/services/service';
+import {broadcastDeleteReason} from '@core/youtube';
 import {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {useOpenService} from '@renderer/session/service/openService';
 import {BroadcastButton} from './BroadcastButton';
@@ -13,6 +14,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
+import {BroadcastMenu} from './BroadcastMenu';
 import styles from './YoutubeTab.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
@@ -92,17 +94,51 @@ function BroadcastRows(props: RowsProps): JSX.Element {
   const [nextBroadcast, setNextBroadcast] = useState<string>();
   const current =
     state.serviceId === service.id ? state.broadcastId : undefined;
+  const broadcastId =
+    current !== nextBroadcast && actions.pending !== 'create'
+      ? current
+      : undefined;
+  const busy = props.connection.busy || actions.pending !== undefined;
   return (
-    <PropertyGroup title="방송 정보" action={<DetailsButton />}>
-      {current && current !== nextBroadcast && actions.pending !== 'create' ? (
+    <PropertyGroup
+      title="방송 정보"
+      action={
+        <span className={styles.actions}>
+          <DetailsButton />
+          {broadcastId ? (
+            <BroadcastMenu
+              key={broadcastId}
+              title={state.title ?? broadcastId}
+              deleteReason={
+                busy
+                  ? '다른 YouTube 요청이 진행 중입니다.'
+                  : broadcastDeleteReason(state.lifecycle)
+              }
+              onDelete={() =>
+                actions.perform(
+                  'delete',
+                  () =>
+                    props.connection.request({
+                      kind: 'deleteBroadcast',
+                      broadcastId,
+                    }),
+                  {success: '방송을 삭제했습니다.'},
+                )
+              }
+            />
+          ) : null}
+        </span>
+      }
+    >
+      {broadcastId ? (
         <ExistingBroadcast
-          key={current}
+          key={broadcastId}
           service={service}
           state={state}
           connection={props.connection}
-          broadcastId={current}
+          broadcastId={broadcastId}
           actions={actions}
-          onNew={() => setNextBroadcast(current)}
+          onNew={() => setNextBroadcast(broadcastId)}
         />
       ) : (
         <NewBroadcast {...props} actions={actions} />

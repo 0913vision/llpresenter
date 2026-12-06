@@ -5,11 +5,30 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .error {
   color: var(--warning);
+}
+
+.broadcastDescription {
+  height: var(--size-textarea-min);
+  field-sizing: fixed;
+}
+
+.saveFeedback {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saveFeedback > .error {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .result {

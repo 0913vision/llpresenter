@@ -1,8 +1,28 @@
-.actions {
+.page {
+  --property-control-max: none;
+}
+
+.actions,
+.streamActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6);
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.streamActions {
+  width: 100%;
+  padding-inline-start: calc(var(--property-label-width) + var(--property-gap));
+}
+
+.endAction,
+.templateSave {
+  margin-inline-start: auto;
+}
+
+.templateSave {
+  margin-block-start: var(--space-16);
 }
 
 .password {
@@ -26,10 +46,64 @@
 }
 
 .result {
+  flex-basis: 100%;
   color: var(--text-2);
   font: var(--type-label);
 }
 
 .result:empty {
   position: absolute;
+}
+
+.editField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  width: 100%;
+  min-width: 0;
+}
+
+.editField > :first-child:not([role='switch']) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.changed {
+  color: var(--accent);
+  font: var(--type-label);
+}
+
+.editField[data-placement='tools'] {
+  position: relative;
+}
+
+.editField[data-placement='tools'] > .changed {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + var(--space-4));
+  display: flex;
+  align-items: center;
+  height: var(--size-control-sm);
+  white-space: nowrap;
+}
+
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--property-row-height);
+  padding-inline-start: calc(var(--property-label-width) + var(--property-gap));
+}
+
+.saveRow[data-placement='tools'] {
+  flex-wrap: nowrap;
+}
+
+.saveRow[data-placement='tools'] > button {
+  flex: none;
 }

@@ -248,18 +248,39 @@ it('copies the created link and shows a refused start reason', async () => {
   );
 });
 
-it('changes visibility live and requires confirmation before stopping', async () => {
+it('saves live visibility with the metadata and confirms stopping', async () => {
   const state: YoutubeState = {...CREATED, lifecycle: 'live', health: 'good'};
-  const {command} = mount(state);
+  const {command} = mount(state, {
+    ok: true,
+    state: {...state, privacy: 'private', title: '새 제목'},
+  });
   await screen.findByText('라이브');
   expect(screen.getByText('좋음')).toBeDefined();
+  const title = screen.getByRole('textbox', {name: '방송 제목'});
+  fireEvent.change(title, {target: {value: ''}});
+  const save = screen.getByRole('button', {name: '저장'});
+  await userEvent.click(save);
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '방송 제목을 입력하십시오.',
+  );
+  expect(command).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', {name: '되돌리기'}));
+  expect(title).toHaveProperty('value', '방송 A');
+  fireEvent.change(title, {target: {value: '새 제목'}});
   await userEvent.click(screen.getByRole('button', {name: '공개 범위'}));
   await userEvent.click(screen.getByRole('menuitemradio', {name: '비공개'}));
+  expect(screen.getAllByText('변경됨')).toHaveLength(2);
+  expect(command).not.toHaveBeenCalled();
+  await userEvent.click(save);
   expect(command).toHaveBeenCalledWith({
-    kind: 'updatePrivacy',
+    kind: 'updateBroadcast',
     broadcastId: 'broadcast',
+    title: '새 제목',
+    description: '',
     privacy: 'private',
   });
+  expect(await screen.findByText('저장했습니다.')).toBeDefined();
+  expect(screen.queryByText('변경됨')).toBeNull();
   await userEvent.click(screen.getByRole('button', {name: '방송 중단'}));
   const dialog = screen.getByRole('alertdialog');
   expect(command).toHaveBeenCalledTimes(1);
@@ -276,6 +297,57 @@ it('changes visibility live and requires confirmation before stopping', async ()
     broadcastId: 'broadcast',
     action: 'stop',
   });
+});
+
+it('keeps the draft after YouTube refuses a metadata save', async () => {
+  const {command} = mount(CREATED, {
+    ok: false,
+    state: CREATED,
+    reason: '이 제목은 저장할 수 없습니다.',
+  });
+  const title = await screen.findByRole('textbox', {name: '방송 제목'});
+  fireEvent.change(title, {target: {value: '편집한 제목'}});
+  await userEvent.click(screen.getByRole('button', {name: '저장'}));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '이 제목은 저장할 수 없습니다.',
+  );
+  expect(title).toHaveProperty('value', '편집한 제목');
+  expect(screen.getByText('변경됨')).toBeDefined();
+  expect(command).toHaveBeenCalledTimes(1);
+});
+
+it('focuses cancellation and deletes only after the scheduled broadcast is confirmed', async () => {
+  const {command} = mount(CREATED, {ok: true, state: READY});
+  const menu = await screen.findByRole('button', {name: '방송 메뉴'});
+  await userEvent.click(menu);
+  await userEvent.click(screen.getByRole('menuitem', {name: '방송 삭제'}));
+  const dialog = screen.getByRole('alertdialog');
+  const cancel = within(dialog).getByRole('button', {name: '취소'});
+  expect(document.activeElement).toBe(cancel);
+  await userEvent.keyboard('{Escape}');
+  expect(command).not.toHaveBeenCalled();
+  await userEvent.click(menu);
+  await userEvent.click(screen.getByRole('menuitem', {name: '방송 삭제'}));
+  await userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: '방송 삭제',
+    }),
+  );
+  expect(command).toHaveBeenCalledWith({
+    kind: 'deleteBroadcast',
+    broadcastId: 'broadcast',
+  });
+  expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
+});
+
+it('refuses to open a delete confirmation for a live broadcast', async () => {
+  const {command} = mount({...CREATED, lifecycle: 'live'});
+  await userEvent.click(await screen.findByRole('button', {name: '방송 메뉴'}));
+  const item = screen.getByRole('menuitem', {name: '방송 삭제'});
+  expect(item.getAttribute('aria-disabled')).toBe('true');
+  await userEvent.click(item);
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(command).not.toHaveBeenCalled();
 });
 
 it('preserves the ended state until the operator starts a new setup', async () => {

@@ -6,13 +6,7 @@ const COPY_FEEDBACK_MS = 1500;
 type CopyAction = 'copyLink' | 'copyKakao';
 
 type BroadcastAction =
-  | CopyAction
-  | 'create'
-  | 'saveTemplate'
-  | 'saveMetadata'
-  | 'privacy'
-  | 'start'
-  | 'stop';
+  CopyAction | 'create' | 'saveTemplate' | 'delete' | 'start' | 'stop';
 
 interface ActionOptions {
   readonly success?: string | undefined;

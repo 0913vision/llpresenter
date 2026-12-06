@@ -69,6 +69,9 @@ const detailChanges = v.pipe(
     autoStart: v.exactOptional(broadcastDetailFields.autoStart),
     autoStop: v.exactOptional(broadcastDetailFields.autoStop),
     dvr: v.exactOptional(broadcastDetailFields.dvr),
+    captions: broadcastDetailFields.captions,
+    recordFromStart: broadcastDetailFields.recordFromStart,
+    embed: broadcastDetailFields.embed,
   }),
   v.check(
     value => Object.keys(value).length > 0,
@@ -96,6 +99,18 @@ const command = v.union([
     kind: v.literal('saveThumbnail'),
     thumbnail: v.nullable(thumbnail),
   }),
+  v.pipe(
+    payloadObject({
+      kind: v.literal('saveBroadcastOptions'),
+      broadcastId: v.nullable(id),
+      details: v.exactOptional(detailChanges),
+      thumbnail: v.exactOptional(v.nullable(thumbnail)),
+    }),
+    v.check(
+      value => value.details !== undefined || value.thumbnail !== undefined,
+      'Choose a broadcast option to save',
+    ),
+  ),
   payloadObject({
     kind: v.literal('create'),
     serviceId: id,
@@ -128,6 +143,7 @@ const command = v.union([
     broadcastId: id,
     action: v.picklist(['start', 'stop']),
   }),
+  payloadObject({kind: v.literal('deleteBroadcast'), broadcastId: id}),
 ]);
 const state = payloadObject({
   signedIn: v.boolean(),
@@ -167,6 +183,7 @@ const reply = payloadObject({
   ok: v.boolean(),
   state,
   reason: v.optional(v.pipe(v.string(), v.maxLength(240))),
+  thumbnailSaved: v.optional(v.literal(true)),
 });
 
 export type YoutubeCommand = v.InferOutput<typeof command>;
