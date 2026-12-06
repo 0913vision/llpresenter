@@ -10,6 +10,8 @@ import {
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {YoutubeDefaults} from './YoutubeDefaults';
+import {YoutubeOptionsDraft} from './YoutubeOptionsDraft';
+import {youtubeDraftMode} from './youtubeDraftMode';
 import {YoutubeServiceTemplates} from './YoutubeServiceTemplates';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {useYoutube} from './useYoutube';
@@ -34,10 +36,19 @@ export function YoutubePage({
         connection={connection}
         streamsPrepared={initialAccount}
       />
-      <YoutubeDefaults
-        connection={connection}
-        prepared={initialAccount ? prepared : undefined}
-      />
+      {youtubeDraftMode && connection.state ? (
+        <YoutubeOptionsDraft
+          key={connection.state.broadcastId ?? connection.state.clientId}
+          mode={youtubeDraftMode}
+          state={connection.state}
+          disabled={connection.busy}
+        />
+      ) : (
+        <YoutubeDefaults
+          connection={connection}
+          prepared={initialAccount ? prepared : undefined}
+        />
+      )}
       <YoutubeServiceTemplates />
       {connection.reason ? (
         <PropertyControl>

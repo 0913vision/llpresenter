@@ -25,6 +25,10 @@
   width: 100%;
 }
 
+.actions[data-size='md'] {
+  padding-inline-start: calc(var(--property-label-width) + var(--property-gap));
+}
+
 .mark {
   color: var(--text-3);
   font: var(--type-label);

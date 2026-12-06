@@ -2,6 +2,7 @@ import {useState, type JSX} from 'react';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {Service} from '@core/schema/services/service';
 import {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
+import {youtubeDraftMode} from '@renderer/features/preferences/pages/youtubeDraftMode';
 import {useOpenService} from '@renderer/session/service/openService';
 import {BroadcastButton} from './BroadcastButton';
 import {useBroadcastActions} from './useBroadcastActions';
@@ -17,13 +18,6 @@ import {BroadcastDraftMenu} from './BroadcastDraftMenu';
 import styles from './YoutubeTab.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
-
-const draftSwitch: unknown = import.meta.env.VITE_YT_EDIT_DRAFT;
-const DRAFT_MODE =
-  import.meta.env.MODE === 'development' &&
-  (draftSwitch === 'a' || draftSwitch === 'b')
-    ? draftSwitch
-    : undefined;
 
 function DetailsButton(): JSX.Element {
   return (
@@ -110,7 +104,7 @@ function BroadcastRows(props: RowsProps): JSX.Element {
     <PropertyGroup
       title="방송 정보"
       action={
-        DRAFT_MODE && existing ? (
+        youtubeDraftMode && existing ? (
           <span className={styles.actions}>
             <DetailsButton />
             <BroadcastDraftMenu
@@ -138,7 +132,7 @@ function BroadcastRows(props: RowsProps): JSX.Element {
           broadcastId={current}
           actions={actions}
           onNew={() => setNextBroadcast(current)}
-          draftMode={DRAFT_MODE}
+          draftMode={youtubeDraftMode}
           onDraftTitleSaved={title => setDraftTitle({id: current, title})}
         />
       ) : (
