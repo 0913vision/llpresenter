@@ -19,3 +19,41 @@
   scrollbar-gutter: stable;
   padding-bottom: var(--space-8);
 }
+
+.collections {
+  flex: 0 0 var(--size-editor-label);
+  overflow: auto;
+  border-inline-end: var(--radius-hairline) solid var(--line);
+}
+
+.collections .collectionRow,
+.viewport .compactSong {
+  gap: var(--space-6);
+  padding-inline: var(--space-8);
+}
+
+.viewport .nestedSong {
+  padding-inline-start: calc(var(--panel-inset) + var(--space-20));
+}
+
+.viewport .folderRow {
+  font: var(--type-body-strong);
+}
+
+.folderDrop[data-drag-over] {
+  outline: var(--space-2) solid var(--accent);
+  outline-offset: calc(-1 * var(--space-2));
+}
+
+.folderName {
+  max-inline-size: var(--size-editor-label);
+  overflow: hidden;
+  color: var(--text-3);
+  font: var(--type-caption);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[aria-selected='true'] .folderName {
+  color: var(--text-on-selection);
+}
