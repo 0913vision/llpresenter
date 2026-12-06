@@ -95,7 +95,7 @@ function command([
     ...(scopedBindings.length === 0 ? {} : {scopedBindings}),
     ...(TEXT_FIELD_COMMANDS.has(id) ? {textAllowed: false} : {}),
     priority:
-      id.startsWith('clear.') && id !== 'clear.undo'
+      id === 'item.stop' || (id.startsWith('clear.') && id !== 'clear.undo')
         ? 'clear'
         : id.startsWith('ui.zoom')
           ? 'zoom'
@@ -174,14 +174,14 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
     ['service.switcher', '예배 열기', '예배 순서', ['control'], ['ctrl KeyO']],
     ['service.quickAdd', '항목 추가', '예배 순서', ['control'], []],
     ['show.black', '진행 모두 지우기', '슬라이드', ['show'], ['Period']],
-    ['clear.all', '모두 지우기', '지우기', ['control'], ['F1']],
-    ['clear.slide', '가사 지우기', '지우기', ['control'], ['F2']],
-    ['clear.media', '미디어 지우기', '지우기', ['control'], ['F3']],
-    ['clear.prop', '그래픽 지우기', '지우기', ['control'], ['F4']],
-    ['clear.audio', '오디오 지우기', '지우기', ['control'], ['F5']],
-    ['clear.message', '메시지 지우기', '지우기', ['control'], ['F6']],
+    ['item.stop', '대기 화면', '지우기', ['control'], ['F1']],
+    ['clear.all', '모두 지우기', '지우기', ['control'], ['F2']],
+    ['clear.slide', '가사 지우기', '지우기', ['control'], ['F3']],
+    ['clear.media', '미디어 지우기', '지우기', ['control'], ['F4']],
+    ['clear.prop', '그래픽 지우기', '지우기', ['control'], ['F5']],
+    ['clear.audio', '오디오 지우기', '지우기', ['control'], ['F6']],
+    ['clear.message', '메시지 지우기', '지우기', ['control'], ['F7']],
     ['clear.undo', '되돌리기', '지우기', ['control'], []],
-    ['item.stop', '항목 끄기', '지우기', ['control'], []],
     ['stage.hideMessage', '무대 메시지 지우기', '지우기', ['control'], []],
     ['output.audience', '청중 화면 출력', '화면', ['control'], []],
     ['output.broadcast', '방송 화면 출력', '화면', ['control'], []],

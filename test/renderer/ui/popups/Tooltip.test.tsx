@@ -28,10 +28,10 @@ afterEach(resetTooltips);
 function ClearLyrics(): JSX.Element {
   return (
     <>
-      <Tooltip text="가사 지우기" shortcut="F2">
+      <Tooltip text="가사 지우기" shortcut="F3">
         <button type="button">가사</button>
       </Tooltip>
-      <Tooltip text="모두 지우기" shortcut="F1" sub="청중 화면, 무대 화면">
+      <Tooltip text="모두 지우기" shortcut="F2" sub="청중 화면, 무대 화면">
         <button type="button">모두</button>
       </Tooltip>
     </>
@@ -50,16 +50,16 @@ describe('Tooltip', () => {
     await letTimePass(clock, TOOLTIP_DELAY_MS - 1);
     expect(screen.queryByRole('tooltip')).toBeNull();
     await letTimePass(clock, 1);
-    expect(screen.getByRole('tooltip').textContent).toBe('가사 지우기F2');
+    expect(screen.getByRole('tooltip').textContent).toBe('가사 지우기F3');
   });
 
   it('describes its target and gives the shortcut in aria form', async () => {
     render(<ClearLyrics />);
     const target = button('가사');
-    expect(target.getAttribute('aria-keyshortcuts')).toBe('F2');
+    expect(target.getAttribute('aria-keyshortcuts')).toBe('F3');
     expect(target.hasAttribute('aria-describedby')).toBe(false);
     await hoverForTooltip(target);
-    expect(screen.getByRole('button', {description: '가사 지우기F2'})).toBe(
+    expect(screen.getByRole('button', {description: '가사 지우기F3'})).toBe(
       target,
     );
   });
@@ -67,7 +67,7 @@ describe('Tooltip', () => {
   it('gives its shortcut to a Button, which draws its own tooltip too', () => {
     render(
       <>
-        <Tooltip text="가사 지우기" shortcut="F2">
+        <Tooltip text="가사 지우기" shortcut="F3">
           <Button>가사</Button>
         </Tooltip>
         <Tooltip text="되돌리기" shortcut="Ctrl Z">
@@ -75,7 +75,7 @@ describe('Tooltip', () => {
         </Tooltip>
       </>,
     );
-    expect(button('가사').getAttribute('aria-keyshortcuts')).toBe('F2');
+    expect(button('가사').getAttribute('aria-keyshortcuts')).toBe('F3');
     expect(button('되돌리기').getAttribute('aria-keyshortcuts')).toBe(
       'Control+Z',
     );
@@ -94,7 +94,7 @@ describe('Tooltip', () => {
     pointAway(button('가사'));
     pointAt(button('모두'));
     expect(screen.getByRole('tooltip').textContent).toBe(
-      '모두 지우기F1청중 화면, 무대 화면',
+      '모두 지우기F2청중 화면, 무대 화면',
     );
   });
 
@@ -142,7 +142,7 @@ describe('ariaShortcut', () => {
   it('writes shortcuts the way aria-keyshortcuts reads them', () => {
     expect(ariaShortcut('Ctrl Z')).toBe('Control+Z');
     expect(ariaShortcut('Esc')).toBe('Escape');
-    expect(ariaShortcut('F2')).toBe('F2');
+    expect(ariaShortcut('F3')).toBe('F3');
   });
 });
 

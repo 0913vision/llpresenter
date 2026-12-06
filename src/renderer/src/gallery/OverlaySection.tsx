@@ -342,7 +342,7 @@ export function OverlaySection(): JSX.Element {
           <IconButton icon="plus" label="항목 추가" />
         </SpecItem>
         <SpecItem label="Shortcut">
-          <Tooltip text="가사 지우기" shortcut="F2">
+          <Tooltip text="가사 지우기" shortcut="F3">
             <Button>가사</Button>
           </Tooltip>
         </SpecItem>

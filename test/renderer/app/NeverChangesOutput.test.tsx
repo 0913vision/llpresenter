@@ -79,8 +79,8 @@ afterEach(async () => {
 });
 
 // NOTE(0913vision): Spec 08, "What must never happen during a service": a
-// workspace switch and the 환경설정 window never change the output, and F1 to
-// F6 work with a dialog open and a text field focused.
+// workspace switch and the 환경설정 window never change the output, and clear
+// keys work with a dialog open and a text field focused.
 it('sends no output command for any workspace switch', () => {
   const {send} = mountApp();
 
@@ -213,7 +213,7 @@ it('opens 환경설정 from the LoveLight menu without an output command', async
   expect(send).not.toHaveBeenCalled();
 });
 
-it.each(['F1', 'F4', 'F6'])(
+it.each(['F2', 'F5', 'F7'])(
   '%s still clears with a dialog open and its text field focused',
   key => {
     const clear = vi

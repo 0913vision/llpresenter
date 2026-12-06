@@ -146,8 +146,8 @@ describe('dispatchShortcut', () => {
     const order: string[] = [];
     const stop = onShortcutCommit(field, () => order.push('commit'));
     const event = new KeyboardEvent('keydown', {
-      code: 'F2',
-      key: 'F2',
+      code: 'F3',
+      key: 'F3',
       bubbles: true,
       cancelable: true,
     });

@@ -16,17 +16,22 @@ import {
 } from '@core/shortcuts/matching';
 import {shortcutNames, shortcutPress} from '@core/shortcuts/keys';
 
-it('registers Item Off without a default key and accepts assigned theme commands', () => {
+it('registers standby with clear priority and preserves saved bindings', () => {
   expect(shortcutCommand('item.stop')).toMatchObject({
-    defaults: [],
+    name: '대기 화면',
+    defaults: [{code: 'F1', mods: []}],
     contexts: ['control'],
     output: true,
-    priority: 'normal',
+    priority: 'clear',
     repeat: false,
   });
   expect(
     commandBindings('item.stop', {'item.stop': [{code: 'F8', mods: []}]}),
   ).toEqual([{code: 'F8', mods: []}]);
+  expect(commandBindings('item.stop', {'item.stop': []})).toEqual([]);
+});
+
+it('keeps theme commands assignable without a default', () => {
   expect(
     shortcutCommand('theme.00000000-0000-4000-8000-000000000001'),
   ).toMatchObject({group: '테마', defaults: []});
@@ -53,6 +58,17 @@ function press(overrides: Partial<PhysicalKeyPress> = {}): PhysicalKeyPress {
 }
 
 describe('shortcut registry', () => {
+  it.each([
+    ['clear.all', 'F2'],
+    ['clear.slide', 'F3'],
+    ['clear.media', 'F4'],
+    ['clear.prop', 'F5'],
+    ['clear.audio', 'F6'],
+    ['clear.message', 'F7'],
+  ])('defaults %s to %s', (id, code) => {
+    expect(commandBindings(id, {})).toEqual([{code, mods: []}]);
+  });
+
   it('assigns Alt 1–0 to recent passages only in the Bible finder', () => {
     for (let index = 1; index <= 10; index += 1) {
       const id = `bible.recent${index}`;

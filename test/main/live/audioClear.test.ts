@@ -46,7 +46,7 @@ function setup(
   };
 }
 describe('audio clear undo', () => {
-  it('restores F1 audio on the monotonic clock with a fresh playback identity', () => {
+  it('restores audio cleared by the all toggle with a fresh playback identity on the monotonic clock', () => {
     const {store, later} = setup();
     store.dispatch({type: 'layer.clear.toggle', target: 'all'});
     later();

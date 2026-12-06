@@ -182,7 +182,7 @@ describe('AudioPlayer', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('interrupts a manual fade with F5 without increasing its current gain', async () => {
+  it('interrupts a manual fade with an audio clear without increasing its current gain', async () => {
     vi.useFakeTimers();
     const {player, first, now, onFadeEnd} = setup();
     player.show(state());

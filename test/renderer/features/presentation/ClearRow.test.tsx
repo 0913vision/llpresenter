@@ -62,7 +62,7 @@ function setLayers(layers: Partial<LiveLayers>): void {
 const slide = {itemId: 'a', position: 0, ...shownText(['x'])};
 const media = {mediaId: 'm', loop: true, startedAt: 0};
 
-function renderActiveItemOff() {
+function renderActiveStandbyButton() {
   const send = vi.fn();
   window.llp = mockLlpApi({live: {send}});
   useLive.setState({
@@ -76,8 +76,8 @@ function renderActiveItemOff() {
   return {button, send};
 }
 
-it('activates Item Off with unmodified Space and Enter', async () => {
-  const {button, send} = renderActiveItemOff();
+it('toggles standby with unmodified Space and Enter on the button', async () => {
+  const {button, send} = renderActiveStandbyButton();
   button.focus();
   await userEvent.keyboard(' {Enter}');
   expect(send.mock.calls).toEqual([
@@ -86,8 +86,8 @@ it('activates Item Off with unmodified Space and Enter', async () => {
   ]);
 });
 
-it('dismisses the Item Off tooltip and clears pending activation on blur', async () => {
-  const {button, send} = renderActiveItemOff();
+it('dismisses the standby tooltip and clears pending activation on blur', async () => {
+  const {button, send} = renderActiveStandbyButton();
   expect(await hoverForTooltip(button)).not.toBeNull();
   fireEvent.keyDown(button, {key: 'Enter', ctrlKey: true});
   fireEvent.blur(button);
@@ -157,13 +157,24 @@ describe('ClearRow', () => {
     expect(screen.getAllByRole('button')).toHaveLength(8);
   });
 
-  it('gives each button its shortcut and a tooltip with it', async () => {
-    render(<ClearRow compact={false} />);
-    const lyrics = screen.getByRole('button', {name: '가사 지우기'});
-    expect(lyrics.getAttribute('aria-keyshortcuts')).toBe('F2');
-    expect(lyrics.hasAttribute('title')).toBe(false);
-    expect((await hoverForTooltip(lyrics))?.textContent).toBe('가사 지우기F2');
-  });
+  it.each([
+    ['대기 화면으로', 'F1'],
+    ['모두 지우기', 'F2'],
+    ['가사 지우기', 'F3'],
+    ['미디어 지우기', 'F4'],
+    ['그래픽 지우기', 'F5'],
+    ['오디오 지우기', 'F6'],
+    ['메시지 지우기', 'F7'],
+  ])(
+    'shows %s with %s in its tooltip and shortcut attribute',
+    async (label, key) => {
+      render(<ClearRow compact={false} />);
+      const button = screen.getByRole('button', {name: label});
+      expect(button.getAttribute('aria-keyshortcuts')).toBe(key);
+      expect(button.hasAttribute('title')).toBe(false);
+      expect((await hoverForTooltip(button))?.textContent).toBe(label + key);
+    },
+  );
 
   it('gives the undo button a tooltip with its name and no shortcut', async () => {
     renderWithUndo();
@@ -205,7 +216,7 @@ describe('ClearRow', () => {
     expect(button.getAttribute('aria-disabled')).toBeNull();
     expect(button.getAttribute('aria-pressed')).toBe('true');
     expect((await hoverForTooltip(button))?.textContent).toBe(
-      '가사 되돌리기F2',
+      '가사 되돌리기F3',
     );
     fireEvent.click(button);
     expect(sent).toEqual([{type: 'layer.clear.toggle', target: 'slide'}]);

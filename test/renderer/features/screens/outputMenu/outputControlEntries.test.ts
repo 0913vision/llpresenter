@@ -1,11 +1,9 @@
 import {afterEach, expect, it} from 'vitest';
-import {emptyLiveState} from '@core/schema/live/live';
-import {useLive} from '@renderer/session/live';
 import {outputMenuFixture as fixture} from '@fixtures/renderer/platform/outputMenu';
 import {MAIN_ID, CAPTIONS_ID, STAGE_ID} from '@fixtures/core/screenDocuments';
 import {
   outputGroup,
-  itemStopEntry,
+  standbyEntry,
 } from '@renderer/features/screens/outputMenu/outputControlEntries';
 
 afterEach(() => {
@@ -58,14 +56,12 @@ it('toggles whole output groups and broadcast through bounded transactions', () 
   });
 });
 
-it('stops an item through its Output command', () => {
+it('offers the standby shortcut command when the toggle can act', () => {
   const {send} = fixture();
-  const live = {
-    ...emptyLiveState(),
-    item: {id: 'item', kind: 'song' as const, source: 'service' as const},
-  };
-  useLive.setState({state: live});
-  itemStopEntry(true).onSelect?.();
-  expect(send.mock.calls).toEqual([[{type: 'item.stop'}]]);
-  useLive.setState({state: null});
+  const standby = standbyEntry(true);
+  expect(standby).toMatchObject({label: '대기 화면', command: 'item.stop'});
+  expect(standby.disabled).not.toBe(true);
+  standby.onSelect?.();
+  expect(send).toHaveBeenCalledExactlyOnceWith({type: 'item.toggle'});
+  expect(standbyEntry(false).disabled).toBe(true);
 });

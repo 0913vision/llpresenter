@@ -1,7 +1,7 @@
 import type {ScreenSummary} from '@renderer/platform/screens/screenSummary';
 import {MAX_LIVE_BATCH_COMMANDS} from '@core/schema/live/liveCommand';
 import {sendLive} from '@renderer/session/live';
-import {stopItem} from '@renderer/session/show/clear';
+import {toggleItem} from '@renderer/session/show/clear';
 import {menuAvailability, type MenuItem} from '@renderer/ui/menus/menuModel';
 
 /** Toggles the whole group from its any-on state in capped live batches. */
@@ -31,14 +31,14 @@ export function outputGroup(
   };
 }
 
-/** Preserves the item-stop command and its unavailable reason. */
-export function itemStopEntry(hasItem: boolean): MenuItem {
+/** Toggles standby from the output menu. */
+export function standbyEntry(canToggleStandby: boolean): MenuItem {
   return {
     kind: 'item',
     id: 'item-stop',
     command: 'item.stop',
-    label: '항목 끄기',
-    ...menuAvailability(hasItem ? undefined : '출력 중인 항목 없음'),
-    onSelect: stopItem,
+    label: '대기 화면',
+    ...menuAvailability(canToggleStandby ? undefined : '출력 중인 항목 없음'),
+    onSelect: toggleItem,
   };
 }

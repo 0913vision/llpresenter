@@ -7,65 +7,6 @@ import {commandBindingStore} from '@renderer/ui/keys/commandBindings';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {useLive} from '@renderer/session/live';
 
-it.each([
-  ['input', 'input', {}],
-  ['textarea', 'textarea', {}],
-  ['editable text', 'div', {contenteditable: 'true', tabindex: '0'}],
-  ['menu', 'div', {role: 'menu', tabindex: '0'}],
-  ['dialog', 'div', {role: 'dialog', tabindex: '0'}],
-  ['alert dialog', 'div', {role: 'alertdialog', tabindex: '0'}],
-] as const)(
-  'leaves assigned Item Off to a focused %s and resumes it in Show',
-  (_name, tag, attributes) => {
-    const send = vi.fn();
-    window.llp = mockLlpApi({live: {send}});
-    useLive.setState({
-      state: {
-        ...emptyLiveState(),
-        item: {id: 'item', kind: 'song', source: 'service'},
-      },
-    });
-    commandBindingStore.set({'item.stop': [{code: 'F8', mods: []}]});
-    appendTo('section', {'data-workspace-layout': 'show'});
-    const {unmount} = renderHook(() => useClearKeys());
-    const owner = appendTo(tag, attributes);
-    owner.focus();
-    try {
-      expect(document.activeElement).toBe(owner);
-      const event = new KeyboardEvent('keydown', {
-        code: 'F8',
-        key: 'F8',
-        bubbles: true,
-        cancelable: true,
-      });
-      owner.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(false);
-      expect(send).not.toHaveBeenCalled();
-      if (owner.getAttribute('role')) {
-        document.body.dispatchEvent(
-          new KeyboardEvent('keydown', {code: 'F8', key: 'F8', bubbles: true}),
-        );
-        expect(send).not.toHaveBeenCalled();
-      }
-      owner.remove();
-      document.body.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          code: 'F8',
-          key: 'F8',
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-      expect(send).toHaveBeenCalledExactlyOnceWith({type: 'item.toggle'});
-    } finally {
-      unmount();
-      commandBindingStore.set({});
-      useLive.setState({state: null});
-      delete window.llp;
-    }
-  },
-);
-
 function press(
   code: string,
   options: KeyboardEventInit = {},
@@ -96,24 +37,49 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  commandBindingStore.set({});
+  useLive.setState({state: null});
+  delete window.llp;
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
-describe('useClearKeys F1 to F6', () => {
+describe('useClearKeys F1 to F7', () => {
   let stop: () => void = () => undefined;
   beforeEach(() => {
     stop = renderHook(() => useClearKeys()).unmount;
   });
   afterEach(() => stop());
 
+  it('sends a standby toggle on each F1 press from a focused text field', () => {
+    const send = vi.fn();
+    window.llp = mockLlpApi({live: {send}});
+    useLive.setState({
+      state: {
+        ...emptyLiveState(),
+        item: {id: 'item', kind: 'song', source: 'service'},
+      },
+    });
+    appendTo('section', {'data-workspace-layout': 'prep'});
+    const field = appendTo('textarea');
+    field.focus();
+    expect(press('F1', {isComposing: true}, field).defaultPrevented).toBe(true);
+    expect(press('F1', {repeat: true}, field).defaultPrevented).toBe(true);
+    expect(press('F1', {}, field).defaultPrevented).toBe(true);
+    expect(send.mock.calls).toEqual([
+      [{type: 'item.toggle'}],
+      [{type: 'item.toggle'}],
+    ]);
+    expect(clearState.clearLayer).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ['F1', 'all'],
-    ['F2', 'slide'],
-    ['F3', 'media'],
-    ['F4', 'prop'],
-    ['F5', 'audio'],
-    ['F6', 'message'],
+    ['F2', 'all'],
+    ['F3', 'slide'],
+    ['F4', 'media'],
+    ['F5', 'prop'],
+    ['F6', 'audio'],
+    ['F7', 'message'],
   ])('clears with %s the layer %s and swallows the key', (code, target) => {
     expect(press(code).defaultPrevented).toBe(true);
     expect(clearState.clearLayer).toHaveBeenCalledWith(target);
@@ -136,10 +102,13 @@ describe('useClearKeys F1 to F6', () => {
     expect(clearState.clearLayer).toHaveBeenCalledTimes(2);
   });
 
-  it('leave a field that records a shortcut alone', () => {
+  it.each(['F1', 'F7'])('leaves %s to a field recording a shortcut', code => {
+    const send = vi.fn();
+    window.llp = mockLlpApi({live: {send}});
     const recorder = appendTo('div', {'data-shortcut-recording': ''});
     const inner = recorder.appendChild(document.createElement('button'));
-    const event = press('F2', {}, inner);
+    const event = press(code, {}, inner);
+    expect(send).not.toHaveBeenCalled();
     expect(clearState.clearLayer).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
   });
@@ -190,7 +159,7 @@ describe('useClearKeys', () => {
       event.stopPropagation();
     });
     pressOn(field, 'F2');
-    expect(clearState.clearLayer).toHaveBeenCalledWith('slide');
+    expect(clearState.clearLayer).toHaveBeenCalledWith('all');
   });
 
   it('stops listening when it unmounts', () => {

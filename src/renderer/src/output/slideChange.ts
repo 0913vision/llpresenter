@@ -61,7 +61,7 @@ export function slideChangeOf(
   // 대기 화면 on its own background, waits out of sight too, so the lyrics
   // leave in the frame it comes in and no screen shows a frame without both:
   // never the item's background without its texts on a switch to 대기 화면.
-  // A clear (F1 to F6) never changes the 테마, so its fade still draws at once.
+  // A clear (F2 to F7) never changes the 테마, so its fade still draws at once.
   const backdropChanged =
     next.layers.media === null
       ? !sameJson(shown?.themeOutput?.background, next.themeOutput?.background)

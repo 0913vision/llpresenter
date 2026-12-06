@@ -133,8 +133,8 @@ The Windows keys of every row in S1, and what this app does with each.
 | New Slide                                                                      | Ctrl Shift N                                                                            | 새 슬라이드, Ctrl Shift N, in the song editor (same)                                            |
 | Next Slide, Previous Slide                                                     | →, ←                                                                                    | Same                                                                                            |
 | Next Background, Previous Background                                           | Alt →, Alt ←                                                                            | 다음 배경, 이전 배경 (same)                                                                     |
-| Clear All, Slide, Media, Props, Audio                                          | F1 to F5                                                                                | Same (Kept, 03)                                                                                 |
-| Clear Message                                                                  | F6                                                                                      | 메시지 지우기 F6 (same, Kept)                                                                   |
+| Clear All, Slide, Media, Props, Audio                                          | F1 to F5                                                                                | F2 to F6, after F1 standby (03)                                                                 |
+| Clear Message                                                                  | F6                                                                                      | 메시지 지우기 F7 (03)                                                                           |
 | Show Triggered Presentation                                                    | Ctrl L                                                                                  | 출력 중인 항목 열기, Ctrl E (same action, different key)                                        |
 | Reveal in Library                                                              | Ctrl Alt L                                                                              | 라이브러리에서 열기, Ctrl L (same action, different key)                                        |
 | Show Slide on Stage Display Only                                               | Ctrl 0                                                                                  | None. The app has no stage-only 슬라이드 output. Later if needed.                               |
@@ -157,8 +157,8 @@ The Windows keys of every row in S1, and what this app does with each.
 | Fit Slide into Edit Window                                                     | Ctrl 0                                                                                  | 화면에 맞춤 remains available without a default key; Ctrl 0 resets UI zoom (M2 check 1 row 11). |
 
 - The 7.5 guide lists F3 as Clear Background and F6 as Clear Logo (S4 p. 25). S1
-  lists F3 as Clear Media and F6 as Clear Message. This app follows S1, which
-  matches the layer names in 03.
+  lists F3 as Clear Media and F6 as Clear Message. The layer names in 03 follow
+  S1. The keys follow the 지우기 row.
 - Next and previous slide also work with Space: "either by clicking on it or by
   using the space bar or right arrow key" (S4 p. 70).
 - No source documents a default key for the next or previous playlist item.
@@ -300,7 +300,7 @@ has no ProPresenter source, so this proposal's choice applies.
 - **One command registry.** Every action that the operator can take from the
   keyboard, a menu, a toolbar, or a 매크로 has one command ID, a Korean name, a
   group, its default keys, and where it works. Shortcuts, menu shortcut text,
-  tooltips ("가사 지우기 F2"), and later MIDI and Stream Deck read the same
+  tooltips ("가사 지우기 F3"), and later MIDI and Stream Deck read the same
   registry. A changed key shows at once in every menu and tooltip (decided).
 - **Same path as clicks.** A shortcut sends the same command to the main process
   as the button it stands for (01). The result is the same wherever the command
@@ -312,9 +312,9 @@ has no ProPresenter source, so this proposal's choice applies.
   and Key Mappings need a modifier (S2, S4 p. 58). It also means slide hot keys
   and commands can never collide, and typing in the wrong place never outputs
   anything by a letter.
-- **Live navigation and clear keys.** F1 to F6, →, ←, and Space keep the
-  ProPresenter keys (S1). Ctrl 1 through Ctrl 4 switch toolbar tabs in order. A
-  focused text field keeps number keys.
+- **Live navigation and clear keys.** F1 to F7 follow the 지우기 row. →, ←, and
+  Space keep the ProPresenter keys (S1). Ctrl 1 through Ctrl 4 switch toolbar
+  tabs in order. A focused text field keeps number keys.
 - **Defaults only where a key earns it.** A command gets a default key when it's
   used during a service or very often, and the key is safe to press by mistake.
   Every other command exists in the list with no default, so the operator can
@@ -334,8 +334,8 @@ has no ProPresenter source, so this proposal's choice applies.
 - Never match on `KeyboardEvent.key`. It holds the character, which depends on
   the layout and the IME state (S12).
 - When `isComposing` is true, the key belongs to an IME composition (S18). Pass
-  it to the text field, except F1 to F6, which still clear (03). The composition
-  commits as usual.
+  it to the text field, except F1 to F7 for standby and clears (03). The
+  composition commits as usual.
 - Show keys by their Windows names, made from `code` with one fixed table:
   `KeyC` shows as C, `Digit1` as 1, `ArrowRight` as →, `PageDown` as Page Down.
   The key field and the 단축키 page never show a Hangul letter such as ㅊ for
@@ -357,17 +357,17 @@ A key press goes to the first rule below that claims it. Later rules see only
 the keys that earlier rules pass on.
 
 1. **The key field on the 단축키 page, while it records**, takes every key, F1
-   to F6 included, because the operator opened it on purpose. It closes after
+   to F7 included, because the operator opened it on purpose. It closes after
    one combination.
-2. **지우기 F1 to F6** clear in every other case: with a text field, a menu, or
-   a dialog in focus, and during a drag (03). UI zoom keys are handled next,
-   before text fields, menus, or dialogs; they work in control windows but never
-   change output rendering. During an active IME composition these keys stay
-   with the field; press them again after composition ends.
+2. **Standby and clears (F1 to F7)** work in every other case: with a text
+   field, a menu, or a dialog in focus, and during a drag (03). UI zoom keys are
+   handled next, before text fields, menus, or dialogs; they work in control
+   windows but never change output rendering. UI zoom waits until IME
+   composition ends.
 3. **A text field**, including an IME composition, takes every key except F1 to
-   F6 and the commands with Ctrl or Alt that aren't text editing keys.
+   F7 and the commands with Ctrl or Alt that aren't text editing keys.
 4. **An open menu, a dialog, or a drag** takes its own keys (arrows, Enter, Esc,
-   Space). Only F1 to F6 and UI zoom pass through; Ctrl Z can undo text in a
+   Space). Only F1 to F7 and UI zoom pass through; Ctrl Z can undo text in a
    dialog field but never restores cleared output. Outside a text field, Ctrl Z
    and 편집 > 실행 취소 run back the latest step of the window, wherever it was
    made, as PowerPoint does: an edit of the 예배 순서 or of an item's slides, or
@@ -428,21 +428,21 @@ Rules this precedence replaces or narrows:
 
 #### Summary by focus
 
-| Where the focus is                                 | 지우기 F1 to F6 | Clear undo (no default key)   | Other live commands                                                                                  | Workspace, tab, and window commands | Editing commands                  |
-| -------------------------------------------------- | --------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
-| 진행, no text field                                | Yes             | Only a user-assigned key (03) | Yes                                                                                                  | Yes                                 | Edit undo for editable lists      |
-| 진행, the 슬라이드 grid or the 예배 순서 list      | Yes             | Only a user-assigned key (03) | Yes. The grid passes ↑, ↓ to the slide commands; the list keeps ↑, ↓, Home, End, and Enter (rule 5). | Yes                                 | Edit undo for editable lists      |
-| 진행, another control with keyboard focus          | Yes             | Only a user-assigned key (03) | Only keys the control doesn't use (rule 6)                                                           | Yes                                 | Edit undo for editable lists      |
-| 준비, no text field                                | Yes             | Only a user-assigned key (03) | Only commands with a modifier (theme or item keys, for example)                                      | Yes                                 | Yes, in their context             |
-| 화면 설정, no text field                           | Yes             | Only a user-assigned key (03) | Only commands with a modifier                                                                        | Yes                                 | Yes, in their context             |
-| Any text field                                     | Yes             | No                            | Only commands with Ctrl or Alt that aren't text editing keys                                         | Yes (Ctrl and Alt commands)         | Text editing keys go to the field |
-| An open menu                                       | Yes             | No                            | No                                                                                                   | No                                  | No                                |
-| A dialog or confirmation dialog                    | Yes             | No                            | Recent-passage shortcuts in 성경 구절 찾기                                                           | No                                  | No                                |
-| During a drag                                      | Yes             | No                            | No (Esc cancels the drag)                                                                            | No                                  | No                                |
-| The 환경설정 window                                | Yes             | No                            | No                                                                                                   | Esc or Ctrl W closes the window     | Not applicable                    |
-| The key field on the 단축키 page, while it records | Recorded        | Recorded                      | Recorded                                                                                             | Recorded                            | Recorded                          |
-| An output window (it shouldn't get focus)          | Yes             | Only a user-assigned key (03) | Same as the main window                                                                              | No                                  | No                                |
-| Another app has focus                              | No              | No                            | No                                                                                                   | No                                  | No                                |
+| Where the focus is                                 | Standby and clears (F1 to F7) | Clear undo (no default key)   | Other live commands                                                                                  | Workspace, tab, and window commands | Editing commands                  |
+| -------------------------------------------------- | ----------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
+| 진행, no text field                                | Yes                           | Only a user-assigned key (03) | Yes                                                                                                  | Yes                                 | Edit undo for editable lists      |
+| 진행, the 슬라이드 grid or the 예배 순서 list      | Yes                           | Only a user-assigned key (03) | Yes. The grid passes ↑, ↓ to the slide commands; the list keeps ↑, ↓, Home, End, and Enter (rule 5). | Yes                                 | Edit undo for editable lists      |
+| 진행, another control with keyboard focus          | Yes                           | Only a user-assigned key (03) | Only keys the control doesn't use (rule 6)                                                           | Yes                                 | Edit undo for editable lists      |
+| 준비, no text field                                | Yes                           | Only a user-assigned key (03) | Only commands with a modifier (theme or item keys, for example)                                      | Yes                                 | Yes, in their context             |
+| 화면 설정, no text field                           | Yes                           | Only a user-assigned key (03) | Only commands with a modifier                                                                        | Yes                                 | Yes, in their context             |
+| Any text field                                     | Yes                           | No                            | Only commands with Ctrl or Alt that aren't text editing keys                                         | Yes (Ctrl and Alt commands)         | Text editing keys go to the field |
+| An open menu                                       | Yes                           | No                            | No                                                                                                   | No                                  | No                                |
+| A dialog or confirmation dialog                    | Yes                           | No                            | Recent-passage shortcuts in 성경 구절 찾기                                                           | No                                  | No                                |
+| During a drag                                      | Yes                           | No                            | No (Esc cancels the drag)                                                                            | No                                  | No                                |
+| The 환경설정 window                                | Yes                           | No                            | No                                                                                                   | Esc or Ctrl W closes the window     | Not applicable                    |
+| The key field on the 단축키 page, while it records | Recorded                      | Recorded                      | Recorded                                                                                             | Recorded                            | Recorded                          |
+| An output window (it shouldn't get focus)          | Yes                           | Only a user-assigned key (03) | Same as the main window                                                                              | No                                  | No                                |
+| Another app has focus                              | No                            | No                            | No                                                                                                   | No                                  | No                                |
 
 - UI zoom (Ctrl +, Ctrl -, Ctrl 0) works in the main and 환경설정 windows,
   including text fields, menus, and dialogs, except while recording a key or
@@ -502,8 +502,7 @@ purpose), like the conflict tooltip "(명령)과 겹침" of the `KeyCap` README
   can't point at a new object.
 - Presentation remotes send Page Up, Page Down, a key that alternates F5 and
   Esc, and a period (S16). With these defaults, the remote's arrows go to the
-  previous and next 슬라이드. Its F5 button clears audio, as F5 does in
-  ProPresenter (S1). See open question 7.
+  previous and next 슬라이드. Its F5 button clears 그래픽. See open question 7.
 
 - UI zoom owns Ctrl +, Ctrl -, and Ctrl 0 in every control workspace. The stage
   editor's `stageEditor.fit` has no default key, and the deferred stage-only
@@ -631,24 +630,20 @@ decision; no equivalent generic ProPresenter panel command is claimed.
 
 | Command            | ID                  | Default | ProPresenter                          | Basis and reason                                                                                                                              | Works in                                                                    | Ver. |
 | ------------------ | ------------------- | ------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
-| 모두 지우기        | `clear.all`         | F1      | Clear All, F1                         | Decided, follows ProPresenter (Kept, 03) Toggle restore: decided (03).                                                                        | All, and the 환경설정 window                                                | 1    |
-| 가사 지우기        | `clear.slide`       | F2      | Clear Slide, F2                       | Decided, follows ProPresenter (Kept) Toggle restore: decided (03).                                                                            | Same                                                                        | 1    |
-| 미디어 지우기      | `clear.media`       | F3      | Clear Media, F3                       | Decided, follows ProPresenter (Kept). The 7.5 guide calls it Clear Background (S4 p. 25). Toggle restore: decided (03).                       | Same                                                                        | 1    |
-| 그래픽 지우기      | `clear.prop`        | F4      | Clear Props, F4                       | Decided, follows ProPresenter (Kept) Toggle restore: decided (03).                                                                            | Same                                                                        | 1    |
-| 오디오 지우기      | `clear.audio`       | F5      | Clear Audio, F5                       | Decided, follows ProPresenter (Kept) Toggle restore: decided (03).                                                                            | Same                                                                        | 1    |
-| 메시지 지우기      | `clear.message`     | F6      | Clear Message, F6                     | Decided, follows ProPresenter (Kept). The 7.5 guide had Clear Logo on F6 (S4 p. 25). Toggle restore: decided (03).                            | Same                                                                        | 1    |
+| 대기 화면          | `item.stop`         | F1      | No equivalent item-only toggle        | Takes the live item to standby or restores it (12).                                                                                           | All, and the 환경설정 window                                                | 1    |
+| 모두 지우기        | `clear.all`         | F2      | Clear All, F1                         | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
+| 가사 지우기        | `clear.slide`       | F3      | Clear Slide, F2                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
+| 미디어 지우기      | `clear.media`       | F4      | Clear Media, F3                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
+| 그래픽 지우기      | `clear.prop`        | F5      | Clear Props, F4                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
+| 오디오 지우기      | `clear.audio`       | F6      | Clear Audio, F5                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
+| 메시지 지우기      | `clear.message`     | F7      | Clear Message, F6                     | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
 | 되돌리기           | `clear.undo`        | None    | No clear undo documented in S1 or S21 | Decided, no default key (M2 check 1 row 8). Our optional extension restores the last clear (03); S1 Edit Undo is not evidence for clear undo. | All, except text fields, menus, dialogs, and drags; not the 환경설정 window | 1    |
 | 무대 메시지 지우기 | `stage.hideMessage` | None    | Stage message Hide button (S4 p. 42)  | Decided, no ProPresenter source found (S4 p. 42 shows only a Hide button). Takes the stage message down (04).                                 | All                                                                         | 1    |
-| 항목 끄기          | `item.stop`         | None    | No equivalent item-only toggle        | No matching key in S1, S22, S23, S9 or S24. See standard default audit.                                                                       | All, subject to focus precedence                                            | 1    |
 
-- F2 never renames anything, although F2 renames in Windows Explorer. F2 clears
-  lyrics here, as in ProPresenter (S1). Renaming uses the right-click menu or a
-  double-click (decided).
-- F1 to F6 and the matching buttons restore their own last clear on a second
-  press. Sending any new output content resets every key's capture. F1 restores
-  every layer it actually cleared; clear actions in macros remain one-way. The
-  keys follow ProPresenter; toggle restore is the user's m3-check3 decision
-  (03).
+- F2 runs 모두 지우기. Renaming uses the right-click menu or a double-click.
+- F1 restores the live item on a second press (12). F2 to F7 restore their own
+  last clear on a second press. F2 restores every layer it actually cleared. New
+  output content resets these captures. Macro clear actions remain one-way (03).
 - Each clear key and each macro clear action stores its own fade switch and
   duration. The default is at once; zero duration also clears at once. The
   duration is an integer from 0 to 30,000 ms, with 500 ms offered when enabling
@@ -793,7 +788,7 @@ The shortcut chooses the corresponding recent passage (04).
 
 - Dialog keys stay fixed: Enter is the primary button and Esc is 취소 (Kept,
   `Dialog` and `AlertDialog` READMEs).
-- F1 has no help role. It clears everything, as in ProPresenter (S1).
+- F1 toggles 대기 화면.
 
 #### Later commands
 
@@ -835,7 +830,7 @@ documented in those tables, not that a product cannot perform it.
 | `tools.timers`, `tools.messages`, `tools.props`, `tools.actionPalette`, `bible.focus`, `app.preferences`          | S1 defaults from the command tables. Opening a tool or settings does not change output.                                                                                                                                     |
 | `audio.playPause`                                                                                                 | Alt P (S22). Applies to audio transport here. Omit the Ctrl Space alternative because input methods use it (S24).                                                                                                           |
 | `output.broadcast`                                                                                                | None. The broadcast output-group toggle is assignable.                                                                                                                                                                      |
-| `item.stop`                                                                                                       | None. Removes/restores only the current item's content (12). S1 clears, S22's Esc ends a show and B blacks a slide, and S9's Ctrl B blacks output; none has this toggle's scope. Esc is also reserved for cancellation.     |
+| `item.stop`                                                                                                       | F1. Toggles standby for the live item (12).                                                                                                                                                                                 |
 | `clear.undo`, `stage.hideMessage`                                                                                 | None. Edit undo in S1/S23/S9/S24 does not undo live output; no stage-message hide key found. Keep the clear-undo decision.                                                                                                  |
 | `media.nextBackground`, `media.previousBackground`                                                                | None until handlers exist. S1 offers Alt arrows.                                                                                                                                                                            |
 | `service.quickAdd`                                                                                                | None. No matching command key or handler yet.                                                                                                                                                                               |
@@ -854,8 +849,8 @@ documented in those tables, not that a product cannot perform it.
 Object commands also stay unassigned: themes, props, macros, quick items,
 individual outputs, preview focus and timer toggle/reset need the operator's
 choice. Windows Ctrl S/Z/Y/F, Delete and Ctrl A already belong to saving,
-editing, search and native selection. F2 remains live lyric clear (S1), never
-rename (S24). This audit adds no bare letter, IME key or Windows-owned key.
+editing, search and native selection. F2 runs 모두 지우기. This audit adds no
+bare letter, IME key or Windows-owned key.
 
 ### Default key map
 
@@ -864,7 +859,8 @@ same place. Native window and field keys are identified separately.
 
 | Key                                         | Command                                                      | Where                                                          |
 | ------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
-| F1 to F6                                    | 지우기 (모두, 가사, 미디어, 그래픽, 오디오, 메시지)          | Everywhere                                                     |
+| F1                                          | 대기 화면                                                    | Everywhere                                                     |
+| F2 to F7                                    | 지우기 (모두, 가사, 미디어, 그래픽, 오디오, 메시지)          | Everywhere                                                     |
 | .                                           | All-clear toggle                                             | Progress, except text fields                                   |
 | →, ↓, Space, Enter, keypad Enter, Page Down | 다음 슬라이드                                                | 진행                                                           |
 | ←, ↑, Page Up                               | 이전 슬라이드                                                | 진행                                                           |
@@ -912,7 +908,7 @@ same place. Native window and field keys are identified separately.
   practice, or taste differ, and the app can't decide for them. Otherwise the
   app picks one safe behavior and has no row.
 - **Safety isn't a setting.** Anything that keeps a service safe stays fixed: no
-  confirmation before output actions, F1 to F6 always work, no sleep during
+  confirmation before output actions, F1 to F7 always work, no sleep during
   output, no network, no update prompts during output. "Fixed behaviors" lists
   them with reasons.
 - **One place for each value.** A value lives in exactly one of these places:
@@ -1365,7 +1361,7 @@ service or because no operator needs another behavior.
 | Behavior                                                                                                                                                                                                                      | Reason                                                                                                                                                                                                                           | Source                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | A click outputs at once, with no confirmation and no cue mode.                                                                                                                                                                | Decided.                                                                                                                                                                                                                         | 01, product log version 61                     |
-| F1 to F6 clear wherever the focus is, even with a dialog open or in a text field.                                                                                                                                             | The way out of any mistake must always work.                                                                                                                                                                                     | 03, `ClearButton` README                       |
+| F1 to F7 toggle standby or clear layers even with a dialog open or in a text field.                                                                                                                                           | Output controls keep their priority.                                                                                                                                                                                             | 03, `ClearButton` README                       |
 | While any output is on, Windows doesn't put the display or the system to sleep, and the screen saver doesn't start.                                                                                                           | Replaces the 절전 막기 switches in `Prefs` and `Screens`. No service is better with sleep allowed.                                                                                                                               | 08                                             |
 | The mouse cursor stays visible over every output window, including when 항상 위 is on.                                                                                                                                        | Decided; output windows also accept clicks (03).                                                                                                                                                                                 | 03                                             |
 | Output windows never show dialogs, menus, tooltips, or notifications.                                                                                                                                                         | Decided.                                                                                                                                                                                                                         | 03, 08                                         |
@@ -1381,7 +1377,7 @@ service or because no operator needs another behavior.
 | A missing font falls back to the bundled Pretendard.                                                                                                                                                                          | See "Fonts".                                                                                                                                                                                                                     | Proposal                                       |
 | Deleting a song, service, 템플릿 or media item takes it out of its list at once; 실행 취소 brings it back. Its file goes to the Windows Recycle Bin when the app closes, or at the next launch after a run that didn't close. | One rule for every kind. Recovery copies cover overwrites (02), not deletes; the Recycle Bin gives a way back after the app closed.                                                                                              | Decided                                        |
 | After the operator relinks one missing media file, the app looks for the other missing files from the same old folder in the new folder and relinks the ones it finds.                                                        | A moved media drive breaks many files at once. ProPresenter has a Search Paths setting for this (S4 p. 190); doing it automatically needs no row.                                                                                | Proposal (refines 08)                          |
-| F2 never renames.                                                                                                                                                                                                             | F2 clears lyrics (S1).                                                                                                                                                                                                           | Proposal                                       |
+| F2 runs 모두 지우기.                                                                                                                                                                                                          | It follows the 지우기 row.                                                                                                                                                                                                       | Decided                                        |
 | The app suppresses Electron's default application menu and routes only the specified keys through its own command registry.                                                                                                   | Electron creates a default menu when an app sets none (S17). Reload, developer tools, and full screen keys stay unassigned. UI zoom uses the explicit ui.zoom commands and local value above, never implicit output-window zoom. | Proposal; UI zoom decided in M2 check 1 row 11 |
 | One instance of the app runs at a time.                                                                                                                                                                                       | Decided (proposal in 01).                                                                                                                                                                                                        | 01                                             |
 | Output windows aim for 60 fps.                                                                                                                                                                                                | Decided.                                                                                                                                                                                                                         | `docs/TECH.md`                                 |
@@ -1568,7 +1564,7 @@ proposal's choice applies.
 | 4   | Source-slide hot key defaults            | 02 starts with no source-slide assignments.                                                                                   | Decided: unassigned by default. Per-slide ownership, digit support and first repeated occurrence follow the decided.                                                                                       |
 | 5   | → after picking another item             | 04's next and previous follow the current item.                                                                               | Decided, no ProPresenter source found: when the 슬라이드 panel shows another item, → outputs its first tile.                                                                                               |
 | 6   | Keys for each 그래픽, 매크로, and 타이머 | ProPresenter maps keys to Props and Macros (S3).                                                                              | Decided, follows ProPresenter for 그래픽 and 매크로; 타이머 follow the same pattern (no ProPresenter source found). Version 1, no default keys.                                                            |
-| 7   | Presentation remote F5 button            | Remotes alternate F5 and Esc on one button (S16).                                                                             | Decided, follows ProPresenter: F5 stays 오디오 지우기 (S1). The 단축키 page can move it.                                                                                                                   |
+| 7   | Presentation remote F5 button            | Remotes alternate F5 and Esc on one button (S16).                                                                             | Decided: F5 runs 그래픽 지우기. The 단축키 page can reassign it.                                                                                                                                           |
 | 8   | Stored key format                        | 02 stores display names such as `["Ctrl", "1"]`.                                                                              | Decided: keys are matched and stored by physical key (`code`).                                                                                                                                             |
 | 9   | Key names                                | The `KeyCap` README doesn't name Page Up, Page Down, Home, End, or Delete.                                                    | Decided: English, as Windows writes them.                                                                                                                                                                  |
 | 10  | Prevent sleep                            | The `Prefs` and `Screens` boards show switches.                                                                               | Open. Proposal: remove both switches; always on while any output is on.                                                                                                                                    |
@@ -1602,8 +1598,8 @@ While a song editor is open, its 저장 binding takes precedence over a matching
 the imported/new draft; Ctrl Shift S opens 다른 이름으로 저장…. Outside text
 fields, Esc clears slide selection or caret first, then returns to the table.
 
-- Presenter Shift+F5 is ignored in 진행 and cannot clear audio; plain F5 remains
-  audio clear.
+- Presenter Shift+F5 is ignored in 진행. Plain F5 clears 그래픽 and F6 clears
+  audio.
 
 The 일반 page offers 시작할 때 최대화 (`general.startMaximized`, default on),
 applied on the next launch. Double-clicking a column gap restores its default

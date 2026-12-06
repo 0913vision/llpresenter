@@ -475,20 +475,19 @@ each preview follows ProPresenter's rule: it shows what goes out.
   content; independent layers keep their current state and playback. Each press
   turns it the other way from where main has it, so two quick presses stop the
   item and bring it back even before the window hears the first one. Like the
-  other clear keys, new output content invalidates the capture. The command has
-  no default shortcut. The menu and shortcut command keeps the name 항목 끄기.
-  Separate 대기 화면 from the six clears with a `space-12` group gap (`space-4`
-  row gap plus `space-8` after the button), including in the narrow icon-only
-  row.
+  other clear keys, new output content invalidates the capture. The menu and
+  shortcut list show 대기 화면, and F1 runs the same toggle. Separate 대기 화면
+  from the six clears with a `space-12` group gap (`space-4` row gap plus
+  `space-8` after the button), including in the narrow icon-only row.
 
 - A clear removes its layer from the previews at the same moment as from the
-  outputs, at once (03). The other layers stay. For example, after 가사 (F2) the
+  outputs, at once (03). The other layers stay. For example, after 가사 (F3) the
   청중 화면 preview shows the background without the lyrics.
 - After any clear (가사, 모두, or 검은 화면), and after a picture or video from
   the 미디어 panel takes the slide's place, → and ← go on from the slide that
   was on output before: → shows the slide after it, not the item's first slide.
-  Opening another item first makes → start that item; once no item is live (항목
-  끄기), → starts the open item over.
+  Opening another item first makes → start that item. Once 대기 화면 takes the
+  live item off, → starts the open item over.
 - When every layer of a screen is clear, its preview shows the empty picture:
   black (`output-black`) for the 청중 화면 and the 무대 화면, and green for the
   방송 화면. The 무대 화면 keeps the elements that no clear touches: the clock,
@@ -598,7 +597,7 @@ panel past the resizable border or disappears below that border.
   layer. Background videos are always muted. The range is 0 to 100, it starts at
   100 at launch, and it isn't saved: it's part of the output state (proposal).
 - Sound plays on the Windows default output device (proposal).
-- The audio clear (F5) stops playback (see 03).
+- The audio clear (F6) stops playback (see 03).
 
 ### 무대 화면 controls (in 타이머 and 메시지)
 
@@ -752,7 +751,7 @@ Explicit calendar-date selection is decided. See qa-12 rows T03, T07 and T09.
   그래픽 that is on has a red ring.
 - Clicking a tile turns it on. Clicking again turns it off (proposal). Several
   그래픽 can be on at the same time.
-- The 그래픽 clear (F4) turns every 그래픽 off.
+- The 그래픽 clear (F5) turns every 그래픽 off.
 - No board shows where to create or edit a 그래픽 (open question). Version 1 has
   a plus button at the right end of the tab row and a right-click menu to set
   the name, content (image or text), and target screens (proposal).
@@ -1262,7 +1261,7 @@ keys are changed are in 10, "Shortcut system".
 | Ctrl L                                           | Open the selected item’s song in 라이브러리 (라이브러리에서 열기)               | Uses the item shown in the 슬라이드 panel when browsing it. If there is no library song, nothing happens. |
 | Ctrl T                                           | Reopen the selected Bible verse’s current cuts (절 나누기)                      | Also in 준비                                                                                              |
 | Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist                  | Follows ProPresenter (Next and Previous Background, S1)                                                   |
-| F1 to F6                                         | Clear all, lyrics, media, 그래픽, audio, 메시지                                 | Follows ProPresenter (S1)                                                                                 |
+| F1 to F7                                         | Standby, then clear all, lyrics, media, 그래픽, audio, and 메시지               | Matches the 지우기 row                                                                                    |
 | Ctrl Z, Ctrl Y                                   | 실행 취소 and 다시 실행 for 진행 list edits; text fields keep their own history | Decided; never restores cleared output (03, 10)                                                           |
 | Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4                   | 진행, 준비, 라이브러리, 테마                                                    | Switches workspaces in toolbar order (10).                                                                |
 | None                                             | 청중 화면 and 무대 화면 output toggles                                          | Assignable in 환경설정 > 단축키 (10).                                                                     |

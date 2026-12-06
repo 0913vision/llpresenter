@@ -3,7 +3,7 @@ import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
 import {
   outputGroup,
-  itemStopEntry,
+  standbyEntry,
 } from '@renderer/features/screens/outputMenu/outputControlEntries';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
 import {menuSeparator} from '@renderer/ui/menus/menuRows';
@@ -13,7 +13,7 @@ import type {ScreenSummary} from '@renderer/platform/screens/screenSummary';
 export interface ScreenOutputInput {
   readonly screens: readonly ScreenSummary[];
   readonly outputs: Readonly<Record<string, boolean>>;
-  readonly hasItem: boolean;
+  readonly canToggleStandby: boolean;
 }
 
 /** Ordered feature contributions; app warnings precede the settings section. */
@@ -45,7 +45,7 @@ export function screenOutputSections(
         id: 'audience-output',
         command: 'output.audience',
       },
-      itemStopEntry(input.hasItem),
+      standbyEntry(input.canToggleStandby),
     ],
     stage: [
       menuSeparator('stage'),

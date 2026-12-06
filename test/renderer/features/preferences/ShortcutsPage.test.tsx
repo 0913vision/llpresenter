@@ -122,11 +122,12 @@ describe('ShortcutsPage', () => {
 
     expect(screen.getByRole('group', {name: '지우기'})).toBeTruthy();
     expect(screen.queryByRole('group', {name: '빠른 실행'})).toBeNull();
-    expect(within(rowOf(/가사 지우기/)).getByText('F2')).toBeTruthy();
+    expect(within(rowOf(/대기 화면/)).getByText('F1')).toBeTruthy();
+    expect(within(rowOf(/가사 지우기/)).getByText('F3')).toBeTruthy();
   });
 
   it('filters by the search text and by the 바꾼 것 and 겹침 counts', async () => {
-    await mount({'clear.slide': [{code: 'F1', mods: []}]});
+    await mount({'clear.slide': [{code: 'F2', mods: []}]});
 
     expect(screen.getByRole('radio', {name: /바꿈/}).textContent).toContain(
       '1',
@@ -148,7 +149,7 @@ describe('ShortcutsPage', () => {
   });
 
   it('marks both commands of a shared key and names the other', async () => {
-    await mount({'clear.slide': [{code: 'F1', mods: []}]});
+    await mount({'clear.slide': [{code: 'F2', mods: []}]});
 
     expect(
       within(rowOf(/^가사 지우기/)).getByRole('img', {
@@ -301,7 +302,7 @@ describe('ShortcutsPage', () => {
 
   it('shows 기본값 없음 for a command without a default key', async () => {
     await mount();
-    await userEvent.click(rowOf(/항목 끄기/));
+    await userEvent.click(rowOf(/^되돌리기/));
 
     expect(screen.getByText('기본값 없음')).toBeTruthy();
     expect(

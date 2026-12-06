@@ -39,8 +39,7 @@ export function commandPressAction(
 }
 
 /**
- * A key typed into the input method stays there, but for the clear keys
- * F1 to F7, which always clear the outputs.
+ * The input method keeps its keys except F1 to F7 for standby and clears.
  */
 function imeKeepsKey({event, priority, composing}: CommandPress): boolean {
   return (

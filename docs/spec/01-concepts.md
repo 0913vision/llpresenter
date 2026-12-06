@@ -383,7 +383,7 @@ All four workspaces use the same three-column frame (left, center, right).
   준비 keeps the default colors. The user judges it in a check build.
 - All workspaces share the current service. The 예배 순서 panels in 진행 and
   준비 show the same 예배 순서.
-- F1 to F6 work in every workspace, even with a dialog open (10, focus
+- F1 to F7 work in every workspace, even with a dialog open (10, focus
   precedence). Ctrl Z only undoes edits, and each toolbar tab has its own 실행
   취소: a step runs back only in the tab where it was made. 진행 has none; 준비
   holds the 예배 순서, its items, the media bin, 예배 and 템플릿 renames and
@@ -497,11 +497,11 @@ clears.
 
 | Layer                    | Content                                        | Cleared by                                  |
 | ------------------------ | ---------------------------------------------- | ------------------------------------------- |
-| Media (background media) | Looping background video, image, or media item | F3 미디어                                   |
-| Lyrics                   | The live 슬라이드 (lyrics or Bible verse)      | F2 가사                                     |
-| 그래픽                   | Logo, caption, notice card                     | F4 그래픽                                   |
-| 메시지                   | Text made from a 메시지                        | F6 메시지                                   |
-| Audio                    | Audio playback (no picture)                    | F5 오디오                                   |
+| Media (background media) | Looping background video, image, or media item | F4 미디어                                   |
+| Lyrics                   | The live 슬라이드 (lyrics or Bible verse)      | F3 가사                                     |
+| 그래픽                   | Logo, caption, notice card                     | F5 그래픽                                   |
+| 메시지                   | Text made from a 메시지                        | F7 메시지                                   |
+| Audio                    | Audio playback (no picture)                    | F6 오디오                                   |
 | Clock, stage message     | Elements that exist only on the 무대 화면      | 지우기 (Take down) in the 무대 tab (see 04) |
 
 Source: `ShowH` (clear row), `ClearButton` README, `Overlays`.

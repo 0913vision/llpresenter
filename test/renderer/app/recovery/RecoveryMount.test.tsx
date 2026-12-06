@@ -1,4 +1,3 @@
-import {shownText} from '@fixtures/core/liveSlide';
 import {act, cleanup, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -104,29 +103,25 @@ afterEach(async () => {
   useLive.setState({state: null});
 });
 
-it('lets F1 clear the screens while the dialog is open', async () => {
-  const {send} = setup([sampleOffer()]);
-  await screen.findByRole('alertdialog', {
-    name: '끊긴 곳부터 이어서 하시겠습니까?',
-  });
-  const empty = emptyLiveState();
-  useLive.setState({
-    state: {
-      ...empty,
-      layers: {
-        ...empty.layers,
-        slide: {itemId: 'invented', position: 0, ...shownText(['가사'])},
-      },
-    },
-  });
-  act(() => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', {key: 'F1', code: 'F1', bubbles: true}),
-    );
-  });
-  expect(send).toHaveBeenCalledWith({
-    type: 'layer.clear.toggle',
-    target: 'all',
-  });
-  expect(dialog()).not.toBeNull();
-});
+it.each([
+  ['F1', {type: 'item.toggle'}],
+  ['F2', {type: 'layer.clear.toggle', target: 'all'}],
+  ['F7', {type: 'layer.clear.toggle', target: 'message'}],
+] as const)(
+  'lets %s reach live output while recovery is open',
+  async (code, command) => {
+    const {send} = setup([sampleOffer()]);
+    await screen.findByRole('alertdialog', {
+      name: '끊긴 곳부터 이어서 하시겠습니까?',
+    });
+    const button = screen.getByRole('button', {name: '이어서 하기'});
+    button.focus();
+    act(() => {
+      button.dispatchEvent(
+        new KeyboardEvent('keydown', {key: code, code, bubbles: true}),
+      );
+    });
+    expect(send).toHaveBeenCalledExactlyOnceWith(command);
+    expect(dialog()).not.toBeNull();
+  },
+);

@@ -11,7 +11,7 @@ export function outputMenuFixture() {
   window.llp = mockLlpApi({live: {send}});
   const input = {
     screens: summarizeScreens(screens.value.screens),
-    hasItem: false,
+    canToggleStandby: false,
     outputs: {[screens.value.screens[0]?.id ?? '']: true},
     warnings: [{screenId: STAGE_ID, screenName: '무대 화면'}],
     onShowWarning,

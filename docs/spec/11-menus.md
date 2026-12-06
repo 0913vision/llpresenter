@@ -589,7 +589,7 @@ appear in open dialogs and song editors at once.
 
 | Group     | Row                                     | Does                                                                               | Status |
 | --------- | --------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
-| 청중 화면 | 출력 끄기 / 출력 켜기, 항목 끄기        |                                                                                    | New    |
+| 청중 화면 | 출력 끄기 / 출력 켜기, 대기 화면        |                                                                                    | New    |
 | 무대 화면 | 출력 끄기 / 출력 켜기                   |                                                                                    | New    |
 | 방송 화면 | 출력 끄기 / 출력 켜기, 방송 설정… (off) | Same output command as the other screen groups.                                    | Now    |
 | -         | <화면> 문제 보기                        | Only while a warning holds, before the final settings row.                         | Now    |
@@ -729,8 +729,8 @@ Which thing a row acts on:
 - 날짜 선택
 
 The Output theme submenu uses the same radio rows, separator, and 테마 편집
-entry as the toolbar. 항목 끄기 removes only the live item from every screen,
-reveals standby, and supports clear undo. It has no default key (12).
+entry as the toolbar. 대기 화면 (F1) takes the live item off every screen and
+reveals standby. Selecting it again restores the item, as does clear undo (12).
 
 The 진행 menu holds 마지막 슬라이드에서 다음 항목으로 and 이어서 보여 주기,
 shared with 환경설정 > 예배 순서.

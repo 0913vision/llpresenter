@@ -58,7 +58,7 @@ it('resets every key when a new slide is sent, so the next press clears again', 
   expect(store.state.layers.media).toBeNull();
 });
 
-it('restores only the layers each key cleared when F1 follows another key', () => {
+it('restores only the layers each key cleared when all follows a layer clear', () => {
   const store = setup();
   const layers = store.state.layers;
   store.dispatch({type: 'layer.clear.toggle', target: 'slide'});

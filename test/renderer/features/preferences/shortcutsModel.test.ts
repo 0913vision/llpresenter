@@ -30,6 +30,7 @@ function commandOf(id: string) {
 }
 
 const F1: KeyBinding = {code: 'F1', mods: []};
+const F2: KeyBinding = {code: 'F2', mods: []};
 const CTRL_J: KeyBinding = {code: 'KeyJ', mods: ['ctrl']};
 
 /** The commands that no handler runs yet; 단축키 offers no key for them. */
@@ -137,7 +138,7 @@ describe('buildRows', () => {
   });
 
   it('marks both commands of a shared key, naming the other', () => {
-    const rows = buildRows(commands, {'clear.slide': [F1]});
+    const rows = buildRows(commands, {'clear.slide': [F2]});
     const slide = rows.find(row => row.command.id === 'clear.slide');
     const all = rows.find(row => row.command.id === 'clear.all');
 
@@ -203,7 +204,7 @@ describe('edits', () => {
 
   it('drops the override when the key equals the default', () => {
     expect(
-      withBinding({'clear.slide': [CTRL_J]}, slide, {code: 'F2', mods: []}),
+      withBinding({'clear.slide': [CTRL_J]}, slide, {code: 'F3', mods: []}),
     ).toEqual({});
   });
 

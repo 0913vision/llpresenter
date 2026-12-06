@@ -69,7 +69,7 @@ Current boards:
 | [09-later.md](09-later.md)                                   | Deferred features, the hooks version 1 must leave open, and dropped ideas.                                                            |
 | [10-shortcuts-and-settings.md](10-shortcuts-and-settings.md) | The shortcut system (decided 2026-10-25) and the 환경설정 proposal (open), with ProPresenter research.                                |
 | [11-menus.md](11-menus.md)                                   | Every menu and popover: rows, groups, order, and status, following ProPresenter (decided 2026-10-30).                                 |
-| [12-themes.md](12-themes.md)                                 | 테마 (what each screen shows per item), 오버레이, 항목 끄기, and the 대기 화면 (M4).                                                  |
+| [12-themes.md](12-themes.md)                                 | 테마 (what each screen shows per item), 오버레이 and 대기 화면 (M4).                                                                  |
 | [13-remote-control.md](13-remote-control.md)                 | The local HTTP interface a Stream Deck plugin runs the app through: rules, routes, and the state stream.                              |
 | [14-youtube.md](14-youtube.md)                               | The YouTube live broadcast of a 예배: account, templates with variables, creating, starting, and ending it.                           |
 | [15-plugins.md](15-plugins.md)                               | Plugins the operator adds: installing, the 플러그인 menu, the 조작 창 a plugin describes, and the plugin API.                         |
@@ -94,7 +94,7 @@ Current boards:
 | Feature                                                                                                             | Scope                      | Notes                                                                                        |
 | ------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
 | 진행 workspace: 예배 순서, 슬라이드 panel, previews, clear row, 진행 도구 (eight tabs), 빠른 실행, shared media bin | Version 1                  | 04                                                                                           |
-| Click outputs at once, F1 to F6 clears, optional undo of the last clear                                             | Version 1                  | 03; clear undo button hidden by default (proposal), no default key; Ctrl Z only undoes edits |
+| Click outputs at once, F1 standby, F2 to F7 clears, optional undo of the last clear                                 | Version 1                  | 03; clear undo button hidden by default (proposal), no default key; Ctrl Z only undoes edits |
 | Three screens (청중 화면, 무대 화면, 방송 화면) with full screen, window, and capture window output                 | Version 1                  | 03                                                                                           |
 | 테마 (per-screen layouts)                                                                                           | Version 1                  | 12                                                                                           |
 | Looping background video                                                                                            | Version 1                  | 03                                                                                           |

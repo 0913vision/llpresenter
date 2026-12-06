@@ -363,7 +363,7 @@ session over it. A second answer is refused while a restore is in progress.
 - With every row unchecked, 이어서 하기 is unavailable.
 - Enter is 이어서 하기. Esc is 새로 시작. The dialog has no close button, and
   clicking outside it doesn't close it.
-- F1 to F6 still work while the dialog is open.
+- F1 to F7 still work while the dialog is open.
 - Timers and audio aren't restored (proposal; see 02).
 
 ### After the answer
@@ -477,7 +477,7 @@ writing rules.
   mouse pointer stays visible over outputs, and 항상 위 is a screen option that
   is off by default (03, "Rules for output windows").
 - Never ask for confirmation before an action that affects the output. Never
-  block F1 to F6: they work with a dialog open and with a text field focused.
+  block F1 to F7: they work with a dialog open and with a text field focused.
 - Keep fonts, icons, and media local. The temporary built-in GAE translation
   fetches requested chapters from the Korean Bible Society on an operator lookup
   or in the background when opening a service whose saved chapters are missing.
@@ -511,6 +511,6 @@ writing rules.
   and media that ends.
 - Never show Windows toast notifications from the app (proposal).
 
-Source: design system principle 6, `Dialog` and `ClearButton` READMEs (F1 to F6
+Source: design system principle 6, `Dialog` and `ClearButton` READMEs (F1 to F7
 always work), `Screens` (항상 위), `docs/TECH.md` principles and operating
 rules, product log (stability first, offline).

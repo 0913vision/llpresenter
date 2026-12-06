@@ -179,7 +179,7 @@ its frame and 맞춤. Returning to text restores the item's 배경, or clears th
 previous slide picture when the item has no 배경. The picture and slide content
 change together in one live transaction.
 
-가사 지우기 (F2) leaves a slide picture in 미디어. Sending a text slide later
+가사 지우기 (F3) leaves a slide picture in 미디어. Sending a text slide later
 removes that picture even while the lyrics layer is empty. A background chosen
 after the picture stays, including when it uses the same image file.
 
@@ -297,7 +297,7 @@ replays an effect or sends output commands (05).
   video in its place or 대기 화면 on its own background, is drawn out of sight
   and shown in one frame once that picture is ready, like a slide moving onto
   another background; no screen shows the old background without its texts first
-  (church frame check, November 28). A clear (F1 to F6) keeps the 테마 and draws
+  (church frame check, November 28). A clear (F2 to F7) keeps the 테마 and draws
   at once with its own fade.
 - Lyric elements (current and next lyrics, reference, slide name and number,
   current and next labels) follow the slide effect. When a new slide changes its
@@ -381,30 +381,29 @@ range, speed, fit, sound), `Problems`.
 
 The clear row in the right column of 진행, and the shortcuts, clear the screens.
 The clear happens without confirmation on every screen. The default is at once.
-Each F1 to F6 key and each macro clear action has its own fade choice and
+Each F2 to F7 key and each macro clear action has its own fade choice and
 duration. An absent choice, disabled fade or zero duration clears at once; an
 enabled fade uses its configured duration, capped at 30 seconds. Key options
 belong to `preferences.clearKeys`; macro actions carry `transition`. Macro
 clears use their own options and do not inherit key options.
 
-| Shortcut | Button         | What it clears                                                           |
-| -------- | -------------- | ------------------------------------------------------------------------ |
-| F1       | 모두 (all)     | Every layer below that has something to clear                            |
-| F2       | 가사 (lyrics)  | The live 슬라이드 (lyrics layer). After this, there is no live 슬라이드. |
-| F3       | 미디어 (media) | Background media and media items (media layer)                           |
-| F4       | 그래픽         | Every 그래픽 that is on                                                  |
-| F5       | 오디오 (audio) | Audio that is playing, at once by default or with its configured fade    |
-| F6       | 메시지         | Every 메시지 that is showing                                             |
+| Shortcut | Button         | What it does                                                         |
+| -------- | -------------- | -------------------------------------------------------------------- |
+| F1       | 대기 화면      | Takes the live item to standby or restores it (12)                   |
+| F2       | 모두 (all)     | Clears every layer below that has something to clear                 |
+| F3       | 가사 (lyrics)  | Clears the live 슬라이드 (lyrics layer)                              |
+| F4       | 미디어 (media) | Clears background media and media items (media layer)                |
+| F5       | 그래픽         | Clears every 그래픽 that is on                                       |
+| F6       | 오디오 (audio) | Clears playing audio, at once by default or with its configured fade |
+| F7       | 메시지         | Clears every 메시지 that is showing                                  |
 
-- The order and keys follow ProPresenter's current shortcuts: F1 all, F2 lyrics,
-  F3 media, F4 props, F5 audio, F6 messages (S1). The 7.5 guide still lists F3
-  as Clear Background and F6 as Clear Logo (S4 pp. 25 to 26).
+- The keys follow the buttons from left to right, starting with 대기 화면.
 - Clears don't touch: whether outputs are on, the live 테마, 타이머 (they keep
   running), the stage message (proposal: the stage message comes down from the
   진행 도구 무대 tab), and the current item in the 예배 순서.
-- F1 to F6 and their buttons toggle: the first press clears the target, and the
+- F2 to F7 and their buttons toggle: the first press clears the target, and the
   next press restores what that same key cleared. Each key retains one capture;
-  F1 restores every layer it actually cleared without replacing other restored
+  F2 restores every layer it actually cleared without replacing other restored
   layers.
 - Any new output content resets all key captures, so the next press clears
   again. Output switches, 테마 changes and transport pause/resume do not send
@@ -421,7 +420,7 @@ clears use their own options and do not inherit key options.
   element for still counts as something to clear.
 - 모두 has something to clear while any layer has something.
 - Don't show a message after a clear.
-- F1 to F6 work wherever the focus is: in every workspace, in the 환경설정
+- F1 to F7 work wherever the focus is: in every workspace, in the 환경설정
   window, with a dialog or a confirmation dialog open, and while a text field
   has focus. The only exception is the key field on the 단축키 page while it
   records (10, focus precedence).

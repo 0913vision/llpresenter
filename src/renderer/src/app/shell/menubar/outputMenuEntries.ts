@@ -9,7 +9,7 @@ import type {WarningScreen} from './MenuBar';
 interface OutputMenuInput {
   readonly screens: readonly ScreenSummary[];
   readonly outputs: Readonly<Record<string, boolean>>;
-  readonly hasItem: boolean;
+  readonly canToggleStandby: boolean;
   readonly warnings: readonly WarningScreen[];
   readonly onShowWarning: (id: string) => void;
 }

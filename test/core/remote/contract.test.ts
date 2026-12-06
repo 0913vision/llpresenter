@@ -8,6 +8,11 @@ it('offers output commands without editing or window commands', () => {
   const ids = remoteCommands.map(command => command.id);
   expect(ids).toContain('show.next');
   expect(ids).toContain('clear.all');
+  expect(remoteCommands).toContainEqual({
+    id: 'item.stop',
+    name: '대기 화면',
+    group: '지우기',
+  });
   expect(ids).not.toContain('app.quit');
   expect(ids).not.toContain('audio.toggleRepeat');
   expect(ids).not.toContain('service.new');

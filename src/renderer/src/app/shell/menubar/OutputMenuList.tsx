@@ -24,14 +24,16 @@ export function OutputMenuList({
 }): JSX.Element | null {
   const screens = useScreenSummaries();
   const outputs = useOutputs();
-  const hasItem = useLive(
+  const canToggleStandby = useLive(
     view =>
-      view.state?.item != null || (view.state?.testPatterns?.length ?? 0) > 0,
+      view.state?.item != null ||
+      (view.state?.testPatterns?.length ?? 0) > 0 ||
+      view.state?.canRestoreItem === true,
   );
   const entries = outputMenuEntries({
     screens,
     outputs,
-    hasItem,
+    canToggleStandby,
     warnings,
     onShowWarning,
   });

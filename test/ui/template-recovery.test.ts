@@ -11,7 +11,7 @@ const ITEM = '55000000-0000-4000-8000-000000000003';
 const WAIT = 30_000;
 
 it(
-  'recovers a service and its live output after a forced exit',
+  'toggles standby with F1 and recovers restored live output after a forced exit',
   {timeout: 240_000},
   async () => {
     const app = await offscreenApp();
@@ -92,6 +92,14 @@ it(
     const itemId = await page.evaluate<string>(
       'window.llp.live.get().then(live => live.layers.slide.itemId)',
     );
+    const liveSlideItem = () =>
+      page.evaluate<string | null>(
+        'window.llp.live.get().then(live => live.layers.slide?.itemId ?? null)',
+      );
+    await page.keyboard.press('F1');
+    await expect.poll(liveSlideItem, {timeout: WAIT}).toBeNull();
+    await page.keyboard.press('F1');
+    await expect.poll(liveSlideItem, {timeout: WAIT}).toBe(itemId);
     await expect
       .poll(
         async () => {
@@ -119,15 +127,7 @@ it(
         {timeout: WAIT},
       )
       .toBe(SERVICE);
-    await expect
-      .poll(
-        () =>
-          page.evaluate<string | null>(
-            'window.llp.live.get().then(live => live.layers.slide?.itemId ?? null)',
-          ),
-        {timeout: WAIT},
-      )
-      .toBe(itemId);
+    await expect.poll(liveSlideItem, {timeout: WAIT}).toBe(itemId);
     await expect
       .poll(
         () =>

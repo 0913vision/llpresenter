@@ -166,7 +166,7 @@ export function fitsWorkspace(
   );
 }
 
-/** A presenter's Shift F5 does nothing in 진행, so it can't clear the sound. */
+/** Ignore a presenter's Shift F5 in 진행. */
 function isShowShiftF5(
   event: KeyboardEvent,
   workspace: string | null | undefined,

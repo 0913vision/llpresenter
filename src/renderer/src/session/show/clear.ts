@@ -3,15 +3,6 @@ import {hasSomethingToClear} from '@core/live';
 import {sendLive, useLive} from '../live';
 
 /**
- * Stops the live item while leaving independent overlays and audio running.
- * Main does nothing when no item is live; the window sends every press, so one
- * made before it hears the state still counts.
- */
-export function stopItem(): void {
-  sendLive({type: 'item.stop'});
-}
-
-/**
  * 대기 화면: main takes the active item off or brings back the one it took
  * off, from where it has it, so a press made before this window hears the one
  * before still counts.
