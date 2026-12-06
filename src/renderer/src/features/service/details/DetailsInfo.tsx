@@ -43,6 +43,7 @@ function SongSource({
   const transfer = useServiceSongMenu(target, report);
   const usage = songUsage(library, status, songId);
   const song = library.find(entry => entry.id === songId);
+  const draft: unknown = import.meta.env.VITE_DETAILS_DRAFT;
   const reason = transfer.reason ?? (transfer.locked ? '저장 중' : undefined);
   return (
     <PropertyGroup title="원본">
@@ -61,12 +62,46 @@ function SongSource({
           }
         />
       )}
-      <Tooltip text={usage.tooltip}>
-        <div tabIndex={0}>
-          <PropertyValue label="쓰는 곳" value={usage.text} />
+      {itemId !== null && (draft === 'a' || draft === 'b') ? null : draft ===
+          'c' && itemId !== null ? (
+        <Tooltip text={usage.tooltip}>
+          <div className={styles.usage} tabIndex={0}>
+            {usage.text}
+          </div>
+        </Tooltip>
+      ) : (
+        <Tooltip text={usage.tooltip}>
+          <div tabIndex={0}>
+            <PropertyValue label="쓰는 곳" value={usage.text} />
+          </div>
+        </Tooltip>
+      )}
+      {itemId !== null && (draft === 'a' || draft === 'c') ? (
+        <div className={styles.actions}>
+          <Button
+            size="md"
+            disabled={reason !== undefined}
+            title={reason}
+            onClick={transfer.save}
+          >
+            라이브러리에 저장…
+          </Button>
+          {draft === 'c' ? (
+            <Button
+              size="md"
+              disabled={reason !== undefined}
+              title={reason}
+              onClick={transfer.reload}
+            >
+              라이브러리에서 다시 불러오기
+            </Button>
+          ) : null}
         </div>
-      </Tooltip>
-      {itemId === null ? null : (
+      ) : null}
+      {itemId === null ||
+      draft === 'a' ||
+      draft === 'b' ||
+      draft === 'c' ? null : (
         <>
           <PropertyRow label="라이브러리에 저장">
             {() => (
