@@ -13,7 +13,6 @@ import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
 import {TimerTab} from '@renderer/features/tools/timers/TimerTab';
 import {MAX_LIVE_TIMERS} from '@core/schema/tools/timerState';
 import {resetTooltips} from '@fixtures/renderer/ui/tooltipTesting';
-import {QUICK_TIMER_ID} from '@renderer/features/tools/timers/quickTimerDraftWrite';
 
 afterEach(() => {
   resetTooltips();
@@ -30,80 +29,103 @@ function fixture(timers: readonly object[]) {
 }
 const countdown = {id, name: '설교', kind: 'countdown', duration: 30};
 
-function writableFixture() {
-  const f = fixture([countdown]);
-  f.edit.mockImplementation(async edit => {
-    if (edit.type !== 'settings.update' || edit.name !== 'timers') {
-      throw new Error('Unexpected timer edit');
+function writableTimerFixture() {
+  const mock = fixture([countdown]);
+  mock.edit.mockImplementation(async edit => {
+    if (edit.type === 'timer.rename') {
+      mock.push(
+        settingsDocument(
+          'timers',
+          {
+            timers: [
+              {...countdown, ...edit.configuration, name: edit.timerName},
+            ],
+          },
+          2,
+        ),
+      );
+    } else if (edit.type === 'settings.update' && edit.name === 'timers') {
+      mock.push(settingsDocument('timers', edit.value, 2));
+    } else {
+      throw Error('Unexpected timer write');
     }
-    const revision = edit.baseRevision + 1;
-    f.push(settingsDocument('timers', edit.value, revision));
-    return {ok: true, value: {id: 'timers', revision}};
+    return {ok: true, value: {id, revision: 2}};
   });
-  return f;
+  return mock;
 }
 
-it('adds a named duration inline and prevents adding a zero duration in draft A', async () => {
+it('adds an inline timer at the end after validation and discards a pending row with Escape', async () => {
   vi.stubEnv('VITE_TIMER_DRAFT', 'a');
-  const f = writableFixture();
+  const mock = writableTimerFixture();
   render(<TimerTab />);
   await screen.findByRole('group', {name: '설교'});
-  fireEvent.click(screen.getByRole('button', {name: '타이머 추가'}));
-  const form = within(screen.getByRole('region', {name: '타이머 추가'}));
-  const add = form.getByRole('button', {name: '추가'});
-  const minutes = form.getByRole('textbox', {name: '분'});
-  fireEvent.change(minutes, {target: {value: '0'}});
+  const add = screen.getByRole('button', {name: '새 타이머'});
   fireEvent.click(add);
-  expect(f.edit).not.toHaveBeenCalled();
+  const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+  expect(time.value).toBe('05:00');
+  expect(screen.getAllByRole('listitem')[1]?.contains(time)).toBe(true);
+  fireEvent.keyDown(time, {key: 'Escape'});
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(mock.edit).not.toHaveBeenCalled();
 
-  fireEvent.change(form.getByRole('textbox', {name: '이름'}), {
-    target: {value: '  안내  '},
-  });
-  fireEvent.change(minutes, {target: {value: '10'}});
   fireEvent.click(add);
-  expect(
-    (await screen.findByRole('group', {name: '안내'})).textContent,
-  ).toContain('10:00');
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(f.send).not.toHaveBeenCalled();
+  const field = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+  fireEvent.change(field, {target: {value: '00:00'}});
+  fireEvent.keyDown(field, {key: 'Enter'});
+  expect(field.getAttribute('aria-invalid')).toBe('true');
+  expect(mock.edit).not.toHaveBeenCalled();
+  fireEvent.change(field, {target: {value: '04:59'}});
+  fireEvent.keyDown(field, {key: 'ArrowUp'});
+  expect(field.value).toBe('05:00');
+  fireEvent.keyDown(field, {key: 'Enter'});
+  expect(await screen.findByRole('group', {name: '새 타이머'})).toBeDefined();
+  expect(mock.edit).toHaveBeenCalledTimes(1);
+  const write = mock.edit.mock.lastCall?.[0];
+  if (write?.type !== 'settings.update' || write.name !== 'timers') {
+    throw Error('Missing timer settings update');
+  }
+  expect(write.value.timers[0]).toEqual(countdown);
+  expect(write.value.timers[1]).toMatchObject({duration: 300});
 });
 
-it('starts a preset and replaces it in place while rejecting invalid target times in draft B', async () => {
+it('saves an existing row on an outside press and keeps its ID', async () => {
+  vi.stubEnv('VITE_TIMER_DRAFT', 'a');
+  const mock = writableTimerFixture();
+  render(<TimerTab />);
+  const row = await screen.findByRole('group', {name: '설교'});
+  fireEvent.doubleClick(row);
+  fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
+    target: {value: '안내'},
+  });
+  fireEvent.pointerDown(screen.getByRole('list', {name: '타이머 목록'}));
+  await screen.findByRole('group', {name: '안내'});
+  expect(mock.edit).toHaveBeenCalledExactlyOnceWith({
+    type: 'timer.rename',
+    name: 'timers',
+    timerId: id,
+    timerName: '안내',
+    configuration: {kind: 'countdown', duration: 30, overrun: true},
+  });
+});
+
+it('adds a card from the footer popover after correcting an invalid time', async () => {
   vi.stubEnv('VITE_TIMER_DRAFT', 'b');
-  const f = writableFixture();
+  const mock = writableTimerFixture();
   render(<TimerTab />);
   await screen.findByRole('group', {name: '설교'});
-  const strip = within(screen.getByRole('region', {name: '빠른 시작'}));
-  fireEvent.click(strip.getByRole('button', {name: '5분'}));
-  await waitFor(() =>
-    expect(f.send).toHaveBeenCalledExactlyOnceWith({
-      type: 'live.batch',
-      commands: [
-        {type: 'timer.reset', timerId: QUICK_TIMER_ID},
-        {type: 'timer.start', timerId: QUICK_TIMER_ID},
-      ],
-    }),
-  );
-  expect(screen.getAllByRole('listitem')).toHaveLength(1);
-
-  fireEvent.click(strip.getByRole('button', {name: '시각까지'}));
-  const field = strip.getByRole('textbox', {name: '시각'});
-  const start = strip.getByRole('button', {name: '시작'});
-  fireEvent.change(field, {target: {value: '24:00'}});
-  fireEvent.click(start);
-  expect(f.edit).toHaveBeenCalledTimes(1);
-
-  fireEvent.change(field, {target: {value: '11:00'}});
-  fireEvent.click(start);
-  await waitFor(() => expect(f.send).toHaveBeenCalledTimes(2));
-  expect(f.edit.mock.lastCall?.[0]).toMatchObject({
-    value: {
-      timers: [
-        countdown,
-        {id: QUICK_TIMER_ID, time: '11:00', kind: 'countdownTo'},
-      ],
-    },
-  });
+  const trigger = screen.getByRole('button', {name: '새 타이머'});
+  fireEvent.click(trigger);
+  const popover = within(screen.getByRole('dialog', {name: '타이머 추가'}));
+  const time = popover.getByRole('textbox', {name: '시간'});
+  fireEvent.change(time, {target: {value: '05:60'}});
+  fireEvent.click(popover.getByRole('button', {name: '추가'}));
+  expect(mock.edit).not.toHaveBeenCalled();
+  fireEvent.change(time, {target: {value: '01:15'}});
+  fireEvent.click(popover.getByRole('button', {name: '추가'}));
+  const card = await screen.findByRole('group', {name: '새 타이머'});
+  expect(card.textContent).toContain('1:15');
+  expect(within(card).getByRole('button', {name: '시작'})).toBeDefined();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('starts, pauses and resets one timer without commanding another', async () => {

@@ -52,7 +52,6 @@ export function TimerDurationFields({
   onSecondsChange,
   disabled = false,
   minimum = 1,
-  autoFocus = true,
 }: {
   readonly minutes: string;
   readonly seconds: string;
@@ -60,7 +59,6 @@ export function TimerDurationFields({
   readonly onSecondsChange: (value: string) => void;
   readonly disabled?: boolean;
   readonly minimum?: 0 | 1;
-  readonly autoFocus?: boolean;
 }): JSX.Element {
   const draft = parseTimerDuration(minutes, seconds, minimum);
   return (
@@ -74,7 +72,7 @@ export function TimerDurationFields({
             inputMode="numeric"
             maxLength={String(MAX_MINUTES).length}
             block
-            autoFocus={autoFocus}
+            autoFocus
             value={minutes}
             onChange={onMinutesChange}
             readOnly={disabled}

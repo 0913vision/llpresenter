@@ -14,6 +14,15 @@ interface PreparedRename {
   readonly applied: EditSuccess;
 }
 
+const CONFIGURATION_FIELDS = new Set([
+  'kind',
+  'duration',
+  'date',
+  'time',
+  'overrun',
+  'start',
+]);
+
 /**
  * Prepares the rename of a timer, with the 빠른 타이머 that uses it, or refuses it.
  */
@@ -42,14 +51,26 @@ export function prepareTimerRename(
   }
   const next: SettingsDocument[] = [];
   let revision = timers.revision;
-  if (timer.name !== edit.timerName) {
+  if (timer.name !== edit.timerName || edit.configuration !== undefined) {
+    const updated =
+      edit.configuration === undefined
+        ? {...timer, name: edit.timerName}
+        : {
+            ...Object.fromEntries(
+              Object.entries(timer).filter(
+                ([key]) => !CONFIGURATION_FIELDS.has(key),
+              ),
+            ),
+            ...edit.configuration,
+            name: edit.timerName,
+          };
     const parsed = parseSettingsDocument({
       ...timers,
       revision: timers.revision + 1,
       value: {
         ...timers.value,
         timers: timers.value.timers.map(row =>
-          row.id === timer.id ? {...row, name: edit.timerName} : row,
+          row.id === timer.id ? updated : row,
         ),
       },
     });

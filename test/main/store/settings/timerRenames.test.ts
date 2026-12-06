@@ -136,6 +136,36 @@ it('changes nothing when the timer and its rows already have the name', () => {
   expect(expectSuccess(prepare(documents)).documents).toEqual([]);
 });
 
+it('changes the timer kind and linked name in one edit while preserving extra fields', () => {
+  const documents = documentsOf({
+    kind: {kind: 'countdown', duration: 90, overrun: false},
+  });
+  const configuration = {kind: 'elapsed', start: 30};
+  const result = expectSuccess(prepare(documents, {...rename, configuration}));
+  const [timers, quick] = result.documents;
+  if (timers?.name !== 'timers') throw Error('Missing timer document');
+  expect(timers.value.timers[0]).toEqual({
+    id: id(1),
+    name: '설교',
+    future: true,
+    ...configuration,
+  });
+  expect(quick).toMatchObject({value: {items: [{...linked, name: '설교'}]}});
+});
+
+it('refuses both inline changes when the linked name cannot be written', () => {
+  const documents = documentsOf({readOnly: 'quick'});
+  expect(
+    prepare(documents, {
+      ...rename,
+      configuration: {kind: 'elapsed', start: 30},
+    }),
+  ).toMatchObject({ok: false, error: {reason: 'read-only'}});
+  expect(documents.get('timers')).toMatchObject({
+    value: {timers: [{name: '기존', kind: 'clock'}, {name: '다른 타이머'}]},
+  });
+});
+
 it('renames a timer alone when the read-only quick settings have no linked row', () => {
   const result = expectSuccess(
     prepare(documentsOf({readOnly: 'quick', rows: []})),

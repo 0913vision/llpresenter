@@ -1,14 +1,23 @@
-import {useLayoutEffect, useRef, type JSX, type KeyboardEvent} from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type JSX,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import {
   listKeyTarget,
   useRowRange,
+  useShowSelected,
 } from '@renderer/ui/lists/selection/useRowRange';
+import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
 import type {Timer} from '@core/schema/tools/timers';
 import type {LlpApi} from '@contracts/ipc/api';
 import {TimerRow} from './TimerRow';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import styles from './TimerTab.module.css';
+import {classNames} from '@renderer/ui/classNames';
 
 const INITIAL_ROWS = 4;
 const OVERSCAN = 2;
@@ -36,6 +45,9 @@ export function WindowedTimers({
   copyReason,
   onProblem,
   onRemove,
+  cards = false,
+  draftRow,
+  onInlineEdit,
 }: {
   readonly api: LlpApi;
   readonly timers: readonly Timer[];
@@ -43,13 +55,37 @@ export function WindowedTimers({
   readonly copyReason?: string | undefined;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
   readonly onRemove?: ((timer: Timer) => void) | undefined;
+  readonly cards?: boolean;
+  readonly draftRow?:
+    | {
+        readonly id: Timer['id'];
+        readonly pending: boolean;
+        readonly editor: ReactNode;
+      }
+    | undefined;
+  readonly onInlineEdit?: ((timer: Timer) => void) | undefined;
 }): JSX.Element {
+  const count = timers.length + (draftRow?.pending ? 1 : 0);
   const {viewport, start, end, view, measure, show} = useRowRange({
-    count: timers.length,
+    count,
     rowHeight,
     initialRows: INITIAL_ROWS,
     overscan: OVERSCAN,
   });
+  const editIndex = draftRow
+    ? draftRow.pending
+      ? timers.length
+      : timers.findIndex(timer => timer.id === draftRow.id)
+    : -1;
+  useShowSelected(editIndex, view.row, show);
+  const visible = Array.from(
+    {length: end - start},
+    (_, offset) => start + offset,
+  );
+  if (editIndex >= 0 && (editIndex < start || editIndex >= end)) {
+    visible.push(editIndex);
+    visible.sort((a, b) => a - b);
+  }
   useReflow(viewport, {
     ids: timers.map(timer => timer.id),
     selector: '[data-reflow-id]',
@@ -72,6 +108,9 @@ export function WindowedTimers({
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey ||
+      textBoxHasKey(event.target) ||
+      (event.target instanceof Element &&
+        event.target.closest('form') !== null) ||
       timers.length === 0
     ) {
       return;
@@ -99,7 +138,11 @@ export function WindowedTimers({
   };
   return (
     <div
-      className={styles.list}
+      className={classNames(
+        styles.list,
+        cards && styles.cardList,
+        onInlineEdit && styles.inlineList,
+      )}
       ref={viewport}
       role="list"
       aria-label="타이머 목록"
@@ -107,27 +150,38 @@ export function WindowedTimers({
       onScroll={measure}
       onKeyDown={navigate}
     >
-      <div className={styles.rows} style={{height: view.row * timers.length}}>
-        {timers.slice(start, end).map((timer, offset) => (
-          <div
-            key={timer.id}
-            className={styles.slot}
-            data-timer-row={start + offset}
-            data-reflow-id={timer.id}
-            role="listitem"
-            tabIndex={-1}
-            style={{top: (start + offset) * view.row}}
-          >
-            <TimerRow
-              api={api}
-              timer={timer}
-              editable={editable}
-              copyReason={copyReason}
-              onProblem={onProblem}
-              onRemove={onRemove}
-            />
-          </div>
-        ))}
+      <div className={styles.rows} style={{height: view.row * count}}>
+        {visible.map(index => {
+          const timer = timers[index];
+          const editor = index === editIndex ? draftRow?.editor : undefined;
+          return (
+            <div
+              key={timer?.id ?? draftRow?.id}
+              className={styles.slot}
+              data-timer-row={index}
+              data-reflow-id={timer?.id}
+              role="listitem"
+              tabIndex={-1}
+              style={{top: index * view.row}}
+            >
+              {timer ? (
+                <TimerRow
+                  api={api}
+                  timer={timer}
+                  editable={editable}
+                  copyReason={copyReason}
+                  onProblem={onProblem}
+                  onRemove={onRemove}
+                  cards={cards}
+                  editor={editor}
+                  onInlineEdit={onInlineEdit}
+                />
+              ) : (
+                <div className={styles.row}>{editor}</div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

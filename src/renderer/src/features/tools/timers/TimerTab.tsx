@@ -2,47 +2,41 @@ import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
 import {useRef, useState, type JSX} from 'react';
-import {createTimerId} from '@core/schema/common/ids';
-import {MAX_TIMER_DEFINITIONS} from '@core/schema/tools/timers';
+import {createTimerId, type TimerId} from '@core/schema/common/ids';
+import {MAX_TIMER_DEFINITIONS, type Timer} from '@core/schema/tools/timers';
+import type {TimerConfiguration} from '@core/timers';
+import {Button} from '@renderer/ui/buttons/Button';
+import {PanelFooter} from '@renderer/ui/panels/Panel';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerDialog} from './TimerDialog';
-import {deleteTimer, saveNewTimer, type NewTimer} from './timerEdits';
+import {
+  deleteTimer,
+  renameTimer,
+  saveNewTimer,
+  type NewTimer,
+} from './timerEdits';
 import {useToolEditing} from '../useToolEditing';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {WindowedTimers} from './WindowedTimers';
 import {StageTimer} from '../stage/StageControls';
-import {QuickTimerDraft} from './QuickTimerDraft';
-import {QUICK_TIMER_ID} from './quickTimerDraftWrite';
+import {TimerDraftEditor} from './TimerDraftEditor';
+import {TimerAddPopover} from './TimerAddPopover';
 import styles from './TimerTab.module.css';
 
 function NewTimerDialog({
   locked,
   save,
   onClose,
-  inline,
 }: {
   readonly locked: boolean;
   readonly save: (timer: NewTimer) => Promise<boolean>;
   readonly onClose: () => void;
-  readonly inline: boolean;
 }): JSX.Element {
   const [id] = useState(() => createTimerId(crypto.randomUUID()));
-  if (inline) {
-    return (
-      <TimerDialog
-        inline
-        locked={locked}
-        onClose={onClose}
-        onSave={(fields, name) =>
-          save({id, ...fields, ...(name ? {name} : {})})
-        }
-      />
-    );
-  }
   return (
     <TimerDialog
       locked={locked}
@@ -79,10 +73,26 @@ export function TimerTab({
       deletions: {name: 'timers', of: () => true},
     },
   });
+  const reconfiguration = useToolEditing({
+    api,
+    onProblem,
+    write: renameTimer,
+    area: {key: 'timer-edit', label: '타이머', log: 'Could not edit timer'},
+  });
   useUndoKeys(root);
   const [adding, setAdding] = useState(false);
+  const [inline, setInline] = useState<{
+    readonly id: TimerId;
+    readonly timer?: Timer;
+    readonly opener?: HTMLButtonElement;
+  } | null>(null);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [newId, setNewId] = useState<TimerId | null>(null);
   const locked =
-    editing.busy || removal.busy || document?.access !== 'editable';
+    editing.busy ||
+    removal.busy ||
+    reconfiguration.busy ||
+    document?.access !== 'editable';
   const reason =
     document === null
       ? '타이머 불러오는 중'
@@ -92,43 +102,84 @@ export function TimerTab({
           ? limitReason('타이머', MAX_TIMER_DEFINITIONS)
           : undefined;
   const timers = document?.value.timers ?? [];
-  const add = adding ? (
-    <NewTimerDialog
-      locked={locked}
-      save={editing.run}
-      inline={draft === 'a'}
-      onClose={() => setAdding(false)}
-    />
-  ) : null;
+  const active = inline?.timer
+    ? timers.some(timer => timer.id === inline.id)
+      ? inline
+      : null
+    : inline;
+  const saveInline = (
+    name: string,
+    configuration: TimerConfiguration,
+  ): Promise<boolean> =>
+    !active
+      ? Promise.resolve(false)
+      : active.timer
+        ? reconfiguration.run({
+            type: 'timer.rename',
+            name: 'timers',
+            timerId: active.id,
+            timerName: name,
+            configuration,
+          })
+        : editing.run({id: active.id, name, ...configuration});
+  const footerAdd = (button: HTMLButtonElement): void => {
+    if (draft === 'a') {
+      if (!active) {
+        setInline({id: createTimerId(crypto.randomUUID()), opener: button});
+      }
+    } else {
+      setNewId(anchor ? null : createTimerId(crypto.randomUUID()));
+      setAnchor(anchor ? null : button);
+    }
+  };
   return (
     <div className={styles.root} ref={root}>
       <StageTimer onProblem={onProblem} />
-      <PanelAction>
-        <IconButton
-          icon="plus"
-          label="타이머 추가"
-          disabled={locked || reason !== undefined}
-          title={reason}
-          onClick={() => setAdding(open => (draft === 'a' ? !open : true))}
-        />
-      </PanelAction>
-      {draft === 'a' ? add : null}
-      {draft === 'b' && api ? (
-        <QuickTimerDraft
-          api={api}
-          timer={timers.find(timer => timer.id === QUICK_TIMER_ID)}
-          locked={locked}
-          addReason={reason}
-          onProblem={onProblem}
-        />
-      ) : null}
+      {draft === 'a' || draft === 'b' ? null : (
+        <PanelAction>
+          <IconButton
+            icon="plus"
+            label="타이머 추가"
+            disabled={locked || reason !== undefined}
+            title={reason}
+            onClick={() => setAdding(true)}
+          />
+        </PanelAction>
+      )}
       {api ? (
         <WindowedTimers
           api={api}
           timers={
-            draft === 'b'
-              ? timers.filter(timer => timer.id !== QUICK_TIMER_ID)
+            active && !active.timer
+              ? timers.filter(timer => timer.id !== active.id)
               : timers
+          }
+          cards={draft === 'b'}
+          draftRow={
+            active
+              ? {
+                  id: active.id,
+                  pending: active.timer === undefined,
+                  editor: (
+                    <TimerDraftEditor
+                      key={active.id}
+                      layout="inline"
+                      timer={active.timer}
+                      locked={locked}
+                      returnTo={active.opener}
+                      onSave={saveInline}
+                      onClose={() => setInline(null)}
+                    />
+                  ),
+                }
+              : undefined
+          }
+          onInlineEdit={
+            draft === 'a'
+              ? timer => {
+                  if (!active && !locked) setInline({id: timer.id, timer});
+                }
+              : undefined
           }
           editable={!locked}
           copyReason={
@@ -159,7 +210,41 @@ export function TimerTab({
           }}
         />
       ) : null}
-      {draft === 'a' ? null : add}
+      {draft === 'a' || draft === 'b' ? (
+        <PanelFooter>
+          <Button
+            icon="plus"
+            variant="ghost"
+            disabled={locked || reason !== undefined}
+            title={reason}
+            aria-haspopup={draft === 'b' ? 'dialog' : undefined}
+            aria-expanded={draft === 'b' ? anchor !== null : undefined}
+            onClick={event => footerAdd(event.currentTarget)}
+          >
+            새 타이머
+          </Button>
+        </PanelFooter>
+      ) : null}
+      {anchor && newId ? (
+        <TimerAddPopover
+          anchor={anchor}
+          locked={locked}
+          onSave={(name, configuration) =>
+            editing.run({id: newId, name, ...configuration})
+          }
+          onClose={() => {
+            setAnchor(null);
+            setNewId(null);
+          }}
+        />
+      ) : null}
+      {adding ? (
+        <NewTimerDialog
+          locked={locked}
+          save={editing.run}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </div>
   );
 }

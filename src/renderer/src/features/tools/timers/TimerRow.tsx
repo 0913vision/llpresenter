@@ -2,7 +2,7 @@ import {limitReason} from '@core/common/limitReason';
 import {toggleTimer, resetTimer} from '../toolCommands';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {timerCommandLabels} from '@renderer/ui/keys/timerCommandLabels';
-import {memo, type JSX} from 'react';
+import {memo, type JSX, type ReactNode} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {Timer} from '@core/schema/tools/timers';
 import {MAX_LIVE_TIMERS} from '@core/schema/tools/timerState';
@@ -45,6 +45,9 @@ export const TimerRow = memo(
     copyReason,
     onProblem,
     onRemove,
+    cards,
+    editor,
+    onInlineEdit,
   }: {
     readonly api: LlpApi;
     readonly timer: Timer;
@@ -52,6 +55,9 @@ export const TimerRow = memo(
     readonly copyReason?: string | undefined;
     readonly onProblem?: ((notice: Notice) => void) | undefined;
     readonly onRemove?: ((timer: Timer) => void) | undefined;
+    readonly cards: boolean;
+    readonly editor?: ReactNode;
+    readonly onInlineEdit?: ((timer: Timer) => void) | undefined;
   }): JSX.Element => {
     const run = useLive(view => view.state?.timers?.[timer.id]);
     const full = useLive(
@@ -78,15 +84,21 @@ export const TimerRow = memo(
         copyReason={copyReason}
         onProblem={onProblem}
         onRemove={onRemove}
+        onInlineEdit={onInlineEdit && (() => onInlineEdit(timer))}
+        editingInline={editor !== undefined}
       >
-        <div className={styles.heading}>
-          <Icon name="timer" size={16} />
-          <TruncatedText
-            className={styles.name}
-            text={timer.name || '이름 없음'}
-          />
-          <span className={styles.kind}>{kindText(timer)}</span>
-        </div>
+        {editor ?? (
+          <div className={styles.heading}>
+            {cards ? null : <Icon name="timer" size={16} />}
+            <TruncatedText
+              className={styles.name}
+              text={timer.name || '이름 없음'}
+            />
+            {cards ? null : (
+              <span className={styles.kind}>{kindText(timer)}</span>
+            )}
+          </div>
+        )}
         <div className={styles.reading}>
           <div className={styles.value}>
             <TimerValue api={api} timer={timer} run={run} />
@@ -98,11 +110,7 @@ export const TimerRow = memo(
                 title={reason}
                 onClick={toggle}
               >
-                {running
-                  ? import.meta.env['VITE_TIMER_DRAFT'] === 'a'
-                    ? '정지'
-                    : timerCommandLabels.pause
-                  : timerCommandLabels.start}
+                {running ? timerCommandLabels.pause : timerCommandLabels.start}
               </Button>
               <Button
                 disabled={run === undefined}

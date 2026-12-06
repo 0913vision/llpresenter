@@ -65,6 +65,37 @@ export function renameTimer(
   return gatedSettingsWrite(api, () => api.settings.edit(edit));
 }
 
+/** Sets what a countdown does at zero without changing its other fields. */
+export function saveTimerOverrun(
+  api: LlpApi,
+  change: {
+    readonly id: TimerId;
+    readonly overrun: boolean;
+  },
+): Promise<EditResult> {
+  return writeSettings(api, async () => {
+    const document = await editableSettings(api, 'timers');
+    const timer = document.value.timers.find(item => item.id === change.id);
+    if (timer?.kind !== 'countdown' && timer?.kind !== 'countdownTo') {
+      throw new Error('Only countdowns can continue past zero');
+    }
+    if ((timer.overrun ?? true) === change.overrun) {
+      return unchangedSettings(document, timer.id);
+    }
+    return {
+      type: 'settings.update',
+      name: 'timers',
+      baseRevision: document.revision,
+      value: {
+        ...document.value,
+        timers: document.value.timers.map(item =>
+          item.id === timer.id ? {...timer, overrun: change.overrun} : item,
+        ),
+      },
+    };
+  });
+}
+
 /** A copy of one 타이머: its own id, the copy name, right after the original. */
 export interface TimerCopy {
   readonly id: TimerId;
