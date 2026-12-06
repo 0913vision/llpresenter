@@ -1,10 +1,11 @@
-import {ToolAddFooter} from '../ToolAddFooter';
+import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
 import {useRef, useState, type JSX} from 'react';
 import {createTimerId} from '@core/schema/common/ids';
 import {MAX_TIMER_DEFINITIONS} from '@core/schema/tools/timers';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerDialog} from './TimerDialog';
@@ -14,18 +15,34 @@ import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {WindowedTimers} from './WindowedTimers';
 import {StageTimer} from '../stage/StageControls';
+import {QuickTimerDraft} from './QuickTimerDraft';
+import {QUICK_TIMER_ID} from './quickTimerDraftWrite';
 import styles from './TimerTab.module.css';
 
 function NewTimerDialog({
   locked,
   save,
   onClose,
+  inline,
 }: {
   readonly locked: boolean;
   readonly save: (timer: NewTimer) => Promise<boolean>;
   readonly onClose: () => void;
+  readonly inline: boolean;
 }): JSX.Element {
   const [id] = useState(() => createTimerId(crypto.randomUUID()));
+  if (inline) {
+    return (
+      <TimerDialog
+        inline
+        locked={locked}
+        onClose={onClose}
+        onSave={(fields, name) =>
+          save({id, ...fields, ...(name ? {name} : {})})
+        }
+      />
+    );
+  }
   return (
     <TimerDialog
       locked={locked}
@@ -42,6 +59,7 @@ export function TimerTab({
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
   const api = window.llp;
+  const draft: unknown = import.meta.env['VITE_TIMER_DRAFT'];
   const document = useSettingsDocument('timers', '타이머', onProblem);
   const root = useRef<HTMLDivElement>(null);
   const editing = useToolEditing({
@@ -73,13 +91,45 @@ export function TimerTab({
         : document.value.timers.length >= MAX_TIMER_DEFINITIONS
           ? limitReason('타이머', MAX_TIMER_DEFINITIONS)
           : undefined;
+  const timers = document?.value.timers ?? [];
+  const add = adding ? (
+    <NewTimerDialog
+      locked={locked}
+      save={editing.run}
+      inline={draft === 'a'}
+      onClose={() => setAdding(false)}
+    />
+  ) : null;
   return (
     <div className={styles.root} ref={root}>
       <StageTimer onProblem={onProblem} />
+      <PanelAction>
+        <IconButton
+          icon="plus"
+          label="타이머 추가"
+          disabled={locked || reason !== undefined}
+          title={reason}
+          onClick={() => setAdding(open => (draft === 'a' ? !open : true))}
+        />
+      </PanelAction>
+      {draft === 'a' ? add : null}
+      {draft === 'b' && api ? (
+        <QuickTimerDraft
+          api={api}
+          timer={timers.find(timer => timer.id === QUICK_TIMER_ID)}
+          locked={locked}
+          addReason={reason}
+          onProblem={onProblem}
+        />
+      ) : null}
       {api ? (
         <WindowedTimers
           api={api}
-          timers={document?.value.timers ?? []}
+          timers={
+            draft === 'b'
+              ? timers.filter(timer => timer.id !== QUICK_TIMER_ID)
+              : timers
+          }
           editable={!locked}
           copyReason={
             (document?.value.timers.length ?? 0) >= MAX_TIMER_DEFINITIONS
@@ -109,19 +159,7 @@ export function TimerTab({
           }}
         />
       ) : null}
-      <ToolAddFooter
-        label="새 타이머"
-        disabled={locked || reason !== undefined}
-        title={reason}
-        onClick={() => setAdding(true)}
-      />
-      {adding ? (
-        <NewTimerDialog
-          locked={locked}
-          save={editing.run}
-          onClose={() => setAdding(false)}
-        />
-      ) : null}
+      {draft === 'a' ? null : add}
     </div>
   );
 }

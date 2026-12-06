@@ -69,3 +69,40 @@
   display: flex;
   gap: var(--space-6);
 }
+.draftEditor,
+.quickDraft {
+  padding: var(--space-8) var(--panel-inset);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+.draftEditor {
+  overflow: auto;
+}
+.draftEditor .draftFields {
+  --property-label-width: calc(var(--space-24) * 2);
+  --property-gap: var(--space-6);
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-12);
+}
+.draftActions,
+.quickPresets {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.draftActions {
+  grid-column: 2;
+  justify-content: flex-end;
+}
+.quickPresets {
+  flex-wrap: wrap;
+}
+.quickPresets + .quickPresets {
+  margin-top: var(--space-8);
+}
+.quickLabel {
+  font: var(--type-label-strong);
+  margin-right: auto;
+}
