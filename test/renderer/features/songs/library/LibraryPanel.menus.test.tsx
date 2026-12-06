@@ -204,9 +204,15 @@ describe('library panel', () => {
         }),
     );
     const {user, onOpenSong, onProblem} = await setup(fixture);
-    const create = screen.getByRole('button', {name: '새 곡'});
-    await user.click(create);
-    await user.click(create);
+    const add = screen.getByRole('button', {name: '추가'});
+    await user.click(add);
+    await user.click(screen.getByRole('menuitem', {name: '새 곡'}));
+    await user.click(add);
+    expect(
+      screen
+        .getByRole('menuitem', {name: '새 곡'})
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(edit).toHaveBeenCalledTimes(1);
     await act(async () => reject(new Error('Create failed')));
     expect(onProblem.mock.lastCall?.[0]).toMatchObject({
@@ -214,7 +220,11 @@ describe('library panel', () => {
       title: '새 곡을 만들지 못했습니다.',
     });
     expect(onProblem.mock.lastCall?.[0]?.actions).toBeUndefined();
-    expect(create.getAttribute('aria-disabled')).not.toBe('true');
+    expect(
+      screen
+        .getByRole('menuitem', {name: '새 곡'})
+        .getAttribute('aria-disabled'),
+    ).not.toBe('true');
     expect(onOpenSong).not.toHaveBeenCalled();
   });
 });

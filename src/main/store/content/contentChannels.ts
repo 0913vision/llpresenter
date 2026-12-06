@@ -1,4 +1,5 @@
 import {contentEndpoints, type DocumentEndpoints} from '@contracts/ipc/content';
+import {libraryEndpoints} from '@contracts/ipc/library';
 import type {PushEndpoint} from '@contracts/ipc/endpoint';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {IpcHost, pushToWindows} from '../../base/ipcHost';
@@ -11,6 +12,7 @@ type ChannelStore = Pick<
   ContentStore,
   | 'apply'
   | 'songList'
+  | 'folderList'
   | 'serviceList'
   | 'templateList'
   | 'song'
@@ -40,6 +42,10 @@ export function registerContentChannels(
   log: Logger,
 ): () => void {
   const ipc = new IpcHost(log);
+  ipc.query(
+    libraryEndpoints.folders,
+    async () => (await content)?.folderList() ?? [],
+  );
   ipc.request(contentEndpoints.edit, async edit => {
     const store = await content;
     return store === null ? NO_DATA : store.apply(edit);
@@ -84,6 +90,7 @@ export function pushContentEvents(
   return {
     songChanged: pushAndRefresh(songs.changed),
     songsListChanged: push(songs.listChanged),
+    songFoldersChanged: push(libraryEndpoints.foldersChanged),
     serviceChanged: pushAndRefresh(services.changed),
     servicesListChanged: push(services.listChanged),
     templateChanged: push(templates.changed),

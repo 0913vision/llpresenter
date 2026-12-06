@@ -55,6 +55,7 @@ import type {StoredFile} from '../files/library';
 import type {DataLocations} from '../locations/locations';
 import type {SettingsStore} from '../settings/settingsStore';
 import {pushUndoStep} from '@core/common/undoHistory';
+import {SongFolderEdits, type SongFolderEdit} from './songFolderEdits';
 
 /**
  * What the content store starts from: the settings store, the data folders, the
@@ -64,6 +65,7 @@ export interface ContentStoreOptions {
   readonly settings?: SettingsStore | null;
   readonly locations: DataLocations;
   readonly songs: ReadonlyMap<string, StoredFile<Song>>;
+  readonly songFolders?: readonly string[] | undefined;
   readonly services: ReadonlyMap<string, StoredFile<Service>>;
   readonly templates: ReadonlyMap<string, StoredFile<Template>>;
   readonly files: DocumentFiles;
@@ -117,6 +119,7 @@ async function restoredFile(
  */
 export class ContentStore {
   private readonly songs: DocumentCollection<Song>;
+  private readonly folders: SongFolderEdits;
   private readonly services: DocumentCollection<Service>;
   private readonly templates: DocumentCollection<Template>;
   private readonly editing = new InTurn();
@@ -126,7 +129,10 @@ export class ContentStore {
   private readonly commandContext: ContentCommandContext;
   private readonly commands: Omit<
     ContentHandlers,
-    'saves.retry' | 'content.undoDelete' | 'content.redoDelete'
+    | 'saves.retry'
+    | 'content.undoDelete'
+    | 'content.redoDelete'
+    | SongFolderEdit['type']
   >;
   private readonly deletions: Record<DeleteArea, DeleteStack> = {
     song: {undo: [], redo: []},
@@ -137,6 +143,11 @@ export class ContentStore {
   constructor(private readonly options: ContentStoreOptions) {
     this.currentServiceId = options.openServiceId ?? null;
     this.songs = new DocumentCollection(options.songs);
+    this.folders = new SongFolderEdits(
+      options.locations.songs,
+      this.songs,
+      options.songFolders ?? [],
+    );
     this.services = new DocumentCollection(options.services);
     this.templates = new DocumentCollection(options.templates);
     this.writes = createContentWrites({
@@ -275,6 +286,31 @@ export class ContentStore {
   }
 
   private async applyEdit(edit: ContentEdit): Promise<EditResult> {
+    if (
+      edit.type === 'library.folder.create' ||
+      edit.type === 'library.folder.rename' ||
+      edit.type === 'library.folder.delete' ||
+      edit.type === 'library.folder.move'
+    ) {
+      await this.writes.flushAutosave();
+      try {
+        return await this.folders.apply(edit, this.writes.pendingPaths());
+      } finally {
+        this.announcements.announceList(
+          'songs',
+          this.songList(),
+          this.options.events.songsListChanged,
+        );
+        const push = this.options.events.songFoldersChanged;
+        if (push !== undefined) {
+          this.announcements.announceList(
+            'song-folders',
+            this.folderList(),
+            push,
+          );
+        }
+      }
+    }
     if (edit.type === 'saves.retry') {
       await this.writes.flushAutosave();
       const settings = (await this.options.settings?.retryPending()) ?? [];
@@ -390,7 +426,12 @@ export class ContentStore {
             'Another song already has this title',
           );
         }
-        const file = await restoredFile(saved.file, deleteFailed);
+        const intendedFile =
+          area === 'song' ? this.folders.restorePath(saved.file) : saved.file;
+        const file = await restoredFile(
+          intendedFile,
+          deleteFailed && intendedFile === saved.file,
+        );
         const full = this.writes.savesFull([file]);
         if (full) return full;
         saved = documents.restore(saved, file);
@@ -400,7 +441,10 @@ export class ContentStore {
       },
       redo: async () => {
         const current = documents.get(id);
-        if (!current || current !== saved) {
+        if (
+          current?.revision !== saved.revision ||
+          current.data !== saved.data
+        ) {
           return refuse('stale', 'The restored document changed');
         }
         if (area === 'service' && id === this.currentServiceId) {
@@ -408,6 +452,7 @@ export class ContentStore {
         }
         const full = this.writes.savesFull([current.file]);
         if (full) return full;
+        saved = current;
         documents.remove(id);
         const written = await this.writes.remove(kind, current);
         deleteFailed = !written.result.ok;
@@ -428,14 +473,25 @@ export class ContentStore {
   private applyDocumentEdit<
     K extends Exclude<
       ContentEdit['type'],
-      'saves.retry' | 'content.undoDelete' | 'content.redoDelete'
+      | 'saves.retry'
+      | 'content.undoDelete'
+      | 'content.redoDelete'
+      | SongFolderEdit['type']
     >,
   >(edit: ContentCommand<K>): EditResult | Promise<EditResult> {
     return this.commands[edit.type](edit);
   }
 
   songList(): readonly LibrarySong[] {
-    return librarySongs(this.songs.all(), this.services.all());
+    return librarySongs(
+      this.songs.all(),
+      this.services.all(),
+      this.options.locations.songs,
+    );
+  }
+
+  folderList(): readonly string[] {
+    return this.folders.list();
   }
 
   serviceList(): readonly ServiceEntry[] {

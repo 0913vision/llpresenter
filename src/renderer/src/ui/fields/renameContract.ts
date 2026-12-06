@@ -14,4 +14,6 @@ export interface RenameContract {
   readonly onClose: () => void;
   /** Commits a name equal to the one shown, such as a copy's suggestion. */
   readonly commitsUnchanged?: boolean | undefined;
+  /** Keeps the typed name verbatim for a name that is also a disk path. */
+  readonly preserveWhitespace?: boolean | undefined;
 }

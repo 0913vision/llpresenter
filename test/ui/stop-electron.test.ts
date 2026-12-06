@@ -1,6 +1,6 @@
 import {ChildProcess} from 'node:child_process';
 import {expect, it, vi} from 'vitest';
-import {killProcessTree} from '../../scripts/process-tree.mts';
+import {killProcessTree, runHelper} from '../../scripts/process-tree.mts';
 import {installMockClock} from '@fixtures/mockClock';
 import {
   CLOSE_GRACE_MS,
@@ -132,6 +132,32 @@ it('waits for the launcher when the main process exits first', async () => {
   expect(settled).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it.runIf(process.platform === 'win32')(
+  'stops the Windows launcher tree while retaining the Electron main process handle',
+  async () => {
+    const {mockApp, mockExit} = mockApplication();
+    const mainPid = 4321;
+    const helper = vi.mocked(runHelper).mockImplementationOnce(async () => {
+      mockExit();
+      return {kind: 'exited', exitCode: 0};
+    });
+    const app = {...mockApp, evaluate: vi.fn().mockResolvedValue(mainPid)};
+    await crashElectron(app);
+    expect(helper).toHaveBeenCalledExactlyOnceWith(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        expect.stringMatching(
+          /Get-Process -Id 4321.*\$target\.Handle.*taskkill\.exe \/pid 1234 \/t \/f.*\$target\.WaitForExit\(\)/,
+        ),
+      ],
+      CRASH_EXIT_LIMIT_MS,
+    );
+  },
+);
 
 it('fails with a bounded error when the main process does not exit', async () => {
   const clock = installMockClock();

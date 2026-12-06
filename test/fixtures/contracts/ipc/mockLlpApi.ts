@@ -270,6 +270,8 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.media,
     },
     library: {
+      folders: () => Promise.resolve([]),
+      subscribeFolders: () => () => undefined,
       showSong: () => Promise.resolve(null),
       revealSong: () => undefined,
       search: ({query}) => Promise.resolve({query, matches: []}),

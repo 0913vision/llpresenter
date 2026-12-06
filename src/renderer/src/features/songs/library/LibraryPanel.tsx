@@ -2,7 +2,10 @@ import {useEffect, useEffectEvent, useRef, useState, type JSX} from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
-import {contextMenuAnchor} from '@renderer/ui/menus/contextMenu';
+import {
+  contextMenuAnchor,
+  type ContextMenuEvent,
+} from '@renderer/ui/menus/contextMenu';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
@@ -20,6 +23,7 @@ import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {SONG_TITLE_LIMIT, songTitleReason} from '@core/songs';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {LibraryList} from './LibraryList';
@@ -29,7 +33,18 @@ import {libraryMenuEntries} from './libraryMenuEntries';
 import {useLibraryServices} from './useLibraryServices';
 import {useSongDelete, useSongKeys} from './useSongCommands';
 import {useSongDraft} from '../draft';
-import {type MenuAnchor} from '@renderer/ui/menus/menuModel';
+import {
+  menuAvailability,
+  type MenuAnchor,
+  type MenuItem,
+} from '@renderer/ui/menus/menuModel';
+import {NEW_FOLDER, useLibraryFolders} from './useLibraryFolders';
+
+interface FolderMenu {
+  readonly anchor: MenuAnchor;
+  readonly mode: 'add' | 'context';
+  readonly folder: string | null;
+}
 
 export interface LibraryPanelProps {
   readonly api: LibraryApi;
@@ -67,6 +82,13 @@ export function LibraryPanel({
   onProblem,
 }: LibraryPanelProps): JSX.Element {
   const library = useLibrary(api, onOpenSong, onProblem);
+  const folders = useLibraryFolders({
+    api,
+    songs: library.songs,
+    selected: library.selected,
+    onProblem,
+    clearQuery: () => library.setQuery(''),
+  });
   const serviceMenu = useLibraryServices(api, onProblem);
   const createSong = (): void => {
     if (onNewSong) onNewSong();
@@ -103,6 +125,19 @@ export function LibraryPanel({
   const [menu, setMenu] = useState<{id: SongId; anchor: MenuAnchor} | null>(
     null,
   );
+  const [folderMenu, setFolderMenu] = useState<FolderMenu | null>(null);
+  const afterMenu = useMenuHandoff(
+    menu !== null || folderMenu !== null,
+    (run: () => void) => run(),
+  );
+  const openFolderMenu = (
+    event: ContextMenuEvent,
+    folder: string | null,
+  ): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    setFolderMenu({mode: 'context', anchor: contextMenuAnchor(event), folder});
+  };
   const [renaming, setRenaming] = useState<SongId | null>(null);
   const renameAfterMenu = useMenuHandoff(menu !== null, setRenaming);
   const renamed = library.songs.find(song => song.id === renaming);
@@ -129,19 +164,35 @@ export function LibraryPanel({
     remove: songDelete.remove,
   });
   const menuSong = library.songs.find(song => song.id === menu?.id);
-  const newSongButton = (
+  const newFolder: MenuItem = {
+    kind: 'item',
+    id: 'new-folder',
+    label: NEW_FOLDER,
+    icon: 'folder',
+    ...menuAvailability(folders.createReason),
+    onSelect: () => afterMenu(folders.create),
+  };
+  const addButton = (
     <IconButton
       icon="plus"
-      label="새 곡"
-      disabled={library.busy || library.loading}
-      onClick={createSong}
+      label="추가"
+      menu
+      expanded={folderMenu?.mode === 'add'}
+      disabled={library.loading}
+      onClick={event =>
+        setFolderMenu({
+          anchor: {kind: 'element', element: event.currentTarget},
+          mode: 'add',
+          folder: null,
+        })
+      }
     />
   );
   return (
     <>
       <Panel label="라이브러리" className={styles.panel}>
         {embedded ? (
-          <PanelAction>{newSongButton}</PanelAction>
+          <PanelAction>{addButton}</PanelAction>
         ) : (
           <PanelHeader>
             <PanelTabs
@@ -149,7 +200,7 @@ export function LibraryPanel({
               value="library"
               onChange={() => undefined}
             />
-            <PanelActions>{newSongButton}</PanelActions>
+            <PanelActions>{addButton}</PanelActions>
           </PanelHeader>
         )}
         <PanelTools>
@@ -168,8 +219,13 @@ export function LibraryPanel({
             className={styles.list}
             aria-busy={library.loading}
             ref={listArea}
+            onContextMenu={event => {
+              if (!event.defaultPrevented) openFolderMenu(event, null);
+            }}
           >
             {library.visible.length === 0 &&
+            (library.query !== '' ||
+              (folders.names.length === 0 && folders.draft === null)) &&
             (library.query === '' ? library.listed : library.searched) ? (
               <EmptyState
                 text={library.query === '' ? '곡 없음' : '검색 결과 없음'}
@@ -177,6 +233,8 @@ export function LibraryPanel({
             ) : null}
             <LibraryList
               rows={library.visible}
+              folders={{...folders, onMenu: openFolderMenu}}
+              searching={library.query !== ''}
               selected={library.selected}
               onSelect={id => {
                 if (navigating) open(id);
@@ -206,31 +264,61 @@ export function LibraryPanel({
           label="곡 메뉴"
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
-          entries={libraryMenuEntries({
-            song: menuSong,
-            appendDisabledReason: serviceMenu.disabledReason,
-            busy: library.busy || serviceMenu.busy,
-            open: () => {
-              open(menuSong.id);
-            },
-            append: () => {
-              serviceMenu
-                .append(menuSong.id)
-                .catch((cause: unknown) =>
-                  console.error('Could not append the library song:', cause),
-                );
-            },
-            duplicate: () => {
-              library
-                .duplicate(menuSong.id)
-                .catch(() => library.report('create'));
-            },
-            remove: () => deleteAfterMenu(menuSong),
-            rename: () => renameAfterMenu(menuSong.id),
-            reveal: () => api.library.revealSong(menuSong.id),
-          })}
+          entries={[
+            ...libraryMenuEntries({
+              song: menuSong,
+              appendDisabledReason: serviceMenu.disabledReason,
+              busy: library.busy || serviceMenu.busy,
+              open: () => {
+                open(menuSong.id);
+              },
+              append: () => {
+                serviceMenu
+                  .append(menuSong.id)
+                  .catch((cause: unknown) =>
+                    console.error('Could not append the library song:', cause),
+                  );
+              },
+              duplicate: () => {
+                library
+                  .duplicate(menuSong.id)
+                  .catch(() => library.report('create'));
+              },
+              remove: () => deleteAfterMenu(menuSong),
+              rename: () => renameAfterMenu(menuSong.id),
+              reveal: () => api.library.revealSong(menuSong.id),
+            }),
+            newFolder,
+          ]}
         />
       ) : null}
+      {folderMenu === null ? null : (
+        <Menu
+          context={folderMenu.mode === 'context'}
+          label={folderMenu.mode === 'add' ? '라이브러리 추가' : '폴더 메뉴'}
+          anchor={folderMenu.anchor}
+          onClose={() => setFolderMenu(null)}
+          entries={folderMenuEntries(folderMenu, newFolder, {
+            createSong: () => afterMenu(createSong),
+            songBusy: library.busy,
+            folderBusy: folders.busy,
+            rename: folder => afterMenu(() => folders.rename(folder)),
+            remove: folder => afterMenu(() => folders.delete(folder)),
+          })}
+        />
+      )}
+      {folders.confirm === null ? null : (
+        <AlertDialog
+          icon="folder"
+          title={`‘${folders.confirm}’ 폴더를 삭제하시겠습니까?`}
+          meta={['폴더 안의 곡은 라이브러리 최상위로 이동합니다.']}
+          initialFocus="cancel"
+          onCancel={folders.cancelDelete}
+          actions={[
+            {label: '삭제', primary: true, onSelect: folders.confirmDelete},
+          ]}
+        />
+      )}
       {renamed ? (
         <RenameDialog
           title="곡 이름 바꾸기"
@@ -247,4 +335,59 @@ export function LibraryPanel({
       ) : null}
     </>
   );
+}
+
+interface FolderMenuActions {
+  readonly createSong: () => void;
+  readonly songBusy: boolean;
+  readonly folderBusy: boolean;
+  readonly rename: (folder: string) => void;
+  readonly remove: (folder: string) => void;
+}
+
+function folderMenuEntries(
+  menu: FolderMenu,
+  newFolder: MenuItem,
+  actions: FolderMenuActions,
+): readonly MenuItem[] {
+  if (menu.mode === 'add') {
+    return [
+      {
+        kind: 'item',
+        id: 'new-song',
+        label: '새 곡',
+        icon: 'song',
+        onSelect: actions.createSong,
+        ...menuAvailability(
+          actions.songBusy ? '곡을 변경하는 중입니다.' : undefined,
+        ),
+      },
+      newFolder,
+    ];
+  }
+  const {folder} = menu;
+  if (folder === null) return [newFolder];
+  const availability = menuAvailability(
+    actions.folderBusy ? '폴더를 변경하는 중입니다.' : undefined,
+  );
+  return [
+    newFolder,
+    {
+      kind: 'item',
+      id: 'rename-folder',
+      label: '이름 바꾸기',
+      icon: 'edit',
+      onSelect: () => actions.rename(folder),
+      ...availability,
+    },
+    {
+      kind: 'item',
+      id: 'delete-folder',
+      label: '삭제',
+      icon: 'trash',
+      danger: true,
+      onSelect: () => actions.remove(folder),
+      ...availability,
+    },
+  ];
 }

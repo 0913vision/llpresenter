@@ -60,6 +60,11 @@ export class DocumentCollection<T extends {readonly id: string}> {
     return restored;
   }
 
+  /** Updates a document's location without changing its content revision. */
+  relocate(current: StoredDocument<T>, file: string): void {
+    this.documents.set(current.data.id, {...current, file});
+  }
+
   remove(id: string): void {
     this.documents.delete(id);
   }

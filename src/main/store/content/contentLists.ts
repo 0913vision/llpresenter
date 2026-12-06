@@ -14,6 +14,7 @@ import {
 } from '@core/schema/services/service';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import type {StoredDocument} from '../files/documents';
+import {songFolderOf} from './songFolderEdits';
 
 const TITLES = new Intl.Collator('ko', {numeric: true});
 
@@ -24,17 +25,22 @@ const TITLES = new Intl.Collator('ko', {numeric: true});
 export function librarySongs(
   songs: ReadonlyArray<StoredDocument<Song>>,
   services: ReadonlyArray<StoredDocument<Service>>,
+  songRoot: string,
 ): readonly LibrarySong[] {
   return songs
-    .map(({data, access}) => ({
-      id: data.id,
-      title: data.title,
-      slideCount: songSlidesOf(data).length,
-      access,
-      usedBy: services
-        .filter(service => usesSong(service.data, data.id))
-        .map(service => ({id: service.data.id, name: service.data.name})),
-    }))
+    .map(({data, access, file}) => {
+      const folder = songFolderOf(songRoot, file);
+      return {
+        id: data.id,
+        title: data.title,
+        slideCount: songSlidesOf(data).length,
+        access,
+        usedBy: services
+          .filter(service => usesSong(service.data, data.id))
+          .map(service => ({id: service.data.id, name: service.data.name})),
+        ...(folder === undefined ? {} : {folder}),
+      };
+    })
     .sort((a, b) => TITLES.compare(a.title, b.title));
 }
 

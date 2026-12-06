@@ -27,6 +27,7 @@ import type {SettingsStore} from '../settings/settingsStore';
 export interface ContentEvents {
   readonly songChanged: (change: SongChange) => void;
   readonly songsListChanged: (songs: readonly LibrarySong[]) => void;
+  readonly songFoldersChanged?: (folders: readonly string[]) => void;
   readonly serviceChanged: (change: ServiceChange) => void;
   readonly servicesListChanged: (services: readonly ServiceEntry[]) => void;
   readonly templateChanged: (change: TemplateChange) => void;

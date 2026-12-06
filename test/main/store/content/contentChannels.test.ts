@@ -37,6 +37,7 @@ function mockStore() {
       Promise.resolve({ok: true, value: {id: HYMN_ONE_ID, revision: 2}}),
     ),
     songList: vi.fn(() => []),
+    folderList: vi.fn(() => []),
     serviceList: vi.fn(() => []),
     templateList: vi.fn(() => []),
     song: vi.fn(() => null),

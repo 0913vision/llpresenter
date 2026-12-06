@@ -8,14 +8,77 @@
 }
 
 .list {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
 }
 
 .viewport {
+  --folder-disclosure-gutter: calc(var(--size-icon-12) + var(--space-10));
+
   height: 100%;
   overflow: auto;
-  scrollbar-gutter: stable;
   padding-bottom: var(--space-8);
+}
+
+.folderDrop {
+  position: relative;
+}
+
+.list:has(> .viewport[data-root-drag-over])::after,
+.folderDrop[data-drag-over]::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: var(--space-2) solid var(--accent);
+  pointer-events: none;
+  content: '';
+}
+
+.folderRow {
+  font: var(--type-caption-strong);
+}
+
+.folderChevron {
+  position: absolute;
+  inset-inline-start: var(--panel-inset);
+  inset-block-start: calc((var(--size-row) - var(--size-icon-12)) / 2);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.viewport :is(.folderRow, .alignedRow) {
+  padding-inline-start: calc(
+    var(--panel-inset) + var(--folder-disclosure-gutter)
+  );
+}
+
+.viewport :is(.folderRow, .songRow) {
+  padding-inline-end: var(--space-4);
+}
+
+.viewport .folderChild {
+  padding-inline-start: calc(
+    var(--panel-inset) + var(--folder-disclosure-gutter) + var(--space-24)
+  );
+}
+
+.folderName {
+  display: flex;
+  align-items: center;
+  height: var(--size-row);
+  padding-inline: calc(var(--panel-inset) + var(--folder-disclosure-gutter))
+    var(--panel-inset);
+  gap: var(--space-10);
+}
+
+.folderLabel {
+  display: block;
+  max-width: var(--size-editor-label);
+  overflow: hidden;
+  color: var(--text-2);
+  font: var(--type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

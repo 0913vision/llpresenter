@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {mkdir, readdir, rename, rmdir} from 'node:fs/promises';
+import {mkdir, readdir, rename, rmdir, stat} from 'node:fs/promises';
 import {basename, dirname, join} from 'node:path';
 import {fileExists} from '../../base/files/fileExists';
 import {isMissingFile} from '../../base/files/fsErrors';
@@ -39,7 +39,11 @@ export class HeldDeletions {
    * read it there. A file another program has open stays where it is too; a
    * file that is gone is left alone.
    */
-  async hold(file: string, inPlace = false): Promise<void> {
+  async hold(
+    file: string,
+    inPlace = false,
+    holdingParent = dirname(file),
+  ): Promise<void> {
     if (this.held.has(file)) return;
     if (inPlace) {
       this.held.set(file, file);
@@ -47,7 +51,7 @@ export class HeldDeletions {
     }
     if (!(await fileExists(file))) return;
     const at = join(
-      dirname(file),
+      holdingParent,
       HELD_FOLDER_NAME,
       randomUUID(),
       basename(file),
@@ -109,7 +113,19 @@ export class HeldDeletions {
    */
   private async send(file: string, at: string): Promise<void> {
     if (at === file && !(await fileExists(file))) return;
-    const from = at !== file && !(await fileExists(file)) ? file : at;
+    const parent = await stat(dirname(file)).catch((error: unknown) => {
+      if (!isMissingFile(error)) {
+        this.options.log.warn('could not inspect a deleted file location', {
+          file,
+          error,
+        });
+      }
+      return undefined;
+    });
+    const from =
+      at !== file && parent?.isDirectory() === true && !(await fileExists(file))
+        ? file
+        : at;
     try {
       if (from !== at) await rename(at, from);
       await this.options.trash(from);

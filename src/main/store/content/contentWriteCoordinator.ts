@@ -44,6 +44,7 @@ export interface ContentWritePort extends Pick<
 > {
   flushPersistence(): Promise<void>;
   retryPending(): Promise<readonly Written[]>;
+  pendingPaths(): readonly string[];
   takePending(file: string): (result: WriteResult) => void;
   idle(file: string): Promise<void>;
   dispose(): void;
@@ -77,6 +78,10 @@ class ContentWrites implements ContentWritePort {
 
   retryPending(): Promise<readonly Written[]> {
     return this.persistence.retryPending();
+  }
+
+  pendingPaths(): readonly string[] {
+    return this.persistence.pendingPaths();
   }
 
   takePending(file: string): (result: WriteResult) => void {

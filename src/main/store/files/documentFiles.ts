@@ -6,6 +6,7 @@ import type {RecoveryCopies} from './recoveryCopies';
 import type {SaveFailureSink} from './saveFailures';
 import type {DeletionHold} from './heldDeletions';
 import type {Saver} from './saver';
+import {fileExists} from '../../base/files/fileExists';
 
 /**
  * What the document files use: the saver, the recovery copies, the log, and
@@ -22,6 +23,7 @@ export interface DocumentFilesOptions {
    * to the Windows 휴지통; it is erased when this is absent.
    */
   readonly held?: DeletionHold | undefined;
+  readonly songRoot?: string | undefined;
 }
 
 /**
@@ -38,6 +40,7 @@ export function documentFiles({
   log,
   failures,
   held,
+  songRoot,
 }: DocumentFilesOptions): DocumentFiles {
   return {
     failures,
@@ -45,8 +48,10 @@ export function documentFiles({
     // first, so a delete asked for after it still waits for it.
     write: request =>
       held?.holds(request.target.file) === true
-        ? held
-            .restore(request.target.file)
+        ? fileExists(request.target.file)
+            .then(exists =>
+              exists ? undefined : held.restore(request.target.file),
+            )
             .catch((error: unknown) => {
               log.warn('could not take a deleted file back', error);
             })
@@ -62,7 +67,13 @@ export function documentFiles({
       }
       try {
         if (held === undefined) await rm(target.file, {force: true});
-        else await held.hold(target.file);
+        else {
+          await held.hold(
+            target.file,
+            false,
+            target.kind === 'song' ? songRoot : undefined,
+          );
+        }
         return {ok: true, value: undefined};
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);

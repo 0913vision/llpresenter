@@ -12,6 +12,7 @@ import {payloadObject, plainObject, type PayloadError} from '../common/payload';
 import {NAME_LIMIT} from '../common/primitives';
 import {serviceSchema, templateSchema} from './service';
 import {songSchema} from '../songs/song';
+import {libraryFolderEditSchemas} from '../songs/libraryFolders';
 import {
   songImportDraftSchema,
   songImportTargetSchema,
@@ -86,6 +87,7 @@ const contentEditSchema = v.pipe(
   plainObject,
   v.variant('type', [
     ...songEditSchemas,
+    ...libraryFolderEditSchemas,
     ...serviceEditSchemas,
     v.object({
       type: v.literal('content.undoDelete'),

@@ -24,7 +24,10 @@ import {SONG_OPEN_FAILED} from './readLibrarySong';
 
 /** The parts of the app API that the library uses. */
 export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> & {
-  readonly library: Pick<LlpApi['library'], 'search' | 'revealSong'>;
+  readonly library: Pick<
+    LlpApi['library'],
+    'search' | 'revealSong' | 'folders' | 'subscribeFolders'
+  >;
 };
 
 /**

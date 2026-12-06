@@ -104,10 +104,18 @@ function createContent(
     settings,
     locations: store.locations,
     songs: store.songs,
+    songFolders: store.songFolders,
     services: store.services,
     templates: store.templates,
     openServiceId: store.openServiceId,
-    files: documentFiles({saver, copies, log, failures, held}),
+    files: documentFiles({
+      saver,
+      copies,
+      log,
+      failures,
+      held,
+      songRoot: store.locations.songs,
+    }),
     events: {
       ...events,
       songChanged: change => {

@@ -42,7 +42,7 @@ export interface ListRowProps {
   /** A 16px type icon, such as `song`. */
   readonly icon?: string | undefined;
   /** Extra information at the right end, such as 슬라이드 9개 or 5:00. */
-  readonly meta?: string | undefined;
+  readonly meta?: ReactNode;
   /** The second line of a two-line item, such as a date and a count. */
   readonly sub?: readonly ReactNode[] | undefined;
   /** On the screens now: a LIVE badge replaces the extra information. */

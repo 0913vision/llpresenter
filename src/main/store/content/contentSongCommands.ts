@@ -15,6 +15,7 @@ import {freeName} from '@core/common/freeName';
 import {newSongSlides} from '@core/slides';
 import type {ContentCommandContext, ContentHandlers} from './contentCommands';
 import {slideMakingOf} from './slideMaking';
+import {SONG_EXTENSION} from '../files/songFolders';
 import {
   normalizeSongTitle,
   SONG_TITLE_LIMIT,
@@ -22,7 +23,6 @@ import {
 } from '@core/songs';
 
 const NEW_SONG_TITLE = '새 곡';
-const SONG_EXTENSION = '.llsong';
 
 type SongContentCommandsHandlers = Pick<
   ContentHandlers,

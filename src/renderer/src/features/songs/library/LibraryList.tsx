@@ -1,4 +1,10 @@
-import {type JSX, type KeyboardEvent} from 'react';
+import {
+  useMemo,
+  useState,
+  type JSX,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import {
   optionKeyTarget,
   useFocusOption,
@@ -12,6 +18,10 @@ import {
 } from '@core/schema/songs/songDrag';
 import {ListRow} from '@renderer/ui/lists/ListRow';
 import {
+  LIBRARY_MOVE_LIMIT,
+  LIBRARY_SONGS_DRAG_MIME,
+} from '@core/schema/songs/libraryFolders';
+import {
   takeMenuKey,
   type ContextMenuEvent,
 } from '@renderer/ui/menus/contextMenu';
@@ -19,9 +29,37 @@ import styles from './LibraryPanel.module.css';
 import {useDragClickGuard} from '@renderer/ui/lists/drag/useDragClickGuard';
 import type {LibraryRow} from './librarySearch';
 import {ListBox} from '@renderer/ui/lists/ListBox';
+import {TruncatedText} from '@renderer/ui/text/TruncatedText';
+import {LibraryFolderName, LibraryFolderRow} from './LibraryFolderRow';
+import type {LibraryFolders} from './useLibraryFolders';
+import {useLibraryDrop} from './useLibraryDrop';
+import {classNames} from '@renderer/ui/classNames';
 
 const OVERSCAN = 4;
 const INITIAL_ROWS = 12;
+const NEW = 'library:new-folder';
+const NO_BATCH: ReadonlySet<SongId> = new Set();
+
+type FolderList = Pick<
+  LibraryFolders,
+  'names' | 'expanded' | 'draft' | 'editor' | 'busy' | 'move' | 'toggle'
+> & {
+  readonly onMenu: (event: ContextMenuEvent, folder: string | null) => void;
+};
+
+type TreeRow =
+  | {
+      readonly kind: 'song';
+      readonly id: SongId;
+      readonly row: LibraryRow;
+      readonly indented?: true;
+    }
+  | {
+      readonly kind: 'folder';
+      readonly id: string;
+      readonly folder: string;
+    }
+  | {readonly kind: 'edit'; readonly id: string; readonly name: string};
 
 interface LibraryListProps {
   readonly rows: readonly LibraryRow[];
@@ -30,6 +68,8 @@ interface LibraryListProps {
   readonly onOpen: (id: SongId) => void;
   readonly onNavigate: (id: SongId) => void;
   readonly onContextMenu: (event: ContextMenuEvent, id: SongId) => void;
+  readonly folders?: FolderList;
+  readonly searching?: boolean;
 }
 
 /** Keeps the full library scrollable while mounting only the visible rows. */
@@ -40,16 +80,41 @@ export function LibraryList({
   onOpen,
   onNavigate,
   onContextMenu,
+  folders,
+  searching = false,
 }: LibraryListProps): JSX.Element {
+  const canMove =
+    !searching && folders !== undefined && folders.names.length > 0;
+  const tree = useMemo(
+    () => treeRows(rows, searching ? undefined : folders),
+    [rows, searching, folders],
+  );
+  const songIds = useMemo(
+    () => tree.flatMap(row => (row.kind === 'song' ? [row.id] : [])),
+    [tree],
+  );
+  const [batch, setBatch] = useState(NO_BATCH);
+  const move = (folder: string | null, ids: readonly SongId[]): void => {
+    setBatch(NO_BATCH);
+    folders?.move(folder, ids);
+  };
+  const rootDrop = useLibraryDrop({
+    enabled: canMove && !folders.busy,
+    move: ids => move(null, ids),
+    acceptsTarget: target =>
+      target instanceof Element &&
+      target.closest('[data-library-non-root]') === null,
+  });
   const {viewport, start, end, view, measure, show} = useRowRange({
-    count: rows.length,
+    count: tree.length,
     initialRows: INITIAL_ROWS,
     overscan: OVERSCAN,
   });
   const click = useDragClickGuard();
   const focusLater = useFocusOption(viewport);
+  const editIndex = tree.findIndex(row => row.kind === 'edit');
   useShowSelected(
-    rows.findIndex(row => row.song.id === selected),
+    editIndex >= 0 ? editIndex : tree.findIndex(row => row.id === selected),
     view.row,
     show,
   );
@@ -57,86 +122,219 @@ export function LibraryList({
   const navigate = (event: KeyboardEvent): void => {
     const target = optionKeyTarget(
       event,
-      rows.map(row => row.song.id),
+      tree.filter(row => row.kind !== 'edit').map(row => row.id),
       selected,
     );
-    const next = target === undefined ? undefined : rows[target.index];
+    const index = tree.findIndex(row => row.id === target?.id);
+    const next = tree[index];
     if (target === undefined || next === undefined) return;
     event.preventDefault();
     event.stopPropagation();
     focusLater(target.id);
-    show(target.index);
-    onNavigate(next.song.id);
+    show(index);
+    if (next.kind === 'song') {
+      setBatch(NO_BATCH);
+      onNavigate(next.id);
+    }
+  };
+
+  const selectBatch = (event: MouseEvent, id: SongId): void => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const start = selected === null ? -1 : songIds.indexOf(selected);
+    const end = songIds.indexOf(id);
+    if (event.shiftKey && start >= 0 && end >= 0) {
+      const from = Math.min(start, end);
+      const to = Math.max(start, end);
+      setBatch(
+        new Set(
+          songIds.slice(from, Math.min(to + 1, from + LIBRARY_MOVE_LIMIT)),
+        ),
+      );
+      return;
+    }
+    setBatch(current => {
+      const next = new Set(
+        current.size === 0 && selected !== null ? [selected] : current,
+      );
+      if (!next.delete(id) && next.size < LIBRARY_MOVE_LIMIT) next.add(id);
+      return next;
+    });
+    if (selected === null) onNavigate(id);
   };
 
   return (
     <div
       {...click.props}
+      {...rootDrop.props}
       ref={viewport}
       className={styles.viewport}
+      data-root-drag-over={rootDrop.over || undefined}
       onScroll={measure}
       onKeyDownCapture={navigate}
     >
       <ListBox
         label="라이브러리 곡"
         selected={selected ?? undefined}
+        multiple={batch.size > 0}
         onSelect={id => {
-          const row = rows.find(row => row.song.id === id);
-          if (row) onSelect(row.song.id);
+          const row = tree.find(row => row.id === id);
+          if (row?.kind === 'song') {
+            setBatch(NO_BATCH);
+            onSelect(row.id);
+          }
+          if (row?.kind === 'folder') {
+            folders?.toggle(row.folder);
+          }
         }}
       >
         <div
           aria-hidden="true"
           style={{height: `calc(var(--size-row) * ${start})`}}
         />
-        {rows.slice(start, end).map(({song, line}) => (
-          <div
-            key={song.id}
-            draggable
-            onDoubleClick={() => onOpen(song.id)}
-            onContextMenu={event => onContextMenu(event, song.id)}
-            onKeyDownCapture={event => {
-              if (
-                event.key === 'Enter' &&
-                !event.altKey &&
-                !event.ctrlKey &&
-                !event.metaKey &&
-                !event.shiftKey
-              ) {
-                event.preventDefault();
-                event.stopPropagation();
-                onOpen(song.id);
-                return;
-              }
-              if (takeMenuKey(event)) onContextMenu(event, song.id);
-            }}
-            onDragStart={event => {
-              const result = serializeSongDragPayload({
-                kind: 'song',
-                songId: song.id,
-              });
-              if (!result.ok) {
-                event.preventDefault();
-                return;
-              }
-              event.dataTransfer.effectAllowed = 'copy';
-              event.dataTransfer.setData(SONG_DRAG_MIME, result.value);
-            }}
-          >
-            <ListRow
-              value={song.id}
-              icon="song"
-              title={song.title}
-              meta={`슬라이드 ${song.slideCount}개`}
-              reason={line}
-            />
-          </div>
-        ))}
+        {tree.slice(start, end).map(item => {
+          if (item.kind === 'folder' && folders !== undefined) {
+            return (
+              <LibraryFolderRow
+                key={item.id}
+                id={item.id}
+                folder={item.folder}
+                expanded={folders.expanded.has(item.folder)}
+                onMenu={folders.onMenu}
+                onMove={move}
+                busy={folders.busy}
+              />
+            );
+          }
+          if (item.kind === 'edit' && folders?.editor !== undefined) {
+            return (
+              <LibraryFolderName
+                key={item.id}
+                name={item.name}
+                rename={folders.editor}
+              />
+            );
+          }
+          if (item.kind !== 'song') return null;
+          const {song, line} = item.row;
+          return (
+            <div
+              key={song.id}
+              draggable
+              data-library-non-root={item.indented}
+              onClickCapture={event => selectBatch(event, song.id)}
+              onDoubleClick={() => onOpen(song.id)}
+              onContextMenu={event => onContextMenu(event, song.id)}
+              onKeyDownCapture={event => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.altKey &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.shiftKey
+                ) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onOpen(song.id);
+                  return;
+                }
+                if (takeMenuKey(event)) onContextMenu(event, song.id);
+              }}
+              onDragStart={event => {
+                const result = serializeSongDragPayload({
+                  kind: 'song',
+                  songId: song.id,
+                });
+                if (!result.ok) {
+                  event.preventDefault();
+                  return;
+                }
+                const moved =
+                  canMove && batch.has(song.id)
+                    ? songIds.filter(id => batch.has(id))
+                    : [song.id];
+                event.dataTransfer.effectAllowed = 'copy';
+                if (canMove) {
+                  event.dataTransfer.setData(
+                    LIBRARY_SONGS_DRAG_MIME,
+                    JSON.stringify(moved),
+                  );
+                  event.dataTransfer.effectAllowed =
+                    moved.length > 1 ? 'move' : 'copyMove';
+                }
+                if (moved.length === 1) {
+                  event.dataTransfer.setData(SONG_DRAG_MIME, result.value);
+                }
+              }}
+            >
+              <ListRow
+                value={song.id}
+                icon="song"
+                className={classNames(
+                  styles.songRow,
+                  canMove && styles.alignedRow,
+                  item.indented === true && styles.folderChild,
+                )}
+                title={song.title}
+                selected={batch.size === 0 ? undefined : batch.has(song.id)}
+                meta={
+                  searching ? (
+                    <TruncatedText
+                      text={song.folder ?? '최상위'}
+                      className={styles.folderLabel}
+                    />
+                  ) : (
+                    `슬라이드 ${song.slideCount}개`
+                  )
+                }
+                reason={line}
+              />
+            </div>
+          );
+        })}
         <div
           aria-hidden="true"
-          style={{height: `calc(var(--size-row) * ${rows.length - end})`}}
+          style={{height: `calc(var(--size-row) * ${tree.length - end})`}}
         />
       </ListBox>
     </div>
   );
+}
+
+function treeRows(
+  rows: readonly LibraryRow[],
+  folders: FolderList | undefined,
+): readonly TreeRow[] {
+  const children = new Map<string, TreeRow[]>();
+  const root: TreeRow[] = [];
+  const names = new Set(folders?.names);
+  for (const row of rows) {
+    const folder = row.song.folder;
+    const item = {kind: 'song', id: row.song.id, row} as const;
+    if (folder === undefined || !names.has(folder)) {
+      root.push(item);
+    } else {
+      const group = children.get(folder) ?? [];
+      group.push({...item, indented: true});
+      children.set(folder, group);
+    }
+  }
+  if (folders === undefined) return root;
+  const tree: TreeRow[] = [];
+  if (folders.draft?.folder === null) {
+    tree.push({kind: 'edit', id: NEW, name: folders.draft.name});
+  }
+  for (const folder of folders.names) {
+    const id = `folder:${folder}`;
+    tree.push(
+      folders.draft?.folder === folder
+        ? {kind: 'edit', id, name: folders.draft.name}
+        : {kind: 'folder', id, folder},
+    );
+    if (folders.expanded.has(folder)) {
+      for (const row of children.get(folder) ?? []) tree.push(row);
+    }
+  }
+  return tree.concat(root);
 }

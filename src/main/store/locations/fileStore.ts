@@ -14,6 +14,7 @@ import {parseSong, type Song} from '@core/schema/songs/song';
 import type {AppConfigFile} from './appConfigFile';
 import {EMPTY_MEDIA_LIST} from '../settings/defaults';
 import {listFiles, loadFiles, type StoredFile} from '../files/library';
+import {listSongFolders} from '../files/songFolders';
 import {
   buildMediaLibrary,
   type MediaLibrary,
@@ -28,7 +29,6 @@ import {
 import {readSettingsFile, settingsLocation} from '../settings/settingsFile';
 
 const MEDIA_AREA = 'media';
-const SONG_EXTENSION = '.llsong';
 const SERVICE_EXTENSION = '.llservice';
 const IGNORED_FOLDER_MESSAGE =
   'Ignored: the folder is not absolute, or it is outside LLP_USER_DATA';
@@ -54,6 +54,7 @@ export interface LoadedStore {
    * read-only (`access`).
    */
   readonly songs: ReadonlyMap<string, StoredFile<Song>>;
+  readonly songFolders?: readonly string[] | undefined;
   /** The 예배 순서, by service id, read-only like the songs. */
   readonly services: ReadonlyMap<string, StoredFile<Service>>;
   /** The 템플릿, by template id, read-only like the songs. */
@@ -71,7 +72,7 @@ export interface LoadedStore {
 
 type DataRead = Pick<
   LoadedStore,
-  'songs' | 'services' | 'templates' | 'media' | 'problems'
+  'songs' | 'songFolders' | 'services' | 'templates' | 'media' | 'problems'
 >;
 
 /**
@@ -132,27 +133,30 @@ async function readData(
   onProgress: OnProgress,
 ): Promise<DataRead> {
   const counter = new PartCounter(onProgress);
-  const listed = await Promise.all([
-    listFiles(locations.songs, SONG_EXTENSION),
+  const [songFiles, serviceFiles, templateFiles] = await Promise.all([
+    listSongFolders(locations.songs),
     listFiles(locations.services, SERVICE_EXTENSION),
     listTemplates(locations.templates),
   ]);
   counter.expect(
-    listed.reduce((sum, files) => sum + (files.ok ? files.value.length : 0), 0),
+    songFiles.files.length +
+      (serviceFiles.ok ? serviceFiles.value.length : 0) +
+      (templateFiles.ok ? templateFiles.value.length : 0),
   );
-  const [songFiles, serviceFiles, templateFiles] = listed;
   const [songs, services, templates, media] = await Promise.all([
-    loadFiles(songFiles, {parse: parseSong, counter}),
+    loadFiles({ok: true, value: songFiles.files}, {parse: parseSong, counter}),
     loadFiles(serviceFiles, {parse: parseService, counter}),
     loadFiles(templateFiles, {parse: parseTemplate, counter}),
     readMedia(locations),
   ]);
   return {
     songs: songs.items,
+    songFolders: songFiles.folders,
     services: services.items,
     templates: templates.items,
     media: media.library,
     problems: [
+      ...songFiles.problems,
       ...songs.problems,
       ...services.problems,
       ...templates.problems,

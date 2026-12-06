@@ -68,6 +68,10 @@ export class ContentPersistence {
     this.files.failures?.remind();
   }
 
+  pendingPaths(): readonly string[] {
+    return [...this.pending.keys()];
+  }
+
   /** Retries each pending file once, in the order the operations were asked. */
   async flush(): Promise<void> {
     await this.retryPending();

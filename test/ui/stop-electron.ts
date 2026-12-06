@@ -90,7 +90,17 @@ async function killAndWaitForMain(
   ) {
     throw new Error('Invalid Electron process id');
   }
-  const command = `$ErrorActionPreference = 'Stop'; $target = Get-Process -Id ${pid} -ErrorAction Stop; $null = $target.Handle; & taskkill.exe /pid ${pid} /t /f | Out-Null; $target.WaitForExit()`;
+  // NOTE(0913vision): Playwright launches Electron through a shell on Windows.
+  // Stop the whole launcher tree and keep the actual main process handle until
+  // it exits, so the shell's exit cannot release the profile early.
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    `$target = Get-Process -Id ${pid} -ErrorAction Stop`,
+    '$null = $target.Handle',
+    `& taskkill.exe /pid ${child.pid} /t /f | Out-Null`,
+    `if (-not $target.HasExited -and ${child.pid} -ne ${pid}) { & taskkill.exe /pid ${pid} /t /f | Out-Null }`,
+    '$target.WaitForExit()',
+  ].join('; ');
   const result = await runHelper(
     'powershell.exe',
     ['-NoProfile', '-NonInteractive', '-Command', command],

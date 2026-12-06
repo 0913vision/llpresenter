@@ -96,6 +96,8 @@ export function libraryFixture(
       },
     },
     library: {
+      folders: () => Promise.resolve([]),
+      subscribeFolders: () => () => undefined,
       revealSong: () => undefined,
       search: ({query, offset = 0, limit = LIBRARY_SEARCH_LIMITS.default}) =>
         Promise.resolve({

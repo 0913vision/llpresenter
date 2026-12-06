@@ -11,10 +11,13 @@ import {
   type ShowLibrarySongRequest,
 } from '@core/schema/songs/showLibrarySong';
 import type {SongId} from '@core/schema/common/ids';
-import {message, request, type IpcPort} from './endpoint';
+import {parseLibraryFolders} from '@core/schema/songs/libraryFolders';
+import {message, push, query, request, type IpcPort} from './endpoint';
 
 /** The calls that search the 라이브러리 and show its songs. */
 export const libraryEndpoints = {
+  folders: query('library:folders', parseLibraryFolders),
+  foldersChanged: push('library:folders:changed', parseLibraryFolders),
   search: request<LibrarySearchRequest, LibrarySearchResult>('library:search', {
     request: parseLibrarySearchRequest,
     reply: parseLibrarySearchResult,
@@ -36,6 +39,8 @@ export const libraryEndpoints = {
 export function libraryApi(port: IpcPort) {
   const revealSong = port.message(libraryEndpoints.revealSong);
   return {
+    folders: port.query(libraryEndpoints.folders),
+    subscribeFolders: port.subscribe(libraryEndpoints.foldersChanged),
     /** Searches main's index; rejects and logs malformed requests or replies. */
     search: port.request(libraryEndpoints.search),
     /** Reads a 라이브러리 song as 진행 shows it, or `null` when it is gone. */

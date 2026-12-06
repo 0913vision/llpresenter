@@ -40,7 +40,7 @@ it('has no 라이브러리 title row of its own inside 준비, and puts 새 곡 
   expect(
     within(screen.getByRole('banner', {name: '팔레트 제목 줄'})).getByRole(
       'button',
-      {name: '새 곡'},
+      {name: '추가'},
     ),
   ).toBeTruthy();
 });

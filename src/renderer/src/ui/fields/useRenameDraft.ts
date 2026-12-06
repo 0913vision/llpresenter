@@ -26,7 +26,9 @@ export function useRenameDraft(
   contract: RenameContract,
   locked = false,
 ) {
-  const [initialName] = useState(() => original.trim());
+  const [initialName] = useState(() =>
+    contract.preserveWhitespace ? original : original.trim(),
+  );
   const [value, setValue] = useState(original);
   const [needsPersistence, setNeedsPersistence] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -38,7 +40,7 @@ export function useRenameDraft(
     field: HTMLInputElement;
     row: HTMLElement | null;
   } | null>(null);
-  const name = value.trim();
+  const name = contract.preserveWhitespace ? value : value.trim();
   const unchanged =
     name === initialName &&
     !needsPersistence &&
