@@ -8,6 +8,7 @@ import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {ColumnMenu} from './rows/ColumnMenu';
 import {addReason, addSlide} from './deckCommands';
+import {selectionOf, selectInDeck} from './deckSelection';
 import type {SlideDeck} from './slideDeck';
 import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
@@ -30,6 +31,7 @@ export function SlideEditor({
   decoration,
   onBack,
   ui,
+  clearSelectionOnEscape = false,
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
@@ -41,13 +43,25 @@ export function SlideEditor({
   readonly decoration?: ((revision: string) => ReactNode) | undefined;
   readonly onBack: () => void;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
+  readonly clearSelectionOnEscape?: boolean | undefined;
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
   const view = useSlideSurfaceView();
   const large = useOpenedSlide({deck, tiles, root});
   const {tile} = large;
   const back = tile === undefined ? onBack : large.close;
-  useEditorBack(root, back);
+  const escapeInEditor = clearSelectionOnEscape && tile === undefined;
+  useEditorBack(
+    root,
+    () => {
+      if (escapeInEditor && selectionOf(deck).ids.size > 0) {
+        selectInDeck(deck, {type: 'clear'});
+      } else {
+        back();
+      }
+    },
+    escapeInEditor,
+  );
   useEffect(() => () => forgetOpenBoxes(deck.id), [deck.id]);
   const [keyed, setKeyed] = useState<Slide | null>(null);
   const reason = addReason(deck);
@@ -65,6 +79,7 @@ export function SlideEditor({
               onOpen={large.open}
               onHotKey={setKeyed}
               extraMenu={extraMenu}
+              escapeInEditor={escapeInEditor}
             >
               <SlideRows
                 deck={deck}

@@ -20,6 +20,7 @@ import type {Report} from '@renderer/session/service/serviceEdit';
 import {Button} from '@renderer/ui/buttons/Button';
 import {Icon} from '@renderer/ui/Icon';
 import {isComposing} from '@renderer/ui/fields/ime';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {menuAvailability} from '@renderer/ui/menus/menuModel';
 import {Progress} from '@renderer/ui/tiles/StatusMarks';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -130,13 +131,19 @@ function SongHeader({
           block
           value={lineBreaksAsSpaces(draft.song.title)}
           onChange={editSongTitle}
-          data-editor-escape
           readOnly={readOnly || saving}
           title={readOnly ? NEWER_FILE_REASON : undefined}
           invalid={titleReason !== undefined}
           invalidReason={titleReason}
           onKeyDown={event => {
-            if (event.key !== 'Enter' || isComposing(event)) return;
+            if (isComposing(event)) return;
+            if (event.key === 'Escape' && !hasModifier(event)) {
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.blur();
+              return;
+            }
+            if (event.key !== 'Enter') return;
             event.preventDefault();
             event.currentTarget
               .closest('section')
@@ -236,6 +243,7 @@ export function useSongEditor({
         <SlideEditor
           deck={deck}
           tiles={tiles}
+          clearSelectionOnEscape
           header={(back, returnTo) => (
             <SongHeader back={back} returnTo={returnTo} />
           )}

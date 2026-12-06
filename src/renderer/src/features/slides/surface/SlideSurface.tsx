@@ -86,12 +86,14 @@ export function SlideSurface({
   onOpen,
   onHotKey,
   extraMenu,
+  escapeInEditor = false,
 }: {
   readonly deck: SlideDeck;
   readonly children: ReactNode;
   readonly onBack?: (() => void) | undefined;
   readonly onOpen?: ((id: SlideId) => void) | undefined;
   readonly onHotKey?: ((slide: Slide) => void) | undefined;
+  readonly escapeInEditor?: boolean | undefined;
   /** Entries of the kind of item, above the ones every list has. */
   readonly extraMenu?: ((index: number) => readonly MenuEntry[]) | undefined;
 }): JSX.Element {
@@ -131,6 +133,7 @@ export function SlideSurface({
     openMenu: menu.open,
     onBack,
     onOpen,
+    escapeInEditor,
   });
   const dragClick = useDragClickGuard();
   const drag = useSlideDrag({

@@ -40,6 +40,7 @@ export function useSlideSurfaceKeys({
   openMenu,
   onBack,
   onOpen,
+  escapeInEditor,
 }: {
   readonly deck: SlideDeck;
   readonly selection: ReturnType<typeof useDeckSelection>;
@@ -49,6 +50,7 @@ export function useSlideSurfaceKeys({
   readonly openMenu: (anchor: MenuAnchor, id: string | undefined) => void;
   readonly onBack: (() => void) | undefined;
   readonly onOpen: ((id: SlideId) => void) | undefined;
+  readonly escapeInEditor: boolean;
 }): {
   readonly onKeyDownCapture: (event: SurfaceKey) => void;
   readonly onKeyDown: (event: SurfaceKey) => void;
@@ -97,6 +99,7 @@ export function useSlideSurfaceKeys({
         event.defaultPrevented ||
         isComposing(event) ||
         isInTextEntry(event.target) ||
+        (escapeInEditor && event.key === 'Escape') ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey

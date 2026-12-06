@@ -97,41 +97,94 @@ it('starts a new song with its title and an empty slide of lyrics', async () => 
   expect(document.activeElement).toBe(title());
 });
 
-it.each(['button', 'Escape'])(
-  'cancels a new song with %s without writing it',
-  async method => {
-    const fixture = await setup();
-    back.mockImplementation(() => requestLeaveSong(() => undefined));
-    act(openNewSong);
-    fireEvent.keyDown(title(), {key: 'Escape', shiftKey: true});
-    expect(useSongDraft.getState().draft).not.toBeNull();
+it('cancels a new song with the cancel button without writing it', async () => {
+  const fixture = await setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
+  act(openNewSong);
+  await userEvent.click(screen.getByRole('button', {name: '취소'}));
+  expect(useSongDraft.getState().draft).toBeNull();
+  expect(fixture.edits).toEqual([]);
+});
 
-    if (method === 'button') {
-      await userEvent.click(screen.getByRole('button', {name: '취소'}));
-    } else {
-      fireEvent.keyDown(title(), {key: 'Escape'});
-    }
+it('closes a saved song with the close button without writing it', async () => {
+  const fixture = await setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
+  act(() => openSongDraft(editorSong(1)));
+  await userEvent.click(screen.getByRole('button', {name: '닫기'}));
+  expect(useSongDraft.getState().draft).toBeNull();
+  expect(fixture.edits).toEqual([]);
+});
 
-    expect(useSongDraft.getState().draft).toBeNull();
-    expect(fixture.edits).toEqual([]);
-  },
-);
+function inspectorLyrics(): HTMLTextAreaElement | null {
+  return within(
+    screen.getByRole('region', {name: '슬라이드 속성'}),
+  ).queryByRole<HTMLTextAreaElement>('textbox', {name: '가사'});
+}
 
-it.each(['button', 'Escape'])(
-  'closes an open saved song with %s',
-  async method => {
-    const fixture = await setup();
-    back.mockImplementation(() => requestLeaveSong(() => undefined));
-    act(() => openSongDraft(editorSong(1)));
-    if (method === 'button') {
-      await userEvent.click(screen.getByRole('button', {name: '닫기'}));
-    } else {
-      fireEvent.keyDown(title(), {key: 'Escape'});
-    }
-    expect(useSongDraft.getState().draft).toBeNull();
-    expect(fixture.edits).toEqual([]);
-  },
-);
+it('leaves the title, clears the slide selection, then asks to save on successive Esc presses', async () => {
+  await setup();
+  const user = userEvent.setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
+  act(() => openSongDraft(editorSong(3)));
+  await user.type(title(), ' 수정');
+  await user.keyboard('{Shift>}{Escape}{/Shift}');
+  expect(document.activeElement).toBe(title());
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).not.toBe(title());
+  expect(title().value).toBe('새 노래 3 수정');
+  expect(inspectorLyrics()).not.toBeNull();
+  expect(back).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(inspectorLyrics()).toBeNull();
+  expect(back).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog').textContent).toContain(
+    '‘새 노래 3 수정’ 곡의 변경을 저장하시겠습니까?',
+  );
+  expect(back).toHaveBeenCalledOnce();
+});
+
+it('keeps inspector text edits and the selected slide when Esc leaves the box', async () => {
+  await setup();
+  const user = userEvent.setup();
+  act(() => openSongDraft(editorSong(4)));
+  const lyrics = inspectorLyrics();
+  if (lyrics === null) throw new Error('No lyrics box in the inspector');
+  await user.type(lyrics, ' 수정');
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).toBe(
+    screen.getByRole('group', {name: '슬라이드 편집 명령'}),
+  );
+  expect(inspectorLyrics()?.value).toContain('수정');
+  expect(back).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(inspectorLyrics()).toBeNull();
+  expect(back).not.toHaveBeenCalled();
+});
+
+it('asks to save on the first Esc after clicking blank grid space', async () => {
+  await setup();
+  const user = userEvent.setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
+  act(() => openSongDraft(editorSong(5)));
+  await user.click(screen.getByRole('button', {name: '격자 보기'}));
+  await user.type(title(), ' 수정');
+  await user.click(screen.getByRole('group', {name: /^슬라이드$/}));
+  expect(document.activeElement).toBe(
+    screen.getByRole('group', {name: '슬라이드 편집 명령'}),
+  );
+  expect(inspectorLyrics()).toBeNull();
+  expect(back).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('alertdialog').textContent).toContain(
+    '‘새 노래 5 수정’ 곡의 변경을 저장하시겠습니까?',
+  );
+  expect(back).toHaveBeenCalledOnce();
+});
 
 it('renames the title slide with the song', async () => {
   await setup();
@@ -177,16 +230,16 @@ it.each(['', '새 노래 2'])('refuses the title %j and says why', async name =>
 
 it('saves the song as another one and goes on with that', async () => {
   const fixture = await setup();
-  act(() => openSongDraft(editorSong(1)));
+  act(() => openSongDraft(fixture.first));
   await userEvent.click(
     screen.getByRole('button', {name: '다른 이름으로 저장…'}),
   );
-  const name = screen.getAllByRole('textbox', {name: '곡 제목'}).at(-1);
-  if (name === undefined) throw new Error('Missing name');
+  const dialog = screen.getByRole('dialog', {name: '다른 이름으로 저장'});
+  const name = within(dialog).getByRole('textbox', {name: '곡 제목'});
   fireEvent.change(name, {target: {value: '다른 노래'}});
   fireEvent.keyDown(name, {key: 'Enter'});
-  await waitFor(() => expect(draft().song.title).toBe('다른 노래'));
-  expect(draft().song.id).not.toBe(editorSong(1).song.id);
+  await waitFor(() => expect(draft().song.id).not.toBe(fixture.first.song.id));
+  expect(draft().song.title).toBe('다른 노래');
   expect(fixture.edits[0]).toMatchObject({type: 'song.saveAs'});
 });
 
@@ -228,12 +281,16 @@ it('offers no 저장 when leaving a song whose title the editor refuses, and lea
   expect(proceed).toHaveBeenCalledOnce();
 });
 
-it('leaves an untouched new song at once', async () => {
-  await setup();
-  const proceed = vi.fn();
+it('discards an untouched new song with one Esc from the body', async () => {
+  const fixture = await setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
   act(openNewSong);
-  act(() => requestLeaveSong(proceed));
-  expect(proceed).toHaveBeenCalledOnce();
+  act(() => title().blur());
+  expect(document.activeElement).toBe(document.body);
+  await userEvent.keyboard('{Escape}');
+  expect(useSongDraft.getState().draft).toBeNull();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(fixture.edits).toEqual([]);
 });
 
 it('asks before an imported song is left, although nothing was changed', async () => {

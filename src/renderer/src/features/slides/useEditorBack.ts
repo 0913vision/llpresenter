@@ -5,8 +5,11 @@ import {isInTextEntry} from '@renderer/ui/fields/textEntry';
 
 const MENU = '[data-llp-layer="popover"] [role="menu"]';
 
-/** The slides have their own Escape, which clears a selection first. */
-function leavesEditor(event: KeyboardEvent, root: HTMLElement | null): boolean {
+function handlesEscape(
+  event: KeyboardEvent,
+  root: HTMLElement | null,
+  fromSlideSurface: boolean,
+): boolean {
   const {target} = event;
   if (
     root === null ||
@@ -19,13 +22,15 @@ function leavesEditor(event: KeyboardEvent, root: HTMLElement | null): boolean {
     event.altKey ||
     event.shiftKey ||
     isComposingKey(event) ||
-    (isInTextEntry(target) && !target.matches('[data-editor-escape]')) ||
+    isInTextEntry(target) ||
     modalStack.isOpen ||
     document.querySelector(MENU) !== null
   ) {
     return false;
   }
-  if (target.closest('[data-slide-surface]') !== null) return false;
+  if (!fromSlideSurface && target.closest('[data-slide-surface]') !== null) {
+    return false;
+  }
   return (
     target === document.body ||
     root.contains(target) ||
@@ -33,16 +38,17 @@ function leavesEditor(event: KeyboardEvent, root: HTMLElement | null): boolean {
   );
 }
 
-/** Esc leaves the editor, wherever in it the focus is. */
+/** Handles Esc after focused controls have had a chance to handle it. */
 export function useEditorBack(
   root: RefObject<HTMLElement | null>,
-  onBack: () => void,
+  onEscape: () => void,
+  fromSlideSurface = false,
 ): void {
   const escape = useEffectEvent((event: KeyboardEvent): void => {
-    if (!leavesEditor(event, root.current)) return;
+    if (!handlesEscape(event, root.current, fromSlideSurface)) return;
     event.preventDefault();
     event.stopPropagation();
-    onBack();
+    onEscape();
   });
   useEffect(() => {
     document.addEventListener('keydown', escape);
