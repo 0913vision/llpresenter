@@ -79,7 +79,7 @@
   overflow: auto;
 }
 .draftEditor .draftFields {
-  --property-label-width: calc(var(--space-24) * 2);
+  --property-label-width: calc(var(--size-row) * 2);
   --property-gap: var(--space-6);
 
   display: grid;
