@@ -13,7 +13,8 @@ import {
 import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
 import type {Timer} from '@core/schema/tools/timers';
 import type {LlpApi} from '@contracts/ipc/api';
-import {TimerRow} from './TimerRow';
+import {TimerRow, TimerRowControls} from './TimerRow';
+import type {TimerDraftKind} from './timerDraftFields';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import styles from './TimerTab.module.css';
@@ -45,7 +46,6 @@ export function WindowedTimers({
   copyReason,
   onProblem,
   onRemove,
-  cards = false,
   draftRow,
   onInlineEdit,
 }: {
@@ -55,7 +55,6 @@ export function WindowedTimers({
   readonly copyReason?: string | undefined;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
   readonly onRemove?: ((timer: Timer) => void) | undefined;
-  readonly cards?: boolean;
   readonly draftRow?:
     | {
         readonly id: Timer['id'];
@@ -63,7 +62,8 @@ export function WindowedTimers({
         readonly editor: ReactNode;
       }
     | undefined;
-  readonly onInlineEdit?: ((timer: Timer) => void) | undefined;
+  readonly onInlineEdit?:
+    ((timer: Timer, kind?: TimerDraftKind) => void) | undefined;
 }): JSX.Element {
   const count = timers.length + (draftRow?.pending ? 1 : 0);
   const {viewport, start, end, view, measure, show} = useRowRange({
@@ -138,11 +138,7 @@ export function WindowedTimers({
   };
   return (
     <div
-      className={classNames(
-        styles.list,
-        cards && styles.cardList,
-        onInlineEdit && styles.inlineList,
-      )}
+      className={classNames(styles.list, onInlineEdit && styles.compactList)}
       ref={viewport}
       role="list"
       aria-label="타이머 목록"
@@ -172,12 +168,13 @@ export function WindowedTimers({
                   copyReason={copyReason}
                   onProblem={onProblem}
                   onRemove={onRemove}
-                  cards={cards}
                   editor={editor}
                   onInlineEdit={onInlineEdit}
                 />
               ) : (
-                <div className={styles.row}>{editor}</div>
+                <div className={classNames(styles.row, styles.compactRow)}>
+                  <TimerRowControls>{editor}</TimerRowControls>
+                </div>
               )}
             </div>
           );

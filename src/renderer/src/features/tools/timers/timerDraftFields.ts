@@ -7,6 +7,15 @@ import {parseTimerDuration} from './TimerDurationFields';
 
 const SECONDS_PER_MINUTE = 60;
 
+/** Types offered by the compact timer's context menu. */
+export const TIMER_DRAFT_KINDS = [
+  {value: 'countdown', label: '카운트다운'},
+  {value: 'countdownTo', label: '시각까지'},
+  {value: 'elapsed', label: '경과'},
+] as const;
+
+export type TimerDraftKind = (typeof TIMER_DRAFT_KINDS)[number]['value'];
+
 /** Formats a duration for the drafts' single minutes-and-seconds field. */
 export function draftDurationText(seconds: number): string {
   return [

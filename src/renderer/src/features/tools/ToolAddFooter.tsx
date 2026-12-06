@@ -8,11 +8,13 @@ export function ToolAddFooter({
   disabled,
   title,
   onClick,
+  preserveClickFocus,
 }: {
   readonly label: string;
   readonly disabled?: boolean | undefined;
   readonly title?: string | undefined;
   readonly onClick: () => void;
+  readonly preserveClickFocus?: boolean;
 }): JSX.Element {
   return (
     <footer className={styles.footer}>
@@ -21,6 +23,7 @@ export function ToolAddFooter({
         variant="ghost"
         disabled={disabled}
         title={title}
+        data-preserve-click-focus={preserveClickFocus ? '' : undefined}
         onClick={onClick}
       >
         {label}

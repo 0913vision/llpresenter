@@ -1,14 +1,11 @@
-import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
+import {ToolAddFooter} from '../ToolAddFooter';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
 import {useRef, useState, type JSX} from 'react';
 import {createTimerId, type TimerId} from '@core/schema/common/ids';
 import {MAX_TIMER_DEFINITIONS, type Timer} from '@core/schema/tools/timers';
-import type {TimerConfiguration} from '@core/timers';
-import {Button} from '@renderer/ui/buttons/Button';
-import {PanelFooter} from '@renderer/ui/panels/Panel';
+import {nextTimerName, type TimerConfiguration} from '@core/timers';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerDialog} from './TimerDialog';
@@ -24,7 +21,7 @@ import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurf
 import {WindowedTimers} from './WindowedTimers';
 import {StageTimer} from '../stage/StageControls';
 import {TimerDraftEditor} from './TimerDraftEditor';
-import {TimerAddPopover} from './TimerAddPopover';
+import type {TimerDraftKind} from './timerDraftFields';
 import styles from './TimerTab.module.css';
 
 function NewTimerDialog({
@@ -53,7 +50,7 @@ export function TimerTab({
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
   const api = window.llp;
-  const draft: unknown = import.meta.env['VITE_TIMER_DRAFT'];
+  const compact = import.meta.env['VITE_TIMER_DRAFT'] === 'new';
   const document = useSettingsDocument('timers', '타이머', onProblem);
   const root = useRef<HTMLDivElement>(null);
   const editing = useToolEditing({
@@ -84,10 +81,10 @@ export function TimerTab({
   const [inline, setInline] = useState<{
     readonly id: TimerId;
     readonly timer?: Timer;
-    readonly opener?: HTMLButtonElement;
+    readonly kind?: TimerDraftKind | undefined;
+    readonly name: string;
+    readonly opener?: HTMLElement | undefined;
   } | null>(null);
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const [newId, setNewId] = useState<TimerId | null>(null);
   const locked =
     editing.busy ||
     removal.busy ||
@@ -122,30 +119,22 @@ export function TimerTab({
             configuration,
           })
         : editing.run({id: active.id, name, ...configuration});
-  const footerAdd = (button: HTMLButtonElement): void => {
-    if (draft === 'a') {
-      if (!active) {
-        setInline({id: createTimerId(crypto.randomUUID()), opener: button});
-      }
-    } else {
-      setNewId(anchor ? null : createTimerId(crypto.randomUUID()));
-      setAnchor(anchor ? null : button);
+  const add = (): void => {
+    if (!compact) {
+      setAdding(true);
+      return;
     }
+    if (active) return;
+    setInline({
+      id: createTimerId(crypto.randomUUID()),
+      name: nextTimerName(timers.map(timer => timer.name)),
+      opener:
+        root.current?.querySelector<HTMLElement>('footer button') ?? undefined,
+    });
   };
   return (
     <div className={styles.root} ref={root}>
       <StageTimer onProblem={onProblem} />
-      {draft === 'a' || draft === 'b' ? null : (
-        <PanelAction>
-          <IconButton
-            icon="plus"
-            label="타이머 추가"
-            disabled={locked || reason !== undefined}
-            title={reason}
-            onClick={() => setAdding(true)}
-          />
-        </PanelAction>
-      )}
       {api ? (
         <WindowedTimers
           api={api}
@@ -154,7 +143,6 @@ export function TimerTab({
               ? timers.filter(timer => timer.id !== active.id)
               : timers
           }
-          cards={draft === 'b'}
           draftRow={
             active
               ? {
@@ -163,8 +151,9 @@ export function TimerTab({
                   editor: (
                     <TimerDraftEditor
                       key={active.id}
-                      layout="inline"
                       timer={active.timer}
+                      name={active.name}
+                      kind={active.kind}
                       locked={locked}
                       returnTo={active.opener}
                       onSave={saveInline}
@@ -175,9 +164,11 @@ export function TimerTab({
               : undefined
           }
           onInlineEdit={
-            draft === 'a'
-              ? timer => {
-                  if (!active && !locked) setInline({id: timer.id, timer});
+            compact
+              ? (timer, kind) => {
+                  if (!active && !locked) {
+                    setInline({id: timer.id, timer, name: timer.name, kind});
+                  }
                 }
               : undefined
           }
@@ -210,34 +201,13 @@ export function TimerTab({
           }}
         />
       ) : null}
-      {draft === 'a' || draft === 'b' ? (
-        <PanelFooter>
-          <Button
-            icon="plus"
-            variant="ghost"
-            disabled={locked || reason !== undefined}
-            title={reason}
-            aria-haspopup={draft === 'b' ? 'dialog' : undefined}
-            aria-expanded={draft === 'b' ? anchor !== null : undefined}
-            onClick={event => footerAdd(event.currentTarget)}
-          >
-            새 타이머
-          </Button>
-        </PanelFooter>
-      ) : null}
-      {anchor && newId ? (
-        <TimerAddPopover
-          anchor={anchor}
-          locked={locked}
-          onSave={(name, configuration) =>
-            editing.run({id: newId, name, ...configuration})
-          }
-          onClose={() => {
-            setAnchor(null);
-            setNewId(null);
-          }}
-        />
-      ) : null}
+      <ToolAddFooter
+        label="새 타이머"
+        preserveClickFocus={compact}
+        disabled={locked || reason !== undefined}
+        title={reason}
+        onClick={add}
+      />
       {adding ? (
         <NewTimerDialog
           locked={locked}
