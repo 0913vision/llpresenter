@@ -5,7 +5,6 @@ import type {TextImportDraft} from '@core/schema/songs/textImport';
 import type {Slide} from '@core/schema/slides/slide';
 import {newSongSlides, songItemBody, songSlides} from '@core/slides';
 import {normalizeSongTitle} from '@core/songs';
-import {selectInDeck} from '@renderer/features/slides/deckSelection';
 import {slideMaking} from '@renderer/platform/documents/themes';
 import {editingSong, freshDraft, type SongDraft} from '../songDraftModel';
 import {editSong, resumeSongHistory} from './draftHistory';
@@ -124,12 +123,10 @@ function unsavedSong(title: string, slides: Song['slides']): Song {
 
 /** Starts a song that the library gets when it is saved. */
 export function openNewSong(): void {
-  const song = unsavedSong(
-    NEW_SONG_TITLE,
-    newSongSlides(slideMaking(), NEW_SONG_TITLE),
+  show(
+    unsavedSong(NEW_SONG_TITLE, newSongSlides(slideMaking(), NEW_SONG_TITLE)),
+    null,
   );
-  selectInDeck(song, {type: 'clear'});
-  show(song, null);
   focusTitle();
 }
 

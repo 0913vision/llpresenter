@@ -243,7 +243,7 @@ export function useSongEditor({
         <SlideEditor
           deck={deck}
           tiles={tiles}
-          clearSelectionOnEscape
+          escapeFromSlideSurface
           header={(back, returnTo) => (
             <SongHeader back={back} returnTo={returnTo} />
           )}

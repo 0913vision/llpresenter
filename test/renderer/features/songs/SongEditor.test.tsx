@@ -121,7 +121,7 @@ function inspectorLyrics(): HTMLTextAreaElement | null {
   ).queryByRole<HTMLTextAreaElement>('textbox', {name: '가사'});
 }
 
-it('leaves the title, clears the slide selection, then asks to save on successive Esc presses', async () => {
+it('leaves the title on the first Esc and asks to save on the second', async () => {
   await setup();
   const user = userEvent.setup();
   back.mockImplementation(() => requestLeaveSong(() => undefined));
@@ -136,10 +136,6 @@ it('leaves the title, clears the slide selection, then asks to save on successiv
   expect(back).not.toHaveBeenCalled();
 
   await user.keyboard('{Escape}');
-  expect(inspectorLyrics()).toBeNull();
-  expect(back).not.toHaveBeenCalled();
-
-  await user.keyboard('{Escape}');
   expect(screen.getByRole('alertdialog').textContent).toContain(
     '‘새 노래 3 수정’ 곡의 변경을 저장하시겠습니까?',
   );
@@ -149,6 +145,7 @@ it('leaves the title, clears the slide selection, then asks to save on successiv
 it('keeps inspector text edits and the selected slide when Esc leaves the box', async () => {
   await setup();
   const user = userEvent.setup();
+  back.mockImplementation(() => requestLeaveSong(() => undefined));
   act(() => openSongDraft(editorSong(4)));
   const lyrics = inspectorLyrics();
   if (lyrics === null) throw new Error('No lyrics box in the inspector');
@@ -161,8 +158,10 @@ it('keeps inspector text edits and the selected slide when Esc leaves the box', 
   expect(back).not.toHaveBeenCalled();
 
   await user.keyboard('{Escape}');
-  expect(inspectorLyrics()).toBeNull();
-  expect(back).not.toHaveBeenCalled();
+  expect(screen.getByRole('alertdialog').textContent).toContain(
+    '‘새 노래 4’ 곡의 변경을 저장하시겠습니까?',
+  );
+  expect(back).toHaveBeenCalledOnce();
 });
 
 it('asks to save on the first Esc after clicking blank grid space', async () => {
