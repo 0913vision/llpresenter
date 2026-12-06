@@ -49,7 +49,7 @@ export function YoutubePage({
           prepared={initialAccount ? prepared : undefined}
         />
       )}
-      <YoutubeServiceTemplates />
+      <YoutubeServiceTemplates state={connection.state} />
       {connection.reason ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>

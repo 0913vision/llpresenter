@@ -12,12 +12,33 @@ import {
 } from '@core/youtube';
 import {TemplateField} from './YoutubeTemplateField';
 
-interface TemplateFieldsProps {
+export interface TemplateFieldsProps {
   readonly template: YoutubeTemplate;
   readonly snapshot: WorshipSnapshot;
   readonly disabled: boolean;
   readonly onChange: (change: Partial<YoutubeTemplate>) => void;
 }
+
+export const templateFields = [
+  {
+    key: 'title',
+    label: '방송 제목',
+    limit: YOUTUBE_TITLE_TEMPLATE_MAX,
+    multiline: false,
+  },
+  {
+    key: 'description',
+    label: '방송 설명',
+    limit: YOUTUBE_DESCRIPTION_TEMPLATE_MAX,
+    multiline: true,
+  },
+  {
+    key: 'kakaoMessage',
+    label: '카톡 문구',
+    limit: YOUTUBE_SHARE_TEMPLATE_MAX,
+    multiline: true,
+  },
+] as const;
 
 export function YoutubeTemplateFields({
   template,
@@ -26,38 +47,25 @@ export function YoutubeTemplateFields({
   onChange,
 }: TemplateFieldsProps): JSX.Element {
   const variables = templateVariables(snapshot.sections);
-  const kakaoMessage = template.kakaoMessage ?? '';
   return (
     <>
-      <TemplateField
-        label="방송 제목"
-        value={template.title}
-        preview={fillTemplate(template.title, snapshot).trim()}
-        onChange={title => onChange({title})}
-        limit={YOUTUBE_TITLE_TEMPLATE_MAX}
-        disabled={disabled}
-        variables={variables}
-      />
-      <TemplateField
-        label="방송 설명"
-        value={template.description}
-        preview={fillTemplate(template.description, snapshot)}
-        onChange={description => onChange({description})}
-        limit={YOUTUBE_DESCRIPTION_TEMPLATE_MAX}
-        disabled={disabled}
-        variables={variables}
-        multiline
-      />
-      <TemplateField
-        label="카톡 문구"
-        value={kakaoMessage}
-        preview={fillTemplate(kakaoMessage, snapshot)}
-        onChange={kakaoMessage => onChange({kakaoMessage})}
-        limit={YOUTUBE_SHARE_TEMPLATE_MAX}
-        disabled={disabled}
-        variables={variables}
-        multiline
-      />
+      {templateFields.map(({key, label, limit, multiline}) => {
+        const value = template[key] ?? '';
+        const filled = fillTemplate(value, snapshot);
+        return (
+          <TemplateField
+            key={key}
+            label={label}
+            value={value}
+            preview={key === 'title' ? filled.trim() : filled}
+            onChange={next => onChange({[key]: next})}
+            limit={limit}
+            disabled={disabled}
+            variables={variables}
+            multiline={multiline}
+          />
+        );
+      })}
     </>
   );
 }

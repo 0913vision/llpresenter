@@ -5,15 +5,25 @@ import {
   EMPTY_YOUTUBE_TEMPLATE,
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
+import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {logFailure} from '@renderer/platform/logFailure';
 import {Button} from '@renderer/ui/buttons/Button';
 import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {saveBroadcastTemplate} from './saveBroadcastTemplate';
 import {worshipSnapshot} from './worshipSnapshot';
 import {YoutubeTemplateFields} from './YoutubeTemplateFields';
+import {YoutubeTemplateDraft} from './YoutubeTemplateDraft';
+import {youtubeTemplateDraftMode} from './youtubeDraftMode';
+import draftStyles from './YoutubeTemplateDraft.module.css';
 import styles from './YoutubePage.module.css';
 
-export function YoutubeServiceTemplates(): JSX.Element | null {
+interface TemplateBroadcast {
+  readonly state: YoutubeState | undefined;
+}
+
+export function YoutubeServiceTemplates({
+  state,
+}: TemplateBroadcast): JSX.Element | null {
   const [openId, setOpenId] = useState<string | null>(null);
   const api = window.llp;
   useEffect(() => {
@@ -27,10 +37,15 @@ export function YoutubeServiceTemplates(): JSX.Element | null {
       },
     );
   }, [api]);
-  return openId === null ? null : <OpenTemplate key={openId} id={openId} />;
+  return openId === null ? null : (
+    <OpenTemplate key={openId} id={openId} state={state} />
+  );
 }
 
-function OpenTemplate({id}: {readonly id: string}): JSX.Element | null {
+function OpenTemplate({
+  id,
+  state,
+}: TemplateBroadcast & {readonly id: string}): JSX.Element | null {
   const api = window.llp;
   const [document, setDocument] = useState<ServiceDocument | null>(null);
   useEffect(() => {
@@ -50,13 +65,20 @@ function OpenTemplate({id}: {readonly id: string}): JSX.Element | null {
       },
     );
   }, [api, id]);
-  return document === null ? null : <TemplateEditor document={document} />;
+  return document === null ? null : (
+    <TemplateEditor
+      document={document}
+      broadcastLink={state?.serviceId === id ? state.link : undefined}
+    />
+  );
 }
 
 function TemplateEditor({
   document,
+  broadcastLink,
 }: {
   readonly document: ServiceDocument;
+  readonly broadcastLink: string | undefined;
 }): JSX.Element {
   const {service, access} = document;
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
@@ -86,39 +108,56 @@ function TemplateEditor({
     }
   }
 
+  const snapshot = worshipSnapshot(service, new Date());
+  const mode = youtubeTemplateDraftMode;
+  const fields = {
+    template,
+    disabled,
+    onChange: (change: Partial<YoutubeTemplate>) =>
+      setDraft(previous => ({...previous, ...change})),
+  };
+  const saveButton = (
+    <Button
+      size="md"
+      disabled={disabled || !dirty}
+      onClick={() => {
+        save().catch((error: unknown) => {
+          logFailure(window.llp, 'Could not save the service template', error);
+          setFailed(true);
+        });
+      }}
+    >
+      {mode ? '저장' : '템플릿 저장'}
+    </Button>
+  );
+  const error = failed ? (
+    <span role="alert" className={styles.error}>
+      방송 템플릿을 저장하지 못했습니다.
+    </span>
+  ) : null;
+
   return (
     <PropertyGroup title="방송 템플릿">
-      <YoutubeTemplateFields
-        template={template}
-        snapshot={worshipSnapshot(service, new Date())}
-        disabled={disabled}
-        onChange={change => setDraft({...draft, ...change})}
-      />
-      <PropertyControl>
-        <Button
-          size="md"
-          disabled={disabled || !dirty}
-          onClick={() => {
-            save().catch((error: unknown) => {
-              logFailure(
-                window.llp,
-                'Could not save the service template',
-                error,
-              );
-              setFailed(true);
-            });
-          }}
-        >
-          템플릿 저장
-        </Button>
-      </PropertyControl>
-      {failed ? (
-        <PropertyControl>
-          <span role="alert" className={styles.error}>
-            방송 템플릿을 저장하지 못했습니다.
-          </span>
-        </PropertyControl>
-      ) : null}
+      {mode ? (
+        <>
+          <YoutubeTemplateDraft
+            {...fields}
+            mode={mode}
+            snapshot={snapshot}
+            broadcastLink={broadcastLink}
+          />
+          <div className={draftStyles.footer}>
+            {error}
+            {saveButton}
+          </div>
+        </>
+      ) : (
+        <>
+          <YoutubeTemplateFields {...fields} snapshot={snapshot} />
+          <PropertyControl>{saveButton}</PropertyControl>
+          {error ? <PropertyControl>{error}</PropertyControl> : null}
+        </>
+      )}
     </PropertyGroup>
   );
 }
