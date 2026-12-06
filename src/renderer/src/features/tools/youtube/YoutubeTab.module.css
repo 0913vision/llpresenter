@@ -17,10 +17,6 @@
   min-height: var(--size-control-xs);
 }
 
-textarea.compactText {
-  font: var(--type-label);
-}
-
 .button:not([aria-disabled='true']):active .buttonContent {
   transform: scale(0.94);
 }
@@ -38,21 +34,4 @@ textarea.compactText {
 
 .buttonMeasure {
   visibility: hidden;
-}
-
-.templateField {
-  display: grid;
-  flex: 1;
-  justify-items: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.filled {
-  width: 100%;
-  min-height: var(--size-control-xs);
-  color: var(--text-2);
-  font: var(--type-caption);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }

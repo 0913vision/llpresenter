@@ -66,6 +66,9 @@ before; the app never starts or stops OBS.
   per book, the chapter once per chapter, joined with commas), `{찬양 목록}`,
   and `{마지막 찬양}`. A variable with nothing to fill stays visible as the
   variable, so a missing value is seen before the broadcast is made.
+- `{설교 제목}` uses the first available sermon title as it appears in the 예배
+  순서. The text from the 제목 box takes precedence over the saved item name,
+  and line breaks become spaces.
 - `{찬양 목록}` numbers the songs before the first sermon or Bible passage in
   the 예배 순서. If the title repeats, the list keeps its first occurrence. An
   order with neither kind of item uses all its songs. Hymns are shown as
@@ -73,6 +76,13 @@ before; the app never starts or stops OBS.
 - `{마지막 찬양}` uses the last song after the first sermon or Bible passage.
   The variable stays visible if the order has neither kind of item or no song
   follows it. Both song variables use item position regardless of section name.
+- `{<section>.*}` lists the distinct song titles in a named 구역, in order and
+  in the same format as `{찬양 목록}`. `{<section>.<n>}` gives the song at
+  zero-based position `n`, in the same format as `{마지막 찬양}`. Each song item
+  counts for the index, including repeats. The 구역 ends at the next header. The
+  name matches exactly after trimming surrounding whitespace. If several headers
+  match, the first one is used. A missing section, empty list, or out-of-range
+  index leaves the variable visible in the preview.
 
 ## Use
 
@@ -117,6 +127,9 @@ before; the app never starts or stops OBS.
   list leaves out 비영리/사회운동). The category selector is disabled when
   signed out or offline. Both selectors show their saved names while the lists
   are unavailable, or an empty value when no name is saved.
+- **Service templates in settings.** The 유튜브 page also edits the open 예배's
+  broadcast templates and shows their previews. The variable pickers offer both
+  forms for 구역 with at least one song, in service order.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
 - Every call to YouTube writes one INFO line (what, the broadcast id, the

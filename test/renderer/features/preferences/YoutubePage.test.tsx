@@ -9,6 +9,15 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, expect, it, vi} from 'vitest';
+import {
+  createServiceId,
+  createServiceItemId,
+  createSlideId,
+  createSongId,
+  createThemeId,
+  LIVE_BIBLE_ID,
+} from '@core/schema/common/ids';
+import type {Service} from '@core/schema/services/service';
 import type {
   YoutubeCommand,
   YoutubeReply,
@@ -74,6 +83,101 @@ function mount(
 afterEach(() => {
   cleanup();
   delete window.llp;
+});
+
+it('inserts an open service section variable and previews the title from the sermon slide', async () => {
+  const first = 'f144baf0-9751-4d7d-a743-4ab5d4d437a1';
+  const second = 'f144baf0-9751-4d7d-a743-4ab5d4d437a2';
+  const third = 'f144baf0-9751-4d7d-a743-4ab5d4d437a3';
+  const service: Service = {
+    format: 'llservice',
+    schemaVersion: 1,
+    id: createServiceId(first),
+    name: '예배 A',
+    youtube: {title: '{설교 제목}', description: '[]', privacy: 'private'},
+    order: [
+      {id: createServiceItemId(first), kind: 'header', name: '말씀 후'},
+      {
+        id: createServiceItemId(second),
+        kind: 'sermon',
+        name: '저장된 제목',
+        passage: {
+          translation: LIVE_BIBLE_ID,
+          ref: '요한복음 3:16',
+          verseNumbers: false,
+          translationName: false,
+        },
+        slides: [
+          {
+            id: createSlideId(first),
+            theme: createThemeId(first),
+            texts: {제목: '첫 줄\n  둘째 줄'},
+          },
+        ],
+      },
+      {
+        id: createServiceItemId(third),
+        kind: 'song',
+        name: '첫 곡',
+        song: createSongId(first),
+        slides: [],
+      },
+    ],
+  };
+  const command = vi.fn();
+  const edit = vi.fn().mockResolvedValue({
+    ok: true,
+    value: {id: service.id, revision: 2},
+  });
+  window.llp = mockLlpApi({
+    youtube: {state: async () => SIGNED_OUT, command},
+    service: {
+      get: async () => ({
+        id: service.id,
+        name: service.name,
+        revision: 1,
+        readOnly: false,
+        rows: [],
+        tiles: {},
+      }),
+    },
+    services: {
+      get: async () => ({service, revision: 1, access: 'editable'}),
+    },
+    content: {edit},
+  });
+  render(<YoutubePage />);
+
+  const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: '방송 설명',
+  });
+  expect(
+    screen.getByRole('status', {name: '방송 제목 미리보기'}).textContent,
+  ).toBe('첫 줄 둘째 줄');
+  description.setSelectionRange(1, 1);
+  await userEvent.click(
+    screen.getByRole('button', {name: '방송 설명 변수 삽입'}),
+  );
+  expect(
+    screen.getByRole('menuitemradio', {name: '{말씀 후.*}'}),
+  ).toBeDefined();
+  await userEvent.click(
+    screen.getByRole('menuitemradio', {name: '{말씀 후.0}'}),
+  );
+  expect(description.value).toBe('[{말씀 후.0}]');
+  expect(
+    screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
+  ).toBe('[첫 곡]');
+  await userEvent.click(screen.getByRole('button', {name: '템플릿 저장'}));
+  expect(edit).toHaveBeenCalledWith({
+    type: 'service.update',
+    baseRevision: 1,
+    service: {
+      ...service,
+      youtube: {...service.youtube, description: '[{말씀 후.0}]'},
+    },
+  });
+  expect(command).not.toHaveBeenCalled();
 });
 
 it('shows credentials only before sign-in and loads streams after sign-in', async () => {

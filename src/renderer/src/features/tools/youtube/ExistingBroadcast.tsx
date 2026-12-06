@@ -15,7 +15,7 @@ import {TextArea} from '@renderer/ui/fields/TextArea';
 import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {invalidMetadata} from './broadcastMetadata';
-import {worshipSnapshot} from './worshipSnapshot';
+import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
 
 function MetadataRows({

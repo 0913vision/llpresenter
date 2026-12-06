@@ -1,12 +1,9 @@
 import {useLayoutEffect, useRef, useState, type JSX} from 'react';
-import {TEMPLATE_VARIABLES} from '@core/youtube';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
-import styles from './YoutubeTab.module.css';
-
-const VARIABLES = TEMPLATE_VARIABLES.map(value => ({value, label: value}));
+import styles from './YoutubeTemplateField.module.css';
 
 interface TemplateFieldProps {
   readonly label: string;
@@ -15,6 +12,7 @@ interface TemplateFieldProps {
   readonly onChange: (value: string) => void;
   readonly limit: number;
   readonly disabled: boolean;
+  readonly variables: readonly string[];
   readonly multiline?: boolean;
 }
 
@@ -25,6 +23,7 @@ export function TemplateField({
   onChange,
   limit,
   disabled,
+  variables,
   multiline = false,
 }: TemplateFieldProps): JSX.Element {
   const area = useRef<HTMLTextAreaElement>(null);
@@ -86,7 +85,7 @@ export function TemplateField({
               aria-label={`${label} 변수 삽입`}
               valueText="변수 삽입"
               value={undefined}
-              options={VARIABLES}
+              options={variables.map(value => ({value, label: value}))}
               disabled={disabled}
               onChange={insert}
             />

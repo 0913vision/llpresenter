@@ -23,6 +23,7 @@ export interface WorshipSnapshot {
   passages?: readonly Passage[];
   songs?: readonly Song[];
   closingSong?: Song;
+  sections?: ReadonlyMap<string, readonly Song[]>;
 }
 
 /** Variables the operator can insert into a broadcast template. */
@@ -36,6 +37,18 @@ export const TEMPLATE_VARIABLES = [
   '{찬양 목록}',
   '{마지막 찬양}',
 ] as const;
+
+/** Offers both forms for sections with songs and names that fit in braces. */
+export function templateVariables(
+  sections: WorshipSnapshot['sections'],
+): readonly string[] {
+  return [
+    ...TEMPLATE_VARIABLES,
+    ...Array.from(sections ?? [])
+      .filter(([name, songs]) => songs.length > 0 && !/[{}]/u.test(name))
+      .flatMap(([name]) => [`{${name}.*}`, `{${name}.0}`]),
+  ];
+}
 
 /** Joins consecutive passages while omitting repeated books and chapters. */
 export function formatPassages(passages: readonly Passage[]): string {
@@ -80,17 +93,44 @@ export function fillTemplate(
     본문: snapshot.passages?.length
       ? formatPassages(snapshot.passages)
       : undefined,
-    '찬양 목록': snapshot.songs
-      ?.filter(song => song.title.trim())
-      .map((song, index) => `${index + 1}. ${formatSong(song)}`)
-      .join('\n\n'),
+    '찬양 목록': snapshot.songs && formatSongList(snapshot.songs),
     '마지막 찬양': snapshot.closingSong && formatSong(snapshot.closingSong),
   };
   return template.replace(/\{([^{}]+)\}/g, (match, key: string) => {
     if (key === '방송 링크') return snapshot.broadcastLink ?? '';
-    const value = values[key];
+    const value = values[key] ?? fillSectionVariable(key, snapshot.sections);
     return typeof value === 'string' && value.trim() ? value : match;
   });
+}
+
+function fillSectionVariable(
+  key: string,
+  sections: WorshipSnapshot['sections'],
+): string | undefined {
+  const [, name, selector] = /^(.+)\.(\*|\d+)$/su.exec(key) ?? [];
+  if (name === undefined || selector === undefined) return undefined;
+  const songs = sections?.get(name.trim());
+  if (songs === undefined) return undefined;
+  if (selector === '*') {
+    const seen = new Set<string>();
+    return formatSongList(
+      songs.filter(({title}) => {
+        const name = title.trim();
+        if (seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      }),
+    );
+  }
+  const song = songs[Number(selector)];
+  return song === undefined ? undefined : formatSong(song);
+}
+
+function formatSongList(songs: readonly Song[]): string {
+  return songs
+    .filter(song => song.title.trim())
+    .map((song, index) => `${index + 1}. ${formatSong(song)}`)
+    .join('\n\n');
 }
 
 /** Uses the broadcast link alone when the operator has left the message blank. */

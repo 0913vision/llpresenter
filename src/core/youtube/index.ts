@@ -1,13 +1,13 @@
 export {
   fillShareTemplate,
   fillTemplate,
-  TEMPLATE_VARIABLES,
+  templateVariables,
   type Passage,
   type Song,
   type WorshipSnapshot,
 } from './templates';
 export {broadcastState} from './broadcastState';
-export {worshipSongs} from './worshipSongs';
+export {worshipSections, worshipSongs} from './worshipSongs';
 export {
   recentStreamDates,
   recentStreamTitle,

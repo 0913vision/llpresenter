@@ -10,6 +10,7 @@ import {
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {YoutubeDefaults} from './YoutubeDefaults';
+import {YoutubeServiceTemplates} from './YoutubeServiceTemplates';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {useYoutube} from './useYoutube';
 import styles from './YoutubePage.module.css';
@@ -37,6 +38,7 @@ export function YoutubePage({
         connection={connection}
         prepared={initialAccount ? prepared : undefined}
       />
+      <YoutubeServiceTemplates />
       {connection.reason ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>

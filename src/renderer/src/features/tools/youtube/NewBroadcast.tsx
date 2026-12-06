@@ -3,25 +3,19 @@ import type {Service} from '@core/schema/services/service';
 import {
   DEFAULT_BROADCAST_DETAILS,
   EMPTY_YOUTUBE_TEMPLATE,
-  YOUTUBE_DESCRIPTION_TEMPLATE_MAX,
-  YOUTUBE_SHARE_TEMPLATE_MAX,
-  YOUTUBE_TITLE_TEMPLATE_MAX,
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {fillTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivacy';
+import {YoutubeTemplateFields} from '@renderer/features/preferences/pages/YoutubeTemplateFields';
+import {saveBroadcastTemplate} from '@renderer/features/preferences/pages/saveBroadcastTemplate';
+import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import {BroadcastButton} from './BroadcastButton';
 import type {BroadcastActions} from './useBroadcastActions';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
-import {
-  broadcastMetadataReason,
-  invalidMetadata,
-  saveBroadcastTemplate,
-} from './broadcastMetadata';
-import {TemplateField} from './TemplateField';
-import {worshipSnapshot} from './worshipSnapshot';
+import {broadcastMetadataReason, invalidMetadata} from './broadcastMetadata';
 import styles from './YoutubeTab.module.css';
 
 const SAVE_FAILED = '방송 템플릿을 저장하지 못했습니다.';
@@ -96,31 +90,11 @@ export function NewBroadcast({
 
   return (
     <>
-      <TemplateField
-        label="방송 제목"
-        value={template.title}
-        preview={title.trim()}
-        onChange={title => setDraft({...draft, title})}
-        limit={YOUTUBE_TITLE_TEMPLATE_MAX}
+      <YoutubeTemplateFields
+        template={template}
+        snapshot={snapshot}
         disabled={locked}
-      />
-      <TemplateField
-        label="방송 설명"
-        value={template.description}
-        preview={description}
-        onChange={description => setDraft({...draft, description})}
-        limit={YOUTUBE_DESCRIPTION_TEMPLATE_MAX}
-        disabled={locked}
-        multiline
-      />
-      <TemplateField
-        label="카톡 문구"
-        value={kakaoMessage}
-        preview={fillTemplate(kakaoMessage, snapshot)}
-        onChange={kakaoMessage => setDraft({...draft, kakaoMessage})}
-        limit={YOUTUBE_SHARE_TEMPLATE_MAX}
-        disabled={locked}
-        multiline
+        onChange={change => setDraft({...draft, ...change})}
       />
       <YoutubePrivacy
         value={template.privacy}
