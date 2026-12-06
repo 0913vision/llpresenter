@@ -16,7 +16,7 @@ export function NotesDraftPanel(): JSX.Element {
   const bodyId = useId();
   const {current, next} = useLiveNotes();
   return (
-    <Panel label="노트" className={styles.panel}>
+    <Panel label="노트">
       <PanelHeader>
         <PanelTitle title="노트" />
         <PanelActions>

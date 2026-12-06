@@ -123,7 +123,7 @@ function showPanelParts({
     case '지우기':
       return {bare: <ClearRow compact={sizeClass === 'narrow'} />};
     case '노트':
-      return {size: 'fit', embedded: <NotesDraftPanel />};
+      return {size: 'content', embedded: <NotesDraftPanel />};
     case '슬라이드':
       if (shownSearch !== null) {
         return {

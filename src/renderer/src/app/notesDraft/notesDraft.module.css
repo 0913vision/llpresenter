@@ -6,10 +6,6 @@
   font: var(--type-heading);
 }
 
-.panel {
-  min-height: 0;
-}
-
 .cues {
   max-height: 10rem;
 }

@@ -19,13 +19,15 @@ describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
     async ({variant, registered}) => {
       vi.stubEnv('VITE_NOTES_DRAFT', variant);
       mocks.electron.app.isPackaged = false;
+      const {ipcMain} = mocks.electron;
+      ipcMain.handle.mockClear();
+      ipcMain.removeHandler.mockClear();
       onTestFinished(() => {
         vi.unstubAllEnvs();
         mocks.electron.app.isPackaged = true;
       });
       await startMain();
       const {channel} = notesDraftEndpoints.get;
-      const {ipcMain} = mocks.electron;
       expect(ipcMain.handle.mock.calls.some(([name]) => name === channel)).toBe(
         registered,
       );
