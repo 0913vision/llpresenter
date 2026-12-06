@@ -7,13 +7,11 @@
   "boxes": [
     {
       "name": "제목",
-      "rows": "one",
-      "default": "잠시후에 예배가 시작됩니다"
+      "rows": "one"
     },
     {
       "name": "안내",
-      "rows": "one",
-      "default": "지금은 기도로 예배를 준비하는 시간입니다"
+      "rows": "one"
     }
   ],
   "next": {

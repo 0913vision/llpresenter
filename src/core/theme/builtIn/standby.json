@@ -4,7 +4,13 @@
   "id": "00000000-0000-4000-8000-000000000100",
   "name": "대기 화면",
   "purpose": "standby",
-  "boxes": [],
+  "boxes": [
+    {"name": "이름", "rows": "one"},
+    {"name": "요일", "rows": "many"},
+    {"name": "시간", "rows": "many"},
+    {"name": "일정", "rows": "many"},
+    {"name": "문구", "rows": "many"}
+  ],
   "next": {
     "content": []
   },
@@ -37,7 +43,7 @@
             "w": 620,
             "h": 120
           },
-          "content": ["LOVELIGHT"],
+          "content": ["{이름}"],
           "style": {
             "font": "Noto Sans CJK KR",
             "weight": 900,
@@ -58,7 +64,7 @@
             "w": 150,
             "h": 520
           },
-          "content": ["SUN\nSUN\nSUN\nSUN\nWED\nFRI\nWEEK"],
+          "content": ["{요일}"],
           "style": {
             "font": "Noto Sans CJK KR",
             "weight": 100,
@@ -79,9 +85,7 @@
             "w": 210,
             "h": 520
           },
-          "content": [
-            "AM 08:00\nAM 11:30\nAM 11:30\nPM 01:30\nPM 08:00\nPM 09:00\nAM 09:00"
-          ],
+          "content": ["{시간}"],
           "style": {
             "font": "Noto Sans CJK KR",
             "weight": 400,
@@ -102,9 +106,7 @@
             "w": 320,
             "h": 520
           },
-          "content": [
-            "주일 1부 예배\n청소년부 예배\n주일 2부 예배\n청년부 예배\n수요 예배\n금요 예배\n아침 기도회"
-          ],
+          "content": ["{일정}"],
           "style": {
             "font": "KoPubWorldDotum",
             "weight": 500,
@@ -125,9 +127,7 @@
             "w": 1490,
             "h": 100
           },
-          "content": [
-            "우리 가운데서 역사하시는 능력대로 우리가 구하거나 생각하는 모든 것에 더 넘치도록 능히 하실 이에게 교회 안에서와\n그리스도 예수 안에서 영광이 대대로 영원무궁하기를 원하노라 아멘 (에베소서 3:20-21)"
-          ],
+          "content": ["{문구}"],
           "style": {
             "font": "KoPubWorldDotum",
             "weight": 500,
