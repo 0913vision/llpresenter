@@ -13,7 +13,7 @@ import {withText} from './edits';
 import {LITURGY_SLIDES} from './liturgySlides';
 import {copySlide, makeSlide, transitionFor, type SlideMaking} from './make';
 import {withHideNext} from './nextText';
-import {serviceTitle, titleSlide, type TitleCard} from './titles';
+import {namedTitleSlide, titleSlide, type TitleCard} from './titles';
 
 /** The liturgies the app has: the creed and the Lord's Prayer. */
 export type LiturgyKind = ServiceItemOf<'liturgy'>['liturgy'];
@@ -357,39 +357,27 @@ export function pictureSlide(making: SlideMaking, media: MediaId): Slide {
   return makeSlide(making, 'picture', {background: {kind: 'media', media}});
 }
 
-/** The item with a title in front of its slides. */
-export function withOpeningTitle<TItem extends SlidesItem>(
+function withOpeningTitle<TItem extends SlidesItem>(
   making: SlideMaking,
   item: TItem,
-  title: TitleCard,
 ): TItem {
-  return {...item, slides: [titleSlide(making, title), ...item.slides]};
+  return {
+    ...item,
+    slides: [namedTitleSlide(making, item.name), ...item.slides],
+  };
 }
 
 /** The notices of a service, with their opening title. */
 export function openedNotices(making: SlideMaking): ServiceItemOf<'notice'> {
   const notices = noticeItem(making);
-  return withOpeningTitle(
-    making,
-    {
-      ...notices,
-      slides: notices.slides.map(slide => ({
-        ...slide,
-        texts: {제목: '광고 제목', 내용: '내용 1\n내용 2'},
-      })),
-    },
-    serviceTitle('광고'),
-  );
+  return withOpeningTitle(making, {
+    ...notices,
+    slides: notices.slides.map(slide => ({
+      ...slide,
+      texts: {제목: '광고 제목', 내용: '내용 1\n내용 2'},
+    })),
+  });
 }
-
-const LITURGY_TITLES: Readonly<Record<LiturgyKind, TitleCard>> = {
-  creed: serviceTitle('사도신경'),
-  prayer: {
-    ...serviceTitle('사도신경'),
-    name: '주기도문',
-    english: "The Lord's Prayer",
-  },
-};
 
 /** The creed or the prayer of a service, with its opening title. */
 export function openedLiturgy(
@@ -397,9 +385,5 @@ export function openedLiturgy(
   liturgy: LiturgyKind,
   translation: LiturgyTranslation = 'new',
 ): ServiceItemOf<'liturgy'> {
-  return withOpeningTitle(
-    making,
-    liturgyItem(making, liturgy, translation),
-    LITURGY_TITLES[liturgy],
-  );
+  return withOpeningTitle(making, liturgyItem(making, liturgy, translation));
 }

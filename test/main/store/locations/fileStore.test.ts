@@ -62,7 +62,7 @@ function dataRoot(context: TestFolders): string {
 }
 
 describe('loadStore', () => {
-  it('starts with the Sunday template and default 이름표, without songs or services', async () => {
+  it('creates an empty templates folder on first launch', async () => {
     const context = await developmentContext();
 
     const store = await loadedStore(context);
@@ -70,29 +70,34 @@ describe('loadStore', () => {
     expect(store.locations.dataRoot).toBe(dataRoot(context));
     expect(store.songs.size).toBe(0);
     expect(store.services.size).toBe(0);
-    expect([...store.templates.values()].map(({data}) => data)).toMatchObject([
-      {name: '주일 2부 예배'},
-    ]);
+    expect(store.templates.size).toBe(0);
+    expect(await readdir(store.locations.templates)).toEqual([]);
     expect(store.openServiceId).toBeNull();
     expect(store.problems).toEqual([]);
   });
 
-  it('seeds a missing Templates folder without restoring a deleted template in an existing folder', async () => {
+  it('creates an empty templates folder for an existing data root', async () => {
     const context = await developmentContext();
     await mkdir(join(dataRoot(context), 'Songs'), {recursive: true});
     const empty = await loadedStore(context);
-    expect(empty.templates.size).toBe(1);
+    expect(empty.templates.size).toBe(0);
+    expect(await readdir(empty.locations.templates)).toEqual([]);
     expect(await readdir(join(dataRoot(context), 'Songs'))).toEqual([]);
+  });
 
-    const freshContext = await developmentContext();
-    const fresh = await loadedStore(freshContext);
-    const builtIn = [...fresh.templates.values()][0];
-    if (builtIn === undefined) throw Error('Missing built-in template');
-    const original = await readFile(builtIn.file, 'utf8');
-    await loadedStore(freshContext);
-    expect(await readFile(builtIn.file, 'utf8')).toBe(original);
-    await rm(builtIn.file);
-    expect((await loadedStore(freshContext)).templates.size).toBe(0);
+  it('reports an obstructed templates folder and still loads other content', async () => {
+    const context = await developmentContext();
+    const root = dataRoot(context);
+    const file = join(root, 'Templates');
+    await writeJson(file, {untouched: true});
+    await writeJson(join(root, 'Songs', 'song.llsong'), hymnOne());
+
+    const store = await loadedStore(context);
+
+    expect(store.songs.size).toBe(1);
+    expect(store.templates.size).toBe(0);
+    expect(store.problems).toMatchObject([{file}]);
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({untouched: true});
   });
 
   it('loads songs, services, and 이름표 from the data folder', async () => {

@@ -16,8 +16,6 @@ import {
   ELEMENT_DRAG_MIME,
   PREP_PALETTE_LABEL,
   ORDER_ELEMENTS,
-  PALETTE_TITLES,
-  titleKey,
 } from './newItems';
 import {usePaletteInsert} from './usePaletteInsert';
 import {
@@ -52,11 +50,11 @@ export function PrepPalette({
   );
   const palette = usePaletteInsert(report);
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const button = (id: string, label: string, icon?: string) => (
+  const button = (id: string, label: string, icon: string) => (
     <button
       type="button"
       key={id}
-      className={icon ? classNames(styles.row, ROW_POINTER_CLASS) : styles.chip}
+      className={classNames(styles.row, ROW_POINTER_CLASS)}
       title={label}
       disabled={palette.disabled}
       draggable={!palette.disabled}
@@ -83,7 +81,7 @@ export function PrepPalette({
         }
       }}
     >
-      {icon ? <Icon name={icon} size={16} /> : null}
+      <Icon name={icon} size={16} />
       <span>{label}</span>
     </button>
   );
@@ -112,7 +110,6 @@ export function PrepPalette({
           {ORDER_ELEMENTS.map(item => button(item.id, item.label, item.icon))}
           <div className={styles.group}>타이틀</div>
           <div className={styles.chips}>
-            {PALETTE_TITLES.map(({name}) => button(titleKey(name), name))}
             <OwnTitles disabled={palette.disabled} insert={palette.insert} />
           </div>
         </PanelBody>

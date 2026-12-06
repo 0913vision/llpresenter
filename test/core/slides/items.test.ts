@@ -1,20 +1,64 @@
 import {expect, it} from 'vitest';
 import {defaultSlideTransitions} from '@core/schema/app/preferences';
+import type {SavedTitle} from '@core/schema/screens/themes';
 import type {ServiceItemOf} from '@core/schema/services/service';
 import {withText} from '@core/slides/edits';
 import {
+  openedLiturgy,
+  openedNotices,
   SERMON_TITLE_BOX,
   sermonItem,
   withOneSermonTitle,
 } from '@core/slides/items';
+import type {SlideMaking} from '@core/slides/make';
 import {itemTiles, itemTitle} from '@core/slides/tiles';
+import {BUILT_IN_THEME_IDS} from '@core/theme';
 import {AUTO_TOKENS} from '@core/schema/slides/slideContent';
 import {slideOf} from '@fixtures/core/slides';
 import {templateOrder} from '@fixtures/core/serviceList';
+import {themes} from '@fixtures/core/themeOutput';
 
 const making = {themes: null, transitions: defaultSlideTransitions};
 const psalm = templateOrder.find(
   (item): item is ServiceItemOf<'bible'> => item.kind === 'bible',
+);
+
+it.each([
+  {name: '광고', create: openedNotices},
+  {
+    name: '사도신경',
+    create: (settings: SlideMaking) => openedLiturgy(settings, 'creed'),
+  },
+  {
+    name: '주기도문',
+    create: (settings: SlideMaking) => openedLiturgy(settings, 'prayer'),
+  },
+])(
+  'opens $name with an exact matching saved title or a plain title',
+  ({name, create}) => {
+    const other = {
+      id: '00000000-0000-4000-8000-000000000701',
+      name: `${name} 모음`,
+      english: 'Another card',
+    };
+    const matching = {
+      id: '00000000-0000-4000-8000-000000000702',
+      name,
+      english: 'Operator title',
+      background: {kind: 'color', color: '#112233'} as const,
+    };
+    const titleOf = (titles: readonly SavedTitle[]) =>
+      create({...making, themes: {...themes(), titles}}).slides[0];
+    const plain = titleOf([other]);
+    expect(plain?.theme).toBe(BUILT_IN_THEME_IDS.title);
+    expect(plain?.texts).toEqual({제목: name});
+    expect(plain?.background).toBeUndefined();
+    expect(titleOf([other, matching])).toMatchObject({
+      theme: plain?.theme,
+      texts: {제목: name, 영문: matching.english},
+      background: matching.background,
+    });
+  },
 );
 
 it('starts the last title of a sermon with the next one hidden on 무대', () => {

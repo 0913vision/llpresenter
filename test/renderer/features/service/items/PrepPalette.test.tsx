@@ -1,8 +1,13 @@
 import {useState, type ReactNode} from 'react';
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {themes} from '@fixtures/core/themeOutput';
+import {useThemes} from '@renderer/platform/documents/themes';
 import {PrepPalette} from '@renderer/features/service/items/PrepPalette';
-import {ELEMENT_DRAG_MIME} from '@renderer/features/service/items/newItems';
+import {
+  ELEMENT_DRAG_MIME,
+  ownTitleKey,
+} from '@renderer/features/service/items/newItems';
 
 function Palette({library}: {readonly library: ReactNode}) {
   const [tab, setTab] = useState<'elements' | 'songs'>('elements');
@@ -20,8 +25,10 @@ const insert = vi.hoisted(() => vi.fn());
 vi.mock('@renderer/features/service/items/usePaletteInsert', () => ({
   usePaletteInsert: () => ({insert, disabled: false, dialog: null}),
 }));
+beforeEach(() => useThemes.setState({themes: themes()}));
 afterEach(() => {
   cleanup();
+  useThemes.setState({themes: null});
   insert.mockReset();
 });
 describe('preparation palette', () => {
@@ -34,22 +41,47 @@ describe('preparation palette', () => {
     expect(screen.getByText('타이틀')).toBeTruthy();
     expect(screen.getAllByRole('button', {name: '사도신경'})).toHaveLength(1);
     expect(screen.getAllByRole('button', {name: '광고'})).toHaveLength(1);
+    expect(screen.getByRole('button', {name: '+ 타이틀'})).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
     expect(screen.queryByRole('tab', {name: '미디어'})).not.toBeTruthy();
     // NOTE(0913vision): The songs tab is 라이브러리, as the toolbar tab of the
     // same songs.
     fireEvent.click(screen.getByRole('tab', {name: '라이브러리'}));
     expect(screen.getByText('song library content')).toBeTruthy();
   });
-  it('offers new and old translations and adds with Enter or double click', () => {
+  it('offers new and old translations and adds with Enter', () => {
     render(<Palette library={null} />);
     const creed = screen.getByRole('button', {name: '사도신경'});
     fireEvent.keyDown(creed, {key: 'Enter'});
     expect(insert).toHaveBeenCalledWith('creed');
-    fireEvent.doubleClick(screen.getByRole('button', {name: '묵상기도'}));
-    expect(insert).toHaveBeenCalledWith('card:묵상기도');
     fireEvent.contextMenu(creed);
     fireEvent.click(screen.getByRole('menuitem', {name: '옛 번역'}));
     expect(insert).toHaveBeenCalledWith('creed', {translation: 'old'});
+  });
+  it('offers saved title cards in order, including names shared by order elements', () => {
+    const custom = {
+      id: '00000000-0000-4000-8000-000000000701',
+      name: '타이틀 예시',
+      english: '',
+    };
+    useThemes.setState({
+      themes: {
+        ...themes(),
+        titles: [
+          custom,
+          {...custom, id: '00000000-0000-4000-8000-000000000702', name: '광고'},
+        ],
+      },
+    });
+    render(<Palette library={null} />);
+    const card = screen.getByRole('button', {name: custom.name});
+    expect(card.parentElement?.textContent).toBe('타이틀 예시광고+ 타이틀');
+    expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
+    fireEvent.doubleClick(card);
+    expect(insert).toHaveBeenCalledWith(ownTitleKey(custom.id));
   });
   it('starts a native element drag', () => {
     render(<Palette library={null} />);

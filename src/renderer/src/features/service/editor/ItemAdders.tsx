@@ -2,12 +2,7 @@ import {useState, type JSX} from 'react';
 import {parseMediaId} from '@core/schema/common/ids';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {SlidesItem} from '@core/schema/services/service';
-import {
-  pictureSlide,
-  makeSlide,
-  SERVICE_TITLES,
-  titleSlide,
-} from '@core/slides';
+import {pictureSlide, makeSlide, namedTitleSlide} from '@core/slides';
 import {themeOfSlide} from '@core/theme';
 import {makePassageSlides} from '@renderer/features/bible/makePassageSlides';
 import {MediaPicker} from '@renderer/features/media/picker/MediaPicker';
@@ -26,12 +21,7 @@ import {BibleQuickAdd} from '../items/BibleQuickAdd';
 import {passageSettingsOf, type PassageDefaults} from '../items/passageItems';
 
 function addTitle(deck: SlideDeck): void {
-  const name = deck.source.title;
-  const title = SERVICE_TITLES.find(entry => entry.name === name) ?? {
-    name,
-    english: '',
-  };
-  addSlides(deck, [titleSlide(slideMaking(), title)], 0);
+  addSlides(deck, [namedTitleSlide(slideMaking(), deck.source.title)], 0);
 }
 
 function addPicture(deck: SlideDeck, choice: string | undefined): void {

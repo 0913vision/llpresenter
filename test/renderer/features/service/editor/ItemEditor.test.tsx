@@ -11,7 +11,7 @@ import {beforeEach, expect, it, onTestFinished, vi} from 'vitest';
 import {createSongId, translationIdSchema} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
 import {SONG_SCHEMA_VERSION} from '@core/schema/songs/song';
-import {liturgyItem, withOpeningTitle} from '@core/slides/items';
+import {openedLiturgy} from '@core/slides/items';
 import {defaultSlideTransitions} from '@core/schema/app/preferences';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {
@@ -186,17 +186,14 @@ it('adds the title of an item at its start, once', async () => {
 });
 
 it('changes the version of a creed and keeps its title', async () => {
-  const creed = withOpeningTitle(
-    making,
-    {...liturgyItem(making, 'creed', 'new'), id: ITEM},
-    {name: '사도신경', english: 'Apostles’ Creed'},
-  );
+  const creed = {...openedLiturgy(making, 'creed'), id: ITEM};
   const {item, slides} = open(creed);
   const before = slides().length;
+  const opening = slides()[0];
   await userEvent.click(screen.getByRole('button', {name: '예식문 버전'}));
   await userEvent.click(screen.getByRole('menuitemradio', {name: '옛 번역'}));
   await waitFor(() => expect(item(ITEM)).toMatchObject({translation: 'old'}));
-  expect(slides()[0]?.theme).toBe(BUILT_IN_THEME_IDS.title);
+  expect(slides()[0]).toEqual(opening);
   expect(slides().length).toBeGreaterThan(1);
   expect(before).toBeGreaterThan(1);
 });

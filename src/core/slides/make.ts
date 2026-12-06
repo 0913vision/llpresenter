@@ -8,7 +8,10 @@ import {themeFor} from '@core/theme';
 
 /** What every new slide is made with: the themes and the transitions. */
 export interface SlideMaking {
-  readonly themes: Pick<Themes, 'themes' | 'defaults'> | null | undefined;
+  readonly themes:
+    | (Pick<Themes, 'themes' | 'defaults'> & Partial<Pick<Themes, 'titles'>>)
+    | null
+    | undefined;
   readonly transitions: SlideTransitionDefaults;
 }
 

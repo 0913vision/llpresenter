@@ -1,3 +1,5 @@
+import {mkdir} from 'node:fs/promises';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import {PartCounter, type OnProgress} from '../../base/launchTracker';
 import type {Result} from '@core/common/result';
 import type {FileError, LoadedFile} from '@core/schema/common/fileFormat';
@@ -24,7 +26,6 @@ import {
   type LocationContext,
 } from './locations';
 import {readSettingsFile, settingsLocation} from '../settings/settingsFile';
-import {initialTemplates} from '../content/initialTemplates';
 
 const MEDIA_AREA = 'media';
 const SONG_EXTENSION = '.llsong';
@@ -93,7 +94,6 @@ export async function loadStore(
   if (!confined.ok) {
     return confined;
   }
-  const initialProblem = await initialTemplates(confined.value);
   const data = await readData(confined.value, onProgress);
   return {
     ok: true,
@@ -105,7 +105,6 @@ export async function loadStore(
       problems: [
         ...ignored.map(field => ignoredProblem(appConfig.file, field)),
         ...data.problems,
-        ...(initialProblem === null ? [] : [initialProblem]),
       ],
     },
   };
@@ -136,7 +135,7 @@ async function readData(
   const listed = await Promise.all([
     listFiles(locations.songs, SONG_EXTENSION),
     listFiles(locations.services, SERVICE_EXTENSION),
-    listFiles(locations.templates, SERVICE_EXTENSION),
+    listTemplates(locations.templates),
   ]);
   counter.expect(
     listed.reduce((sum, files) => sum + (files.ok ? files.value.length : 0), 0),
@@ -160,6 +159,26 @@ async function readData(
       ...media.problems,
     ],
   };
+}
+
+async function listTemplates(
+  folder: string,
+): Promise<Result<readonly string[], FileError>> {
+  try {
+    await mkdir(folder, {recursive: true});
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      error: {
+        kind: 'invalid',
+        file: folder,
+        field: '',
+        message: error instanceof Error ? error.message : String(error),
+        ...ioFailureDetails(error),
+      },
+    };
+  }
+  return listFiles(folder, SERVICE_EXTENSION);
 }
 
 async function readMedia(locations: DataLocations): Promise<MediaLibraryRead> {

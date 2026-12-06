@@ -1,13 +1,14 @@
 import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import type {ServiceItem} from '@core/schema/services/service';
+import type {SavedTitle} from '@core/schema/screens/themes';
 import {mediaName} from '@renderer/features/media/mediaEntries';
 import {mediaAddAvailability} from '@renderer/platform/mediaAddAvailability';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
 import {newMediaItem} from '@renderer/features/media/newMediaItem';
 import {iconByKind} from '../serviceItemIcons';
-import {ORDER_ELEMENTS, PALETTE_TITLES, titleKey} from './newItems';
+import {ORDER_ELEMENTS, ownTitleKey} from './newItems';
 import type {InsertOptions} from './usePaletteInsert';
 
 /**
@@ -16,6 +17,7 @@ import type {InsertOptions} from './usePaletteInsert';
  */
 export interface QuickAddChoices {
   readonly media: readonly MediaItem[];
+  readonly titles: readonly SavedTitle[];
   readonly missing: ReadonlySet<MediaId> | null;
   readonly failed: boolean;
   /** Puts an element of the 예배 요소 list in, as the list does. */
@@ -73,7 +75,7 @@ function mediaEntries({
 export function quickAddEntries(
   choices: QuickAddChoices,
 ): readonly MenuEntry[] {
-  const {onElement, onSong} = choices;
+  const {onElement, onSong, titles} = choices;
   const elements = ORDER_ELEMENTS.map((element): MenuEntry => {
     const {id, label, icon} = element;
     if (id === 'creed' || id === 'prayer') {
@@ -98,6 +100,18 @@ export function quickAddEntries(
       onSelect: () => onElement(id, {edit: FILLED_IN.has(id)}),
     };
   });
+  const titleMenu: MenuEntry = {
+    kind: 'item',
+    id: 'other:section-card',
+    label: '타이틀',
+    icon: iconByKind.blank,
+    submenu: titles.map(({id, name}) => ({
+      kind: 'item',
+      id: ownTitleKey(id),
+      label: name,
+      onSelect: () => onElement(ownTitleKey(id)),
+    })),
+  };
   return [
     {
       kind: 'item',
@@ -108,18 +122,7 @@ export function quickAddEntries(
     },
     menuSeparator('other:elements'),
     ...elements,
-    {
-      kind: 'item',
-      id: 'other:section-card',
-      label: '타이틀',
-      icon: iconByKind.blank,
-      submenu: PALETTE_TITLES.map(title => ({
-        kind: 'item',
-        id: `section-card:${title.name}`,
-        label: title.name,
-        onSelect: () => onElement(titleKey(title.name)),
-      })),
-    },
+    ...(titles.length === 0 ? [] : [titleMenu]),
     {
       kind: 'item',
       id: 'other:media',

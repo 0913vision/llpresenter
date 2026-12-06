@@ -81,7 +81,6 @@ export {
   selectSlideList,
   slideInsertionIndex,
 } from './selection';
-export {sundayTemplate} from './serviceTemplate';
 export {
   importedSongTitle,
   newSongSlides,
@@ -104,5 +103,5 @@ export {
   songTiles,
   tileContent,
 } from './tiles';
-export {SERVICE_TITLES, titleSlide} from './titles';
+export {namedTitleSlide} from './titles';
 export {SONG_TITLE_LABELS} from '@core/schema/songs/songTitle';
