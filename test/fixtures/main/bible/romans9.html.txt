@@ -1,0 +1,7 @@
+<!doctype html>
+<!-- Korean Bible Society, Romans 9 (GAE), chapter excerpt with invented verse text. -->
+<div id="tdBible1" class="bible_read">
+  <span style="color:#376BCB;"><span class="number">1-2&nbsp;&nbsp;&nbsp;</span>Joined text </font></span><br />
+  <span><span class="number">3&nbsp;&nbsp;&nbsp;</span>Third <font size='1'>verse</font> </font></span><br />
+  <span><span class="number">4&nbsp;&nbsp;&nbsp;</span>Fourth <font class="area">verse</font> </font></span><br />
+</div>

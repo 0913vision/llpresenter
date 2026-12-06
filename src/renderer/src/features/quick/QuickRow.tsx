@@ -1,6 +1,7 @@
 import type {JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {displayReference, parseReference} from '@core/bible';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import type {LiveState} from '@core/schema/live/live';
 import {
   isKnownQuickItem,
@@ -30,6 +31,7 @@ const icons: Readonly<Record<QuickItemKind, string>> = {
  */
 function quickLabel(item: QuickItem): string {
   if (!isKnownQuickItem(item) || item.kind !== 'bible') return item.name;
+  if (item.ref.translation === LIVE_BIBLE_ID) return item.name;
   const name = parseReference(item.name);
   const reference = parseReference(item.ref.ref);
   if (!name.ok || !reference.ok) return item.name;

@@ -1,7 +1,12 @@
 import type {BibleCutsFile} from '@core/schema/bible/bibleCuts';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {Slide, VerseReference} from '@core/schema/slides/slide';
-import {versesOfPassage, verseKey, type CutVerse} from './passageSlides';
+import {
+  showsVerseNumbers,
+  versesOfPassage,
+  verseKey,
+  type CutVerse,
+} from './passageSlides';
 import {
   CONT_MARKER,
   type SplitLayout,
@@ -9,6 +14,7 @@ import {
   splitVerseParts,
   type VerseInput,
   type VersePart,
+  verseLabel,
 } from '@core/bible';
 
 /** A passage cut into parts that fit the text box of its theme. */
@@ -34,7 +40,7 @@ export function slidesOfVerse(
 
 /** The text of a slide without the number of its verse. */
 function withoutNumber(text: string, verse: VerseReference): string {
-  const prefix = `${verse.verse} `;
+  const prefix = `${verseLabel(verse)} `;
   return text.startsWith(prefix) ? text.slice(prefix.length) : text;
 }
 
@@ -79,7 +85,7 @@ export function splitPassage(
   },
 ): PassageSplit {
   const verses = versesOfPassage(passage);
-  const numbered = verseNumbers && verses.length > 1;
+  const numbered = verseNumbers && showsVerseNumbers(passage);
   const kept = new Map(
     verses.map(({reference}) => [
       verseKey(reference),
@@ -113,7 +119,7 @@ export function splitPassage(
           }))
         : splitVerseParts(verse, layout, {
             saved,
-            prefix: numbered ? `${verse.reference.verse} ` : '',
+            prefix: numbered ? `${verseLabel(verse.reference)} ` : '',
           });
     }),
   };

@@ -1020,6 +1020,23 @@ verse is one verse.
 - The reference drawn on a 슬라이드 uses the book name in the translation's
   language: 요한복음 3:16 for 개역한글, John 3:16 for KJV.
 
+### Joined verses
+
+The Korean Bible Society can publish a consecutive range as one block, such as
+`1-2` in Romans 9. Live chapter caches under `bible/live` keep one array slot
+per verse number. The first slot of a joined block holds
+`{"text":"...","endVerse":2}` for a block ending at verse 2. The remaining slots
+of that block hold empty strings. Standalone verses and omitted slots still use
+strings, and existing string-only arrays are valid. The end of a joined block
+must follow its start, fit within the chapter, and cover only empty slots.
+
+A lookup that intersects a joined block includes its entire text once, with
+`verse` set to the first number and `endVerse` set to the last number. Slide
+verse references carry the same optional `endVerse`. The requested reference is
+retained. The displayed reference includes the full joined endpoints and uses a
+hyphen when it names only that block. Next and previous verse actions move past
+the entire block.
+
 ### Omitted verses (proposal)
 
 A translation file keeps an empty string for a verse that the translation leaves

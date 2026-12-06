@@ -1,4 +1,4 @@
-import {BIBLE_BOOKS, displayReference} from '@core/bible';
+import {BIBLE_BOOKS, displayPassageReference, verseLabel} from '@core/bible';
 import {singleLineName} from '@core/common/singleLineName';
 import {hymnAt, hymnLabel, hymnTitle} from '@core/hymns';
 import {NO_LABEL_COLOR, type LabelColor} from '@core/labels';
@@ -107,7 +107,7 @@ function captions(
       seen.set(key, part);
       if (label === undefined) {
         const book = BIBLE_BOOKS.find(entry => entry.id === verse.book);
-        const name = `${book?.koreanShort ?? ''}${verse.chapter}:${verse.verse}`;
+        const name = `${book?.koreanShort ?? ''}${verse.chapter}:${verseLabel(verse)}`;
         return (parts.get(key) ?? 0) > 1 ? `${name} (${part})` : name;
       }
     }
@@ -149,12 +149,20 @@ export function tileContent({slide, auto}: ShowTile): SlideContent {
 
 function itemName(item: ServiceItem): string {
   if (!hasSlides(item)) return item.name;
-  if (item.kind === 'bible') return displayReference(item.passage.ref);
+  if (item.kind === 'bible') return itemPassage(item.passage.ref, item.slides);
   if (item.kind !== 'sermon') return item.name;
   const title = item.slides.find(
     slide => (slide.texts['제목'] ?? '').trim() !== '',
   )?.texts['제목'];
   return title ?? item.name;
+}
+
+function itemPassage(ref: string, slides: readonly Slide[]): string {
+  return displayPassageReference(
+    ref,
+    slides.find(slide => slide.verse !== undefined)?.verse,
+    slides.findLast(slide => slide.verse !== undefined)?.verse,
+  );
 }
 
 /** The item name for a single-line heading or list. */
@@ -167,7 +175,9 @@ export function slideSourceOf(item: SlidesItem): SlideSource {
   return {
     kind: item.kind,
     title: itemName(item),
-    ...('passage' in item ? {passage: displayReference(item.passage.ref)} : {}),
+    ...('passage' in item
+      ? {passage: itemPassage(item.passage.ref, item.slides)}
+      : {}),
   };
 }
 

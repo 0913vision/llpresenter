@@ -8,6 +8,7 @@ import {
   planSlides,
   splitVerseWithChooser,
   type SplitLayout,
+  verseLabel,
 } from '@core/bible';
 import type {BibleSplit} from '../passageSplitter';
 
@@ -128,7 +129,7 @@ export class BibleRefinementRun {
       (references ?? versesToReview(projection.parts)).map(verseKey),
     );
     const prefixOf = (verse: VerseInput): string =>
-      projection.numbered ? `${verse.reference.verse} ` : '';
+      projection.numbered ? `${verseLabel(verse.reference)} ` : '';
     const verses = projection.verses.filter(
       verse =>
         requested.has(verseKey(verse.reference)) &&

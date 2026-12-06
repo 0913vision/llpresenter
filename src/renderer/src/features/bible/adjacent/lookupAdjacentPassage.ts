@@ -1,5 +1,5 @@
 import type {LlpApi} from '@contracts/ipc/api';
-import type {RecentPassage} from '@core/schema/bible/bible';
+import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {
   adjacentVerseRange,
   passageBook,
@@ -15,7 +15,7 @@ export async function lookupAdjacentPassage({
   lookup,
   current,
 }: {
-  readonly passage: RecentPassage;
+  readonly passage: BibleLookupPassage;
   readonly direction: VerseDirection;
   readonly scope?: 'book' | 'chapter';
   readonly lookup: LlpApi['bible']['lookup'];

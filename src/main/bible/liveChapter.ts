@@ -1,8 +1,14 @@
 import {parse, type DefaultTreeAdapterTypes} from 'parse5';
 import {BIBLE_BOOKS} from '@core/bible';
+import {
+  parseLiveBibleChapter,
+  type LiveBibleChapter,
+} from '@core/schema/bible/liveBibleChapter';
+import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
+const VERSE_NUMBER = /^(\d+)(?:\s*\p{Dash}\s*(\d+))?$/u;
 
 function element(node: Node): node is Element {
   return 'tagName' in node;
@@ -44,7 +50,7 @@ function content(node: Node, clean = false): string {
  * The verse texts of one chapter, in order, read from the HTML of the live
  * Bible site, or `null` when the page holds no chapter.
  */
-export function parseLiveChapter(html: string): readonly string[] | null {
+export function parseLiveChapter(html: string): LiveBibleChapter | null {
   const container = findElement(
     parse(html),
     node => attribute(node, 'id') === 'tdBible1',
@@ -63,26 +69,34 @@ export function parseLiveChapter(html: string): readonly string[] | null {
           : [],
       );
   if (elements.length === 0) return null;
-  const verses: string[] = [];
+  const verses: Array<LiveBibleChapter[number]> = [];
   for (const verse of elements) {
     const numberElement = findElement(verse, node =>
       (attribute(node, 'class') ?? '').split(/\s+/u).includes('number'),
     );
     const numberText = numberElement ? content(numberElement) : '';
-    const number = Number(numberText.trim());
-    if (!Number.isSafeInteger(number) || number < 1 || number > 40000) {
+    const [, start, end] = VERSE_NUMBER.exec(numberText.trim()) ?? [];
+    const number = Number(start);
+    const endVerse = end === undefined ? number : Number(end);
+    if (
+      !Number.isSafeInteger(number) ||
+      !Number.isSafeInteger(endVerse) ||
+      number <= verses.length ||
+      (end !== undefined && endVerse <= number) ||
+      endVerse > BIBLE_LOOKUP_LIMITS.verses
+    ) {
       return null;
     }
     const text = content(verse, true).replace(numberText, '').trim();
-    while (verses.length < number) verses.push('');
-    verses[number - 1] = text;
+    while (verses.length < endVerse) verses.push('');
+    verses[number - 1] = end === undefined ? text : {text, endVerse};
   }
-  return verses;
+  return parseLiveBibleChapter(verses);
 }
 
 /** One chapter from the web: its verses, or why it could not be had. */
 export type LiveChapterFetch =
-  | {readonly ok: true; readonly verses: readonly string[]}
+  | {readonly ok: true; readonly verses: LiveBibleChapter}
   | {readonly ok: false; readonly reason: string};
 
 /**

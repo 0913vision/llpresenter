@@ -17,7 +17,8 @@ export function passageBook(passage: Pick<BibleLookupPassage, 'ref'>) {
 
 /** Extends one endpoint using the translation's counts. */
 export function adjacentVerseRange(
-  passage: Pick<BibleLookupPassage, 'ref'>,
+  passage: Pick<BibleLookupPassage, 'ref'> &
+    Partial<Pick<BibleLookupPassage, 'verses'>>,
   bounds: BibleLookupReply['bounds'],
   {
     direction,
@@ -36,6 +37,14 @@ export function adjacentVerseRange(
   let start = {chapter: Number(range[1]), verse: Number(range[2] ?? 1)};
   let end = {chapter: Number(range[3] ?? range[1]), verse: 0};
   end.verse = Number(range[4] ?? range[2] ?? counts[end.chapter - 1]);
+  const first = passage.verses?.[0];
+  const last = passage.verses?.at(-1);
+  if (first?.endVerse !== undefined && first.chapter === start.chapter) {
+    start.verse = Math.min(start.verse, first.verse);
+  }
+  if (last?.endVerse !== undefined && last.chapter === end.chapter) {
+    end.verse = Math.max(end.verse, last.endVerse);
+  }
   if (direction === 'previous') {
     if (start.verse > 1) start.verse--;
     else {

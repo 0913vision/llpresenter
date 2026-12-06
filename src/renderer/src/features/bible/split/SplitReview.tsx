@@ -6,6 +6,7 @@ import {
   offsetsFromChunks,
   planSlides,
   planSlidesAtOffsets,
+  verseLabel,
 } from '@core/bible';
 import type {BibleCutSelection} from '@core/schema/bible/bibleCuts';
 import type {BibleSplit} from '../passageSplitter';
@@ -22,7 +23,7 @@ function reviewPlan(
   const parts = projection.parts.filter(
     part => verseKey(part.reference) === key,
   );
-  const prefix = projection.numbered ? `${verse.reference.verse} ` : '';
+  const prefix = projection.numbered ? `${verseLabel(verse.reference)} ` : '';
   const layout = {...projection.layout, prefix};
   const cuts = suggestion ?? cutsOfVerse(parts, verse.reference);
   const plan = planSlides(verse.text, cuts, layout);
@@ -78,7 +79,7 @@ export function SplitReview({
           verse => verseKey(verse.reference) === key,
         );
         if (verse === undefined) return [];
-        const prefix = projection.numbered ? `${reference.verse} ` : '';
+        const prefix = projection.numbered ? `${verseLabel(reference)} ` : '';
         const prepared = pending.has(key)
           ? undefined
           : reviewPlan(projection, verse, suggestCuts?.(verse, prefix));
@@ -95,7 +96,7 @@ export function SplitReview({
       verse={entry.verse}
       cuts={entry.prepared?.cuts ?? []}
       prefix={entry.prefix}
-      label={`${BIBLE_BOOKS.find(book => book.id === reference.book)?.korean ?? '성경'} ${reference.chapter}:${reference.verse}`}
+      label={`${BIBLE_BOOKS.find(book => book.id === reference.book)?.korean ?? '성경'} ${reference.chapter}:${verseLabel(reference)}`}
       layout={projection.layout}
       theme={projection.theme}
       address={projection.address}

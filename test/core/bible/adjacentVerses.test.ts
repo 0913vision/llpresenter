@@ -10,6 +10,19 @@ async function passage(input: string) {
 }
 
 describe('adjacentVerseRange', () => {
+  it('extends beyond the whole joined block when an endpoint is inside it', () => {
+    const joined = {
+      ref: '창세기 1:5',
+      verses: [{chapter: 1, verse: 4, endVerse: 5, text: 'Joined'}],
+    };
+    const bounds = {bookId: 1, chapterVerses: [31]};
+    expect(adjacentVerseRange(joined, bounds, {direction: 'previous'})).toBe(
+      '창세기 1:3-5',
+    );
+    expect(adjacentVerseRange(joined, bounds, {direction: 'next'})).toBe(
+      '창세기 1:4-6',
+    );
+  });
   it.each([
     ['previous', '요한복음 3:2-3', '요한복음 3:1-3'],
     ['next', '요한복음 3:34-35', '요한복음 3:34-36'],

@@ -27,6 +27,23 @@ function parsedRequest() {
 }
 
 describe('Bible lookup payloads', () => {
+  it.each([
+    [17, true],
+    [16, false],
+    [15, false],
+    [40001, false],
+  ])('checks the optional joined verse endpoint %s', (endVerse, valid) => {
+    const value = {
+      ...reply.result.value,
+      verses: [{chapter: 3, verse: 16, endVerse, text: 'Joined'}],
+    };
+    const parsed = parseBibleLookupReply(parsedRequest(), {
+      ...reply,
+      result: {ok: true, value},
+    });
+    expect(parsed.ok).toBe(valid);
+    if (valid) expect(parsed).toMatchObject({value: {result: {value}}});
+  });
   it('accepts the live translation as the effective source and rejects unrelated sources', () => {
     expect(
       parseBibleLookupReply(parsedRequest(), {

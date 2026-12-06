@@ -1,7 +1,8 @@
-import {displayReference} from './displayReference';
+import {displayPassageReference} from './displayReference';
 import type {Result} from '@core/common/result';
 import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
 import type {BibleChunkHeader} from '@core/schema/bible/bibleChunks';
+import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 import type {TranslationId} from '@core/schema/common/ids';
 import type {BibleBook} from './bibleBooks';
 import {matchBooks} from './bibleMatching';
@@ -51,6 +52,7 @@ export interface ParsedReference {
 export interface PassageVerse {
   readonly chapter: number;
   readonly verse: number;
+  readonly endVerse?: number;
   readonly text: string;
 }
 
@@ -71,7 +73,7 @@ export interface BiblePassageSource extends Pick<
   BibleChunkHeader,
   'id' | 'language' | 'books'
 > {
-  readChapter(book: number, chapter: number): Promise<readonly string[] | null>;
+  readChapter(book: number, chapter: number): Promise<LiveBibleChapter | null>;
 }
 
 const COLON =
@@ -242,11 +244,16 @@ export async function resolvePassage(
         '이 역본을 불러오지 못했습니다. 다른 역본을 선택하십시오.',
       );
     }
-    for (let number = start; number <= end; number++) {
-      const text = lines[number - 1];
-      if (text !== undefined && text !== '') {
-        verses.push({chapter: current, verse: number, text});
-      }
+    for (const [index, slot] of lines.entries()) {
+      const verse = index + 1;
+      if (verse > end) break;
+      const endVerse = typeof slot === 'string' ? verse : slot.endVerse;
+      if (slot === '' || endVerse < start) continue;
+      verses.push(
+        typeof slot === 'string'
+          ? {chapter: current, verse, text: slot}
+          : {chapter: current, verse, text: slot.text, endVerse},
+      );
     }
   }
   if (verses.length === 0) {
@@ -265,7 +272,11 @@ export async function resolvePassage(
     value: {
       translation: translation.id,
       ref: `${book.korean} ${range}`,
-      displayRef: displayReference(`${name} ${range}`),
+      displayRef: displayPassageReference(
+        `${name} ${range}`,
+        verses[0],
+        verses.at(-1),
+      ),
       book,
       verses,
     },

@@ -32,6 +32,42 @@ const requestSchema = payloadObject({
   translation: translationId,
   input: referenceText,
 });
+
+export const bibleVerseTextSchema = v.pipe(
+  v.string(),
+  v.maxLength(BIBLE_LOOKUP_LIMITS.verseText),
+);
+
+export const joinedVerseEndSchema = v.pipe(
+  positiveInteger,
+  v.maxValue(BIBLE_LOOKUP_LIMITS.verses),
+);
+
+export function hasOrderedVerseRange({
+  verse,
+  endVerse,
+}: {
+  readonly verse: number;
+  readonly endVerse?: number | undefined;
+}): boolean {
+  return endVerse === undefined || endVerse > verse;
+}
+
+const passageVerseSchema = v.pipe(
+  payloadObject({
+    chapter: positiveInteger,
+    verse: positiveInteger,
+    endVerse: v.exactOptional(joinedVerseEndSchema),
+    text: bibleVerseTextSchema,
+  }),
+  v.forward(
+    v.check(
+      value => hasOrderedVerseRange(value),
+      'Expected endVerse after verse',
+    ),
+    ['endVerse'],
+  ),
+);
 /**
  * A passage a lookup found: the translation, the reference as typed and as
  * shown, an optional translation label, and its verses with their chapter and
@@ -45,13 +81,7 @@ export const bibleLookupPassageSchema = payloadObject({
     v.pipe(nonBlankText, v.maxLength(BIBLE_LOOKUP_LIMITS.input)),
   ),
   verses: v.pipe(
-    v.array(
-      payloadObject({
-        chapter: positiveInteger,
-        verse: positiveInteger,
-        text: v.pipe(v.string(), v.maxLength(BIBLE_LOOKUP_LIMITS.verseText)),
-      }),
-    ),
+    v.array(passageVerseSchema),
     v.minLength(1),
     v.maxLength(BIBLE_LOOKUP_LIMITS.verses),
   ),

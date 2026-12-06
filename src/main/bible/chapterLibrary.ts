@@ -1,3 +1,4 @@
+import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 import {fetchLiveChapter} from './liveChapter';
 import {readLiveChapter, writeLiveChapter} from './liveChapterDisk';
 import {basename, extname, join} from 'node:path';
@@ -84,7 +85,7 @@ export class BibleChapterLibrary {
     translation: string,
     book: number,
     chapter: number,
-  ): readonly string[] | null {
+  ): LiveBibleChapter | null {
     return this.closed
       ? null
       : (this.cache.read(translation, book, chapter) ?? null);
@@ -94,7 +95,7 @@ export class BibleChapterLibrary {
   async cachedLiveChapter(
     book: number,
     chapter: number,
-  ): Promise<readonly string[] | null> {
+  ): Promise<LiveBibleChapter | null> {
     const cached = this.cachedChapter(LIVE_BIBLE_ID, book, chapter);
     if (cached !== null || this.closed || this.folder === undefined) {
       return cached;
@@ -115,7 +116,7 @@ export class BibleChapterLibrary {
     translation: string,
     book: number,
     chapter: number,
-  ): Promise<readonly string[] | null> {
+  ): Promise<LiveBibleChapter | null> {
     if (translation === LIVE_BIBLE_ID) {
       if (this.closed) return null;
       const cached = await this.cachedLiveChapter(book, chapter);

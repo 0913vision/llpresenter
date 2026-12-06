@@ -1,3 +1,4 @@
+import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 import {join, resolve} from 'node:path';
 import type {BibleChapterFile} from '@main/bible/chapterFile';
 import {parseBibleChunkHeader} from '@main/bible/chunkFormat';
@@ -12,7 +13,7 @@ type Translation = ReturnType<typeof translationFile>;
 type TranslationEntry = Translation | 'broken';
 
 const translations = new Map<string, TranslationEntry>();
-const liveChapters = new Map<string, readonly string[]>();
+const liveChapters = new Map<string, LiveBibleChapter>();
 let folders = 0;
 
 function missing(file: string): Error {
@@ -67,7 +68,7 @@ export const bibleFolder = {
     folder: string,
     book: number,
     chapter: number,
-  ): readonly string[] | undefined {
+  ): LiveBibleChapter | undefined {
     return liveChapters.get(liveFile(folder, book, chapter));
   },
   removeLiveChapter(folder: string, book: number, chapter: number): void {
@@ -122,7 +123,7 @@ export function readLiveChapter(
   folder: string,
   book: number,
   chapter: number,
-): Promise<readonly string[] | null> {
+): Promise<LiveBibleChapter | null> {
   return Promise.resolve(
     liveChapters.get(liveFile(folder, book, chapter)) ?? null,
   );
@@ -137,7 +138,7 @@ export function writeLiveChapter(
   }: {
     readonly book: number;
     readonly chapter: number;
-    readonly verses: readonly string[];
+    readonly verses: LiveBibleChapter;
   },
 ): Promise<void> {
   liveChapters.set(liveFile(folder, book, chapter), verses);

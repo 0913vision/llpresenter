@@ -1132,11 +1132,12 @@ integration use this contract, with a distinct cancellable ID per lookup.
   - Every non-last part ends with ` (계속)`, two steps smaller on the PowerPoint
     size list. Numbering, when enabled for a multi-verse passage, appears only
     on the first part of each verse and is included in measurement. A single
-    verse has no number prefix, as in Copible. The source text stays exact.
-    Width measurement includes the body tracking interval before the marker's
-    leading space, the space at marker size, and marker tracking. This also
-    applies to negative and short-text tracking; a marker on its own line has no
-    preceding gap or body tracking.
+    standalone verse has no number prefix, as in Copible. A joined block uses
+    its range as one label, such as `4-5`, and 절 나누기 treats its text as one
+    verse. The source text stays exact. Width measurement includes the body
+    tracking interval before the marker's leading space, the space at marker
+    size, and marker tracking. This also applies to negative and short-text
+    tracking; a marker on its own line has no preceding gap or body tracking.
   - Confirmed word cuts in `bibleCuts.json` are reused only when the text hash
     matches and the current theme still fits. An overflowing saved entry stays
     in the file while automatic splitting is used.

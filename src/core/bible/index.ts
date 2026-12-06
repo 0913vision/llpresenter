@@ -12,7 +12,11 @@ export {
 } from './bibleMatching';
 export {recentPassages, rememberPassage} from './bibleRecents';
 export {BIBLE_VERSE_COUNTS} from './bibleVerseCounts';
-export {displayReference} from './displayReference';
+export {
+  displayPassageReference,
+  displayReference,
+  verseLabel,
+} from './displayReference';
 export {withLiveBible} from './liveTranslation';
 export {QUICK_BIBLE_TRANSITION} from './quickTransition';
 export {defaultTranslationOf, showsTranslationName} from './translationName';

@@ -1,5 +1,5 @@
 import {useState, type JSX} from 'react';
-import {BIBLE_BOOKS} from '@core/bible';
+import {BIBLE_BOOKS, verseLabel} from '@core/bible';
 import {slidesOfVerse, replaceVerse, verseSlides} from '@core/slides';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {SlideId} from '@core/schema/common/ids';
@@ -39,7 +39,7 @@ function passageOf(
     ? undefined
     : {
         translation: verse.translation,
-        ref: `${book.korean} ${verse.chapter}:${verse.verse}`,
+        ref: `${book.korean} ${verse.chapter}:${verseLabel(verse)}`,
       };
 }
 
@@ -79,7 +79,7 @@ export function useVerseSplit(
     const numbered =
       deck.item !== undefined && 'passage' in deck.item
         ? deck.item.passage.verseNumbers
-        : (slide?.texts['본문'] ?? '').startsWith(`${verse.verse} `);
+        : (slide?.texts['본문'] ?? '').startsWith(`${verseLabel(verse)} `);
     const split = passageSplitter()?.split(text, {
       verseNumbers: numbered,
       slides: deck.slides,
@@ -102,7 +102,7 @@ export function useVerseSplit(
   const apply = ({split, reference}: Cut, texts: readonly string[]): void => {
     if (deck === null) return;
     const before = slidesOfVerse(deck.slides, reference);
-    const own = split.numbered ? `${reference.verse} ` : '';
+    const own = split.numbered ? `${verseLabel(reference)} ` : '';
     const made = verseSlides(slideMaking(), {
       reference,
       texts: texts.map((part, index) => (index === 0 ? own + part : part)),

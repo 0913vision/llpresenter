@@ -1,6 +1,10 @@
 import * as v from 'valibot';
 import type {ReadonlyKnown} from '../common/fileFormat';
-import {BIBLE_LOOKUP_LIMITS} from '../bible/bibleLookup';
+import {
+  BIBLE_LOOKUP_LIMITS,
+  hasOrderedVerseRange,
+  joinedVerseEndSchema,
+} from '../bible/bibleLookup';
 import {hymnSchema} from '../songs/hymn';
 import {slideIdSchema, themeIdSchema, translationIdSchema} from '../common/ids';
 import {LIVE_STATE_LIMITS, liveTextSchema} from '../live/liveLimits';
@@ -75,15 +79,25 @@ export type SlideBoxOverride = ReadonlyKnown<
 >;
 
 /** The verse a text was taken from. */
-export const bibleVerseReferenceSchema = jsonObject({
-  translation: v.pipe(
-    translationIdSchema,
-    v.maxLength(BIBLE_LOOKUP_LIMITS.translationId),
+export const bibleVerseReferenceSchema = v.pipe(
+  jsonObject({
+    translation: v.pipe(
+      translationIdSchema,
+      v.maxLength(BIBLE_LOOKUP_LIMITS.translationId),
+    ),
+    book: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),
+    chapter: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.chapters)),
+    verse: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses)),
+    endVerse: v.exactOptional(joinedVerseEndSchema),
+  }),
+  v.forward(
+    v.check(
+      value => hasOrderedVerseRange(value),
+      'Expected endVerse after verse',
+    ),
+    ['endVerse'],
   ),
-  book: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),
-  chapter: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.chapters)),
-  verse: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses)),
-});
+);
 
 /**
  * One slide of anything that has slides. It names the theme that draws it and

@@ -6,6 +6,7 @@ import {
   splitPassage,
 } from '@core/slides/splitPassage';
 import {passageSlides, versesOfPassage} from '@core/slides/passageSlides';
+import {slideTiles} from '@core/slides/tiles';
 import {mockSplitLayout} from '@fixtures/core/bibleSplit';
 import {genesisPassage} from '@fixtures/core/passage';
 import {slideOf, verseOf} from '@fixtures/core/slides';
@@ -55,6 +56,29 @@ it('numbers verses only when there is more than one', () => {
   expect(splitPassage(one, {layout, verseNumbers: true}).numbered).toBe(false);
   expect(splitPassage(passage, {layout, verseNumbers: false}).numbered).toBe(
     false,
+  );
+});
+
+it('splits a joined block as one verse, with its range on the first part', () => {
+  const joined = {
+    ...genesisPassage([[4, LONG]]),
+    verses: [{chapter: 1, verse: 4, endVerse: 5, text: LONG}],
+  };
+  const split = splitPassage(joined, {layout, verseNumbers: true});
+  expect(split.verses).toHaveLength(1);
+  const slides = passageSlides(making, {
+    passage: joined,
+    settings: {verseNumbers: true, translationName: false},
+    cut: cutBy(split),
+  });
+  expect(slides.length).toBeGreaterThan(1);
+  expect(slides[0]?.texts['본문']).toMatch(/^4-5 /u);
+  for (const slide of slides.slice(1)) {
+    expect(slide.texts['본문']).not.toMatch(/^4-5 /u);
+  }
+  expect(slides.every(slide => slide.verse?.endVerse === 5)).toBe(true);
+  expect(slideTiles(slides, {kind: 'bible', title: ''})[0]?.caption).toBe(
+    '창1:4-5 (1)',
   );
 });
 

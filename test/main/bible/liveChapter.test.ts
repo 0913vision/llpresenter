@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {loadBibleChapterLibrary} from '@main/bible/chapterLibrary';
 import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
 import {BIBLE_VERSE_COUNTS} from '@core/bible/bibleVerseCounts';
@@ -19,6 +20,63 @@ const html =
   '<div id="tdBible1"><f><span><b class="number">1</b>alpha<font class="name">beta</font>gamma<div>heading</div><font size="2">footnote</font>&amp;delta</span><span><b class="number">3</b>last</span></f></div>';
 afterEach(() => vi.unstubAllGlobals());
 describe('live Bible chapters', () => {
+  it('keeps the joined number from the Romans 9 page', async () => {
+    const page = await readFile(
+      new URL('../../fixtures/main/bible/romans9.html.txt', import.meta.url),
+      'utf8',
+    );
+    expect(parseLiveChapter(page)).toEqual([
+      {text: 'Joined text', endVerse: 2},
+      '',
+      'Third verse',
+      'Fourth verse',
+    ]);
+  });
+  it('accepts spacing and a Unicode dash in a joined number', () => {
+    expect(
+      parseLiveChapter(
+        '<div id="tdBible1"><span><b class="number"> 1 &#x2013; 3 </b>one block</span></div>',
+      ),
+    ).toEqual([{text: 'one block', endVerse: 3}, '', '']);
+  });
+  it.each(['3-1', '1-1', '1-40001', '1~2', '2-3'])(
+    'rejects malformed or overlapping verse numbers (%s)',
+    number => {
+      expect(
+        parseLiveChapter(
+          `<div id="tdBible1"><span><b class="number">1-2</b>one block</span><span><b class="number">${number}</b>another text</span></div>`,
+        ),
+      ).toBeNull();
+    },
+  );
+  it.each([
+    ['4~5', '4-5', [4]],
+    ['5', '4-5', [4]],
+    ['3~6', '3~6', [3, 4, 6]],
+    ['3~4', '3~5', [3, 4]],
+    ['5~6', '4~6', [4, 6]],
+  ])(
+    'resolves %s with the entire joined text exactly once',
+    async (range, shown, numbers) => {
+      const page =
+        '<div id="tdBible1"><span><b class="number">3</b>Third</span><span><b class="number">4-5</b>Joined</span><span><b class="number">6</b>Sixth</span></div>';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ok: true, text: async () => page}),
+      );
+      const library = new BibleLibrary(new BibleChapterLibrary([], () => {}));
+      const result = await library.resolve(LIVE_BIBLE_ID, `로마서 9:${range}`);
+      if (!result.ok) throw Error(result.error.message);
+      expect(result.value.displayRef).toBe(`로마서 9:${shown}`);
+      expect(result.value.verses.map(verse => verse.verse)).toEqual(numbers);
+      expect(result.value.verses.find(verse => verse.verse === 4)).toEqual({
+        chapter: 9,
+        verse: 4,
+        endVerse: 5,
+        text: 'Joined',
+      });
+    },
+  );
   it('cleans wrapped verses without adding spaces and preserves missing verse slots', () => {
     expect(parseLiveChapter(html)).toEqual([
       'alphabetagamma&delta',

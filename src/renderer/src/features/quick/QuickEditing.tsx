@@ -1,6 +1,6 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
-import {displayReference} from '@core/bible';
+import {itemTitle} from '@core/slides';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {
@@ -71,7 +71,7 @@ async function currentChoice(api: LlpApi): Promise<QuickChoice | null> {
   if (isItemOfKind(item, 'bible')) {
     return {
       kind: 'bible',
-      name: displayReference(item.passage.ref),
+      name: itemTitle(item),
       ref: item.passage,
     };
   }

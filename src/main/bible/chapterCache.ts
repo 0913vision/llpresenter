@@ -1,3 +1,4 @@
+import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 
 /**
@@ -20,7 +21,7 @@ export interface CachedBibleChapter {
   readonly book: number;
   readonly chapter: number;
   readonly bytes: number;
-  readonly verses: readonly string[];
+  readonly verses: LiveBibleChapter;
 }
 
 function cacheKey(translation: string, book: number, chapter: number): string {
@@ -37,7 +38,7 @@ export class BibleChapterCache {
     translation: string,
     book: number,
     chapter: number,
-  ): readonly string[] | undefined {
+  ): LiveBibleChapter | undefined {
     const key = cacheKey(translation, book, chapter);
     const entry = this.entries.get(key);
     if (!entry) return undefined;

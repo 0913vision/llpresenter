@@ -1,4 +1,4 @@
-import {readFile, readdir, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {BIBLE_VERSE_COUNTS} from '@core/bible/bibleVerseCounts';
@@ -21,6 +21,42 @@ describe('the disk copy of a live Bible chapter', () => {
     ).toEqual(verses);
     expect(await readLiveChapter(folder, 43, 3)).toEqual(verses);
     expect(await readdir(join(folder, 'live'))).toEqual(['43-3.json']);
+  });
+
+  it('reads a pre-existing plain string array', async () => {
+    const folder = await makeTempDir();
+    const verses = versesOf(45, 9);
+    await mkdir(join(folder, 'live'));
+    await writeFile(join(folder, 'live', '45-9.json'), JSON.stringify(verses));
+    expect(await readLiveChapter(folder, 45, 9)).toEqual(verses);
+  });
+
+  it('round-trips a joined range with a blank continuation slot', async () => {
+    const folder = await makeTempDir();
+    const verses = [
+      {text: 'Joined', endVerse: 2},
+      '',
+      ...versesOf(45, 9).slice(2),
+    ];
+    await writeLiveChapter(folder, {book: 45, chapter: 9, verses});
+    expect(await readLiveChapter(folder, 45, 9)).toEqual(verses);
+  });
+
+  it.each([
+    [{text: 'Joined', endVerse: 1}, ''],
+    [{text: 'Joined', endVerse: 40001}, ''],
+    [{text: 'Joined', endVerse: 2}, 'Conflicting text'],
+    [
+      {text: 'Joined', endVerse: 2},
+      {text: 'Overlapping', endVerse: 3},
+    ],
+    [{text: '', endVerse: 2}, ''],
+  ])('rejects invalid joined cache slots %#', async (first, second) => {
+    const folder = await makeTempDir();
+    await mkdir(join(folder, 'live'));
+    const verses = [first, second, ...versesOf(45, 9).slice(2)];
+    await writeFile(join(folder, 'live', '45-9.json'), JSON.stringify(verses));
+    expect(await readLiveChapter(folder, 45, 9)).toBeNull();
   });
 
   it('reads nothing from a missing, broken or wrong-length copy', async () => {

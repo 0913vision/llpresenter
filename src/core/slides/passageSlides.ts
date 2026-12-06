@@ -1,4 +1,4 @@
-import {passageBook} from '@core/bible';
+import {passageBook, verseLabel} from '@core/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {Slide, VerseReference} from '@core/schema/slides/slide';
@@ -12,15 +12,21 @@ export function versesOfPassage(
   const book = passageBook(passage);
   return book === undefined
     ? []
-    : passage.verses.map(({chapter, verse, text}) => ({
+    : passage.verses.map(({chapter, verse, endVerse, text}) => ({
         reference: {
           translation: passage.translation,
           book: book.id,
           chapter,
           verse,
+          ...(endVerse === undefined ? {} : {endVerse}),
         },
         text,
       }));
+}
+
+/** Whether a passage contains enough numbered verses to show prefixes. */
+export function showsVerseNumbers(passage: BibleLookupPassage): boolean {
+  return passage.verses.length > 1 || passage.verses[0]?.endVerse !== undefined;
 }
 
 /** Names a verse apart from its translation. */
@@ -68,7 +74,7 @@ export function passageSlides(
     readonly address?: string | undefined;
   },
 ): readonly Slide[] {
-  const numbered = settings.verseNumbers && passage.verses.length > 1;
+  const numbered = settings.verseNumbers && showsVerseNumbers(passage);
   const shown =
     address ??
     (settings.translationName && passage.translationLabel !== undefined
@@ -79,13 +85,14 @@ export function passageSlides(
     const kept = before.filter(
       slide =>
         slide.verse?.translation === reference.translation &&
+        slide.verse.endVerse === reference.endVerse &&
         verseKey(slide.verse) === key,
     );
     if (kept.length > 0) return withNumber(kept, {reference, text, numbered});
     return verseSlides(making, {
       reference,
       texts: cut(text.trim(), reference).map((part, index) =>
-        index === 0 && numbered ? `${reference.verse} ${part}` : part,
+        index === 0 && numbered ? `${verseLabel(reference)} ${part}` : part,
       ),
       address: shown,
     });
@@ -149,7 +156,7 @@ function withNumber(
   const [first, ...others] = slides;
   if (first === undefined) return slides;
   const own = first.texts['본문'] ?? '';
-  const number = `${reference.verse} `;
+  const number = `${verseLabel(reference)} `;
   const bare = own.startsWith(number) ? own.slice(number.length) : own;
   const whole = [bare, ...others.map(slide => slide.texts['본문'] ?? '')];
   const wanted = numbered ? number + bare : bare;
