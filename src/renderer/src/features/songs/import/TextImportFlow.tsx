@@ -17,6 +17,7 @@ import {TextImportDialog} from './TextImportDialog';
 import {TextImportEncodingDialog} from './TextImportEncodingDialog';
 import type {TextEncoding} from './textEncodings';
 import {type TextImportChoice} from './TextImportChoices';
+import {songImportNotice} from './songImportNotice';
 
 function defaultsOf(
   retry: {readonly defaults: Preferences['import']['txt']} | null,
@@ -53,8 +54,9 @@ export function TextImportFlow({
   const library = useSongDraft(view => view.library);
   const edit = (draft: TextImportDraft): void =>
     requestLeaveSong(() => {
-      openImportedSong(draft);
+      const title = openImportedSong(draft);
       openInLibrary();
+      onProblem(songImportNotice(title, 'song'));
       onDone();
     });
   const preferences = usePreferenceEdits(onProblem);

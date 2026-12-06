@@ -23,6 +23,7 @@ export function displayOf({
   review,
   enteredRef,
   enteredTranslation,
+  quickKeyboardRef,
 }: BibleSource): BibleDisplay {
   return {
     verseNumbers,
@@ -31,6 +32,7 @@ export function displayOf({
     review,
     enteredRef,
     enteredTranslation,
+    quickKeyboardRef,
   };
 }
 

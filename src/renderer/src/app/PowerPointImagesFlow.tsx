@@ -19,9 +19,9 @@ import {insertItems} from '@renderer/session/service/serviceOrderEdits';
 import {useShow} from '@renderer/session/show/showStore';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {
-  PowerPointImagesDialog,
-  type PowerPointImagesDialogState,
-} from './PowerPointImagesDialog';
+  ImportProgressDialog,
+  type ImportProgressDialogState,
+} from '@renderer/ui/popups/ImportProgressDialog';
 
 const STORE_FAILED = '그림을 미디어에 저장하지 못했습니다.';
 const SERVICE_CHANGED =
@@ -154,7 +154,7 @@ interface FlowProps {
   readonly onProblem: (notice: Notice) => void;
 }
 
-type ShowDialog = (state: PowerPointImagesDialogState | null) => void;
+type ShowDialog = (state: ImportProgressDialogState | null) => void;
 
 function startImport(
   {api, onDone, onProblem}: FlowProps,
@@ -323,9 +323,7 @@ function startImport(
 
 /** Imports a complete deck before modifying the service. */
 export function PowerPointImagesFlow({api, onDone, onProblem}: FlowProps) {
-  const [dialog, showDialog] = useState<PowerPointImagesDialogState | null>(
-    null,
-  );
+  const [dialog, showDialog] = useState<ImportProgressDialogState | null>(null);
   useEffect(() => {
     let dispose: (() => void) | undefined;
     const timer = setTimeout(() => {
@@ -336,5 +334,7 @@ export function PowerPointImagesFlow({api, onDone, onProblem}: FlowProps) {
       dispose?.();
     };
   }, [api, onDone, onProblem]);
-  return dialog === null ? null : <PowerPointImagesDialog state={dialog} />;
+  return dialog === null ? null : (
+    <ImportProgressDialog title="PowerPoint 이미지로 가져오기" state={dialog} />
+  );
 }

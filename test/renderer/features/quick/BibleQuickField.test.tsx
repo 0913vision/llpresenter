@@ -86,6 +86,52 @@ afterEach(() => {
 });
 
 describe('BibleQuickField', () => {
+  it('shows both keyboard extensions in the fields while preserving the live verse', async () => {
+    const fixture = panelApi();
+    window.llp = fixture.api;
+    const source = openBiblePassage(await passage('요한복음 3:16-18'));
+    const slide = outputSlideOf({itemId: source.id, index: 1});
+    if (slide === null) throw Error('Missing live verse');
+    const state = emptyLiveState();
+    useShow.setState({selectedTile: 1});
+    useLive.setState({state: {...state, layers: {...state.layers, slide}}});
+    finishQuickPassage();
+    window.addEventListener('keydown', handleShowKey);
+    render(<BibleQuickField api={fixture.api} />);
+
+    const input = await book();
+    act(() => input.focus());
+    expect(fireEvent.keyDown(input, {key: '[', code: 'BracketLeft'})).toBe(
+      true,
+    );
+    expect(fireEvent.keyDown(input, {key: ']', code: 'BracketRight'})).toBe(
+      true,
+    );
+    expect(currentRef()).toBe('요한복음 3:16-18');
+    act(() => input.blur());
+
+    fireEvent.keyDown(document.body, {key: '[', code: 'BracketLeft'});
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLInputElement>('textbox', {name: '시작절'}).value,
+      ).toBe('15'),
+    );
+    fireEvent.keyDown(document.body, {key: ']', code: 'BracketRight'});
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'}).value,
+      ).toBe('19'),
+    );
+    expect(currentRef()).toBe('요한복음 3:15-19');
+    const selected = useShow.getState().selectedTile;
+    expect(openSource()?.tiles[selected]?.slide.id).toBe(slide.slideId);
+    expect(
+      fixture.send.mock.calls.map(
+        ([command]) => lastLiveCommand(command)?.type,
+      ),
+    ).not.toContain('slide.show');
+  });
+
   it('outputs a quick passage with no AI request or indicator and keeps AI off after display changes', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;

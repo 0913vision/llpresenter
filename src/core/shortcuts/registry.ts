@@ -59,6 +59,8 @@ const TEXT_FIELD_COMMANDS: ReadonlySet<string> = new Set([
   'service.revealLive',
   'service.revealLibrary',
   'bible.splitEdit',
+  'bible.attachPrevious',
+  'bible.attachNext',
 ]);
 
 function parseKey(key: string): KeyBinding {
@@ -416,6 +418,20 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
       '진행 도구',
       ['show'],
       ['shift ArrowLeft'],
+    ],
+    [
+      'bible.attachPrevious',
+      '앞 절 붙이기',
+      '진행 도구',
+      ['show'],
+      ['BracketLeft'],
+    ],
+    [
+      'bible.attachNext',
+      '다음 절 붙이기',
+      '진행 도구',
+      ['show'],
+      ['BracketRight'],
     ],
     [
       'search.addToService',

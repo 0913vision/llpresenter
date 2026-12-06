@@ -330,7 +330,8 @@ source was found.
   skipped, and on the last item next does nothing. At the end of a Bible item
   that is also the last service item, the stage next text stays empty. Every
   command that means next 슬라이드 follows this (the → key, Space, Page Down).
-  On the first tile, previous does nothing (proposal).
+  On the first tile, previous does nothing (proposal). A live quick Bible
+  passage follows the adjacent-verse rules under "Bible passages".
 - A slide hot key outputs its identified `{songId, slideId}` in the open item
   deck, independently of label names. Further presses target that same slide.
   Direct library playback uses the library deck.
@@ -1179,9 +1180,15 @@ integration use this contract, with a distinct cancellable ID per lookup.
   the same toward the first verse. In the middle of a passage the keys move like
   → and ←, so no verse is skipped. The open passage must contain the live verse.
   These keys keep the translation and verse-number option, cross chapters within
-  the book, and leave a saved 예배 순서 passage unchanged. A plain → on the last
-  verse does nothing. Text fields and dialogs keep their keys, and holding a key
-  adds only one verse. A failed or superseded lookup keeps the last good output.
+  the book, and leave a saved 예배 순서 passage unchanged. Text fields and
+  dialogs keep their keys, and holding a key adds only one verse. A failed or
+  superseded lookup keeps the last good output.
+- While a quick Bible passage is open and live, the next or previous slide key
+  at the corresponding edge adds one verse in the same chapter and outputs it.
+  At the chapter boundary the key stops. Outside a text field, `[` (앞 절
+  붙이기) and `]` (다음 절 붙이기) add a verse to the corresponding end without
+  moving the live verse or the selection. The 빠른 실행 fields show the extended
+  range.
 - Enter on an entered passage outputs its first verse, also when the same
   passage is live and another verse of it is on the screens.
 - Enter in any reference field outputs the selected passage. Tab moves between

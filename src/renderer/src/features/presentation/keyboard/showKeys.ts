@@ -18,7 +18,10 @@ import {
 } from '@renderer/session/show/show';
 import {useAtLastSlide} from './useAtLastSlide';
 import {useSlideHotKeys} from './useSlideHotKeys';
-import {outputAdjacentBibleVerse} from '../../bible/adjacent/outputAdjacentBibleVerse';
+import {
+  extendQuickBible,
+  outputAdjacentBibleVerse,
+} from '../../bible/adjacent/outputAdjacentBibleVerse';
 import {clearLayer} from '@renderer/session/show/clear';
 import {canReturnFromQuickPassage} from '@renderer/session/show/quickReturn';
 import {useNumberJumpKeys} from './numberJump';
@@ -32,8 +35,23 @@ const commands: readonly WindowShortcut[] = [
     run: returnFromQuickPassage,
   },
   {id: 'show.black', run: () => clearLayer('all')},
-  {id: 'show.next', run: () => outputNext()},
-  {id: 'show.previous', run: () => outputPrevious()},
+  {
+    id: 'show.next',
+    run: () => {
+      if (!extendQuickBible('next', 'quick-step')) outputNext();
+    },
+  },
+  {
+    id: 'show.previous',
+    run: () => {
+      if (!extendQuickBible('previous', 'quick-step')) outputPrevious();
+    },
+  },
+  {
+    id: 'bible.attachPrevious',
+    run: () => extendQuickBible('previous', 'quick-attach'),
+  },
+  {id: 'bible.attachNext', run: () => extendQuickBible('next', 'quick-attach')},
   {id: 'show.first', run: () => outputBoundarySlide('first')},
   {id: 'show.last', run: () => outputBoundarySlide('last')},
   {id: 'service.nextItem', run: () => openNextItem()},

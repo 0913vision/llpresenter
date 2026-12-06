@@ -4,6 +4,7 @@ import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {useLive} from '@renderer/session/live';
 import {outputTile} from '@renderer/session/show/show';
+import {quickIsLive} from '@renderer/session/show/quickReturn';
 import {
   bibleSourceFor,
   liveTileIndex,
@@ -71,12 +72,11 @@ function edgeIndex(
 export async function outputAdjacentBibleVerse(
   direction: VerseDirection,
 ): Promise<void> {
-  const api = window.llp;
   const initial = useShow.getState();
   const slide = useLive.getState().state?.layers.slide ?? null;
   const itemId = initial.openItemId;
   const liveIndex = liveTileIndex(initial, slide);
-  if (!api || itemId === null || liveIndex === null) return;
+  if (!window.llp || itemId === null || liveIndex === null) return;
   const tiles = tilesForView(initial, itemId);
   const beside = direction === 'previous' ? liveIndex - 1 : liveIndex + 1;
   if (tiles[liveIndex]?.slide.verse === undefined) {
@@ -87,6 +87,41 @@ export async function outputAdjacentBibleVerse(
     outputTile({itemId, index: beside});
     return;
   }
+  await extendLivePassage(direction, 'adjacent');
+}
+
+type Extension = 'adjacent' | 'quick-step' | 'quick-attach';
+
+/** Handles a quick Bible key while its passage is open and live. */
+export function extendQuickBible(
+  direction: VerseDirection,
+  action: 'quick-step' | 'quick-attach',
+): boolean {
+  const view = useShow.getState();
+  const slide = useLive.getState().state?.layers.slide ?? null;
+  const source = bibleSourceFor(view, view.openItemId);
+  if (source === null || slide?.itemId !== source.id || !quickIsLive()) {
+    return false;
+  }
+  const index = liveTileIndex(view, slide);
+  if (index === null) return false;
+  const edge = direction === 'previous' ? 0 : source.tiles.length - 1;
+  if (action === 'quick-step' && index !== edge) return false;
+  extendLivePassage(direction, action).catch((cause: unknown) =>
+    logFailure(window.llp, 'Could not handle a quick Bible verse key', cause),
+  );
+  return true;
+}
+
+async function extendLivePassage(
+  direction: VerseDirection,
+  action: Extension,
+): Promise<void> {
+  const api = window.llp;
+  const initial = useShow.getState();
+  const {openItemId: itemId} = initial;
+  const slide = useLive.getState().state?.layers.slide;
+  if (!api || itemId === null || slide === undefined) return;
   const request = beginOutputRequest();
   const commandVersion = useLive.getState().commandVersion;
   const current = (): boolean => {
@@ -96,6 +131,8 @@ export async function outputAdjacentBibleVerse(
       isOutputRequestCurrent(request, commandVersion) &&
       view.serviceId === initial.serviceId &&
       view.openItemId === itemId &&
+      view.selectedTile === initial.selectedTile &&
+      bibleSourceFor(view, itemId) === bibleSourceFor(initial, itemId) &&
       live?.itemId === slide?.itemId &&
       live?.slideId === slide?.slideId
     );
@@ -106,6 +143,7 @@ export async function outputAdjacentBibleVerse(
     const expanded = await lookupAdjacentPassage({
       passage: source.passage,
       direction,
+      scope: action === 'adjacent' ? 'book' : 'chapter',
       lookup: request => api.bible.lookup(request),
       current,
     });
@@ -118,10 +156,14 @@ export async function outputAdjacentBibleVerse(
       enteredRef: source.enteredRef ?? source.passage.ref,
       enteredTranslation:
         source.enteredTranslation ?? source.passage.translation,
+      quickKeyboardRef:
+        action === 'adjacent' ? source.quickKeyboardRef : expanded.ref,
     };
     const opened = openBiblePassage(expanded, display, {
       before: source,
+      keepsVerse: action === 'quick-attach',
     });
+    if (action === 'quick-attach') return;
     outputTile({
       itemId: opened.id,
       index: Math.max(0, edgeIndex(opened, expanded, direction)),

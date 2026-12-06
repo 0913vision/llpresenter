@@ -13,7 +13,8 @@ interface ReturnPoint {
 let previous: ReturnPoint | null = null;
 let quickId: string | null = null;
 
-function quickIsLive(): boolean {
+/** Whether the live slide was put out by quick Bible. */
+export function quickIsLive(): boolean {
   const id = useLive.getState().state?.layers.slide?.itemId;
   if (!id || quickId === null) return false;
   if (id === quickId) return true;

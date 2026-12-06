@@ -8,7 +8,7 @@ import {draftView as view, useSongDraft, type SongQuestion} from './draftStore';
  */
 export function ask(question: SongQuestion | null): void {
   const before = view().question;
-  if (before?.kind === 'leave' && question?.kind !== 'leave') {
+  if (before?.kind === 'leave' && before !== question) {
     before.cancel?.();
   }
   useSongDraft.setState({question});

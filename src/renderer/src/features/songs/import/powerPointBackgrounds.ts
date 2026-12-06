@@ -117,6 +117,11 @@ export async function exportPowerPointBackgrounds(
       for (const {index, path} of files ?? []) shown.push(keep(index, path));
     }
     await Promise.all(shown);
+  } catch (cause) {
+    stop();
+    await Promise.allSettled(shown);
+    release();
+    throw cause;
   } finally {
     stop();
   }

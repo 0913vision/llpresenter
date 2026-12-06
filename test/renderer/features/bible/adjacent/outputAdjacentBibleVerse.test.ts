@@ -1,9 +1,16 @@
-import {act} from '@testing-library/react';
+import {act, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {emptyLiveState} from '@core/schema/live/live';
 import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
 import {openBiblePassage} from '@renderer/features/bible/passageActions';
-import {outputAdjacentBibleVerse} from '@renderer/features/bible/adjacent/outputAdjacentBibleVerse';
+import {
+  extendQuickBible,
+  outputAdjacentBibleVerse,
+} from '@renderer/features/bible/adjacent/outputAdjacentBibleVerse';
+import {
+  finishQuickPassage,
+  forgetQuickPassage,
+} from '@renderer/session/show/quickReturn';
 import {useLive} from '@renderer/session/live';
 import {openItem, outputSlideOf} from '@renderer/session/show/show';
 import {bibleSourceFor} from '@renderer/session/show/showLibrary';
@@ -48,7 +55,39 @@ beforeEach(() => {
   useLive.setState({state: emptyLiveState(), lastStartedItemId: null});
 });
 afterEach(() => {
+  forgetQuickPassage();
   delete window.llp;
+});
+
+describe('quick Bible keyboard extension', () => {
+  it.each([
+    ['previous', '요한복음 3:15-18', 15],
+    ['next', '요한복음 3:16-19', 19],
+  ] as const)(
+    'extends and outputs the %s edge',
+    async (direction, ref, verse) => {
+      const fixture = await setup(ends[direction]);
+      expect(extendQuickBible(direction, 'quick-step')).toBe(false);
+      finishQuickPassage();
+      expect(extendQuickBible(direction, 'quick-step')).toBe(true);
+      await waitFor(() => {
+        expect(open()?.passage.ref).toBe(ref);
+        expect(
+          lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+        ).toMatchObject({
+          type: 'slide.show',
+          slide: {verse: {verse}},
+        });
+      });
+    },
+  );
+
+  it('leaves an in-range next slide to normal navigation', async () => {
+    const fixture = await setup(1);
+    finishQuickPassage();
+    expect(extendQuickBible('next', 'quick-step')).toBe(false);
+    expect(fixture.lookup).not.toHaveBeenCalled();
+  });
 });
 
 describe('the verse beside the live one', () => {

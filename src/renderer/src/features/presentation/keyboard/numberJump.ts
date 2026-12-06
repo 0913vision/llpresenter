@@ -1,6 +1,7 @@
 import {create} from 'zustand';
 import {useEffect} from 'react';
 import {outputNext, outputTile} from '@renderer/session/show/show';
+import {extendQuickBible} from '../../bible/adjacent/outputAdjacentBibleVerse';
 import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
 import {modalStack} from '@renderer/ui/popups/modalStack';
 import {focusSlideGrid} from '../focusSlideGrid';
@@ -122,7 +123,9 @@ export function handleNumberJump(event: KeyboardEvent): void {
       clear();
       return;
     case 'next-slide':
-      if (!event.repeat) outputNext();
+      if (!event.repeat && !extendQuickBible('next', 'quick-step')) {
+        outputNext();
+      }
       return;
     case 'go': {
       const cursor = serviceSlideAt(useShow.getState(), step.number);

@@ -811,12 +811,14 @@ Hidden slides are skipped. A 4:3 file is refused: "4:3 파일은 가져올 수
 
 ### 곡 가져오기
 
-There is no dialog. A notice with 취소 shows while the file is read and its
-backgrounds are exported, and then the song editor opens every slide as one
-unsaved song with its backgrounds in place, asking first about another song with
-unsaved changes. Nothing comes in after the editor shows the song. 취소 stops
-the export and opens nothing. Which slides are titles is in 02, "PowerPoint".
-Slides that are not wanted are deleted in the editor.
+The same progress dialog as image import shows the file name while it is read
+and its backgrounds are exported. 취소 stops the import and 백그라운드에서 계속
+moves its progress to a notice. If the file cannot be read, the dialog or
+background notice shows the failure and its reason. The editor opens the
+imported slides as one unsaved song with its backgrounds in place, asking first
+about another song with unsaved changes. A timed notice names the song when it
+opens. Which slides are titles is in 02, "PowerPoint". Slides that are not
+wanted are deleted in the editor.
 
 The whole background of each slide is the picture PowerPoint draws without the
 text; slides that look the same share one picture.

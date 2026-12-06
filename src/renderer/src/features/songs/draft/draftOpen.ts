@@ -134,7 +134,7 @@ export function openNewSong(): void {
 export function openImportedSong(
   draft: TextImportDraft,
   pictures?: ImportPictures,
-): void {
+): string {
   const title = normalizeSongTitle(draft.title) || IMPORTED_TITLE;
   const slides = songSlides(slideMaking(), draft);
   show(
@@ -151,6 +151,7 @@ export function openImportedSong(
     useSongDraft.setState({pictures: {source: pictures}});
   }
   focusTitle();
+  return title;
 }
 
 /** Closes the draft and frees the pictures of its import. */

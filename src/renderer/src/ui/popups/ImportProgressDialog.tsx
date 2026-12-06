@@ -1,12 +1,10 @@
 import {Button} from '@renderer/ui/buttons/Button';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Progress} from '@renderer/ui/tiles/StatusMarks';
-import styles from './PowerPointImagesDialog.module.css';
+import styles from './ImportProgressDialog.module.css';
 
-const TITLE = 'PowerPoint 이미지로 가져오기';
-
-/** The progress and result presented by the same image import dialog. */
-export type PowerPointImagesDialogState =
+/** The progress and result presented by the same import dialog. */
+export type ImportProgressDialogState =
   | {
       readonly kind: 'progress';
       readonly fileName: string;
@@ -26,16 +24,18 @@ function ignoreEscape(): void {
   return undefined;
 }
 
-/** Shows the image export progress or its result. */
-export function PowerPointImagesDialog({
+/** Shows the import progress or its result. */
+export function ImportProgressDialog({
+  title,
   state,
 }: {
-  readonly state: PowerPointImagesDialogState;
+  readonly title: string;
+  readonly state: ImportProgressDialogState;
 }) {
   const running = state.kind === 'progress';
   return (
     <Dialog
-      title={TITLE}
+      title={title}
       size="s"
       onCancel={running ? ignoreEscape : state.acknowledge}
       initialFocus={running ? 'surface' : 'primary'}
@@ -64,7 +64,7 @@ export function PowerPointImagesDialog({
           <div className={styles.file} title={state.fileName}>
             {state.fileName}
           </div>
-          <Progress label={TITLE} value={state.value} valueText={state.label} />
+          <Progress label={title} value={state.value} valueText={state.label} />
           <div className={styles.meta}>{state.label}</div>
         </>
       ) : (

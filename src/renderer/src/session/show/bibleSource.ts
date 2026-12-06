@@ -13,6 +13,7 @@ export interface BibleDisplay {
   readonly review?: boolean | undefined;
   readonly enteredRef?: string | undefined;
   readonly enteredTranslation?: TranslationId | undefined;
+  readonly quickKeyboardRef?: string | undefined;
 }
 
 /** A passage opened in 진행 without an item of the 예배 순서. */

@@ -210,24 +210,31 @@ afterEach(() => {
   delete window.llp;
 });
 
-it('opens the song in the editor only once its backgrounds are there, without a dialog', async () => {
+it('shows modal progress until the editor opens and reports a timed success', async () => {
   const coming = pending();
   const {show, onDone, onProblem, exported} = setup({
     backgrounds: coming.backgrounds,
   });
   show();
-  await waitFor(() =>
-    expect(onProblem.mock.calls.at(-1)?.[0]).toMatchObject({
-      title: 'PowerPoint 파일을 읽고 있습니다.',
-      meta: ['Invented.pptx'],
-    }),
-  );
+  await screen.findByRole('dialog', {name: '곡 불러오기'});
+  expect(screen.getByText('Invented.pptx')).not.toBeNull();
+  expect(
+    screen.getByRole('progressbar').getAttribute('aria-valuenow'),
+  ).toBeNull();
+  expect(onProblem).not.toHaveBeenCalled();
   expect(view().draft).toBeNull();
 
   await coming.finish();
 
   await opened();
   expect(onDone).toHaveBeenCalledOnce();
+  expect(onProblem).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      kind: 'info',
+      title: '‘새 노래’ 곡을 불러왔습니다.',
+    }),
+  );
+  expect(onProblem.mock.calls[0]?.[0].persistent).toBeUndefined();
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(usePrepTarget.getState().requested).toBe('library');
   expect(draft().title).toBe('새 노래');
@@ -246,15 +253,11 @@ it('opens the song in the editor only once its backgrounds are there, without a 
 
 it('opens nothing and frees the pictures when the import is cancelled while its backgrounds come', async () => {
   const coming = pending();
-  const {show, onProblem, cancelImages, cancelRead, release} = setup({
+  const {show, cancelImages, cancelRead, release} = setup({
     backgrounds: coming.backgrounds,
   });
   show();
-  await waitFor(() => expect(onProblem).toHaveBeenCalled());
-  const notice = onProblem.mock.calls.at(-1)?.[0];
-  expect(notice?.title).toBe('PowerPoint 파일을 읽고 있습니다.');
-
-  act(() => notice?.actions?.[0]?.onSelect());
+  await userEvent.click(await screen.findByRole('button', {name: '취소'}));
   await coming.finish();
 
   expect(cancelImages).toHaveBeenCalledOnce();
@@ -262,6 +265,28 @@ it('opens nothing and frees the pictures when the import is cancelled while its 
   expect(view().draft).toBeNull();
   await waitFor(() =>
     expect(release).toHaveBeenCalledWith({path: 'C:\\work\\0.png'}),
+  );
+});
+
+it('moves the progress to a cancellable notice and replaces it on completion', async () => {
+  const coming = pending();
+  const {show, onProblem, onDismiss} = setup({backgrounds: coming.backgrounds});
+  show();
+  await userEvent.click(
+    await screen.findByRole('button', {name: '백그라운드에서 계속'}),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(onProblem.mock.calls.at(-1)?.[0]).toMatchObject({
+    title: '곡을 불러오고 있습니다.',
+    meta: ['Invented.pptx'],
+    persistent: true,
+    actions: [{label: '취소'}],
+  });
+  await coming.finish();
+  await opened();
+  expect(onDismiss).toHaveBeenCalledWith('powerpoint:read');
+  expect(onProblem.mock.calls.at(-1)?.[0].title).toBe(
+    '‘새 노래’ 곡을 불러왔습니다.',
   );
 });
 
@@ -394,7 +419,7 @@ it('asks before it replaces a song that is not saved', async () => {
   fireEvent.click(within(confirmation).getByRole('button', {name: '취소'}));
   expect(container.hasAttribute('inert')).toBe(false);
   expect(draft().title).toBe('적던 노래');
-  expect(cancelRead).toHaveBeenCalled();
+  await waitFor(() => expect(cancelRead).toHaveBeenCalled());
 });
 
 it('frees the pictures when the song is left', async () => {
@@ -413,7 +438,7 @@ it('says that a chosen file is read, and lets it be cancelled', async () => {
   let finish: (
     value: Awaited<ReturnType<LlpApi['powerpoint']['read']>>,
   ) => void = () => undefined;
-  const {show, reading, onProblem, onDismiss, cancelRead, onDone} = setup({
+  const {show, reading, onProblem, cancelRead, onDone} = setup({
     read: () =>
       new Promise(resolve => {
         finish = resolve;
@@ -425,19 +450,15 @@ it('says that a chosen file is read, and lets it be cancelled', async () => {
   });
   expect(onProblem).not.toHaveBeenCalled();
   act(() => reading({fileName: '찬양.ppt'}));
-  const [notice] = onProblem.mock.calls[0] ?? [];
-  expect(notice).toMatchObject({
-    title: 'PowerPoint 파일을 읽고 있습니다.',
-    meta: ['찬양.ppt'],
-  });
-  notice?.actions?.[0]?.onSelect();
+  expect(screen.getByText('찬양.ppt')).not.toBeNull();
+  await userEvent.click(screen.getByRole('button', {name: '취소'}));
   expect(cancelRead).toHaveBeenCalledOnce();
   await act(async () => {
     finish({ok: true, value: null});
     await Promise.resolve();
   });
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-  expect(onDismiss).toHaveBeenCalledWith('powerpoint:read');
+  expect(onProblem).not.toHaveBeenCalled();
   expect(view().draft).toBeNull();
 });
 
@@ -449,11 +470,14 @@ it.each([
     read: () => Promise.resolve(reply),
   });
   show();
+  if (message !== undefined) {
+    expect(await screen.findByText(message)).not.toBeNull();
+    expect(
+      screen.getByText('PowerPoint 파일을 가져오지 못했습니다.'),
+    ).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', {name: '확인'}));
+  }
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-  expect(onProblem.mock.calls.map(([{title, meta}]) => [title, meta])).toEqual(
-    message === undefined
-      ? []
-      : [['PowerPoint 파일을 가져오지 못했습니다.', [message]]],
-  );
+  expect(onProblem).not.toHaveBeenCalled();
   expect(view().draft).toBeNull();
 });

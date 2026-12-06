@@ -11,11 +11,13 @@ import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
 export async function lookupAdjacentPassage({
   passage,
   direction,
+  scope,
   lookup,
   current,
 }: {
   readonly passage: RecentPassage;
   readonly direction: VerseDirection;
+  readonly scope?: 'book' | 'chapter';
   readonly lookup: LlpApi['bible']['lookup'];
   readonly current: () => boolean;
 }) {
@@ -26,7 +28,10 @@ export async function lookupAdjacentPassage({
   );
   if (!current()) return null;
   if (!metadata.bounds) throw new Error('Bible chapter counts are unavailable');
-  const input = adjacentVerseRange(passage, metadata.bounds, direction);
+  const input = adjacentVerseRange(passage, metadata.bounds, {
+    direction,
+    scope,
+  });
   if (input === null) return null;
   const reply = await withinLookupTimeout(() =>
     lookup({translation: passage.translation, input}),

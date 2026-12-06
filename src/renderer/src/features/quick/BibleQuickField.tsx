@@ -72,9 +72,22 @@ function useGridFocusAfterShow(recheck: boolean) {
  */
 function useFieldSession() {
   const [session, setSession] = useState(0);
+  const [range, setRange] = useState<BibleLookupPassage | null>(null);
+  const restart = (): void => {
+    setRange(null);
+    setSession(value => value + 1);
+  };
   useEffect(
     () =>
       useShow.subscribe((next, previous) => {
+        const open = bibleSourceFor(next, next.openItemId);
+        const before = bibleSourceFor(previous, previous.openItemId);
+        if (
+          open?.quickKeyboardRef !== undefined &&
+          open.quickKeyboardRef !== before?.quickKeyboardRef
+        ) {
+          setRange(open.passage);
+        }
         const cancelledPreview =
           next.openItemId === null &&
           isBibleSource(previous, previous.openItemId);
@@ -83,12 +96,12 @@ function useFieldSession() {
           next.openItemId !== previous.openItemId &&
           !isBibleSource(next, next.openItemId)
         ) {
-          setSession(value => value + 1);
+          restart();
         }
       }),
     [],
   );
-  return {session, restart: () => setSession(value => value + 1)};
+  return {session, range, restart};
 }
 
 /**
@@ -163,6 +176,7 @@ export function BibleQuickField({
     onClose: gridFocus.cancel,
   });
   const field = useFieldSession();
+  const keyboardRange = field.range;
   const prepareAhead = usePrepareAhead(displayFor);
 
   /** The operator starts something new: earlier output requests give way. */
@@ -247,9 +261,10 @@ export function BibleQuickField({
   }
   return (
     <BibleReferenceField
-      key={`${selectionVersion}:${field.session}`}
+      key={`${selectionVersion}:${field.session}:${keyboardRange?.ref ?? ''}`}
       api={api.bible}
-      translation={currentTranslation}
+      initialRef={keyboardRange?.ref}
+      translation={keyboardRange?.translation ?? currentTranslation}
       recents={[]}
       onIntent={intent}
       onEdit={equivalent =>
@@ -259,6 +274,14 @@ export function BibleQuickField({
         )
       }
       onPreview={passage => {
+        const view = useShow.getState();
+        const source = bibleSourceFor(view, view.openItemId);
+        if (
+          source?.quickKeyboardRef === passage.ref &&
+          source.passage.translation === passage.translation
+        ) {
+          return;
+        }
         const shown = displayFor(passage);
         if (shown !== null) openBiblePassage(passage, quickDisplay(shown));
       }}

@@ -15,11 +15,17 @@ export function passageBook(passage: Pick<BibleLookupPassage, 'ref'>) {
   return exactBibleBook(passage.ref.split(' ')[0] ?? '');
 }
 
-/** Extends one endpoint inside the same book using the translation's counts. */
+/** Extends one endpoint using the translation's counts. */
 export function adjacentVerseRange(
   passage: Pick<BibleLookupPassage, 'ref'>,
   bounds: BibleLookupReply['bounds'],
-  direction: VerseDirection,
+  {
+    direction,
+    scope = 'book',
+  }: {
+    readonly direction: VerseDirection;
+    readonly scope?: 'book' | 'chapter' | undefined;
+  },
 ): string | null {
   const book = passageBook(passage);
   const range = /^.+ (\d+)(?::(\d+)(?:[-~\uFF5E](?:(\d+):)?(\d+))?)?$/u.exec(
@@ -34,13 +40,13 @@ export function adjacentVerseRange(
     if (start.verse > 1) start.verse--;
     else {
       const count = counts[start.chapter - 2];
-      if (count === undefined) return null;
+      if (scope === 'chapter' || count === undefined) return null;
       start = {chapter: start.chapter - 1, verse: count};
     }
   } else if (end.verse < (counts[end.chapter - 1] ?? 0)) {
     end.verse++;
   } else {
-    if (counts[end.chapter] === undefined) return null;
+    if (scope === 'chapter' || counts[end.chapter] === undefined) return null;
     end = {chapter: end.chapter + 1, verse: 1};
   }
   const ending = start.chapter === end.chapter ? '' : `${end.chapter}:`;
