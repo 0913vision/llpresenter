@@ -255,6 +255,7 @@ export function startOutput({
         kind: frames.screenKind(),
         on: enabled(),
         revealing: reveal.isPending,
+        decodedBackground: slides.renderer().decodedBackground,
       });
       if (change.kind === 'change') {
         slides.change(change.effect, {

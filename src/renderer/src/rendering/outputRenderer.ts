@@ -156,8 +156,9 @@ export class OutputRenderer {
     );
     this.setScreen(frame.screen);
     this.attempt('theme', 'draw', () => {
+      const itemCleared = frame.item?.contentCleared === true;
       const cleared =
-        frame.item?.contentCleared === true &&
+        itemCleared &&
         fading.layers.slide === null &&
         fading.layers.media === null;
       this.theme.setOpacity({
@@ -173,6 +174,7 @@ export class OutputRenderer {
               frame,
               this.options.transparent === true,
             ),
+        itemCleared,
       );
     });
     for (const layer of this.layers) {
@@ -219,6 +221,10 @@ export class OutputRenderer {
         (this.theme.ready() &&
           this.layers.every(({view}) => view.ready?.() ?? true)))
     );
+  }
+
+  get decodedBackground(): string | undefined {
+    return this.theme.decodedBackground;
   }
 
   /** Only identifiers and kinds are returned for diagnostics. */

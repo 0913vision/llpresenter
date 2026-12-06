@@ -64,6 +64,12 @@ export class BackgroundLayerView {
     return this.view.ready();
   }
 
+  get decodedStill(): string | undefined {
+    return this.view instanceof PlaybackBackgroundLayerView
+      ? this.view.decodedStill
+      : undefined;
+  }
+
   moveTo(parent: HTMLElement): boolean {
     return this.view instanceof PlaybackBackgroundLayerView
       ? this.view.moveTo(parent)

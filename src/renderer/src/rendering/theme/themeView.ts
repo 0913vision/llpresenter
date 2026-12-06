@@ -119,11 +119,11 @@ export class ThemeView {
   }
 
   /** Draws a slide, or only the empty color when the theme has nothing. */
-  draw(drawing: ThemeDrawing | null): void {
+  draw(drawing: ThemeDrawing | null, retainStill = false): void {
     this.drawing = drawing;
     this.canvas.hidden = drawing === null;
     if (drawing === null) {
-      this.media?.show(null);
+      this.showBackground(null, false, retainStill);
       this.backdrop.style.background = 'transparent';
       return;
     }
@@ -133,7 +133,7 @@ export class ThemeView {
       this.options.transparent === true
         ? 'transparent'
         : (drawing.screen.backdrop ?? drawing.emptyColor);
-    this.drawBackground(drawing);
+    this.drawBackground(drawing, retainStill);
     this.layout(drawing);
   }
 
@@ -173,6 +173,10 @@ export class ThemeView {
     );
   }
 
+  get decodedBackground(): string | undefined {
+    return this.media?.decodedStill;
+  }
+
   hold(): void {
     this.media?.hold();
   }
@@ -209,12 +213,12 @@ export class ThemeView {
     }
   }
 
-  private drawBackground(drawing: ThemeDrawing): void {
+  private drawBackground(drawing: ThemeDrawing, retainStill: boolean): void {
     const {screen, background, standby} = drawing;
     const element = screen.elements.find(entry => entry.kind === 'background');
     this.backgroundBox.hidden = element === undefined;
     if (element === undefined) {
-      this.media?.show(null);
+      this.showBackground(null, false, false);
       return;
     }
     frameAt(this.backgroundBox, element.frame);
@@ -235,7 +239,7 @@ export class ThemeView {
         : undefined;
     const {fit, area} = pictureOf(own, media, element.fit);
     this.mediaBox.style.transform = placeOf(area);
-    this.media?.show(
+    this.showBackground(
       media === null
         ? null
         : {
@@ -245,8 +249,26 @@ export class ThemeView {
               fit,
             },
           },
-      standby,
+      standby ?? false,
+      retainStill,
     );
+  }
+
+  private showBackground(
+    media: MediaLayer | null,
+    standby: boolean,
+    retainStill: boolean,
+  ): void {
+    const decoded = this.decodedBackground;
+    if (media === null && retainStill && decoded !== undefined) {
+      this.mediaBox.hidden = true;
+      return;
+    }
+    if (this.mediaBox.hidden && media !== null && media.mediaId !== decoded) {
+      this.media?.show(null);
+    }
+    this.mediaBox.hidden = false;
+    this.media?.show(media, standby);
   }
 
   private layout(drawing: ThemeDrawing): void {

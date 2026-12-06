@@ -35,6 +35,7 @@ export function slideChangeOf(
     readonly on: boolean;
     /** The screen still waits for its first frame to be revealed. */
     readonly revealing: boolean;
+    readonly decodedBackground?: string | undefined;
   },
 ): SlideChange {
   const before = shown?.layers.slide ?? null;
@@ -54,7 +55,19 @@ export function slideChangeOf(
   const cuts =
     moved &&
     !sameJson(shown?.themeOutput?.background, next.themeOutput?.background);
-  if (stillOn && !screen.revealing && slide !== null && (animates || cuts)) {
+  const media = next.layers.media;
+  const reloadsClearedBackground =
+    before === null &&
+    shown?.item?.contentCleared === true &&
+    next.item?.id === shown.item.id &&
+    media !== null &&
+    media.mediaId !== screen.decodedBackground;
+  if (
+    stillOn &&
+    !screen.revealing &&
+    slide !== null &&
+    (animates || cuts || reloadsClearedBackground)
+  ) {
     return {kind: 'change', effect: animates ? effect : CUT};
   }
   // NOTE(0913vision): A picture or video that takes the slide's place, or

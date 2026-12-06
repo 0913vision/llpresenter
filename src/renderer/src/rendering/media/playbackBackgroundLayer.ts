@@ -151,7 +151,7 @@ export class PlaybackBackgroundLayerView {
 
   /** Freezes the cleared frame until its explicit fade finishes or is restored. */
   hold(): void {
-    if (this.held) return;
+    if (this.held || this.decodedStill !== undefined) return;
     this.held = true;
     this.cancelRelease();
     this.cancelSeek();
@@ -166,6 +166,16 @@ export class PlaybackBackgroundLayerView {
         this.holdsCurrent(this.front) &&
         this.players[this.front].decoded)
     );
+  }
+
+  get decodedStill(): string | undefined {
+    const front = this.players[this.front];
+    return this.handover === null &&
+      front.isImage &&
+      front.decoded &&
+      this.holdsCurrent(this.front)
+      ? this.current?.mediaId
+      : undefined;
   }
 
   /** Moves the playing decoder while leaving its last picture on the old page. */

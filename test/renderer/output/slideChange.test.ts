@@ -40,6 +40,37 @@ function live(
 const audience = {id: SCREEN, kind: 'audience', on: true, revealing: false};
 
 describe('slideChangeOf', () => {
+  it.each(['audience', 'stage', 'broadcast'])(
+    'restores lyrics and a cleared background together on %s',
+    kind => {
+      const item = {id: 'item', kind: 'song', source: 'service'} as const;
+      const cleared = {...live(null), item: {...item, contentCleared: true}};
+      const restored = {...live(1, {started: false}), item};
+      const withBackground: LiveState = {
+        ...restored,
+        layers: {
+          ...restored.layers,
+          media: {mediaId: 'picture', loop: true, startedAt: 1},
+        },
+      };
+      const screen = {...audience, kind};
+      expect(slideChangeOf(cleared, withBackground, screen)).toEqual({
+        kind: 'change',
+        effect: CUT,
+      });
+      expect(
+        slideChangeOf(cleared, withBackground, {
+          ...screen,
+          decodedBackground: 'picture',
+        }),
+      ).toEqual({kind: 'draw', end: true});
+      expect(slideChangeOf(cleared, restored, screen)).toEqual({
+        kind: 'draw',
+        end: true,
+      });
+    },
+  );
+
   it('moves 청중 to another slide through its transition', () => {
     expect(slideChangeOf(live(1), live(2), audience)).toEqual({
       kind: 'change',
