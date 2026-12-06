@@ -3,7 +3,7 @@ import {createServiceItemId, type MediaId} from '@core/schema/common/ids';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {ServiceItemOf, SlidesItem} from '@core/schema/services/service';
 import type {Slide} from '@core/schema/slides/slide';
-import type {Song} from '@core/schema/songs/song';
+import {songPartsOf, type Song} from '@core/schema/songs/song';
 import {
   isTitleSlide,
   isTitleText,
@@ -48,20 +48,28 @@ function withHotKeyOf(source: Slide, copy: Slide): Slide {
   return source.hotKey === undefined ? copy : {...copy, hotKey: source.hotKey};
 }
 
+function hasWrittenIntro(song: Pick<Song, 'titleSlide' | 'slides'>): boolean {
+  return (
+    song.titleSlide === undefined &&
+    song.slides[0]?.label === SONG_TITLE_LABELS.opening
+  );
+}
+
 /**
- * The slides a song has in the 예배 순서: its
- * title with 이름표 전주, its other slides as they are, and, when the 환경설정
- * says so, its title again with 이름표 후주. Both titles come in with the 곡
- * 제목 transition. A song without a title slide of its own gets one made from
- * its title.
+ * Copies the song into the 예배 순서. A written 전주 opens the song when present,
+ * otherwise a title opens it. The optional 후주 repeats the song title.
  */
 export function songItemSlides(
   song: Song,
   making: SlideMaking,
   {closingTitle}: SongItemOptions,
 ): readonly Slide[] {
+  const writtenIntro = hasWrittenIntro(song);
   const title =
     song.titleSlide ??
+    (writtenIntro && closingTitle
+      ? songPartsOf(song.slides.slice(1), song.title).titleSlide
+      : undefined) ??
     makeSlide(making, 'songTitle', {texts: {제목: song.title}});
   const transition = transitionFor(making, 'songTitle');
   // NOTE(0913vision): A hot key of the title stays on the opening title, as
@@ -79,7 +87,7 @@ export function songItemSlides(
     next: CLOSING_TITLE_NEXT,
   };
   return [
-    opening,
+    ...(writtenIntro ? [] : [opening]),
     ...song.slides.map(slide => withHotKeyOf(slide, copySlide(slide))),
     ...(closingTitle ? [closing] : []),
   ];
@@ -118,16 +126,23 @@ function isItemTitle(
 
 /**
  * The slides of a song item as they go back to the song in the library:
- * every title slide stays out, so the song keeps its own title
- * and the 예배 순서 adds 전주 and 후주 again the next time.
+ * the order's generated titles are removed. A song with a written 전주 keeps
+ * its edited slides in order.
  */
 export function songItemBody(
   slides: readonly Slide[],
-  title: string,
+  song: Pick<Song, 'title' | 'titleSlide' | 'slides'>,
 ): readonly Slide[] {
+  if (hasWrittenIntro(song)) {
+    const last = slides.at(-1);
+    return last?.label === SONG_TITLE_LABELS.closing &&
+      last.next === CLOSING_TITLE_NEXT
+      ? slides.slice(0, -1)
+      : slides;
+  }
   return slides.filter(
     (slide, index) =>
-      !isItemTitle(slide, index, slides) && !isTitleCopy(slide, title),
+      !isItemTitle(slide, index, slides) && !isTitleCopy(slide, song.title),
   );
 }
 

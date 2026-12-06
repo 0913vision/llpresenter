@@ -85,6 +85,8 @@ export function splitSongTitle<
   const first = titleIndex(slides, title);
   const found = slides[first];
   if (found === undefined) return {titleSlide: undefined, slides};
+  const keepsTitleInOrder =
+    first > 0 && slides[0]?.label === SONG_TITLE_LABELS.opening;
   const {label: _label, ...titleSlide} = found;
   const last = slides.length - 1;
   const closing = slides[last];
@@ -94,9 +96,11 @@ export function splitSongTitle<
     (isTitleSlide(closing) || closing.label === SONG_TITLE_LABELS.closing) &&
     sameTexts(closing, found);
   const rest = slides.filter(
-    (_slide, index) => index !== first && !(dropsClosing && index === last),
+    (_slide, index) =>
+      (keepsTitleInOrder || index !== first) &&
+      !(dropsClosing && index === last),
   );
-  return {titleSlide, slides: rest};
+  return {titleSlide: keepsTitleInOrder ? undefined : titleSlide, slides: rest};
 }
 
 interface RawSlide {

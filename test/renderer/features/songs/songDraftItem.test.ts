@@ -9,6 +9,7 @@ import {
   useSongDraft,
 } from '@renderer/features/songs/draft';
 import {isUnsaved} from '@renderer/features/songs/songDraftModel';
+import {CLOSING_TITLE_NEXT} from '@core/slides';
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
 
 const titleSlide = slideOf(1, 'songTitle', {texts: {제목: '빛의 길'}});
@@ -48,6 +49,32 @@ it('opens the song with its own title and the item’s lyrics, unsaved, and undo
   expect(draft !== null && isUnsaved(draft)).toBe(true);
   replaySong('undo');
   expect(useSongDraft.getState().draft?.song.slides).toEqual([
+    titleSlide,
+    ...libraryLyrics,
+  ]);
+});
+
+it('keeps edits to a written intro and its following title when saving from the order', () => {
+  const intro = slideOf(4, 'blank', {label: '전주'});
+  const updated = {
+    ...intro,
+    background: {kind: 'color', color: '#112233'} as const,
+  };
+  const closing = slideOf(5, 'songTitle', {
+    label: '후주',
+    next: CLOSING_TITLE_NEXT,
+    texts: titleSlide.texts,
+  });
+  const {titleSlide: _titleSlide, ...song} = document.song;
+  openSongDraftWithItem(
+    {
+      ...document,
+      song: {...song, slides: [intro, titleSlide, ...libraryLyrics]},
+    },
+    [updated, titleSlide, ...libraryLyrics, closing],
+  );
+  expect(useSongDraft.getState().draft?.song.slides).toEqual([
+    updated,
     titleSlide,
     ...libraryLyrics,
   ]);

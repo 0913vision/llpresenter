@@ -31,9 +31,9 @@ class Observer implements ResizeObserver {
   disconnect(): void {
     this.targets.clear();
   }
-  report(): void {
+  report(width = 600): void {
     for (const target of this.targets) {
-      const contentRect = DOMRectReadOnly.fromRect({width: 600, height: 300});
+      const contentRect = DOMRectReadOnly.fromRect({width, height: 300});
       this.callback(
         [
           {
@@ -91,6 +91,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
   Observer.all = [];
   delete window.llp;
+});
+
+it('wraps fixed-width tiles as the grid narrows', () => {
+  render(<ContinuousSlideGrid columns={4} scalePercent={125} />);
+  const grid = () => screen.getAllByRole('listbox', {name: '슬라이드'})[0];
+  act(() => Observer.all.forEach(observer => observer.report(760)));
+  expect(grid()?.style.getPropertyValue('--thumb-width')).toBe('300px');
+  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('2');
+  act(() => Observer.all.forEach(observer => observer.report(280)));
+  expect(grid()?.style.getPropertyValue('--thumb-width')).toBe('300px');
+  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('1');
 });
 
 it('windows ordered item bands, scrolls to a requested item, and outputs its tile', async () => {
@@ -170,7 +181,7 @@ function setLive(itemId: string): void {
   );
 }
 
-function measuredViewport(withOrder = false): HTMLElement {
+function measuredViewport({withOrder = false, height = 300} = {}): HTMLElement {
   const {container} = render(
     <>
       {withOrder ? <ServiceOrderList /> : null}
@@ -181,7 +192,7 @@ function measuredViewport(withOrder = false): HTMLElement {
     '[data-show-slide-grid]',
   )?.parentElement;
   if (!viewport) throw new Error('Missing viewport');
-  Object.defineProperty(viewport, 'clientHeight', {value: 300});
+  Object.defineProperty(viewport, 'clientHeight', {value: height});
   viewport.scrollTo = vi.fn();
   act(() => Observer.all.forEach(observer => observer.report()));
   return viewport;
@@ -199,7 +210,7 @@ it('does not follow an in-view click after a key press', () => {
 
 it('returns to the live tile after scrolling it out of view', () => {
   setLive('one');
-  const viewport = measuredViewport();
+  const viewport = measuredViewport({height: 360});
   fireEvent.wheel(viewport);
   viewport.scrollTop = 400;
   fireEvent.scroll(viewport);
@@ -237,7 +248,7 @@ function applyLongService(): void {
 
 it('lands on a distant clicked order item immediately and keeps its position', () => {
   applyLongService();
-  const viewport = measuredViewport(true);
+  const viewport = measuredViewport({withOrder: true});
   const samples = [viewport.scrollTop];
   viewport.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
     if (typeof options !== 'object' || options.behavior !== 'instant') return;
@@ -267,7 +278,7 @@ it('keeps a nearby item pick smooth', () => {
 
 it('keeps the same target offset as earlier bands leave and rejoin the window', () => {
   applyLongService();
-  const viewport = measuredViewport();
+  const viewport = measuredViewport({height: 720});
   const band = (id: string) =>
     viewport.querySelector(`[data-reflow-id="heading:${id}"]`);
   const original = band('c')?.parentElement?.style.top;

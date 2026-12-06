@@ -45,8 +45,8 @@ retain the default ring style.
   - The draft ShowH formula `thumbFont = 48 / column count` (px) fits only a center column of 1144 (1116 inside the body). As width ratios, 2 columns 552px→24px (0.0435), 4 columns 270px→12px (0.0444), and 6 columns 176px→8px (0.0455), so a single 0.044 is used.
 - Measured Bible parts use their output lines and resolved theme text box instead of the generic lyric font and inset. Scale the theme's reference-pixel frame and font to the canvas; keep each measured line on one row with no wrapping or refitting. Keep the smaller continuation marker. The same lines, box and size apply in 진행, 준비 and verse editor thumbnails at every thumbnail percentage; song tiles retain the lyric style above.
 - 이름표 band: height `size-thumb-band` (24px), text `band` (16/22/600), left padding `space-8`, gap between number and name `space-8`, number in `tabular-nums`. For a labeled slide, fill the band with its color and choose dark or white text by contrast. An unlabeled slide uses `label-none` and `label-gray`, with only its number. Truncate a long name with an ellipsis.
-- Grid (`ll-thumb-grid`): `ThumbnailSizeControl` in the panel's bottom row sets a continuous percentage from 50% to 200%, default 100%, with a synchronized % field. Gap `space-16` vertical, `space-12` horizontal. The outer margin is the panel body's `panel-inset` (14). The window size range sets the baseline column count (narrow window 3, regular 4, wide 6. See Layout).
-  - `thumbnailWidth` scales the baseline tile width by the percentage and caps it at the usable grid width. Moving the control right makes thumbnails larger; tiles wrap without stretching. The resulting column count follows the available width, not a fixed 2–8 mapping.
+- Grid (`ll-thumb-grid`): `ThumbnailSizeControl` in the panel's bottom row sets a continuous percentage from 50% to 200%, default 100%, with a synchronized % field. Gap `space-16` vertical, `space-12` horizontal. The outer margin is the panel body's `panel-inset`.
+  - `thumbnailWidth` scales the 240 CSS px baseline tile width by the percentage. Moving the control right makes thumbnails larger. The number of columns follows the available width.
   - Compatibility behavior: callers without a valid positive `tileWidth` can still set integer `columns`. This layout fills equal column tracks; it is not the percentage control.
 
 ## Sizes and variants
@@ -99,7 +99,7 @@ Hover uses the same 1px `line-control` as the hover of the small previews (ShowH
 ## Implementation notes
 
 - `<SlideThumbnail number={2} label="프리코러스" labelColor="green" text={'저 천사여 찬송하세\n찬송 성부 성자 성령'} media={src} missingFile={path} live selected />`
-- `<ThumbnailGrid label="슬라이드" columns={4} tileWidth={thumbnailWidth({gridWidth, columns: 4, gap, scalePercent})} workspace="show" selected={index} onSelect={…} onOutput={…}>…</ThumbnailGrid>`. Use the current size class's baseline columns. With `workspace="prep"`, a click selects, and there is no `onOutput`.
+- `<ThumbnailGrid label="슬라이드" columns={4} tileWidth={thumbnailWidth(scalePercent)} workspace="show" selected={index} onSelect={…} onOutput={…}>…</ThumbnailGrid>`. With `workspace="prep"`, a click selects, and there is no `onOutput`.
 - Compatibility callers can omit `tileWidth` and keep `<ThumbnailGrid columns={4}>`, which fills four equal tracks. Do not map percentage values to an integer column setting.
 - Classes: `ll-thumb`, `ll-thumb__canvas`, `ll-thumb__text`, `ll-thumb__media`, `ll-thumb__missing`, `ll-thumb__band`, `ll-thumb__num`, `ll-thumb__label`, `ll-thumb-grid`.
 - Attributes: `data-color="teal|green|yellow|orange|rose|violet|slate|gray"` (none means no 이름표. `42-labelchip.css` maps the colors), `aria-selected`, `data-state`.

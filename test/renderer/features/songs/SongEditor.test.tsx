@@ -97,6 +97,42 @@ it('starts a new song with its title and an empty slide of lyrics', async () => 
   expect(document.activeElement).toBe(title());
 });
 
+it.each(['button', 'Escape'])(
+  'cancels a new song with %s without writing it',
+  async method => {
+    const fixture = await setup();
+    back.mockImplementation(() => requestLeaveSong(() => undefined));
+    act(openNewSong);
+    fireEvent.keyDown(title(), {key: 'Escape', shiftKey: true});
+    expect(useSongDraft.getState().draft).not.toBeNull();
+
+    if (method === 'button') {
+      await userEvent.click(screen.getByRole('button', {name: '취소'}));
+    } else {
+      fireEvent.keyDown(title(), {key: 'Escape'});
+    }
+
+    expect(useSongDraft.getState().draft).toBeNull();
+    expect(fixture.edits).toEqual([]);
+  },
+);
+
+it.each(['button', 'Escape'])(
+  'closes an open saved song with %s',
+  async method => {
+    const fixture = await setup();
+    back.mockImplementation(() => requestLeaveSong(() => undefined));
+    act(() => openSongDraft(editorSong(1)));
+    if (method === 'button') {
+      await userEvent.click(screen.getByRole('button', {name: '닫기'}));
+    } else {
+      fireEvent.keyDown(title(), {key: 'Escape'});
+    }
+    expect(useSongDraft.getState().draft).toBeNull();
+    expect(fixture.edits).toEqual([]);
+  },
+);
+
 it('renames the title slide with the song', async () => {
   await setup();
   act(openNewSong);

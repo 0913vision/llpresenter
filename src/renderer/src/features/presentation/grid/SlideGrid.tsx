@@ -93,12 +93,7 @@ export function SlideGrid({
     };
   }, []);
   const {width, gap} = useGridMeasure(keeperRef, GRID_SELECTOR);
-  const tileWidth = thumbnailWidth({
-    gridWidth: width,
-    columns,
-    gap,
-    scalePercent,
-  });
+  const tileWidth = thumbnailWidth(scalePercent);
   const window = useSlideWindow(keeperRef, {
     count: tiles?.length ?? 0,
     columns,

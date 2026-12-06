@@ -22,35 +22,15 @@ describe('thumbnail scale', () => {
 });
 
 describe('thumbnailWidth', () => {
-  const geometry = {gridWidth: 1000, columns: 4, gap: 12};
-
-  it('fits the baseline column count including its gaps at 100%', () => {
-    const width = thumbnailWidth({...geometry, scalePercent: 100});
-    expect(width).toBe(241);
-    expect(width * 4 + 12 * 3).toBe(1000);
+  it('scales a 240 px baseline continuously', () => {
+    expect(thumbnailWidth(100)).toBe(240);
+    expect(thumbnailWidth(100.01) - thumbnailWidth(99.99)).toBeCloseTo(0.048);
+    expect(thumbnailWidth(150)).toBe(360);
   });
 
-  it('scales continuously through the point where a row must wrap', () => {
-    const before = thumbnailWidth({...geometry, scalePercent: 99.99});
-    const after = thumbnailWidth({...geometry, scalePercent: 100.01});
-    expect(before * 4 + 12 * 3).toBeLessThan(1000);
-    expect(after * 4 + 12 * 3).toBeGreaterThan(1000);
-    expect(after - before).toBeCloseTo(0.0482);
-    expect(thumbnailWidth({...geometry, scalePercent: 150})).toBe(361.5);
-  });
-
-  it('caps a tile at the available width and tolerates an unmeasured grid', () => {
-    expect(thumbnailWidth({...geometry, columns: 1, scalePercent: 200})).toBe(
-      1000,
-    );
-    expect(thumbnailWidth({...geometry, gridWidth: 0, scalePercent: 100})).toBe(
-      0,
-    );
-    expect(
-      thumbnailWidth({...geometry, gridWidth: NaN, scalePercent: 100}),
-    ).toBe(0);
-    expect(
-      thumbnailWidth({...geometry, columns: 0, gap: -1, scalePercent: 100}),
-    ).toBe(1000);
+  it('clamps the width and falls back for a non-finite scale', () => {
+    expect(thumbnailWidth(0)).toBe(120);
+    expect(thumbnailWidth(500)).toBe(480);
+    expect(thumbnailWidth(NaN)).toBe(240);
   });
 });

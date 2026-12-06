@@ -83,3 +83,11 @@ describe('ServiceOrderList 곡 편집 entry points', () => {
     expect(openSongEditor).not.toHaveBeenCalled();
   });
 });
+
+it('uses the same row layout in show and in the preparation navigator', () => {
+  const {rerender} = render(<ServiceOrderList workspace="show" />);
+  const row = () => screen.getByRole('option', {name: /새벽을/});
+  const showClasses = row().className;
+  rerender(<ServiceOrderList workspace="prep" navigator />);
+  expect(row().className).toBe(showClasses);
+});

@@ -247,10 +247,9 @@ Source: `ServiceSwitch`, `Main` decision "예배 순서 바꾸기", `Panel` READ
   count (M2 check 1 row 9; U-60). The proposed range is 50% to 200%, step 1
   percentage point for typing and keyboard adjustment, default 100%. Pointer
   dragging changes the size smoothly without snapping to a column count. At
-  100%, the baseline fits narrow 3, regular 4, or wide 6 columns; thumbnails
-  retain their scaled width when the number of columns changes. Save the
-  percentage per size class, not a column count. 10 defines the mapping,
-  storage, and reasons.
+  100%, a tile is 240 CSS px wide. Resizing the sidebar or window changes how
+  many tiles fit per row. Save one percentage across window sizes. 10 defines
+  the mapping and storage.
 
 Slide thumbnails draw the audience composition at a reduced scale, using the
 same theme, layout, wrapping, and content as live output. The grid virtualizes

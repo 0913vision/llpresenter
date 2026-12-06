@@ -1284,14 +1284,14 @@ Changes apply at once. The defaults apply when the operator creates the object.
 The footer control in 04 follows ProPresenter's thumbnail slider (S21). Its %
 field, numeric range, and continuous mapping are our design (M2 check 1 row 9).
 
-| Control                                           | Range and step                                                                            | Default | Stored in                                             | Applies                                                 | Reason                                                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 크기: continuous slider plus synchronized % field | 50% to 200%; pointer continuous, field and arrow keys 1 percentage point, Shift arrows 10 | 100%    | `app.json` `layout.<sizeClass>.thumbnailScalePercent` | At once in the 슬라이드 grid; remembered per size class | Half to double the baseline covers overview and readable lyrics; a fine step avoids the current jump between integer column counts. |
+| Control                                           | Range and step                                                                            | Default | Stored in                                        | Applies                                                      | Reason                                                                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 크기: continuous slider plus synchronized % field | 50% to 200%; pointer continuous, field and arrow keys 1 percentage point, Shift arrows 10 | 100%    | `app.json` `layout.normal.thumbnailScalePercent` | At once in the 슬라이드 grid; remembered across window sizes | Half to double the baseline covers overview and readable lyrics; a fine step avoids the current jump between integer column counts. |
 
-- At 100%, let `C` be the default columns for the current size class (3, 4, or
-  6), `W` the usable grid width, and `g` its design-token gap. Baseline width is
-  `(W - (C - 1) * g) / C`. Thumbnail width is this baseline times the percentage
-  divided by 100, capped at `W` so a tile always fits.
+- At 100%, a thumbnail is 240 CSS px wide. The width scales with the percentage
+  and stays the same when the sidebar or window is resized. The 진행 grid stores
+  one percentage in `layout.normal.thumbnailScalePercent`. If that field is
+  absent, read the former narrow value, then the former wide value.
 - Lay out as many of those fixed-width tiles as fit, at least one per row.
   Retain the 16:9 picture and token gap. A row wraps when it must; don't stretch
   tiles to fill a row, because that would reintroduce size jumps.
@@ -1329,11 +1329,11 @@ and preview content keeps its output proportions. Changing zoom doesn't edit
     centered in the current monitor's work area and constrained to that area.
   - Set UI zoom to 100%. Restore default column widths in every size class from
     the design system: left/right 220/360, 280/480, 320/560 CSS px.
-  - Set thumbnail size to 100% in every size class. Re-evaluate the size class
-    after the window and zoom reset, then fit the widths using the existing
-    center-column minimum rule. Other remembered selections and panel states
-    stay as they were. Save through the data store, the only `app.json` writer
-    (`docs/TECH.md`, "Storage").
+  - Set the thumbnail size to 100%. Re-evaluate the size class after the window
+    and zoom reset, then fit the widths using the existing center-column minimum
+    rule. Other remembered selections and panel states stay as they were. Save
+    through the data store, the only `app.json` writer (`docs/TECH.md`,
+    "Storage").
 - The reset affects only the control window layout. It keeps live content,
   output toggles and output-window bounds, screen assignments, 테마, services,
   and preferences. Opening or accepting it never clears or re-triggers a slide.
@@ -1348,9 +1348,9 @@ The app remembers these without a settings row. They live in `app.json`
 - Main window position, size, and maximized state.
 - The position and size of each window-method output window.
 - The 환경설정 window size and its last page.
-- Column widths and thumbnail size percentage per size class (04; replaces 02's
-  thumbnail column count). UI zoom is an explicit setting, stored locally
-  alongside them, not an implicit remembered value.
+- Column widths per size class and one slide thumbnail size percentage (04;
+  replaces 02's thumbnail column count). UI zoom is an explicit setting, stored
+  locally alongside them, not an implicit remembered value.
 - The large preview screen, the shared media bin state, the 매크로 view and
   collection (Kept, 02).
 - The last 진행 도구 tab, and the collapsed left column in narrow windows (04).
@@ -1434,7 +1434,7 @@ If the user accepts this proposal, 02 changes like this:
 | `*.llsong`           | Grouped source slides store optional physical `groups[].slides[].hotKey`, unique within the song (02).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `timers.json`        | Add `.overrun` (Boolean, default true).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `screens.json`       | Remove `.preventSleep`. `.alwaysOnTop` defaults to false for every method (03).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `app.json`           | Add `uiZoomPercent` (100 to 200, step 10, default 100) and `layout.<sizeClass>.thumbnailScalePercent` (50 to 200, whole %, default 100), replacing thumbnail column count; preserve unknown fields. Add the window bounds/states listed in "Remembered state". `backupPath` gets a default. The data store is the only writer.                                                                                                                                                                                                                                                                             |
+| `app.json`           | Add `uiZoomPercent` (100 to 200, step 10, default 100) and `layout.normal.thumbnailScalePercent` (50 to 200, whole %, default 100), replacing thumbnail column count; preserve unknown fields. Add the window bounds/states listed in "Remembered state". `backupPath` gets a default. The data store is the only writer.                                                                                                                                                                                                                                                                                  |
 | Bible passage object | `reference` adds `"last"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Because version 1 hasn't shipped, these are changes to the version 1 schema, not

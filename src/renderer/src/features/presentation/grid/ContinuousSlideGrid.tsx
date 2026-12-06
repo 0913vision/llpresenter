@@ -116,14 +116,9 @@ export function ContinuousSlideGrid({
   const tiles = useShow(view => view.tiles);
   const progress = useSlideTransitionProgress();
   const {width, gap} = useGridMeasure(keeper, '[data-continuous-measure]');
-  const tileWidth = thumbnailWidth({
-    gridWidth: width,
-    columns,
-    gap,
-    scalePercent,
-  });
+  const tileWidth = thumbnailWidth(scalePercent);
   const tracks =
-    tileWidth > 0
+    width > 0
       ? Math.max(1, Math.floor((width + gap) / (tileWidth + gap)))
       : columns;
   const windowKeyRef = useRef<
@@ -152,7 +147,7 @@ export function ContinuousSlideGrid({
     [],
   );
   const stride =
-    tileWidth > 0 ? (tileWidth * 9) / 16 + metrics.band + metrics.rowGap : 1;
+    width > 0 ? (tileWidth * 9) / 16 + metrics.band + metrics.rowGap : 1;
   const sections = useMemo(
     () =>
       continuousSections(rows, tiles, {
@@ -234,7 +229,7 @@ export function ContinuousSlideGrid({
     );
   }, [cursorItem, cursorIndex, sections, liveTile, scrolling]);
   useLayoutEffect(() => {
-    if (initialized.current || tileWidth <= 0 || sections.length === 0) return;
+    if (initialized.current || width <= 0 || sections.length === 0) return;
     initialized.current = true;
     const section = sections.find(
       value => value.row.id === useShow.getState().openItemId,
@@ -242,7 +237,7 @@ export function ContinuousSlideGrid({
     if (section && keeper.current?.parentElement) {
       keeper.current.parentElement.scrollTop = section.top;
     }
-  }, [sections, tileWidth]);
+  }, [sections, width]);
   useEffect(() => {
     if (!entryRef) return;
     entryRef.current = () => {

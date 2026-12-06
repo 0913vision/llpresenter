@@ -28,7 +28,7 @@ import {type SizeClass} from '@core/schema/app/appConfig';
 
 const PROBLEM_ICON_SIZE = 14;
 
-/** The 슬라이드 grid at the size chosen for the current size class. */
+/** The 슬라이드 grid at the chosen thumbnail size. */
 export function SlidePanelBody({
   sizeClass,
   onOpenPrep,
@@ -38,7 +38,7 @@ export function SlidePanelBody({
     ((itemId: string, position?: number) => void) | undefined;
 }): JSX.Element {
   const settings = useSettingsDocument('preferences', '환경설정', undefined);
-  const scalePercent = useThumbnailScale(sizeClass);
+  const scalePercent = useThumbnailScale();
   const shownItemId = useShownItemId();
   const isServiceItem = useShow(
     view =>
@@ -116,11 +116,7 @@ export function SlidePanelMeta(): JSX.Element | null {
 }
 
 /** The footer under the slide grid, with the 현 위치로 button. */
-export function SlidePanelFooter({
-  sizeClass,
-}: {
-  readonly sizeClass: SizeClass;
-}): JSX.Element {
+export function SlidePanelFooter(): JSX.Element {
   const live = useSyncExternalStore(liveReturn.subscribe, liveReturn.get);
   return (
     <GridFooter
@@ -135,7 +131,7 @@ export function SlidePanelFooter({
           </Button>
         )
       }
-      zoom={<SlideSizeControl sizeClass={sizeClass} />}
+      zoom={<SlideSizeControl />}
     />
   );
 }

@@ -19,7 +19,7 @@ function leavesEditor(event: KeyboardEvent, root: HTMLElement | null): boolean {
     event.altKey ||
     event.shiftKey ||
     isComposingKey(event) ||
-    isInTextEntry(target) ||
+    (isInTextEntry(target) && !target.matches('[data-editor-escape]')) ||
     modalStack.isOpen ||
     document.querySelector(MENU) !== null
   ) {

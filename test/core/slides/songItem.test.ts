@@ -107,9 +107,9 @@ describe('songItemBody', () => {
     const slides = songItemSlides(song(), making, {closingTitle: true});
     const withMiddle = [...slides.slice(0, 2), middle, ...slides.slice(2)];
 
-    expect(
-      songItemBody(withMiddle, '빛의 길').map(slide => slide.texts),
-    ).toEqual(lyrics.map(slide => slide.texts));
+    expect(songItemBody(withMiddle, song()).map(slide => slide.texts)).toEqual(
+      lyrics.map(slide => slide.texts),
+    );
   });
 
   it('takes out the 전주 and 후주 copies of a picture title and of a title in 가사, and keeps a lyric that sings the title', () => {
@@ -126,7 +126,7 @@ describe('songItemBody', () => {
       {...picture, id: slideOf(6, 'lyrics').id, label: '후주'},
     ];
 
-    expect(songItemBody(slides, '빛의 길')).toEqual([...lyrics, sung]);
+    expect(songItemBody(slides, song())).toEqual([...lyrics, sung]);
   });
 
   it('takes out the own 전주 first and 후주 last of an item also after the song was renamed', () => {
@@ -136,13 +136,15 @@ describe('songItemBody', () => {
       {...lyricsSlide(5, '빛의 길'), label: '후주', next: '(후주)'},
     ];
 
-    expect(songItemBody(slides, '빛의 새 길')).toEqual(lyrics);
+    expect(songItemBody(slides, {...song(), title: '빛의 새 길'})).toEqual(
+      lyrics,
+    );
   });
 
   it('keeps a lyric with the 이름표 전주 or 후주 away from the ends', () => {
     const verse = {...lyricsSlide(4, '다른 가사'), label: '후주'};
     const slides = [...lyrics.slice(0, 1), verse, ...lyrics.slice(1)];
 
-    expect(songItemBody(slides, '빛의 길')).toEqual(slides);
+    expect(songItemBody(slides, song())).toEqual(slides);
   });
 });

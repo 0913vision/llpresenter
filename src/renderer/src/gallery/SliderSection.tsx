@@ -24,7 +24,6 @@ const VOLUME = {
 const BLOCK_WIDTH = 360;
 const SCALE_EXAMPLE_WIDTH = 440;
 const SCALE_EXAMPLE_COLUMNS = 3;
-const SCALE_EXAMPLE_GAP = 12;
 
 function ScaleExample(): JSX.Element {
   return (
@@ -40,12 +39,7 @@ function ScaleExample(): JSX.Element {
             workspace="prep"
             label="크기 비교 슬라이드"
             columns={SCALE_EXAMPLE_COLUMNS}
-            tileWidth={thumbnailWidth({
-              gridWidth: SCALE_EXAMPLE_WIDTH,
-              columns: SCALE_EXAMPLE_COLUMNS,
-              gap: SCALE_EXAMPLE_GAP,
-              scalePercent: value,
-            })}
+            tileWidth={thumbnailWidth(value)}
             selected={undefined}
             onSelect={ignore}
           >

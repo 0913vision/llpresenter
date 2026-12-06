@@ -243,17 +243,16 @@ export function useSlideWindow(
     remeasure.current();
   }, [keeper, itemId, count, startAtTop]);
   const tracks =
-    tileWidth > 0
+    width > 0
       ? Math.max(1, Math.floor((width + gap) / (tileWidth + gap)))
       : columns;
-  const stride =
-    tileWidth > 0 ? (tileWidth * 9) / 16 + measure.band + measure.rowGap : 1;
+  const stride = (tileWidth * 9) / 16 + measure.band + measure.rowGap;
   const rows = Math.ceil(count / tracks);
   const {start, end} = gridRange(
     {
       top: scrollTop - measure.inset,
       height: measure.height,
-      row: tileWidth > 0 ? stride : 0,
+      row: width > 0 ? stride : 0,
     },
     count,
     {columns: tracks, initialRows: INITIAL_ROWS, overscan: OVERSCAN_ROWS},

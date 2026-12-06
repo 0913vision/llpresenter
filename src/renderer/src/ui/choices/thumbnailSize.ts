@@ -8,6 +8,7 @@ export const DEFAULT_THUMBNAIL_SCALE_PERCENT = 100;
 export const THUMBNAIL_SCALE_STEP = 1;
 /** How much Shift with an arrow key changes the thumbnail size, in percent. */
 export const THUMBNAIL_SCALE_SHIFT_STEP = 10;
+const DEFAULT_THUMBNAIL_WIDTH = 240;
 
 /** Keeps a live thumbnail percentage in the spec-13 range, including fractions. */
 export function clampThumbnailScale(value: number): number {
@@ -26,33 +27,10 @@ export function commitThumbnailScale(value: number): number {
   );
 }
 
-/** What decides the width of a thumbnail tile. */
-export interface ThumbnailGeometry {
-  readonly gridWidth: number;
-  /** Default columns at 100%, normally 3, 4, or 6 for the size class. */
-  readonly columns: number;
-  /** The grid's horizontal design-token gap in CSS pixels. */
-  readonly gap: number;
-  readonly scalePercent: number;
-}
-
-/**
- * Fixed tile width from spec-13. Wrapping never stretches it to fill a row.
- * Returns zero until the caller has measured a positive grid width.
- */
-export function thumbnailWidth({
-  gridWidth,
-  columns,
-  gap,
-  scalePercent,
-}: ThumbnailGeometry): number {
-  if (!Number.isFinite(gridWidth) || gridWidth <= 0) return 0;
-  const count = Number.isFinite(columns) ? Math.max(1, Math.trunc(columns)) : 1;
-  const gutter = Number.isFinite(gap) ? Math.max(0, gap) : 0;
-  const baseline = Math.max(0, (gridWidth - (count - 1) * gutter) / count);
-  return Math.min(
-    gridWidth,
-    (baseline * clampThumbnailScale(scalePercent)) /
-      DEFAULT_THUMBNAIL_SCALE_PERCENT,
+/** Tile width in CSS pixels at the chosen scale. */
+export function thumbnailWidth(scalePercent: number): number {
+  return (
+    (DEFAULT_THUMBNAIL_WIDTH * clampThumbnailScale(scalePercent)) /
+    DEFAULT_THUMBNAIL_SCALE_PERCENT
   );
 }

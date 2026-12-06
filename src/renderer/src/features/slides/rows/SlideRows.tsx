@@ -166,12 +166,9 @@ export function SlideRows({
     if (!grid) return {top};
     return {
       top,
-      left:
-        cellWidth > 0
-          ? (index % columns) * (cellWidth + GRID_GAP)
-          : `${((index % columns) * 100) / columns}%`,
+      left: (index % columns) * (cellWidth + GRID_GAP),
       right: 'auto',
-      width: cellWidth > 0 ? cellWidth : `${100 / columns}%`,
+      width: cellWidth,
       boxSizing: 'border-box',
     };
   };

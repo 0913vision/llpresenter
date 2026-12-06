@@ -1,4 +1,11 @@
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -380,10 +387,12 @@ it('asks before it replaces a song that is not saved', async () => {
     openNewSong();
     editSongTitle('적던 노래');
   });
-  show();
-  await screen.findByRole('alertdialog');
+  const {container} = show();
+  const confirmation = await screen.findByRole('alertdialog');
+  expect(container.hasAttribute('inert')).toBe(true);
   expect(draft().title).toBe('적던 노래');
-  fireEvent.click(screen.getByRole('button', {name: '취소'}));
+  fireEvent.click(within(confirmation).getByRole('button', {name: '취소'}));
+  expect(container.hasAttribute('inert')).toBe(false);
   expect(draft().title).toBe('적던 노래');
   expect(cancelRead).toHaveBeenCalled();
 });

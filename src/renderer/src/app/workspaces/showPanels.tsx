@@ -140,7 +140,7 @@ function showPanelParts({
       return {
         body: <SlidePanelBody sizeClass={sizeClass} onOpenPrep={onOpenPrep} />,
         header: <SlidePanelMeta />,
-        footer: <SlidePanelFooter sizeClass={sizeClass} />,
+        footer: <SlidePanelFooter />,
         stableScrollbar: true,
       };
     default:

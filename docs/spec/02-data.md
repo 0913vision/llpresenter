@@ -148,15 +148,17 @@ dropped, and every other slide stays where it is, another title and a last lyric
 that sings the title at the end too, so a title inside a medley stays a slide of
 the song. Every way a song is saved (곡 가져오기, 새 곡, 저장, 다른 이름으로
 저장) keeps it the same way. The editor shows the title slide first among the
-others.
+others. When a separate slide labeled 전주 precedes the title, both stay in
+their written order.
 
-A song goes into the 예배 순서 with its title first, 이름표 전주, then its other
-slides, then, unless 환경설정 준비 > 끝 제목 is off, its title again, 이름표
-후주, whose own next text is "(후주)" so the last lyrics show "(후주)" on 무대.
-Both titles come in with the 곡 제목 transition of 환경설정 (4 seconds by
-default). A song without a title slide gets one made from its title.
-라이브러리에서 다시 불러오기 makes the item's slides the same way. Titles inside
-a song (a medley) are the operator's own; nothing is added there.
+A song goes into the 예배 순서 with its written 전주 first when present.
+Otherwise its title goes first with 이름표 전주, followed by the other slides.
+Unless 환경설정 준비 > 끝 제목 is off, another title goes last with 이름표 후주
+and next text "(후주)", which the last lyrics show on 무대. Both titles come in
+with the 곡 제목 transition of 환경설정 (4 seconds by default). A song without a
+title slide gets one made from its title. 라이브러리에서 다시 불러오기 makes the
+item's slides the same way. Titles inside a song (a medley) are the operator's
+own; nothing is added there.
 
 A song has no background, 테마, or groups of its own. An import caps a draft at
 5,000 슬라이드 and 1,500,000 serialized characters.
@@ -689,15 +691,15 @@ configuration write. With no absolute saved folder, use the operating system's
 Videos folder as the initial location. Dragging files into the app does not
 change this picker preference.
 
-| Field                                           | Meaning                                                                                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataRoot`                                      | The data folder.                                                                                                                                                                                                          |
-| `songsPath`, `mediaPath`, `backupPath`          | The 환경설정 song, media, and backup locations. Empty means the default folder under the data folder.                                                                                                                     |
-| `lastServiceId`                                 | The last opened 예배 순서.                                                                                                                                                                                                |
-| `layout.narrow`, `layout.normal`, `layout.wide` | Per size class: left and right column widths and `thumbnailScalePercent` (50 to 200, whole %, default 100). The continuous slider replaces remembered thumbnail column counts (M2 check 1 row 9; proposal details in 10). |
-| `previewBig`                                    | The screen ID shown large in the 진행 preview.                                                                                                                                                                            |
-| `macroView`, `macroCollection`                  | View and collection of the 매크로 tab.                                                                                                                                                                                    |
-| `mediaStrip`                                    | Saved open or closed choice. When present, it wins over the size class and height defaults. With no saved choice, use the defaults in 04.                                                                                 |
+| Field                                           | Meaning                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dataRoot`                                      | The data folder.                                                                                                                                       |
+| `songsPath`, `mediaPath`, `backupPath`          | The 환경설정 song, media, and backup locations. Empty means the default folder under the data folder.                                                  |
+| `lastServiceId`                                 | The last opened 예배 순서.                                                                                                                             |
+| `layout.narrow`, `layout.normal`, `layout.wide` | Left and right column widths per size class. `layout.normal.thumbnailScalePercent` holds the shared 진행 tile scale (50 to 200, whole %, default 100). |
+| `previewBig`                                    | The screen ID shown large in the 진행 preview.                                                                                                         |
+| `macroView`, `macroCollection`                  | View and collection of the 매크로 tab.                                                                                                                 |
+| `mediaStrip`                                    | Saved open or closed choice. When present, it wins over the size class and height defaults. With no saved choice, use the defaults in 04.              |
 
 ## Media list (`Settings\media.json`)
 

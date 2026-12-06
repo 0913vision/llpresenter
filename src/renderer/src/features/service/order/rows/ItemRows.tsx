@@ -10,7 +10,6 @@ import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import {serviceRowIcon} from '../../serviceItemIcons';
 import {serviceRowLabel} from './serviceRowLabel';
 import type {ServiceTableParts} from '../serviceTableParts';
-import styles from '../ServiceOrderList.module.css';
 import {useShow} from '@renderer/session/show/showStore';
 import {useMedia} from '@renderer/platform/documents/media';
 import type {MediaId} from '@core/schema/common/ids';
@@ -101,7 +100,7 @@ export function ItemRows({
               rename={renaming === row.id ? rename(row) : undefined}
               // NOTE(0913vision): 진행 numbers the 예배 순서 as 준비 does.
               lead={numbers.get(row.id)}
-              className={navigator ? styles.navigatorRow : table?.rowClass}
+              className={table?.rowClass}
               icon={serviceRowIcon(row, tiles[row.id])}
               live={row.id === liveItemId}
               done={done.has(row.id)}

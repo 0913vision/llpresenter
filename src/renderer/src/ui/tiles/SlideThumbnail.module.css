@@ -7,10 +7,7 @@
 }
 
 .sized {
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(0, min(100%, var(--thumb-width)))
-  );
+  grid-template-columns: repeat(auto-fill, var(--thumb-width));
 }
 
 .thumb {

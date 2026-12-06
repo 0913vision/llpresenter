@@ -269,11 +269,12 @@ Source: `Reflow`, `PrepService`, `AddSongs`, `ListRow` README.
 
 ### New song
 
-- 파일 > 새 곡 and the library's plus open one blank slide titled 새 곡 in the
-  inline editor, with the title focused. No library file or row exists until
-  저장 succeeds.
-- Leaving an untouched new song discards it silently. After an edit, leaving
-  asks 저장, 저장 안 함, 취소. A refused save keeps the draft open.
+- 파일 > 새 곡 and the library's plus open a draft titled 새 곡 in the inline
+  editor, with the title focused. No library file or row exists until 저장
+  succeeds.
+- 취소 or Esc leaves the new song. An untouched draft is discarded silently.
+  After an edit, leaving asks 저장, 저장 안 함, 취소. A refused save keeps the
+  draft open.
 
 ### Deleting a song (proposal)
 
@@ -312,7 +313,8 @@ A library song opens in the same editor ("The editor of an item"). What differs:
 ### Header
 
 - The title field, 저장 (Ctrl S), 다른 이름으로 저장… for a saved song, and how
-  many services use the song. A dot marks unsaved changes.
+  many services use the song. A dot marks unsaved changes. 닫기 or Esc closes
+  the open song.
 - An empty title, one longer than 200 characters, or one another song has can't
   be saved; the field shows the reason, by the one title rule of the rename, the
   editor, 다른 이름으로 저장 and the text import. 다른 이름으로 저장 makes a new

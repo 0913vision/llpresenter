@@ -102,7 +102,9 @@ export function PanelColumn({
               title={title}
               parts={partsOf(title)}
               rowId={rowId(workspace, title, draft)}
-              editorEscapeZone={workspace === 'prep' && draft}
+              editorEscapeZone={
+                workspace === 'library' || (workspace === 'prep' && draft)
+              }
             />
           </PreviewSizingContext.Provider>
           {index < titles.length - 1 ? (

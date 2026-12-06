@@ -276,7 +276,7 @@ is 1536×864, and at 150% it is 1280×720. Design at 1920×1080 and 100%.
 | Toolbar                   | `size-toolbar-compact` 40, name beside the icon | `size-toolbar` 56, name under the icon | Same as regular      |
 | Left column               | `col-left-compact` 220                          | `col-left` 280                         | `col-left-wide` 320  |
 | Right column              | `col-right-compact` 360                         | `col-right` 480                        | `col-right-wide` 640 |
-| Default thumbnail columns | 3                                               | 4                                      | 6                    |
+| Thumbnail width at 100%  | 240px                                           | 240px                                  | 240px                |
 | Media strip               | Starts closed                                   | Starts open                            | Starts open          |
 | 진행 도구 tabs            | 표시 중, 무대, 더 보기                          | All 8                                  | All 8                |
 | Small previews            | A row of 64px thumbnails                        | Two 16:9 previews                      | Two 16:9 previews    |

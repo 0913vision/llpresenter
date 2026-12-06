@@ -77,11 +77,11 @@ the scrolling fallback, preserving the saved visibility choice.
 
 ## Sizes and variants
 
-| Class | Window width | Toolbar | Left | Right | Media bin default | 진행 도구 tabs | Small previews | 지우기 buttons | Default thumbnail columns |
+| Class | Window width | Toolbar | Left | Right | Media bin default | 진행 도구 tabs | Small previews | 지우기 buttons | Thumbnail width at 100% |
 |---|---|---|---|---|---|---|---|---|---|
-| Narrow window | 1280–1599 | 40 `size-toolbar-compact` | 220 `col-left-compact` | 360 `col-right-compact` | Starts closed | The tabs that fit, then 더 보기 | 64px rows | Icon only (모두 has a name) | 3 |
-| Regular window | 1600–2399 | 56 `size-toolbar` | 280 `col-left` | 480 `col-right` | Open | All 8 | Two cells | Icon + name | 4 |
-| Wide window | 2400 or more | 56 | 320 | 560 | Open | All 8 | Two cells | Icon + name | 6 |
+| Narrow window | 1280–1599 | 40 `size-toolbar-compact` | 220 `col-left-compact` | 360 `col-right-compact` | Starts closed | The tabs that fit, then 더 보기 | 64px rows | Icon only (모두 has a name) | 240px |
+| Regular window | 1600–2399 | 56 `size-toolbar` | 280 `col-left` | 480 `col-right` | Open | All 8 | Two cells | Icon + name | 240px |
+| Wide window | 2400 or more | 56 | 320 | 560 | Open | All 8 | Two cells | Icon + name | 240px |
 
 The column widths of the wide window are `col-left-wide` (320) and `col-right-wide` (640), and the minimum center width is `col-center-min` (560). In the narrow window, "더 보기" (more) opens the tabs that do not fit as a menu. The right column of 준비 holds properties and has a width of its own: 320, 300 in a narrow window and 400 in a wide one, dragged from 280 to 560.
 

@@ -76,7 +76,7 @@ function save(): void {
 }
 
 /**
- * The head of the song editor: the unsaved mark, the title and the saves.
+ * The head of the song editor: navigation, title and save controls.
  */
 function SongHeader({
   back,
@@ -105,7 +105,11 @@ function SongHeader({
   const usage = songUsage(library, libraryStatus, draft.song.id);
   return (
     <header className={styles.header}>
-      {returnTo === undefined ? null : (
+      {returnTo === undefined ? (
+        <Button disabled={saving} onClick={back}>
+          {draft.document === null ? '취소' : '닫기'}
+        </Button>
+      ) : (
         <Button onClick={back}>‹ {viewModeLabel(returnTo)}</Button>
       )}
       {unsaved ? (
@@ -126,6 +130,7 @@ function SongHeader({
           block
           value={lineBreaksAsSpaces(draft.song.title)}
           onChange={editSongTitle}
+          data-editor-escape
           readOnly={readOnly || saving}
           title={readOnly ? NEWER_FILE_REASON : undefined}
           invalid={titleReason !== undefined}
@@ -216,6 +221,9 @@ export function useSongEditor({
     },
   ]);
   if (deck === null) return null;
+  const leave = (): void => {
+    if (!useSongDraft.getState().saving) onBack();
+  };
   const addTitle = (): void =>
     addSlides(deck, [
       makeSlide(slideMaking(), 'songTitle', {
@@ -240,7 +248,7 @@ export function useSongEditor({
               onSelect: addTitle,
             },
           ]}
-          onBack={onBack}
+          onBack={leave}
           ui={ui}
         />
       </BackgroundDrop>

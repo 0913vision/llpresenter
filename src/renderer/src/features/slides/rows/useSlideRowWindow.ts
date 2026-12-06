@@ -3,7 +3,6 @@ import {
   isLayoutResizeActive,
   onLayoutResizeEnd,
 } from '@renderer/ui/panels/layoutResize';
-import {defaultThumbnailColumns} from '@renderer/ui/panels/sizeClass';
 import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
 
 /** Whether the slides are drawn as rows or as a grid of tiles. */
@@ -71,14 +70,9 @@ export function useSlideRowWindow({
       observer.disconnect();
     };
   }, [viewport]);
-  const cellWidth = thumbnailWidth({
-    gridWidth: size.width,
-    columns: defaultThumbnailColumns.normal,
-    gap: GRID_GAP,
-    scalePercent: scale,
-  });
+  const cellWidth = thumbnailWidth(scale);
   const columns =
-    mode === 'grid' && cellWidth > 0
+    mode === 'grid'
       ? Math.max(
           1,
           Math.floor((size.width + GRID_GAP) / (cellWidth + GRID_GAP)),

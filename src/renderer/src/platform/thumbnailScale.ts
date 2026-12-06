@@ -56,13 +56,29 @@ export function createThumbnailScaleStore(field: ScaleField) {
 
 const showGridScale = createThumbnailScaleStore('thumbnailScalePercent');
 /** The 진행 slide grid's thumbnail size, in percent. */
-export const useThumbnailScale = showGridScale.use;
+export function useThumbnailScale(): number {
+  return showGridScale.use('normal');
+}
 /** Shows a thumbnail size while the operator drags, without saving it. */
-export const showThumbnailScale = showGridScale.show;
+export function showThumbnailScale(percent: number): void {
+  showGridScale.show('normal', percent);
+}
 /** Saves the thumbnail size the operator settled on. */
-export const saveThumbnailScale = showGridScale.save;
+export function saveThumbnailScale(percent: number): void {
+  showGridScale.save('normal', percent);
+}
 /** Starts the thumbnail size from what the last session remembered. */
-export const seedThumbnailScale = showGridScale.seed;
+export function seedThumbnailScale({layout}: UiState): void {
+  const percent =
+    layout?.normal?.thumbnailScalePercent ??
+    layout?.narrow?.thumbnailScalePercent ??
+    layout?.wide?.thumbnailScalePercent;
+  showGridScale.seed(
+    percent === undefined
+      ? {}
+      : {layout: {normal: {thumbnailScalePercent: percent}}},
+  );
+}
 
 /** The thumbnail size of the 세부정보 panel's slides, kept apart from the 진행 grid's. */
 export const detailsScale = createThumbnailScaleStore(

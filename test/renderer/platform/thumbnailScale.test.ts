@@ -12,8 +12,8 @@ import {
 
 const setLayout = vi.fn<(change: LayoutChange) => void>();
 
-function scaleOf(sizeClass: 'narrow' | 'normal' | 'wide'): number {
-  return renderHook(() => useThumbnailScale(sizeClass)).result.current;
+function scaleOf(): number {
+  return renderHook(useThumbnailScale).result.current;
 }
 
 beforeEach(() => {
@@ -28,38 +28,37 @@ afterEach(() => {
 
 describe('thumbnail scale', () => {
   it('shows a dragged size with its fraction, clamped, and saves nothing', () => {
-    showThumbnailScale('normal', 137.4);
-    expect(scaleOf('normal')).toBe(137.4);
-    showThumbnailScale('normal', 500);
-    expect(scaleOf('normal')).toBe(200);
-    showThumbnailScale('normal', 10);
-    expect(scaleOf('normal')).toBe(50);
+    showThumbnailScale(137.4);
+    expect(scaleOf()).toBe(137.4);
+    showThumbnailScale(500);
+    expect(scaleOf()).toBe(200);
+    showThumbnailScale(10);
+    expect(scaleOf()).toBe(50);
     expect(setLayout).not.toHaveBeenCalled();
   });
 
-  it('saves a finished size as a whole percentage of its size class only', () => {
-    showThumbnailScale('wide', 137.4);
-    saveThumbnailScale('wide', 137.4);
-    expect(scaleOf('wide')).toBe(137);
-    expect(scaleOf('normal')).toBe(100);
+  it('saves one finished size as a whole percentage for every window width', () => {
+    showThumbnailScale(137.4);
+    saveThumbnailScale(137.4);
+    expect(scaleOf()).toBe(137);
     expect(setLayout).toHaveBeenCalledExactlyOnceWith({
-      sizeClass: 'wide',
+      sizeClass: 'normal',
       thumbnailScalePercent: 137,
     });
   });
 
   it('sends a saved size only once', () => {
-    saveThumbnailScale('normal', 120);
-    saveThumbnailScale('normal', 120.2);
-    saveThumbnailScale('normal', 100);
-    saveThumbnailScale('narrow', 100);
+    saveThumbnailScale(120);
+    saveThumbnailScale(120.2);
+    saveThumbnailScale(100);
+    saveThumbnailScale(100);
     expect(setLayout.mock.calls).toEqual([
       [{sizeClass: 'normal', thumbnailScalePercent: 120}],
       [{sizeClass: 'normal', thumbnailScalePercent: 100}],
     ]);
   });
 
-  it('takes the saved sizes from the UI state, whole and clamped, without sending', () => {
+  it('uses the normal saved scale when older size classes disagree', () => {
     seedThumbnailScale({
       layout: {
         narrow: {thumbnailScalePercent: 80},
@@ -67,10 +66,14 @@ describe('thumbnail scale', () => {
         wide: {},
       },
     });
-    expect([scaleOf('narrow'), scaleOf('normal'), scaleOf('wide')]).toEqual([
-      80, 200, 100,
-    ]);
-    saveThumbnailScale('narrow', 80);
+    expect(scaleOf()).toBe(200);
+    saveThumbnailScale(200);
+    expect(setLayout).not.toHaveBeenCalled();
+  });
+
+  it('keeps a scale saved at a different width when the normal value is missing', () => {
+    seedThumbnailScale({layout: {wide: {thumbnailScalePercent: 80}}});
+    expect(scaleOf()).toBe(80);
     expect(setLayout).not.toHaveBeenCalled();
   });
 });

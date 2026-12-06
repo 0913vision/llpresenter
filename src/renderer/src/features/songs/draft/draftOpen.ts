@@ -100,7 +100,7 @@ export function openSongDraftWithItem(
 ): void {
   show(document.song, document);
   const titles = document.song.titleSlide === undefined ? 0 : 1;
-  const body = songItemBody(itemSlides, document.song.title);
+  const body = songItemBody(itemSlides, document.song);
   editSong(song => ({
     ...song,
     slides: [...song.slides.slice(0, titles), ...body],
