@@ -1,227 +1,219 @@
 # 07. 매크로
 
-A 매크로 (macro) is a button that runs several actions at once. This document
-covers the 매크로 tab, running 매크로, the right-click menu, the action palette
-and action kinds, collections, and the decision to replace Clear Groups with
-매크로 in version 1. 예배 순서 items carry no 매크로 of their own.
+매크로는 여러 동작을 한 번에 실행하는 버튼입니다. 이 문서에서는 매크로 탭, 실행,
+오른쪽 클릭 메뉴, 동작 팔레트와 동작 종류, 모음, 버전 1에서 다중 레이어 지우기를
+매크로로 대체하는 결정을 설명합니다. 예배 순서 항목에 자체 매크로를 두지
+않습니다.
 
-Terms: 출력 (output), 지우기 (clear), 슬라이드 (slide), 예배 순서 (service
-order), 진행 도구 (show tools), 테마 (theme), 그래픽 (prop), 메시지 (message),
-타이머 (timer), 무대 화면 (stage screen), 준비 (Prep workspace). See 01.
+용어는 출력, 지우기, 슬라이드, 예배 순서, 진행 도구, 테마, 그래픽, 메시지,
+타이머, 무대 화면, 준비입니다. 01을 참조합니다.
 
-## What a 매크로 is
+## 매크로 개요
 
-- A 매크로 has a name, an icon, a color, and an ordered list of actions. 매크로
-  are app-wide settings (see 02).
-- 매크로 live in the 매크로 tab of the 진행 도구, as macros live in
-  ProPresenter's Show Controls (S5). The tab opens a modal for creating or
-  editing a 매크로.
+- 매크로에는 이름, 아이콘, 색과 순서가 있는 동작 목록을 둡니다. 매크로는 앱 전체
+  설정입니다(02 참조).
+- 매크로는 ProPresenter의 Show Controls(S5)처럼 진행 도구의 매크로 탭에
+  있습니다. 이 탭에서 매크로 생성 또는 편집 대화 상자를 엽니다.
 
-Source: `Main` board guide (매크로), `Main` decision "매크로", `Main`
-"프로프리젠터와 다른 점" (매크로 편집), product log (매크로 redrawn after
-ProPresenter).
+출처는 `Main` 보드 가이드(매크로), `Main`의 결정 "매크로", `Main`의
+"프로프리젠터와 다른 점"(매크로 편집), 제품 기록(ProPresenter 방식을 검토한 뒤
+작성한 매크로)입니다.
 
-## The 매크로 tab
+## 매크로 탭
 
-### Header
+### 머리글
 
-- A collection select (folder icon, for example "주일 예배") and the count
-  ("8개", 8 매크로).
-- The collection select lists 모든 매크로 (all 매크로) and each collection
-  (proposal for 모든 매크로).
+- 폴더 아이콘이 있는 모음 선택기(예: "주일 예배")와 개수("8개", 매크로 8개)를
+  표시합니다.
+- 모음 선택기에 모든 매크로와 각 모음을 나열합니다(모든 매크로는 제안).
 
-### Footer
+### 바닥글
 
-- The count ("8개") at the left; the 목록 보기 and 격자 보기 icons at the right,
-  as in the editor and 미디어.
+- 왼쪽에 개수("8개")를 표시합니다. 오른쪽에는 편집기와 미디어 패널처럼 목록
+  보기와 격자 보기 아이콘을 표시합니다.
 
-### Grid view
+### 격자 보기
 
-- Each 매크로 is a 64 px colored tile with its icon, and its name below (up to
-  two lines).
-- A 새 매크로 (new 매크로) tile with a dashed outline sits at the end. Clicking
-  it opens the 새 매크로 dialog.
+- 매크로마다 색을 채운 64 px 타일에 아이콘과 최대 2줄의 이름을 표시합니다.
+- 끝에 점선 테두리가 있는 새 매크로 타일을 둡니다. 클릭하면 새 매크로 대화
+  상자가 열립니다.
 
-### List view
+### 목록 보기
 
-- Each row has a small color tile with the icon, the name, and at the right the
-  scheduled time with a clock icon ("10:30") and the action count ("동작 4개", 4
-  actions).
+- 각 행에 아이콘이 든 작은 색상 타일과 이름을 표시합니다. 오른쪽에는 시계
+  아이콘과 함께 예약 시간("10:30") 및 동작 수("동작 4개")를 표시합니다.
 
-### Tile states
+### 타일 상태
 
-| State                                        | Appearance                                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Last run                                     | White ring and bold name. Only one 매크로 has it at a time.                                                       |
-| Selected (right-click menu open, or editing) | Blue ring. It takes priority over the last run ring.                                                              |
-| Scheduled                                    | A clock badge at the top right. The tooltip and the accessible name include the time ("예배 시작, 10:30에 실행"). |
-| Problem                                      | An amber warning icon, with the missing target in the tooltip (proposal, see "Running a 매크로").                 |
+| 상태                                    | 모양                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 마지막 실행                             | 흰색 테두리와 굵은 이름을 표시합니다. 한 번에 한 매크로에만 표시합니다.                                            |
+| 선택됨(오른쪽 클릭 메뉴 또는 편집 열림) | 마지막 실행 테두리보다 우선하는 파란색 테두리를 표시합니다.                                                        |
+| 예약됨                                  | 오른쪽 위에 시계 배지를 표시합니다. 도구 설명과 접근성 이름에는 실행 시간이 들어갑니다("예배 시작, 10:30에 실행"). |
+| 문제                                    | 황색 경고 아이콘을 표시하고 도구 설명에 찾을 수 없는 대상을 나타냅니다(제안, "매크로 실행" 참조).                  |
 
-- A 매크로 isn't something on output, so the last run ring is white, not red.
-- The last run mark isn't saved across launches (proposal).
+- 매크로는 화면에 출력하지 않으므로 마지막 실행 테두리를 흰색으로 표시합니다.
+- 마지막 실행 표시는 앱을 다시 실행할 때까지 저장하지 않습니다(제안).
 
-### Keyboard
+### 키보드
 
-- When a tile or row has keyboard focus (through Tab), the arrow keys move
-  between tiles or rows, and Enter or Space runs the 매크로. Shift+F10 or the
-  menu key opens the right-click menu.
-- A mouse click on a tile doesn't give it keyboard focus, so Space after a click
-  still goes to 다음 슬라이드 instead of running the 매크로 again (10, focus
-  precedence). In 진행, only text fields, the 슬라이드 grid, and the 예배 순서
-  list take keyboard focus on a click.
-- Each 매크로 can have its own shortcut, with no default key (follows
-  ProPresenter's Key Mappings for macros, S2 and S3).
+- Tab으로 타일이나 행에 포커스를 두면 방향키로 이동하고 Enter 또는 Space로
+  매크로를 실행합니다. Shift+F10 또는 메뉴 키로 오른쪽 클릭 메뉴를 엽니다.
+- 타일을 마우스로 클릭해도 포커스가 이동하지 않습니다. 클릭한 뒤 Space를 누르면
+  매크로를 다시 실행하는 대신 다음 슬라이드로 이동합니다(10의 포커스 우선순위
+  참조). 진행에서 클릭으로 포커스를 받는 곳은 텍스트 필드, 슬라이드 격자, 예배
+  순서 목록뿐입니다.
+- 매크로마다 단축키를 지정할 수 있으며 기본 키는 없습니다(ProPresenter의 매크로
+  키 지정 방식, S2 및 S3).
 
-Source: `Macros`, `Overlays` 매크로 tab, `MacroTile` README.
+출처는 `Macros`, `Overlays`의 매크로 탭, `MacroTile` README입니다.
 
-## Running a 매크로
+## 매크로 실행
 
-- Clicking a tile or row once runs the 매크로 after the double-click interval,
-  with no confirmation. Enter, Space, and macro shortcuts run it immediately.
-  The last run mark moves to it.
-- Run the actions in list order. Each action is a command that goes through the
-  main process like any other command (see 01). Version 1 has no wait or delay
-  action (proposal).
-- One run is one batch (01): the main process applies the actions in order and
-  sends one new state, so the screens change once (proposal). A 매크로 that runs
-  another 매크로 adds that 매크로's actions to the same batch.
-- If an action's target no longer exists (for example, a deleted 테마), skip
-  that action and run the rest. A media file that is missing on disk, and a
-  그래픽 to turn on whose image can't be shown, count as a missing target (08).
-  The tile shows the problem state, with the missing target in the tooltip
-  (proposal).
-- An action can run another 매크로. To stop loops, skip a 매크로 that is already
-  running in the same chain, and stop at a depth of 4 (proposal).
-- All clear actions in one run count as one clear for undo. Undo restores every
-  layer that run cleared (proposal; see 03).
+- 타일이나 행을 한 번 클릭하면 두 번 클릭을 기다리는 시간이 지난 후 확인 없이
+  매크로를 실행합니다. Enter, Space, 매크로 단축키는 즉시 실행합니다. 마지막
+  실행 표시가 해당 매크로로 이동합니다.
+- 목록 순서대로 동작을 실행합니다. 다른 명령과 마찬가지로 각 동작은 메인
+  프로세스에서 처리하는 명령입니다(01 참조). 버전 1에서는 대기나 지연 동작을
+  제공하지 않습니다(제안).
+- 한 번 실행한 매크로는 한 배치로 처리합니다(01). 메인 프로세스가 동작을
+  순서대로 적용한 뒤 새 상태 하나를 보내면 화면이 한 번 바뀝니다(제안). 매크로가
+  다른 매크로를 실행할 때는 그 매크로의 동작을 같은 배치에 넣습니다.
+- 삭제한 테마처럼 동작의 대상이 더 이상 없으면 그 동작을 건너뛰고 나머지를
+  실행합니다. 디스크에서 찾을 수 없는 미디어와 이미지를 그릴 수 없는 그래픽도
+  대상이 없는 경우에 포함합니다(08). 타일에 문제를 표시하고 도구 설명에 찾을 수
+  없는 대상을 표시합니다(제안).
+- 동작에서 다른 매크로를 호출할 수 있습니다. 순환 실행을 막기 위해 같은 호출
+  경로에서 이미 실행 중인 매크로는 건너뛰고, 호출 깊이 4에서 더 내려가지
+  않습니다(제안).
+- 한 매크로가 실행한 지우기 동작은 되돌릴 때 한 번의 지우기로 취급합니다.
+  되돌리면 지운 모든 레이어를 복원합니다(제안, 03 참조).
 
-Source: `MacroTile` README (runs at once, no confirmation), `docs/TECH.md`
-(commands go through one path).
+출처는 `MacroTile` README(한 번에 실행, 확인 없음), `docs/TECH.md`(명령의 공통
+처리 경로)입니다.
 
-## Right-click menu
+## 오른쪽 클릭 메뉴
 
-The rows, groups, and order of the 매크로 right-click menu are set in
-[11-menus.md](11-menus.md), "매크로 오른쪽 클릭". 삭제 asks in an AlertDialog,
-for example "‘예배 시작’ 매크로를 삭제하시겠습니까?" (Delete this 매크로?). 취소
-keeps the macro. 삭제 removes it from the tab and all collections in a single
-edit that 실행 취소 can restore.
+매크로 오른쪽 클릭 메뉴의 행과 그룹, 순서는 [11-menus.md](11-menus.md)의 "매크로
+오른쪽 클릭"에서 정합니다. 삭제는 AlertDialog에서 "‘예배 시작’ 매크로를
+삭제하시겠습니까?"처럼 확인합니다. 취소하면 매크로를 유지합니다. 삭제를 선택하면
+탭과 모든 모음에서 한 번의 편집으로 제거하며 실행 취소로 복원할 수 있습니다.
 
-Source: `Macros`, 11-menus.md.
+출처는 `Macros`와 11-menus.md입니다.
 
-## Creating and editing a 매크로
+## 매크로 생성 및 편집
 
-- 새 매크로 opens a medium Dialog from the grid tile or list footer. A
-  double-click or the 편집 menu item opens the same Dialog as 매크로 편집.
-- The dialog shows 이름, 색, 아이콘, and the ordered 동작 list. 동작 추가 uses
-  the existing action choices. Each action shows its kind and settings and has
-  controls to edit, move up or down, or remove it.
-- 만들기 or 저장 applies the draft in one edit. Enter submits a valid draft
-  according to the dialog keyboard rules. 취소 or Esc discards the draft,
-  subject to text field and open menu key handling.
+- 격자 타일이나 목록 바닥글에서 새 매크로를 선택하면 중간 크기의 Dialog를
+  엽니다. 매크로를 두 번 클릭하거나 메뉴에서 편집을 선택하면 같은 Dialog를
+  매크로 편집으로 엽니다.
+- 대화 상자는 이름, 색, 아이콘과 순서대로 나열한 동작을 표시합니다. 동작
+  추가에서는 기존 동작 선택지를 사용합니다. 각 동작에 종류와 설정을 표시하며
+  편집, 위나 아래로 이동, 제거할 수 있습니다.
+- 만들기 또는 저장을 누르면 초안을 한 번의 편집으로 적용합니다. Enter는 대화
+  상자의 키보드 규칙에 따라 유효한 초안을 적용합니다. 취소 또는 Esc는 텍스트
+  필드와 열린 메뉴의 키 처리 규칙에 따라 초안을 버립니다.
 
-## Action palette
+## 동작 팔레트
 
-- The 동작 팔레트 (action palette) is a panel with a close button, a search
-  field (placeholder "동작 찾기", find action), and groups of draggable rows:
+- 동작 팔레트는 닫기 버튼, 검색 필드(자리 표시자 "동작 찾기"), 끌 수 있는 행의
+  그룹을 표시하는 패널입니다.
 
-There is no 테마 바꾸기 action: 준비 sets each item's 테마. A 매크로 that still
-holds one keeps it as an action this version doesn't run.
+테마 바꾸기 동작은 제공하지 않습니다. 각 항목의 테마는 준비에서 설정합니다. 기존
+매크로에 이 동작이 들어 있으면 데이터는 보존하되 이 버전에서는 그 동작을
+실행하지 않습니다.
 
-| Group          | Actions                                              |
-| -------------- | ---------------------------------------------------- |
-| 지우기 (clear) | 모두 지우기 (clear all), 레이어 지우기 (clear layer) |
-| 내용 (content) | 배경 미디어 (background media), 그래픽, 메시지       |
-| 소리 (sound)   | 오디오 (audio), 오디오 재생목록 (audio playlist)     |
-| 진행 (show)    | 타이머, 매크로                                       |
+| 그룹   | 동작                        |
+| ------ | --------------------------- |
+| 지우기 | 모두 지우기, 레이어 지우기  |
+| 내용   | 배경 미디어, 그래픽, 메시지 |
+| 소리   | 오디오, 오디오 재생목록     |
+| 진행   | 타이머, 매크로              |
 
-- Dragging an action onto a 매크로 tile appends it. A popover then asks for the
-  target, for example which theme (12).
-- No board shows how to open the palette (open question). Version 1 adds "동작
-  팔레트" as the last item of the 동작 추가 submenu. The palette floats over the
-  진행 도구 panel (proposal).
+- 동작을 매크로 타일로 끌어 놓으면 그 동작을 추가하고, 팝업에서 필요한 대상(예:
+  테마, 12)을 선택합니다.
+- 팔레트를 여는 방식을 보여 주는 보드는 없습니다(미결 사항). 버전 1에서는 동작
+  추가 하위 메뉴의 끝에 "동작 팔레트"를 넣습니다. 제안에 따르면 팔레트는 진행
+  도구 패널 위에 띄웁니다.
 
-Source: `Macros`.
+출처는 `Macros`입니다.
 
-## Action kinds
+## 동작 종류
 
-The 동작 추가 submenu lists the same kinds as the palette, with short names:
-테마, 지우기, 미디어, 오디오, 그래픽, 메시지, 무대, 타이머, 매크로. Register
-action kinds in a registry, so that later kinds (such as turning on a camera
-input) are additions, not changes (see `docs/TECH.md` and 09).
+동작 추가 하위 메뉴에서 팔레트와 같은 종류를 짧은 이름으로 표시합니다. 이름은
+테마, 지우기, 미디어, 오디오, 그래픽, 메시지, 무대, 타이머, 매크로입니다. 이후
+카메라 입력 켜기 같은 동작은 기존 동작을 변경하지 않고 추가할 수 있도록
+레지스트리에 종류를 등록합니다(`docs/TECH.md`, 09 참조).
 
-| Action          | Parameters                                                                                                           | Effect                                                         | Example in the board                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 모두 지우기     | None                                                                                                                 | Same as F2.                                                    | "지우기 모두"                                                                                |
-| 레이어 지우기   | A layer (가사 lyrics, 미디어 media, 그래픽, 오디오 audio, 메시지), or one 그래픽 (proposal)                          | Same as F3 to F7 for that layer, or turns off that one 그래픽. | "지우기 가사"; "지우기 카운트다운" read as turning off the 시작 카운트다운 그래픽 (proposal) |
-| 배경 미디어     | Media ID                                                                                                             | Outputs the media as the background (see 03).                  | "배경 따뜻한 빛"                                                                             |
-| 그래픽          | 그래픽 ID and a mode: 켜기 (on, default), 끄기 (off), 바꾸기 (toggle) (proposal for the mode)                        | Turns the 그래픽 on, off, or over.                             | "그래픽 설교 본문 자막", "그래픽 로고"                                                       |
-| 메시지          | Template ID, blank values, target screens, display time                                                              | Sends the 메시지 (see 04).                                     | None                                                                                         |
-| 오디오          | A track (media ID), or 페이드 아웃 (fade out), or 정지 (stop) (proposal for the list)                                | Plays the track, or fades out or stops the audio.              | "오디오 페이드 아웃", "오디오 헌금 연주"                                                     |
-| 오디오 재생목록 | Audio playlist ID                                                                                                    | Plays the playlist from its first track.                       | None                                                                                         |
-| 타이머          | 타이머 ID and an operation: 시작 (start, default), 일시 정지 (pause), 처음으로 (reset) (proposal for the operations) | Controls the 타이머.                                           | "타이머 예배 경과", "타이머 설교"                                                            |
-| 매크로          | 매크로 ID                                                                                                            | Runs that 매크로 (see the loop rule above).                    | None                                                                                         |
+| 동작            | 매개변수                                                                | 효과                                                               | 보드의 예                                                                                 |
+| --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 모두 지우기     | 없음                                                                    | F2와 같습니다.                                                     | "지우기 모두"                                                                             |
+| 레이어 지우기   | 레이어(가사, 미디어, 그래픽, 오디오, 메시지) 또는 그래픽 하나(제안)     | 레이어에 해당하는 F3~F7과 같은 동작을 하거나 그래픽 하나를 끕니다. | "지우기 가사". "지우기 카운트다운"은 시작 카운트다운 그래픽을 끄는 동작으로 봅니다(제안). |
+| 배경 미디어     | 미디어 ID                                                               | 미디어를 배경으로 출력합니다(03 참조).                             | "배경 따뜻한 빛"                                                                          |
+| 그래픽          | 그래픽 ID와 모드(켜기, 끄기, 바꾸기. 기본값은 켜기, 모드는 제안)        | 그래픽을 켜거나 끄거나 켜짐 상태를 전환합니다.                     | "그래픽 설교 본문 자막", "그래픽 로고"                                                    |
+| 메시지          | 템플릿 ID, 빈칸에 채울 값, 대상 화면, 표시 시간                         | 메시지를 보냅니다(04 참조).                                        | 없음                                                                                      |
+| 오디오          | 트랙(미디어 ID), 페이드 아웃, 정지 중 하나(목록 제안)                   | 트랙을 재생하거나 서서히 줄이거나 정지합니다.                      | "오디오 페이드 아웃", "오디오 헌금 연주"                                                  |
+| 오디오 재생목록 | 오디오 재생목록 ID                                                      | 첫 번째 트랙부터 재생목록을 재생합니다.                            | 없음                                                                                      |
+| 타이머          | 타이머 ID와 동작(시작, 일시 정지, 처음으로. 기본값은 시작, 동작은 제안) | 타이머를 제어합니다.                                               | "타이머 예배 경과", "타이머 설교"                                                         |
+| 매크로          | 매크로 ID                                                               | 매크로를 실행합니다. 위의 순환 실행 제한을 적용합니다.             | 없음                                                                                      |
 
-### The board's sample 매크로
+### 보드의 매크로 예시
 
-The `Macros` and `Overlays` boards show these 매크로 in the collection 주일
-예배. They're examples of what the operator can build. Version 1 starts with no
-매크로 (proposal).
+`Macros`와 `Overlays` 보드는 주일 예배 모음에 아래 매크로를 표시합니다. 운영자가
+만들 수 있는 예입니다. 제안에 따르면 버전 1은 등록된 매크로 없이 시작합니다.
 
-| 매크로                                     | Color  | Actions                                                            |
-| ------------------------------------------ | ------ | ------------------------------------------------------------------ |
-| 예배 시작 (service start), scheduled 10:30 | green  | 테마 찬양, 지우기 카운트다운, 오디오 페이드 아웃, 타이머 예배 경과 |
-| 찬양 (praise), last run                    | teal   | 테마 찬양, 배경 따뜻한 빛                                          |
-| 말씀 (sermon)                              | slate  | 테마 말씀, 그래픽 설교 본문 자막, 타이머 설교                      |
-| 광고 (announcements)                       | yellow | 메시지 안내                                                        |
-| 헌금 (offering)                            | orange | 오디오 헌금 연주, 그래픽 온라인 헌금 안내                          |
-| 영상 (video)                               | rose   | 테마 영상만, 지우기 가사                                           |
-| 축도 (benediction)                         | violet | 지우기 모두, 그래픽 로고                                           |
-| 예배 끝 (service end)                      | gray   | 오디오 축도 후 연주, 그래픽 로고                                   |
+| 매크로                | 색       | 동작                                                               |
+| --------------------- | -------- | ------------------------------------------------------------------ |
+| 예배 시작, 10:30 예약 | 녹색     | 테마 찬양, 지우기 카운트다운, 오디오 페이드 아웃, 타이머 예배 경과 |
+| 찬양, 마지막 실행     | 청록색   | 테마 찬양, 배경 따뜻한 빛                                          |
+| 말씀                  | 슬레이트 | 테마 말씀, 그래픽 설교 본문 자막, 타이머 설교                      |
+| 광고                  | 노란색   | 메시지 안내                                                        |
+| 헌금                  | 주황색   | 오디오 헌금 연주, 그래픽 온라인 헌금 안내                          |
+| 영상                  | 장미색   | 테마 영상만, 지우기 가사                                           |
+| 축도                  | 보라색   | 지우기 모두, 그래픽 로고                                           |
+| 예배 끝               | 회색     | 오디오 축도 후 연주, 그래픽 로고                                   |
 
-Source: `Macros`, `Overlays`.
+출처는 `Macros`, `Overlays`입니다.
 
-## Collections
+## 모음
 
-- A collection groups 매크로. The collection select in the tab header picks
-  which 매크로 the tab shows.
-- A 매크로 can be in several collections (proposal). 모든 매크로 shows every
-  매크로 (proposal).
-- A 매크로 created while a collection is shown joins that collection (proposal).
-- The collection button in the tab header opens the 매크로 모음 popover, and 새
-  모음 at the end of 모음에 추가 › and 모음으로 옮기기 › creates a collection
-  (see [11-menus.md](11-menus.md)). Deleting a collection never deletes its
-  매크로 (proposal).
+- 모음으로 여러 매크로를 묶습니다. 탭 머리글의 모음 선택기에서 탭에 표시할
+  매크로를 고릅니다.
+- 매크로 하나가 여러 모음에 속할 수 있습니다(제안). 모든 매크로를 선택하면
+  매크로를 모두 표시합니다(제안).
+- 모음을 표시하는 동안 만든 매크로는 그 모음에 넣습니다(제안).
+- 탭 머리글의 모음 버튼은 매크로 모음 팝업을 엽니다. 모음에 추가 ›와 모음으로
+  옮기기 ›의 끝에 있는 새 모음으로 모음을 만듭니다([11-menus.md](11-menus.md)
+  참조). 모음을 삭제해도 매크로는 삭제하지 않습니다(제안).
 
-Source: `Macros` (collection 주일 예배, 8개), `Main` decision "매크로".
+출처는 `Macros`(주일 예배 모음, 8개), `Main`의 결정 "매크로"입니다.
 
-## Run at startup (open question)
+## 시작 시 실행(미결 사항)
 
-- The right-click menu has 시작할 때 실행 (run at startup). This spec reads it
-  as running the 매크로 once after the app starts, like ProPresenter's macros
-  that run "every time ProPresenter loads" (S5) (proposal, open question).
-- Run startup 매크로 in list order, after a normal launch or after the operator
-  answers 새로 시작 (start fresh) in the output state recovery dialog. Don't run
-  them after 복구 (restore), so that they don't undo the restored state
-  (proposal; see 08).
-- A startup 매크로 shows the clock badge.
+- 오른쪽 클릭 메뉴에 시작할 때 실행이 있습니다. ProPresenter를 불러올 때마다
+  실행되는 매크로(S5)처럼, 이 명세에서는 앱을 시작한 뒤 한 번 실행하는 동작으로
+  해석합니다(제안, 미결 사항).
+- 정상적으로 시작하거나 출력 상태 복구 대화 상자에서 운영자가 새로 시작을
+  선택하면 시작 매크로를 목록 순서로 실행합니다. 복구를 선택한 뒤에는 실행하지
+  않아 복원한 상태에 영향이 없습니다(제안, 08 참조).
+- 시작 매크로에는 시계 배지를 표시합니다.
 
-## Scheduled 매크로 (open question)
+## 예약 매크로(미결 사항)
 
-- The `MacroTile` README shows a clock badge and "10:30에 실행" (runs at 10:30)
-  for scheduled 매크로, and the list view shows "10:30". No board shows where to
-  set the time or how a scheduled run behaves.
-- Version 1 leaves out scheduling by time and keeps the `schedule` field
-  reserved (proposal).
+- `MacroTile` README는 예약 매크로에 시계 배지와 "10:30에 실행"을 표시합니다.
+  목록 보기에는 "10:30"을 표시합니다. 시간 설정 위치나 예약 실행 방식을 보여
+  주는 보드는 없습니다.
+- 버전 1에서는 시간 예약을 제공하지 않고 `schedule` 필드를 예약해 둡니다(제안).
 
-## Clearing several layers at once
+## 한 번에 여러 레이어 지우기
 
-- Version 1 has no button that clears a chosen set of layers at once
-  (ProPresenter's Clear Groups, S3 and S7, called "다중 레이어 지우기" here).
-- To clear several layers at once, put several 레이어 지우기 actions in a 매크로
-  and run it with its key or from 빠른 실행. For example, a 매크로 with 레이어
-  지우기 가사, 레이어 지우기 그래픽, and 테마 말씀 before the sermon.
-- The comparison board moved to the backup page. The `ClearButton` README says
-  the same.
+- 버전 1에는 선택한 레이어를 한 번에 지우는 전용 버튼을 두지
+  않습니다(ProPresenter의 Clear Groups, S3 및 S7. 이 앱에서는 "다중 레이어
+  지우기").
+- 한 번에 여러 레이어를 지우려면 매크로에 레이어 지우기 동작을 여러 개 넣고 해당
+  단축키나 빠른 실행에서 실행합니다. 예를 들어 설교 전에 가사와 그래픽을 지우고
+  말씀 테마를 적용하는 매크로를 실행할 수 있습니다.
+- 비교 보드는 백업 페이지로 옮겼습니다. `ClearButton` README에도 같은 내용을
+  기록합니다.
 
-Source: `Main` decision "다중 레이어 지우기는 v1에서 뺌", `Main` "프로프리젠터와
-다른 점" (지우기), `ClearButton` README, product log (2026-10-24, version 65).
+출처는 `Main`의 결정 "다중 레이어 지우기는 v1에서 뺌", `Main`의 "프로프리젠터와
+다른 점"(지우기), `ClearButton` README, 제품 기록(2026-10-24, 버전 65)입니다.

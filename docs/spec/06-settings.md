@@ -1,345 +1,325 @@
-# 06. Settings
+# 06. 설정
 
-This document covers the 화면 설정 (Screen settings) window (screens, display
-layout, test pattern, output method), the 테마 workspace, the 환경설정
-(Preferences) window, and shortcuts.
+이 문서는 화면 설정 창의 화면, 디스플레이 배치, 테스트 패턴, 출력 방식과 테마
+작업 공간, 환경설정 창, 단축키를 설명합니다.
 
-Terms: 출력 (output), 슬라이드 (slide), 이름표 (label), 청중 화면 (main screen),
-무대 화면 (stage screen), 방송 화면 (broadcast captions), 진행 도구 (show
-tools), 빠른 실행 (quick launch), 그래픽 (prop), 메시지 (message), 타이머
-(timer), 라이브러리 (library), 진행 (Show workspace). See 01.
+용어는 출력, 슬라이드, 이름표, 청중 화면, 무대 화면, 방송 화면, 진행 도구, 빠른
+실행, 그래픽, 메시지, 타이머, 라이브러리, 진행입니다. 01을 참조합니다.
 
-The full shortcut system and a proposal for the 환경설정 pages are in
-[10-shortcuts-and-settings.md](10-shortcuts-and-settings.md). Its shortcut part
-was decided on 2026-10-25; "Shortcuts" below states the decided rules and points
-to 10 for the full command list. Its settings part is still a proposal, so this
-document stays the spec for settings. The settings sections that 10 would
-replace say so in a note.
+전체 단축키 체계와 환경설정 페이지 제안은
+[10-shortcuts-and-settings.md](10-shortcuts-and-settings.md)에 있습니다. 단축키
+부분은 2026-10-25에 확정했습니다. 아래의 "단축키"에 확정한 규칙을 적었으며 전체
+명령 목록은 10을 참조합니다. 10의 설정 부분은 아직 제안이므로 현재는 이 문서를
+설정 명세로 적용합니다. 제안이 채택되면 대체할 절에는 그 사실을 참고로
+표시합니다.
 
-## The 화면 설정 window and 테마 workspace
+## 화면 설정 창 및 테마 작업 공간
 
-### Slide transitions
+### 슬라이드 전환
 
-Slides use their own saved transition; an absent transition means no effect. The
-slide inspector provides the same effect, direction, and time controls for every
-slide kind. Selecting several slides applies one choice to the selection, and
-apply all applies it to all slides in the item (05).
+슬라이드는 자체 설정으로 저장한 전환을 사용합니다. 전환 설정이 없으면 효과 없이
+바꿉니다. 슬라이드 속성 패널은 모든 슬라이드 종류에 같은 효과, 방향, 지속 시간
+컨트롤을 제공합니다. 여러 슬라이드를 선택하고 값을 바꾸면 선택한 슬라이드에 같은
+값을 적용합니다. 전체 적용은 항목의 모든 슬라이드에 적용합니다(05).
 
-### Layout and navigation
+### 레이아웃 및 탐색
 
-출력 > 화면 설정… (Ctrl Alt 1) opens the separate 화면 설정 window, or focuses
-its existing instance. Closing it leaves the control and output windows running.
-It closes with the app and remembers its normal size, position, and maximized
-state in the computer-local `app.json`. A saved position on a disconnected
-monitor is brought into the current work area.
+출력 > 화면 설정…(Ctrl Alt 1)은 화면 설정 창을 새로 열거나 열린 창에 포커스를
+둡니다. 화면 설정 창을 닫아도 조작 창과 출력 창은 계속 실행됩니다. 앱을 종료하면
+함께 닫히며 일반 상태의 크기와 위치, 최대화 여부를 컴퓨터별 `app.json`에
+저장합니다. 저장한 위치의 모니터가 연결되어 있지 않으면 창을 현재 작업 영역으로
+옮깁니다.
 
-화면 설정 and 환경설정 share one prepared native window and renderer. Opening
-either switches that window to the requested view; it appears only after its
-settings, monitor data, and fonts have drawn. The hidden view keeps its controls
-prepared but stops keyboard handling, subscriptions, and preview rendering.
-Leaving or reopening 화면 설정 leaves the live test pattern unchanged. The
-screen editor keeps its saved geometry separately from the fixed preferences
-dialog. Switching settles pending drafts first; canceling keeps the current
-view. Closing saves, hides the window, and returns focus to its opener; a
-refused save keeps it open. The same renderer and prepared controls survive
-every close, including an immediate reopen. Hidden windows park their display
-area empty, hide their content view, stop offscreen painting, and enable
-background throttling. An explicit open restores the requested geometry, resumes
-editing, disables throttling, and enables painting. After the committed data and
-fonts are ready, main maps the native frame transparently and captures its
-final-size content before making it opaque and focusing it. The first open uses
-the same staging, so a blank native frame is never exposed. Only quitting or
-losing the window releases the renderer. Inactive views still suspend their
-effects and previews; every close performs its own save handshake.
+화면 설정과 환경설정은 준비해 둔 네이티브 창과 렌더러 하나를 공유합니다. 둘 중
+하나를 열면 공유 창을 요청한 보기로 바꿉니다. 설정, 모니터 정보, 글꼴을 모두
+그린 뒤 창을 표시합니다. 숨긴 보기는 컨트롤을 준비된 상태로 두고 키보드 입력
+처리, 구독, 미리보기 그리기를 멈춥니다. 화면 설정에서 나가거나 다시 열어도 출력
+중인 테스트 패턴은 바뀌지 않습니다. 화면 편집기의 창 크기와 위치는 고정 크기인
+환경설정 대화 상자와 별도로 저장합니다. 보기 전환 전에는 저장 대기 중인 초안을
+먼저 처리하며 취소하면 현재 보기를 유지합니다. 닫을 때는 저장하고 창을 숨긴 뒤
+열기에 사용한 컨트롤로 포커스를 돌려줍니다. 저장을 거부하면 창을 열어 둡니다.
+닫자마자 다시 열어도 같은 렌더러와 준비된 컨트롤을 사용합니다. 창을 숨기면 표시
+영역을 비우고 콘텐츠 보기를 감추며 화면 밖 그리기를 멈추고 백그라운드 작업
+빈도를 제한합니다. 직접 열면 요청한 창 크기와 위치를 복원하고 편집을 재개하며
+제한을 해제해 다시 그립니다. 저장한 데이터와 글꼴이 준비되면 메인 프로세스가
+네이티브 프레임을 투명하게 표시하고 최종 크기의 콘텐츠를 캡처한 다음 불투명하게
+바꾸고 포커스를 줍니다. 처음 열 때도 같은 순서를 적용해 빈 프레임이 보이지 않게
+합니다. 앱을 종료하거나 창이 없어질 때만 렌더러를 해제합니다. 비활성 보기는 효과
+처리와 미리보기를 계속 멈춘 상태로 두며, 닫을 때마다 저장 절차를 거칩니다.
 
-| Column | 화면 설정 window                                                                      | 테마 workspace (12)                        |
-| ------ | ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Left   | 화면 list, grouped into 청중, 무대, and 방송                                          | 테마 list                                  |
-| Center | 배치 (monitor layout and 별도 창 및 미지정 화면), then 출력 미리보기 with 테스트 패턴 | The canvas of the current screen           |
-| Right  | Selected screen properties                                                            | The 슬라이드, the screen and its 요소 (12) |
+| 열     | 화면 설정 창                                                              | 테마 작업 공간(12)       |
+| ------ | ------------------------------------------------------------------------- | ------------------------ |
+| 왼쪽   | 청중, 무대, 방송으로 나눈 화면 목록                                       | 테마 목록                |
+| 가운데 | 배치(모니터 배치 및 별도 창 및 미지정 화면), 출력 미리보기 및 테스트 패턴 | 현재 화면의 캔버스       |
+| 오른쪽 | 선택한 화면 속성                                                          | 슬라이드, 화면, 요소(12) |
 
-- The toolbar workspace tab is 테마. The 테마 editor is specified in 12; "The
-  테마 editor canvas" below holds the canvas and color rules it shares.
-- The 화면 설정 window holds screens and monitors only. It has no 테마 panels.
-- Its screen list uses the standard left-column width so ordinary screen names
-  and targets fit together. A monitor box identifies the physical monitor first;
-  the control monitor says 컨트롤, and an unused output monitor says 출력
-  미지정. The preview caption shows target and signal details without repeating
-  the screen name already present in the list and assignment card.
-- Changes save at once and apply to output at once. Closing the window leaves
-  the live test pattern unchanged.
+- 도구 모음의 작업 공간 탭은 테마입니다. 테마 편집기의 명세는 12에 있습니다.
+  아래의 "테마 편집기 캔버스"에서 공유 캔버스와 색 규칙을 정합니다.
+- 화면 설정 창에는 화면과 모니터 설정만 두며 테마 패널은 두지 않습니다.
+- 화면 목록은 일반적인 화면 이름과 대상이 함께 들어가도록 왼쪽 열의 기본 너비를
+  사용합니다. 모니터 상자에는 실제 모니터를 먼저 식별할 수 있는 정보를
+  표시합니다. 조작 모니터는 컨트롤, 사용하지 않는 출력 모니터는 출력 미지정으로
+  표시합니다. 미리보기 캡션에는 목록과 배정 카드에 있는 화면 이름을 반복하지
+  않고 대상과 신호 정보를 표시합니다.
+- 변경은 즉시 저장하고 출력에 즉시 적용합니다. 창을 닫아도 출력 중인 테스트
+  패턴은 바뀌지 않습니다.
 
-Source: `Screens`, `Main` board guide (화면 설정), 12.
+출처는 `Screens`, `Main` 보드 가이드(화면 설정), 12입니다.
 
-## Screens
+## 화면
 
-### Screen list
+### 화면 목록
 
-- Three groups, 청중 (audience), 무대 (stage), and 방송 (broadcast). Each row
-  shows an icon (청중 화면 and 무대 화면 use monitor icons, 방송 화면 uses the
-  capture icon), the name, the target (모니터 2, 캡처용 창), and a health dot.
-- 화면 추가 (add screen, plus icon) is in the board. It adds a screen to its
-  group; a new install starts with the three screens (see 01).
-- Selecting a screen shows its display layout, output preview, and properties.
+- 청중, 무대, 방송의 세 그룹으로 나눕니다. 각 행에는 아이콘, 이름, 대상(모니터
+  2, 캡처용 창), 상태 표시 점을 표시합니다. 청중 화면과 무대 화면은 모니터
+  아이콘을, 방송 화면은 캡처 아이콘을 사용합니다.
+- 보드의 화면 추가(더하기 아이콘)는 해당 그룹에 화면을 추가합니다. 새로 설치하면
+  화면 세 개가 있습니다(01 참조).
+- 화면을 선택하면 배치, 출력 미리보기, 속성을 표시합니다.
 
-### Display layout
+### 디스플레이 배치
 
-- One box per monitor, sized by its resolution and placed like the Windows
-  display arrangement. Each box shows the monitor number (large and faint), the
-  assigned screen, the resolution, and the monitor name.
-- The monitor that holds the main window reads "컨트롤" (control), with dim
-  text. The monitor of the selected screen is highlighted.
-- A separate box shows targets without a monitor, such as the 방송 화면 capture
-  window, with its resolution.
-- 모니터 번호 표시 (show monitor numbers) shows a large number on each physical
-  monitor for 3 seconds, so the operator can match boxes to monitors (proposal
-  for the duration). Each number shows in a borderless window above everything,
-  output windows included, and never takes focus or the mouse (proposal).
-  - Appearance (no board draws it): a 240 x 240 square at the centre of each
-    monitor, sized in device-independent pixels so a monitor at 150% shows it at
-    the same physical size. The square is `--output-black` with `--text-on-fill`
-    text. It holds the monitor number, the same number as the monitor's display
-    layout box, with tabular figures, and the details below it. ui can restyle
-    it through the design system.
-  - The details follow ProPresenter's Identify, which overlays screen and output
-    names with technical data (S4 p. 33). Each screen whose output is on that
-    monitor gets its own square with the screen name, its resolution and refresh
-    rate, and its kind and 방식 (method). A second square on the same monitor
-    takes the first free corner. A monitor with no screen on it shows its own
-    name, resolution, and refresh rate.
-  - A number never covers a shown 방송 화면 capture window. When the centre
-    would, the number moves to the first free corner, 48 device-independent
-    pixels in from the edges (top left, top right, bottom left, bottom right);
-    with no free corner, that monitor shows no number (proposal).
-  - Pressing it again while the numbers show keeps them and starts the 3 seconds
-    over. When the monitors or the capture windows moved in between, the numbers
-    show again at the new places (proposal).
-- The health dot of a screen row is the design system's `ok` dot while the
-  output is on and drawing at its frame rate target, an amber dot while it has a
-  problem (lost monitor, low frame rate, or the restart limit; 08), and no dot
-  while the output is off (proposal).
-- The operator assigns a monitor with the 장치 (device) property. Dragging a
-  screen onto a monitor box also assigns it (proposal).
-- A monitor holds at most one full screen output. Assigning a monitor that
-  another screen uses leaves that other screen unassigned, so it shows in a
-  window (proposal).
-- The control monitor (the monitor that holds the largest part of the main
-  window) never shows a full screen output, so an output never covers the
-  control window (proposal). This holds on every path:
-  - The 장치 select doesn't offer the control monitor, and its display layout
-    box doesn't accept a dropped screen.
-  - A saved assignment isn't changed. If the main window is on the assigned
-    monitor at launch, or the operator moves the main window onto it, that
-    output shows in a 960 x 540 window instead, as for a lost monitor, with an
-    amber mark and the tooltip "모니터 2에 컨트롤 창이 있어 창으로 표시 중"
-    (proposal). When the main window leaves that monitor, the output goes back
-    to full screen on it.
-- A screen name that is empty or that another screen has can't be saved: the
-  field shows the error ring with the reason in a tooltip, and the old name
-  comes back when the field loses focus (proposal).
+- 모니터마다 상자 하나를 표시합니다. 해상도에 맞춰 상자 크기를 정하고 Windows의
+  디스플레이 설정처럼 배치합니다. 각 상자에는 크고 옅은 모니터 번호, 배정된
+  화면, 해상도, 모니터 이름을 표시합니다.
+- 조작 창이 있는 모니터에는 흐린 글자로 "컨트롤"을 표시합니다. 선택한 화면의
+  모니터를 강조합니다.
+- 방송 화면 캡처 창처럼 모니터가 없는 출력 대상은 해상도와 함께 별도 상자로
+  표시합니다.
+- 모니터 번호 표시는 실제 모니터마다 큰 번호를 3초 동안 표시합니다. 운영자는
+  화면의 상자와 실제 모니터를 맞춰 볼 수 있습니다(표시 시간은 제안). 번호는
+  테두리 없는 창에 표시하며 출력 창을 비롯한 모든 창보다 위에 띄웁니다. 포커스나
+  마우스 입력을 가져가지 않습니다(제안).
+  - 보드에는 표시 모양이 없습니다. 각 모니터 가운데에 240 x 240 정사각형을
+    그립니다. 장치 독립 픽셀을 사용하므로 150%로 설정한 모니터에서도 물리적
+    크기가 같습니다. 배경은 `--output-black`, 글자는 `--text-on-fill`을
+    사용합니다. 디스플레이 배치 상자와 같은 모니터 번호를 고정 너비 숫자로
+    표시하고 아래에 상세 정보를 표시합니다. UI는 디자인 시스템으로 서식을 다시
+    정할 수 있습니다.
+  - 상세 정보는 ProPresenter의 Identify를 따릅니다. Identify는 화면 이름과 출력
+    이름을 기술 정보와 함께 화면 위에 표시합니다(S4 p. 33). 그 모니터로 출력하는
+    화면마다 정사각형을 그려 화면 이름, 해상도, 주사율, 종류, 방식을 표시합니다.
+    한 모니터에 두 번째 정사각형을 표시할 때는 첫 번째 빈 모서리를 사용합니다.
+    배정된 화면이 없는 모니터에는 모니터 이름, 해상도, 주사율을 표시합니다.
+  - 모니터 번호는 열려 있는 방송 화면 캡처 창을 가리지 않습니다. 모니터 가운데에
+    표시하면 캡처 창을 가리는 경우, 위 왼쪽, 위 오른쪽, 아래 왼쪽, 아래 오른쪽
+    순으로 첫 번째 빈 모서리를 찾아 가장자리에서 48 장치 독립 픽셀 안쪽에
+    표시합니다. 빈 모서리가 없으면 해당 모니터에는 번호를 표시하지
+    않습니다(제안).
+  - 번호 표시 중에 다시 누르면 번호를 계속 표시하며 3초를 다시 셉니다. 그사이
+    모니터 또는 캡처 창의 위치가 바뀌었으면 새 위치를 기준으로 다시
+    표시합니다(제안).
+- 출력이 켜져 있고 목표 프레임 속도로 그릴 때는 디자인 시스템의 `ok` 점을 화면
+  행에 표시합니다. 문제(모니터 연결 끊김, 낮은 프레임 속도, 재시작 한도, 08)가
+  있으면 황색 점을 표시합니다. 출력을 끄면 점을 숨깁니다(제안).
+- 장치 속성에서 모니터를 배정합니다. 화면을 모니터 상자로 끌어 놓아도 배정할 수
+  있습니다(제안).
+- 한 모니터에는 전체 화면 출력을 최대 하나 배정합니다. 다른 화면이 사용 중인
+  모니터를 배정하면 이전 화면의 배정을 해제하여 창으로 표시합니다(제안).
+- 조작 창에서 가장 큰 부분을 차지하는 모니터를 조작 모니터로 삼습니다. 조작 창을
+  출력이 덮지 않도록 모든 경로에서 조작 모니터에는 전체 화면 출력을 표시하지
+  않습니다(제안).
+  - 장치 선택기에는 조작 모니터를 표시하지 않습니다. 디스플레이 배치의 해당
+    상자에도 화면을 끌어 놓을 수 없습니다.
+  - 저장한 배정은 그대로 보존합니다. 시작 시 조작 창이 배정된 모니터에 있거나
+    운영자가 조작 창을 그곳으로 옮기면, 모니터 연결이 끊긴 때처럼 출력을 960 x
+    540 창으로 바꿉니다. 황색 표시와 "모니터 2에 컨트롤 창이 있어 창으로 표시
+    중" 도구 설명을 표시합니다(제안). 조작 창이 그 모니터를 벗어나면 같은
+    모니터에서 다시 전체 화면으로 출력합니다.
+- 비어 있거나 다른 화면과 겹치는 이름은 저장하지 않습니다. 필드에 오류 테두리를
+  그리고 도구 설명에 이유를 표시합니다. 필드가 포커스를 잃으면 이전 이름으로
+  돌립니다(제안).
 
-### Output preview
+### 출력 미리보기
 
-- 테스트 화면 shows the pattern on the selected screen and enables its output.
-  The preview follows the live output. A slide, standby, media, or clear
-  replaces the pattern; opening or closing settings leaves it unchanged.
-- The pattern (proposal): the top two thirds hold seven vertical bars at full
-  strength, white, yellow, cyan, green, magenta, red, and blue; the bottom third
-  holds a gray ramp in 11 steps from black to white; a 2 px white border runs
-  around the picture edge, and the screen name and resolution sit in the center
-  in white on black. The pattern is drawn with the screen's 가장자리 여백 and
-  위치 미세 조정 applied, so the border shows where the corrected picture ends.
-  - The output window prints the real pixels it covers as the resolution, for
-    example "3840×2160" for a 4K monitor at 150%, and a 창 follows its window's
-    size. A preview prints the screen name only, since it can't know the
-    output's size.
-  - The pattern covers every layer while the layers keep playing underneath, so
-    the content is back at once. Clears and 되돌리기 don't touch it, only a
-    saved screen can show it, and it never comes back after a restart
-    (proposal).
-  - So a pattern never stays on a projector during a service, the app also hides
-    every pattern when the main window closes, crashes, or reloads, and hides a
-    screen's pattern when its output turns off.
-- The caption shows the target and monitor name ("모니터 2 EPSON 프로젝터"), and
-  the resolution and refresh rate ("1920×1080 60Hz").
+- 테스트 화면은 선택한 화면에 패턴을 표시하고 해당 화면의 출력을 켭니다.
+  미리보기는 현재 출력을 표시합니다. 슬라이드, 대기 화면, 미디어, 지우기
+  동작으로 패턴을 바꿉니다. 환경설정이나 화면 설정 창을 열거나 닫는 동작은
+  패턴을 바꾸지 않습니다.
+- 제안한 패턴은 위쪽 2/3에 흰색, 노란색, 청록색, 녹색, 자홍색, 빨간색, 파란색의
+  세로 막대 7개를 가장 밝게 표시합니다. 아래쪽 1/3에는 검은색부터 흰색까지
+  11단계의 회색을 표시합니다. 그림 둘레에 2 px 흰색 테두리를 그리고, 가운데에
+  화면 이름과 해상도를 검은 바탕 위 흰 글자로 표시합니다. 가장자리 여백과 위치
+  미세 조정을 적용해 그림을 그리므로 테두리에서 보정한 그림의 끝을 확인할 수
+  있습니다.
+  - 출력 창은 자신이 차지하는 실제 픽셀 수를 해상도로 표시합니다. 예를 들어
+    150%로 설정한 4K 모니터는 "3840×2160"을 표시하며 창 방식은 창 크기를
+    따릅니다. 미리보기에는 실제 출력 크기를 알 수 없어 화면 이름만 표시합니다.
+  - 패턴은 모든 레이어를 덮지만 아래 레이어의 재생은 계속되어 콘텐츠를 즉시 다시
+    표시할 수 있습니다. 지우기와 되돌리기는 테스트 패턴에 적용하지 않습니다.
+    저장한 화면에만 표시할 수 있으며 앱을 다시 시작하면 복원하지 않습니다(제안).
+  - 예배 중에 패턴이 프로젝터에 남지 않도록 조작 창을 닫거나 창이 비정상
+    종료되거나 다시 불러오면 모든 패턴을 숨깁니다. 화면 출력을 끄면 해당 화면의
+    패턴을 숨깁니다.
+- 캡션에 대상과 모니터 이름("모니터 2 EPSON 프로젝터"), 해상도와
+  주사율("1920×1080 60Hz")을 표시합니다.
 
-### Screen properties
+### 화면 속성
 
-There is no 절전 막기 row (fixed on while any output is on, 10). 항상 위
-defaults off for every method and can be enabled in the screen's properties.
+절전 막기는 출력이 켜진 동안 항상 적용하는 규칙이므로 별도 행을 두지
+않습니다(10). 항상 위는 어떤 출력 방식이든 기본값이 꺼짐이며 각 화면의 속성에서
+켤 수 있습니다.
 
-| Group              | Row                                   | Control                                                                           | Behavior                                                                                                                                                                                                                                                                    |
-| ------------------ | ------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 화면 (screen)      | 이름 (name)                           | Text field                                                                        | Screen name. Toolbar labels and tooltips use it.                                                                                                                                                                                                                            |
-| 화면               | 종류 (kind)                           | 청중, 무대, or 방송                                                               | The kind decides which elements the 테마 editor offers on the screen (12). A screen that still has its default name (새 청중 화면) takes the default name of its new kind when the kind changes; a name the user typed stays.                                               |
-| 화면               | 찬양 자막 (song captions)             | Segmented: 띠, 글씨만                                                             | Broadcast screens only; defaults to 띠. Changes apply to live output immediately (12).                                                                                                                                                                                      |
-| 화면               | 메시지 스타일 (message style)         | Select: 기본 and each saved 메시지 style by name                                  | How a 메시지 sent to this screen is drawn, whatever the 테마 (12). Default 기본, the built-in style, a band across the top of the screen (03). A 메시지 showing on this screen redraws in the new style at once. Until 메시지 styles can be made, the list holds only 기본. |
-| 출력 (output)      | 방식 (method)                         | 전체 화면, 창, 캡처용 창, NDI                                                     | See 03. Broadcast screens offer NDI and the capture window; NDI is the default.                                                                                                                                                                                             |
-| 출력               | 장치 (device)                         | Select with the monitor name as a detail ("모니터 2 EPSON 프로젝터")              | The monitor for full screen.                                                                                                                                                                                                                                                |
-| 출력               | 해상도 (resolution)                   | Select                                                                            | For full screen, shows the monitor's resolution and can't change (proposal). For the capture window, offers 1920×1080, 1280×720, and 3840×2160 (proposal).                                                                                                                  |
-| 출력               | 주사율 (refresh rate)                 | Read-only value ("60Hz")                                                          |                                                                                                                                                                                                                                                                             |
-| 출력               | 빈 화면 색 (empty color)              | Color swatch and hex field                                                        | Optional `emptyColor` in `screens.json`, as `#RRGGBB`. Defaults to black, or `#00B140` for 캡처용 창. The output and preview use it for empty areas, including picture correction margins. A 테마 screen's 배경색 overrides it for that 테마 (12).                          |
-| 안정성 (stability) | 연결이 끊기면 (when disconnected)     | Select: 창으로 바꾸기 (switch to a window), and turning the output off (proposal) | See 03.                                                                                                                                                                                                                                                                     |
-| 안정성             | 항상 위 (always on top)               | Checkbox                                                                          | Default off. Changes only this output's stacking, without taking focus or moving any window. See 03.                                                                                                                                                                        |
-| 보정 (correction)  | 가장자리 여백 (edge margin)           | Number field (%)                                                                  | See 03.                                                                                                                                                                                                                                                                     |
-| 보정               | 위치 미세 조정 (position fine-tuning) | Two number fields (x, y)                                                          | See 03.                                                                                                                                                                                                                                                                     |
+| 그룹   | 행             | 컨트롤                                             | 동작                                                                                                                                                                                                                                        |
+| ------ | -------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 화면   | 이름           | 텍스트 필드                                        | 화면 이름입니다. 도구 모음과 도구 설명에 사용합니다.                                                                                                                                                                                        |
+| 화면   | 종류           | 청중, 무대 또는 방송                               | 종류에 따라 테마 편집기에서 사용할 수 있는 화면 요소가 달라집니다(12). 기본 이름(새 청중 화면)을 아직 사용 중이면 종류를 바꿀 때 새 종류의 기본 이름으로 바꿉니다. 운영자가 입력한 이름은 유지합니다.                                       |
+| 화면   | 찬양 자막      | 띠 또는 글씨만 선택                                | 방송 화면에만 적용합니다. 기본값은 띠이며 변경하면 현재 출력에 즉시 반영합니다(12).                                                                                                                                                         |
+| 화면   | 메시지 스타일  | 기본 또는 저장한 메시지 스타일 이름으로 선택       | 테마와 관계없이 이 화면으로 보낸 메시지의 모양을 정합니다(12). 기본값인 기본은 화면 위쪽을 가로지르는 띠입니다(03). 이 화면에서 표시 중인 메시지는 새 스타일로 즉시 다시 그립니다. 스타일을 만들 수 있기 전까지는 목록에 기본만 표시합니다. |
+| 출력   | 방식           | 전체 화면, 창, 캡처용 창, NDI                      | 03을 참조합니다. 방송 화면은 NDI와 캡처용 창을 제공하며 기본값은 NDI입니다.                                                                                                                                                                 |
+| 출력   | 장치           | 모니터 이름과 함께 선택("모니터 2 EPSON 프로젝터") | 전체 화면에 사용할 모니터입니다.                                                                                                                                                                                                            |
+| 출력   | 해상도         | 선택                                               | 전체 화면에서는 모니터 해상도를 표시하며 변경할 수 없습니다(제안). 캡처용 창에서는 1920×1080, 1280×720, 3840×2160을 제공합니다(제안).                                                                                                       |
+| 출력   | 주사율         | 읽기 전용 값("60Hz")                               |                                                                                                                                                                                                                                             |
+| 출력   | 빈 화면 색     | 색상 견본과 16진수 필드                            | `screens.json`의 선택 필드 `emptyColor`(예: `#RRGGBB`)입니다. 기본값은 검정색이며 캡처용 창은 `#00B140`입니다. 출력과 미리보기에서 보정 여백을 포함한 빈 영역에 사용합니다. 테마의 해당 화면에 배경색을 지정하면 그 색이 우선합니다(12).    |
+| 안정성 | 연결이 끊기면  | 창으로 바꾸기 또는 출력 끄기(제안)                 | 03을 참조합니다.                                                                                                                                                                                                                            |
+| 안정성 | 항상 위        | 체크박스                                           | 기본값은 꺼짐입니다. 포커스나 창 위치를 바꾸지 않고 해당 출력 창의 쌓임 순서만 바꿉니다. 03을 참조합니다.                                                                                                                                   |
+| 보정   | 가장자리 여백  | 숫자 필드(%)                                       | 03을 참조합니다.                                                                                                                                                                                                                            |
+| 보정   | 위치 미세 조정 | 숫자 필드 두 개(x, y)                              | 03을 참조합니다.                                                                                                                                                                                                                            |
 
-### NDI properties
+### NDI 속성
 
-The 방송 screen offers NDI and 캡처용 창, defaulting to NDI. Its 출력 group
-shows the source name, 1920×1080 resolution, a selectable frame rate (29.97, 30,
-59.94, or 60 fps; default 30), and alpha on. The source name can be edited. The
-하드웨어 가속 checkbox defaults on and restarts the NDI sender when changed. If
-shared textures fail, the sender falls back to the bitmap path with one notice.
-While NDI output is active, 화면 설정 shows its actual acceleration state and,
-when bitmap output is in use, why shared textures are not being used. The
-network interface and NDI group remain later work (09).
+방송 화면은 NDI와 캡처용 창을 제공하며 기본값은 NDI입니다. 출력 그룹에 편집
+가능한 소스 이름, 1920×1080 해상도, 선택 가능한 프레임 속도(29.97, 30, 59.94
+또는 60 fps, 기본값 30), 알파 켜기 상태를 표시합니다. 하드웨어 가속 체크박스는
+기본적으로 선택되어 있으며 바꾸면 NDI 송신기를 다시 시작합니다. 공유 텍스처를
+사용할 수 없으면 알림을 하나 보내고 비트맵 경로로 전환합니다. NDI를 출력하는
+동안 화면 설정에 실제 가속 상태를 표시합니다. 비트맵으로 출력할 때는 공유
+텍스처를 사용하지 않는 이유를 표시합니다. 네트워크 인터페이스와 NDI 그룹은
+나중에 구현합니다(09).
 
-| Group              | Row                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 출력               | 방식: NDI, 소스 이름 (source name, "LOVELIGHT 방송 화면"), 해상도, 프레임 수 (frame rate: 29.97, 30, 59.94, or 60; default 30 fps), 알파 채널 (alpha channel), 미리보기 배경 (preview background: 초록 green, 검정 black, 체크 무늬 checkerboard) |
-| 네트워크 (network) | 보낼 곳 (network interface, "이더넷 192.168.0.12"), NDI 그룹 (NDI group, "public")                                                                                                                                                                |
+| 그룹     | 행                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 출력     | 방식(NDI), 소스 이름("LOVELIGHT 방송 화면"), 해상도, 프레임 수(29.97, 30, 59.94 또는 60, 기본 30 fps), 알파 채널, 미리보기 배경(초록, 검정, 체크 무늬) |
+| 네트워크 | 보낼 곳(네트워크 인터페이스, "이더넷 192.168.0.12"), NDI 그룹("공개")                                                                                  |
 
-The status bar shows the broadcast screen name, NDI, and the selected frame rate
-while sending. The display layout receiver count remains later work.
+상태 표시줄에는 방송 화면 이름, NDI, 전송에 사용하는 프레임 속도를 표시합니다.
+디스플레이 배치의 수신기 수 표시는 나중에 구현합니다.
 
-### Preview background of the 방송 화면
+### 방송 화면의 미리보기 배경
 
-The in-app preview of the 방송 화면 is green by default. The `ScreensNDI` board
-puts the choice of 초록, 검정, and 체크 무늬 in the NDI properties. In version
-1, with the capture window, the preview stays green (proposal).
+앱 안에서 방송 화면을 미리 볼 때 기본 배경은 초록입니다. `ScreensNDI` 보드에
+따르면 NDI 속성에서는 초록, 검정, 체크 무늬를 고를 수 있습니다. 버전 1에서는
+캡처용 창을 사용할 때 미리보기 배경을 초록으로 유지합니다(제안).
 
-Source: `Screens`, `ScreensNDI`, `PropertyRow` README, `Select` README, product
-log version 56.
+출처는 `Screens`, `ScreensNDI`, `PropertyRow` README, `Select` README, 제품 기록
+버전 56입니다.
 
-## The 테마 editor canvas
+## 테마 편집기 캔버스
 
-12 specifies the 테마 workspace: the 테마 list, the 요소 list, the right column
-tabs, and the element properties. This section holds the canvas and color rules
-that editor uses.
+12에서 테마 목록, 요소 목록, 오른쪽 열 탭, 요소 속성으로 구성된 테마 작업 공간을
+정의합니다. 이 절에서는 편집기의 캔버스와 색 규칙을 설명합니다.
 
-### Canvas editing
+### 캔버스 편집
 
-- The canvas is 16:9 (1920 x 1080 reference pixels). The selected element has
-  eight handles. The bottom bar has 격자에 맞추기 (snap to grid), 비율 고정
-  (keep aspect ratio), and the canvas zoom. 화면에 맞춤 has no default key; Ctrl
-  0 resets UI zoom (10; M2 check 1 row 11).
-- Dragging an element moves it. Dragging a handle resizes it. With 비율 고정 on,
-  resizing keeps the aspect ratio. With 격자에 맞추기 on, positions snap to a 20
-  px grid (proposal for the grid size).
-- Moving aligns element edges and centers with the canvas or other elements;
-  resizing aligns the moving edge while preserving its opposite. Smart guides
-  acquire within the design token's 6 viewport CSS pixels, independently of
-  canvas zoom, and take precedence over the grid on their matched axis. Alt
-  temporarily bypasses snapping. At most two one-pixel guide lines appear,
-  disappearing immediately when the gesture ends; guides are never saved or
-  rendered on output.
-- The arrow keys move the selected element 1 px, and Shift with an arrow key
-  moves it 10 px. Delete removes it (proposal).
-- 시계 elements also offer 시계 형식: 24시간 (default) or 12시간. The latter
-  shows 오전/오후 with the 12-hour time, including noon and midnight. It changes
-  only that element's display; the wall clock and other clocks are unaffected.
+- 캔버스는 16:9입니다(기준 픽셀 1920 x 1080). 선택한 요소에는 조절 손잡이 8개를
+  표시합니다. 하단 막대에는 격자에 맞추기, 비율 고정, 캔버스 확대/축소를 둡니다.
+  화면에 맞춤의 기본 키는 없습니다. Ctrl 0은 UI 확대/축소를 초기화합니다(10, M2
+  확인 1의 11행).
+- 요소를 끌면 옮기고 손잡이를 끌면 크기를 바꿉니다. 비율 고정을 켜면 크기를
+  바꿔도 가로세로 비율을 유지합니다. 격자에 맞추기를 켜면 위치를 20 px 격자에
+  맞춥니다(격자 크기는 제안).
+- 요소를 옮길 때 가장자리와 중심을 캔버스 또는 다른 요소와 맞춥니다. 크기를 바꿀
+  때에는 반대쪽을 고정하고 움직이는 가장자리만 맞춥니다. 캔버스 배율과 관계없이
+  디자인 토큰으로 정한 보이는 영역의 6 CSS 픽셀 이내에서 스마트 안내선에 맞추며,
+  같은 축의 격자보다 우선합니다. Alt를 누르면 맞춤을 일시적으로 끕니다. 1픽셀
+  안내선을 최대 2개 표시하며 조작을 끝내면 즉시 지웁니다. 안내선은 저장하거나
+  출력에 그리지 않습니다.
+- 방향키로 선택한 요소를 1 px 옮기고 Shift와 방향키로 10 px 옮깁니다. Delete는
+  선택한 요소를 제거합니다(제안).
+- 시계 요소는 시계 형식으로 24시간(기본값)과 12시간을 제공합니다. 12시간 형식은
+  정오와 자정을 포함해 12시간 값과 오전 또는 오후를 표시합니다. 해당 요소의
+  표시만 바뀌며 벽시계와 다른 시계는 바뀌지 않습니다.
 
-### Color picker
+### 색 선택기
 
-The text color picker opens with the current color. Its color plane and hue,
-saturation and value sliders adjust a preview and hex value. Apply saves the
-chosen color; cancel discards the selection. The hex field also accepts
-`#RRGGBB`, commits on Enter or blur, and discards invalid input on blur.
+텍스트 색 선택기를 현재 색으로 엽니다. 색 평면과 색조, 채도, 명도 슬라이더로
+미리보기와 16진수 값을 조절합니다. 적용은 고른 색을 저장하고 취소는 선택을
+버립니다. 16진수 필드는 `#RRGGBB` 형식도 받습니다. Enter를 누르거나 포커스가
+벗어날 때 값을 적용하며 포커스가 벗어날 때 잘못된 입력은 버립니다.
 
-Source: `StageEditor`, `IconButton` README (비율 고정, 격자에 맞추기),
-`Checkbox` README, 12.
+출처는 `StageEditor`, `IconButton` README(비율 고정, 격자에 맞추기), `Checkbox`
+README, 12입니다.
 
-## 환경설정 window
+## 환경설정 창
 
-- 환경설정 is a separate window with its own title bar ("환경설정") and a close
-  button. It opens from 파일 > 환경설정.
-- The left list has the pages 일반, 출력, 예배 순서, 저장, 이름표, 미디어, 성경,
-  플러그인, 단축키, and 정보. 10 ("환경설정 window") lists the standard pages:
-  their controls, ranges, defaults, stored fields, when changes apply, and
-  tooltips. The 플러그인 page is specified in [15-plugins.md](15-plugins.md).
-- Checkboxes, segmented choices, and selects apply at once and save (`Checkbox`
-  README). 02 lists the stored fields.
-- The 모니터 row on 출력 is a button, 화면 설정…, that opens the 화면 설정
-  window; the monitor of each output is set there.
+- 환경설정은 자체 제목 표시줄("환경설정")과 닫기 버튼을 갖춘 별도 창입니다.
+  파일 > 환경설정에서 엽니다.
+- 왼쪽 목록에는 일반, 출력, 예배 순서, 저장, 이름표, 미디어, 성경, 플러그인,
+  단축키, 정보 페이지가 있습니다. 10("환경설정 창")에 표준 페이지의 컨트롤,
+  범위, 기본값, 저장 필드, 변경 적용 시점, 도구 설명이 나와 있습니다. 플러그인
+  페이지의 명세는 [15-plugins.md](15-plugins.md)에 있습니다.
+- 체크박스, 분할 선택 컨트롤, 선택기의 변경을 즉시 적용하고
+  저장합니다(`Checkbox` README). 저장하는 필드는 02에 있습니다.
+- 출력의 모니터 행에 있는 화면 설정… 버튼을 누르면 화면 설정 창을 엽니다. 그
+  창에서 출력 화면별 모니터를 설정합니다.
 
-Source: `Prefs`, `PropertyRow` README, `MenuBar` README (secondary window title
-bar), `docs/TECH.md` operating rules.
+출처는 `Prefs`, `PropertyRow` README, `MenuBar` README(보조 창 제목 표시줄),
+`docs/TECH.md` 운영 규칙입니다.
 
-예배 순서 > 마지막 슬라이드에서 offers 멈춤 (default) and 다음 항목으로. It
-shares `show.atLastSlide` with 보기 > 이어서 진행; either change is reflected in
-the other at once.
+예배 순서 > 마지막 슬라이드에서는 멈춤(기본값) 또는 다음 항목으로를 선택할 수
+있습니다. 보기 > 이어서 진행과 `show.atLastSlide` 값을 공유합니다. 어느 한
+곳에서 변경해도 다른 곳에 즉시 반영합니다.
 
-The independent `show.continuousGrid` checkbox is off by default and is shared
-with the View menu; it changes the show grid without changing the last-slide
-action (04).
+별도 옵션인 `show.continuousGrid`의 기본값은 꺼짐이며 보기 메뉴와 값을
+공유합니다. 마지막 슬라이드 동작(04)은 그대로 두고 진행 격자만 바꿉니다.
 
-일반 > 화면 확대 is a select with the steps 100% to 200% in 10% steps, kept in
-step with the keys (Ctrl +, Ctrl -, Ctrl 0) and with every other control window.
-The zoom scales control windows; it never changes output rendering. Main applies
-it and stores it in `app.json`.
+일반 > 화면 확대는 100%~200% 범위에서 10% 단위로 선택합니다. 키(Ctrl +, Ctrl -,
+Ctrl 0) 조작 및 다른 모든 조작 창과 같은 값을 사용합니다. 배율은 조작 창에만
+적용하며 출력 렌더링은 바꾸지 않습니다. 메인 프로세스가 배율을 적용하고
+`app.json`에 저장합니다.
 
-## Shortcuts
+## 단축키
 
-Decided on 2026-10-25 (10, "Shortcut system"). Shortcuts follow ProPresenter
-where it has a key or a behavior; where no ProPresenter source was found, 10's
-choice applies. This section describes the 단축키 page; 10 has the rules and the
-full command list.
+단축키는 2026-10-25에 확정했습니다(10의 "단축키 체계"). ProPresenter에 해당 키나
+동작이 있으면 이를 따릅니다. ProPresenter 출처가 없으면 10에서 정한 값을
+적용합니다. 이 절에서는 단축키 페이지를 설명하며 10에 규칙과 전체 명령 목록을
+둡니다.
 
-### The 단축키 page
+### 단축키 페이지
 
-- Header: "단축키" and 모두 기본값으로 (reset all to defaults), which asks in a
-  confirmation dialog because it can't be undone (10).
-- A search field with the placeholder "명령, 키" (command, key), and a filter:
-  전체 (all), 바꾼 것 (changed, with a count), 겹침 (conflicts, with an amber
-  count).
-- An empty list shows 검색 결과 없음 for a nonblank search, otherwise 바꾼
-  단축키 없음 for 바꿈 or 겹친 단축키 없음 for 겹침; Up/Down leave an empty list
-  unchanged.
-- A table with the columns 명령 (command) and 단축키 (shortcut), grouped as in
-  10's command list. Each 그래픽, 매크로, and 타이머 has its own row under its
-  group. Bare letters/digits are reserved for source-slide hot keys, which are
-  edited on that song's particular source slide (05), not in a global 이름표
-  binding group.
-- A bar at the bottom shows the selected command, its default ("기본값 없음", no
-  default), and the buttons 기본값으로 (reset to default) and 지우기 (remove the
-  shortcut). Here 지우기 is the board's label for removing a shortcut, not a
-  clear of the output.
+- 머리글에는 "단축키"와 모두 기본값으로를 표시합니다. 이 동작은 실행 취소할 수
+  없으므로 먼저 확인 대화 상자를 엽니다(10).
+- 검색 필드의 자리 표시자는 "명령, 키"입니다. 전체, 바꾼 것(개수 표시),
+  겹침(황색 개수 표시) 필터를 제공합니다.
+- 검색어와 일치하는 명령이 없으면 검색 결과 없음을 표시합니다. 검색어 없이 바꾼
+  것 또는 겹침을 선택한 경우에는 각각 바꾼 단축키 없음이나 겹친 단축키 없음을
+  표시합니다. 목록이 비어 있으면 Up/Down을 눌러도 바뀌지 않습니다.
+- 10의 명령 목록과 같은 그룹으로 묶은 명령과 단축키 열을 표시합니다. 그래픽,
+  매크로, 타이머는 해당 그룹 아래에 개별 행을 둡니다. 문자와 숫자 키는 각 곡의
+  특정 원본 슬라이드에 지정합니다. 곡의 원본 슬라이드(05)에서 편집하며 이름표별
+  전역 단축키로 지정하지 않습니다.
+- 하단 막대에는 선택한 명령, 기본값("기본값 없음"), 기본값으로 버튼, 지우기
+  버튼을 표시합니다. 이 보드의 지우기 버튼은 단축키 지정을 제거합니다.
 
-### Editing a shortcut
+### 단축키 편집
 
-- Double-clicking a row, or pressing Enter on it, opens the key field
-  (placeholder "키 입력", press keys). The next key combination becomes the
-  shortcut. Esc cancels. Backspace removes the shortcut. The field refuses
-  reserved keys, with the reason in its tooltip (10, "Reserved keys").
-- A shortcut that differs from the default shows its key caps on the selection
-  background.
-- If two commands share a combination, both rows show an amber outline and a
-  warning icon. The icon's tooltip reads "(명령)과 겹침" (conflicts with the
-  command), for example "출력 켜기와 겹침".
-- While a conflict exists, the binding that existed first keeps the key. The
-  other one doesn't run on that key until the operator resolves the conflict
-  (10).
-- Source-slide key conflicts are checked within the song's editor control (05).
-  They are not global command conflicts or conflicts across songs.
+- 행을 두 번 클릭하거나 Enter를 누르면 키 필드를 엽니다(자리 표시자 "키 입력").
+  다음 키 조합을 새 단축키로 지정합니다. Esc는 편집을 취소하고 Backspace는
+  단축키를 제거합니다. 예약된 키는 지정하지 못하며 도구 설명에 이유를
+  표시합니다(10의 "예약된 키" 참조).
+- 기본값에서 바꾼 단축키는 선택 배경에 키캡을 표시합니다.
+- 두 명령이 같은 조합을 쓰면 두 행 모두 황색 테두리와 경고 아이콘을 표시합니다.
+  아이콘의 도구 설명에 "(명령)과 겹침"으로 표시합니다(예: "출력 켜기와 겹침").
+- 충돌 중에는 먼저 지정한 명령이 키를 유지합니다. 운영자가 충돌을 해결할 때까지
+  같은 키로 두 번째 명령을 실행하지 않습니다(10 참조).
+- 원본 슬라이드 단축키 충돌은 같은 곡의 편집기(05)에서 확인합니다. 전역 명령이나
+  다른 곡의 단축키와는 충돌하지 않습니다.
 
-### Where shortcuts work and default keys
+### 단축키가 작동하는 위치 및 기본 키
 
-10 defines them: the focus precedence (which control gets a key first), the
-reserved keys, conflicts, the stored key format, and the full command list with
-default keys.
+10에서는 어느 컨트롤이 먼저 키를 받는지 정하는 포커스 우선순위, 예약된 키, 충돌,
+저장 형식, 기본 키와 전체 명령 목록을 정의합니다.
 
-- The board shows 평상시 as Ctrl 1, 설교 as Alt 2, and 광고 as Alt 3. These are
-  examples of changed shortcuts, and the Ctrl 1 example shows a conflict with
-  출력 켜기.
-- The board also shows a 빠른 실행 group (검은 화면 Ctrl B, 로고 화면 with no
-  shortcut). The app lists each 빠른 실행 item under a 빠른 실행 group, with no
-  default key, so the board's Ctrl B is not a default (10).
+- 보드에 나온 평상시 Ctrl 1, 설교 Alt 2, 광고 Alt 3은 바꾼 단축키의 예입니다.
+  Ctrl 1 예는 출력 켜기와 충돌하는 경우를 보여 줍니다.
+- 보드에는 검은 화면(Ctrl B)과 단축키를 지정하지 않은 로고 화면을 담은 빠른 실행
+  그룹도 있습니다. 앱은 빠른 실행 그룹 아래에 각 빠른 실행 항목을 기본 키 없이
+  나열합니다. 보드에 표시한 Ctrl B는 기본값이 아닙니다(10).
 
-Source: `Shortcuts`, `Prefs`, `KeyCap` README, `SegmentedControl` README (filter
-counts), `ClearButton` README, `Main` decision "단축키", product log (빠른 실행
-shortcuts deferred), 10.
+출처는 `Shortcuts`, `Prefs`, `KeyCap` README, `SegmentedControl` README(필터
+개수), `ClearButton` README, `Main`의 결정 "단축키", 제품 기록(빠른 실행 단축키
+연기), 10입니다.
 
-Each open-file picker remembers the folder of its last selected file across
-restarts. When that folder is unavailable or unset, the picker opens Documents;
-canceling leaves its remembered folder unchanged.
+파일 열기 선택기는 앱을 다시 시작해도 선택기별로 마지막에 선택한 파일의 폴더를
+기억합니다. 해당 폴더에 접근할 수 없거나 저장한 폴더가 없으면 문서 폴더를
+엽니다. 취소하면 저장한 폴더를 바꾸지 않습니다.

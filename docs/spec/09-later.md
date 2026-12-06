@@ -1,140 +1,134 @@
-# 09. Later
+# 09. 향후 기능
 
-This document lists the features that the sources defer past version 1, and the
-hooks that version 1 must leave open so that each feature can come later without
-restructuring. It ends with the ideas that the sources dropped, which aren't
-planned at all.
+출처에서 버전 1 이후로 미룬 기능과, 구조를 바꾸지 않고 나중에 그 기능을 추가할
+수 있도록 버전 1에서 확보할 확장 지점을 정리합니다. 마지막에는 출처에서 제외한
+기능을 정리합니다.
 
-Terms: 슬라이드 (slide), 방송 화면 (broadcast captions), 빠른 실행 (quick
-launch), 매크로 (macro), 라이브러리 (library). See 01.
+용어는 슬라이드, 방송 화면, 빠른 실행, 매크로, 라이브러리입니다. 01을
+참조합니다.
 
-## NDI network controls (later)
+## NDI 네트워크 제어(나중)
 
-The NDI sender for the 방송 화면 is in 03. The network interface, NDI group,
-receiver count in the display layout, and preview background selector remain
-later work. Their saved fields are kept (02 and 06).
+방송 화면의 NDI 송신기는 03에서 다룹니다. 네트워크 인터페이스, NDI 그룹,
+디스플레이 배치의 수신기 수, 미리보기 배경 선택기는 나중에 구현합니다. 해당 저장
+필드는 유지합니다(02, 06).
 
-## PowerPoint import
+## PowerPoint 가져오기
 
-### What it is
+### 개요
 
-- 파일 > 가져오기 > PowerPoint 파일 (PowerPoint file) converts a `.pptx` file
-  into an `.llsong` song, like the text import.
-- The 환경설정 import page already shows the options: 슬라이드 하나 (one slide)
-  → 슬라이드 하나 (one 슬라이드), and 배경 이미지 가져오기 (import background
-  images, off).
-- Sermon slide items such as "설교" (슬라이드 12개) in the board samples may
-  come from this import (open question).
+- 파일 > 가져오기 > PowerPoint 파일은 텍스트 가져오기처럼 `.pptx` 파일을
+  `.llsong` 곡으로 변환합니다.
+- 환경설정의 가져오기 페이지에는 슬라이드 하나 → 슬라이드 하나, 배경 이미지
+  가져오기(꺼짐) 옵션이 이미 표시됩니다.
+- 보드 예시의 "설교"(슬라이드 12개) 같은 설교 슬라이드 항목을 이 기능으로 가져올
+  수 있습니다(미결 사항).
 
-### Hooks version 1 must leave open
+### 버전 1에서 확보할 확장 지점
 
-- Make import formats a registry (`docs/TECH.md`).
-- Keep the import flow independent of the format: read, split, preview dialog,
-  song editor, save with the duplicate title check (see 05). A PowerPoint reader
-  then only adds the read step.
-- In version 1, show the menu item as unavailable (see 01).
+- 가져오기 형식을 레지스트리로 관리합니다(`docs/TECH.md`).
+- 읽기, 분할, 미리보기 대화 상자, 곡 편집기, 제목 중복 확인 후 저장의 흐름을
+  형식과 독립적으로 유지합니다(05 참조). PowerPoint를 지원할 때는 읽기 단계만
+  추가합니다.
+- 버전 1에서는 메뉴 항목을 사용할 수 없는 상태로 표시합니다(01 참조).
 
-Source: product log (2026-10-24: txt and pptx import as converters into
-`.llsong`; version 57 menu entries), `ImportMenu`, `Prefs`.
+출처는 제품 기록(2026-10-24의 txt 및 pptx를 `.llsong`으로 변환하는 가져오기,
+버전 57의 메뉴 항목), `ImportMenu`, `Prefs`입니다.
 
-## Score display
+## 악보 표시
 
-### What it is
+### 개요
 
-- Scores are for the congregation screen, not for musicians. A 슬라이드 shows
-  only as much of the score as the lyrics on that 슬라이드.
-- The method is undecided: images, MusicXML, or other data. The user treats it
-  as a separate axis to keep thinking about.
-- Musician features (chords, transposition, arrangement versions for players)
-  are out of scope.
+- 악보는 연주자가 아닌 청중 화면을 위한 기능입니다. 슬라이드에는 그 슬라이드의
+  가사에 해당하는 부분만 표시합니다.
+- 방식은 미정이며 이미지, MusicXML, 기타 데이터가 후보입니다. 사용자는 이를 별도
+  주제로 계속 검토합니다.
+- 연주자 기능(코드, 조옮김, 연주자용 구성 버전)은 범위에서 제외합니다.
 
-### Hooks version 1 must leave open
+### 버전 1에서 확보할 확장 지점
 
-- Draw each content kind with its own renderer, registered in a content kind
-  registry.
-- Keep unknown song fields, including fields inside each 슬라이드, when you save
-  (see 02).
-- Keep media kinds and importers extensible.
+- 콘텐츠 종류별 렌더러를 콘텐츠 종류 레지스트리에 등록해 각 종류를 그립니다.
+- 저장할 때 슬라이드 내부 필드를 포함해 알 수 없는 곡 필드를 유지합니다(02
+  참조).
+- 미디어 종류와 가져오기 방식을 확장할 수 있게 유지합니다.
 
-Source: product log (2026-10-24: score display deferred past version 1, built so
-it can be added without restructuring), `Main` decision "1차 버전은 가사만",
-`Main` remaining items ("악보 방식"). The backup boards `Sheets` and
-`OutputsSheet` aren't part of this spec.
+출처는 제품 기록(2026-10-24의 악보 표시를 버전 1 이후로 연기하고 구조 변경 없이
+추가할 수 있게 한다는 기록), `Main`의 결정 "1차 버전은 가사만"과 `Main`의 남은
+항목("악보 방식")입니다. 백업 보드 `Sheets`와 `OutputsSheet`는 이 명세에
+포함하지 않습니다.
 
-## Camera input
+## 카메라 입력
 
-### What it is
+### 개요
 
-- The user plans to add camera input later.
-- ProPresenter registers video inputs (USB, Thunderbolt, SDI, NDI, Syphon)
-  app-wide in Preferences > Input (S4 pp. 177 to 180), and uses them in the
-  Media Bin (p. 21), as a slide action (p. 86), as a fill for slide objects (p.
-  61), and on the Video Input layer of a Look (p. 39). The plan is to add
-  cameras the same way.
+- 사용자는 카메라 입력을 나중에 추가할 계획입니다.
+- ProPresenter는 Preferences > Input에서 앱 전체의 영상 입력(USB, Thunderbolt,
+  SDI, NDI, Syphon)을 등록합니다(S4 pp. 177~180). 이를 Media Bin(p. 21),
+  슬라이드 동작(p. 86), 슬라이드 개체의 채우기(p. 61), Look의 Video Input
+  레이어(p. 39)에 사용합니다. 카메라도 같은 방식으로 추가할 계획입니다.
 
-### Hooks version 1 must leave open
+### 버전 1에서 확보할 확장 지점
 
-- Keep room for an app-wide input list next to the screen list (for example, a
-  future `inputs.json`, proposal).
-- Keep media kinds open for a future `"input"` kind (see 02).
-- Keep 매크로 action kinds in a registry, so that "turn on an input" is an
-  addition (see 07).
-- Keep 슬라이드 element and content kinds in a registry.
-- Let the media layer hold a live video source, not only a file.
+- 화면 목록 옆에 앱 전체 입력 목록을 둘 자리를 마련합니다(향후 `inputs.json` 등,
+  제안).
+- 나중에 `"input"` 미디어 종류를 추가할 수 있게 합니다(02 참조).
+- 매크로 동작 종류는 레지스트리에 두어 "입력 켜기"를 추가할 수 있게 합니다(07
+  참조).
+- 슬라이드 요소와 콘텐츠 종류는 레지스트리에 둡니다.
+- 미디어 레이어는 파일과 실시간 영상 소스를 모두 수용할 수 있게 합니다.
 
-Source: product log version 63, `Main` decision "카메라 입력은 나중에", `Main`
-"프로프리젠터와 다른 점", `docs/TECH.md` registries.
+출처는 제품 기록 버전 63, `Main`의 결정 "카메라 입력은 나중에" 및 `Main`의
+"프로프리젠터와 다른 점", `docs/TECH.md`의 레지스트리입니다.
 
-## Cloud or multi-machine use
+## 클라우드 또는 여러 컴퓨터에서 사용
 
-### What it is
+### 개요
 
-No source describes this feature. This section only lists properties of version
-1 that keep the option open.
+이 기능을 설명하는 출처는 없습니다. 향후 이 기능을 추가할 수 있도록 버전 1에서
+갖춘 속성만 나열합니다.
 
-### Properties version 1 already has
+### 버전 1에서 제공하는 속성
 
-- Every object has a UUID ID (see 02).
-- Songs and services are self-contained JSON files that refer to media by ID.
-  File paths exist only in the media list.
-- Every change to the output state is a serializable command that goes through
-  one path in the main process (see 01). The remote control interface (13) sends
-  the same commands; a second machine could too.
-- The song, media, and backup locations are configurable.
+- 모든 개체에는 UUID ID가 있습니다(02 참조).
+- 곡과 예배 순서는 미디어를 ID로 참조하는 독립된 JSON 파일입니다. 파일 경로는
+  미디어 목록에만 저장합니다.
+- 출력 상태 변경은 모두 메인 프로세스의 공통 경로를 지나는 직렬화 가능한
+  명령입니다(01 참조). 원격 제어 인터페이스(13)가 같은 명령을 보내며 다른
+  컴퓨터에서도 보낼 수 있습니다.
+- 곡, 미디어, 백업 위치는 설정할 수 있습니다.
 
-## Lobby screen
+## 로비 화면
 
-- The app doesn't use a lobby screen for now. It has three screens.
-- Hook: keep the screen list as data, and key 테마 screens by screen ID (see
-  12).
+- 현재 앱은 로비 화면을 사용하지 않으며 화면을 세 개 사용합니다.
+- 확장 지점으로 화면 목록을 데이터로 유지하고 테마의 화면은 화면 ID를 키로
+  사용합니다(12 참조).
 
-Source: product log (2026-10-24), `Main` decision "화면 세 개".
+출처는 제품 기록(2026-10-24)과 `Main`의 결정 "화면 세 개"입니다.
 
-## Installer and updates
+## 설치 프로그램 및 업데이트
 
-- `docs/PLAN.md` puts the installer in a later stage. `docs/TECH.md` says the
-  app never updates itself and the user installs new versions by hand.
-- The 환경설정 update page in the board (지금 확인 check now, 자동 확인 check
-  automatically, 채널 channel, 예배 중에는 미루기 postpone during a service)
-  waits until then. Version 1 shows only the current version (see 06, open
-  question).
+- `docs/PLAN.md`는 설치 프로그램을 이후 단계에 배정합니다. `docs/TECH.md`는 앱이
+  스스로 업데이트하지 않고 사용자가 새 버전을 직접 설치한다고 설명합니다.
+- 보드에 있는 환경설정 업데이트 페이지의 지금 확인, 자동 확인, 채널, 예배 중에는
+  미루기도 그때까지 보류합니다. 버전 1은 현재 버전만 표시합니다(06의 미결 사항
+  참조).
 
-## Scheduled 매크로
+## 예약 매크로
 
-- Running a 매크로 at a set time (the clock badge with "10:30") waits until a
-  board shows where to set the time. Version 1 keeps the `schedule` field
-  reserved (see 07, open question).
+- 지정한 시간(시계 배지 "10:30")에 매크로를 실행하는 기능은 시간 설정 위치가
+  보드에 나올 때까지 보류합니다. 버전 1은 `schedule` 필드를 예약해 둡니다(07의
+  미결 사항 참조).
 
-## Dropped ideas (not planned)
+## 채택하지 않은 아이디어
 
-These ideas moved to the backup page of the boards or were replaced. Don't build
-them.
+이 아이디어들은 보드의 백업 페이지로 옮겼거나 다른 방식으로 대체했습니다. 구현
+범위에서 제외합니다.
 
-| Idea                                                                                          | What replaced it                                         | Source                                   |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
-| Cue-then-take output                                                                          | A click outputs at once                                  | product log version 61                   |
-| A service file that also holds screens, 테마, 매크로, and other settings (version 62 "scene") | App-wide settings, a 테마 per item or switched by 매크로 | product log version 63                   |
-| A 다중 레이어 지우기 (Clear Groups) button                                                    | 매크로 with clear actions (see 07)                       | product log 2026-10-24, `Main` decisions |
-| Broadcast streaming and recording                                                             | OBS                                                      | product log 2026-10-23                   |
-| Musician features                                                                             | None (out of scope)                                      | product log 2026-10-24                   |
-| Bible PowerPoint export, TXT export, and styled clipboard copy from Copible                   | LoveLight outputs Bible passages directly                | Bible scope decision, November 9         |
+| 아이디어                                                                  | 대체 방식                                              | 출처                                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------- |
+| 큐에 올린 뒤 출력                                                         | 클릭하면 즉시 출력                                     | 제품 기록 버전 61                   |
+| 화면, 테마, 매크로 등 설정도 보관하는 예배 순서 파일(버전 62 "scene")     | 앱 전체 설정, 항목별 테마 또는 매크로에 의한 테마 전환 | 제품 기록 버전 63                   |
+| 다중 레이어 지우기 버튼                                                   | 지우기 동작을 묶은 매크로(07 참조)                     | 제품 기록 2026-10-24, `Main`의 결정 |
+| 방송 스트리밍 및 녹화                                                     | OBS                                                    | 제품 기록 2026-10-23                |
+| 연주자 기능                                                               | 없음(범위 제외)                                        | 제품 기록 2026-10-24                |
+| Copible의 성경 PowerPoint 내보내기, TXT 내보내기, 서식 있는 클립보드 복사 | LoveLight에서 성경 본문 직접 출력                      | 11월 9일 성경 범위 결정             |

@@ -1,243 +1,243 @@
-# 테마 and 오버레이
+# 테마 및 오버레이
 
-Status: rewritten on November 22 and 23 with the user's model. This file is the
-single source for what a 슬라이드 shows on a screen. 메시지 styles and 그래픽
-keep their own files and behavior.
+11월 22일과 23일에 사용자가 정한 모델을 반영해 다시 작성했습니다. 슬라이드에서
+화면별로 무엇을 표시하는지는 이 문서를 기준으로 합니다. 메시지 스타일과 그래픽은
+각각 자체 파일과 동작을 유지합니다.
 
-## Why
+## 배경
 
-The user's needs (October 30 and November 22):
+10월 30일과 11월 22일에 정한 사용자 요구 사항입니다.
 
-1. Every 슬라이드 can lay out the screens differently, and some show completely
-   different things on each screen.
-2. A theme is the whole frame, as a slide master is in PowerPoint. The 슬라이드
-   only fills it, whatever kind of item it belongs to.
-3. The operator edits a theme freely and sees every value of it in one place.
+1. 슬라이드마다 화면을 다르게 배치할 수 있으며, 화면마다 완전히 다른 콘텐츠를
+   표시할 수도 있습니다.
+2. 테마는 PowerPoint의 슬라이드 마스터처럼 전체 프레임을 정합니다. 항목 종류와
+   관계없이 슬라이드는 그 프레임의 값만 채웁니다.
+3. 운영자는 테마를 자유롭게 편집하고 한 곳에서 모든 값을 볼 수 있습니다.
 
-## The model
+## 모델
 
-- **A 슬라이드 has a 테마.** An item has no 테마 and no background. One item can
-  hold 슬라이드 of different 테마: a 설교 has 설교 제목, 말씀 본문, and 설교
-  제목 슬라이드, and a song has 찬양 제목 and 찬양 가사 슬라이드. A 슬라이드 may
-  also have its own background; otherwise it shows the background of its 테마.
-- **A 테마 has named text boxes.** A named box is a placeholder: the 슬라이드
-  holds its text, and 준비 edits every named box and nothing else of the 테마.
-  Text without a name is fixed and changes only in the 테마 editor. A box can
-  have a default, such as the address of a passage; it shows while the 슬라이드
-  has no text of its own for that box.
-- **Columns.** The list view of the editor has a column for each named box. The
-  operator switches columns on and off there. At first a box the operator types
-  in shows its column, and one that fills itself (주소, 찬송가 장, 미리 보여줄
-  내용) does not. The property panel always shows every box. The grid edits
-  nothing.
-- **Next text.** What the 슬라이드 before one shows as its next text on 무대 is
-  a box that the 테마 makes: a phrase with box names, such as `{본문}` for 말씀
-  본문, `다음 곡: {제목} {(이름표)}` for 찬양 제목,
-  `다음 곡: {제목} {(찬송가)} {(이름표)}` for 찬송가 제목,
-  `다음 순서: 설교 {(제목)}` for 설교 제목, `다음 순서: {제목}` for 타이틀, and
-  `다음 광고: {제목}` for 광고. A missing value is left out with its brackets. A
-  슬라이드 can have its own text instead; clearing that text brings the phrase
-  back. The property panel always shows it. A 슬라이드 can show nothing of the
-  next one: 다음 슬라이드 내용 숨기기 is a check box of the 슬라이드; the 테마
-  has no say in it. A 슬라이드 is made with it off, except the last 슬라이드 of
-  a 말씀 passage and the closing title of a 설교, which are made with it on; the
-  operator can change any of them. Making a passage again sets it once more: on
-  for its last 슬라이드 only. The 테마 of the slide that comes says the phrase,
-  the same wherever that slide stands in its item.
-- **Separate 테마.** 찬양 제목, 찬양 가사, 설교 제목, and 말씀 본문 are four
-  테마. A 테마 has a purpose and is offered only for 슬라이드 of that purpose.
-- **설교 제목 on 방송.** The built-in 설교 제목 테마 runs the title on one line
-  on 방송 (its 제목 text has 한 줄로 잇기 1): a title broken into two lines for
-  청중 shows as one line over the camera, and a title too long for one line
-  wraps by the box width. The title is 80 px under its 50 px 주소, 12.6 px
-  apart, larger than the lyrics (72 px) and smaller than a 타이틀 (88 px).
-- **Hymns.** 찬송가 제목 is a second 테마 for 찬양 제목. Its 슬라이드 says only
-  which hymn it is, and its boxes fill themselves: 찬송가 with the number
-  (새찬송가 91장), and 제목 under it with the title in the hymnal.
-- **Song lines on 방송.** 방송 shows a song's name the same way wherever it
-  shows it: on the title 슬라이드 (전주), on a 슬라이드 without lyrics (간주),
-  and at the end (후주), one line at the lyrics' size: 성부 성자 성령 (새찬송가
-  7장), or the name alone for a song that is not a hymn.
-- **The song band on 방송.** The built-in song 테마 (가사, 곡 제목, 찬송가 제목,
-  and their light versions) put the lyrics on a black band across the bottom of
-  방송 at 90%: lyrics 72 px, 40 px above and below them, so the band is 260 px
-  high.
-- **Title bands on 방송.** The built-in 타이틀 and 설교 제목 테마 put their
-  texts on a black band that fades out at its left and right ends. Its darkest
-  part is 90%, as dark as the song band.
-- **Labels on title 슬라이드.** On 무대 a title 슬라이드 shows its label like a
-  lyrics 슬라이드: (전주) above the title, or in front of it as the 환경설정
-  says.
-- **Not in a 테마.** The clock, timers, and the stage message show at fixed
-  places on 무대, whatever the 슬라이드.
-- **Files.** A 테마 is one JSON file with the layouts of the 청중, 무대, and
-  방송 screens. Default sizes, places, and fonts are in that file. A slide can
-  override the frame, weight, color, size, and alignment of a named text box on
-  청중. Each edited property applies wherever that name is used and the others
-  take their values from the current theme. A `same` chain through 청중 draws
-  the override too. A directly placed 무대 or 방송 layout uses its own values.
-  An overridden frame places the box outside the theme's stack or split. The
-  drawing code has no rule for a kind of item. Built-in 테마 use the same file
-  format.
-- **Filling.** Importing a song, inserting a passage, or adding a notice only
-  says which box of which 테마 gets which text. Sizes and places of an imported
-  file are never taken over.
+- **슬라이드의 테마.** 테마와 배경은 항목에 넣지 않습니다. 항목 하나에 서로 다른
+  테마의 슬라이드를 둘 수 있습니다. 설교는 설교 제목, 말씀 본문, 설교 제목
+  순으로 구성할 수 있고 곡에는 찬양 제목과 찬양 가사 슬라이드가 있습니다.
+  슬라이드에 자체 배경을 둘 수 있습니다. 자체 배경이 없으면 테마의 배경을
+  표시합니다.
+- **테마의 이름 있는 텍스트 상자.** 이름이 있는 상자는 텍스트 자리입니다.
+  슬라이드가 상자의 텍스트를 보관하며 준비에서는 이름이 있는 상자를 모두 편집할
+  수 있습니다. 테마의 나머지 내용은 준비에서 편집하지 않습니다. 이름 없는
+  텍스트는 고정하며 테마 편집기에서만 바꿉니다. 성경 본문의 주소처럼 상자에
+  기본값을 지정할 수 있습니다. 슬라이드가 해당 상자에 자체 텍스트를 넣기 전까지
+  이 값을 표시합니다.
+- **목록의 열.** 편집기의 목록 보기에서는 이름이 있는 상자마다 열을 두며
+  운영자가 각 열을 표시하거나 숨길 수 있습니다. 처음에는 운영자가 직접 입력하는
+  상자의 열을 표시합니다. 값을 자동으로 채우는 상자(주소, 찬송가 장, 미리 보여줄
+  내용)의 열은 숨깁니다. 속성 패널에는 모든 상자를 항상 표시합니다. 격자에서
+  값을 편집하지 않습니다.
+- **다음 텍스트.** 앞 슬라이드의 무대에 표시하는 다음 텍스트는 테마가 만드는
+  상자입니다. 상자 이름을 사용하는 문구로, 말씀 본문의 `{본문}`, 찬양 제목의
+  `다음 곡: {제목} {(이름표)}`, 찬송가 제목의
+  `다음 곡: {제목} {(찬송가)} {(이름표)}`, 설교 제목의
+  `다음 순서: 설교 {(제목)}`, 타이틀의 `다음 순서: {제목}`, 광고의
+  `다음 광고: {제목}`가 그 예입니다. 값이 없으면 괄호까지 생략합니다. 슬라이드에
+  고유한 문구를 지정할 수 있으며 그 문구를 지우면 기본 문구가 돌아옵니다. 속성
+  패널에는 항상 표시합니다. 다음 슬라이드의 내용을 전혀 표시하지 않을 수도
+  있습니다. 다음 슬라이드 내용 숨기기는 슬라이드의 체크박스이며 테마는 이 값에
+  관여하지 않습니다. 말씀 본문의 마지막 슬라이드와 설교의 끝 제목은 켜진 상태로
+  만들고, 그 외 슬라이드는 끈 상태로 만듭니다. 운영자가 모두 바꿀 수 있습니다.
+  본문을 다시 만들면 마지막 슬라이드에만 이 값을 다시 켭니다. 문구는 다음
+  슬라이드의 테마가 결정하며, 해당 슬라이드의 항목 내 위치와 관계없이 같습니다.
+- **쓰임별 테마.** 찬양 제목, 찬양 가사, 설교 제목, 말씀 본문은 각각의 테마
+  4개입니다. 각 테마는 쓰임에 맞는 슬라이드에만 제공합니다.
+- **방송의 설교 제목.** 기본 설교 제목 테마는 방송 화면에서 제목을 한 줄로
+  표시합니다(제목 텍스트의 한 줄로 잇기 1). 청중 화면에서 두 줄로 끊은 제목도
+  카메라 영상 위에서는 한 줄로 표시합니다. 한 줄에 들어가지 않으면 상자 너비에서
+  줄을 바꿉니다. 제목은 80 px로 가사(72 px)보다 크고 타이틀(88 px)보다 작습니다.
+  50 px 주소 아래 12.6 px 간격을 두고 배치합니다.
+- **찬송가.** 찬송가 제목은 찬양 제목 쓰임의 두 번째 테마입니다. 슬라이드에는
+  찬송가가 무엇인지만 지정하며 상자는 자동으로 채웁니다. 찬송가 상자에는
+  번호(새찬송가 91장), 그 아래 제목 상자에는 찬송가 제목을 표시합니다.
+- **방송의 곡 이름.** 방송 화면에서 곡 이름은 어디에서나 같은 형식으로
+  표시합니다. 제목 슬라이드(전주), 가사 없는 슬라이드(간주), 곡 끝(후주)에
+  가사와 같은 크기로 한 줄을 표시합니다. 예를 들어 성부 성자 성령 (새찬송가
+  7장)으로 표시하며, 찬송가가 아닌 곡은 이름만 표시합니다.
+- **방송의 가사 띠.** 기본 곡 테마(가사, 곡 제목, 찬송가 제목과 각각의 라이트
+  버전)는 방송 화면 아래를 가로지르는 불투명도 90% 검은색 띠에 가사를
+  표시합니다. 가사 크기는 72 px이며 위와 아래에 40 px씩 공간을 두어 띠 높이는
+  260 px입니다.
+- **방송의 타이틀 띠.** 기본 타이틀과 설교 제목 테마의 텍스트는 왼쪽과 오른쪽
+  끝에서 서서히 투명해지는 검은색 띠에 배치합니다. 가장 어두운 부분은 가사 띠와
+  같은 불투명도 90%입니다.
+- **제목 슬라이드의 이름표.** 무대 화면에서는 가사 슬라이드와 같은 방식으로 제목
+  슬라이드의 이름표를 표시합니다. (전주) 등을 제목 위에 표시하며, 환경설정에
+  따라 제목 앞에 붙일 수도 있습니다.
+- **테마 밖의 요소.** 시계, 타이머, 무대 메시지는 슬라이드와 관계없이 무대
+  화면의 고정된 위치에 표시합니다.
+- **테마 파일.** 테마는 청중, 무대, 방송 화면의 배치를 담은 JSON 파일
+  하나입니다. 기본 크기, 위치, 글꼴은 그 파일에 기록합니다. 슬라이드는 청중
+  화면에서 이름이 있는 텍스트 상자의 프레임, 글자 두께, 색, 크기, 정렬을
+  재정의할 수 있습니다. 바꾼 속성은 해당 이름을 쓰는 모든 곳에 적용하고 나머지
+  속성에는 현재 테마 값을 씁니다. 청중 화면을 거치는 `same` 연결에서도 재정의한
+  값을 그립니다. 무대나 방송 화면에 직접 배치한 경우에는 각 배치의 자체 값을
+  사용합니다. 프레임을 재정의하면 상자를 테마 스택이나 분할 영역의 밖에
+  배치합니다. 렌더링 코드에는 항목 종류별 규칙을 두지 않습니다. 기본 제공 테마도
+  같은 파일 형식입니다.
+- **값 채우기.** 곡 가져오기, 본문 삽입, 광고 추가에서는 어떤 테마의 어느 상자에
+  어떤 텍스트를 넣을지만 정합니다. 가져온 파일의 크기와 위치는 사용하지
+  않습니다.
 
-## Concepts
+## 개념
 
-- A 테마 sets all three screens at once: 청중 화면, 무대 화면, and 방송 화면.
-  Each screen of it has one mode: 직접 배치 (its own elements), `<화면>과 동일`
-  (a live link to another screen of the 테마), or 비움 (nothing; the screen
-  shows its 빈 화면 색). Screens of one kind show the same layout; a screen that
-  must differ has its own in `others`.
-- A 테마 has a purpose (쓰임): 찬양 제목, 찬양 가사, 설교 제목, 말씀 본문, 광고,
-  타이틀, 사도신경과 주기도문, 예배 준비, 대기 화면, 빈 슬라이드, 이미지, 영상.
-  A 슬라이드 offers the 테마 of its purpose. The operator picks which 테마 a new
-  슬라이드 of a purpose gets.
-- A canvas is 1920 x 1080 reference pixels. Every size and position is in
-  reference pixels and scales to the screen.
-- The editor fits that canvas to a measurement area independent of its
-  scrollbars. Selecting an element, dragging, typing, or editing a property
-  keeps the canvas size and position.
+- 테마는 청중 화면, 무대 화면 및 방송 화면의 세 가지 화면을 동시에 설정합니다.
+  각 화면에는 직접 배치(자체 요소), `<화면>과 동일`(테마의 다른 화면에 대한
+  라이브 링크) 또는 비움(아무 것도 없음, 화면에 빈 화면 색이 표시됨) 중 하나의
+  모드가 있습니다. 한 종류의 화면은 동일한 레이아웃을 보여 줍니다. `others`에는
+  달라야 하는 화면이 있습니다.
+- 테마에는 쓰임이 있습니다. 찬양 제목, 찬양 가사, 설교 제목, 말씀 본문, 광고,
+  타이틀, 사도신경과 주기도문, 예배 준비, 대기 화면, 빈 슬라이드, 이미지,
+  영상입니다. 슬라이드에는 쓰임에 맞는 테마를 제공합니다. 운영자는 각 쓰임의 새
+  슬라이드에 적용할 테마를 선택합니다.
+- 캔버스는 1920 x 1080 참조 픽셀입니다. 모든 크기와 위치는 참조 픽셀 단위이며
+  화면 크기에 맞춰 조정됩니다.
+- 편집기는 해당 캔버스를 스크롤 막대와 별개로 측정 영역에 맞춥니다. 요소를
+  선택하고 속성을 끌거나 입력하거나 편집하면 캔버스 크기와 위치가 유지됩니다.
 
-## Elements
+## 요소
 
-| Element          | What it shows                                                                                                     | Per screen |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
-| 글               | A text made of named boxes, values, and fixed words. The first of its templates that has any of its values shows. | Several    |
-| 미리 보여줄 내용 | What the next 슬라이드 lets this one show                                                                         | One        |
-| 이미지           | A fixed picture: a user image or one of the app's                                                                 | Several    |
-| 사각형           | A rectangle with a fill, a border, a radius, and a shadow                                                         | Several    |
-| 배경             | The background of the 슬라이드, or of the 테마                                                                    | One        |
+| 요소             | 그것이 보여주는 것                                                                              | 화면당 |
+| ---------------- | ----------------------------------------------------------------------------------------------- | ------ |
+| 글               | 명명된 상자, 값 및 고정 단어로 구성된 텍스트입니다. 해당 값이 있는 첫 번째 템플릿이 표시됩니다. | 여러   |
+| 미리 보여줄 내용 | 다음 슬라이드가 보여주는 것                                                                     | 하나   |
+| 이미지           | 고정된 사진: 사용자 이미지 또는 앱의 이미지 중 하나                                             | 여러   |
+| 사각형           | 채우기, 테두리, 반경 및 그림자가 있는 직사각형                                                  | 여러   |
+| 배경             | 슬라이드 또는 테마의 배경                                                                       | 하나   |
 
-- A template names boxes and values in braces: `{제목}`, `{본문}`. A value can
-  be put in brackets: `{(이름표)}` shows (전주). The operator puts a value in
-  with 값 넣기 (+) beside the template, which offers each value as it is and
-  under 괄호로 감싸기. A missing value is left out together with its brackets
-  and one space beside it: `다음 곡: {제목} {(찬송가)} {(이름표)}` shows 다음
-  곡: 성부 성자 성령 (새찬송가 7장) when there is no 이름표. Brackets typed
-  outside the braces are plain text and always show. The values the app fills in
-  are 번호, 항목 이름, 구절, 곡 제목 (the song's name without its hymn number),
-  찬송가 장 and 찬송가 제목 (on every 슬라이드 of a song that is a hymn),
-  이름표, and 새 이름표 (only where the label changes).
-- A 글 and 미리 보여줄 내용 can have more templates, shown as 없으면 rows under
-  the first: one is used when every value of the ones above is missing, such as
-  the (없음) of an empty 슬라이드 on 무대. A template without values always
-  shows. A 글 can have a color for these.
-- **무대 is built like 청중.** Each screen draws its own 글 at the size its 테마
-  gives; no screen takes sizes from another. In the app's 테마 each 무대 글 has
-  the frame width and height, size, line height, and wrapping of the 청중 글 it
-  shows, so it breaks and shrinks where 청중 does. Its place and its look (font,
-  weight, letter spacing) are its own: 무대 keeps a plain, easy read, so 타이틀
-  is not letter spaced there. An operator who changes 청중 changes 무대 too. A
-  label has the size of the 글 it labels.
-- **Fit.** A text is drawn at its size, or at the first of its listed sizes that
-  fits, and shrinks to its smallest size. 크기 단계 keeps what is typed largest
-  first, each size once, only font sizes, and at most 8. It can keep its typed
-  rows while it shrinks, take at most some rows, and be sized together with
-  every 슬라이드 of the item that has the same 테마.
-- **Stacks.** Texts of a stack stand one under another around a place, so a
-  title without a subtitle stays centered.
-- **Splits.** A split puts 미리 보여줄 내용 under the 슬라이드's own text. The
-  슬라이드's own text takes the size its frame gives it, as anywhere; 미리
-  보여줄 내용 takes the room left and gets smaller first, down to its smallest
-  size. Only then does the 슬라이드's own text get smaller. Neither is ever
-  drawn over the other.
-- A 사각형 can reach around texts, or stand a distance above or below them.
-- 메시지 and 그래픽 are not elements. They draw above the 테마 on the screens
-  they were sent to, in the order 그래픽, 메시지.
+- 템플릿 이름 상자와 중괄호 안의 값: `{제목}`, `{본문}`. 값은 대괄호 안에 넣을
+  수 있습니다. `{(이름표)}`는 (전주)를 표시합니다. 운영자는 템플릿 옆에 값
+  넣기(+)로 값을 넣어서 괄호로 감싸기 아래의 각 값을 그대로 제공합니다. 누락된
+  값은 대괄호 및 그 옆에 공백 하나와 함께 생략됩니다. 이름표가 없으면
+  `다음 곡: {제목} {(찬송가)} {(이름표)}`는 다음 곡: 성부 성자 성령 (새찬송가
+  7장)를 표시합니다. 중괄호 외부에 입력된 대괄호는 일반 텍스트이며 항상
+  표시됩니다. 앱이 채우는 값은 번호, 항목 이름, 구절, 곡 제목(찬송가 번호가 없는
+  곡 이름), 찬송가 장 및 찬송가 제목(찬송가인 곡의 모든 슬라이드), 이름표 및 새
+  이름표입니다. (이름표가 변경되는 경우에만)
+- 글과 미리 보여줄 내용에는 첫 템플릿 아래에 없으면 행으로 대체 템플릿을 더 둘
+  수 있습니다. 앞 템플릿에서 쓸 값이 하나도 없으면 다음 템플릿을 적용합니다.
+  예를 들어 무대 화면의 빈 슬라이드에서는 (없음)을 표시합니다. 값을 쓰지 않는
+  템플릿은 항상 표시합니다. 글 요소는 대체 템플릿의 색을 지정할 수 있습니다.
+- **무대와 청중의 글 배치.** 화면마다 자기 테마가 정한 크기로 글을 그립니다.
+  다른 화면의 크기를 가져오지 않습니다. 기본 제공 테마는 무대의 글에 해당 청중
+  화면 글과 같은 프레임 너비와 높이, 글자 크기, 줄 높이, 줄바꿈을 지정합니다.
+  따라서 같은 곳에서 줄을 바꾸고 같은 조건에서 글자를 줄입니다. 위치와 글꼴,
+  글자 두께, 자간은 무대에 따로 지정합니다. 무대의 타이틀은 읽기 쉽도록 자간을
+  늘리지 않습니다. 운영자가 청중 화면을 바꾸면 무대 화면에도 바뀐 값을
+  반영합니다. 이름표의 크기는 대상 글의 크기를 따릅니다.
+- **맞춤.** 텍스트는 해당 크기로 그려지거나 나열된 크기 중 첫 번째 크기로
+  그려지고 가장 작은 크기로 줄어듭니다. 크기 단계는 가장 큰 내용을 먼저 입력하고
+  각 크기를 한 번 유지하며 글꼴 크기만 유지하며 최대 8를 유지합니다. 축소되는
+  동안 입력된 행을 유지하고, 최대 일부 행을 취하고, 동일한 테마를 가진 항목의
+  모든 슬라이드와 함께 크기를 조정할 수 있습니다.
+- **스택.** 스택의 텍스트는 한 장소를 중심으로 서로 아래에 위치하므로 부제가
+  없는 제목은 중앙에 유지됩니다.
+- **분할.** 미리 보여줄 내용은 슬라이드 자체 텍스트 아래에 배치합니다. 자체
+  텍스트는 다른 배치와 같이 프레임 크기를 기준으로 그립니다. 미리 보여줄 내용은
+  남는 공간에 배치하고, 공간이 부족하면 먼저 해당 텍스트를 최소 크기까지
+  줄입니다. 그래도 공간이 부족할 때에만 슬라이드 자체 텍스트를 줄입니다. 두
+  텍스트가 겹치지 않게 그립니다.
+- 사각형는 텍스트 주위에 도달하거나 텍스트 위 또는 아래에 거리를 두고 설 수
+  있습니다.
+- 메시지 및 그래픽은 요소가 아닙니다. 이 키는 전송된 화면의 테마 위에 그래픽,
+  메시지 순서로 그립니다.
 
-### Limits
+### 한도
 
-- At most 12 boxes in a 테마, 40 elements on a screen, 6 templates of 4,000
-  characters in a text, 4 stacks, 4 splits, and 6 stops in a gradient.
-- No rotation, masks, or blend modes.
+- 테마의 최대 12 상자, 화면의 40 요소, 텍스트의 4,000 문자로 구성된 6 템플릿, 4
+  스택, 4 분할 및 6가 그라디언트에서 중지됩니다.
+- 회전, 마스크 또는 블렌드 모드가 없습니다.
 
-## Which 테마 applies
+## 적용할 테마
 
-- A 슬라이드 is drawn with the 테마 it names.
-- When that 테마 is gone, the first built-in 테마 that has a box for each text
-  of the 슬라이드 draws it; a 슬라이드 without texts is drawn as a 빈 슬라이드.
-- **No live 테마 choice.** 준비 sets each item's 테마; there is no toolbar 테마
-  button, no 출력 > 테마 menu, no 매크로 action and no shortcut that changes the
-  live 테마.
-- Edits to the live 테마 reach the output when the editor saves them.
+- 슬라이드는 이름이 지정된 테마로 그려집니다.
+- 해당 테마가 사라지면 슬라이드의 각 텍스트에 대한 상자가 있는 첫 번째 내장
+  테마가 이를 그립니다. 텍스트가 없는 슬라이드는 빈 슬라이드로 그려집니다.
+- **라이브 테마 선택이 없습니다.** 준비는 각 항목의 테마를 설정합니다. 도구 모음
+  테마 버튼, 출력 > 테마 메뉴, 매크로 동작 및 라이브 테마를 변경하는 단축키가
+  없습니다.
+- 라이브 테마에 대한 편집 내용은 편집자가 저장할 때 출력에 도달합니다.
 
-## Drawing a screen
+## 화면 그리기
 
-1. Resolve the mode of the screen in the 테마.
-2. In 직접 배치, draw the elements from the bottom of the list to the top.
-3. Draw the 오버레이, 그래픽, and 메시지 above them.
-4. On 무대, draw the clock and the timer, and the stage message in front of
-   everything.
+1. 테마에서 화면 모드를 해결합니다.
+2. 직접 배치에서는 목록의 맨 아래부터 맨 위로 요소를 그립니다.
+3. 그 위에 오버레이, 그래픽, 메시지를 그립니다.
+4. 무대에 시계와 타이머, 그리고 무대 메시지를 모든 것 앞에 그려봅니다.
 
-지우기 가사 empties every text of the 슬라이드, 지우기 미디어 its background,
-and 지우기 모두 both. Fixed words, pictures, and shapes of the 테마 stay.
+지우기 가사는 슬라이드, 지우기 미디어 배경 및 지우기 모두 모두의 모든 텍스트를
+비웁니다. 테마 스테이의 단어, 그림, 모양을 수정했습니다.
 
-A thumbnail and a preview are the 슬라이드 drawn by the same code as the output.
+썸네일과 미리보기는 출력과 동일한 코드로 그려진 슬라이드입니다.
 
-### Stage
+### 무대
 
-- The clock is at the top left, in hours, minutes, and seconds. The timer chosen
-  in the 무대 panel is under it.
-- The stage message is one row on a red band along the bottom. A message longer
-  than the band flows to the left and comes in again. A line break becomes a
-  space.
-- A label shows in the theme's label box, on a row of its own above the lyrics.
-  No setting moves or hides it; a theme without a label box shows none.
+- 시계는 왼쪽 상단에 시, 분, 초 단위로 표시됩니다. 무대 패널에서 선택한 타이머가
+  그 아래에 있습니다.
+- 무대 메시지는 하단의 빨간색 띠에 한 줄로 표시됩니다. 띠보다 긴 메시지가
+  왼쪽으로 흘러 다시 들어옵니다. 줄 바꿈은 공백이 됩니다.
+- 이름표는 테마의 이름표 상자에 가사 위에 한 줄씩 표시됩니다. 어떤 설정도
+  이동하거나 숨기지 않습니다. 이름표 상자가 없는 테마에는 없음이 표시됩니다.
 
-### Empty screens
+### 빈 화면
 
-- Each screen has one 빈 화면 색, set in the 화면 설정 window: black by default,
-  and `chroma` green on 방송 화면 when its method is the capture window.
-- A screen in 비움 shows its 빈 화면 색.
-- The background of a 슬라이드 or a 테마 is 없음, 단색, 그라데이션, or a media
-  file. A picture or video can be fitted (채우기, 맞추기, 늘리기) and has a size
-  from 10 to 400 percent and a place from -100 to 100 percent of the screen.
-- One rule places a picture: the nearest owner decides its fit and place. A
-  slide's background uses its own 배경 위치, or else the fit of the theme's
-  background box. Media the operator shows by itself uses its 미디어 속성 (맞춤,
-  크기, 위치), or else 채우기 on the whole screen; the theme's fit doesn't
-  change it.
-- A gradient is linear, with a clockwise angle from 0 to 359 degrees: 0 runs
-  left to right, 90 top to bottom, and 135 top-right to bottom-left. It uses the
-  screen rectangle's projected gradient line, including its aspect ratio. A
-  사각형's gradient fill reads its angle the same way, from 0 to 359; a new one
-  runs left to right.
-- A gradient has 2 to 4 colors at nondecreasing positions from 0 to 100 percent.
-  Equal positions create a hard edge. Its 화면 properties show preset picture
-  tiles, 각도, and a full-width left-to-right stop bar. New gradients start from
-  청록. Presets are hidden for 화면 기본 and 단색.
-- A preset replaces angle and stops in one undo step and selects the first stop.
-  Its tile is selected only while those visible values match. The list lives in
-  one core constant, in the palette order below.
-- A handle selects one stop; only its 색 swatch/hex, 위치 percentage and delete
-  button appear below the bar. Dragging moves it across neighbors, updates the
-  preview and position immediately, and makes one undo step. Position fields
-  also allow crossing neighbors; color identity follows the moved stop.
-- Clicking empty track adds and selects a stop at that position, sampled with
-  the output's OKLCH interpolation and native sRGB conversion. Addition stops at
-  four colors; deletion stops at two. Delete or Backspace removes a focused
-  handle. Left/Right move it by 1 percent, or 10 with Shift. Handles are
-  focusable and named with their ordinal and position, such as 색 1, 36 %.
-- Changes use the same undo, redo, save and leave-draft behavior as element
-  properties. Read-only and linked layouts retain their existing edit guards.
-- Every gradient uses OKLCH with the shorter hue path, as defined by
-  [CSS Color 4](https://www.w3.org/TR/css-color/#interpolation); there is no
-  mixing selector. Neutral and near-neutral endpoints (RGB channel spread at
-  most 2 levels) borrow the adjacent endpoint's hue. The same renderer paints
-  editor canvases, thumbnails and outputs, with a static, low-amplitude noise
-  tile over the gradient to reduce projector banding. Solid colors remain
-  untextured. A gradient is not treated as a uniform chroma-key background for
-  message bands.
+- 각 화면에는 하나의 빈 화면 색이 있으며 화면 설정 창에 설정되어 있습니다.
+  기본적으로 검은색이고 메서드가 캡처 창인 경우 방송 화면에 `chroma` 녹색이
+  있습니다.
+- 비움의 화면에는 빈 화면 색이 표시됩니다.
+- 슬라이드 또는 테마의 배경은 없음, 단색, 그라데이션 또는 미디어 파일입니다.
+  사진이나 비디오를 장착할 수 있으며(채우기, 맞추기, 늘리기) 크기는 10에서 400
+  퍼센트까지이고 위치는 화면의 -100에서 100 퍼센트까지입니다.
+- 그림을 배치하는 한 가지 규칙은 가장 가까운 소유자가 그림의 적합성과 위치를
+  결정한다는 것입니다. 슬라이드의 배경은 자체 배경 위치를 사용하거나 테마의 배경
+  상자에 맞는 것을 사용합니다. 운영자가 표시하는 미디어는 자체적으로 미디어
+  속성(맞춤, 크기, 위치)를 사용하거나 전체 화면에서 채우기를 사용합니다. 테마의
+  핏은 변하지 않습니다.
+- 그라데이션은 선형이며 시계 방향 각도는 0에서 359도입니다. 0는 왼쪽에서
+  오른쪽으로, 90는 위에서 아래로, 135는 오른쪽 위에서 왼쪽 아래로 진행됩니다.
+  종횡비를 포함하여 화면 직사각형의 투영된 그라데이션 선을 사용합니다. 사각형의
+  그래디언트 채우기는 0에서 359까지 동일한 방식으로 각도를 읽습니다. 새로운 것은
+  왼쪽에서 오른쪽으로 움직입니다.
+- 그라데이션에는 0에서 100%까지 감소하지 않는 위치에 2부터 4까지의 색상이
+  있습니다. 동일한 위치는 단단한 가장자리를 만듭니다. 화면 속성에는 미리 설정된
+  그림 타일, 각도 및 전체 너비 왼쪽에서 오른쪽 정지 표시줄이 표시됩니다. 새로운
+  그라데이션은 청록에서 시작됩니다. 화면 기본 및 단색에 대한 사전 설정은 숨겨져
+  있습니다.
+- 사전 설정은 각도를 대체하고 한 번의 실행 취소 단계에서 중지하고 첫 번째 중지를
+  선택합니다. 해당 타일은 표시되는 값이 일치하는 동안에만 선택됩니다. 목록은
+  아래 팔레트 순서에 따라 하나의 핵심 상수로 표시됩니다.
+- 핸들은 한 정거장을 선택합니다. 색 견본/16진수, 위치 백분율 및 삭제 버튼만 막대
+  아래에 나타납니다. 드래그하면 이웃 간에 이동하고 미리보기와 위치가 즉시
+  업데이트되며 실행 취소 단계가 한 번 수행됩니다. 위치 필드는 이웃 교차도
+  허용합니다. 색상 아이덴티티는 이동된 정지점을 따릅니다.
+- 빈 트랙을 클릭하면 해당 위치에 정지점이 추가되고 선택되며 출력의 OKLCH 보간 및
+  기본 sRGB 변환으로 샘플링됩니다. 추가는 4가지 색상에서 중지됩니다. 삭제는
+  2에서 중지됩니다. 삭제 또는 Backspace는 포커스가 있는 핸들을 제거합니다.
+  왼쪽/오른쪽으로 1 퍼센트로 이동하거나 Shift를 사용하여 10로 이동합니다. 핸들은
+  초점을 맞출 수 있으며 색 1, 36 %와 같이 서수와 위치로 이름이 지정됩니다.
+- 변경 사항은 요소 속성과 동일한 실행 취소, 다시 실행, 저장 및 초안 남기기
+  동작을 사용합니다. 읽기 전용 및 링크된 레이아웃은 기존 편집 가드를 유지합니다.
+- 모든 그래디언트는
+  [CSS Color 4](https://www.w3.org/TR/css-color/#interpolation)에 정의된 대로 더
+  짧은 색조 경로의 OKLCH를 사용합니다. 믹싱 선택기가 없습니다. 중립 및 중립에
+  가까운 끝점(대부분의 2 수준에서 확산되는 RGB 채널)은 인접한 끝점의 색상을
+  차용합니다. 동일한 렌더러는 프로젝터 밴딩을 줄이기 위해 그라디언트 위에 정적,
+  낮은 진폭 노이즈 타일을 사용하여 편집기 캔버스, 축소판 및 출력을 그립니다.
+  단색은 질감이 없는 상태로 유지됩니다. 그라데이션은 메시지 띠의 균일한 크로마키
+  배경으로 처리되지 않습니다.
 
-The gradient preset list uses angle 135 and these exact stops, in the order
-below. The first eight are the church palette, followed by the extra choices.
-밝은 초록 preserves the deck's 36/67 stops. 어두운 초록 is the former 연초록;
-its stops and position in the list stay unchanged. Themes store gradient values,
-not preset names or indices, so the rename does not change existing themes.
+그라디언트 사전 설정 목록은 아래 순서대로 각도 135와 이러한 정확한 정지점을
+사용합니다. 처음 8개는 교회 팔레트이고 그 다음에는 추가 선택사항이 있습니다.
+밝은 초록는 데크의 36/67 정지를 유지합니다. 어두운 초록는 이전 연초록입니다.
+목록의 정류장과 위치는 변경되지 않습니다. 테마는 사전 설정된 이름이나 인덱스가
+아닌 그라데이션 값을 저장하므로 이름을 바꿔도 기존 테마가 변경되지 않습니다.
 
-| Name        | Stops (percent, hex)                |
+| 이름        | 정지점(퍼센트, 16진수)              |
 | ----------- | ----------------------------------- |
 | 청록        | 0 #002E38, 100 #00768C              |
 | 적갈        | 0 #3A0000, 50 #5A2500, 100 #7A4900  |
@@ -260,138 +260,134 @@ not preset names or indices, so the rename does not change existing themes.
 | 오로라      | 15 #0A2433, 55 #1F5E4A, 95 #4A2F78  |
 | 밝은 초록   | 36 #7A9F5A, 67 #30A26A              |
 
-### Transitions
+### 전환
 
-- A 슬라이드 has its own transition; one without cuts. 환경설정 > 준비 sets the
-  transition of a new 슬라이드 per purpose (10).
-- A transition is of two whole pictures: the screen as it is and the screen as
-  it will be. The next picture is drawn out of sight and shown when it is ready.
-- A picture or video from the 미디어 panel that takes the 슬라이드's place is
-  drawn out of sight the same way and cuts in when it is ready, so the lyrics
-  leave in the frame it comes in: 무대 never shows black and 청중 never shows
-  the background without its lyrics in between: nothing may flash.
-- Leaving a 슬라이드 ends a transition that still runs: the one it was going to
-  shows whole, and the next transition starts from it. Showing the same 슬라이드
-  again ends its transition too.
-- Previews in 준비, the song editor, and the 테마 workspace change without one.
+- 슬라이드에는 자체 전환이 있습니다. 상처 하나 없는 것. 환경설정 > 준비는 목적에
+  따라 새로운 슬라이드(10)의 전환을 설정합니다.
+- 전환은 두 개의 전체 그림, 즉 현재의 화면과 앞으로의 화면으로 구성됩니다. 다음
+  그림은 보이지 않게 그려지고 준비가 되면 표시됩니다.
+- 슬라이드의 자리를 차지하는 미디어 패널의 사진이나 비디오는 같은 방식으로 눈에
+  띄지 않게 그려지고 준비가 되면 잘립니다. 따라서 가사는 들어오는 프레임에
+  남습니다. 무대는 결코 검은색으로 표시되지 않으며 청중은 가사가 없는 배경을
+  절대 표시하지 않습니다. 그 사이에는 아무것도 깜박일 수 없습니다.
+- 슬라이드를 떠나면 여전히 실행 중인 전환이 종료됩니다. 전체를 표시하려고 했던
+  전환이 종료되고 다음 전환이 여기에서 시작됩니다. 동일한 슬라이드를 다시
+  표시하면 전환도 종료됩니다.
+- 준비의 미리보기, 곡 편집기 및 테마 작업 공간은 하나도 없이 변경됩니다.
 
-### What is missing
+### 제외 사항
 
-- A missing font draws in Pretendard. A missing picture draws nothing in its
-  element and is reported once (08).
-- Built-in 테마 are part of the app, so a broken or missing file never blanks a
-  screen.
+- 누락된 글꼴이 Pretendard에 그려집니다. 누락된 그림은 해당 요소에 아무 것도
+  그리지 않으며 한 번만 보고됩니다(08).
+- 내장된 테마는 앱의 일부이므로 파일이 깨지거나 없어도 화면이 꺼지지 않습니다.
 
-## The 테마 editor
+## 테마 편집기
 
-- **Left column:** the 테마 list, and below it 요소, the elements of the current
-  screen, front first. Drag a row to reorder it. `+` adds an element.
-- **Center:** the canvas of the current screen. Drag to move, drag a handle to
-  size. Dragging one text of a stack or a split moves the stack or that part of
-  the split. A bar holds 격자에 맞추기, 비율 고정, and the zoom.
-- **Right column:** the three screens small on top, then the properties of what
-  is selected: an element, or the 테마 itself (쓰임, 다음 테마, the boxes, 다음
-  글, 배경) and the current screen (mode, 바탕).
-- Named boxes are made, renamed, ordered, and removed there. A new name is put
-  into every template that shows the box. The names of the boxes the app fills
-  can't change, because code puts texts into them by name.
-- Ctrl C and Ctrl V copy elements between screens and 테마. Ctrl Z and Ctrl Y
-  step through the unsaved edits.
-- **Saving.** Edits change a working copy. 저장 (Ctrl S) asks before it
-  overwrites the 테마 and says how many 예배 순서 항목 use it; 다른 이름으로
-  저장… (Ctrl Shift S) makes a new one. Leaving with unsaved edits asks 저장,
-  저장 안 함, or 취소.
-- **The list.** 새 테마 asks for the purpose and copies the 테마 new 슬라이드 of
-  that purpose get. 복제, 이름 바꾸기, 기본으로 지정, and dragging write at
-  once. A 테마 of the app can't be deleted; after a change it offers 처음으로
-  되돌리기.
+- **왼쪽 열:**는 테마 목록이고 그 아래에는 현재 화면의 요소인 요소가 앞부분부터
+  표시됩니다. 행을 드래그하여 재정렬하세요. `+`는 요소를 추가합니다.
+- **가운데.** 현재 화면의 캔버스입니다. 드래그하여 이동하고, 핸들을 드래그하여
+  크기를 조정하세요. 스택이나 분할의 텍스트 하나를 드래그하면 스택이나 분할의
+  해당 부분이 이동됩니다. 막대에는 격자에 맞추기, 비율 고정 및 줌이 들어
+  있습니다.
+- **오른쪽 열:** 상단에 세 개의 작은 화면이 있고 선택한 속성: 요소 또는 테마
+  자체(쓰임, 다음 테마, 상자, 다음 글, 배경) 및 현재 화면(모드, 바탕)이
+  표시됩니다.
+- 이름이 지정된 상자가 만들어지고, 이름이 바뀌고, 순서를 바꾸고, 제거됩니다.
+  상자를 표시하는 모든 템플릿에 새 이름이 입력됩니다. 코드가 이름별로 텍스트를
+  입력하기 때문에 앱이 채우는 상자의 이름은 변경할 수 없습니다.
+- Ctrl C 및 Ctrl V는 화면과 테마 간에 요소를 복사합니다. Ctrl Z 및 Ctrl Y는
+  저장되지 않은 편집 내용을 단계별로 진행합니다.
+- **저장.** 편집 작업 복사본을 변경합니다. 저장(Ctrl S)는 테마를 덮어쓰기 전에
+  묻고 이를 사용하는 예배 순서 항목 수를 알려줍니다. 다른 이름으로 저장…(Ctrl
+  Shift S)가 새로 만듭니다. 저장하지 않은 편집 내용을 남기고 나가면 저장, 저장
+  안 함 또는 취소가 묻습니다.
+- **목록.** 새 테마는 목적을 요청하고 해당 목적의 테마 새 슬라이드를 복사합니다.
+  복제, 이름 바꾸기, 기본으로 지정 와 드래그를 한번에 쓸 수 있습니다. 앱의
+  테마는 삭제할 수 없습니다. 변경 후 처음으로 되돌리기를 제공합니다.
 
 ## 오버레이
 
-- An item can have several 오버레이. Each has content (a video, an image, or
-  text of at most 4,000 characters, as much as a 슬라이드 holds), a range (from
-  one 슬라이드 to another), the screens it shows on, and for a video 반복 or
-  정지 and 소리.
-- A range is stored with the ids of its two 슬라이드, so it moves with them.
-  Ranges never overlap.
-- It draws over the whole screen, above the 테마 and under 그래픽.
-- 오버레이 추가… is in the menu of a 슬라이드 in 준비. The grid of the editor
-  shows each 오버레이 as a bar under its 슬라이드; drag an end to change the
-  range.
-- Example: a 특송 item with an MR video on 무대 화면 only, across every lyric
-  슬라이드.
+- 항목에는 오버레이를 여러 개 둘 수 있습니다. 각 오버레이에는 콘텐츠(동영상,
+  이미지 또는 슬라이드와 같은 최대 4,000자의 텍스트), 적용 범위(시작
+  슬라이드부터 끝 슬라이드까지), 표시할 화면이 있습니다. 영상에는 반복 또는
+  정지와 소리 설정도 있습니다.
+- 범위는 두 슬라이드의 ID로 저장되므로 함께 이동합니다. 범위는 절대 겹치지
+  않습니다.
+- 테마 위와 그래픽 아래에 전체 화면을 그립니다.
+- 오버레이 추가…는 준비의 슬라이드 메뉴에 있습니다. 편집기의 격자에는 각
+  오버레이가 슬라이드 아래 막대로 표시됩니다. 범위를 변경하려면 끝을
+  드래그하세요.
+- 예: 모든 가사 슬라이드에 걸쳐 무대 화면에만 MR 비디오가 있는 특송 항목.
 
 ## 대기 화면
 
-- 대기 화면 takes the live item off every screen in one step: its 슬라이드, its
-  배경, and its 오버레이. Its control is a 대기 화면 button first in 진행's
-  지우기 row, shaped like the other clear buttons, with the tooltip 대기
-  화면으로. A `space-12` group gap separates it from the six clears at every
-  width, including the narrow icon-only row. The 출력 menu and shortcut list
-  show 대기 화면. The default key is F1 and can be reassigned in 단축키 (10).
-  Unlike 지우기 모두, it leaves 그래픽 and 메시지 on screen. 실행 취소 (undo)
-  brings the item back, as for a clear (03, "Undo").
-- After stopping, the 대기 화면 button stays bright and pressed with the tooltip
-  항목 되돌리기. Pressing the button or F1 again restores that item's 슬라이드,
-  배경, and 오버레이, resuming captured playback positions. It does not change
-  the current 그래픽, 메시지, or audio, including their clocks. Its one capture
-  is temporary and new output content invalidates it, as for the other clear
-  keys.
-- With nothing live, every screen shows the 대기 화면 테마: the church's service
-  times on 청중 화면, the clock and the timer on 무대 화면, and nothing on 방송
-  화면. The same shows at launch when outputs turn on and nothing is live.
-- A 대기 화면 item in the 예배 순서 shows the same, and on 무대 화면 it also
-  shows what comes next in yellow, at the place of the 타이틀's (다음 곡: 성부
-  성자 성령 (새찬송가 7장)).
+- 대기 화면은 모든 화면에서 출력 중인 항목의 슬라이드, 배경, 오버레이를 한 번에
+  없앱니다. 진행의 지우기 줄 맨 앞에 다른 지우기 버튼과 같은 모양의 대기 화면
+  버튼을 두고 대기 화면으로 도구 설명을 표시합니다. 아이콘만 표시하는 좁은 줄을
+  포함한 모든 너비에서 `space-12` 간격으로 지우기 버튼 6개와 구분합니다. 출력
+  메뉴와 단축키 목록에는 대기 화면으로 표시합니다. 기본 키는 F1이며 단축키에서
+  변경할 수 있습니다(10). 지우기 모두와 달리 화면의 그래픽과 메시지는
+  유지합니다. 실행 취소로 지우기와 마찬가지로 항목을 복원합니다(03, "되돌리기").
+- 중지한 뒤에는 대기 화면 버튼이 밝게 눌린 상태로 유지되며 도구 설명이 항목
+  되돌리기로 바뀝니다. 버튼 또는 F1을 다시 누르면 항목의 슬라이드, 배경,
+  오버레이를 복원하고 기록한 재생 위치에서 재개합니다. 현재 그래픽, 메시지,
+  오디오와 각각의 재생 시간은 변경하지 않습니다. 다른 지우기 키처럼 상태 하나를
+  임시로 저장하며 새 콘텐츠를 출력하면 무효화합니다.
+- 아무것도 라이브로 표시되지 않으면 모든 화면에 대기 화면 테마가 표시됩니다.
+  청중 화면에는 교회 예배 시간, 무대 화면에는 시계 및 타이머가 표시되고 방송
+  화면에는 아무것도 표시되지 않습니다. 출력이 켜지고 아무것도 활성화되지 않은
+  경우 실행 시에도 동일한 내용이 표시됩니다.
+- 예배 순서의 대기 화면 항목은 동일하게 표시되고, 무대 화면에서는 타이틀(다음
+  곡: 성부 성자 성령 (새찬송가 7장)) 대신 노란색으로 다음에 오는 항목도
+  표시됩니다.
 
-## Data
+## 데이터
 
 ### `Settings\themes\<id>.lltheme`
 
-One 테마. The app's own 테마 have a file only after the operator changes them.
+하나의 테마. 앱 자체의 테마에는 운영자가 파일을 변경한 후에만 파일이 있습니다.
 
-| Field           | Type                                             | Meaning                                                      |
-| --------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| `format`        | `"lltheme"`                                      | File type.                                                   |
-| `schemaVersion` | Integer                                          | 1.                                                           |
-| `id`, `name`    | UUID, string up to 80 characters                 | Identity and name.                                           |
-| `purpose`       | One of the purposes                              | What 슬라이드 can have it.                                   |
-| `boxes[]`       | `{name, default?, rows}`                         | Named boxes. `rows` is `one` or `many`.                      |
-| `next`          | `{content}`                                      | What the 슬라이드 before shows.                              |
-| `then`          | 테마 ID, optional                                | The 테마 of a 슬라이드 added after one with this 테마.       |
-| `background`    | Background                                       | Shown unless the 슬라이드 has its own.                       |
-| `screens`       | `audience`, `broadcast`, `stage`: screen layouts | `own` with elements, stacks, and splits; `same`; or `empty`. |
-| `others`        | Screen ID to layout, optional                    | Screens that differ from the others of their kind.           |
+| 필드            | 유형                                            | 의미                                                     |
+| --------------- | ----------------------------------------------- | -------------------------------------------------------- |
+| `format`        | `"lltheme"`                                     | 파일 유형.                                               |
+| `schemaVersion` | 정수                                            | 1.                                                       |
+| `id`, `name`    | UUID, 최대 80 문자까지의 문자열                 | 신원과 이름.                                             |
+| `purpose`       | 목적 중 하나                                    | 슬라이드가 가질 수 있는 것.                              |
+| `boxes[]`       | `{name, default?, rows}`                        | 이름이 지정된 상자. `rows`는 `one` 또는 `many`입니다.    |
+| `next`          | `{content}`                                     | 이전의 슬라이드가 보여주는 것.                           |
+| `then`          | 테마 ID, 선택사항                               | 슬라이드의 테마는 이 테마 다음에 추가되었습니다.         |
+| `background`    | 배경                                            | 슬라이드에 자체적인 것이 없으면 표시됩니다.              |
+| `screens`       | `audience`, `broadcast`, `stage`: 화면 레이아웃 | 요소, 스택 및 분할이 포함된 `own`; `same`; 또는 `empty`. |
+| `others`        | 레이아웃에 대한 화면 ID, 선택                   | 다른 종류의 화면과 다른 화면입니다.                      |
 
 ### `Settings\themes.json`
 
-| Field      | Type                                    | Meaning                                                |
-| ---------- | --------------------------------------- | ------------------------------------------------------ |
-| `order`    | Array of 테마 IDs                       | The order of the list.                                 |
-| `defaults` | Object: purpose to 테마 ID              | The 테마 of a new 슬라이드; the app's own when absent. |
-| `titles`   | `{id, name, english, background?}`, 200 | The 타이틀 the operator keeps in 예배 요소.            |
+| 필드       | 유형                                    | 의미                                          |
+| ---------- | --------------------------------------- | --------------------------------------------- |
+| `order`    | 테마 ID 배열                            | 목록의 순서입니다.                            |
+| `defaults` | 개체: 테마 ID에 대한 목적               | 새로운 슬라이드의 테마; 부재시 앱 자체입니다. |
+| `titles`   | `{id, name, english, background?}`, 200 | 타이틀은 운영자가 예배 요소에 유지됩니다.     |
 
-At most 200 테마 of the operator. The exact values of the app's 테마 are in
-`src/core/theme/builtIn/*.json`.
+운영자의 많아야 200 테마입니다. 앱의 테마의 정확한 값은
+`src/core/theme/builtIn/*.json`에 있습니다.
 
-### Bundled pictures
+### 기본 제공 이미지
 
-The nine theme pictures are immutable app assets. Existing pictures keep their
-IDs; the bright service-times alternative has its own ID. Output, previews,
-thumbnails and analysis resolve those IDs without a media catalog entry. They
-are never copied into `Media`, included in media search or counts, or offered
-for renaming or deletion. No old-data migration is provided before the first
-release.
+9개의 테마 사진은 변경할 수 없는 앱 자산입니다. 기존 사진은 ID를 유지합니다.
+밝은 예배 시간 대안에는 자체 ID가 있습니다. 출력, 미리보기, 썸네일 및 분석은
+미디어 카탈로그 항목 없이 해당 ID를 확인합니다. `Media`에 복사되거나 미디어 검색
+또는 개수에 포함되거나 이름 변경 또는 삭제가 제공되지 않습니다. 첫 번째 릴리스
+이전에는 이전 데이터 마이그레이션이 제공되지 않습니다.
 
-The theme editor's image picker lists a 기본 배경 group before user 미디어: 광고
-배경, 말씀 배경, 예배 안내 배경 (밝게), 예배 안내 배경 (어둡게), and 예배 준비
-배경. Search and keyboard selection reach both groups. Adding or replacing an
-image uses the selected asset ID without importing it. 광고 사선 and 타이틀 선
-remain embedded decorations in their themes and never appear as choices. Their
-existing elements still show the correct picture name.
+테마 편집기의 이미지 선택기는 사용자 미디어 앞에 기본 배경 그룹(광고 배경, 말씀
+배경, 예배 안내 배경(밝게), 예배 안내 배경(어둡게) 및 예배 준비 배경)을
+나열합니다. 검색 및 키보드 선택은 두 그룹 모두에 도달합니다. 이미지를 추가하거나
+교체하면 선택한 자산 ID를 가져오지 않고 사용합니다. 광고 사선 및 타이틀 선는
+테마에 내장된 장식으로 유지되며 선택 항목으로 표시되지 않습니다. 기존 요소에는
+여전히 올바른 사진 이름이 표시됩니다.
 
-## Where the rest of the spec uses 테마
+## 다른 명세의 테마 사용
 
-- 02: the 슬라이드 of songs and services.
-- 05: the editor of an item.
-- 11: the 출력 menu.
+- 02: 곡과 예배의 슬라이드입니다.
+- 05: 항목의 편집자.
+- 11: 출력 메뉴.

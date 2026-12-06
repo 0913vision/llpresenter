@@ -1,516 +1,491 @@
-# 08. Problems and recovery
+# 08. 문제 및 복구
 
-This document defines how the app shows and handles problems: a lost monitor, a
-missing media file, a crashed output window, and a crash with the 출력 상태 복구
-(output state recovery) dialog. It also defines notification behavior and what
-must never happen during a service.
+이 문서는 모니터 연결 끊김, 미디어 파일 누락, 출력 창 비정상 종료가 발생했을 때
+앱이 문제를 표시하고 처리하는 방식을 설명합니다. 앱의 비정상 종료와 출력 상태
+복구 대화 상자, 알림 동작, 예배 중 피해야 할 동작도 정의합니다.
 
-Terms: 출력 (output), 지우기 (clear), 슬라이드 (slide), 예배 순서 (service
-order), 청중 화면 (main screen), 무대 화면 (stage screen), 방송 화면 (broadcast
-captions), 그래픽 (prop), 메시지 (message), 매크로 (macro), 진행 도구 (show
-tools). See 01.
+용어는 출력, 지우기, 슬라이드, 예배 순서, 청중 화면, 무대 화면, 방송 화면,
+그래픽, 메시지, 매크로, 진행 도구입니다. 01을 참조합니다.
 
-## Problem states
+## 문제 상태
 
-A failure card that has a reason from main says it under its title, in the same
-standard words for the same reason wherever it comes from:
-`변경 내용을 파일에 저장할 수 없습니다.` with
-`디스크 공간과 폴더 권한을 확인하십시오.` for an unwritten file;
-`다른 곳에서 먼저 변경되었습니다.` with `다시 시도하십시오.` for a change made
-elsewhere first; `대상을 찾을 수 없습니다.`;
-`새 버전의 파일이라 바꿀 수 없습니다.`; `같은 이름이 이미 있습니다.`;
-`올바르지 않은 값입니다.`; `저장을 기다리는 변경이 너무 많습니다.` and
-`이전 작업이 진행 중입니다.`, each with `잠시 후 다시 시도하십시오.`. A card
-whose request itself failed keeps its title alone; the cause is in the log.
-Every message of the app is in 합니다체: a statement ends in `~니다`, a request
-in `~하십시오` (`다시 시도하십시오.`, `16:9로 바꾸십시오.`), and a question in
-`~하시겠습니까?`; never `~요`.
+메인 프로세스가 실패 이유를 보내면 카드 제목 아래에 해당 이유를 표시합니다.
+요청을 보낸 곳이 달라도 같은 원인에는 같은 문구를 사용합니다. 파일을 쓰지
+못했으면 `변경 내용을 파일에 저장할 수 없습니다.`와
+`디스크 공간과 폴더 권한을 확인하십시오.`를 표시합니다. 다른 곳에서 먼저
+바꿨으면 `다른 곳에서 먼저 변경되었습니다.`와 `다시 시도하십시오.`를 표시합니다.
+나머지 이유는 `대상을 찾을 수 없습니다.`,
+`새 버전의 파일이라 바꿀 수 없습니다.`, `같은 이름이 이미 있습니다.`,
+`올바르지 않은 값입니다.`, `저장을 기다리는 변경이 너무 많습니다.`,
+`이전 작업이 진행 중입니다.`이며, 마지막 두 경우에는 각각
+`잠시 후 다시 시도하십시오.`를 함께 표시합니다. 요청 자체가 실패했으면 카드에는
+제목만 남기고 원인은 로그에 기록합니다. 앱의 문장은 모두 합니다체입니다. 설명은
+`~니다`, 요청은 `~하십시오`(`다시 시도하십시오.`, `16:9로 바꾸십시오.`), 질문은
+`~하시겠습니까?`로 끝냅니다. `~요`는 사용하지 않습니다.
 
-Live media playback failures, audio playback failures, and audio output device
-failures appear in the control window's existing warning cards and the 출력
-menu. They never add text to an output. A missing selected audio device shows
-`오디오 출력 장치 연결 끊김` with `Windows 기본 장치로 재생 중`. A refused
-device change shows `오디오 출력 장치를 변경하지 못했습니다.`.
+출력 중인 미디어 재생, 오디오 재생, 오디오 장치에서 오류가 발생하면 조작 창의
+기존 경고 카드와 출력 메뉴에 표시합니다. 출력 화면에는 문구를 넣지 않습니다.
+선택한 오디오 장치를 찾을 수 없으면 `오디오 출력 장치 연결 끊김`과
+`Windows 기본 장치로 재생 중`을 표시합니다. 장치 변경을 거부하면
+`오디오 출력 장치를 변경하지 못했습니다.`를 표시합니다.
 
-Playback cards name the affected screen
-(`청중 화면에서 미디어를 재생하지 못했습니다.`) or audio
-(`오디오를 재생하지 못했습니다.`). `다시 시도` reloads only that output's
-renderer, which reads the current state and playback position from main.
-Problems remain available after the control window reloads; a recovered or
-removed player clears its problem. One recovered player does not clear another
-player's failure. Turning a screen off hides its playback warnings until it is
-on again. The dedicated audio window reports `오디오 다시 시작 중` and, at the
-restart limit, `오디오 다시 시작 중단` with `다시 시도`; the card clears when it
-recovers.
+재생 경고의 제목은 문제가 생긴
+화면(`청중 화면에서 미디어를 재생하지 못했습니다.`) 또는
+오디오(`오디오를 재생하지 못했습니다.`)를 가리킵니다. `다시 시도`는 문제의 출력
+렌더러만 다시 불러옵니다. 렌더러는 메인 프로세스에서 현재 상태와 재생 위치를
+읽습니다. 조작 창을 다시 불러와도 문제를 계속 표시하며, 해당 플레이어가
+복구되거나 제거되면 그 경고만 지웁니다. 다른 플레이어의 경고는 그대로 둡니다.
+출력을 끈 화면의 재생 경고는 다시 켤 때까지 숨깁니다. 오디오 전용 창을
+재시작하면 `오디오 다시 시작 중`을 표시하고, 재시작 한도에 도달하면
+`오디오 다시 시작 중단`과 `다시 시도`를 표시합니다. 오디오 창이 복구되면 경고
+카드를 지웁니다.
 
-An active theme with unavailable resources uses the same control warning cards
-and output menu: `<screen> 테마 없음`, `<screen> 글꼴 없음`, or
-`<screen>의 테마 미디어를 찾지 못했습니다.`. Font fallback keeps the text
-readable. Recovered resources and removed elements clear their warnings; output
-windows never display these labels.
+출력 중인 테마의 리소스를 사용할 수 없으면 조작 창의 같은 경고 카드와 출력
+메뉴에 `<screen> 테마 없음`, `<screen> 글꼴 없음`,
+`<screen>의 테마 미디어를 찾지 못했습니다.` 중 해당 문구를 표시합니다. 글꼴은
+대체 글꼴을 사용해 계속 읽을 수 있게 합니다. 리소스가 복구되거나 요소를 제거하면
+그 경고를 지웁니다. 출력 창에는 이 경고 문구를 표시하지 않습니다.
 
-Failed writes of the live recovery record show
-`진행 복구 기록을 저장하지 못했습니다.`. Failed previous-version copies show
-`이전 판을 저장하지 못했습니다.`, independently of whether the current edit was
-saved. Each warning survives a control reload and clears after its affected
-writes succeed. Copy diagnostics retain at most 100 distinct file paths. If more
-files fail before recovery, the paths are discarded and one warning stays for
-the rest of the app session: later successes cannot prove that every untracked
-copy recovered. This does not block current edits. A successful backup clears
-the launch backup warning and the manual backup warning. A Bible file that
-failed to load is checked again on the next lookup, so restoring the file does
-not require an app restart.
+출력 복구 기록을 쓰지 못하면 `진행 복구 기록을 저장하지 못했습니다.`를
+표시합니다. 이전 버전 사본을 쓰지 못하면 현재 편집 내용의 저장 성공 여부와
+관계없이 `이전 판을 저장하지 못했습니다.`를 표시합니다. 조작 창을 다시 불러와도
+경고는 유지하며, 해당 쓰기가 성공하면 지웁니다. 사본 진단은 서로 다른 파일
+경로를 최대 100개 보관합니다. 복구 전에 그보다 많은 파일에서 쓰기가 실패하면
+경로를 버리고 앱을 종료할 때까지 경고 하나를 유지합니다. 이후 저장이 성공해도 더
+이상 추적하지 않는 사본까지 모두 복구되었는지는 확인할 수 없습니다. 현재 작업은
+계속할 수 있습니다. 백업에 성공하면 시작 시 백업 경고와 수동 백업 경고를
+지웁니다. 읽지 못한 성경 파일은 다음 조회 때 다시 확인합니다. 파일을 복원해도
+앱을 다시 시작할 필요가 없습니다.
 
-The launch window names the task that runs and, for files, settings, pictures
-and screens, how many of them are done: 곡과 예배 파일 읽는 중, 설정 파일 읽는
-중, 프로그램 창 만드는 중, 미디어 목록 읽는 중, 지난 예배 여는 중, 프로그램 화면
+시작 창에는 진행 중인 작업의 이름을 표시하며 파일, 설정, 그림, 화면은 몇 개를
+완료했는지도 표시합니다. 표시 문구는 곡과 예배 파일 읽는 중, 설정 파일 읽는 중,
+프로그램 창 만드는 중, 미디어 목록 읽는 중, 지난 예배 여는 중, 프로그램 화면
 불러오는 중, 예배 순서, 설정, 미디어 목록 받는 중, 슬라이드 배경 그림 불러오는
-중, 글꼴 불러오는 중, 출력 화면 그리는 중, 프로그램 첫 화면 그리는 중. Its bar
-gives each task the part of the bar up to when the launches before ended it
-(`launchTimes` in `app.json`), moves on through that part as time passes and
-parts are done, and never passes a task that runs. The control window shows as
-soon as everything is prepared; a task that takes over 15 seconds is failed and
-not waited for. The log has when each task began and ended.
+중, 글꼴 불러오는 중, 출력 화면 그리는 중, 프로그램 첫 화면 그리는 중입니다.
+진행 막대는 이전 실행에서 작업이 끝난 시점(`app.json`의 `launchTimes`)을
+기준으로 작업별 구간을 배정합니다. 시간이 지나고 세부 작업을 완료하면 해당 구간
+안에서 진행하되, 실행 중인 작업의 구간은 넘어가지 않습니다. 준비가 모두 끝나면
+조작 창을 즉시 표시합니다. 15초를 넘긴 작업은 실패로 처리하고 더 기다리지
+않습니다. 로그에 작업별 시작과 종료 시점을 남깁니다.
 
-Unavailable monitor identity shows only `모니터 정보를 확인하지 못했습니다.` in
-the status bar after the query finishes. It adds no warning card; safe output
-placement continues, and a successful query clears the line.
+모니터 식별 정보를 얻지 못하면 조회를 마친 뒤 상태 표시줄에
+`모니터 정보를 확인하지 못했습니다.`만 표시합니다. 경고 카드는 추가하지
+않습니다. 안전한 출력 배치를 계속 적용하며 이후 조회가 성공하면 상태 표시줄에서
+해당 문구를 지웁니다.
 
-| Problem                    | Where it shows                                                                                                                                                                                 | What keeps working                                                                                                     | How the operator fixes it                                                                 | Source                                      |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Output monitor lost        | Toolbar button (amber dot and icon), status bar ("무대 화면 창으로 표시 중"), amber outline on the preview frame, warning notification                                                         | The output continues in a window on the control monitor                                                                | 모니터 다시 찾기 (find monitor again), 창 보기 (show window), or reconnecting the monitor | `Problems`                                  |
-| Media file missing         | Media tile, background select in the 슬라이드 panel header, 예배 순서 row, 표시 중 row                                                                                                         | The output holds a still frame                                                                                         | Clicking the tile, or 다시 연결                                                           | `Problems`, `MediaTile` README              |
-| Output window crashed      | Log file. After 3 crashes in 60 seconds, a warning notification and an amber outline on the preview frame                                                                                      | The main process loads the window again; at the limit, the window shows an empty picture and retries after a cool-down | Automatic, or 다시 시도 (try again)                                                       | `docs/TECH.md` process structure, lead rule |
-| Launch not complete        | Warning notification "프로그램 시작 준비를 마치지 못했습니다." with what failed and 로그 폴더 열기; the launch window names it in yellow; the log and 진단 정보 list every task with its times | The app opens without what failed                                                                                      | Open the log folder                                                                       | None                                        |
-| Control window crashed     | Nothing on the outputs. After it loads again, an information card                                                                                                                              | The outputs keep their picture                                                                                         | The main process reloads the control window                                               | `docs/TECH.md`                              |
-| A panel fails to draw      | That panel shows "<panel> 패널을 표시하지 못했습니다." with 다시 시도; the log has the error with its stack. Uncaught errors of the control and settings windows go to the log too             | The other panels and the outputs keep working                                                                          | 다시 시도 draws the panel again                                                           | `docs/TECH.md`                              |
-| App crashed                | 출력 상태 복구 dialog at the next launch                                                                                                                                                       | Songs, services, and settings are already saved                                                                        | 복구 (restore) or 새로 시작 (start fresh)                                                 | `Recovery`                                  |
-| Frame rate dropped         | Status bar text ("방송 화면 프레임 속도가 낮습니다 (41fps).")                                                                                                                                  | Output continues                                                                                                       | None in the UI. The cause needs a fix in the app.                                         | `StatusBar` README                          |
-| Save failed                | Warning notification "변경 내용을 저장하지 못했습니다." (save failed) (proposal)                                                                                                               | The content stays in memory                                                                                            | 다시 시도 (try again)                                                                     | 02                                          |
-| File can't be read         | Warning notification, and a log entry                                                                                                                                                          | The app skips that file and keeps running                                                                              | Fix or remove the file                                                                    | `docs/TECH.md` storage                      |
-| Song of an item is missing | Warning icon on the 예배 순서 row, tooltip "곡을 찾을 수 없습니다." (song not found). The item has no 슬라이드 (proposal).                                                                     | Other items                                                                                                            | Fill the item again or delete it                                                          | Proposal                                    |
+| 문제                          | 표시되는 위치                                                                                                                                                                        | 계속 작동하는 것                                                                                       | 운영자가 문제를 해결하는 방법                                              | 출처                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------- |
+| 출력 모니터 손실              | 도구 모음 버튼(황색 점 및 아이콘), 상태 표시줄("무대 화면 창으로 표시 중"), 미리보기 프레임의 황색 윤곽선, 경고 알림                                                                 | 출력은 조작 모니터의 창에서 계속됩니다.                                                                | 모니터 다시 찾기(모니터 다시 찾기), 창 보기(창 표시) 또는 모니터 다시 연결 | `Problems`                              |
+| 미디어 파일이 누락되었습니다. | 미디어 타일, 슬라이드 패널 헤더, 예배 순서 행, 표시 중 행에서 배경 선택                                                                                                              | 출력에는 스틸 프레임이 포함됩니다.                                                                     | 타일 또는 다시 연결를 클릭하면                                             | `Problems`, `MediaTile` 읽어보기        |
+| 출력 창 충돌                  | 로그 파일. 3가 60초 내에 충돌한 후 미리보기 프레임에 경고 알림과 황색 윤곽선이 표시됩니다.                                                                                           | 메인 프로세스가 창을 다시 로드합니다. 한계에 도달하면 창에 빈 그림이 표시되고 냉각 후 다시 시도됩니다. | 자동 또는 다시 시도(다시 시도)                                             | `docs/TECH.md` 프로세스 구조, 리드 규칙 |
+| 실행이 완료되지 않음          | 경고 알림 "프로그램 시작 준비를 마치지 못했습니다." 실패한 것과 로그 폴더 열기로; 실행 창에서는 이름을 노란색으로 지정합니다. 로그와 진단 정보는 모든 작업을 시간과 함께 나열합니다. | 실패한 내용 없이 앱이 열립니다.                                                                        | 로그 폴더 열기                                                             | 없음                                    |
+| 조작 창 충돌                  | 출력에는 아무것도 없습니다. 다시 로드된 후 정보 카드                                                                                                                                 | 출력은 그림을 유지합니다.                                                                              | 메인 프로세스는 조작 창을 다시 로드합니다.                                 | `docs/TECH.md`                          |
+| 패널을 그리지 못했습니다.     | 해당 패널에는 "<panel> 패널을 표시하지 못했습니다"가 표시됩니다. 다시 시도로; 로그에 스택에 오류가 있습니다. 제어 및 설정 창에서 발견되지 않은 오류도 로그에 기록됩니다.             | 다른 패널과 출력은 계속 작동합니다.                                                                    | 다시 시도는 패널을 다시 그립니다.                                          | `docs/TECH.md`                          |
+| 앱이 다운되었습니다           | 다음 실행 시 출력 상태 복구 대화 상자                                                                                                                                                | 곡, 예배, 설정이 이미 저장되었습니다.                                                                  | 복구(복원) 또는 새로 시작(새로 시작)                                       | `Recovery`                              |
+| 프레임 속도가 떨어졌습니다.   | 상태 표시줄 텍스트("방송 화면 프레임 속도가 낮습니다(41fps).")                                                                                                                       | 출력이 계속됩니다                                                                                      | UI에는 없습니다. 원인을 앱에서 수정해야 합니다.                            | `StatusBar` 읽어보기                    |
+| 저장 실패                     | 경고 알림 "변경 내용을 저장하지 못했습니다." (저장 실패) (제안)                                                                                                                      | 콘텐츠가 메모리에 남아 있습니다.                                                                       | 다시 시도 (다시 시도)                                                      | 02                                      |
+| 파일을 읽을 수 없습니다       | 경고 알림 및 로그 항목                                                                                                                                                               | 앱이 해당 파일을 건너뛰고 계속 실행됩니다.                                                             | 파일 수정 또는 제거                                                        | `docs/TECH.md` 스토리지                 |
+| 항목의 곡이 누락되었습니다.   | 예배 순서 행의 경고 아이콘, 도구 설명 "곡을 찾을 수 없습니다" (곡을 찾을 수 없습니다). 항목에 슬라이드(제안)이 없습니다.                                                             | 기타 품목                                                                                              | 항목을 다시 채우거나 삭제하세요.                                           | 제안                                    |
 
-## Lost monitor
+## 모니터 연결 끊김
 
-03 defines the behavior. In short:
+동작은 03에서 정의합니다.
 
-1. The output moves into a window on the control monitor, if the screen's 연결이
-   끊기면 (when disconnected) setting is 창으로 바꾸기 (switch to a window).
-2. The toolbar, the status bar, and the preview frame show the problem.
-3. A warning notification appears:
+1. 화면의 연결이 끊기면(연결이 끊어졌을 때) 설정이 창으로 바꾸기(창으로 전환)인
+   경우 출력이 조작 모니터의 창으로 이동합니다.
+2. 도구 모음, 상태 표시줄 및 미리보기 프레임에 문제가 표시됩니다.
+3. 경고 알림이 나타납니다.
 
-| Part    | Content                                                            |
-| ------- | ------------------------------------------------------------------ |
-| Icon    | Plug icon, amber                                                   |
-| Title   | "무대 화면 모니터 연결이 끊겼습니다." (stage monitor disconnected) |
-| Time    | "11:24"                                                            |
-| Detail  | "모니터 3 → 창으로 표시 중" (monitor 3, showing in a window)       |
-| Actions | 모니터 다시 찾기 (find monitor again), 창 보기 (show window)       |
+| 부품     | 내용                                                              |
+| -------- | ----------------------------------------------------------------- |
+| 아이콘   | 플러그 아이콘, 황색                                               |
+| 제목     | "무대 화면 모니터 연결이 끊겼습니다." (스테이지 모니터 연결 끊김) |
+| 시간     | "11:24"                                                           |
+| 세부정보 | "모니터 3 → 창으로 표시 중" (모니터 3, 창에 표시)                 |
+| 작업     | 모니터 다시 찾기(모니터 다시 찾기), 창 보기(창 표시)              |
 
-4. When the monitor comes back, the output returns to full screen on it, and the
-   card turns into the information notification "무대 화면 모니터가 다시
-   연결되었습니다." (stage monitor reconnected), which closes after 6 seconds.
+4. 모니터가 다시 돌아오면 출력이 전체 화면으로 돌아가고 카드는 정보 알림 "무대
+   화면 모니터가 다시 연결되었습니다"로 전환됩니다. (스테이지 모니터가 다시
+   연결됨) 6초 후에 닫힙니다.
 
-Source: `Problems`, `Notification` README, `ToolbarButton` README.
+출처는 `Problems`, `Notification` README, `ToolbarButton` README입니다.
 
-## Missing media file
+## 누락된 미디어 파일
 
-### Detecting it
+### 감지
 
-- Check that the file exists when the app loads the media list, and again when a
-  file fails to play (proposal for the launch check).
-- An item whose file left the media folder leaves the 미디어 list and comes back
-  when the file does (02). The places that use it show the marks below; a media
-  tile shows them only for an item whose file is outside the media folder.
+- 앱이 미디어 목록을 로드할 때 파일이 존재하는지 확인하고, 파일 재생에 실패하면
+  다시 확인합니다(실행 확인 제안).
+- 파일이 미디어 폴더를 떠난 항목은 미디어 목록을 떠났다가 파일이 떠날 때(02)
+  다시 돌아옵니다. 사용 장소는 아래와 같습니다. 미디어 타일은 파일이 미디어 폴더
+  외부에 있는 항목에만 표시됩니다.
 
-### Showing it
+### 문제 표시
 
-| Place                                              | Appearance                                                                                                    | Tooltip                                                                                                         |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Media tile (media strip, media view)               | Hatched frame with an amber file icon. The picture and duration are hidden.                                   | "파일을 찾을 수 없습니다: D:\예배 미디어\배경\따뜻한 빛.mp4" (file not found, with the path)                    |
-| Background select in the 슬라이드 panel header     | No picture, and a 14px amber warning icon beside the select (`Select` README, missing saved reference)        | "배경 파일을 찾을 수 없습니다: 따뜻한 빛. 다른 배경을 선택하십시오." (background file not found, with its name) |
-| 예배 순서 row                                      | Amber warning icon after the name                                                                             | "미디어 파일을 찾을 수 없습니다." (media file not found)                                                        |
-| 슬라이드 thumbnail with an image                   | Drawn as it goes out, on its theme's background, with a 2px amber ring and an amber file icon at the top left | The path, as above                                                                                              |
-| 표시 중 row and preview of a background that froze | Pause icon                                                                                                    | "배경 영상 파일을 찾을 수 없어 정지 화면으로 표시 중" (background video file not found, showing a still)        |
+| 장소                                    | 외관                                                                                                      | 도구 설명                                                                                                   |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 미디어 타일(미디어 스트립, 미디어 보기) | 황색 파일 아이콘이 있는 해치 프레임입니다. 사진과 지속 시간이 숨겨집니다.                                 | "파일을 찾을 수 없습니다: D:\예배 미디어\배경\따뜻한 빛.mp4"(파일을 찾을 수 없음, 경로 있음)                |
+| 슬라이드 패널 헤더에서 배경 선택        | 그림이 없고 선택 옆에 14px 황색 경고 아이콘이 있습니다(`Select` README, 저장된 참조 누락).                | "배경 파일을 찾을 수 없습니다: 따뜻한 빛. 다른 배경을 선택하십시오." (이름이 있는 배경 파일을 찾을 수 없음) |
+| 예배 순서 행                            | 이름 뒤의 황색 경고 아이콘                                                                                | "미디어 파일을 찾을 수 없습니다." (미디어 파일을 찾을 수 없습니다)                                          |
+| 이미지가 포함된 슬라이드 썸네일         | 테마의 배경에 2px 호박색 링과 왼쪽 상단에 호박색 파일 아이콘이 있는 상태로 나가는 모습이 그려져 있습니다. | 경로는 위와 같습니다                                                                                        |
+| 표시 중 행 및 정지된 배경 미리보기      | 일시정지 아이콘                                                                                           | "배경 영상 파일을 찾을 수 없어 정지 화면으로 표시 중"(배경 비디오 파일을 찾을 수 없음, 스틸 이미지 표시)    |
 
-- A missing media file doesn't open a notification card. It shows in place
-  (`Notification` README).
-- Don't add text such as "파일 없음" (file missing) under a tile.
+- 누락된 미디어 파일은 알림 카드를 열지 않습니다. 제자리에
+  표시됩니다(`Notification` README).
+- 타일 아래에 "파일 없음"(파일 누락)와 같은 텍스트를 추가하지 않습니다.
 
-### Output
+### 출력
 
-- If the file disappears while it plays, keep the last frame on the screens as a
-  still. The output never turns black because of a missing background.
-- If the file of a slide's own background is missing when the operator outputs
-  it, the slide goes out on its theme's background, and the problem marks show.
-  The screens never try a file that is missing.
+- 재생 중 파일이 사라지는 경우 화면의 마지막 프레임을 정지 상태로 유지합니다.
+  배경 누락으로 인해 출력이 검은색으로 변하지 않습니다.
+- 슬라이드 자체 배경 파일이 운영자 출력 시 누락된 경우 슬라이드가 테마 배경에서
+  나가고 문제 표시가 표시됩니다. 화면에서는 찾을 수 없는 파일을 시도하지
+  않습니다.
 
-### Relinking
+### 재연결
 
-- Clicking a missing tile, or choosing 다시 연결 in its right-click menu, opens
-  a file dialog.
-- The chosen file replaces the path of that media ID. Every song and item that
-  uses the media ID works again.
-- If that media is the current background, playback starts again from the
-  beginning (proposal).
+- 누락된 타일을 클릭하거나 오른쪽 클릭 메뉴에서 다시 연결를 선택하면 파일 대화
+  상자가 열립니다.
+- 선택한 파일이 해당 미디어 ID의 경로를 대체합니다. 미디어 ID를 사용하는 모든
+  곡과 항목이 다시 작동합니다.
+- 해당 미디어가 현재 배경인 경우 처음부터 다시 재생이 시작됩니다(제안).
 
-Source: `Problems`, `MediaTile` README, `SlideThumbnail` README, `ListRow`
-README, `Notification` README.
-
-## Deleting a media item that is in use
-
-Deleting a media item removes it from the media list and from every playlist.
-Its copy in the media folder (02) stays where it is, as a screen may still play
-it, and goes to the Windows 휴지통 when the app closes, unless 되돌리기 brought
-the item back first, as deleted songs, 예배 and 템플릿 do (05). The file it was
-copied from is never touched. Other places keep the media ID, so they must say
-that the media is gone and must not draw it again (decided with lint-325, from
-rehearsal 4 B1).
-
-### Deleting it
-
-- 삭제 acts at once without a question, as every 삭제 does (11), and 실행 취소
-  brings the item back with its playlist places. The places that use it keep the
-  media ID and show it as gone (below).
-
-### A use whose media is gone
-
-- It is marked as missing media, the same way everywhere: a 그래픽 tile of a
-  deleted image shows the hatched frame with the amber file icon, and its
-  tooltip reads `미디어 파일을 찾을 수 없습니다.` (there is no path to name). A
-  예배 순서 row and a background already do this (the table above).
-- A 그래픽 whose image is gone can't be shown, and its tile says why. One that
-  is already on screen can still be taken down.
-
-### What is on output
-
-An edit reaches the output at the next natural step; nothing on screen is
-interrupted (decision of 2026-11-03). So deleting a media item changes nothing
-on the screens at that moment:
-
-- The picture on screen stays until its next step: a 그래픽 until it is taken
-  down, a background until the next 슬라이드.
-- At that next step it is no longer drawn. The next 슬라이드 clears a background
-  that is no longer in the media list.
-
-## Output window crash
-
-### Restarting
-
-- When an output window's renderer process dies (`render-process-gone`), the
-  main process loads the page again in the same window, on the same target, and
-  sends it the current output state. A background plays again from its current
-  position (proposal).
-- The target for the picture to come back is 1 second (proposal). Observation:
-  qa measured about 1.2 seconds in the built app while testing output-1
-  (reported to the lead, October 25, 2026).
-- While the window restarts, it shows the screen's empty picture, and its
-  preview shows the same picture (04). Both draw the live content again when the
-  page has loaded the output state.
-- Write a log entry for every crash, with the reason and the exit code that
-  `render-process-gone` gives. Don't show a notification while restarts work
-  (proposal).
-- Output windows never show error UI of their own. On a drawing error, they keep
-  the last good picture.
-
-### A hung output window (lead rule)
-
-- An output that is on and has drawn sends a frame rate report every second.
-  After 5 seconds without one (`FRAME_SILENCE_MS`), the main process pings the
-  page's main thread.
-- Only a page that doesn't answer within 10 seconds (`ANSWER_LIMIT_MS`) counts
-  as hung. The main process crashes its renderer on purpose, so the restart
-  above reloads it and counts it toward the restart limit.
-- A page that answers but draws nothing is logged and never restarted, because a
-  wrong restart blanks a live output during a service.
-
-### The restart limit (lead rule)
-
-If the same output window dies 3 times within 60 seconds, the main process stops
-the quick restarts:
-
-1. The window stays shown, at its place and size, and shows the screen's empty
-   picture: black (`output-black`) for a screen on a monitor or in a window, and
-   the chroma color for the 방송 화면 capture window, which OBS keys out. The
-   audience never sees the desktop, another window, or a white page. Every
-   output window gets this color as its native background when it's created, so
-   the window paints it even while no page is loaded.
-2. The main process logs the limit at error level.
-3. After a cool-down, the main process tries again: it loads the page and sends
-   the current output state. The cool-down is 10 seconds before the first
-   attempt and doubles after each attempt that dies again within 60 seconds, up
-   to 60 seconds (10, 20, 40, 60, 60, and so on) (proposal). A short first wait
-   recovers quickly from a brief cause, such as a graphics driver reset; the
-   longer waits keep a crash that repeats from loading the computer or
-   flickering the screen, and the attempts never stop during a service.
-4. A window that runs 60 seconds without dying ends the limit: the count of
-   crashes and the cool-down start over (proposal).
-
-While the limit holds:
-
-- The warning notification "청중 화면 출력 창을 다시 열지 못했습니다." (can't
-  reopen the main screen output window) shows, with the detail "빈 화면으로 표시
-  중" (showing an empty screen) and the action 다시 시도 (try again). 다시 시도
-  starts an attempt at once; if it dies, the next cool-down follows (proposal).
-- The screen's preview shows the same empty picture as the window (04), and its
-  frame gets the amber outline, with the tooltip "출력 창을 다시 열 수 없어 빈
-  화면으로 표시 중" (output window can't be reopened, showing an empty screen)
-  (proposal).
-- Each screen has at most one pending attempt and one attempt in progress. 다시
-  시도, or turning the output on, cancels the pending cool-down and starts an
-  attempt at once; while an attempt is in progress, it does nothing more.
-- Turning the output off hides the window and stops the attempts. Turning it on
-  again starts an attempt at once.
-- When an attempt works, the warning card turns into the information card "본
-  화면 출력 창이 다시 열렸습니다." (main screen output window reopened), which
-  closes after 6 seconds, the amber outline goes away, and the preview draws the
-  live content again (proposal).
-- Each attempt, its result, and the end of the limit are logged.
-
-Source: `docs/TECH.md` process structure, the lead's rule in
-`docs/reviews/output-1.md` (round 3), `PreviewFrame` README (warning state),
+출처: `Problems`, `MediaTile` README, `SlideThumbnail` README, `ListRow` README,
 `Notification` README.
 
-## Control window crash
+## 사용 중인 미디어 항목 삭제
 
-- If the control window's renderer process dies, the main process loads the page
-  again, and the page reads its state the normal way (services, live state,
-  settings). The output windows aren't affected, because the main process owns
-  the output state. A clean exit isn't reloaded.
-- Every window that holds a page (control, 환경설정, 곡 편집, 순서 편집, 화면
-  설정) reloads the same way. A window that dies 3 times within 60 seconds is
-  not loaded again, so a crash loop can't spin; the log says so.
-- When the control window has loaded again, an information card "제어 창 다시
-  불러옴" with the detail "출력은 그대로" shows and closes after 6 seconds.
-- Changes that had already reached the main process are saved. An imported song
-  that wasn't saved yet is lost.
+미디어 항목을 삭제하면 미디어 목록과 모든 재생목록에서 제거합니다. 아직 화면에서
+재생할 수 있으므로 미디어 폴더(02)의 복사본은 그 자리에 둡니다. 삭제한 곡, 예배,
+템플릿(05)과 같이 되돌리기로 항목을 먼저 복원하지 않은 경우 앱 종료 시 복사본을
+Windows 휴지통으로 옮깁니다. 복사 원본 파일은 건드리지 않습니다. 다른 곳의
+미디어 ID는 유지하므로 미디어가 없어졌음을 표시하고 다시 그리지 않아야
+합니다(리허설 4 B1을 바탕으로 lint-325와 함께 결정).
 
-Source: `docs/TECH.md` process structure and quality rules.
+### 삭제
 
-## Closing while edits are being saved
+- 삭제는 모든 삭제가 수행하는 것처럼(11) 질문 없이 즉시 작동하고, 실행 취소는
+  해당 항목을 재생목록 위치로 다시 가져옵니다. 이를 사용하는 곳에서는 미디어
+  ID를 유지하고 사라진 것으로 표시합니다(아래).
 
-The song editor keeps up to one second of typing in the control window (05).
-When the window closes or the app quits (Ctrl Q, Alt F4, or the close button),
-the main process first asks the control window to save it, and nothing in the
-editor can change meanwhile.
+### 삭제한 미디어의 참조
 
-- When saving takes longer than 300 ms, a dialog shows over the main window
-  (`AlertDialog`, saved icon): title "저장 중", buttons 강제로 닫기 and 다시
-  시도 (primary, unavailable while saving). A normal close never shows it.
-- When saving succeeds, the app closes by itself.
-- When saving fails, the title becomes "변경 내용을 저장하지 못했습니다.", as
-  for other save failures (02), and the app stays open. 다시 시도 saves again
-  and closes when that succeeds; 강제로 닫기 closes without the unsaved edits,
-  and its tooltip says so: "저장하지 못한 편집은 사라집니다.". Edits are never
-  dropped unless the operator picks 강제로 닫기.
-- When the control window doesn't answer within 5 seconds, the app closes
-  without the dialog, because a frozen window can't draw it and must never keep
-  the app from closing.
-- Enter presses 다시 시도 when it is available. Esc does nothing, and the dialog
-  has no close button.
+- 이는 어디에서나 동일한 방식으로 누락된 미디어로 표시됩니다. 삭제된 이미지의
+  그래픽 타일에는 주황색 파일 아이콘이 있는 해치 프레임이 표시되고 해당 도구
+  설명에는 `미디어 파일을 찾을 수 없습니다.`(이름에 대한 경로가 없음)가
+  표시됩니다. 예배 순서 행과 배경은 이미 이 작업을 수행합니다(위 표).
+- 이미지가 사라진 그래픽은 표시할 수 없으며 타일에 이유가 표시됩니다. 이미
+  화면에 표시된 항목은 계속 게시 중단될 수 있습니다.
 
-Source: the app holds its window while it saves, as VS Code does; `AlertDialog`
-README.
+### 출력되는 내용
 
-The status bar keeps its height and stays empty in normal operation. It shows
-readable text only for a problem or standby.
+편집은 다음 자연스러운 단계에서 출력에 도달합니다. 화면의 어떤 것도 중단되지
+않습니다(2026-11-03의 결정). 따라서 미디어 항목을 삭제하면 그 순간 화면에는
+아무것도 변경되지 않습니다.
 
-## Crash and restart: 출력 상태 복구
+- 화면의 그림은 다음 단계까지 유지됩니다. 그래픽은 제거될 때까지, 배경은 다음
+  슬라이드까지 유지됩니다.
+- 다음 단계에서는 더 이상 그려지지 않습니다. 다음 슬라이드는 더 이상 미디어
+  목록에 없는 배경을 지웁니다.
 
-### Detecting a crash
+## 출력 창 충돌
 
-At launch, if `recovery\session.lock` still exists, the last exit was a crash
-(see 02).
+### 재시작
 
-Output on/off changes are written to the recovery record before the switch is
-published to output windows or the controls. If that write fails, the output
-keeps its previous state. Commands arriving during the write keep their order;
-at most 32 wait, and further commands are refused and logged. When the last
-durable state has every output off, launch normally without a recovery dialog,
-even if a slide or overlay was still selected.
+- 출력 창의 렌더러 프로세스가 종료되면(`render-process-gone`) 메인 프로세스는
+  동일한 대상의 동일한 창에 페이지를 다시 로드하고 현재 출력 상태를 보냅니다.
+  배경은 현재 위치(제안)에서 다시 재생됩니다.
+- 사진이 돌아올 대상은 1 초(제안)이다. 관찰: qa는 출력 1를 테스트하는 동안
+  빌드된 앱에서 약 1.2초를 측정했습니다(리드에게 보고됨, 10월 25, 2026).
+- 창이 다시 시작되는 동안 화면의 빈 그림이 표시되고 미리보기에는 동일한
+  그림(04)이 표시됩니다. 페이지가 출력 상태를 로드하면 둘 다 출력 중인 콘텐츠를
+  다시 그립니다.
+- `render-process-gone`가 제공하는 이유와 종료 코드를 포함하여 모든 충돌에 대한
+  로그 항목을 작성합니다. 작업을 다시 시작하는 동안 알림을 표시하지
+  않습니다(제안).
+- 출력 창은 자체 오류 UI를 표시하지 않습니다. 그리기 오류가 발생하면 마지막으로
+  좋은 그림을 유지합니다.
 
-Restoring waits for those writes before reporting success. If a restore write
-fails, keep the recovery offer for retry and do not start recording the empty
-session over it. A second answer is refused while a restore is in progress.
+### 중단된 출력 창(리드 규칙)
 
-### What the app does
+- 켜져 있고 그려진 출력은 매초마다 프레임 속도 보고서를 보냅니다. 하나도 없는
+  5초(`FRAME_SILENCE_MS`) 후에 메인 프로세스는 페이지의 기본 스레드를
+  ping합니다.
+- 10초(`ANSWER_LIMIT_MS`) 내에 응답하지 않는 페이지만 정지된 것으로 간주됩니다.
+  메인 프로세스는 의도적으로 렌더러를 충돌시키므로 위에서 다시 시작하면 다시
+  로드되어 다시 시작 제한에 포함됩니다.
+- 응답은 있지만 아무것도 표시되지 않는 페이지는 기록되고 다시 시작되지 않습니다.
+  잘못된 다시 시작으로 인해 예배 중에 라이브 출력이 공백이 되기 때문입니다.
 
-1. Open the last service as it was. Songs, services, and settings were saved on
-   every change, so there is nothing else to recover.
-2. Keep every screen output off (standby). The status bar shows "대기"
-   (standby), and the toolbar output buttons show the off state. Ignore the 켤
-   때 화면 출력 (output on launch) option until the operator answers.
-3. Open the 출력 상태 복구 dialog at once.
+### 재시작 제한(리드 규칙)
 
-### The dialog
+동일한 출력 창이 60초 내에 3번 죽으면 메인 프로세스가 빠른 다시 시작을
+중지합니다.
 
-| Part    | Content                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Icon    | History icon                                                                                                       |
-| Title   | "끊긴 곳부터 이어서 하시겠습니까?" (go on from where it stopped?)                                                  |
-| Detail  | "앱이 갑자기 꺼졌습니다 10월 25일 오전 11:26" (the app closed suddenly, with the time of the last recovery record) |
-| Group   | "이어서 할 항목" (items to go on with), with three check rows, all checked by default                              |
-| Buttons | 새로 시작 (start fresh) and 이어서 하기 (go on, primary). There is no cancel button.                               |
+1. 창은 해당 위치와 크기로 계속 표시되며 화면의 빈 그림을 표시합니다. 모니터나
+   창의 화면에는 검은색(`output-black`)이 표시되고 OBS가 키아웃하는 방송 화면
+   캡처 창에는 채도 색상이 표시됩니다. 청중은 데스크탑, 다른 창 또는 흰색
+   페이지를 결코 볼 수 없습니다. 모든 출력 창은 생성될 때 이 색상을 기본
+   배경으로 가져오므로 페이지가 로드되지 않은 동안에도 창에 색상이 칠해집니다.
+2. 메인 프로세스는 오류 수준에서 한도를 기록합니다.
+3. 냉각 후 메인 프로세스는 다시 시도합니다. 즉, 페이지를 로드하고 현재 출력
+   상태를 보냅니다. 쿨다운은 첫 번째 시도 전 10초이며 60초 내에 다시 종료되는
+   시도가 있을 때마다 두 배로 늘어나 최대 60초(10, 20, 40, 60, 60
+   등)(제안)입니다. 짧은 첫 번째 대기 시간은 그래픽 드라이버 재설정과 같은
+   간단한 원인에서 빠르게 복구됩니다. 더 오래 기다리면 컴퓨터 로딩이나 화면
+   깜박임으로 인해 충돌이 반복적으로 발생하며 예배 중에 시도가 멈추지 않습니다.
+4. 죽지 않고 60초를 실행하는 창은 제한을 종료합니다: 충돌 횟수 및 쿨다운 시작
+   다시 시작(제안).
 
-| Row                                        | Value example                       | Restores                                                                                     |
-| ------------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| 화면 출력 (screen output)                  | "청중 화면, 무대 화면, 방송 화면"   | Turns on the outputs that were on.                                                           |
-| 마지막 슬라이드 (last 슬라이드)            | "<song title> 2 / 9"                | The live 슬라이드 (same item and position) and its background (proposal for the background). |
-| 표시 중이던 항목 (items that were showing) | "메시지 1, 그래픽 1, 무대 메시지 1" | 그래픽, 메시지 (with the display time they had left, proposal), and the stage message.       |
+한도가 유지되는 동안:
 
-- Hide a row that has nothing to restore (proposal). If the record has nothing
-  at all to restore, don't show the dialog, and launch normally (proposal).
-- With every row unchecked, 이어서 하기 is unavailable.
-- Enter is 이어서 하기. Esc is 새로 시작. The dialog has no close button, and
-  clicking outside it doesn't close it.
-- F1 to F7 still work while the dialog is open.
-- Timers and audio aren't restored (proposal; see 02).
+- 경고 알림 "청중 화면 출력 창을 다시 열지 못했습니다." (메인 화면 출력 창을
+  다시 열 수 없음)은 세부 정보 "빈 화면으로 표시 중"(빈 화면 표시) 및 다시 시도
+  작업(다시 시도)과 함께 표시됩니다. 다시 시도는 즉시 시도를 시작합니다. 죽으면
+  다음 쿨다운이 이어집니다(제안).
+- 화면 미리보기에는 창(04)과 동일한 빈 그림이 표시되고 해당 프레임에는 "출력
+  창을 다시 열 수 없어 빈 화면으로 표시 중" 도구 설명과 함께 황색 윤곽선이
+  표시됩니다(출력 창은 다시 열 수 없으며 빈 화면이 표시됨)(제안).
+- 각 화면에는 최대 한 번의 보류 중인 시도와 한 번의 진행 중인 시도가 있습니다.
+  다시 시도 또는 출력을 켜면 보류 중인 쿨다운이 취소되고 즉시 시도가 시작됩니다.
+  시도가 진행되는 동안에는 더 이상 아무 작업도 수행되지 않습니다.
+- 출력을 끄면 창이 숨겨지고 시도가 중지됩니다. 다시 켜면 즉시 시도가 시작됩니다.
+- 시도가 성공하면 경고 카드가 정보 카드 "본 화면 출력 창이 다시 열렸습니다"로
+  변경됩니다. (메인 화면 출력 창 다시 열림) 6초 후에 닫히고 황색 윤곽선이
+  사라지고 미리보기에서 출력 중인 콘텐츠를 다시 그립니다(제안).
+- 각 시도, 그 결과 및 제한의 끝이 기록됩니다.
 
-### After the answer
+출처: `docs/TECH.md` 프로세스 구조, `docs/reviews/output-1.md`(3 라운드),
+`PreviewFrame` README(경고 상태), `Notification` README의 리드 규칙.
 
-- 이어서 하기: apply the checked rows in this order: outputs on, the live
-  슬라이드 and its background, then the items that were showing. Don't run
-  startup 매크로 (proposal).
-- 새로 시작: start with an empty output state. Apply 켤 때 화면 출력 as on a
-  normal launch, and run startup 매크로 (proposal).
-- Then delete the old recovery record and create a new `session.lock`.
-- If the item of the last 슬라이드 no longer exists, hide the 마지막 슬라이드
-  row (proposal).
+## 조작 창 충돌
 
-Wording: decided; the earlier title 출력 내용을 복구할까요? was unclear.
+- 조작 창의 렌더러 프로세스가 종료되면 메인 프로세스가 페이지를 다시 로드하고
+  페이지는 일반적인 방법으로 상태(예배, 라이브 상태, 설정)를 읽습니다. 메인
+  프로세스가 출력 상태를 소유하므로 출력 창은 영향을 받지 않습니다. 깨끗한
+  종료는 다시 로드되지 않습니다.
+- 페이지(컨트롤, 환경설정, 곡 편집, 순서 편집, 화면 설정)를 보유하는 모든 창은
+  동일한 방식으로 다시 로드됩니다. 60초 내에 3번 죽는 창은 다시 로드되지
+  않으므로 충돌 루프가 회전할 수 없습니다. 로그에는 그렇게 나와 있습니다.
+- 조작 창이 다시 로드되면 세부정보 "출력은 그대로"가 포함된 정보 카드 "조작 창
+  다시 불러옴"가 표시되고 6초 후에 닫힙니다.
+- 이미 메인 프로세스에 도달한 변경 사항이 저장됩니다. 아직 저장하지 않은 가져온
+  곡이 손실되었습니다.
 
-Source: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` decision
-"복구는 출력 상태만", product log versions 61 and 62.
+출처: `docs/TECH.md` 프로세스 구조 및 품질 규칙.
 
-## Notifications
+## 수정 사항 저장 중 종료
 
-### Where and how they show
+곡 편집기는 조작 창(05)를 최대 1초 동안 입력합니다. 창이 닫히거나 앱이
+종료되면(Ctrl Q, Alt F4 또는 닫기 버튼) 메인 프로세스는 먼저 조작 창에 저장을
+요청하며 그 동안 편집기에서는 아무것도 변경할 수 없습니다.
 
-- Cards appear at the top right, below the toolbar, as wide as the right column.
-  The newest card is on top. At most three cards show. When a fourth comes, the
-  oldest information card closes first.
-- A new card about the same cause (the same screen or monitor) replaces the old
-  card instead of stacking. For example, "disconnected" turns into
-  "reconnected".
-- A warning card has an amber icon and an amber bar at its left edge. A warning
-  about a lasting problem (a monitor, saves that wait, a backup) stays until the
-  problem is fixed or the operator closes it. A warning about one action that
-  failed, such as "곡을 열지 못했습니다.", closes after 12 seconds like an
-  information card, so it never keeps covering a control such as the song
-  editor's 저장; the 알림 기록 keeps it (November 25 church check).
-- An information card closes after 6 seconds. The timer pauses while the pointer
-  or focus is on the card, and starts over when they leave.
-- While a warning card shows, the right column moves down by the card height, so
-  the preview stays visible. Information cards float without moving the column.
-- Closing a warning card leaves the problem marks on the toolbar and status bar.
-  While a screen's warning holds, the menu bar's 출력 menu lists an item for
-  that screen, such as "무대 화면 문제 보기", which reopens its card; with no
-  unresolved warning there is no such item. The status bar stays plain text, and
-  the toolbar output button keeps its toggle and its tooltip (the StatusBar
-  README allows nothing clickable).
-- Cards never take focus, never make a sound, and don't close with Esc. They
-  show above dialogs, and their buttons work while a dialog is open.
+- 저장하는 데 300 ms보다 오래 걸리면 기본 창(`AlertDialog`, 저장된 아이콘)에
+  제목 "저장 중", 버튼 강제로 닫기 및 다시 시도(기본, 저장 중에는 사용할 수
+  없음) 대화 상자가 표시됩니다. 정상적인 종가에는 결코 표시되지 않습니다.
+- 저장에 성공하면 앱이 저절로 종료됩니다.
+- 저장에 실패하면 다른 저장 실패(02)와 마찬가지로 제목이 "변경 내용을 저장하지
+  못했습니다."가 되며 앱은 계속 열려 있습니다. 다시 시도는 다시 저장하고
+  성공하면 닫힙니다. 강제로 닫기는 저장되지 않은 편집 내용 없이 닫히고 도구
+  설명에 "저장하지 못한 편집은 사라집니다."라고 표시됩니다. 운영자가 강제로
+  닫기를 선택하지 않는 한 편집 내용은 삭제되지 않습니다.
+- 조작 창이 5초 내에 응답하지 않으면 앱은 대화 상자 없이 닫힙니다. 왜냐하면
+  고정된 창은 이를 그릴 수 없고 앱이 닫히는 것을 막아서는 안 되기 때문입니다.
+- Enter는 사용 가능한 경우 다시 시도를 누릅니다. Esc는 아무 작업도 수행하지
+  않으며 대화 상자에는 닫기 버튼이 없습니다.
+
+출처: VS Code처럼 앱이 저장하는 동안 창을 유지합니다. `AlertDialog` 읽어보기.
+
+상태 표시줄은 정상 작동 시 높이를 유지하고 비어 있습니다. 문제가 있거나 대기
+중인 경우에만 읽을 수 있는 텍스트를 표시합니다.
+
+## 충돌 및 재시작: 출력 상태 복구
+
+### 충돌 감지
+
+시작 시 `recovery\session.lock`가 여전히 존재한다면 마지막 종료는
+충돌이었습니다(02 참조).
+
+출력 켜기/끄기 변경 사항은 스위치가 출력 창 또는 컨트롤에 게시되기 전에 복구
+기록에 기록됩니다. 쓰기가 실패하면 출력은 이전 상태를 유지합니다. 쓰기 중에
+도착하는 명령은 순서를 유지합니다. 최대 32는 대기하며 추가 명령은 거부되고
+기록됩니다. 마지막 내구성 상태에서 모든 출력이 꺼지면 슬라이드 또는 오버레이가
+여전히 선택된 경우에도 복구 대화 상자 없이 정상적으로 실행됩니다.
+
+복원은 성공을 보고하기 전에 해당 쓰기를 기다립니다. 복원 쓰기가 실패하면
+재시도를 위해 복구 제안을 유지하고 그 위에 빈 세션 기록을 시작하지 않습니다.
+복원이 진행되는 동안 두 번째 답변은 거부됩니다.
+
+### 앱 동작
+
+1. 마지막 예배를 그대로 엽니다. 곡, 예배 및 설정은 변경될 때마다 저장되므로
+   복구할 항목이 없습니다.
+2. 모든 화면 출력을 꺼두세요(대기). 상태 표시줄에는 "대기"(대기)가 표시되고 도구
+   모음 출력 버튼에는 꺼짐 상태가 표시됩니다. 운영자가 응답할 때까지 켤 때 화면
+   출력(실행 시 출력) 옵션을 무시합니다.
+3. 즉시 출력 상태 복구 대화 상자를 엽니다.
+
+### 대화 상자
+
+| 부품     | 내용                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| 아이콘   | 역사 아이콘                                                                                              |
+| 제목     | "끊긴 곳부터 이어서 하시겠습니까?" (멈춘 곳부터 계속 가나요?)                                            |
+| 세부정보 | "앱이 갑자기 꺼졌습니다 10월 25일 오전 11:26" (마지막 복구 기록 시간과 함께 앱이 갑자기 종료되었습니다.) |
+| 그룹     | "이어서 할 항목"(계속할 항목), 3개의 확인 행이 있으며 모두 기본적으로 선택되어 있습니다.                 |
+| 버튼     | 새로 시작(새로 시작) 및 이어서 하기(계속, 기본). 취소버튼이 없습니다.                                    |
+
+| 행                               | 값 예시                             | 복원                                                                       |
+| -------------------------------- | ----------------------------------- | -------------------------------------------------------------------------- |
+| 화면 출력(화면 출력)             | "청중 화면, 무대 화면, 방송 화면"   | 켜져 있던 출력을 켭니다.                                                   |
+| 마지막 슬라이드(마지막 슬라이드) | "<song title> 2 / 9"                | 출력 중인 슬라이드(동일 항목 및 위치)와 해당 배경(배경에 대한 제안)입니다. |
+| 표시 중이던 항목 (표시된 항목)   | "메시지 1, 그래픽 1, 무대 메시지 1" | 그래픽, 메시지(남은 상영 시간, 프로포즈 포함), 무대 메시지.                |
+
+- 복원할 내용이 없는 행을 숨깁니다(제안). 레코드에 복원할 내용이 전혀 없으면
+  대화 상자를 표시하지 않고 정상적으로 실행합니다(제안).
+- 모든 행을 선택 취소하면 이어서 하기를 사용할 수 없습니다.
+- Enter는 이어서 하기입니다. Esc는 새로 시작입니다. 대화 상자에는 닫기 버튼이
+  없으며 대화 상자 외부를 클릭해도 닫히지 않습니다.
+- 대화 상자가 열린 상태에서도 F1부터 F7까지 작동합니다.
+- 타이머와 오디오는 복원되지 않습니다(제안, 02 참조).
+
+### 응답 이후
+
+- 이어서 하기: 체크된 행을 다음 순서로 적용합니다. 출력, 출력 중인 슬라이드 및
+  배경, 표시된 항목 순으로 적용됩니다. 시작 매크로(제안)을 실행하지 않습니다.
+- 새로 시작: 빈 출력 상태로 시작합니다. 일반 시작과 마찬가지로 켤 때 화면 출력을
+  적용하고 시작 매크로(제안)를 실행합니다.
+- 그런 다음 이전 복구 레코드를 삭제하고 새 `session.lock`를 만듭니다.
+- 마지막 슬라이드의 항목이 더 이상 존재하지 않으면 마지막 슬라이드 행(제안)을
+  숨깁니다.
+
+표현: 결정됨; 이전 타이틀 출력 내용을 복구할까요? 불분명했습니다.
+
+출처: `Recovery`, `AlertDialog` README, `Checkbox` README, `Main` 결정 "복구는
+출력 상태만", 제품 로그 버전 61 및 62.
+
+## 알림
+
+### 알림 위치와 표시 방식
+
+- 카드는 도구 모음 아래 오른쪽 상단에 오른쪽 열 너비만큼 표시됩니다. 최신 카드가
+  맨 위에 표시됩니다. 최대 3개의 카드가 표시됩니다. 네 번째 카드가 오면 가장
+  오래된 정보 카드가 먼저 닫힙니다.
+- 동일한 원인(동일한 화면 또는 모니터)에 대한 새 카드가 쌓이는 대신 기존 카드를
+  대체합니다. 예를 들어 "연결 끊김"은 "다시 연결됨"으로 변경됩니다.
+- 경고 카드의 왼쪽 가장자리에는 황색 아이콘과 황색 막대가 있습니다. 지속적인
+  문제(모니터, 대기 저장, 백업)에 대한 경고는 문제가 해결되거나 운영자가 문제를
+  닫을 때까지 유지됩니다. "곡을 열지 못했습니다."와 같이 실패한 작업에 대한
+  경고는 정보 카드처럼 12초 후에 닫히므로 곡 편집기의 저장과 같은 컨트롤을 계속
+  덮지 않습니다. 알림 기록가 이를 유지합니다(11월 25 교회 수표).
+- 정보 카드는 6초 후에 닫힙니다. 포인터나 초점이 카드 위에 있는 동안 타이머는
+  일시 중지되고, 카드가 떠날 때 다시 시작됩니다.
+- 경고 카드가 표시되는 동안 오른쪽 열은 카드 높이만큼 아래로 이동하므로
+  미리보기는 계속 표시됩니다. 정보 카드는 열을 이동하지 않고 떠 있습니다.
+- 경고 카드를 닫으면 도구 모음과 상태 표시줄에 문제 표시가 남습니다. 화면의
+  경고가 유지되는 동안 메뉴 막대의 출력 메뉴에는 카드를 다시 여는 "무대 화면
+  문제 보기"와 같은 해당 화면의 항목이 나열됩니다. 해결되지 않은 경고가 없으면
+  해당 항목이 없습니다. 상태 표시줄은 일반 텍스트로 유지되며 도구 모음 출력
+  버튼은 토글과 도구 설명을 유지합니다(StatusBar README에서는 클릭할 수 있는
+  항목이 없습니다).
+- 카드는 포커스를 받지 않으며, 소리도 내지 않으며, Esc로 닫히지도 않습니다. 위의
+  대화 상자를 표시하며 해당 버튼은 대화 상자가 열려 있는 동안 작동합니다.
 
 ### 알림 기록
 
-- A bell at the right end of the status bar opens the 알림 기록 above it at the
-  right edge, like the notification center of VS Code: every notice of the
-  control window since it opened, newest first, each as one row with its icon,
-  title, detail line and time, divided by thin lines, with no cards. A warning
-  has only its icon in amber. The list keeps the newest 100 and empties when the
-  app quits.
-- A notice that updates a card still open with the same cause and kind, such as
-  a progress count, rewrites that card's row; any other notice, such as a lost
-  monitor found again, adds a row.
-- The bell shows a dot, and its name is "새 알림", while a notice came that the
-  list has not shown yet. "모두 지우기" empties the list. Esc, a click outside
-  it, or the bell closes it.
+- 상태 표시줄의 오른쪽 끝에 있는 종은 VS Code의 알림 센터처럼 오른쪽 가장자리에
+  있는 알림 기록를 엽니다. 조작 창이 열린 이후의 모든 알림은 최신 항목부터
+  표시되며 각 행은 카드 없이 얇은 선으로 구분된 아이콘, 제목, 세부 정보 줄 및
+  시간이 포함된 한 행으로 구성됩니다. 경고에는 황색 아이콘만 있습니다. 목록은
+  최신 100를 유지하고 앱이 종료되면 비워집니다.
+- 진행률 등 동일한 원인과 종류로 아직 열려 있는 카드를 업데이트하는 알림은 해당
+  카드의 행을 다시 작성합니다. 분실된 모니터를 다시 찾은 것과 같은 다른 알림은
+  행을 추가합니다.
+- 종은 점으로 표시되며 이름은 "새 알림"인데 목록이 아직 표시되지 않았다는 알림이
+  왔습니다. "모두 지우기"는 목록을 비웁니다. Esc, 바깥쪽을 클릭하거나 벨을
+  누르면 닫힙니다.
 
-### Writing
+### 문구
 
-- A failure title says what did not happen in one short sentence, for example
-  "곡을 열지 못했습니다." Information notices also use sentences, for example
-  "제어 창을 다시 불러왔습니다."
-- The time is 24-hour without seconds, for example "11:24".
-- On the next line, give the confirmed reason and one concrete action when
-  available. Use an existing action button when it offers that action. If only
-  the failed operation is known, the title can stand alone.
-- Use existing app labels and 합니다체. End requests with ~하십시오. Keep
-  filenames and fallback states in their existing metadata.
-- Show the confirmed cause of a skipped file, waiting save, or launch backup
-  failure when available. When the card names one file and counts the rest, the
-  reason applies to the named file. The save card keeps its retry button and
-  gives a step to free space when the disk is full. Raw paths and error text
-  stay in the local log.
-- Up to two action buttons, named with verbs, for example "모니터 다시 찾기" and
-  "창 보기".
-- Use plain language without apologies or exclamations.
+- 실패 제목은 "곡을 열지 못했습니다"와 같이 일어나지 않은 일을 하나의 짧은
+  문장으로 나타냅니다. 정보 공지에는 "조작 창을 다시 불러왔습니다"와 같은 문장도
+  사용됩니다.
+- 시간은 초 없이 24시간입니다(예: "11:24").
+- 다음 줄에는 확인된 이유와 가능한 경우 구체적인 조치 하나를 기재합니다. 해당
+  작업을 제공하는 경우 기존 작업 버튼을 사용합니다. 실패한 작업만 알려진 경우
+  제목은 독립적일 수 있습니다.
+- 기존 앱 이름표와 합니다체를 사용합니다. ~하십시오로 요청을 종료합니다. 기존
+  메타데이터에 파일 이름과 대체 상태를 유지합니다.
+- 건너뛴 파일, 저장 대기 또는 가능한 경우 백업 실패의 확인된 원인을 표시합니다.
+  카드가 하나의 파일에 이름을 지정하고 나머지 파일의 개수를 계산하면 해당 이름이
+  지정된 파일에 이유가 적용됩니다. 저장 카드는 재시도 버튼을 유지하고 디스크가
+  가득 차면 여유 공간을 확보하기 위한 단계를 제공합니다. 원시 경로와 오류
+  텍스트는 로컬 로그에 유지됩니다.
+- 동사로 이름이 지정된 최대 2개의 작업 버튼(예: "모니터 다시 찾기" 및 "창 보기")
+- 사과나 감탄 없이 평이한 언어를 사용합니다.
 
-### What uses notifications in version 1
+### 버전 1의 알림 용도
 
-| Event                                                | Kind        |
-| ---------------------------------------------------- | ----------- |
-| Output monitor disconnected                          | Warning     |
-| Output monitor reconnected                           | Information |
-| Save failed (proposal)                               | Warning     |
-| A file can't be read and was skipped                 | Warning     |
-| Backup location unavailable (proposal)               | Warning     |
-| An output window can't be reopened (proposal)        | Warning     |
-| An output window reopened after the limit (proposal) | Information |
-| A dispatch that ran a 매크로 was dropped whole (01)  | Warning     |
+| 이벤트                                                    | 종류 |
+| --------------------------------------------------------- | ---- |
+| 출력 모니터 연결 끊김                                     | 경고 |
+| 출력 모니터가 다시 연결됨                                 | 정보 |
+| 저장 실패(제안)                                           | 경고 |
+| 파일을 읽을 수 없어 건너뛰었습니다.                       | 경고 |
+| 백업 위치를 사용할 수 없음(제안)                          | 경고 |
+| 출력 창은 다시 열 수 없습니다(제안)                       | 경고 |
+| 제한 이후에 다시 열리는 출력 창(제안)                     | 정보 |
+| 매크로를 실행한 디스패치가 전체적으로 삭제되었습니다(01). | 경고 |
 
-Don't use notifications for problems of one item (they show in place) or for the
-results of the operator's own actions.
+한 항목의 문제(제자리에 표시됨)나 운영자 자체 작업의 결과에 대한 알림을 사용하지
+않습니다.
 
-When the main process drops a whole dispatch because its result would break the
-live state limits (01), and that dispatch ran a 매크로 (`macro.run`), a warning
-card titled "매크로를 적용하지 못했습니다." shows, with that 매크로's name as
-its detail line. A dropped dispatch with no 매크로 is only logged. Nothing
-changes on output: the screens keep the state from before the dispatch.
+결과가 라이브 상태 제한(01)을 위반하기 때문에 메인 프로세스가 전체 디스패치를
+삭제하고 해당 디스패치가 "매크로를 적용하지 못했습니다"라는 제목의 경고 카드인
+매크로(`macro.run`)를 실행한 경우. 매크로의 이름을 세부 정보 라인으로 사용하여
+표시됩니다. 매크로 없이 삭제된 디스패치는 기록만 기록됩니다. 출력 시에는
+아무것도 변경되지 않습니다. 화면은 디스패치 전의 상태를 유지합니다.
 
-Source: `Notification` README, `Problems`, `StatusBar` README, design system
-writing rules.
+출처: `Notification` README, `Problems`, `StatusBar` README, 디자인 시스템 작성
+규칙.
 
-## What must never happen during a service
+## 예배 중 금지 동작
 
-- Never show a dialog, notification, tooltip, or menu on an output window. The
-  mouse pointer stays visible over outputs, and 항상 위 is a screen option that
-  is off by default (03, "Rules for output windows").
-- Never ask for confirmation before an action that affects the output. Never
-  block F1 to F7: they work with a dialog open and with a text field focused.
-- Keep fonts, icons, and media local. The temporary built-in GAE translation
-  fetches requested chapters from the Korean Bible Society on an operator lookup
-  or in the background when opening a service whose saved chapters are missing.
-  Output uses cached chapters; successful chapters persist on disk. An
-  unavailable chapter shows a passage problem with retry. Installed Bible files
-  remain usable offline. The optional local AI chooser may contact only the IPv4
-  loopback HTTP server and never follow a redirect. Missing or failed AI uses
-  rules for that verse (04, "Local AI boundary chooser"). The remote control
-  interface listens only on the IPv4 loopback address, and only while its option
-  is on (13). YouTube live (14) is the only feature that uses the internet, and
-  nothing else waits on it.
-- Never install an update, restart the app on its own, or show an update prompt
-  while any output is on. The updater defers its questions until every output is
-  off, and installs only after an explicit click and clean shutdown (01, "App
-  updates"). Manual live checks use nonmodal notices. Do not install on the day
-  of a service or the day before.
-- Never let saving, backups, imports, media analysis, or search indexing stall
-  the output. Do them asynchronously or in a helper process. Don't run automatic
-  backups during a service.
-- Never change the output because of a workspace switch or the settings window.
-  Opening a different service stops the live item and returns outputs to
-  standby. In screen settings, only the test pattern, which the operator turns
-  on, changes an output.
-- Never let the display sleep or a screen saver start while an output is on
-  (fixed; no setting, 10).
-- Never lose an output because a monitor disconnects. Fall back to a window.
-- Never turn an output black because a background file is missing. Hold the last
-  frame.
-- Never change the output without an action by the operator, except for actions
-  the operator set up in advance: startup 매크로, 메시지 display times rotation,
-  and media that ends.
-- Never show Windows toast notifications from the app (proposal).
+- 출력 창에는 대화 상자, 알림, 도구 설명 또는 메뉴를 표시하지 마십시오. 마우스
+  포인터는 출력 위에 계속 표시되며 항상 위는 기본적으로 꺼져 있는 화면
+  옵션입니다(03, "출력 창에 대한 규칙").
+- 출력에 영향을 주는 동작 전에 확인을 묻지 않습니다. F1부터 F7까지는 대화 상자가
+  열려 있거나 텍스트 필드에 포커스가 있어도 작동하도록 항상 허용합니다.
+- 글꼴, 아이콘, 미디어를 로컬에 유지합니다. 임시 내장 GAE 번역은 운영자 조회를
+  통해 또는 저장된 장이 누락된 예배를 열 때 백그라운드에서 한국성서공회에서
+  요청한 장을 가져옵니다. 출력은 캐시된 챕터를 사용합니다. 성공적인 챕터는
+  디스크에 유지됩니다. 사용할 수 없는 장은 재시도에 통과 문제가 있음을 보여
+  줍니다. 설치된 성경 파일은 오프라인에서 계속 사용할 수 있습니다. 선택적 로컬
+  AI 선택기는 IPv4 루프백 HTTP 서버에만 접속할 수 있으며 리디렉션을 따르지
+  않습니다. 누락되거나 실패한 AI는 해당 구절에 대한 규칙을 사용합니다(04, "로컬
+  AI 경계 선택기"). 원격 제어 인터페이스는 IPv4 루프백 주소에서만 수신 대기하며
+  해당 옵션이 켜져 있는 동안에만(13). YouTube 라이브(14)는 인터넷을 사용하는
+  유일한 기능이며 다른 어떤 것도 기다리지 않습니다.
+- 업데이트를 설치하지 말고, 앱을 자체적으로 다시 시작하거나, 출력이 켜져 있는
+  동안 업데이트 프롬프트를 표시하지 않습니다. 업데이트 프로그램은 모든 출력이
+  꺼질 때까지 질문을 연기하고 명시적인 클릭 및 완전 종료(01, "앱 업데이트")
+  후에만 설치합니다. 수동 라이브 확인은 비모달 알림을 사용합니다. 예배 당일이나
+  전날에는 설치하지 않습니다.
+- 저장, 백업, 가져오기, 미디어 분석 또는 검색 인덱싱으로 인해 출력이 지연되지
+  않도록 하세요. 비동기식으로 또는 도우미 프로세스에서 수행합니다. 예배 중에는
+  자동 백업을 실행하지 않습니다.
+- 작업 공간 전환이나 설정 창 때문에 출력을 변경하지 마십시오. 다른 예배를 열면
+  출력 중인 항목이 중지되고 출력이 대기 상태로 돌아갑니다. 화면 설정에서는
+  운영자가 켜지는 테스트 패턴만 출력을 변경합니다.
+- 출력이 켜져 있는 동안 디스플레이를 절전 모드로 전환하거나 화면 보호기를
+  시작하지 마십시오(고정, 설정 없음, 10).
+- 모니터 연결이 끊어져도 출력이 손실되지 않습니다. 창으로 돌아가세요.
+- 배경 파일이 누락되었다고 해서 출력을 검정색으로 바꾸지 마십시오. 마지막
+  프레임을 유지합니다.
+- 운영자가 미리 설정한 동작(시작 매크로, 메시지 표시 시간 회전 및 종료되는
+  미디어)을 제외하고는 운영자의 동작 없이 출력을 변경하지 마십시오.
+- 앱에서 Windows 토스트 알림을 표시하지 마세요(제안).
 
-Source: design system principle 6, `Dialog` and `ClearButton` READMEs (F1 to F7
-always work), `Screens` (항상 위), `docs/TECH.md` principles and operating
-rules, product log (stability first, offline).
+출처는 디자인 시스템 원칙 6, `Dialog`와 `ClearButton` README(F1부터 F7까지 항상
+작동), `Screens`(항상 위), `docs/TECH.md`의 원칙과 운영 규칙, 제품 기록(안정성
+우선, 오프라인)입니다.

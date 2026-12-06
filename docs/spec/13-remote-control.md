@@ -1,94 +1,93 @@
-# Remote control
+# 원격 제어
 
-A Stream Deck plugin, and later the app's plugins, run the app through a local
-HTTP interface. It offers what the keys offer, lists what a button can pick, and
-streams the state a button shows. It changes nothing on disk.
+Stream Deck 플러그인과 이후 추가될 앱 플러그인은 로컬 HTTP 인터페이스를 통해
+앱을 조작합니다. 인터페이스는 키와 같은 동작을 제공하고, 버튼으로 선택할 수 있는
+항목을 나열하며, 버튼에 표시할 상태를 스트리밍합니다. 디스크의 데이터는 변경하지
+않습니다.
 
-## References
+## 참고 자료
 
-- ProPresenter 7.9 and later: an HTTP API on one network port (OpenAPI,
-  `/v1/...`), mostly `GET` triggers, and `POST /v1/status/updates`, one chunked
-  stream of every endpoint a client subscribes to. Its own Stream Deck plugin
-  offers next and previous slide, clears, macros, props, looks, messages, audio,
-  stage layouts, and recording and streaming.
-- Bitfocus Companion modules: actions, feedbacks (a button's look follows the
-  device's state), variables (text on buttons), and presets.
-- Elgato Stream Deck SDK: a plugin draws each key at run time (`setImage`, 144 ×
-  144 px, SVG preferred) and should update a key when its state changes.
+- ProPresenter 7.9 이상은 네트워크 포트 하나에 HTTP API(OpenAPI, `/v1/...`)를
+  제공합니다. 주로 `GET`으로 동작을 실행하며, `POST /v1/status/updates`는
+  클라이언트가 구독한 모든 엔드포인트의 정보를 청크 스트림 하나로 보냅니다. 자체
+  Stream Deck 플러그인은 다음 및 이전 슬라이드, 지우기, 매크로, 그래픽, Look,
+  메시지, 오디오, 무대 화면 배치, 녹화, 스트리밍을 제공합니다.
+- Bitfocus Companion 모듈은 동작, 피드백(기기 상태에 맞춰 버튼 모양 변경),
+  변수(버튼에 표시하는 텍스트), 프리셋을 제공합니다.
+- Elgato Stream Deck SDK에서 플러그인은 런타임에 각 키를 그립니다(`setImage`,
+  144 × 144 px, SVG 권장). 상태가 바뀌면 키를 갱신해야 합니다.
 
-## Rules
+## 규칙
 
-- **Off until turned on.** The interface runs only while its 환경설정 option is
-  on; the option is off in a new install. Turning it off closes the port and
-  every open stream at once.
-- **This computer only.** The server listens on the IPv4 loopback address
-  (`127.0.0.1`) and nowhere else. The port is a 환경설정 value, 52301 by
-  default, from 1024 to 65535. A port that is taken shows a problem in the
-  notification area and leaves the interface off; the app keeps running.
-- **Browser isolation.** The `Host` header must be `127.0.0.1:<port>` or
-  `localhost:<port>`, and any `Origin` header is refused. Requests that fail
-  either rule receive 403 `forbidden`.
-- **What a key can do, nothing more.** A request runs the same command a key or
-  menu row runs, through the same path, with the same reasons for refusing. The
-  interface never edits, deletes, imports, or saves anything, and never opens a
-  window or a dialog.
-- **Who asked.** Every request names its client in the `X-LLP-Client` header
-  (for example `streamdeck`). The log writes one INFO line per request that
-  changes something, with the client, the route, and the outcome; a refusal is
-  INFO too, a malformed request WARN.
-- **Answers.** Every answer is JSON: `{"ok": true, ...}` or
-  `{"ok": false, "error": {"code": ..., "message": ...}}` with the HTTP status
-  below. Messages are Korean sentences in 합니다체, the same reasons the app
-  shows.
+- **기본 꺼짐.** 환경설정에서 옵션을 켠 동안에만 인터페이스를 실행합니다. 새로
+  설치하면 옵션이 꺼져 있습니다. 옵션을 끄면 포트와 열린 스트림을 즉시 모두
+  닫습니다.
+- **현재 컴퓨터에서만 실행.** 서버는 IPv4 루프백 주소(`127.0.0.1`)에서만 요청을
+  받습니다. 포트는 환경설정 값으로 1024~65535이며 기본값은 52301입니다. 포트가
+  이미 사용 중이면 알림 영역에 문제를 표시하고 인터페이스는 끈 채로 둡니다. 앱은
+  계속 실행됩니다.
+- **브라우저 격리.** `Host` 헤더는 `127.0.0.1:<port>` 또는
+  `localhost:<port>`여야 하며 `Origin` 헤더가 있는 요청은 모두 거부합니다. 두
+  조건 중 하나라도 만족하지 않는 요청에는 403 `forbidden`을 반환합니다.
+- **키 동작 범위.** 요청은 키나 메뉴 항목이 실행하는 명령과 같은 경로를
+  사용하며, 거부 이유도 같습니다. 인터페이스는 편집, 삭제, 가져오기, 저장을
+  수행하지 않으며 창이나 대화 상자를 열지 않습니다.
+- **요청 클라이언트.** 모든 요청은 `X-LLP-Client` 헤더에 클라이언트 이름을
+  지정합니다(예: `streamdeck`). 변경이 일어난 요청마다 클라이언트, 경로, 결과를
+  INFO 한 줄로 남깁니다. 거부된 요청도 INFO, 형식이 잘못된 요청은 WARN으로
+  기록합니다.
+- **응답.** 모든 응답은 JSON입니다. `{"ok": true, ...}` 또는
+  `{"ok": false, "error": {"code": ..., "message": ...}}`를 아래 HTTP 상태와
+  함께 반환합니다. 메시지는 한국어 합니다체 문장이며 앱에 표시하는 거부 이유와
+  같습니다.
 
-| Status | Code          | When                                                            |
-| ------ | ------------- | --------------------------------------------------------------- |
-| 200    | none          | Done, or the list or state asked for                            |
-| 400    | `bad-request` | A malformed path, body, or value                                |
-| 403    | `forbidden`   | The Host or Origin header is not allowed                        |
-| 404    | `unknown`     | No such command, item, macro, 그래픽, timer, message, or screen |
-| 409    | `unavailable` | The command can't run now; the message says why                 |
-| 503    | `not-ready`   | The control window isn't ready yet (launch, reload)             |
+| 상태 | 코드          | 조건                                                             |
+| ---- | ------------- | ---------------------------------------------------------------- |
+| 200  | 없음          | 완료 또는 요청한 목록이나 상태                                   |
+| 400  | `bad-request` | 경로, 본문 또는 값의 형식이 잘못됨                               |
+| 403  | `forbidden`   | Host 또는 Origin 헤더가 허용되지 않음                            |
+| 404  | `unknown`     | 해당 명령, 항목, 매크로, 그래픽, 타이머, 메시지 또는 화면이 없음 |
+| 409  | `unavailable` | 현재 명령을 실행할 수 없음. 메시지에 이유를 표시합니다           |
+| 503  | `not-ready`   | 조작 창이 준비되지 않음(시작, 다시 불러오기)                     |
 
-## Routes
+## 경로
 
-All routes start with `/v1`.
+모든 경로는 `/v1`로 시작합니다.
 
-| Route                                                                             | Does                                                                                  |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET /v1/version`                                                                 | App name and version, and the interface version (1)                                   |
-| `GET /v1/commands`                                                                | The commands a button can run: id, Korean name, group                                 |
-| `POST /v1/commands/{id}`                                                          | Runs the command as its key would in 진행                                             |
-| `GET /v1/service`                                                                 | The open 예배's items: id, title, kind, and which one is live                         |
-| `POST /v1/service/items/{id}/show`                                                | Shows the item's first 슬라이드, or slide `n` with `{"slide": n}` (from 1)            |
-| `GET /v1/macros`, `POST /v1/macros/{id}/run`                                      | 매크로 with name and color; runs one                                                  |
-| `GET /v1/props`, `POST /v1/props/{id}/toggle`                                     | 그래픽; turns one on or off                                                           |
-| `GET /v1/timers`, `POST /v1/timers/{id}/{op}`                                     | Timers; `op` is `start`, `pause`, or `reset` (시작, 일시 정지, 처음으로)              |
-| `GET /v1/messages`, `POST /v1/messages/{id}/show`, `POST /v1/messages/{id}/clear` | 메시지                                                                                |
-| `PUT /v1/stage/message`, `DELETE /v1/stage/message`                               | Sends `{"text": ...}` to 무대, or takes it off                                        |
-| `POST /v1/audio/{op}`                                                             | `op` is `toggle`, `next`, or `previous`                                               |
-| `POST /v1/clear/{layer}`                                                          | `layer` is `all`, `slide`, `media`, `prop`, `audio`, or `message`, as the 지우기 keys |
-| `GET /v1/screens`, `PUT /v1/screens/{id}`                                         | 청중, 무대, 방송 with their on state; `{"on": true}` turns one on                     |
-| `GET /v1/status`                                                                  | The state below                                                                       |
-| `GET /v1/status/updates`                                                          | The state as a stream (below)                                                         |
+| 경로                                                                              | 동작                                                                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /v1/version`                                                                 | 앱 이름과 버전, 인터페이스 버전(1)                                                                   |
+| `GET /v1/commands`                                                                | 버튼이 실행할 수 있는 명령의 id, 한국어 이름, 그룹                                                   |
+| `POST /v1/commands/{id}`                                                          | 진행에서 해당 키를 눌렀을 때와 같은 명령을 실행합니다                                                |
+| `GET /v1/service`                                                                 | 열린 예배 항목의 id, 제목, 종류, 출력 중인 항목                                                      |
+| `POST /v1/service/items/{id}/show`                                                | 항목의 첫 슬라이드를 출력합니다. `{"slide": n}`을 지정하면 `n`번째 슬라이드를 출력합니다(1부터 시작) |
+| `GET /v1/macros`, `POST /v1/macros/{id}/run`                                      | 이름과 색을 포함한 매크로를 나열하거나 하나를 실행합니다                                             |
+| `GET /v1/props`, `POST /v1/props/{id}/toggle`                                     | 그래픽을 나열하거나 하나를 켜고 끕니다                                                               |
+| `GET /v1/timers`, `POST /v1/timers/{id}/{op}`                                     | 타이머를 다룹니다. `op`는 `start`, `pause`, `reset` 중 하나입니다(시작, 일시 정지, 처음으로)         |
+| `GET /v1/messages`, `POST /v1/messages/{id}/show`, `POST /v1/messages/{id}/clear` | 메시지                                                                                               |
+| `PUT /v1/stage/message`, `DELETE /v1/stage/message`                               | `{"text": ...}`를 무대에 보내거나 화면에서 내립니다                                                  |
+| `POST /v1/audio/{op}`                                                             | `op`는 `toggle`, `next`, `previous` 중 하나입니다                                                    |
+| `POST /v1/clear/{layer}`                                                          | 지우기 키와 같이 `layer`는 `all`, `slide`, `media`, `prop`, `audio`, `message` 중 하나입니다         |
+| `GET /v1/screens`, `PUT /v1/screens/{id}`                                         | 청중, 무대, 방송과 각각의 켜짐 상태를 반환합니다. `{"on": true}`로 화면 하나를 켭니다                |
+| `GET /v1/status`                                                                  | 아래의 상태                                                                                          |
+| `GET /v1/status/updates`                                                          | 아래의 상태를 스트리밍합니다                                                                         |
 
-`GET /v1/commands` lists the commands of the shortcut table whose place is the
-whole window or 진행, without the window and app commands (종료, 최소화,
-환경설정, 업데이트 확인, and the like).
+`GET /v1/commands`는 단축키 표에서 전체 창 또는 진행에 적용하는 명령을
+나열합니다. 창과 앱 명령(종료, 최소화, 환경설정, 업데이트 확인 등)은 목록에서
+제외합니다.
 
-## State
+## 상태
 
-`GET /v1/status` answers the state a button shows:
+`GET /v1/status`는 버튼에 표시할 다음 상태를 반환합니다.
 
-- the live item (id, title) and 슬라이드 (number, count), and the next
-  슬라이드's first line;
-- each screen (id, name, on);
-- each layer that a 지우기 clears, and whether something shows on it;
-- each running or paused timer (id, name, the time it shows);
-- the 그래픽 that show, the 메시지 that show, and the 무대 message;
-- audio: playing or not, and the title.
+- 출력 중인 항목(id, 제목)과 슬라이드(번호, 개수), 다음 슬라이드의 첫 줄
+- 각 화면(id, 이름, 켜짐 여부)
+- 지우기의 대상인 각 레이어와 해당 레이어에 내용이 표시되는지 여부
+- 실행 또는 일시 정지 상태인 각 타이머(id, 이름, 표시 시간)
+- 표시 중인 그래픽, 메시지, 무대 메시지
+- 오디오 재생 여부와 제목
 
-`GET /v1/status/updates` keeps the connection open as `text/event-stream`. It
-sends the whole state at once, then again after each change, at most ten times a
-second, and a comment line every 15 seconds while nothing changes. A client that
-falls behind gets the newest state, never a queue of old ones.
+`GET /v1/status/updates`는 `text/event-stream`으로 연결을 유지합니다. 전체
+상태를 한 번에 보낸 뒤 상태가 바뀔 때마다 초당 최대 10회 다시 보냅니다. 상태가
+그대로면 15초마다 주석 한 줄을 보냅니다. 처리가 밀린 클라이언트에는 최신 상태를
+보내며 이전 상태를 대기열에 쌓지 않습니다.

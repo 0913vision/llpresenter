@@ -1,137 +1,128 @@
-# YouTube live
+# YouTube 라이브
 
-The app creates the YouTube live broadcast of a 예배, fills its title and
-description from the 예배, sets who can see it, starts and ends it, and shows
-its state. OBS still sends the picture and sound, started and stopped by hand as
-before; the app never starts or stops OBS.
+앱에서 예배의 YouTube 라이브 방송을 만들고, 예배 정보로 제목과 설명을 채우고,
+공개 범위를 설정할 수 있습니다. 방송을 시작하고 종료하며 상태도 표시합니다.
+영상과 소리는 이전과 같이 운영자가 OBS에서 직접 송출을 시작하고 중지합니다.
+앱에서 OBS를 시작하거나 중지하지 않습니다.
 
-## References
+## 참고 자료
 
-- OBS Studio 27.1 and later, "YouTube 방송 설정" (Manage Broadcast): 새 방송
-  생성 or 기존 방송 선택; 제목, 설명, 공개 범위 (공개, 일부 공개, 비공개),
-  카테고리, 미리보기 (thumbnail), 아동용 영상인가요?; 추가 설정: 지연 시간
-  (기본, 짧음, 매우 짧음), 자동 시작 사용, 자동 중단 사용, DVR 사용; 나중을 위해
-  예약하기; 방송 생성, 방송 생성 후 생방송 시작하기. The app uses these Korean
-  names.
-- The church's broadcast tool builds the title as
-  `[LIVE] 설교 제목 | 본문 | 설교자 | 2026.11.29 | 사랑의빛교회 주일예배` and
-  the description from the songs, the sermon, and the closing song; on Friday
-  the description says the video turns 일부 공개 after the first prayer of 통성
-  기도.
-- YouTube Live Streaming API v3: `liveBroadcasts` (insert, update, bind,
-  transition to `testing`, `live`, `complete`), `liveStreams` (the stream a key
-  feeds and its health), `thumbnails.set`. OAuth 2.0 for installed apps with a
-  loopback redirect.
+- OBS Studio 27.1 이상의 "YouTube 방송 설정"에는 새 방송 생성 또는 기존 방송
+  선택, 제목, 설명, 공개 범위(공개, 일부 공개, 비공개), 카테고리, 미리보기,
+  아동용 영상인가요?가 있습니다. 추가 설정에는 지연 시간(기본, 짧음, 매우 짧음),
+  자동 시작 사용, 자동 중단 사용, DVR 사용이 있습니다. 나중을 위해 예약하기,
+  방송 생성, 방송 생성 후 생방송 시작하기도 제공합니다. 앱은 이 한국어 이름을
+  사용합니다.
+- 교회의 방송 도구는 제목을
+  `[LIVE] 설교 제목 | 본문 | 설교자 | 2026.11.29 | 사랑의빛교회 주일예배`로
+  구성하고 찬양, 설교, 마지막 찬양을 바탕으로 설명을 작성합니다. 금요일 설명에는
+  통성 기도의 첫 번째 기도 이후 영상이 일부 공개로 전환된다고 적습니다.
+- YouTube Live Streaming API v3에는 `liveBroadcasts`(삽입, 갱신, 연결,
+  `testing`, `live`, `complete`로 전환), `liveStreams`(키가 송출하는 스트림과
+  상태), `thumbnails.set`이 있습니다. 설치형 앱에 루프백 리디렉션을 사용하는
+  OAuth 2.0을 적용합니다.
 
-## Account
+## 계정
 
-- **Sign-in.** 환경설정 holds the Google OAuth client of the church's own Google
-  Cloud project (client ID and secret, typed in once) and a 로그인 button.
-  Signing in opens the system browser at Google's page; the app listens on a
-  loopback port for the answer and keeps the refresh token. The secret and the
-  token are stored encrypted by Windows for the signed-in Windows user, never in
-  a settings file, a log, or a message. 로그아웃 forgets both.
-- **The stream.** After sign-in the app shows the channel's streams (the stream
-  keys) by name as soon as their list arrives. It then scans up to 10 pages of
-  50 broadcasts and appends at most 10 distinct additional streams, newest
-  broadcast first. Each appears as `자동 생성된 키 (M월 D일 방송)` using the
-  latest broadcast date in Korea time, or `자동 생성된 키` if no date is
-  available. The app reuses the recent lookup for 10 minutes, repeats it on 새로
-  고침, and clears it on 로그아웃. The channel's regular streams stay available
-  if the additional lookup fails. The app requests stream metadata and saves the
-  selected stream ID with its display name. The operator picks the stream OBS
-  sends to. The app asks YouTube to bind a new broadcast to that stream and
-  reports a refusal in Korean. YouTube limits a non-reusable stream to one
-  broadcast.
-- **Internet.** This is the app's only feature that uses the internet. It never
-  blocks anything else: without a connection the YouTube rows show the problem
-  and the rest of the app runs as before.
+- **로그인.** 환경설정에는 교회 자체 Google Cloud 프로젝트의 Google OAuth
+  클라이언트 정보(클라이언트 ID와 보안 비밀을 한 번 입력)와 로그인 버튼이
+  있습니다. 로그인하면 시스템 브라우저에서 Google 페이지를 엽니다. 앱은 루프백
+  포트에서 응답을 받고 갱신 토큰을 보관합니다. 보안 비밀과 토큰은 로그인한
+  Windows 사용자에 대해 Windows에서 암호화해 저장하며 설정 파일, 로그, 메시지에
+  넣지 않습니다. 로그아웃하면 두 값 모두 제거합니다.
+- **스트림.** 로그인 후 앱은 목록이 도착하자마자 채널의 스트림(스트림 키)을
+  이름별로 표시합니다. 그다음 페이지당 방송 50개를 최대 10페이지까지 조회하여
+  최신 방송부터 중복 없이 스트림을 최대 10개 추가합니다. 각각은 한국 시간 기준
+  최신 방송 날짜를 사용하여 `자동 생성된 키 (M월 D일 방송)`로 표시되고, 날짜가
+  없는 경우 `자동 생성된 키`로 표시됩니다. 최근 조회 결과는 10분 동안 재사용하며
+  새로 고침을 누르면 다시 조회하고 로그아웃하면 지웁니다. 추가 조회가
+  실패하더라도 채널의 일반 스트림을 계속 사용할 수 있습니다. 앱은 스트림
+  메타데이터를 요청하고 선택한 스트림 ID를 표시 이름과 함께 저장합니다. 운영자는
+  OBS가 송출하는 스트림을 선택합니다. 앱은 YouTube에 새 방송을 해당 스트림에
+  연결하도록 요청하며, 거부되면 한국어로 이유를 표시합니다. YouTube에서는
+  재사용할 수 없는 스트림을 방송 하나에만 연결할 수 있습니다.
+- **인터넷.** 앱에서 인터넷을 사용하는 유일한 기능입니다. 연결할 수 없으면
+  YouTube 행에 문제를 표시하고 나머지 기능은 계속 작동합니다.
 
-## Templates
+## 템플릿
 
-- Each 예배 can store its own 방송 제목, 방송 설명, and 카톡 문구 with variables
-  in braces, and a 공개 범위 default. A reused 예배 keeps the same template text
-  between broadcasts. Saving the 예배 as a 템플릿 copies those settings, and
-  creating a 예배 from a 템플릿 copies them into the new file. All three text
-  fields start empty, and the operator writes their own wording, including any
-  speaker name or notice. The app offers variables for insertion.
-- `{날짜}` is today's local date when the template is filled, formatted as
-  `2026.11.29`. `{월 일}` formats the same date as `11월 29일`, with no zero
-  padding. The date is not a field of the 예배: one 예배 file can be reused each
-  week. The filling snapshot carries the current date supplied at fill time.
-- `{방송 링크}` gives the YouTube link shown in 방송 링크. It fills with an
-  empty value before the broadcast is created.
-- The remaining variables come from the open 예배: `{예배}` (the 예배 name),
-  `{설교 제목}`, `{본문}` (as the broadcast tool writes passages: the book once
-  per book, the chapter once per chapter, joined with commas), `{찬양 목록}`,
-  and `{마지막 찬양}`. A variable with nothing to fill stays visible as the
-  variable, so a missing value is seen before the broadcast is made.
-- `{설교 제목}` uses the first available sermon title as it appears in the 예배
-  순서. The text from the 제목 box takes precedence over the saved item name,
-  and line breaks become spaces.
-- `{찬양 목록}` numbers the songs before the first sermon or Bible passage in
-  the 예배 순서. If the title repeats, the list keeps its first occurrence. An
-  order with neither kind of item uses all its songs. Hymns are shown as
-  `제목 (새찬송가 N장)`.
-- `{마지막 찬양}` uses the last song after the first sermon or Bible passage.
-  The variable stays visible if the order has neither kind of item or no song
-  follows it. Both song variables use item position regardless of section name.
-- `{<section>.*}` lists the distinct song titles in a named 구역, in order and
-  in the same format as `{찬양 목록}`. `{<section>.<n>}` gives the song at
-  zero-based position `n`, in the same format as `{마지막 찬양}`. Each song item
-  counts for the index, including repeats. The 구역 ends at the next header. The
-  name matches exactly after trimming surrounding whitespace. If several headers
-  match, the first one is used. A missing section, empty list, or out-of-range
-  index leaves the variable visible in the preview.
+- 각 예배는 중괄호 안의 변수와 공개 범위 기본값을 사용하여 자체 방송 제목, 방송
+  설명 및 카톡 문구를 저장할 수 있습니다. 재사용된 예배는 방송 간에 동일한
+  템플릿 텍스트를 유지합니다. 예배를 템플릿으로 저장하면 해당 설정이 복사되고,
+  템플릿에서 예배를 생성하면 해당 설정이 새 파일에 복사됩니다. 세 개의 텍스트
+  필드는 모두 비어 있는 상태로 시작하며 운영자는 발표자 이름이나 공지 사항을
+  포함하여 고유한 문구를 작성합니다. 앱은 삽입을 위한 변수를 제공합니다.
+- `{날짜}`는 템플릿을 채우는 시점의 오늘 현지 날짜를 `2026.11.29` 형식으로
+  표시합니다. `{월 일}`은 같은 날짜를 앞에 0을 붙이지 않고 `11월 29일` 형식으로
+  표시합니다. 날짜는 예배의 필드에 저장하지 않으므로 예배 파일 하나를 매주
+  재사용할 수 있습니다. 값을 채우는 데 사용하는 스냅샷에는 채우는 시점의 현재
+  날짜가 포함됩니다.
+- `{방송 링크}`는 방송 링크에 표시된 YouTube 링크를 제공합니다. 방송이 생성되기
+  전에는 빈 값으로 채워집니다.
+- 나머지 변수는 열려 있는 예배에서 가져옵니다. `{예배}`(예배 이름),
+  `{설교 제목}`, `{본문}`(방송 도구 표기처럼 책 이름은 책마다 한 번, 장 번호는
+  장마다 한 번 쓰고 쉼표로 연결), `{찬양 목록}`, `{마지막 찬양}`입니다. 채울
+  값이 없는 변수는 변수명 그대로 남아 방송을 만들기 전에 누락을 확인할 수
+  있습니다.
+- `{설교 제목}`은 예배 순서에서 확인할 수 있는 첫 설교 제목을 사용합니다. 제목
+  상자의 텍스트가 저장된 항목 이름보다 우선하며 줄바꿈은 공백으로 바꿉니다.
+- `{찬양 목록}`은 예배 순서에서 첫 설교 또는 성경 본문 이전의 곡에 번호를
+  붙입니다. 제목이 중복되면 처음 나온 항목만 남깁니다. 설교와 성경 본문이 모두
+  없으면 모든 곡을 사용합니다. 찬송가는 `제목 (새찬송가 N장)`으로 표시합니다.
+- `{마지막 찬양}`은 첫 설교 또는 성경 본문 뒤의 마지막 곡을 사용합니다. 예배
+  순서에 두 종류의 항목이 모두 없거나 그 뒤에 곡이 없으면 변수를 그대로
+  표시합니다. 두 찬양 변수 모두 구역 이름과 관계없이 항목의 위치를 사용합니다.
+- `{<section>.*}`는 지정한 구역에서 중복을 제외한 곡 제목을 순서대로
+  `{찬양 목록}`과 같은 형식으로 나열합니다. `{<section>.<n>}`은 0부터 세는 위치
+  `n`의 곡을 `{마지막 찬양}`과 같은 형식으로 표시합니다. 인덱스를 계산할 때는
+  중복을 포함한 모든 곡 항목을 셉니다. 구역은 다음 구역 머리글에서 끝납니다.
+  이름은 앞뒤 공백을 제거한 뒤 정확히 일치하는지 확인하며, 여러 머리글이
+  일치하면 첫 번째를 사용합니다. 해당 구역이 없거나 목록이 비어 있거나 인덱스가
+  범위를 벗어나면 미리보기에서 변수를 그대로 표시합니다.
 
-## Use
+## 사용 방법
 
-- **Before the service.** The 유튜브 tab follows 매크로 in 진행 도구. The
-  operator edits the open 예배's title, description, and KakaoTalk templates and
-  visibility default. A variable picker inserts into each field. A read-only
-  preview under the field shows the filled text. 템플릿 저장 saves the edits to
-  the 예배. 방송 생성 also saves edits before sending the filled text. The app
-  uses the broadcast defaults in 환경설정, binds the broadcast to the picked
-  stream, and shows its short link (`https://youtu.be/<id>`, the form YouTube
-  Studio shares) with 링크 복사. The category and the thumbnail are set after
-  the broadcast is bound; when YouTube refuses either, the broadcast stays and
-  the tab says which of them did not reach YouTube. When an account or stream is
-  missing, the tab shows its status and 자세히 보기.
-- **During the service.** The tab shows the broadcast's state (준비, 테스트,
-  라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
-  takes the broadcast live when OBS is sending, through 테스트 first when the
-  broadcast keeps a preview (YouTube's default and its rule); with 자동 시작
-  사용 it goes live by itself when OBS starts. 방송 중단 ends it after a
-  question, as OBS asks, because an ended broadcast can't continue; a Stream
-  Deck button needs a second press within 3 seconds instead. The 공개 범위 and
-  the title can be changed while it is live. 카톡 공지 복사 is enabled when the
-  broadcast link is available. It copies the filled 카톡 문구, or just the link
-  if the template is empty.
-- **Action feedback.** Broadcast action buttons show a pressed state, then a
-  disabled progress indicator during the request. The 상태 row follows the
-  broadcast lifecycle, and a status line confirms success or shows the reason
-  for failure. The two copy buttons keep their width and show 복사했습니다 for
-  1.5 seconds on success.
-- **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. Before presenting
-  the page, the app reads the account, broadcast defaults, and available stream
-  and category lists. It shows the Google OAuth client ID and masked secret
-  entry while signed out. After sign-in it shows the channel and stream selector
-  and loads the stream list. The page offers 키 복사 and 서버 주소 복사 after
-  새로 고침 for the selected stream, including automatically generated streams.
-  Each button fetches its value on demand and copies it to the system clipboard
-  for pasting into OBS. The app never displays, stores, or logs the key, and the
-  key and address never cross IPC. The page also holds the broadcast defaults
-  (category, made for kids, latency, auto-start, auto-stop, DVR, and thumbnail).
-  Changes take effect as they are made. YouTube supplies the category names in
-  Korean, from the list YouTube Studio offers (YouTube's US list; the Korean
-  list leaves out 비영리/사회운동). The category selector is disabled when
-  signed out or offline. Both selectors show their saved names while the lists
-  are unavailable, or an empty value when no name is saved.
-- **Service templates in settings.** The 유튜브 page also edits the open 예배's
-  broadcast templates and shows their previews. The variable pickers offer both
-  forms for 구역 with at least one song, in service order.
-- **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
-  방송 중단, and 공개 범위 for the Stream Deck.
-- Every call to YouTube writes one INFO line (what, the broadcast id, the
-  outcome) and a refusal shows YouTube's reason in Korean where the app knows
-  it.
+- **예배 전.** 유튜브 탭은 진행 도구의 매크로 다음에 있습니다. 운영자는 열린
+  예배의 제목, 설명, 카카오톡 템플릿과 기본 공개 범위를 편집합니다. 변수
+  선택기로 각 필드에 변수를 삽입합니다. 필드 아래의 읽기 전용 미리보기에서 값을
+  채운 문구를 확인합니다. 템플릿 저장은 편집 내용을 예배에 저장합니다. 방송
+  생성도 값을 채운 문구를 보내기 전에 편집 내용을 저장합니다. 앱은 환경설정의
+  방송 기본값을 사용하여 선택한 스트림에 방송을 연결하고, YouTube Studio에서
+  공유하는 짧은 링크(`https://youtu.be/<id>`)와 링크 복사를 표시합니다.
+  카테고리와 썸네일은 방송을 연결한 뒤 설정합니다. YouTube가 둘 중 하나를
+  거부하면 방송은 유지되며 탭에 적용되지 않은 항목이 표시됩니다. 계정이나
+  스트림이 없을 때는 해당 상태와 자세히 보기를 표시합니다.
+- **예배 중.** 탭은 방송 상태(준비, 테스트, 라이브, 종료)와 스트림 상태(좋음,
+  보통, 나쁨, 신호 없음)를 표시합니다. OBS에서 송출 중일 때 방송 시작으로
+  출력합니다. 미리보기가 설정된 방송은 먼저 테스트를 거칩니다(YouTube 기본값 및
+  규칙). 자동 시작 사용이 켜져 있으면 OBS가 송출을 시작할 때 자동으로 라이브가
+  시작됩니다. 종료된 방송은 이어갈 수 없으므로 OBS와 같이 방송 중단을 선택하면
+  확인을 묻습니다. Stream Deck에서는 대신 3초 이내에 버튼을 다시 눌러야 합니다.
+  라이브 중에도 공개 범위와 제목을 바꿀 수 있습니다. 방송 링크가 있으면 카톡
+  공지 복사가 활성화됩니다. 값을 채운 카톡 문구를 복사하며, 템플릿이 비어 있으면
+  링크만 복사합니다.
+- **동작 결과 표시.** 방송 동작 버튼은 눌린 상태를 표시한 뒤 요청이 진행되는
+  동안 비활성 상태로 진행 표시를 보여 줍니다. 상태 행은 방송의 진행 상태를
+  따르고, 상태 문구는 성공 여부나 실패 원인을 표시합니다. 복사 버튼 2개는 너비를
+  유지하며 성공 시 1.5초 동안 복사했습니다를 표시합니다.
+- **환경설정.** 자세히 보기는 환경설정의 유튜브 페이지를 엽니다. 앱은 페이지를
+  표시하기 전에 계정, 방송 기본값, 사용 가능한 스트림 및 카테고리 목록을
+  읽습니다. 로그아웃 상태에는 Google OAuth 클라이언트 ID와 마스킹된 보안 비밀
+  입력란을 보여 줍니다. 로그인 뒤에는 채널과 스트림 선택기를 표시하고 스트림
+  목록을 불러옵니다. 새로 고침 뒤 페이지에서는 자동 생성 스트림을 포함해 선택한
+  스트림의 키 복사와 서버 주소 복사를 제공합니다. 각 버튼을 누르면 해당 값을
+  가져와 OBS에 붙여 넣을 수 있도록 시스템 클립보드에 복사합니다. 앱은 키를
+  표시하거나 저장하거나 기록하지 않으며 키와 주소는 IPC를 통과하지 않습니다.
+  페이지에 방송 기본값(카테고리, 아동용 여부, 지연 시간, 자동 시작, 자동 중단,
+  DVR, 썸네일)도 있습니다. 변경은 즉시 적용됩니다. YouTube는 YouTube Studio의
+  미국 목록에서 한국어 카테고리 이름을 제공합니다. 한국 목록에는
+  비영리/사회운동이 없습니다. 로그아웃 상태나 오프라인에서는 카테고리 선택기를
+  사용할 수 없습니다. 목록을 불러올 수 없으면 두 선택기는 저장된 이름을 보여
+  주며 이름이 저장되지 않았으면 빈 값을 표시합니다.
+- **환경설정의 예배 템플릿.** 유튜브 페이지에서도 열린 예배의 방송 템플릿을
+  편집하고 그 미리보기를 확인할 수 있습니다. 변수 선택기는 곡이 하나 이상 있는
+  구역을 예배 순서대로 나열하고 두 변수 형식을 모두 제공합니다.
+- **버튼.** 원격 제어 인터페이스(13)는 Stream Deck에 대해 방송 생성, 방송 시작,
+  방송 중단 및 공개 범위를 제공합니다.
+- YouTube 호출마다 동작, 방송 id, 결과를 INFO 한 줄로 남깁니다. 거부된 경우
+  앱에서 아는 이유를 한국어로 표시합니다.

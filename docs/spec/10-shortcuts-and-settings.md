@@ -1,543 +1,534 @@
-# 10. Shortcuts and settings (proposal)
+# 10. 단축키 및 설정(제안)
 
-This document proposes the complete shortcut system and the 환경설정
-(Preferences) window of LoveLight Presenter, for the user to decide before any
-design or code. "What this proposal would replace" near the end lists the rows
-of 06, 02, and the README that change once it's accepted.
+이 문서는 디자인과 구현에 앞서 결정할 LoveLight Presenter의 전체 단축키 체계와
+환경설정 창을 제안합니다. 마지막의 "제안으로 대체하는 항목"에 승인 뒤 변경할 06,
+02, README의 행을 나열합니다.
 
-Decision status:
+결정 상태는 다음과 같습니다.
 
-- **Shortcuts: decided**. Where ProPresenter has a default key or a behavior,
-  the app follows it. Where no ProPresenter source was found, the app uses this
-  proposal. Keys are matched by physical key, and key names are written in
-  English. The 단축키 settings can change any key later.
-- **Key map: standard defaults now, the user's map later** (2026-11-09).
-  Frequent commands use documented defaults, checked in this order: ProPresenter
-  (S1), PowerPoint (S22, S23), EasyWorship (S9), then Windows conventions (S24).
-  Assign only safe, applicable keys; the audit below records why other commands
-  stay unassigned. Physical keys, focus precedence and `shortcuts.json`
-  overrides remain authoritative, including explicit empty bindings. Shortcut
-  text in menus stays muted (`--text-3`).
-- **Run a service from the keyboard**. The operator can run a service without
-  the mouse, as a PowerPoint slide show runs from the keyboard. Every frequent
-  진행 action gets a short, easy key.
-- **Settings: proposal.** The settings use this proposal's defaults until the
-  user decides otherwise (open questions 10 to 18). Until then, 06 stays the
-  spec for settings.
-- **M2 check 1 overrides** (2026-10-25, `docs/plans/m2-check1-feedback.md`):
-  Ctrl Z never undoes a clear (row 8), 진행 thumbnails have no keyboard focus
-  border (row 3), the thumbnail size control is continuous with a % field (row
-  9), and UI zoom is included (row 11). The clear undo button's visibility and
-  default off are a proposal pending confirmation (row 7). Layout reset is also
-  a proposal (row 10).
+- **단축키 확정.** ProPresenter에 기본 키나 동작이 있으면 이를 따릅니다.
+  ProPresenter 출처를 찾지 못한 경우에는 이 제안을 사용합니다. 물리 키를
+  기준으로 일치 여부를 판단하고 키 이름은 영어로 표기합니다. 단축키 설정에서
+  나중에 키를 변경할 수 있습니다.
+- **키 배치. 현재는 표준 기본값, 이후 사용자 지정**(2026-11-09). 자주 쓰는
+  명령에는 문서화된 기본값을 사용하며 ProPresenter(S1), PowerPoint(S22, S23),
+  EasyWorship(S9), Windows 관례(S24) 순으로 확인합니다. 안전하고 적용할 수 있는
+  키만 지정합니다. 아래 점검에 다른 명령의 키를 지정하지 않은 이유를 기록합니다.
+  물리 키, 포커스 우선순위, `shortcuts.json` 재정의가 계속 우선하며 명시적으로
+  빈 바인딩도 이에 포함합니다. 메뉴의 단축키 표시는 낮은 강조로
+  유지합니다(`--text-3`).
+- **키보드로 예배 진행.** PowerPoint 슬라이드 쇼처럼 운영자가 마우스 없이
+  키보드로 예배를 진행할 수 있습니다. 자주 쓰는 진행 동작마다 짧고 쓰기 쉬운
+  키를 지정합니다.
+- **설정 제안.** 사용자가 달리 결정하기 전까지는 이 제안의 기본값을
+  사용합니다(미결 사항 10~18). 그때까지 설정 명세는 06을 따릅니다.
+- **M2 확인 1에 따른 변경**(2026-10-25, `docs/plans/m2-check1-feedback.md`).
+  Ctrl Z는 지우기를 되돌리지 않습니다(8번 행). 진행 썸네일에는 키보드 포커스
+  테두리를 표시하지 않습니다(3번 행). 썸네일 크기 조절은 % 필드와 함께 연속으로
+  조절합니다(9번 행). UI 확대/축소를 포함합니다(11번 행). 지우기 되돌리기 버튼의
+  표시 여부와 기본값 끄기는 확인을 기다리는 제안입니다(7번 행). 배치 초기화도
+  제안입니다(10번 행).
 
-The proposal comes from two directions:
+조사와 설계를 바탕으로 제안합니다.
 
-- **Research.** What ProPresenter does, with EasyWorship and OBS as extra
-  evidence of what operators expect. Every research row cites a source.
-- **Design.** Every behavior in 01 to 09 and `docs/TECH.md`, checked one at a
-  time: should an operator be able to change it, what is a safe default, what
-  range, where it's stored, when a change applies, and whether it must stay
-  fixed because a fixed behavior is safer during a service.
+- **조사.** ProPresenter의 동작을 확인하고 EasyWorship와 OBS도 참고해 운영자가
+  예상할 동작을 파악합니다. 조사 표의 각 행에 출처를 표시합니다.
+- **설계.** 01~09와 `docs/TECH.md`의 동작을 하나씩 검토합니다. 운영자가 바꿀 수
+  있는지, 안전한 기본값과 범위는 무엇인지, 어디에 저장하고 언제 적용하는지, 예배
+  중 안전을 위해 고정해야 하는지를 확인합니다.
 
-Terms: 출력 (output), 지우기 (clear), 슬라이드 (slide), 예배 순서 (service
-order), 템플릿 (template), 구성 (arrangement), 이름표 (label), 청중 화면 (main
-screen), 무대 화면 (stage screen), 방송 화면 (broadcast captions), 테마 (theme),
-진행 도구 (show tools), 빠른 실행 (quick launch), 그래픽 (prop), 메시지
-(message), 타이머 (timer), 라이브러리 (library), 매크로 (macro), 진행 (Show),
-준비 (Prep), 화면 설정 (Screen settings). See 01.
+용어: 출력, 지우기, 슬라이드, 예배 순서, 템플릿, 구성, 이름표, 청중 화면(메인
+화면), 무대 화면, 방송 화면, 테마, 진행 도구, 빠른 실행, 그래픽, 메시지, 타이머,
+라이브러리, 매크로, 진행(표시), 준비, 화면 설정. 01을 참조합니다.
 
-## Conventions
+## 규칙
 
-- Every row in the settings tables is a proposal, unless its basis says "Kept".
-  "Kept" means an existing decision in 01 to 09 that this proposal keeps as it
-  is. Prose marks proposals with "(proposal)".
-- Shortcut rows are decided unless their basis explicitly says "Proposal" (see
-  "Decision status"). Each row gives its source or reason.
-- Basis values:
-  - **Decided, follows ProPresenter**: a shortcut decision where ProPresenter
-    has the key or the behavior, with the source.
-  - **Decided, no ProPresenter source found**: a shortcut decision where no
-    ProPresenter source was found, so this proposal's choice applies.
-  - **PP**: follows ProPresenter, with the source (settings).
-  - **PP differs**: ProPresenter does it another way, and the reason column says
-    why this app differs.
-  - **EW**, **OBS**: follows EasyWorship or OBS Studio, with the source.
-  - **Ours**: no reference product does it, or no source was found. The reason
-    column says why.
-- Version: "1" for version 1, "Later" for after version 1.
-- Sources are cited by ID, for example S1. The list follows.
-- Key names follow the `KeyCap` README: Ctrl, Alt, Shift, Space, Enter, Esc, F1,
-  and → ← ↑ ↓. This document adds Page Up, Page Down, Home, End, and Delete, in
-  English as Windows writes them (open question 9).
+- 설정 테이블의 모든 행은 기본적으로 "유지됨"이라고 표시되지 않는 한 제안입니다.
+  "Kept"는 01~09에서 기존 결정을 그대로 유지하는 것을 의미합니다. 산문에서는
+  제안을 "(제안)"으로 표시합니다.
+- 단축키 행은 해당 기준이 명시적으로 "제안"이라고 명시하지 않는 한
+  결정됩니다("결정 상태" 참조). 각 행에는 출처나 이유가 나와 있습니다.
+- 기본 값:
+  - **확정, ProPresenter를 따름**. ProPresenter에 키나 동작이 있는 단축키
+    결정으로, 출처를 함께 표시합니다.
+  - **확정, ProPresenter 출처 없음**. ProPresenter 출처를 찾지 못해 이 제안에서
+    정한 키를 적용합니다.
+  - **PP**: 소스(설정)와 함께 ProPresenter 뒤에 옵니다.
+  - **PP와 다름**. ProPresenter의 방식이 다르며, 이유 열에서 이 앱이 다르게
+    동작하는 이유를 설명합니다.
+  - **EW**, **OBS**: 소스와 함께 EasyWorship 또는 OBS Studio 뒤에 옵니다.
+  - **자체 설계**: 참조 제품이 없거나 소스를 찾을 수 없습니다. 이유 열에는
+    이유가 나와 있습니다.
+- 버전: 1 버전의 경우 "1", 1 이후 버전의 경우 "Later".
+- 출처는 ID로 인용됩니다(예: S1). 목록은 다음과 같습니다.
+- 키 이름은 `KeyCap` README: Ctrl, Alt, Shift, Space, Enter, Esc, F1 및 → ← ↑
+  ↓를 따릅니다. 이 문서에서는 Windows가 작성한 대로 영어로 Page Up, Page Down,
+  Home, End 및 Delete를 추가합니다(9 미결 사항).
 
-## Sources
+## 출처
 
-| ID  | Source                                                                                                                                                                                                                                                                                                                                                   | What it supports                                                                                                                                                                                      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1  | Renewed Vision, "Keyboard Shortcuts in ProPresenter", https://support.renewedvision.com/hc/en-us/articles/360042123293-Keyboard-Shortcuts-in-ProPresenter                                                                                                                                                                                                | The current default shortcut table, Mac and Windows, by menu.                                                                                                                                         |
-| S2  | Renewed Vision, "Custom Key Mapping", https://support.renewedvision.com/hc/en-us/articles/4412282390547-Custom-Key-Mapping                                                                                                                                                                                                                               | Key Mappings (7.7 and later): Edit > Key Mappings on Windows, double-click to record, a modifier plus a key, Customized and Conflicts filters, the default shown at the bottom.                       |
-| S3  | Renewed Vision blog, "ProPresenter 7.7", https://renewedvision.com/blog/propresenter-7-7                                                                                                                                                                                                                                                                 | Key Mappings cover Props, Macros, menu items, and more. Custom Clear Groups.                                                                                                                          |
-| S4  | Renewed Vision, "ProPresenter 7 User Guide", updated for version 7.5, April 27, 2021, https://files.renewedvision.com/propresenter/support/Pro7UserGuide.pdf, read from the Internet Archive snapshot https://web.archive.org/web/20250802220651/https://files.renewedvision.com/propresenter/support/Pro7UserGuide.pdf (page numbers are the PDF's own) | Every Preferences tab (pages 169 to 192), clear keys (p. 25), Looks (p. 37), slide hot keys (p. 58), text properties (pp. 63 to 65), Bible options (pp. 141 to 142), MIDI (pp. 148 to 150), and more. |
-| S5  | Renewed Vision blog, "How to use Macros in ProPresenter 7", https://renewedvision.com/blog/how-to-use-macros-in-propresenter-7                                                                                                                                                                                                                           | Macro triggers: Show Controls, slides, startup, calendar, MIDI. Macro actions.                                                                                                                        |
-| S6  | Renewed Vision, "Feature updates" (release notes), https://renewedvision.com/propresenter/download                                                                                                                                                                                                                                                       | Current versions 21 and 22 (beta, October 22, 2026): Missing Font dialog, Key Mappings for settings pages, slide views, and macros, workspaces, Windowed Output (18), Auto-clear Props (17).          |
-| S7  | Renewed Vision, "Using Clear Groups in ProPresenter", https://support.renewedvision.com/hc/en-us/articles/4408681880211-Using-Clear-Groups-in-ProPresenter                                                                                                                                                                                               | Clear Groups appear as icons in the clear area. No keyboard shortcut is documented.                                                                                                                   |
-| S8  | Renewed Vision, "All ProPresenter features", https://renewedvision.com/propresenter/all-features                                                                                                                                                                                                                                                         | Ctrl F quick search, MIDI and DMX cues, Stream Deck.                                                                                                                                                  |
-| S9  | EasyWorship, "Shortcut Keys For EasyWorship 7", https://support.easyworship.com/support/solutions/articles/24000020383-shortcut-keys                                                                                                                                                                                                                     | Page Down goes live, Ctrl B black, Ctrl L logo, Ctrl C toggles text, Home and End, V and C plus Enter, Ctrl Enter splits a slide, Ctrl Y redo.                                                        |
-| S10 | EasyWorship blog, "Unlocking Scripture Options in EasyWorship", https://easyworship.com/blog/easyworship-scripture-options-explained                                                                                                                                                                                                                     | Scripture and song text settings live under Edit > Options > Live, with Font, Outline, Shadow, Margins, and Format tabs.                                                                              |
-| S11 | OBS Studio English UI strings, https://github.com/obsproject/obs-studio/blob/master/frontend/data/locale/en-US.ini                                                                                                                                                                                                                                       | OBS settings names: Hide cursor over projectors, Make projectors always on top, Hotkey Focus Behavior, Show active outputs warning on exit, update channel, Monitoring Device, appearance font size.  |
-| S12 | MDN, "KeyboardEvent: code property", https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code                                                                                                                                                                                                                                                 | `code` names the physical key and doesn't change with the keyboard layout or modifier state.                                                                                                          |
-| S13 | MDN, "Keyboard event code values", https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values                                                                                                                                                                                                                                 | On Windows with the Korean layout, Chrome reports an empty `code` for the 한/영 and 한자 keys.                                                                                                        |
-| S14 | Microsoft, "Korean IME", https://learn.microsoft.com/globalization/input/korean-ime                                                                                                                                                                                                                                                                      | The right Ctrl key converts to 한자.                                                                                                                                                                  |
-| S15 | Wikipedia, "Language input keys", https://en.wikipedia.org/wiki/Language_input_keys                                                                                                                                                                                                                                                                      | Most Korean portable computers have no 한/영 or 한자 key and use the right Alt and right Ctrl keys instead.                                                                                           |
-| S16 | Logitech, "HID and keyboard codes for Logitech R400, R700, and R800 presenters", https://support.logi.com/hc/en-gb/articles/360023345333-HID-and-keyboard-codes-for-Logitech-R400-R700-and-R800-presenters                                                                                                                                               | Presentation remotes send Page Up and Page Down, a key that alternates F5 and Esc, and a period for a blank screen.                                                                                   |
-| S17 | Electron docs, "Menu", https://github.com/electron/electron/blob/main/docs/api/menu.md                                                                                                                                                                                                                                                                   | Electron creates a default menu (File, Edit, View, Window) if the app sets none. Passing `null` suppresses it.                                                                                        |
-| S18 | MDN, "KeyboardEvent: isComposing property", https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing                                                                                                                                                                                                                                   | `isComposing` is true for key events inside an IME composition.                                                                                                                                       |
-| S19 | Renewed Vision, "Creating and Using Playlist Templates in ProPresenter", https://support.renewedvision.com/hc/en-us/articles/40377194830995-Creating-and-Using-Playlist-Templates-in-ProPresenter                                                                                                                                                        | Save as Playlist Template from a playlist's right-click menu; New Playlist from Template; templates hold headers and placeholders (7.10 and later).                                                   |
-| S20 | Renewed Vision, "ProPresenter Asks To Save Presentations When Closing", https://support.renewedvision.com/hc/en-us/articles/1500007020902-ProPresenter-Asks-To-Save-Presentations-When-Closing                                                                                                                                                           | "ProPresenter automatically saves all of your changes as you work through presentations."                                                                                                             |
-| S21 | Renewed Vision, "Understanding The ProPresenter User Interface", https://support.renewedvision.com/hc/en-us/articles/360041345954-Understanding-The-ProPresenter-User-Interface (checked October 25, 2026)                                                                                                                                               | Slide View thumbnail size slider and Preview Window/Clear Cues. No app-wide UI zoom, interface layout reset, or clear undo is documented in this article.                                             |
-| S22 | Microsoft, [Use keyboard shortcuts to deliver PowerPoint presentations](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-deliver-powerpoint-presentations)                                                                                                                                                         | Windows slide show: Home, End, Alt P; distinguishes media controls from ending a presentation.                                                                                                        |
-| S23 | Microsoft, [Use keyboard shortcuts to create PowerPoint presentations](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-create-powerpoint-presentations)                                                                                                                                                           | Windows editor keys; no replacement for live output toggles.                                                                                                                                          |
-| S24 | Microsoft, [Keyboard shortcuts in Windows](https://support.microsoft.com/en-au/accessibility/windows/keyboard-shortcuts-in-windows)                                                                                                                                                                                                                      | Editing, rename, focus and system-owned keys.                                                                                                                                                         |
+| 아이디 | 출처                                                                                                                                                                                                                                                                                                                                       | 지원하는 것                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1     | 리뉴얼된 비전, "ProPresenter의 키보드 단축키", https://support.renewedvision.com/hc/en-us/articles/360042123293-Keyboard-Shortcuts-in-ProPresenter                                                                                                                                                                                         | 현재 기본 단축키 테이블인 Mac과 Windows는 메뉴별로 표시됩니다.                                                                                                               |
+| S2     | 리뉴얼된 비전, "커스텀 키 매핑", https://support.renewedvision.com/hc/en-us/articles/4412282390547-Custom-Key-Mapping                                                                                                                                                                                                                      | 키 매핑(7.7 이상): Windows에서 편집 > 키 매핑, 기록하려면 두 번 클릭, 수정자와 키, 사용자 정의 및 충돌 필터, 기본값은 하단에 표시됩니다.                                     |
+| S3     | 리뉴얼된 비전 블로그 "ProPresenter 7.7", https://renewedvision.com/blog/propresenter-7-7                                                                                                                                                                                                                                                   | 키 매핑에는 그래픽, 매크로, 메뉴 항목 등이 포함됩니다. 사용자 정의 지우기 그룹.                                                                                              |
+| S4     | Renewed Vision, "ProPresenter 7 사용자 가이드", 버전 7.5, 4월 27, 2021, https://files.renewedvision.com/propresenter/support/Pro7UserGuide.pdf,용으로 업데이트됨 인터넷 아카이브 스냅샷 https://web.archive.org/web/20250802220651/https://files.renewedvision.com/propresenter/support/Pro7UserGuide.pdf에서 읽음(페이지 번호는 PDF 고유) | 모든 환경설정 탭(페이지 169~192), 클리어 키(p. 25), 룩(p. 37), 슬라이드 단축키(p. 58), 텍스트 속성(pp. 63~65), 성경 옵션(pp. 141~142), MIDI(pp. 148~150) 등이 있습니다.      |
+| S5     | 리뉴얼된 비전 블로그 "ProPresenter 7에서 매크로 활용법", https://renewedvision.com/blog/how-to-use-macros-in-propresenter-7                                                                                                                                                                                                                | 매크로 트리거: 컨트롤 표시, 슬라이드, 시작, 달력, MIDI. 매크로 동작.                                                                                                         |
+| S6     | Renewed Vision, "기능 업데이트"(릴리스 노트), https://renewedvision.com/propresenter/download                                                                                                                                                                                                                                              | 현재 버전 21 및 22(베타, 10월 22, 2026): 누락된 글꼴 대화 상자, 설정 페이지에 대한 키 매핑, 슬라이드 보기 및 매크로, 작업 공간, 창 출력(18), 자동 지우기 속성(17).           |
+| S7     | 비전 갱신 "ProPresenter에서 클리어 그룹 사용", https://support.renewedvision.com/hc/en-us/articles/4408681880211-Using-Clear-Groups-in-ProPresenter                                                                                                                                                                                        | 지우기 그룹은 지우기 영역에 아이콘으로 나타납니다. 키보드 단축키가 문서화되어 있지 않습니다.                                                                                 |
+| S8     | 리뉴얼된 비전, "ProPresenter의 모든 기능", https://renewedvision.com/propresenter/all-features                                                                                                                                                                                                                                             | Ctrl F 빠른 검색, MIDI 및 DMX 큐, Stream Deck.                                                                                                                               |
+| S9     | EasyWorship, "EasyWorship 7의 단축키", https://support.easyworship.com/support/solutions/articles/24000020383-shortcut-keys                                                                                                                                                                                                                | Page Down을 누르면 활성화되고, Ctrl B 검정색, Ctrl L 로고, Ctrl C가 텍스트를 전환하고, Home과 End, V와 C와 Enter, Ctrl Enter가 슬라이드, Ctrl Y 다시 실행을 분할합니다.      |
+| S10    | EasyWorship 블로그, "EasyWorship에서 성경 옵션 잠금 해제", https://easyworship.com/blog/easyworship-scripture-options-explained                                                                                                                                                                                                            | 성경 및 곡 텍스트 설정은 편집 > 옵션 > 라이브 아래에 글꼴, 윤곽선, 그림자, 여백 및 형식 탭이 있습니다.                                                                       |
+| S11    | OBS Studio 영어 UI 문자열, https://github.com/obsproject/obs-studio/blob/master/frontend/data/locale/en-US.ini                                                                                                                                                                                                                             | OBS 설정 이름: 프로젝터 위에 커서 숨기기, 프로젝터를 항상 맨 위에 표시, 핫키 초점 동작, 종료 시 활성 출력 경고 표시, 채널 업데이트, 모니터링 장치, 모양 글꼴 크기.           |
+| S12    | MDN, "KeyboardEvent: 코드 속성", https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code                                                                                                                                                                                                                                       | `code`는 물리적 키의 이름을 지정하며 키보드 레이아웃이나 수정자 상태에 따라 변경되지 않습니다.                                                                               |
+| S13    | MDN, "키보드 이벤트 코드 값", https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values                                                                                                                                                                                                                        | 한국어 레이아웃이 있는 Windows에서 Chrome은 한/영 및 한자 키에 대해 빈 `code`를 보고합니다.                                                                                  |
+| S14    | 마이크로소프트, "한국어 IME", https://learn.microsoft.com/globalization/input/korean-ime                                                                                                                                                                                                                                                   | 오른쪽 Ctrl 키는 한자로 변환됩니다.                                                                                                                                          |
+| S15    | Wikipedia, "언어 입력 키", https://en.wikipedia.org/wiki/Language_input_keys                                                                                                                                                                                                                                                               | 대부분의 한국 휴대용 컴퓨터에는 한/영 또는 한자 키가 없으며 대신 올바른 Alt 및 오른쪽 Ctrl 키를 사용합니다.                                                                  |
+| S16    | Logitech, "Logitech R400, R700 및 R800 프리젠터용 HID 및 키보드 코드", https://support.logi.com/hc/en-gb/articles/360023345333-HID-and-keyboard-codes-for-Logitech-R400-R700-and-R800-presenters                                                                                                                                           | 프레젠테이션 리모컨은 Page Up 및 Page Down, F5 및 Esc를 번갈아 사용하는 키, 빈 화면에 대한 마침표를 보냅니다.                                                                |
+| S17    | Electron 문서, "메뉴", https://github.com/electron/electron/blob/main/docs/api/menu.md                                                                                                                                                                                                                                                     | Electron는 앱이 아무것도 설정하지 않은 경우 기본 메뉴(파일, 편집, 보기, 창)를 생성합니다. `null`를 전달하면 이를 억제합니다.                                                 |
+| S18    | MDN, "KeyboardEvent: isComposing 속성", https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing                                                                                                                                                                                                                         | `isComposing`는 IME 구성 내부의 주요 이벤트에 적용됩니다.                                                                                                                    |
+| S19    | 비전 리뉴얼, "ProPresenter에서 재생목록 템플릿 생성 및 사용", https://support.renewedvision.com/hc/en-us/articles/40377194830995-Creating-and-Using-Playlist-Templates-in-ProPresenter                                                                                                                                                     | 재생목록의 오른쪽 클릭 메뉴에서 재생목록 템플릿으로 저장; 템플릿의 새 재생목록; 템플릿에는 헤더와 자리 표시자가 있습니다(7.10 이상).                                         |
+| S20    | 비전 리뉴얼, "ProPresenter는 닫을 때 프레젠테이션 저장을 요청합니다", https://support.renewedvision.com/hc/en-us/articles/1500007020902-ProPresenter-Asks-To-Save-Presentations-When-Closing                                                                                                                                               | "ProPresenter는 프레젠테이션 작업 시 모든 변경 사항을 자동으로 저장합니다."                                                                                                  |
+| S21    | 비전 갱신, "ProPresenter 사용자 인터페이스 이해", https://support.renewedvision.com/hc/en-us/articles/360041345954-Understanding-The-ProPresenter-User-Interface (10월 25, 2026 확인)                                                                                                                                                      | 슬라이드 썸네일 크기 슬라이더와 미리보기 창/지우기 큐를 봅니다. 이 문서에는 앱 전체 UI 확대/축소, 인터페이스 레이아웃 재설정 또는 실행 취소 지우기가 설명되어 있지 않습니다. |
+| S22    | Microsoft [PowerPoint 프레젠테이션을 진행하는 단축키](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-deliver-powerpoint-presentations)                                                                                                                                                             | Windows 슬라이드 표시: 홈, 끝, Alt P; 프레젠테이션 종료와 미디어 컨트롤을 구별합니다.                                                                                        |
+| S23    | Microsoft [PowerPoint 프레젠테이션을 만드는 단축키](https://support.microsoft.com/en-us/accessibility/powerpoint/use-keyboard-shortcuts-to-create-powerpoint-presentations)                                                                                                                                                                | Windows 편집기 키; 라이브 출력 토글을 대체할 수 없습니다.                                                                                                                    |
+| S24    | Microsoft [Windows 단축키](https://support.microsoft.com/en-au/accessibility/windows/keyboard-shortcuts-in-windows)                                                                                                                                                                                                                        | 편집, 이름 바꾸기, 포커스 및 시스템 소유 키.                                                                                                                                 |
 
-## ProPresenter research
+## ProPresenter 연구
 
-### Versions
+### 버전
 
-- After the 7.x releases, the release notes continue with versions 17 to 21 and
-  a version 22 beta dated October 22, 2026 (S6). The newest complete manual is
-  the 7.5 user guide (S4). The current support article lists the shortcuts
-  without a version (S1). Where the two differ, this document names both.
-- Newer versions call the window "Settings" (S1 "Open Settings", S6 "Screens
-  Settings", "Network Settings"). The 7.5 guide calls it "Preferences" (S4 p.
-  169).
+- 7.x 릴리스 이후 릴리스 노트는 17~21 버전과 10월 22, 2026(S6) 버전 22 베타
+  버전으로 계속됩니다. 최신 완전한 매뉴얼은 7.5 사용자 가이드(S4)입니다. 현재
+  지원 문서에는 버전(S1)이 없는 단축키가 나열되어 있습니다. 두 가지가 다른 경우
+  이 문서에서는 두 가지 이름을 모두 지정합니다.
+- 최신 버전에서는 창을 "설정"(S1 "열기 설정", S6 "화면 설정", "네트워크
+  설정")이라고 부릅니다. 7.5 가이드에서는 이를 "기본 설정"(S4 p. 169)이라고
+  부릅니다.
 
-### Default shortcuts
+### 기본 단축키
 
-The Windows keys of every row in S1, and what this app does with each.
+S1의 모든 행에 대한 Windows 키와 이 앱이 각각의 기능을 수행합니다.
 
-| ProPresenter command (S1)                                                      | Windows key                                                                             | In this app                                                                                     |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Open Settings                                                                  | Ctrl ,                                                                                  | 환경설정, Ctrl , (same)                                                                         |
-| Quit ProPresenter                                                              | Ctrl Q                                                                                  | 종료, Ctrl Q (same, with a confirmation while an output is on)                                  |
-| New Presentation                                                               | Ctrl N                                                                                  | 새 곡, Ctrl N (a presentation is a song here)                                                   |
-| Print                                                                          | Ctrl P                                                                                  | None. The app doesn't print.                                                                    |
-| Import > File                                                                  | Ctrl Shift I                                                                            | 텍스트 파일 가져오기, Ctrl Shift I (same)                                                       |
-| Undo, Redo                                                                     | Ctrl Z, Ctrl Y                                                                          | Edit undo and redo only. Ctrl Z never undoes a clear (M2 check 1 row 8).                        |
-| Cut, Copy, Paste, Delete, Select All                                           | Ctrl X, Ctrl C, Ctrl V, Delete, Ctrl A                                                  | Same (Windows text editing)                                                                     |
-| Copy Text Style, Paste Text Style                                              | Ctrl Alt C, Alt Shift V                                                                 | None. Lyrics are plain lines, and the 테마 holds the formatting.                                |
-| Paste and Match Style                                                          | Alt V                                                                                   | None. Pasting into the song editor always pastes plain text.                                    |
-| Duplicate                                                                      | Ctrl D                                                                                  | 복제, Ctrl D, where the selected object has 복제 (테마, 매크로)                                 |
-| Deselect                                                                       | Ctrl Shift D                                                                            | None. Esc clears a selection.                                                                   |
-| Search                                                                         | Ctrl F                                                                                  | 찾기, Ctrl F, focuses the toolbar search (same)                                                 |
-| New Slide                                                                      | Ctrl Shift N                                                                            | 새 슬라이드, Ctrl Shift N, in the song editor (same)                                            |
-| Next Slide, Previous Slide                                                     | →, ←                                                                                    | Same                                                                                            |
-| Next Background, Previous Background                                           | Alt →, Alt ←                                                                            | 다음 배경, 이전 배경 (same)                                                                     |
-| Clear All, Slide, Media, Props, Audio                                          | F1 to F5                                                                                | F2 to F6, after F1 standby (03)                                                                 |
-| Clear Message                                                                  | F6                                                                                      | 메시지 지우기 F7 (03)                                                                           |
-| Show Triggered Presentation                                                    | Ctrl L                                                                                  | 출력 중인 항목 열기, Ctrl E (same action, different key)                                        |
-| Reveal in Library                                                              | Ctrl Alt L                                                                              | 라이브러리에서 열기, Ctrl L (same action, different key)                                        |
-| Show Slide on Stage Display Only                                               | Ctrl 0                                                                                  | None. The app has no stage-only 슬라이드 output. Later if needed.                               |
-| Toggle Output Screens On/Off                                                   | Ctrl 1                                                                                  | 청중 화면 출력, no default key.                                                                 |
-| Open the Edit Looks Screen                                                     | Ctrl Shift 1                                                                            | 테마 opens with Ctrl 4.                                                                         |
-| Toggle Stage Display Screens On/Off                                            | Ctrl 2                                                                                  | 무대 화면 출력, no default key.                                                                 |
-| Open Edit Layouts Screen                                                       | Ctrl 4                                                                                  | 테마, Ctrl 4. The editor holds the layouts of all screens.                                      |
-| Open Configure Screens Window                                                  | Ctrl Alt 1                                                                              | 화면 설정, Ctrl Alt 1 (same idea: the 화면 설정 workspace)                                      |
-| Open Show Mode                                                                 | Ctrl S                                                                                  | 진행, Ctrl 1 or Ctrl S.                                                                         |
-| Open Edit Mode, Open Reflow Mode                                               | Ctrl E, Ctrl R                                                                          | 준비, Ctrl 2 or Ctrl R. The song editor follows the Reflow editor (05).                         |
-| Open Bibles Mode                                                               | Ctrl Alt B                                                                              | 성경 구절 찾기, Ctrl B, focuses the Bible field in 빠른 실행                                    |
-| Open Timers, Messages, Props                                                   | Ctrl Shift C, Ctrl M, Ctrl Shift P                                                      | The 타이머, 메시지, and 그래픽 tabs of 진행 도구 (same keys)                                    |
-| Open Stage                                                                     | Alt S                                                                                   | None. There is no 무대 tab; the stage message is at the top of 메시지                           |
-| Open Media Bin                                                                 | Ctrl Shift V                                                                            | 미디어 (the shared bottom bin in 진행 and 준비) (same)                                          |
-| Open Action Palette                                                            | Alt C                                                                                   | 동작 팔레트 (same)                                                                              |
-| Open Planning Center, ProContent, Calendar                                     | Ctrl Alt P, Ctrl Shift R, Ctrl Alt C                                                    | None. The app has no such features.                                                             |
-| Open Download Manager                                                          | Ctrl J                                                                                  | None.                                                                                           |
-| Find My Mouse                                                                  | Alt M                                                                                   | None.                                                                                           |
-| Editor menu: fonts, bold, italic, underline, size, spacing, alignment, arrange | Ctrl T, B, I, U, Ctrl + and -, Ctrl Shift [ and ], Ctrl Alt F and B, Ctrl Shift F and B | None. The app has no slide editor. Text formatting lives in the 테마's text elements.           |
-| Fit Slide into Edit Window                                                     | Ctrl 0                                                                                  | 화면에 맞춤 remains available without a default key; Ctrl 0 resets UI zoom (M2 check 1 row 11). |
+| ProPresenter 명령(S1)                                           | Windows 키                                                                          | 이 앱에서는                                                                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 설정 열기                                                       | Ctrl ,                                                                              | 환경설정, Ctrl , (동일)                                                                                         |
+| ProPresenter 종료                                               | Ctrl Q                                                                              | 종료, Ctrl Q (동일, 출력 ON 시 확인)                                                                            |
+| 새로운 프레젠테이션                                             | Ctrl N                                                                              | 새 곡, Ctrl N (여기서 프레젠테이션은 곡입니다)                                                                  |
+| 인쇄                                                            | Ctrl P                                                                              | 없음. 앱이 인쇄되지 않습니다.                                                                                   |
+| 가져오기 > 파일                                                 | Ctrl Shift I                                                                        | 텍스트 파일 가져오기, Ctrl Shift I (동일)                                                                       |
+| 실행 취소, 다시 실행                                            | Ctrl Z, Ctrl Y                                                                      | 실행 취소 및 다시 실행만 편집하세요. Ctrl Z는 지우기를 실행 취소하지 않습니다(M2는 1 행 8 확인).                |
+| 잘라내기, 복사하기, 붙여넣기, 삭제, 모두 선택                   | Ctrl X, Ctrl C, Ctrl V, Delete, Ctrl A                                              | 동일(Windows 텍스트 편집)                                                                                       |
+| 텍스트 스타일 복사, 텍스트 스타일 붙여넣기                      | Ctrl Alt C, Alt Shift V                                                             | 없음. 가사는 일반 라인이며 테마가 형식을 유지합니다.                                                            |
+| 붙여넣고 스타일 일치                                            | Alt Ⅴ                                                                               | 없음. 곡 편집기에 붙여넣으면 항상 일반 텍스트가 붙여넣어집니다.                                                 |
+| 중복                                                            | Ctrl D                                                                              | 복제, Ctrl D, 여기서 선택한 객체에는 복제(테마, 매크로)가 있습니다.                                             |
+| 선택 취소                                                       | Ctrl Shift D                                                                        | 없음. Esc는 선택을 지웁니다.                                                                                    |
+| 검색                                                            | Ctrl F                                                                              | 찾기, Ctrl F, 도구 모음 검색에 포커스를 둡니다(동일)                                                            |
+| 새로운 슬라이드                                                 | Ctrl Shift N                                                                        | 새 슬라이드, Ctrl Shift N, 곡 편집기에서 (동일)                                                                 |
+| 다음 슬라이드, 이전 슬라이드                                    | →, ←                                                                                | 동일                                                                                                            |
+| 다음 배경, 이전 배경                                            | Alt →, Alt ←                                                                        | 다음 배경, 이전 배경 (동일)                                                                                     |
+| 모두 지우기, 슬라이드, 미디어, 그래픽, 오디오                   | F1 ~ F5                                                                             | F1 대기 화면 다음의 F2~F6(03)                                                                                   |
+| 메시지 지우기                                                   | F6                                                                                  | 메시지 지우기 F7 (03)                                                                                           |
+| 트리거된 프레젠테이션 표시                                      | Ctrl L                                                                              | 출력 중인 항목 열기, Ctrl E(동일한 동작, 다른 키)                                                               |
+| 라이브러리에 공개                                               | Ctrl Alt L                                                                          | 라이브러리에서 열기, Ctrl L(동일한 동작, 다른 키)                                                               |
+| 무대 디스플레이에만 슬라이드 표시                               | Ctrl 0                                                                              | 없음. 앱에는 스테이지 전용 슬라이드 출력이 없습니다. 나중에 필요한 경우.                                        |
+| 출력 화면 켜기/끄기 전환                                        | Ctrl 1                                                                              | 청중 화면 출력, 기본 키가 없습니다.                                                                             |
+| 룩 편집 화면 열기                                               | Ctrl Shift 1                                                                        | 테마는 Ctrl 4로 열립니다.                                                                                       |
+| 무대 표시 화면 켜기/끄기 전환                                   | Ctrl 2                                                                              | 무대 화면 출력, 기본 키가 없습니다.                                                                             |
+| 레이아웃 편집 화면 열기                                         | Ctrl 4                                                                              | 테마, Ctrl 4. 편집기는 모든 화면의 레이아웃을 보유합니다.                                                       |
+| 화면 구성 창 열기                                               | Ctrl Alt 1                                                                          | 화면 설정, Ctrl Alt 1 (같은 아이디어: 화면 설정 작업 공간)                                                      |
+| 진행 모드 열기                                                  | Ctrl S                                                                              | 진행, Ctrl 1 또는 Ctrl S.                                                                                       |
+| 편집 모드 열기, 리플로우 모드 열기                              | Ctrl E, Ctrl R                                                                      | 준비, Ctrl 2 또는 Ctrl R. 곡 편집기는 리플로우 편집기(05)를 따릅니다.                                           |
+| 성경 모드 열기                                                  | Ctrl Alt B                                                                          | 성경 구절 찾기, Ctrl B는 빠른 실행에 성경 분야를 집중시킵니다.                                                  |
+| 오픈 타이머, 메시지, 그래픽                                     | Ctrl Shift C, Ctrl M, Ctrl Shift P                                                  | 진행 도구의 타이머, 메시지 및 그래픽 탭(동일 키)                                                                |
+| 오픈 스테이지                                                   | Alt S                                                                               | 없음. 무대 탭이 없습니다. 무대 메시지는 메시지 상단에 있습니다                                                  |
+| 미디어 보관함 열기                                              | Ctrl Shift V                                                                        | 미디어(진행 및 준비의 공유 하단 상자)(동일)                                                                     |
+| 동작 팔레트 열기                                                | Alt C                                                                               | 동작 팔레트 (동일)                                                                                              |
+| 오픈 기획 센터, ProContent, 캘린더                              | Ctrl Alt P, Ctrl Shift R, Ctrl Alt C                                                | 없음. 앱에는 그러한 기능이 없습니다.                                                                            |
+| 다운로드 관리자 열기                                            | Ctrl J                                                                              | 없음.                                                                                                           |
+| 내 마우스 찾기                                                  | Alt M                                                                               | 없음.                                                                                                           |
+| 편집기 메뉴: 글꼴, 굵게, 기울임꼴, 밑줄, 크기, 간격, 정렬, 정렬 | Ctrl T, B, I, U, Ctrl + 및 -, Ctrl Shift [ 및 ], Ctrl Alt F 및 B, Ctrl Shift F 및 B | 없음. 앱에 슬라이드 편집기가 없습니다. 텍스트 형식은 테마의 텍스트 요소에 있습니다.                             |
+| 편집 창에 슬라이드 맞추기                                       | Ctrl 0                                                                              | 화면에 맞춤는 기본 키 없이도 계속 사용할 수 있습니다. Ctrl 0는 UI 줌을 재설정합니다(M2는 1 행 11를 확인합니다). |
 
-- The 7.5 guide lists F3 as Clear Background and F6 as Clear Logo (S4 p. 25). S1
-  lists F3 as Clear Media and F6 as Clear Message. The layer names in 03 follow
-  S1. The keys follow the 지우기 row.
-- Next and previous slide also work with Space: "either by clicking on it or by
-  using the space bar or right arrow key" (S4 p. 70).
-- No source documents a default key for the next or previous playlist item.
-- S1 puts Ctrl + and Ctrl - under Editor as Make Bigger and Make Smaller (text
-  size), and Ctrl 0 is Fit Slide into Edit Window there. It also lists Ctrl 0
-  for stage-only slide triggering in Show. None is an app-wide UI zoom command.
-  The editor's Zoom control has presets, Custom, and Fit (S4 p. 52). S21
-  documents a separate thumbnail size slider. No app-wide UI zoom or interface
-  layout reset was found in S1, S4, or S21. These two features are our design;
-  they don't reset a 테마 or screen configuration.
-- S1's Edit Undo entry doesn't document undoing clears. S21 describes clear
-  controls without a clear undo control. Operators show cleared lyrics by
-  re-triggering a slide; `clear.undo` is our optional extension (03; M2 check 1
-  rows 7 and 8), with no default shortcut.
+- 7.5 안내서에서는 F3을 Clear Background, F6을 Clear Logo로 설명합니다(S4 p.
+  25). S1은 F3을 Clear Media, F6을 Clear Message로 설명합니다. 03의 레이어
+  이름은 S1을 따릅니다. 키는 지우기 버튼 줄의 순서를 따릅니다.
+- 다음 및 이전 슬라이드는 Space와도 작동합니다. "클릭하거나 스페이스 바 또는
+  오른쪽 화살표 키를 사용하여"(S4 p. 70).
+- 다음 또는 이전 재생목록 항목에 대한 기본 키를 문서화하는 소스가 없습니다.
+- S1은 Ctrl + 및 Ctrl -를 Editor 아래에 Make Bigger 및 Make Smaller(텍스트
+  크기)로 놓고 Ctrl 0는 슬라이드를 편집 창에 맞춥니다. 또한 Show에서 스테이지
+  전용 슬라이드 트리거링을 위한 Ctrl 0도 나열되어 있습니다. 없음은 앱 전체의 UI
+  확대/축소 명령입니다. 편집기의 Zoom 컨트롤에는 사전 설정, Custom 및 Fit(S4 p.
+  52)이 있습니다. S21은 별도의 축소판 크기 슬라이더를 문서화합니다. S1, S4 또는
+  S21에서는 앱 전체 UI 확대/축소 또는 인터페이스 레이아웃 재설정이 발견되지
+  않았습니다. 이 두 가지 기능이 우리의 디자인입니다. 테마 또는 화면 구성을
+  재설정하지 않습니다.
+- S1의 편집 취소 항목은 취소 취소를 문서화하지 않습니다. S21은 명확한 실행 취소
+  제어가 없는 명확한 제어를 설명합니다. 운영자는 슬라이드를 다시 트리거하여
+  지워진 가사를 표시합니다. `clear.undo`는 선택적 확장(03, M2 확인 1 행 7 및
+  8)이며 기본 단축키는 없습니다.
 
-### How ProPresenter customizes shortcuts
+### ProPresenter가 단축키 사용자 지정
 
-- Key Mappings arrived in 7.7. On Windows it opens from Edit > Key Mappings. It
-  lists the commands and the current key of each (S2).
-- To change a key, double-click the key column of a command, press a modifier
-  and a key (Command, Control, Option, Shift, in any combination), and press
-  Enter to save. The default key of the selected command shows at the bottom of
-  the window (S2).
-- Filters: Customized shows the changed keys. Conflicts shows keys assigned to
-  more than one command (S2).
-- Key Mappings cover "any menu bar command", Props, Macros, "and more" (S2, S3).
-  Later versions added keys for opening specific Settings pages (21.1), for the
-  slide views (21.3), and fixed keys assigned to macros not being kept after a
-  relaunch (22) (S6).
-- Clear Groups have no documented keyboard shortcut. They show as icons in the
-  clear area (S7).
+- 키 매핑이 7.7에 도착했습니다. Windows에서는 편집 > 키 매핑에서 열립니다.
+  여기에는 명령과 각 명령(S2)의 현재 키가 나열됩니다.
+- 키를 변경하려면 명령의 키 열을 두 번 클릭하고 수정자와 키(Command, Control,
+  Option, Shift 조합)를 누르고 Enter를 눌러 저장합니다. 선택한 명령의 기본 키가
+  창 하단(S2)에 표시됩니다.
+- 필터: 사용자 정의는 변경된 키를 표시합니다. 충돌은 둘 이상의 명령(S2)에 할당된
+  키를 표시합니다.
+- 키 매핑에는 "모든 메뉴 막대 명령", Props, 매크로, "및 기타"(S2, S3)가
+  포함됩니다. 이후 버전에서는 슬라이드 보기(21.3)에 대해 특정 설정
+  페이지(21.1)를 열기 위한 키가 추가되었으며 매크로에 할당된 고정 키는 다시
+  시작한 후 유지되지 않습니다(22)(S6).
+- 지우기 그룹에는 문서화된 키보드 단축키가 없습니다. 투명 영역(S7)에 아이콘으로
+  표시됩니다.
 
-### Per-item hot keys in ProPresenter
+### ProPresenter의 항목별 단축키
 
-- A slide can have a hot key: "Change the Hot Key for the slide by clicking in
-  the textbox and typing a letter" (S4 p. 58, Slide tab of the Inspector).
-- Group labels can carry hot keys: "Group Labels can also be used to add Hot
-  Keys automatically to your presentations. Hot Keys can be used to jump to a
-  certain slide just by using your keyboard" (S4 p. 176, Groups tab).
-- Hot keys show in the upper left corner of the slide thumbnail (S4 p. 12).
-- Slide hot keys are single letters without a modifier. Key Mappings commands
-  need a modifier (S2). This app uses the same split (see "Principles" under
-  "Shortcut system").
+- 슬라이드에는 단축키가 있을 수 있습니다. "텍스트 상자를 클릭하고 문자를
+  입력하여 슬라이드의 단축키를 변경하세요."(S4 p. 58, Inspector의 슬라이드 탭)
+- 그룹 이름표는 단축키를 포함할 수 있습니다. "그룹 이름표를 사용하면
+  프레젠테이션에 자동으로 단축키를 추가할 수도 있습니다. 단축키를 사용하면
+  키보드를 사용하여 특정 슬라이드로 이동할 수 있습니다."(S4 p. 176, 그룹 탭)
+- 단축키는 슬라이드 썸네일(S4 p. 12)의 왼쪽 상단에 표시됩니다.
+- 슬라이드 단축키는 수정자가 없는 단일 문자입니다. 키 매핑 명령에는 수정자(S2)가
+  필요합니다. 이 앱은 동일한 분할을 사용합니다("단축키 체계" 아래의 "원칙"
+  참조).
 
-### Other triggers in ProPresenter
+### ProPresenter의 다른 트리거
 
-| Trigger                | What it does                                                                                                                                                                     | Source            | In this app                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| MIDI                   | Windows offers MIDI only. A MIDI map assigns notes (0 to 127) to commands, with auto fill from a starting note. Two commands can't share a note. Slides can also send MIDI cues. | S4 pp. 148 to 150 | Later. Commands keep stable IDs so that a MIDI map can point to them (see "Later commands"). |
-| MIDI to macros         | One MIDI note selects a macro by its intensity.                                                                                                                                  | S5                | Later, same hook.                                                                            |
-| Stream Deck            | Triggers previous or next slides, messages, macros, and more.                                                                                                                    | S8                | Later, same hook.                                                                            |
-| Remote apps, Stage app | Network tab: Enable Network, ProPresenter Remote (Controller and Observer, each with a password), Stage Display app.                                                             | S4 p. 181         | Later (the 연결 page).                                                                       |
-| TCP/IP                 | Enabled from Network Settings (version 17).                                                                                                                                      | S6                | Later.                                                                                       |
-| Startup and calendar   | A macro can run when ProPresenter starts, or from a calendar event.                                                                                                              | S5                | Startup 매크로 is in 07. Scheduling waits (07, 09).                                          |
+| 트리거            | 기능                                                                                                                                                                                         | 출처              | 이 앱에서는                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| 미디              | Windows는 MIDI만 제공합니다. MIDI 맵은 시작 노트에서 자동 채우기를 사용하여 명령에 노트(0~127)를 할당합니다. 두 명령은 메모를 공유할 수 없습니다. 슬라이드는 MIDI 신호를 보낼 수도 있습니다. | S4 페이지 148~150 | 나중에. 명령은 MIDI 맵이 이를 가리킬 수 있도록 안정적인 ID를 유지합니다("나중 명령" 참조). |
+| MIDI에서 매크로로 | 하나의 MIDI 노트는 강도에 따라 매크로를 선택합니다.                                                                                                                                          | S5                | 나중에 같은 후크.                                                                          |
+| Stream Deck       | 이전 또는 다음 슬라이드, 메시지, 매크로 등을 트리거합니다.                                                                                                                                   | S8                | 나중에 같은 후크.                                                                          |
+| 원격 앱, Stage 앱 | 네트워크 탭: 네트워크 활성화, ProPresenter 원격(각각 비밀번호가 있는 컨트롤러 및 관찰자), 무대 디스플레이 앱.                                                                                | S4p. 181          | 나중에 (연결 페이지).                                                                      |
+| TCP/IP            | 네트워크 설정(버전 17)에서 활성화됩니다.                                                                                                                                                     | S6                | 나중에.                                                                                    |
+| 시작 및 일정      | 매크로는 ProPresenter가 시작될 때 또는 캘린더 이벤트에서 실행될 수 있습니다.                                                                                                                 | S5                | 스타트업 매크로는 07에 있습니다. 스케줄링 대기(07, 09).                                    |
 
-### Preferences pages in ProPresenter
+### ProPresenter의 환경 설정 페이지
 
-The 7.5 guide lists 13 tabs (S4 pp. 169 to 192). Preferences open with Ctrl ,,
-and since 7.3 the menu can open a specific tab (S4 p. 169).
+7.5 가이드에는 13 탭이 나열되어 있습니다(S4 페이지 169~192). 기본 설정은 Ctrl로
+열리며, 7.3 이후 메뉴는 특정 탭을 열 수 있습니다(S4 p. 169).
 
-| Tab      | Settings (S4)                                                                                                                                                                                                                                              | In this app                                                                                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| General  | Show House of Worship Integrations, Share Crash Reports, Share ProPresenter Analytics, Logo (adds Clear to Logo), Copyright display and license number, Render Mode (Mac, Metal), Preferred Language (Windows, needs a restart) (pp. 170 to 171, 152, 154) | Reports, analytics, logo, copyright, and House of Worship are rejected. Language waits. Render mode maps to 하드웨어 가속.                                     |
-| Screens  | Automatically Enable Screens at Launch, Show Performance Statistics on Screen, Ignore Background Colors, Show Keynote and PowerPoint screens (Mac), Open Screen Configuration (pp. 172 to 173)                                                             | 켤 때 화면 출력 (Kept). The rest are rejected. Screen configuration is the 화면 설정 workspace.                                                                |
-| Import   | Default scaling (foreground and background), image action duration and next behavior, video playback behavior (loop or stop) with end and next behavior, audio playback behavior (stop, loop, next) (p. 174)                                               | 미디어 page: new media defaults (end, fit, sound).                                                                                                             |
-| Groups   | Group labels and slide labels, add with plus, delete, color, group labels add hot keys (p. 176)                                                                                                                                                            | The shared 이름표 name/color list (05). Source-slide hot keys are edited on that particular slide (October 27 S26 decision), not in the global label registry. |
-| Input    | Video inputs (USB, Thunderbolt, SDI, NDI, Syphon) with device, mode, thumbnail, linked audio; audio inputs with mode (Off, On, Auto Off, Auto On), source, delay, volume, routing, transition duration (pp. 177 to 180)                                    | Later (camera input, 09).                                                                                                                                      |
-| Network  | Enable Network, network name and port, ProPresenter Remote, Stage Display app (p. 181)                                                                                                                                                                     | Later (연결 page).                                                                                                                                             |
-| Sync     | Repository folder, what to sync, sync up or down, replace my files (pp. 182 to 183)                                                                                                                                                                        | Rejected. One computer; automatic backup covers copies.                                                                                                        |
-| Resi     | Streaming service account (p. 184)                                                                                                                                                                                                                         | Rejected. OBS streams.                                                                                                                                         |
-| Services | Planning Center login and options, SongSelect login (pp. 185 to 186)                                                                                                                                                                                       | Rejected. No outside services.                                                                                                                                 |
-| Audio    | Channel count, Inspector output device with routing and volume, Main output device with volume, delay up to 1500 ms, and routing, SDI and NDI audio output (pp. 187 to 188)                                                                                | 미디어 page: output device and preview device. Channels, routing, delay, and master volume are rejected.                                                       |
-| Advanced | Alt-click to suppress auto start video, foreground media behavior toward the audio layer (5 options), Support Files folder, Manage Media Automatically (copy into the media folder, off by default), Search Paths to relink missing media (pp. 189 to 190) | 라이브러리 page: data folder. 미디어 page: copy on import. Foreground media behavior and search paths wait.                                                    |
-| Devices  | Communication devices; Windows offers MIDI (p. 191)                                                                                                                                                                                                        | Later (연결 page).                                                                                                                                             |
-| Updates  | Check Now, release notes, installed version and build, notification at launch when an update exists, Release or Beta channel (p. 192)                                                                                                                      | 정보 page shows the version. 도움말 > 업데이트 확인 checks public releases (01, "App updates").                                                                |
+| Tab      | 설정(S4)                                                                                                                                                                                                                    | 이 앱에서는                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 일반     | House of Worship 통합 표시, 충돌 보고서 공유, ProPresenter 분석 공유, 로고(로고에 지우기 추가), 저작권 표시 및 라이센스 번호, 렌더링 모드(Mac, Metal), 기본 언어(Windows, 다시 시작해야 함)(170~171, 152, 154 페이지)       | 보고서, 분석, 로고, 저작권, House of Worship은 거부됩니다. 언어는 기다립니다. 렌더링 모드는 하드웨어 가속에 매핑됩니다.                        |
+| 스크린   | 실행 시 자동으로 화면 활성화, 화면에 성능 통계 표시, 배경색 무시, Keynote 및 PowerPoint 화면 표시(Mac), 화면 구성 열기(pp. 172~173)                                                                                         | 켤 때 화면 출력(보존). 나머지는 거부됩니다. 화면 구성은 화면 설정 작업 공간입니다.                                                             |
+| 가져오기 | 기본 크기 조정(전경 및 배경), 이미지 동작 지속 시간 및 다음 동작, 종료 및 다음 동작이 포함된 비디오 재생 동작(루프 또는 중지), 오디오 재생 동작(중지, 루프, 다음)(p. 174)                                                   | 미디어 페이지: 새 미디어 기본값(종료, 맞춤, 사운드).                                                                                           |
+| 그룹     | 그룹 이름표 및 슬라이드 이름표, 플러스로 추가, 삭제, 색상, 그룹 이름표 단축키 추가 (p. 176)                                                                                                                                 | 공유된 이름표 이름/색상 목록(05)입니다. 원본 슬라이드 단축키는 글로벌 이름표 레지스트리가 아닌 특정 슬라이드(10월 27 S26 결정)에서 편집됩니다. |
+| 입력     | 장치, 모드, 썸네일, 연결된 오디오가 포함된 비디오 입력(USB, Thunderbolt, SDI, NDI, Syphon); 모드(끄기, 켜기, 자동 끄기, 자동 켜기), 소스, 지연, 볼륨, 라우팅, 전환 기간이 포함된 오디오 입력(pp. 177~180)                   | 나중에 (카메라 입력, 09).                                                                                                                      |
+| 네트워크 | 네트워크, 네트워크 이름 및 포트, ProPresenter 원격, 무대 디스플레이 앱 활성화(p. 181)                                                                                                                                       | 나중에 (연결 페이지).                                                                                                                          |
+| 동기화   | 저장소 폴더, 무엇을 동기화할지, 동기화할 것인지, 동기화할 것인지, 내 파일을 바꿀 것인지 (pp. 182 to 183)                                                                                                                    | 거부되었습니다. 컴퓨터 1대 자동 백업 표지 사본.                                                                                                |
+| Resi     | 스트리밍 서비스 계정(p. 184)                                                                                                                                                                                                | 도입하지 않습니다. OBS가 스트리밍합니다.                                                                                                       |
+| Services | Planning Center 로그인과 설정, SongSelect 로그인(pp. 185~186)                                                                                                                                                               | 도입하지 않습니다. 외부 서비스 연동을 제공하지 않습니다.                                                                                       |
+| 오디오   | 채널 수, 라우팅 및 볼륨이 있는 검사기 출력 장치, 볼륨이 있는 기본 출력 장치, 최대 1500 ms 지연 및 라우팅, SDI 및 NDI 오디오 출력(187~188 페이지)                                                                            | 미디어 페이지: 출력 장치 및 미리보기 장치. 채널, 라우팅, 지연 및 마스터 볼륨이 거부됩니다.                                                     |
+| 고급     | 자동 시작 비디오를 억제하려면 Alt 클릭, 오디오 레이어에 대한 전경 미디어 동작(5 옵션), 지원 파일 폴더, 미디어 자동 관리(미디어 폴더에 복사, 기본적으로 꺼짐), 누락된 미디어를 다시 연결하는 검색 경로(189에서 190로 페이지) | 라이브러리 페이지: 데이터 폴더. 미디어 페이지: 가져올 때 복사합니다. 포그라운드 미디어 동작 및 검색 경로가 기다립니다.                         |
+| 장치     | 통신기기; Windows는 MIDI를 제공합니다. (p. 191)                                                                                                                                                                             | 나중에 (연결 페이지).                                                                                                                          |
+| 업데이트 | 지금 확인, 릴리스 노트, 설치된 버전 및 빌드, 업데이트가 있을 때 실행 시 알림, 릴리스 또는 베타 채널(p. 192)                                                                                                                 | 정보 페이지에 버전이 표시됩니다. 도움말 > 업데이트 확인는 공개 릴리스(01, "앱 업데이트")를 확인합니다.                                         |
 
-Notes from the current versions (S6):
+현재 버전(S6)의 참고 사항:
 
-- Slide labels are edited in Settings (21.3 fix: "slide labels edited in
-  Settings").
-- Screens Settings still has "Show Keynote Screens" (21.4 fix).
-- The Key Mappings window has entries for opening specific Settings pages (21.1
-  fix).
-- The release notes mention ProPresenter workspaces ("switching workspaces",
-  21.3 and 22 fixes). They don't describe them, so this proposal doesn't compare
-  them with this app's 진행, 준비, and 화면 설정 workspaces.
+- 슬라이드 이름표는 설정에서 편집됩니다(21.3 수정: "슬라이드 이름표가 설정에서
+  편집됨").
+- 화면 설정에는 여전히 "기조 연설 화면 표시"(21.4 수정)가 있습니다.
+- 키 매핑 창에는 특정 설정 페이지를 열 수 있는 항목이 있습니다(21.1 수정).
+- 릴리스 노트에는 ProPresenter 작업 공간("작업 공간 전환", 21.3 및 22 수정
+  사항)이 언급되어 있습니다. 이 키는 이를 설명하지 않으므로 이 제안에서는 이
+  앱의 진행, 준비 및 화면 설정 작업 공간과 비교하지 않습니다.
 
-### Fonts and typography in ProPresenter
+### ProPresenter의 글꼴 및 타이포그래피
 
-- None of the 13 Preferences tabs has a font setting (S4 pp. 169 to 192). No
-  source mentions a default font, a fallback font, or a UI font setting.
-- Fonts live on text objects. Slides, themes, props, and stage layouts each have
-  an editor built like the slide editor (S4 pp. 17, 48). The text tab has font,
-  font style, size, bold, italic, underline, strikethrough, underline color,
-  text background, baseline, line height, line spacing, paragraph spacing,
-  margins, capitalization (none, all caps, title case, start case), color or
-  gradient, text scaling (fit container to text, scale up, scale down, scale up
-  or down), horizontal and vertical alignment, stroke (width, color), and shadow
-  (blur, opacity, color, angle, offset) (S4 pp. 63 to 65).
-- Copy Style and Paste Style move formatting between slides, and "Apply Text
-  Style to All Slides" applies it to the whole presentation (S4 p. 63).
-- Themes hold the styles that slides and Bible verses use (S4 p. 76; the Bible
-  options select a theme, p. 142).
-- Current versions have a Missing Font dialog (S6: 21.1 "the same font family
-  could appear multiple times in the Missing Font dialogue", 21.2 "fonts
-  included in a PowerPoint were not showing up in the Missing Font dialog").
-- The 7.5 Bible options include "Preserve Font Color" for red-letter Bibles (S4
-  p. 142).
+- 13 기본 설정 탭에는 글꼴 설정이 없습니다(S4 페이지 169~192). 기본 글꼴, 대체
+  글꼴 또는 UI 글꼴 설정을 언급하는 소스는 없습니다.
+- 글꼴은 텍스트 개체에 있습니다. 슬라이드, 테마, 그래픽 및 무대 레이아웃에는
+  각각 슬라이드 편집기(S4 페이지 17, 48)와 같은 편집기가 내장되어 있습니다.
+  텍스트 탭에는 글꼴, 글꼴 스타일, 크기, 굵게, 기울임꼴, 밑줄, 취소선, 밑줄
+  색상, 텍스트 배경, 기준선, 줄 높이, 줄 간격, 단락 간격, 여백, 대문자
+  사용(없음, 모두 대문자, 제목 대소문자, 시작 대소문자), 색상 또는 그라데이션,
+  텍스트 배율(컨테이너를 텍스트에 맞추기, 확대, 축소, 확대 또는 축소), 가로 및
+  세로 정렬, 획(너비, 색상) 및 그림자(흐림, 불투명도, 색상, 각도, 오프셋)가
+  있습니다(S4 페이지 63~65).
+- 슬라이드 간에 스타일 복사 및 붙여넣기 스타일 이동 서식을 적용하고 "모든
+  슬라이드에 텍스트 스타일 적용"을 통해 전체 프레젠테이션에 적용합니다(S4 p.
+  63).
+- 테마는 슬라이드와 성경 구절이 사용하는 스타일을 유지합니다(S4 페이지 76; 성경
+  옵션은 테마, 페이지 142를 선택합니다).
+- 현재 버전에는 누락된 글꼴 대화 상자가 있습니다(S6: 21.1 "동일한 글꼴 모음이
+  누락된 글꼴 대화 상자에 여러 번 나타날 수 있습니다.", 21.2 "PowerPoint에
+  포함된 글꼴이 누락된 글꼴 대화 상자에 표시되지 않았습니다.").
+- 7.5 성경 옵션에는 빨간색 글자 성경에 대한 "글꼴 색상 유지"가 포함됩니다(S4
+  페이지 142).
 
-### EasyWorship and OBS
+### EasyWorship 및 OBS
 
-| Product     | Setting or key                                                                               | Source | Used in this proposal as                                               |
-| ----------- | -------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| EasyWorship | Page Down goes live                                                                          | S9     | Evidence that operators expect Page Down to advance                    |
-| EasyWorship | Ctrl B black screen, Ctrl L logo, Ctrl C toggles live text                                   | S9     | 빠른 실행 keys have no default (README row 3)                          |
-| EasyWorship | Home and End select the first and last slide; Up and Down move between slides                | S9     | 첫 슬라이드 and 마지막 슬라이드 commands (Home and End, S22 and S9)    |
-| EasyWorship | V plus Enter, C plus Enter, number plus Enter jump to a verse, chorus, or slide number       | S9     | Rejected (conflicts with slide hot keys)                               |
-| EasyWorship | Ctrl Enter creates a new slide or splits a slide into two                                    | S9     | 슬라이드 나누기, Ctrl Enter                                            |
-| EasyWorship | Song and scripture text: Font, Outline, Shadow, Margins, Format, under Edit > Options > Live | S10    | Fonts belong to text styles, not to a general preferences page         |
-| OBS         | Hide cursor over projectors; Make projectors always on top                                   | S11    | Fixed: visible cursor. Per screen: 항상 위                             |
-| OBS         | Hotkey Focus Behavior: never disable, disable when the main window is or isn't in focus      | S11    | Version 1 shortcuts work only while the main window has focus          |
-| OBS         | Show active outputs warning on exit                                                          | S11    | Fixed: quitting while an output is on asks first                       |
-| OBS         | Automatically check for updates on startup; update channel                                   | S11    | One silent launch check; install only on a click with outputs off (01) |
-| OBS         | Advanced > Audio > Monitoring Device                                                         | S11    | 미리 듣기 장치 (preview device)                                        |
-| OBS         | Appearance: theme, style, font size, density                                                 | S11    | Rejected: one dark theme, fixed sizes (design system)                  |
+| 제품        | 설정 또는 키                                                                    | 출처 | 이 제안에서 다음과 같이 사용되었습니다.                          |
+| ----------- | ------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------- |
+| EasyWorship | Page Down을 누르면 출시됩니다                                                   | S9   | 운영자가 Page Down의 발전을 기대한다는 증거                      |
+| EasyWorship | Ctrl B 검은색 화면, Ctrl L 로고, Ctrl C는 라이브 텍스트를 전환합니다.           | S9   | 빠른 실행 키에는 기본값이 없습니다(README 행 3).                 |
+| EasyWorship | Home과 End는 첫 번째와 마지막 슬라이드를 선택합니다. 슬라이드 간 상하 이동      | S9   | 첫 슬라이드 및 마지막 슬라이드 명령(홈 및 종료, S22 및 S9)       |
+| EasyWorship | V + Enter, C + Enter, 숫자 + Enter 절, 코러스 또는 슬라이드 번호로 이동         | S9   | 거부됨(슬라이드 단축키와 충돌)                                   |
+| EasyWorship | Ctrl Enter는 새로운 슬라이드를 생성하거나 슬라이드를 두 개로 분할합니다.        | S9   | 슬라이드 나누기, Ctrl Enter                                      |
+| EasyWorship | 곡 및 성구 본문: 편집 > 옵션 > 라이브 아래 글꼴, 윤곽선, 그림자, 여백, 형식     | S10  | 글꼴은 일반 기본 설정 페이지가 아닌 텍스트 스타일에 속합니다.    |
+| OBS         | 프로젝터 위에 커서를 숨깁니다. 프로젝터를 항상 위에 위치시키세요                | S11  | 수정됨: 커서가 표시됩니다. 화면당: 항상 위                       |
+| OBS         | 단축키 초점 동작: 비활성화하지 않음, 기본 창에 포커스가 있거나 없을 때 비활성화 | S11  | 버전 1 단축키는 기본 창에 포커스가 있는 동안에만 작동합니다.     |
+| OBS         | 종료 시 활성 출력 경고 표시                                                     | S11  | 수정됨: 출력이 켜져 있는 동안 종료하는 것이 먼저 묻습니다.       |
+| OBS         | 시작 시 업데이트를 자동으로 확인합니다. 채널 업데이트                           | S11  | 한 번의 자동 실행 확인; 출력이 꺼진 상태에서 클릭만으로 설치(01) |
+| OBS         | 고급 > 오디오 > 모니터링 장치                                                   | S11  | 미리 듣기 장치(미리보기 장치)                                    |
+| OBS         | 모양: 테마, 스타일, 글꼴 크기, 밀도                                             | S11  | 거부됨: 어두운 테마 1개, 고정 크기(디자인 시스템)                |
 
-## Shortcut system
+## 단축키 체계
 
-The 성경 구절 찾기 dialog has ten configurable recent-passage commands,
-defaulting to Alt+1 through Alt+9 and Alt+0. Those keys can also be assigned to
-진행 commands for use outside the dialog. Ctrl 1 through Ctrl 4 switch to 진행,
-준비, 라이브러리, and 테마.
+성경 구절 찾기 대화 상자에는 10개의 구성 가능한 최근 통과 명령이 있으며 기본값은
+Alt+1부터 Alt+9 및 Alt+0입니다. 이러한 키는 대화 상자 외부에서 사용하기 위해
+진행 명령에 할당될 수도 있습니다. Ctrl 1부터 Ctrl 4까지 진행, 준비, 라이브러리
+및 테마로 전환됩니다.
 
-This section is decided (see "Decision status"). "(decided)" marks a choice that
-has no ProPresenter source, so this proposal's choice applies.
+이 부분이 결정되었습니다("결정 상태" 참조). "(결정)"은 ProPresenter 소스가 없는
+선택을 표시하므로 이 제안의 선택이 적용됩니다.
 
-### Principles
+### 원칙
 
-- **One command registry.** Every action that the operator can take from the
-  keyboard, a menu, a toolbar, or a 매크로 has one command ID, a Korean name, a
-  group, its default keys, and where it works. Shortcuts, menu shortcut text,
-  tooltips ("가사 지우기 F3"), and later MIDI and Stream Deck read the same
-  registry. A changed key shows at once in every menu and tooltip (decided).
-- **Same path as clicks.** A shortcut sends the same command to the main process
-  as the button it stands for (01). The result is the same wherever the command
-  comes from.
-- **Bare letters and digits belong to source-slide hot keys; Period toggles
-  all-clear in progress.** Commands use a modifier (Ctrl, Alt, Shift) or a
-  non-character key (F1 to F12, arrows, Space, Page Up, Page Down, Home, End,
-  Delete). This follows ProPresenter, where slide hot keys are single letters
-  and Key Mappings need a modifier (S2, S4 p. 58). It also means slide hot keys
-  and commands can never collide, and typing in the wrong place never outputs
-  anything by a letter.
-- **Live navigation and clear keys.** F1 to F7 follow the 지우기 row. →, ←, and
-  Space keep the ProPresenter keys (S1). Ctrl 1 through Ctrl 4 switch toolbar
-  tabs in order. A focused text field keeps number keys.
-- **Defaults only where a key earns it.** A command gets a default key when it's
-  used during a service or very often, and the key is safe to press by mistake.
-  Every other command exists in the list with no default, so the operator can
-  assign one.
-- **Ignore key repeat for live commands.** Holding → must not run through the
-  song. Live commands run once per press and ignore repeated `keydown` events
-  (`event.repeat`) (decided). Editing keys, such as arrows in a text field, keep
-  their repeat; so does Alt Up or Alt Down moving a list row, which keeps moving
-  it while held, as in PowerPoint.
+- **공통 명령 레지스트리.** 운영자가 키보드, 메뉴, 도구 모음 또는 매크로에서
+  실행하는 모든 동작에는 명령 ID, 한국어 이름, 그룹, 기본 키, 작동 범위가
+  있습니다. 단축키, 메뉴의 단축키 표시, 도구 설명("가사 지우기 F3"), 이후의
+  MIDI와 Stream Deck은 같은 레지스트리를 읽습니다. 키를 바꾸면 모든 메뉴와 도구
+  설명에 즉시 반영됩니다(결정).
+- **클릭과 동일한 경로.** 단축키는 버튼(01)과 동일한 명령을 메인 프로세스에
+  보냅니다. 명령이 어디에서 나오든 결과는 동일합니다.
+- **보조 키 없는 문자와 숫자는 원본 슬라이드 단축키에 사용합니다. 마침표는
+  진행에서 모두 지우기를 전환합니다.** 일반 명령에는 보조 키(Ctrl, Alt, Shift)
+  또는 문자 외의 키(F1~F12, 방향키, Space, Page Up, Page Down, Home, End,
+  Delete)를 사용합니다. 슬라이드 단축키에는 문자 하나를 쓰고 명령에 키를 지정할
+  때에는 보조 키를 쓰는 ProPresenter 방식을 따릅니다(S2, S4 p. 58). 슬라이드
+  단축키와 일반 명령이 충돌하지 않으며 해당 단축키가 작동하지 않는 곳에서 문자를
+  눌러도 출력하지 않습니다.
+- **출력 탐색 및 지우기 키.** F1부터 F7까지는 지우기 버튼 줄의 순서를 따릅니다.
+  →, ←, Space는 ProPresenter의 키를 유지합니다(S1). Ctrl 1부터 Ctrl 4까지는
+  순서대로 도구 모음 탭을 전환합니다. 텍스트 필드에 포커스가 있으면 숫자 키는
+  필드에서 처리합니다.
+- **필요한 명령에만 기본 키를 지정합니다.** 예배 중 쓰거나 자주 쓰는 명령 중
+  실수로 눌러도 안전한 명령에 기본 키를 지정합니다. 그 밖의 명령은 기본값 없이
+  목록에 놓고 운영자가 직접 지정할 수 있게 합니다.
+- **출력 명령은 키 반복을 무시합니다.** →를 길게 눌러도 곡 전체를 빠르게 넘기지
+  않습니다. 한 번 누를 때 한 번만 실행하고 반복 `keydown`
+  이벤트(`event.repeat`)는 무시합니다(결정). 텍스트 필드의 방향키 등 편집 키는
+  반복을 유지합니다. 목록 행을 옮기는 Alt Up과 Alt Down은 PowerPoint처럼 키를
+  누르고 있는 동안 계속 옮깁니다.
 
-### Matching keys with the Korean IME on
+### 한국어 IME와 키 일치
 
-- Match shortcuts by physical key: `KeyboardEvent.code` plus the Ctrl, Alt, and
-  Shift flags. `code` names the physical key and doesn't change with the layout
-  or modifiers (S12). With the Korean IME on, the C key still reports `KeyC`, so
-  a slide hot key set to C works whether the IME is in Korean or English mode.
-- Never match on `KeyboardEvent.key`. It holds the character, which depends on
-  the layout and the IME state (S12).
-- When `isComposing` is true, the key belongs to an IME composition (S18). Pass
-  it to the text field, except F1 to F7 for standby and clears (03). The
-  composition commits as usual.
-- Show keys by their Windows names, made from `code` with one fixed table:
-  `KeyC` shows as C, `Digit1` as 1, `ArrowRight` as →, `PageDown` as Page Down.
-  The key field and the 단축키 page never show a Hangul letter such as ㅊ for
-  the C key.
-- The 한/영 and 한자 keys can't be assigned. On Windows with the Korean layout,
-  Chrome reports an empty `code` for them (S13). The key field doesn't record a
-  key with an empty `code` (see "Reserved keys").
-- On many Korean keyboards the right Alt key works as 한/영 and the right Ctrl
-  key as 한자 (S14, S15). They then don't count as Alt or Ctrl. Every default in
-  this proposal works with the left Alt and Ctrl keys (decided).
-- Numpad digits count as the same digit as the top row while Num Lock is on, so
-  a slide hot key set to 1 also works from the numpad (decided).
+- 물리 키(`KeyboardEvent.code`와 Ctrl, Alt, Shift 상태)를 기준으로 단축키를
+  비교합니다. `code`는 키보드 배열이나 보조 키 조합이 달라져도 같은 물리 키를
+  나타냅니다(S12). 한국어 IME를 켜도 C 키는 `KeyC`를 보고하므로 C에 지정한
+  슬라이드 단축키는 한글과 영문 입력 모드에서 모두 작동합니다.
+- 단축키 비교에는 `KeyboardEvent.key`를 쓰지 않습니다. 이 값은 키보드 배열과 IME
+  상태에 따라 달라지는 문자를 담습니다(S12).
+- `isComposing`이 true이면 해당 키는 IME 조합에 속합니다(S18). 대기 화면과
+  지우기에 쓰는 F1~F7(03)을 제외하고는 텍스트 필드로 넘깁니다. 조합은 평소처럼
+  확정합니다.
+- 고정 변환표로 `code`를 Windows 키 이름으로 바꿔 표시합니다. `KeyC`는 C,
+  `Digit1`은 1, `ArrowRight`는 →, `PageDown`은 Page Down으로 표시합니다. 키
+  필드와 단축키 페이지에서 C 키를 ㅎ 같은 한글 문자로 표시하지 않습니다.
+- 한/영 및 한자 키는 할당할 수 없습니다. 한국어 레이아웃이 있는 Windows에서
+  Chrome은 빈 `code`를 보고합니다(S13). 키 필드는 빈 `code`가 있는 키를 기록하지
+  않습니다("예약된 키" 참조).
+- 많은 한국어 키보드에서 오른쪽 Alt 키는 한/영로 작동하고 오른쪽 Ctrl 키는
+  한자(S14, S15)로 작동합니다. 그러면 Alt 또는 Ctrl로 계산되지 않습니다. 이
+  제안의 모든 기본값은 왼쪽 Alt 및 Ctrl 키(결정됨)에서 작동합니다.
+- Num Lock이 켜져 있는 동안 숫자 패드 숫자는 맨 위 행과 동일한 숫자로 계산되므로
+  1로 설정된 슬라이드 단축키도 숫자 패드에서 작동합니다(결정됨).
 
-### Where shortcuts work
+### 단축키가 작동하는 위치
 
-#### Focus precedence
+#### 포커스 우선순위
 
-A key press goes to the first rule below that claims it. Later rules see only
-the keys that earlier rules pass on.
+키는 아래에서 처음으로 해당 키를 처리하는 규칙이 받습니다. 처리하지 않은 키만
+다음 규칙으로 넘깁니다.
 
-1. **The key field on the 단축키 page, while it records**, takes every key, F1
-   to F7 included, because the operator opened it on purpose. It closes after
-   one combination.
-2. **Standby and clears (F1 to F7)** work in every other case: with a text
-   field, a menu, or a dialog in focus, and during a drag (03). UI zoom keys are
-   handled next, before text fields, menus, or dialogs; they work in control
-   windows but never change output rendering. UI zoom waits until IME
-   composition ends.
-3. **A text field**, including an IME composition, takes every key except F1 to
-   F7 and the commands with Ctrl or Alt that aren't text editing keys.
-4. **An open menu, a dialog, or a drag** takes its own keys (arrows, Enter, Esc,
-   Space). Only F1 to F7 and UI zoom pass through; Ctrl Z can undo text in a
-   dialog field but never restores cleared output. Outside a text field, Ctrl Z
-   and 편집 > 실행 취소 run back the latest step of the window, wherever it was
-   made, as PowerPoint does: an edit of the 예배 순서 or of an item's slides, or
-   the deletion of a song, service, template, 이름표, screen, 타이머, 메시지,
-   그래픽, 매크로 or media item. Each kind keeps its own steps (the 예배 순서
-   the newest 100); one timeline of the window keeps their order, and a new step
-   drops what could be redone. A press made while a step still runs waits for it
-   and then runs, so three quick presses run back three steps. An edit made in
-   another window (곡 편집, 순서 편집) is not in it; if one changed the order
-   since, 실행 취소 refuses instead of overwriting it. The song and theme
-   editors keep their own steps while the focus is in them. **In 진행, 실행 취소
-   and 다시 실행 are off** (keys, 편집 menu and title bar buttons; the reason
-   "진행에서는 실행 취소를 쓰지 않습니다."): 진행 sends what is on the screens,
-   so a step is run back in 준비, where the steps made in 진행 are kept too. A
-   step that runs back or forward brings back the screen it was made on, as
-   PowerPoint goes to the slide it changed: the item with that slide chosen in
-   준비; a song deleted in 준비's 라이브러리 list chosen there again, 준비
-   staying on screen; a song deleted in 라이브러리 open again there; or the
-   media item chosen in the whole media list.
-5. **In the Show workspace**, the slide grid passes ↑ and ↓ to the previous and
-   next slide commands; Enter and keypad Enter advance the slide. The service
-   order list keeps ↑, ↓, Home, End, and Enter for selection without output.
-   Both pass left, right, Space, Page Up and Page Down to the live commands.
-6. **Any other control with keyboard focus** takes the keys its design system
-   README gives it, for example a 매크로 tile (arrows move, Enter and Space run,
-   07), a button (Enter and Space press), a checkbox, a segmented control, a
-   slider, or a tab row. Keys the control doesn't use pass on, so F-keys, Page
-   Up, Page Down, slide hot keys, and modifier commands still work.
-7. **Everything else** goes to the global commands in "Command list".
+1. **단축키 페이지의 키 필드가 기록 중일 때**는 운영자가 의도적으로 열었으므로
+   F1~F7을 포함한 모든 키를 받습니다. 조합 1개를 받으면 닫힙니다.
+2. **대기 화면 및 지우기(F1~F7)**는 그 외 모든 경우에 작동합니다. 텍스트 필드,
+   메뉴, 대화 상자에 포커스가 있거나 항목을 끌고 있을 때도 작동합니다(03).
+   다음으로 UI 확대/축소 키를 처리한 뒤 텍스트 필드, 메뉴, 대화 상자의 키를
+   처리합니다. UI 확대/축소 키는 조작 창에서 작동하며 출력 렌더링은 바꾸지
+   않습니다. IME 조합이 끝날 때까지 UI 확대/축소는 기다립니다.
+3. **텍스트 필드**는 IME 조합을 포함해 F1~F7과 텍스트 편집에 속하지 않는 Ctrl
+   또는 Alt 명령을 제외한 모든 키를 받습니다.
+4. **열린 메뉴, 대화 상자 또는 끌기 조작**은 자체 키(방향키, Enter, Esc,
+   Space)를 처리합니다. F1~F7과 UI 확대/축소 키만 통과합니다. Ctrl Z는 대화 상자
+   필드의 텍스트 편집을 취소할 수 있으며 지운 출력은 복원하지 않습니다. 텍스트
+   필드 밖에서 Ctrl Z와 편집 > 실행 취소는 PowerPoint처럼 작업 위치에 관계없이
+   그 창의 마지막 단계를 되돌립니다. 예배 순서나 항목의 슬라이드 편집 또는 곡,
+   예배, 템플릿, 이름표, 화면, 타이머, 메시지, 그래픽, 매크로, 미디어 항목
+   삭제가 해당합니다. 종류별로 자체 단계를 관리하며 예배 순서는 최신 100개를
+   유지합니다. 창의 공통 기록이 단계 순서를 유지하며, 새 단계는 다시 실행할 수
+   있었던 단계를 없앱니다. 단계가 진행 중일 때 누르면 완료 후 실행됩니다. 따라서
+   빠르게 세 번 누르면 세 단계를 되돌립니다. 다른 창(곡 편집, 순서 편집)에서 한
+   편집은 이 기록에 없습니다. 그 뒤 다른 창에서 순서를 바꿨다면 실행 취소는
+   덮어쓰지 않고 요청을 거부합니다. 곡과 테마 편집기는 포커스가 있는 동안 자체
+   단계를 유지합니다. **진행에서는 실행 취소와 다시 실행이 꺼집니다**(키, 편집
+   메뉴, 제목 표시줄 버튼에 적용하며 이유는 "진행에서는 실행 취소를 쓰지
+   않습니다."). 진행은 화면에 콘텐츠를 보내므로, 진행에서 한 작업도 준비에
+   기록해 그곳에서 되돌립니다. PowerPoint가 바꾼 슬라이드로 이동하는 것처럼
+   단계를 되돌리거나 다시 실행하면 해당 작업 화면을 복원합니다. 준비의 항목에서
+   해당 슬라이드를 선택하거나, 준비 화면을 유지하면서 준비의 라이브러리 목록에서
+   삭제한 곡을 다시 선택하거나, 라이브러리에서 삭제한 곡을 그곳에서 다시 열거나,
+   전체 미디어 목록에서 해당 미디어 항목을 선택합니다.
+5. **진행 작업 공간**의 슬라이드 격자는 ↑와 ↓를 이전과 다음 슬라이드 명령으로
+   보냅니다. Enter와 숫자 키패드 Enter는 다음 슬라이드로 진행합니다. 예배 순서
+   목록은 ↑, ↓, Home, End, Enter를 출력 없이 선택하는 데 사용합니다. 양쪽 모두
+   왼쪽, 오른쪽, Space, Page Up, Page Down은 출력 명령으로 보냅니다.
+6. **키보드 포커스가 있는 다른 컨트롤**은 디자인 시스템 README에서 지정한 키를
+   사용합니다. 매크로 타일은 방향키로 이동하고 Enter와 Space로 실행합니다(07).
+   버튼은 Enter와 Space로 누릅니다. 체크박스, 세그먼트 컨트롤, 슬라이더, 탭
+   줄에도 해당 규칙을 적용합니다. 컨트롤에서 쓰지 않는 키는 통과하므로 기능 키,
+   Page Up, Page Down, 슬라이드 단축키, 보조 키 조합 명령이 계속 작동합니다.
+7. **그 밖의 키**는 "명령 목록"의 전역 명령으로 보냅니다.
 
-So that rule 6 never catches a key by surprise, **a mouse click in 진행 doesn't
-move keyboard focus** to the clicked button or tile (decided). Only text fields,
-the 슬라이드 grid, and the 예배 순서 list take focus on a click. A control gets
-keyboard focus only through Tab, where the operator expects Space to press it.
-Without this rule, an operator who clicks the 찬양 매크로 and then presses Space
-to go to the next 슬라이드 would run the 매크로 again. In Show, order rows and
-the grid draw an accent `:focus-visible` outline after keyboard entry. The grid
-has no tile selection; live output keeps its red picture ring. Pointer focus
-alone does not draw a keyboard outline. Other controls keep their design system
-focus indicators. When a menu or dialog closes in 진행, focus returns to the
-slide grid unless it opened from a text field, which gets focus back instead.
+6번 규칙이 예상과 다르게 키를 가로채지 않도록 **진행에서 마우스로 버튼이나
+타일을 클릭해도 그곳으로 키보드 포커스를 옮기지 않습니다**(확정). 클릭으로
+포커스를 받는 곳은 텍스트 필드, 슬라이드 격자, 예배 순서 목록뿐입니다. 다른
+컨트롤에는 Tab으로만 키보드 포커스가 이동하므로 운영자는 Space가 해당 컨트롤을
+누른다고 예상할 수 있습니다. 이 규칙이 없으면 찬양 매크로를 클릭한 다음 Space로
+다음 슬라이드에 가려던 운영자가 매크로를 다시 실행하게 됩니다. 진행의 순서 행과
+격자에는 키보드로 들어온 뒤 강조색 `:focus-visible` 윤곽선을 그립니다. 격자에는
+타일 선택이 없으며 출력 중인 그림에는 빨간 테두리를 유지합니다. 포인터로만
+포커스를 주면 키보드 윤곽선을 그리지 않습니다. 나머지 컨트롤은 디자인 시스템의
+포커스 표시를 유지합니다. 진행에서 메뉴나 대화 상자가 닫히면 슬라이드 격자로
+포커스가 돌아갑니다. 텍스트 필드에서 열었다면 해당 필드로 돌아갑니다.
 
-Tab leaves the toolbar in its existing order, then visits 1 예배 순서, 2
-슬라이드, 3 빠른 실행, 4 미리보기, 5 지우기, 6 진행 도구, 7 미디어. Shift Tab
-reverses it. Lists and grids take one stop each. The order row goes straight to
-the grid itself, then the size slider and % field, then other slide controls.
-Narrow layouts keep this order for available controls. See 04 for panel entry
-and collapsed panels. This adds no default key.
+Tab은 기존 도구 모음 순서를 지난 뒤 1 예배 순서, 2 슬라이드, 3 빠른 실행, 4
+미리보기, 5 지우기, 6 진행 도구, 7 미디어 순으로 이동합니다. Shift Tab은 반대로
+이동합니다. 각 목록이나 격자는 정지점 하나입니다. 예배 순서 행에서 격자로 들어간
+다음 크기 슬라이더와 % 필드, 나머지 슬라이드 컨트롤로 이동합니다. 좁은
+배치에서는 사용 가능한 컨트롤만 같은 순서로 이동합니다. 패널 진입과 접힌 패널은
+04를 참조합니다. 별도의 기본 키는 지정하지 않습니다.
 
-Rules this precedence replaces or narrows:
+이 우선순위로 대체되거나 범위가 좁아지는 규칙:
 
-| Existing rule                                                                                  | Change                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `SlideThumbnail` README: arrows move between thumbnails, Enter and Space act as a click        | In 진행, the grid passes arrows, Space, Enter and keypad Enter to the slide commands. 준비 keeps the README. |
-| Former 04 "Keyboard" rule (replaced): arrows move the selected tile; Enter and Space output it | Same change as above.                                                                                        |
-| 07 "Keyboard": arrows move between 매크로 tiles, Enter or Space runs the 매크로                | Kept, but it applies only when a tile has keyboard focus, which a mouse click no longer gives.               |
-| Component READMEs for buttons, checkboxes, segmented controls, sliders, and tab rows           | Kept for keyboard focus. A mouse click in 진행 doesn't give them focus.                                      |
+| 기존 규칙                                                                                         | 변경                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `SlideThumbnail` 읽어보기: 화살표는 썸네일 사이를 이동하고, Enter 및 Space는 클릭으로 작동합니다. | 진행에서 격자는 화살표 Space, Enter 및 키패드 Enter를 슬라이드 명령에 전달합니다. 준비는 README를 유지합니다. |
+| 이전 04 "키보드" 규칙(교체): 화살표는 선택한 타일을 이동합니다. Enter 및 Space 출력               | 위와 동일하게 변경됩니다.                                                                                     |
+| 07 "키보드": 화살표는 매크로 타일 사이를 이동하고, Enter 또는 Space는 매크로를 실행합니다.        | 유지되지만 타일에 키보드 포커스가 있는 경우에만 적용되며 마우스 클릭으로 더 이상 제공되지 않습니다.           |
+| 버튼, 체크박스, 분할된 컨트롤, 슬라이더 및 탭 행에 대한 구성 요소 README                          | 키보드 포커스를 위해 유지됩니다. 진행에서 마우스를 클릭해도 포커스가 제공되지 않습니다.                       |
 
-#### Summary by focus
+#### 포커스별 요약
 
-| Where the focus is                                 | Standby and clears (F1 to F7) | Clear undo (no default key)   | Other live commands                                                                                  | Workspace, tab, and window commands | Editing commands                  |
-| -------------------------------------------------- | ----------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
-| 진행, no text field                                | Yes                           | Only a user-assigned key (03) | Yes                                                                                                  | Yes                                 | Edit undo for editable lists      |
-| 진행, the 슬라이드 grid or the 예배 순서 list      | Yes                           | Only a user-assigned key (03) | Yes. The grid passes ↑, ↓ to the slide commands; the list keeps ↑, ↓, Home, End, and Enter (rule 5). | Yes                                 | Edit undo for editable lists      |
-| 진행, another control with keyboard focus          | Yes                           | Only a user-assigned key (03) | Only keys the control doesn't use (rule 6)                                                           | Yes                                 | Edit undo for editable lists      |
-| 준비, no text field                                | Yes                           | Only a user-assigned key (03) | Only commands with a modifier (theme or item keys, for example)                                      | Yes                                 | Yes, in their context             |
-| 화면 설정, no text field                           | Yes                           | Only a user-assigned key (03) | Only commands with a modifier                                                                        | Yes                                 | Yes, in their context             |
-| Any text field                                     | Yes                           | No                            | Only commands with Ctrl or Alt that aren't text editing keys                                         | Yes (Ctrl and Alt commands)         | Text editing keys go to the field |
-| An open menu                                       | Yes                           | No                            | No                                                                                                   | No                                  | No                                |
-| A dialog or confirmation dialog                    | Yes                           | No                            | Recent-passage shortcuts in 성경 구절 찾기                                                           | No                                  | No                                |
-| During a drag                                      | Yes                           | No                            | No (Esc cancels the drag)                                                                            | No                                  | No                                |
-| The 환경설정 window                                | Yes                           | No                            | No                                                                                                   | Esc or Ctrl W closes the window     | Not applicable                    |
-| The key field on the 단축키 page, while it records | Recorded                      | Recorded                      | Recorded                                                                                             | Recorded                            | Recorded                          |
-| An output window (it shouldn't get focus)          | Yes                           | Only a user-assigned key (03) | Same as the main window                                                                              | No                                  | No                                |
-| Another app has focus                              | No                            | No                            | No                                                                                                   | No                                  | No                                |
+| 초점이 어디에                             | 대기 화면 및 지우기(F1~F7) | 실행 취소 지우기(기본 키 없음) | 기타 출력 명령                                                                                                | 작업 공간, 탭 및 창 명령       | 편집 명령                              |
+| ----------------------------------------- | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------- |
+| 진행, 텍스트 필드 없음                    | 예                         | 사용자 할당 키(03)만           | 예                                                                                                            | 예                             | 편집 가능한 목록에 대한 편집 실행 취소 |
+| 진행, 슬라이드 격자 또는 예배 순서 목록   | 예                         | 사용자 할당 키(03)만           | 그렇습니다. 격자는 슬라이드 명령에 ↑, ↓를 전달합니다. 목록에는 ↑, ↓, Home, End 및 Enter(규칙 5)가 유지됩니다. | 예                             | 편집 가능한 목록에 대한 편집 실행 취소 |
+| 진행, 키보드 포커스가 있는 또 다른 컨트롤 | 예                         | 사용자 할당 키(03)만           | 컨트롤이 사용하지 않는 키만 (규칙 6)                                                                          | 예                             | 편집 가능한 목록에 대한 편집 실행 취소 |
+| 준비, 텍스트 필드 없음                    | 예                         | 사용자 할당 키(03)만           | 수정자가 있는 명령만(예: 테마 또는 항목 키)                                                                   | 예                             | 예, 상황에 따라                        |
+| 화면 설정, 텍스트 필드 없음               | 예                         | 사용자 할당 키(03)만           | 수정자가 있는 명령만                                                                                          | 예                             | 예, 상황에 따라                        |
+| 모든 텍스트 필드                          | 예                         | 아니요                         | 텍스트 편집 키가 아닌 Ctrl 또는 Alt가 포함된 명령만                                                           | 예(Ctrl 및 Alt 명령)           | 텍스트 편집 키가 필드로 이동합니다.    |
+| 오픈 메뉴                                 | 예                         | 아니요                         | 아니요                                                                                                        | 아니요                         | 아니요                                 |
+| 대화 상자 또는 확인 대화 상자             | 예                         | 아니요                         | 성경 구절 찾기의 최근 구절 단축키                                                                             | 아니요                         | 아니요                                 |
+| 드래그하는 동안                           | 예                         | 아니요                         | 아니요(Esc는 드래그를 취소합니다)                                                                             | 아니요                         | 아니요                                 |
+| 환경설정 창                               | 예                         | 아니요                         | 아니요                                                                                                        | Esc 또는 Ctrl W 창을 닫습니다. | 해당 없음                              |
+| 단축키 페이지의 키 필드에서 기록 중       | 기록                       | 기록                           | 기록                                                                                                          | 기록                           | 기록                                   |
+| 출력 창(포커스를 가져서는 안 됨)          | 예                         | 사용자 할당 키(03)만           | 메인창과 동일                                                                                                 | 아니요                         | 아니요                                 |
+| 다른 앱에 포커스가 있습니다.              | 아니요                     | 아니요                         | 아니요                                                                                                        | 아니요                         | 아니요                                 |
 
-- UI zoom (Ctrl +, Ctrl -, Ctrl 0) works in the main and 환경설정 windows,
-  including text fields, menus, and dialogs, except while recording a key or
-  composing IME text. It has no output-window effect.
-- Bare live keys (→, ←, Space, Page Up, Page Down, slide hot keys) work only in
-  진행. 준비 uses those keys for editing and never affects the output (05).
-- Text editing keys are Ctrl X, C, V, A, Z, Y, Ctrl Shift V, Ctrl Shift Z,
-  arrows with Shift or Ctrl, Home, End, Backspace, and Delete. Inside a text
-  field they always edit text.
-- Output windows never take focus (03). If one gets focus anyway, for example a
-  window-method output that the operator clicked, it forwards key presses to the
-  main window's handler, so clears and live keys still work (decided).
-- Version 1 has no global shortcuts. Keys work only while the app has focus. OBS
-  often runs on the same computer, and system-wide keys would take keys from it.
-  OBS itself offers this choice as Hotkey Focus Behavior (S11). Global keys can
-  come later as an option on the 연결 page.
+- UI 확대/축소(Ctrl +, Ctrl -, Ctrl 0)는 조작 창과 환경설정 창에서 작동하며
+  텍스트 필드나 메뉴, 대화 상자가 열려 있어도 사용할 수 있습니다. 키를
+  기록하거나 IME로 조합하는 중에는 작동하지 않습니다. 출력 창은 확대하거나
+  축소하지 않습니다.
+- 보조 키 없는 출력 키(→, ←, Space, Page Up, Page Down, 슬라이드 단축키)는
+  진행에서만 출력에 사용합니다. 준비의 같은 키는 편집에 사용하며 출력 상태를
+  바꾸지 않습니다(05).
+- 텍스트 편집 키는 Ctrl X, C, V, A, Z, Y, Ctrl Shift V, Ctrl Shift Z, Shift 또는
+  Ctrl과 방향키 조합, Home, End, Backspace, Delete입니다. 텍스트 필드 내에서는
+  항상 텍스트를 편집합니다.
+- 출력 창은 스스로 포커스를 가져가지 않습니다(03). 운영자가 창 방식의 출력을
+  클릭하는 등 출력 창이 포커스를 받으면, 키 입력을 조작 창의 핸들러로 전달해
+  지우기와 출력 키가 계속 작동하게 합니다(결정).
+- 버전 1에서 단축키는 앱에 포커스가 있을 때만 작동합니다. OBS를 같은 컴퓨터에서
+  함께 실행하는 경우가 많아 시스템 전역 키를 사용하면 OBS의 키를 가로챌 수
+  있습니다. OBS는 Hotkey Focus Behavior에서 이 동작을 선택할 수 있습니다(S11).
+  나중에 연결 페이지의 옵션으로 전역 키를 제공할 수 있습니다.
 
-### Reserved keys
+### 예약된 키
 
-While the key field records, it checks a key press in this order:
+키 필드가 기록하는 동안 다음 순서로 키 누름을 확인합니다.
 
-1. Esc cancels the recording, and the shortcut stays as it was.
-2. Backspace alone removes the shortcut (`TextField` README).
-3. Tab and Shift Tab end the recording and move keyboard focus, so the field
-   never traps the keyboard.
-4. Any other reserved key below isn't recorded. The field keeps recording, shows
-   the error ring, and gives the reason in a tooltip (decided).
-5. Any other combination becomes the shortcut.
+1. Esc는 키 기록을 취소하고 기존 단축키를 유지합니다.
+2. Backspace만 누르면 단축키를 지웁니다(`TextField` README).
+3. Tab과 Shift Tab은 키 기록을 끝내고 포커스를 이동해 필드 밖으로 나갈 수 있게
+   합니다.
+4. 아래에 예약된 다른 키는 기록되지 않습니다. 필드는 계속 기록하고 오류 링을
+   표시하며 도구 설명에 이유를 제공합니다(결정됨).
+5. 다른 조합은 단축키가 됩니다.
 
-The tooltip is one short phrase in the form "(용도)에 쓰는 키" (the key for a
-purpose), like the conflict tooltip "(명령)과 겹침" of the `KeyCap` README
-(approved by the lead, 2026-10-25).
+도구 설명은 `KeyCap` README(리드 2026-10-25가 승인)의 충돌 도구 설명 "(명령)과
+겹침"와 같이 "(용도)에 쓰는 키"(목적에 대한 키) 형식의 짧은 문구입니다.
 
-| Keys                                                                               | Reason                                                                   | Tooltip                    |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------- |
-| Tab, Shift Tab                                                                     | Keyboard focus moves                                                     | None (step 3)              |
-| Esc                                                                                | Cancels (dialogs, menus, drags, the key field itself)                    | None (step 1)              |
-| Enter alone                                                                        | Primary button in dialogs, activation in lists                           | 확인과 실행에 쓰는 키      |
-| Backspace alone                                                                    | Removes the shortcut in the key field (`TextField` README)               | None (step 2)              |
-| Alt alone, F10 alone                                                               | Focus the menu bar (`MenuBar` README)                                    | 메뉴 막대에 쓰는 키        |
-| Shift F10, the Menu key                                                            | Open the right-click menu (`Menu` README, 07)                            | 오른쪽 클릭 메뉴에 쓰는 키 |
-| Ctrl X, C, V, A                                                                    | Text editing                                                             | 글자 편집에 쓰는 키        |
-| Alt F4, Alt Tab, Ctrl Esc, Ctrl Alt Delete, Windows key combinations, Print Screen | Windows owns them                                                        | Windows가 쓰는 키          |
-| 한/영, 한자, and any key with an empty `code`                                      | Input method keys (S13)                                                  | 한글 입력에 쓰는 키        |
-| Bare letters and digits                                                            | Source-slide hot keys, set on a particular source slide in its song (05) | 슬라이드 단축키에 쓰는 키  |
+| 열쇠                                                                   | 이유                                                            | 도구 설명                  |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------- |
+| Tab, Shift Tab                                                         | 키보드 포커스 이동                                              | 없음(3단계)                |
+| Esc                                                                    | 취소(대화 상자, 메뉴, 드래그, 키 필드 자체)                     | 없음(1단계)                |
+| Enter 혼자                                                             | 대화 상자의 기본 버튼, 목록의 활성화                            | 확인과 실행에 쓰는 키      |
+| Backspace 혼자                                                         | 키 필드의 단축키를 제거합니다(`TextField` README).              | 없음(2단계)                |
+| Alt 단독, F10 단독                                                     | 메뉴 막대에 초점 맞추기(`MenuBar` README)                       | 메뉴 막대에 쓰는 키        |
+| Shift F10, the Menu key                                                | 오른쪽 클릭 메뉴 열기(`Menu` README, 07)                        | 오른쪽 클릭 메뉴에 쓰는 키 |
+| Ctrl X, C, V, A                                                        | 텍스트 편집                                                     | 글자 편집에 쓰는 키        |
+| Alt F4, Alt Tab, Ctrl Esc, Ctrl Alt Delete, Windows 키 조합, 인쇄 화면 | Windows가 소유하고 있습니다                                     | Windows가 쓰는 키          |
+| 한/영, 한자 및 빈 `code`가 있는 모든 키                                | 입력방법키(S13)                                                 | 한글 입력에 쓰는 키        |
+| 문자와 숫자만 표시됨                                                   | 원본 슬라이드 단축키, 해당 곡의 특정 원본 슬라이드에 설정됨(05) | 슬라이드 단축키에 쓰는 키  |
 
-### Conflicts
+### 충돌
 
-- Two commands with the same combination are a conflict. Both rows show the
-  amber outline and warning icon, with "(명령)과 겹침" in the tooltip (06 and
-  the `KeyCap` README). Source-slide codes are unique within one song, checked
-  by the slide's editor control (05). Different songs may use the same code.
-- While a conflict exists, the binding that existed first keeps the key. The
-  newer one doesn't run until the operator resolves it (Kept, 06).
-- When the operator deletes a 테마, 그래픽, 매크로, or 타이머, its per-object
-  command and binding go with it. IDs are never reused (02), so a stale binding
-  can't point at a new object.
-- Presentation remotes send Page Up, Page Down, a key that alternates F5 and
-  Esc, and a period (S16). With these defaults, the remote's arrows go to the
-  previous and next 슬라이드. Its F5 button clears 그래픽. See open question 7.
+- 동일한 조합을 사용하는 두 명령이 충돌합니다. 두 행 모두 도구 설명(06 및
+  `KeyCap` README)에 "(명령)과 겹침"와 함께 주황색 윤곽선과 경고 아이콘을
+  표시합니다. 원본 슬라이드 코드는 한 곡 내에서 고유하며 슬라이드의 편집기
+  컨트롤(05)로 확인됩니다. 다른 곡에도 동일한 코드가 사용될 수 있습니다.
+- 충돌이 존재하는 동안 먼저 존재했던 바인딩이 키를 유지합니다. 최신 버전은
+  운영자가 이를 해결할 때까지 실행되지 않습니다(Kept, 06).
+- 운영자가 테마, 그래픽, 매크로 또는 타이머를 삭제하면 개체별 명령과 바인딩도
+  함께 진행됩니다. ID는 재사용되지 않으므로(02) 오래된 바인딩은 새 객체를 가리킬
+  수 없습니다.
+- 프레젠테이션 리모컨은 Page Up, Page Down, F5와 Esc를 번갈아 보내는 키,
+  마침표를 보냅니다(S16). 이 기본값에서는 리모컨의 방향키가 이전 및 다음
+  슬라이드로 이동하고 F5 버튼이 그래픽을 지웁니다. 미결 사항 7을 참조합니다.
 
-- UI zoom owns Ctrl +, Ctrl -, and Ctrl 0 in every control workspace. The stage
-  editor's `stageEditor.fit` has no default key, and the deferred stage-only
-  output command must also start without Ctrl 0. Lyric font size stays in style
-  properties and has no Ctrl + or Ctrl - default (S1 differs).
-- For 화면 확대, Ctrl Equal and Ctrl Shift Equal are aliases for the physical
-  plus key, as is Ctrl NumpadAdd. 화면 축소 uses Ctrl Minus and Ctrl
-  NumpadSubtract; UI 확대 초기화 uses Ctrl Digit0 and Ctrl Numpad0. Match by
-  `code` and modifiers, including with the Korean IME on, without reading `key`.
-  These are default bindings of one command each, not general modifier
-  normalization. Record all aliases in the conflict check.
+- UI 줌은 모든 조작 작업 공간에서 Ctrl +, Ctrl - 및 Ctrl 0를 소유합니다.
+  스테이지 편집기의 `stageEditor.fit`에는 기본 키가 없으며 지연된 스테이지 전용
+  출력 명령도 Ctrl 0 없이 시작해야 합니다. 가사 글꼴 크기는 스타일 속성에
+  유지되며 Ctrl + 또는 Ctrl - 기본값이 없습니다(S1은 다름).
+- 화면 확대의 경우 Ctrl Equal 및 Ctrl Shift Equal은 Ctrl NumpadAdd와 마찬가지로
+  물리적 더하기 키의 별칭입니다. 화면 축소는 Ctrl Minus 및 Ctrl NumpadSubtract를
+  사용합니다. UI 확대 초기화는 Ctrl Digit0 및 Ctrl Numpad0을 사용합니다. `key`를
+  읽지 않고 한국어 IME가 켜져 있는 경우를 포함하여 `code` 및 수정자로
+  일치합니다. 이는 일반 수정자 정규화가 아닌 각각 하나의 명령에 대한 기본
+  바인딩입니다. 충돌 검사에 모든 별칭을 기록합니다.
 
-### The 단축키 page
+### 단축키 페이지
 
-The page in 06 stays. This proposal changes these points:
+06의 페이지는 그대로 유지됩니다. 이 제안은 다음 사항을 변경합니다.
 
-- The table lists every command in "Command list" below, grouped as there. It
-  reserves bare letters and digits for source-slide hot keys. Edit those on the
-  particular source slide in its song (05); this page does not assign app-wide
-  이름표 keys. This is decided.
-- 모두 기본값으로 (reset all) asks in a confirmation dialog, because it can't be
-  undone: "모든 단축키를 기본값으로 되돌리시겠습니까?" with 취소 and 되돌리기
-  (design system principle 6).
-- The bottom bar shows the default key of the selected command, as
-  ProPresenter's Key Mappings window does (S2). This is already in 06.
-- Per-object commands (each 테마, 그래픽, 매크로, 타이머) appear under their
-  group with the object's name, and disappear when the object is deleted.
-- No import or export of shortcuts in version 1. The automatic backup copies
-  `shortcuts.json` with the other settings (02).
+- 표에는 아래 "명령 목록"의 모든 명령이 그룹화되어 나열되어 있습니다. 원본
+  슬라이드 단축키에 대한 문자와 숫자만 예약합니다. 해당 곡(05)의 특정 원본
+  슬라이드에 있는 내용을 편집합니다. 이 페이지는 앱 전체 이름표 키를 할당하지
+  않습니다. 이것이 결정되었습니다.
+- 모두 기본값으로(모두 재설정)는 취소할 수 없기 때문에 확인 대화 상자에서 "모든
+  단축키를 기본값으로 되돌리시겠습니까?"라고 묻습니다. 취소 및 되돌리기
+  사용(디자인 시스템 원리 6).
+- 하단 표시줄에는 ProPresenter의 키 매핑 창(S2)과 마찬가지로 선택한 명령의 기본
+  키가 표시됩니다. 이는 이미 06에 있습니다.
+- 개체별 명령(각각 테마, 그래픽, 매크로, 타이머)은 개체 이름과 함께 해당 그룹
+  아래에 나타나고 개체가 삭제되면 사라집니다.
+- 1 버전에서는 단축키를 가져오거나 내보낼 수 없습니다. 자동 백업은
+  `shortcuts.json`를 다른 설정(02)으로 복사합니다.
 
-### Storage
+### 저장
 
-- `shortcuts.json` stores only the commands whose keys differ from the defaults
-  (Kept, 02). This proposal changes the stored key form from display names to
-  physical keys, so that a stored key never depends on the layout:
+- `shortcuts.json`는 키가 기본값(Kept, 02)과 다른 명령만 저장합니다. 이 제안은
+  저장된 키 형식을 표시 이름에서 물리적 키로 변경하므로 저장된 키는 레이아웃에
+  종속되지 않습니다.
 
   ```json
   {
@@ -551,1072 +542,1059 @@ The page in 06 stays. This proposal changes these points:
   }
   ```
 
-  - `mods` holds `"ctrl"`, `"alt"`, and `"shift"`, in that order.
-  - An empty array means "no key" (Kept, 02).
-  - Keep bindings for command IDs this version doesn't know, so a newer
-    version's keys survive (unknown fields, 02).
+  - `mods`는 `"ctrl"`, `"alt"`, `"shift"`를 순서대로 보유합니다.
+  - 빈 배열은 "키 없음"을 의미합니다(Kept, 02).
+  - 이 버전이 알지 못하는 명령 ID에 대한 바인딩을 유지하므로 최신 버전의 키가
+    유지됩니다(알 수 없는 필드, 02).
 
-- A grouped song stores its source-slide key as an optional
-  `groups[].slides[].hotKey` physical code, for example `"KeyC"` or `"Digit1"`.
-  It is unique across that song's source slides (02). Repeated arrangement
-  occurrences share that one source assignment. They do not assign keys to
-  source slides, and name matches do not generate assignments. The per-slide
-  command uses the song field above (S26).
-- Validate shortcut settings and song documents with their schemas (02). An
-  invalid command binding is dropped and logged, and the command falls back to
-  its default (`docs/TECH.md`). Invalid or duplicate source-slide codes refuse
-  the song document; never silently choose another source.
+- 그룹화된 곡은 원본 슬라이드 키를 선택적 `groups[].slides[].hotKey` 물리적
+  코드(예: `"KeyC"` 또는 `"Digit1"`)로 저장합니다. 해당 곡의 원본 슬라이드(02)
+  전체에서 독특합니다. 반복되는 구성 발생은 하나의 소스 할당을 공유합니다. 소스
+  슬라이드에 키를 할당하지 않으며 이름 일치로 할당이 생성되지 않습니다.
+  per-슬라이드 명령은 위의 곡 필드를 사용합니다(S26).
+- 해당 스키마(02)를 사용하여 단축키 설정 및 곡 문서의 유효성을 검사합니다.
+  잘못된 명령 바인딩은 삭제되고 기록되며 명령은 기본값(`docs/TECH.md`)으로
+  돌아갑니다. 유효하지 않거나 중복된 원본 슬라이드 코드는 곡 문서를 거부합니다.
+  다른 소스를 조용히 선택하지 마십시오.
 
-### Command list
+### 명령 목록
 
-Columns: the name as the 단축키 page shows it, the command ID, the default key,
-the ProPresenter key (S1 unless noted), the basis and reason, where it works,
-and the version. "진행" in the "Works in" column means only in the 진행
-workspace. "All" means every workspace of the main window, within the rules of
-"Where shortcuts work".
+열: 단축키 페이지에 표시되는 이름, 명령 ID, 기본 키, ProPresenter 키(별도
+언급되지 않은 경우 S1), 기본 및 이유, 작동 위치 및 버전. "작업 위치" 열의
+"진행"는 진행 작업 공간에서만 사용됨을 의미합니다. "모두"는 "단축키가 작동하는
+위치" 규칙 내에서 기본 창의 모든 작업 공간을 의미합니다.
 
-#### 패널 이동 (panel focus)
+#### 패널 이동(패널 포커스)
 
-These commands have no default keys. Each is listed in 환경설정 > 단축키 and
-accepts an operator assignment. They focus the same current/selected control as
-panel entry through Tab (04), without output. This is the user's panel-order
-decision; no equivalent generic ProPresenter panel command is claimed.
+이러한 명령에는 기본 키가 없습니다. 각각은 환경설정 > 단축키에 나열되어 있으며
+운영자 할당을 허용합니다. 출력 없이 Tab(04)를 통한 패널 입력과 동일한
+현재/선택된 컨트롤에 포커스를 둡니다. 이는 사용자의 패널 순서 결정입니다. 동등한
+일반 ProPresenter 패널 명령이 요구되지 않습니다.
 
-| Command       | ID              | Default | Works in |
-| ------------- | --------------- | ------- | -------- |
-| 예배 순서로   | `panel.order`   | None    | 진행     |
-| 슬라이드로    | `panel.slides`  | None    | 진행     |
-| 빠른 실행으로 | `panel.quick`   | None    | 진행     |
-| 미리보기로    | `panel.preview` | None    | 진행     |
-| 지우기로      | `panel.clear`   | None    | 진행     |
-| 진행 도구로   | `panel.tools`   | None    | 진행     |
-| 미디어로      | `panel.media`   | None    | 진행     |
+| 명령          | 아이디          | 기본값 | 다음에서 근무 |
+| ------------- | --------------- | ------ | ------------- |
+| 예배 순서로   | `panel.order`   | 없음   | 진행          |
+| 슬라이드로    | `panel.slides`  | 없음   | 진행          |
+| 빠른 실행으로 | `panel.quick`   | 없음   | 진행          |
+| 미리보기로    | `panel.preview` | 없음   | 진행          |
+| 지우기로      | `panel.clear`   | 없음   | 진행          |
+| 진행 도구로   | `panel.tools`   | 없음   | 진행          |
+| 미디어로      | `panel.media`   | 없음   | 진행          |
 
-#### 슬라이드 (slide navigation)
+#### 슬라이드 (슬라이드 내비게이션)
 
-| Command         | ID              | Default                | ProPresenter        | Basis and reason                                                                                                                                                                          | Works in | Ver. |
-| --------------- | --------------- | ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| 다음 슬라이드   | `show.next`     | →, ↓, Space, Page Down | →, Space (S4 p. 70) | Decided, follows ProPresenter for → and Space (S4 p. 70; Kept, 06). Page Down: no ProPresenter source found; presentation remotes send it (S16), and EasyWorship uses it to go live (S9). | 진행     | 1    |
-| All-clear       | `show.black`    | .                      | Period              | In progress, run the all-clear toggle.                                                                                                                                                    | Progress | 1    |
-| 이전 슬라이드   | `show.previous` | ←, ↑, Page Up          | ←                   | Decided, follows ProPresenter for ← (Kept, 06). Page Up: no ProPresenter source found; remotes send it (S16).                                                                             | 진행     | 1    |
-| 첫 슬라이드     | `show.first`    | Home                   | None found          | Decided: S22 Home, also S9. Outputs the first tile of the open presentation; focused text and lists keep Home.                                                                            | 진행     | 1    |
-| 마지막 슬라이드 | `show.last`     | End                    | None found          | Decided: S22 End, also S9. Outputs the last tile of the open presentation; focused text and lists keep End.                                                                               | 진행     | 1    |
+| 명령            | 아이디          | 기본값                 | ProPresenter        | 근거와 이유                                                                                                                                                                                                   | 다음에서 근무 | 버전 |
+| --------------- | --------------- | ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 다음 슬라이드   | `show.next`     | →, ↓, Space, Page Down | →, Space (S4 p. 70) | 결정됨, →의 경우 ProPresenter 및 Space를 따릅니다(S4 p. 70; Kept, 06). Page Down: ProPresenter 소스를 찾을 수 없습니다. 프레젠테이션 리모컨은 이를 전송하고(S16), EasyWorship는 이를 사용하여 출력합니다(S9). | 진행          | 1    |
+| 올 클리어       | `show.black`    | .                      | 기간                | 진행 중에 모두 지우기 토글을 실행하세요.                                                                                                                                                                      | 진행상황      | 1    |
+| 이전 슬라이드   | `show.previous` | ←, ↑, Page Up          | ←                   | 결정됨, ←에 대해 ProPresenter를 따릅니다(Kept, 06). Page Up: ProPresenter 소스를 찾을 수 없습니다. 리모콘이 이를 전송합니다(S16).                                                                             | 진행          | 1    |
+| 첫 슬라이드     | `show.first`    | Home                   | 찾을 수 없음        | 결정 사항입니다. S22와 S9의 Home을 따릅니다. 열린 프레젠테이션의 첫 타일을 출력합니다. 텍스트 필드나 목록에 포커스가 있으면 기존 Home 동작을 유지합니다.                                                      | 진행          | 1    |
+| 마지막 슬라이드 | `show.last`     | End                    | 찾을 수 없음        | 결정 사항입니다. S22와 S9의 End를 따릅니다. 열린 프레젠테이션의 마지막 타일을 출력합니다. 텍스트 필드나 목록에 포커스가 있으면 기존 End 동작을 유지합니다.                                                    | 진행          | 1    |
 
-- Enter and keypad Enter also advance in 진행 as fixed keys, while text, menus,
-  dialogs, and the 예배 순서 list retain their own Enter behavior.
-- When the item open in the 슬라이드 panel isn't the current item, 다음 슬라이드
-  outputs the first tile of the item in the 슬라이드 panel (no ProPresenter
-  source found; refines 04). This makes "pick the next item, then press →" work.
-  Otherwise 04's rules stay.
+- Enter 및 키패드 Enter도 진행에서 고정 키로 발전하는 반면 텍스트, 메뉴, 대화
+  상자 및 예배 순서 목록은 자체 Enter 동작을 유지합니다.
+- 슬라이드 패널에 열려 있는 항목이 현재 항목이 아닌 경우 다음 슬라이드는
+  슬라이드 패널에 있는 항목의 첫 번째 타일을 출력합니다(ProPresenter 소스를 찾을
+  수 없음, 04 개선). 이렇게 하면 "다음 항목을 선택한 다음 →를 누르십시오"가
+  작동합니다. 그렇지 않으면 04의 규칙이 유지됩니다.
 
-#### 예배 순서 (service order navigation)
+#### 예배 순서 (예배 순서 내비게이션)
 
-| Command             | ID                      | Default | ProPresenter                        | Basis and reason                                                                                                                                                                                 | Works in   | Ver. |
-| ------------------- | ----------------------- | ------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ---- |
-| 다음 항목           | `service.nextItem`      | Ctrl ↓  | None found                          | Decided, no ProPresenter source found (open question 5). Selects the next item that can output (skips sections) and opens it in the 슬라이드 panel. It doesn't output, like clicking a row (04). | 진행       | 1    |
-| 이전 항목           | `service.previousItem`  | Ctrl ↑  | None found                          | Decided, no ProPresenter source found, as above.                                                                                                                                                 | 진행       | 1    |
-| 출력 중인 항목 열기 | `service.revealLive`    | Ctrl E  | Show Triggered Presentation, Ctrl L | Opens the item of the live 슬라이드 in the 슬라이드 panel (S4 p. 15).                                                                                                                            | 진행       | 1    |
-| 라이브러리에서 열기 | `service.revealLibrary` | Ctrl L  | Reveal in Library, Ctrl Alt L       | Opens and selects the current item’s song in 라이브러리 if its file exists. Output stays as it is.                                                                                               | 진행, 준비 | 1    |
-| 예배 열기           | `service.switcher`      | Ctrl O  | None                                | Decided: the standard Open key opens the service list (04), also through 파일 > 예배 열기….                                                                                                      | All        | 1    |
-| 항목 추가           | `service.quickAdd`      | None    | None                                | Decided, no ProPresenter source found. Opens the quick add popover (05).                                                                                                                         | All        | 1    |
+| 명령                | 아이디                  | 기본값 | ProPresenter                       | 근거와 이유                                                                                                                                                                               | 다음에서 근무 | 버전 |
+| ------------------- | ----------------------- | ------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 다음 항목           | `service.nextItem`      | Ctrl ↓ | 찾을 수 없음                       | ProPresenter 소스를 찾을 수 없다고 결정했습니다(미결 사항 5). 출력할 수 있는 다음 항목을 선택하고(섹션 건너뛰기) 슬라이드 패널에서 엽니다. 행(04)을 클릭하는 것과 같이 출력되지 않습니다. | 진행          | 1    |
+| 이전 항목           | `service.previousItem`  | Ctrl ↑ | 찾을 수 없음                       | 위와 같이 ProPresenter 소스를 찾을 수 없다고 결정했습니다.                                                                                                                                | 진행          | 1    |
+| 출력 중인 항목 열기 | `service.revealLive`    | Ctrl E | 트리거된 프레젠테이션 표시, Ctrl L | 슬라이드 패널(S4 p. 15)에서 출력 중인 슬라이드의 항목을 엽니다.                                                                                                                           | 진행          | 1    |
+| 라이브러리에서 열기 | `service.revealLibrary` | Ctrl L | 라이브러리에 공개, Ctrl Alt L      | 파일이 존재하는 경우 라이브러리에서 현재 항목의 곡을 열고 선택합니다. 출력은 그대로 유지됩니다.                                                                                           | 진행, 준비    | 1    |
+| 예배 열기           | `service.switcher`      | Ctrl O | 없음                               | 결정: 표준 오픈 키는 파일 > 예배 열기…를 통해서도 예배 목록(04)을 엽니다.                                                                                                                 | 모두          | 1    |
+| 항목 추가           | `service.quickAdd`      | 없음   | 없음                               | 결정, ProPresenter 소스를 찾을 수 없습니다. 빠른 추가 팝업(05)를 엽니다.                                                                                                                  | 모두          | 1    |
 
-#### Source-slide hot keys
+#### 원본 슬라이드 단축키
 
-| Command              | ID                          | Default         | ProPresenter                                      | Basis and reason                                                                                                                                                                                                                                                 | Works in | Ver. |
-| -------------------- | --------------------------- | --------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| One per source slide | Stored in `slides[].hotKey` | Unassigned (02) | Individual slide Hot Key, a letter (S2, S4 p. 58) | Decided, October 27 S26: one bare physical letter or digit per source slide, unique within its song. In the open song, output that source slide. Digits and first-repeat resolution are our user contract, not a claim about undocumented ProPresenter behavior. | 진행     | 1    |
+| 명령                   | 아이디                     | 기본값            | ProPresenter                             | 근거와 이유                                                                                                                                                                                                                                      | 다음에서 근무 | 버전 |
+| ---------------------- | -------------------------- | ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ---- |
+| 원본 슬라이드마다 하나 | `slides[].hotKey`에 저장됨 | 할당되지 않음(02) | 개별 슬라이드 단축키, 문자(S2, S4 p. 58) | 10월 27 S26으로 결정됨: 곡 내에서 고유한 원본 슬라이드당 하나의 실제 문자 또는 숫자입니다. 공개곡에서 해당 원본 슬라이드를 출력합니다. 숫자와 첫 번째 반복 해결 방법은 문서화되지 않은 ProPresenter 동작에 대한 주장이 아니라 사용자 계약입니다. | 진행          | 1    |
 
-#### 지우기 (clear)
+#### 지우기
 
-| Command            | ID                  | Default | ProPresenter                          | Basis and reason                                                                                                                              | Works in                                                                    | Ver. |
-| ------------------ | ------------------- | ------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
-| 대기 화면          | `item.stop`         | F1      | No equivalent item-only toggle        | Takes the live item to standby or restores it (12).                                                                                           | All, and the 환경설정 window                                                | 1    |
-| 모두 지우기        | `clear.all`         | F2      | Clear All, F1                         | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 가사 지우기        | `clear.slide`       | F3      | Clear Slide, F2                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 미디어 지우기      | `clear.media`       | F4      | Clear Media, F3                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 그래픽 지우기      | `clear.prop`        | F5      | Clear Props, F4                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 오디오 지우기      | `clear.audio`       | F6      | Clear Audio, F5                       | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 메시지 지우기      | `clear.message`     | F7      | Clear Message, F6                     | Follows the 지우기 row. Toggle restore (03).                                                                                                  | Same                                                                        | 1    |
-| 되돌리기           | `clear.undo`        | None    | No clear undo documented in S1 or S21 | Decided, no default key (M2 check 1 row 8). Our optional extension restores the last clear (03); S1 Edit Undo is not evidence for clear undo. | All, except text fields, menus, dialogs, and drags; not the 환경설정 window | 1    |
-| 무대 메시지 지우기 | `stage.hideMessage` | None    | Stage message Hide button (S4 p. 42)  | Decided, no ProPresenter source found (S4 p. 42 shows only a Hide button). Takes the stage message down (04).                                 | All                                                                         | 1    |
+| 명령               | 아이디              | 기본값 | ProPresenter                                               | 근거와 이유                                                                                                                                      | 다음에서 근무                                                            | 버전 |
+| ------------------ | ------------------- | ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ---- |
+| 대기 화면          | `item.stop`         | F1     | 상응하는 항목 전용 토글 없음                               | 출력 중인 항목을 대기 화면으로 전환하거나 복원합니다(12).                                                                                        | 모두 및 환경설정 창                                                      | 1    |
+| 모두 지우기        | `clear.all`         | F2     | 모두 지우기, F1                                            | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 가사 지우기        | `clear.slide`       | F3     | 슬라이드, F2 지우기                                        | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 미디어 지우기      | `clear.media`       | F4     | 투명 미디어, F3                                            | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 그래픽 지우기      | `clear.prop`        | F5     | 클리어 그래픽, F4                                          | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 오디오 지우기      | `clear.audio`       | F6     | 깨끗한 오디오, F5                                          | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 메시지 지우기      | `clear.message`     | F7     | 메시지 지우기, F6                                          | 지우기 버튼 줄의 순서를 따릅니다. 다시 누르면 복원합니다(03).                                                                                    | 동일                                                                     | 1    |
+| 되돌리기           | `clear.undo`        | 없음   | S1 또는 S21에 명확한 실행 취소가 문서화되어 있지 않습니다. | 기본 키가 없는 것으로 결정되었습니다(M2 확인 1 행 8). 선택적 확장은 마지막 클리어(03)를 복원합니다. S1 Edit Undo는 Clear Undo의 증거가 아닙니다. | 모두(텍스트 필드, 메뉴, 대화 상자 및 드래그 제외) 환경설정 창이 아닙니다 | 1    |
+| 무대 메시지 지우기 | `stage.hideMessage` | 없음   | 무대 메시지 숨기기 버튼 (S4 p. 42)                         | ProPresenter 소스를 찾을 수 없다고 결정했습니다(S4 p. 42에는 숨기기 버튼만 표시됨). 무대 메시지를 내립니다(04).                                  | 모두                                                                     | 1    |
 
-- F2 runs 모두 지우기. Renaming uses the right-click menu or a double-click.
-- F1 restores the live item on a second press (12). F2 to F7 restore their own
-  last clear on a second press. F2 restores every layer it actually cleared. New
-  output content resets these captures. Macro clear actions remain one-way (03).
-- Each clear key and each macro clear action stores its own fade switch and
-  duration. The default is at once; zero duration also clears at once. The
-  duration is an integer from 0 to 30,000 ms, with 500 ms offered when enabling
-  an otherwise unset fade. Key values live under `preferences.clearKeys`, keyed
-  by `all`, `slide`, `media`, `prop`, `audio`, `message`. Macro clear actions
-  store `transition`. Editing controls belong to this page's 진행 section and
-  the macro action editor; the output engine consumes the additive stored fields
-  independently (03).
+- F2는 모두 지우기를 실행합니다. 이름을 바꾸려면 오른쪽 클릭 메뉴를 사용하거나
+  두 번 클릭합니다.
+- F1을 다시 누르면 출력 중이던 항목을 복원합니다(12). F2~F7을 다시 누르면 해당
+  키가 마지막에 지운 내용을 각각 복원합니다. F2는 실제로 지운 모든 레이어를
+  복원합니다. 새 콘텐츠를 출력하면 이 기록을 초기화합니다. 매크로 지우기 동작은
+  지우기만 수행합니다(03).
+- 각 클리어 키와 각 매크로 클리어 동작은 자체 페이드 스위치와 지속 시간을
+  저장합니다. 기본값은 즉시입니다. 제로 기간도 한 번에 지워집니다. 지속 시간은
+  0부터 30,000 ms까지의 정수이며, 설정되지 않은 페이드를 활성화할 때 500 ms가
+  제공됩니다. 키 값은 `all`, `slide`, `media`, `prop`, `audio`, `message`로
+  구성된 `preferences.clearKeys` 아래에 있습니다. 매크로 지우기 동작은
+  `transition`를 저장합니다. 편집 컨트롤은 이 페이지의 진행 섹션과 매크로 액션
+  편집기에 속합니다. 출력 엔진은 추가 저장 필드를 독립적으로 사용합니다(03).
 
-#### 화면 (screen outputs)
+#### 화면(화면 출력)
 
-| Command                            | ID                           | Default | ProPresenter                                | Basis and reason                                                                                                   | Works in | Ver. |
-| ---------------------------------- | ---------------------------- | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------- | ---- |
-| 청중 화면 출력                     | `output.audience`            | None    | Toggle Output Screens On/Off, Ctrl 1        | Assignable. Toggles the 청중 화면 output group (03 and 06).                                                        | All      | 1    |
-| 방송 화면 출력                     | `output.broadcast`           | None    | none                                        | Independent broadcast toggle. No matching key in S1, S22, S23, S9 or S24; stays user-assigned.                     | All      | 1    |
-| 무대 화면 출력                     | `output.stage`               | None    | Toggle Stage Display Screens On/Off, Ctrl 2 | Assignable. Toggles the 무대 화면 output group.                                                                    | All      | 1    |
-| (screen name) 출력, one per screen | `output.screen.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. The toolbar has one button per screen. Turns one screen's output on or off. | All      | 1    |
-| 모니터 다시 찾기                   | `screens.redetect`           | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (08).                            | All      | 1    |
-| 크게 보기, one per screen          | `preview.focus.<screen ID>`  | None    | None                                        | Decided, no ProPresenter source found. Makes that screen the large preview (04).                                   | 진행     | 1    |
-| 창 보기 (show the fallback window) | `screens.showFallbackWindow` | None    | None                                        | Decided, no ProPresenter source found. The same action as the notification button (03, 08).                        | All      | 1    |
+| 명령                          | 아이디                       | 기본값 | ProPresenter                          | 근거와 이유                                                                                                              | 다음에서 근무 | 버전 |
+| ----------------------------- | ---------------------------- | ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------- | ---- |
+| 청중 화면 출력                | `output.audience`            | 없음   | 출력 화면 켜기/끄기, Ctrl 1 전환      | 할당 가능. 청중 화면 출력 그룹(03 및 06)을 토글합니다.                                                                   | 모두          | 1    |
+| 방송 화면 출력                | `output.broadcast`           | 없음   | 없음                                  | 독립적인 방송 토글. S1, S22, S23, S9 또는 S24에 일치하는 키가 없습니다. 사용자 할당 상태를 유지합니다.                   | 모두          | 1    |
+| 무대 화면 출력                | `output.stage`               | 없음   | 무대 표시 화면 켜기/끄기, Ctrl 2 전환 | 할당 가능. 무대 화면 출력 그룹을 토글합니다.                                                                             | 모두          | 1    |
+| (화면 이름) 출력, 화면당 하나 | `output.screen.<screen ID>`  | 없음   | 없음                                  | 결정, ProPresenter 소스를 찾을 수 없습니다. 도구 모음에는 화면당 하나의 버튼이 있습니다. 한 화면의 출력을 켜거나 끕니다. | 모두          | 1    |
+| 모니터 다시 찾기              | `screens.redetect`           | 없음   | 없음                                  | 결정, ProPresenter 소스를 찾을 수 없습니다. 알림 버튼(08)과 동일한 동작입니다.                                           | 모두          | 1    |
+| 크게 보기, 화면당 하나        | `preview.focus.<screen ID>`  | 없음   | 없음                                  | 결정, ProPresenter 소스를 찾을 수 없습니다. 해당 화면을 큰 미리보기(04)로 만듭니다.                                      | 진행          | 1    |
+| 창 보기(대체 창 표시)         | `screens.showFallbackWindow` | 없음   | 없음                                  | 결정, ProPresenter 소스를 찾을 수 없습니다. 알림 버튼(03, 08)과 동일한 동작입니다.                                       | 모두          | 1    |
 
 #### 테마
 
-No command changes the live 테마: 준비 sets each item's 테마.
+실시간 테마를 변경하는 명령은 없습니다. 준비는 각 항목의 테마를 설정합니다.
 
-#### 진행 도구 and live content
+#### 진행 도구 및 출력 중인 콘텐츠
 
-| Command                                           | ID                             | Default                                       | ProPresenter                                 | Basis and reason                                                                                                                                                                                           | Works in   | Ver. |
-| ------------------------------------------------- | ------------------------------ | --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---- |
-| 다음 배경                                         | `media.nextBackground`         | None                                          | Next Background, Alt →                       | S1 offers Alt Right; deferred until this command has a handler.                                                                                                                                            | 진행       | 1    |
-| 이전 배경                                         | `media.previousBackground`     | None                                          | Previous Background, Alt ←                   | S1 offers Alt Left; deferred until this command has a handler.                                                                                                                                             | 진행       | 1    |
-| 표시 중 탭                                        | `tools.showing`                | None                                          | None                                         | Decided, no ProPresenter source found. No ProPresenter tab matches.                                                                                                                                        | 진행       | 1    |
-| 오디오 탭                                         | `tools.audio`                  | None                                          | None in S1                                   | Decided, no ProPresenter source found.                                                                                                                                                                     | 진행       | 1    |
-| 타이머 탭                                         | `tools.timers`                 | Ctrl Shift C                                  | Open Timers, Ctrl Shift C                    | Decided, follows ProPresenter                                                                                                                                                                              | 진행       | 1    |
-| 메시지 탭                                         | `tools.messages`               | Ctrl M                                        | Open Messages, Ctrl M                        | Decided, follows ProPresenter                                                                                                                                                                              | 진행       | 1    |
-| 그래픽 탭                                         | `tools.props`                  | Ctrl Shift P                                  | Open Props, Ctrl Shift P                     | Decided, follows ProPresenter                                                                                                                                                                              | 진행       | 1    |
-| 매크로 탭                                         | `tools.macros`                 | None                                          | None                                         | Decided, no ProPresenter source found.                                                                                                                                                                     | 진행       | 1    |
-| 동작 팔레트                                       | `tools.actionPalette`          | Alt C                                         | Open Action Palette, Alt C                   | Decided, follows ProPresenter                                                                                                                                                                              | 진행       | 1    |
-| 성경 구절 찾기                                    | `bible.focus`                  | Ctrl B                                        | Open Bibles Mode, Ctrl Alt B                 | Ctrl B; ProPresenter uses Ctrl Alt B. Focuses the Bible field in 빠른 실행 (04).                                                                                                                           | 진행       | 1    |
-| 절 나누기                                         | `bible.splitEdit`              | Ctrl T                                        | Copible 1.6                                  | Reopens the selected Bible verse with its current cuts (04).                                                                                                                                               | 진행, 준비 | 1    |
-| 앞 절 붙이기                                      | `bible.attachPrevious`         | [                                             | None                                         | Adds a verse before the live quick Bible passage in the same chapter. The live verse stays in place (04).                                                                                                  | 진행       | 1    |
-| 다음 절 붙이기                                    | `bible.attachNext`             | ]                                             | None                                         | Adds a verse after the live quick Bible passage in the same chapter. The live verse stays in place (04).                                                                                                   | 진행       | 1    |
-| 오디오 재생 또는 일시 정지                        | `audio.playPause`              | Alt P                                         | None in S1                                   | S22 media play/pause, applied to audio transport. S1 has no counterpart. Space stays next slide; Ctrl Space stays with input methods (S24).                                                                | All        | 1    |
-| 다음 곡, 이전 곡 (audio track)                    | `audio.next`, `audio.previous` | None                                          | None                                         | Decided, no ProPresenter source found.                                                                                                                                                                     | All        | 1    |
-| 오디오 페이드 아웃                                | `audio.fadeOut`                | None                                          | None                                         | Decided, no ProPresenter source found. Same as the 페이드 아웃 button (04).                                                                                                                                | All        | 1    |
-| 무대 메시지 보내기                                | `stage.sendMessage`            | Enter in the stage message field              | Stage message Show button (S4 p. 42), no key | Decided, no ProPresenter source found. Same as 보내기 in the 무대 tab (04). Enter is local to the field (04). The command itself has no default, because a global key would send whatever the field holds. | 진행       | 1    |
-| 메시지 보내기                                     | `message.send`                 | Enter in the last blank field of the template | None                                         | Decided, no ProPresenter source found. Same as 보내기 in the 메시지 tab (04), and only while 보내기 is available. Enter is local to the field, like the stage message.                                     | 진행       | 1    |
-| 오디오 반복                                       | `audio.toggleRepeat`           | None                                          | None                                         | Decided, no ProPresenter source found. The 반복 toggle of the 오디오 tab (04).                                                                                                                             | All        | 1    |
-| 새 매크로                                         | `macro.new`                    | None                                          | None                                         | Decided, no ProPresenter source found. The 새 매크로 tile (07).                                                                                                                                            | 진행       | 1    |
-| (그래픽 name), one per 그래픽                     | `prop.<그래픽 ID>`             | None                                          | Key Mappings for Props (S3)                  | Decided, follows ProPresenter. Key Mappings cover Props (S3). Turns the 그래픽 on or off (04). No default key (open question 6).                                                                           | All        | 1    |
-| (매크로 name), one per 매크로                     | `macro.<매크로 ID>`            | None                                          | Key Mappings for Macros (S3, S6)             | Decided, follows ProPresenter. Key Mappings cover Macros (S3). Runs the 매크로 (07). No default key (open question 6).                                                                                     | All        | 1    |
-| (타이머 name) 시작 또는 일시 정지, one per 타이머 | `timer.<타이머 ID>.toggle`     | None                                          | None documented                              | Decided, no ProPresenter source found (04). No default key (open question 6).                                                                                                                              | All        | 1    |
-| (타이머 name) 처음으로                            | `timer.<타이머 ID>.reset`      | None                                          | None documented                              | Decided, no ProPresenter source found (04).                                                                                                                                                                | All        | 1    |
-| (빠른 실행 item), one per item                    | `quick.<item ID>`              | None                                          | None                                         | Built: the operator sets a key per item; no default key.                                                                                                                                                   | All        | 1    |
+| 명령                                             | 아이디                         | 기본값                               | ProPresenter                             | 근거와 이유                                                                                                                                                                                 | 다음에서 근무 | 버전 |
+| ------------------------------------------------ | ------------------------------ | ------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 다음 배경                                        | `media.nextBackground`         | 없음                                 | 다음 배경, Alt →                         | S1은 Alt 오른쪽을 제공합니다. 이 명령에 핸들러가 있을 때까지 연기됩니다.                                                                                                                    | 진행          | 1    |
+| 이전 배경                                        | `media.previousBackground`     | 없음                                 | 이전 배경, Alt ←                         | S1은 Alt 왼쪽을 제공합니다. 이 명령에 핸들러가 있을 때까지 연기됩니다.                                                                                                                      | 진행          | 1    |
+| 표시 중 탭                                       | `tools.showing`                | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다. 일치하는 ProPresenter 탭이 없습니다.                                                                                                            | 진행          | 1    |
+| 오디오 탭                                        | `tools.audio`                  | 없음                                 | S1에는 없음                              | 결정, ProPresenter 소스를 찾을 수 없습니다.                                                                                                                                                 | 진행          | 1    |
+| 타이머 탭                                        | `tools.timers`                 | Ctrl Shift C                         | 오픈 타이머, Ctrl Shift C                | 결정, ProPresenter를 따름                                                                                                                                                                   | 진행          | 1    |
+| 메시지 탭                                        | `tools.messages`               | Ctrl M                               | 메시지 열기, Ctrl M                      | 결정, ProPresenter를 따름                                                                                                                                                                   | 진행          | 1    |
+| 그래픽 탭                                        | `tools.props`                  | Ctrl Shift P                         | 그래픽 열기, Ctrl Shift P                | 결정, ProPresenter를 따름                                                                                                                                                                   | 진행          | 1    |
+| 매크로 탭                                        | `tools.macros`                 | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다.                                                                                                                                                 | 진행          | 1    |
+| 동작 팔레트                                      | `tools.actionPalette`          | Alt C                                | 오픈 동작 팔레트, Alt C                  | 결정, ProPresenter를 따름                                                                                                                                                                   | 진행          | 1    |
+| 성경 구절 찾기                                   | `bible.focus`                  | Ctrl B                               | 오픈 성경 모드, Ctrl Alt B               | Ctrl B를 사용합니다. ProPresenter에서는 Ctrl Alt B를 사용합니다. 빠른 실행의 성경 필드에 포커스를 둡니다(04).                                                                               | 진행          | 1    |
+| 절 나누기                                        | `bible.splitEdit`              | Ctrl T                               | Copible 1.6                              | 현재 컷(04)으로 선택한 성경 구절을 다시 엽니다.                                                                                                                                             | 진행, 준비    | 1    |
+| 앞 절 붙이기                                     | `bible.attachPrevious`         | [                                    | 없음                                     | 같은 장에서 출력 중인 빠른 성경 본문 앞에 절을 추가합니다. 출력 중인 절은 그대로 유지합니다(04).                                                                                            | 진행          | 1    |
+| 다음 절 붙이기                                   | `bible.attachNext`             | ]                                    | 없음                                     | 같은 장에서 출력 중인 빠른 성경 본문 뒤에 절을 추가합니다. 출력 중인 절은 그대로 유지합니다(04).                                                                                            | 진행          | 1    |
+| 오디오 재생 또는 일시 정지                       | `audio.playPause`              | Alt P                                | S1에는 없음                              | S22 미디어 재생/일시 정지, 오디오 전송에 적용됩니다. S1에는 대응 항목이 없습니다. Space는 다음 슬라이드에 머뭅니다. Ctrl Space는 입력 방법을 유지합니다(S24).                               | 모두          | 1    |
+| 다음 곡, 이전 곡(오디오 트랙)                    | `audio.next`, `audio.previous` | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다.                                                                                                                                                 | 모두          | 1    |
+| 오디오 페이드 아웃                               | `audio.fadeOut`                | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다. 페이드 아웃 버튼(04)과 동일합니다.                                                                                                              | 모두          | 1    |
+| 무대 메시지 보내기                               | `stage.sendMessage`            | 무대 메시지 필드의 Enter             | 무대 메시지 표시 버튼(S4 p. 42), 키 없음 | 결정, ProPresenter 소스를 찾을 수 없습니다. 무대 탭(04)의 보내기와 동일합니다. Enter는 필드(04)에 로컬입니다. 전역 키는 필드에 포함된 모든 것을 전송하므로 명령 자체에는 기본값이 없습니다. | 진행          | 1    |
+| 메시지 보내기                                    | `message.send`                 | 템플릿의 마지막 빈 필드에 있는 Enter | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다. 메시지 탭(04)의 보내기와 동일하며, 보내기를 사용할 수 있는 동안에만 가능합니다. Enter는 무대 메시지와 마찬가지로 해당 필드에서만 작동합니다.    | 진행          | 1    |
+| 오디오 반복                                      | `audio.toggleRepeat`           | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다. 오디오 탭(04)의 반복 토글입니다.                                                                                                                | 모두          | 1    |
+| 새 매크로                                        | `macro.new`                    | 없음                                 | 없음                                     | 결정, ProPresenter 소스를 찾을 수 없습니다. 새 매크로 타일(07).                                                                                                                             | 진행          | 1    |
+| (그래픽 이름), 그래픽당 하나                     | `prop.<그래픽 ID>`             | 없음                                 | 그래픽에 대한 키 매핑(S3)                | ProPresenter를 따라 결정되었습니다. 키 매핑은 그래픽(S3)을 커버합니다. 그래픽(04)를 켜거나 끕니다. 기본 키가 없습니다(질문 6 열기).                                                         | 모두          | 1    |
+| (매크로 이름), 매크로당 하나                     | `macro.<매크로 ID>`            | 없음                                 | 매크로(S3, S6)에 대한 키 매핑            | ProPresenter를 따라 결정되었습니다. 키 매핑에는 매크로(S3)가 포함됩니다. 매크로(07)를 실행합니다. 기본 키가 없습니다(질문 6 열기).                                                          | 모두          | 1    |
+| (타이머 이름) 시작 또는 일시 정지, 타이머당 하나 | `timer.<타이머 ID>.toggle`     | 없음                                 | 문서화되지 않음                          | ProPresenter 소스를 찾을 수 없습니다(04). 기본 키가 없습니다(질문 6 열기).                                                                                                                  | 모두          | 1    |
+| (타이머 이름) 처음으로                           | `timer.<타이머 ID>.reset`      | 없음                                 | 문서화되지 않음                          | ProPresenter 소스를 찾을 수 없습니다(04).                                                                                                                                                   | 모두          | 1    |
+| (빠른 실행 품목), 품목당 1개                     | `quick.<item ID>`              | 없음                                 | 없음                                     | 내장: 운영자는 항목별로 키를 설정합니다. 기본 키가 없습니다.                                                                                                                                | 모두          | 1    |
 
 #### 성경 구절 찾기
 
-| Command                | ID                                  | Default               | Works in       |
-| ---------------------- | ----------------------------------- | --------------------- | -------------- |
-| 최근 성경 구절 1 to 10 | `bible.recent1` to `bible.recent10` | Alt 1 to Alt 9, Alt 0 | 성경 구절 찾기 |
+| 명령                | 아이디                             | 기본값               | 다음에서 근무  |
+| ------------------- | ---------------------------------- | -------------------- | -------------- |
+| 최근 성경 구절 1~10 | `bible.recent1` ~ `bible.recent10` | Alt 1 ~ Alt 9, Alt 0 | 성경 구절 찾기 |
 
-The shortcut chooses the corresponding recent passage (04).
+단축키는 해당 최근 구절(04)을 선택합니다.
 
-#### 작업 공간 (workspaces)
+#### 작업 공간(작업 공간)
 
-| Command    | ID                  | Default        | ProPresenter                              | Basis and reason                                                                                                                                                                | Works in | Ver. |
-| ---------- | ------------------- | -------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---- |
-| 진행       | `workspace.show`    | Ctrl 1, Ctrl S | Open Show Mode, Ctrl S                    | Toolbar tab 1. Ctrl S stays with the active song or theme editor's save command.                                                                                                | All      | 1    |
-| 준비       | `workspace.prep`    | Ctrl 2, Ctrl R | Open Reflow Mode, Ctrl R                  | Toolbar tab 2.                                                                                                                                                                  | All      | 1    |
-| 화면 설정  | `workspace.screens` | Ctrl Alt 1     | Open Configure Screens Window, Ctrl Alt 1 | Decided, follows ProPresenter                                                                                                                                                   | All      | 1    |
-| 라이브러리 | `workspace.library` | Ctrl 3         | None                                      | Toolbar tab 3.                                                                                                                                                                  | All      | 1    |
-| 테마       | `workspace.themes`  | Ctrl 4         | Open Edit Layouts Screen, Ctrl 4          | Toolbar tab 4.                                                                                                                                                                  | All      | 1    |
-| 미디어     | `workspace.media`   | Ctrl Shift V   | Open Media Bin, Ctrl Shift V              | Decided, follows ProPresenter. Shows or hides the shared bottom 미디어 bin in 진행 and 준비 (01, 04, 05). Inside a text field, Ctrl Shift V stays the plain paste of the field. | All      | 1    |
+| 명령       | 아이디              | 기본값         | ProPresenter                     | 근거와 이유                                                                                                                                                                        | 다음에서 근무 | 버전 |
+| ---------- | ------------------- | -------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 진행       | `workspace.show`    | Ctrl 1, Ctrl S | Open Show Mode, Ctrl S           | 도구 모음 탭 1. Ctrl S는 활성 곡 또는 테마 편집기의 저장 명령을 유지합니다.                                                                                                        | 모두          | 1    |
+| 준비       | `workspace.prep`    | Ctrl 2, Ctrl R | Reflow 모드 열기, Ctrl R         | 도구 모음 탭 2.                                                                                                                                                                    | 모두          | 1    |
+| 화면 설정  | `workspace.screens` | Ctrl Alt 1     | 화면 구성 창 열기, Ctrl Alt 1    | 결정, ProPresenter를 따름                                                                                                                                                          | 모두          | 1    |
+| 라이브러리 | `workspace.library` | Ctrl 3         | 없음                             | 도구 모음 탭 3.                                                                                                                                                                    | 모두          | 1    |
+| 테마       | `workspace.themes`  | Ctrl 4         | 레이아웃 편집 화면 열기, Ctrl 4  | 도구 모음 탭 4.                                                                                                                                                                    | 모두          | 1    |
+| 미디어     | `workspace.media`   | Ctrl Shift V   | 미디어 보관함 열기, Ctrl Shift V | ProPresenter를 따라 결정되었습니다. 진행 및 준비(01, 04, 05)의 공유 하단 미디어 보관함을 표시하거나 숨깁니다. 텍스트 필드 내에서 Ctrl Shift V는 필드의 일반 붙여넣기를 유지합니다. | 모두          | 1    |
 
-- Switching workspaces never changes the output (01), so these keys are safe to
-  press by mistake during a service.
+- 작업 공간을 전환해도 출력(01)이 변경되지 않으므로 예배 중에 실수로 이러한 키를
+  누르는 것이 안전합니다.
 
-#### 찾기 (search)
+#### 찾기 (검색)
 
-| Command | ID             | Default | ProPresenter   | Basis and reason                                                                               | Works in | Ver. |
-| ------- | -------------- | ------- | -------------- | ---------------------------------------------------------------------------------------------- | -------- | ---- |
-| 찾기    | `search.focus` | Ctrl F  | Search, Ctrl F | Decided, follows ProPresenter (S1, S8). Focuses the toolbar search field and selects its text. | All      | 1    |
+| 명령 | 아이디         | 기본값 | ProPresenter | 근거와 이유                                                                                          | 다음에서 근무 | 버전 |
+| ---- | -------------- | ------ | ------------ | ---------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 찾기 | `search.focus` | Ctrl F | 검색, Ctrl F | 결정, ProPresenter(S1, S8)에 따릅니다. 도구 모음 검색 필드에 포커스를 두고 해당 텍스트를 선택합니다. | 모두          | 1    |
 
-- Esc clears the field, and Esc on an empty field leaves it (Kept, `TextField`
+- Esc는 필드를 지우고, 빈 필드의 Esc는 필드를 남깁니다(Kept, `TextField`
   README).
 
-#### 준비 editing
+#### 준비 편집
 
-| Command                             | ID                                            | Default                                   | ProPresenter                | Basis and reason                                                                                                                                                                                                                                                                                           | Works in                                                | Ver.  |
-| ----------------------------------- | --------------------------------------------- | ----------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----- |
-| 새 곡                               | `library.newSong`                             | Ctrl N                                    | New Presentation, Ctrl N    | Decided, follows ProPresenter. Same as 새 곡 in the 라이브러리 header (05). Switches to 준비.                                                                                                                                                                                                              | All                                                     | 1     |
-| 텍스트 파일 가져오기                | `import.textFile`                             | Ctrl Shift I                              | Import > File, Ctrl Shift I | Decided, follows ProPresenter (05)                                                                                                                                                                                                                                                                         | All                                                     | 1     |
-| 클립보드 텍스트 가져오기            | `import.clipboard`                            | None                                      | None in S1                  | Decided, no ProPresenter source found (05)                                                                                                                                                                                                                                                                 | All                                                     | 1     |
-| 새 예배                             | `service.new`                                 | None                                      | None                        | Decided, no ProPresenter source found (Kept, 05 says "with the shortcut the operator sets").                                                                                                                                                                                                               | All                                                     | 1     |
-| 다른 예배에서 가져오기              | `service.importItems`                         | None                                      | None                        | Decided, no ProPresenter source found (05)                                                                                                                                                                                                                                                                 | All                                                     | 1     |
-| 예배를 템플릿으로 저장              | `service.saveAsTemplate`                      | None                                      | None                        | Decided, no ProPresenter source found (05)                                                                                                                                                                                                                                                                 | All                                                     | 1     |
-| 실행 취소                           | `edit.undo`                                   | Ctrl Z                                    | Undo, Ctrl Z                | Decided, follows ProPresenter for edit undo only. Runs back the latest eligible step of the current tab. 진행 replays its list edits (04). Never restores a clear. Also steps back through the unsaved edits of the 테마 workspace (12).                                                                   | Editable lists, 준비 edits, text fields, 테마 workspace | 1     |
-| 다시 실행                           | `edit.redo`                                   | Ctrl Y, Ctrl Shift Z                      | Redo, Ctrl Y                | Decided, follows ProPresenter for Ctrl Y. Ctrl Shift Z added because many Windows editors accept it.                                                                                                                                                                                                       | Editable lists, 준비 edits, text fields                 | 1     |
-| 새 슬라이드                         | `editor.newSlide`                             | Ctrl Shift N                              | New Slide, Ctrl Shift N     | Decided, follows ProPresenter. Inserts an empty block after the current block.                                                                                                                                                                                                                             | Song editor                                             | 1     |
-| 이름표 메뉴                         | `editor.labelMenu`                            | None                                      | None                        | Decided, no ProPresenter source found. Opens the 이름표 menu of the current block.                                                                                                                                                                                                                         | Song editor                                             | 1     |
-| 위로 옮기기, 아래로 옮기기          | `list.moveUp`, `list.moveDown`                | Alt ↑, Alt ↓                              | None                        | The keyboard alternative of dragging a row in the 준비 예배 순서, the 빠른 실행 list, and the 매크로 모음 list; the 이름표 chips keep Alt ←, Alt →. In 준비, selected items move one row across section boundaries as one undo step. A 구역 row moves by drag only. 진행's 예배 순서 cannot be reordered.  |
-| 곡 추가 검색 결과                   | None                                          | ↑, ↓, Enter, Esc                          | None                        | The search field keeps focus; arrows move the single highlighted result, Enter adds it, and Esc closes the picker. Home and End remain text-editing keys.                                                                                                                                                  |
-| 복제                                | `edit.duplicate`                              | Ctrl D                                    | Duplicate, Ctrl D           | Decided, follows ProPresenter. Only where the right-click menu has 복제 (테마, 매크로).                                                                                                                                                                                                                    | 화면 설정, 매크로 tab                                   | 1     |
-| 삭제                                | `edit.delete`                                 | Delete                                    | Delete                      | Decided, follows ProPresenter. Deletes the selection where the spec allows it without confirmation (예배 순서 items, chips). Elsewhere it opens the confirmation.                                                                                                                                          | Lists, chip strip                                       | 1     |
-| 가져온 곡 저장                      | `import.save`                                 | Ctrl S (in the imported song editor only) | None                        | Decided, no ProPresenter source found. A place with a 저장 button. Open question 1.                                                                                                                                                                                                                        | Imported song editor                                    | 1     |
-| 테마 저장                           | `theme.save`                                  | Ctrl S (in the 테마 workspace only)       | None                        | Decided, no ProPresenter source found. 저장 asks before it overwrites the 테마 (12). Open question 1.                                                                                                                                                                                                      | 테마 workspace                                          | 1     |
-| 테마 다른 이름으로 저장             | `theme.saveAs`                                | Ctrl Shift S (in the 테마 workspace only) | None                        | Decided, no ProPresenter source found. Makes a new 테마 from the edits (12).                                                                                                                                                                                                                               | 테마 workspace                                          | 1     |
-| 곡 저장                             | `songWindow.save`                             | Ctrl S (in the 곡 편집 window only)       | None                        | Decided with the 곡 편집 window (05). 저장 asks before it overwrites the song.                                                                                                                                                                                                                             | 곡 편집 window                                          | 1     |
-| 곡 다른 이름으로 저장               | `songWindow.saveAs`                           | Ctrl Shift S (in the 곡 편집 window only) | None                        | Decided with the 곡 편집 window (05). Makes a new 라이브러리 song from the edits.                                                                                                                                                                                                                          | 곡 편집 window                                          | 1     |
-| 미디어 가져오기                     | `media.import`                                | None                                      | None                        | Decided, no ProPresenter source found. The shared 가져오기 action in the bottom media bin (04, 05). ProPresenter's Import > File (Ctrl Shift I) covers text and presentation files, not media (S4 p. 90), and this app gives Ctrl Shift I to text import. Media import is preparation work, so no default. | All                                                     | 1     |
-| 새 재생목록, 새 오디오 재생목록     | `media.newPlaylist`, `media.newAudioPlaylist` | None                                      | None                        | Decided, no ProPresenter source found (05).                                                                                                                                                                                                                                                                | Shared media bin                                        | 1     |
-| 다시 연결                           | `media.relink`                                | None                                      | None                        | Decided, no ProPresenter source found. Relinks the selected missing media (08).                                                                                                                                                                                                                            | Shared media bin                                        | 1     |
-| 잘라내기, 복사, 붙여넣기, 모두 선택 | (fixed)                                       | Ctrl X, Ctrl C, Ctrl V, Ctrl A            | Same (S1)                   | Decided, follows ProPresenter. Windows text keys; reserved, so they can't be reassigned.                                                                                                                                                                                                                   | Text fields, lists                                      | 1     |
-| PowerPoint 파일 가져오기            | `import.pptx`                                 | None                                      | None                        | Decided, no ProPresenter source found. Unavailable until PowerPoint import (09).                                                                                                                                                                                                                           | All                                                     | Later |
+| 명령                                | 아이디                                        | 기본값                             | ProPresenter                  | 근거와 이유                                                                                                                                                                                                                                                                                                         | 다음에서 근무                                            | 버전   |
+| ----------------------------------- | --------------------------------------------- | ---------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------ |
+| 새 곡                               | `library.newSong`                             | Ctrl N                             | 새로운 프레젠테이션, Ctrl N   | ProPresenter를 따라 결정되었습니다. 라이브러리 헤더(05)의 새 곡과 동일합니다. 준비로 전환합니다.                                                                                                                                                                                                                    | 모두                                                     | 1      |
+| 텍스트 파일 가져오기                | `import.textFile`                             | Ctrl Shift I                       | 가져오기 > 파일, Ctrl Shift I | 결정, ProPresenter(05) 팔로우                                                                                                                                                                                                                                                                                       | 모두                                                     | 1      |
+| 클립보드 텍스트 가져오기            | `import.clipboard`                            | 없음                               | S1에는 없음                   | 결정됨, ProPresenter 소스를 찾을 수 없음(05)                                                                                                                                                                                                                                                                        | 모두                                                     | 1      |
+| 새 예배                             | `service.new`                                 | 없음                               | 없음                          | ProPresenter 소스를 찾을 수 없다고 결정했습니다(Kept, 05는 "운영자 세트 단축키 사용"이라고 말합니다).                                                                                                                                                                                                               | 모두                                                     | 1      |
+| 다른 예배에서 가져오기              | `service.importItems`                         | 없음                               | 없음                          | 결정됨, ProPresenter 소스를 찾을 수 없음(05)                                                                                                                                                                                                                                                                        | 모두                                                     | 1      |
+| 예배를 템플릿으로 저장              | `service.saveAsTemplate`                      | 없음                               | 없음                          | 결정됨, ProPresenter 소스를 찾을 수 없음(05)                                                                                                                                                                                                                                                                        | 모두                                                     | 1      |
+| 실행 취소                           | `edit.undo`                                   | Ctrl Z                             | Undo, Ctrl Z                  | 결정, 편집 취소 전용으로 ProPresenter를 따릅니다. 현재 탭의 적합한 최신 단계를 실행합니다. 진행은 목록 편집 내용(04)을 재생합니다. 클리어를 복원하지 않습니다. 또한 테마 작업 공간(12)의 저장되지 않은 편집 내용을 다시 살펴봅니다.                                                                                 | 편집 가능한 목록, 준비 편집, 텍스트 필드, 테마 작업 공간 | 1      |
+| 다시 실행                           | `edit.redo`                                   | Ctrl Y, Ctrl Shift Z               | Redo, Ctrl Y                  | Ctrl Y에 대해 ProPresenter를 따르기로 결정했습니다. 많은 Windows 편집자가 이를 승인하기 때문에 Ctrl Shift Z가 추가되었습니다.                                                                                                                                                                                       | 편집 가능한 목록, 준비 편집, 텍스트 필드                 | 1      |
+| 새 슬라이드                         | `editor.newSlide`                             | Ctrl Shift N                       | 새로운 슬라이드, Ctrl Shift N | ProPresenter를 따라 결정되었습니다. 현재 블록 뒤에 빈 블록을 삽입합니다.                                                                                                                                                                                                                                            | 곡 편집기                                                | 1      |
+| 이름표 메뉴                         | `editor.labelMenu`                            | 없음                               | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 현재 블록의 이름표 메뉴를 엽니다.                                                                                                                                                                                                                                       | 곡 편집기                                                | 1      |
+| 위로 옮기기, 아래로 옮기기          | `list.moveUp`, `list.moveDown`                | Alt ↑, Alt ↓                       | 없음                          | 준비 예배 순서, 빠른 실행 목록 및 매크로 모음 목록에서 행을 드래그하는 키보드 대안입니다. 이름표 칩은 Alt ←, Alt →를 유지합니다. 준비에서 선택한 항목은 하나의 실행 취소 단계로 구역 경계를 넘어 한 행을 이동합니다. 구역 행은 드래그로만 이동합니다. 진행의 예배 순서는 순서를 바꿀 수 없습니다.                   |
+| 곡 추가 검색 결과                   | 없음                                          | ↑, ↓, Enter, Esc                   | 없음                          | 검색 필드는 포커스를 유지합니다. 화살표는 강조 표시된 단일 결과를 이동하고, Enter는 이를 추가하고, Esc는 선택기를 닫습니다. Home 및 End는 텍스트 편집 키로 유지됩니다.                                                                                                                                              |
+| 복제                                | `edit.duplicate`                              | Ctrl D                             | 중복, Ctrl D                  | ProPresenter를 따라 결정되었습니다. 오른쪽 클릭 메뉴에 복제(테마, 매크로)가 있는 경우에만 해당됩니다.                                                                                                                                                                                                               | 화면 설정, 매크로 탭                                     | 1      |
+| 삭제                                | `edit.delete`                                 | Delete                             | Delete                        | ProPresenter를 따라 결정되었습니다. 사양에서 확인 없이 허용하는 선택 항목을 삭제합니다(예배 순서 항목, 칩). 다른 곳에서는 확인이 열립니다.                                                                                                                                                                          | 목록, 칩 스트립                                          | 1      |
+| 가져온 곡 저장                      | `import.save`                                 | Ctrl S(가져온 곡 편집기에서만)     | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 저장 버튼이 있는 곳. 질문 1를 엽니다.                                                                                                                                                                                                                                   | 가져온 곡 편집기                                         | 1      |
+| 테마 저장                           | `theme.save`                                  | Ctrl S(테마 작업 공간에서만)       | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 저장은 테마(12)를 덮어쓰기 전에 묻습니다. 질문 1를 엽니다.                                                                                                                                                                                                              | 테마 작업 공간                                           | 1      |
+| 테마 다른 이름으로 저장             | `theme.saveAs`                                | Ctrl Shift S(테마 작업 공간에서만) | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 편집 내용(12)에서 새로운 테마를 만듭니다.                                                                                                                                                                                                                               | 테마 작업 공간                                           | 1      |
+| 곡 저장                             | `songWindow.save`                             | Ctrl S(곡 편집 창에서만)           | 없음                          | 곡 편집 창(05)으로 결정됩니다. 저장은 곡을 덮어쓰기 전에 묻습니다.                                                                                                                                                                                                                                                  | 곡 편집 창                                               | 1      |
+| 곡 다른 이름으로 저장               | `songWindow.saveAs`                           | Ctrl Shift S (곡 편집 창에서만)    | 없음                          | 곡 편집 창(05)으로 결정됩니다. 편집 내용을 바탕으로 새로운 라이브러리 곡을 만듭니다.                                                                                                                                                                                                                                | 곡 편집 창                                               | 1      |
+| 미디어 가져오기                     | `media.import`                                | 없음                               | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 하단 미디어 보관함(04, 05)의 공유 가져오기 작업. ProPresenter의 가져오기 > 파일(Ctrl Shift I)은 미디어(S4 p. 90)가 아닌 텍스트 및 프레젠테이션 파일을 다루며, 이 앱은 Ctrl Shift I에 텍스트 가져오기를 제공합니다. 미디어 가져오기는 준비 작업이므로 기본값은 없습니다. | 모두                                                     | 1      |
+| 새 재생목록, 새 오디오 재생목록     | `media.newPlaylist`, `media.newAudioPlaylist` | 없음                               | 없음                          | ProPresenter 소스를 찾을 수 없습니다(05).                                                                                                                                                                                                                                                                           | 공유 미디어함                                            | 1      |
+| 다시 연결                           | `media.relink`                                | 없음                               | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. 선택한 누락된 미디어(08)를 다시 연결합니다.                                                                                                                                                                                                                             | 공유 미디어함                                            | 1      |
+| 잘라내기, 복사, 붙여넣기, 모두 선택 | (고정)                                        | Ctrl X, Ctrl C, Ctrl V, Ctrl A     | 동일(S1)                      | ProPresenter를 따라 결정되었습니다. Windows 텍스트 키; 예약되어 있으므로 다시 할당할 수 없습니다.                                                                                                                                                                                                                   | 텍스트 필드, 목록                                        | 1      |
+| PowerPoint 파일 가져오기            | `import.pptx`                                 | 없음                               | 없음                          | 결정, ProPresenter 소스를 찾을 수 없습니다. PowerPoint 가져오기(09)까지 사용할 수 없습니다.                                                                                                                                                                                                                         | 모두                                                     | 나중에 |
 
-#### 화면 설정 editing
+#### 화면 설정 편집
 
-| Command          | ID                       | Default                         | ProPresenter                       | Basis and reason                                                                                                                                                   | Works in    | Ver. |
-| ---------------- | ------------------------ | ------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ---- |
-| 요소 이동        | (editor keys)            | Arrows 1 px, Shift arrows 10 px | None in S1                         | Decided, no ProPresenter source found (Kept, 06)                                                                                                                   | 테마 editor | 1    |
-| 요소 삭제        | (editor keys)            | Delete                          | Delete                             | Decided, no ProPresenter source found (Kept, 06)                                                                                                                   | 테마 editor | 1    |
-| 화면에 맞춤      | `stageEditor.fit`        | None                            | Fit Slide into Edit Window, Ctrl 0 | M2 check 1 row 11 overrides the old default: Ctrl 0 resets UI zoom in every workspace. The canvas fit control remains available and can get a separate custom key. | 테마 editor | 1    |
-| 모니터 번호 표시 | `screens.identify`       | None                            | None                               | Decided, no ProPresenter source found (06).                                                                                                                        | 화면 설정   | 1    |
-| 요소 추가        | `stageEditor.addElement` | None                            | None                               | Decided, no ProPresenter source found. Opens the element kind menu (06).                                                                                           | 테마 editor | 1    |
+| 명령             | 아이디                   | 기본값                          | ProPresenter                      | 근거와 이유                                                                                                                                                                              | 다음에서 근무 | 버전 |
+| ---------------- | ------------------------ | ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---- |
+| 요소 이동        | (편집기 키)              | 화살표 1 px, Shift 화살표 10 px | S1에는 없음                       | 결정, ProPresenter 소스를 찾을 수 없음(Kept, 06)                                                                                                                                         | 테마 편집기   | 1    |
+| 요소 삭제        | (편집기 키)              | Delete                          | Delete                            | 결정, ProPresenter 소스를 찾을 수 없음(Kept, 06)                                                                                                                                         | 테마 편집기   | 1    |
+| 화면에 맞춤      | `stageEditor.fit`        | 없음                            | 편집 창에 슬라이드 맞추기, Ctrl 0 | M2 확인 1 행 11는 이전 기본값을 재정의합니다. Ctrl 0는 모든 작업 공간에서 UI 확대/축소를 재설정합니다. 캔버스 맞춤 컨트롤은 계속 사용 가능하며 별도의 사용자 정의 키를 얻을 수 있습니다. | 테마 편집기   | 1    |
+| 모니터 번호 표시 | `screens.identify`       | 없음                            | 없음                              | ProPresenter 소스를 찾을 수 없습니다(06).                                                                                                                                                | 화면 설정     | 1    |
+| 요소 추가        | `stageEditor.addElement` | 없음                            | 없음                              | 결정, ProPresenter 소스를 찾을 수 없습니다. 요소 종류 메뉴(06)를 엽니다.                                                                                                                 | 테마 편집기   | 1    |
 
-#### 창 and 메뉴 (windows and menus)
+#### 창 및 메뉴(창 및 메뉴)
 
-| Command                     | ID                                   | Default             | ProPresenter                                                 | Basis and reason                                                                                                                                  | Works in                                | Ver. |
-| --------------------------- | ------------------------------------ | ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ---- |
-| 환경설정                    | `app.preferences`                    | Ctrl ,              | Open Settings, Ctrl ,                                        | Decided, follows ProPresenter                                                                                                                     | All                                     | 1    |
-| 환경설정 page, one per page | `app.preferences.<page>`             | None                | Settings pages in Key Mappings (S6 21.1)                     | Decided, follows ProPresenter. Opens 환경설정 at that page, for example 단축키.                                                                   | All                                     | 1    |
-| 환경설정 닫기               | (window keys)                        | Esc, Ctrl W         | None                                                         | Decided, no ProPresenter source found (Windows convention for a secondary window). Esc first cancels a recording key field.                       | 환경설정 window                         | 1    |
-| 종료                        | `app.quit`                           | None                | Quit, Ctrl Q                                                 | S1 offers Ctrl Q; left unassigned because quitting is not a frequent service action. Windows Alt F4 still closes the window (S24).                | All                                     | 1    |
-| 메뉴 막대                   | (fixed)                              | Alt, F10            | None                                                         | Decided, no ProPresenter source found (Kept, `MenuBar` README). No Alt plus letter access keys.                                                   | Main window                             | 1    |
-| 오른쪽 클릭 메뉴            | (fixed)                              | Shift F10, Menu key | None                                                         | Decided, no ProPresenter source found (Kept, `Menu` README, 07)                                                                                   | Where a menu exists                     | 1    |
-| 기록 폴더 열기              | `app.openLogs`                       | None                | None                                                         | Decided, no ProPresenter source found (01 도움말 menu)                                                                                            | All                                     | 1    |
-| 업데이트 확인               | `app.checkUpdate`                    | None                | None                                                         | Decided November 9; public release check and output guards in 01, "App updates".                                                                  | All                                     | 1    |
-| 버전 정보                   | `app.about`                          | None                | None                                                         | Decided, no ProPresenter source found (01 도움말 menu). Opens the 정보 page.                                                                      | All                                     | 1    |
-| 최소화, 최대화              | `window.minimize`, `window.maximize` | None                | None                                                         | Decided, no ProPresenter source found. The 창 menu items (01). Windows keys (Windows ↓, Windows ↑) already work on the main window.               | Main window                             | 1    |
-| 화면 확대                   | `ui.zoomIn`                          | Ctrl +              | Editor Make Bigger, Ctrl + (text size only)                  | Decided feature (M2 check 1 row 11); our UI zoom, not ProPresenter text size. Increase by 10 percentage points.                                   | All control windows, including 환경설정 | 1    |
-| 화면 축소                   | `ui.zoomOut`                         | Ctrl -              | Editor Make Smaller, Ctrl - (text size only)                 | Decided feature (M2 check 1 row 11); decrease UI zoom by 10 percentage points.                                                                    | All control windows, including 환경설정 | 1    |
-| 화면 확대 기본값            | `ui.zoomReset`                       | Ctrl 0              | Ctrl 0 fits the editor canvas or triggers a stage-only slide | UI zoom reset uses Ctrl 0 alongside Ctrl + and Ctrl - (M2 check 1 follow-up). Our behavior resets UI zoom to 100%; canvas fit has no default key. | All control windows, including 환경설정 | 1    |
-| 화면 배치 기본값            | `ui.resetLayout`                     | None                | No interface layout reset found in S1, S4, or S21            | Proposal (M2 check 1 row 10). 보기 menu command with confirmation; see "UI zoom and layout recovery".                                             | Main window                             | 1    |
+| 명령                             | 아이디                               | 기본값              | ProPresenter                                                           | 근거와 이유                                                                                                                                                          | 다음에서 근무                  | 버전 |
+| -------------------------------- | ------------------------------------ | ------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ---- |
+| 환경설정                         | `app.preferences`                    | Ctrl ,              | 설정 열기, Ctrl ,                                                      | 결정, ProPresenter를 따름                                                                                                                                            | 모두                           | 1    |
+| 환경설정 페이지, 페이지당 하나씩 | `app.preferences.<page>`             | 없음                | 키 매핑(S6 21.1)의 설정 페이지                                         | ProPresenter를 따라 결정되었습니다. 해당 페이지에서 환경설정을 엽니다(예: 단축키).                                                                                   | 모두                           | 1    |
+| 환경설정 닫기                    | (창 키)                              | Esc, Ctrl W         | 없음                                                                   | ProPresenter 소스를 찾을 수 없다고 결정했습니다(보조 창에 대한 Windows 규칙). Esc는 먼저 녹음 키 필드를 취소합니다.                                                  | 환경설정 창                    | 1    |
+| 종료                             | `app.quit`                           | 없음                | Quit, Ctrl Q                                                           | S1은 Ctrl Q를 제공합니다. 종료는 빈번한 예배 작업이 아니기 때문에 할당되지 않은 상태로 남아 있습니다. Windows Alt F4는 여전히 창을 닫습니다(S24).                    | 모두                           | 1    |
+| 메뉴 막대                        | (고정)                               | Alt, F10            | 없음                                                                   | 결정했습니다. ProPresenter 소스를 찾을 수 없습니다(Kept, `MenuBar` README). Alt 플러스 문자 액세스 키가 없습니다.                                                    | 메인 윈도우                    | 1    |
+| 오른쪽 클릭 메뉴                 | (고정)                               | Shift F10, Menu key | 없음                                                                   | 결정, ProPresenter 소스를 찾을 수 없음(Kept, `Menu` README, 07)                                                                                                      | 메뉴가 있는 곳                 | 1    |
+| 기록 폴더 열기                   | `app.openLogs`                       | 없음                | 없음                                                                   | 결정됨, ProPresenter 소스를 찾을 수 없음(01 도움말 메뉴)                                                                                                             | 모두                           | 1    |
+| 업데이트 확인                    | `app.checkUpdate`                    | 없음                | 없음                                                                   | 11월 9로 결정; 01, "앱 업데이트"의 공개 릴리스 확인 및 출력 가드입니다.                                                                                              | 모두                           | 1    |
+| 버전 정보                        | `app.about`                          | 없음                | 없음                                                                   | 결정, ProPresenter 소스를 찾을 수 없습니다(01 도움말 메뉴). 정보 페이지를 엽니다.                                                                                    | 모두                           | 1    |
+| 최소화, 최대화                   | `window.minimize`, `window.maximize` | 없음                | 없음                                                                   | 결정, ProPresenter 소스를 찾을 수 없습니다. 창 메뉴 항목(01). Windows 키(Windows ↓, Windows ↑)는 이미 기본 창에서 작동합니다.                                        | 메인 윈도우                    | 1    |
+| 화면 확대                        | `ui.zoomIn`                          | Ctrl +              | Editor Make Bigger, Ctrl + (텍스트 크기만)                             | 결정된 기능(M2 확인 1 행 11); ProPresenter 텍스트 크기가 아닌 UI 확대/축소입니다. 10 백분율 포인트만큼 증가합니다.                                                   | 환경설정을 포함한 모든 조작 창 | 1    |
+| 화면 축소                        | `ui.zoomOut`                         | Ctrl -              | 편집기 작게 만들기, Ctrl - (텍스트 크기만 해당)                        | 결정된 기능(M2 확인 1 행 11); UI 확대/축소를 10 백분율 포인트만큼 줄입니다.                                                                                          | 환경설정을 포함한 모든 조작 창 | 1    |
+| 화면 확대 기본값                 | `ui.zoomReset`                       | Ctrl 0              | Ctrl 0는 편집기 캔버스에 맞거나 스테이지 전용 슬라이드를 트리거합니다. | UI 줌 재설정은 Ctrl + 및 Ctrl -와 함께 Ctrl 0를 사용합니다(M2 확인 1 후속 조치). 우리의 행동은 UI 확대/축소를 100%로 재설정합니다. 캔버스 핏에는 기본 키가 없습니다. | 환경설정을 포함한 모든 조작 창 | 1    |
+| 화면 배치 기본값                 | `ui.resetLayout`                     | 없음                | S1, S4 또는 S21에서 인터페이스 레이아웃 재설정을 찾을 수 없습니다.     | 제안(M2 확인 1 행 10). 확인이 포함된 보기 메뉴 명령; "UI 확대/축소 및 레이아웃 복구"를 참조합니다.                                                                   | 메인 윈도우                    | 1    |
 
-- Dialog keys stay fixed: Enter is the primary button and Esc is 취소 (Kept,
-  `Dialog` and `AlertDialog` READMEs).
-- F1 toggles 대기 화면.
+- 대화 상자 키는 고정된 상태로 유지됩니다. Enter는 기본 버튼이고 Esc는
+  취소입니다(Kept, `Dialog` 및 `AlertDialog` README).
+- F1은 대기 화면을 전환합니다.
 
-#### Later commands
+#### 이후 명령
 
-- MIDI, Stream Deck, and network control (S4 pp. 148 to 150, S8) send the same
-  command IDs, so a MIDI map or a Stream Deck profile is a table from an input
-  to a command ID (decided). Keep IDs stable across versions.
-- 빠른 실행 item keys use `quick.<item ID>` (04).
-- A ProPresenter-style "Show Slide on Stage Display Only" (S1 Ctrl 0) waits
-  until the 무대 화면 can show a 슬라이드 that the audience screens don't. It
-  will have no Ctrl 0 default, because 화면 확대 기본값 owns that key.
+- MIDI, Stream Deck 및 네트워크 제어(S4 pp. 148~150, S8)는 동일한 명령 ID를
+  전송하므로 MIDI 맵 또는 Stream Deck 프로필은 입력에서 명령 ID까지의
+  테이블입니다(결정됨). 여러 버전에서 ID를 안정적으로 유지합니다.
+- 빠른 실행 항목 키는 `quick.<item ID>`(04)를 사용합니다.
+- ProPresenter 스타일의 "무대 디스플레이에만 슬라이드 표시"(S1 Ctrl 0)는 무대
+  화면이 청중 화면에 표시되지 않는 슬라이드를 표시할 수 있을 때까지 기다립니다.
+  화면 확대 기본값가 해당 키를 소유하므로 Ctrl 0 기본값이 없습니다.
 
-#### Actions without a command
+#### 명령이 없는 작업
 
-These actions have no command ID and no shortcut, for the reason given:
+이러한 작업에는 다음과 같은 이유로 명령 ID와 단축키가 없습니다.
 
-| Action                                                                                         | Reason                                                                                                                                                                      | How the keyboard reaches it                                                                |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Outputting one specific 슬라이드, media tile, image                                            | The target is one item on screen. 다음 슬라이드, 이전 슬라이드, slide hot keys, and 다음 배경 cover live navigation.                                                        | The focused grid passes ↑ ↓ to the slide commands (rule 5); other tiles with Tab and Enter |
-| Selecting a 예배 순서 row                                                                      | Selection isn't output (04).                                                                                                                                                | ↑ ↓ in the focused list, or 다음 항목 and 이전 항목                                        |
-| Changing a value in a property panel, the media properties, or the 메시지 tab                  | The control holds the value and has its own keys.                                                                                                                           | Tab to the control, then its keys                                                          |
-| Drag and drop (reordering items, chips, and tiles, files from Explorer)                        | A gesture. The spec gives keyboard moves only to the chip strip (Alt ← and Alt →, 05).                                                                                      | Chip strip only                                                                            |
-| Right-click menu items (이름 바꾸기, 삭제, 아이콘 바꾸기, 색, 모음, 시작할 때 실행, and so on) | They act on the item under the menu.                                                                                                                                        | Shift F10 or the Menu key on the focused item (07)                                         |
-| Dialog buttons (만들기, 가져오기, 덮어쓰기, 복구, 새로 시작)                                   | They belong to one dialog.                                                                                                                                                  | Enter for the primary button, Esc for 취소 (fixed)                                         |
-| The 다시 시도 button of a save failure notification                                            | Bound to one notification. Notifications never take focus (08).                                                                                                             | None; the app keeps the content in memory until a retry (02)                               |
-| The 테스트 패턴 choice in 화면 설정                                                            | It changes a real output, and only in 화면 설정 by the operator's choice (08). A global key could put color bars on the projector during a service.                         | The segmented control in 화면 설정                                                         |
-| Bible panel buttons (앞 절 추가, 뒤 절 추가)                                                   | They act on the passage in the open Bible panel. 바로 띄우기 is Enter in the Bible field, and Shift+→ and Shift+← add a verse at the passage's ends while they output (04). | Tab and Enter                                                                              |
-| Choosing a search result, a service in the service list, or a suggestion                       | They belong to an open list.                                                                                                                                                | ↑ ↓ and Enter (04, `Menu` README)                                                          |
+| 액션                                                                                 | 이유                                                                                                                                                   | 키보드가 도달하는 방법                                                                         |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 하나의 특정 슬라이드, 미디어 타일, 이미지 출력                                       | 대상은 화면에 있는 하나의 항목입니다. 다음 슬라이드, 이전 슬라이드, 슬라이드 단축키 및 다음 배경은 실시간 탐색을 다룹니다.                             | 포커스가 있는 격자는 ↑ ↓를 슬라이드 명령(규칙 5)으로 전달합니다. Tab 및 Enter가 있는 다른 타일 |
+| 예배 순서 행 선택                                                                    | 선택 항목이 출력되지 않습니다(04).                                                                                                                     | ↑ ↓ 포커스 목록에서 또는 다음 항목 및 이전 항목                                                |
+| 속성 패널, 미디어 속성 또는 메시지 탭에서 값 변경                                    | 컨트롤은 값을 보유하고 자체 키를 갖습니다.                                                                                                             | Tab을 컨트롤에 연결한 다음 해당 키                                                             |
+| 드래그 앤 드롭(탐색기에서 항목, 칩, 타일, 파일 재정렬)                               | 몸짓. 사양에서는 키보드 이동을 칩 스트립(Alt ← 및 Alt →, 05)으로만 제공합니다.                                                                         | 칩 스트립만                                                                                    |
+| 오른쪽 클릭 메뉴 항목(이름 바꾸기, 삭제, 아이콘 바꾸기, 색, 모음, 시작할 때 실행 등) | 메뉴 아래 항목에 대해 작동합니다.                                                                                                                      | Shift F10 또는 포커스가 있는 항목의 메뉴 키(07)                                                |
+| 대화 상자 버튼(만들기, 가져오기, 덮어쓰기, 복구, 새로 시작)                          | 이 키는 하나의 대화 상자에 속합니다.                                                                                                                   | 기본 버튼의 경우 Enter, 취소의 경우 Esc(고정)                                                  |
+| 저장 실패 알림의 다시 시도 버튼                                                      | 하나의 알림에 바인딩됩니다. 알림에 초점이 맞춰지지 않습니다(08).                                                                                       | 없음; 앱은 재시도(02)할 때까지 콘텐츠를 메모리에 유지합니다.                                   |
+| 화면 설정의 테스트 패턴 선택                                                         | 실제 출력을 변경하며, 운영자의 선택(08)에 따라 화면 설정에서만 변경됩니다. 글로벌 키는 예배 중에 프로젝터에 컬러 바를 표시할 수 있습니다.              | 화면 설정의 세그먼트 제어                                                                      |
+| 성경 패널 버튼(앞 절 추가, 뒤 절 추가)                                               | 이 키는 열린 성경 패널의 구절에 따라 행동합니다. 바로 띄우기는 성경 필드에서 Enter이고, Shift+→ 및 Shift+←는 출력(04)하면서 구절 끝에 절을 추가합니다. | Tab and Enter                                                                                  |
+| 검색 결과, 예배 목록의 예배 또는 제안 선택                                           | 이 키는 공개 목록에 속합니다.                                                                                                                          | ↑ ↓ 및 Enter (04, `Menu` 읽어보기)                                                             |
 
-### Standard default audit
+### 표준 기본 키 점검
 
-Every registry command that had no default was checked against S1, then S22 and
-S23, then S9 and S24. A missing counterpart means no matching operation was
-documented in those tables, not that a product cannot perform it.
+기본값이 없는 모든 레지스트리 명령은 S1, S22 및 S23, S9 및 S24에 대해
+확인되었습니다. 해당 항목이 누락되었다는 것은 해당 테이블에 일치하는 작업이
+문서화되지 않았음을 의미하며, 제품이 해당 작업을 수행할 수 없다는 의미는
+아닙니다.
 
-| Commands                                                                                                          | Decision and source                                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `show.first`, `show.last`                                                                                         | Home, End (S22; also S9). Output the first or last tile of the open presentation. No open item or no tiles means no action. Text fields and focused lists keep their Home/End keys.                                         |
-| `output.audience`, `output.stage`                                                                                 | None. Both output-group toggles are assignable.                                                                                                                                                                             |
-| `tools.timers`, `tools.messages`, `tools.props`, `tools.actionPalette`, `bible.focus`, `app.preferences`          | S1 defaults from the command tables. Opening a tool or settings does not change output.                                                                                                                                     |
-| `audio.playPause`                                                                                                 | Alt P (S22). Applies to audio transport here. Omit the Ctrl Space alternative because input methods use it (S24).                                                                                                           |
-| `output.broadcast`                                                                                                | None. The broadcast output-group toggle is assignable.                                                                                                                                                                      |
-| `item.stop`                                                                                                       | F1. Toggles standby for the live item (12).                                                                                                                                                                                 |
-| `clear.undo`, `stage.hideMessage`                                                                                 | None. Edit undo in S1/S23/S9/S24 does not undo live output; no stage-message hide key found. Keep the clear-undo decision.                                                                                                  |
-| `media.nextBackground`, `media.previousBackground`                                                                | None until handlers exist. S1 offers Alt arrows.                                                                                                                                                                            |
-| `service.quickAdd`                                                                                                | None. No matching command key or handler yet.                                                                                                                                                                               |
-| `screens.redetect`, `screens.showFallbackWindow`, `screens.identify`                                              | None. No matching key found; recovery/setup actions without handlers.                                                                                                                                                       |
-| `workspace.show`, `workspace.prep`, `workspace.library`, `workspace.themes`                                       | Ctrl 1 through Ctrl 4, in toolbar order.                                                                                                                                                                                    |
-| `tools.showing`, `tools.audio`, `tools.macros`                                                                    | None. No matching tab key found; showing also has no handler.                                                                                                                                                               |
-| `audio.next`, `audio.previous`, `audio.fadeOut`, `audio.toggleRepeat`                                             | None. No matching key found; S22's media bookmarks, seeking and stop are not playlist navigation, fade-out or repeat.                                                                                                       |
-| `stage.sendMessage`, `message.send`, `macro.new`                                                                  | None. No matching global key; keep field-local Enter for sending. An accidental send or macro creation is undesirable.                                                                                                      |
-| `import.clipboard`, `service.new`, `service.importItems`, `service.saveAsTemplate`, `media.import`, `import.pptx` | None. S1's file import, S23's new/save presentation and S9's schedule open/save are different operations or already owned keys (Ctrl Shift I, Ctrl N, Ctrl S). Ctrl V stays native paste (S24). PPTX import has no handler. |
-| `media.newPlaylist`, `media.newAudioPlaylist`, `media.relink`, `stageEditor.addElement`                           | None. No matching shortcut; no handlers.                                                                                                                                                                                    |
-| `stageEditor.fit`                                                                                                 | None. S1 Ctrl 0 conflicts with UI zoom reset; no handler.                                                                                                                                                                   |
-| `app.quit`                                                                                                        | None. S1 offers Ctrl Q, but quitting is not a frequent service operation. Keep Windows-owned Alt F4 (S24).                                                                                                                  |
-| `app.openLogs`, `app.checkUpdate`, `app.about`, `ui.resetLayout`                                                  | None. No matching shortcut; infrequent diagnostics/setup. Layout reset has no handler.                                                                                                                                      |
-| `window.minimize`, `window.maximize`                                                                              | None. Leave window management with Windows (S24); no extra app binding.                                                                                                                                                     |
+| 명령                                                                                                              | 결정 및 출처                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `show.first`, `show.last`                                                                                         | 홈, 끝(S22, S9). 열려 있는 프레젠테이션의 첫 번째 또는 마지막 타일을 출력합니다. 열려 있는 항목이 없거나 타일이 없다는 것은 아무 동작도 하지 않습니다. 텍스트 필드와 포커스 목록은 Home/End 키를 유지합니다.                         |
+| `output.audience`, `output.stage`                                                                                 | 없음. 두 출력 그룹 토글 모두 할당 가능합니다.                                                                                                                                                                                        |
+| `tools.timers`, `tools.messages`, `tools.props`, `tools.actionPalette`, `bible.focus`, `app.preferences`          | S1은 명령 테이블의 기본값입니다. 도구나 설정을 열어도 출력이 변경되지 않습니다.                                                                                                                                                      |
+| `audio.playPause`                                                                                                 | AltP(S22). 여기에서 오디오 전송에 적용됩니다. 입력 방법에서는 Ctrl Space 대안을 사용하므로 생략합니다(S24).                                                                                                                          |
+| `output.broadcast`                                                                                                | 없음. 방송 출력 그룹 토글을 할당할 수 있습니다.                                                                                                                                                                                      |
+| `item.stop`                                                                                                       | F1. 출력 중인 항목을 대기 화면으로 전환하거나 복원합니다(12).                                                                                                                                                                        |
+| `clear.undo`, `stage.hideMessage`                                                                                 | 없음. S1/S23/S9/S24에서 편집 실행 취소는 라이브 출력을 실행 취소하지 않습니다. 무대 메시지 숨기기 키를 찾을 수 없습니다. 명확한 실행 취소 결정을 유지하십시오.                                                                       |
+| `media.nextBackground`, `media.previousBackground`                                                                | 핸들러가 존재할 때까지는 없음. S1은 Alt 화살표를 제공합니다.                                                                                                                                                                         |
+| `service.quickAdd`                                                                                                | 없음. 아직 일치하는 명령 키나 핸들러가 없습니다.                                                                                                                                                                                     |
+| `screens.redetect`, `screens.showFallbackWindow`, `screens.identify`                                              | 없음. 일치하는 키를 찾을 수 없습니다. 핸들러 없이 복구/설정 작업.                                                                                                                                                                    |
+| `workspace.show`, `workspace.prep`, `workspace.library`, `workspace.themes`                                       | 도구 모음 순서대로 Ctrl 1부터 Ctrl 4까지.                                                                                                                                                                                            |
+| `tools.showing`, `tools.audio`, `tools.macros`                                                                    | 없음. 일치하는 탭 키가 없습니다. 표시에도 핸들러가 없습니다.                                                                                                                                                                         |
+| `audio.next`, `audio.previous`, `audio.fadeOut`, `audio.toggleRepeat`                                             | 없음. 일치하는 키를 찾을 수 없습니다. S22의 미디어 북마크, 탐색 및 중지는 재생목록 탐색, 페이드 아웃 또는 반복이 아닙니다.                                                                                                           |
+| `stage.sendMessage`, `message.send`, `macro.new`                                                                  | 없음. 일치하는 전역 키가 없습니다. 전송을 위해 현장 로컬 Enter를 유지하십시오. 실수로 전송하거나 매크로를 생성하는 것은 바람직하지 않습니다.                                                                                         |
+| `import.clipboard`, `service.new`, `service.importItems`, `service.saveAsTemplate`, `media.import`, `import.pptx` | 없음. S1의 파일 가져오기, S23의 새/저장 프레젠테이션 및 S9의 일정 열기/저장은 다른 작업이거나 이미 소유한 키(Ctrl Shift I, Ctrl N, Ctrl S)입니다. Ctrl V는 네이티브 페이스트를 유지합니다(S24). PPTX 가져오기에는 처리기가 없습니다. |
+| `media.newPlaylist`, `media.newAudioPlaylist`, `media.relink`, `stageEditor.addElement`                           | 없음. 일치하는 단축키가 없습니다. 핸들러가 없습니다.                                                                                                                                                                                 |
+| `stageEditor.fit`                                                                                                 | 없음. S1 Ctrl 0는 UI 줌 재설정과 충돌합니다. 핸들러가 없습니다.                                                                                                                                                                      |
+| `app.quit`                                                                                                        | 없음. S1은 Ctrl Q를 제공하고 있지만, 예배 종료가 빈번한 예배는 아닙니다. Windows 소유의 Alt F4(S24)를 유지합니다.                                                                                                                    |
+| `app.openLogs`, `app.checkUpdate`, `app.about`, `ui.resetLayout`                                                  | 없음. 일치하는 단축키가 없습니다. 드물게 진단/설정. 레이아웃 재설정에는 핸들러가 없습니다.                                                                                                                                           |
+| `window.minimize`, `window.maximize`                                                                              | 없음. Windows(S24)로 창 관리를 종료합니다. 추가 앱 바인딩이 없습니다.                                                                                                                                                                |
 
-Object commands also stay unassigned: themes, props, macros, quick items,
-individual outputs, preview focus and timer toggle/reset need the operator's
-choice. Windows Ctrl S/Z/Y/F, Delete and Ctrl A already belong to saving,
-editing, search and native selection. F2 runs 모두 지우기. This audit adds no
-bare letter, IME key or Windows-owned key.
+개체 명령에도 키를 지정하지 않습니다. 테마, 그래픽, 매크로, 빠른 실행 항목, 개별
+출력, 미리보기 포커스, 타이머 전환 및 초기화는 운영자가 지정합니다. Windows의
+Ctrl S/Z/Y/F, Delete, Ctrl A는 이미 저장, 편집, 검색, 기본 선택 동작에 쓰입니다.
+F2는 모두 지우기를 실행합니다. 이 점검에서는 단독 문자 키, IME 키, Windows가
+사용하는 키를 추가하지 않습니다.
 
-### Default key map
+### 기본 키 배치
 
-Every default key in one list, to show that no two commands share a key in the
-same place. Native window and field keys are identified separately.
+하나의 목록에 있는 모든 기본 키는 두 명령이 동일한 위치에서 키를 공유하지 않음을
+보여 줍니다. 기본 창 및 필드 키는 별도로 식별됩니다.
 
-| Key                                         | Command                                                      | Where                                                          |
-| ------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
-| F1                                          | 대기 화면                                                    | Everywhere                                                     |
-| F2 to F7                                    | 지우기 (모두, 가사, 미디어, 그래픽, 오디오, 메시지)          | Everywhere                                                     |
-| .                                           | All-clear toggle                                             | Progress, except text fields                                   |
-| →, ↓, Space, Enter, keypad Enter, Page Down | 다음 슬라이드                                                | 진행                                                           |
-| ←, ↑, Page Up                               | 이전 슬라이드                                                | 진행                                                           |
-| Home, End                                   | 첫 슬라이드, 마지막 슬라이드                                 | 진행, except focused text and lists                            |
-| Alt P                                       | 오디오 재생 또는 일시 정지                                   | Control windows, subject to focus and IME precedence           |
-| Ctrl ↓, Ctrl ↑                              | 다음 항목, 이전 항목                                         | 진행                                                           |
-| Alt →, Alt ←                                | 이름표 오른쪽으로, 이름표 왼쪽으로                           | Chip strip in 준비 (no overlap with 진행)                      |
-| Ctrl Z                                      | 실행 취소 (edit undo only)                                   | 진행 list edits, 준비 and 테마; no clear undo                  |
-| Ctrl Y, Ctrl Shift Z                        | 다시 실행                                                    | Editable lists, 준비 edits, text fields                        |
-| Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4              | 진행, 준비, 라이브러리, 테마                                 | All                                                            |
-| Ctrl Alt 1                                  | 화면 설정                                                    | All                                                            |
-| Ctrl 0                                      | 화면 확대 기본값 (100%)                                      | All control windows                                            |
-| Ctrl +, Ctrl -                              | 화면 확대, 화면 축소                                         | All control windows; physical aliases listed under "Conflicts" |
-| Ctrl S                                      | 진행 (가져온 곡 저장 in the imported song editor)            | All (open question 1)                                          |
-| Ctrl R                                      | 준비                                                         | All                                                            |
-| Ctrl Shift V                                | 미디어 (plain paste inside text fields)                      | All                                                            |
-| Ctrl F                                      | 찾기                                                         | All                                                            |
-| Ctrl E                                      | 출력 중인 항목 열기                                          | 진행, except text fields                                       |
-| Ctrl L                                      | 라이브러리에서 열기                                          | 진행 and 준비, except text fields                              |
-| Ctrl T                                      | 절 나누기                                                    | 진행 and 준비, except text fields                              |
-| Ctrl M                                      | 메시지 탭                                                    | 진행                                                           |
-| Ctrl Shift C                                | 타이머 탭                                                    | 진행                                                           |
-| Ctrl Shift P                                | 그래픽 탭                                                    | 진행                                                           |
-| Alt C                                       | 동작 팔레트                                                  | 진행                                                           |
-| Ctrl B                                      | 성경 구절 찾기                                               | 진행                                                           |
-| Alt 1 to Alt 9, Alt 0                       | 최근 성경 구절 1 to 10                                       | 성경 구절 찾기                                                 |
-| Ctrl N                                      | 새 곡                                                        | All                                                            |
-| Ctrl Shift N                                | 새 슬라이드                                                  | Song editor                                                    |
-| Ctrl Shift I                                | 텍스트 파일 가져오기                                         | All                                                            |
-| Ctrl D                                      | 복제                                                         | Where 복제 exists                                              |
-| Delete                                      | 삭제                                                         | Lists, chip strip, 테마 editor                                 |
-| Ctrl ,                                      | 환경설정                                                     | All                                                            |
-| Alt F4 (Windows)                            | 종료                                                         | All                                                            |
-| Esc, Ctrl W                                 | 환경설정 닫기                                                | 환경설정 window                                                |
-| Bare letters and digits                     | source-slide hot keys                                        | 진행                                                           |
-| Enter (inside the field only)               | 무대 메시지 보내기, 메시지 보내기, 바로 띄우기 (Bible field) | Their text fields in 진행                                      |
+| 열쇠                                        | 명령                                                     | 어디에                                             |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| F1                                          | 대기 화면                                                | 모든 곳에서                                        |
+| F2~F7                                       | 지우기 (모두, 가사, 미디어, 그래픽, 오디오, 메시지)      | 모든 곳에서                                        |
+| .                                           | 올 클리어 토글                                           | 진행률(텍스트 필드 제외)                           |
+| →, ↓, Space, Enter, 키패드 Enter, Page Down | 다음 슬라이드                                            | 진행                                               |
+| ←, ↑, Page Up                               | 이전 슬라이드                                            | 진행                                               |
+| Home, End                                   | 첫 슬라이드, 마지막 슬라이드                             | 진행(초점 텍스트 및 목록 제외)                     |
+| Alt P                                       | 오디오 재생 또는 일시 정지                               | 조작 창, 초점 및 IME 우선순위에 따라 다름          |
+| Ctrl ↓, Ctrl ↑                              | 다음 항목, 이전 항목                                     | 진행                                               |
+| Alt →, Alt ←                                | 이름표 오른쪽으로, 이름표 왼쪽으로                       | 준비의 칩 스트립(진행과 중복되지 않음)             |
+| Ctrl Z                                      | 실행 취소(편집 취소만 해당)                              | 진행 목록 편집, 준비 및 테마; 명확한 실행취소 없음 |
+| Ctrl Y, Ctrl Shift Z                        | 다시 실행                                                | 편집 가능한 목록, 준비 편집, 텍스트 필드           |
+| Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4              | 진행, 준비, 라이브러리, 테마                             | 모두                                               |
+| Ctrl Alt 1                                  | 화면 설정                                                | 모두                                               |
+| Ctrl 0                                      | 화면 확대 기본값 (100%)                                  | 모든 조작 창                                       |
+| Ctrl +, Ctrl -                              | 화면 확대, 화면 축소                                     | 모든 조작 창; "충돌" 아래에 나열된 물리적 별칭     |
+| Ctrl S                                      | 진행 (가져온 곡 편집기의 가져온 곡 저장)                 | 모두(미결 사항 1)                                  |
+| Ctrl R                                      | 준비                                                     | 모두                                               |
+| Ctrl Shift V                                | 미디어(텍스트 필드 안에 일반 붙여넣기)                   | 모두                                               |
+| Ctrl F                                      | 찾기                                                     | 모두                                               |
+| Ctrl E                                      | 출력 중인 항목 열기                                      | 진행(텍스트 필드 제외)                             |
+| Ctrl L                                      | 라이브러리에서 열기                                      | 진행 및 준비(텍스트 필드 제외)                     |
+| Ctrl T                                      | 절 나누기                                                | 진행 및 준비(텍스트 필드 제외)                     |
+| Ctrl M                                      | 메시지 탭                                                | 진행                                               |
+| Ctrl Shift C                                | 타이머 탭                                                | 진행                                               |
+| Ctrl Shift P                                | 그래픽 탭                                                | 진행                                               |
+| Alt C                                       | 동작 팔레트                                              | 진행                                               |
+| Ctrl B                                      | 성경 구절 찾기                                           | 진행                                               |
+| Alt 1 ~ Alt 9, Alt 0                        | 최근 성경 구절 1~10                                      | 성경 구절 찾기                                     |
+| Ctrl N                                      | 새 곡                                                    | 모두                                               |
+| Ctrl Shift N                                | 새 슬라이드                                              | 곡 편집기                                          |
+| Ctrl Shift I                                | 텍스트 파일 가져오기                                     | 모두                                               |
+| Ctrl D                                      | 복제                                                     | 복제가 존재하는 곳                                 |
+| Delete                                      | 삭제                                                     | 목록, 칩 스트립, 테마 편집기                       |
+| Ctrl ,                                      | 환경설정                                                 | 모두                                               |
+| Alt F4 (Windows)                            | 종료                                                     | 모두                                               |
+| Esc, Ctrl W                                 | 환경설정 닫기                                            | 환경설정 창                                        |
+| 문자와 숫자만 표시됨                        | 원본 슬라이드 단축키                                     | 진행                                               |
+| Enter (필드 내부에서만)                     | 무대 메시지 보내기, 메시지 보내기, 바로 띄우기 (성경 밭) | 진행의 텍스트 필드                                 |
 
-- Ctrl B opens the compact Bible reference modal in progress.
+- Ctrl B는 진행 중인 소형 성경 참조 모달을 엽니다.
 
-## Settings
+## 설정
 
-### Principles
+### 원칙
 
-- **A setting exists only when operators really differ.** Hardware, room, church
-  practice, or taste differ, and the app can't decide for them. Otherwise the
-  app picks one safe behavior and has no row.
-- **Safety isn't a setting.** Anything that keeps a service safe stays fixed: no
-  confirmation before output actions, F1 to F7 always work, no sleep during
-  output, no network, no update prompts during output. "Fixed behaviors" lists
-  them with reasons.
-- **One place for each value.** A value lives in exactly one of these places:
-  1. 환경설정: how the app behaves on this computer.
-  2. 화면 설정: each screen (monitor, method, stability, correction).
-  3. 테마: how content looks on each screen. The fonts of lyrics live here.
-  4. Object properties: each media file, 매크로, 타이머, 메시지, 그래픽, 이름표,
-     and Bible passage.
-  5. Remembered state: column widths, the last tab, and other things the app
-     remembers without a settings row (`app.json`).
-- **No single-option controls.** A select with one option is noise (design
-  principle 3). Such rows wait until there is a second option.
-- **Every value has a range.** Number fields snap out-of-range values to the
-  nearest valid value (`TextField` README). Reading a file clamps or drops
-  invalid values, logs them, and uses the default (`docs/TECH.md`).
-- **Say when a change applies.** "At once" applies to the output and the UI at
-  once. "Next launch" needs a restart, which the row's tooltip says ("다시
-  시작하면 적용됩니다"). No restart happens by itself (08).
-- **Settings never change the output by themselves**, except where the row says
-  "At once" for a value that only changes how content looks or sounds
-  (transitions, audio device). Opening, browsing, or closing 환경설정 never
-  changes the output (08).
-- **Reset per page.** Each page has 기본값으로 at the bottom, which asks in a
-  confirmation dialog (proposal).
+- **A 설정은 운영자가 실제로 다른 경우에만 존재합니다.** 하드웨어, 방, 교회 관행
+  또는 취향이 다르며 앱이 이를 결정할 수 없습니다. 그렇지 않으면 앱이 하나의
+  안전한 동작을 선택하고 행이 없습니다.
+- **안전 동작 고정.** 안전한 예배 진행에 필요한 동작은 고정합니다. 출력 동작
+  전에 확인을 묻지 않고, F1~F7은 항상 작동하며, 출력 중 절전, 네트워크, 출력 중
+  업데이트 알림을 허용하지 않습니다. "고정 동작"에서 각각의 이유를 설명합니다.
+- **각 값에는 한 자리가 있습니다.** 값은 정확히 다음 위치 중 하나에 있습니다.
+  1. 환경설정: 이 컴퓨터에서 앱이 작동하는 방식.
+  2. 화면 설정: 각 화면(모니터, 방식, 안정성, 보정).
+  3. 테마: 각 화면에서 콘텐츠가 어떻게 보이는지. 가사의 글꼴은 여기에 있습니다.
+  4. 개체 속성: 각 미디어 파일, 매크로, 타이머, 메시지, 그래픽, 이름표 및 성경
+     구절.
+  5. 기억된 상태: 열 너비, 마지막 탭 및 설정 행 없이 앱이 기억하는 기타
+     사항(`app.json`)
+- **단일 옵션 컨트롤이 없습니다.** 하나의 옵션을 선택하면 소음이 발생합니다(설계
+  원리 3). 이러한 행은 두 번째 옵션이 나타날 때까지 기다립니다.
+- **모든 값에는 범위가 있습니다.** 숫자 필드는 범위를 벗어난 값을 가장 가까운
+  유효한 값으로 스냅합니다(`TextField` README). 파일을 읽으면 유효하지 않은 값이
+  고정되거나 삭제되고 이를 기록하며 기본값(`docs/TECH.md`)을 사용합니다.
+- **변경 사항이 적용되면 말합니다.** "At Once"는 출력과 UI에 동시에 적용됩니다.
+  "다음 실행"에는 다시 시작이 필요하며 행의 도구 설명에 "다시 시작하면
+  적용됩니다"라고 나와 있습니다. 저절로 다시 시작되지 않습니다(08).
+- **설정은 그 자체로 출력을 바꾸지 않습니다.** 콘텐츠가 보이거나 들리는 방식만
+  바꾸는 값(전환, 오디오 장치) 중 행에 "즉시"라고 표시된 경우는 예외입니다.
+  환경설정을 열거나 둘러보거나 닫아도 출력은 바뀌지 않습니다(08).
+- **페이지당 재설정.** 각 페이지 하단에는 확인 대화 상자(제안)에서 묻는
+  기본값으로가 있습니다.
 
-### 환경설정 window
+### 환경설정 창
 
-- Open with the requested page, settings, and fonts already drawn, without
-  exposing a blank frame. After saving on close, hide and retain the window and
-  return focus to its opener. A refused save keeps it open.
-- 환경설정, 편집 > 단축키, and 화면 설정 use the same prepared window (06).
-  Preparation loads JavaScript, data, fonts and layout without painting or
-  retaining full-size display surfaces. The native display area stays empty
-  until an open request applies its bounds. Only an explicit open captures the
-  requested committed frame before reveal. On every open, including the first,
-  stage the final-size native frame transparently until its content is painted,
-  then make it opaque and focus it. After the close/save handshake, hide the
-  content view, park its display area empty, stop painting, and throttle it;
-  keep the same renderer ready for immediate reopening. Reopen resumes the write
-  gate and clears the previous saving dialog. Each later close flushes again;
-  destroy only during shutdown or after losing the window. 단축키 is prepared
-  before it is requested. Only the active view handles keys or runs previews;
-  switching views preserves controls without another resident renderer. A page
-  readiness signal belongs to its current request, including after a renderer
-  reload.
-- The window and its frame stay as in 06: a separate window titled "환경설정",
-  opened from 도움말 > 환경설정 or Ctrl ,.
-- Pages, in this order. Each row's name is one line in the left column; no
-  helper text sits on a page, and a row has a tooltip only where its table says
-  so.
-- Every dropdown fills the control column, including both audio device rows.
-  Section dividers span the page width, including the translation list. The
-  이름표 list uses the same title-to-content gap as the other pages' first row.
-- In 단축키, each row's key chips start at the column header's left edge.
-  Multiple bindings wrap within that column instead of moving its left edge.
+- 빈 프레임을 노출하지 않고 요청한 페이지, 설정, 글꼴이 이미 그려진 상태로
+  열립니다. 닫을 때 저장한 후 창을 숨기고 유지하고 초점을 열기로 되돌립니다.
+  저장이 거부되면 열린 상태로 유지됩니다.
+- 환경설정, 편집 > 단축키 및 화면 설정은 동일한 준비된 창(06)을 사용합니다.
+  준비는 전체 크기 디스플레이 표면을 페인팅하거나 유지하지 않고 JavaScript,
+  데이터, 글꼴 및 레이아웃을 로드합니다. 기본 표시 영역은 열린 요청이 해당
+  경계를 적용할 때까지 비어 있는 상태로 유지됩니다. 공개되기 전에 명시적인
+  열기만 요청된 커밋된 프레임을 캡처합니다. 첫 번째 프레임을 포함하여 열 때마다
+  콘텐츠가 칠해질 때까지 최종 크기 기본 프레임을 투명하게 스테이지한 다음
+  불투명하게 만들고 포커스를 둡니다. 닫기/저장 핸드셰이크 후에 콘텐츠 뷰를
+  숨기고 표시 영역을 비워 두고 페인팅을 중지하고 속도를 조절합니다. 즉시 다시 열
+  수 있도록 동일한 렌더러를 준비하세요. Reopen은 쓰기 게이트를 다시 시작하고
+  이전 저장 대화 상자를 지웁니다. 나중에 닫을 때마다 다시 플러시됩니다. 종료하는
+  동안이나 창을 잃은 후에만 파괴하십시오. 단축키는 요청되기 전에 준비됩니다.
+  활성 보기만 키를 처리하거나 미리보기를 실행합니다. 뷰를 전환하면 다른 상주
+  렌더러 없이 컨트롤이 유지됩니다. 페이지 준비 신호는 렌더러 다시 로드 이후를
+  포함하여 현재 요청에 속합니다.
+- 창과 틀은 06과 같습니다. "환경설정"이라는 별도 창을 도움말 > 환경설정 또는
+  Ctrl ,로 엽니다.
+- 페이지 순서입니다. 각 행의 이름은 왼쪽 열에 있는 한 줄입니다. 페이지에는
+  도우미 텍스트가 없으며 행에는 테이블에 표시된 부분에만 도구 설명이 있습니다.
+- 모든 선택 목록은 두 오디오 장치 행을 포함하여 제어 열을 채웁니다. 섹션
+  구분선은 번역 목록을 포함하여 페이지 너비에 걸쳐 있습니다. 이름표 목록은 다른
+  페이지의 첫 번째 행과 동일한 제목-콘텐츠 간격을 사용합니다.
+- 단축키에서 각 행의 키 칩은 열 머리글의 왼쪽 가장자리에서 시작됩니다. 다중
+  바인딩은 왼쪽 가장자리를 이동하는 대신 해당 열 내에서 래핑됩니다.
 
-| Page      | Content                                                   | Ver.  | Compared with ProPresenter (S4)                           |
-| --------- | --------------------------------------------------------- | ----- | --------------------------------------------------------- |
-| 일반      | UI zoom, launch with Windows                              | 1     | General; no app-wide UI zoom source found                 |
-| 진행      | Clear fade durations                                      | 1     | Output controls                                           |
-| 준비      | Defaults for newly created slide transitions              | 1     | Decided                                                   |
-| 출력      | Output on launch and the monitor button                   | 1     | Screens, General                                          |
-| 예배 순서 | Last-slide navigation and past-row appearance             | 1     | Decided                                                   |
-| 저장      | Folders, automatic backup, previous versions per file     | 1     | Advanced (Support Files, media repository)                |
-| 이름표    | The shared 이름표 list                                    | 1     | Groups (S4 p. 176)                                        |
-| 미디어    | New media defaults, sound devices and times               | 1     | Import, Audio, Advanced                                   |
-| 성경      | Installed translations, defaults for new passages         | 1     | Bible options (pp. 141 to 142)                            |
-| 단축키    | Command shortcuts; source-slide keys are edited on a song | 1     | Key Mappings (S2); individual slide assignment (S4 p. 58) |
-| 정보      | Version, troubleshooting                                  | 1     | Updates                                                   |
-| 입력      | Camera inputs                                             | Later | Input                                                     |
-| 연결      | MIDI, network control, remote apps, global shortcuts      | Later | Network, Devices                                          |
-| 업데이트  | Check for updates, channel                                | Later | Updates                                                   |
+| 페이지    | 내용                                                 | 버전   | ProPresenter(S4)와 비교                      |
+| --------- | ---------------------------------------------------- | ------ | -------------------------------------------- |
+| 일반      | UI 줌, Windows로 출시                                | 1      | 일반; 앱 전체 UI 줌 소스를 찾을 수 없습니다. |
+| 진행      | 페이드 기간 지우기                                   | 1      | 출력 제어                                    |
+| 준비      | 새로 생성된 슬라이드 전환의 기본값                   | 1      | 결정                                         |
+| 출력      | 실행 시 출력 및 모니터 버튼                          | 1      | 스크린, 일반                                 |
+| 예배 순서 | 마지막 슬라이드 탐색 및 이전 행 모양                 | 1      | 결정                                         |
+| 저장      | 폴더, 자동 백업, 파일당 이전 버전                    | 1      | 고급(지원 파일, 미디어 보관함)               |
+| 이름표    | 공유 이름표 목록                                     | 1      | 그룹(S4 페이지 176)                          |
+| 미디어    | 새로운 미디어 기본값, 사운드 장치 및 시간            | 1      | 가져오기, 오디오, 고급                       |
+| 성경      | 설치된 번역, 새 구절의 기본값                        | 1      | 성경 옵션 (pp. 141~142)                      |
+| 단축키    | 명령 단축키; source-슬라이드 키는 곡에서 편집됩니다. | 1      | 키 매핑(S2) 개별 슬라이드 할당(S4 p. 58)     |
+| 정보      | 버전, 문제 해결                                      | 1      | 업데이트                                     |
+| 입력      | 카메라 입력                                          | 나중에 | 입력                                         |
+| 연결      | MIDI, 네트워크 제어, 원격 앱, 전역 단축키            | 나중에 | 네트워크, 장치                               |
+| 업데이트  | 업데이트, 채널 확인                                  | 나중에 | 업데이트                                     |
 
-Each page table has these columns: the group and row as the window shows them,
-the control and its range, the default, where it's stored (the file in the data
-folder's `Settings\` unless it says `app.json`), when a change applies, and the
-tooltip. A row with no group sits first on its page.
+각 페이지 테이블에는 창에 표시되는 그룹 및 행, 컨트롤 및 해당 범위, 변경 사항이
+적용되는 경우 저장되는 기본값(`app.json`로 표시되지 않는 한 데이터 폴더의
+`Settings\`에 있는 파일) 및 도구 설명 등의 열이 있습니다. 그룹이 없는 행이 해당
+페이지의 첫 번째 위치에 표시됩니다.
 
-Rules for every row:
+모든 행에 대한 규칙:
 
-- Every row changes behavior at once, or its tooltip says when.
-- An action-only row (기록 폴더, 진단 정보, 모니터) puts its button at the start
-  of the control column, at the same md size as every other control. A
-  value-plus-action row (마지막 백업, the folder paths) keeps the value first
-  and the button after it, also md.
-- A dependent value, such as the seconds of a transition, sits on its parent's
-  row.
-- Nothing is stored that no code reads. Language, the launch choice, hardware
-  acceleration, the preview rate, prevent sleep, the global 항상 위 and 연결이
-  끊기면 values, 지우기 되돌리기 단추 보이기, and 한 슬라이드 최대 줄 수 are
-  gone (see "Fixed behaviors").
+- 모든 행은 동작을 즉시 변경하거나 도구 설명에 언제 변경되는지 표시됩니다.
+- 작업 전용 행(기록 폴더, 진단 정보, 모니터)은 다른 모든 컨트롤과 동일한 md
+  크기로 컨트롤 열의 시작 부분에 버튼을 배치합니다. 값 + 작업 행(마지막 백업,
+  폴더 경로)은 값을 먼저 유지하고 그 뒤의 버튼(md)도 유지합니다.
+- 전환 시간(초)과 같은 종속 값은 상위 행에 위치합니다.
+- 코드가 읽히지 않는 것은 아무것도 저장되지 않습니다. 언어, 실행 선택, 하드웨어
+  가속, 미리보기 속도, 절전 방지, 전역 항상 위 및 연결이 끊기면 값, 지우기
+  되돌리기 단추 보이기 및 한 슬라이드 최대 줄 수가 사라졌습니다("수정된 동작"
+  참조).
 
-#### 일반 (General)
+#### 일반
 
-| Group | Row                                          | Control and range                                                       | Default | Stored in                                                                | Applies | Tooltip |
-| ----- | -------------------------------------------- | ----------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ | ------- | ------- |
-|       | 화면 확대 (UI zoom)                          | Select, 100% to 200%, step 10 percentage points; Ctrl +, Ctrl -, Ctrl 0 | 100%    | `app.json` `uiZoomPercent` (computer-local)                              | At once |         |
-|       | Windows 시작할 때 실행 (launch with Windows) | Checkbox                                                                | Off     | `preferences.json` `general.launchAtLogin`, and the Windows sign-in item | At once |         |
+| 그룹 | 행                                     | 제어 및 범위                                                     | 기본값 | 저장 위치                                                         | 적용 | 도구 설명 |
+| ---- | -------------------------------------- | ---------------------------------------------------------------- | ------ | ----------------------------------------------------------------- | ---- | --------- |
+|      | 화면 확대(UI 줌)                       | 선택, 100% ~ 200%, 단계 10 백분율 포인트; Ctrl +, Ctrl -, Ctrl 0 | 100%   | `app.json` `uiZoomPercent`(컴퓨터-로컬)                           | 즉시 |           |
+|      | Windows 시작할 때 실행(Windows로 실행) | 체크박스                                                         | 끄기   | `preferences.json` `general.launchAtLogin` 및 Windows 로그인 항목 | 즉시 |           |
 
-- The app always opens the last service (04), so there is no 시작할 때 row. The
-  app is Korean only, so there is no 언어 row. Saving happens on every change
-  (02), so there is no 저장 group here.
+- 앱은 항상 마지막 예배(04)를 열므로 시작할 때 행이 없습니다. 해당 앱은 한국어
+  전용이므로 언어 행이 없습니다. 모든 변경(02)마다 저장이 발생하므로 여기에는
+  저장 그룹이 없습니다.
 
-#### 예배 순서 (Service order)
+#### 예배 순서
 
-| Row                                          | Control                        | Default | Stored in                                 | Applies                                                       |
-| -------------------------------------------- | ------------------------------ | ------- | ----------------------------------------- | ------------------------------------------------------------- |
-| 마지막 슬라이드에서                          | Segmented: 멈춤, 다음 항목으로 | 멈춤    | `preferences.json` `show.atLastSlide`     | At once; shared with 진행 > 마지막 슬라이드에서 다음 항목으로 |
-| 이어서 보여 주기                             | Checkbox                       | Off     | `preferences.json` `show.continuousGrid`  | At once; shared with 진행 menu                                |
-| 지난 순서 흐리게                             | Checkbox                       | Off     | `preferences.json` `show.dimPastItems`    | At once                                                       |
-| 진행 슬라이드 두 번 클릭해서 준비로 이동하기 | Checkbox                       | Off     | `preferences.json` `show.doubleClickPrep` | At once                                                       |
+| 행                                           | 제어                        | 기본값 | 저장 위치                                 | 적용                                                    |
+| -------------------------------------------- | --------------------------- | ------ | ----------------------------------------- | ------------------------------------------------------- |
+| 마지막 슬라이드에서                          | 분할형: 멈춤, 다음 항목으로 | 멈춤   | `preferences.json` `show.atLastSlide`     | 즉시; 진행 > 마지막 슬라이드에서 다음 항목으로와 공유됨 |
+| 이어서 보여 주기                             | 체크박스                    | 끄기   | `preferences.json` `show.continuousGrid`  | 즉시; 진행 메뉴와 공유됨                                |
+| 지난 순서 흐리게                             | 체크박스                    | 끄기   | `preferences.json` `show.dimPastItems`    | 즉시                                                    |
+| 진행 슬라이드 두 번 클릭해서 준비로 이동하기 | 체크박스                    | 끄기   | `preferences.json` `show.doubleClickPrep` | 즉시                                                    |
 
-When enabled, every row above the current output item dims by position,
-including section headings and every item kind. Going back restores later rows.
-No execution history is kept. See 04, "Row states".
+활성화되면 섹션 제목과 모든 항목 종류를 포함하여 현재 출력 항목 위의 모든 행이
+위치에 따라 어두워집니다. 뒤로 돌아가면 이후 행이 복원됩니다. 실행 기록이
+유지되지 않습니다. 04, "행 상태"를 참조합니다.
 
-#### 준비 (Preparation)
+#### 준비 (준비중)
 
-곡을 예배 순서에 넣을 때 has one row, 끝 제목 (a check box, on by default): a
-song added to the 예배 순서 also ends with its title, 이름표 후주 (02, Songs).
-It is stored in `preferences.json` `show.closingSongTitle`.
+곡을 예배 순서에 넣을 때에는 끝 제목(기본적으로 체크박스이 설정되어 있음)라는 한
+행이 있습니다. 예배 순서에 추가된 곡도 제목 이름표 후주(02, 곡)로 끝납니다.
+`preferences.json` `show.closingSongTitle`에 저장됩니다.
 
-새 슬라이드 기본 전환 has rows for 곡 제목, 곡, 빈 슬라이드, 광고, 타이틀, 설교
-제목, 사도신경, 주기도문 and 성경 말씀. Each row has effect, direction and
-duration controls. Direction applies to push and wipe. The initial defaults are
-left wipe for 4 seconds for 곡 제목, no effect for 곡, 빈 슬라이드 and 광고,
-left wipe for 1 second for 타이틀 and 설교 제목, and left wipe for 0.7 seconds
-for 사도신경, 주기도문 and 성경 말씀. Values are stored in `preferences.json`
-`show.slideDefaults` and apply when a new slide is created; existing slides
-retain their own transitions.
+새 슬라이드 기본 전환에는 곡 제목, 곡, 빈 슬라이드, 광고, 타이틀, 설교 제목,
+사도신경, 주기도문, 성경 말씀 행이 있습니다. 각 행에 효과, 방향, 지속 시간
+컨트롤을 둡니다. 방향은 밀기와 닦기에 적용합니다. 초기 기본값으로 곡 제목에는
+왼쪽 닦기 4초, 곡과 빈 슬라이드와 광고에는 효과 없음, 타이틀과 설교 제목에는
+왼쪽 닦기 1초, 사도신경과 주기도문과 성경 말씀에는 왼쪽 닦기 0.7초를 적용합니다.
+값은 `preferences.json`의 `show.slideDefaults`에 저장하며 새 슬라이드를 만들 때
+적용합니다. 기존 슬라이드는 자체 전환을 유지합니다.
 
-#### 출력 (Output)
+#### 출력
 
-| Group | Row                                | Control and range                             | Default | Stored in                         | Applies     | Tooltip |
-| ----- | ---------------------------------- | --------------------------------------------- | ------- | --------------------------------- | ----------- | ------- |
-|       | 앱을 켤 때 출력 (output on launch) | Checkbox                                      | Off     | `preferences.json` `showOnLaunch` | Next launch |         |
-|       | 모니터 (monitors)                  | Button 화면 설정…: opens the 화면 설정 window |         |                                   | At click    |         |
+| 그룹 | 행                            | 제어 및 범위                            | 기본값 | 저장 위치                         | 적용      | 도구 설명 |
+| ---- | ----------------------------- | --------------------------------------- | ------ | --------------------------------- | --------- | --------- |
+|      | 앱을 켤 때 출력(실행 시 출력) | 체크박스                                | 끄기   | `preferences.json` `showOnLaunch` | 다음 출시 |           |
+|      | 모니터(모니터)                | 버튼 화면 설정…: 화면 설정 창을 엽니다. |        |                                   | 클릭 시   |           |
 
-- Which monitor an output uses, whether its window stays on top, and what
-  happens when its cable is pulled are set per screen in 화면 설정, which shows
-  both 항상 위 and 연결이 끊기면 where they apply.
-- A 테마 change uses the slide transition (12). Clears default to instant and
-  have independent per-key and per-macro fade options (03).
+- 출력이 사용하는 모니터, 창이 맨 위에 있는지 여부, 케이블을 당길 때 발생하는
+  상황은 화면 설정에서 화면별로 설정되며 적용되는 항상 위 및 연결이 끊기면를
+  모두 표시합니다.
+- 테마 변경은 슬라이드 전환(12)을 사용합니다. 기본값을 즉시로 지우고 독립적인
+  키별 및 매크로별 페이드 옵션(03)을 갖습니다.
 
-#### 저장 (Saving)
+#### 저장
 
-| Group   | Row                          | Control and range                | Default                      | Stored in                                                 | Applies     | Tooltip                                               |
-| ------- | ---------------------------- | -------------------------------- | ---------------------------- | --------------------------------------------------------- | ----------- | ----------------------------------------------------- |
-| 폴더    | 곡 (songs folder)            | Read-only path, 바꾸기…          | `<data folder>\곡`           | `app.json` `songsPath`                                    | Next launch | 다음에 켤 때부터 씁니다. 있던 파일은 옮기지 않습니다. |
-| 폴더    | 미디어 (media folder)        | Read-only path, 바꾸기…          | `<data folder>\미디어`       | `app.json` `mediaPath`                                    | Next launch | Same                                                  |
-| 백업    | 자동 백업 (automatic backup) | Checkbox                         | On                           | `preferences.json` `backup.auto`                          | Next launch | 하루 한 번, 앱을 켤 때                                |
-| 백업    | 백업 폴더 (backup folder)    | Read-only path, 바꾸기…          | `Documents\LoveLightBackups` | `app.json` `backupPath`                                   | Next backup |                                                       |
-| 백업    | 보관 (keep)                  | Number, 개, 1 to 365             | 30                           | `backup.keep`                                             | Next backup |                                                       |
-| 백업    | 마지막 백업 (last backup)    | Read-only time, 지금 백업 button |                              | Not stored: the newest complete backup folder's name (02) | At once     |                                                       |
-| 이전 판 | 파일마다 (per file)          | Number, 개, 3 to 50              | 10                           | `backupCopies`                                            | Next save   | 곡과 예배 파일을 저장할 때 바로 전 판을 남깁니다      |
+| 그룹    | 행                       | 제어 및 범위                   | 기본값                       | 저장 위치                                   | 적용      | 도구 설명                                             |
+| ------- | ------------------------ | ------------------------------ | ---------------------------- | ------------------------------------------- | --------- | ----------------------------------------------------- |
+| 폴더    | 곡(곡 폴더)              | 읽기 전용 경로, 바꾸기…        | `<data folder>\곡`           | `app.json` `songsPath`                      | 다음 출시 | 다음에 켤 때부터 씁니다. 있던 파일은 옮기지 않습니다. |
+| 폴더    | 미디어(미디어 폴더)      | 읽기 전용 경로, 바꾸기…        | `<data folder>\미디어`       | `app.json` `mediaPath`                      | 다음 출시 | 동일                                                  |
+| 백업    | 자동 백업(자동 백업)     | 체크박스                       | 켜짐                         | `preferences.json` `backup.auto`            | 다음 출시 | 하루 한 번, 앱을 켤 때                                |
+| 백업    | 백업 폴더(백업 폴더)     | 읽기 전용 경로, 바꾸기…        | `Documents\LoveLightBackups` | `app.json` `backupPath`                     | 다음 백업 |                                                       |
+| 백업    | 보관 (유지)              | 번호, 개, 1~365                | 30                           | `backup.keep`                               | 다음 백업 |                                                       |
+| 백업    | 마지막 백업(마지막 백업) | 읽기 전용 시간, 지금 백업 버튼 |                              | 저장되지 않음: 최신 전체 백업 폴더 이름(02) | 즉시      |                                                       |
+| 이전 판 | 파일마다(파일당)         | 번호, 개, 3~50                 | 10                           | `backupCopies`                              | 다음 저장 | 곡과 예배 파일을 저장할 때 바로 전 판을 남깁니다      |
 
-- 보관 counts whole-data backups; 파일마다 counts the previous versions of one
-  song or service file (02). They are different policies, so they sit in
-  different groups.
-- When the operator picks a new, empty data folder, the app asks whether to copy
-  the current data there: "새 폴더가 비어 있습니다. 지금 데이터를
-  복사하시겠습니까?" with 취소, 복사하지 않음, and 복사 (proposal). 02 says the
-  app doesn't move existing files; copying keeps the original as it is.
-- Deleted songs, services, 템플릿 and media go to the Windows Recycle Bin when
-  the app closes (see "Fixed behaviors").
+- 보관는 전체 데이터 백업을 계산합니다. 파일마다는 하나의 곡 또는 예배 순서
+  파일(02)의 이전 버전을 계산합니다. 그것들은 서로 다른 정책이므로 서로 다른
+  그룹에 속해 있습니다.
+- 운영자가 비어 있는 새 데이터 폴더를 선택하면 앱은 "새 폴더가 비어 있습니다.
+  지금 데이터를 복사하시겠습니까?"라고 현재 데이터를 해당 폴더에 복사할지
+  묻습니다. 취소, 복사하지 않음 및 복사(제안) 포함. 02는 앱이 기존 파일을
+  이동하지 않는다고 말합니다. 복사하면 원본이 그대로 유지됩니다.
+- 삭제된 곡, 예배, 템플릿 및 미디어는 앱이 닫히면 Windows 휴지통으로
+  이동됩니다("수정된 동작" 참조).
 
-#### 이름표 (Labels)
+#### 이름표(이름표)
 
-The shared 이름표 list, the same editor as 이름표 관리 in the song editor (05).
-It is a list, not a set of rows.
+공유된 이름표 목록은 곡 편집기(05)의 이름표 관리와 동일한 편집기입니다. 행
+집합이 아닌 목록입니다.
 
-#### 미디어 (Media)
+#### 미디어
 
-| Group     | Row                             | Control and range                                 | Default           | Stored in                               | Applies     | Tooltip |
-| --------- | ------------------------------- | ------------------------------------------------- | ----------------- | --------------------------------------- | ----------- | ------- |
-| 새 미디어 | 영상 끝나면 (video at the end)  | Segmented: 반복, 정지                             | 반복              | `media.defaults.end`                    | New imports |         |
-| 새 미디어 | 맞춤 (fit)                      | Segmented: 채우기, 맞추기, 늘리기                 | 채우기            | `media.defaults.fit`                    | New imports |         |
-| 새 미디어 | 영상 소리 (video sound)         | Checkbox                                          | Off               | `media.defaults.audio`                  | New imports |         |
-| 소리      | 출력 장치 (output device)       | Select: Windows 기본 장치, then each audio device | Windows 기본 장치 | `media.audioOutput` (`{ id, label }`)   | At once     |         |
-| 소리      | 미리 듣기 장치 (preview device) | Select: Windows 기본 장치, then each audio device | Windows 기본 장치 | `media.previewOutput` (`{ id, label }`) | At once     |         |
-| 소리      | 오디오 겹치기 (track crossfade) | Number, s, 0 to 5, step 0.1; 0 cuts               | 0.5               | `show.audio.transitionSeconds`          | Next track  |         |
-| 소리      | 페이드 아웃 (fade out)          | Number, s, 0.5 to 10, step 0.5                    | 3                 | `show.audio.fadeOutSeconds`             | Next fade   |         |
+| 그룹      | 행                               | 제어 및 범위                            | 기본값            | 저장 위치                               | 적용          | 도구 설명 |
+| --------- | -------------------------------- | --------------------------------------- | ----------------- | --------------------------------------- | ------------- | --------- |
+| 새 미디어 | 영상 끝나면 (마지막 영상)        | 분할형: 반복, 정지                      | 반복              | `media.defaults.end`                    | 새로운 수입품 |           |
+| 새 미디어 | 맞춤(적합)                       | 세그먼트: 채우기, 맞추기, 늘리기        | 채우기            | `media.defaults.fit`                    | 새로운 수입품 |           |
+| 새 미디어 | 영상 소리(비디오 사운드)         | 체크박스                                | 끄기              | `media.defaults.audio`                  | 새로운 수입품 |           |
+| 소리      | 출력 장치(출력 장치)             | 선택: Windows 기본 장치, 각 오디오 장치 | Windows 기본 장치 | `media.audioOutput` (`{ id, label }`)   | 즉시          |           |
+| 소리      | 미리 듣기 장치(미리보기 장치)    | 선택: Windows 기본 장치, 각 오디오 장치 | Windows 기본 장치 | `media.previewOutput` (`{ id, label }`) | 즉시          |           |
+| 소리      | 오디오 겹치기(트랙 크로스페이드) | 숫자, s, 0~5, 단계 0.1; 0 컷            | 0.5               | `show.audio.transitionSeconds`          | 다음 트랙     |           |
+| 소리      | 페이드 아웃(페이드 아웃)         | 숫자, s, 0.5~10, 단계 0.5               | 3                 | `show.audio.fadeOutSeconds`             | 다음 페이드   |           |
 
-- If the saved audio device is missing (unplugged), use the Windows default
-  device, show the warning icon on the row with the reason in a tooltip, and go
-  back to the saved device when it returns. Audio never stops because a device
-  is missing.
-- The Windows default needs no device enumeration or device-change watcher.
-  Discover devices only when a custom device is selected or its list is opened;
-  keep watching a custom choice so a disconnected device can return.
+- 저장된 오디오 장치가 누락된 경우(플러그가 분리된 경우) Windows 기본 장치를
+  사용하고, 도구 설명에 이유가 포함된 행에 경고 아이콘을 표시하고, 반환되면
+  저장된 장치로 돌아갑니다. 장치가 없어도 오디오는 멈추지 않습니다.
+- Windows 기본값에는 장치 열거나 장치 변경 감시자가 필요하지 않습니다. 사용자
+  정의 장치를 선택하거나 해당 목록이 열려 있는 경우에만 장치를 검색하십시오.
+  연결이 끊긴 장치가 돌아올 수 있도록 사용자 정의 선택을 계속 지켜보십시오.
 
-#### 성경 (Bible)
+#### 성경
 
-The 새 구절 group's 나눌 자리 확인 is a CheckboxRow, stored as optional
-`bible.splitEditorAutoOpen`, default on. Off skips automatic review after a
-panel lookup or verse insertion; rules and optional AI refinement still run, and
-Ctrl T opens the current cuts. 빠른 실행 always uses rules and confirmed cuts
-only, never requests AI, and outputs immediately without review regardless of
-this preference.
+새 구절 그룹의 나눌 자리 확인는 CheckboxRow이며 선택인
+`bible.splitEditorAutoOpen`로 저장되며 기본값은 켜져 있습니다. 끄기는 패널 조회
+또는 절 삽입 후 자동 검토를 건너뜁니다. 규칙 및 선택적 AI 개선은 계속 실행되며
+Ctrl T는 현재 컷을 엽니다. 빠른 실행은 항상 규칙과 확인된 컷만 사용하고 AI를
+요청하지 않으며 이 기본 설정에 관계없이 검토 없이 즉시 출력합니다.
 
-| Group   | Row                               | Control and range                                            | Default       | Stored in                     | Applies      | Tooltip |
-| ------- | --------------------------------- | ------------------------------------------------------------ | ------------- | ----------------------------- | ------------ | ------- |
-| 역본    | One row per installed translation | Name, language, 기본 tag, more menu (기본으로)               | 개역한글 기본 | `bible.json` `translations[]` | At once      |         |
-| 새 구절 | 나눌 자리 확인                    | Checkbox                                                     | On            | `bible.splitEditorAutoOpen`   | Next lookup  |         |
-| 새 구절 | 구절 표시 (reference)             | Select: 슬라이드마다, 첫 슬라이드만, 마지막 슬라이드만, 없음 | 슬라이드마다  | `bible.defaults.reference`    | New passages |         |
-| 새 구절 | 절 번호 (verse numbers)           | Checkbox                                                     | On            | `bible.defaults.verseNumbers` | New passages |         |
+| 그룹    | 행                   | 제어 및 범위                                               | 기본값        | 저장 위치                     | 적용        | 도구 설명 |
+| ------- | -------------------- | ---------------------------------------------------------- | ------------- | ----------------------------- | ----------- | --------- |
+| 역본    | 설치된 번역당 행 1개 | 이름, 언어, 기본 태그, 더보기 메뉴(기본으로)               | 개역한글 기본 | `bible.json` `translations[]` | 즉시        |           |
+| 새 구절 | 나눌 자리 확인       | 체크박스                                                   | 켜짐          | `bible.splitEditorAutoOpen`   | 다음 조회   |           |
+| 새 구절 | 구절 표시(참조)      | 선택: 슬라이드마다, 첫 슬라이드만, 마지막 슬라이드만, 없음 | 슬라이드마다  | `bible.defaults.reference`    | 새로운 구절 |           |
+| 새 구절 | 절 번호(절 번호)     | 체크박스                                                   | 켜짐          | `bible.defaults.verseNumbers` | 새로운 구절 |           |
 
-- Every verse starts a new slide (04). There is no 한 슬라이드에 packing row.
-  New passages store `verse`. The theme's frame and 성경 분할 줄 수 determine
-  how a long verse splits further (12).
-- 출처 위치 (reference position) moves into the 테마 (see "Fonts"): the 성경
-  출처 element sets it per screen, because the 청중 화면 and the 방송 화면 need
-  different positions (12).
-- In a new library the 말씀 audience theme uses a shipped teal picture,
-  NanumSquare Bold 72 px for the item passage range and 104 px for verse text,
-  with 150 px line spacing and -3 px tracking. These are theme properties, not
-  Bible preferences; existing themes are retained. The additional 설교 제목
-  themes and their replaceable pictures are described in 12.
+- 모든 구절은 새로운 슬라이드(04)로 시작됩니다. 한 슬라이드에 패킹 행이
+  없습니다. 새로운 통로는 `verse`를 저장합니다. 테마의 프레임과 성경 분할 줄
+  수는 긴 절이 어떻게 더 분할되는지(12) 결정합니다.
+- 출처 위치(참조 위치)는 테마("글꼴" 참조)로 이동합니다. 청중 화면과 방송
+  화면에는 다른 위치(12)가 필요하기 때문에 성경 출처 요소는 화면별로 이를
+  설정합니다.
+- 새 라이브러리에서 말씀 청중 테마는 배송된 청록색 그림, 항목 통과 범위에 대해
+  NanumSquare 굵은 72 px, 구절 텍스트에 대해 104 px, 150 px 줄 간격 및 -3 px
+  추적을 사용합니다. 이는 성경 기본 설정이 아닌 테마 속성입니다. 기존 테마는
+  그대로 유지됩니다. 추가 설교 제목 테마 및 교체 가능한 그림은 12에 설명되어
+  있습니다.
 
-#### 단축키 (Shortcuts)
+#### 단축키
 
-See "Shortcut system". This page lists the commands that have a handler; a
-command joins the page when its handler is registered. Source-slide hot keys are
-edited on the source slide in the song editor (05), not in a global label list.
-The reset confirmation is one question: "모든 단축키를 기본값으로
-되돌리시겠습니까?". The footer's clear button reads 단축키 지우기.
+"단축키 체계"을 참조합니다. 이 페이지에는 핸들러가 있는 명령이 나열되어
+있습니다. 처리기가 등록되면 명령이 페이지에 합류합니다. 원본 슬라이드 단축키는
+공통 이름표 목록이 아닌 곡 편집기(05)의 원본 슬라이드에서 편집됩니다. 재설정
+확인은 "모든 단축키를 기본값으로 되돌리시겠습니까?"라는 하나의 질문입니다.
+바닥글의 지우기 버튼은 단축키 지우기로 표시됩니다.
 
-#### 정보 (About)
+#### 정보
 
-| Group     | Row                           | Control and range                                                                                                                               | Default | Stored in                                                          | Applies                               | Tooltip                 |
-| --------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------ | ------------------------------------- | ----------------------- |
-|           | 버전 (version)                | Read-only value                                                                                                                                 |         |                                                                    |                                       |                         |
-| 문제 해결 | 기록 폴더 (log folder)        | Button 폴더 열기 at the start of the control column                                                                                             |         |                                                                    | At click                              |                         |
-| 문제 해결 | 진단 정보 (diagnostics)       | Button 복사 with the result beside it: copies the version, Windows version, graphics adapter, monitors, screen assignments, and the last errors |         |                                                                    | At click                              |                         |
-| 문제 해결 | 자세한 기록 (verbose logging) | Checkbox                                                                                                                                        | Off     | Not stored (main keeps the state; the page reads it when it opens) | At once; off again at the next launch | 앱을 다시 켜면 꺼집니다 |
+| 그룹      | 행                       | 제어 및 범위                                                                                                  | 기본값 | 저장 위치                                                          | 적용                         | 도구 설명               |
+| --------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------ | ---------------------------- | ----------------------- |
+|           | 버전(버전)               | 읽기 전용 값                                                                                                  |        |                                                                    |                              |                         |
+| 문제 해결 | 기록 폴더(로그 폴더)     | 제어 열 시작 부분의 폴더 열기 버튼                                                                            |        |                                                                    | 클릭 시                      |                         |
+| 문제 해결 | 진단 정보(진단)          | 옆에 결과가 있는 복사 버튼: 버전, Windows 버전, 그래픽 어댑터, 모니터, 화면 할당 및 마지막 오류를 복사합니다. |        |                                                                    | 클릭 시                      |                         |
+| 문제 해결 | 자세한 기록(자세한 로깅) | 체크박스                                                                                                      | 끄기   | 저장되지 않음(기본 상태가 유지되고 페이지가 열릴 때 페이지가 읽음) | 즉시; 다음 발사 때 다시 꺼짐 | 앱을 다시 켜면 꺼집니다 |
 
-#### Later pages
+#### 이후 페이지
 
-| Page     | Content                                                                                                                                                  | Basis                                                                                                           |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 입력     | Camera inputs registered app-wide: device, mode, thumbnail, linked audio (09)                                                                            | PP (Input tab, S4 pp. 177 to 180)                                                                               |
-| 연결     | MIDI input map to command IDs, network control (TCP/IP), remote apps with passwords, Stream Deck, and a choice for shortcuts while the app isn't focused | PP (Network and Devices tabs, S4 pp. 148 to 150, 181, 191; S6 version 17; S8), OBS (Hotkey Focus Behavior, S11) |
-| 업데이트 | 도움말 > 업데이트 확인; one silent launch check, stable public releases, deferred dialogs while live, and click-only installation (01)                   | PP (S4 p. 192), OBS (S11), `docs/TECH.md`                                                                       |
+| 페이지   | 내용                                                                                                                             | 기초                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 입력     | 앱 전체에 등록된 카메라 입력: 장치, 모드, 썸네일, 연결된 오디오(09)                                                              | PP(입력 탭, S4 페이지 177~180)                                                                   |
+| 연결     | 명령 ID에 대한 MIDI 입력 맵, 네트워크 제어(TCP/IP), 비밀번호가 있는 원격 앱, Stream Deck 및 앱에 초점이 없을 때 단축키 선택 가능 | PP(네트워크 및 장치 탭, S4 페이지 148~150, 181, 191, S6 버전 17, S8), OBS(핫키 포커스 동작, S11) |
+| 업데이트 | 도움말 > 업데이트 확인; 한 번의 자동 실행 확인, 안정적인 공개 릴리스, 라이브 중 지연된 대화 및 클릭 전용 설치(01)                | PP(S4p. 192), OBS(S11), `docs/TECH.md`                                                           |
 
-### Settings on screens, 테마, and objects
+### 화면, 테마 및 개체 설정
 
-These settings live outside 환경설정. This section is their complete inventory:
-every row with its control, range, default, storage field (02), and when it
-applies. "Changed" marks what this proposal changes. The other rows keep 06, 05,
-and 02; where those leave a default or a range open, the value here comes from
-the board named in the basis, or is marked as a proposal.
+이러한 설정은 환경설정 외부에 있습니다. 이 섹션은 컨트롤, 범위, 기본값, 저장
+필드(02) 및 적용 시기가 포함된 모든 행의 전체 인벤토리입니다. '변경됨'은 이
+제안이 변경된 사항을 나타냅니다. 다른 행은 06, 05 및 02를 유지합니다. 기본값이나
+범위를 열어두면 여기의 값은 기본에 명명된 보드에서 나오거나 제안으로 표시됩니다.
 
-#### Screens (화면 설정)
+#### 스크린(화면 설정)
 
-Stored per screen in `screens.json` `screens[]`.
+`screens.json` `screens[]`에 화면별로 저장됩니다.
 
-| Row                                             | Control and range                                                                                   | Default                                         | Stored in                   | Applies         | Ver.                         | Basis                                                                                                                                               |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------- | --------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 이름 (name)                                     | Text field; required, unique among screens                                                          | 청중 화면, 무대 화면, 방송 화면                 | `.name`                     | At once         | 1                            | Kept (06, `Screens`)                                                                                                                                |
-| 종류 (kind)                                     | Segmented: 청중, 무대, 방송                                                                         | 청중 화면 and 방송 화면 청중, 무대 화면 무대    | `.kind`                     | At once         | 1                            | Kept (06, 02)                                                                                                                                       |
-| 방식 (method)                                   | Segmented: NDI or capture for broadcast; full screen, window, or capture for other screens          | Broadcast: NDI; audience and stage: full screen | `.method`                   | At once         | 1                            | 03, 06                                                                                                                                              |
-| 장치 (device)                                   | Select of the connected monitors, with the monitor name as the detail; only for 전체 화면           | Unassigned                                      | `.display`                  | At once         | 1                            | Kept (06, 02)                                                                                                                                       |
-| 해상도 (resolution)                             | 전체 화면: read-only, the monitor's resolution. 캡처용 창: select of 1920×1080, 1280×720, 3840×2160 | 1920×1080                                       | `.resolution`               | At once         | 1                            | Kept (06, `Screens`)                                                                                                                                |
-| 주사율 (refresh rate)                           | Read-only                                                                                           | The monitor's rate                              | Not stored                  |                 | 1                            | Kept (06, `Screens`)                                                                                                                                |
-| 연결이 끊기면 (when disconnected)               | Select: 창으로 바꾸기, 출력 끄기                                                                    | 창으로 바꾸기                                   | `.onDisconnect`             | Next disconnect | 1                            | Kept (06, `Screens`, 03)                                                                                                                            |
-| 항상 위 (always on top)                         | Checkbox                                                                                            | Off for every method                            | `.alwaysOnTop`              | At once         | 1                            | Decided: off for every screen method (03). The operator can enable 항상 위 per screen.                                                              |
-| 절전 막기 (prevent sleep)                       | Removed                                                                                             |                                                 | `.preventSleep` is removed  |                 |                              | Changed: fixed on while any output is on. Windows sleep is system-wide, so a per-screen value can't work, and turning it off never helps a service. |
-| 가장자리 여백 (edge margin)                     | Number field, %, 0 to 20, step 1                                                                    | 0                                               | `.edgeMargin`               | At once         | 1                            | Kept (06); the default from `Screens` (0%); the range is a proposal                                                                                 |
-| 위치 미세 조정 (position fine-tuning)           | Two number fields (x, y), px, -200 to 200, step 1                                                   | 0, 0                                            | `.offset`                   | At once         | 1                            | Kept (06); the default from `Screens` (0, 0); the range is a proposal                                                                               |
-| 미리보기 배경 (방송 화면 preview background)    | Segmented: 초록, 검정, 체크 무늬                                                                    | 초록                                            | `.previewBackground`        | At once         | Later; version 1 stays green | Kept (06, `ScreensNDI`)                                                                                                                             |
-| NDI: source name, resolution, frame rate, alpha | Text; fixed resolution; frame rate select 29.97, 30, 59.94, or 60; alpha on                         | LOVELIGHT 방송 화면, 1920x1080, 30fps           | `.ndi`                      | At once         | 1                            | 03, 06                                                                                                                                              |
-| NDI: 하드웨어 가속                              | Checkbox                                                                                            | On                                              | `.ndi.hardwareAcceleration` | Restarts sender | 1                            | Shared texture; falls back to bitmap with notice (03, 06)                                                                                           |
+| 행                                        | 제어 및 범위                                                                           | 기본값                                      | 저장 위치                        | 적용                      | 버전                                  | 기초                                                                                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------- | ------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 이름 (이름)                               | 텍스트 필드; 필수, 화면 간에 고유함                                                    | 청중 화면, 무대 화면, 방송 화면             | `.name`                          | 즉시                      | 1                                     | 유지됨(06, `Screens`)                                                                                                                                               |
+| 종류(종류)                                | 세그먼트: 청중, 무대, 방송                                                             | 청중 화면 및 방송 화면 청중, 무대 화면 무대 | `.kind`                          | 즉시                      | 1                                     | 유지됨(06, 02)                                                                                                                                                      |
+| 방식(방법)                                | 세그먼트형: NDI 또는 방송용 캡처; 전체 화면, 창 또는 다른 화면을 위한 캡처             | 방송: NDI; 관객 및 무대: 전체 화면          | `.method`                        | 즉시                      | 1                                     | 03, 06                                                                                                                                                              |
+| 장치(장치)                                | 모니터 이름을 세부정보로 사용하여 연결된 모니터를 선택합니다. 전체 화면에만 해당       | 할당되지 않음                               | `.display`                       | 즉시                      | 1                                     | 유지됨(06, 02)                                                                                                                                                      |
+| 해상도(해상도)                            | 전체 화면: 읽기 전용, 모니터 해상도. 캡처용 창: 1920×1080, 1280×720, 3840×2160 중 선택 | 1920×1080                                   | `.resolution`                    | 즉시                      | 1                                     | 유지됨(06, `Screens`)                                                                                                                                               |
+| 주사율(새로 고침 빈도)                    | 읽기 전용                                                                              | 모니터의 속도                               | 저장되지 않음                    |                           | 1                                     | 유지됨(06, `Screens`)                                                                                                                                               |
+| 연결이 끊기면(연결이 끊어진 경우)         | 선택: 창으로 바꾸기, 출력 끄기                                                         | 창으로 바꾸기                               | `.onDisconnect`                  | 다음 연결 해제            | 1                                     | 유지됨(06, `Screens`, 03)                                                                                                                                           |
+| 항상 위 (항상 위에 있음)                  | 체크박스                                                                               | 모든 방법에 대해 꺼짐                       | `.alwaysOnTop`                   | 즉시                      | 1                                     | 결정: 모든 화면 방식(03)에 대해 꺼짐. 운영자는 화면당 항상 위를 활성화할 수 있습니다.                                                                               |
+| 절전 막기 (수면방지)                      | 삭제됨                                                                                 |                                             | `.preventSleep`가 제거되었습니다 |                           |                                       | 변경됨: 출력이 켜져 있는 동안 고정되었습니다. Windows 절전 모드는 시스템 전체에 적용되므로 화면별 값이 작동할 수 없으며 이 기능을 끄면 예배에 도움이 되지 않습니다. |
+| 가장자리 여백(가장자리 여백)              | 숫자 필드, %, 0~20, 단계 1                                                             | 0                                           | `.edgeMargin`                    | 즉시                      | 1                                     | 유지됨(06); `Screens`(0%)의 기본값; 범위는 제안입니다                                                                                                               |
+| 위치 미세 조정(위치 미세 조정)            | 두 개의 숫자 필드(x, y), px, -200~200, 단계 1                                          | 0, 0                                        | `.offset`                        | 즉시                      | 1                                     | 유지됨(06); `Screens`(0, 0)의 기본값; 범위는 제안입니다                                                                                                             |
+| 미리보기 배경(방송 화면 미리보기 배경)    | 세그먼트: 초록, 검정, 체크 무늬                                                        | 초록                                        | `.previewBackground`             | 즉시                      | 나중에; 버전 1가 녹색으로 유지됩니다. | 유지됨(06, `ScreensNDI`)                                                                                                                                            |
+| NDI: 소스 이름, 해상도, 프레임 속도, 알파 | 텍스트; 고정 해상도; 프레임 속도는 29.97, 30, 59.94 또는 60를 선택합니다. 알파 온      | 러브라이트 방송 화면, 1920x1080, 30fps      | `.ndi`                           | 즉시                      | 1                                     | 03, 06                                                                                                                                                              |
+| NDI: 하드웨어 가속                        | 체크박스                                                                               | 켜짐                                        | `.ndi.hardwareAcceleration`      | 송신기를 다시 시작합니다. | 1                                     | 공유 텍스처; 알림과 함께 비트맵으로 폴백(03, 06)                                                                                                                    |
 
 #### 테마
 
-Stored in `themes.json`. Changes to the live 테마 apply to the output at once.
-The editor rows (names, the mode of each screen, the element properties, their
-ranges, and their defaults) are in 12. The stored fields are in 02.
+`themes.json`에 저장됩니다. 라이브 테마에 대한 변경 사항은 출력에 즉시
+적용됩니다. 편집기 행(이름, 각 화면의 모드, 요소 속성, 해당 범위 및 기본값)은
+12에 있습니다. 저장된 필드는 02에 있습니다.
 
-#### Fonts
+#### 글꼴
 
-Where each font setting lives:
+각 글꼴 설정이 있는 위치:
 
-| Text                                    | Font set where                                                     | Basis                                                   |
-| --------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------- |
-| The app's UI                            | Nowhere. Pretendard Variable, bundled, fixed by the design system. | Design system README (typography)                       |
-| Lyrics and Bible verses on every screen | The text element of the 테마 on that screen (12)                   | PP (themes and text objects, S4 pp. 63 to 65), EW (S10) |
-| 그래픽 text                             | The 그래픽's text style (02)                                       | PP (the Props Editor, S4 p. 48)                         |
-| 메시지                                  | A band across the top of the screen (03; open question 13, closed) |                                                         |
-| 타이머 values                           | Wherever they show: a 타이머 element or a 그래픽 text              |                                                         |
+| 텍스트                           | 글꼴이 설정된 위치                                                                            | 기초                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 앱의 UI                          | 어디에도 없습니다. Pretendard Variable는 번들로 제공되며 디자인 시스템에 의해 수정되었습니다. | 디자인 시스템 README(타이포그래피)             |
+| 모든 화면에 가사와 성경구절 제공 | 해당 화면에 있는 테마의 텍스트 요소(12)                                                       | PP(테마 및 텍스트 개체, S4 pp. 63~65), EW(S10) |
+| 그래픽 텍스트                    | 그래픽의 텍스트 스타일(02)                                                                    | PP(그래픽 편집기, S4 p. 48)                    |
+| 메시지                           | 화면 상단을 가로지르는 띠(03; 미결 사항 13, 닫힘)                                             |                                                |
+| 타이머 값                        | 표시되는 위치: 타이머 요소 또는 그래픽 텍스트                                                 |                                                |
 
-Font rules (proposal):
+글꼴 규칙(제안):
 
-- The font select lists the bundled Pretendard first, then the fonts installed
-  on this computer, by family. Reuse a validated persisted catalog immediately
-  and verify font folder and registry stamps in the background after launch
-  readiness and periodically while open. Keep verified availability during
-  periodic checks with unchanged stamps, without clearing or re-raising font
-  warnings. Changed stamps require fresh enumeration before confirming missing
-  fonts. A timeout or failed check leaves availability unknown: preserve the
-  saved font and suppress missing-font warnings until verification succeeds.
-- Every output font stack ends with the bundled Pretendard. A Latin-only font
-  then draws Hangul with Pretendard, not with a random system font. Line breaks
-  stay predictable.
-- If an element's font isn't installed (for example, after restoring settings on
-  another computer), the output draws with Pretendard. The element's font select
-  shows the warning icon, with "글꼴이 없어 Pretendard로 표시 중: (font name)"
-  in the tooltip. This shows in place, like other problems of one item (08),
-  instead of ProPresenter's Missing Font dialog (S6).
-- There is no setting for the fallback font. Pretendard is always bundled, so a
-  fixed fallback is always there.
-- Capitalization options are not offered. ProPresenter has them (S4 pp. 64 to
-  65), but Korean lyrics don't use case.
+- 글꼴 선택에는 번들로 제공되는 Pretendard가 먼저 나열되고 그 다음에는 이
+  컴퓨터에 설치된 글꼴이 제품군별로 나열됩니다. 검증된 지속형 카탈로그를 즉시
+  재사용하고 실행 준비가 완료된 후 그리고 열려 있는 동안 주기적으로
+  백그라운드에서 글꼴 폴더 및 레지스트리 스탬프를 확인합니다. 글꼴 경고를
+  지우거나 다시 올리지 않고 스탬프를 변경하지 않고 정기적인 확인 중에 검증된
+  가용성을 유지합니다. 변경된 스탬프에는 누락된 글꼴을 확인하기 전에 새로운
+  열거가 필요합니다. 시간 초과 또는 검사 실패로 인해 가용성을 알 수 없습니다.
+  저장된 글꼴을 보존하고 확인이 성공할 때까지 글꼴 누락 경고를 억제합니다.
+- 모든 출력 글꼴 스택은 번들로 제공되는 Pretendard로 끝납니다. 라틴어 전용
+  글꼴은 임의의 시스템 글꼴이 아닌 Pretendard로 한글을 그립니다. 줄바꿈은 예측
+  가능합니다.
+- 요소의 글꼴이 설치되지 않은 경우(예: 다른 컴퓨터에서 설정을 복원한 후) 출력은
+  Pretendard로 그려집니다. 요소의 글꼴 선택은 도구 설명에 "글꼴이 없어
+  Pretendard로 표시 중: (글꼴 이름)"과 함께 경고 아이콘을 표시합니다. 이는
+  ProPresenter의 누락된 글꼴 대화 상자(S6) 대신 한 항목(08)의 다른 문제와
+  마찬가지로 표시됩니다.
+- 대체 글꼴에 대한 설정이 없습니다. Pretendard는 항상 번들로 제공되므로 고정
+  폴백이 항상 존재합니다.
+- 대문자 사용 옵션은 제공되지 않습니다. ProPresenter에는 (S4 pp. 64~65) 있지만
+  한국어 가사에서는 대소문자를 사용하지 않습니다.
 
-#### Media properties
+#### 미디어 속성
 
-Stored per media item in `media.json` `items[].props`. Changes apply at once,
-and live if the media is on output (05).
+`media.json` `items[].props`에 미디어 항목별로 저장됩니다. 변경 사항은 한 번에
+적용되며 미디어가 출력되는 경우(05) 적용됩니다.
 
-| Row                  | Control and range                                                       | Default                         | Stored in                 | Ver. | Basis                                            |
-| -------------------- | ----------------------------------------------------------------------- | ------------------------------- | ------------------------- | ---- | ------------------------------------------------ |
-| 끝나면 (at the end)  | Segmented: 반복, 정지                                                   | From 환경설정 > 미디어 (반복)   | `.props.end`              | 1    | Kept (05, `Media`)                               |
-| 구간 (range)         | Two time fields, m:ss.s; the start before the end, both within the file | The whole file                  | `.props.in`, `.props.out` | 1    | Kept (05, `Media`); the default is a proposal    |
-| 속도 (speed)         | Number field, ×, 0.25 to 4.0, step 0.05                                 | 1.0                             | `.props.speed`            | 1    | Kept (05, `Media` 1.0×); the range is a proposal |
-| 맞춤 (fit)           | Menu: 채우기, 맞추기, 늘리기                                            | From 환경설정 > 미디어 (채우기) | `.props.fit`              | 1    | Kept (05, `Media`)                               |
-| 크기, 위치           | Number fields: 크기 10 to 400 %, 가로 위치 and 세로 위치 -100 to 100 %  | The whole screen                | `.props.area`             | 1    | Like 배경 위치 of a slide (12)                   |
-| 소리 켜기 (sound on) | Checkbox                                                                | From 환경설정 > 미디어 (off)    | `.props.audio`            | 1    | Kept (05); `Media` shows it off                  |
-| 음량 (volume)        | Slider, 0 to 100; unavailable while the sound is off                    | 100                             | `.props.volume`           | 1    | Kept (05, `Media`); the default is a proposal    |
+| 행                   | 제어 및 범위                                                | 기본값                         | 저장 위치                 | 버전 | 기초                                        |
+| -------------------- | ----------------------------------------------------------- | ------------------------------ | ------------------------- | ---- | ------------------------------------------- |
+| 끝나면 (끝에)        | 분할형: 반복, 정지                                          | 환경설정 > 미디어 (반복)에서   | `.props.end`              | 1    | 유지됨(05, `Media`)                         |
+| 구간(범위)           | 두 개의 시간 필드, m:ss.s; 파일 내에서 끝 이전의 시작       | 전체 파일                      | `.props.in`, `.props.out` | 1    | 유지됨(05, `Media`); 기본값은 제안입니다    |
+| 속도(속도)           | 숫자 필드, ×, 0.25~4.0, 단계 0.05                           | 1.0                            | `.props.speed`            | 1    | 유지됨(05, `Media` 1.0×); 범위는 제안입니다 |
+| 맞춤(적합)           | 메뉴: 채우기, 맞추기, 늘리기                                | 환경설정 > 미디어 (채우기)에서 | `.props.fit`              | 1    | 유지됨(05, `Media`)                         |
+| 크기, 위치           | 숫자 필드: 크기 10~400 %, 가로 위치 및 세로 위치 -100~100 % | 전체 화면                      | `.props.area`             | 1    | 슬라이드(12)의 배경 위치처럼                |
+| 소리 켜기(소리 켜짐) | 체크박스                                                    | 환경설정 > 미디어에서 (꺼짐)   | `.props.audio`            | 1    | 유지됨(05); `Media`가 그것을 보여 줍니다.   |
+| 음량(볼륨)           | 슬라이더, 0~100; 소리가 꺼진 동안에는 사용할 수 없습니다.   | 100                            | `.props.volume`           | 1    | 유지됨(05, `Media`); 기본값은 제안입니다    |
 
-#### Other objects
+#### 기타 개체
 
-Changes apply at once. The defaults apply when the operator creates the object.
+변경사항은 한 번에 적용됩니다. 운영자가 객체를 생성할 때 기본값이 적용됩니다.
 
-| Object            | Row                                    | Control and range                                                                             | Default                    | Stored in                  | Ver.  | Basis                                                                                                                             |
-| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 메시지            | 이름 (name)                            | Text; required                                                                                |                            | `templates[].name`         | 1     | Kept (02)                                                                                                                         |
-| 메시지            | 아이콘 (icon)                          | Two icons: msg, user                                                                          | msg                        | `.icon`                    | 1     | Kept (02, `Overlays`)                                                                                                             |
-| 메시지            | 문구 (phrase)                          | Text with `{blank}` marks; required                                                           |                            | `.text`                    | 1     | Kept (02)                                                                                                                         |
-| 메시지            | 기본 보낼 화면 (default targets)       | Chips: 모든 화면, 청중 화면, 무대, 방송 화면                                                  | 모든 화면                  | `.targets`                 | 1     | Kept (02); the default is a proposal                                                                                              |
-| 메시지            | 기본 표시 시간 (default display time)  | Segmented: 계속, 30초, 1분, 2분                                                               | 계속                       | `.duration`                | 1     | Kept (02, `Overlays`); the default is a proposal                                                                                  |
-| 그래픽            | 이름 (name)                            | Text; required                                                                                |                            | `props[].name`             | 1     | Kept (02)                                                                                                                         |
-| 그래픽            | 내용 (content)                         | 이미지 (an image from the media list) or 글자 (text with the text style fields of 02)         | 그림                       | `.content`                 | 1     | Kept (02); the default is a proposal                                                                                              |
-| 그래픽            | 보낼 화면 (targets)                    | Chips: 청중 화면, 무대, 방송 화면                                                             | 청중 화면                  | `.targets`                 | 1     | Kept (02); the default is a proposal                                                                                              |
-| 그래픽            | 자동 끄기, 한 번에 하나                | Seconds field; a checkbox per collection                                                      | Off                        | Not yet in 02              | Later | PP (Auto-clear Props, Single Prop Mode, version 17, S6)                                                                           |
-| 타이머            | 이름 (name)                            | Text; required                                                                                |                            | `timers[].name`            | 1     | Kept (02)                                                                                                                         |
-| 타이머            | 종류 (kind)                            | Select: 시각까지 (countdownTo), 정해진 시간 (countdown), 시각부터 (elapsedFrom), 시계 (clock) | 정해진 시간                | `.kind`                    | 1     | Kept (02, 04); the names and the default are a proposal                                                                           |
-| 타이머            | 시각 (time)                            | Time field, HH:mm, 24-hour                                                                    | The next full hour         | `.time`                    | 1     | Kept (02); the default is a proposal                                                                                              |
-| 타이머            | 시간 (duration)                        | Duration field, 0:01 to 9:59:59                                                               | 5:00                       | `.duration`                | 1     | Kept (02); the default is a proposal                                                                                              |
-| 타이머            | 0 지나면 (past zero)                   | Segmented: 계속 (keep counting), 정지 (stop)                                                  | 계속                       | `.overrun`                 | 1     | Changed: new row; PP (Allows Overrun, S4 p. 122). 04 always counts past 0 with "-"; a countdown to the service start should stop. |
-| 매크로            | 이름 (name)                            | Text; up to two lines on a tile                                                               | 새 매크로                  | `.name`                    | 1     | Kept (07)                                                                                                                         |
-| 매크로            | 아이콘 (icon)                          | Grid of design system icons                                                                   | The first icon of the grid | `.icon`                    | 1     | Kept (07); the default is a proposal                                                                                              |
-| 매크로            | 색 (color)                             | Eight colors, no 없음                                                                         | teal                       | `.color`                   | 1     | Kept (07, `MacroTile` README); the default is a proposal                                                                          |
-| 매크로            | 동작 (actions)                         | Ordered list of actions (07)                                                                  | Empty                      | `.actions[]`               | 1     | Kept (07)                                                                                                                         |
-| 매크로            | 시작할 때 실행 (run at startup)        | Checkable menu item                                                                           | Off                        | `.runOnStartup`            | 1     | Kept (07)                                                                                                                         |
-| 매크로            | 예약 (schedule)                        |                                                                                               |                            | `.schedule`                | Later | Kept (07, 09)                                                                                                                     |
-| 매크로 collection | 이름, 매크로 list                      | Text; membership from the 모음 submenu                                                        |                            | `collections[]`            | 1     | Kept (07)                                                                                                                         |
-| 이름표            | 이름 (name)                            | Text; required, unique                                                                        | The eleven defaults (02)   | `labels[].name`            | 1     | Kept (02, 05)                                                                                                                     |
-| 이름표            | 색 (color)                             | Eight colors or 없음                                                                          | Per the defaults (02)      | `.color`                   | 1     | Kept (02, 05)                                                                                                                     |
-| 원본 슬라이드     | 바로 가기 키 (slide hot key)           | One bare letter or digit, stored as a physical `code`; unique within the song                 | Unassigned                 | `groups[].slides[].hotKey` | 1     | Decided, October 27 S26; see "Source-slide hot keys" and 05                                                                       |
-| 빠른 실행 item    | 이름 (name)                            | Text; required                                                                                | The target's name          | `items[].name`             | 1     | Kept (02, 04)                                                                                                                     |
-| 빠른 실행 item    | 대상 (target)                          | Set when the item is added: song, Bible passage, 그래픽, 타이머, 매크로, 검은 화면            |                            | `.kind`, `.ref`            | 1     | Kept (02, 04)                                                                                                                     |
-| Bible passage     | 역본, 나누기, 참조, 절 번호, 역본 이름 | The Bible panel controls (04)                                                                 | From 환경설정 > 성경       | The `bible` object (02)    | 1     | Kept (02, 04)                                                                                                                     |
+| 객체           | 행                                     | 제어 및 범위                                                                            | 기본값                | 저장 위치                  | 버전   | 기초                                                                                                                               |
+| -------------- | -------------------------------------- | --------------------------------------------------------------------------------------- | --------------------- | -------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 메시지         | 이름 (이름)                            | 텍스트; 필수                                                                            |                       | `templates[].name`         | 1      | 유지됨(02)                                                                                                                         |
+| 메시지         | 아이콘(아이콘)                         | 두 개의 아이콘: 메시지, 사용자                                                          | 메시지                | `.icon`                    | 1      | 유지됨(02, `Overlays`)                                                                                                             |
+| 메시지         | 문구(문구)                             | `{blank}` 표시가 있는 텍스트. 필수                                                      |                       | `.text`                    | 1      | 유지됨(02)                                                                                                                         |
+| 메시지         | 기본 보낼 화면(기본 대상)              | 칩: 모든 화면, 청중 화면, 무대, 방송 화면                                               | 모든 화면             | `.targets`                 | 1      | 유지됨(02); 기본값은 제안입니다                                                                                                    |
+| 메시지         | 기본 표시 시간(기본 표시 시간)         | 세그먼트: 계속, 30초, 1분, 2분                                                          | 계속                  | `.duration`                | 1      | 유지됨(02, `Overlays`); 기본값은 제안입니다                                                                                        |
+| 그래픽         | 이름 (이름)                            | 텍스트; 필수                                                                            |                       | `props[].name`             | 1      | 유지됨(02)                                                                                                                         |
+| 그래픽         | 내용(콘텐츠)                           | 이미지(미디어 목록의 이미지) 또는 글자(02의 텍스트 스타일 필드가 있는 텍스트)           | 그림                  | `.content`                 | 1      | 유지됨(02); 기본값은 제안입니다                                                                                                    |
+| 그래픽         | 보낼 화면(타겟)                        | 칩: 청중 화면, 무대, 방송 화면                                                          | 청중 화면             | `.targets`                 | 1      | 유지됨(02); 기본값은 제안입니다                                                                                                    |
+| 그래픽         | 자동 끄기, 한 번에 하나                | 초 필드. 모음당 체크박스                                                                | 끄기                  | 아직 02에는 없습니다.      | 나중에 | PP(Prop 자동 지우기, 단일 Prop 모드, 버전 17, S6)                                                                                  |
+| 타이머         | 이름 (이름)                            | 텍스트; 필수                                                                            |                       | `timers[].name`            | 1      | 유지됨(02)                                                                                                                         |
+| 타이머         | 종류(종류)                             | 선택: 시각까지(countdownTo), 정해진 시간(카운트다운), 시각부터(elapsedFrom), 시계(시계) | 정해진 시간           | `.kind`                    | 1      | 유지됨(02, 04); 이름과 기본값은 제안 사항입니다.                                                                                   |
+| 타이머         | 시각 (시간)                            | 시간 필드, HH:mm, 24-시간                                                               | 다음 정시간           | `.time`                    | 1      | 유지됨(02); 기본값은 제안입니다                                                                                                    |
+| 타이머         | 시간 (지속시간)                        | 기간 필드, 0:01~9:59:59                                                                 | 5:00                  | `.duration`                | 1      | 유지됨(02); 기본값은 제안입니다                                                                                                    |
+| 타이머         | 0 지나면 (0을 지나감)                  | 세그먼트: 계속(계속 계산), 정지(중지)                                                   | 계속                  | `.overrun`                 | 1      | 변경됨: 새 행; PP(오버런 허용, S4 p. 122). 04는 항상 "-"를 사용하여 0 이후로 계산됩니다. 예배 시작 카운트다운이 중지되어야 합니다. |
+| 매크로         | 이름 (이름)                            | 텍스트; 타일에 최대 두 줄                                                               | 새 매크로             | `.name`                    | 1      | 유지됨(07)                                                                                                                         |
+| 매크로         | 아이콘(아이콘)                         | 디자인 시스템 아이콘의 격자                                                             | 격자의 첫 번째 아이콘 | `.icon`                    | 1      | 유지됨(07); 기본값은 제안입니다                                                                                                    |
+| 매크로         | 색(컬러)                               | 8가지 색상, 없음 없음                                                                   | 청록색                | `.color`                   | 1      | 유지됨(07, `MacroTile` README); 기본값은 제안입니다                                                                                |
+| 매크로         | 동작(작업)                             | 순서가 지정된 작업 목록(07)                                                             | 비어 있음             | `.actions[]`               | 1      | 유지됨(07)                                                                                                                         |
+| 매크로         | 시작할 때 실행(시작 시 실행)           | 확인 가능한 메뉴 항목                                                                   | 끄기                  | `.runOnStartup`            | 1      | 유지됨(07)                                                                                                                         |
+| 매크로         | 예약 (일정)                            |                                                                                         |                       | `.schedule`                | 나중에 | 유지됨(07, 09)                                                                                                                     |
+| 매크로 모음    | 이름, 매크로 목록                      | 텍스트; 모음 하위 메뉴의 멤버십                                                         |                       | `collections[]`            | 1      | 유지됨(07)                                                                                                                         |
+| 이름표         | 이름 (이름)                            | 텍스트; 필수, 고유                                                                      | 11가지 기본값(02)     | `labels[].name`            | 1      | 유지됨(02, 05)                                                                                                                     |
+| 이름표         | 색(컬러)                               | 8가지 색상 또는 없음                                                                    | 기본값에 따라(02)     | `.color`                   | 1      | 유지됨(02, 05)                                                                                                                     |
+| 원본 슬라이드  | 단축키 키 (슬라이드 단축키)            | 실제 `code`로 저장된 문자 또는 숫자 1개; 곡 내에서 독특함                               | 할당되지 않음         | `groups[].slides[].hotKey` | 1      | 결정, 10월 27 S26; "원본 슬라이드 단축키" 및 05을 참조합니다.                                                                      |
+| 빠른 실행 항목 | 이름 (이름)                            | 텍스트; 필수                                                                            | 대상의 이름           | `items[].name`             | 1      | 유지됨(02, 04)                                                                                                                     |
+| 빠른 실행 항목 | 대상(타겟)                             | 항목 추가시 설정 : 곡, 성경구절, 그래픽, 타이머, 매크로, 검은 화면                      |                       | `.kind`, `.ref`            | 1      | 유지됨(02, 04)                                                                                                                     |
+| 성경 구절      | 역본, 나누기, 참조, 절 번호, 역본 이름 | 성경 패널 컨트롤(04)                                                                    | 환경설정 > 성경에서   | `bible` 객체(02)           | 1      | 유지됨(02, 04)                                                                                                                     |
 
-- Not in this inventory: 예배 순서 item fields (background override, overlays)
-  and song fields. They are service and song content (05, 02), not settings.
+- 이 인벤토리에 없음: 예배 순서 항목 필드(배경 재정의, 오버레이) 및 곡 필드.
+  설정이 아닌 예배 및 곡 컨텐츠(05, 02) 입니다.
 
-### Thumbnail size (proposal)
+### 썸네일 크기(제안)
 
-The footer control in 04 follows ProPresenter's thumbnail slider (S21). Its %
-field, numeric range, and continuous mapping are our design (M2 check 1 row 9).
+04의 바닥글 컨트롤은 ProPresenter의 썸네일 슬라이더(S21)를 따릅니다. % 필드,
+숫자 범위 및 연속 매핑이 우리의 디자인입니다(M2 확인 1 행 9).
 
-| Control                                           | Range and step                                                                            | Default | Stored in                                        | Applies                                                      | Reason                                                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 크기: continuous slider plus synchronized % field | 50% to 200%; pointer continuous, field and arrow keys 1 percentage point, Shift arrows 10 | 100%    | `app.json` `layout.normal.thumbnailScalePercent` | At once in the 슬라이드 grid; remembered across window sizes | Half to double the baseline covers overview and readable lyrics; a fine step avoids the current jump between integer column counts. |
+| 제어                                  | 범위 및 단계                                                                | 기본값 | 저장 위치                                        | 적용                                                  | 이유                                                                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 크기: 연속 슬라이더와 동기화된 % 필드 | 50% ~ 200%; 연속 포인터, 필드 및 화살표 키 1 백분율 포인트, Shift 화살표 10 | 100%   | `app.json` `layout.normal.thumbnailScalePercent` | 슬라이드 격자에 즉시 적용하며 창 크기가 달라져도 유지 | 기준선의 절반에서 두 배는 개요와 읽을 수 있는 가사를 다룹니다. 미세한 단계는 정수 열 수 사이의 현재 점프를 방지합니다. |
 
-- At 100%, a thumbnail is 240 CSS px wide. The width scales with the percentage
-  and stays the same when the sidebar or window is resized. The 진행 grid stores
-  one percentage in `layout.normal.thumbnailScalePercent`. If that field is
-  absent, read the former narrow value, then the former wide value.
-- Lay out as many of those fixed-width tiles as fit, at least one per row.
-  Retain the 16:9 picture and token gap. A row wraps when it must; don't stretch
-  tiles to fill a row, because that would reintroduce size jumps.
-- Dragging updates the grid continuously, without detents for column counts.
-  Show the nearest whole % in the field, and commit that whole percentage on
-  pointer release. Typing commits on Enter or blur, rounds to step 1, and clamps
-  to the range; Esc cancels the typed change. The slider follows the committed
-  field value. These changes never affect output rendering.
-- Use the existing 02 delayed write rule while dragging. The old remembered
-  `columns` value is superseded, not treated as a percentage. A missing new
-  field uses 100%; unknown fields remain preserved (02).
+- 100%에서 썸네일 너비는 240 CSS px입니다. 백분율에 비례해 너비가 바뀌며
+  사이드바나 창 크기를 바꿔도 썸네일 너비는 유지됩니다. 진행 격자는
+  `layout.normal.thumbnailScalePercent`에 백분율 하나를 저장합니다. 필드가
+  없으면 이전 좁은 창 값을 읽고, 그다음 이전 넓은 창 값을 읽습니다.
+- 고정 너비 타일을 행당 적어도 하나씩, 최대한 많이 배치하세요. 16:9 그림과 토큰
+  격차를 유지합니다. 행은 필요할 때 래핑됩니다. 행을 채우기 위해 타일을 늘리지
+  마십시오. 그렇게 하면 크기 점프가 다시 발생하기 때문입니다.
+- 드래그하면 열 수에 대한 멈춤 없이 격자가 지속적으로 업데이트됩니다. 필드에
+  가장 가까운 전체 %를 표시하고 포인터를 놓을 때 해당 전체 백분율을 커밋합니다.
+  Enter 또는 흐림에 대한 입력 커밋, 1단계로 반올림 및 범위 고정; Esc는 입력된
+  변경 사항을 취소합니다. 슬라이더는 커밋된 필드 값을 따릅니다. 이러한 변경
+  사항은 출력 렌더링에 영향을 주지 않습니다.
+- 드래그하는 동안 기존 02 지연 쓰기 규칙을 사용합니다. 이전에 기억된 `columns`
+  값은 백분율로 처리되지 않고 대체됩니다. 누락된 새 필드는 100%를 사용합니다. 알
+  수 없는 필드는 그대로 유지됩니다(02).
 
-### UI zoom and layout recovery
+### UI 확대/축소 및 배치 복원
 
-UI zoom is decided; the range, step, and storage above are proposals. Zoom
-scales text, controls, and spacing together in the main and 환경설정 windows. It
-applies after Windows display scaling. Output windows retain native resolution,
-and preview content keeps its output proportions. Changing zoom doesn't edit
-테마 or the thumbnail percentage.
+UI 줌이 결정됩니다. 위의 범위, 단계 및 저장 공간은 제안 사항입니다. 확대/축소는
+기본 및 환경설정 창에서 텍스트, 컨트롤 및 간격을 함께 조정합니다. Windows
+디스플레이 스케일링 이후에 적용됩니다. 출력 창은 기본 해상도를 유지하고 미리보기
+콘텐츠는 출력 비율을 유지합니다. 확대/축소를 변경해도 테마 또는 축소판 비율은
+편집되지 않습니다.
 
-- The 보기 menu adds 화면 확대, 화면 축소, and 화면 확대 기본값 (Ctrl +, Ctrl -,
-  Ctrl 0). Commands and the 일반 field share one value. Clamp at 100% and 200%;
-  reset sets 100% even if the zoom commands are at their limits. Missing or
-  invalid stored values use the default as in 02.
-- Compute size classes from the effective CSS viewport after zoom. Apply the
-  existing narrow-window rules first. If the workspace still cannot fit, allow
-  scrolling to reach its controls instead of clipping them. Dialog width/height
-  limits use that viewport. Zoom recovery keys still work with a menu or dialog
-  open (focus precedence).
-- 보기 > 화면 배치 기본값 (`ui.resetLayout`, no default key) is a proposal
-  pending confirmation (M2 check 1 row 10). Ask "화면 배치를 기본값으로
-  되돌리시겠습니까?" with 취소 and 초기화. Esc or 취소 changes nothing. Enter or
-  초기화 applies and saves the following reset together:
-  - Main window: leave maximized state, use a proposed 1280 x 720 DIP size,
-    centered in the current monitor's work area and constrained to that area.
-  - Set UI zoom to 100%. Restore default column widths in every size class from
-    the design system: left/right 220/360, 280/480, 320/560 CSS px.
-  - Set the thumbnail size to 100%. Re-evaluate the size class after the window
-    and zoom reset, then fit the widths using the existing center-column minimum
-    rule. Other remembered selections and panel states stay as they were. Save
-    through the data store, the only `app.json` writer (`docs/TECH.md`,
-    "Storage").
-- The reset affects only the control window layout. It keeps live content,
-  output toggles and output-window bounds, screen assignments, 테마, services,
-  and preferences. Opening or accepting it never clears or re-triggers a slide.
-  No ProPresenter source for this interface reset was found in the checked S1,
-  S4, and S21; don't equate it with a 테마 or screen-geometry reset.
+- 보기 메뉴에는 화면 확대, 화면 축소 및 화면 확대 기본값(Ctrl +, Ctrl -, Ctrl
+  0)가 추가됩니다. 명령과 일반 필드는 하나의 값을 공유합니다. 100% 및 200%에서
+  클램프; 재설정은 확대/축소 명령이 한계에 도달한 경우에도 100%를 설정합니다.
+  누락되거나 유효하지 않은 저장된 값은 02에서와 같이 기본값을 사용합니다.
+- 확대/축소 후 효과적인 CSS 기준의 보이는 영역에서 크기 구간을 계산합니다.
+  기존의 좁은 창 규칙을 먼저 적용합니다. 작업 공간이 여전히 맞지 않으면 컨트롤을
+  자르는 대신 스크롤하여 해당 컨트롤에 도달하도록 허용하십시오. 대화 상자
+  너비/높이 제한은 해당 보이는 영역를 사용합니다. 확대/축소 복구 키는 메뉴나
+  대화 상자가 열린 상태에서도 계속 작동합니다(포커스 우선순위).
+- 보기 > 화면 배치 기본값(`ui.resetLayout`, 기본 키 없음)는 확인 보류 중인
+  제안입니다(M2 확인 1 행 10). "화면 배치를 기본값으로 되돌리시겠습니까?"라고
+  물어봅니다. 취소 및 초기화로. Esc 또는 취소는 아무것도 변경하지 않습니다.
+  Enter 또는 초기화는 다음 재설정을 함께 적용하고 저장합니다.
+  - 기본 창: 최대화된 상태를 그대로 두고 제안된 1280 x 720 DIP 크기를 사용하여
+    현재 모니터 작업 영역의 중앙에 위치하며 해당 영역으로 제한됩니다.
+  - UI 줌을 100%로 설정합니다. 디자인 시스템의 모든 크기 구간에서 기본 열 너비를
+    복원합니다(왼쪽/오른쪽 220/360, 280/480, 320/560 CSS px).
+  - 썸네일 크기를 100%로 설정합니다. 창 크기와 배율을 초기화한 뒤 크기 구간을
+    다시 판정하고 기존 가운데 열 최소 너비 규칙으로 각 열의 너비를 맞춥니다.
+    기억해 둔 다른 선택과 패널 상태는 그대로 둡니다. `app.json`에 쓸 수 있는
+    유일한 모듈인 데이터 저장소로 저장합니다(`docs/TECH.md`의 "저장소").
+- 재설정은 조작 창 레이아웃에만 영향을 미칩니다. 출력 중인 콘텐츠, 출력 토글 및
+  출력 창 경계, 화면 할당, 테마, 예배 및 기본 설정을 유지합니다. 열거나 수락해도
+  슬라이드가 지워지거나 다시 트리거되지 않습니다. 확인된 S1, S4 및 S21에서는 이
+  인터페이스 재설정에 대한 ProPresenter 소스를 찾을 수 없습니다. 테마 또는 화면
+  기하학 재설정과 동일시하지 마십시오.
 
-### Remembered state (not settings)
+### 기억하는 상태(설정 제외)
 
-The app remembers these without a settings row. They live in `app.json`
-(proposal, extends 02):
+앱은 설정 행 없이 이를 기억합니다. 이 키는 `app.json`에 살고 있습니다 (제안, 02
+확장):
 
-- Main window position, size, and maximized state.
-- The position and size of each window-method output window.
-- The 환경설정 window size and its last page.
-- Column widths per size class and one slide thumbnail size percentage (04;
-  replaces 02's thumbnail column count). UI zoom is an explicit setting, stored
-  locally alongside them, not an implicit remembered value.
-- The large preview screen, the shared media bin state, the 매크로 view and
-  collection (Kept, 02).
-- The last 진행 도구 tab, and the collapsed left column in narrow windows (04).
-- The last service (Kept, 02), recent Bible passages (Kept, `bible.json`).
-- The last text import options (see 가져오기).
+- 기본 창 위치, 크기 및 최대화된 상태입니다.
+- 각 창 메서드 출력 창의 위치와 크기입니다.
+- 환경설정 창 크기 및 마지막 페이지입니다.
+- 크기 구간별 열 너비와 슬라이드 썸네일 크기 백분율 하나를 저장합니다(04, 02의
+  썸네일 열 수를 대체). UI 확대/축소는 암묵적으로 기억하는 값과 별개인 명시적
+  설정으로, 값들과 함께 로컬에 저장합니다.
+- 대형 미리보기 화면, 공유 미디어 보관함 상태, 매크로 보기 및 모음(Kept, 02).
+- 마지막 진행 도구 탭과 좁은 창의 접힌 왼쪽 열(04).
+- 마지막 예배(Kept, 02), 최근 성경구절(Kept, `bible.json`).
+- 마지막 텍스트 가져오기 옵션(가져오기 참조)
 
-### Fixed behaviors
+### 고정 동작
 
-These stay fixed, with no setting, because a fixed behavior is safer during a
-service or because no operator needs another behavior.
+예배 중에 고정된 동작이 더 안전하거나 운영자에 다른 동작이 필요하지 않기 때문에
+설정 없이 고정된 상태로 유지됩니다.
 
-| Behavior                                                                                                                                                                                                                      | Reason                                                                                                                                                                                                                           | Source                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| A click outputs at once, with no confirmation and no cue mode.                                                                                                                                                                | Decided.                                                                                                                                                                                                                         | 01, product log version 61                     |
-| F1 to F7 toggle standby or clear layers even with a dialog open or in a text field.                                                                                                                                           | Output controls keep their priority.                                                                                                                                                                                             | 03, `ClearButton` README                       |
-| While any output is on, Windows doesn't put the display or the system to sleep, and the screen saver doesn't start.                                                                                                           | Replaces the 절전 막기 switches in `Prefs` and `Screens`. No service is better with sleep allowed.                                                                                                                               | 08                                             |
-| The mouse cursor stays visible over every output window, including when 항상 위 is on.                                                                                                                                        | Decided; output windows also accept clicks (03).                                                                                                                                                                                 | 03                                             |
-| Output windows never show dialogs, menus, tooltips, or notifications.                                                                                                                                                         | Decided.                                                                                                                                                                                                                         | 03, 08                                         |
-| Songs, services, 템플릿, and settings save on every change. No interval.                                                                                                                                                      | Replaces the `Prefs` autosave interval (README open question 2).                                                                                                                                                                 | 02                                             |
-| The output state recovery dialog opens after every crash.                                                                                                                                                                     | Decided.                                                                                                                                                                                                                         | 08                                             |
-| The app never needs the network, sends nothing out, and has no telemetry.                                                                                                                                                     | Decided.                                                                                                                                                                                                                         | `docs/TECH.md`                                 |
-| Launch checks offer a notice only. A manual update requires confirmation, warns if outputs are on, and restores them after restart (01, "App updates").                                                                       | Decided.                                                                                                                                                                                                                         | `docs/TECH.md`, 08                             |
-| Automatic backup runs once a day at launch, never while an output is on.                                                                                                                                                      | Decided.                                                                                                                                                                                                                         | 02, 08                                         |
-| Quitting (Ctrl Q, Alt F4, the close button) while any output is on asks: "화면 출력이 켜져 있습니다. 종료하시겠습니까?" with 취소 and 종료.                                                                                   | Quitting can't be undone (design principle 6). OBS warns about active outputs on exit as a setting (S11); here it's always on.                                                                                                   | Proposal                                       |
-| Live commands ignore key repeat.                                                                                                                                                                                              | Holding a key must not run through a song.                                                                                                                                                                                       | Proposal                                       |
-| The app opens in the 진행 workspace with the last service.                                                                                                                                                                    | Decided.                                                                                                                                                                                                                         | 01, 04                                         |
-| Text that overflows shrinks to fit. A 슬라이드 never splits.                                                                                                                                                                  | ProPresenter offers four scaling modes (S4 p. 65); one predictable rule is enough for lyrics.                                                                                                                                    | 03                                             |
-| A missing font falls back to the bundled Pretendard.                                                                                                                                                                          | See "Fonts".                                                                                                                                                                                                                     | Proposal                                       |
-| Deleting a song, service, 템플릿 or media item takes it out of its list at once; 실행 취소 brings it back. Its file goes to the Windows Recycle Bin when the app closes, or at the next launch after a run that didn't close. | One rule for every kind. Recovery copies cover overwrites (02), not deletes; the Recycle Bin gives a way back after the app closed.                                                                                              | Decided                                        |
-| After the operator relinks one missing media file, the app looks for the other missing files from the same old folder in the new folder and relinks the ones it finds.                                                        | A moved media drive breaks many files at once. ProPresenter has a Search Paths setting for this (S4 p. 190); doing it automatically needs no row.                                                                                | Proposal (refines 08)                          |
-| F2 runs 모두 지우기.                                                                                                                                                                                                          | It follows the 지우기 row.                                                                                                                                                                                                       | Decided                                        |
-| The app suppresses Electron's default application menu and routes only the specified keys through its own command registry.                                                                                                   | Electron creates a default menu when an app sets none (S17). Reload, developer tools, and full screen keys stay unassigned. UI zoom uses the explicit ui.zoom commands and local value above, never implicit output-window zoom. | Proposal; UI zoom decided in M2 check 1 row 11 |
-| One instance of the app runs at a time.                                                                                                                                                                                       | Decided (proposal in 01).                                                                                                                                                                                                        | 01                                             |
-| Output windows aim for 60 fps.                                                                                                                                                                                                | Decided.                                                                                                                                                                                                                         | `docs/TECH.md`                                 |
-| Notifications follow 08 (where, how long, how many).                                                                                                                                                                          | Decided.                                                                                                                                                                                                                         | 08                                             |
+| 행동                                                                                                                                                                                            | 이유                                                                                                                                                                                                                                                 | 출처                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 확인 및 큐 모드 없이 클릭이 한 번에 출력됩니다.                                                                                                                                                 | 결정했다.                                                                                                                                                                                                                                            | 01, 제품 로그 버전 61                                |
+| 대화 상자가 열려 있거나 텍스트 필드에 포커스가 있어도 F1~F7로 대기 화면이나 레이어 지우기를 전환합니다.                                                                                         | 출력 조작이 우선순위를 유지합니다.                                                                                                                                                                                                                   | 03, `ClearButton` 읽어보기                           |
+| 출력이 켜져 있는 동안 Windows는 디스플레이나 시스템을 절전 모드로 전환하지 않으며 화면 보호기가 시작되지 않습니다.                                                                              | `Prefs` 및 `Screens`의 절전 막기 스위치를 교체합니다. 수면이 허용되면 더 좋은 예배는 없습니다.                                                                                                                                                       | 08                                                   |
+| 항상 위가 켜져 있을 때를 포함하여 모든 출력 창 위에 마우스 커서가 계속 표시됩니다.                                                                                                              | 결정했다; 출력 창은 클릭(03)도 허용합니다.                                                                                                                                                                                                           | 03                                                   |
+| 출력 창은 대화 상자, 메뉴, 도구 설명 또는 알림을 표시하지 않습니다.                                                                                                                             | 결정했다.                                                                                                                                                                                                                                            | 03, 08                                               |
+| 곡, 예배, 템플릿 및 설정은 모든 변경 사항에 저장됩니다. 간격이 없습니다.                                                                                                                        | `Prefs` 자동 저장 간격을 대체합니다(README 미결 사항 2).                                                                                                                                                                                             | 02                                                   |
+| 충돌이 발생할 때마다 출력 상태 복구 대화 상자가 열립니다.                                                                                                                                       | 결정했다.                                                                                                                                                                                                                                            | 08                                                   |
+| 앱에는 네트워크가 필요하지 않으며, 아무 것도 전송하지 않으며, 원격 측정 기능도 없습니다.                                                                                                        | 결정했다.                                                                                                                                                                                                                                            | `docs/TECH.md`                                       |
+| 실행 확인은 알림만 제공합니다. 수동 업데이트에는 확인이 필요하고, 출력이 켜져 있으면 경고하고, 다시 시작한 후 복원합니다(01, "앱 업데이트").                                                    | 결정했다.                                                                                                                                                                                                                                            | `docs/TECH.md`, 08                                   |
+| 자동 백업은 시작 시 하루에 한 번 실행되며 출력이 켜져 있는 동안에는 실행되지 않습니다.                                                                                                          | 결정했다.                                                                                                                                                                                                                                            | 02, 08                                               |
+| 출력이 켜져 있는 동안 종료(Ctrl Q, Alt F4, 닫기 버튼)하면 "화면 출력이 켜져 있습니다. 종료하시겠습니까?"라고 묻습니다. 취소 및 종료를 사용합니다.                                               | 종료는 취소할 수 없습니다(설계 원칙 6). OBS는 설정(S11)으로 종료 시 활성 출력에 대해 경고합니다. 여기는 항상 켜져 있어요.                                                                                                                            | 제안                                                 |
+| 출력 명령은 키 반복을 무시합니다.                                                                                                                                                               | 키를 잡고 곡을 따라가면 안 됩니다.                                                                                                                                                                                                                   | 제안                                                 |
+| 앱은 마지막 예배가 포함된 진행 작업 공간에서 열립니다.                                                                                                                                          | 결정했다.                                                                                                                                                                                                                                            | 01, 04                                               |
+| 넘친 텍스트는 크기에 맞게 축소됩니다. 슬라이드는 절대 분할되지 않습니다.                                                                                                                        | ProPresenter는 4가지 스케일링 모드(S4 p. 65)를 제공합니다. 가사에는 하나의 예측 가능한 규칙이면 충분합니다.                                                                                                                                          | 03                                                   |
+| 누락된 글꼴은 번들로 제공되는 Pretendard로 대체됩니다.                                                                                                                                          | "글꼴"을 참조합니다.                                                                                                                                                                                                                                 | 제안                                                 |
+| 곡, 예배, 템플릿 또는 미디어 항목을 삭제하면 목록에서 즉시 제거됩니다. 실행 취소가 다시 가져왔습니다. 해당 파일은 앱이 닫히거나 닫히지 않은 실행 후 다음 실행 시 Windows 휴지통으로 이동됩니다. | 모든 종류에 하나의 규칙이 있습니다. 복구 복사본은 삭제가 아닌 덮어쓰기(02)입니다. 휴지통은 앱이 닫힌 후 다시 돌아갈 수 있는 방법을 제공합니다.                                                                                                       | 결정                                                 |
+| 운영자가 하나의 누락된 미디어 파일을 다시 연결한 후 앱은 새 폴더의 동일한 이전 폴더에서 누락된 다른 파일을 찾아 찾은 파일을 다시 연결합니다.                                                    | 이동된 미디어 드라이브는 한 번에 많은 파일을 손상시킵니다. ProPresenter에는 이에 대한 검색 경로 설정이 있습니다(S4 p. 190). 자동으로 행이 필요하지 않습니다.                                                                                         | 제안(08 개선)                                        |
+| F2는 모두 지우기를 실행합니다.                                                                                                                                                                  | 지우기 버튼 줄의 순서를 따릅니다.                                                                                                                                                                                                                    | 결정                                                 |
+| 앱은 Electron의 기본 애플리케이션 메뉴를 억제하고 자체 명령 레지스트리를 통해 지정된 키만 라우팅합니다.                                                                                         | Electron는 앱이 없음을 설정하면 기본 메뉴를 생성합니다(S17). 새로고침, 개발자 도구 및 전체 화면 키는 할당되지 않은 상태로 유지됩니다. UI 확대/축소는 명시적인 ui.zoom 명령과 위의 로컬 값을 사용하며 암시적인 출력 창 확대/축소는 사용하지 않습니다. | 제안; UI 확대/축소는 M2 확인 1 행 11에서 결정됩니다. |
+| 한 번에 하나의 앱 인스턴스가 실행됩니다.                                                                                                                                                        | 결정했습니다(01의 제안).                                                                                                                                                                                                                             | 01                                                   |
+| 출력 창은 60 fps를 목표로 합니다.                                                                                                                                                               | 결정했다.                                                                                                                                                                                                                                            | `docs/TECH.md`                                       |
+| 알림은 08(어디서, 얼마나 오래, 얼마나 많이)를 따릅니다.                                                                                                                                         | 결정했다.                                                                                                                                                                                                                                            | 08                                                   |
 
-### Rejected candidates
+### 채택하지 않은 후보
 
-Settings considered and left out, with the reason.
+설정을 고려하고 생략했습니다(이유 포함).
 
-| Candidate                                                     | Seen in                                      | Reason                                                                                                                                                       |
-| ------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 자동 저장 간격 (autosave interval)                            | `Prefs`                                      | The app saves on every change (02).                                                                                                                          |
-| 오류 보고, 사용 통계 보내기 (crash reports, analytics)        | `Prefs`, PP General (S4 p. 170)              | No server. Crash records stay on this computer (`docs/TECH.md`).                                                                                             |
-| 출력 중 절전 막기 (checkbox)                                  | `Prefs`, `Screens`                           | Fixed on.                                                                                                                                                    |
-| 시작할 때 (on launch select)                                  | `Prefs`                                      | One option. Fixed: open the last service.                                                                                                                    |
-| 출력 창 항상 위, 화면 연결이 끊기면 in 환경설정               | `Prefs`                                      | Per screen in 화면 설정. As defaults for new screens they changed nothing that already existed, so the rows are gone.                                        |
-| 출력 창 커서 숨기기                                           | OBS (S11)                                    | Fixed on.                                                                                                                                                    |
-| 성능 통계 출력 화면에 표시 (performance statistics on screen) | PP Screens (S4 p. 172)                       | The status bar shows the frame rate. Output windows never show UI.                                                                                           |
-| 배경색 무시 (ignore background colors)                        | PP Screens (S4 p. 172)                       | 슬라이드 have no background colors here.                                                                                                                     |
-| Keynote and PowerPoint screens                                | PP Screens (S4 p. 172)                       | Not applicable.                                                                                                                                              |
-| House of Worship integrations                                 | PP General (S4 p. 170)                       | One church; every feature is for worship.                                                                                                                    |
-| 로고 and Clear to Logo                                        | PP General (S4 pp. 170 to 171)               | A 그래픽 with the logo image does this, from 빠른 실행 or a 매크로 (04, 07).                                                                                 |
-| 저작권 표시 (copyright display)                               | PP General and Copyright Display (S4 p. 152) | Song files have no copyright fields. A later decision with the song format.                                                                                  |
-| 동기화 (sync)                                                 | PP Sync (S4 p. 182)                          | One computer. Backups cover copies.                                                                                                                          |
-| Resi, Planning Center, SongSelect                             | PP Resi and Services (S4 pp. 184 to 186)     | No outside services. OBS streams.                                                                                                                            |
-| 오디오 채널 수, 라우팅, 지연, 마스터 음량                     | PP Audio (S4 pp. 187 to 188)                 | The mixer does this. Lip sync doesn't apply without cameras.                                                                                                 |
-| Alt-click to cue video                                        | PP Advanced (S4 p. 189)                      | No cue mode (01).                                                                                                                                            |
-| Foreground media behavior toward the audio layer              | PP Advanced (S4 p. 189)                      | Later. In version 1 a 매크로 does it (오디오 페이드 아웃 plus 배경 미디어). It adds pause and resume rules across clears and undo that need their own tests. |
-| 미디어 검색 경로 (search paths)                               | PP Advanced (S4 p. 190)                      | Later. Version 1 relinks by folder automatically (see "Fixed behaviors").                                                                                    |
-| 테마 (light or dark)                                          | OBS Appearance (S11)                         | One dark theme for a dark room (design system).                                                                                                              |
-| UI 글꼴 종류 and independent font-size overrides              | OBS Appearance font size (S11)               | Keep the design-system font and relative type scale. Whole-UI zoom is now included (M2 check 1 row 11), so text and control sizes grow together.             |
-| 프로세스 우선순위 (process priority)                          | OBS Advanced (S11)                           | Outputs run in their own processes (`docs/TECH.md`). A higher priority would hide performance problems instead of fixing them.                               |
-| 전역 단축키 (shortcuts while the app isn't focused)           | OBS Hotkey Focus Behavior (S11)              | Later (연결 page). In version 1 it would take keys from OBS on the same computer.                                                                            |
-| 슬라이드 번호로 가기 (number plus Enter)                      | EW (S9)                                      | Digits are slide hot keys. Digits identify source slides.                                                                                                    |
-| 다중 레이어 지우기 (Clear Groups)                             | PP (S3, S7)                                  | Decided out of version 1 (07).                                                                                                                               |
-| 슬라이드 축소판 배경색 (thumbnail background color)           | PP Grid view settings (S4 p. 12)             | Thumbnails show only the lines (04).                                                                                                                         |
-| 대체 글꼴 선택 (fallback font choice)                         | None                                         | Pretendard is always bundled.                                                                                                                                |
-| 대소문자, 오른쪽 정렬 (capitalization, right alignment)       | PP text tab (S4 p. 64)                       | Korean lyrics don't use case, and lyrics aren't right-aligned.                                                                                               |
-| Copy and paste text style                                     | PP (S1)                                      | The 테마 holds the formatting; there is nothing to copy between 슬라이드.                                                                                    |
-| Import and export of shortcuts                                | None                                         | The automatic backup copies the settings folder.                                                                                                             |
+| 후보자                                           | 에서 본                               | 이유                                                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 자동 저장 간격(자동 저장 간격)                   | `Prefs`                               | 앱은 모든 변경 사항을 저장합니다(02).                                                                                                                            |
+| 오류 보고, 사용 통계 보내기(충돌 보고서, 분석)   | `Prefs`, PP 일반(S4 p. 170)           | 서버가 없습니다. 충돌 기록은 이 컴퓨터(`docs/TECH.md`)에 유지됩니다.                                                                                             |
+| 출력 중 절전 막기(체크박스)                      | `Prefs`, `Screens`                    | 고정되었습니다.                                                                                                                                                  |
+| 시작할 때(출시 시 선택)                          | `Prefs`                               | 하나의 옵션. 수정됨: 마지막 예배를 엽니다.                                                                                                                       |
+| 환경설정의 출력 창 항상 위, 화면 연결이 끊기면   | `Prefs`                               | 화면 설정의 화면당. 새 화면의 기본값으로 이미 존재하는 것은 아무것도 변경되지 않았으므로 행이 사라졌습니다.                                                      |
+| 출력 창 커서 숨기기                              | OBS (S11)                             | 고정되었습니다.                                                                                                                                                  |
+| 성능 통계 출력 화면에 표시(화면의 성능 통계)     | PP 스크린(S4 p. 172)                  | 상태 표시줄에는 프레임 속도가 표시됩니다. 출력 창은 UI를 표시하지 않습니다.                                                                                      |
+| 배경색 무시(배경색 무시)                         | PP 스크린(S4 p. 172)                  | 슬라이드에는 여기에 배경색이 없습니다.                                                                                                                           |
+| 기조연설 및 PowerPoint 화면                      | PP 스크린(S4 p. 172)                  | 해당되지 않습니다.                                                                                                                                               |
+| House of Worship 통합                            | PP 일반(S4 페이지 170)                | 하나의 교회; 모든 기능은 예배를 위한 것입니다.                                                                                                                   |
+| 로고 및 로고 지우기                              | PP 일반(S4 pp. 170~171)               | 로고 이미지가 있는 그래픽은 빠른 실행 또는 매크로(04, 07)에서 이 작업을 수행합니다.                                                                              |
+| 저작권 표시(저작권 표시)                         | PP 일반 및 저작권 표시(S4 p. 152)     | 곡 파일에는 저작권 필드가 없습니다. 곡 형식에 대한 추후 결정.                                                                                                    |
+| 동기화(동기화)                                   | PP 동기화(S4 p. 182)                  | 컴퓨터 한 대. 백업 표지 사본.                                                                                                                                    |
+| Resi, Planning Center, SongSelect                | PP의 Resi 및 Services(S4 pp. 184~186) | 외부 서비스 연동을 제공하지 않습니다. OBS가 스트리밍합니다.                                                                                                      |
+| 오디오 채널 수, 라우팅, 지연, 마스터 음량        | PP 오디오(S4 페이지 187~188)          | 믹서가 이런 역할을 합니다. 카메라 없이는 립싱크가 적용되지 않습니다.                                                                                             |
+| Alt-비디오 신호를 보려면 클릭하세요.             | PP 고급(S4 페이지 189)                | 큐 모드가 없습니다(01).                                                                                                                                          |
+| 오디오 레이어에 대한 전경 미디어 동작            | PP 고급(S4 페이지 189)                | 나중에. 버전 1에서는 매크로가 이를 수행합니다(오디오 페이드 아웃 + 배경 미디어). 자체 테스트가 필요한 지우기 및 실행 취소에 일시 중지 및 재개 규칙을 추가합니다. |
+| 미디어 검색 경로(검색 경로)                      | PP 고급(S4 페이지 190)                | 나중에. 버전 1은 폴더별로 자동으로 다시 연결됩니다("수정된 동작" 참조).                                                                                          |
+| 테마(밝음 또는 어두움)                           | OBS 외관 (S11)                        | 암실용 어두운 테마 1개(디자인 시스템)                                                                                                                            |
+| UI 글꼴 종류 및 독립적인 글꼴 크기 재정의        | OBS 외관 글꼴 크기 (S11)              | 디자인 시스템 글꼴과 상대 유형 배율을 유지합니다. 이제 전체 UI 확대/축소가 포함되어(M2 확인 1 행 11) 텍스트와 컨트롤 크기가 함께 커집니다.                       |
+| 프로세스 우선순위(프로세스 우선순위)             | OBS 고급 (S11)                        | 출력은 자체 프로세스(`docs/TECH.md`)에서 실행됩니다. 우선순위가 높을수록 성능 문제를 해결하는 대신 숨겨집니다.                                                   |
+| 전역 단축키 (앱이 포커스되지 않은 동안의 단축키) | OBS 핫키 초점 동작(S11)               | 나중에 (연결 페이지). 1 버전에서는 동일한 컴퓨터의 OBS에서 키를 가져옵니다.                                                                                      |
+| 슬라이드 번호로 가기(숫자 + Enter)               | EW (S9)                               | 숫자는 슬라이드 단축키입니다. 숫자는 원본 슬라이드를 식별합니다.                                                                                                 |
+| 다중 레이어 지우기(그룹 지우기)                  | PP(S3, S7)                            | 버전 1(07)로 결정되었습니다.                                                                                                                                     |
+| 슬라이드 축소판 배경색(썸네일 배경색)            | PP 격자 보기 설정(S4 p. 12)           | 축소판에는 선(04)만 표시됩니다.                                                                                                                                  |
+| 대체 글꼴 선택(대체 글꼴 선택)                   | 없음                                  | Pretendard는 항상 번들로 제공됩니다.                                                                                                                             |
+| 대소문자, 오른쪽 정렬(대문자, 오른쪽 정렬)       | PP 텍스트 탭(S4 p. 64)                | 한국어 가사는 대소문자를 사용하지 않으며, 가사가 오른쪽 정렬되지 않습니다.                                                                                       |
+| 텍스트 스타일 복사 및 붙여넣기                   | PP(S1)                                | 테마는 형식을 유지합니다. 슬라이드 사이에는 복사할 것이 없습니다.                                                                                                |
+| 단축키 가져오기 및 내보내기                      | 없음                                  | 자동 백업은 설정 폴더를 복사합니다.                                                                                                                              |
 
-## Storage changes for 02
+## 02의 저장 방식 변경 사항
 
-If the user accepts this proposal, 02 changes like this:
+사용자가 이 제안을 수락하면 02는 다음과 같이 변경됩니다.
 
-| File                 | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preferences.json`   | Add `general.launchAtLogin`, `show.atLastSlide`, `show.dimPastItems`, `show.audio.transitionSeconds`, `show.audio.fadeOutSeconds`, `bible.defaults.reference`, `import.txt.perSlide.*`, `import.txt.symbol`, `media.defaults.{end, fit, audio}`, `media.audioOutput`, `media.previewOutput`. Rename `bible.verseNumbers` to `bible.defaults.verseNumbers`. Nothing reads or writes `language`, `onLaunch`, `previewFps`, `hardwareAcceleration`, `preventSleep`, `alwaysOnTop`, `onDisconnect`, `show.showClearUndoButton`, or `bible.maxLines`, so none of them is stored; remove `bible.sourcePosition`. |
-| `shortcuts.json`     | Bindings store `{ code, mods }` instead of display names.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `*.llsong`           | Grouped source slides store optional physical `groups[].slides[].hotKey`, unique within the song (02).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `timers.json`        | Add `.overrun` (Boolean, default true).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `screens.json`       | Remove `.preventSleep`. `.alwaysOnTop` defaults to false for every method (03).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `app.json`           | Add `uiZoomPercent` (100 to 200, step 10, default 100) and `layout.normal.thumbnailScalePercent` (50 to 200, whole %, default 100), replacing thumbnail column count; preserve unknown fields. Add the window bounds/states listed in "Remembered state". `backupPath` gets a default. The data store is the only writer.                                                                                                                                                                                                                                                                                  |
-| Bible passage object | `reference` adds `"last"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 파일               | 변경                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preferences.json` | `general.launchAtLogin`, `show.atLastSlide`, `show.dimPastItems`, `show.audio.transitionSeconds`, `show.audio.fadeOutSeconds`, `bible.defaults.reference`, `import.txt.perSlide.*`, `import.txt.symbol`, `media.defaults.{end, fit, audio}`, `media.audioOutput`, `media.previewOutput`를 추가합니다. `bible.verseNumbers`의 이름을 `bible.defaults.verseNumbers`로 바꿉니다. `language`, `onLaunch`, `previewFps`, `hardwareAcceleration`, `preventSleep`, `alwaysOnTop`, `onDisconnect`, `show.showClearUndoButton` 또는 `bible.maxLines`를 읽거나 쓸 수 없으므로 이들 중 어느 것도 저장되지 않습니다. `bible.sourcePosition`를 제거합니다. |
+| `shortcuts.json`   | 바인딩은 표시 이름 대신 `{ code, mods }`를 저장합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `*.llsong`         | 그룹화된 원본 슬라이드는 곡 내에서 고유한 선택적 물리적 `groups[].slides[].hotKey`를 저장합니다(02).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `timers.json`      | `.overrun`를 추가합니다(부울, 기본값은 true).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `screens.json`     | `.preventSleep`를 제거합니다. `.alwaysOnTop`는 모든 방법(03)에 대해 기본값이 false입니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `app.json`         | 썸네일 열 수를 `uiZoomPercent`(100~200, 간격 10, 기본값 100)와 `layout.normal.thumbnailScalePercent`(50~200, 정수 %, 기본값 100)로 대체합니다. 알 수 없는 필드는 보존합니다. "기억하는 상태"에 나열된 창 경계와 상태를 추가합니다. `backupPath`에 기본값을 지정합니다. 쓰기는 데이터 저장소에서만 수행합니다.                                                                                                                                                                                                                                                                                                                                 |
+| 성경 구절 개체     | `reference`는 `"last"`를 추가합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-Because version 1 hasn't shipped, these are changes to the version 1 schema, not
-migrations.
+버전 1가 출시되지 않았기 때문에 이는 마이그레이션이 아닌 버전 1 스키마에 대한
+변경 사항입니다.
 
-## What this proposal would replace
+## 제안으로 대체하는 항목
 
-| Place                                                                  | What changes                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 06 "환경설정 window": the page list                                    | Pages are 일반, 출력, 예배 순서, 저장, 이름표, 미디어, 성경, 단축키, 정보 (업데이트 waits); 진행 and 가져오기 are gone (built November 8).                                                                                                                                 |
-| 06 "환경설정 window": 일반 언어, 시작할 때, 자동 저장, 복구 사본, 보고 | Language waits, 시작할 때 becomes fixed, 자동 저장 and 보고 are rejected, 복구 사본 moves to 저장 as 이전 판 > 파일마다.                                                                                                                                                   |
-| 06 "환경설정 window": 출력 안정성 row                                  | Removed (fixed prevent sleep; per-screen values in 화면 설정).                                                                                                                                                                                                             |
-| 06 "환경설정 window": 라이브러리 위치 곡                               | Becomes 저장 > 폴더 > 곡.                                                                                                                                                                                                                                                  |
-| 06 "환경설정 window": 성경 표시 rows                                   | Become defaults for new passages; 출처 위치 moves into the 테마 (12).                                                                                                                                                                                                      |
-| 06 "환경설정 window": 업데이트 page                                    | Becomes the 정보 page.                                                                                                                                                                                                                                                     |
-| 06 "Screen properties": 절전 막기                                      | Removed.                                                                                                                                                                                                                                                                   |
-| 06 "Shortcuts": "Where shortcuts work" and "Default shortcuts"         | Replaced by "Shortcut system" in this file (decided 2026-10-25).                                                                                                                                                                                                           |
-| 04 "Keyboard" and "Keyboard summary for 진행"                          | Decided: add Page Down and Page Up, 다음 항목, and the rule for → when another item is open; ← → and Space in the 슬라이드 grid go to the live commands (focus precedence rule 5); next on the last 슬라이드 becomes the 진행 setting.                                     |
-| 07 "Keyboard" (매크로 tiles)                                           | Decided: kept, but it applies only to keyboard focus, which a mouse click in 진행 no longer gives (focus precedence).                                                                                                                                                      |
-| `SlideThumbnail` README (design system)                                | In 진행, the grid passes the slide navigation keys to the live commands, including Enter and keypad Enter.                                                                                                                                                                 |
-| Design system component behavior in 진행                               | Decided: a mouse click on a button or tile doesn't move keyboard focus; text fields, the 슬라이드 grid, and the 예배 순서 list still take it.                                                                                                                              |
-| M2 check 1 rows 3, 7 to 11                                             | No 진행 thumbnail focus border; clear undo button optional and hidden by default; no clear Ctrl Z; continuous thumbnail percentage; UI zoom; proposed layout reset confirmation. 01, 03, and 04 carry these overrides; the design-system owner updates its matching rules. |
-| 02 `shortcuts.json`, grouped songs and legacy `labels.json`            | Decided: physical codes for command bindings and source-slide keys. Preserve legacy label metadata; see "Storage" and the October 27 S26 decision.                                                                                                                         |
-| 03 "Transitions"                                                       | Fixed defaults become 환경설정 > 출력 > 전환.                                                                                                                                                                                                                              |
-| 02 "App-wide settings"                                                 | See "Storage changes for 02".                                                                                                                                                                                                                                              |
-| README open questions 2, 12, 14, 19, 24                                | Answered by this proposal (autosave, media copy, output stability defaults, reports and updates, transitions).                                                                                                                                                             |
+| 장소                                                               | 무엇이 바뀌는가                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 06 "환경설정 창": 페이지 목록                                      | 페이지는 일반, 출력, 예배 순서, 저장, 이름표, 미디어, 성경, 단축키, 정보입니다(업데이트 대기). 진행 및 가져오기는 사라졌습니다(8 11월 제작).                                                                                                                               |
+| 06 "환경설정 창": 일반 언어, 시작할 때, 자동 저장, 복구 사본, 보고 | 언어 대기, 시작할 때가 고정되고 자동 저장 및 보고가 거부되고 복구 사본가 이전 판 > 파일마다로 저장로 이동합니다.                                                                                                                                                           |
+| 06 "환경설정 창": 출력 안정성 행                                   | 제거되었습니다(잠자기 방지 수정, 화면 설정의 화면별 값).                                                                                                                                                                                                                   |
+| 06 "환경설정 창": 라이브러리 위치 곡                               | 저장 > 폴더 > 곡이 됩니다.                                                                                                                                                                                                                                                 |
+| 06 "환경설정 창": 성경 표시 행                                     | 새로운 구절의 기본값이 됩니다. 출처 위치는 테마(12)로 이동합니다.                                                                                                                                                                                                          |
+| 06 "환경설정 창": 업데이트 페이지                                  | 정보 페이지가 됩니다.                                                                                                                                                                                                                                                      |
+| 06 "화면 속성": 절전 막기                                          | 삭제되었습니다.                                                                                                                                                                                                                                                            |
+| 06 "단축키": "단축키가 작동하는 위치" 및 "기본 단축키"             | 이 파일에서 "단축키 체계"으로 대체되었습니다(2026-10-25로 결정).                                                                                                                                                                                                           |
+| 04 "키보드" 및 "진행용 키보드 요약"                                | 결정: Page Down 및 Page Up, 다음 항목 및 다른 항목이 열려 있을 때 →에 대한 규칙을 추가합니다. 슬라이드 격자의 ← → 및 Space는 출력 명령으로 이동합니다(포커스 우선순위 규칙 5). 마지막 슬라이드의 다음 항목은 진행 설정이 됩니다.                                           |
+| 07 "키보드"(매크로 타일)                                           | 결정: 유지되지만 진행에서 마우스를 클릭해도 더 이상 제공되지 않는 키보드 포커스에만 적용됩니다(포커스 우선순위).                                                                                                                                                           |
+| `SlideThumbnail` README(디자인 시스템)                             | 진행에서 격자는 슬라이드 탐색 키를 Enter 및 키패드 Enter를 포함한 출력 명령에 전달합니다.                                                                                                                                                                                  |
+| 진행의 디자인 시스템 구성 요소 동작                                | 결정: 버튼이나 타일을 마우스로 클릭해도 키보드 포커스가 이동하지 않습니다. 텍스트 필드, 슬라이드 격자 및 예배 순서 목록은 여전히 이를 사용합니다.                                                                                                                          |
+| M2는 1 행 3, 7부터 11까지 확인합니다.                              | 진행 썸네일 포커스 테두리가 없습니다. 실행 취소 버튼 지우기는 선택이며 기본적으로 숨겨져 있습니다. 명확한 Ctrl Z 없음; 연속 썸네일 비율; UI 줌; 제안된 레이아웃 재설정 확인. 01, 03 및 04는 이러한 재정의를 수행합니다. 디자인 시스템 소유자는 일치 규칙을 업데이트합니다. |
+| 02 `shortcuts.json`, 그룹화된 곡 및 레거시 `labels.json`           | 결정됨: 명령 바인딩 및 원본 슬라이드 키에 대한 물리적 코드. 레거시 이름표 메타데이터를 보존합니다. "스토리지" 및 10월 27 S26 결정을 참조합니다.                                                                                                                            |
+| 03 "전환"                                                          | 고정 기본값은 환경설정 > 출력 > 전환가 됩니다.                                                                                                                                                                                                                             |
+| 02 "앱 전체 설정"                                                  | "02에 대한 스토리지 변경 사항"을 참조합니다.                                                                                                                                                                                                                               |
+| README 미결 사항 2, 12, 14, 19, 24                                 | 이 제안(자동 저장, 미디어 복사, 출력 안정성 기본값, 보고서 및 업데이트, 전환)에 의해 답변되었습니다.                                                                                                                                                                       |
 
-## Follow-up work
+## 후속 작업
 
-- M2 check 1: ui owns matching design-system updates (glossary in a separate
-  terminology commit, 진행 thumbnail focus, continuous slider and % field,
-  optional clear undo button, readable type scale and zoom). Shell adopts the
-  keys, layout reset proposal, and controls; data adds the local fields through
-  its single-writer store. No code or design-system file changes are part of
-  this document request.
+- M2 확인 1: UI는 일치하는 디자인 시스템 업데이트(별도의 용어 커밋의 용어집,
+  진행 썸네일 포커스, 연속 슬라이더 및 % 필드, 선택적 지우기 실행 취소 버튼,
+  읽을 수 있는 유형 배율 및 확대/축소)를 소유합니다. Shell은 키, 레이아웃 재설정
+  제안 및 컨트롤을 채택합니다. data는 단일 작성자 저장소를 통해 로컬 필드를
+  추가합니다. 코드나 디자인 시스템 파일 변경 사항은 이 문서 요청의 일부가
+  아닙니다.
 
-For the shortcut part now, and for the settings part once the user decides:
+현재 단축키 부분과 사용자가 결정한 설정 부분은 다음과 같습니다.
 
-- Boards: see "Boards this proposal needs".
-- Design system (ui): add Page Up, Page Down, Home, End, and Delete to the
-  `KeyCap` key names; change the 진행 grid keys in the `SlideThumbnail` README
-  (focus precedence rule 5); make buttons and tiles in 진행 not take keyboard
-  focus on a mouse click; and give number fields a step (see "Design system
-  note: number field steps").
-- Spec: update 02, 03, 04, and 06 as "What this proposal would replace" says,
-  and move the answered README open questions.
-- Code: the command registry types and the key matcher go in `src/core/`, which
-  data owns (`docs/MILESTONES.md`, "File ownership"). The member who builds
-  shortcuts sends data the shapes first.
+- 보드: "이 제안에 필요한 보드"를 참조합니다.
+- 디자인 시스템(ui): `KeyCap` 키 이름에 Page Up, Page Down, Home, End 및
+  Delete를 추가합니다. `SlideThumbnail` README(포커스 우선순위 규칙 5)에서 진행
+  격자 키를 변경합니다. 진행의 버튼과 타일이 마우스 클릭 시 키보드 포커스를 받지
+  않도록 합니다. 숫자 필드에 단계를 지정합니다("디자인 시스템 참고 사항: 숫자
+  필드 단계" 참조).
+- 사양: "이 제안이 대체할 내용"에 따라 02, 03, 04 및 06를 업데이트하고 답변된
+  README 미결 사항을 이동합니다.
+- 코드: 명령 레지스트리 유형과 키 일치자는 데이터가 소유하는 `src/core/`에
+  들어갑니다(`docs/MILESTONES.md`, "파일 소유권"). 단축키를 만든 멤버가 먼저
+  셰이프에 데이터를 보냅니다.
 
-### Design system note: number field steps
+### 디자인 시스템 참고 사항: 숫자 필드 단계
 
-For the ui member. The `TextField` README says the arrow keys change a number
-field by 1, or by 10 with Shift. That breaks every field with a fractional
-value: the transition and audio seconds in this proposal (0.2 s), and two fields
-that already exist, 줄 간격 of a text element (1.4, 12) and 속도 in the media
-properties (1.0×, 05). Proposed addition to the number variant:
+ui회원님께. `TextField` README에는 화살표 키가 1 또는 Shift를 사용하여 10로 숫자
+필드를 변경한다고 나와 있습니다. 이는 모든 필드를 분수 값으로 구분합니다. 이
+제안의 전환 및 오디오 초(0.2 s)와 이미 존재하는 두 필드인 텍스트 요소의 줄
+간격(1.4, 12) 및 미디어 속성의 속도(1.0×, 05)입니다. 숫자 변형에 제안된 추가
+사항:
 
-- **Step.** A field has a `step` (default 1) and a `largeStep` (default 10 times
-  the step). ↑ and ↓ add or subtract one step, Shift with ↑ or ↓ one large step.
-- **Decimals.** The field shows as many decimals as the step has: step 0.1 shows
-  "0.2", step 0.05 shows "1.40", step 1 shows "10". Tabular numbers and right
-  alignment stay.
-- **Typing.** The field accepts digits, one ".", and a leading "-" when the
-  range allows negatives. When focus leaves, it rounds to the nearest step and
-  then snaps into the range, as the README already says for the range.
-- **No float drift.** Count in whole steps (value divided by step, rounded), so
-  that 0.1 plus 0.2 shows "0.3", never "0.30000000000000004".
-- **Unit.** One short unit outside the field, as today: "초" for seconds. A unit
-  that is part of the value stays attached, such as "%" or "×".
+- **단위.** 필드에는 `step`(기본값 1) 및 `largeStep`(기본값 10에 단계를 곱함)가
+  있습니다. ↑ 및 ↓는 한 단계 더하거나 빼며, Shift는 ↑ 또는 ↓ 한 단계를 더하거나
+  뺍니다.
+- **소수점.** 필드에는 단계에 있는 소수 자릿수만큼 표시됩니다. 0.1단계는 "0.2"를
+  표시하고, 0.05단계는 "1.40"를 표시하고, 1단계는 "10"를 표시합니다. 표 형식의
+  숫자와 오른쪽 정렬이 유지됩니다.
+- **입력.** 이 필드에는 숫자, 하나의 "." 및 범위에서 음수가 허용되는 경우 앞에
+  "-"가 허용됩니다. 초점이 벗어나면 가장 가까운 단계로 반올림한 다음 README에
+  이미 범위에 대해 나와 있듯이 범위에 맞춰집니다.
+- **부동 소수점 드리프트가 없습니다.** 전체 단계에서 계산됩니다(값을 단계로 나눈
+  값, 반올림). 따라서 0.1와 0.2는 "0.3"를 표시하고 "0.30000000000000004"는
+  표시하지 않습니다.
+- **단위 표시.** 현재와 같이 필드 외부에 있는 하나의 짧은 단위: "초"(초). "%"
+  또는 "×"와 같이 값의 일부인 단위는 계속 붙어 있습니다.
 
-| Field                   | Step | Large step | Range       | Unit |
-| ----------------------- | ---- | ---------- | ----------- | ---- |
-| 슬라이드 전환 시간 (10) | 0.1  | 1          | 0.1 to 2.0  | 초   |
-| 배경 전환 시간 (10)     | 0.1  | 1          | 0.1 to 3.0  | 초   |
-| 오디오 전환 (10)        | 0.1  | 1          | 0 to 5      | 초   |
-| 페이드 아웃 시간 (10)   | 0.5  | 5          | 0.5 to 10   | 초   |
-| 줄 간격 (06)            | 0.05 | 0.5        | 0.8 to 3.0  | none |
-| 속도 (05)               | 0.05 | 0.5        | 0.25 to 4.0 | ×    |
-| 글자 간격 (10)          | 1    | 10         | -10 to 20   | %    |
-| 슬라이드 크기 (04, 10)  | 1    | 10         | 50 to 200   | %    |
-| 화면 확대 (10)          | 10   | 100        | 100 to 200  | %    |
+| 필드                    | 단계 | 큰 걸음 | 범위     | 단위 |
+| ----------------------- | ---- | ------- | -------- | ---- |
+| 슬라이드 전환 시간 (10) | 0.1  | 1       | 0.1~2.0  | 초   |
+| 배경 전환 시간 (10)     | 0.1  | 1       | 0.1~3.0  | 초   |
+| 오디오 전환 (10)        | 0.1  | 1       | 0~5      | 초   |
+| 페이드 아웃 시간 (10)   | 0.5  | 5       | 0.5~10   | 초   |
+| 줄 간격 (06)            | 0.05 | 0.5     | 0.8~3.0  | 없음 |
+| 속도 (05)               | 0.05 | 0.5     | 0.25~4.0 | ×    |
+| 글자 간격 (10)          | 1    | 10      | -10~20   | %    |
+| 슬라이드 크기 (04, 10)  | 1    | 10      | 50~200   | %    |
+| 화면 확대 (10)          | 10   | 100     | 100~200  | %    |
 
-- API sketch:
+- API 스케치:
   `<TextField variant="number" value={0.2} step={0.1} largeStep={1} min={0.1} max={2} unit="초" />`.
-- The ranges for 줄 간격 and 속도 are proposals; 05 and 06 don't give them.
+- 줄 간격 및 속도의 범위는 제안 사항입니다. 05 및 06는 제공하지 않습니다.
 
-### Boards this proposal needs
+### 이 제안에 필요한 보드
 
-The boards that change or are added: the shortcut rows now, the settings rows
-once the user decides. Each row names the design system components it uses, so
-the board uses only what the system has. Rows that depend on an open question
-say which one.
+변경되거나 추가되는 보드: 현재 단축키 행, 사용자가 결정한 설정 행. 각 행에는
+사용하는 디자인 시스템 구성 요소의 이름이 지정되므로 보드는 시스템에 있는 것만
+사용합니다. 미결 질문에 의존하는 행은 어떤 질문인지 알려줍니다.
 
-| Board                        | New or changed | What it must show                                                                                                                                                                                                                                                                                              | Components                                                                                  | Depends on                |
-| ---------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------- |
-| `Prefs`: page list           | Changed        | The left list with 일반, 출력, 진행, 라이브러리, 성경, 가져오기, 미디어, 단축키, 정보. 업데이트 goes away.                                                                                                                                                                                                     | `ListRow`, `MenuBar` (secondary title bar)                                                  | Open question 11          |
-| `Prefs` 일반                 | Changed        | One 시작 group with the Windows 시작할 때 실행 checkbox. No 앱, 저장, or 보고 group.                                                                                                                                                                                                                           | `PropertyRow`, `Switch`                                                                     | Open question 11          |
-| `Prefs` 출력                 | Changed        | 시작 (checkbox), 전환 (two segmented controls with their seconds fields, once with 디졸브 and once with 없음 so the hidden field shows), 미리보기 (select), 성능 (switch). No 안정성 group.                                                                                                                    | `PropertyRow`, `Switch`, `SegmentedControl`, `TextField` (number), `Select`                 | Open questions 12, 10     |
-| `Prefs` 진행                 | New            | 슬라이드 넘기기 (segmented 정지, 다음 항목) and 오디오 (two seconds fields).                                                                                                                                                                                                                                   | `PropertyRow`, `SegmentedControl`, `TextField` (number)                                     | Open question 3 (decided) |
-| `Prefs` 라이브러리           | Changed        | 위치: 데이터 폴더 and 미디어 폴더 as path rows with 바꾸기 and 폴더 열기. 백업: switch, path, 보관, 마지막 백업 with 지금 백업, also in its unavailable state with the tooltip. 복구 사본: number field.                                                                                                       | `PropertyRow`, `TextField` (path, number), `Button`, `Switch`, `Tooltip`                    | Open question 18          |
-| `Prefs` 성경                 | Changed        | 설치된 역본 list as today. 새 구절: 나누기 and 참조 selects, 절 번호 switch, 한 슬라이드 최대 줄 수. No 출처 위치 row.                                                                                                                                                                                         | `ListRow`, `PropertyRow`, `Select`, `Switch`, `TextField` (number)                          | Open question 17          |
-| `Prefs` 가져오기             | Changed        | 텍스트: 슬라이드 나누기, 한 슬라이드에, 기호 (short text field), 이름표 인식, 클립보드 첫 줄, 글자 인코딩. No pptx group in version 1.                                                                                                                                                                         | `PropertyRow`, `Select`, `TextField`                                                        |                           |
-| `ImportText`: option bar     | Changed        | When 슬라이드 나누기 is 기호, a short text field for the symbol follows the option (05), with the value from 환경설정 > 가져오기 (default "/"); the dialog saves the options it last used back to the same fields, so the page and the dialog share them. Two states: 빈 줄 (no field) and 기호 (field shown). | `Dialog` (option bar), `SegmentedControl` or `Select`, `TextField` (sm)                     | README open question 25   |
-| `Prefs` 미디어               | New            | 가져오기 (checkbox), 새 미디어 (two segmented controls and a checkbox), 소리 (two device selects). One state shows a missing device: the warning icon on the row, the reason in a tooltip.                                                                                                                     | `PropertyRow`, `Switch`, `SegmentedControl`, `Select`, the `warning` icon, `Tooltip`        | Open questions 14, 15     |
-| `Prefs` 정보                 | New            | 현재 버전 (read-only), 기록 폴더 (폴더 열기), 진단 정보 (복사), 자세한 기록 (switch).                                                                                                                                                                                                                          | `PropertyRow`, `Button`, `Switch`                                                           |                           |
-| `Prefs`: page reset          | New            | 기본값으로 at the bottom of a page, and its confirmation dialog.                                                                                                                                                                                                                                               | `Button`, `AlertDialog`                                                                     |                           |
-| `Shortcuts`                  | Changed        | Every group of "Command list" plus the 이름표 group, scrolled; per-object rows under 테마, 진행 도구 (그래픽, 매크로, 타이머); the states default, changed, conflict, none, and recording; the key field refusing a reserved key, with the reason in its tooltip; the bottom bar with the default key.         | `KeyCap`, `TextField` (key input), `SegmentedControl` (filter counts), `ListRow`, `Tooltip` | None (decided)            |
-| `Shortcuts`: reset all       | New            | The confirmation dialog of 모두 기본값으로 ("모든 단축키를 기본값으로 되돌리시겠습니까?", 취소, 되돌리기).                                                                                                                                                                                                     | `AlertDialog`                                                                               |                           |
-| `StageEditor`: clock element | Changed        | The 시계 element's properties add 시계 형식 (segmented 24시간, 12시간).                                                                                                                                                                                                                                        | `PropertyRow`, `SegmentedControl`                                                           |                           |
-| `Screens`: screen properties | Changed        | The 안정성 group without 절전 막기. The 방송 화면 capture window example shows 항상 위 off.                                                                                                                                                                                                                    | `PropertyRow`, `Switch`, `Select`                                                           | Open question 10          |
-| Quit while an output is on   | New            | The confirmation dialog "화면 출력이 켜져 있습니다. 종료하시겠습니까?" with 취소 and 종료, over the main window.                                                                                                                                                                                               | `AlertDialog`                                                                               |                           |
-| Empty data folder            | New            | The confirmation dialog "새 폴더가 비어 있습니다. 지금 데이터를 복사하시겠습니까?" with 취소, 복사하지 않음, and 복사.                                                                                                                                                                                         | `AlertDialog`                                                                               |                           |
-| 타이머 editor                | Changed later  | The 0 지나면 choice (계속, 정지) joins the 타이머 editor once a board draws that editor (README open question 16).                                                                                                                                                                                             | `SegmentedControl`                                                                          | README open question 16   |
+| 보드                       | 신규 또는 변경됨 | 무엇을 보여줘야 하는가                                                                                                                                                                                                                                                                         | 구성요소                                                                            | 에 따라 다름         |
+| -------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------- |
+| `Prefs`: 페이지 목록       | 변경됨           | 일반, 출력, 진행, 라이브러리, 성경, 가져오기, 미디어, 단축키, 정보가 있는 왼쪽 목록입니다. 업데이트가 사라집니다.                                                                                                                                                                              | `ListRow`, `MenuBar`(보조 제목 표시줄)                                              | 미결 사항 11         |
+| `Prefs` 일반               | 변경됨           | Windows 시작할 때 실행 체크박스이 있는 시작 그룹 1개. 앱, 저장 또는 보고 그룹이 없습니다.                                                                                                                                                                                                      | `PropertyRow`, `Switch`                                                             | 미결 사항 11         |
+| `Prefs` 출력               | 변경됨           | 시작(체크박스), 전환(초 필드가 있는 두 개의 분할된 컨트롤, 한 번은 디졸브로, 한 번은 없음로 숨겨진 필드가 표시됨), 미리보기(선택), 성능(스위치). 안정성 그룹이 없습니다.                                                                                                                       | `PropertyRow`, `Switch`, `SegmentedControl`, `TextField`(번호), `Select`            | 미결 사항 12, 10     |
+| `Prefs` 진행               | 새로운           | 슬라이드 넘기기(세그먼트된 정지, 다음 항목) 및 오디오(2초 필드).                                                                                                                                                                                                                               | `PropertyRow`, `SegmentedControl`, `TextField`(번호)                                | 미결 사항 3 (결정됨) |
+| `Prefs` 라이브러리         | 변경됨           | 위치: 바꾸기 및 폴더 열기가 포함된 경로 행인 데이터 폴더 및 미디어 폴더. 백업: 스위치, 경로, 보관, 마지막 백업 및 지금 백업, 도구 설명에서도 사용할 수 없는 상태입니다. 복구 사본: 숫자 필드.                                                                                                  | `PropertyRow`, `TextField`(경로, 번호), `Button`, `Switch`, `Tooltip`               | 미결 사항 18         |
+| `Prefs` 성경               | 변경됨           | 설치된 역본 목록은 오늘과 같습니다. 새 구절: 나누기 및 참조는 절 번호 스위치, 한 슬라이드 최대 줄 수를 선택합니다. 출처 위치 행이 없습니다.                                                                                                                                                    | `ListRow`, `PropertyRow`, `Select`, `Switch`, `TextField`(번호)                     | 미결 사항 17         |
+| `Prefs` 가져오기           | 변경됨           | 텍스트: 슬라이드 나누기, 한 슬라이드에, 기호(짧은 텍스트 필드), 이름표 인식, 클립보드 첫 줄, 글자 인코딩. 1 버전에는 pptx 그룹이 없습니다.                                                                                                                                                     | `PropertyRow`, `Select`, `TextField`                                                |                      |
+| `ImportText`: 옵션바       | 변경됨           | 슬라이드 나누기가 기호인 경우 기호에 대한 짧은 텍스트 필드는 환경설정 > 가져오기(기본값 "/")의 값을 사용하여 옵션(05) 뒤에 옵니다. 대화 상자는 마지막으로 사용한 옵션을 동일한 필드에 다시 저장하므로 페이지와 대화 상자는 이를 공유합니다. 두 가지 상태: 빈 줄(필드 없음) 및 기호(필드 표시). | `Dialog`(옵션 표시줄), `SegmentedControl` 또는 `Select`, `TextField`(sm)            | README 미결 사항 25  |
+| `Prefs` 미디어             | 새로운           | 가져오기(체크박스), 새 미디어(두 개의 분할된 컨트롤과 체크박스), 소리(두 개의 장치 선택). 한 상태에서는 누락된 장치가 표시됩니다(행의 경고 아이콘, 도구 설명의 이유).                                                                                                                          | `PropertyRow`, `Switch`, `SegmentedControl`, `Select`, `warning` 아이콘, `Tooltip`  | 미결 사항 14, 15     |
+| `Prefs` 정보               | 새로운           | 현재 버전(읽기 전용), 기록 폴더(폴더 열기), 진단 정보(복사), 자세한 기록(스위치).                                                                                                                                                                                                              | `PropertyRow`, `Button`, `Switch`                                                   |                      |
+| `Prefs`: 페이지 재설정     | 새로운           | 페이지 하단의 기본값으로 및 확인 대화 상자.                                                                                                                                                                                                                                                    | `Button`, `AlertDialog`                                                             |                      |
+| `Shortcuts`                | 변경됨           | "명령 목록"의 모든 그룹과 이름표 그룹이 스크롤되었습니다. 테마, 진행 도구(그래픽, 매크로, 타이머) 아래의 개체별 행 상태는 기본값, 변경됨, 충돌, 없음 및 녹음입니다. 도구 설명에 이유가 포함된 예약된 키를 거부하는 키 필드 기본 키가 있는 하단 표시줄.                                         | `KeyCap`, `TextField`(키 입력), `SegmentedControl`(필터 개수), `ListRow`, `Tooltip` | 없음 (결정)          |
+| `Shortcuts`: 모두 재설정   | 새로운           | 모두 기본값으로("모든 단축키를 기본값으로 되돌리시겠습니까?", 취소, 되돌리기)의 확인 대화 상자입니다.                                                                                                                                                                                          | `AlertDialog`                                                                       |                      |
+| `StageEditor`: 시계 요소   | 변경됨           | 시계 요소의 속성에는 시계 형식(세그먼트 24시간, 12시간)가 추가됩니다.                                                                                                                                                                                                                          | `PropertyRow`, `SegmentedControl`                                                   |                      |
+| `Screens`: 화면 속성       | 변경됨           | 절전 막기가 없는 안정성 그룹입니다. 방송 화면 캡처 창 예에서는 항상 위가 꺼진 것으로 표시됩니다.                                                                                                                                                                                               | `PropertyRow`, `Switch`, `Select`                                                   | 미결 사항 10         |
+| 출력이 켜져 있는 동안 종료 | 새로운           | 확인 대화 상자 "화면 출력이 켜져 있습니다. 종료하시겠습니까?" 메인 창 위에 취소 및 종료를 사용합니다.                                                                                                                                                                                          | `AlertDialog`                                                                       |                      |
+| 빈 데이터 폴더             | 새로운           | 확인 대화 상자 "새 폴더가 비어 있습니다. 지금 데이터를 복사하시겠습니까?" 취소, 복사하지 않음 및 복사를 사용합니다.                                                                                                                                                                            | `AlertDialog`                                                                       |                      |
+| 타이머 편집기              | 나중에 변경됨    | 0 지나면 선택(계속, 정지)은 보드가 해당 편집기를 그리면 타이머 편집기에 합류합니다(README 미결 사항 16).                                                                                                                                                                                       | `SegmentedControl`                                                                  | README 미결 사항 16  |
 
-- No board changes for keys that only live in tooltips and menus (for example
-  "다음 배경 Alt →"). The `Tooltip` and `Menu` components already show the
-  shortcut text, and they read it from the command registry.
+- 도구 설명과 메뉴에만 있는 키은 보드가 변경되지 않습니다(예: "다음 배경 Alt
+  →"). `Tooltip` 및 `Menu` 구성 요소에는 이미 단축키 텍스트가 표시되어 있으며
+  명령 레지스트리에서 해당 텍스트를 읽습니다.
 
-## Open questions
+## 미결 사항
 
-Questions 1 to 9 were decided on 2026-10-25 by the shortcut decision (see
-"Decision status"). Questions 10 to 18 stay open; until the user decides, the
-proposal's choice applies.
+문제 1~9는 단축 판정으로 2026-10-25로 결정되었습니다("결정 상태" 참조). 10부터
+18까지의 질문은 열려 있습니다. 사용자가 결정할 때까지 제안의 선택이 적용됩니다.
 
-| #   | Topic                                    | Question                                                                                                                      | State and what applies                                                                                                                                                                                     |
-| --- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Ctrl S                                   | ProPresenter uses Ctrl S for Show Mode on Windows (S1). Windows users press Ctrl S to save by habit, and the app has no save. | Decided, follows ProPresenter: Ctrl S opens 진행. In the imported song editor, the only place with 저장, Ctrl S runs 저장 (no ProPresenter source found for that case).                                    |
-| 2   | 진행 grid and list keys                  | The `SlideThumbnail` README says the arrow keys move between thumbnails, and Enter and Space act as a click.                  | Decided, follows ProPresenter (S4 p. 70): in 진행, → ← Space Page Up Page Down go to the live commands, and focus precedence rule 5 applies. The `SlideThumbnail` README changes (follow-up).              |
-| 3   | Next on the last 슬라이드                | 04 proposed moving into the next item, as a guess about ProPresenter.                                                         | Decided, no ProPresenter source found: a 진행 setting, default 정지.                                                                                                                                       |
-| 4   | Source-slide hot key defaults            | 02 starts with no source-slide assignments.                                                                                   | Decided: unassigned by default. Per-slide ownership, digit support and first repeated occurrence follow the decided.                                                                                       |
-| 5   | → after picking another item             | 04's next and previous follow the current item.                                                                               | Decided, no ProPresenter source found: when the 슬라이드 panel shows another item, → outputs its first tile.                                                                                               |
-| 6   | Keys for each 그래픽, 매크로, and 타이머 | ProPresenter maps keys to Props and Macros (S3).                                                                              | Decided, follows ProPresenter for 그래픽 and 매크로; 타이머 follow the same pattern (no ProPresenter source found). Version 1, no default keys.                                                            |
-| 7   | Presentation remote F5 button            | Remotes alternate F5 and Esc on one button (S16).                                                                             | Decided: F5 runs 그래픽 지우기. The 단축키 page can reassign it.                                                                                                                                           |
-| 8   | Stored key format                        | 02 stores display names such as `["Ctrl", "1"]`.                                                                              | Decided: keys are matched and stored by physical key (`code`).                                                                                                                                             |
-| 9   | Key names                                | The `KeyCap` README doesn't name Page Up, Page Down, Home, End, or Delete.                                                    | Decided: English, as Windows writes them.                                                                                                                                                                  |
-| 10  | Prevent sleep                            | The `Prefs` and `Screens` boards show switches.                                                                               | Open. Proposal: remove both switches; always on while any output is on.                                                                                                                                    |
-| 11  | The 일반 page                            | Language and on launch have one option each.                                                                                  | Open. Proposal: hide them; add launch with Windows.                                                                                                                                                        |
-| 13  | 메시지 appearance                        | No document says which font, size, position, or background a 메시지 uses.                                                     | Closed: the built-in 기본 style is a band across the top of the screen; the rule is in 03, "Where 메시지, 그래픽, and stage messages go". Saved 메시지 styles from `messageStyles` keep working as before. |
-| 14  | Sound of new videos                      | Background loops often have music; announcement videos need sound. The `Media` board shows 소리 켜기 off.                     | Open. Proposal: new videos import with sound off.                                                                                                                                                          |
-| 15  | Copy media on import                     | ProPresenter's default is off (S4 p. 190). The `Media` board implies copying.                                                 | Decided November 7: imports always copy into the media folder; no option.                                                                                                                                  |
-| 16  | Outline and shadow detail                | The board shows two switches.                                                                                                 | Decided October 28, open decisions entry 26 option (c): outline width and color; shadow blur, distance, angle, opacity, and color.                                                                         |
-| 17  | Bible reference options                  | 02 has every, first, and none. ProPresenter has four, including Passage Last.                                                 | Closed (tests-353): 마지막 슬라이드만 (`last`) is added to the passage schema and the slide builder; 환경설정 › 성경 › 새 구절 sets the default of a new passage.                                          |
-| 18  | 지금 백업 during a service               | 08 forbids automatic backups during a service, but says nothing about a manual one.                                           | Open. Proposal: 지금 백업 is unavailable while any output is on.                                                                                                                                           |
+| #   | 주제                                  | 질문                                                                                                                                     | 상태 및 적용 사항                                                                                                                                                                                        |
+| --- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Ctrl S                                | ProPresenter는 Windows(S1)의 표시 모드에 Ctrl S를 사용합니다. Windows 사용자는 Ctrl S를 눌러 습관적으로 저장하며 앱에는 저장이 없습니다. | 결정, 다음 ProPresenter: Ctrl S는 진행을 엽니다. 가져온 곡 편집기에서 저장, Ctrl S가 있는 유일한 곳은 저장을 실행합니다(이 경우 ProPresenter 소스를 찾을 수 없음).                                       |
+| 2   | 진행 격자 및 목록 키                  | `SlideThumbnail` README에는 화살표 키가 썸네일 사이를 이동하고 Enter 및 Space가 클릭 역할을 한다고 나와 있습니다.                        | 결정, 다음 ProPresenter (S4 p. 70): 진행에서 → ← Space Page Up Page Down 출력 명령으로 이동하고 초점 우선 순위 규칙 5가 적용됩니다. `SlideThumbnail` README가 변경되었습니다(후속 조치).                 |
+| 3   | 마지막 슬라이드의 다음                | 04는 ProPresenter에 대한 추측으로 다음 항목으로 넘어갈 것을 제안했습니다.                                                                | 결정, ProPresenter 소스를 찾을 수 없음: 진행 설정, 기본 정지.                                                                                                                                            |
+| 4   | 원본 슬라이드 단축키 기본값           | 02는 source-슬라이드 할당 없이 시작됩니다.                                                                                               | 결정됨: 기본적으로 할당되지 않습니다. 슬라이드당 소유권, 숫자 지원 및 첫 번째 반복 발생은 결정된 사항을 따릅니다.                                                                                        |
+| 5   | → 다른 항목을 고른 후                 | 04의 다음 및 이전 항목은 현재 항목을 따릅니다.                                                                                           | 결정, ProPresenter 소스를 찾을 수 없음: 슬라이드 패널에 다른 항목이 표시되면 → 첫 번째 타일을 출력합니다.                                                                                                |
+| 6   | 각 그래픽, 매크로 및 타이머에 대한 키 | ProPresenter는 키를 Props 및 매크로(S3)에 매핑합니다.                                                                                    | 결정, 그래픽 및 매크로에 대해 ProPresenter를 따릅니다. 타이머는 동일한 패턴을 따릅니다(ProPresenter 소스를 찾을 수 없음). 버전 1, 기본 키 없음.                                                          |
+| 7   | 프레젠테이션 리모컨 F5 버튼           | 리모컨은 하나의 버튼으로 F5와 Esc를 번갈아 사용합니다(S16).                                                                              | 결정 사항입니다. F5는 그래픽 지우기를 실행합니다. 단축키 페이지에서 다시 지정할 수 있습니다.                                                                                                             |
+| 8   | 저장된 키 형식                        | 02는 `["Ctrl", "1"]`와 같은 표시 이름을 저장합니다.                                                                                      | 결정: 키를 물리적 키(`code`)로 일치시켜 저장합니다.                                                                                                                                                      |
+| 9   | 키 이름                               | `KeyCap` README에서는 Page Up, Page Down, Home, End 또는 Delete의 이름을 지정하지 않습니다.                                              | 결정됨: 영어(Windows가 쓴 대로).                                                                                                                                                                         |
+| 10  | 수면 방지                             | `Prefs` 및 `Screens` 보드에는 스위치가 표시됩니다.                                                                                       | 열려 있는. 제안: 두 스위치를 모두 제거합니다. 출력이 켜져 있는 동안에는 항상 켜져 있습니다.                                                                                                              |
+| 11  | 일반 페이지                           | 언어 및 실행 시 각각 하나의 옵션이 있습니다.                                                                                             | 열려 있는. 제안: 숨기세요. Windows로 출시를 추가합니다.                                                                                                                                                  |
+| 13  | 메시지 외관                           | 메시지가 사용하는 글꼴, 크기, 위치 또는 배경을 알려주는 문서는 없습니다.                                                                 | 닫힘: 기본 제공 스타일은 화면 상단을 가로지르는 띠입니다. 규칙은 03, "메시지, 그래픽 및 무대 메시지가 이동하는 위치"에 있습니다. `messageStyles`에서 저장된 메시지 스타일은 이전과 같이 계속 작동합니다. |
+| 14  | 새로운 비디오의 소리                  | 배경 루프에는 종종 음악이 포함됩니다. 공지 동영상에는 소리가 필요합니다. `Media` 보드에는 소리 켜기가 꺼진 것으로 표시됩니다.            | 열려 있는. 제안: 소리를 끄고 새 동영상을 가져옵니다.                                                                                                                                                     |
+| 15  | 가져올 때 미디어 복사                 | ProPresenter의 기본값은 꺼짐입니다(S4 p. 190). `Media` 보드는 복사를 의미합니다.                                                         | 11월 7 결정: 가져오기는 항상 미디어 폴더에 복사됩니다. 옵션이 없습니다.                                                                                                                                  |
+| 16  | 윤곽선 및 그림자 디테일               | 보드에는 두 개의 스위치가 표시됩니다.                                                                                                    | 10월 28 결정, 공개 결정 항목 26 옵션(c): 윤곽선 너비 및 색상; 그림자 흐림, 거리, 각도, 불투명도 및 색상.                                                                                                 |
+| 17  | 성경 참조 옵션                        | 02에는 모두, 첫 번째 및 없음이 있습니다. ProPresenter에는 Passage Last를 포함해 4개가 있습니다.                                          | 종료됨(tests-353): 마지막 슬라이드만(`last`)가 구절 스키마 및 슬라이드 빌더에 추가됩니다. 환경설정 › 성경 › 새 구절는 새로운 구절의 기본값을 설정합니다.                                                 |
+| 18  | 예배 중 지금 백업                     | 08는 예배 중 자동 백업을 금지하지만 수동 백업은 아무 말도하지 않습니다.                                                                  | 열려 있는. 제안: 출력이 켜져 있는 동안에는 지금 백업를 사용할 수 없습니다.                                                                                                                               |
 
-## Song slides inside 준비
+## 준비의 곡 슬라이드
 
-Song rows and the right-column editable song grid share one selection and
-clipboard model. Click selects one slide, Shift click/arrows extend a range,
-Ctrl click toggles, Ctrl A selects all and Esc clears. Gap clicks show an
-insertion caret; arrows move it. Ctrl C/X/V copy, cut and paste at the caret,
-otherwise after the last selected slide. Ctrl D duplicates, Delete removes, and
-Ctrl Z/Y undo/redo each operation as one step. The 편집 and row menus use the
-same focused handlers. Native text fields and IME keep their own keys.
+곡 행과 오른쪽 열 편집 가능한 곡 격자는 하나의 선택 항목과 클립보드 모델을
+공유합니다. 클릭은 슬라이드 하나를 선택하고, Shift 클릭/화살표는 범위를
+확장하고, Ctrl 클릭은 토글을 클릭하고, Ctrl A는 모두 선택하고, Esc는 지웁니다.
+간격 클릭에는 삽입 위치이 표시됩니다. 화살표가 움직입니다. Ctrl C/X/V 복사,
+잘라내기 및 캐럿에 붙여넣기, 그렇지 않으면 마지막으로 선택한 슬라이드 이후. Ctrl
+D는 복제하고, 삭제는 제거하고, Ctrl Z/Y는 각 작업을 한 단계로 실행 취소/다시
+실행합니다. 편집 및 행 메뉴는 동일한 초점 핸들러를 사용합니다. 기본 텍스트
+필드와 IME는 자체 키를 유지합니다.
 
-In lyrics, Enter inserts a line. No key and no paste changes the slides
-themselves (nothing implicit, PowerPoint-like): Backspace at the beginning never
-merges into the slide before, the arrows never leave the slide's text, a pasted
-text with blank lines stays in its field, and Ctrl Enter does not split. Typing
-groups until the cursor leaves or one second passes. Ctrl G opens the shared
-이름표 picker for the current slide selection.
+가사에는 Enter가 한 줄을 삽입합니다. 키도 없고 붙여넣기도 슬라이드 자체를
+변경하지 않습니다(암묵적인 것은 없습니다, PowerPoint와 유사). 시작 부분의
+Backspace는 이전에 슬라이드에 병합되지 않으며 화살표는 슬라이드의 텍스트를
+떠나지 않으며 빈 줄이 있는 붙여넣은 텍스트는 해당 필드에 유지되며 Ctrl Enter는
+분할되지 않습니다. 커서가 떠나거나 1초가 지날 때까지 그룹을 입력합니다. Ctrl G는
+현재 슬라이드 선택에 대한 공유 이름표 선택기를 엽니다.
 
-While a song editor is open, its 저장 binding takes precedence over a matching
-진행 workspace binding. The default Ctrl S saves the library song, or applies
-the imported/new draft; Ctrl Shift S opens 다른 이름으로 저장…. Outside text
-fields, Esc clears slide selection or caret first, then returns to the table.
+곡 편집기가 열려 있는 동안 해당 저장 바인딩은 일치하는 진행 작업 공간 바인딩보다
+우선합니다. 기본 Ctrl S는 라이브러리 곡을 저장하거나 가져온/새 초안을
+적용합니다. Ctrl Shift S는 다른 이름으로 저장을 엽니다… 텍스트 필드 외부에서
+Esc는 먼저 슬라이드 선택 또는 캐럿을 지운 다음 테이블로 돌아갑니다.
 
-- Presenter Shift+F5 is ignored in 진행. Plain F5 clears 그래픽 and F6 clears
-  audio.
+- 진행에서는 프레젠테이션 리모컨의 Shift+F5를 무시합니다. F5만 누르면 그래픽을
+  지우고 F6은 오디오를 지웁니다.
 
-The 일반 page offers 시작할 때 최대화 (`general.startMaximized`, default on),
-applied on the next launch. Double-clicking a column gap restores its default
-width. 보기 > 칸 배치 초기화 restores all column widths in every size class.
-환경설정 opens from the 도움말 menu at the end of the menu bar, together with
-screen settings, shortcuts, and about and update commands, following the user's
-choice and ProPresenter's application menu.
+일반 페이지에는 시작할 때 최대화(`general.startMaximized`, 기본값 켜짐)가 있으며
+다음 실행 시 적용합니다. 열 사이 간격을 두 번 클릭하면 해당 열의 기본 너비를
+복원합니다. 보기 > 칸 배치 초기화는 모든 크기 구간의 모든 열 너비를 복원합니다.
+사용자 선택과 ProPresenter의 앱 메뉴를 따라 메뉴 막대 끝의 도움말에서 환경설정을
+엽니다. 화면 설정, 단축키, 버전 정보와 업데이트 명령도 여기에 있습니다.
 
-The 진행 page sets a clear fade duration for each clear target. Zero seconds
-clears immediately. Message template editing sets the icon, target screens, and
-default display duration; the composer may change the targets and duration for
-one send. Text graphic editing sets its font, size, and color. Macro schedules
-are not a supported setting; unknown fields in existing files remain preserved.
-The media column count, list or grid view, and selected large preview screen are
-saved as the operator changes them.
+진행 페이지는 각 클리어 타겟에 대한 클리어 페이드 기간을 설정합니다. 0초는 즉시
+지워집니다. 메시지 템플릿 편집은 아이콘, 대상 화면 및 기본 표시 기간을
+설정합니다. 작곡가는 한 번의 전송에 대한 대상과 기간을 변경할 수 있습니다.
+텍스트 그래픽 편집에서는 글꼴, 크기 및 색상을 설정합니다. 매크로 일정은 지원되는
+설정이 아닙니다. 기존 파일의 알 수 없는 필드는 그대로 유지됩니다. 미디어 열 수,
+목록 또는 격자 보기, 선택한 대형 미리보기 화면은 운영자가 변경하면 저장됩니다.
 
-The large preview visibility is saved in `app.json` as `previewBigVisible` and
-restored at launch.
+큰 미리보기 가시성은 `app.json`에 `previewBigVisible`로 저장되고 실행 시
+복원됩니다.

@@ -1,970 +1,955 @@
-# 05. The 준비 workspace
+# 05. 준비 작업 공간
 
-준비 (Prep) is the workspace for preparing songs and services. This document
-covers the 라이브러리 and search, the song editor, 예배 순서 item settings,
-adding items, creating and importing services, saving a 템플릿, text import, and
-the shared bottom 미디어 bin.
+준비는 곡과 예배 순서를 준비하는 작업 공간입니다. 이 문서는 라이브러리, 검색, 곡
+편집기, 예배 순서 항목 설정, 항목 추가, 예배 만들기와 가져오기, 템플릿 저장,
+텍스트 가져오기, 공용 하단 미디어 보관함을 설명합니다.
 
-Terms: 슬라이드 (slide), 예배 순서 (service order), 템플릿 (template), 이름표
-(label), 라이브러리 (library), 매크로 (macro), 청중 화면 (main screen), 무대
-화면 (stage screen), 방송 화면 (broadcast captions), 진행 (Show workspace), 빠른
-실행 (quick launch). See 01.
+용어는 슬라이드, 예배 순서, 템플릿, 이름표, 라이브러리, 매크로, 청중 화면, 무대
+화면, 방송 화면, 진행, 빠른 실행입니다. 01을 참조합니다.
 
-## Layout
+## 레이아웃
 
-On entering 준비, its service-order list is already positioned at 준비's own
-remembered selection before the first paint. A selection already visible stays
-in place; returning does not animate the list or change output.
+준비를 열면 첫 화면을 그리기 전에 예배 순서를 준비에서 마지막으로 선택한 행에
+맞춥니다. 해당 행이 보이는 영역 안에 있으면 그대로 둡니다. 준비로 돌아와도
+목록에 움직임을 적용하거나 출력을 바꾸지 않습니다.
 
-| Column | Panels                                                              | Source                  |
-| ------ | ------------------------------------------------------------------- | ----------------------- |
-| Left   | 예배 요소 / 라이브러리                                              | `Reflow`, `PrepService` |
-| Center | The 예배 순서 table ("The 예배 순서 table and inline song editing") | `Reflow`, `PrepService` |
-| Right  | The selected source's 세부정보                                      | `Reflow`, `PrepService` |
+| 열     | 패널                                           | 출처                    |
+| ------ | ---------------------------------------------- | ----------------------- |
+| 왼쪽   | 예배 요소 / 라이브러리                         | `Reflow`, `PrepService` |
+| 가운데 | 예배 순서 표("예배 순서 표 및 인라인 곡 편집") | `Reflow`, `PrepService` |
+| 오른쪽 | 선택한 원본의 세부정보                         | `Reflow`, `PrepService` |
 
-- In an editor, the left column is a compact numbered 예배 순서 navigator, or
-  the library when editing a library song. Its rows use compact spacing for the
-  number, icon and name, with no count; a truncated name shows its full text in
-  a tooltip. The editor occupies the center and the slide inspector occupies the
-  right column for song and slide items; Bible and media items retain their
-  existing preview there.
-- A single click selects a library song or service item. Double-click or Enter
-  opens its editor. In the navigator, clicking a row or pressing Enter switches
-  items after the leave guard and queued item edits have settled; arrow keys
-  move focus.
-- Back and Esc outside text fields return to the list, restoring the selected
-  row, keyboard focus and scroll position. Tab moves through the navigator,
-  center and right panels in that order.
-- The same bottom 미디어 bin as 진행 sits below these columns. Opening it keeps
-  the editor, selected service item and unsaved drafts in place. Its visibility
-  and media selection follow 04.
-- The previews in 준비 never affect the output. Clicking a 슬라이드 in 준비 only
-  selects it.
-- The same 라이브러리 song can be open in the song editor while it's on output
-  in 진행.
-- The right column has one scroll containing the first-slide picture, the source
-  heading and the selected information or slide grid tab.
-- Lists, editor bodies, property panels, dialogs and pickers reserve vertical
-  scrollbar space. Crossing the overflow threshold must not change their content
-  width or move neighboring controls.
-- Single-line names in rows, titles, tabs, menus and search results show a space
-  at each line break. Slides and the 내용 fields retain the line breaks.
+- 편집기의 왼쪽 열에는 번호를 붙인 작은 예배 순서 탐색 목록을 표시합니다.
+  라이브러리 곡을 편집할 때는 라이브러리를 표시합니다. 행의 번호, 아이콘, 이름은
+  여백을 줄여 배치하며 개수는 표시하지 않습니다. 이름이 잘리면 도구 설명에 전체
+  이름을 표시합니다. 가운데 열에는 편집기를 두며 곡과 슬라이드 항목은 오른쪽
+  열에 슬라이드 속성을 표시합니다. 성경과 미디어 항목에는 기존 미리보기를
+  유지합니다.
+- 라이브러리 곡이나 예배 순서 항목을 한 번 클릭하면 선택합니다. 두 번 클릭하거나
+  Enter를 누르면 편집기를 엽니다. 탐색 목록에서 행을 클릭하거나 Enter를 누르면
+  현재 항목을 나갈 수 있는지 확인하고 대기 중인 편집을 마친 뒤 해당 항목으로
+  바꿉니다. 방향키로 포커스를 옮깁니다.
+- 뒤로를 선택하거나 텍스트 필드 밖에서 Esc를 누르면 목록으로 돌아가 선택한 행,
+  키보드 포커스, 스크롤 위치를 복원합니다. Tab은 탐색 목록, 가운데 패널, 오른쪽
+  패널 순으로 이동합니다.
+- 열 아래에는 진행과 같은 하단 미디어 보관함을 둡니다. 미디어 보관함을 열어도
+  편집기, 선택한 예배 순서 항목, 저장하지 않은 초안은 유지합니다. 표시 여부와
+  미디어 선택은 04를 따릅니다.
+- 준비의 미리보기는 출력에 영향을 주지 않습니다. 준비에서 슬라이드를 클릭하면 그
+  슬라이드만 선택합니다.
+- 진행에서 출력하고 있는 라이브러리 곡도 곡 편집기에서 열 수 있습니다.
+- 오른쪽 열의 같은 스크롤 영역에 첫 슬라이드 그림, 원본 머리글, 선택한 정보 또는
+  슬라이드 격자 탭을 배치합니다.
+- 목록, 편집기 본문, 속성 패널, 대화 상자, 선택기는 세로 스크롤 막대 공간을
+  확보합니다. 콘텐츠가 넘쳐 스크롤 막대가 나타나도 콘텐츠 너비가 바뀌거나 인접한
+  컨트롤이 움직이지 않아야 합니다.
+- 행, 제목, 탭, 메뉴, 검색 결과에 한 줄로 표시하는 이름에서는 줄바꿈을 공백으로
+  나타냅니다. 슬라이드와 내용 필드는 줄바꿈을 유지합니다.
 
-Source: `Reflow`, `PrepService`, `Main` decision "작업 공간 세 개", design
-system README (window sizes and layout).
+출처는 `Reflow`, `PrepService`, `Main`의 결정 "작업 공간 세 개", 디자인 시스템
+README의 창 크기 및 배치입니다.
 
-## The 예배 순서 table and inline song editing
+## 예배 순서 표 및 인라인 곡 편집
 
-The table and inline song editor share the service selection.
+예배 순서 표와 인라인 곡 편집기는 예배의 항목 선택을 공유합니다.
 
 ### 준비
 
-- The center table shows 이름 and 슬라이드. Counts and thumbnails use the item's
-  own slides. The library stays on the left; 세부정보 stays on the right.
-- Column headings stay pinned while table rows scroll. This applies to every
-  table, including shortcut settings and import label mapping. Scrolling a row
-  into view leaves it below the headings.
-- The first slide, including a section-name card when present, is a full-width
-  16:9 picture for every item kind. Its label strip matches the slide grid.
-  Selecting a grid picture does not change the first picture or output.
-- Double-click or Enter opens the editor of any item, or of a library song ("The
-  editor of an item").
-- Song item menus offer 라이브러리에 저장… and 라이브러리에서 다시 불러오기.
-  Both ask before replacing slides; saving to the library includes its usage
-  line. Nothing synchronizes automatically. 구성 controls, their changed dot,
-  the order strip, and the 순서 편집 window are removed.
-- 항목 and 구역 at the end of the table add after the selected item, at the end
-  of a selected section, or at the end when nothing is selected. The song picker
-  starts with no highlight for an empty search; typing a character or pressing ↑
-  or ↓ highlights the first result. It adds the single highlighted song with
-  Enter, double-click, or 추가. The search field keeps focus as ↑ and ↓ move the
-  highlight; with no result, 추가 is disabled with a reason.
-- Item rows are 44px and section rows 32px; section names have a thin line above
-  except the first.
-- The table shares 진행's item selection and clipboard (04, "Editing the 예배
-  순서 in 진행"): Shift selects a range, Ctrl toggles rows, and Ctrl C/V, 편집
-  and the row menu copy/paste complete items within or across services. Pasting
-  is one undo step and never changes output or the source item.
+- 가운데 표에는 이름과 슬라이드를 표시합니다. 슬라이드 개수와 썸네일은 해당
+  항목의 슬라이드를 기준으로 합니다. 왼쪽에는 라이브러리, 오른쪽에는 세부정보를
+  배치합니다.
+- 표의 행을 스크롤해도 열 머리글은 고정합니다. 단축키 설정과 가져오기 이름표
+  매핑을 비롯해 모든 표에 적용합니다. 스크롤해서 행을 찾으면 행은 머리글 아래에
+  보입니다.
+- 항목 종류에 관계없이 첫 슬라이드는 열 너비를 채우는 16:9 그림입니다. 구역 이름
+  카드도 포함합니다. 이름표 띠는 슬라이드 격자와 같습니다. 격자에서 그림을
+  선택해도 첫 그림이나 출력은 바뀌지 않습니다.
+- 항목이나 라이브러리 곡을 두 번 클릭하거나 Enter를 누르면 해당 편집기를
+  엽니다("항목 편집기" 참조).
+- 곡 항목 메뉴에는 라이브러리에 저장…과 라이브러리에서 다시 불러오기가 있습니다.
+  두 동작 모두 슬라이드를 교체하기 전에 확인합니다. 라이브러리에 저장에는 사용
+  현황 행이 있습니다. 자동 동기화는 수행하지 않습니다. 구성 컨트롤, 변경 표시
+  점, 순서 띠, 순서 편집 창은 제거합니다.
+- 표 끝의 항목과 구역으로 추가하면 선택한 항목 뒤나 선택한 구역의 끝에
+  삽입합니다. 아무것도 선택하지 않았으면 표의 끝에 추가합니다. 곡 선택기에서
+  검색어를 입력하기 전에는 강조 행이 없습니다. 문자를 입력하거나 ↑ 또는 ↓를
+  누르면 첫 결과를 강조합니다. Enter, 두 번 클릭 또는 추가로 강조한 곡 하나를
+  넣습니다. ↑와 ↓로 강조 행을 옮겨도 포커스는 검색 필드에 남습니다. 결과가
+  없으면 추가를 비활성화하고 이유를 표시합니다.
+- 항목 행은 44px, 구역 행은 32px입니다. 첫 구역을 제외한 각 구역 이름 위에는
+  가는 선을 표시합니다.
+- 항목 선택과 클립보드는 진행과 공유합니다(04의 "진행에서 예배 순서 편집").
+  Shift로 범위를 선택하고 Ctrl로 행의 선택을 바꿉니다. Ctrl C/V, 편집 메뉴, 행
+  메뉴로 같은 예배 또는 다른 예배에 항목 전체를 복사하고 붙여넣습니다.
+  붙여넣기는 실행 취소 한 단계로 기록하며 출력이나 원본 항목을 변경하지
+  않습니다.
 
-## The editor of an item
+## 항목 편집기
 
-One editor opens every item, of any kind, and a library song. Its left column is
-the compact 예배 순서, or the library; its right column shows the selected
-슬라이드.
+하나의 편집기에서 종류에 관계없이 모든 항목과 라이브러리 곡을 엽니다. 왼쪽
+열에는 작은 예배 순서 목록 또는 라이브러리를, 오른쪽 열에는 선택한 슬라이드를
+표시합니다.
 
-- **목록** has a row for each 슬라이드 with its picture and a column for each
-  named box of its 테마. The 열 menu switches the columns, 미리 보여줄 내용
-  included, on and off; the choice is kept for each 테마. **격자** shows the
-  pictures. Double-click a picture in either view to open it large, fitted and
-  centred. It shows the screen chosen at the right, or 청중 for 전체. Click a
-  text box to put the caret at the pointer and edit in place. On 청중, the
-  selection frame and handles stay available while typing. The inspector keeps
-  its current tab. 내용 shows the current text, and 디자인 shows the selected
-  box's tools. Drag the text to select it, the frame edge to move the box, or a
-  corner or side handle to resize it. Click the frame edge to focus the picture
-  with the box selected. Arrow keys then move the selected box by 1 reference
-  pixel, or 10 with Shift. Type to resume editing the selected box. The picture
-  can edit an element that draws a single box token. Locked boxes and read-only
-  slides stay locked on the picture. Esc ends typing and keeps the picture open
-  with the box selected on 청중. Page Up and Page Down step through slides
-  outside text entry. A click in the margin ends typing and clears the box
-  selection. Back or Esc outside text entry returns to the previous list or
-  grid, with the current slide in view. The size slider sizes the pictures in
-  목록 and 격자.
-- **Typing.** Enter adds a row. Ctrl Enter cuts the 슬라이드 at the caret.
-  Backspace at the beginning joins it to the one before when both have one 테마;
-  parts of one verse join in one row. Pasted text starts a 슬라이드 at each
-  blank row. Leaving the last row or the first with an arrow goes on in the next
-  슬라이드.
-- **The right column** is 320 wide and dragged on its own. It has the header of
-  the 미리보기 panel of 진행: the name, and at its right end 청중, 무대 and
-  방송, which choose the screen of the picture. Below it are three tabs, which
-  stay the same from 슬라이드 to 슬라이드: 내용, 디자인, and 전환. Each tab has
-  named groups: 텍스트, 이름표, 무대 화면, and 부가 정보; 테마, 배경, and 배경
-  위치; 화면 전환. A 슬라이드 whose 테마 writes a hymn has 찬송가 (종류 and 장
-  번호) first. The last button of 디자인 and of 전환, right below the rows and
-  as wide as its name, gives the background or the transition to every 슬라이드.
-  A setting changes every selected 슬라이드; differing values are shown as
-  mixed.
-- While a box on the large 청중 picture is selected, 디자인 shows 굵게, 글꼴 색,
-  크기, 맞춤, and 테마대로 되돌리기. These controls edit the selected box on
-  this slide. 테마대로 되돌리기 removes its changes and restores the current
-  theme's properties. A drag, resize, format change, or reset adds one undo
-  step. Consecutive nudges of a box less than a second apart share one undo
-  step. Moving and resizing save on release.
-- **What fills itself** and is seldom changed is locked: 부가 정보 (boxes with a
-  default such as 주소, and 미리 보여줄 내용), and 배경 위치 (맞춤, size, and
-  place of a picture). Each shows its default until 편집 is pressed; a text then
-  starts from the default, and the button becomes 기본값으로, which locks it and
-  puts the default back. The list view locks its columns the same way.
-- 미리 보여줄 내용 is what the 슬라이드 before shows on 무대. 다음 슬라이드 내용
-  표시, in the group 무대 화면, is off for a 슬라이드 that shows nothing of the
-  next one, and the next one says so in yellow: "앞 슬라이드에서 이 내용을
-  보여주지 않도록 설정되어 있습니다".
-- 슬라이드 추가 makes one in the 테마 that follows the one before it, with the
-  same background. 타이틀 adds a title of the list.
-- A media tile dropped on a 슬라이드, or on the picture at the right, becomes
-  its background; on a selected one it becomes the background of the whole
-  selection. Audio and missing files are refused with a reason.
-- The menu of a 슬라이드 has 슬라이드 추가, 오버레이 추가…, 단축키…, 이름표, and
-  the edit commands. See "오버레이" in 12, "이름표 menu", and "Slide hot keys".
-- Every change is saved to the item at once. Ctrl Z and Ctrl Y step through the
-  changes of the service, one step per typing run. A live 슬라이드 follows its
-  changes on the outputs without a transition.
-- **성경 구절 and 설교** also have 절 나누기, which cuts a verse as the app
-  would and lets the operator move the cuts, and 본문 변경…. A verse whose text
-  was changed by hand can't be cut by the app: "직접 고친 절은 여기서 나눌 수
-  없습니다". Verses that stay keep their 슬라이드 and settings.
-- **사도신경 and 주기도문** have 새 번역 and 옛 번역, which put the text of that
-  version in and keep an opening 타이틀.
-- **곡** has 라이브러리에 저장…. It opens the song editor with the item's
-  slides: the song's own title slide first, then the item's slides without any
-  title slide (전주, 후주, or one in the middle). Nothing is saved until 저장
-  there, which asks before it overwrites the song; 실행 취소 shows the song as
-  the library has it. 라이브러리에서 다시 불러오기 in the 예배 순서 item's
-  context menu asks first.
+- **목록**에는 슬라이드별로 그림이 있는 행을 표시하고, 각 테마의 이름 있는
+  상자마다 열을 하나 둡니다. 열 메뉴에서 미리 보여줄 내용을 포함한 열을 켜고 끌
+  수 있으며 선택은 테마별로 저장합니다. **격자**에는 그림이 나타납니다. 어느
+  보기에서든 그림을 두 번 클릭하면 가운데에 맞춘 큰 보기로 엽니다. 오른쪽에서
+  선택한 화면을 표시하며, 전체를 선택한 경우 청중을 표시합니다. 텍스트 상자를
+  클릭하면 포인터 위치에 입력 커서를 놓고 그 자리에서 편집합니다. 청중에서는
+  입력 중에도 선택 테두리와 핸들을 사용할 수 있습니다. 속성 패널은 현재 탭을
+  유지합니다. 내용은 현재 텍스트를 표시하고 디자인은 선택한 상자의 도구를
+  표시합니다. 텍스트를 끌어 선택하고, 테두리를 끌어 상자를 옮기고, 모서리나 변의
+  핸들을 끌어 크기를 바꿉니다. 테두리를 클릭하면 상자가 선택된 채로 그림에
+  포커스가 이동합니다. 그 상태에서 방향키는 선택한 상자를 기준 픽셀 1만큼
+  이동하며 Shift와 함께 누르면 10만큼 이동합니다. 입력하면 선택한 상자의 편집을
+  재개합니다. 상자 토큰 1개를 그리는 요소는 그림에서 편집할 수 있습니다. 잠긴
+  상자와 읽기 전용 슬라이드는 그림에서도 잠겨 있습니다. Esc를 누르면 입력을
+  끝내고 청중에서 상자를 선택한 채 그림을 열어 둡니다. 텍스트 입력 중이 아닐 때
+  Page Up과 Page Down으로 슬라이드를 이동합니다. 여백을 클릭하면 입력을 끝내고
+  상자 선택을 해제합니다. 텍스트 입력 중이 아닐 때 뒤로 가거나 Esc를 누르면 현재
+  슬라이드가 보이는 이전 목록이나 격자로 돌아갑니다. 크기 슬라이더는 목록과
+  격자의 그림 크기를 조절합니다.
+- **입력.** Enter는 줄을 추가합니다. Ctrl Enter를 누르면 입력 커서 위치에서
+  슬라이드를 나눕니다. 맨 앞에서 Backspace를 누르면 앞 슬라이드와 테마가 같은
+  경우 두 슬라이드를 합칩니다. 같은 절의 조각은 한 줄로 합칩니다. 붙여넣은
+  텍스트는 빈 줄마다 새 슬라이드로 나눕니다. 방향키로 첫 줄 또는 마지막 줄
+  밖으로 이동하면 인접한 슬라이드에서 이어갑니다.
+- **오른쪽 열**은 너비 320이며 독립적으로 끌어 조절합니다. 진행의 미리보기
+  패널과 같은 머리글을 사용합니다. 이름이 표시되며 오른쪽 끝의 청중, 무대,
+  방송으로 그림을 표시할 화면을 선택합니다. 아래에는 내용, 디자인, 전환 탭 3개를
+  두며 슬라이드를 바꿔도 탭은 유지됩니다. 각 탭에 그룹을 둡니다. 내용에는
+  텍스트, 이름표, 무대 화면, 부가 정보가 있습니다. 디자인에는 테마, 배경, 배경
+  위치가 있습니다. 전환에는 화면 전환이 있습니다. 테마에서 찬송가를 출력하는
+  슬라이드에는 찬송가(종류와 장 번호)를 맨 앞에 둡니다. 디자인과 전환의 마지막
+  버튼은 행 바로 아래에 이름 너비로 놓으며 각각 배경 또는 전환을 모든 슬라이드에
+  적용합니다. 설정 변경은 선택한 모든 슬라이드에 적용하며 값이 다르면 혼합
+  상태로 표시합니다.
+- 큰 청중 화면 그림에서 상자를 선택하면 디자인에 굵게, 글꼴 색, 크기, 맞춤,
+  테마대로 되돌리기를 표시합니다. 이 컨트롤은 현재 슬라이드에서 선택한 상자에
+  적용합니다. 테마대로 되돌리기는 변경을 삭제하고 현재 테마의 속성을 복원합니다.
+  끌기, 크기 조정, 서식 변경, 초기화는 각각 실행 취소 한 단계로 기록합니다.
+  1초보다 짧은 간격으로 상자를 조금씩 옮기는 조작은 실행 취소 1단계로 묶습니다.
+  이동과 크기 조정은 포인터를 놓을 때 저장합니다.
+- **자동으로 채워지고** 거의 바뀌지 않는 부가 정보(주소 등 기본값이 있는 상자와
+  미리 보여줄 내용)와 배경 위치(맞춤, 그림의 크기와 위치)는 잠겨 있습니다.
+  편집을 누르기 전에는 각 항목에 기본값이 표시됩니다. 편집을 누르면 텍스트
+  편집은 기본값에서 시작하고 버튼이 기본값으로로 바뀝니다. 이 버튼은 기본값을
+  복원하고 항목을 잠급니다. 목록 보기의 열도 같은 방식으로 잠급니다.
+- 미리 보여줄 내용은 앞 슬라이드에서 무대에 표시하는 내용입니다. 다음 슬라이드를
+  보여 주지 않는 슬라이드는 무대 화면 그룹의 다음 슬라이드 내용 표시가 꺼집니다.
+  다음 슬라이드에는 "앞 슬라이드에서 이 내용을 보여주지 않도록 설정되어
+  있습니다"를 노란색으로 표시합니다.
+- 슬라이드 추가는 앞 슬라이드에 이어지는 테마와 같은 배경으로 새 슬라이드를
+  만듭니다. 타이틀은 목록에 제목을 추가합니다.
+- 미디어 타일을 슬라이드나 오른쪽 그림에 끌어 놓으면 그 슬라이드의 배경으로
+  씁니다. 여러 슬라이드를 선택한 상태에서는 전체 선택에 적용합니다. 오디오나
+  찾을 수 없는 파일을 놓으면 적용하지 않고 이유를 표시합니다.
+- 슬라이드의 메뉴에는 슬라이드 추가, 오버레이 추가…, 단축키…, 이름표 및 편집
+  명령이 있습니다. 12의 "오버레이", "이름표 메뉴" 및 "슬라이드 단축키"를
+  참조합니다.
+- 변경할 때마다 항목을 즉시 저장합니다. Ctrl Z와 Ctrl Y로 예배의 변경을 입력
+  묶음마다 한 단계씩 되돌리거나 다시 실행합니다. 출력 중인 슬라이드가 바뀌면
+  전환 효과 없이 화면에 즉시 반영합니다.
+- **성경 구절과 설교**에는 절 나누기와 본문 변경…도 있습니다. 절 나누기는 앱의
+  자동 분할 방식으로 절을 나누며 운영자가 나누는 위치를 수정할 수 있습니다.
+  텍스트를 직접 고친 절은 앱이 나누지 않으며 "직접 고친 절은 여기서 나눌 수
+  없습니다"를 표시합니다. 변경 뒤에도 남는 절은 기존 슬라이드와 설정을
+  유지합니다.
+- **사도신경과 주기도문**에서 새 번역 또는 옛 번역을 선택하면 해당 버전의
+  텍스트를 넣고 맨 앞의 타이틀은 유지합니다.
+- **곡**에는 라이브러리에 저장…이 있습니다. 클릭하면 항목의 슬라이드를 곡
+  편집기에서 엽니다. 곡 자체의 제목 슬라이드를 가장 먼저 배치하고, 항목의
+  슬라이드에서 제목 슬라이드(전주, 후주 또는 중간 제목)를 제외한 나머지를 이어
+  붙입니다. 저장을 눌러야 반영되며 기존 곡을 덮어쓰기 전에 확인을 묻습니다. 실행
+  취소를 선택하면 라이브러리에 있는 곡으로 돌아갑니다. 예배 순서 항목의 오른쪽
+  클릭 메뉴에서 라이브러리에서 다시 불러오기를 실행하기 전에도 확인을 묻습니다.
 
-### Selection
+### 선택
 
-- Rows and pictures share click, Shift range, Ctrl toggle, Shift arrows, Ctrl A,
-  and Esc. A clicked gap clears the selection and shows an insertion caret;
-  arrows move it. With no selection or caret, paste appends.
-- Ctrl C, X, and V copy, cut, and paste whole 슬라이드. Copies get new IDs and
-  no hot key. Plain text from outside splits at blank rows.
-- Ctrl D duplicates after the selection; Delete removes the whole selection as
-  one step. Dragging moves it together. A library song keeps at least one
-  슬라이드; an item may be empty.
-- Esc in a text field leaves it and selects its 슬라이드. The next Esc clears
-  the selection; with none, Esc returns to the table or the library.
-- Outside text entry, Enter opens the focused slide large. In the large view,
-  Enter breaks a line only in a many-row box. Esc leaves the field, then returns
-  to the list or grid and focuses the selected slide. Outside a field, Page Up
-  opens the previous slide and Page Down the next, skipping 타이틀.
+- 행과 그림은 같은 선택 규칙을 사용합니다. 클릭으로 선택하고 Shift로 범위를
+  고르며 Ctrl로 개별 선택을 전환합니다. Shift와 방향키, Ctrl A, Esc도
+  사용합니다. 빈 곳을 클릭하면 선택을 해제하고 입력 위치를 표시하며 방향키로
+  이동할 수 있습니다. 선택도 입력 위치도 없으면 붙여넣은 내용을 끝에 추가합니다.
+- Ctrl C, X, V로 슬라이드 전체를 복사하고 잘라내고 붙여넣습니다. 복사본에는 새
+  ID를 부여하며 단축키는 복사하지 않습니다. 외부에서 붙여넣은 일반 텍스트는 빈
+  줄에서 나눕니다.
+- Ctrl D는 선택한 내용 뒤에 복제본을 만들며 Delete는 전체 선택을 한 단계로
+  삭제합니다. 끌면 선택한 슬라이드가 함께 이동합니다. 라이브러리 곡은 슬라이드를
+  하나 이상 유지합니다. 다른 항목에는 슬라이드가 없을 수 있습니다.
+- 텍스트 필드에서 Esc를 누르면 필드에서 나와 해당 슬라이드를 선택합니다. 다시
+  Esc를 누르면 선택을 해제합니다. 선택한 슬라이드가 없으면 표나 라이브러리로
+  돌아갑니다.
+- 텍스트 입력 중이 아닐 때 Enter를 누르면 포커스가 있는 슬라이드를 큰 보기로
+  엽니다. 큰 보기에서 Enter는 여러 줄을 허용하는 상자에서만 줄을 바꿉니다. Esc는
+  필드에서 빠져나오고, 다시 누르면 목록 또는 격자로 돌아가 선택한 슬라이드에
+  포커스를 둡니다. 필드 밖에서 Page Up은 이전 슬라이드, Page Down은 다음
+  슬라이드를 열며 타이틀은 건너뜁니다.
 
-## 예배 순서 panel in 준비
+## 준비의 예배 순서 패널
 
-- The header, service switcher, and 항목 추가 (add item) work as in 진행 (see
-  04).
-- Each row shows a detail at the right: the 슬라이드 count for songs, Bible
-  passages ("슬라이드 9개"; for a song, the length of the item deck), and the
-  duration for media ("5:00").
-- Selecting a song item opens its item settings (see "예배 순서 item settings").
-- In the editor, Bible and media items show their current item panels in the
-  center. Slide and section-card items use the slide editor.
-- The operator drags rows to reorder them. Dragging a 구역 moves it with its
-  items, up to the next 구역, as one section. Delete immediately removes all
-  selected rows without a confirmation or notice, and Ctrl Z restores them in
-  one step. The selection, counted drag image, duplicate and context-menu rules
-  are shared with 진행 (04, 11). Ctrl Z and 편집 > 실행 취소 undo every edit of
-  an item the same way, one step each: a change in the right column (테마, 배경,
-  오버레이) as well as the order edits (10, "Focus precedence"). The right-click
-  menu has 삭제 (delete) (proposal).
-- Every press counts, as in PowerPoint's slide list: a Delete, Alt Up or Down,
-  Ctrl D or Ctrl Z pressed before the previous change is saved acts on what that
-  change left. Delete moves the selection to the next row at once, so Delete
-  pressed five times removes five rows.
-- The list accepts 라이브러리 songs dropped on it (see "Adding items to the 예배
-  순서").
+- 헤더, 예배 전환기 및 항목 추가(항목 추가)는 진행(04 참조)에서와 같이
+  작동합니다.
+- 각 행에는 오른쪽에 곡의 슬라이드 수, 성경 구절("슬라이드 9개", 곡의 경우
+  항목의 슬라이드 구성의 길이) 및 미디어 기간("5:00")의 세부 정보가 표시됩니다.
+- 곡 항목을 선택하면 해당 항목 설정이 열립니다("예배 순서 항목 설정" 참조).
+- 편집기에서 성경과 미디어 항목은 현재 항목 패널을 중앙에 표시합니다. 슬라이드
+  및 구역 카드 항목은 슬라이드 편집기를 사용합니다.
+- 행을 끌어 순서를 바꿉니다. 구역을 끌면 다음 구역 앞까지의 항목도 함께
+  옮깁니다. Delete는 확인이나 알림 없이 선택한 모든 행을 즉시 삭제하며 Ctrl Z로
+  한 번에 복원합니다. 선택, 계산된 드래그 이미지, 복제 및 오른쪽 클릭 메뉴
+  규칙은 진행(04, 11)와 공유됩니다. Ctrl Z 및 편집 > 실행 취소 항목의 모든
+  편집을 동일한 방식으로 각각 한 단계씩 취소합니다. 오른쪽 열의 변경(테마, 배경,
+  오버레이)과 순서 편집(10, "포커스 우선순위")이 변경됩니다. 오른쪽 클릭
+  메뉴에는 삭제(삭제)(제안)이 있습니다.
+- PowerPoint의 슬라이드 목록처럼 누를 때마다 동작을 처리합니다. 앞 변경을
+  저장하기 전에 Delete, Alt Up 또는 Alt Down, Ctrl D, Ctrl Z를 눌러도 그 변경을
+  반영한 상태에서 다음 동작을 합니다. Delete를 누르면 즉시 다음 행을 선택하므로
+  Delete를 5번 누르면 행 5개를 삭제합니다.
+- 목록에는 라이브러리 곡이 포함됩니다("예배 순서에 항목 추가" 참조).
 
-Source: `Reflow`, `PrepService`, `AddSongs`, `ListRow` README.
+출처: `Reflow`, `PrepService`, `AddSongs`, `ListRow` 읽어보기.
 
-## 준비 element palette
+## 준비 요소 팔레트
 
-- In the list view, the left panel starts with 예배 요소 and 라이브러리 tabs,
-  the second named as the toolbar tab of the same songs. 라이브러리 keeps the
-  library list without a second "라이브러리" title row; its 새 곡 sits at the
-  right end of the tab row. The foldable media bin remains available in the list
-  and editor.
-- 순서 offers 예배 준비, 사도신경, 주기도문, 설교, 성경 구절, 광고, 빈 슬라이드,
-  구역, and 대기 화면. Creeds and prayers use the new translation by default;
-  their context menu also offers the old one. 사도신경 and 광고 start with their
-  타이틀.
-- 타이틀 offers the titles of a service and the operator's own as chips. Double
-  click or Enter inserts an element after the current item or at the end of the
-  selected section; dragging inserts at the order drop line. 성경 구절 opens the
-  passage dialog.
-- A media tile dropped on the table inserts a media item at the drop line.
-  Missing files are refused with a reason.
+- 목록 보기에서 왼쪽 패널은 예배 요소 및 라이브러리 탭으로 시작하며, 두 번째
+  패널은 동일한 곡의 도구 모음 탭으로 명명됩니다. 라이브러리는 두 번째
+  "라이브러리" 제목 행 없이 라이브러리 목록을 유지합니다. 새 곡은 탭 행의 오른쪽
+  끝에 있습니다. 접이식 미디어 보관함은 목록과 편집기에서 계속 사용할 수
+  있습니다.
+- 순서는 예배 준비, 사도신경, 주기도문, 설교, 성경 구절, 광고, 빈 슬라이드, 구역
+  및 대기 화면을 제공합니다. 신조와 기도는 기본적으로 새로운 번역을 사용합니다.
+  오른쪽 클릭 메뉴도 이전 메뉴를 제공합니다. 사도신경 및 광고는 타이틀로
+  시작합니다.
+- 타이틀은 예배 타이틀과 운영자 자체 타이틀을 칩으로 제공합니다. 두 번
+  클릭하거나 Enter는 현재 항목 뒤 또는 선택한 구역의 끝에 요소를 삽입합니다.
+  예배 순서의 삽입 위치에서 삽입물을 드래그합니다. 성경 구절는 구절 대화 상자를
+  엽니다.
+- 테이블에 미디어 타일을 놓으면 드롭 라인에 미디어 항목이 삽입됩니다. 누락된
+  파일은 이유가 있어 거부됩니다.
 
 ## 라이브러리
 
-### List
-
-- Header: "라이브러리", the song count ("128"), and 새 곡 (new song, plus icon).
-- Tool row: a search field with the placeholder "제목, 가사, 초성" (title,
-  lyrics, initial consonants).
-- Rows: a song icon, the title, and the number of 슬라이드 in the file
-  ("슬라이드 4개"). Rows sort by title in Korean alphabetical order (as in the
-  board), compared with the Korean collation of the platform
-  (`Intl.Collator('ko', {numeric: true})`), so "찬송 2" comes before "찬송 10"
-  (proposal).
-- Clicking a row selects the song; double-click or Enter opens the song editor.
-- Dragging a row to the 예배 순서 adds the song (see "Adding items to the 예배
-  순서").
-
-### Search
-
-- Each keystroke filters the list. Esc clears the field, and Esc on an empty
-  field leaves it (`TextField` README).
-- A song matches if the query is part of its title or of any line.
-- If the query has only Hangul initial consonants (ㄱ to ㅎ), match it against
-  the initial consonants of the title and of each line, ignoring spaces
-  (proposal). For example, "ㅁㅂㅇ" matches "만복의 근원 하나님".
-- All matching songs appear together in alphabetical title order, regardless of
-  whether the title or lyrics matched. Keep the match indicator and first
-  matching lyric line. This follows
-  [ProPresenter's Quick Search ordering](https://support.renewedvision.com/hc/en-us/articles/9808905773715-How-to-Use-Quick-Search-within-ProPresenter).
-- Before matching, the query and the song text are both normalized (proposal):
-  Unicode NFC, Latin letters in lowercase, and spaces removed, so "만복의근원"
-  matches "만복의 근원". A query with only spaces matches nothing.
-- The initial consonants are the 19 Hangul initials, including the double ones
-  (ㄲ, ㄸ, ㅃ, ㅆ, ㅉ). ㄱ doesn't match ㄲ. A query that mixes syllables and
-  initials, such as "만ㅂ", matches as plain text only (proposal).
-- An empty query shows every song in title order (the 라이브러리) or closes the
-  result list (the toolbar and quick add).
-- A result gives the song ID, whether the title or the lyrics matched, and for a
-  lyrics match the first matching line (proposal).
-- Keep a title, lyrics, and initial consonant index in memory so that search
-  stays fast with thousands of songs (`docs/TECH.md`).
-
-### New song
-
-- 파일 > 새 곡 and the library's plus open a draft titled 새 곡 in the inline
-  editor, with the title focused. No library file or row exists until 저장
-  succeeds.
-- 취소 or Esc leaves the new song. An untouched draft is discarded silently.
-  After an edit, leaving asks 저장, 저장 안 함, 취소. A refused save keeps the
-  draft open.
-
-### Deleting a song (proposal)
-
-- The right-click menu of a 라이브러리 row has 삭제. It deletes immediately
-  without a confirmation or notice; undo restores the song.
-- Saving a song over its own file keeps its steps, so 실행 취소 still runs back
-  what was saved, as in PowerPoint. A song saved as another one (다른 이름으로
-  저장) starts with no steps.
-- A song open in the editor closes when it is deleted. When undo brings it back,
-  it opens again as it was: with its unsaved changes, still unsaved, and its
-  steps. Nothing asks to save.
-- After the delete, 예배 순서 items of the song keep their own slides and still
-  go out, also while one is live; its 원본 shows that the library song is gone.
-  Checked Nov 24 with the live item (screens unchanged, stepping goes on).
-- No board shows song deletion (open question).
-
-Source: `Reflow`, `PrepService`, `TextField` README, `AlertDialog` README.
-
-For scripture slides, a new library's 말씀 theme uses a replaceable teal picture
-with editable NanumSquare Bold verse text and the whole passage range on the
-audience screen (12). To author a sermon title with the same look, add a blank
-슬라이드 item, name it with the passage range, enter the title as the slide
-text, and choose the sermon title theme. The title wraps automatically to two
-lines. This theme uses the existing item fields; it does not change the Bible
-passage or the stored verses.
-
-To show the preparation screen, add a 빈 슬라이드 item with one empty slide and
-choose 예배 준비. Its two audience messages are editable 글 elements in the
-theme, so the slide needs no text. This is separate from the 대기 화면, which
-initially shows the church's service times when no item is live (12).
-
-## Song editor
-
-A library song opens in the same editor ("The editor of an item"). What differs:
-
-### Header
-
-- The title field, 저장 (Ctrl S), 다른 이름으로 저장… for a saved song, and how
-  many services use the song. A dot marks unsaved changes. 닫기 or Esc closes
-  the open song.
-- An empty title, one longer than 200 characters, or one another song has can't
-  be saved; the field shows the reason, by the one title rule of the rename, the
-  editor, 다른 이름으로 저장 and the text import. 다른 이름으로 저장 makes a new
-  song, so the title of the song it comes from is taken too. Saving refuses the
-  same titles by the same rule, whatever window sends the song.
-- Changes wait for 저장, which asks before it overwrites the song. Leaving with
-  unsaved changes asks 저장, 저장 안 함, or 취소. Its 저장 follows the same
-  title rule and is unavailable while the title can't be saved. An imported song
-  is unsaved until 저장 adds it to the library.
-- A new song begins with a 찬양 제목 슬라이드 and one of 찬양 가사. Renaming the
-  song renames the title on the 슬라이드 that shows it, also a first 슬라이드
-  whose 가사 is only the title. The menu of a 슬라이드 has 제목 슬라이드 추가.
-
-### 이름표 menu
-
-Every row chip opens 이름표 없음, catalog names with swatches, a separator, 이름
-적기…, and 이름표 관리…. 이름 적기… accepts a trimmed free name of 1–64
-characters in an inline field. Clicking a selected slide's chip keeps a multiple
-selection; the name applies to all selected slides as one undo step. It does not
-add the name to the shared catalog.
-
-### Managing the 이름표 list
-
-이름표 관리… opens one dialog for the shared catalog. The same editor is also
-available at 환경설정 > 이름표, after 라이브러리 in the page list. Both surfaces
-share their controls, validation, rename contract and immediate catalog updates;
-edits appear in open dialogs and song editors at once. Each row contains an
-editable name, a small color button with a 16px sample and chevron, and 삭제. A
-16px grip at the left is the only drag source. Its focusable handle accepts Alt
-Up and Alt Down to move one row, retaining focus; a drop line marks insertion.
-Every label menu, including import matching, follows this saved catalog order.
-Name changes use the shared rename contract: Enter or blur accepts a valid
-draft, Esc cancels it, and a failed save keeps its applied identity for retry or
-correction. Color and rename tooltips explain their library-wide scope.
-
-새 이름표 at the bottom left appends a uniquely named row with no color and
-focuses and selects its name. Creation does not assign it to the current slide.
-Changes save immediately, so 닫기 is the dialog's only footer completion action.
-The preferences page has the same 새 이름표 action without a completion footer.
-Leaving the page, through either navigation or a requested preferences page,
-settles name drafts first. A refused save keeps the page and typed name open for
-correction; an in-flight save must finish before navigation proceeds. Hot keys
-belong to particular source slides, not this shared name/color registry.
-
-The color is `#RRGGBB` or `none`; palette names are not stored. Click, Enter,
-Space or Alt Down opens the menu-surface popover below the color button, left
-aligned and flipping above near the viewport bottom. Its only text is values:
-none and eight preset swatches, a separator, a saturation/brightness area (about
-216 by 120px), a 12px hue bar and a small hex field with a 20px sample. Preset
-tooltips keep their shared label scope and roving arrows. Picking a preset
-applies and closes. Pointer movement previews across open catalog views; release
-saves once. Arrows move by 1%, Shift by 10%; key release saves once. The hex
-field accepts Enter or blur and reports "#RRGGBB 형식으로 입력하십시오." for an
-invalid value. Esc or an outside click closes and retains applied changes.
-Chips, bands, swatches and captions paint the stored hex; band text uses WCAG
-relative luminance to choose dark or white ink. Macros keep their eight colors.
-
-On open, focus the dialog surface with no name selected or rename tooltip. Tab
-enters the first name field. 새 이름표 still focuses and selects the new row's
-name.
-
-| Item                 | Behavior                                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 이름 바꾸기 (rename) | Renames the 이름표 in the list and rewrites the name in every library song, service item and template that uses it. Recovery copies apply (see 02). |
-| 색 (color)           | Applies the color to every slide with that name in songs and service items.                                                                         |
-| 삭제 (delete)        | Removes the name from the list only. Songs keep the name, and it draws with no color.                                                               |
-
-### Slide hot keys
-
-- The shared thumbnail 슬라이드 menu's 단축키… row opens 슬라이드 단축키 in the
-  song editor. The item view opens that editor at the clicked source slide
-  first. There is no separate hot-key bar. Store an optional physical `KeyA`
-  through `KeyZ` or `Digit0` through `Digit9` in `slides[].hotKey` (02). No
-  assignment is the default.
-- Assign a key to one slide; it must be unique within its library or item deck.
-  Other decks may use the same key. Conflicts name the current slide number.
-- Enter or numeric keypad Enter saves a changed, valid assignment. Esc cancels
-  the draft. Backspace, Delete or 지우기 removes the assignment. Tab and Shift
-  Tab navigate without changing it, and standalone modifier keys leave the draft
-  intact. Modified assignments and reserved keys are refused (10).
-- IME composition and held keys do not record an assignment. Physical letter
-  codes work in Korean mode; numpad digits count only with Num Lock on.
-- Read-only and close-preflight locks refuse edits. A song/source change while
-  the dialog is open makes the draft stale; do not write it onto another slide.
-  A removed source closes the dialog. A refused commit keeps it open.
-- Assignment/removal uses the song's existing undo and save path as one step,
-  separate from typing, without moving the lyric cursor. In 진행 the key goes to
-  that exact slide, independently of 이름표 (04).
-
-## 예배 순서 item settings
-
-The right column of the table shows the selected item, with no tabs: one
-슬라이드 under the same header; then what the item was made from under 원본 (the
-라이브러리 song or the passage and its 성경) and, for a 예식문, its 예식문 버전
-under 이번 예배; then the 슬라이드 heading with 편집 at its right end and the
-pictures of the item in a grid with a remembered size. A double click opens the
-editor at that 슬라이드. An item made from neither shows only the pictures.
-
-For a song item, 원본 shows the 곡 row with 열기 and a standard-size
-라이브러리에 저장… button below it. The 예배 순서 item's context menu offers
-라이브러리에서 다시 불러오기.
-
-### What belongs to the service and what belongs to the song
-
-An item owns its 슬라이드 and overlays. The library song owns its title and its
-own 슬라이드. Explicit save and reload copy between them.
-
-## Adding items to the 예배 순서
-
-### Dragging from the 라이브러리
-
-- Dragging a 라이브러리 row more than 4 px starts a drag. A ghost row follows
-  the pointer.
-- An insertion line snaps to the row boundary nearest the pointer in the 예배
-  순서. The spot right below a section (구역) is valid, including an empty
-  section. Over a valid spot, the ghost row shows a plus.
-- Esc cancels the drag.
-- A drop inserts a song item with a copy of its slides and background.
-- A drop into an empty section inserts a song after its section row. The section
-  stays in the list.
-
-Source: `AddSongs`, `ListRow` README.
-
-### Quick add
-
-- 항목 추가 offers 곡… first, opening a searchable library picker. Choosing a
-  song and 추가 inserts a separate item deck. Library row 예배 순서에 추가,
-  toolbar search Ctrl Enter, quick add, the table footer, untargeted song drops,
-  and media tile menus insert after the selected item or at the end of a
-  selected section, or at the end when none is selected. Bible insertion follows
-  the same section rule. Paste deliberately inserts immediately after the
-  selected row, including a section header. Explicit row drops retain their drop
-  position. A successful insertion selects and scrolls to the new row when the
-  operator has not moved the selection while it was saving.
-- Other items (proposal):
-  - 구역 추가: inserts an empty section named "새 구역" in rename mode.
-  - Bible and sermon passage entry use the shared passage dialog (04), including
-    recent passages, reference matching and validation. Sermon entry also has
-    its title field in the dialog; changing an existing sermon keeps its title
-    and reference unless edited. Enter submits a valid passage; Tab moves
-    between fields. Escape clears the reference first, then closes.
-  - 미디어: a submenu with the media list. Missing files cannot be added and
-    show the reason in a tooltip.
-
-Source: `AddSongsQuick`, `Main` board guide (예배 순서에 곡 넣기).
-
-The default 주일 2부 예배 template is seeded when the Templates folder is
-absent, including an existing data root. Existing template folders and their
-contents are left alone. Its 광고 deck contains one placeholder notice with a
-title and two content lines.
-
-### Sections
-
-- The row is called 구역; its stored kind key is `header` (02).
-- The operator can add, rename, and remove sections freely. A section may be
-  empty, stays visible and selectable, and can be the target of 항목 추가.
-  Consecutive or final empty sections are retained.
-- Slots have been removed. The 다른 항목 menu has no 빈 자리 entry or slot
-  submenus, and no item replaces a slot when added. Reading an existing file
-  converts its legacy slots into section rows with their titles and unknown
-  fields preserved, as 02 defines.
-
-Source: decided.
-
-## New service
-
-- Opens from 파일 > 새 예배 (New service), from the service list, or with the
-  shortcut the operator sets.
-- The dialog is "새 예배" (new service).
-  - Left: 빈 예배 (empty service), the 템플릿 group (two-line rows: name and
-    "항목 9개", 9 items), and the 지난 예배 (past services) group (name and item
-    count). Below the list: 지금 예배를 템플릿으로 저장 (save the current
-    service as a 템플릿).
-  - Right: the "예배 순서" box with a check-all box and the count ("항목 9개"),
-    and a tree of sections and items with check boxes. Empty sections stay
-    visible and can be checked on their own.
-  - Bottom bar: 이름 (name).
-  - Footer: 취소 (cancel) and 만들기 (create).
-- Behavior:
-  - 지난 예배 lists every service, including the open service, sorted by name.
-  - The first 템플릿 is selected initially, or 빈 예배 when there is no 템플릿.
-  - Choosing a 템플릿 checks every item.
-  - Choosing a past service also checks every item. Returning to a source checks
-    every item again.
-  - 빈 예배 leaves the right box empty.
-  - Checking a section checks its children. A section with some children checked
-    shows the mixed state. An empty section is checked on its own and is copied
-    when checked, so a template's empty sections survive creation.
-  - The name defaults to the name of the chosen 템플릿 or service, or "새 예배"
-    for 빈 예배.
-  - 만들기 is unavailable while the name is empty, with the reason in a tooltip.
-  - 만들기 creates a new service file with the checked items, in order, with new
-    item IDs. Song references, independent slide decks, and background overrides
-    copy as they are. A section comes along if it or any of its children is
-    checked. The new service becomes the current service. The live item stops
-    and all outputs return to standby. Before creating anything, the
-    service-change guard asks for confirmation when an output shows live content
-    (04); cancel leaves the service and output unchanged. The flow creates an
-    empty service, copies only the checked items, and then opens it.
-  - A `write-failed` result from creation or copying means the edit is already
-    applied in main, with a pending disk save. Continue with the applied service
-    id after creation and continue to opening after copying. Keep the copied
-    items; main retains the pending save and reports its save problem (08).
-    Retrying the disk save must not create the service again, copy the items
-    again, or roll back the applied copy.
-  - A refused create or rejected create call keeps the dialog and reports the
-    failure. Only a refused copy or rejected copy call starts rollback: try
-    deleting the new empty service. If that deletion is applied in main, keep
-    the dialog so the operator can retry. A `write-failed` deletion counts as
-    applied cleanup; main retains its pending disk operation. If deletion is
-    refused or its call rejects, try opening the created service, report the
-    copy failure, and close the dialog.
-  - If opening a created service fails, report the failure and close the dialog,
-    leaving the created service in main.
-  - Two services can share a name.
-  - Source lists update while the dialog is open. Keep the selected source id,
-    including an automatic choice, when a rename changes its sort order. Keep
-    its checks and read its updated contents. If it is deleted, select the first
-    remaining 템플릿, or 빈 예배 if none remain.
-  - List reads are independent: a failed list doesn't hide successful ones, and
-    다시 시도 retries failed reads. Late document reads never replace the
-    current source choice.
-  - Tab enters the checkable tree once; Up, Down, Home, and End move between
-    rows, Left moves to a row's section, and Space toggles a check. Enter stays
-    in the tree without creating the service. Each row exposes its level,
-    position, group size, and checked or mixed state to assistive technology.
-  - While creating, 취소, Escape, and the close button wait for the result.
-    Successful operator actions don't add a notification; failures use the
-    shared notification list (08).
-- Starting from a 템플릿 follows ProPresenter's New Playlist from Template
-  (S19). Starting from a past service is this project's addition.
-
-Source: `NewService`, `Main` decision "새 예배", `Dialog` README, `Checkbox`
-README, product log version 63. Implementation decisions: accepted P4 requests
-`docs/reviews/spec-48.md` through `docs/reviews/spec-53.md`, including the
-lead's date and source-menu decisions recorded in those requests. QA-110
-supersedes the earlier time choice.
-
-## Importing from another service
-
-- Opens from 파일 > 다른 예배에서 가져오기 (import from another service) or from
-  the service list.
-- The dialog "다른 예배에서 가져오기" has the 템플릿 and 지난 예배 lists on the
-  left (no 빈 예배), and a tree with check boxes on the right. Song rows show
-  the item’s slide count as a detail.
-- The first 템플릿 is selected initially, or the first other service if there is
-  no 템플릿. The open service isn't offered as a source. When the operator picks
-  a source, nothing is checked, including when returning to a source.
-- 가져오기 (import) appends the checked items to the end of the current service,
-  in source order. A section comes along if it or any of its children is
-  checked, so the items keep their group. Items get new IDs.
-- 가져오기 is unavailable while nothing is checked, with the reason in a
-  tooltip. The action is also unavailable without an open service or when the
-  open service is read-only.
-- The source lists, tree keyboard behavior, and late-read handling follow "New
-  service" above. Renaming the automatically selected source never changes its
-  id or drops checked items when the list reorders. If a selected source is
-  deleted, use the first remaining 템플릿 or other service, with nothing
-  checked. With no source left, show that there is nothing to import from.
-- While importing, the dialog waits for the result before closing. A plain
-  success or `write-failed` result means the items are already applied in main,
-  so the dialog closes. With `write-failed`, main retains the applied items and
-  pending disk save and reports its save problem (08). Retrying that save must
-  not import the items again.
-- A refused import or rejected import call keeps the dialog and reports the
-  failure through the shared notification list. An applied import adds no
-  separate action-result notification. Importing doesn't change output.
-- No ProPresenter source describes copying items from another playlist. It's
-  this project's addition.
-
-Source: `ServiceImport`, `Main` decision "다른 예배에서 골라 가져오기", product
-log versions 61 and 63. Implementation decisions: accepted P4 requests
-`docs/reviews/spec-51.md` and `docs/reviews/spec-53.md`.
-
-## Switching services
-
-The service list opens from the service name in the 예배 순서 header in both
-진행 and 준비. See 04.
-
-## Saving the current service as a 템플릿
-
-- Opens from 파일 > 지금 예배를 템플릿으로 저장, from the service list, or from
-  the bottom of the left list in the new service dialog.
-- Save a copy of the current service as a new 템플릿 named after the service.
-  Keep content items and empty sections. The section rows remain even when they
-  contain no content. A template has no slot items.
-- If a 템플릿 with the same name exists, show the confirmation dialog "‘주일
-  예배’ 템플릿이 이미 있습니다. 덮어쓰시겠습니까?" (This 템플릿 already exists.
-  Overwrite it?) with 취소, 새 템플릿으로 저장 (save as new 템플릿), and
-  덮어쓰기 (overwrite).
-- 새 템플릿으로 저장 uses the first unused numbered name, such as 주일 예배 2,
-  then 주일 예배 3. 덮어쓰기 saves the new copy before deleting the previous
-  템플릿. Only a successful disk save allows that deletion. If the new copy
-  exists only in memory after a write failure, keep the previous 템플릿; the
-  app's save failure notification explains the pending save (08).
-- The action is unavailable without an open service or while a save is in
-  progress. The conflict prompt waits for the write result before closing.
-  Success adds no notification; failures use the shared notification list.
-
-### Renaming and deleting sources
-
-- The 템플릿 and 지난 예배 rows in both service source dialogs have a
-  right-click menu with 이름 바꾸기 and 삭제. The context-menu key opens the
-  same menu for a focused row. The 새 예배 dialog's 지난 예배 group covers every
-  service; the service picker's rows don't need a second source menu.
-- 이름 바꾸기 opens a small dialog with the current name. 바꾸기 is unavailable
-  while the trimmed name is empty or unchanged. Rename preserves the whole
-  document and uses its current revision, so a concurrent change refuses the
-  rename and keeps the newer document intact. A refusal keeps the rename dialog
-  and reports 이름을 바꿀 수 없음.
-- 삭제 acts immediately without a confirmation. A notice 예배를 삭제함 (템플릿을
-  삭제함) with its name offers 되돌리기, which brings that one back. The file
-  moves out of its folder at once and goes to the Windows 휴지통 when the app
-  closes, or at the next launch after a run that didn't close; songs and media
-  go the same way. The open service can't be deleted: the menu item is
-  unavailable with the tooltip 열린 예배는 삭제할 수 없습니다, and main also
-  refuses the delete. A refused delete reports 삭제할 수 없음.
-- Both prompts wait for their operation's result before dismissal. A rename's
-  document read and write both take part in the window's close flush, so the
-  window can't close before an already-started rename reaches main; closing also
-  prevents new rename operations from starting.
-- After rename or delete, both source dialogs follow the updated lists and
-  preserve or replace the selected source as described above. Success adds no
-  notification.
-
-Source: `ServiceSwitch`, `NewService`, `ImportMenu`, `Main` board guide (예배
-순서 바꾸기). Implementation decisions: accepted P4 requests
-`docs/reviews/spec-52.md` and `docs/reviews/spec-53.md`, including the lead's
-row-menu decision.
-
-## Text import
-
-### Starting an import
-
-- Every enabled 파일 > 가져오기 entry and the media panel's 가져오기 starts over
-  the current workspace. A native file picker opens before any workspace change.
-  Canceling preserves the workspace, selection, and unsaved drafts. The app's
-  import dialogs stay over that workspace while choosing options or matching
-  이름표. Only the final successful action opens 준비 and selects the imported
-  item. A refused action keeps its dialog and the current workspace. For text,
-  the final action is 편집, after 이름표 맞추기의 적용. For media, completion
-  means the file has joined the library after analysis; canceling or failing an
-  import never opens 준비. Disabled import formats stay disabled.
-- 파일 > 가져오기 > 텍스트 파일 (text file) opens a file dialog for one `.txt`
-  file. The operator imports one file at a time. (Product log version 59
-  replaced the "1 / 3" multi-file flow of version 57.)
-- 파일 > 가져오기 > 클립보드 텍스트 (clipboard text) reads the text on the
-  clipboard. The item is unavailable when the clipboard has no text (proposal).
-- 파일 > 가져오기 > PowerPoint를 슬라이드로 opens the PowerPoint import below.
-
-### Reading the text
-
-- Encoding follows the 환경설정 option 글자 인코딩 (encoding). 자동 (auto)
-  detects a UTF-8 or UTF-16 byte order mark, then tries UTF-8, then falls back
-  to CP949 (proposal).
-- Title (proposal, open question):
-  - For a text file, the title is the file name without the extension. The
-    board's example takes the title from the file name and keeps the first line
-    as lyrics.
-  - For clipboard text, if 첫 줄 (first line) is 제목 (title), the first line
-    that isn't an 이름표 line becomes the title and leaves the lyrics. If 첫 줄
-    is 가사 (lyrics), the title starts empty.
-- 슬라이드 나누기 (split) options, set in the dialog's option bar:
-
-| Option               | Unit                                                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 빈 줄 (blank line)   | A paragraph separated by blank lines                                                                                                                            |
-| 줄 바꿈 (line break) | Each non-empty line                                                                                                                                             |
-| 기호 (symbol)        | Text between delimiter symbols. No board shows where to enter the symbol. Version 1 adds a short field after the option, default "/" (proposal, open question). |
-
-- 한 슬라이드에 (per 슬라이드) N: the number of units in each 슬라이드. The
-  default is 1 for 빈 줄 and 2 for 줄 바꿈 (proposal).
-- 이름표 인식 (detect 이름표): with the 환경설정 option 이름표: 대괄호 줄
-  (bracket lines), a line that holds only a bracketed name, such as "[후렴]", is
-  an 이름표 line. Its slides share that 이름표 until the next 이름표 line; the
-  preview band appears on every slide. An 이름표 line never becomes a lyric
-  line.
-  - Compare names after trimming, without case sensitivity. An exact match in
-    the list suggests that 이름표, before any English-name rule.
-  - Suggest `Verse N` and `V N` as `N절`; `Intro` as 전주; `Chorus` and
-    `Refrain` as 후렴; `Pre-Chorus`, `PreChorus`, and `Pre Chorus` as
-    프리코러스; `Bridge` as 브리지; `Post-Chorus` and `PostChorus` as
-    포스트코러스; `Interlude` and `Instrumental` as 간주; and `Ending`, `Outro`,
-    and `End` as 후주. Ignore spaces, hyphens, and case in these English names.
-    Also suggest 엔딩 as 후주 and 브릿지 as 브리지, after checking for an exact
-    user-list match.
-  - A typo suggests an English name only when exactly one name is within one
-    edit, or two edits for names of seven letters or more. Insertion, deletion,
-    substitution, and adjacent transposition count as edits (`Chrous` suggests
-    후렴). Keep the header text if no unique suggestion exists.
-  - Suggest a mapped 이름표 only if it exists in the user's list; otherwise keep
-    the original header. Suggest `N절` even when the list lacks it (`Verse 4`
-    suggests `4절`). A chosen or typed name outside the list stays a free name
-    with neutral colors. Saving does not add it to the shared list.
-- Trim blank lines at the start and end, and trailing spaces on each line
-  (proposal).
-- Before splitting (proposal): CRLF and CR line endings become LF, and tabs
-  become spaces. With 자동 encoding, a UTF-8 or UTF-16 byte order mark decides
-  first; without one, the bytes are read as UTF-8 only if they are valid UTF-8,
-  and otherwise as CP949.
-- 줄 바꿈 respects stanza breaks: a blank line always ends a 슬라이드, so 한
-  슬라이드에 2 never joins the last line of one stanza with the first line of
-  the next. This follows ProPresenter's import ("with respect for stanza
-  breaks", S4 p. 90 in 10).
-- 기호 splits wherever the symbol appears, inside a line or on its own line. The
-  text between two symbols, trimmed, is one unit, and its line breaks stay.
-  Empty units are dropped (proposal).
-- An 이름표 line is a line that holds only a name in square brackets, with
-  optional spaces: `[ 후렴 ]` gives 후렴. Other brackets, such as "(후렴)", are
-  lyrics. An 이름표 line also ends the current 슬라이드, so its 이름표 starts a
-  new 슬라이드 (proposal).
-- Every imported slide keeps the mapped 이름표 of its section. Slides before the
-  first 이름표 line have no label. The import writes this slide list directly;
-  it never converts an older format.
-- The preview updates at once when an option changes.
-
-### Import dialog
-
-- The dialog is "텍스트 가져오기" (text import). Its subtitle is the file name,
-  or "클립보드 텍스트" for clipboard text (proposal).
-- Option bar at the top: 슬라이드 나누기, 한 슬라이드에, 이름표 인식.
-- Body: the 제목 (title) field, the 슬라이드 count ("슬라이드 4"), and a
-  슬라이드 preview grid with 이름표 bands.
-- With 이름표 인식 on, open 이름표 맞추기 above the import dialog if any
-  distinct header lacks an exact match in the 이름표 list. Don't open it if all
-  headers match or there are no headers. Turning recognition off and on opens it
-  again with the last choices.
-- 이름표 맞추기 uses Dialog size m. Its scrolling list has one row per distinct
-  header in file order, including exact matches. Columns are 머리줄 (the name in
-  brackets), 이름표, and 첫 줄 (the first lyric line under that header's first
-  use, truncated to one line).
-- Each 이름표 field starts with its suggestion and color swatch. Click the field
-  or its chevron for the song editor's 이름표 menu: 이름표 없음, then the list
-  with swatches and a check on the current choice, without 이름표 관리…. Picking
-  fills the field; typing replaces its text. An unknown name shows "새 이름표"
-  inside the field. 이름표 없음 clears the slide’s label.
-- Footer: 머리줄 그대로 쓰기 and 적용 (primary). Esc and the close button keep
-  the original header names, as 머리줄 그대로 쓰기 does. 적용 assigns each
-  header's chosen name to all its slides, preview bands, and saved slides,
-  preserving section boundaries. Neither action saves anything.
-- If the mapped slides exceed the song import limits, 적용 is unavailable and
-  its tooltip gives the reason. The previous draft stays unchanged; shortening a
-  name or choosing another 이름표 can make 적용 available again.
-- If the 라이브러리 already has the title, the title field shows the error ring,
-  with the tooltip "라이브러리에 같은 제목의 곡이 있습니다.". Don't add labels,
-  chips, or status text.
-- Footer: 저장 안 함 (discard) and 편집 (edit, the primary button). The dialog
-  has no save button.
-- 저장 안 함 closes the dialog. Nothing is saved.
-- 편집 closes the dialog, switches to 준비, and opens the unsaved song in the
-  song editor.
-
-### Editing an imported song
-
-- The editor is the song editor, with these differences:
-  - The header has an editable title field (the duplicate outline stays), the
-    기본 배경 select, and the buttons 저장 안 함 and 저장 (save, the primary
-    button).
-  - The song isn't in the 라이브러리 and isn't saved until 저장. It isn't
-    autosaved, and a crash loses it (proposal).
-- While the draft is open, if the operator selects another song or item or
-  starts another import, ask in a confirmation dialog: "가져온 곡을 저장하지
-  않았습니다. 버리시겠습니까?" (The imported song isn't saved. Discard it?) with
-  취소 and 저장 안 함 (proposal).
-- 저장 is unavailable while the title is empty, with the tooltip "곡 제목을
-  적어야 저장할 수 있습니다.".
-- 저장 with a new title saves the song to the 라이브러리 with a new ID. The
-  editor turns into the normal song editor (autosave from then on), and the song
-  is selected in the 라이브러리.
-- 저장 with a title that exists opens the confirmation dialog:
-
-| Part    | Content                                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------------ |
-| Title   | "‘만복의 근원 하나님’ 곡이 이미 있습니다. 덮어쓰시겠습니까?" (This song already exists. Overwrite it?) |
-| Detail  | "라이브러리 곡 슬라이드 4개, 10월 20일 수정" (라이브러리 song, 4 슬라이드, edited October 20)          |
-| Buttons | 취소 (left), 새 곡으로 저장 (save as new song), 덮어쓰기 (overwrite, primary)                          |
-| Keys    | Enter is 덮어쓰기. Esc is 취소.                                                                        |
-
-- The answers:
-  - 덮어쓰기 replaces the library song at its checked revision, preserving its
-    identity. Existing service items and templates keep their independent decks.
-  - 새 곡으로 저장 saves a new song with a new ID. Because titles are unique
-    (proposal), append " (2)", or the next free number, to the title (proposal).
-  - 취소 returns to the editor. Nothing is saved.
-
-Source: `ImportMenu`, `ImportText`, `ImportEdit`, `ImportSave`, `Prefs`
-(가져오기), `AlertDialog` README, `TextField` README, product log versions 57
-and 59.
+### 목록
+
+- 헤더: "라이브러리", 곡 개수("128") 및 새 곡(신곡, 플러스 아이콘).
+- 도구 행: 자리 표시자 "제목, 가사, 초성"(제목, 가사, 자음)가 있는 검색
+  필드입니다.
+- 행: 파일의 곡 아이콘, 제목 및 슬라이드 번호("슬라이드 4개"). 플랫폼의 한국어
+  조합(`Intl.Collator('ko', {numeric: true})`)과 비교하여 행이 한국어 알파벳
+  순서(보드에서와 같이)로 제목별로 정렬되므로 "찬송 2"가 "찬송 10"(제안) 앞에
+  옵니다.
+- 행을 클릭하면 곡이 선택됩니다. 두 번 클릭하거나 Enter를 클릭하면 곡 편집기가
+  열립니다.
+- 행을 예배 순서로 드래그하면 곡이 추가됩니다("예배 순서에 항목 추가" 참조).
+
+### 검색
+
+- 각 키를 누를 때마다 목록이 필터링됩니다. Esc는 필드를 지우고, 빈 필드의 Esc는
+  필드를 떠납니다(`TextField` README).
+- 쿼리가 제목이나 줄의 일부인 경우 곡이 일치합니다.
+- 쿼리에 한글 초성(ㄱ~ㅎ)만 있는 경우 공백(제안)을 무시하고 제목 및 각 줄의
+  초성과 대조합니다. 예를 들어 "ㅁㅇㅇ"은 "만복의 근원 하나님"와 일치합니다.
+- 제목이나 가사 중 어디에서 일치하든, 일치하는 곡을 모두 제목 가나다순으로 함께
+  표시합니다. 일치 표시와 처음 일치한 가사 줄을 유지합니다.
+  [ProPresenter의 Quick Search 정렬](https://support.renewedvision.com/hc/en-us/articles/9808905773715-How-to-Use-Quick-Search-within-ProPresenter)을
+  따릅니다.
+- 일치하기 전에 쿼리와 곡 텍스트가 모두 정규화됩니다(제안). 즉, 유니코드 NFC,
+  라틴 소문자 및 공백이 제거되므로 "만복의근원"는 "만복의 근원"와 일치합니다.
+  공백만 있는 쿼리는 일치하는 항목이 없습니다.
+- 초성 자음은 이중자음(ㄲ, ㄸ, ㅃ, ㅆ, ㅎ)을 포함한 19 한글 이니셜이다. ㄱ은
+  ㄲ와 일치하지 않습니다. "만ㅂ"과 같이 음절과 이니셜이 혼합된 쿼리는 일반
+  텍스트로만 일치합니다(제안).
+- 빈 쿼리는 모든 곡을 제목 순서(라이브러리)로 표시하거나 결과 목록(도구 모음 및
+  빠른 추가)을 닫습니다.
+- 결과는 곡 ID, 제목 또는 가사가 일치하는지 여부를 제공하고 가사의 경우 첫 번째
+  일치하는 줄(제안서)과 일치합니다.
+- 수천 곡의 곡을 빠르게 검색할 수 있도록 제목, 가사, 초성 자음 색인을 메모리에
+  보관하세요(`docs/TECH.md`).
+
+### 새 곡
+
+- 파일 > 새 곡이나 라이브러리의 더하기 버튼을 누르면 인라인 편집기에 새 곡이라는
+  제목의 초안을 열고 제목에 포커스를 둡니다. 저장에 성공해야 라이브러리 파일과
+  행이 생깁니다.
+- 취소 또는 Esc로 새 곡에서 나갑니다. 변경하지 않은 초안은 별도 알림 없이
+  버립니다. 편집한 뒤 나가면 저장, 저장 안 함, 취소를 묻습니다. 저장이 거부되면
+  초안을 열어 둡니다.
+
+### 곡 삭제(제안)
+
+- 라이브러리 행의 오른쪽 클릭 메뉴에는 삭제가 있습니다. 확인이나 알림 없이 즉시
+  삭제됩니다. 실행 취소하면 곡이 복원됩니다.
+- 자체 파일에 곡을 저장하면 단계가 유지되므로 실행 취소는 PowerPoint에서와 같이
+  저장된 내용을 계속 실행합니다. 다른 곡(다른 이름으로 저장)으로 저장된 곡은
+  스텝 없이 시작됩니다.
+- 편집기에 열려 있는 곡은 삭제되면 닫힙니다. 실행 취소하면 다시 열리며 저장되지
+  않은 변경 사항, 아직 저장되지 않은 단계 및 해당 단계가 포함된 상태로 다시
+  열립니다. 아무것도 저장하라고 요구하지 않습니다.
+- 삭제 후에도 곡의 예배 순서 항목은 자체 슬라이드를 유지하며 라이브 중에도 계속
+  나갑니다. 원본은 라이브러리 곡이 사라졌음을 보여 줍니다. 출력 중인 항목으로
+  11월 24를 확인했습니다(화면은 변경되지 않고 스테핑은 계속됨).
+- 어떤 보드에도 곡 삭제가 표시되지 않습니다(미결 사항).
+
+출처: `Reflow`, `PrepService`, `TextField` 읽어보기, `AlertDialog` 읽어보기.
+
+성경 슬라이드의 경우 새 도서관의 말씀 테마는 편집 가능한 NanumSquare 굵은 구절
+텍스트와 청중 화면(12)의 전체 구절 범위가 포함된 교체 가능한 청록색 그림을
+사용합니다. 동일한 모양의 설교 제목을 작성하려면 빈 슬라이드 항목을 추가하고,
+구절 범위로 이름을 지정한 다음 제목을 슬라이드 텍스트로 입력하고 설교 제목
+테마를 선택하십시오. 제목은 자동으로 두 줄로 줄바꿈됩니다. 이 테마는 기존 항목
+필드를 사용합니다. 성경 구절이나 저장된 구절은 변경되지 않습니다.
+
+준비 화면을 표시하려면 빈 슬라이드가 하나 있는 빈 슬라이드 항목을 추가하고 예배
+준비를 선택합니다. 두 개의 대상 메시지는 테마에서 편집 가능한 글 요소이므로
+슬라이드에는 텍스트가 필요하지 않습니다. 이는 처음에 출력 중인 항목이 없을
+때(12) 교회의 예배 시간을 표시하는 대기 화면와는 별개입니다.
+
+## 곡 편집기
+
+동일한 편집기("항목 편집기")에서 라이브러리 곡이 열립니다. 차이점:
+
+### 머리글
+
+- 제목 필드, 저장(Ctrl S), 저장된 곡의 다른 이름으로 저장…, 해당 곡을 사용하는
+  예배 수를 표시합니다. 저장하지 않은 변경 사항은 점으로 표시합니다. 닫기 또는
+  Esc로 열린 곡을 닫습니다.
+- 빈 제목, 200 자보다 긴 제목 또는 다른 곡이 있는 제목은 저장할 수 없습니다.
+  필드에는 이름 변경, 편집기 다른 이름으로 저장 및 텍스트 가져오기의 단일 제목
+  규칙에 따라 이유가 표시됩니다. 다른 이름으로 저장이 신곡을 만들기 때문에 그
+  곡의 제목도 따왔습니다. 저장하면 어떤 창에서 곡을 보내든 동일한 규칙에 따라
+  동일한 제목을 거부합니다.
+- 변경 사항은 곡을 덮어쓰기 전에 묻는 저장을 기다립니다. 저장되지 않은 변경
+  사항을 남기고 나가면 저장, 저장 안 함 또는 취소가 묻습니다. 저장은 동일한 제목
+  규칙을 따르며 제목을 저장할 수 없는 동안에는 사용할 수 없습니다. 가져온 곡은
+  저장이 라이브러리에 추가할 때까지 저장되지 않습니다.
+- 신곡은 찬양 제목 슬라이드와 찬양 가사 중 하나로 시작됩니다. 곡 이름을 바꾸면
+  곡을 표시하는 슬라이드의 제목이 바뀌고, 가사가 제목만인 첫 번째 슬라이드도
+  변경됩니다. 슬라이드의 메뉴에는 제목 슬라이드 추가가 있습니다.
+
+### 이름표 메뉴
+
+모든 행 칩은 이름표 없음, 견본이 포함된 카탈로그 이름, 구분 기호, 이름 적기...
+및 이름표 관리...를 엽니다. 이름 적기… 인라인 필드에서 1–64 문자의 잘린 자유
+이름을 허용합니다. 선택한 슬라이드의 칩을 클릭하면 다중 선택이 유지됩니다.
+이름은 하나의 실행 취소 단계로 선택된 모든 슬라이드에 적용됩니다. 공유
+카탈로그에 이름을 추가하지 않습니다.
+
+### 이름표 목록 관리
+
+이름표 관리… 공유 카탈로그에 대한 하나의 대화 상자를 엽니다. 페이지 목록에서
+라이브러리 뒤의 환경설정 > 이름표에서도 동일한 편집기를 사용할 수 있습니다. 두
+표면 모두 제어, 검증, 계약 이름 변경 및 즉각적인 카탈로그 업데이트를 공유합니다.
+편집 내용은 열린 대화 상자와 곡 편집기에 동시에 나타납니다. 각 행에는 편집
+가능한 이름, 16px 샘플과 V 표시가 있는 작은 색상 버튼, 삭제가 포함되어 있습니다.
+왼쪽의 16px 그립이 유일한 드래그 소스입니다. 초점을 맞출 수 있는 핸들은 Alt Up
+및 Alt Down을 수용하여 포커스를 유지하면서 한 행을 이동합니다. 드롭 라인은
+삽입을 표시합니다. 가져오기 일치를 포함한 모든 이름표 메뉴는 저장된 카탈로그
+순서를 따릅니다. 이름 변경은 공유 이름 바꾸기 계약을 사용합니다. Enter 또는
+Blur는 유효한 초안을 수락하고, Esc는 이를 취소하며, 실패한 저장은 재시도 또는
+수정을 위해 적용된 ID를 유지합니다. 색상 및 이름 바꾸기 도구 설명은 라이브러리
+전체 범위를 설명합니다.
+
+왼쪽 하단의 새 이름표는 색상이 없는 고유한 이름의 행을 추가하고 해당 이름에
+포커스를 두고 선택합니다. 생성 시 현재 슬라이드에 할당되지 않습니다. 변경 사항은
+즉시 저장되므로 닫기는 대화 상자의 유일한 바닥글 완성 작업입니다. 기본 설정
+페이지에는 완료 바닥글 없이 동일한 새 이름표 작업이 있습니다. 탐색 또는 요청된
+기본 설정 페이지를 통해 페이지를 나가면 이름 초안이 먼저 결정됩니다. 저장이
+거부되면 수정을 위해 페이지와 입력한 이름이 열린 상태로 유지됩니다. 탐색이
+진행되기 전에 비행 중 저장이 완료되어야 합니다. 단축키는 이 공유 이름/색상
+레지스트리가 아닌 특정 원본 슬라이드에 속합니다.
+
+색상은 `#RRGGBB` 또는 `none`입니다. 팔레트 이름은 저장되지 않습니다. 클릭하면
+Enter, Space 또는 Alt Down이 색상 버튼 아래에 메뉴 표면 팝업을 열고 왼쪽
+정렬되고 보이는 영역 하단 근처에서 위로 뒤집힙니다. 유일한 텍스트는 값입니다.
+없음 및 8개의 사전 설정된 견본, 구분 기호, 채도/밝기 영역(약 216 x 120px), 12px
+색조 막대 및 20px 샘플이 있는 작은 16진수 필드입니다. 사전 설정된 도구 설명은
+공유 이름표 범위와 이동 화살표를 유지합니다. 사전 설정 선택이 적용되고 닫힙니다.
+열린 카탈로그 보기 전체에서 포인터 이동 미리보기; 릴리스는 한 번 저장됩니다.
+화살표는 1%만큼, Shift는 10%만큼 움직입니다. 키를 놓으면 한 번 저장됩니다.
+16진수 필드는 Enter 또는 흐림을 허용하고 "#RRGGBB 형식으로 입력하십시오"를
+보고합니다. 잘못된 값입니다. Esc 또는 외부 클릭을 하면 적용된 변경 사항이 닫히고
+유지됩니다. 칩, 띠, 견본 및 캡션은 저장된 16진수를 그립니다. 띠 텍스트는 WCAG
+상대 휘도를 사용하여 어둡거나 흰색 잉크를 선택합니다. 매크로는 8가지 색상을
+유지합니다.
+
+열 때 이름을 선택하지 않고 대화 상자 표면에 초점을 맞추거나 도구 설명 이름을
+바꿉니다. Tab은 이름 필드를 입력합니다. 새 이름표는 여전히 새 행의 이름에 초점을
+맞추고 선택합니다.
+
+| 품목                     | 행동                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 이름 바꾸기(이름 바꾸기) | 목록에서 이름표의 이름을 바꾸고 이를 사용하는 모든 라이브러리 곡, 예배 순서 항목 및 템플릿의 이름을 다시 씁니다. 복구 복사본이 적용됩니다(02 참조). |
+| 색(컬러)                 | 곡 및 예배 순서 항목에서 해당 이름을 가진 모든 슬라이드에 색상을 적용합니다.                                                                        |
+| 삭제 (삭제)              | 목록에서만 이름을 제거합니다. 곡은 이름을 간직하고, 무채색으로 그려진다.                                                                            |
+
+### 슬라이드 단축키
+
+- 공유 썸네일 슬라이드 메뉴의 단축키… 행은 곡 편집기에서 슬라이드 단축키를
+  엽니다. 항목 보기는 먼저 클릭한 원본 슬라이드에서 해당 편집기를 엽니다. 별도의
+  단축키 바가 없습니다. 선택적 물리적 `KeyA`~`KeyZ` 또는 `Digit0`~`Digit9`를
+  `slides[].hotKey`(02)에 저장합니다. 할당이 없는 것이 기본값입니다.
+- 하나의 슬라이드에 키를 할당합니다. 해당 라이브러리나 항목 덱 내에서 고유해야
+  합니다. 다른 데크에서도 동일한 키를 사용할 수 있습니다. 충돌은 현재 슬라이드
+  번호의 이름을 지정합니다.
+- Enter 또는 숫자 키패드 Enter는 변경되고 유효한 할당을 저장합니다. Esc가 초안을
+  취소합니다. Backspace, Delete 또는 지우기로 단축키 지정을 제거합니다. Tab 및
+  Shift Tab은 변경하지 않고 탐색하며 독립 실행형 수정자 키는 초안을 그대로
+  유지합니다. 수정된 할당 및 예약된 키는 거부됩니다(10).
+- IME 구성 및 길게 누르는 키는 할당을 기록하지 않습니다. 실제 문자 코드는 한국어
+  모드에서 작동합니다. 숫자 패드 숫자는 Num Lock이 켜져 있는 경우에만
+  계산됩니다.
+- 읽기 전용 및 실행 전 닫기 잠금은 편집을 거부합니다. 대화 상자가 열려 있는 동안
+  곡/소스를 변경하면 초안이 오래됩니다. 다른 슬라이드에 쓰지 마십시오. 제거된
+  소스는 대화 상자를 닫습니다. 거부된 커밋은 커밋을 열어 둡니다.
+- 할당/제거는 가사 커서를 이동하지 않고 입력과 별도로 곡의 기존 실행 취소 및
+  저장 경로를 한 단계로 사용합니다. 진행에서 키는 이름표(04)와 관계없이 정확한
+  슬라이드로 이동합니다.
+
+## 예배 순서 항목 설정
+
+표의 오른쪽 열은 탭 없이 선택한 항목을 표시합니다. 같은 머리글 아래에 슬라이드를
+하나 표시한 뒤 원본에 라이브러리의 곡 또는 성경 본문과 성경을 표시합니다.
+예식문은 이번 예배에 예식문 버전을 표시합니다. 이어서 슬라이드 머리글의 오른쪽에
+편집을 두고, 이전에 설정한 크기의 격자에 항목의 그림을 표시합니다. 그림을 두 번
+클릭하면 해당 슬라이드의 편집기가 열립니다. 곡이나 성경 본문에서 만든 항목이
+아니면 그림만 표시합니다.
+
+곡 항목의 원본에는 곡 행과 열기가 있으며 그 아래에는 표준 크기의 라이브러리에
+저장… 버튼이 있습니다. 예배 순서 항목의 오른쪽 클릭 메뉴에서 라이브러리에서 다시
+불러오기를 실행할 수 있습니다.
+
+### 예배와 곡에 속하는 데이터
+
+각 항목에는 슬라이드와 오버레이를 보관합니다. 라이브러리 곡에는 자체 제목과
+슬라이드를 보관합니다. 운영자가 직접 저장하거나 다시 불러오기 전까지는 두
+데이터를 각자의 사본으로 유지합니다.
+
+## 예배 순서에 항목 추가
+
+### 라이브러리에서 드래그
+
+- 라이브러리 행을 누른 채 4 px 넘게 움직이면 끌기가 시작됩니다. 포인터와 함께
+  끌고 있는 행의 미리보기를 표시합니다.
+- 삽입선은 예배 순서에서 포인터와 가장 가까운 행 경계에 맞춥니다. 구역 바로
+  아래에 놓을 수 있으며 빈 구역도 포함합니다. 놓을 수 있는 위치에서는 끌고 있는
+  행의 미리보기에 더하기 기호를 표시합니다.
+- Esc는 드래그를 취소합니다.
+- 놓으면 슬라이드와 배경을 복사해 곡 항목을 삽입합니다.
+- 빈 구역에 놓으면 해당 구역 행 뒤에 곡을 넣습니다. 구역은 목록에 유지합니다.
+
+출처: `AddSongs`, `ListRow` 읽어보기.
+
+### 빠른 추가
+
+- 항목 추가는 곡을 제공합니다. 먼저 검색 가능한 라이브러리 선택기를 엽니다. 곡을
+  선택하면 추가가 별도의 항목 덱을 삽입합니다. 라이브러리 행 예배 순서에 추가,
+  도구 모음 검색 Ctrl Enter, 빠른 추가, 테이블 바닥글, 대상이 지정되지 않은 곡
+  드롭 및 미디어 타일 메뉴 삽입은 선택한 항목 뒤, 선택한 섹션 끝, 또는 아무것도
+  선택하지 않은 경우 끝에 삽입됩니다. 성경 삽입은 동일한 섹션 규칙을 따릅니다.
+  붙여넣기는 섹션 머리글을 포함하여 선택한 행 바로 뒤에 의도적으로 삽입합니다.
+  명시적 행 삭제는 삭제 위치를 유지합니다. 성공적인 삽입은 운영자가 저장하는
+  동안 선택 항목을 이동하지 않은 경우 새 행을 선택하고 스크롤합니다.
+- 기타 항목(제안):
+  - 구역 추가: 이름 바꾸기 모드에서 "새 구역"라는 빈 섹션을 삽입합니다.
+  - 성경 및 설교 구절 입력은 최근 구절, 참조 일치 및 검증을 포함하여 공유 구절
+    대화 상자(04)를 사용합니다. 설교 항목에는 대화 상자에 제목 필드도 있습니다.
+    기존 설교를 변경하면 편집되지 않는 한 제목과 참조가 유지됩니다. Enter는
+    유효한 구절을 제출합니다. Tab은 필드 사이를 이동합니다. Escape는 먼저 참조를
+    지운 다음 닫습니다.
+  - 미디어: 미디어 목록이 포함된 하위 메뉴. 찾을 수 없는 파일은 추가할 수 없으며
+    도구 설명에 이유가 표시됩니다.
+
+출처: `AddSongsQuick`, `Main` 보드 가이드(예배 순서에 곡 넣기).
+
+템플릿 폴더가 없으면 기존 데이터 폴더에도 기본 주일 2부 예배 템플릿을 만듭니다.
+기존 템플릿 폴더와 그 내용은 유지합니다. 광고 슬라이드에는 제목과 본문 두 줄을
+담은 예시 광고 하나를 둡니다.
+
+### 구역
+
+- 행의 이름은 구역입니다. 저장된 종류 키는 `header`(02)입니다.
+- 운영자는 구역을 추가하거나 이름을 바꾸거나 삭제할 수 있습니다. 빈 구역도
+  표시하며 선택하거나 항목을 추가할 대상으로 삼을 수 있습니다. 빈 구역이 연달아
+  있거나 마지막에 있어도 보존합니다.
+- 슬롯이 제거되었습니다. 다른 항목 메뉴에는 빈 자리 항목이나 슬롯 하위 메뉴가
+  없으며 추가 시 슬롯을 대체하는 항목이 없습니다. 기존 파일을 읽으면 레거시
+  슬롯이 02 정의에 따라 제목과 알 수 없는 필드가 보존된 구역 행으로 변환됩니다.
+
+출처 : 결정했습니다.
+
+## 새 예배
+
+- 파일 > 새 예배(새 예배), 예배 목록 또는 운영자가 설정한 단축키를 사용하여
+  엽니다.
+- 대화 상자는 "새 예배"(새 예배)입니다.
+  - 왼쪽: 빈 예배(빈 예배), 템플릿 그룹(두 줄 행: 이름 및 "항목 9개", 9 항목) 및
+    지난 예배(지난 예배) 그룹(이름 및 항목 수). 목록 아래: 지금 예배를
+    템플릿으로 저장(현재 예배를 템플릿으로 저장).
+  - 오른쪽: 모두 선택 상자와 개수("항목 9개")가 있는 "예배 순서" 상자,
+    체크박스이 있는 섹션 및 항목 트리. 빈 섹션은 계속 표시되며 자체적으로 확인할
+    수 있습니다.
+  - 하단 막대: 이름(이름).
+  - 바닥글: 취소(취소) 및 만들기(만들기).
+- 행동:
+  - 지난 예배는 열린 예배를 포함한 모든 예배를 이름별로 정렬하여 나열합니다.
+  - 처음에는 첫 번째 템플릿이 선택되고, 템플릿이 없으면 빈 예배가 선택됩니다.
+  - 템플릿을 선택하면 모든 항목을 확인합니다.
+  - 지난 예배를 선택하면 모든 항목도 확인됩니다. 소스로 돌아가면 모든 항목이
+    다시 확인됩니다.
+  - 빈 예배는 오른쪽 상자를 비워 둡니다.
+  - 섹션을 확인하면 해당 하위 항목도 확인됩니다. 일부 하위 항목이 선택된 섹션은
+    혼합 상태를 나타냅니다. 빈 섹션은 자체적으로 선택되고 선택되면 복사되므로
+    템플릿의 빈 섹션은 생성된 후에도 유지됩니다.
+  - 이름의 기본값은 선택한 템플릿 또는 예배의 이름이거나 빈 예배의 경우 "새
+    예배"입니다.
+  - 이름이 비어 있으면 만들기를 사용할 수 없으며 그 이유는 도구 설명에 나와
+    있습니다.
+  - 만들기는 확인된 항목을 순서대로 새 항목 ID로 사용하여 새 예배 순서 파일을
+    생성합니다. 곡 참조, 독립 슬라이드 데크 및 배경 오버라이드가 그대로
+    복사됩니다. 해당 섹션이나 해당 하위 항목이 선택되면 해당 섹션이 나타납니다.
+    새 예배가 현재 예배가 됩니다. 출력 중인 항목이 중지되고 모든 출력이 대기
+    상태로 돌아갑니다. 무엇이든 생성하기 전에 예배 변경 가드는 출력에 라이브
+    콘텐츠(04)가 표시되면 확인을 요청합니다. cancel은 예배와 출력을 변경하지
+    않고 그대로 둡니다. 흐름은 빈 예배를 생성하고 확인된 항목만 복사한 다음
+    엽니다.
+  - 생성 또는 복사로 인한 `write-failed` 결과는 편집 내용이 보류 중인 디스크
+    저장과 함께 기본에 이미 적용되었음을 의미합니다. 생성 후 적용된 예배 ID로
+    계속 진행하고, 복사 후 계속 오픈합니다. 복사된 항목을 보관하십시오. main은
+    보류 중인 저장을 유지하고 해당 저장 문제(08)를 보고합니다. 디스크 저장을
+    다시 시도하는 경우 예배를 다시 생성하거나, 항목을 다시 복사하거나, 적용된
+    복사본을 롤백해서는 안 됩니다.
+  - 거부된 생성 또는 거부된 생성 호출은 대화 상자를 유지하고 실패를 보고합니다.
+    거부된 복사 또는 거부된 복사 호출만 롤백을 시작합니다. 비어 있는 새 예배를
+    삭제해 봅니다. 해당 삭제가 기본에 적용되면 운영자가 재시도할 수 있도록 대화
+    상자를 유지합니다. `write-failed` 삭제는 적용된 정리로 간주됩니다. main은
+    보류 중인 디스크 작업을 유지합니다. 삭제가 거부되거나 해당 호출이 거부되면
+    생성된 예배를 열어보고 복사 실패를 보고한 후 대화 상자를 닫습니다.
+  - 생성된 예배를 여는 데 실패하면 실패를 보고하고 대화 상자를 닫고 생성된
+    예배를 기본에 둡니다.
+  - 두 예배가 이름을 공유할 수 있습니다.
+  - 대화 상자가 열려 있는 동안 소스 목록이 업데이트됩니다. 이름 변경으로 인해
+    정렬 순서가 변경되면 자동 선택을 포함하여 선택한 소스 ID를 유지합니다.
+    수표를 보관하고 업데이트된 내용을 읽으십시오. 삭제된 경우 첫 번째 남은
+    템플릿을 선택하고, 아무것도 남지 않은 경우 빈 예배를 선택합니다.
+  - 목록 읽기는 독립적입니다. 실패한 목록은 성공한 목록을 숨기지 않으며 다시
+    시도는 실패한 읽기를 다시 시도합니다. 늦은 문서 읽기는 현재 소스 선택을
+    대체하지 않습니다.
+  - Tab은 확인 가능한 트리에 한 번 들어갑니다. Up, Down, Home 및 End는 행 사이를
+    이동하고 Left는 행의 섹션으로 이동하며 Space는 확인을 토글합니다. Enter는
+    예배를 생성하지 않고 트리에 유지됩니다. 각 행은 수준, 위치, 그룹 크기, 선택
+    또는 혼합 상태를 보조 기술에 노출합니다.
+  - 생성하는 동안 취소, Escape 및 닫기 버튼이 결과를 기다립니다. 성공적인 운영자
+    작업은 알림을 추가하지 않습니다. 실패는 공유 알림 목록(08)을 사용합니다.
+- 템플릿에서 시작하면 템플릿(S19)의 ProPresenter의 새 재생목록을 따릅니다. 이전
+  예배에서 시작하는 것이 이번 프로젝트의 추가입니다.
+
+출처: `NewService`, `Main` 결정 "새 예배", `Dialog` README, `Checkbox` README,
+제품 로그 버전 63. 구현 결정: 해당 요청에 기록된 리드의 날짜 및 소스 메뉴 결정을
+포함하여 `docs/reviews/spec-48.md`부터 `docs/reviews/spec-53.md`까지의 P4 요청을
+수락했습니다. QA-110는 이전 시간 선택을 대체합니다.
+
+## 다른 예배에서 가져오기
+
+- 파일 > 다른 예배에서 가져오기(다른 예배에서 가져오기) 또는 예배 목록에서
+  열립니다.
+- "다른 예배에서 가져오기" 대화 상자에는 왼쪽에 템플릿 및 지난 예배 목록(빈 예배
+  없음)이 있고 오른쪽에 체크박스이 있는 트리가 있습니다. 곡 행에는 항목의
+  슬라이드 개수가 세부정보로 표시됩니다.
+- 처음에는 첫 번째 템플릿이 선택되고, 템플릿이 없으면 첫 번째 다른 예배가
+  선택됩니다. 열린 예배는 소스로 제공되지 않습니다. 운영자가 소스를 선택하면
+  소스로 돌아갈 때를 포함하여 아무것도 확인되지 않습니다.
+- 가져오기(가져오기)는 확인된 항목을 소스 순서대로 현재 예배 끝에 추가합니다.
+  해당 섹션이나 해당 하위 항목이 선택되면 섹션이 나타나므로 항목은 해당 그룹을
+  유지합니다. 항목에 새 ID가 부여됩니다.
+- 도구 설명에 이유가 나와 있으므로 아무것도 선택하지 않은 동안에는 가져오기를
+  사용할 수 없습니다. 오픈 예배가 없거나 열린 예배가 읽기 전용인 경우에도 작업을
+  사용할 수 없습니다.
+- 소스 목록, 트리 키보드 동작 및 늦은 읽기 처리는 위의 "새 예배"를 따릅니다.
+  자동으로 선택된 소스의 이름을 바꾸면 목록이 재정렬될 때 ID가 변경되거나 선택된
+  항목이 삭제되지 않습니다. 선택한 소스가 삭제되면 아무 것도 체크하지 않고 먼저
+  남은 템플릿 또는 다른 예배를 사용합니다. 소스가 남지 않으면 가져올 것이 없음을
+  보여 줍니다.
+- 가져오는 동안 대화 상자는 닫기 전에 결과를 기다립니다. 일반 성공 또는
+  `write-failed` 결과는 항목이 이미 기본에 적용되어 대화 상자가 닫혔다는
+  의미입니다. `write-failed`를 사용하면 메인은 적용된 항목과 보류 중인 디스크
+  저장을 유지하고 저장 문제(08)를 보고합니다. 해당 저장을 다시 시도하면 항목을
+  다시 가져오면 안 됩니다.
+- 거부된 가져오기 또는 거부된 가져오기 호출은 대화 상자를 유지하고 공유 알림
+  목록을 통해 실패를 보고합니다. 적용된 가져오기는 별도의 작업 결과 알림을
+  추가하지 않습니다. 가져오기는 출력을 변경하지 않습니다.
+- ProPresenter 소스는 다른 재생목록의 항목 복사를 설명하지 않습니다. 이번
+  프로젝트의 추가사항입니다.
+
+출처: `ServiceImport`, `Main` 결정 "다른 예배에서 골라 가져오기", 제품 로그 버전
+61 및 63. 구현 결정: P4 요청 `docs/reviews/spec-51.md` 및
+`docs/reviews/spec-53.md`를 수락했습니다.
+
+## 예배 순서 전환
+
+예배 목록은 진행 및 준비 모두의 예배 순서 헤더에 있는 예배 이름에서 열립니다.
+04을 참조합니다.
+
+## 현재 예배를 템플릿으로 저장
+
+- 파일 > 지금 예배를 템플릿으로 저장, 예배 목록 또는 새 예배 대화 상자의 왼쪽
+  목록 하단에서 열립니다.
+- 현재 예배의 복사본을 예배 이름을 딴 새로운 템플릿으로 저장합니다. 콘텐츠
+  항목과 빈 섹션을 유지합니다. 구역 행은 내용이 없는 경우에도 그대로 유지됩니다.
+  템플릿에는 슬롯 항목이 없습니다.
+- 동일한 이름의 템플릿이 존재하는 경우 확인 대화 상자 "'주일 예배' 템플릿이 이미
+  있습니다. 덮어쓰시겠습니까?"를 표시합니다. (이 템플릿은 이미 존재합니다.
+  덮어쓰시겠습니까?) 취소, 새 템플릿으로 저장(새 템플릿으로 저장) 및
+  덮어쓰기(덮어쓰기)를 사용합니다.
+- 새 템플릿으로 저장은 주일 예배 2, 그 다음 주일 예배 3와 같이 사용되지 않은 첫
+  번째 번호가 매겨진 이름을 사용합니다. 덮어쓰기는 이전 템플릿을 삭제하기 전에
+  새 복사본을 저장합니다. 디스크 저장이 성공한 경우에만 해당 삭제가 허용됩니다.
+  쓰기 실패 후 새 복사본이 메모리에만 존재하는 경우 이전 템플릿을 유지합니다.
+  앱의 저장 실패 알림은 보류 중인 저장(08)을 설명합니다.
+- 열려 있는 예배가 없거나 저장이 진행 중인 동안에는 작업을 사용할 수 없습니다.
+  충돌 프롬프트는 닫기 전에 쓰기 결과를 기다립니다. 성공하면 알림이 추가되지
+  않습니다. 실패하면 공유 알림 목록을 사용합니다.
+
+### 소스 이름 바꾸기 및 삭제
+
+- 두 예배 소스 대화 상자의 템플릿 및 지난 예배 행에는 이름 바꾸기 및 삭제가
+  포함된 오른쪽 클릭 메뉴가 있습니다. 오른쪽 클릭 메뉴 키는 포커스가 있는 행에
+  대해 동일한 메뉴를 엽니다. 새 예배 대화 상자의 지난 예배 그룹은 모든 예배를
+  다룹니다. 예배 선택기의 행에는 두 번째 소스 메뉴가 필요하지 않습니다.
+- 이름 바꾸기는 현재 이름으로 작은 대화 상자를 엽니다. 잘린 이름이 비어 있거나
+  변경되지 않은 동안에는 바꾸기를 사용할 수 없습니다. 이름 바꾸기는 전체 문서를
+  보존하고 현재 개정판을 사용하므로 동시 변경은 이름 바꾸기를 거부하고 최신
+  문서를 그대로 유지합니다. 거부하면 이름 바꾸기 대화 상자가 유지되고 이름을
+  바꿀 수 없음가 보고됩니다.
+- 삭제는 확인 없이 즉시 작동합니다. 이름이 적힌 예배를 삭제함(템플릿을 삭제함)
+  공지는 되돌리기를 제공하며 이를 다시 가져옵니다. 파일은 앱이 닫힐 때 또는
+  닫히지 않은 실행 후 다음 실행 시에 해당 폴더 밖으로 즉시 이동하고 Windows
+  휴지통로 이동합니다. 곡과 미디어도 같은 방식으로 진행됩니다. 열린 예배는
+  삭제할 수 없습니다. 도구 설명 열린 예배는 삭제할 수 없습니다에서는 메뉴 항목을
+  사용할 수 없으며 메인에서도 삭제를 거부합니다. 거부된 삭제는 삭제할 수 없음를
+  보고합니다.
+- 두 프롬프트 모두 닫히기 전에 작업 결과를 기다립니다. 이름 바꾸기의 문서 읽기
+  및 쓰기는 모두 창 닫기 플러시에 참여하므로 이미 시작된 이름 바꾸기가 기본에
+  도달하기 전에 창을 닫을 수 없습니다. 닫으면 새로운 이름 바꾸기 작업이 시작되는
+  것도 방지됩니다.
+- 이름을 바꾸거나 삭제하면 두 소스 대화 상자 모두 업데이트된 목록을 따르고
+  위에서 설명한 대로 선택한 소스를 유지하거나 바꿉니다. 성공하면 알림이 추가되지
+  않습니다.
+
+출처: `ServiceSwitch`, `NewService`, `ImportMenu`, `Main` 보드 가이드(예배 순서
+바꾸기). 구현 결정: 리드의 행 메뉴 결정을 포함하여 P4 요청
+`docs/reviews/spec-52.md` 및 `docs/reviews/spec-53.md`를 수락했습니다.
+
+## 텍스트 가져오기
+
+### 가져오기 시작
+
+- 활성화된 모든 파일 > 가져오기 항목과 미디어 패널의 가져오기는 현재 작업
+  공간에서 시작됩니다. 작업 공간이 변경되기 전에 기본 파일 선택기가 열립니다.
+  취소하면 작업 공간, 선택 항목 및 저장되지 않은 초안이 보존됩니다. 옵션을
+  선택하거나 이름표와 일치하는 동안 앱의 가져오기 대화 상자는 해당 작업 공간
+  위에 유지됩니다. 마지막으로 성공한 작업만 준비를 열고 가져온 항목을
+  선택합니다. 거부된 작업은 대화 상자와 현재 작업 공간을 유지합니다. 텍스트의
+  경우 최종 작업은 이름표 맞추기의 적용 이후의 편집입니다. 미디어의 경우 완료는
+  파일이 분석 후 라이브러리에 결합되었음을 의미합니다. 가져오기를 취소하거나
+  실패하면 준비가 열리지 않습니다. 비활성화된 가져오기 형식은 비활성화된 상태로
+  유지됩니다.
+- 파일 > 가져오기 > 텍스트 파일(텍스트 파일)는 하나의 `.txt` 파일에 대한 파일
+  대화 상자를 엽니다. 운영자는 한 번에 하나의 파일을 가져옵니다. (제품 로그 버전
+  59는 버전 57의 "1 / 3" 다중 파일 흐름을 대체했습니다.)
+- 파일 > 가져오기 > 클립보드 텍스트(클립보드 텍스트)는 클립보드의 텍스트를
+  읽습니다. 클립보드에 텍스트(제안)가 없으면 해당 항목을 사용할 수 없습니다.
+- 파일 > 가져오기 > PowerPoint를 슬라이드로는 아래에서 PowerPoint 가져오기를
+  엽니다.
+
+### 텍스트 읽기
+
+- 인코딩은 환경설정 옵션 글자 인코딩(인코딩)을 따릅니다. 자동(자동)는 UTF-8 또는
+  UTF-16 바이트 순서 표시를 감지한 다음 UTF-8를 시도한 다음 CP949(제안)로
+  폴백합니다.
+- 제목(제안, 미결 사항):
+  - 텍스트 파일의 경우 제목은 확장자를 제외한 파일 이름입니다. 보드의 예에서는
+    파일 이름에서 제목을 가져오고 첫 번째 줄을 가사로 유지합니다.
+  - 클립보드 텍스트의 경우 첫 줄(첫 번째 줄)이 제목(제목)이면 이름표 줄이 아닌
+    첫 번째 줄이 제목이 되어 가사를 남깁니다. 첫 줄가 가사(가사)인 경우 제목은
+    비어 있는 상태로 시작됩니다.
+- 슬라이드 나누기(분할) 옵션은 대화 상자의 옵션 표시줄에서 설정됩니다.
+
+| 옵션             | 단위                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 빈 줄(빈 줄)     | 빈 줄로 구분된 단락                                                                                                                                          |
+| 줄 바꿈(줄 바꿈) | 비어 있지 않은 각 줄                                                                                                                                         |
+| 기호(기호)       | 구분 기호 사이의 텍스트입니다. 어떤 보드에도 기호를 입력할 위치가 표시되지 않습니다. 버전 1은 옵션 뒤에 짧은 필드(기본값 "/"(제안, 미결 사항))를 추가합니다. |
+
+- 한 슬라이드에(슬라이드당) N: 각 슬라이드의 장치 수입니다. 기본값은 빈 줄의
+  경우 1이고 줄 바꿈의 경우 2입니다(제안).
+- 이름표 인식(이름표 감지): 환경설정 옵션 이름표: 대괄호 줄(괄호 줄)를 사용하면
+  "[후렴]"와 같이 괄호로 묶인 이름만 포함하는 줄은 이름표 줄입니다. 슬라이드는
+  다음 이름표 라인까지 이름표를 공유합니다. 미리보기 띠는 모든 슬라이드에
+  나타납니다. 이름표 라인은 결코 가사 라인이 되지 않습니다.
+  - 대소문자를 구분하지 않고 트리밍 후 이름을 비교합니다. 목록에서 정확히
+    일치하면 영어 이름 규칙 앞에 이름표가 있음을 나타냅니다.
+  - `Verse N` 및 `V N`를 `N절`로 제안합니다. `Intro`는 전주로; `Chorus` 및
+    `Refrain`는 후렴로; `Pre-Chorus`, `PreChorus` 및 `Pre Chorus`는
+    프리코러스로; `Bridge`는 브리지로; `Post-Chorus` 및 `PostChorus`는
+    포스트코러스로; `Interlude` 및 `Instrumental`는 간주로; `Ending`, `Outro` 및
+    `End`는 후주입니다. 이러한 영어 이름에서 공백, 하이픈, 대소문자는
+    무시하세요. 또한 정확한 사용자 목록 일치를 확인한 후 엔딩를 후주로, 브릿지를
+    브리지로 제안합니다.
+  - 오타는 하나의 편집 내에 정확히 하나의 이름이 있는 경우에만 영어 이름을
+    제안하거나, 7자 이상의 이름에 대해 두 개의 편집이 있을 경우에만 영어 이름을
+    제안합니다. 삽입, 삭제, 대체 및 인접 전치도 편집으로 계산됩니다(`Chrous`는
+    후렴를 제안함). 고유한 제안이 없으면 헤더 텍스트를 유지합니다.
+  - 사용자 목록에 존재하는 경우에만 매핑된 이름표를 제안합니다. 그렇지 않으면
+    원래 헤더를 유지하십시오. 목록에 `N절`가 없더라도 제안하세요(`Verse 4`는
+    `4절`를 제안합니다). 목록 밖에서 선택하거나 입력한 이름은 중간 색상의 무료
+    이름으로 유지됩니다. 저장해도 공유 목록에 추가되지 않습니다.
+- 시작과 끝의 빈 줄과 각 줄의 후행 공백을 자릅니다(제안).
+- 분할 전(제안): CRLF, CR 줄 끝은 LF가 되고, 탭은 공백이 됩니다. 자동 인코딩을
+  사용하면 UTF-8 또는 UTF-16 바이트 순서 표시가 먼저 결정됩니다. 하나가 없으면
+  바이트는 유효한 UTF-8인 경우에만 UTF-8로 읽혀지고, 그렇지 않으면 CP949로
+  읽혀집니다.
+- 줄 바꿈는 스탠자 나누기를 존중합니다. 빈 줄은 항상 슬라이드를 끝나므로 한
+  슬라이드에 2는 한 스탠자의 마지막 라인을 다음 스탠자의 첫 번째 라인과 결합하지
+  않습니다. 이는 ProPresenter의 가져오기("스탠자 나누기 관련", S4 p. 10의 90)를
+  따릅니다.
+- 기호는 기호가 나타날 때마다 라인 내부 또는 자체 라인에서 분할됩니다. 잘린 두
+  기호 사이의 텍스트는 하나의 단위이며 줄 바꿈은 그대로 유지됩니다. 빈 단위는
+  삭제됩니다(제안).
+- 이름표 라인은 선택적 공백과 함께 대괄호 안에 이름만 포함하는 라인입니다.
+  `[ 후렴 ]`는 후렴를 제공합니다. "(후렴)"와 같은 다른 괄호는 가사입니다. 이름표
+  라인은 현재 슬라이드도 종료하므로 이름표는 새로운 슬라이드(제안)를 시작합니다.
+- 가져온 모든 슬라이드는 해당 섹션의 매핑된 이름표를 유지합니다. 첫 번째 이름표
+  줄 앞의 슬라이드에는 이름표가 없습니다. 가져오기는 이 슬라이드 목록을 직접
+  작성합니다. 이전 형식을 변환하지 않습니다.
+- 옵션이 변경되면 미리보기가 동시에 업데이트됩니다.
+
+### 가져오기 대화 상자
+
+- 대화 상자는 "텍스트 가져오기"(텍스트 가져오기)입니다. 부제는 파일명, 클립보드
+  텍스트(제안서)는 "클립보드 텍스트"입니다.
+- 상단 옵션바: 슬라이드 나누기, 한 슬라이드에, 이름표 인식.
+- 본문: 제목(제목) 필드, 슬라이드 개수("슬라이드 4") 및 이름표 띠가 있는
+  슬라이드 미리보기 격자.
+- 이름표 인식를 켠 상태에서 이름표 목록에서 고유한 헤더에 정확한 일치 항목이
+  부족한 경우 가져오기 대화 상자 위에 이름표 맞추기를 엽니다. 모든 헤더가
+  일치하거나 헤더가 없으면 열지 않습니다. 인식을 껐다가 켜면 마지막 선택
+  항목으로 다시 열립니다.
+- 이름표 맞추기는 대화 상자 크기 m을 사용합니다. 스크롤 목록에는 정확한 일치를
+  포함하여 파일 순서에 따라 개별 헤더당 하나의 행이 있습니다. 열은 머리줄(괄호
+  안의 이름), 이름표 및 첫 줄(해당 헤더의 첫 번째 사용 아래 첫 번째 가사 줄, 한
+  줄로 잘림)입니다.
+- 각 이름표 필드는 제안 및 색상 견본으로 시작됩니다. 곡 편집기의 이름표
+  메뉴(이름표 없음)에 대한 필드 또는 갈매기형 표시를 클릭한 다음 견본이 있는
+  목록과 이름표 관리 없이 현재 선택 항목에 대한 확인을 클릭합니다. 따기 작업이
+  현장을 채웁니다. 입력하면 텍스트가 대체됩니다. 알 수 없는 이름은 필드 내부에
+  "새 이름표"로 표시됩니다. 이름표 없음는 슬라이드의 이름표를 지웁니다.
+- 바닥글: 머리줄 그대로 쓰기 및 적용(기본). Esc 및 닫기 버튼은 머리줄 그대로
+  쓰기처럼 원래 헤더 이름을 유지합니다. 적용는 각 헤더의 선택된 이름을 모든
+  슬라이드, 미리보기 띠 및 저장된 슬라이드에 할당하여 구역 경계를 유지합니다.
+  어느 조치도 아무것도 저장하지 않습니다.
+- 매핑된 슬라이드가 곡 가져오기 제한을 초과하는 경우 적용를 사용할 수 없으며
+  해당 도구 설명에 이유가 표시됩니다. 이전 초안은 변경되지 않습니다. 이름을
+  줄이거나 다른 이름표를 선택하면 적용를 다시 사용할 수 있습니다.
+- 라이브러리에 이미 제목이 있는 경우 제목 필드에 도구 설명 "라이브러리에 같은
+  제목의 곡이 있습니다."와 함께 오류 링이 표시됩니다. 이름표, 칩, 상태 텍스트를
+  추가하지 않습니다.
+- 바닥글: 저장 안 함(폐기) 및 편집(편집, 기본 버튼). 대화 상자에는 저장 버튼이
+  없습니다.
+- 저장 안 함는 대화 상자를 닫습니다. 아무것도 저장되지 않습니다.
+- 편집은 대화 상자를 닫고 준비로 전환한 다음 곡 편집기에서 저장되지 않은 곡을
+  엽니다.
+
+### 가져온 곡 편집
+
+- 편집자는 곡 편집기이며 다음과 같은 차이점이 있습니다.
+  - 헤더에는 편집 가능한 제목 필드(중복 윤곽선 유지), 기본 배경 선택, 저장 안 함
+    및 저장 버튼(저장, 기본 버튼)이 있습니다.
+  - 곡은 라이브러리에 없으며 저장까지 저장되지 않습니다. 자동 저장되지 않으며
+    충돌이 발생하면 손실됩니다(제안).
+- 초안이 열려 있는 동안 운영자가 다른 곡나 항목을 선택하거나 다른 가져오기를
+  시작하면 확인 대화 상자에서 "가져온 곡을 저장하지 않았습니다.
+  버리시겠습니까?"라고 묻습니다. (가져온 곡은 저장되지 않습니다.
+  폐기하시겠습니까?) 취소 및 저장 안 함(제안)을 사용합니다.
+- 제목이 비어 있으면 저장을 사용할 수 없으며 도구 설명 "곡 제목을 적어야 저장할
+  수 있습니다."가 표시됩니다.
+- 새로운 제목의 저장은 곡을 새로운 ID의 라이브러리에 저장합니다. 편집기는 일반
+  곡 편집기로 바뀌고(이후 자동 저장) 라이브러리에서 곡이 선택됩니다.
+- 제목이 존재하는 저장이 확인 대화 상자를 엽니다.
+
+| 부품     | 내용                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| 제목     | "'만복의 근원 하나님' 곡이 이미 있습니다. 덮어쓰시겠습니까?" (이미 존재하는 곡입니다. 덮어쓰시겠습니까?) |
+| 세부정보 | "라이브러리 곡 슬라이드 4개, 10월 20일 수정" (라이브러리 곡, 4 슬라이드, 10월 20 편집)                   |
+| 버튼     | 취소(왼쪽), 새 곡으로 저장(신곡으로 저장), 덮어쓰기(덮어쓰기, 기본)                                      |
+| 열쇠     | Enter는 덮어쓰기입니다. Esc는 취소입니다.                                                                |
+
+- 답변:
+  - 덮어쓰기는 확인된 개정판에서 라이브러리 곡을 대체하여 ID를 유지합니다. 기존
+    예배 순서 항목과 템플릿은 독립적인 데크를 유지합니다.
+  - 새 곡으로 저장은 새 ID로 새 곡을 저장합니다. 제목(제안)은 고유하므로
+    제목(제안)에 "(2)" 또는 다음 자유 번호를 추가합니다.
+  - 취소가 편집기로 돌아갑니다. 아무것도 저장되지 않습니다.
+
+출처: `ImportMenu`, `ImportText`, `ImportEdit`, `ImportSave`, `Prefs`
+(가져오기), `AlertDialog` README, `TextField` README, 제품 로그 버전 57 및 59.
 
 ## PowerPoint
 
-파일 > 가져오기 has PowerPoint에서 곡 가져오기… and PowerPoint를 이미지로
-가져오기…, also while an item is open. Both take `.ppt`, `.pptx`, and `.pptm`. A
-`.ppt` is converted from a private copy by PowerPoint with macros disabled.
-Hidden slides are skipped. A 4:3 file is refused: "4:3 파일은 가져올 수
-없습니다. PowerPoint에서 16:9로 바꾸십시오."
+파일 > 가져오기에는 PowerPoint에서 곡 가져오기… 및 PowerPoint를 이미지로
+가져오기…가 있으며 항목이 열려 있는 동안에도 마찬가지입니다. 둘 다 `.ppt`,
+`.pptx` 및 `.pptm`를 사용합니다. `.ppt`는 매크로가 비활성화된 PowerPoint에 의해
+개인 복사본에서 변환됩니다. 숨겨진 슬라이드는 건너뜁니다. 4:3 파일은 거부됩니다:
+"4:3 파일은 가져올 수 없습니다. PowerPoint에서 16:9로 바꾸십시오."
 
 ### 곡 가져오기
 
-The same progress dialog as image import shows the file name while it is read
-and its backgrounds are exported. 취소 stops the import and 백그라운드에서 계속
-moves its progress to a notice. If the file cannot be read, the dialog or
-background notice shows the failure and its reason. The editor opens the
-imported slides as one unsaved song with its backgrounds in place, asking first
-about another song with unsaved changes. A timed notice names the song when it
-opens. Which slides are titles is in 02, "PowerPoint". Slides that are not
-wanted are deleted in the editor.
+이미지 가져오기와 같은 진행 대화 상자가 파일을 읽고 배경을 내보내는 동안 파일
+이름을 표시합니다. 취소는 가져오기를 중지하고 백그라운드에서 계속은 진행 상태를
+알림으로 옮깁니다. 파일을 읽을 수 없으면 대화 상자나 백그라운드 알림에 실패와
+이유를 표시합니다. 편집기는 가져온 슬라이드를 배경을 유지한 저장 전 곡 하나로
+엽니다. 다른 곡에 저장하지 않은 변경이 있으면 먼저 확인합니다. 곡을 열면 일정
+시간 표시하는 알림에 곡 이름을 보여 줍니다. 어느 슬라이드를 제목으로
+처리하는지는 02의 "PowerPoint"에서 설명합니다. 필요 없는 슬라이드는 편집기에서
+삭제합니다.
 
-The whole background of each slide is the picture PowerPoint draws without the
-text; slides that look the same share one picture.
+각 슬라이드의 전체 배경은 PowerPoint가 텍스트 없이 그린 그림입니다. 똑같이 생긴
+슬라이드가 사진 한 장을 공유합니다.
 
-Saving puts the backgrounds that the slides still use into the media library,
-with a small bar in the header while it does. A picture that is there already is
-used again; others are named after the song. A song that is left unsaved leaves
-nothing behind.
+저장하면 슬라이드가 여전히 사용하는 배경이 미디어 라이브러리에 저장되고 헤더에
+작은 막대가 표시됩니다. 이미 있는 그림이 다시 사용됩니다. 다른 것들은 곡의
+이름을 따서 명명되었습니다. 저장되지 않은 채 남겨진 곡은 아무것도 남기지
+않습니다.
 
-If PowerPoint is missing or can't export a slide, its background stays empty and
-a notice says so. Another file can't be read while the backgrounds are exported.
+PowerPoint가 없거나 슬라이드를 내보낼 수 없는 경우 배경은 비어 있으며 이에 대한
+알림이 표시됩니다. 배경을 내보내는 동안에는 다른 파일을 읽을 수 없습니다.
 
 ### 이미지로 가져오기
 
-Each visible slide is exported as a 1920 × 1080 picture into one 빈 슬라이드
-item after the selected row. The pictures belong to the item and its copies and
-never appear in media lists. Once the file is chosen, a dialog shows its name
-and an indeterminate bar with 준비 중 until the first progress update. It then
-shows the slide count as N / M장. 취소 stops the import. Esc has no effect
-during import. 백그라운드에서 계속 closes the dialog and moves progress and 취소
-to a single notice.
+표시되는 각 슬라이드는 1920 × 1080 그림으로 선택한 행 뒤의 하나의 빈 슬라이드
+항목으로 내보내집니다. 사진은 항목과 해당 복사본에 속하며 미디어 목록에는
+나타나지 않습니다. 파일을 선택하면 대화 상자에 해당 이름이 표시되고 첫 번째
+진행률이 업데이트될 때까지 준비 중가 포함된 불확실한 막대가 표시됩니다. 그런
+다음 슬라이드 개수를 N/M장로 표시합니다. 취소가 가져오기를 중지합니다. Esc는
+가져오는 동안 아무런 영향을 미치지 않습니다. 백그라운드에서 계속는 대화 상자를
+닫고 진행률과 취소를 단일 알림으로 이동합니다.
 
-The result names the new item, the row it follows or the end of the 예배 순서,
-and the number of images. The app opens the new item and scrolls it into view.
-The dialog shows the result or the reason the import stopped until the operator
-presses 확인. In the background, a notice replaces the progress. The success
-notice stays until dismissed.
+결과는 새 항목의 이름, 다음에 나오는 행 또는 예배 순서의 끝 및 이미지 수를
+지정합니다. 앱이 새 항목을 열고 보기로 스크롤합니다. 대화 상자에는 운영자가
+확인를 누를 때까지 가져오기가 중지된 결과 또는 이유가 표시됩니다.
+백그라운드에서는 알림이 진행 상황을 대체합니다. 성공 알림은 해제될 때까지
+유지됩니다.
 
-## Shared bottom 미디어 bin
+## 공유 하단 미디어 보관함
 
-- This is the same bottom bin in 진행 and 준비, not a separate 준비 workspace
-  mode. 04 defines the shared visibility toggle, saved choice and workspace
-  activation rules. Use the same
-  [Layout height allocation](../../design/system/project/components/Layout/README.md#shared-media-bin-height)
-  as 진행: reserve a 440px upper workspace, a 168px minimum bin and one panel
-  gap, cap the bin at 300px and 40% of the available work-area height, and
-  reduce it first to preserve the upper workspace. At 1280x720 and 100% app UI
-  zoom, a saved-open bin has 178px below a 440px workspace. If both minima
-  cannot fit, the work area scrolls vertically while the bars stay fixed;
-  visibility remains open. Editor, list, grid, preview and properties bodies
-  scroll within their allocated panels, preserving headers and footers.
-- Left column inside the bin:
-  - 미디어 panel (header "미디어" with 새 재생목록, new playlist): the 보관함
-    (library) group with 모든 미디어 (all media, count 42), and the 재생목록
-    (playlists) group with each playlist and its count.
-  - 오디오 panel (header "오디오" with 새 오디오 재생목록, new audio playlist):
-    the audio playlists with their counts.
-- Center inside the bin: a header with the playlist name and count ("배경 영상
-  7") and 가져오기 (import). A grid of media tiles (picture, duration chip with
-  a loop icon when the media loops, name). Footer: count and total size ("7개
-  2.1GB"), then at the right the 목록 보기 and 격자 보기 icons and a thumbnail
-  size slider (2 to 8 columns), as in the editor and 매크로. Before an operator
-  adjusts it, the shared 진행/준비 bin starts from five columns and adds columns
-  as needed to fit one complete 16:9 picture, its name and panel insets in the
-  viewport height. This automatic fit follows window and bin resizing. The
-  slider describes that initial state as 자동 크기; changing it selects an
-  explicit column count, retained across subsequent resizes while the view
-  remains open.
-- Right inside the bin: the 미디어 속성 panel with the tabs 미디어 속성 (media
-  properties), 정보 (info), 전환 (transition), and 소리 (sound). Above the
-  groups: a preview player with a play button, the position ("0:12"), the time
-  left ("-0:18"), the media name, the file path, and 파일 위치 열기 (open file
-  location).
+- 하단 미디어 보관함은 진행과 준비가 공유합니다. 04에서 공통 표시 전환, 저장한
+  선택, 작업 공간 활성화 규칙을 정합니다. 진행과 동일한
+  [레이아웃 높이 배분](../../design/system/project/components/Layout/README.md#shared-media-bin-height)을
+  적용합니다. 위 작업 공간 440px, 미디어 보관함 최소 168px와 패널 간격 1개를
+  확보합니다. 미디어 보관함의 상한은 300px와 사용 가능한 작업 영역 높이의
+  40%이며, 위 작업 공간을 확보하려면 보관함을 먼저 줄입니다. 1280x720과 앱 UI
+  배율 100%에서, 열림으로 저장한 보관함은 440px 작업 공간 아래에서 178px를
+  차지합니다. 두 최솟값을 모두 확보하지 못하면 막대를 고정한 채 작업 영역을
+  세로로 스크롤하고 보관함은 열어 둡니다. 편집기, 목록, 격자, 미리보기, 속성의
+  본문은 각각 배정된 패널 안에서 스크롤하며 머리글과 바닥글은 유지합니다.
+- 저장소 내부의 왼쪽 열:
+  - 미디어 패널(새 재생목록이 포함된 헤더 "미디어", 새 재생목록): 모든
+    미디어(모든 미디어, 개수 42)가 포함된 보관함 그룹 및 각 재생목록과 해당
+    개수가 포함된 재생목록(재생목록) 그룹.
+  - 오디오 패널(헤더 "오디오" 및 새 오디오 재생목록, 새 오디오 재생목록): 오디오
+    재생목록과 개수.
+- 저장소 내부 중앙: 재생목록 이름과 개수("배경 영상 7") 및 가져오기(가져오기)가
+  포함된 헤더. 미디어 타일 격자(사진, 미디어가 반복될 때 루프 아이콘이 있는 지속
+  시간 칩, 이름). 바닥글: 개수 및 총 크기("7개 2.1GB"), 오른쪽에는 편집기 및
+  매크로에서와 같이 목록 보기 및 격자 보기 아이콘과 축소판 크기 슬라이더(2~8
+  열)가 있습니다. 운영자가 이를 조정하기 전에 공유 진행/준비 저장소는 5개의
+  열에서 시작하고 하나의 완전한 16:9 그림, 보이는 영역 높이의 이름 및 패널
+  삽입에 맞게 필요에 따라 열을 추가합니다. 이 자동 맞춤은 창 및 저장소 크기
+  조정을 따릅니다. 슬라이더는 초기 상태를 자동 크기로 설명합니다. 이를 변경하면
+  뷰가 열려 있는 동안 후속 크기 조정 시 유지되는 명시적인 열 개수가 선택됩니다.
+- 저장소 내부: 미디어 속성(미디어 속성), 정보, 전환(전환) 및 소리(사운드) 탭이
+  있는 미디어 속성 패널. 그룹 위: 재생 버튼, 위치("0:12"), 남은 시간("-0:18"),
+  미디어 이름, 파일 경로 및 파일 위치 열기(열린 파일 위치)가 있는 미리보기
+  플레이어.
 
-### Properties
+### 속성
 
-| Group           | Row                  | Control                                       |
-| --------------- | -------------------- | --------------------------------------------- |
-| 재생 (playback) | 끝나면 (at the end)  | 반복 (loop) or 정지 (stop)                    |
-| 재생            | 구간 (range)         | 시작 (start) and 끝 (end) time fields         |
-| 재생            | 속도 (speed)         | Number field, for example 1.0×                |
-| 화면 (screen)   | 맞춤 (fit)           | 채우기 (fill), 맞추기 (fit), 늘리기 (stretch) |
-| 화면            | 크기 (size)          | Number field, 10 to 400 percent               |
-| 화면            | 가로 위치, 세로 위치 | Number fields, -100 to 100 percent            |
-| 소리 (sound)    | 소리 켜기 (sound on) | Checkbox                                      |
-| 소리            | 음량 (volume)        | Slider, unavailable while the sound is off    |
+| 그룹       | 행                   | 제어                                               |
+| ---------- | -------------------- | -------------------------------------------------- |
+| 재생(재생) | 끝나면 (끝에)        | 반복(루프) 또는 정지(중지)                         |
+| 재생       | 구간(범위)           | 시작(시작) 및 끝(종료) 시간 필드                   |
+| 재생       | 속도(속도)           | 숫자 필드(예: 1.0×)                                |
+| 화면(화면) | 맞춤(적합)           | 채우기(채우기), 맞추기(맞춤), 늘리기(늘이기)       |
+| 화면       | 크기(사이즈)         | 숫자 필드, 10~400 퍼센트                           |
+| 화면       | 가로 위치, 세로 위치 | 숫자 필드, -100~100 퍼센트                         |
+| 소리(소리) | 소리 켜기(소리 켜짐) | 체크박스                                           |
+| 소리       | 음량(볼륨)           | 슬라이더, 소리가 꺼진 동안에는 사용할 수 없습니다. |
 
-- Changes apply at once and save. If the media is on output, the change applies
-  live (proposal).
-- The 화면 rows are the four rows of 배경 위치 on a slide, from the same
-  control. They place the media when the operator shows it by itself; a slide
-  whose background is the media places it with its own 배경 위치 (12).
-- No board shows the content of the 정보, 전환, and 소리 tabs. The app shows
-  read-only file information (kind, resolution, duration, size) in 정보, and
-  leaves out the 전환 and 소리 tabs until they're defined (open question).
+- 변경 사항이 한 번에 적용되고 저장됩니다. 미디어가 출력 중인 경우 변경 사항이
+  실시간으로 적용됩니다(제안).
+- 화면 행은 동일한 컨트롤의 슬라이드에 있는 배경 위치의 4개 행입니다. 운영자가
+  자체적으로 표시할 때 미디어를 배치합니다. 미디어를 배경으로 하는 슬라이드는
+  자체 배경 위치(12)와 함께 배치됩니다.
+- 정보, 전환 및 소리 탭의 내용을 표시하는 보드가 없습니다. 앱은 정보에 읽기 전용
+  파일 정보(종류, 해상도, 기간, 크기)를 표시하고 전환 및 소리 탭은 정의될 때까지
+  그대로 둡니다(미결 사항).
 
-### Behavior
+### 동작
 
-- In 준비, clicking a tile selects it and shows exactly one item's properties
-  inside the bin. Double-clicking clears slide text and shows the media alone
-  (03). In 진행, clicking a playable tile or pressing Enter on a focused tile
-  outputs it without changing selection or properties (04). LIVE marks what is
-  on output. In both workspaces, right-click 속성 selects the tile and shows its
-  properties without output. These actions follow ProPresenter's click-to-fire
-  and right-click Inspector actions (S4 in 10, pp. 21 and 104). Playing the
-  local preview does not affect output. Changing playlists clears an excluded
-  selection.
-- The same 가져오기 action in both workspaces opens a file dialog immediately
-  for one or more video, image, or audio files, starting in the last import
-  folder (02). Cancellation keeps that folder. Supported formats come from the
-  technical test in `docs/TECH.md`.
-  - Every imported file is copied into the configured media folder (so a moved
-    file or a pulled USB stick can't break a service); there is no option. A
-    file already inside the media folder is not copied again. Explorer drops do
-    the same.
-  - A copying tile shows progress (dimmed picture, percent, progress bar). It
-    can't be clicked, and its right-click menu has only 복사 멈추기. A file
-    already in the media folder shows analysis progress only. Cancellation or
-    failure never deletes an original source file.
-  - After placement, a helper process reads the thumbnail and duration. The
-    media joins 모든 미디어 and the selected playlist.
-  - A file that can't play shows a warning icon on its tile, with the reason in
-    a tooltip (proposal).
-- Dropping files from Windows Explorer on the grid imports them (proposal).
-- Dragging tiles onto a playlist in the left column adds them to that playlist
-  (proposal).
-- The right-click menu of a tile has 재생목록에서 빼기 (remove from playlist)
-  and 삭제 (delete from the media list). Deletion is immediate and undoable.
-  Delete on the chosen tiles does the same, in 진행 and 준비; every chosen tile
-  goes, one after another, and each comes back with one 실행 취소.
-- 새 재생목록 adds a playlist named "새 재생목록" in rename mode (proposal).
-- Selecting an audio playlist shows its tracks in the center as a list
-  (proposal).
-- The 효과음 (sound effects) playlist has a different icon in the board. Whether
-  it behaves differently is an open question.
-- A tile whose file is missing opens a file dialog to relink it when clicked.
-  Its right-click menu has 다시 연결. See 08.
+- 준비에서 타일을 클릭하면 해당 타일이 선택되고 저장소 내부에 정확히 하나의 항목
+  속성이 표시됩니다. 두 번 클릭하면 슬라이드 텍스트가 지워지고 미디어만
+  표시됩니다(03). 진행에서는 재생 가능한 타일을 클릭하거나 포커스가 있는
+  타일에서 Enter를 누르면 선택이나 속성을 변경하지 않고 출력합니다(04). LIVE는
+  출력되는 내용을 표시합니다. 두 작업 공간 모두에서 속성를 마우스 오른쪽
+  버튼으로 클릭하면 타일을 선택하고 출력 없이 해당 속성을 표시합니다. 이러한
+  작업은 ProPresenter의 클릭 투 파이어 및 오른쪽 클릭 Inspector 작업(10의 S4, 21
+  및 104 페이지)을 따릅니다. 로컬 미리보기를 재생해도 출력에는 영향을 주지
+  않습니다. 재생목록을 변경하면 제외된 선택 항목이 지워집니다.
+- 두 작업 공간 모두에서 동일한 가져오기 작업을 수행하면 마지막 가져오기
+  폴더(02)에서 시작하여 하나 이상의 비디오, 이미지 또는 오디오 파일에 대한 파일
+  대화 상자가 즉시 열립니다. 취소하면 해당 폴더가 유지됩니다. 지원되는 형식은
+  `docs/TECH.md`의 기술 테스트에서 나온 것입니다.
+  - 가져온 모든 파일은 구성된 미디어 폴더에 복사됩니다(따라서 이동된 파일이나
+    USB 스틱을 뽑아도 예배가 중단될 수 없습니다). 선택의 여지가 없습니다. 미디어
+    폴더에 이미 있는 파일은 다시 복사되지 않습니다. 익스플로러 드롭도
+    마찬가지입니다.
+  - 복사 타일에는 진행 상황(흐리게 표시된 그림, 백분율, 진행률 표시줄)이
+    표시됩니다. 클릭할 수 없으며 오른쪽 클릭 메뉴에는 복사 멈추기만 있습니다.
+    미디어 폴더에 이미 있는 파일에는 분석 진행 상황만 표시됩니다. 취소나 실패로
+    인해 원본 원본 파일은 절대 삭제되지 않습니다.
+  - 배치 후 도우미 프로세스는 썸네일과 지속 시간을 읽습니다. 미디어가 모든
+    미디어와 선택한 재생목록에 연결됩니다.
+  - 재생할 수 없는 파일은 타일에 경고 아이콘과 함께 도구 설명(제안)에 이유가
+    표시됩니다.
+- Windows 탐색기의 파일을 격자에 놓으면 해당 파일을 가져옵니다(제안).
+- 타일을 왼쪽 열의 재생목록으로 드래그하면 해당 재생목록(제안)에 타일이
+  추가됩니다.
+- 타일의 오른쪽 클릭 메뉴에는 재생목록에서 빼기와 미디어 목록의 삭제가 있습니다.
+  삭제는 즉시 적용되며 실행 취소할 수 있습니다. 진행과 준비에서 선택한 타일에
+  Delete를 눌러도 같은 동작을 합니다. 선택한 타일을 하나씩 삭제하며 타일마다
+  실행 취소 한 번으로 복원합니다.
+- 새 재생목록은 이름 바꾸기 모드에서 "새 재생목록"라는 재생목록을
+  추가합니다(제안).
+- 오디오 재생목록을 선택하면 중앙에 해당 트랙이 목록(제안)으로 표시됩니다.
+- 효과음(음향 효과) 재생목록은 보드에 다른 아이콘이 있습니다. 다르게 동작하는지
+  여부는 공개된 질문입니다.
+- 파일을 찾을 수 없는 타일을 클릭하면 다시 연결할 수 있는 파일 대화 상자가
+  열립니다. 오른쪽 클릭 메뉴에는 다시 연결가 있습니다. 08을 참조합니다.
 
-Source: the user's October 26 shared-bin decision (04), `Media`, `MediaTile`
-README, `StatusMarks` README (progress bar), `Slider` README, `docs/TECH.md`
-media. Existing media features move into the bin; the layout move does not
-expand the feature-freeze scope.
+출처: 사용자의 10월 26 공유 빈 결정(04), `Media`, `MediaTile` README,
+`StatusMarks` README(진행률 표시줄), `Slider` README, `docs/TECH.md` 미디어.
+기존 미디어 기능은 저장소로 이동됩니다. 레이아웃 이동은 기능 동결 범위를
+확장하지 않습니다.
 
-### Theme element selection commands
+### 테마 요소 선택 명령
 
-The element list supports Ctrl toggles, Shift ranges and Ctrl A. Right-click on
-a selected element preserves the set; another element selects only itself.
-Z-order commands and list drags move the whole set in its existing stacking
-order. Canvas drags translate all selected elements by the same delta, clamping
-the group at the canvas boundary without changing gaps. Both drag surfaces show
-the count. Delete from a key or menu immediately removes the selected elements
-without a confirmation or notice. Each deletion records one undo step.
+요소 목록은 Ctrl 토글, Shift 범위 및 Ctrl A를 지원합니다. 선택한 요소를 마우스
+오른쪽 버튼으로 클릭하면 세트가 유지됩니다. 다른 요소는 자신만 선택합니다. Z
+순서 명령과 목록 끌기는 기존 스택 순서로 전체 세트를 이동합니다. 캔버스 드래그는
+선택한 모든 요소를 동일한 델타로 변환하여 간격을 변경하지 않고 캔버스 경계에서
+그룹을 고정합니다. 두 드래그 표면 모두 개수를 표시합니다. 키나 메뉴에서 삭제하면
+확인이나 알림 없이 선택한 요소가 즉시 제거됩니다. 삭제할 때마다 하나의 실행 취소
+단계가 기록됩니다.
 
-Each open-file picker remembers the folder of its last selected file across
-restarts. When that folder is unavailable or unset, the picker opens Documents;
-canceling leaves its remembered folder unchanged.
+각 열린 파일 선택기는 다시 시작할 때 마지막으로 선택한 파일의 폴더를 기억합니다.
+해당 폴더를 사용할 수 없거나 설정되지 않은 경우 선택기가 문서를 엽니다. 취소하면
+기억된 폴더가 변경되지 않습니다.

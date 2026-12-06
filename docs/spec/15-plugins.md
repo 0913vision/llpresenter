@@ -1,139 +1,136 @@
-# Plugins
+# 플러그인
 
 [플러그인 개발 가이드](../plugins/README.md)
 
-A plugin is a small program the operator adds to the app, as with OBS plugins,
-to reach another program (the first one: a church media server). The operator
-opens its 조작 창 from the 플러그인 menu. A plugin can also run without a
-window. Plugins do not draw on the screens. The app works the same without any
-plugin.
+플러그인은 OBS 플러그인처럼 다른 프로그램에 접속하기 위해 운영자가 앱에 추가하는
+작은 프로그램입니다. 첫 대상은 교회 미디어 서버입니다. 운영자는 플러그인
+메뉴에서 조작 창을 엽니다. 플러그인은 창 없이도 실행할 수 있습니다. 플러그인은
+출력 화면에 그리지 않으며 플러그인이 없어도 앱은 같은 방식으로 작동합니다.
 
-## References
+## 참고 자료
 
-- OBS Studio: a plugin is a module in the plugins folder, installed by copying
-  it there. Plugins add rows to the 플러그인 (Plugins) menu that open their own
-  dialogs. OBS 32 adds a Plugin Manager under Tools that lists the plugins and
-  turns each one on or off. Plugin settings are described as properties (text,
-  number, check box, list, button) and OBS draws them with its own controls.
-- Bitfocus Companion: every connection runs in its own process; its settings
-  form is drawn from the fields the module declares.
-- VS Code: extensions run in a separate extension host process, so a failing
-  extension does not take the editor down.
+- OBS Studio에서 플러그인은 plugins 폴더에 복사하여 설치하는 모듈입니다. 각
+  플러그인은 플러그인 메뉴에 자체 대화 상자를 여는 항목을 추가합니다. OBS 32는
+  도구 메뉴에 플러그인 관리자를 추가해 플러그인 목록을 표시하고 각 플러그인을
+  켜거나 끕니다. 플러그인 설정은 속성(텍스트, 숫자, 체크박스, 목록, 버튼)으로
+  선언하며 OBS가 자체 컨트롤로 그립니다.
+- Bitfocus Companion에서는 연결마다 별도 프로세스를 사용하며 모듈이 선언한
+  필드에서 설정 양식을 그립니다.
+- VS Code의 확장은 별도의 확장 호스트 프로세스에서 실행하므로 확장 하나에서
+  오류가 발생해도 편집기는 계속 작동합니다.
 
-## Rules
+## 규칙
 
-- **Installing.** A plugin is a folder inside `plugins` in the app data folder
-  (02). Copying a folder there installs it, deleting it removes it. The app
-  never downloads plugins and has no store.
-- **Off until turned on.** A plugin found for the first time is off. The
-  operator turns it on or off in 환경설정 > 플러그인; the choice is kept by the
-  plugin's id.
-- **Runs apart.** Every plugin that is on runs in its own process (an Electron
-  utility process) and reaches the app only through the plugin API below.
-  Plugins start after launch has ended, so they never delay the outputs. The
-  process is not a sandbox: like an OBS plugin, a plugin is a program the
-  operator chose to trust.
-- **Fails alone.** A plugin that fails to load, throws while starting, does not
-  finish `activate` within 10 seconds, or exits, is stopped. Its row in 환경설정
-  shows 문제 with the reason, its 플러그인 row is disabled with the same reason,
-  and the log has one WARN line. The app does not restart it by itself; 다시
-  시작 on its row does. Outputs, 진행 and the service never wait for a plugin.
-- **Checked messages.** Every message from a plugin is checked against the API
-  version 2 shapes and limits. A message that fails is dropped with one WARN
-  line naming the plugin and the reason.
-- **Quit.** At quit every plugin gets `deactivate` and 2 seconds, then its
-  process is ended.
-- **Not in this version.** Plugin values on the screens, plugin actions in
-  매크로, 예배 순서 rows or the remote control interface (13).
+- **설치.** 플러그인은 앱 데이터 폴더(02)의 `plugins` 아래에 있는 폴더입니다.
+  폴더를 복사하면 설치되고 삭제하면 제거됩니다. 앱은 플러그인을 내려받지 않고
+  스토어를 제공하지 않습니다.
+- **기본 꺼짐.** 처음 찾은 플러그인은 꺼진 상태입니다. 운영자가 환경설정 >
+  플러그인에서 켜거나 끌 수 있으며, 선택은 플러그인 id별로 저장합니다.
+- **별도 프로세스.** 켜진 플러그인은 각각 Electron 유틸리티 프로세스에서
+  실행하며 아래 플러그인 API로만 앱에 접근합니다. 앱 시작이 끝난 뒤 플러그인을
+  실행하므로 출력이 지연되지 않습니다. 프로세스에는 샌드박스를 적용하지
+  않습니다. OBS 플러그인과 마찬가지로 운영자가 신뢰하기로 선택한 프로그램입니다.
+- **오류 격리.** 불러오기에 실패하거나, 시작 중 예외가 발생하거나, 10초 안에
+  `activate`를 끝내지 못하거나, 종료되는 플러그인을 중지합니다. 환경설정의 행에
+  문제와 이유를 표시하고, 플러그인 메뉴의 해당 행을 같은 이유로 비활성화하며,
+  로그에 WARN 한 줄을 남깁니다. 앱은 자동으로 재시작하지 않습니다. 해당 행의
+  다시 시작으로 재시작할 수 있습니다. 출력, 진행, 예배는 플러그인을 기다리지
+  않습니다.
+- **메시지 검증.** 플러그인의 모든 메시지를 API 버전 2의 형식과 제한에 맞춰
+  검사합니다. 검사에 실패한 메시지는 버리고 플러그인 이름과 이유를 WARN 한 줄로
+  남깁니다.
+- **종료.** 앱을 종료할 때 각 플러그인에 `deactivate`를 호출하고 2초를 준 뒤
+  프로세스를 종료합니다.
+- **이번 버전에서 제외하는 기능.** 화면에 플러그인 값 표시, 매크로에서 플러그인
+  동작 실행, 플러그인의 예배 순서 행 또는 원격 제어 인터페이스(13) 사용입니다.
 
-## The manifest
+## 매니페스트
 
-Each plugin folder holds `manifest.json`:
+각 플러그인 폴더에 `manifest.json`을 둡니다.
 
-| Field         | Rule                                                                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `id`          | Lowercase ASCII letters, digits and hyphens, 1 to 40, unique among plugins. The app reserves `host`.                             |
-| `name`        | The name the app shows, 1 to 40 characters                                                                                       |
-| `version`     | 1 to 20 characters, shown as written                                                                                             |
-| `api`         | `2`                                                                                                                              |
-| `ui`          | Optional. `page` is an HTML path inside the folder. `width` is 320 to 1200 and `height` is 200 to 900, both in whole CSS pixels. |
-| `main`        | The plugin's JavaScript file, a relative path that stays inside the folder                                                       |
-| `description` | Optional, up to 200 characters, shown under the name in 환경설정                                                                 |
+| 필드          | 규칙                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `id`          | ASCII 소문자, 숫자, 하이픈 1~40자이며 플러그인마다 고유합니다. 앱은 `host`를 예약합니다.                              |
+| `name`        | 앱에 표시할 이름 1~40자                                                                                               |
+| `version`     | 1~20자이며 작성한 대로 표시합니다                                                                                     |
+| `api`         | `2`                                                                                                                   |
+| `ui`          | 선택입니다. `page`는 폴더 안의 HTML 경로입니다. `width`는 320~1200, `height`는 200~900이며 둘 다 정수 CSS 픽셀입니다. |
+| `main`        | 플러그인의 JavaScript 파일을 가리키는 폴더 내부의 상대 경로                                                           |
+| `description` | 선택이며 최대 200자입니다. 환경설정에서 이름 아래 표시합니다.                                                         |
 
-A folder without a readable manifest, with a field that breaks a rule, or asking
-for an API version the app doesn't offer, shows as 문제 with the reason and
-can't be turned on. When two folders have one id, the first by folder name is
-used and the second shows "같은 ID의 플러그인이 이미 있습니다.".
+읽을 수 있는 매니페스트가 없거나, 규칙에 어긋나는 필드가 있거나, 앱이 제공하지
+않는 API 버전을 요청한 폴더는 이유와 함께 문제로 표시하며 켤 수 없습니다. 두
+폴더의 id가 같으면 폴더 이름 순서에서 앞선 것을 사용하고 두 번째 폴더에는 "같은
+ID의 플러그인이 이미 있습니다."를 표시합니다.
 
-## 플러그인 menu
+## 플러그인 메뉴
 
-A menu bar menu between 출력 and 창.
+메뉴 막대에서 출력과 창 사이에 위치합니다.
 
-| Group | Row                                                      | Does                                                                                        |
-| ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 1     | `<plugin name>…`, one row per plugin that is on, by name | Opens that plugin's 조작 창. Disabled while it starts, has a problem, or provides no window |
-| 2     | 플러그인 관리…                                           | Opens 환경설정 at the 플러그인 page                                                         |
+| 그룹 | 행                                                | 동작                                                                                               |
+| ---- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1    | `<plugin name>…`, 켜진 플러그인마다 한 행(이름순) | 플러그인의 조작 창을 엽니다. 시작 중이거나 문제가 있거나 조작 창을 제공하지 않으면 비활성화합니다. |
+| 2    | 플러그인 관리…                                    | 환경설정의 플러그인 페이지를 엽니다.                                                               |
 
-With no plugin on, the menu has only 플러그인 관리….
+켜진 플러그인이 없으면 메뉴에는 플러그인 관리…만 표시합니다.
 
-## The 조작 창
+## 조작 창
 
-- The control window opens one dialog at a time. Its title is the plugin's name.
-  닫기 and Esc close it. An enabled plugin without `ui` has a disabled menu row
-  with the reason "조작 창이 없는 플러그인입니다.".
-- The plugin draws the contents with the HTML, CSS, and JavaScript in its own
-  folder. The dialog uses the declared page size. Its body scrolls when the
-  dialog would exceed the control window.
-- The app serves the files at `llp-plugin://<plugin id>/<path>`. Each path must
-  stay in the plugin's folder after resolving links. A content security policy
-  limits the page to its own scripts, styles, images, and fonts, data images,
-  and the two host files below. The page runs in a sandboxed frame without app
-  access. It exchanges data with its plugin process, which handles any network
-  requests.
-- To use the app's colors, fonts, and spacing, load
-  `llp-plugin://host/theme.css`. It provides the current app design tokens as
-  CSS variables.
-- While the plugin starts or has a problem, the dialog shows its state and
-  reason. When the process restarts successfully, the page loads again.
+- 조작 창은 대화 상자를 한 번에 하나만 엽니다. 제목은 플러그인 이름입니다.
+  닫기와 Esc로 닫습니다. 켜져 있지만 `ui`가 없는 플러그인의 메뉴 항목은
+  비활성화하며 "조작 창이 없는 플러그인입니다."를 표시합니다.
+- 플러그인은 자체 폴더의 HTML, CSS, JavaScript로 내용을 그립니다. 대화 상자는
+  선언된 페이지 크기를 사용합니다. 대화 상자가 조작 창보다 커지면 본문을
+  스크롤합니다.
+- 앱은 `llp-plugin://<plugin id>/<path>`에서 파일을 제공합니다. 링크를 해석한
+  뒤에도 모든 경로가 플러그인 폴더 안에 있어야 합니다. 콘텐츠 보안 정책은
+  페이지가 자체 스크립트, 스타일, 이미지, 글꼴, 데이터 이미지와 아래의 호스트
+  파일 두 개만 사용하도록 제한합니다. 페이지는 앱에 접근할 수 없는 샌드박스
+  프레임에서 실행합니다. 페이지는 해당 플러그인 프로세스와 데이터를 교환하며
+  네트워크 요청은 플러그인 프로세스가 처리합니다.
+- 앱의 색, 글꼴, 간격을 사용하려면 `llp-plugin://host/theme.css`를 불러옵니다.
+  앱의 현재 디자인 토큰을 CSS 변수로 제공합니다.
+- 플러그인이 시작 중이거나 문제가 있으면 대화 상자에 상태와 이유를 표시합니다.
+  프로세스가 정상적으로 재시작되면 페이지를 다시 불러옵니다.
 
 ## 환경설정 > 플러그인
 
-- One row per plugin folder: the name, the version and the description, the
-  state (켜짐, 꺼짐, 시작 중, or 문제 with the reason), a switch that turns it
-  on or off at once, and 다시 시작 while it has a problem.
-- Below the list: 플러그인 폴더 열기 (opens `plugins` in the file manager) and
-  새로 고침 (reads the folder again; new plugins appear off, removed ones are
-  stopped).
+- 플러그인 폴더마다 이름, 버전, 설명과 상태(켜짐, 꺼짐, 시작 중 또는 이유가 있는
+  문제)를 한 행에 표시합니다. 스위치는 즉시 켜거나 끄며 문제가 있을 때는 다시
+  시작을 표시합니다.
+- 목록 아래에는 플러그인 폴더 열기(파일 관리자에서 `plugins` 열기)와 새로
+  고침(폴더를 다시 읽음)을 표시합니다. 새 플러그인은 꺼진 채 표시되며 제거한
+  플러그인은 중지됩니다.
 
-## Plugin API, version 2
+## 플러그인 API, 버전 2
 
-The `main` file is a CommonJS or ES module that exports `activate(host)`. It may
-export `deactivate()`. Both may return promises.
+`main` 파일은 `activate(host)`를 내보내는 CommonJS 또는 ES 모듈입니다.
+`deactivate()`도 내보낼 수 있습니다. 두 함수 모두 Promise를 반환할 수 있습니다.
 
-| Member                                                       | Does                                                                                     |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `host.api`, `host.appVersion`                                | `2` and the app's version                                                                |
-| `host.dataFolder`                                            | `plugin-data/<id>` in the app data folder. The plugin may store its plain settings here. |
-| `host.ui.post(data)`                                         | Sends data to the open page. If no page is open, the message is dropped.                 |
-| `host.on('ui', handler)`                                     | Calls the handler with data sent by the page.                                            |
-| `host.on('open', handler)`, `host.on('close', handler)`      | Calls the handler when the page is ready or the dialog closes.                           |
-| `host.secrets.get(name)`                                     | Resolves to the secret string or `undefined` if absent.                                  |
-| `host.secrets.set(name, value)`, `host.secrets.delete(name)` | Resolves when the encrypted store has saved the change.                                  |
-| `host.log.info/warn/error(text)`                             | Writes a line marked with the plugin's id, up to 500 characters.                         |
+| 멤버                                                         | 동작                                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `host.api`, `host.appVersion`                                | `2`와 앱 버전                                                                                |
+| `host.dataFolder`                                            | 앱 데이터 폴더의 `plugin-data/<id>`입니다. 플러그인은 여기에 일반 설정을 저장할 수 있습니다. |
+| `host.ui.post(data)`                                         | 열린 페이지로 데이터를 보냅니다. 열린 페이지가 없으면 메시지를 버립니다.                     |
+| `host.on('ui', handler)`                                     | 페이지에서 보낸 데이터로 핸들러를 호출합니다.                                                |
+| `host.on('open', handler)`, `host.on('close', handler)`      | 페이지 준비가 끝나거나 대화 상자가 닫힐 때 핸들러를 호출합니다.                              |
+| `host.secrets.get(name)`                                     | 비밀 값 문자열 또는 값이 없을 경우 `undefined`로 이행되는 Promise를 반환합니다.              |
+| `host.secrets.set(name, value)`, `host.secrets.delete(name)` | 암호화 저장소에 변경 사항이 저장되면 Promise가 이행됩니다.                                   |
+| `host.log.info/warn/error(text)`                             | 플러그인 id와 함께 최대 500자의 로그를 한 줄 남깁니다.                                       |
 
-A secret name is 1 to 40 visible ASCII characters. A secret value is a string up
-to 4 KiB in UTF-8. The app stores up to 100 secrets per plugin, encrypted with
-safeStorage in `plugin-data/<id>/secrets.dat`. Secret operations reject on
-failure. The app never shows or logs secret storage data. The plugin chooses
-what it sends to its own page and log.
+비밀 값의 이름은 화면에 표시할 수 있는 ASCII 문자 1~40자로 구성합니다. 값은
+UTF-8에서 최대 4 KiB인 문자열입니다. 앱은 플러그인마다 최대 100개의 비밀 값을
+safeStorage로 암호화해 `plugin-data/<id>/secrets.dat`에 저장합니다. 비밀 값 관련
+작업에 실패하면 Promise가 거부됩니다. 앱은 비밀 저장소 데이터를 표시하거나
+로그에 남기지 않습니다. 플러그인이 자체 페이지나 로그로 보낼 내용을 정합니다.
 
-A page can load `llp-plugin://host/plugin-ui.js` as a script. The script
-provides `LoveLightPlugin.send(data)` and `LoveLightPlugin.onMessage(handler)`.
-The latter returns a function that unsubscribes the handler. The page and the
-app exchange `postMessage` envelopes `{llp: 2, data}`, with JSON data nested at
-most 64 levels. The app checks the source window and drops malformed or excess
-messages. Each direction allows 50 messages per second, up to 64 KiB per
-envelope as UTF-8 JSON.
+페이지는 `llp-plugin://host/plugin-ui.js`를 스크립트로 불러올 수 있습니다.
+스크립트는 `LoveLightPlugin.send(data)`와 `LoveLightPlugin.onMessage(handler)`를
+제공합니다. 후자는 핸들러의 구독을 취소하는 함수를 반환합니다. 페이지와 앱은
+`postMessage`로 `{llp: 2, data}` 형태의 메시지를 주고받습니다. JSON 데이터는
+최대 64단계까지 중첩할 수 있습니다. 앱은 메시지를 보낸 창을 검사하며 형식이
+잘못되거나 제한을 초과한 메시지를 버립니다. 각 방향은 초당 메시지 50개를
+허용하며 메시지 전체를 UTF-8 JSON으로 인코딩했을 때 최대 64 KiB입니다.
 
-The app's log writes INFO when a plugin starts and stops, with its id and
-version, and WARN for the failures and dropped messages above.
+플러그인이 시작되거나 중지되면 앱 로그에 id와 버전을 INFO로 남깁니다. 위에서
+설명한 실패와 폐기된 메시지는 WARN으로 기록합니다.

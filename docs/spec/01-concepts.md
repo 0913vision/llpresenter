@@ -1,507 +1,489 @@
-# 01. Concepts and principles
-
-This document defines the principles that apply to every feature, the windows
-and workspaces, the three screens, and the data objects and how they relate. The
-behavior of each panel is in documents 03 to 08.
-
-## Terms
-
-This spec keeps the Korean names that the operator sees in the app. The first
-column is the term as it appears in the app. After this table, the spec uses the
-Korean term without a gloss. The design system README has the full glossary,
-including the words the app must not use.
-
-| Term in the app | English gloss      | Meaning                                                                                                                           |
-| --------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| 출력            | output             | Sending content to a screen. In prose, this spec uses the English verb "output" for this term.                                    |
-| 지우기          | clear              | Taking a layer off the screens. In prose, this spec uses the English verb "clear". Deleting a file or an item is "삭제" (delete). |
-| 복원            | restore            | Putting back what a 지우기 took off, with the same clear button.                                                                  |
-| 되돌리기        | undo               | Cancelling the last 지우기 (one step). The button at the end of the 지우기 row.                                                   |
-| 슬라이드        | slide              | One screen of lyrics or other content.                                                                                            |
-| 예배            | service            | One service as a file (`.llservice`). Its item list is the 예배 순서.                                                             |
-| 예배 순서       | service order      | The item list of one service. One `.llservice` file.                                                                              |
-| 템플릿          | template           | A 예배 순서 that you use to create a new 예배 순서.                                                                               |
-| 이름표          | label              | The name of a 슬라이드, such as 1절 (verse 1), 프리코러스 (pre-chorus), or 후렴 (chorus).                                         |
-| 청중 화면       | main screen        | The main audience screen.                                                                                                         |
-| 무대 화면       | stage screen       | The screen that faces the people on stage.                                                                                        |
-| 방송 화면       | broadcast captions | The lower-third caption screen that OBS picks up.                                                                                 |
-| 테마            | theme              | A saved preset that lays out all three screens: 청중 화면, 무대 화면, and 방송 화면. Also the name of its workspace (see 12).     |
-| 진행 도구       | show tools         | The tabbed panel at the bottom right of the 진행 workspace.                                                                       |
-| 빠른 실행       | quick launch       | The list of frequent items at the bottom left of the 진행 workspace.                                                              |
-| 그래픽          | prop               | A logo, caption, or notice card that sits above the lyrics.                                                                       |
-| 메시지          | message            | A short text, such as a car number call, sent to chosen screens.                                                                  |
-| 타이머          | timer              | A countdown, elapsed time, or clock.                                                                                              |
-| 라이브러리      | library            | The collection of source songs.                                                                                                   |
-| 매크로          | macro              | A button that runs several actions at once.                                                                                       |
-| 진행            | Show               | The workspace for the live service.                                                                                               |
-| 준비            | Prep               | The workspace for preparing songs and 예배 순서.                                                                                  |
-| 화면 설정       | Screen settings    | The window for screens and monitors, opened from the 출력 menu.                                                                   |
-
-This spec also uses these English terms:
-
-| Term             | Meaning                                                                                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current service  | The open 예배 순서. Its name shows in the middle of the menu bar.                                                                                                                                                       |
-| Output state     | Everything the main process holds about what is on the screens now: which outputs are on, the live 테마, the live 슬라이드, the background, 그래픽, 메시지, the stage message, audio, 타이머 state, and the last clear. |
-| Live 슬라이드    | The 슬라이드 on the lyrics layer now. There is one live 슬라이드 or none.                                                                                                                                               |
-| Current item     | The 예배 순서 item that the live 슬라이드 came from. It stays the current item after a clear of the lyrics layer, until a 슬라이드 from another item goes out (proposal).                                               |
-| Start an item    | The moment the current item changes to another item (see 04).                                                                                                                                                           |
-| During a service | While at least one screen output is on (proposal).                                                                                                                                                                      |
-| Recovery record  | The file where the main process writes the output state at short intervals. The app uses it to restore the output state after a crash (see 02 and 08).                                                                  |
-| Sequence         | The order of 슬라이드 in the 슬라이드 panel. For a song item, this is the order of the chosen 구성.                                                                                                                     |
-
-## What the product is
-
-LoveLight Presenter is a Windows desktop app that outputs lyrics, Bible verses,
-and 메시지 to several screens during the services of one church. It uses
-Electron, electron-vite, React, TypeScript, Zustand, and Pretendard. The
-operator watches the service from a dark room and changes the screens with one
-click.
-
-The app must do these four things:
-
-- Show different content on each monitor.
-- Step through lyrics one 슬라이드 at a time over a looping background video.
-- Use a different text layout on each monitor.
-- Send 메시지 to specific screens or to all screens.
-
-Stability and smooth operation come before the number of features.
-
-The app doesn't do these things:
-
-- Broadcast streaming or recording. OBS streams. The app only makes the 방송
-  자막 screen that OBS picks up. The UI never uses the word "송출" (broadcast).
-  Sending content to a screen is always "출력".
-- Musician features, such as chords, transposition, or arrangement versions for
-  players.
-
-Source: product log (2026-10-23 product philosophy, 2026-10-24 decisions),
-`Main` decisions, design system README glossary.
-
-## Principles that affect behavior
-
-### The main process owns the output state
-
-- Keep one output state, in the main process.
-- The control window and the output windows never change the output state
-  directly. They send commands (a type and a payload) to the main process. The
-  main process handles the commands one at a time in the order it receives them,
-  and then sends the new state to every window.
-- Output windows only draw the state they receive. If the control window freezes
-  or reloads, the output windows keep their picture.
-- Undo of a clear, the recovery record, macro runs, and shortcuts all go through
-  the same command path. The same command gives the same result, wherever it
-  comes from.
-- A command whose type the main process doesn't know, or whose payload fails its
-  schema, is dropped and logged, and the state doesn't change
-  (`CONTRIBUTING.md`: validate every value from outside the process). A command
-  that names something that no longer exists, such as a deleted 테마 or 그래픽,
-  is dropped and logged the same way. Inside a 매크로 or a batch, that one
-  action is skipped and the rest run (07).
-- The live state has limits: at most 4,000 characters per text, 1,000 lines per
-  슬라이드, and 200 screen outputs plus the four fixed names `main`, `stage`,
-  `broadcast`, and `captions`. The whole state must also fit in the recovery
-  record (02): 4 MiB, with 1 KiB of it reserved for the record's header.
-- A 매크로 or a batch whose actions are each valid, but whose result together
-  would break the live state limits, is dropped whole. The state doesn't change,
-  no window receives a new state, and none of its effects run. The main process
-  logs the drop once, after any entries for actions that were skipped. When the
-  dropped dispatch ran a 매크로 (`macro.run`, or `item.start` with a start
-  매크로), the entry carries that 매크로's id (later work), and 08 says what the
-  operator sees; any other dropped dispatch is only logged.
-- Each new state carries a number that rises by one with every change. A window
-  that receives a state with a lower number than the one it already has ignores
-  it (proposal).
-- A batch (`live.batch`) is a list of commands that the main process applies in
-  order as one change: it sends one new state, so the screens change once. A
-  매크로 run and an item start with its first 슬라이드 go as one batch (03, 07)
-  (proposal).
-
-Source: product log ("How to apply": main-process-owned live state),
-`docs/TECH.md` process structure.
-
-### A click outputs at once
-
-- When the operator clicks a 슬라이드, a media tile, a 그래픽, a 빠른 실행 item,
-  or a 매크로, the app outputs or runs it at once, without asking. The app has
-  no cue-then-take mode.
-- Actions that affect the output (clicking a 슬라이드, clearing, turning a
-  screen output on or off, opening another 예배 순서) never show a confirmation
-  dialog. The operator fixes a mistake with undo, by clicking again, or by
-  turning the output back on.
-- Show a confirmation dialog only for actions that you can't undo, such as
-  overwriting or deleting.
-
-Source: `Main` decision "출력은 누르면 바로", design system principle 6, product
-log version 61.
-
-### Saving is automatic
-
-- Save songs, 예배 순서, 템플릿, app-wide settings, and the media list on every
-  change. The app has no save button. The 파일 (File) menu has no save, open, or
-  recent services items.
-- One exception: an imported song enters the 라이브러리 only when the operator
-  finishes editing it and clicks 저장 (Save). See 05.
-- The output state isn't saved in these files. The main process writes it to the
-  recovery record. After a crash, the app asks only about the output state. See
-  02 and 08.
-
-Source: `Main` decisions "저장은 자동" and "복구는 출력 상태만", product log
-versions 61 and 63.
-
-### Red is only for output
-
-- Red (`live`) marks only what is on the screens now: the live 슬라이드, the
-  current background, 그래픽 that are on, the dot on an output toggle that is
-  on, the LIVE badge in the 예배 순서, a 빠른 실행 row that is on, and the stage
-  message.
-- Selection is blue, problems are amber, and healthy state is a green dot. Clear
-  buttons, delete menu items, and problem notifications don't use red. The
-  design system makes one exception: the error ring on a field whose value can't
-  be saved.
-- Compute "on output" from the output state, and have the UI draw red only from
-  that value. Don't mix "selected" and "on output" into one value.
-
-Source: design system principle 4 and state table, `Main` decision "빨강은
-출력에만".
-
-### No explanatory text in the UI
-
-- Don't add explanatory sentences, status chips, help paragraphs, or example
-  chips. Show state with shape and color (rings, outlines, icons, brightness).
-  Put reasons in tooltips.
-- Show state only for exceptions. Don't mark every healthy row.
-- Don't show "done" messages such as "저장했습니다" (Saved) or "지웠습니다"
-  (Cleared). The time in the status bar shows the last save. A clear button that
-  turns to its "nothing to clear" state shows a clear.
-- Only events that the app must report on its own, such as a lost output
-  monitor, appear as notification cards. See 08.
-
-Source: design system principle 3 and writing rules, product log versions 56
-and 61.
-
-### Dragging rows
-
-- In every list (예배 순서, 빠른 실행, and the others), a dragged row lands by
-  the target row's midpoint: over its upper half the row goes above it, over its
-  lower half below it, so the top of a list is easy to reach.
-- Once the pointer passes the drag threshold, releasing never counts as a click,
-  so a drag can't select a row or run a 빠른 실행 action.
-
-### Windows only
-
-- Version 1 runs only on Windows. The target is Windows 10 or later (proposal).
-- The main window has no Windows title bar. The menu bar also serves as the
-  title bar.
-- All base sizes are CSS pixels after Windows display scaling. UI zoom scales
-  the control windows from that base, independently of output rendering (10;
-  decided in M2 check 1, row 11).
-- Shortcuts are matched by physical key, so they work with the Korean IME on,
-  and their names are written in English as Windows writes them: Ctrl, Alt,
-  Shift, Page Up (10).
-
-Source: design system README (implementation notes, window sizes), `KeyCap`
-README.
-
-### No network during a service
-
-- Fonts, icons, media, and installed Bible files are local. The temporary
-  built-in GAE translation fetches chapters online; an unavailable chapter shows
-  a passage problem and can be retried.
-- Features that need the network aren't needed for a service. If they fail,
-  nothing else is affected.
-- Updates only install after an operator confirms. A manual update can turn off
-  active outputs and restore them after restarting. Don't run large backups
-  during a service. See 08 and "App updates" below.
-
-Source: product log (offline Bible data preferred), `docs/TECH.md` principle 5.
-
-### App updates
-
-- Only packaged Windows apps check the repository's public GitHub Releases,
-  without a token. Development runs and tests never check. Draft releases are
-  invisible to installed apps.
-- After control service and output preparation finish, one quiet launch check
-  runs off the launch path. A newer release opens an update dialog with its
-  version when outputs are off. While outputs are on, it shows a dismissible
-  notice instead; the dialog can appear once outputs are off. Latest-version
-  results and launch errors go only to the log. A launch check never downloads
-  or installs an update.
-- **도움말 > 업데이트 확인** checks on request. A newer version offers
-  **업데이트** or **나중에** in the app's dialog. When outputs are on, the same
-  dialog says they turn off during the update and return after restart. Nothing
-  downloads or changes outputs before the operator confirms. A manual failure
-  gives a short reason; technical details remain in the local log.
-- After confirmation, a dialog shows the version, download percentage, and the
-  download, installation preparation, and restart steps. Once downloaded, the
-  dialog asks the operator to confirm restart before installation begins.
-  Failures identify the failed step and offer retry. The app saves pending edits
-  and records the active outputs before starting the installer. After the
-  installer handoff, the app finishes shutdown and restarts. The same service
-  reopens and precisely those outputs turn on, independently of the ordinary
-  launch-output preference. Failed or incomplete pending saves prevent installer
-  handoff; failure of later shutdown or recovery cleanup is logged. A completed
-  update restart has no crash recovery prompt. A cancelled update never installs
-  on quit.
-- The installer keeps the existing app-data and library roots. Uninstalling
-  removes installed program files and shortcuts, never app data or backups.
-
-### Follow ProPresenter
-
-- Put a feature that ProPresenter also has in the same place, with the same
-  behavior. The table below lists the differences.
-- This spec says "like ProPresenter" only where a source says so, and names the
-  source (README, "Sources"). Where no source was found, it says so, or calls
-  the behavior "our design".
-
-| Topic                 | ProPresenter                                                                                                                                         | LoveLight Presenter                                                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Services and settings | A playlist holds items that reference presentations (S4 p. 17). Screens (p. 32), Looks (p. 37), stage layouts (p. 40), and macros (S5) are app-wide. | Screens, 테마, and 매크로 are app-wide.                                                                                           |
-| New service           | New Playlist from Template, with headers and placeholders (S19, 7.10 and later).                                                                     | Uses sections (구역), including empty sections, instead of placeholders. Can also start from a past service (our design; 02, 05). |
-| Choosing a service    | The Libraries and Playlists list on the upper left (S4 p. 17).                                                                                       | A list that opens from the service name in the 예배 순서 header (our design).                                                     |
-| Output                | Clicking a slide outputs it at once (S4 p. 70).                                                                                                      | Same.                                                                                                                             |
-| Song arrangements     | A song stores several named arrangements, and the playlist stores which one each item uses (S4 pp. 80 to 81).                                        | Same. The 예배 순서 item picks one.                                                                                               |
-| Stage screen          | Looks apply only to audience screens (S4 p. 37). Each stage screen gets a layout from the Stage Layout Editor (p. 40).                               | A 테마 lays out the 무대 화면 like the other screens (our design; 12).                                                            |
-| Clearing              | Per-layer clears (S4 p. 25) and, since 7.7, Clear Groups (S3, S7).                                                                                   | Seven per-layer clears. To clear several layers at once, use a 매크로.                                                            |
-| Broadcast output      | NDI output screens (S4 p. 32).                                                                                                                       | NDI is the goal, with the capture window as fallback. Version 1 ships the capture window (see 09).                                |
-| Macro editing         | A macro's actions are edited from its right-click menu (S5). The Action Palette adds actions to slides (S4 p. 83).                                   | A dialog opens from 편집 or a double-click. The right-click menu and action palette also provide direct action editing.           |
-| Bible                 | A separate Bible view (S4 pp. 16, 138).                                                                                                              | Search directly in the 빠른 실행 field (our design).                                                                              |
-| Crash                 | Saves every change automatically (S20).                                                                                                              | Same. On restart, only the output state is restored (our design).                                                                 |
-| Small screens         | The ^ button hides the Libraries and Playlists section (S4 p. 18), and the Media Bin can be hidden (p. 10). No source on a layout for small windows. | A separate layout for 1366 x 768 that collapses the left column (our design).                                                     |
-| Camera input          | Video inputs (USB, Thunderbolt, SDI, NDI, Syphon) are registered in Preferences > Input (S4 pp. 177 to 180).                                         | Added later the same way (see 09).                                                                                                |
-
-Source: `Main` "프로프리젠터와 다른 점", design system principle 2, product log
-("follow the reference strictly").
-
-## Windows
-
-| Window             | Count        | Role                                         | Details                   |
-| ------------------ | ------------ | -------------------------------------------- | ------------------------- |
-| Main window        | 1            | Menu bar, toolbar, workspaces, status bar    | This document, 04, 05, 06 |
-| Output window      | 1 per screen | Draws the 청중 화면, 무대 화면, or 방송 화면 | 03                        |
-| Preferences window | 1            | 환경설정 (Preferences) and shortcuts         | 06, 10                    |
-
-- The main window's minimum size is 1280 x 720. Size classes (narrow, regular,
-  wide) and column widths follow the design system `Layout` document.
-- Only one instance of the app runs at a time (proposal). Launching it again
-  brings the existing main window to the front. For development, a different app
-  data folder (`LLP_USER_DATA`) allows a separate instance.
-- Dialogs and confirmation dialogs open only inside the main window, below the
-  menu bar. Nothing ever opens over an output window. See 08.
-
-Source: design system README (window sizes), `Layout`, `Dialog`, and `MenuBar`
-READMEs, `Prefs`.
-
-### Menu bar
-
-- From the left: the app name "LoveLight", the menus (파일 File, 편집 Edit, 보기
-  View, 진행 Show, 출력 Output, 플러그인 Plugins, 창 Window, 도움말 Help), the
-  current service name in the middle, and the window buttons at the right end.
-  The service name in the middle isn't clickable.
-- The 파일 menu has these items: 새 예배 (New service), 다른 예배에서 가져오기
-  (Import from another service), 지금 예배를 템플릿으로 저장 (Save current
-  service as template), 가져오기 (Import, submenu: 텍스트 파일 Text file,
-  클립보드 텍스트 Clipboard text, PowerPoint 파일 PowerPoint file), 내보내기
-  (Export, submenu), and 환경설정 (Preferences).
-  - PowerPoint to slides imports a song from a selected slide range; the image
-    and object import rows remain unavailable.
-  - No source lists the items of the Export submenu. The app shows 내보내기 as a
-    disabled row until an export exists (11).
-- No source lists the items of the other menus. The app has these items (the
-  rows of each menu are in 11):
-
-  | Menu          | Items                                                                                                                       |
-  | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-  | 편집 (Edit)   | Undo, redo, cut, copy, paste, delete                                                                                        |
-  | 보기 (View)   | 진행, 준비, 테마, 미디어 (Media), 화면 확대, 화면 축소, 화면 확대 기본값; 화면 배치 기본값 with confirmation (proposal; 10) |
-  | 출력 (Output) | 청중 화면, 무대 화면, 방송 화면 output on or off (with check marks) (see 11)                                                |
-  | 창 (Window)   | Minimize, maximize, 환경설정                                                                                                |
-  | 도움말 (Help) | Version information, open the log folder                                                                                    |
-
-- Menu keyboard behavior follows the design system `MenuBar` and `Menu`
-  documents.
-
-Source: `ImportMenu`, `MenuBar` README, `Menu` README, product log version 63
-(no save, open, or recent services in the 파일 menu).
-
-### Toolbar
-
-The toolbar has the same buttons in the same places in every workspace.
-
-| Position | Button                                                           | Behavior                                                                                              |
-| -------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Left     | 진행, 준비, 라이브러리, 테마                                     | Switch workspaces. 라이브러리 is where library songs are edited (see below).                          |
-| Left     | 미디어 (Media)                                                   | Shows or hides one shared bottom 미디어 bin in 진행 and 준비 (04, 05); it does not switch workspaces. |
-| Center   | Search field "곡, 가사, 초성" (song, lyrics, initial consonants) | Searches the 라이브러리 (see 04 and 05).                                                              |
-| Right    | 테마 (shows the live 테마 name)                                  | Opens the 테마 menu. Choosing a 테마 applies it at once (see 12).                                     |
-| Right    | 청중 화면, 무대 화면, 방송 화면                                  | Turns that screen's output on or off (see 03).                                                        |
-
-Source: `ShowH`, `Toolbar` README, `ToolbarButton` README, `Media`.
-
-### Status bar
-
-- It stays empty when nothing needs attention. The toolbar output buttons
-  already show which screens are on, so it never lists the screens.
-- It shows text only for a problem or a wait: a screen showing in a window
-  ("무대 화면 창으로 표시 중"), an output window restarting or at its restart
-  limit, a low frame rate, a slow or failed save ("저장을 시도하는 중..."), and
-  "대기" (standby) while the output state recovery dialog is open. See 08.
-- Each message says plainly what is happening, as a short Korean phrase, never a
-  code or a bare number. Its text keeps at least 4.5:1 contrast.
-- Nothing is clickable, with one exception: if the operator closed a warning
-  notification, clicking that screen's text reopens the notification. See 08.
-
-Source: `StatusBar` README, `Notification` README, `Problems`, `ScreensNDI`.
-
-## The four workspaces
-
-All four workspaces use the same three-column frame (left, center, right).
-라이브러리 lays out as 준비 does, with its own view.
-
-| Workspace | Left column           | Center column                  | Right column                                            | Details |
-| --------- | --------------------- | ------------------------------ | ------------------------------------------------------- | ------- |
-| 진행      | 예배 순서, 빠른 실행  | 슬라이드 panel                 | Preview, clear row, 진행 도구                           | 04      |
-| 준비      | 예배 순서, 라이브러리 | Song editor or 예배 순서 item. | Preview and 슬라이드 list, or preview and item settings | 05      |
-| 테마      | 테마 list, 요소       | 테마 canvas                    | 요소 and 화면 properties                                | 12      |
-
-- **Switching is only hiding and showing.** 진행, 준비, 라이브러리 and 테마 are
-  each built once, at launch, and stay built. A toolbar tab hides the view on
-  screen and shows its own in the same frame: no view is built again, nothing in
-  a view is dropped and made again (lists, tiles, previews, editors), and no
-  other view shows on the way. What a view has open stays open while another
-  view shows: 준비's open item, 라이브러리's open song, 테마's theme. A change
-  that rebuilds a view on a switch, or draws one view on the way to another, is
-  refused; the workspace test checks that every view is the same element after
-  each switch.
-- A view that shows again gives the focus back to where it was in it, as a
-  browser tab does, so the keys act there at once after a switch by the mouse
-  (the toolbar tabs leave the focus where it was). A focus in use elsewhere,
-  such as the search field, stays; in 진행 the live slides take it as before.
-- Switching workspaces never changes the output.
-- 진행 and 준비 must be told apart at a glance. The first trial is ours: 진행
-  uses one warm palette at the same lightness steps with an amber accent, and
-  준비 keeps the default colors. The user judges it in a check build.
-- All workspaces share the current service. The 예배 순서 panels in 진행 and
-  준비 show the same 예배 순서.
-- F1 to F7 work in every workspace, even with a dialog open (10, focus
-  precedence). Ctrl Z only undoes edits, and each toolbar tab has its own 실행
-  취소: a step runs back only in the tab where it was made. 진행 has none; 준비
-  holds the 예배 순서, its items, the media bin, 예배 and 템플릿 renames and
-  deletes; 라이브러리 the open song and the library list; 테마 its theme
-  editor's own history. Clear undo has no default key and its optional button is
-  hidden by default (proposal; 03, 10; M2 check 1 rows 7 and 8). The
-  `ClearButton` README needs the same scope and button update.
-- The app always opens in the 진행 workspace (proposal).
-- 라이브러리: the third toolbar tab, between 준비 and 테마, is where library
-  songs are edited, in 준비's song layout (라이브러리 list, song editor,
-  슬라이드 속성). Library songs are renamed, copied and deleted here and in
-  준비's 라이브러리 list alike, where the list also adds songs to the 예배 순서;
-  실행 취소 runs a change back in the tab where it was made. Choosing 라이브러리
-  opens the song left open, else the song edited last, else the first library
-  song, else a new song. Another tab only hides 라이브러리: the song stays open,
-  with its unsaved changes, until it is closed in 라이브러리 (Esc in the editor,
-  which keeps 라이브러리 on screen with an empty editor) or saved; 준비 keeps
-  its own 예배 순서 and open item meanwhile. The song editor has no back button;
-  the tabs move between them. A separate song window was turned down: it would
-  block running slides during a service.
-
-Source: `Main` decision "작업 공간 세 개", design system README (window sizes
-and layout), `ClearButton` README, `Dialog` README, product log (2026-10-24
-workspaces).
-
-## The three screens
-
-| Screen    | Kind      | Version 1 output method                                         | Toolbar name | Example in the boards |
-| --------- | --------- | --------------------------------------------------------------- | ------------ | --------------------- |
-| 청중 화면 | Audience  | Full screen (monitor)                                           | 청중 화면    | Monitor 2             |
-| 무대 화면 | Stage     | Full screen (monitor)                                           | 무대         | Monitor 3             |
-| 방송 화면 | Broadcast | Capture window with green background. NDI comes later (see 09). | 방송 화면    | Capture window        |
-
-- The app doesn't use a lobby screen.
-- The screen list is data that can grow: 화면 설정 adds a screen to any of the
-  three groups, and these three are the ones a new install starts with.
-- Each screen draws the same output state differently, using the screen's layout
-  in the live 테마. See 12.
-
-Source: `Main` decisions "화면 세 개" and "방송 화면은 NDI로", product log
-(2026-10-24: no lobby, NDI preferred), `Screens`, `Outputs`.
-
-## Data objects and how they relate
-
-### Objects
-
-| Object                         | Meaning                                                                                                       | Stored in                                | Referenced by  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------- |
-| 라이브러리 song                | A song to make items of: its title and 슬라이드.                                                              | One `.llsong` file per song              | Song ID        |
-| 슬라이드                       | The texts of one 테마, with a label, background, transition and hot key of its own (02).                      | Inside the song or service file          | Slide ID (02)  |
-| 이름표                         | The name of a 슬라이드. Its color comes from the shared list; a hot key belongs to a particular source slide. | App-wide 이름표 list                     | Name (string)  |
-| 예배 순서                      | The item list of one service. Name and items.                                                                 | One `.llservice` file per service        | Service ID     |
-| 예배 순서 item                 | A section (구역, stored as `header`), or a name and 슬라이드 of one kind (02).                                | Inside the service file                  | Item ID        |
-| 템플릿                         | A 예배 순서 used to create a new one. It retains empty sections (구역) instead of slot items (02, 05).        | One `.llservice` file per 템플릿         | 템플릿 ID      |
-| Media                          | One video, image, or audio file and its playback properties.                                                  | Media list                               | Media ID       |
-| Media playlist, audio playlist | A list of media.                                                                                              | Media list                               | Playlist ID    |
-| Screen                         | One output target (청중 화면, 무대 화면, 방송 화면).                                                          | App-wide settings                        | Screen ID      |
-| 테마                           | The named text boxes of a 슬라이드 and their places on each screen (12).                                      | One `.lltheme` file per 테마             | 테마 ID        |
-| 매크로                         | A button that runs several actions. Grouped into collections.                                                 | App-wide settings                        | 매크로 ID      |
-| 빠른 실행 item                 | A frequent item on the 진행 workspace (a verse, a song, a black screen, a logo).                              | App-wide settings                        | Item ID        |
-| 메시지                         | A 메시지 sentence with blanks, such as "{차량 번호}" (car number).                                            | App-wide settings                        | Template ID    |
-| 그래픽                         | An element above the lyrics, such as a logo, a caption, or a notice card.                                     | App-wide settings                        | 그래픽 ID      |
-| 타이머                         | Time left until a set time, a fixed duration, time since a set time, or a clock.                              | App-wide settings                        | 타이머 ID      |
-| Bible translation              | A bundled Bible text.                                                                                         | Translation files in the app data folder | Translation ID |
-
-### Relations
-
-- A song item in a 예배 순서 holds its own copy of the 슬라이드 and names the
-  라이브러리 song it came from. Editing either never changes the other;
-  라이브러리에 저장… opens the song in the song editor with the item's 슬라이드,
-  every title 슬라이드 left out, and saves only from there; 라이브러리에서 다시
-  불러오기 asks first (05).
-- A 슬라이드 holds its 이름표 by name. The app looks up its color in the
-  app-wide 이름표 list. A name that isn't in the list draws with no color. A hot
-  key belongs to its 슬라이드, independent of its name or color.
-- Songs and 예배 순서 refer to media only by media ID. File paths exist only in
-  the media list.
-- A 테마 holds, for each screen, a mode and its elements. A 슬라이드 names its
-  테마 by ID and holds a text for each of its boxes (12).
-- 매크로 actions refer to 테마, media, 그래픽, 메시지, 타이머, audio playlists,
-  and other 매크로 by ID.
-- A 빠른 실행 item points to a song, a Bible passage, a 그래픽, a 타이머, or a
-  매크로. See 04.
-
-### What belongs to a service, a song, or the app
-
-| Per service (`.llservice`)  | Per song (`.llsong`)             | One for the whole app                   |
-| --------------------------- | -------------------------------- | --------------------------------------- |
-| Service name, date and time | Title                            | Screens                                 |
-| Items and their order       | Its 슬라이드 (texts, background) | 테마                                    |
-| The 슬라이드 of each item   |                                  | 매크로 and collections                  |
-|                             |                                  | 빠른 실행                               |
-|                             |                                  | 메시지, 그래픽, 타이머                  |
-|                             |                                  | 이름표 list (name, color)               |
-|                             |                                  | 환경설정, shortcuts, Bible translations |
-|                             |                                  | Media list and playlists                |
-
-- To make one service look different from another, give its 슬라이드 different
-  테마 or backgrounds.
-- The version 62 idea of storing screens, 테마, and 매크로 inside the service
-  file isn't used.
-
-Source: `Main` decisions "라이브러리와 예배 순서는 따로", "설정은 앱 전체에
-하나", and "곡 구성은 프리셋", `Main` notes on `.llsong` and `.llservice`,
-product log versions 61 and 63, design system README (이름표 colors).
-
-### Layers
-
-Output screens draw stacked layers. 03 defines the stacking order and the
-clears.
-
-| Layer                    | Content                                        | Cleared by                                  |
-| ------------------------ | ---------------------------------------------- | ------------------------------------------- |
-| Media (background media) | Looping background video, image, or media item | F4 미디어                                   |
-| Lyrics                   | The live 슬라이드 (lyrics or Bible verse)      | F3 가사                                     |
-| 그래픽                   | Logo, caption, notice card                     | F5 그래픽                                   |
-| 메시지                   | Text made from a 메시지                        | F7 메시지                                   |
-| Audio                    | Audio playback (no picture)                    | F6 오디오                                   |
-| Clock, stage message     | Elements that exist only on the 무대 화면      | 지우기 (Take down) in the 무대 tab (see 04) |
-
-Source: `ShowH` (clear row), `ClearButton` README, `Overlays`.
+# 01. 개념과 원리
+
+이 문서는 모든 기능에 적용하는 원칙, 창과 작업 공간, 화면 세 개, 데이터 객체와
+그 관계를 정의합니다. 패널별 동작은 03~08에 있습니다.
+
+## 용어
+
+이 명세는 운영자가 앱에서 보는 한국어 이름을 그대로 씁니다. 첫 번째 열은 앱에
+표시되는 용어입니다. 이 표 이후에는 영문 풀이 없이 한국어 용어를 사용합니다.
+앱에서 사용하지 않아야 할 단어를 포함한 전체 용어는 디자인 시스템 README에
+있습니다.
+
+| 앱의 용어  | 영문 풀이          | 의미                                                                                                                      |
+| ---------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 출력       | output             | 콘텐츠를 화면에 보냅니다. 이 명세의 영문에서 동사는 "output"입니다.                                                       |
+| 지우기     | clear              | 화면에서 레이어를 내립니다. 이 명세의 영문에서 동사는 "clear"입니다. 파일이나 항목을 없애는 동작에는 삭제를 사용합니다.   |
+| 복원       | restore            | 같은 지우기 버튼으로 지운 내용을 다시 표시합니다.                                                                         |
+| 되돌리기   | undo               | 마지막 지우기 한 단계를 취소합니다. 지우기 버튼 줄 끝의 버튼입니다.                                                       |
+| 슬라이드   | slide              | 한 화면 분량의 가사나 기타 콘텐츠입니다.                                                                                  |
+| 예배       | service            | 예배 하나를 나타내는 파일(`.llservice`)입니다. 파일의 항목 목록은 예배 순서입니다.                                        |
+| 예배 순서  | service order      | 한 예배의 항목 목록으로 `.llservice` 파일 하나에 저장합니다.                                                              |
+| 템플릿     | template           | 새 예배 순서를 만드는 데 사용하는 예배 순서입니다.                                                                        |
+| 이름표     | label              | 1절, 프리코러스, 후렴 등 슬라이드의 이름입니다.                                                                           |
+| 청중 화면  | main screen        | 청중이 보는 주 화면입니다.                                                                                                |
+| 무대 화면  | stage screen       | 무대 위 사람이 보는 화면입니다.                                                                                           |
+| 방송 화면  | broadcast captions | OBS가 캡처하는 하단 자막 화면입니다.                                                                                      |
+| 테마       | theme              | 청중 화면, 무대 화면, 방송 화면 세 개의 배치를 정하는 저장된 프리셋입니다. 관련 작업 공간 이름으로도 사용합니다(12 참조). |
+| 진행 도구  | show tools         | 진행 작업 공간의 오른쪽 아래에 있는 탭 패널입니다.                                                                        |
+| 빠른 실행  | quick launch       | 진행 작업 공간의 왼쪽 아래에 있는, 자주 쓰는 항목의 목록입니다.                                                           |
+| 그래픽     | prop               | 가사 위에 표시하는 로고, 자막, 광고 카드입니다.                                                                           |
+| 메시지     | message            | 차량 번호 호출 등 선택한 화면에 보내는 짧은 텍스트입니다.                                                                 |
+| 타이머     | timer              | 카운트다운, 경과 시간, 시계입니다.                                                                                        |
+| 라이브러리 | library            | 원본 곡 모음입니다.                                                                                                       |
+| 매크로     | macro              | 여러 동작을 한 번에 실행하는 버튼입니다.                                                                                  |
+| 진행       | Show               | 예배를 실시간으로 진행하는 작업 공간입니다.                                                                               |
+| 준비       | Prep               | 곡과 예배 순서를 준비하는 작업 공간입니다.                                                                                |
+| 화면 설정  | Screen settings    | 출력 메뉴에서 열며 화면과 모니터를 설정하는 창입니다.                                                                     |
+
+원문의 영문 명세에는 다음 용어도 사용합니다.
+
+| 용어               | 의미                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 현재 예배          | 열린 예배 순서입니다. 이름은 메뉴 막대 가운데에 표시합니다.                                                                                                                                             |
+| 출력 상태          | 현재 화면에 나오는 내용에 대해 메인 프로세스가 보관하는 모든 상태입니다. 켜진 출력 화면, 출력 중인 테마와 슬라이드, 배경, 그래픽, 메시지, 무대 메시지, 오디오, 타이머 상태, 마지막 지우기를 포함합니다. |
+| 출력 중인 슬라이드 | 현재 가사 레이어에 표시하는 슬라이드입니다. 하나만 있거나 없습니다.                                                                                                                                     |
+| 현재 항목          | 출력 중인 슬라이드가 속한 예배 순서 항목입니다. 가사 레이어를 지워도 다른 항목의 슬라이드를 출력할 때까지 현재 항목으로 유지합니다(제안).                                                               |
+| 항목 시작          | 현재 항목이 다른 항목으로 바뀌는 순간입니다(04 참조).                                                                                                                                                   |
+| 예배 중            | 화면 출력이 하나 이상 켜진 동안입니다(제안).                                                                                                                                                            |
+| 복구 기록          | 메인 프로세스가 짧은 간격으로 출력 상태를 기록하는 파일입니다. 앱이 비정상 종료되면 이 파일로 출력 상태를 복원합니다(02, 08 참조).                                                                      |
+| 순서               | 슬라이드 패널에 나오는 슬라이드 순서입니다. 곡 항목은 선택한 구성의 순서를 따릅니다.                                                                                                                    |
+
+## 제품 개요
+
+LoveLight Presenter는 한 교회의 예배에서 가사, 성경 구절, 메시지를 여러 화면에
+출력하는 Windows 데스크톱 앱입니다. Electron, electron-vite, React, TypeScript,
+Zustand, Pretendard를 사용합니다. 운영자는 어두운 조작실에서 예배를 보면서 한
+번의 클릭으로 화면을 바꿉니다.
+
+앱은 다음 네 가지 작업을 수행해야 합니다.
+
+- 각 모니터에 다른 콘텐츠를 표시합니다.
+- 반복 재생하는 배경 영상 위에 가사 슬라이드를 한 장씩 출력합니다.
+- 모니터마다 다른 텍스트 배치를 사용합니다.
+- 특정 화면 또는 모든 화면에 메시지를 보냅니다.
+
+많은 기능보다 안정성과 원활한 작동이 우선입니다.
+
+앱은 다음 작업을 수행하지 않습니다.
+
+- 방송 스트리밍이나 녹화를 제공하지 않습니다. OBS가 스트리밍하며, 앱은 OBS에서
+  캡처하는 방송 자막 화면만 만듭니다. UI에서는 "송출"을 사용하지 않습니다.
+  콘텐츠를 화면에 보내는 동작은 항상 "출력"입니다.
+- 코드, 조옮김, 연주자용 구성 버전과 같은 연주자 기능은 제공하지 않습니다.
+
+출처: 제품 로그(2026-10-23 제품 철학, 2026-10-24 결정), `Main` 결정, 디자인
+시스템 README 용어집.
+
+## 동작 원칙
+
+### 메인 프로세스의 출력 상태 관리
+
+- 메인 프로세스에서 하나의 출력 상태를 유지합니다.
+- 조작 창과 출력 창은 출력 상태를 직접 바꾸지 않고 명령(유형과 페이로드)을 메인
+  프로세스로 보냅니다. 메인 프로세스는 받은 명령을 순서대로 하나씩 처리하고 새
+  상태를 모든 창에 보냅니다. 메인 프로세스는 명령을 받은 순서대로 한 번에 하나씩
+  처리한 다음 새 상태를 모든 창에 보냅니다.
+- 출력 창은 받은 상태만 그립니다. 조작 창이 정지되거나 다시 로드되는 경우 출력
+  창은 사진을 유지합니다.
+- 지우기 취소, 복구 기록, 매크로 실행 및 단축키는 모두 동일한 명령 경로를
+  거칩니다. 동일한 명령은 어디에서 왔든 동일한 결과를 제공합니다.
+- 메인 프로세스가 알 수 없는 유형이거나 페이로드가 스키마에 맞지 않으면 해당
+  명령을 버리고 로그에 남깁니다. 출력 상태는 바뀌지 않습니다(`CONTRIBUTING.md`의
+  외부 값 검증 참조). 삭제한 테마나 그래픽처럼 더 이상 없는 대상을 명령에서
+  지정해도 같은 방식으로 처리합니다. 매크로나 배치 안에서 이런 동작을 만나면
+  해당 동작만 건너뛰고 나머지를 실행합니다(07).
+- 출력 상태는 텍스트당 최대 4,000자, 슬라이드당 최대 1,000줄, 고정 이름
+  4개(`main`, `stage`, `broadcast`, `captions`)에 더해 화면 출력 최대 200개를
+  담을 수 있습니다. 전체 상태는 복구 기록(02)에도 들어가야 합니다. 기록의 최대
+  크기는 4 MiB이며, 그중 1 KiB를 헤더에 남겨 둡니다.
+- 각 동작은 유효하지만 모두 적용한 결과가 출력 상태의 한도를 넘는 매크로 또는
+  배치는 전체를 버립니다. 기존 상태를 유지하고 창에 새 상태를 보내지 않으며 관련
+  효과도 실행하지 않습니다. 메인 프로세스는 건너뛴 동작을 기록한 뒤 전체 요청을
+  버렸다는 로그를 한 번 남깁니다. 버린 요청이 매크로 실행(`macro.run` 또는 시작
+  매크로가 설정된 `item.start`)이면 로그에 매크로 ID를 포함합니다(향후 작업).
+  운영자 화면은 08에서 설명하며 그 밖의 요청은 로그만 남깁니다.
+- 각각의 새로운 상태는 변경될 때마다 1씩 증가하는 숫자를 갖습니다. 이미 가지고
+  있는 상태보다 낮은 숫자의 상태를 수신한 창은 이를 무시합니다(제안).
+- 배치(`live.batch`)는 메인 프로세스가 순서대로 적용해 한 변경으로 처리하는 명령
+  목록입니다. 새 상태를 한 번 보내므로 화면도 한 번 바뀝니다. 매크로 실행과
+  항목의 첫 슬라이드 출력을 통한 항목 시작은 각각 배치 하나로 처리합니다(03, 07,
+  제안).
+
+출처: 제품 로그("적용 방법": 메인 프로세스 소유 라이브 상태), `docs/TECH.md`
+프로세스 구조.
+
+### 한 번의 클릭으로 출력
+
+- 운영자가 슬라이드, 미디어 타일, 그래픽, 빠른 실행 항목 또는 매크로를 클릭하면
+  앱이 묻지 않고 한 번에 출력하거나 실행합니다. 앱에는 큐 후 테이크 모드가
+  없습니다.
+- 출력에 영향을 미치는 작업(슬라이드 클릭, 지우기, 화면 출력 켜기 또는 끄기,
+  다른 예배 순서 열기)에는 확인 대화 상자가 표시되지 않습니다. 운영자는 실행
+  취소, 다시 클릭 또는 출력을 다시 켜서 실수를 수정합니다.
+- 덮어쓰기, 삭제 등 실행 취소할 수 없는 작업에만 확인 대화 상자를 표시합니다.
+
+출처: `Main` 결정 "출력은 누르면 바로", 디자인 시스템 원칙 6, 제품 로그 버전 61.
+
+### 자동 저장
+
+- 변경될 때마다 곡, 예배 순서, 템플릿, 앱 전체 설정 및 미디어 목록을 저장합니다.
+  앱에 저장 버튼이 없습니다. 파일 메뉴에는 저장, 열기 또는 최근 예배 순서 항목이
+  없습니다.
+- 한 가지 예외: 가져온 곡은 운영자가 편집을 마치고 저장을 클릭할 때만
+  라이브러리에 들어갑니다. 05을 참조합니다.
+- 출력 상태는 이러한 파일에 저장되지 않습니다. 메인 프로세스는 이를 복구
+  레코드에 기록합니다. 충돌 후 앱은 출력 상태에만 묻습니다. 02 및 08을
+  참조합니다.
+
+출처: `Main` 결정 "저장은 자동" 및 "복구는 출력 상태만", 제품 로그 버전 61
+및 63.
+
+### 출력에 쓰는 빨간색
+
+- 빨간색(`live`)은 현재 화면에 있는 것, 즉 출력 중인 슬라이드, 현재 배경, 켜져
+  있는 그래픽, 켜져 있는 출력 토글의 점, 예배 순서의 LIVE 배지, 켜져 있는 빠른
+  실행 행 및 무대 메시지만 표시합니다.
+- 선택은 파란색, 문제는 황색, 정상 상태는 녹색 점입니다. 버튼 지우기, 메뉴 항목
+  삭제, 문제 알림에는 빨간색을 사용하지 않습니다. 디자인 시스템에는 한 가지
+  예외가 있습니다. 즉, 값을 저장할 수 없는 필드의 오류 링입니다.
+- 출력 상태에서 "출력 시"를 계산하고 UI가 해당 값에서만 빨간색을 그리도록
+  합니다. "선택됨"과 "출력 시"를 하나의 값으로 혼합하지 마십시오.
+
+출처: 디자인 시스템 원리 4 및 상태 테이블, `Main` 결정 "빨강은 출력에만".
+
+### UI 문구
+
+- 설명 문장, 상태 칩, 도움말 단락, 예시 칩을 추가하지 않습니다. 모양과
+  색상(고리, 윤곽선, 아이콘, 밝기)으로 상태를 표시합니다. 도구 설명에 이유를
+  입력하세요.
+- 예외에만 상태를 표시합니다. 정상적인 행을 모두 표시하지 않습니다.
+- "저장했습니다"(저장됨) 또는 "지웠습니다"(지워짐)와 같은 "완료" 메시지를
+  표시하지 않습니다. 상태 표시줄의 시간은 마지막 저장을 보여 줍니다. "지울 것이
+  없음" 상태로 바뀌는 지우기 버튼은 지우기를 표시합니다.
+- 출력 모니터 손실과 같이 앱이 자체적으로 보고해야 하는 이벤트만 알림 카드로
+  표시됩니다. 08을 참조합니다.
+
+출처: 디자인 시스템 원칙 3 및 작성 규칙, 제품 로그 버전 56 및 61.
+
+### 행 끌기
+
+- 모든 목록(예배 순서, 빠른 실행 등)에서 드래그된 행은 대상 행의 중간점에
+  위치합니다. 위쪽 절반에서는 행이 그 위로 이동하고 아래쪽 절반에서는 아래로
+  이동하므로 목록의 상단에 쉽게 도달할 수 있습니다.
+- 포인터가 드래그 임계값을 통과한 후에는 클릭으로 계산되지 않으므로 드래그로
+  행을 선택하거나 빠른 실행 작업을 실행할 수 없습니다.
+
+### Windows 전용
+
+- 버전 1은 Windows에서만 실행됩니다. 대상은 Windows 10 이상(제안)입니다.
+- 기본 창에는 Windows 제목 표시줄이 없습니다. 메뉴 막대는 제목 표시줄 역할도
+  합니다.
+- 모든 기본 크기는 Windows 디스플레이 스케일링 이후의 CSS 픽셀입니다. UI
+  확대/축소는 출력 렌더링(10, M2 확인 1, 행 11에서 결정됨)과 관계없이 해당
+  베이스에서 조작 창의 크기를 조정합니다.
+- 단축키는 물리 키를 기준으로 비교하므로 한국어 IME를 사용 중이어도 작동합니다.
+  키 이름은 Windows에서 쓰는 Ctrl, Alt, Shift, Page Up 같은 영문 이름으로
+  표시합니다(10).
+
+출처: 디자인 시스템 README(구현 참고 사항, 창 크기), `KeyCap` README.
+
+### 예배 중 네트워크 사용 제한
+
+- 글꼴, 아이콘, 미디어 및 설치된 성경 파일은 로컬입니다. 임시 내장 GAE 번역은
+  온라인으로 챕터를 가져옵니다. 사용할 수 없는 장은 구절 문제를 보여주며 다시
+  시도할 수 있습니다.
+- 네트워크가 필요한 기능은 예배 진행의 필수 조건이 아닙니다. 연결에 실패해도
+  다른 기능은 계속 작동합니다.
+- 업데이트는 운영자가 확인한 후에만 설치됩니다. 수동 업데이트는 활성 출력을 끄고
+  다시 시작한 후 복원할 수 있습니다. 예배 중에는 대규모 백업을 실행하지
+  마십시오. 아래의 08 및 '앱 업데이트'를 참조합니다.
+
+출처: 제품 기록(오프라인 성경 데이터 선호), `docs/TECH.md` 원칙 5.
+
+### 앱 업데이트
+
+- 패키지된 Windows 앱만 토큰 없이 저장소의 공개 GitHub 릴리스를 확인합니다.
+  개발이 실행되고 테스트가 확인되지 않습니다. 초안 릴리스는 설치된 앱에 표시되지
+  않습니다.
+- 제어 예배 및 출력 준비가 완료된 후 한 번의 자동 실행 확인이 실행 경로에서
+  실행됩니다. 최신 릴리스에서는 출력이 꺼지면 해당 버전의 업데이트 대화 상자가
+  열립니다. 출력이 켜져 있는 동안에는 대신 무시할 수 있는 알림이 표시됩니다.
+  출력이 꺼지면 대화 상자가 나타날 수 있습니다. 최신 버전 결과 및 실행 오류는
+  로그에만 기록됩니다. 시작 확인에서는 업데이트를 다운로드하거나 설치하지
+  않습니다.
+- **도움말 > 업데이트 확인**는 요청 시 확인합니다. 최신 버전은 앱 대화 상자에서
+  **업데이트** 또는 **나중에**를 제공합니다. 출력이 켜져 있으면 동일한 대화
+  상자에 업데이트 중에 꺼지고 다시 시작하면 반환된다는 메시지가 나타납니다.
+  운영자가 확인하기 전에는 아무것도 다운로드하거나 출력을 변경하지 않습니다.
+  수동 실패는 짧은 이유를 제공합니다. 기술적인 세부 사항은 로컬 로그에 남아
+  있습니다.
+- 확인 후 대화 상자에 버전, 다운로드 비율, 다운로드, 설치 준비 및 다시 시작
+  단계가 표시됩니다. 다운로드되면 설치가 시작되기 전에 운영자에 다시 시작을
+  확인하라는 대화 상자가 표시됩니다. 실패는 실패한 단계를 식별하고 재시도를
+  제안합니다. 앱은 설치 프로그램을 시작하기 전에 보류 중인 편집 내용을 저장하고
+  활성 출력을 기록합니다. 설치 프로그램 전달 후 앱이 종료되고 다시 시작됩니다.
+  동일한 예배가 다시 열리고 정확하게 해당 출력이 일반 실행 출력 기본 설정과
+  관계없이 켜집니다. 실패하거나 불완전한 보류 중인 저장으로 인해 설치 프로그램
+  전달이 방지됩니다. 이후 종료 또는 복구 정리 실패가 기록됩니다. 업데이트를 다시
+  시작하면 충돌 복구 메시지가 표시되지 않습니다. 취소된 업데이트는 종료 시
+  설치되지 않습니다.
+- 설치 프로그램은 기존 앱 데이터 및 라이브러리 루트를 유지합니다. 제거하면
+  설치된 프로그램 파일과 단축키가 제거되며 앱 데이터나 백업은 제거되지 않습니다.
+
+### ProPresenter 기준
+
+- ProPresenter에도 있는 기능을 동일한 위치에 동일한 동작으로 배치합니다. 아래
+  표에는 차이점이 나와 있습니다.
+- 이 사양은 소스가 그렇게 말하는 경우에만 "like ProPresenter"라고 말하고 소스
+  이름을 지정합니다(README, "Sources"). 소스가 발견되지 않은 경우에는 그렇게
+  말하거나 해당 동작을 "우리 디자인"이라고 부릅니다.
+
+| 주제         | ProPresenter                                                                                                                                                | LoveLight Presenter                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 예배 및 설정 | 재생목록에는 프레젠테이션을 참조하는 항목이 포함되어 있습니다(S4 p. 17). 화면(p. 32), 룩(p. 37), 무대 레이아웃(p. 40) 및 매크로(S5)는 앱 전체에 적용됩니다. | 화면, 테마 및 매크로는 앱 전체에 적용됩니다.                                                                                |
+| 새 예배      | 헤더와 자리 표시자가 포함된 템플릿의 새 재생목록(S19, 7.10 이상)                                                                                            | 자리 표시자 대신 빈 섹션을 포함한 섹션(구역)을 사용합니다. 지난 예배(저희 디자인: 02, 05)에서 시작할 수도 있습니다.         |
+| 예배 선택    | 왼쪽 상단에 라이브러리 및 재생목록 목록이 있습니다(S4 p. 17).                                                                                               | 예배 순서 헤더(저희 디자인)의 예배 이름에서 열리는 목록입니다.                                                              |
+| 출력         | 슬라이드를 클릭하면 한번에 출력됩니다(S4 p. 70).                                                                                                            | 같은.                                                                                                                       |
+| 곡 구성      | 곡에는 구성라는 이름이 여러 개 저장되고, 재생목록에는 각 항목이 사용하는 항목이 저장됩니다(S4 페이지 80~81).                                                | 같은. 예배 순서 항목은 하나를 선택합니다.                                                                                   |
+| 무대 화면    | 룩은 청중 화면(S4 p. 37)에만 적용됩니다. 각 무대 화면은 Stage Layout Editor(p. 40)에서 레이아웃을 가져옵니다.                                               | 테마는 다른 화면(저희 디자인, 12)과 마찬가지로 무대 화면을 배치합니다.                                                      |
+| 청산         | 레이어별 삭제(S4 p. 25) 및 7.7 이후 그룹 삭제(S3, S7).                                                                                                      | 레이어당 7번 클리어합니다. 한 번에 여러 레이어를 지우려면 매크로를 사용하십시오.                                            |
+| 방송 출력    | NDI 출력 화면(S4 p. 32).                                                                                                                                    | NDI가 목표이며 캡처 창을 대체 수단으로 사용합니다. 버전 1은 캡처 창을 제공합니다(09 참조).                                  |
+| 매크로 편집  | 매크로의 작업은 오른쪽 클릭 메뉴(S5)에서 편집됩니다. 동작 팔레트는 슬라이드(S4 p. 83)에 액션을 추가합니다.                                                  | 편집을 선택하거나 두 번 클릭하면 대화 상자가 열립니다. 오른쪽 클릭 메뉴와 동작 팔레트에서도 동작을 직접 편집할 수 있습니다. |
+| 성경         | 별도의 성경 보기(S4 pp. 16, 138).                                                                                                                           | 빠른 실행 필드(저희 디자인)에서 직접 검색하세요.                                                                            |
+| 충돌         | 모든 변경 사항을 자동으로 저장합니다(S20).                                                                                                                  | 같은. 다시 시작하면 출력 상태만 복원됩니다(저희 설계).                                                                      |
+| 작은 화면    | ^ 버튼은 라이브러리 및 재생목록 섹션을 숨기고(S4 p. 18), 미디어 보관함을 숨길 수 있습니다(p. 10). 작은 창의 레이아웃에는 소스가 없습니다.                   | 왼쪽 열을 축소하는 1366 x 768에 대한 별도의 레이아웃(우리 디자인).                                                          |
+| 카메라 입력  | 비디오 입력(USB, Thunderbolt, SDI, NDI, Syphon)은 기본 설정 > 입력(S4 페이지 177~180)에 등록됩니다.                                                         | 나중에 같은 방식으로 추가되었습니다(09 참조).                                                                               |
+
+출처: `Main` "프로프리젠터와 다른 점", 디자인 시스템 원칙 2, 제품 로그("참조를
+엄격히 따르십시오").
+
+## 창
+
+| 창          | 개수     | 역할                                            | 세부정보             |
+| ----------- | -------- | ----------------------------------------------- | -------------------- |
+| 메인 윈도우 | 1        | 메뉴 막대, 도구 모음, 작업 공간, 상태 표시줄    | 이 문서는 04, 05, 06 |
+| 출력 창     | 화면당 1 | 청중 화면, 무대 화면 또는 방송 화면을 그립니다. | 03                   |
+| 환경설정 창 | 1        | 환경설정 및 단축키                              | 06, 10               |
+
+- 메인 창의 최소 크기는 1280 x 720입니다. 크기 구간(좁음, 일반, 넓음) 및 열
+  너비는 디자인 시스템 `Layout` 문서를 따릅니다.
+- 한 번에 하나의 앱 인스턴스만 실행됩니다(제안). 다시 실행하면 기존 기본 창이
+  앞으로 나옵니다. 개발을 위해 다른 앱 데이터 폴더(`LLP_USER_DATA`)를 사용하면
+  별도의 인스턴스를 허용합니다.
+- 대화 상자와 확인 대화 상자는 기본 창 내부의 메뉴 막대 아래에만 열립니다. 출력
+  창에서는 아무 것도 열리지 않습니다. 08을 참조합니다.
+
+출처: 디자인 시스템 README(창 크기), `Layout`, `Dialog` 및 `MenuBar` README,
+`Prefs`.
+
+### 메뉴 막대
+
+- 왼쪽부터 앱 이름 "LoveLight", 메뉴(파일, 편집, 보기, 진행, 출력, 플러그인, 창,
+  도움말), 가운데의 현재 예배 이름, 오른쪽 끝의 창 버튼이 있습니다. 가운데의
+  예배 이름은 클릭할 수 없습니다.
+- 파일 메뉴에는 다음 항목이 있습니다: 새 예배(새 예배), 다른 예배에서
+  가져오기(다른 예배에서 가져오기), 지금 예배를 템플릿으로 저장(현재 예배를
+  템플릿으로 저장), 가져오기(가져오기, 하위 메뉴: 텍스트 파일 텍스트 파일,
+  클립보드 텍스트 클립보드 텍스트, PowerPoint 파일 PowerPoint 파일),
+  내보내기(내보내기, 하위 메뉴) 및 환경설정.
+  - PowerPoint ~ 슬라이드는 선택한 슬라이드 범위에서 곡을 가져옵니다. 이미지 및
+    개체 가져오기 행은 계속 사용할 수 없습니다.
+  - 내보내기 하위 메뉴의 항목을 나열하는 소스가 없습니다. 내보내기가 존재할
+    때까지(11) 앱은 내보내기를 비활성화된 행으로 표시합니다.
+- 다른 메뉴의 항목을 나열하는 소스가 없습니다. 앱에는 다음 항목이 있습니다(각
+  메뉴의 행은 11에 있음).
+
+  | 메뉴   | 품목                                                                                                |
+  | ------ | --------------------------------------------------------------------------------------------------- |
+  | 편집   | 실행 취소, 다시 실행, 잘라내기, 복사, 붙여넣기, 삭제                                                |
+  | 보기   | 진행, 준비, 테마, 미디어, 화면 확대, 화면 축소, 화면 확대 기본값; 확인된 화면 배치 기본값(제안; 10) |
+  | 출력   | 청중 화면, 무대 화면, 방송 화면 출력 켜짐 또는 꺼짐(체크 표시 포함)(11 참조)                        |
+  | 창     | 최소화, 최대화, 환경설정                                                                            |
+  | 도움말 | 버전 정보, 로그 폴더 열기                                                                           |
+
+- 메뉴 키보드 동작은 디자인 시스템 `MenuBar` 및 `Menu` 문서를 따릅니다.
+
+출처: `ImportMenu`, `MenuBar` README, `Menu` README, 제품 로그 버전 63(파일
+메뉴에 저장, 열기 또는 최근 예배 없음).
+
+### 도구 모음
+
+도구 모음에는 모든 작업 공간의 동일한 위치에 동일한 버튼이 있습니다.
+
+| 위치   | 버튼                                    | 행동                                                                                                          |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 왼쪽   | 진행, 준비, 라이브러리, 테마            | 작업 공간을 전환하세요. 라이브러리는 라이브러리 곡을 편집하는 곳입니다(아래 참조).                            |
+| 왼쪽   | 미디어                                  | 진행 및 준비(04, 05)에서 하나의 공유 하단 미디어 보관함을 표시하거나 숨깁니다. 작업 공간은 전환되지 않습니다. |
+| 가운데 | 검색창 "곡, 가사, 초성"(곡, 가사, 초성) | 라이브러리를 검색합니다(04 및 05 참조).                                                                       |
+| 오른쪽 | 테마(라이브 테마 이름 표시)             | 테마 메뉴를 엽니다. 테마를 선택하면 즉시 적용됩니다(12 참조).                                                 |
+| 오른쪽 | 청중 화면, 무대 화면, 방송 화면         | 해당 화면의 출력을 켜거나 끕니다(03 참조).                                                                    |
+
+출처: `ShowH`, `Toolbar` 읽어보기, `ToolbarButton` 읽어보기, `Media`.
+
+### 상태 표시줄
+
+- 주의가 필요한 것이 없으면 비어 있습니다. 도구 모음 출력 버튼은 이미 어떤
+  화면이 켜져 있는지 표시하므로 화면을 나열하지 않습니다.
+- 문제 또는 대기에만 텍스트를 표시합니다. 창에 표시되는 화면("무대 화면 창으로
+  표시 중"), 출력 창 재시작 또는 재시작 제한, 낮은 프레임 속도, 느리거나 실패한
+  저장("저장을 시도하는 중...") 및 출력 상태 복구 대화 상자가 열려 있는 동안
+  "대기"(대기). 08을 참조합니다.
+- 각 메시지는 무슨 일이 일어나고 있는지를 짧은 한국어 문구로 분명하게 말하며,
+  결코 코드나 숫자를 알려주지 않습니다. 해당 텍스트는 최소한 4.5:1 대비를
+  유지합니다.
+- 한 가지 예외를 제외하고는 아무것도 클릭할 수 없습니다. 운영자가 경고 알림을
+  닫은 경우 해당 화면의 텍스트를 클릭하면 알림이 다시 열립니다. 08을 참조합니다.
+
+출처: `StatusBar` 읽어보기, `Notification` 읽어보기, `Problems`, `ScreensNDI`.
+
+## 네 개의 작업 공간
+
+4개의 작업 공간은 모두 동일한 3열 프레임(왼쪽, 가운데, 오른쪽)을 사용합니다.
+라이브러리는 준비와 마찬가지로 자체 뷰를 사용하여 레이아웃됩니다.
+
+| 작업 공간 | 왼쪽 열               | 가운데 열                      | 오른쪽 열                                            | 세부정보 |
+| --------- | --------------------- | ------------------------------ | ---------------------------------------------------- | -------- |
+| 진행      | 예배 순서, 빠른 실행  | 슬라이드 패널                  | 미리보기, 행 지우기, 진행 도구                       | 04       |
+| 준비      | 예배 순서, 라이브러리 | 곡 편집기 또는 예배 순서 항목. | 미리보기 및 슬라이드 목록 또는 미리보기 및 항목 설정 | 05       |
+| 테마      | 테마 목록, 요소       | 테마 캔버스                    | 요소 및 화면 속성                                    | 12       |
+
+- **전환은 숨기고 표시만 됩니다.** 진행, 준비, 라이브러리 및 테마는 각각 출시 시
+  한 번 빌드되고 빌드된 상태를 유지합니다. 도구 모음 탭은 화면의 보기를 숨기고
+  동일한 프레임에 자체 보기를 표시합니다. 보기는 다시 작성되지 않으며 보기의
+  어떤 것도 삭제되거나 다시 만들어지지 않으며(목록, 타일, 미리보기, 편집기)
+  도중에 다른 보기가 표시되지 않습니다. 열려 있는 뷰는 열린 채로 유지되고 다른
+  뷰에는 준비의 열린 항목, 라이브러리의 열린 곡, 테마의 테마가 표시됩니다.
+  스위치에서 뷰를 다시 작성하거나 한 뷰를 다른 뷰로 그리는 변경은 거부됩니다.
+  작업 공간 테스트는 각 전환 후 모든 보기가 동일한 요소인지 확인합니다.
+- 다시 표시되는 보기는 브라우저 탭과 마찬가지로 원래 있던 위치로 초점을
+  되돌리므로 마우스로 전환한 후 키가 즉시 작동합니다(도구 모음 탭은 초점을 원래
+  위치에 둡니다). 검색 필드 등 다른 곳에서 사용 중인 포커스는 그대로 유지됩니다.
+  진행에서 출력 중인 슬라이드는 이전과 같이 사용합니다.
+- 작업 공간을 전환해도 출력은 변경되지 않습니다.
+- 진행과 준비는 한눈에 구분해야 합니다. 첫 번째 시도는 우리의 것입니다. 진행은
+  호박색 액센트가 있는 동일한 밝기 단계에서 하나의 따뜻한 팔레트를 사용하고
+  준비는 기본 색상을 유지합니다. 사용자는 체크 빌드로 판단합니다.
+- 모든 작업 공간은 현재 예배를 공유합니다. 진행 및 준비의 예배 순서 패널에는
+  동일한 예배 순서가 표시됩니다.
+- F1부터 F7까지는 대화 상자가 열린 상태를 포함해 모든 작업 공간에서
+  작동합니다(10, 포커스 우선순위). Ctrl Z는 편집만 취소합니다. 도구 모음의
+  탭마다 실행 취소 기록이 있으며, 해당 탭에서 수행한 작업만 되돌립니다. 진행에는
+  기록이 없습니다. 준비는 예배 순서와 그 항목, 미디어 보관함, 예배와 템플릿의
+  이름 변경과 삭제를 기록합니다. 라이브러리는 열린 곡과 라이브러리 목록을,
+  테마는 테마 편집기의 기록을 관리합니다. 지우기 되돌리기에는 기본 단축키가 없고
+  선택인 버튼도 기본적으로 숨겨집니다(제안, 03, 10, M2 확인 1의 7번과 8번 행).
+  `ClearButton` README의 적용 범위와 버튼에도 같은 변경이 필요합니다.
+- 앱은 항상 진행 작업 공간(제안)에서 열립니다.
+- 라이브러리: 준비와 테마 사이에 있는 세 번째 도구 모음 탭은 준비의 곡
+  레이아웃(라이브러리 목록, 곡 편집기, 슬라이드 속성)에서 라이브러리 곡을
+  편집하는 곳입니다. 라이브러리 곡은 여기와 준비의 라이브러리 목록에서 모두
+  이름이 변경되고 복사되고 삭제됩니다. 여기서 목록은 예배 순서에도 곡을
+  추가합니다. 실행 취소는 변경이 이루어진 탭에서 변경을 다시 실행합니다.
+  라이브러리를 선택하면 열려 있는 곡이 열리고, 그렇지 않으면 마지막으로 편집된
+  곡이 열리고, 그렇지 않으면 첫 번째 라이브러리 곡이 열리며, 그렇지 않으면 새
+  곡이 열립니다. 또 다른 탭은 라이브러리만 숨깁니다. 곡은 라이브러리(빈 편집기로
+  화면에 라이브러리를 유지하는 편집기의 Esc)에서 닫히거나 저장될 때까지 저장되지
+  않은 변경 사항과 함께 열린 상태로 유지됩니다. 준비는 그 동안 자체 예배 순서와
+  열린 항목을 유지합니다. 곡 편집기에는 뒤로 버튼이 없습니다. 탭은 탭 사이를
+  이동합니다. 별도의 곡 창이 꺼졌습니다. 예배 중에 슬라이드 실행이
+  차단되었습니다.
+
+출처: `Main` 결정 "작업 공간 세 개", 디자인 시스템 README(창 크기 및 레이아웃),
+`ClearButton` README, `Dialog` README, 제품 로그(2026-10-24 작업 공간).
+
+## 세 개의 화면
+
+| 화면      | 종류 | 버전 1 출력 방법                                             | 도구 모음 이름 | 보드의 예 |
+| --------- | ---- | ------------------------------------------------------------ | -------------- | --------- |
+| 청중 화면 | 청중 | 전체 화면(모니터)                                            | 청중 화면      | 모니터 2  |
+| 무대 화면 | 무대 | 전체 화면(모니터)                                            | 무대           | 모니터 3  |
+| 방송 화면 | 방송 | 녹색 배경의 창을 캡처합니다. NDI는 나중에 나옵니다(09 참조). | 방송 화면      | 캡처 창   |
+
+- 앱은 로비 화면을 사용하지 않습니다.
+- 화면 목록은 증가할 수 있는 데이터입니다. 화면 설정은 세 그룹 중 하나에 화면을
+  추가하고 이 세 그룹은 새로 설치가 시작되는 그룹입니다.
+- 각 화면은 라이브 테마의 화면 레이아웃을 사용하여 동일한 출력 상태를 다르게
+  그립니다. 12을 참조합니다.
+
+출처: `Main` 결정 "화면 세 개" 및 "방송 화면은 NDI로", 제품 로그(2026-10-24:
+로비 없음, NDI 선호), `Screens`, `Outputs`.
+
+## 데이터 객체와 그 관계
+
+### 객체
+
+| 객체                             | 의미                                                                                                 | 저장 위치                         | 참조자           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------- |
+| 라이브러리 곡                    | 항목을 만드는 곡: 제목과 슬라이드.                                                                   | 곡당 하나의 `.llsong` 파일        | 곡 ID            |
+| 슬라이드                         | 자체 이름표, 배경, 전환 및 단축키(02)가 있는 하나의 테마의 텍스트입니다.                             | 곡 또는 예배 순서 파일 내부       | 슬라이드 ID (02) |
+| 이름표                           | 슬라이드의 이름입니다. 색상은 공유 목록에서 가져옵니다. 단축키는 특정 원본 슬라이드에 속합니다.      | 앱 전체 이름표 목록               | 이름(문자열)     |
+| 예배 순서                        | 한 예배 항목 목록입니다. 이름과 품목.                                                                | 예배당 하나의 `.llservice` 파일   | 예배 ID          |
+| 예배 순서 항목                   | 섹션(구역, `header`로 저장됨) 또는 한 종류의 이름과 슬라이드(02).                                    | 예배 순서 파일 내부               | 항목 ID          |
+| 템플릿                           | 새로운 것을 생성하는 데 사용되는 예배 순서입니다. 슬롯 항목(02, 05) 대신 빈 섹션(구역)을 유지합니다. | 템플릿당 하나의 `.llservice` 파일 | 템플릿 ID        |
+| 미디어                           | 하나의 비디오, 이미지 또는 오디오 파일과 해당 재생 속성입니다.                                       | 미디어 목록                       | 미디어 ID        |
+| 미디어 재생목록, 오디오 재생목록 | 미디어 목록입니다.                                                                                   | 미디어 목록                       | 재생목록 ID      |
+| 화면                             | 하나의 출력 대상(청중 화면, 무대 화면, 방송 화면).                                                   | 앱 전체 설정                      | 화면 ID          |
+| 테마                             | 슬라이드의 명명된 텍스트 상자와 각 화면에서의 해당 위치(12).                                         | 테마당 하나의 `.lltheme` 파일     | 테마 ID          |
+| 매크로                           | 여러 작업을 실행하는 버튼입니다. 모음으로 그룹화됩니다.                                              | 앱 전체 설정                      | 매크로 ID        |
+| 빠른 실행 항목                   | 진행 작업 공간에 자주 등장하는 항목(구절, 곡, 검은 화면, 로고).                                      | 앱 전체 설정                      | 항목 ID          |
+| 메시지                           | "{차량 번호}"(자동차 번호)와 같이 공백이 포함된 메시지 문장입니다.                                   | 앱 전체 설정                      | 템플릿 ID        |
+| 그래픽                           | 로고, 캡션, 공지 카드 등 가사 위의 요소입니다.                                                       | 앱 전체 설정                      | 그래픽 ID        |
+| 타이머                           | 설정된 시간, 고정된 기간, 설정된 시간 이후의 시간 또는 시계까지 남은 시간입니다.                     | 앱 전체 설정                      | 타이머 ID        |
+| 성경 번역                        | 묶음으로 묶인 성경 본문.                                                                             | 앱 데이터 폴더의 번역 파일        | 번역 ID          |
+
+### 관계
+
+- 예배 순서의 곡 항목에는 슬라이드의 자체 복사본이 포함되어 있으며 해당 곡의
+  출처인 라이브러리 곡의 이름이 지정됩니다. 둘 중 하나를 편집해도 다른 하나는
+  변경되지 않습니다. 라이브러리에 저장… 항목의 슬라이드, 모든 제목 슬라이드를
+  제외한 곡 편집기에서 곡을 열고 거기에서만 저장합니다. 라이브러리에서 다시
+  불러오기가 먼저 묻습니다(05).
+- 슬라이드는 이름표를 이름으로 보유합니다. 앱은 앱 전체의 이름표 목록에서 색상을
+  찾습니다. 목록에 없는 이름은 색상 없이 그려집니다. 단축키는 이름이나 색상과
+  관계없이 슬라이드에 속합니다.
+- 곡과 예배 순서는 미디어 ID로만 미디어를 참조합니다. 파일 경로는 미디어
+  목록에만 존재합니다.
+- 테마는 각 화면에 대해 모드와 해당 요소를 보유합니다. 슬라이드는 ID로 테마의
+  이름을 지정하고 각 상자(12)에 대한 텍스트를 보유합니다.
+- 매크로 동작은 테마, 미디어, 그래픽, 메시지, 타이머, 오디오 재생목록 및 기타
+  매크로를 ID로 참조합니다.
+- 빠른 실행 항목은 곡, 성경 구절, 그래픽, 타이머 또는 매크로를 가리킵니다. 04을
+  참조합니다.
+
+### 예배, 곡 또는 앱에 속하는 것
+
+| 예배당(`.llservice`)    | 곡당(`.llsong`)        | 전체 앱에 대해 하나         |
+| ----------------------- | ---------------------- | --------------------------- |
+| 예배 이름, 날짜 및 시간 | 제목                   | 스크린                      |
+| 품목 및 예배 순서       | 슬라이드(텍스트, 배경) | 테마                        |
+| 각 항목의 슬라이드      |                        | 매크로 및 모음              |
+|                         |                        | 빠른 실행                   |
+|                         |                        | 메시지, 그래픽, 타이머      |
+|                         |                        | 이름표 목록(이름, 색상)     |
+|                         |                        | 환경설정, 단축키, 성경 번역 |
+|                         |                        | 미디어 목록 및 재생목록     |
+
+- 한 예배가 다른 예배와 다르게 보이도록 하려면 슬라이드에 다른 테마 또는 배경을
+  제공하세요.
+- 예배 순서 파일 내부에 화면 테마 및 매크로를 저장하는 버전 62 아이디어는
+  사용되지 않습니다.
+
+출처: `Main` 결정 "라이브러리와 예배 순서는 따로", "설정은 앱 전체에 하나" 및
+"곡 구성은 프리셋", `.llsong` 및 `.llservice`에 대한 `Main` 메모, 제품 로그 버전
+61 및 63, 디자인 시스템 README(이름표 색상).
+
+### 레이어
+
+출력 화면은 쌓인 레이어를 그립니다. 03는 스태킹 순서와 클리어를 정의합니다.
+
+| 레이어                    | 내용                                          | 다음 사람에 의해 삭제됨             |
+| ------------------------- | --------------------------------------------- | ----------------------------------- |
+| 미디어(백그라운드 미디어) | 반복되는 배경 비디오, 이미지 또는 미디어 항목 | F4 미디어                           |
+| 가사                      | 출력 중인 슬라이드(가사 또는 성경 구절)       | F3 가사                             |
+| 그래픽                    | 로고, 캡션, 공지 카드                         | F5 그래픽                           |
+| 메시지                    | 메시지로 만든 텍스트                          | F7 메시지                           |
+| 오디오                    | 오디오 재생(사진 없음)                        | F6 오디오                           |
+| 시계, 무대 메시지         | 무대 화면에만 존재하는 요소                   | 무대 탭의 지우기(내려내기)(04 참조) |
+
+출처: `ShowH`(행 지우기), `ClearButton` README, `Overlays`.

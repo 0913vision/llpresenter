@@ -1,1324 +1,1302 @@
-# 04. The 진행 workspace
-
-진행 (Show) is the workspace for the live service. The operator outputs by
-clicking 슬라이드 (see 03). This document defines what each 진행 panel shows and
-does. Layout and sizes follow the design system and the `ShowH` and `Compact`
-boards.
-
-Terms: 슬라이드 (slide), 예배 순서 (service order), 이름표 (label), 청중 화면
-(main screen), 무대 화면 (stage screen), 방송 화면 (broadcast captions), 진행
-도구 (show tools), 빠른 실행 (quick launch), 그래픽 (prop), 메시지 (message),
-타이머 (timer), 매크로 (macro), 라이브러리 (library), 준비 (Prep workspace).
-See 01.
-
-## Layout
-
-| Column | Panels, top to bottom                                              | Source                   |
-| ------ | ------------------------------------------------------------------ | ------------------------ |
-| Left   | 예배 순서 (takes the remaining height), 빠른 실행 (content height) | `ShowH`, `Layout` README |
-| Center | 슬라이드 panel (remaining height)                                  | `ShowH`, `Layout` README |
-| Right  | Preview, clear row, 진행 도구 (remaining height, at least 240)     | `ShowH`, `Layout` README |
-
-- The shared bottom 미디어 bin sits below the workspace columns when open; its
-  own playlists, content and properties are described below.
-- 진행 has no 라이브러리. Its left column holds the 예배 순서 and 빠른 실행.
-- Dragging column widths, remembering them per size class, and shrinking the
-  preview when the window is too short follow the design system `Layout`
-  document.
-- Every movable panel border has the same 8px pointer target: `row-resize` for
-  stacked panels and `col-resize` for side panels, including the media bin's
-  columns. Save heights and widths per size class when dragging ends. Keep
-  existing panel minimums and fixed clear-control heights. Borders with no
-  available movement show the normal cursor; the collapsed bin does not expose a
-  height handle. Window resizing fits saved heights without replacing the
-  operator's preference.
-- When the order viewport resizes while a row owns focus, scroll just enough to
-  keep that row visible. Do not change focus, selection or output, or scroll the
-  list when focus is elsewhere.
-
-Source: `Main` decisions "진행 화면은 절충안" and "작업 공간 세 개", product log
-(진행 screen direction).
-
-## 예배 순서 panel
-
-Each item row starts with its number in the order, as in 준비. 진행 and 준비
-remember their selections separately; selecting or editing an item in either
-workspace does not change the other's selection. On entering 진행, the order
-list follows the live item, or 진행's last selected item when none is live. It
-keeps an item already in the middle band in place; otherwise it sets the
-position before the first paint at 40% of the viewport height, without visible
-scrolling. While 진행 is open, only a change of live item can move the list; if
-the new live row is outside the viewport, it is brought just into view
-immediately. Manual scrolling, selection changes, and service refreshes do not
-cause the list to return to the live row. Following never changes selection,
-focus, or output.
-
-### Header
-
-- The open service's name replaces the generic visible label, followed by a down
-  arrow (M2 check 1, chosen alternative A). Keep the 34px header and the
-  component's 16/22 semibold name, even when the general heading style changes
-  to 18/24. The menu bar keeps the service name too.
-- The panel's accessible name stays "예배 순서". A long service name ends in an
-  ellipsis and shows in full on hover. With no service open, the header shows
-  "예배 순서" without a down arrow.
-- Clicking the name opens the service picker described under "Service list".
-- 항목 추가 (add item, plus icon) at the right opens the quick add popover. It
-  works as in 준비 (see 05).
-
-### List
-
-| Row            | Shows                                                                                            | Clicking it                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Section (구역) | Group name, for example 예배 전 (before service), 찬양 (praise), 말씀 (sermon), 마무리 (closing) | Nothing: a plain label with no hover or selection.                                        |
-| Song           | Song icon, song title                                                                            | Selects the row and opens the song's 슬라이드 in the 슬라이드 panel, in item slide order. |
-| Bible passage  | Book icon, passage name, for example 요한복음 3장 16절                                           | Selects the row and opens the passage's 슬라이드 in the 슬라이드 panel.                   |
-| Media          | Video icon, media name, for example 예배 전 카운트다운                                           | Selects the row and opens one media tile in the 슬라이드 panel.                           |
-
-An item with one or more slides, all pictures, uses the image icon in the order
-list and item picker. Empty, text, and mixed decks keep the slides icon.
-
-- Clicking a row only selects it. The operator outputs by clicking a 슬라이드 in
-  the 슬라이드 panel.
-- A 구역 can be empty and remains visible. In 진행 it is only a label: click and
-  double click do nothing, and the arrow keys skip it. In 준비 it is a
-  selectable row that the operator can add with 구역 추가 (new row 새 구역),
-  rename, or remove. Adding an item inserts it immediately after the selected
-  row, or at the end when none is selected. A successful insertion selects and
-  reveals the new row without changing output. See 05.
-- In the list, the up and down arrow keys move between item rows. Home and End
-  go to the first and last row. ← → Space Page Up Page Down still output the
-  next and previous 슬라이드 while the list has focus (10, focus precedence).
-- Ctrl ↓ and Ctrl ↑ select the next and previous item that can output and open
-  it in the 슬라이드 panel, without outputting (다음 항목, 이전 항목; decided,
-  10). They count from the live item, and pressed again while the item they
-  reached is still pending, from that item: two presses step two items and the
-  other key undoes a press. With nothing of the service live, they count from
-  the selected item.
-- 진행 rows don't show details such as the 슬라이드 count (`ShowH`). 준비 rows
-  do (see 05).
-
-### Row states
-
-Past rows stay normal by default. 환경설정 > 예배 순서 > 지난 순서 흐리게
-enables the Done appearance. The current item is the source of the live slide,
-or the live media item when there is no slide. Every row above it, including
-sections and items never started, dims by position alone. Lyrics without a
-background, media, background-only items and other kinds follow the same rule. A
-background still used by a later song dims with the earlier rows. Moving back
-restores the rows below the new current item. With no current item in this
-order, no row dims.
-
-| State     | When                                                                                  | Appearance                                             |
-| --------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Selected  | The item open in the 슬라이드 panel                                                   | Selected row background                                |
-| On output | The live 슬라이드 came from this item                                                 | LIVE badge at the right                                |
-| Done      | Above the current output item, with 지난 순서 흐리게 on                               | Dim text and icon; section headings also dim           |
-| Problem   | Something is wrong, for example the song is missing or the background file is missing | Amber warning icon after the name, reason in a tooltip |
-
-### Starting an item
-
-- An item starts at the moment the item that the live 슬라이드 comes from
-  changes. Moving between 슬라이드 of the same item doesn't start it. Neither
-  does clicking a 슬라이드 of the same item again after a lyrics clear
-  (proposal).
-
-### Editing the 예배 순서 in 진행
-
-- 진행 doesn't change the 예배 순서: it has no 항목 추가 button, no row menu, no
-  dragging, and no keys that delete, paste, duplicate or move rows (Ctrl C still
-  copies). The 예배 순서 changes in 준비 (05).
-- 편집 > 실행 취소 and 다시 실행 replay deletions of 미디어, 재생목록, 메시지
-  templates, 타이머, 그래픽 and 매크로 made in 진행, and 재생목록 renames.
-  Deleting a 타이머 stops its run and clears its 무대 choice. Deleting a shown
-  그래픽 takes it off output. A sent 메시지 follows its display duration and
-  clear controls, and 미디어 already on output stays there (08). Undo restores
-  the list entry. To show a restored item, choose it again. Redo applies the
-  deletion again.
-- A timer token in content already on output resolves again when its 타이머
-  returns to the list.
-- What 진행 adds is quick: a song chosen in the toolbar search opens as the 진행
-  source and doesn't go into the 예배 순서 (no Ctrl Enter there); 빠른 실행
-  takes songs and media; the 미디어 panel imports and shows media and makes
-  playlists, and its menu has no 예배 순서에 추가; 메시지, 타이머, 그래픽 and
-  매크로 are made from the 진행 도구 tabs.
-
-The rest of this section is how 준비 edits the 예배 순서.
-
-- The item that is on the screens can't be deleted (삭제 is off with "화면에
-  나가는 중입니다."); moving it doesn't change the output.
-- Ctrl C and 복사 copy the selected 예배 순서 rows. Shift selects a range (also
-  with the up/down arrows, Home and End), Ctrl toggles individual rows, and an
-  unmodified click or arrow returns to one selected row. 구역 labels remain
-  passive in 진행; in 준비 they can join the selection.
-- Right-click on a selected row preserves the set; on another row it selects
-  only that row without output. The menu offers commands applicable to the whole
-  selection and counts copy, duplicate and delete labels. Ctrl D and menu
-  duplicate copy the set in document order after its last row. Dragging any
-  selected row moves the whole ordered set with a count badge. Each deletion,
-  duplication or move is one undo step. Delete from key or menu is immediate for
-  any selection, without a confirmation or notice. Context menus follow 11.
-- Ctrl V and 붙여넣기 insert the copied rows after the selected cursor row, or
-  at the end with no selection. The row menu pastes after its clicked row;
-  copying from a selected row copies the whole selection, otherwise just that
-  clicked row. Rows keep their service order and all item fields, including
-  nested slides and settings; each pasted item gets a new id and independent
-  data. The source service and output stay unchanged.
-- The in-app item clipboard survives workspace and service switches, so items
-  can be pasted into another 예배 순서. It holds one snapshot, at most 1,000
-  items and 16 MiB of serialized UTF-8 data. A refused copy keeps its previous
-  contents. A paste exceeding the destination item limit is refused whole.
-  Read-only services allow copying but not pasting. The entire paste is one
-  undo/redo step. These commands also work through 편집; text fields retain
-  their native clipboard behavior.
-
-Source: `ShowH`, `Compact`, `Problems` (warning icon), `ListRow` README, `Panel`
-README, `Main` decision "구성대로 진행".
-
-## Service list
-
-- 파일 > 예배 열기… (Ctrl O) opens the same picker from any control workspace.
-- Clicking the current service name in the 예배 순서 header opens the list right
-  below it.
-- A search field ("검색", search) sits at the top. Each keystroke filters the
-  list by name.
-- The service list is sorted by name. The current service has a check mark.
-  템플릿 (templates) aren't in this list.
-- Remaining work (prep, M3-P4): below the list, add 새 예배 (new service), 다른
-  예배에서 가져오기 (import from another service), and 지금 예배를 템플릿으로
-  저장 (save the current service as a 템플릿). These three actions are not
-  implemented yet. See 05.
-- Choosing or creating a service while a screen shows live content opens a
-  confirmation. Opening asks "‘<service name>’을/를 여시겠습니까?" with 열기;
-  creation asks "새 예배를 만드시겠습니까?" with 만들기. Both say "모든 화면이
-  대기 화면으로 바뀝니다". 취소 is focused and is the default and Escape action.
-  With no live content on an enabled output, switch without a dialog.
-  - The open item and selected slide are cleared in both 준비 and 진행, even for
-    a library song or Bible passage. Refreshing the same service preserves its
-    selection.
-  - The active output item stops and the outputs return to the standby screen.
-    Opening the already-current service or a failed switch leaves output alone.
-  - The app remembers the last opened service and opens it on the next launch
-    (환경설정 option "시작할 때: 마지막 예배 열기").
-
-Source: `ServiceSwitch`, `Main` decision "예배 순서 바꾸기", `Panel` README
-(service switcher), `Menu` README, and the service-change guard decision.
-
-## 슬라이드 panel
-
-### Header
-
-- The header shows the open item name and, when live, the current position /
-  total. This applies to every item kind. Do not prepend the generic panel name
-  `슬라이드`. If no item is open, leave the header empty.
-
-- The header has no background select: 진행 only outputs, and a song item's
-  background is changed in 준비.
-- Only an actual missing background reference produces the amber warning. No
-  background and available bundled pictures produce no warning. The tooltip
-  names the missing media and asks the operator to choose another background.
-  The order row's 배경 바꾸기 opens its item in 준비; the standalone
-  library-song header opens its song editor. Neither action outputs a slide. If
-  an old reference has no catalog entry, the app says 이름을 알 수 없는 배경
-  rather than inventing a filename.
-
-### 슬라이드 grid
-
-- The grid shows the 슬라이드 of the item in their order. Every kind of item
-  uses the same clicks and slide navigation commands.
-- A tile is a 16:9 picture with an 이름표 band below it. The picture is the
-  whole 슬라이드 as 청중 shows it. The band shows the position across the whole
-  service (from 1) and the 이름표 name on a strip filled with the 이름표 color.
-  Without a label, a verse shows its short reference and any other 슬라이드 but
-  one of a song shows the first line of its text.
-- Clicking a tile outputs that 슬라이드 at once (see 03). The live tile has a
-  red ring around its picture: only that tile, not other tiles of the same
-  슬라이드. There is no separate tile selection. Keyboard focus draws an accent
-  outline around the grid only after Tab entry, independently of live output. A
-  pointer press clears it; later arrow keys do not restore it. The internal
-  `selectedTile` tracks the live index after output so Bible position and
-  projection navigation retain the live verse.
-- When the live tile changes, smoothly follow it to 40% of the panel height if
-  its center is outside the 30%–55% middle band. Wheel or scrollbar dragging
-  pauses following until 1.5 seconds after the last manual interaction, then
-  follows the latest live tile. This also applies in single-column layouts.
-- The grid footer places its continuous size slider and synchronized % field at
-  the right edge, including for quick Bible passages, and does not show a slide
-  count (M2 check 1 row 9; U-60). The proposed range is 50% to 200%, step 1
-  percentage point for typing and keyboard adjustment, default 100%. Pointer
-  dragging changes the size smoothly without snapping to a column count. At
-  100%, a tile is 240 CSS px wide. Resizing the sidebar or window changes how
-  many tiles fit per row. Save one percentage across window sizes. 10 defines
-  the mapping and storage.
-
-Slide thumbnails draw the audience composition at a reduced scale, using the
-same theme, layout, wrapping, and content as live output. The grid virtualizes
-unseen tiles and reuses unchanged compositions and text-fit measurements.
-
-### Panel keyboard order
-
-After the toolbar (workspace tabs, 검색, 테마, 청중, 무대, 방송), Tab visits: 1
-예배 순서, 2 슬라이드, 3 빠른 실행, 4 미리보기, 5 지우기, 6 진행 도구, 7 미디어.
-Shift Tab reverses the same sequence. Narrow layouts skip only controls that are
-absent or hidden; collapsed panels retain their expand button. Each list or grid
-is one Tab stop.
-
-The 예배 순서 header controls precede its selected row. Tab from that row enters
-the grid itself. Its arrows continue from the live slide when the open item is
-live. Shift Tab from the grid returns to the same order row. The grid's size
-slider and percentage follow immediately, then its other controls (including
-Bible display controls), before 빠른 실행. These moves only change focus, never
-output. The order row also draws its usual inset accent focus outline.
-
-The seven panel destinations are separately assignable in 환경설정 > 단축키,
-with no default keys (10). They enter the current row of the order, slide grid,
-quick list, or media grid, and otherwise the first available control. Menus,
-dialogs, IME, and field validation keep their own keyboard behavior.
-
-- Other item kinds:
-  - Bible passage: the Bible 슬라이드 (see "Bible passages").
-  - Media: one media tile. Clicking it outputs that media to the media layer.
-    Audio and a missing file have no tile; a missing file shows the row's
-    warning "미디어 파일을 찾을 수 없습니다."
-  - Section (구역): no tiles.
-
-### Keyboard
-
-The shortcut part of 10 is decided (2026-10-25): shortcuts follow ProPresenter
-where it has a key or a behavior, and 10's choice applies where no ProPresenter
-source was found.
-
-| Key                    | Action                             | Basis                                                                                         |
-| ---------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| →, ↓, Space, Page Down | Output the next 슬라이드           | Follows ProPresenter for → (S1) and Space (S4 p. 70); Page Down for presentation remotes (10) |
-| Enter, keypad Enter    | Output the next 슬라이드           | Follows a PowerPoint show; fixed, not a bindable shortcut (10)                                |
-| ←, ↑, Page Up          | Output the previous 슬라이드       | Follows ProPresenter for ← (S1); Page Up for presentation remotes (10)                        |
-| Slide hot key          | Output its particular source slide | Follows ProPresenter's individual slide hot keys (S4 p. 58; October 27 S26 decision; 10)      |
-
-- In the slide grid, →, ↓, Space and Page Down output the next slide; ←, ↑ and
-  Page Up output the previous slide. The service order list keeps ↑ and ↓ for
-  selection; Enter or keypad Enter without a pending number outputs the next
-  slide while the slide grid or nothing has focus (10).
-- Outside text fields, digits show a pending service-wide slide number above the
-  grid. Enter outputs that numbered slide and focuses the slide grid, or clears
-  an invalid number without output. Delete or Escape clears the number;
-  Backspace removes its last digit. Other shortcuts clear it and keep their
-  usual action. Digits take precedence over digit-assigned slide hot keys in
-  진행.
-- A mouse click in 진행 moves keyboard focus only to a text field, the 슬라이드
-  grid, or the 예배 순서 list. A click on any other button or tile, such as a
-  매크로 or a 그래픽, leaves keyboard focus where it was (10). So after a click
-  on a 슬라이드, focus is on the 슬라이드 grid and Space outputs the next
-  슬라이드, and after a click on a 매크로, Space still outputs the next 슬라이드
-  instead of running the 매크로 again.
-- Next and previous are the tiles after and before the live 슬라이드 in the
-  current item's sequence, and stay in the live item (an item opened to look
-  ahead never takes over). If there is no live 슬라이드, next outputs the first
-  tile of the item in the 슬라이드 panel. An item reached with 다음 항목 or 이전
-  항목 is started by next at its first tile while the same slide is still live
-  and, with the continuous grid, while the blue row still marks it, so the blue
-  row and next always name the same item; any other slide going out, a tile
-  click in the live song too, forgets it for good (a slide sung twice counts as
-  two slides).
-- On the last tile, next does nothing with 마지막 슬라이드에서: 멈춤, the
-  default (no ProPresenter source found; 10). To move on, the operator picks the
-  next item (다음 항목, Ctrl ↓) and presses →. With 다음 항목 (환경설정, or the
-  check row 진행 > 마지막 슬라이드에서 다음 항목으로; `show.atLastSlide`,
-  applied at once), next on the last tile starts the next item that can output
-  on its first tile, with that item's 테마, and opens it in the 슬라이드 panel,
-  as 다음 항목 and then → do. 구역 rows and items without a 슬라이드 are
-  skipped, and on the last item next does nothing. At the end of a Bible item
-  that is also the last service item, the stage next text stays empty. Every
-  command that means next 슬라이드 follows this (the → key, Space, Page Down).
-  On the first tile, previous does nothing (proposal). A live quick Bible
-  passage follows the adjacent-verse rules under "Bible passages".
-- A slide hot key outputs its identified `{songId, slideId}` in the open item
-  deck, independently of label names. Further presses target that same slide.
-  Direct library playback uses the library deck.
-- Live commands run once per key press and ignore key repeat (10).
-- These keys don't work while a text field has focus (10, focus precedence).
-
-### Continuous slide grid
-
-The independent `show.continuousGrid` preference is off by default. When on, the
-show grid displays the service in order in one windowed grid. Each item starts
-on a new row with a band naming it, without a slide count. Service section
-headers use the order list's heading style. The panel header shows the live
-item's name and its position within that item; when no slide is live it shows
-the item at the top of the view. Slide numbers remain service-wide. Selecting an
-order item smoothly scrolls to its band, or lands there at once when the band is
-more than one and a half view heights away. The blue row of the order list leans
-to LIVE (decision November 28): it marks the live item while the live slide is
-in sight of the grid or the grid itself is bringing it into sight (as long as 현
-위치로 is off), and the item at the top once the operator scrolls the live slide
-out of sight; a row picked by a click or by 다음 항목 and 이전 항목 keeps it,
-through the whole smooth scroll to it, until the operator scrolls again or
-another slide goes out. 다음 항목 and 이전 항목 (Ctrl ↓, Ctrl ↑) go from the
-live item, so the next item is always the one after what goes out (decision
-November 28, after the Saturday rehearsal put an earlier item live from a
-selection left behind by the scroll), or, pressed again, from the item they
-reached while it is still pending; with nothing of the service live they go from
-the item at the top, or the one being scrolled to. They scroll to the next or
-previous item the same way. The keyboard stays in the grid: when the band that
-holds the focus scrolls out of the drawn part, the focus moves to a band still
-drawn, never onto the page; a click or Tab elsewhere lets the grid go. Clicking
-a tile outputs it. When off, the grid shows only the open item. The grid stays
-where the operator scrolled; it moves only when the live tile leaves the view,
-or when a key moves the live tile down past the lower part of the view,
-including across items; a scroll of the operator after that key press wins, and
-the grid stays where it was scrolled. A click on a tile never moves it. While
-the continuous grid shows, the footer has 현 위치로, which smoothly brings the
-live tile back to the reading line; it is off while the live tile is in view.
-This choice does not change the last-slide action.
-
-### Editing a song that is on output
-
-곡 편집 on a service item or slide switches to 준비 and opens that item's inline
-editor at the clicked slide. A library source opens its library song. An unsaved
-draft asks before switching; cancel keeps it. No song editing window opens, and
-entering the editor never outputs a slide.
-
-If the operator edits the live 슬라이드 in 준비 (its text, its 이름표, or its
-background), every screen shows the change at once, as a PowerPoint slide show
-follows an edit of the slide it shows. An edit of the 슬라이드 after it changes
-the 무대 next text at once; 청중 and 방송 show it when it goes out. The tiles in
-the 슬라이드 panel change at once.
-
-The LIVE outline follows the same source slide through text edits and
-insertions. The live slide and its service item can't be deleted or cut: 삭제
-and 잘라내기 are off with "화면에 나가는 중입니다." until another slide goes out
-or the screen is cleared. This applies to song, Bible, sermon, and liturgy
-decks, including edits made in preparation.
-
-Source: `ShowH` (슬라이드 grid, 9 tiles in item slide order, background select),
-`Problems` (missing background file and 다시 연결), `SlideThumbnail` README,
-`Slider` README, `Main` decision "구성대로 진행".
-
-During an audience slide transition, the audience preview caption reads 전환 중
-and a thin accent progress bar fills beneath it; the live slide thumbnail has
-the same bar. Both clear at the end, restart for a new slide, and stay hidden
-for cuts. Wipes use their actual 0.83-times playback duration.
-
-## Preview panel
-
-진행 and 준비 use one preview panel: a plain 미리보기 title, the same screen
-picker, picture box, caption height and insets. The default workspace allocation
-is the same at each window size, including the room reserved below it, so
-switching workspaces does not move its edges. User-resized panel rows still use
-their saved height. Screen choices everywhere, including the toolbar and 화면
-설정, are ordered 청중 화면, 무대 화면, 방송 화면; saved order within each kind
-is retained. Caption content can differ between live monitoring and local item
-previews, but never adds a row or changes the picture geometry.
-
-The background video progress line is drawn over the bottom edge of the live
-picture. It has no separate row below the picture; showing or hiding it changes
-no panel dimensions. There is no decorative light bar between picture and
-caption.
-
-ProPresenter's main window has one Preview window at the top right. It shows the
-output of one screen, chosen with the arrow below it (Audience or Stage), and
-the clear buttons sit next to it (ProPresenter 7.5 user guide, pp. 24 to 25).
-This app shows the three screens at once, one large and two small (`ShowH`), and
-each preview follows ProPresenter's rule: it shows what goes out.
-
-### What a preview shows
-
-- Each preview shows what that screen's output window draws now: every layer,
-  drawn by the same rendering code with the live 테마 and the transitions (03,
-  12). ProPresenter's Preview window likewise shows the output (guide p. 24).
-- While a screen's output window restarts after a crash, or is held at the
-  restart limit, the window draws the screen's empty picture, and so does its
-  preview (08). The preview draws the live content again when the window draws
-  it again.
-- The one exception is an output that the operator turned off: its preview keeps
-  the picture (see "Layout and states").
-- A preview follows the live output, never the selection. A click on a 슬라이드
-  outputs it (03), so the previews change at the same moment as the outputs.
-  Opening another 예배 순서 item in the 슬라이드 panel, or opening the Bible
-  panel changes no preview until something goes out. ProPresenter has no step
-  between choosing a slide and showing it: a click shows the slide, and the
-  active slide is outlined in the grid (guide pp. 12, 70).
-- No preview shows the next 슬라이드 as a separate picture. The next 슬라이드
-  appears only where the 테마 has a 다음 슬라이드 글 element on that screen,
-  such as the 무대 화면 and its preview (12). ProPresenter does the same: Next
-  Slide is a stage layout object (guide p. 41), and its main window has no next
-  slide preview (guide pp. 24 to 26).
-- A screen in 비움, or one whose 테마 has no element for some content, shows
-  nothing of that content in its preview (12). A 그래픽 or 메시지 shows only on
-  the screens it was sent to, in the output and in the preview alike.
-- A live background video whose file is missing shows a pause mark on every
-  preview frame whose 테마 shows that media, with the tooltip "배경 영상 파일을
-  찾을 수 없어 정지 화면으로 표시 중" (08). A frame that has no 배경 or 미디어
-  element, or that replaces it with a solid background, does not show the mark.
-  This includes 무대 and 방송 화면 when their 테마 show it.
-- Previews draw at the 미리보기 rate, 30 fps by default (03). A dissolve can
-  look less smooth than on the output; the content is the same.
-
-- While a background video is live, one thin progress line over the preview
-  shows its position ("0:12") and remaining source time ("-0:42") in the caption
-  style. A loop wraps within its duration; a nonlooping video holds at the end.
-  Images and a cleared background show no line. Until duration metadata arrives,
-  show the position with an indeterminate line and omit remaining time. Main
-  samples its existing background timeline at most once a second, including
-  rapid media changes; the renderer updates only when a displayed second
-  changes. It displays those samples without another clock, releases its
-  subscription on unmount, and offers no transport buttons or scrubbing (October
-  31 N2).
-
-### Clears in the previews
-
-- The first button in the clear row is 대기 화면, with the tooltip 대기
-  화면으로. It removes the live item's slide, background, and overlays from
-  every screen together. Graphics, messages, and audio keep running. Each screen
-  shows its standby theme behind those independent layers (12). Clear undo
-  restores the item. After stopping, the button stays bright and pressed with
-  the tooltip 항목 되돌리기. Pressing it again restores only that item's
-  content; independent layers keep their current state and playback. Each press
-  turns it the other way from where main has it, so two quick presses stop the
-  item and bring it back even before the window hears the first one. Like the
-  other clear keys, new output content invalidates the capture. The menu and
-  shortcut list show 대기 화면, and F1 runs the same toggle. Separate 대기 화면
-  from the six clears with a `space-12` group gap (`space-4` row gap plus
-  `space-8` after the button), including in the narrow icon-only row.
-
-- A clear removes its layer from the previews at the same moment as from the
-  outputs, at once (03). The other layers stay. For example, after 가사 (F3) the
-  청중 화면 preview shows the background without the lyrics.
-- After any clear (가사, 모두, or 검은 화면), and after a picture or video from
-  the 미디어 panel takes the slide's place, → and ← go on from the slide that
-  was on output before: → shows the slide after it, not the item's first slide.
-  Opening another item first makes → start that item. Once 대기 화면 takes the
-  live item off, → starts the open item over.
-- When every layer of a screen is clear, its preview shows the empty picture:
-  black (`output-black`) for the 청중 화면 and the 무대 화면, and green for the
-  방송 화면. The 무대 화면 keeps the elements that no clear touches: the clock,
-  the 타이머, and the stage message (03, "Clear buttons and shortcuts").
-- The optional 되돌리기 button brings the cleared layers back in the previews
-  and the outputs together (03). Ctrl Z never brings cleared layers back.
-- The clear buttons show which layers have something to clear (`ClearButton`
-  README). ProPresenter turns a clear button red when its layer has content
-  (guide p. 25); this app shows it with brightness, because red is only for 출력
-  (design system README).
-
-### Layout and states
-
-- One choice sits at the right end of the preview header: 청중, 무대, 방송, and
-  전체. A screen shows that screen alone, and 전체 shows one large picture with
-  the other two small under it. Choosing never sends an output command.
-- The panel shows one of the three screens large and the other two small. The
-  small ones are always in the order 청중 화면, 무대 화면, 방송 화면, without
-  the large one. ProPresenter shows one screen at a time; the small previews are
-  this app's addition for several screens (product log, 2026-10-24).
-- Clicking a small preview makes it large and moves the large one to the small
-  row, with no transition. The large preview isn't clickable. The app remembers
-  which screen was large.
-- The large preview is as wide as the panel, 16:9. When the column is too short
-  for the small row as well, the small row goes first and the panel header gets
-  a screen picker (the three names) instead. Only after that does the large
-  preview shrink, so the 진행 도구 panel keeps its 240 px and nothing scrolls at
-  1920 x 1080 or 1280 x 720. 준비's 미리보기 follows the same rule.
-- The caption under the large preview shows the screen name, the target (모니터
-  2, 캡처용 창). It shows no style or layout name, because the 테마 name shows
-  on the toolbar button (11).
-- A screen whose output is off keeps its picture and keeps following the live
-  state, so the operator sees what goes out when the output turns on again (03,
-  `PreviewFrame` README). Its name is dim.
-- A screen with a lost monitor, or an output window held at the restart limit,
-  has an amber outline (08). Tooltips give the reasons.
-- A background that froze because its file is missing shows the same still frame
-  as the output, with the marks in 08.
-- The 방송 화면 frame has a green background.
-
-Source: `ShowH`, `PreviewFrame` README, `Problems`, ProPresenter 7.5 user guide
-(S4 in 10: Preview window pp. 24 to 26, Grid View p. 12, triggering slides p.
-70, stage layout objects p. 41).
-
-## Clear row
-
-The row holds 모두 (all), 가사 (lyrics), 미디어 (media), 그래픽, 오디오 (audio),
-메시지, in that order. While a clear can be brought back, append a separator and
-되돌리기 (undo); it hides when there is nothing to bring back. 03 defines the
-behavior. Ctrl Z never undoes a clear.
+# 04. 진행 작업 공간
+
+진행은 예배 중에 사용하는 작업 공간입니다. 운영자는 슬라이드를 클릭해
+출력합니다(03 참조). 이 문서는 진행의 각 패널이 표시하는 내용과 동작을
+정의합니다. 배치와 크기는 디자인 시스템과 `ShowH`, `Compact` 보드를 따릅니다.
+
+용어는 슬라이드, 예배 순서, 이름표, 청중 화면, 무대 화면, 방송 화면, 진행 도구,
+빠른 실행, 그래픽, 메시지, 타이머, 매크로, 라이브러리, 준비입니다. 01을
+참조합니다.
+
+## 레이아웃
+
+| 열     | 패널(위에서 아래 순서)                                          | 출처                     |
+| ------ | --------------------------------------------------------------- | ------------------------ |
+| 왼쪽   | 예배 순서(나머지 높이 사용), 빠른 실행(콘텐츠 높이 사용)        | `ShowH`, `Layout` README |
+| 가운데 | 슬라이드 패널(나머지 높이 사용)                                 | `ShowH`, `Layout` README |
+| 오른쪽 | 미리보기, 지우기 버튼 줄, 진행 도구(나머지 높이 사용, 최소 240) | `ShowH`, `Layout` README |
+
+- 공용 하단 미디어 보관함을 열면 작업 공간의 열 아래에 표시합니다. 미디어
+  보관함의 재생목록, 콘텐츠, 속성은 아래에서 설명합니다.
+- 진행에는 라이브러리가 없습니다. 왼쪽 열에 예배 순서와 빠른 실행을 표시합니다.
+- 열의 너비를 끌어 조절하고 크기 구간별로 기억하는 방식과 창 높이가 부족할 때
+  미리보기를 축소하는 방식은 디자인 시스템의 `Layout` 문서를 따릅니다.
+- 조절 가능한 패널 경계에서 포인터가 반응하는 너비는 모두 8px입니다. 위아래로
+  쌓인 패널에는 `row-resize`, 미디어 보관함 열을 비롯해 좌우로 나란한 패널에는
+  `col-resize`를 사용합니다. 끌기를 끝낼 때 크기 구간별로 높이와 너비를
+  저장합니다. 패널의 기존 최소 크기와 고정된 지우기 버튼 높이는 유지합니다. 더
+  움직일 수 없는 경계에는 일반 커서를 표시하며, 미디어 보관함을 접으면 높이 조절
+  손잡이를 숨깁니다. 창 크기가 바뀌면 운영자가 저장한 높이 설정을 유지하면서
+  현재 창에 맞도록 조정합니다.
+- 행에 포커스가 있는 상태에서 예배 순서의 보이는 영역 크기가 바뀌면 해당 행이
+  계속 보이는 만큼만 스크롤합니다. 이때 포커스, 선택, 출력을 바꾸지 않습니다.
+  포커스가 다른 곳에 있으면 목록을 스크롤하지 않습니다.
+
+출처는 `Main`의 결정 "진행 화면은 절충안"과 "작업 공간 세 개", 제품 기록의 진행
+화면 방향입니다.
+
+## 예배 순서 패널
+
+준비와 같이 각 항목 행의 앞에 예배 순서 번호를 표시합니다. 진행과 준비는 선택을
+따로 기억합니다. 한 작업 공간에서 항목을 선택하거나 편집해도 다른 작업 공간의
+선택은 그대로입니다. 진행을 열면 목록을 출력 중인 항목에 맞춥니다. 출력 중인
+항목이 없으면 진행에서 마지막으로 선택한 항목을 표시합니다. 항목이 이미 가운데
+구간에 있으면 그대로 둡니다. 그 밖의 경우에는 첫 화면을 그리기 전에 보이는 영역
+높이의 40% 지점에 항목을 배치하여 스크롤 이동이 보이지 않게 합니다. 진행을 열어
+둔 동안에는 출력 중인 항목이 바뀔 때만 목록을 이동합니다. 새로 출력한 항목의
+행이 보이는 영역 밖에 있으면 행이 보이는 만큼 즉시 이동합니다. 목록을 직접
+스크롤하거나 선택을 바꾸거나 예배를 새로 불러와도 목록을 출력 중인 행으로
+되돌리지 않습니다. 목록을 맞추는 동작은 선택, 포커스, 출력을 바꾸지 않습니다.
+
+### 머리글
+
+- 일반 제목 대신 열린 예배의 이름과 아래쪽 화살표를 표시합니다(M2 확인 1, 대안 A
+  선택). 일반 제목 서식이 18/24로 바뀌어도 머리글 높이 34px와 예배 이름의 16/22
+  세미볼드 서식을 유지합니다. 메뉴 막대에도 예배 이름을 표시합니다.
+- 패널의 접근성 이름은 "예배 순서"입니다. 예배 이름이 길면 말줄임표로 줄이고
+  포인터를 올리면 전체 이름을 표시합니다. 열린 예배가 없으면 머리글에 아래쪽
+  화살표 없이 "예배 순서"를 표시합니다.
+- 예배 이름을 클릭하면 "예배 목록"에서 설명하는 선택기가 열립니다.
+- 오른쪽의 항목 추가(더하기 아이콘)를 클릭하면 빠른 추가 팝업이 열립니다. 동작은
+  준비와 같습니다(05 참조).
+
+### 목록
+
+| 행        | 표시 내용                                           | 클릭 동작                                                             |
+| --------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| 구역      | 예배 전, 찬양, 말씀, 마무리 등의 구역 이름          | 없음. 포인터를 올리거나 클릭해도 강조하거나 선택하지 않습니다.        |
+| 곡        | 곡 아이콘과 곡 제목                                 | 행을 선택하고 항목의 순서대로 슬라이드 패널에 곡의 슬라이드를 엽니다. |
+| 성경 본문 | 책 아이콘과 본문 이름(예: 요한복음 3장 16절)        | 행을 선택하고 슬라이드 패널에 본문의 슬라이드를 엽니다.               |
+| 미디어    | 동영상 아이콘과 미디어 이름(예: 예배 전 카운트다운) | 행을 선택하고 슬라이드 패널에 미디어 타일 하나를 엽니다.              |
+
+슬라이드가 하나 이상이고 모두 그림인 항목은 예배 순서 목록과 항목 선택기에서
+이미지 아이콘을 사용합니다. 슬라이드가 없거나 텍스트만 있거나 그림과 텍스트가
+섞이면 슬라이드 아이콘을 사용합니다.
+
+- 행을 클릭하면 행을 선택합니다. 출력하려면 슬라이드 패널에서 슬라이드를
+  클릭합니다.
+- 비어 있는 구역도 계속 표시합니다. 진행에서 구역은 이름만 표시하며, 클릭이나 두
+  번 클릭에 반응하지 않고 방향키 이동 시 건너뜁니다. 준비에서는 구역을 선택할 수
+  있으며 구역 추가로 새 구역 행을 만들거나 이름을 바꾸거나 제거할 수 있습니다.
+  항목을 추가하면 선택한 행 바로 뒤에 넣습니다. 선택한 행이 없으면 끝에
+  넣습니다. 추가에 성공하면 출력을 바꾸지 않고 새 행을 선택해 보이게 합니다(05
+  참조).
+- 목록에서 위쪽과 아래쪽 방향키는 항목 행 사이를 이동합니다. Home과 End는 각각
+  첫 행과 마지막 행으로 이동합니다. 목록에 포커스가 있어도 ← → Space Page Up
+  Page Down은 다음 또는 이전 슬라이드를 출력합니다(10의 포커스 우선순위 참조).
+- Ctrl ↓와 Ctrl ↑는 출력할 수 있는 다음 항목 또는 이전 항목을 선택해 슬라이드
+  패널에서 엽니다. 이때 출력은 바뀌지 않습니다(다음 항목, 이전 항목, 결정 사항
+  10). 처음 누르면 출력 중인 항목을 기준으로 이동하고, 아직 출력을 바꾸지 않은
+  상태에서 다시 누르면 방금 선택한 항목을 기준으로 이동합니다. 같은 키를 두 번
+  누르면 두 항목을 이동하며 반대 방향의 키를 누르면 한 항목 되돌아갑니다. 예배의
+  항목이 하나도 출력되지 않는 경우에는 선택한 항목을 기준으로 이동합니다.
+- 진행의 행은 슬라이드 개수 같은 세부 정보를 표시하지 않습니다(`ShowH`). 준비의
+  행은 표시합니다(05 참조).
+
+### 행 상태
+
+지난 행은 기본적으로 기존 색을 유지합니다. 환경설정 > 예배 순서 > 지난 순서
+흐리게를 켜면 지난 행을 완료 상태로 표시합니다. 현재 항목은 출력 중인 슬라이드가
+속한 항목입니다. 슬라이드가 없으면 출력 중인 미디어 항목이 현재 항목입니다.
+구역과 시작하지 않은 항목을 포함해 현재 항목보다 위에 놓인 모든 행을 흐리게
+표시합니다. 배경 없는 가사, 미디어, 배경만 있는 항목 등 모든 항목에 같은 규칙을
+적용합니다. 앞 행의 배경을 뒤에 있는 곡에서 계속 사용 중이어도 앞 행은
+흐려집니다. 순서를 거슬러 올라가면 새 현재 항목 아래의 행은 원래 색으로
+돌아옵니다. 이 예배 순서에 현재 항목이 없으면 어떤 행도 흐리게 표시하지
+않습니다.
+
+| 상태    | 조건                                                | 모양                                                                  |
+| ------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| 선택됨  | 슬라이드 패널에서 열린 항목                         | 선택한 행의 배경색                                                    |
+| 출력 중 | 출력 중인 슬라이드가 속한 항목                      | 오른쪽의 LIVE 배지                                                    |
+| 완료    | 현재 출력 항목 위에 있고 지난 순서 흐리게를 켠 상태 | 텍스트와 아이콘을 흐리게 표시하며 구역 이름에도 적용합니다.           |
+| 문제    | 곡이나 배경 파일이 없는 등의 문제가 있는 항목       | 이름 뒤에 황색 경고 아이콘을 표시하고 도구 설명에 이유를 보여 줍니다. |
+
+### 항목 시작
+
+- 출력 중인 슬라이드가 속한 항목이 바뀌는 순간에 항목이 시작됩니다. 같은 항목의
+  슬라이드 사이를 이동하는 것은 새 시작으로 세지 않습니다. 가사를 지운 뒤 같은
+  항목의 슬라이드를 다시 클릭하는 경우도 같습니다(제안).
+
+### 진행에서 예배 순서 편집
+
+- 진행에서는 예배 순서를 바꾸지 않습니다. 항목 추가 버튼, 행 메뉴, 끌기, 행
+  삭제나 붙여넣기, 복제, 이동 단축키를 제공하지 않습니다. Ctrl C로 복사할 수
+  있습니다. 예배 순서는 준비에서 변경합니다(05).
+- 편집 > 실행 취소와 다시 실행은 진행에서 삭제한 미디어, 재생목록, 메시지
+  템플릿, 타이머, 그래픽, 매크로와 재생목록 이름 변경에 적용됩니다. 타이머를
+  삭제하면 실행을 멈추고 무대의 선택을 해제합니다. 화면에 표시 중인 그래픽을
+  삭제하면 출력에서 내립니다. 이미 보낸 메시지는 지정된 표시 시간과 지우기
+  동작을 따르고, 출력 중인 미디어는 계속 출력합니다(08). 실행 취소는 목록 항목을
+  복원합니다. 복원한 항목을 표시하려면 그 항목을 다시 선택합니다. 다시 실행은
+  해당 항목을 다시 삭제합니다.
+- 이미 출력 중인 콘텐츠에 들어 있는 타이머 토큰은 해당 타이머가 목록에 돌아오면
+  다시 값을 표시합니다.
+- 진행에서는 바로 쓸 항목을 추가할 수 있습니다. 도구 모음 검색에서 고른 곡을
+  진행에 바로 열며 예배 순서에는 추가하지 않습니다. 그곳에서는 Ctrl Enter를
+  사용하지 않습니다. 빠른 실행에는 곡과 미디어를 넣을 수 있습니다. 미디어 패널은
+  미디어 가져오기와 표시, 재생목록 만들기를 제공하며 예배 순서에 추가 메뉴는
+  두지 않습니다. 메시지, 타이머, 그래픽, 매크로는 각 진행 도구 탭에서 만듭니다.
+
+이 절의 나머지 내용은 준비에서 예배 순서를 편집하는 방식입니다.
+
+- 화면에 출력 중인 항목은 삭제할 수 없습니다. 삭제를 비활성화하고 이유로 "화면에
+  나가는 중입니다."를 표시합니다. 항목을 옮겨도 출력은 바뀌지 않습니다.
+- Ctrl C 또는 복사는 선택한 예배 순서 행을 복사합니다. Shift로 범위를 선택할 수
+  있으며 위쪽 또는 아래쪽 방향키, Home, End와 함께 사용할 수 있습니다. Ctrl은
+  개별 행의 선택을 전환하고 보조 키 없이 클릭하거나 방향키를 누르면 한 행만
+  선택합니다. 진행에서 구역 이름은 선택할 수 없으며, 준비에서는 다른 행과 함께
+  선택할 수 있습니다.
+- 선택한 행을 오른쪽 클릭하면 기존 선택을 유지합니다. 선택하지 않은 행을 오른쪽
+  클릭하면 그 행만 선택하며 출력은 바꾸지 않습니다. 메뉴는 전체 선택에 적용할 수
+  있는 명령을 보여 주고 복사, 복제, 삭제에는 행 수를 표시합니다. Ctrl D 또는
+  복제 메뉴는 마지막 선택 행 뒤에 원래 문서 순서대로 복제한 행을 넣습니다.
+  선택한 행을 하나라도 끌면 선택한 전체 행을 기존 순서대로 옮기며 행 수 배지를
+  보여 줍니다. 삭제, 복제, 이동은 동작마다 실행 취소 한 단계로 기록합니다. 키나
+  메뉴로 삭제하면 확인이나 알림 없이 선택한 행을 바로 삭제합니다. 오른쪽 클릭
+  메뉴는 11을 따릅니다.
+- Ctrl V 또는 붙여넣기는 선택한 커서 행 뒤에 복사한 행을 넣습니다. 선택한 행이
+  없으면 끝에 넣습니다. 행 메뉴에서 붙여넣기는 클릭한 행 뒤에 넣습니다. 선택한
+  행에서 복사하면 선택한 전체 행을 복사하고, 그렇지 않으면 클릭한 행만
+  복사합니다. 복사한 행의 예배 순서는 유지하며 중첩된 슬라이드와 설정을 포함한
+  항목 필드를 모두 복사합니다. 붙여넣은 항목은 각각 새 id와 독립된 데이터를
+  갖습니다. 원본 예배와 출력은 바뀌지 않습니다.
+- 앱의 항목 클립보드는 작업 공간이나 예배를 바꿔도 유지되므로 항목을 다른 예배
+  순서에 붙여넣을 수 있습니다. 스냅샷 하나에 최대 1,000개 항목과 16 MiB의
+  직렬화된 UTF-8 데이터를 보관합니다. 복사 요청을 거부하면 이전 내용을
+  유지합니다. 대상의 항목 수 제한을 넘는 붙여넣기는 전체를 거부합니다. 읽기 전용
+  예배에서는 복사만 허용합니다. 붙여넣기 전체를 실행 취소 및 다시 실행 한 단계로
+  기록합니다. 편집 메뉴에서도 같은 명령을 실행할 수 있습니다. 텍스트 필드에는
+  기본 클립보드 동작을 적용합니다.
+
+출처는 `ShowH`, `Compact`, `Problems`(경고 아이콘), `ListRow`와 `Panel` README,
+`Main`의 결정 "구성대로 진행"입니다.
+
+## 예배 목록
+
+- 파일 > 예배 열기…(Ctrl O)는 어느 조작 작업 공간에서 실행해도 같은 선택기를
+  엽니다.
+- 예배 순서 머리글에서 현재 예배 이름을 클릭하면 바로 아래에 목록을 엽니다.
+- 위쪽에 "검색" 필드가 있습니다. 키를 누를 때마다 이름을 기준으로 목록을
+  거릅니다.
+- 예배 목록은 이름순으로 정렬하고 현재 예배에는 체크 표시를 합니다. 템플릿은 이
+  목록에 표시하지 않습니다.
+- 남은 작업(준비, M3-P4)은 목록 아래에 새 예배, 다른 예배에서 가져오기, 지금
+  예배를 템플릿으로 저장을 추가하는 것입니다. 세 동작 모두 아직 구현하지
+  않았습니다(05 참조).
+- 화면에 콘텐츠가 출력 중일 때 예배를 선택하거나 만들면 확인 대화 상자를 엽니다.
+  기존 예배를 열 때는 "‘<service name>’을/를 여시겠습니까?"와 열기를, 새 예배를
+  만들 때는 "새 예배를 만드시겠습니까?"와 만들기를 표시합니다. 두 경우 모두
+  "모든 화면이 대기 화면으로 바뀝니다"를 표시합니다. 취소에 포커스를 두며 기본
+  동작과 Escape 동작은 모두 취소입니다. 켠 화면에 출력 중인 콘텐츠가 없으면 대화
+  상자 없이 전환합니다.
+  - 라이브러리의 곡 또는 성경 본문을 열어 둔 경우에도 준비와 진행에서 열린
+    항목과 선택한 슬라이드를 비웁니다. 같은 예배를 새로 불러올 때는 선택을
+    유지합니다.
+  - 출력 중인 항목을 중지하고 출력을 대기 화면으로 돌립니다. 이미 열려 있는
+    예배를 다시 열거나 전환에 실패하면 출력을 그대로 유지합니다.
+  - 앱은 마지막으로 연 예배를 기억해 다음 실행 때 엽니다(환경설정 옵션 "시작할
+    때: 마지막 예배 열기").
+
+출처는 `ServiceSwitch`, `Main`의 결정 "예배 순서 바꾸기", `Panel` README의 예배
+전환, `Menu` README, 예배 전환 보호 동작에 대한 결정입니다.
+
+## 슬라이드 패널
+
+### 머리글
+
+- 머리글에는 열린 항목 이름을 표시합니다. 출력 중이면 현재 위치와 전체 개수도
+  표시합니다. 모든 항목 종류에 적용하며 일반 패널 이름 `슬라이드`를 앞에 붙이지
+  않습니다. 열린 항목이 없으면 머리글을 비웁니다.
+
+- 머리글에는 배경 선택 컨트롤을 두지 않습니다. 진행은 출력을 담당하며 곡 항목의
+  배경은 준비에서 바꿉니다.
+- 참조한 배경을 실제로 찾을 수 없을 때만 황색 경고를 표시합니다. 배경이 없거나
+  기본 제공 그림을 사용할 수 있는 경우에는 경고를 표시하지 않습니다. 도구 설명에
+  누락된 미디어의 이름을 표시하고 운영자에게 다른 배경을 선택하도록 안내합니다.
+  예배 순서 행의 배경 바꾸기는 준비에서 해당 항목을 엽니다. 라이브러리에서 곡만
+  연 경우 머리글에서 해당 곡의 편집기를 엽니다. 두 경우 모두 슬라이드는 출력하지
+  않습니다. 이전 참조와 연결된 목록 항목이 없으면 임의의 파일 이름을 만들지 않고
+  이름을 알 수 없는 배경이라고 표시합니다.
+
+### 슬라이드 격자
+
+- 격자에는 항목의 슬라이드를 순서대로 표시합니다. 항목 종류에 관계없이 클릭
+  동작과 슬라이드 탐색 명령은 같습니다.
+- 타일은 아래에 이름표 띠를 붙인 16:9 그림입니다. 그림에는 청중 화면에 표시될
+  슬라이드 전체를 그립니다. 띠는 이름표 색으로 채우고 예배 순서 전체를 기준으로
+  한 위치(1부터 시작)와 이름표 이름을 표시합니다. 이름표가 없는 성경 절은 짧은
+  참조를 표시합니다. 그 밖의 슬라이드는 첫 줄을 표시하되 곡 슬라이드는
+  제외합니다.
+- 타일을 클릭하면 해당 슬라이드를 즉시 출력합니다(03 참조). 출력 중인 타일의
+  그림에만 빨간색 테두리를 표시합니다. 같은 슬라이드가 다른 타일에도 있어도 그
+  타일에는 표시하지 않습니다. 타일은 따로 선택할 수 없습니다. Tab으로 격자에
+  진입하면 출력 상태와 관계없이 강조색 포커스 테두리를 그립니다. 포인터로 누르면
+  테두리가 사라지며 나중에 방향키를 눌러도 다시 나타나지 않습니다. 내부
+  `selectedTile`은 출력 직후 해당 위치를 추적하여 성경 위치와 출력 탐색에서 출력
+  중인 절을 유지합니다.
+- 출력 중인 타일이 바뀌고 새 타일의 가운데가 높이 30%–55% 구간 밖에 있으면 패널
+  높이의 40% 지점으로 부드럽게 스크롤합니다. 휠이나 스크롤 막대로 직접 움직이면
+  마지막 조작 후 1.5초까지 자동 이동을 멈췄다가 그 시점에 출력 중인 타일을
+  따라갑니다. 열이 하나인 배치에도 적용합니다.
+- 격자 바닥글 오른쪽 끝에는 연속 크기 슬라이더와 연동되는 % 필드를 둡니다. 빠른
+  성경 본문에도 적용하며 슬라이드 개수는 표시하지 않습니다(M2 확인 1의 9번 행,
+  U-60). 제안 범위는 50%~200%이며 기본값은 100%입니다. 직접 입력하거나 키보드로
+  조절할 때는 1퍼센트포인트 단위로 바뀝니다. 포인터로 끌면 열 수에 맞춰 끊기지
+  않고 크기가 부드럽게 바뀝니다. 100%에서 타일 너비는 240 CSS px입니다.
+  사이드바나 창의 크기가 달라지면 한 줄에 들어가는 타일 수가 바뀝니다. 모든 창
+  크기에 공통으로 적용할 백분율 하나를 저장합니다. 변환 규칙과 저장 방식은
+  10에서 정합니다.
+
+슬라이드 썸네일은 청중 화면을 축소해 그립니다. 출력과 동일한 테마, 배치, 줄바꿈,
+콘텐츠를 사용합니다. 격자는 보이지 않는 타일을 가상화하고 변경되지 않은 화면
+구성과 텍스트 크기 측정 결과를 재사용합니다.
+
+### 패널 내 키보드 탐색 순서
+
+도구 모음의 작업 공간 탭, 검색, 테마, 청중, 무대, 방송을 지난 뒤 Tab은 1 예배
+순서, 2 슬라이드, 3 빠른 실행, 4 미리보기, 5 지우기, 6 진행 도구, 7 미디어
+순으로 이동합니다. Shift Tab은 반대로 이동합니다. 좁은 배치에서는 화면에 없거나
+숨겨진 컨트롤만 건너뛰며 접힌 패널의 펼치기 버튼은 계속 접근할 수 있습니다. 각
+목록이나 격자는 Tab 정지점 하나입니다.
+
+예배 순서의 머리글 컨트롤은 선택한 행보다 앞선 순서에 있습니다. 행에서 Tab을
+누르면 격자로 들어갑니다. 열린 항목이 출력 중이면 격자에서 방향키로 이동할 때
+출력 중인 슬라이드에서 이어갑니다. 격자에서 Shift Tab을 누르면 같은 예배 순서
+행으로 돌아갑니다. 격자의 다음 정지점은 크기 슬라이더와 백분율 필드입니다. 성경
+표시 컨트롤 등 나머지 격자 컨트롤을 지나 빠른 실행으로 이동합니다. 이 이동은
+포커스만 바꾸며 출력은 바꾸지 않습니다. 예배 순서 행에는 일반적인 내부 강조색
+포커스 테두리를 그립니다.
+
+패널 대상 7곳에는 환경설정 > 단축키에서 키를 따로 지정할 수 있습니다. 기본 키는
+없습니다(10). 예배 순서의 현재 행, 슬라이드 격자, 빠른 실행 목록, 미디어 격자로
+이동하며 그 밖의 경우에는 사용할 수 있는 첫 컨트롤에 포커스를 둡니다. 메뉴, 대화
+상자, IME, 필드 검증은 각각의 기존 키보드 동작을 따릅니다.
+
+- 기타 항목 종류
+  - 성경 본문은 성경 슬라이드를 표시합니다("성경 본문" 참조).
+  - 미디어는 타일 1개를 표시합니다. 타일을 클릭하면 미디어 레이어로 출력합니다.
+    오디오와 찾을 수 없는 파일에는 타일이 없습니다. 파일을 찾지 못하면 행의
+    경고에 "미디어 파일을 찾을 수 없습니다."를 표시합니다.
+  - 구역에는 타일을 표시하지 않습니다.
+
+### 키보드
+
+10의 단축키 부분은 2026-10-25에 확정했습니다. ProPresenter에 해당 키나 동작이
+있으면 이를 따르고, ProPresenter 출처를 찾지 못한 경우에는 10의 결정을
+적용합니다.
+
+| 키                     | 동작                      | 근거                                                                                                 |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| →, ↓, Space, Page Down | 다음 슬라이드 출력        | →(S1)와 Space(S4 p. 70)는 ProPresenter를 따릅니다. Page Down은 프레젠테이션 리모컨을 지원합니다(10). |
+| Enter, 키패드 Enter    | 다음 슬라이드 출력        | PowerPoint 슬라이드 쇼를 따릅니다. 재지정할 수 없는 고정 키입니다(10).                               |
+| ←, ↑, Page Up          | 이전 슬라이드 출력        | ←는 ProPresenter를 따릅니다(S1). Page Up은 프레젠테이션 리모컨을 지원합니다(10).                     |
+| 슬라이드 단축키        | 지정한 원본 슬라이드 출력 | ProPresenter의 개별 슬라이드 단축키를 따릅니다(S4 p. 58, 10월 27일 S26 결정, 10).                    |
+
+- 슬라이드 격자에서 →, ↓, Space, Page Down은 다음 슬라이드를, ←, ↑, Page Up은
+  이전 슬라이드를 출력합니다. 예배 순서 목록에서는 ↑와 ↓로 항목을 선택합니다.
+  입력 중인 번호가 없고 격자에 포커스가 있거나 포커스가 없으면 Enter와 키패드
+  Enter로 다음 슬라이드를 출력합니다(10).
+- 텍스트 필드 밖에서 숫자 키를 누르면 예배 순서 전체를 기준으로 한 슬라이드
+  번호를 격자 위에 표시합니다. Enter는 해당 번호의 슬라이드를 출력하고 슬라이드
+  격자에 포커스를 둡니다. 번호가 유효하지 않으면 출력하지 않고 번호를 지웁니다.
+  Delete 또는 Escape로 번호를 지우고, Backspace로 마지막 숫자만 지웁니다. 다른
+  단축키를 사용하면 번호를 지운 뒤 기존 동작을 실행합니다. 진행에서는 숫자 키의
+  이 동작이 같은 숫자로 지정한 슬라이드 단축키보다 우선합니다.
+- 진행에서 클릭으로 키보드 포커스가 이동하는 곳은 텍스트 필드, 슬라이드 격자,
+  예배 순서 목록뿐입니다. 매크로나 그래픽 같은 다른 버튼 또는 타일을 클릭하면
+  포커스는 원래 위치에 남습니다(10). 따라서 슬라이드 클릭 뒤 Space는 다음
+  슬라이드를 출력합니다. 이어서 매크로를 클릭해도 Space로 그 매크로를 다시
+  실행하지 않고 다음 슬라이드를 출력합니다.
+- 다음과 이전은 출력 중인 슬라이드 앞뒤의 타일로 이동합니다. 미리 보려고 다른
+  항목을 열어도 탐색은 출력 중인 항목 안에 머뭅니다. 출력 중인 슬라이드가 없으면
+  다음 동작은 슬라이드 패널에 열린 항목의 첫 타일을 출력합니다. 다음 항목 또는
+  이전 항목으로 다른 항목을 선택하면, 같은 슬라이드가 여전히 출력 중일 때 다음
+  동작으로 그 항목의 첫 타일을 출력합니다. 연속 격자를 사용할 때는 파란색 행이
+  해당 항목을 표시하는 동안에만 이렇게 동작하므로 파란색 행과 다음 동작의 대상이
+  일치합니다. 다른 슬라이드를 출력하면 이 선택을 지웁니다. 출력 중인 곡에서
+  타일을 클릭한 경우도 포함하며 두 번 부른 슬라이드는 별개의 슬라이드 두 개로
+  셉니다.
+- 멈춤이 기본값인 마지막 슬라이드에서: 멈춤을 사용하면 마지막 타일에서 다음
+  동작을 해도 아무 일도 일어나지 않습니다(ProPresenter 출처 없음, 10).
+  계속하려면 운영자가 다음 항목(다음 항목, Ctrl ↓)을 선택하고 →를 누릅니다. 다음
+  항목을 사용하면(환경설정 또는 진행 > 마지막 슬라이드에서 다음 항목으로 체크
+  항목, `show.atLastSlide`, 즉시 적용) 마지막 타일에서 다음 동작을 할 때 출력할
+  수 있는 다음 항목의 첫 타일을 그 항목의 테마로 출력하고 슬라이드 패널에서
+  엽니다. 다음 항목을 선택하고 →를 누르는 것과 같은 동작입니다. 구역 행과
+  슬라이드 없는 항목은 건너뛰며 마지막 항목에서 다음 동작은 아무 일도 하지
+  않습니다. 마지막 예배 순서 항목이 성경일 때 해당 항목의 끝에서 무대의 다음
+  텍스트는 비어 있습니다. →, Space, Page Down 등 다음 슬라이드를 뜻하는 모든
+  명령에 이 규칙을 적용합니다. 첫 타일에서 이전 동작은 아무 일도 하지
+  않습니다(제안). 출력 중인 빠른 성경 본문에는 "성경 본문"의 인접 절 규칙을
+  적용합니다.
+- 슬라이드 단축키는 이름표 이름과 관계없이 열린 항목의 슬라이드 중
+  `{songId, slideId}`에 해당하는 슬라이드를 출력합니다. 다시 눌러도 같은
+  슬라이드를 대상으로 합니다. 라이브러리에서 직접 출력할 때는 라이브러리에
+  저장된 슬라이드 구성을 사용합니다.
+- 출력 명령은 키를 누를 때 한 번만 실행하며, 키를 누르고 있을 때의 반복 입력은
+  무시합니다(10).
+- 텍스트 필드에 포커스가 있으면 이러한 키는 작동하지 않습니다(10의 포커스
+  우선순위 참조).
+
+### 연속 슬라이드 격자
+
+`show.continuousGrid`는 독립된 환경설정이며 기본값은 꺼짐입니다. 켜면 진행 격자
+하나에 예배의 모든 항목을 순서대로 표시합니다. 각 항목은 새 행에서 시작하며
+이름을 표시하는 띠에는 슬라이드 개수를 표시하지 않습니다. 구역 머리글은 예배
+순서 목록의 제목 서식을 사용합니다. 패널 머리글에는 출력 중인 항목과 그 항목
+안에서의 위치를 표시합니다. 출력 중인 슬라이드가 없으면 보이는 영역 맨 위의
+항목을 표시합니다. 슬라이드 번호는 예배 전체를 기준으로 유지합니다. 예배 순서
+항목을 선택하면 해당 띠까지 부드럽게 스크롤합니다. 띠가 보이는 영역 높이의
+1.5배보다 멀리 있으면 즉시 이동합니다. 예배 순서의 파란색 행은 출력 중인 항목을
+우선 표시합니다(11월 28일 결정). 출력 중인 슬라이드가 격자에 보이거나 격자가
+해당 슬라이드를 자동으로 표시하는 중(현 위치로가 꺼져 있는 동안)이면 그 항목을
+표시합니다. 운영자가 스크롤하여 출력 중인 슬라이드가 보이지 않으면 맨 위 항목을
+표시합니다. 클릭이나 다음 항목 또는 이전 항목으로 선택한 행은 해당 행까지
+스크롤하는 동안 유지합니다. 이후 운영자가 다시 스크롤하거나 다른 슬라이드를
+출력하면 선택을 갱신합니다. 다음 항목과 이전 항목(Ctrl ↓, Ctrl ↑)은 출력 중인
+항목을 기준으로 이동하므로 다음 항목은 항상 현재 출력 항목의 다음에 있는
+항목입니다(11월 28일 결정. 토요일 리허설에서 스크롤 이전에 선택한 행을 기준으로
+삼아 앞 항목이 출력된 사례를 반영했습니다). 아직 출력하지 않은 상태에서 같은
+키를 다시 누르면 방금 도달한 항목을 기준으로 이동합니다. 예배의 항목이 하나도
+출력되지 않는 경우에는 맨 위 항목이나 이동 중인 대상 항목을 기준으로 삼습니다.
+해당 항목까지 스크롤하는 방식은 같습니다. 격자는 키보드 포커스를 유지합니다.
+포커스가 있는 띠가 렌더링 범위를 벗어나면 페이지가 아니라 계속 그리는 띠로
+포커스를 옮깁니다. 다른 곳을 클릭하거나 Tab으로 이동하면 격자가 포커스를
+놓습니다. 타일을 클릭하면 해당 타일을 출력합니다. 연속 격자를 끄면 열린 항목만
+표시합니다. 격자는 운영자가 스크롤한 위치를 유지합니다. 출력 중인 타일이 보이는
+영역을 벗어나거나 키 조작으로 출력 중인 타일이 보이는 영역 아래쪽을 넘어갈 때만
+이동합니다. 항목을 넘는 경우도 같습니다. 키를 누른 뒤 운영자가 스크롤하면 직접
+지정한 위치를 우선합니다. 타일을 클릭해도 위치는 바뀌지 않습니다. 연속 격자를
+표시하는 동안 바닥글에 현 위치로를 둡니다. 누르면 출력 중인 타일을 읽는 위치까지
+부드럽게 이동합니다. 타일이 보이면 버튼은 비활성화합니다. 연속 격자 사용 여부에
+따라 마지막 슬라이드에서의 동작이 바뀌지는 않습니다.
+
+### 출력 중인 곡 편집
+
+예배 순서 항목이나 슬라이드에서 곡 편집을 선택하면 준비로 전환하고 해당
+슬라이드를 선택한 상태로 항목의 인라인 편집기를 엽니다. 라이브러리에서 곡을 열어
+둔 경우에는 해당 라이브러리 곡을 엽니다. 저장하지 않은 초안이 있으면 전환 전에
+확인하고, 취소하면 초안을 그대로 둡니다. 별도 곡 편집 창은 열지 않으며 편집기를
+열어도 슬라이드는 출력하지 않습니다.
+
+PowerPoint 슬라이드 쇼에서 표시 중인 슬라이드의 편집을 반영하는 것처럼, 준비에서
+출력 중인 슬라이드의 텍스트, 이름표 또는 배경을 바꾸면 모든 화면이 즉시
+갱신됩니다. 다음 슬라이드를 편집하면 무대의 다음 텍스트가 즉시 바뀝니다. 청중과
+방송에 그 슬라이드를 출력할 때는 바뀐 상태로 표시하며, 슬라이드 패널의 타일은
+편집 즉시 바뀝니다.
+
+텍스트를 바꾸거나 다른 슬라이드를 삽입해도 LIVE 테두리는 같은 원본 슬라이드를
+표시합니다. 출력 중인 슬라이드와 그 예배 순서 항목은 삭제하거나 잘라낼 수
+없습니다. 다른 슬라이드를 출력하거나 화면을 지울 때까지 삭제와 잘라내기를
+비활성화하고 "화면에 나가는 중입니다."를 표시합니다. 준비 중에 바꾼 경우를
+포함해 곡, 성경, 설교, 예식문의 슬라이드에 적용합니다.
+
+출처는 `ShowH`(슬라이드 격자, 항목 순서대로 배치한 타일 9개, 배경 선택),
+`Problems`(배경 파일 누락과 다시 연결), `SlideThumbnail` 및 `Slider` README,
+`Main`의 결정 "구성대로 진행"입니다.
+
+청중 화면의 슬라이드를 전환하는 동안 청중 미리보기의 캡션에 전환 중을 표시하고
+아래에 얇은 강조색 진행 표시줄을 채웁니다. 출력 중인 슬라이드의 썸네일에도 같은
+막대를 표시합니다. 전환이 끝나면 두 막대를 모두 지우고 새 슬라이드에서 다시
+시작합니다. 즉시 전환에서는 막대를 숨깁니다. 닦기에서는 실제로 재생하는 기간인
+0.83배를 사용합니다.
+
+## 미리보기 패널
+
+진행과 준비는 미리보기 제목, 화면 선택기, 그림 영역, 캡션 높이, 안쪽 여백을
+공유하는 패널 하나를 사용합니다. 창 크기별 기본 배정 공간은 패널 아래에 확보한
+공간까지 두 작업 공간에서 같으므로 작업 공간을 전환해도 패널 경계가 움직이지
+않습니다. 운영자가 조절한 패널 행 높이는 저장한 값을 사용합니다. 도구 모음과
+화면 설정을 비롯해 화면을 고르는 곳마다 청중 화면, 무대 화면, 방송 화면 순으로
+배치합니다. 같은 종류 안에서는 저장한 순서를 유지합니다. 출력 모니터링과 항목
+미리보기의 캡션 내용은 달라질 수 있지만 행을 추가하거나 그림 영역의 크기와
+위치를 바꾸지는 않습니다.
+
+배경 영상의 진행 선은 출력 미리보기 그림의 아래쪽 가장자리 위에 그립니다. 그림
+아래에 행을 따로 두지 않으므로 선을 표시하거나 숨겨도 패널 크기가 바뀌지
+않습니다. 그림과 캡션 사이에 장식용 막대를 두지 않습니다.
+
+ProPresenter의 기본 창은 오른쪽 위에 Preview 창 하나를 둡니다. 아래 화살표에서
+Audience 또는 Stage를 선택하면 해당 화면의 출력을 표시하고 그 옆에 지우기 버튼을
+둡니다(ProPresenter 7.5 사용자 가이드, pp. 24~25). 이 앱은 세 화면을 큰 그림
+하나와 작은 그림 두 개로 동시에 표시합니다(`ShowH`). 각각의 미리보기가 현재
+출력을 표시하는 동작은 ProPresenter와 같습니다.
+
+### 미리보기에 표시되는 내용
+
+- 미리보기는 해당 출력 창이 현재 그리는 모든 레이어를 보여 줍니다. 출력 중인
+  테마와 전환을 포함해 같은 렌더링 코드를 사용합니다(03, 12). ProPresenter의
+  Preview 창도 현재 출력을 표시합니다(가이드 p. 24).
+- 비정상 종료된 출력 창을 다시 시작하는 중이거나 재시작 한도에 걸려 있을 때는
+  출력 창과 미리보기 모두 해당 화면의 빈 그림을 그립니다(08). 출력 창에서
+  콘텐츠를 다시 그리기 시작하면 미리보기에도 다시 표시합니다.
+- 운영자가 출력을 끈 화면의 미리보기는 예외로 그림을 유지합니다("레이아웃 및
+  상태" 참조).
+- 미리보기는 출력 상태를 따릅니다. 슬라이드를 클릭하면 출력하므로(03) 미리보기도
+  동시에 바뀝니다. 슬라이드 패널에서 다른 예배 순서 항목을 열거나 성경 패널을
+  열기만 하면 실제로 무언가를 출력할 때까지 미리보기가 바뀌지 않습니다.
+  ProPresenter도 선택과 표시 사이에 단계를 두지 않습니다. 클릭하면 슬라이드를
+  표시하고 격자에서 출력 중인 슬라이드에 테두리를 그립니다(가이드 pp. 12, 70).
+- 다음 슬라이드를 별도 그림으로 표시하는 미리보기는 없습니다. 무대 화면과 그
+  미리보기처럼(12) 테마에 해당 화면의 다음 슬라이드 글 요소가 있을 때만
+  나타납니다. ProPresenter도 Next Slide를 무대 배치 객체로 다루며(가이드 p. 41),
+  기본 창에는 다음 슬라이드 미리보기가 없습니다(가이드 pp. 24~26).
+- 비움 상태이거나 테마에 특정 콘텐츠를 그릴 요소가 없으면 미리보기에도 해당
+  콘텐츠를 표시하지 않습니다(12). 그래픽이나 메시지는 보낸 화면에만 표시하며
+  출력과 미리보기에 똑같이 적용합니다.
+- 출력 중인 배경 영상 파일을 찾을 수 없으면 해당 미디어를 그리는 테마의 미리보기
+  프레임마다 일시 정지 표시와 "배경 영상 파일을 찾을 수 없어 정지 화면으로 표시
+  중" 도구 설명을 표시합니다(08). 배경이나 미디어 요소가 없거나 단색 배경으로
+  대신 그리면 표시하지 않습니다. 테마에서 해당 미디어를 그리는 경우 무대와 방송
+  화면에도 적용합니다.
+- 미리보기는 설정된 미리보기 속도로 그립니다. 기본값은 30 fps입니다(03).
+  디졸브가 출력보다 덜 부드러워 보일 수 있으나 표시하는 내용은 같습니다.
+
+- 배경 영상을 출력하는 동안 미리보기 위에 얇은 진행 선 하나를 그립니다. 캡션
+  서식으로 재생 위치("0:12")와 남은 원본 시간("-0:42")을 표시합니다. 반복 영상은
+  재생 길이 안에서 처음부터 되풀이하고, 반복하지 않는 영상은 끝 프레임을
+  유지합니다. 이미지나 지운 배경에는 선을 표시하지 않습니다. 재생 길이
+  메타데이터를 받기 전에는 진행률을 알 수 없는 선으로 위치를 나타내고 남은
+  시간은 생략합니다. 메인 프로세스는 미디어를 빠르게 바꿀 때도 기존 배경
+  타임라인을 초당 최대 한 번만 읽습니다. 렌더러는 표시할 초가 바뀔 때만 갱신하며
+  별도 시계 없이 받은 값을 보여 줍니다. 구성 요소를 해제하면 구독도 종료합니다.
+  재생 버튼과 재생 위치 이동 기능은 제공하지 않습니다(10월 31일 N2).
+
+### 미리보기에서 지워짐
+
+- 지우기 줄의 첫 버튼은 대기 화면이며 도구 설명은 대기 화면으로입니다. 출력 중인
+  항목의 슬라이드, 배경, 오버레이를 모든 화면에서 함께 없앱니다. 그래픽, 메시지,
+  오디오는 계속 실행됩니다. 각 화면에는 독립 레이어 뒤로 해당 화면의 대기 테마가
+  나타납니다(12). 지우기 되돌리기로 항목을 복원할 수 있습니다. 중지한 뒤에는
+  버튼이 밝게 눌린 상태로 유지되고 도구 설명이 항목 되돌리기로 바뀝니다. 다시
+  누르면 해당 항목의 내용만 복원하며, 독립 레이어의 현재 상태와 재생은 그대로
+  이어집니다. 누를 때마다 메인 프로세스의 현재 상태를 기준으로 반대로
+  전환합니다. 따라서 창이 첫 입력의 결과를 받기 전에 빠르게 두 번 눌러도 항목을
+  중지한 뒤 복원합니다. 다른 지우기 키처럼 새 콘텐츠를 출력하면 저장한 상태를
+  무효화합니다. 메뉴와 단축키 목록에는 대기 화면으로 표시하고 F1로 같은 동작을
+  실행합니다. 아이콘만 표시하는 좁은 줄에서도 대기 화면과 지우기 버튼 6개 사이에
+  `space-12` 간격을 둡니다(줄 간격 `space-4`와 버튼 뒤 `space-8`).
+
+- 지우기는 미리보기와 출력에서 해당 레이어를 동시에 즉시 없앱니다(03). 나머지
+  레이어는 유지됩니다. 예를 들어 가사(F3)를 지우면 청중 화면 미리보기에 배경만
+  나옵니다.
+- 가사, 모두, 검은 화면을 지운 뒤나 미디어 패널의 그림 또는 동영상이 슬라이드를
+  대체한 뒤에는 →와 ←가 전에 출력하던 슬라이드를 기준으로 움직입니다. →를 누르면
+  해당 항목의 첫 슬라이드로 돌아가지 않고 그다음 슬라이드를 표시합니다. 먼저
+  다른 항목을 열었다면 →가 그 항목의 첫 슬라이드를 출력합니다. 대기 화면으로
+  전환해 출력 중인 항목을 내린 뒤에는 →가 열린 항목을 처음부터 시작합니다.
+- 화면의 모든 레이어가 지워지면 미리보기에 빈 그림이 표시됩니다. 즉, 청중 화면
+  및 무대 화면의 경우 검정색(`output-black`), 방송 화면의 경우 녹색입니다. 무대
+  화면은 시계, 타이머 및 무대 메시지(03, "지우기 버튼 및 단축키") 등 명확한
+  터치가 없는 요소를 유지합니다.
+- 선택인 되돌리기 버튼은 지워진 레이어를 미리보기와 출력으로 다시
+  가져옵니다(03). Ctrl Z는 지워진 레이어를 다시 가져오지 않습니다.
+- 지우기 버튼은 지워야 할 항목이 있는 레이어를 표시합니다(`ClearButton` README).
+  레이어에 콘텐츠가 있으면 ProPresenter는 지우기 버튼을 빨간색으로
+  바꿉니다(가이드 페이지 25). 빨간색은 출력(디자인 시스템 README)에만 해당되므로
+  이 앱에서는 밝기를 표시합니다.
+
+### 레이아웃 및 상태
+
+- 미리보기 헤더의 오른쪽 끝에 청중, 무대, 방송 및 전체 중 하나를 선택할 수
+  있습니다. 화면에는 해당 화면만 표시되고 전체는 하나의 큰 그림과 그 아래에 다른
+  두 개의 작은 그림을 표시합니다. 선택하지 않으면 출력 명령이 전송되지 않습니다.
+- 패널에는 세 개의 화면 중 하나가 크고 나머지 두 개는 작은 화면이 표시됩니다.
+  작은 것들은 항상 큰 것 없이 청중 화면, 무대 화면, 방송 화면 순서로 있습니다.
+  ProPresenter는 한 번에 하나의 화면을 표시합니다. 작은 미리보기는 여러 화면에
+  대한 이 앱의 추가 항목입니다(제품 로그, 2026-10-24).
+- 작은 미리보기를 클릭하면 미리보기가 커지고 전환 없이 큰 미리보기가 작은 행으로
+  이동됩니다. 큰 미리보기는 클릭할 수 없습니다. 앱은 어떤 화면이 컸는지
+  기억합니다.
+- 큰 미리보기는 패널 16:9만큼 넓습니다. 작은 행에 비해 열이 너무 짧은 경우 작은
+  행이 먼저 표시되고 대신 패널 헤더에 화면 선택기(3개 이름)가 표시됩니다. 그
+  후에야 큰 미리보기가 축소되므로 진행 도구 패널은 240 px를 유지하고 1920 x 1080
+  또는 1280 x 720에서는 아무것도 스크롤되지 않습니다. 준비의 미리보기도 동일한
+  규칙을 따릅니다.
+- 큰 미리보기 아래 캡션에는 화면명, 대상(모니터 2, 캡처용 창)이 표시됩니다. 테마
+  이름이 도구 모음 버튼(11)에 표시되므로 스타일이나 레이아웃 이름이 표시되지
+  않습니다.
+- 출력이 꺼진 화면은 그림을 유지하고 실시간 상태를 계속 따르므로 운영자는 출력이
+  다시 켜질 때 무엇이 나오는지 확인합니다(03, `PreviewFrame` README). 그 이름은
+  희미합니다.
+- 손실된 모니터가 있는 화면 또는 다시 시작 제한 상태에 있는 출력 창에는 주황색
+  윤곽선(08)이 있습니다. 도구 설명에 이유가 나와 있습니다.
+- 파일이 없어 정지된 배경은 08 표시와 함께 출력과 동일한 정지 프레임을
+  표시합니다.
+- 방송 화면 프레임의 배경은 녹색입니다.
+
+출처: `ShowH`, `PreviewFrame` README, `Problems`, ProPresenter 7.5 사용자
+가이드(10의 S4: 미리보기 창 pp. 24~26, 격자 보기 p. 12, 슬라이드 트리거 p. 70,
+무대 배치 개체 p. 41).
+
+## 지우기 버튼 줄
+
+모두, 가사, 미디어, 그래픽, 오디오, 메시지 순으로 버튼을 둡니다. 되돌릴 수 있는
+지우기가 있으면 줄 끝에 구분선과 되돌리기를 붙입니다. 복원할 내용이 없으면
+되돌리기를 숨깁니다. 지우기 동작은 03을 따릅니다. Ctrl Z로는 지우기를 되돌리지
+않습니다.
 
 ## 진행 도구
 
-The tabs are 메시지, 타이머, 오디오 (Audio), 그래픽, and 매크로, in that order.
-There is no 무대 tab: its 타이머 row heads the 타이머 tab and its stage message
-heads the 메시지 tab. A remembered tab the app no longer has opens 메시지. Fit
-complete tab labels to the actual panel width; keep the selected tab visible and
-put the remaining tabs in 더 보기 (B21). Per-screen output state belongs in the
-previews, whole-layer take-down in the 지우기 row, and per-item controls in the
-owning tool tab (October 31 B16).
+탭 순서는 메시지, 타이머, 오디오, 그래픽, 매크로입니다. 무대 탭을 따로 두지
+않습니다. 무대 화면용 타이머 행은 타이머 탭 위쪽에, 무대 메시지는 메시지 탭
+위쪽에 둡니다. 마지막에 열어 둔 탭이 앱에서 사라졌으면 메시지 탭을 엽니다. 탭
+이름은 글자를 자르지 않고 실제 패널 너비에 맞춰 배치합니다. 선택한 탭을 계속
+표시하고 들어가지 않는 탭은 더 보기로 옮깁니다(B21). 화면별 출력 상태는
+미리보기, 레이어 전체를 내리는 동작은 지우기 버튼 줄, 개별 항목 컨트롤은 그
+항목의 도구 탭에 둡니다(10월 31일 B16).
 
-A button that turns something on and off (재생 or 일시 정지, a 타이머's 시작 or
-일시 정지, a 그래픽 tile, and the 그래픽 and 타이머 items of 빠른 실행) asks
-main to turn it the other way from where main has it, not from what the button
-showed, so quick presses each count: a double click on a 그래픽 puts it on and
-takes it off again.
+재생과 일시 정지, 타이머의 시작과 일시 정지, 그래픽 타일, 빠른 실행의 그래픽과
+타이머 항목은 모두 토글입니다. 버튼이 표시하는 상태 대신 메인 프로세스가 가진
+실제 상태를 기준으로 반대로 바꾸도록 요청하므로 빠르게 눌러도 입력마다
+작동합니다. 그래픽을 두 번 클릭하면 켜졌다가 다시 꺼집니다.
 
-At the panel's 240px minimum, every tool tab fits its allocated body or scrolls
-inside it. Headers stay visible, and all fields and actions, including 메시지's
-표시 시간 and 보내기, remain fully reachable. Tab content never enlarges its
-panel past the resizable border or disappears below that border.
+패널의 최소 높이인 240px에서도 모든 도구 탭은 배정된 본문에 들어가거나 본문
+안에서 스크롤합니다. 머리글을 계속 표시하고 메시지의 표시 시간과 보내기를 포함한
+모든 필드와 동작에 접근할 수 있도록 합니다. 탭 콘텐츠가 크기 조절 경계 너머로
+패널을 늘리거나 그 경계 아래에 가려지지 않습니다.
 
-### 오디오 (Audio)
+### 오디오
 
-- Top: the audio playlist select (for example 예배 전 음악, pre-service music),
-  the track count ("5곡", 5 tracks), and 반복 (repeat, a toggle that loops the
-  playlist).
-- Middle: the track list (number, title, duration). The playing track shows a
-  sound wave icon instead of its number. Clicking a row plays that track at once
-  (proposal).
-- Bottom: the playing track name and position ("1:24 / 3:42"), a playback bar
-  (view only), 이전 (previous), 재생 (play) or 일시 정지 (pause), 다음 (next),
-  페이드 아웃 (fade out), and a volume slider.
-- When a track ends, the next one plays. When the last track ends, the list
-  starts over if 반복 is on, and stops otherwise (proposal).
-- A track whose file is missing (08) can't be clicked, and it is skipped: when
-  the track before it ends, on 다음 and 이전, and when the list starts from its
-  first track. The list stops when no track can play. No notification card
-  opens.
-- A track is identified by its audio playlist and its position in that playlist,
-  so the same file can appear twice in one playlist (proposal).
-- A 매크로's 오디오 action plays one media ID on its own, outside any playlist
-  (07). That track is identified by its media ID alone. It plays once and stops
-  at its end; 반복 doesn't apply. 이전 starts it again from the beginning, 다음
-  stops it, and 일시 정지 and 재생 work as for a playlist track. The bottom of
-  the tab shows its name and position, and no row of the track list is marked
-  (proposal). A 매크로's 오디오 재생목록 action plays that playlist from its
-  first track, as a playlist track.
-- 이전 (previous) plays the track before the current one; on the first track it
-  starts that track again. 다음 (next) plays the next track; on the last track
-  it starts the first track if 반복 is on, and stops otherwise (proposal).
-- 일시 정지 (pause) keeps the position, and 재생 (play) resumes from it. 재생
-  with nothing paused plays the first track of the selected playlist (proposal).
-- 반복 is saved with the playlist (`audioPlaylists[].loop`, 02).
-- 페이드 아웃 lowers the sound over 3 seconds and then stops (proposal).
-- Volume changes live while the operator drags. It applies only to the audio
-  layer. Background videos are always muted. The range is 0 to 100, it starts at
-  100 at launch, and it isn't saved: it's part of the output state (proposal).
-- Sound plays on the Windows default output device (proposal).
-- The audio clear (F6) stops playback (see 03).
+- 위에는 오디오 재생목록 선택기(예: 예배 전 음악), 트랙 수("5곡"), 재생목록을
+  반복하는 반복 버튼을 표시합니다.
+- 가운데에는 번호, 제목, 길이를 담은 트랙 목록을 표시합니다. 재생 중인 트랙은
+  번호 대신 음파 아이콘을 표시합니다. 행을 클릭하면 해당 트랙을 즉시
+  재생합니다(제안).
+- 아래에는 재생 중인 트랙 이름과 위치("1:24 / 3:42"), 보기 전용 재생 막대, 이전,
+  재생 또는 일시 정지, 다음, 페이드 아웃, 볼륨 슬라이더를 표시합니다.
+- 트랙이 끝나면 다음 트랙을 재생합니다. 마지막 트랙이 끝날 때 반복이 켜져 있으면
+  목록의 첫 트랙으로 돌아가고, 꺼져 있으면 재생을 멈춥니다(제안).
+- 파일을 찾을 수 없는 트랙은 클릭할 수 없습니다(08). 트랙 재생이 끝났을 때,
+  이전이나 다음을 눌렀을 때, 목록을 첫 트랙부터 시작할 때 해당 트랙을
+  건너뜁니다. 재생할 수 있는 트랙이 없으면 목록을 멈추며 알림 카드를 띄우지
+  않습니다.
+- 트랙은 오디오 재생목록과 그 안의 위치로 식별합니다. 같은 파일이 한 재생목록에
+  두 번 들어갈 수 있습니다(제안).
+- 매크로의 오디오 동작은 재생목록 밖에서 미디어 ID 하나를 직접 재생합니다(07).
+  이 트랙은 미디어 ID로만 식별합니다. 끝까지 한 번 재생하고 멈추며 반복 설정은
+  적용하지 않습니다. 이전은 처음부터 다시 재생하고 다음은 재생을 멈춥니다. 일시
+  정지와 재생은 재생목록의 트랙과 같은 방식으로 동작합니다. 탭 아래에 트랙
+  이름과 위치를 표시하며 트랙 목록의 행에는 표시하지 않습니다(제안). 매크로의
+  오디오 재생목록 동작은 지정한 재생목록의 첫 트랙부터 재생합니다.
+- 이전은 앞 트랙을 재생하며 첫 트랙에서는 그 트랙을 다시 시작합니다. 다음은 뒤
+  트랙을 재생하며 마지막 트랙에서는 반복을 켰으면 첫 트랙을 재생하고 껐으면
+  멈춥니다(제안).
+- 일시 정지는 현재 위치를 유지하며 재생을 누르면 그 위치부터 이어갑니다. 일시
+  정지한 트랙이 없을 때 재생을 누르면 선택한 재생목록의 첫 트랙을
+  재생합니다(제안).
+- 반복 상태는 재생목록에 저장합니다(`audioPlaylists[].loop`, 02).
+- 페이드 아웃은 3초에 걸쳐 소리를 줄인 뒤 재생을 멈춥니다(제안).
+- 볼륨 슬라이더를 끌면 즉시 소리 크기가 바뀝니다. 오디오 레이어에만 적용하며
+  배경 영상은 항상 음소거합니다. 범위는 0~100이며 앱을 실행하면 100으로
+  시작합니다. 값을 저장하지 않으며 출력 상태의 일부로 관리합니다(제안).
+- Windows의 기본 출력 장치에서 오디오를 재생합니다(제안).
+- 오디오 지우기(F6)는 재생을 멈춥니다(03 참조).
 
-### 무대 화면 controls (in 타이머 and 메시지)
+### 무대 화면 컨트롤(타이머 및 메시지)
 
-- 타이머 row, at the top of the 타이머 tab under 무대 화면: the 타이머 to show
-  in the 타이머 element of the 무대 화면's 테마 (the board shows "시계 11:24")
-  (proposal). The choice belongs to the current output: a 테마 change keeps it,
-  it isn't saved, and deleting that 타이머 clears it.
-- Stage message, at the top of the 메시지 tab under 무대 메시지: a text field, a
-  LIVE badge while the message is on, 지우기 (take down), and 보내기 (send).
-  보내기 or Enter sends the text to the 무대 화면 (Enter is a proposal). A new
-  message replaces the previous one.
+- 타이머 탭 맨 위의 무대 화면 아래에서 무대 화면 테마의 타이머 요소에 표시할
+  타이머를 고릅니다(보드의 "시계 11:24", 제안). 선택은 현재 출력 상태에
+  속합니다. 테마를 바꿔도 선택은 유지하지만 저장하지 않으며, 타이머를 삭제하면
+  선택을 지웁니다.
+- 메시지 탭 맨 위의 무대 메시지에 텍스트 필드, 메시지를 표시 중일 때의 LIVE
+  배지, 지우기, 보내기가 있습니다. 보내기 또는 Enter로 무대 화면에 텍스트를
+  보냅니다(Enter는 제안). 새 메시지를 보내면 이전 메시지를 교체합니다.
 
 ### 타이머
 
-- Each timer has its own ID, configuration and running state. Starting, stopping
-  or resetting one timer never changes another. 빠른 실행, the timer tab, 그래픽
-  tokens and the stage timer picker refer to that same timer by ID; the operator
-  sees its name.
-- One row per 타이머: an icon, the name and kind ("10:30까지" until 10:30,
-  "35분" 35 minutes, "경과" elapsed, "시계" clock), a large value, 시작 (start)
-  or 일시 정지 (pause), and 처음으로 (reset). The clock has no buttons.
-- Behavior by kind:
-  - Every kind but the clock starts with 시작 and pauses with 일시 정지; the
-    button switches between the two (follows ProPresenter 7, whose Start button
-    toggles between Start and Stop: Renewed Vision support article 360050782494
-    on ProPresenter 7 timers).
-  - 처음으로 stops the 타이머 and returns it to its settings (follows
-    ProPresenter 7, where Reset returns the timer to its settings: same
-    article).
-  - Fixed duration (`countdown`): counts down from the duration while it runs.
-  - Until a date and time (`countdownTo`): the operator chooses a calendar date
-    and a local 24-hour time. While running, it counts toward that fixed target,
-    including tomorrow or a later date. Starting it does not replace the target
-    date with the start date.
-  - Both countdown kinds have 0 지나면: 계속 or 정지. 계속 counts below zero
-    with a leading "-". 정지 stops at zero, holds zero and clears the running
-    state. Starting a finished fixed-duration countdown starts again from its
-    full duration; 처음으로 restores its configured value without starting.
-    Existing records without the option keep 계속, the current default (10).
-    This replaces the earlier always-overrun rule (following ProPresenter's
-    Overrun option).
-  - Elapsed (`elapsed`): counts up from a nonnegative start value, like a
-    stopwatch. The operator enters the start value as a duration. A stopped
-    timer starts at that value; pausing holds it and resuming continues from the
-    held value. 처음으로 returns to the configured start value. Changing the
-    wall clock does not change the counted duration (following ProPresenter's
-    Elapsed Time).
-  - Before it starts, `countdownTo` shows its value as of the moment it is
-    drawn, without counting, so a row is never blank; a paused one keeps the
-    value it had when it paused (the article doesn't say what these timers show
-    before they start).
-  - Clock (`clock`): the current time as 24-hour "HH:mm:ss". It has no buttons
-    (a format choice is later work).
-- Fixed-duration countdown and elapsed duration count on main's monotonic clock:
-  the time it has counted never goes down, even when the computer's clock is
-  corrected.
-- `countdownTo` shows the time to the set time by the wall clock, including
-  after a correction of the computer's clock, so a "10:30까지" countdown reaches
-  0 when the clock in the room reads 10:30.
-- Dated `countdownTo` timers retain their configured date across midnight. A
-  `countdownTo` record with no date retains the start-day anchor, including
-  while paused. The editor adds an explicit date when the operator edits an
-  undated countdown-to. Pausing holds the shown value; resuming a date/time
-  target reads the current wall clock against that target.
-- Values under an hour show as "minutes:seconds", and longer values as
-  "hours:minutes:seconds" (proposal).
-- 타이머 keep running regardless of clears. They show in 그래픽 text and in the
-  타이머 element of a 테마.
-- Adding a timer from 빠른 실행 creates a new fixed-duration countdown after
-  asking for minutes and seconds. Its initial name is 타이머 1, 타이머 2, and so
-  on, using an unused number. The row's 이름 바꾸기 changes that timer's name
-  too, so the 무대 tab shows the renamed timer. That picker continues selecting
-  the existing timer; it does not create one.
-- The quick row is a start/reset control for its timer's kind. A stopped
-  duration countdown starts at its duration; a date/time countdown starts toward
-  its target; an elapsed timer starts at its start value. A paused timer
-  resumes. Clicking a running timer resets it to its configured stopped value.
-  The quick row does not pause. The separate timer-tab pause and 처음으로
-  controls above remain available.
-- No board shows where to add or edit a 타이머. The app has a plus button at the
-  right end of the tab row and a right-click menu on each row (수정…, 복제, 이름
-  바꾸기, 삭제). 수정… opens 타이머 수정 with the saved kind and values; 저장
-  keeps the timer's id and name, so every use (빠른 실행, 매크로, 무대 화면,
-  테마 elements) stays linked, and a kind change is allowed. A 빠른 실행 row of
-  a 타이머 has the same 수정… for the timer it refers to (decided November 3). A
-  new timer opens at 5분 (our own default; ProPresenter's timer article names
-  none) and a new 경과 timer at 0.
-- Editing a 타이머 (duration, target time or date, start value, 0 지나면, kind)
-  while it runs or is paused never moves that count: the run keeps the
-  definition it started with. The edit applies after 처음으로, and when a
-  finished 정지 countdown starts again.
-- Removing a timer definition releases its running or paused state immediately
-  and frees its live-timer slot. The stage picker clears a removed selection;
-  other timer runs remain unchanged.
-- Deleting a definition also removes known quick timer rows linked to that ID in
-  the same edit. Unrelated rows, unknown fields and prop text are preserved.
-  Prop tokens for a missing timer render empty, as before. The edit requires
-  writable timer settings and, when linked rows must change, writable quick
-  settings. A refused edit removes nothing.
-- Renaming in the timer tab updates that timer and the names of its linked quick
-  rows together. It preserves the ID, configuration, current run and stage/prop
-  references. A standalone timer can be renamed without a quick row.
-- The timer editor offers countdown duration, countdown date/time, elapsed start
-  duration and clock. Countdown editors include 0 지나면. Invalid dates, times
-  or durations use an error ring and tooltip and block saving.
+- 각 타이머에는 고유한 ID, 구성 및 실행 상태가 있습니다. 하나의 타이머를 시작,
+  중지 또는 재설정해도 다른 타이머는 변경되지 않습니다. 빠른 실행, 타이머 탭,
+  그래픽 토큰 및 스테이지 타이머 선택기는 ID로 동일한 타이머를 참조합니다.
+  운영자에 이름이 표시됩니다.
+- 타이머당 한 행: 아이콘, 이름 및 종류(10:30까지 "10:30까지", "35분" 35 분,
+  "경과" 경과, "시계" 시계), 큰 값, 시작(시작) 또는 일시 정지 (일시 중지) 및
+  처음으로 (재설정). 시계에는 버튼이 없습니다.
+- 종류별 행동:
+  - 시계를 제외한 모든 종류는 시작로 시작하고 일시 정지로 일시 중지됩니다.
+    버튼은 둘 사이를 전환합니다(시작 버튼이 시작과 중지 사이를 전환하는
+    ProPresenter 7를 따릅니다: ProPresenter 7 타이머의 Renewed Vision 지원 기사
+    360050782494).
+  - 처음으로는 타이머를 중지하고 설정으로 되돌립니다(ProPresenter 7를 따르며
+    Reset은 타이머를 해당 설정으로 되돌립니다: 동일한 문서).
+  - 고정 지속 시간(`countdown`): 실행되는 동안 지속 시간부터 카운트다운됩니다.
+  - 날짜 및 시간(`countdownTo`)까지: 운영자는 달력 날짜와 현지 24 시간 시간을
+    선택합니다. 달리는 동안 내일이나 이후 날짜를 포함하여 고정된 목표에
+    포함됩니다. 시작하면 목표 날짜가 시작 날짜로 바뀌지 않습니다.
+  - 두 카운트다운 종류 모두 0 지나면: 계속 또는 정지를 갖습니다. 계속는 앞에
+    "-"가 붙어 0 미만으로 계산됩니다. 정지는 0에서 멈추고 0을 유지하며 실행
+    상태를 지웁니다. 완료된 고정 기간 카운트다운을 시작하면 전체 기간부터 다시
+    시작됩니다. 처음으로는 시작하지 않고 구성된 값을 복원합니다. 옵션이 없는
+    기존 레코드는 현재 기본값(10)인 계속를 유지합니다. 이는 이전의 항상 오버런
+    규칙(ProPresenter의 오버런 옵션에 따름)을 대체합니다.
+  - 경과(`elapsed`): 스톱워치처럼 음수가 아닌 시작 값부터 카운트업합니다.
+    운영자는 시작 값을 기간으로 입력합니다. 중지된 타이머는 해당 값에서
+    시작됩니다. 일시 중지하면 해당 값이 유지되고 다시 시작하면 유지된 값에서
+    계속됩니다. 처음으로는 구성된 시작 값으로 돌아갑니다. 벽시계를 변경해도
+    계산된 지속 시간(ProPresenter의 경과 시간에 따라)은 변경되지 않습니다.
+  - 시작하기 전에 `countdownTo`는 그려지는 순간의 값을 계산하지 않고 표시하므로
+    행은 결코 비어 있지 않습니다. 일시 중지된 타이머는 일시 중지되었을 때의 값을
+    유지합니다(이 타이머가 시작되기 전에 표시되는 내용은 기사에 나와 있지
+    않습니다).
+  - 시계(`clock`): 24-시간 "HH:mm:ss" 형식의 현재 시간입니다. 버튼이
+    없습니다(형식 선택은 나중에 작업).
+- 고정 기간 카운트다운 및 경과 기간은 메인의 단조 시계에서 계산됩니다. 계산된
+  시간은 컴퓨터 시계가 수정되는 경우에도 결코 줄어들지 않습니다.
+- `countdownTo`는 컴퓨터 시계 수정 후를 포함하여 벽시계로 설정된 시간까지의
+  시간을 표시하므로 방의 시계가 10:30를 읽으면 "10:30까지" 카운트다운이 0에
+  도달합니다.
+- 날짜가 지정된 `countdownTo` 타이머는 자정 이후에도 구성된 날짜를 유지합니다.
+  날짜가 없는 `countdownTo` 레코드는 일시 중지된 동안을 포함하여 시작일 앵커를
+  유지합니다. 운영자가 날짜가 지정되지 않은 카운트다운을 편집할 때 편집기는
+  명시적인 날짜를 추가합니다. 일시 중지하면 표시된 값이 유지됩니다. 날짜/시간
+  목표를 재개하면 해당 목표에 대해 현재 벽시계를 읽습니다.
+- 1시간 미만의 값은 '분:초'로 표시되고, 더 긴 값은 '시:분:초'(제안)로
+  표시됩니다.
+- 타이머는 클리어와 관계없이 계속 실행됩니다. 그래픽 텍스트와 테마의 타이머
+  요소에 표시됩니다.
+- 빠른 실행에서 타이머를 추가하면 분과 초를 요청한 후 새로운 고정 기간
+  카운트다운이 생성됩니다. 초기 이름은 사용되지 않은 번호를 사용하여 타이머 1,
+  타이머 2 등입니다. 행의 이름 바꾸기는 해당 타이머의 이름도 변경하므로 무대
+  탭에는 이름이 바뀐 타이머가 표시됩니다. 해당 선택기는 기존 타이머를 계속
+  선택합니다. 이는 하나를 생성하지 않습니다.
+- 빠른 행은 타이머 종류에 대한 시작/재설정 제어입니다. 중지된 기간 카운트다운은
+  해당 기간에 시작됩니다. 날짜/시간 카운트다운이 목표를 향해 시작됩니다. 경과된
+  타이머는 시작 값에서 시작됩니다. 일시중지된 타이머가 다시 시작됩니다. 실행
+  중인 타이머를 클릭하면 구성된 중지 값으로 재설정됩니다. 빠른 행은 일시
+  중지되지 않습니다. 위의 별도 타이머 탭 일시 중지 및 처음으로 컨트롤은 계속
+  사용할 수 있습니다.
+- 타이머를 추가하거나 편집할 위치를 표시하는 보드가 없습니다. 앱에는 탭 행의
+  오른쪽 끝에 더하기 버튼이 있고 각 행에 오른쪽 클릭 메뉴가 있습니다(수정…,
+  복제, 이름 바꾸기, 삭제). 수정… 저장된 종류와 값으로 타이머 수정를 엽니다.
+  저장은 타이머의 ID와 이름을 유지하므로 모든 사용(빠른 실행, 매크로, 무대 화면,
+  테마 요소)은 연결된 상태로 유지되며 종류 변경이 허용됩니다. 타이머의 빠른 실행
+  행은 참조하는 타이머에 같은 수정를 갖습니다(11월 3로 결정됨). 새로운 타이머는
+  5분(우리 고유의 기본값, ProPresenter의 타이머 기사 이름은 없음)에서 열리고
+  새로운 경과 타이머는 0에서 열립니다.
+- 실행 중이거나 일시 중지된 동안 타이머(기간, 대상 시간 또는 날짜, 시작 값, 0
+  지나면, 종류)를 편집하면 해당 개수가 절대 이동되지 않습니다. 실행은 시작된
+  정의를 유지합니다. 편집 내용은 처음으로 이후에 적용되며 완료된 정지
+  카운트다운이 다시 시작될 때 적용됩니다.
+- 타이머 정의를 제거하면 실행 중 또는 일시 중지 상태가 즉시 해제되고 라이브
+  타이머 슬롯이 해제됩니다. 스테이지 선택기는 제거된 선택 항목을 지웁니다. 다른
+  타이머 실행은 변경되지 않습니다.
+- 정의를 삭제하면 동일한 편집에서 해당 ID에 연결된 알려진 빠른 타이머 행도
+  제거됩니다. 관련되지 않은 행, 알 수 없는 필드 및 그래픽 텍스트는 보존됩니다.
+  누락된 타이머에 대한 그래픽 토큰은 이전과 같이 비어 있게 렌더링됩니다.
+  편집하려면 쓰기 가능한 타이머 설정이 필요하며, 연결된 행을 변경해야 하는 경우
+  쓰기 가능한 빠른 설정이 필요합니다. 거부된 편집은 아무것도 제거하지 않습니다.
+- 타이머 탭에서 이름을 바꾸면 해당 타이머와 연결된 빠른 행의 이름이 함께
+  업데이트됩니다. ID, 구성, 현재 실행 및 스테이지/그래픽 참조를 유지합니다.
+  독립형 타이머는 빠른 행 없이 이름을 바꿀 수 있습니다.
+- 타이머 편집기는 카운트다운 기간, 카운트다운 날짜/시간, 경과된 시작 기간 및
+  시계를 제공합니다. 카운트다운 편집기에는 0 지나면가 포함됩니다. 유효하지 않은
+  날짜, 시간 또는 기간은 오류 링과 도구 설명 및 블록 저장을 사용합니다.
 
-Source for Overrun and elapsed start-value behavior:
+오버런 및 경과된 시작 값 동작의 소스:
 [Setting up Timers in ProPresenter 7](https://support.renewedvision.com/hc/en-us/articles/360050782494-Setting-up-Timers-in-ProPresenter-7).
-Explicit calendar-date selection is decided. See qa-12 rows T03, T07 and T09.
+명시적인 달력 날짜 선택이 결정됩니다. qa-12 행 T03, T07 및 T09을 참조합니다.
 
 ### 메시지
 
-- The template list: icon, name, and the sentence with its blanks shown as
-  chips. Choosing a template shows one field per blank below it (the board shows
-  "차량 번호" with "12가 3456").
-- 보낼 화면 (send to): chips for 모든 화면 (all screens), 청중 화면, 무대, and
-  방송 화면, each a toggle. Turning on 모든 화면 turns the others off, and
-  turning on any other turns 모든 화면 off (proposal).
-- 표시 시간 (display time): 계속 (until cleared), 30초, 1분, 2분.
-- Choosing a template sets the chips and the display time from the template's
-  defaults (`targets`, `duration`, 02). Changes in the tab apply to that send
-  only and don't change the template (proposal).
-- Both defaults are optional in the file. A template without `targets` starts
-  with 모든 화면 on, and one without `duration` starts with 계속, the same as
-  `null` (proposal). A 메시지 sent from such a template uses those values, so a
-  valid template always gives the same controls and the same send command.
-- 모든 화면 sends to every screen at the moment of sending (proposal).
-- Below, a preview of the finished sentence and 보내기 (send). If a blank is
-  empty or no screen is chosen, 보내기 is unavailable, with the reason in a
-  tooltip (proposal).
-- Sending puts the 메시지 on the 메시지 layer of the target screens and replaces
-  the previous 메시지 on those screens (see 03). When the display time ends, it
-  comes down by itself.
-- The 메시지 tab lists each active sent message independently of the selected
-  template, with its text, time left (for example "0:42") when timed, and its
-  own 지우기. Expired messages leave the list. 지우기 takes only that message
-  down from every target screen through `overlay.clear` with `message` and
-  `messageId`, preserving the existing last-clear undo. Legacy single-item
-  layers with older IDs use the existing whole-message clear; invalid IDs in a
-  multi-item layer do nothing. Missing targets preserve the previous undo. Only
-  the removed message's remaining lifetime pauses until undo; other messages
-  retain their deadlines. Batched clears share one undo entry, and a following
-  whole-message clear pauses every restored message's lifetime.
-- No board shows where to add or edit templates (open question). Version 1 uses
-  a plus button at the right end of the tab row and a right-click menu (edit,
-  delete) to set the name and sentence (proposal).
+- 템플릿 목록: 아이콘, 이름, 칩으로 표시된 공백이 있는 문장. 템플릿을 선택하면
+  그 아래에 공백당 하나의 필드가 표시됩니다(보드에는 "12가 3456"와 함께 "차량
+  번호"가 표시됨).
+- 보낼 화면(보내기): 모든 화면(모든 화면), 청중 화면, 무대 및 방송 화면용 칩,
+  각각 토글입니다. 모든 화면을 켜면 다른 것은 꺼지고, 다른 것을 켜면 모든 화면이
+  꺼집니다(제안).
+- 표시 시간(표시 시간): 계속(삭제될 때까지), 30초, 1분, 2분.
+- 템플릿을 선택하면 템플릿의 기본값(`targets`, `duration`, 02)에서 칩과 표시
+  시간이 설정됩니다. 탭의 변경 사항은 해당 전송에만 적용되며 템플릿(제안)은
+  변경되지 않습니다.
+- 두 기본값은 모두 파일에서 선택입니다. `targets`가 없는 템플릿은 모든 화면이
+  켜진 상태로 시작되고, `duration`가 없는 템플릿은 `null`(제안)과 마찬가지로
+  계속로 시작됩니다. 이러한 템플릿에서 전송된 메시지는 해당 값을 사용하므로
+  유효한 템플릿은 항상 동일한 제어 및 동일한 전송 명령을 제공합니다.
+- 모든 화면은 전송(제안)과 동시에 모든 화면에 전송합니다.
+- 아래는 완성된 문장과 보내기(보내기)의 미리보기입니다. 공백이 비어 있거나
+  화면을 선택하지 않은 경우 보내기를 사용할 수 없으며 그 이유는 도구
+  설명(제안)에 나와 있습니다.
+- 전송하면 대상 화면의 메시지 레이어에 메시지가 배치되고 해당 화면의 이전
+  메시지가 대체됩니다(03 참조). 표시시간이 끝나면 저절로 내려옵니다.
+- 메시지 탭에는 선택된 템플릿과 별도로 전송된 각 활성 메시지가 해당 텍스트, 시간
+  초과 시 남은 시간(예: "0:42") 및 자체 지우기와 함께 나열됩니다. 만료된
+  메시지는 목록에서 제외됩니다. 지우기는 `message` 및 `messageId`를 사용하여
+  `overlay.clear`를 통해 모든 대상 화면에서 해당 메시지만 가져오고 기존 마지막
+  지우기 실행 취소를 유지합니다. 이전 ID가 있는 레거시 단일 항목 레이어는 기존
+  전체 메시지 지우기를 사용합니다. 다중 항목 레이어의 유효하지 않은 ID는 아무
+  작업도 수행하지 않습니다. 누락된 대상은 이전 실행 취소를 유지합니다. 제거된
+  메시지의 남은 수명만 실행 취소될 때까지 일시 중지됩니다. 다른 메시지에는
+  마감일이 유지됩니다. 일괄 지우기는 하나의 실행 취소 항목을 공유하고 다음 전체
+  메시지 지우기는 복원된 모든 메시지의 수명을 일시 중지합니다.
+- 템플릿을 추가하거나 편집할 위치를 표시하는 보드가 없습니다(미결 사항). 버전
+  1은 탭 행 오른쪽 끝에 있는 플러스 버튼과 오른쪽 클릭 메뉴(편집, 삭제)를
+  사용하여 이름과 문장(제안)을 설정합니다.
 
 ### 그래픽
 
-- A grid of 그래픽 tiles: the 그래픽's picture, name, and target screen name. A
-  그래픽 that is on has a red ring.
-- Clicking a tile turns it on. Clicking again turns it off (proposal). Several
-  그래픽 can be on at the same time.
-- The 그래픽 clear (F5) turns every 그래픽 off.
-- No board shows where to create or edit a 그래픽 (open question). Version 1 has
-  a plus button at the right end of the tab row and a right-click menu to set
-  the name, content (image or text), and target screens (proposal).
+- 그래픽 타일 격자: 그래픽의 사진, 이름 및 대상 화면 이름. 켜져 있는 그래픽에는
+  빨간색 링이 있습니다.
+- 타일을 클릭하면 타일이 켜집니다. 다시 클릭하면 꺼집니다(제안). 여러 그래픽을
+  동시에 켤 수 있습니다.
+- 그래픽 지우기(F5)는 모든 그래픽을 끕니다.
+- 그래픽을 생성하거나 편집할 위치를 보여주는 보드가 없습니다(미결 사항). 버전
+  1에는 탭 행 오른쪽 끝에 더하기 버튼이 있고 이름, 내용(이미지 또는 텍스트) 및
+  대상 화면(제안)을 설정할 수 있는 오른쪽 클릭 메뉴가 있습니다.
 
 ### 매크로
 
-The tab shows the collection select (for example 주일 예배) with the count
-("8개"), the grid and list views, the 매크로 tiles, and a 새 매크로 (new 매크로)
-tile at the end. See 07.
+탭에는 개수("8개"), 격자 및 목록 보기, 매크로 타일, 끝에 새 매크로(새 매크로)
+타일이 있는 모음 선택(예: 주일 예배)이 표시됩니다. 07을 참조합니다.
 
-Source: `Overlays` (tool controls), `Problems` (still background), `Macros`,
-`ClearButton` README, `MacroTile` README, `StatusMarks` README (count badge).
+소스: `Overlays`(도구 컨트롤), `Problems`(스틸 배경), `Macros`, `ClearButton`
+README, `MacroTile` README, `StatusMarks` README(개수 배지).
 
 ## 빠른 실행
 
-### Panel
+### 패널
 
-- Header: "빠른 실행" and 빠른 실행 추가 (add, plus icon).
-- Tool row: the four Bible reference fields 책, 장, 시작절, 끝절, with a book
-  icon on 책. See "Bible passages".
-- Recent passages and their Alt+1 through Alt+0 shortcuts are available in the
-  Ctrl+B passage dialog, not in the quick panel.
+- 헤더: "빠른 실행" 및 빠른 실행 추가(추가, 더하기 아이콘).
+- 도구 행: 책에 책 아이콘이 있는 네 개의 성경 참조 필드 책, 장, 시작절, 끝절.
+  "성경 구절"을 참조합니다.
+- 최근 지문과 Alt+1 ~ Alt+0 단축키는 빠른 패널이 아닌 Ctrl+B 지문 대화 상자에서
+  사용할 수 있습니다.
 
-- List: one row per item, with a kind icon and a name. Rows show no shortcuts.
-- While a quick Bible passage is live, its reference appears above the saved
-  quick items. Preview alone does not show it; the black screen remains its own
-  action.
-- A timer row shows its current value in place, using the same formatter and
-  kind rules as the timer tab. A running non-clock row keeps the red bar. A
-  finished 정지 countdown holds zero with the bar off until started or reset.
-- Older quick rows keep their timer kind. They are not converted to
-  fixed-duration countdowns:
-  - `countdownTo` shows time to its configured target. A legacy undated target
-    uses the run's start day, or today before starting. A stopped row draws its
-    value once; clicking starts it and clicking while running resets it. Reset
-    keeps an explicit date and returns an undated target to today's reference.
-    Its 0 지나면 choice applies while running.
-  - `elapsed` shows its configured start value while stopped, counts up when
-    started and returns to that value on another click while running.
-  - `clock` always shows the current `HH:mm:ss`. Clicking has no effect and
-    never shows a running bar. It retains its ID and stage/prop references.
-- For each non-clock kind, clicking a paused quick row resumes it without
-  changing its held duration or target anchor. The timer tab's 처음으로 control
-  remains available to reset a paused or finished timer.
+- 목록: 종류 아이콘과 이름이 포함된 항목당 행 1개입니다. 행에는 단축키가
+  표시되지 않습니다.
+- 빠른 성경 구절이 라이브인 동안 해당 참조는 저장된 빠른 항목 위에 나타납니다.
+  미리보기만으로는 표시되지 않습니다. 검은색 화면은 자체 동작으로 유지됩니다.
+- 타이머 행은 타이머 탭과 동일한 포맷터 및 종류 규칙을 사용하여 현재 값을
+  표시합니다. 실행 중인 비시계 행은 빨간색 막대를 유지합니다. 완료된 정지
+  카운트다운은 시작되거나 재설정될 때까지 막대가 꺼진 상태에서 0을 유지합니다.
+- 이전 빠른 행은 타이머 종류를 유지합니다. 고정 기간 카운트다운으로 변환되지
+  않습니다.
+  - `countdownTo`는 구성된 목표까지의 시간을 보여 줍니다. 날짜가 지정되지 않은
+    레거시 목표는 실행 시작일 또는 시작 전 오늘을 사용합니다. 중지된 행은 해당
+    값을 한 번 가져옵니다. 클릭하면 시작되고 실행 중에 클릭하면 재설정됩니다.
+    재설정은 명시적인 날짜를 유지하고 날짜가 없는 대상을 오늘 기준으로
+    반환합니다. 0 지나면 선택은 실행 중에 적용됩니다.
+  - `elapsed`는 중지된 동안 구성된 시작 값을 표시하고, 시작될 때 카운트업하고,
+    실행하는 동안 다른 클릭 시 해당 값으로 돌아갑니다.
+  - `clock`는 항상 현재 `HH:mm:ss`를 표시합니다. 클릭해도 효과가 없으며 실행
+    중인 막대가 표시되지 않습니다. ID와 스테이지/그래픽 참조가 유지됩니다.
+- 시계가 아닌 각 종류의 경우 일시 중지된 빠른 행을 클릭하면 유지 기간이나 대상
+  앵커를 변경하지 않고 해당 행이 다시 시작됩니다. 타이머 탭의 처음으로 컨트롤은
+  일시 중지되거나 완료된 타이머를 재설정하는 데 계속 사용할 수 있습니다.
 
-### Clicking an item
+### 항목 클릭
 
-Clicking a row runs it at once. A toggle item keeps a red bar at the left of its
-row while it's on. Clicking it again turns it off.
+행을 클릭하면 한 번에 실행됩니다. 토글 항목은 켜져 있는 동안 행 왼쪽에 빨간색
+막대를 유지합니다. 다시 클릭하면 꺼집니다.
 
-| Kind          | Example in the board       | Clicking it                                                                                                                                                                 | Toggle                                |
-| ------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Bible passage | 요한복음 3장 16절          | Opens the passage in the Bible panel and outputs its first 슬라이드 (proposal).                                                                                             | No                                    |
-| Song          | 주 하나님 지으신 모든 세계 | Opens the song in the 슬라이드 panel in its own slide order and outputs its first 슬라이드 (proposal). Doesn't add it to the 예배 순서 or change the background (proposal). | No                                    |
-| 그래픽        | 로고 화면 (logo screen)    | Turns that 그래픽 on or off.                                                                                                                                                | Yes                                   |
-| 타이머        | 타이머 1                   | Starts or resumes its own timer according to its kind. Clicking a running timer resets it; a clock click has no effect (see the kind rules above).                          | Yes, while running; never for a clock |
-| 매크로        |                            | Runs that 매크로 (proposal).                                                                                                                                                | No                                    |
+| 종류      | 보드의 예                  | 클릭하면                                                                                                                                            | 토글                              |
+| --------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 성경 구절 | 요한복음 3장 16절          | 성경 패널에서 해당 구절을 열고 첫 번째 슬라이드(제안)을 출력합니다.                                                                                 | 아니요                            |
+| 곡        | 주 하나님 지으신 모든 세계 | 자체 슬라이드 순서로 슬라이드 패널에서 곡을 열고 첫 번째 슬라이드(제안)를 출력합니다. 예배 순서에 추가하거나 배경(제안)을 변경하지 않습니다.        | 아니요                            |
+| 그래픽    | 로고 화면(로고 화면)       | 그래픽을 켜거나 끕니다.                                                                                                                             | 예                                |
+| 타이머    | 타이머 1                   | 종류에 따라 자체 타이머를 시작하거나 재개합니다. 실행 중인 타이머를 클릭하면 재설정됩니다. 시계 클릭은 아무런 효과가 없습니다(위의 종류 규칙 참조). | 예, 달리는 동안; 결코 시계를 위해 |
+| 매크로    |                            | 해당 매크로(제안)을 실행합니다.                                                                                                                     | 아니요                            |
 
-- The board's 축도 (benediction, 슬라이드 icon) is read as a short song made in
-  the 라이브러리 (proposal, open question).
-- Period in progress invokes the same all-clear toggle as the clear row.
+- 보드의 축도(축도, 슬라이드 아이콘)는 라이브러리(제안, 미결 사항)에서 만든 짧은
+  곡로 읽혀집니다.
+- 진행 중인 기간은 지우기 행과 동일한 전체 지우기 토글을 호출합니다.
 
-### Adding and editing (proposal)
+### 추가 및 편집(제안)
 
-No board shows how to add a 빠른 실행 item (open question). Version 1 works like
-this:
+빠른 실행 항목을 추가하는 방법을 보여주는 보드가 없습니다(미결 사항). 버전 1은
+다음과 같이 작동합니다.
 
-- 빠른 실행 추가 opens a menu: add the item in the 슬라이드 panel (a song or
-  Bible passage), graphics (submenu), timer, or macro (submenu).
-- 타이머 opens a duration dialog with minutes and seconds. Both are whole
-  numbers, minutes are nonnegative, seconds run from 0 to 59, and the total must
-  be positive. An invalid value has the design system error ring and a reason in
-  its tooltip; it blocks adding. Cancel creates nothing.
-- Confirming creates a new `countdown` timer and its quick row together; it
-  never adds a second control for an existing timer. Another addition always
-  creates another timer, even if its duration matches. It uses the name 타이머
-  1, 타이머 2, and so on; 이름 바꾸기 renames the timer and its row together.
-  These replace the earlier existing-timer submenu and pause toggle.
-- Dragging rows reorders them. The right-click menu has rename and delete.
-- A row takes a shortcut, `quick.<item ID>`, with no default key; the operator
-  sets it in 환경설정 > 단축키 (10).
+- 빠른 실행 추가는 메뉴를 엽니다. 슬라이드 패널(곡 또는 성경 구절), 그래픽(하위
+  메뉴), 타이머 또는 매크로(하위 메뉴)에 항목을 추가합니다.
+- 타이머는 분과 초가 포함된 지속 시간 대화 상자를 엽니다. 둘 다 정수이고 분은
+  음수가 아니며 초는 0에서 59까지 실행되며 합계는 양수여야 합니다. 유효하지 않은
+  값에는 디자인 시스템 오류 링과 도구 설명에 이유가 있습니다. 추가를 차단합니다.
+  취소하면 아무것도 생성되지 않습니다.
+- 확인하면 새로운 `countdown` 타이머와 빠른 행이 함께 생성됩니다. 기존 타이머에
+  대한 두 번째 컨트롤을 추가하지 않습니다. 또 다른 추가는 지속 시간이
+  일치하더라도 항상 다른 타이머를 생성합니다. 타이머 1, 타이머 2 등의 이름을
+  사용합니다. 이름 바꾸기는 타이머와 해당 행의 이름을 함께 바꿉니다. 이는 이전의
+  기존 타이머 하위 메뉴 및 일시 중지 토글을 대체합니다.
+- 행을 드래그하면 순서가 변경됩니다. 오른쪽 클릭 메뉴에는 이름 바꾸기 및 삭제가
+  있습니다.
+- 행에는 기본 키가 없는 단축키 `quick.<item ID>`가 사용됩니다. 운영자는
+  환경설정 > 단축키 (10)로 설정합니다.
 
-Source: `ShowH`, `Compact`, `Problems`, `Bible` (빠른 실행 list), `ListRow`
-README (빠른 실행 on state), `Main` decisions "빠른 실행은 목록" and "단축키",
-product log (빠른 실행 shortcuts: no default keys).
+출처: `ShowH`, `Compact`, `Problems`, `Bible`(빠른 실행 목록), `ListRow`
+README(상태의 빠른 실행), `Main` 결정 "빠른 실행은 목록" 및 "단축키", 제품
+로그(빠른 실행 단축키: 기본 키 없음).
 
-## Shared bottom 미디어 bin
+## 공유 하단 미디어 보관함
 
-- The same bottom 미디어 bin opens and closes from its own controls in 진행 and
-  준비. There is no 미디어 button beside the toolbar's workspace tabs. It does
-  not switch workspaces or replace the song/item editor. The workspace columns
-  remain above it. The bin has its own left playlist column, center media
-  content, and right preview/properties area (05).
-- Use the authoritative
-  [Layout height allocation](../../design/system/project/components/Layout/README.md#shared-media-bin-height):
-  reserve 440 CSS px for the upper workspace and one `panel-gap` between rows.
-  For work-area height `H >= 612px` (with the current 4px gap), the bin gets
-  `min(300px, 40% of H, H - 444px)`, with a 168px minimum. The 300px cap is
-  twice `size-media-strip-tile`. Below that threshold, keep 440px above and
-  168px below and scroll the work area vertically, with the bars outside it. The
-  editor, preview and 진행 도구 remain reachable. At the minimum 1280x720 window
-  with 100% app UI zoom, a saved-open bin gets 178px and the upper workspace
-  440px; do not restore it closed or shrink panels below their minimums. Long
-  bin content scrolls inside panel bodies, with fixed headers and footers, and
-  never increases the bin height.
-- When open, its center header places 새로 고침 and 접기 beside 가져오기, in the
-  same button style. 새로 고침 reads the media folder again at once, as
-  Explorer's 새로 고침 does (the list also follows the folder by itself, 02); it
-  is unavailable while it runs, and a folder that can't be read shows a 미디어
-  새로 고침 실패 card. 접기 has a down chevron and the 미디어 접기 tooltip. When
-  closed, a thin bar remains at the bottom of the workspace, showing an up
-  chevron, 미디어, the chosen list's name and its media count. Clicking the bar
-  or pressing Enter on it opens the bin. Its position stays anchored at the
-  bottom. 보기 > 미디어 (Ctrl Shift V) toggles this same state. These controls
-  follow the October 31 B19 placement decision and use design-system tokens.
-- A saved open or closed `mediaStrip` choice applies in both workspaces and wins
-  over size defaults, including a saved open choice in a narrow window. With no
-  saved choice, the bin starts open in regular and wide windows at least 900 DIP
-  high, and closed otherwise.
-  - Measure height in DIP by multiplying the CSS viewport height by the current
-    UI zoom factor: 750 CSS px at 120% zoom is 900 DIP. Toggling saves the
-    choice; resizing or changing UI zoom does not overwrite it.
-- Switching between 진행 and 준비 keeps the bin's visibility, chosen playlist
-  and selected media. Hiding and reopening it in the same window retains the
-  chosen playlist and selection. Its player pauses and releases media while
-  hidden; the collapsed bar continues to follow list metadata. None of these
-  navigation actions changes live output.
-- Playlists, importing, file drops, preview, selected-item properties and file
-  information live inside the bin in both workspaces. The full structure and
-  copy/relink rules are in 05, "Shared bottom 미디어 bin". There is one 가져오기
-  action; it opens immediately in the last import folder (02). The properties
-  panel and its properties tab are titled 미디어 속성.
-- In 진행, clicking a playable tile clears slide text and shows that media alone
-  (03) without changing the bin's selection or properties. Enter on a focused
-  tile does the same. LIVE marks the media on output. In both workspaces, the
-  tile's right-click 속성 selects it and shows its properties without output. In
-  준비, one click selects and shows properties; double-clicking outputs (05). A
-  copying tile cannot output; a missing tile offers 다시 연결 (08). This follows
-  ProPresenter's click-to-fire and right-click Inspector actions (S4 in 10, pp.
-  21 and 104).
+- 동일한 하단 미디어 보관함은 진행 및 준비의 자체 컨트롤에서 열리고 닫힙니다.
+  도구 모음의 작업 공간 탭 옆에는 미디어 버튼이 없습니다. 작업 공간을 전환하거나
+  곡/항목 편집기를 교체하지 않습니다. 작업 공간 열은 그 위에 남아 있습니다.
+  저장소에는 자체 왼쪽 재생목록 열, 중앙 미디어 콘텐츠, 오른쪽 미리보기/속성
+  영역(05)이 있습니다.
+- [레이아웃 높이 배분](../../design/system/project/components/Layout/README.md#shared-media-bin-height)의
+  규칙을 따릅니다. 위 작업 공간에 440 CSS px를 확보하고 행 사이에 `panel-gap`
+  하나를 둡니다. 작업 영역 높이가 `H >= 612px`(현재 간격 4px)이면 미디어
+  보관함에 `min(300px, 40% of H, H - 444px)`를 배정하며 최솟값은 168px입니다.
+  상한 300px는 `size-media-strip-tile`의 두 배입니다. 이 기준보다 낮으면 위
+  440px와 아래 168px를 유지하고 막대는 바깥에 고정한 채 작업 영역을 세로로
+  스크롤합니다. 편집기, 미리보기, 진행 도구에 계속 접근할 수 있습니다. 앱 UI
+  배율 100%에서 최소 창 1280x720을 사용할 때, 열림으로 저장한 미디어 보관함에는
+  178px, 위 작업 공간에는 440px를 배정합니다. 닫힌 상태로 복원하거나 패널을
+  최솟값보다 낮추지 않습니다. 미디어 보관함의 콘텐츠가 길면 머리글과 바닥글을
+  고정한 채 패널 본문 안에서 스크롤하며 미디어 보관함 높이는 늘어나지 않습니다.
+- 열리면 중앙 헤더가 동일한 버튼 스타일로 가져오기 옆에 새로 고침 및 접기를
+  배치합니다. 새로 고침는 Explorer의 새로 고침처럼 미디어 폴더를 한 번에 다시
+  읽습니다(목록은 02라는 폴더 자체를 따릅니다). 실행 중에는 사용할 수 없으며
+  읽을 수 없는 폴더에는 미디어 새로 고침 실패 카드가 표시됩니다. 접기에는 아래쪽
+  쉐브론과 미디어 접기 도구 설명이 있습니다. 닫히면 얇은 막대가 작업 공간 하단에
+  남아 위쪽 갈매기형 미디어, 선택한 목록의 이름 및 미디어 수를 표시합니다.
+  막대를 클릭하거나 Enter를 누르면 상자가 열립니다. 위치는 아래쪽에 고정되어
+  있습니다. 보기 > 미디어 (Ctrl Shift V)는 이와 동일한 상태를 토글합니다. 이러한
+  컨트롤은 10월의 31 B19 배치 결정을 따르고 디자인 시스템 토큰을 사용합니다.
+- 저장된 열린 또는 닫힌 `mediaStrip` 선택은 두 작업 공간 모두에 적용되며 좁은
+  창에 저장된 열린 선택을 포함하여 크기 기본값보다 우선합니다. 저장된 선택
+  사항이 없으면 저장소는 최소 900 DIP 높이 이상의 일반 및 넓은 창에서 열리기
+  시작하고 그렇지 않으면 닫힙니다.
+  - CSS 기준의 보이는 영역 높이에 현재 UI 확대/축소 비율을 곱하여 DIP에서 높이를
+    측정합니다. 120% 확대/축소 시 750 CSS px는 900 DIP입니다. 토글하면 선택이
+    저장됩니다. UI 확대/축소 크기를 조정하거나 변경해도 덮어쓰지 않습니다.
+- 진행과 준비 사이를 전환하면 저장소의 가시성, 선택한 재생목록 및 선택한
+  미디어가 유지됩니다. 동일한 창에서 숨겼다가 다시 열면 선택한 재생목록과 선택
+  항목이 유지됩니다. 플레이어는 숨겨져 있는 동안 미디어를 일시 중지하고
+  해제합니다. 접힌 막대는 계속해서 목록 메타데이터를 따릅니다. 이러한 탐색 작업
+  중 어느 것도 라이브 출력을 변경하지 않습니다.
+- 재생목록, 가져오기, 파일 삭제, 미리보기, 선택한 항목 속성 및 파일 정보는 두
+  작업 공간의 저장소 안에 있습니다. 전체 구조와 복사/재링크 규칙은 05, "공유
+  하단 미디어 bin"에 있습니다. 하나의 가져오기 작업이 있습니다. 마지막 가져오기
+  폴더(02)에서 즉시 열립니다. 속성 패널과 해당 속성 탭의 제목은 미디어
+  속성입니다.
+- 진행에서 재생 가능한 타일을 클릭하면 슬라이드 텍스트가 지워지고 저장소
+  선택이나 속성을 변경하지 않고 해당 미디어만(03) 표시됩니다. 포커스가 있는
+  타일의 Enter도 동일한 작업을 수행합니다. LIVE는 출력 시 미디어를 표시합니다.
+  두 작업 공간 모두에서 타일을 마우스 오른쪽 버튼으로 클릭하면 속성가 타일을
+  선택하고 출력 없이 해당 속성을 표시합니다. 준비에서는 한 번의 클릭으로 속성을
+  선택하고 표시합니다. 출력(05)을 두 번 클릭합니다. 복사 타일은 출력할 수
+  없습니다. 누락된 타일은 다시 연결(08)를 제공합니다. 이는 ProPresenter의 클릭
+  투 파이어 및 오른쪽 클릭 Inspector 작업을 따릅니다(10의 S4, pp. 21 및 104).
 
-Source: media lives in one bottom 미디어 bin. Renewed Vision's
-[interface documentation](https://support.renewedvision.com/hc/en-us/articles/360041345954-Understanding-The-ProPresenter-User-Interface)
-(S21 in 10, checked October 26) documents the toolbar Media toggle, bottom Media
-Bin and its left playlist column. Sharing that bin with 준비 and keeping
-properties inside it are this app's own choice; the source does not establish
-that ProPresenter's Edit mode has the same behavior.
+출처는 하단 미디어 보관함 하나입니다. Renewed Vision의
+[인터페이스 문서](https://support.renewedvision.com/hc/en-us/articles/360041345954-Understanding-The-ProPresenter-User-Interface)(10의
+S21, 10월 26일 확인)는 도구 모음의 Media 토글과 하단 Media Bin, 왼쪽 재생목록
+열을 설명합니다. 미디어 보관함을 준비와 공유하고 속성을 그 안에 두는 것은 이
+앱의 설계입니다. 출처에서 ProPresenter의 Edit 모드에 같은 동작이 있는지는 확인할
+수 없습니다.
 
-## Bible passages
+## 성경 본문
 
-Book suggestions use the full canonical metadata even when the selected file is
-missing or partial. When the live translation answers, the Bible input shows its
-name. Chapter and verse bounds always use the built-in GAE number table.
+도서 추천은 선택한 파일이 없거나 부분적인 경우에도 전체 표준 메타데이터를
+사용합니다. 실시간 번역이 응답하면 성경 입력에 해당 이름이 표시됩니다. 장과 절
+경계는 항상 내장된 GAE 번호표를 사용합니다.
 
-### Finding a passage
+### 본문 찾기
 
-- The 빠른 실행 Bible input has four fields, 책, 장, 시작절, and optional 끝절.
-  The three number fields center their contents and placeholders. 책 occupies
-  the first row; the three number fields share the next row so they also fit the
-  narrow workspace. Once book and chapter are known, the end field placeholder
-  is the last verse number. Ctrl B opens the compact reference modal. The same
-  component is used in 준비 항목 추가 성경 구절.
-- 책 lists matching Korean names, standard abbreviations, 초성, English names
-  and codes, and IME-off QWERTY input in relevance order (02). Current codes
-  include `ezk`, `jol`, `jnh`, `nam`, `mrk`, `jhn`, and `php`; the previous
-  `eze`, `joe`, `jon`, `nah`, `mar`, `joh`, and `phi` still work. An exact code
-  wins over an incidental IME-off containment match: `mrk` completes to
-  마가복음. Nothing is highlighted initially. With 책 empty and no suggestion
-  pointed, forward Tab moves on like in any field, because there is nothing to
-  complete. With text in 책, forward Tab completes an exact match or a sole
-  candidate to the full name and moves to 장. Tab pressed while Korean input is
-  still composing (합) does the same once the IME commits the syllable, so 합
-  then Tab gives 하박국 and moves to 장. With several candidates and no exact
-  match, completion stays until an arrow-key selection is made. As in copible,
-  Tab gives the exact name priority over a highlighted partial match; a click
-  selects a highlighted suggestion. Matching partial names are not errors. Only
-  an unmatched name has a red ring with a plain Korean tooltip reason. `ckd` and
-  `ckdtprl` complete to 창세기; `chd` means 총 and has no match, as in copible.
-  A valid full name in an installed translation is never marked red.
-- Up from no highlight leaves it unselected; Up from the first row clears the
-  highlight. Down from no highlight selects the first row. An ambiguous book
-  still blocks Tab after Up clears its selection.
-- 장 is enabled only for a resolved book; 시작절 requires a valid 장 and loaded
-  verse bounds; 끝절 requires a valid 시작절. An invalid book clears 장, 시작절,
-  and 끝절; an invalid 장 clears 시작절 and 끝절; an invalid 시작절 clears 끝절.
-  These bounds are available without waiting for a translation file or lookup.
-  All three number fields accept only ASCII digits or empty input, including
-  pasted values. Navigation, editing shortcuts, and IME control keys keep their
-  normal behavior.
-- With all four reference fields empty, Tab leaves 책 and skips the disabled
-  numeric fields, so the rest of 진행 stays reachable without entering a
-  passage; Shift Tab returns to 책. Once input begins, forward Tab moves through
-  valid 장, 시작절, and 끝절. 장 ranges from 1 to the book's chapter count,
-  시작절 from 1 to the chapter's last verse, and 끝절 from 시작절 to the last
-  verse. An empty 끝절 means one verse. Changing 시작절 clears 끝절. Invalid
-  values block Tab and Enter and mark the field with the error ring, which stays
-  while the field has focus. A 장 or 절 out of its range shows, at once and for
-  as long as the field has focus, a red bubble under the field with the range to
-  type: "1~50 중에서 입력하십시오." for 창세기's 장, "1~36 중에서 입력하십시오."
-  for a 시작절, "16~36 중에서 입력하십시오." for a 끝절 after 16. The verse
-  fields keep their names (시작절, 끝절), not 불러오는 중, after a 장 the book
-  has not. Lookup clamps an oversized 끝절 to the chapter's last verse; Enter
-  also normalizes the displayed end. A reversed end blocks lookup. Shift Tab
-  keeps backward navigation and IME composition keeps its keys.
-- Suggestions open below 책 and list matching books without the former
-  eight-book cap. Recent passages appear in the passage dialog. Selecting one
-  outputs its original stored range, including whole chapters and cross-chapter
-  ranges.
-- As soon as the fields form a valid reference, the Bible panel opens in place
-  of the 슬라이드 panel in the center column.
-- In quick run, Enter in 책, 장, 시작절 or 끝절 outputs a valid passage and
-  focuses the slide grid; Tab advances fields. An empty 끝절 selects the single
-  starting verse, and a chapter with no verse selects the whole chapter. Invalid
-  input stays in the field. A complete reference in 책 also submits after
-  lookup. IME composition Enter cannot output. Stored references and recent
-  passages retain the full grammar in 02. When book suggestions are open, arrows
-  move the highlight, Enter or Tab accepts the highlighted book and focuses
-  chapter; with nothing highlighted and 장 empty, Enter completes the typed book
-  as Tab does and focuses 장. In the Ctrl+B dialog Escape clears the fields, and
-  a second Escape closes the empty dialog; preparation Escape closes the dialog
-  immediately. Ctrl B pressed again while the dialog is open never closes it: it
-  puts the focus back in 책 with its text selected, so typing can't fall through
-  to the 진행 keys. An unmatched book shows the error ring in the dialog too.
-- Once a quick passage is resolved, it goes live while the slide grid prepares
-  its pictures independently.
-- While a quick Bible passage is live, Escape outside text fields and open menus
-  or dialogs returns to the slide that was live before it, if that item and
-  slide still exist. The grid follows the restored slide.
-- Ctrl+B and preparation's passage add open the same 640 px passage dialog. The
-  book field is followed by chapter, start, and end argument pills, with the
-  available ranges shown as placeholders. The header identifies the effective
-  translation. Recent passages appear below with translation labels when
-  different from the current translation. With book suggestions closed, arrow
-  keys highlight a recent while focus remains in the book field; typing clears
-  the highlight. Enter chooses the highlighted recent, otherwise submits the
-  typed reference. Alt+1 through Alt+0 choose the corresponding recent
-  immediately while the 성경 구절 찾기 dialog is open. Ctrl+B Escape clears the
-  fields, then closes the empty dialog. In preparation, Escape closes the dialog
-  and the footer provides cancel and validated add or change buttons. Backspace
-  in an empty argument returns to the preceding field. Quick selection outputs
-  immediately; preparation continues to the passage-add flow.
+- 빠른 실행 성경 입력에는 책, 장, 시작절 및 선택적 끝절의 네 가지 필드가
+  있습니다. 세 개의 숫자 필드는 내용과 자리 표시자를 중앙에 배치합니다. 책는 첫
+  번째 행을 차지합니다. 세 개의 숫자 필드는 다음 행을 공유하므로 좁은 작업
+  공간에도 맞습니다. 책과 장이 알려지면 끝 필드 자리 표시자는 마지막 절
+  번호입니다. Ctrl B는 컴팩트 참조 모달을 엽니다. 준비 항목 추가 성경 구절에도
+  동일한 구성 요소가 사용됩니다.
+- 책 입력의 후보에는 한국어 이름, 표준 약어, 초성, 영어 이름과 코드, IME를 끈
+  상태에서 QWERTY로 입력한 텍스트를 일치도 순으로 나열합니다(02). 현재 코드
+  `ezk`, `jol`, `jnh`, `nam`, `mrk`, `jhn`, `php`와 예전 코드 `eze`, `joe`,
+  `jon`, `nah`, `mar`, `joh`, `phi`를 모두 사용할 수 있습니다. 정확히 일치한
+  코드는 IME를 끈 상태에서 우연히 포함된 후보보다 우선합니다. 예를 들어 `mrk`는
+  마가복음으로 완성합니다. 처음에는 아무 후보도 강조하지 않습니다. 책 필드가
+  비어 있고 가리키는 후보도 없으면 Tab을 눌러 다음 필드로 이동합니다. 입력한
+  텍스트가 있고 정확히 일치하는 제목이나 유일한 후보가 있으면 Tab으로 전체
+  이름을 완성하고 장으로 이동합니다. 한국어 글자를 조합하는 중에 Tab을 눌러도
+  IME가 글자를 확정한 뒤 같은 동작을 합니다. 예를 들어 합을 입력한 뒤 Tab을
+  누르면 하박국으로 완성하고 장으로 이동합니다. 정확히 일치하는 이름 없이 여러
+  후보가 있으면 방향키로 후보를 고를 때까지 완성하지 않습니다. Copible처럼 Tab은
+  강조된 부분 일치보다 정확히 일치한 이름을 우선하며, 클릭하면 강조한 후보를
+  선택합니다. 일부만 입력해도 일치하는 이름이 있으면 오류가 아닙니다. 일치가
+  전혀 없을 때만 빨간 오류 테두리와 한국어 도구 설명을 표시합니다. `ckd`와
+  `ckdtprl`은 창세기로 완성합니다. `chd`는 총으로, Copible과 마찬가지로 일치하는
+  이름이 없습니다. 설치된 번역본의 유효한 전체 이름에는 오류를 표시하지
+  않습니다.
+- 강조한 행이 없으면 Up을 눌러도 선택하지 않습니다. 첫 행에서 Up을 누르면 강조를
+  지웁니다. 강조한 행이 없는 상태에서 Down을 누르면 첫 행을 선택합니다. Up으로
+  선택을 지운 뒤 책 후보가 여전히 하나로 결정되지 않으면 Tab으로 이동하지
+  않습니다.
+- 책을 확정하기 전에는 장을 비활성화합니다. 시작절을 입력하려면 유효한 장과 절
+  범위가 필요합니다. 끝절을 입력하려면 시작절이 유효해야 합니다. 책이 유효하지
+  않으면 장, 시작절, 끝절을 지웁니다. 장이 유효하지 않으면 시작절과 끝절을
+  지우며 시작절이 유효하지 않으면 끝절을 지웁니다. 번역본 파일이나 조회가 끝날
+  때까지 기다리지 않고 이 범위를 사용합니다. 붙여넣기를 포함해 숫자 필드 세
+  곳에서는 ASCII 숫자나 빈 값만 허용합니다. 탐색, 편집 단축키, IME 조작 키는
+  평소와 같이 작동합니다.
+- 참조 필드 4개를 모두 비워 두면 Tab은 책 필드에서 나와 비활성화된 숫자 필드를
+  건너뜁니다. 본문을 입력하지 않고도 진행의 나머지 컨트롤로 이동할 수 있습니다.
+  Shift Tab은 책으로 돌아갑니다. 입력을 시작하면 Tab으로 유효한 장, 시작절,
+  끝절을 차례로 이동합니다. 장은 1부터 책의 장 수까지, 시작절은 1부터 해당 장의
+  마지막 절까지, 끝절은 시작절부터 해당 장의 마지막 절까지 허용합니다. 끝절이
+  비어 있으면 한 절을 뜻하며, 시작절을 바꾸면 끝절을 지웁니다. 값이 유효하지
+  않으면 Tab과 Enter를 차단합니다. 필드에 포커스가 있는 동안 오류 테두리를
+  표시합니다. 장 또는 절이 범위를 벗어나면 포커스가 있는 동안 입력란 아래 빨간
+  말풍선에 입력 범위를 즉시 표시합니다. 예를 들어 창세기의 장은 "1~50 중에서
+  입력하십시오.", 시작절은 "1~36 중에서 입력하십시오.", 시작절이 16인 경우
+  끝절은 "16~36 중에서 입력하십시오."입니다. 해당 책에 없는 장을 입력해도 절
+  필드의 이름은 시작절과 끝절을 유지하며 불러오는 중으로 바꾸지 않습니다. 조회
+  시 끝절이 너무 크면 그 장의 마지막 절을 사용하고 Enter는 표시한 끝절도
+  보정합니다. 끝절이 시작절보다 앞이면 조회하지 않습니다. Shift Tab은 뒤로
+  이동하며 IME가 조합하는 키는 IME에서 처리합니다.
+- 후보 목록은 책 필드 아래에 열리며 일치하는 책을 모두 나열합니다. 이전의 8권
+  제한을 적용하지 않습니다. 본문 대화 상자에 최근 본문을 표시합니다. 최근 본문을
+  선택하면 장 전체나 여러 장에 걸친 범위를 포함해 원래 저장된 범위를 출력합니다.
+- 입력한 참조가 유효해지는 즉시 가운데 열의 슬라이드 패널 자리에 성경 패널을
+  엽니다.
+- 빠른 실행의 책, 장, 시작절, 끝절에서 Enter를 누르면 유효한 본문을 출력하고
+  슬라이드 격자에 포커스를 둡니다. Tab은 다음 필드로 이동합니다. 끝절이 없으면
+  시작절 한 절, 장만 있고 절이 없으면 장 전체를 선택합니다. 유효하지 않은 입력은
+  필드에 남깁니다. 책 필드에 완전한 참조가 있으면 조회 후 제출합니다. IME 조합
+  중의 Enter는 출력하지 않습니다. 저장된 참조와 최근 본문은 02의 전체 문법을
+  따릅니다. 책 후보 목록이 열린 경우 방향키는 강조 행을 옮기며 Enter 또는 Tab은
+  그 책을 선택하고 장으로 포커스를 옮깁니다. 강조한 행이 없고 장이 비어 있으면
+  Enter는 Tab처럼 입력한 책 이름을 완성하고 장으로 이동합니다. Ctrl+B로 연 대화
+  상자에서 Escape는 필드를 지우며 다시 누르면 빈 대화 상자를 닫습니다. 준비에서
+  Escape는 대화 상자를 즉시 닫습니다. 대화 상자를 연 상태에서 Ctrl B를 다시
+  누르면 닫지 않고 책 필드에 포커스를 돌려 입력된 텍스트 전체를 선택합니다.
+  따라서 입력이 진행 단축키로 넘어가지 않습니다. 일치하는 책이 없으면 대화
+  상자에도 오류 테두리를 표시합니다.
+- 빠른 성경 본문을 조회하면 즉시 출력합니다. 격자는 슬라이드 그림을 별도로
+  준비합니다.
+- 빠른 성경 본문을 출력하는 동안 텍스트 필드나 열린 메뉴, 대화 상자 밖에서
+  Escape를 누르면 이전에 출력하던 슬라이드로 돌아갑니다. 해당 항목과 슬라이드가
+  남아 있어야 하며, 격자는 복원한 슬라이드를 표시합니다.
+- Ctrl+B와 준비의 본문 추가는 같은 너비 640 px의 본문 대화 상자를 엽니다. 책
+  필드 뒤에 장, 시작절, 끝절을 입력하는 작은 필드를 배치하고 가능한 범위를 자리
+  표시자로 보여 줍니다. 머리글에는 사용 중인 번역본을 표시합니다. 최근 본문
+  목록에는 현재와 다른 번역본을 사용한 항목의 번역본 이름을 표시합니다. 책
+  후보가 닫혀 있으면 책 필드에 포커스를 둔 채 방향키로 최근 항목을 강조합니다.
+  텍스트를 입력하면 강조를 지웁니다. Enter는 강조한 최근 항목을 고릅니다. 강조한
+  항목이 없으면 입력한 참조를 제출합니다. 성경 구절 찾기 대화 상자가 열려 있는
+  동안 Alt+1부터 Alt+0까지는 각각 해당 최근 항목을 즉시 선택합니다. Ctrl+B로 연
+  경우 Escape는 필드를 지우고 빈 대화 상자에서 다시 누르면 닫습니다. 준비에서
+  Escape는 대화 상자를 닫으며 바닥글에는 취소와 입력 검증을 마친 추가 또는 변경
+  버튼을 표시합니다. 빈 필드에서 Backspace를 누르면 이전 필드로 돌아갑니다. 빠른
+  실행에서 고른 본문은 즉시 출력하고 준비에서는 본문 추가 절차를 이어갑니다.
 
 ### 절 나누기
 
-In 준비, Delete and the slide context menu remove the selected Bible or sermon
-slides, including a multi-selection, in one undoable edit. Reopening the item
-keeps the removed slides out of the editor and outputs. The item keeps its
-passage reference. The app preserves the boundaries of verses with deleted parts
-so splits made in other verses do not bring them back.
+준비에서 Delete나 슬라이드 오른쪽 클릭 메뉴의 삭제를 사용하면 선택한 성경 또는
+설교 슬라이드를 삭제합니다. 여러 장을 선택해도 실행 취소 한 단계로 처리합니다.
+항목을 다시 열어도 삭제한 슬라이드는 편집기에 나타나거나 출력되지 않습니다.
+항목은 본문 참조를 유지합니다. 일부가 삭제된 절의 분할 경계를 보관하므로 다른
+절을 다시 나눠도 삭제한 조각이 돌아오지 않습니다.
 
-A new passage is cut for the 본문 box of the 말씀 본문 테마, and the cuts are
-saved as 슬라이드 with their own texts (02, "Passages"). A passage in a 빈
-슬라이드 item keeps its address on every 슬라이드. Non-last parts of a verse end
-with the smaller ` (계속)` marker. A later change of the 테마 cuts nothing
-again. In 슬라이드 속성, the 텍스트 group of a Bible slide has the checkbox 끝에
-(계속) 붙이기, which shows and changes the marker of the selected slides (mixed
-when they differ). Turning it off hides the marker on that slide only: the verse
-stays cut, since a cut verse is known by several slides holding the same verse,
-not by its marker. Changing the 본문 text keeps the marker as it is. Cutting the
-verse again (절 나누기 확정, 새 번역) sets it on every part but the last.
+새 본문은 말씀 본문 테마의 본문 상자 크기에 맞춰 나눕니다. 각 부분은 자체
+텍스트를 가진 슬라이드로 저장합니다(02의 "본문"). 빈 슬라이드 항목의 본문은 모든
+슬라이드에 주소를 보존합니다. 한 절을 여러 부분으로 나누면 마지막을 제외한 각
+부분 끝에 작은 ` (계속)` 표시를 붙입니다. 나중에 테마를 바꿔도 본문을 다시
+나누지 않습니다. 성경 슬라이드 속성의 텍스트 그룹에는 끝에 (계속) 붙이기
+체크박스가 있습니다. 선택한 슬라이드의 표시 여부가 다르면 혼합 상태를
+표시합니다. 이 옵션은 해당 슬라이드의 표시만 숨기며 본문 분할은 유지합니다. 분할
+여부는 같은 절이 여러 슬라이드에 걸쳐 있는지로 판정합니다. 본문을 직접 바꿔도
+기존 표시 여부를 유지합니다. 절 나누기를 확정하거나 번역본을 바꿔 다시 나누면
+마지막 부분 외의 모든 부분에 표시합니다.
 
-Cuts after words of two or more Sino-Korean numeral syllables cost 35 more.
+한자어 숫자 음절이 두 개 이상인 단어 뒤에서 나누는 경우 비용을 35 더합니다.
 
-Rules split all verses first. Valid confirmed cuts skip both AI and review. If
-the local AI is ready when a lookup starts, unconfirmed multi-part verses are
-refined in queue order, one at a time. A fitting candidate is forced when it is
-the only one; otherwise the chooser's clamped index selects it. A failed
-comparison falls back to the rule choice for that boundary and continues.
-Refined cuts remain in a bounded memory cache by normalized text, prefix and
-text layout, and later cuts reuse them; only confirmation writes them to
-`bibleCuts.json`. New lookups, theme changes and closing review cancel remaining
-work and discard late results. A server becoming ready later does not restart an
-existing lookup.
+먼저 규칙에 따라 모든 절을 나눕니다. 유효한 확정 경계가 있으면 AI와 운영자
+검토를 모두 건너뜁니다. 조회를 시작할 때 로컬 AI가 준비돼 있으면, 경계를
+확정하지 않은 여러 부분의 절을 대기열 순서대로 하나씩 다듬습니다. 맞는 후보가
+하나뿐이면 그 후보를 사용합니다. 그 외의 경우에는 선택기의 고정 인덱스로
+고릅니다. 비교에 실패하면 해당 경계에는 규칙에 따른 선택을 사용하고 다음 경계로
+넘어갑니다. 다듬은 경계는 정규화 텍스트, 접두사, 텍스트 배치를 키로 쓰는 크기
+제한 메모리 캐시에 보관해 다음 분할에 재사용합니다. 운영자가 확인한 경계만
+`bibleCuts.json`에 씁니다. 새 조회, 테마 변경, 최종 검토가 이루어지면 남은
+작업을 취소하고 뒤늦게 온 결과를 버립니다. 서버가 나중에 준비되어도 이미 시작한
+조회에 다시 적용하지 않습니다.
 
-With 환경설정 > 성경 > 나눌 자리 확인 on, adding a passage in 준비 first opens
-the review of its verses that need several 슬라이드; nothing is added when it is
-left. Otherwise the measured cuts are taken as they are, without replacing a
-confirmed cut. The operator opens 절 나누기 from the tools of the item in 준비,
-or with Ctrl T on a verse in 진행 and 준비. It never opens by itself in 진행,
-and quick output does not wait for it. Its subtitle shows the verse reference.
+환경설정 > 성경 > 나눌 자리 확인을 켜고 준비에서 본문을 추가하면 여러 슬라이드로
+나누어야 하는 절을 먼저 검토합니다. 검토를 취소하면 추가하지 않습니다. 옵션을 끈
+경우 측정한 경계로 나누며 확정한 경계는 바꾸지 않습니다. 준비의 항목 도구에서 절
+나누기를 열거나 진행과 준비의 본문에서 Ctrl T를 사용할 수 있습니다. 진행에서는
+절 나누기가 자동으로 열리지 않으며 빠른 출력도 검토를 기다리지 않습니다.
+부제목에는 본문 참조를 표시합니다.
 
-The text has labels between words, in Copible's order
-`asdfghjkl qwertyuiop zxcvbnm 1234567890`. Above 36 gaps, all labels have two
-letters. Physical key codes work with either keyboard language and Caps Lock;
-Shift does not change the selected label. Each label cuts after its preceding
-word and wraps with that word, so a line never starts with a key. Clicking a
-word cuts after it. While typing a two-letter label, nonmatching keys fade and
-the typed prefix uses the accent color. Pressing the same gap removes it. An
-automatic gap is dismissed only when that gap itself is removed; removing an
-alternative user cut returns to the automatic cuts unless they were dismissed.
-Every available word gap can be cut; editing is not stopped by a history count.
-Undo retains the most recent 2,048 edits; older undo steps are discarded while
-the current cuts remain editable.
+텍스트에는 Copible 순서로 `asdfghjkl qwertyuiop zxcvbnm 1234567890` 순서로 단어
+사이에 이름표가 있습니다. 36 간격 위의 모든 이름표에는 두 개의 문자가 있습니다.
+물리적 키 코드는 키보드 언어 및 Caps Lock과 함께 작동합니다. Shift는 선택한
+이름을 변경하지 않습니다. 각 이름표는 이전 단어 뒤에서 자르고 해당 단어로 감싸기
+때문에 줄은 키로 시작하지 않습니다. 단어를 클릭하면 그 뒤에 나오는 단어가
+잘립니다. 두 글자 이름을 입력하는 동안 일치하지 않는 키는 사라지고 입력한
+접두사는 강조 색상을 사용합니다. 같은 간격을 누르면 제거됩니다. 자동 간격은 해당
+간격 자체가 제거된 경우에만 무시됩니다. 대체 사용자 컷을 제거하면 해당 컷이
+해제되지 않는 한 자동 컷으로 돌아갑니다. 사용 가능한 모든 단어 간격을 줄일 수
+있습니다. 편집은 기록 카운트에 의해 중단되지 않습니다. 실행 취소는 가장 최근의
+2,048 편집 내용을 유지합니다. 이전 실행 취소 단계는 삭제되고 현재 컷은 편집
+가능한 상태로 유지됩니다.
 
-Ctrl Z or Backspace undoes, Ctrl Y or Ctrl Shift Z redoes. Enter or Space
-confirms only when every part fits; holding either key confirms once. Esc
-cancels, first clearing a partial two-letter label. Cancelling an automatic
-panel review clears that lookup's preview and returns to 끝절; cancelling a Ctrl
-E reopening leaves its previous cuts unchanged. The output clear keys remain
-available while the dialog owns the editing keys.
+Ctrl Z 또는 Backspace는 실행 취소되고, Ctrl Y 또는 Ctrl Shift Z는 다시
+실행됩니다. Enter 또는 Space는 모든 부품이 맞는 경우에만 확인합니다. 두 키 중
+하나를 누르고 있으면 한 번 확인됩니다. Esc는 취소하고 먼저 부분적인 두 글자
+이름표를 지웁니다. 자동 패널 검토를 취소하면 해당 조회 미리보기가 지워지고
+끝절로 돌아갑니다. Ctrl E 재개방을 취소하면 이전 삭감이 변경되지 않습니다. 대화
+상자가 편집 키를 소유하는 동안 출력 지우기 키는 계속 사용할 수 있습니다.
 
-The dialog is 1080 wide and 640 high, capped at the window height minus 64. Its
-height stays fixed across cuts and verses, and the focused surface has no focus
-ring. With AI, it opens as soon as the first review verse is ready; without AI
-it opens immediately. Later pages use the current refined results while the
-visible verse retains its edits. A waiting page contains only a centered
-spinner, with 확정 disabled and Esc available. When that page becomes ready, all
-confirm actions ignore the first 400 ms. Pages ready before they appear have no
-delay. Ready plans are measured ahead of navigation. Ctrl T uses the current
-cuts and starts no AI work.
+대화 상자는 너비가 1080이고 높이가 640이며 창 높이에서 64를 뺀 값으로
+제한됩니다. 높이는 컷과 구절 전체에 걸쳐 고정되어 있으며 포커스가 있는 표면에는
+초점 링이 없습니다. AI를 사용하면 첫 번째 리뷰 구절이 준비되자마자 열립니다.
+AI가 없으면 즉시 열립니다. 이후 페이지에서는 현재 정제된 결과를 사용하는 반면
+보이는 구절은 편집 내용을 유지합니다. 대기 페이지에는 확정가 비활성화되고 Esc가
+사용 가능한 중앙 스피너만 포함됩니다. 해당 페이지가 준비되면 모든 확인 작업은 첫
+번째 400 ms를 무시합니다. 페이지가 나타나기 전에 준비된 페이지에는 지연이
+없습니다. 준비된 계획은 탐색에 앞서 측정됩니다. Ctrl T는 현재 컷을 사용하고 AI
+작업을 시작하지 않습니다.
 
-The 22px text with 46px line height scrolls inside the remaining space above a
-fixed 250px results area. Results have one consistent width, three per row; one
-or two are centered. From four parts, results scroll inside their area and snap
-by row. A cut, undo, or redo scrolls to the row containing the changed gap with
-enough clearance to hide the preceding row, including its overflow ring; other
-updates preserve the scroll position. Removing all cuts shows one centered
-overflowing result. A fitting single slide skips review.
+줄 높이가 46px인 22px 텍스트는 고정된 250px 결과 영역 위의 나머지 공간 내부에서
+스크롤됩니다. 결과에는 행당 3개씩, 하나의 일관된 너비가 있습니다. 하나 또는 두
+개가 중앙에 있습니다. 네 부분에서 결과는 해당 영역 내부로 스크롤되고 행별로
+스냅됩니다. 잘라내기, 실행 취소 또는 다시 실행은 오버플로 링을 포함하여 이전
+행을 숨길 만큼 충분한 여유 공간이 있는 변경된 간격을 포함하는 행으로
+스크롤됩니다. 다른 업데이트는 스크롤 위치를 유지합니다. 모든 컷을 제거하면
+중앙에 오버플로된 결과가 하나 표시됩니다. 피팅 싱글 슬라이드는 리뷰를
+건너뜁니다.
 
-Thumbnails are the 슬라이드 as 청중 shows them, with the background, text box,
-font, reference, measured lines and smaller continuation marker. Part numbers
-appear above them, without line counts. A dashed white 20% guide shows the
-theme's maximum-line area. An overflowing part has a 2px live ring, a solid live
-guide and light live overflow text over live hatching, at the configured font
-size. 확정 stays disabled and Enter or Space shakes the overflowing results. The
-footer's left side shows only a save failure. Confirming saves only the verse
-hash, word indices and time through the settings store. A failed save keeps the
-dialog open and reports the failure. There is no editable verse text.
+썸네일은 배경, 텍스트 상자, 글꼴, 참조, 측정된 선 및 더 작은 연속 마커가 포함된
+청중이 보여주는 슬라이드입니다. 부품 번호는 줄 수 없이 그 위에 표시됩니다. 흰색
+점선 20% 가이드는 테마의 최대 라인 영역을 보여 줍니다. 오버플로된 부분에는
+구성된 글꼴 크기의 2px 라이브 링, 솔리드 라이브 가이드 및 라이브 해칭 위에 있는
+라이트 라이브 오버플로 텍스트가 있습니다. 확정는 비활성화된 상태로 유지되고
+Enter 또는 Space는 넘쳐나는 결과를 흔듭니다. 바닥글의 왼쪽에는 저장 실패만
+표시됩니다. 확인하면 설정 저장소를 통해 구절 해시, 단어 색인 및 시간만
+저장됩니다. 저장이 실패하면 대화 상자가 열린 상태로 유지되고 실패가 보고됩니다.
+편집 가능한 구절 텍스트가 없습니다.
 
-### Local AI boundary chooser
+### 로컬 AI 경계 선택기
 
-The optional local chooser follows Copible 1.6's Korean prompt, completion
-settings, probabilities, and two-way comparison against the rule winner. Its
-states are `missing`, `starting`, `ready`, `failed`, and `stopped`; `available`
-is true only for `ready`. A query exposes `{status, available, reason}`, and a
-lookup reads it when it starts. Startup continues while the model loads.
+선택적 로컬 선택기는 Copible 1.6의 한국어 프롬프트, 완성 설정, 확률 및 규칙
+승자와의 양방향 비교를 따릅니다. 해당 상태는 `missing`, `starting`, `ready`,
+`failed` 및 `stopped`입니다. `available`는 `ready`에만 적용됩니다. 쿼리는
+`{status, available, reason}`를 노출하고 조회는 시작될 때 이를 읽습니다. 모델이
+로드되는 동안 시작이 계속됩니다.
 
-An existing healthy server at `http://127.0.0.1:8080` is reused. Otherwise, main
-looks for `llama/llama-server.exe` and
-`models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf` under
-`%LOCALAPPDATA%/LoveLight/llm`, then `%LOCALAPPDATA%/copible/llm`.
-`LLP_LLM_HOME` overrides both paths. Missing files produce `missing`. Main
-launches the engine without a window, polls health every 500 ms for up to 180 s,
-and stops only its own child when the app quits.
+`http://127.0.0.1:8080`의 기존 정상 서버가 재사용됩니다. 그렇지 않으면 기본은
+`%LOCALAPPDATA%/LoveLight/llm`에서 `llama/llama-server.exe` 및
+`models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`를 찾은 다음
+`%LOCALAPPDATA%/copible/llm`를 찾습니다. `LLP_LLM_HOME`는 두 경로를 모두
+재정의합니다. 찾을 수 없는 파일은 `missing`를 생성합니다. Main은 창 없이 엔진을
+시작하고, 최대 180 s에 대해 500 ms마다 상태를 폴링하고, 앱이 종료되면 자체
+자식만 중지합니다.
 
-The chooser accepts a lookup ID, full normalized verse text, remaining text, and
-up to three candidate texts in rule order, and returns a zero-based index. Texts
-have the Bible verse text cap. Comparisons run in FIFO order, with up to eight
-waiting requests and a 30 s timeout per HTTP request. Cancellation drops a
-window's active and waiting requests for its lookup ID; closing the window
-cancels its work. Missing, unready, failed, timed-out, or cancelled AI work
-rejects so the caller can use rules for that verse. Split-flow and UI
-integration use this contract, with a distinct cancellable ID per lookup.
+선택기는 조회 ID, 전체 정규화된 절 텍스트, 나머지 텍스트 및 규칙 순서에 따라
+최대 3개의 후보 텍스트를 받아들이고 0부터 시작하는 색인을 반환합니다. 텍스트에는
+성경 구절 텍스트 캡이 있습니다. 비교는 최대 8개의 대기 요청과 HTTP 요청당 30의
+시간 초과를 포함하여 FIFO 순서로 실행됩니다. 취소하면 창의 조회 ID에 대한 활성
+및 대기 요청이 삭제됩니다. 창을 닫으면 작업이 취소됩니다. 누락, 준비되지 않음,
+실패, 시간 초과 또는 취소된 AI 작업은 호출자가 해당 구절에 대한 규칙을 사용할 수
+있도록 거부됩니다. 분할 흐름 및 UI 통합은 조회마다 고유한 취소 가능 ID와 함께 이
+계약을 사용합니다.
 
-### Bible panel
+### 성경 패널
 
-- Header: the passage reference, without a generic panel name or slide count.
+- 헤더: 일반 패널 이름이나 슬라이드 개수가 없는 구절 참조입니다.
 
-- Settings row: the installed translation select (개역한글), 절 번호 (verse
-  numbers) and 역본 이름 (translation name).
-  - These change this passage only; they do not change the defaults or saved
-    items. The translation select, 절 번호 and 역본 이름 keep the passage the
-    same item and each verse part the same slide, so a verse on output changes
-    at once, without a transition, like an edited lyric. A new translation also
-    takes the 역본 이름 rule of a new passage. A change of one retains the range
-    and the selected verse when available. If the selected verse is omitted,
-    choose the next available verse, or the last one when no later verse
-    remains. A failed or superseded lookup keeps the old preview. A translation
-    that can't be read, such as one whose file is missing, keeps the passage as
-    it is and shows the warning 역본 불러오기 실패 with the translation's name.
-  - Each verse starts a new slide. A long verse splits by Copible 1.6's boundary
-    scores and global minimum-slide DP, using the font, size, width and height
-    of the theme's 본문 box and its `maxLines`. The font is measured at its
-    configured size rather than shrunk to avoid splitting. This applies to saved
-    성경 구절 and 설교 items and the 진행 Bible panel alike. A verse that can't
-    be measured stays whole.
-  - Every non-last part ends with ` (계속)`, two steps smaller on the PowerPoint
-    size list. Numbering, when enabled for a multi-verse passage, appears only
-    on the first part of each verse and is included in measurement. A single
-    standalone verse has no number prefix, as in Copible. A joined block uses
-    its range as one label, such as `4-5`, and 절 나누기 treats its text as one
-    verse. The source text stays exact. Width measurement includes the body
-    tracking interval before the marker's leading space, the space at marker
-    size, and marker tracking. This also applies to negative and short-text
-    tracking; a marker on its own line has no preceding gap or body tracking.
-  - Confirmed word cuts in `bibleCuts.json` are reused only when the text hash
-    matches and the current theme still fits. An overflowing saved entry stays
-    in the file while automatic splitting is used.
-  - The 주소 box shows the address of the whole passage with the full book name:
-    `요한복음 3:16`, `요한복음 3:16~18`, or `요한복음 3:34~4:2`. Ranges use `~`
-    without spaces, following copible, including book names such as 요한일서.
-    Book names follow the translation's language (02), including `John` and
-    `1 John` for KJV. An address typed on a 슬라이드 replaces it there.
-  - A new passage, in 진행 or 준비, starts with 역본 이름 on unless its
-    translation is the 기본 역본 of 환경설정 > 성경; the 기본 역본 starts with
-    it off. The checkbox still changes one passage.
-  - Turning on 역본 이름 appends the translation's `shortName` in parentheses:
+- 설정 행: 설치된 번역 선택(개역한글), 절 번호(절 번호) 및 역본 이름(번역 이름).
+  - 이는 이 구절만을 변경합니다. 기본값이나 저장된 항목은 변경되지 않습니다.
+    번역 선택, 절 번호 및 역본 이름은 구절을 동일한 항목으로 유지하고 각 구절
+    부분을 동일한 슬라이드로 유지하므로 출력의 구절은 편집된 가사처럼 전환 없이
+    즉시 변경됩니다. 새로운 번역은 또한 새로운 구절의 역본 이름 규칙을 따릅니다.
+    하나를 변경하면 범위와 사용 가능한 경우 선택한 절이 유지됩니다. 선택한
+    구절이 생략된 경우 사용 가능한 다음 구절을 선택하거나 이후 구절이 남아 있지
+    않은 경우 마지막 구절을 선택합니다. 실패하거나 대체된 조회는 이전 미리보기를
+    유지합니다. 파일을 찾을 수 없는 번역 등 읽을 수 없는 번역의 경우 해당 문구를
+    그대로 유지하고 번역 이름과 함께 경고 역본 불러오기 실패를 표시합니다.
+  - 각 구절은 새로운 슬라이드를 시작합니다. 긴 구절은 테마의 본문 상자와
+    `maxLines`의 글꼴, 크기, 너비 및 높이를 사용하여 Copible 1.6의 경계 점수와
+    전역 최소 슬라이드 DP로 분할됩니다. 글꼴은 분할을 방지하기 위해 축소되지
+    않고 구성된 크기로 측정됩니다. 이는 저장된 성경 구절 및 설교 항목과 진행
+    성경 패널 모두에 적용됩니다. 측량할 수 없는 구절은 온전하게 남는다.
+  - 절의 마지막 부분을 제외한 모든 슬라이드 끝에는 ` (계속)`을 붙입니다. 표시
+    크기는 PowerPoint 크기 목록에서 두 단계 작게 잡습니다. 여러 절의 본문에서 절
+    번호를 표시할 때는 각 절의 첫 부분에만 번호를 붙이고 너비 측정에 포함합니다.
+    Copible처럼 단독 절 하나의 앞에는 번호를 붙이지 않습니다. 합쳐진 절은 범위
+    전체를 `4-5`와 같은 이름 하나로 표시하며 절 나누기에서는 하나의 절처럼
+    처리합니다. 원본 텍스트는 그대로 유지합니다. 너비를 측정할 때에는 (계속)
+    표시 앞 공백에 앞선 본문 자간, 표시 크기로 그린 공백, 표시의 자간을
+    포함합니다. 음수 자간과 짧은 텍스트에 적용하는 자간에도 같은 방식으로
+    측정합니다. 표시가 별도 줄에 있으면 앞 간격과 본문 자간은 포함하지 않습니다.
+  - `bibleCuts.json`에서 확인된 단어 잘라내기는 텍스트 해시가 일치하고 현재
+    테마가 여전히 맞는 경우에만 재사용됩니다. 자동 분할이 사용되는 동안
+    오버플로된 저장된 항목이 파일에 남아 있습니다.
+  - 주소 상자에는 전체 책 이름(`요한복음 3:16`, `요한복음 3:16~18` 또는
+    `요한복음 3:34~4:2`)과 함께 전체 구절의 주소가 표시됩니다. 범위는 요한일서와
+    같은 책 이름을 포함하여 사본 뒤에 공백 없이 `~`를 사용합니다. 책 이름은
+    KJV의 경우 `John` 및 `1 John`를 포함하여 번역 언어(02)를 따릅니다.
+    슬라이드에 입력된 주소가 해당 주소를 대체합니다.
+  - 진행 또는 준비의 새로운 구절은 번역이 환경설정 > 성경의 기본 역본가 아닌 한
+    역본 이름 on으로 시작합니다. 기본 역본는 꺼진 상태로 시작됩니다. 체크박스을
+    선택하면 여전히 한 구절이 변경됩니다.
+  - 역본 이름을 켜면 번역의 `shortName`가 괄호 안에 추가됩니다:
     `요한복음 3:16~18 (개역한글)`.
-- Bible 슬라이드 grid: each 슬라이드 shows its verse numbers and text, and the
-  band shows the Korean short book name and reference (`합3:17`, `합3:17-18`). A
-  verse split across slides adds its part number (`합3:17 (1)`, `합3:17 (2)`) in
-  진행 and 준비. Clicking a tile outputs that 슬라이드 at once. The next and
-  previous keys work within the passage.
-- Buttons: 앞 절 추가 (add the previous verse) and 뒤 절 추가 (add the next
-  verse). 진행 never changes the 예배 순서, so the panel has no 예배 순서에
-  넣기; a passage goes into the 예배 순서 in 준비.
-- Bible passages opened or shown from 빠른 실행 use a 0.7-second wipe to the
-  left on every part, including the first slide and split verses. Inserting the
-  passage into the service retains that default; existing service items are not
-  changed. Per-slide transition edits still take precedence. Audience uses the
-  wipe; stage and broadcast cut immediately.
-- 앞 절 추가 and 뒤 절 추가 extend the preview's range by one verse, using its
-  translation's chapter counts. They can cross chapters within the book,
-  following
-  [ProPresenter's adjacent-verse controls](https://support.renewedvision.com/hc/en-us/articles/360041347594-Using-Bibles-in-ProPresenter).
-  The selected verse, live text, and verse-number option stay; when the live
-  verse is in the quick passage, the item-wide reference on output changes to
-  the expanded range along with the preview. Extension does not edit the 예배
-  순서 or add recent history. When the live verse is in the extended preview,
-  its tile keeps the live ring and the next and previous keys go on from it. A
-  book boundary stops the extension. A failed or superseded lookup leaves the
-  preview unchanged. Enter from the unchanged 끝절 field outputs the expanded
-  preview; editing a field starts a new lookup from those fields.
-- Shift+→ outputs the verse after the live one in the open passage; on the
-  passage's last verse it first adds the next verse to the passage. Shift+← does
-  the same toward the first verse. In the middle of a passage the keys move like
-  → and ←, so no verse is skipped. The open passage must contain the live verse.
-  These keys keep the translation and verse-number option, cross chapters within
-  the book, and leave a saved 예배 순서 passage unchanged. Text fields and
-  dialogs keep their keys, and holding a key adds only one verse. A failed or
-  superseded lookup keeps the last good output.
-- While a quick Bible passage is open and live, the next or previous slide key
-  at the corresponding edge adds one verse in the same chapter and outputs it.
-  At the chapter boundary the key stops. Outside a text field, `[` (앞 절
-  붙이기) and `]` (다음 절 붙이기) add a verse to the corresponding end without
-  moving the live verse or the selection. The 빠른 실행 fields show the extended
-  range.
-- Enter on an entered passage outputs its first verse, also when the same
-  passage is live and another verse of it is on the screens.
-- Enter in any reference field outputs the selected passage. Tab moves between
-  fields; selecting a recent passage preserves its stored reference.
-- If the reference isn't valid, the field shows an error ring with the reason in
-  a tooltip, for example "구절을 찾을 수 없습니다." (passage not recognized)
-  (proposal).
-- Bible 슬라이드 go to the lyrics layer. Output from the Bible panel counts as a
-  new item and uses the 테마 for 말씀 본문 (12).
-- A passage that the operator outputs or adds to the 예배 순서 goes to the front
-  of the recent list (up to 10, proposal). A passage that is already in the list
-  (same reference and translation) moves to the front instead of appearing
-  twice, and the oldest one drops off past 10 (proposal).
-- The 책 suggestions use the same relevance order in each Bible entry point,
-  bounded by the 66 books.
-- Choosing a row in the 예배 순서 closes the Bible panel and returns to the
-  슬라이드 panel (proposal).
+- 성경 슬라이드 격자: 각 슬라이드에는 절 번호와 본문이 표시되고 띠에는 한국어
+  짧은 책 이름과 참고 문헌(`합3:17`, `합3:17-18`)이 표시됩니다. 슬라이드 전체에
+  걸쳐 분할된 절은 진행 및 준비에 부품 번호(`합3:17 (1)`, `합3:17 (2)`)를
+  추가합니다. 타일을 클릭하면 슬라이드가 한번에 출력됩니다. 다음 및 이전 키는
+  구절 내에서 작동합니다.
+- 버튼: 앞 절 추가(이전 절 추가) 및 뒤 절 추가(다음 절 추가). 진행은 예배 순서를
+  변경하지 않으므로 패널에는 예배 순서에 넣기가 없습니다. 통로는 준비의 예배
+  순서로 들어갑니다.
+- 빠른 실행에서 열리거나 표시된 성경 구절은 첫 번째 슬라이드 및 분할 절을
+  포함하여 모든 부분에서 왼쪽으로 0.7 두 번째 지우기를 사용합니다. 예배에 구절을
+  삽입하면 해당 기본값이 유지됩니다. 기존 예배 순서 항목은 변경되지 않습니다.
+  슬라이드별 전환 편집은 여전히 우선적으로 적용됩니다. 청중은 닦아내기를
+  사용합니다. 무대와 방송은 즉시 중단됐다.
+- 앞 절 추가와 뒤 절 추가는 번역본의 장별 절 수를 사용해 미리보기 범위를 한 절씩
+  늘립니다.
+  [ProPresenter의 인접 절 조작](https://support.renewedvision.com/hc/en-us/articles/360041347594-Using-Bibles-in-ProPresenter)처럼
+  같은 책 안에서 장 경계를 넘을 수 있습니다. 선택한 절, 출력 중인 텍스트, 절
+  번호 옵션은 유지합니다. 빠른 본문에 출력 중인 절이 있으면 출력의 항목 전체
+  참조도 미리보기와 함께 늘어난 범위로 바뀝니다. 범위를 늘려도 예배 순서를
+  편집하거나 최근 기록을 추가하지 않습니다. 확장된 미리보기에 출력 중인 절이
+  있으면 해당 타일의 출력 테두리를 유지하며 다음 및 이전 키는 그 절을 기준으로
+  이동합니다. 책 경계에서 확장을 멈춥니다. 조회에 실패하거나 더 새 조회로
+  대체되면 미리보기를 유지합니다. 끝절 필드를 수정하지 않고 Enter를 누르면
+  확장된 미리보기를 출력합니다. 필드를 편집하면 그 필드의 값으로 새 조회를
+  시작합니다.
+- Shift+→는 열린 본문에서 출력 중인 절의 다음 절을 출력합니다. 본문의 마지막
+  절에서는 다음 절을 본문에 먼저 추가합니다. Shift+←는 첫 절 방향으로 같은
+  동작을 합니다. 본문 중간에서는 →, ←처럼 이동하므로 절을 건너뛰지 않습니다.
+  열린 본문에 출력 중인 절이 포함되어 있어야 합니다. 이 키는 번역본과 절 번호
+  옵션을 유지하고, 같은 책 안에서 장을 넘으며, 저장된 예배 순서의 본문을 바꾸지
+  않습니다. 텍스트 필드와 대화 상자에서는 기존 키 동작을 유지하며 길게 눌러도
+  절은 하나만 추가합니다. 조회가 실패하거나 새 조회로 대체되면 마지막 정상
+  출력을 유지합니다.
+- 빠른 성경 본문이 열려 있고 출력 중일 때 범위 끝에서 다음 또는 이전 슬라이드
+  키를 누르면 같은 장의 해당 방향에 절 하나를 추가하고 출력합니다. 장 경계에서는
+  멈춥니다. 텍스트 필드 밖에서 `[`(앞 절 붙이기)와 `]`(다음 절 붙이기)는 출력
+  중인 절이나 선택을 옮기지 않고 해당 범위 끝에 절을 추가합니다. 빠른 실행
+  필드에 확장된 범위를 표시합니다.
+- 입력된 구절의 Enter는 동일한 구절이 라이브이고 다른 구절이 화면에 있을 때 첫
+  번째 구절을 출력합니다.
+- 모든 참조 필드의 Enter는 선택한 구절을 출력합니다. Tab은 필드 간을 이동합니다.
+  최근 구절을 선택하면 저장된 참조가 유지됩니다.
+- 참조가 유효하지 않은 경우 필드에는 도구 설명에 이유와 함께 오류 링이
+  표시됩니다(예: "구절을 찾을 수 없습니다"). (구절이 인식되지 않음) (제안).
+- 성경 슬라이드 가사 레이어로 이동합니다. 성경 패널의 출력은 새 항목으로
+  계산되며 말씀 본문(12)에 대해 테마를 사용합니다.
+- 운영자에서 출력하거나 예배 순서에 추가한 구절이 최근 목록(10, 제안서까지) 맨
+  앞에 옵니다. 이미 목록에 있는 구절(동일한 참조 및 번역)은 두 번 나타나는 대신
+  앞으로 이동하고 가장 오래된 구절은 10(제안서)를 지나서 떨어집니다.
+- 책 제안은 66 책으로 묶인 각 성경 진입점에서 동일한 관련성 순서를 사용합니다.
+- 예배 순서에서 행을 선택하면 성경 패널이 닫히고 슬라이드 패널(제안)로
+  돌아갑니다.
 
-Source: `Bible`, `TextField` README (빠른 실행 field), `Prefs` 성경 (Bible),
-`Main` board guide (성경 구절 띄우기), product log (copible, offline).
+출처: `Bible`, `TextField` README(빠른 실행 필드), `Prefs` 성경, `Main` 보드
+가이드(성경 구절 띄우기), 제품 로그(복사 가능, 오프라인).
 
-## Toolbar search (proposal)
+## 도구 모음 검색(제안)
 
-No board shows where search results appear (open question). Version 1 works like
-this:
+검색 결과가 표시되는 보드는 표시되지 않습니다(미결 사항). 버전 1은 다음과 같이
+작동합니다.
 
-- In 진행, typing in the toolbar search field opens a list of 라이브러리 songs
-  below the field, matched by title, lyrics, or initial consonants with the
-  rules of 05 "Search". The list shows at most 20 songs in alphabetical title
-  order, including lyric matches (P03). A lyrics match shows its first matching
-  line under the title (proposal).
-- Choosing a song opens it in the 슬라이드 panel in its own slide order. It
-  isn't added to the 예배 순서. Clicking its 슬라이드 outputs them.
-- In 준비, choosing a result selects the song in the 라이브러리 and opens the
-  song editor (see 05).
-- Keys in the field: the arrows choose a result in the list and Enter opens it;
-  Enter with no result chosen shows all results (up to 200) in the 검색 결과
-  panel, which takes the center column of the tab until closed, as the 성경
-  panel does in 진행; Alt Enter opens the first result at once; Ctrl Enter adds
-  the chosen result to the 예배 순서 in 준비. The list's footer says "Enter 검색
-  결과" and "Alt Enter 첫 곡 열기".
-- The 검색 결과 panel lists each song with the lyric line it was found by
-  ("제목" for a title match) and its slide count. The arrows choose, Enter or a
-  click opens the song as the field would, Ctrl Enter adds it to the 예배 순서
-  where the field does, and Escape or × closes the panel.
+- 진행에서 도구 모음 검색 필드에 입력하면 필드 아래에 05 "검색" 규칙에 따라
+  제목, 가사 또는 첫 자음과 일치하는 라이브러리 곡 목록이 열립니다. 목록에는
+  가사 일치(P03)를 포함하여 최대 20 곡이 알파벳 제목 순서로 표시됩니다. 가사
+  일치는 제목(제안서) 아래에 첫 번째로 일치하는 줄을 표시합니다.
+- 곡을 선택하면 슬라이드 패널에서 자체 슬라이드 순서로 열립니다. 예배 순서에는
+  추가되지 않습니다. 슬라이드를 클릭하면 출력됩니다.
+- 준비에서 결과를 선택하면 라이브러리에서 곡이 선택되고 곡 편집기가 열립니다(05
+  참조).
+- 필드의 키: 화살표는 목록에서 결과를 선택하고 Enter는 결과를 엽니다. 선택된
+  결과가 없는 Enter는 검색 결과 패널의 모든 결과(최대 200)를 표시합니다. 이
+  패널은 성경 패널이 진행에서 수행하는 것처럼 닫힐 때까지 탭의 중앙 열을
+  차지합니다. Alt Enter는 첫 번째 결과를 한 번에 엽니다. Ctrl Enter는 선택한
+  결과를 준비의 예배 순서에 추가합니다. 목록 바닥글에는 "Enter 검색 결과" 및
+  "Alt Enter 첫 곡 열기"라고 표시되어 있습니다.
+- 검색 결과 패널에는 발견된 가사 라인(타이틀 매치의 경우 "제목") 및 슬라이드
+  개수와 함께 각 곡이 나열됩니다. 화살표는 Enter를 선택하거나 클릭하면 필드처럼
+  곡을 열고, Ctrl Enter는 필드가 있는 예배 순서에 곡을 추가하고, Escape 또는 ×는
+  패널을 닫습니다.
 
-## Narrow windows (width 1280 to 1599)
+## 좁은 창(폭 1280~1599)
 
-The features are the same. Only the layout differs.
+기능은 동일합니다. 레이아웃만 다릅니다.
 
-| Element               | Narrow window                                                                                                                                                                                                            | Source                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| Toolbar               | Height 40, names to the right of icons, 미디어 as an icon only, search field 280                                                                                                                                         | `Compact`, `Toolbar` README      |
-| Columns               | Left 220, right 360                                                                                                                                                                                                      | `Layout` README                  |
-| Media strip           | Starts closed with no saved choice; a saved open choice wins                                                                                                                                                             | `Compact`                        |
-| 슬라이드 grid         | 3 columns by default                                                                                                                                                                                                     | `Compact`                        |
-| Clear row             | Icons only (names in tooltips), 모두 is 1.4 times as wide                                                                                                                                                                | `Compact`, `ClearButton` README  |
-| 진행 도구 tabs        | Fit complete labels from 오디오, 무대, 타이머, 메시지, 그래픽 and 매크로 to the actual panel width. Keep the selected tab visible; 더 보기 holds the others (B21).                                                       | `Compact`, `Layout` README       |
-| Small previews        | A row with 64 px pictures, name and target on two lines                                                                                                                                                                  | `Compact`, `PreviewFrame` README |
-| 빠른 실행 Bible field | Small fields, placeholders 책, 장, 시작절, 끝절                                                                                                                                                                          | `Compact`                        |
-| 예배 순서 header      | Adds 사이드바 접기 (collapse sidebar). Clicking it collapses the left column. A button at the edge of the collapsed column expands it again (proposal). The app remembers the collapsed state per size class (proposal). | `Compact`                        |
+| 요소             | 좁은 창                                                                                                                                                                                   | 출처                               |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 도구 모음        | 높이 40, 아이콘 오른쪽에 이름, 아이콘으로만 미디어, 검색 필드 280                                                                                                                         | `Compact`, `Toolbar` 읽어보기      |
+| 열               | 왼쪽 220, 오른쪽 360                                                                                                                                                                      | `Layout` 읽어보기                  |
+| 미디어 스트립    | 저장한 값이 없으면 닫힌 상태로 시작합니다. 이전에 열어 둔 상태를 저장했으면 열어서 시작합니다.                                                                                            | `Compact`                          |
+| 슬라이드 격자    | 기본적으로 3 열                                                                                                                                                                           | `Compact`                          |
+| 행 지우기        | 아이콘만(도구 설명의 이름), 모두는 1.4보다 넓습니다.                                                                                                                                      | `Compact`, `ClearButton` 읽어보기  |
+| 진행 도구 탭     | 오디오, 무대, 타이머, 메시지, 그래픽 및 매크로의 전체 이름표를 실제 패널 너비에 맞춥니다. 선택한 탭을 계속 표시합니다. 더 보기는 나머지(B21)를 보유합니다.                                | `Compact`, `Layout` 읽어보기       |
+| 작은 미리보기    | 두 줄에 64 px 사진, 이름 및 대상이 있는 행                                                                                                                                                | `Compact`, `PreviewFrame` 읽어보기 |
+| 빠른 실행 성경밭 | 작은 필드, 자리 표시자 책, 장, 시작절, 끝절                                                                                                                                               | `Compact`                          |
+| 예배 순서 헤더   | 사이드바 접기를 추가합니다(사이드바 접기). 클릭하면 왼쪽 열이 축소됩니다. 접힌 열의 가장자리에 있는 버튼을 누르면 다시 확장됩니다(제안). 앱은 크기 구간(제안)별로 접힌 상태를 기억합니다. | `Compact`                          |
 
-Source: `Compact`, `Main` board guide (진행 화면 1366×768), design system README
-(window sizes and layout), `Layout` README.
+출처: `Compact`, `Main` 보드 가이드(진행 화면 1366×768), 디자인 시스템 README(창
+크기 및 레이아웃), `Layout` README.
 
-## Keyboard summary for 진행
+## 진행 키보드 조작 요약
 
-Decided on 2026-10-25. The full command list, where each command works, and how
-keys are changed are in 10, "Shortcut system".
+2026-10-25로 결정했습니다. 각 명령이 작동하는 전체 명령 목록과 키 변경 방법은
+10, "단축 시스템"에 있습니다.
 
-| Key                                              | Action                                                                          | Basis                                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| →, ↓, Space, Page Down                           | Next 슬라이드                                                                   | Follows ProPresenter (S1; S4 p. 70); Page Down for presentation remotes                                   |
-| ←, ↑, Page Up                                    | Previous 슬라이드                                                               | Follows ProPresenter (S1); Page Up for presentation remotes                                               |
-| Ctrl ↓, Ctrl ↑                                   | Select the next or previous item (다음 항목, 이전 항목)                         | No ProPresenter source found                                                                              |
-| Ctrl E                                           | Open the item of the live 슬라이드 (출력 중인 항목 열기)                        | Show Triggered Presentation (S1), with a different key                                                    |
-| Ctrl L                                           | Open the selected item’s song in 라이브러리 (라이브러리에서 열기)               | Uses the item shown in the 슬라이드 panel when browsing it. If there is no library song, nothing happens. |
-| Ctrl T                                           | Reopen the selected Bible verse’s current cuts (절 나누기)                      | Also in 준비                                                                                              |
-| Alt →, Alt ←                                     | Next or previous background in the shared media bin's playlist                  | Follows ProPresenter (Next and Previous Background, S1)                                                   |
-| F1 to F7                                         | Standby, then clear all, lyrics, media, 그래픽, audio, and 메시지               | Matches the 지우기 row                                                                                    |
-| Ctrl Z, Ctrl Y                                   | 실행 취소 and 다시 실행 for 진행 list edits; text fields keep their own history | Decided; never restores cleared output (03, 10)                                                           |
-| Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4                   | 진행, 준비, 라이브러리, 테마                                                    | Switches workspaces in toolbar order (10).                                                                |
-| None                                             | 청중 화면 and 무대 화면 output toggles                                          | Assignable in 환경설정 > 단축키 (10).                                                                     |
-| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | The 무대, 메시지, 타이머, and 그래픽 tabs, and the action palette               | Follows ProPresenter (S1)                                                                                 |
-| Ctrl B                                           | The Bible field in 빠른 실행                                                    | Ctrl B; ProPresenter uses Ctrl Alt B (Open Bibles Mode)                                                   |
-| Slide hot key (a bare letter or digit)           | Its particular source slide in the open song, first projected occurrence        | Follows ProPresenter per-slide assignment (S4 p. 58); decided; no default keys                            |
-| A key set for a 테마, 그래픽, 매크로, or 타이머  | That object's command                                                           | No default keys; follows ProPresenter's Key Mappings for 그래픽 and 매크로 (S2, S3)                       |
+| 열쇠                                             | 액션                                                                                | 기초                                                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| →, ↓, Space, Page Down                           | 다음 슬라이드                                                                       | ProPresenter를 따릅니다(S1; S4 p. 70). 프레젠테이션 리모컨용 Page Down                                |
+| ←, ↑, Page Up                                    | 이전 슬라이드                                                                       | ProPresenter(S1)을 따릅니다. 프레젠테이션 리모컨용 Page Up                                            |
+| Ctrl ↓, Ctrl ↑                                   | 다음 또는 이전 항목 선택(다음 항목, 이전 항목)                                      | ProPresenter 소스를 찾을 수 없습니다.                                                                 |
+| Ctrl E                                           | 출력 중인 슬라이드(출력 중인 항목 열기)의 항목을 엽니다.                            | 다른 키를 사용하여 트리거된 프레젠테이션 표시(S1)                                                     |
+| Ctrl L                                           | 라이브러리(라이브러리에서 열기)에서 선택한 항목의 곡을 엽니다.                      | 탐색 시 슬라이드 패널에 표시된 항목을 사용합니다. 라이브러리 곡이 없으면 아무 일도 일어나지 않습니다. |
+| Ctrl T                                           | 선택한 성경 구절의 현재 컷을 다시 엽니다(절 나누기)                                 | 또한 준비에서도                                                                                       |
+| Alt →, Alt ←                                     | 공유 미디어 보관함 재생목록의 다음 또는 이전 배경                                   | ProPresenter를 따릅니다(다음 및 이전 배경, S1)                                                        |
+| F1~F7                                            | 대기 화면, 이후 모두, 가사, 미디어, 그래픽, 오디오, 메시지 지우기                   | 지우기 버튼 줄과 같은 순서                                                                            |
+| Ctrl Z, Ctrl Y                                   | 진행 목록 편집의 경우 실행 취소 및 다시 실행; 텍스트 필드는 자체 기록을 유지합니다. | 결정; 지워진 출력을 복원하지 않음(03, 10)                                                             |
+| Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4                   | 진행, 준비, 라이브러리, 테마                                                        | 도구 모음 순서로 작업 공간을 전환합니다(10).                                                          |
+| 없음                                             | 청중 화면 및 무대 화면 출력 토글                                                    | 환경설정 > 단축키(10)에서 할당 가능합니다.                                                            |
+| Alt S, Ctrl M, Ctrl Shift C, Ctrl Shift P, Alt C | 무대, 메시지, 타이머 및 그래픽 탭과 동작 팔레트                                     | ProPresenter를 따릅니다 (S1)                                                                          |
+| Ctrl B                                           | 빠른 실행의 성경 필드                                                               | Ctrl B; ProPresenter는 Ctrl Alt B를 사용합니다(오픈 성경 모드)                                        |
+| 슬라이드 단축키(문자 또는 숫자)                  | 공개된 곡의 특정 원본 슬라이드, 첫 번째 예상 발생                                   | 슬라이드당 ProPresenter 할당을 따릅니다(S4 p. 58). 결정했다; 기본 키 없음                             |
+| 테마, 그래픽, 매크로 또는 타이머에 대한 키 세트  | 해당 개체의 명령                                                                    | 기본 키가 없습니다. 그래픽 및 매크로(S2, S3)에 대한 ProPresenter의 키 매핑을 따릅니다.                |
 
-In 준비, Ctrl Z from the 곡 tab, like everywhere, runs back the latest step of
-the window. Renaming a 예배, a 템플릿 or a playlist is a step too: Ctrl Z gives
-the name before, Ctrl Shift Z or Ctrl Y the new one again.
+준비에서 곡 탭의 Ctrl Z는 다른 곳과 마찬가지로 창의 최신 단계를 실행합니다.
+예배, 템플릿 또는 재생목록의 이름을 바꾸는 것도 한 단계입니다. Ctrl Z는 이전에
+이름을 지정하고 Ctrl Shift Z 또는 Ctrl Y는 다시 새 이름을 지정합니다.
 
-Stage and broadcast next-slide elements follow the live slide and its item, not
-the item or slide being browsed in Show or Prep. Continuous navigation may
-preview the first slide of the next service item when the live item ends.
+무대 화면 및 방송 화면 next-슬라이드 요소는 진행 또는 준비에서 탐색 중인
+항목이나 슬라이드가 아니라 출력 중인 슬라이드 및 해당 항목을 따릅니다. 지속적인
+탐색은 출력 중인 항목이 끝나면 다음 예배 순서 항목의 첫 번째 슬라이드를 미리 볼
+수 있습니다.
 
-On the last slide of a Bible item, the stage next-slide preview is empty even
-when next-item navigation is enabled.
+성경 항목의 마지막 슬라이드에서 다음 항목 탐색이 활성화된 경우에도 스테이지
+next-슬라이드 미리보기가 비어 있습니다.
 
-When a slide comes live, it uses its own transition; an absent transition cuts.
+슬라이드가 활성화되면 자체 전환을 사용합니다. 부재 전환이 잘립니다.
 
-Slide transitions apply only to audience screens. Stage and broadcast slide
-changes cut immediately.
+슬라이드 전환은 청중 화면에만 적용됩니다. 무대 및 방송 슬라이드 변경 사항은 즉시
+삭제됩니다.
 
-On stage, an empty current or next slide without a label shows (없음); a labeled
-empty slide shows its label.
+무대에서는 이름표가 없는 빈 전류 또는 다음 슬라이드가 (없음)로 표시됩니다.
+이름표가 지정된 빈 슬라이드에는 해당 이름표가 표시됩니다.
 
-With continuous item navigation enabled, previous on the first slide goes live
-on the previous outputtable item's last slide, skipping section rows and empty
-items. Otherwise previous stops at the first slide. A next title slide on stage
-omits its English subtitle.
+연속 항목 탐색이 활성화되면 첫 번째 슬라이드의 이전 항목이 이전 출력 가능 항목의
+마지막 슬라이드에 적용되어 구역 행과 빈 항목을 건너뜁니다. 그렇지 않으면 이전은
+첫 번째 슬라이드에서 중지됩니다. 무대 위의 다음 타이틀 슬라이드에는 영어 자막이
+생략되어 있습니다.
 
-Previous uses the live slide position in service order even when the operator
-opened another item or used a quick-run song.
+이전에는 운영자가 다른 항목을 열거나 빠른 실행 곡을 사용한 경우에도 예배
+순서에서 출력 중인 슬라이드 위치를 사용했습니다.
 
-On stage, the labels 전주, 간주 and 후주 follow the text in parentheses; other
-labels precede it. When a prelude, interlude or outro cue is appended to song
-text, it is not repeated in the top label. Empty slides show only the label.
-Bible verse labels are omitted.
+무대에서는 전주, 간주 및 후주 이름표가 괄호 안의 텍스트 뒤에 표시됩니다. 다른
+이름표가 앞에 나옵니다. 전주곡, 막간 또는 아웃트로 큐가 곡 텍스트에 추가되면
+최상위 이름표에서 반복되지 않습니다. 비어 있는 슬라이드에는 이름표만 표시됩니다.
+성경 구절 이름표는 생략되었습니다.
 
-### Sermon
+### 설교
 
-A sermon adds its title and main passage in one dialog. The title is the
-dialog's first row, built like the book row under it: the same inset, a 설교
-icon, the placeholder "설교 제목", large text and no box. It is one line; Enter
-moves on to the book. Line breaks go in later in 준비, where the 제목 of a 설교
-제목 슬라이드 takes them (its box has 여러 줄). It is one item: a 설교 제목
-슬라이드, the 슬라이드 of the passage, and the same title again; editing the
-title of one of them changes the other with it. The closing title and the last
-슬라이드 of the passage are made with 다음 슬라이드 내용 숨기기 on (12). A title
-in brackets inside a phrase, such as 다음 순서: 설교 (제목) on 무대, is on one
-row: its line breaks are spaces there.
+설교는 하나의 대화에 제목과 주요 구절을 추가합니다. 제목은 대화 상자의 첫 번째
+행으로, 그 아래 책 행처럼 구성됩니다. 동일한 삽입, 설교 아이콘, 자리 표시자
+"설교 제목", 큰 텍스트 및 상자 없음. 한 줄입니다. Enter는 책으로 넘어갑니다. 줄
+바꿈은 나중에 준비에 들어가며, 설교 제목 슬라이드의 제목가 이를 사용합니다(해당
+상자에는 여러 줄가 있음). 이는 하나의 항목입니다: 설교 제목 슬라이드, 구절의
+슬라이드, 그리고 다시 동일한 제목; 그 중 하나의 제목을 편집하면 다른 제목도 함께
+변경됩니다. 마지막 제목과 구절의 마지막 슬라이드는 (12)에 다음 슬라이드 내용
+숨기기를 붙여서 만듭니다. 무대의 다음 순서: 설교 (제목)와 같이 문구 안의 괄호
+안에 있는 제목은 한 행에 있습니다. 줄 바꿈은 공백입니다.

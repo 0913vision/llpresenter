@@ -1,113 +1,110 @@
-# 02. Data and files
+# 02. 데이터 및 파일
 
-This document defines the format, location, and save rules for everything the
-app stores. Field names are the names used in the JSON. Fields that appear in
-the source samples keep their names. Fields that the sources don't show are
-marked as proposals.
+이 문서는 앱이 저장하는 데이터의 형식, 위치, 저장 규칙을 정의합니다. 필드 이름은
+JSON에서 사용하는 이름입니다. 원본 예시에 나온 이름은 그대로 유지하고, 예시에
+없는 필드는 제안으로 표시합니다.
 
-Terms: 슬라이드 (slide), 예배 순서 (service order), 템플릿 (template), 이름표
-(label), 라이브러리 (library), 매크로 (macro), 그래픽 (prop), 메시지 (message),
-타이머 (timer), 빠른 실행 (quick launch), 청중 화면 (main screen), 무대 화면
-(stage screen), 방송 화면 (broadcast captions). See 01 for the full list.
+용어: 슬라이드, 예배 순서, 템플릿, 이름표, 라이브러리, 매크로, 그래픽, 메시지,
+타이머, 빠른 실행, 청중 화면(메인 화면), 무대 화면, 방송 화면. 전체 목록은 01을
+참조합니다.
 
-## Common rules
+## 공통 규칙
 
-| Rule           | Requirement                                                                                                                                                                                         | Source                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Encoding       | Files are UTF-8 JSON without a byte order mark. The chapter-based Bible container has the framing defined under "Bible translations".                                                               | `Main` song file sample; decided                                 |
-| Header fields  | Each file's JSON header declares `format` (the file type) and `schemaVersion`. Most formats use version 1; the chapter-based Bible container uses version 2 and the prefix defined below.           | `Main` samples; decided                                          |
-| IDs            | Songs, 예배 순서, 템플릿, media, screens, 테마, 메시지 styles, 매크로, collections, 빠른 실행 items, 메시지, 그래픽, 타이머, and 예배 순서 items have a UUID v4 ID in lowercase. Never reuse an ID. | `Main` samples (song and media IDs). The rest is a proposal.     |
-| Unknown fields | When you read a file, keep every unknown field in memory and write it back unchanged. This also applies to nested objects (슬라이드, 구성, items).                                                  | `Main` song file notes, product log 2026-10-24 (room for scores) |
-| Dates          | Record timestamps such as `updatedAt` are ISO 8601 with a time zone offset (proposal).                                                                                                              | `Main` service sample                                            |
-| Paths          | Song and service files never contain file paths. They refer to media by ID only. File paths exist only in the media list.                                                                           | `Main` song file notes                                           |
-| Line endings   | Files use LF line endings (proposal).                                                                                                                                                               |                                                                  |
+| 규칙            | 요구 사항                                                                                                                                                                                           | 출처                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 인코딩          | 파일은 바이트 순서 표시가 없는 UTF-8 JSON입니다. 장 기반 성경 컨테이너에는 "성경 번역" 아래에 정의된 프레임이 있습니다.                                                                             | `Main` 곡 파일 샘플; 확정                                 |
+| 헤더 필드       | 각 파일의 JSON 헤더는 `format`(파일 유형) 및 `schemaVersion`를 선언합니다. 대부분의 형식은 버전 1를 사용합니다. 장 기반 성경 컨테이너는 버전 2와 아래에 정의된 접두사를 사용합니다.                 | `Main` 샘플; 확정                                         |
+| ID              | 곡, 예배 순서, 템플릿, 미디어, 스크린, 테마, 메시지 스타일, 매크로, 모음, 빠른 실행 항목, 메시지, 그래픽, 타이머 및 예배 순서 항목에는 소문자로 된 UUID v4 ID가 있습니다. ID를 재사용하지 마십시오. | `Main` 샘플(곡 및 미디어 ID). 나머지는 제안입니다.        |
+| 알 수 없는 필드 | 파일을 읽을 때 알 수 없는 모든 필드를 메모리에 유지하고 변경하지 않고 다시 씁니다. 이는 중첩된 개체(슬라이드, 구성, 항목)에도 적용됩니다.                                                           | `Main` 곡 파일 노트, 제품 로그 2026-10-24(악보 입력 공간) |
+| 날짜            | `updatedAt`와 같은 레코드 타임스탬프는 시간대 오프셋(제안)이 있는 ISO 8601입니다.                                                                                                                   | `Main` 예배 샘플                                          |
+| 경로            | 곡 및 예배 순서 파일에는 파일 경로가 포함되지 않습니다. ID로만 미디어를 참조합니다. 파일 경로는 미디어 목록에만 존재합니다.                                                                         | `Main` 곡 파일 노트                                       |
+| 줄 끝           | 파일은 LF 줄 끝(제안)을 사용합니다.                                                                                                                                                                 |                                                           |
 
-## Folder layout (proposal)
+## 폴더 구조(제안)
 
-Keep user data in the Documents folder, where the user can find and back it up.
-Keep data that only makes sense on this computer in the app data folder.
+사용자 데이터는 사용자가 찾아서 백업할 수 있는 문서 폴더에 보관합니다. 이
+컴퓨터에서만 의미가 있는 데이터를 앱 데이터 폴더에 보관합니다.
 
 ```
-Documents\LoveLight\                 data folder (default)
-  Songs\<song ID>.llsong              location can change in 환경설정 > 저장 > 폴더 > 곡
-  Media\                              imported media files; location can change in 환경설정 > 저장 > 폴더 > 미디어
+Documents\LoveLight\                 데이터 폴더(기본값)
+  Songs\<song ID>.llsong              위치 변경: 환경설정 > 저장 > 폴더 > 곡
+  Media\                              가져온 미디어 파일. 위치 변경: 환경설정 > 저장 > 폴더 > 미디어
   Services\<service ID>.llservice
   Templates\<template ID>.llservice
-  Settings\                           app-wide settings and the media list
-  .recovery\                          previous versions of each file
+  Settings\                           앱 전체 설정과 미디어 목록
+  .recovery\                          각 파일의 이전 버전
 
-%APPDATA%\LoveLightPresenter\        app data folder
-  app.json                           data folder, song, media, and backup locations, window layout
-  recovery\live.json                 recovery record
-  recovery\session.lock              clean-exit marker
-  bible\                             Bible translation files
-  cache\                             thumbnails, media durations, and other data you can rebuild
-  logs\                              log files
-  plugins\<plugin folder>\            installed plugins (15)
-  plugin-data\<plugin id>\            plugin files and app-managed plugin settings
+%APPDATA%\LoveLightPresenter\        앱 데이터 폴더
+  app.json                           데이터 폴더, 곡, 미디어, 백업 위치 및 창 배치
+  recovery\live.json                 복구 기록
+  recovery\session.lock              정상 종료 표시
+  bible\                             성경 번역본 파일
+  cache\                             썸네일, 미디어 길이, 그 외 다시 만들 수 있는 데이터
+  logs\                              로그 파일
+  plugins\<plugin folder>\            설치한 플러그인(15)
+  plugin-data\<plugin id>\            플러그인 파일과 앱에서 관리하는 플러그인 설정
 ```
 
-- Name every folder and file that the app creates in ASCII with no spaces
-  (Songs, Templates, LoveLightBackups), so zip, backup, and sync tools and the
-  command line handle them. The UI shows the Korean words. Media files keep the
-  names the operator gave them.
-- Name each file by its ID. Then a title change or a duplicate title never
-  changes a file name (proposal).
-- If `LLP_USER_DATA` is set for development, put both the app data folder and
-  the data folder under it. This keeps several development sessions from sharing
-  one Documents folder.
-- When the operator changes the 곡 (songs) or 미디어 (media) location in
-  환경설정 (Preferences), the stores keep their folders from launch, so the new
-  folder applies at the next launch, and the row says "다음에 켤 때 적용" until
-  then. Existing files never move. A new 백업 위치 applies to the next backup. A
-  folder that can't be written is refused with the reason, and nothing is
-  stored.
+- 앱이 만드는 모든 폴더와 파일의 이름에는 공백 없는 ASCII를 사용합니다(Songs,
+  Templates, LoveLightBackups). 이렇게 하면 zip, 백업, 동기화 도구와 명령줄에서
+  이름을 처리할 수 있습니다. UI는 한국어 이름을 표시합니다. 미디어 파일은
+  운영자가 지정한 이름을 유지합니다.
+- ID별로 각 파일의 이름을 지정합니다. 그러면 제목이 변경되거나 제목이 중복되어도
+  파일 이름(제안)이 변경되지 않습니다.
+- `LLP_USER_DATA`가 개발용으로 설정된 경우 그 아래에 앱 데이터 폴더와 데이터
+  폴더를 모두 넣습니다. 이렇게 하면 여러 개발 세션이 하나의 문서 폴더를 공유하지
+  못하게 됩니다.
+- 운영자가 환경설정에서 곡 또는 미디어 위치를 바꾸면 데이터 저장소는 이번 실행
+  동안 기존 폴더를 사용합니다. 새 폴더는 다음 실행 시 적용하며 그때까지 행에
+  "다음에 켤 때 적용"을 표시합니다. 기존 파일은 절대 이동되지 않습니다. 다음
+  백업에는 새로운 백업 위치가 적용됩니다. 쓸 수 없는 폴더는 이유로 거부되며,
+  아무것도 저장되지 않습니다.
 
-Source: `Prefs` (저장 > 폴더: 곡, 미디어; 저장 > 백업: 백업 폴더), `Main` notes
-on song and service files. The folder names and the rest are proposals.
+출처 : `Prefs` (저장 > 폴더: 곡, 미디어; 저장 > 백업: 백업 폴더), `Main` 곡 및
+예배 순서 파일에 대한 메모입니다. 폴더 이름과 나머지는 제안 사항입니다.
 
-### Plugin settings
+### 플러그인 설정
 
-Under the app data folder, `plugins` holds installed plugin folders. The app
-keeps each plugin's on/off choice in `plugin-data\<id>\state.json` and its kept
-fields in `values.json` in the same folder. `secrets.dat` holds kept password
-fields encrypted with the current user's safeStorage. Removing a plugin folder
-preserves these files for the same plugin ID if it is installed again.
+앱 데이터 폴더 아래에 `plugins`에는 설치된 플러그인 폴더가 있습니다. 앱은 각
+플러그인의 켜짐/꺼짐 선택을 `plugin-data\<id>\state.json`에 유지하고 해당 필드를
+`values.json`의 동일한 폴더에 유지합니다. `secrets.dat`는 현재 사용자의
+safeStorage로 암호화된 비밀번호 필드를 보관합니다. 플러그인 폴더를 제거하면 다시
+설치될 경우 동일한 플러그인 ID에 대해 이러한 파일이 보존됩니다.
 
 ## 슬라이드
 
-Everything that has 슬라이드 holds the same form of them: a song, and every item
-of a service except a 구역. It names the 테마 that draws it and holds the text
-of that 테마's boxes (12). The theme supplies the default appearance.
+슬라이드가 있는 모든 항목(곡과 예배 순서에서 구역을 제외한 모든 항목)에 같은
+형식을 사용합니다. 그것을 그리는 테마의 이름을 지정하고 해당 테마 상자의
+텍스트를 보유합니다(12). 테마는 기본 모양을 제공합니다.
 
-| Field          | Type                                                     | Meaning                                                                                       |
-| -------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `id`           | UUID v4 (`SlideId`)                                      | Unique within its list; kept through moves and edits.                                         |
-| `theme`        | 테마 ID                                                  | The 테마 that draws it.                                                                       |
-| `texts`        | Object: box name to text, at most 4,000 each             | Its texts. A box without one shows the default of the box.                                    |
-| `boxOverrides` | Object: box name to properties, optional, up to 12 boxes | The properties edited on this slide's 청중 picture. The other properties come from the theme. |
-| `next`         | String, optional                                         | What the 슬라이드 before shows as its next text; the phrase of the 테마 when absent.          |
-| `hideNext`     | Boolean, optional                                        | Whether it shows nothing of the next 슬라이드; the rule of the 테마 when absent.              |
-| `label`        | Trimmed string, 1 to 64, optional                        | 이름표.                                                                                       |
-| `background`   | Background (12), optional                                | Its own background; the background of the 테마 when absent.                                   |
-| `transition`   | `{kind, dir?, sec}`, optional                            | Its transition; none cuts.                                                                    |
-| `hotKey`       | `KeyA`–`KeyZ` or `Digit0`–`Digit9`, optional             | Unique within its list.                                                                       |
-| `verse`        | `{translation, book, chapter, verse}`, optional          | The verse its text was taken from.                                                            |
-| `hymn`         | `{hymnal, number}`, optional                             | The hymn it is the title of: `new` (새찬송가, 1 to 645) or `unified` (통일찬송가, 1 to 558).  |
-| `continued`    | `true`, optional                                         | The text goes on on the next 슬라이드.                                                        |
+| 필드           | 유형                                            | 의미                                                                            |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| `id`           | UUID v4 (`SlideId`)                             | 목록 내에서 고유합니다. 이동 및 편집을 통해 유지됩니다.                         |
+| `theme`        | 테마 ID                                         | 그것을 그리는 테마.                                                             |
+| `texts`        | 개체: 상자 이름에서 텍스트까지, 각각 최대 4,000 | 그 텍스트. 상자가 없는 상자는 상자의 기본값을 표시합니다.                       |
+| `boxOverrides` | 개체: 속성에 대한 상자 이름, 선택, 최대 12 상자 | 이 슬라이드의 청중 사진에서 편집된 속성입니다. 다른 속성은 테마에서 나옵니다.   |
+| `next`         | 문자열, 선택사항                                | 이전의 슬라이드가 다음 텍스트로 표시하는 것; 부재시 테마의 문구.                |
+| `hideNext`     | 부울, 선택                                      | 다음 슬라이드가 아무것도 표시되지 않는지 여부; 부재시 테마의 규칙.              |
+| `label`        | 잘린 문자열, 1~64, 선택                         | 이름표.                                                                         |
+| `background`   | 배경(12), 옵션                                  | 그 자체의 배경; 부재시 테마의 배경.                                             |
+| `transition`   | `{kind, dir?, sec}`, 옵션                       | 전환; 아무도 자르지 않습니다.                                                   |
+| `hotKey`       | `KeyA`–`KeyZ` 또는 `Digit0`–`Digit9`, 옵션      | 목록 내에서 고유합니다.                                                         |
+| `verse`        | `{translation, book, chapter, verse}`, 옵션     | 해당 구절의 텍스트를 가져온 것입니다.                                           |
+| `hymn`         | `{hymnal, number}`, 옵션                        | 찬송가의 제목은 `new`(새찬송가, 1~645) 또는 `unified`(통일찬송가, 1~558)입니다. |
+| `continued`    | `true`, 옵션                                    | 텍스트는 다음 슬라이드에 계속됩니다.                                            |
 
-An entry in `boxOverrides` may carry `frame` (finite `x` and `y`, positive
-finite `w` and `h` in reference pixels), `bold` (Boolean), `color` (six-digit
-hex), `size` (12 to 400 reference pixels), and `align` (`left`, `center`, or
-`right`). The box name follows the theme's name rules. Resetting a box removes
-its entry. Resetting the last box removes the record.
+`boxOverrides`의 항목은 `frame`(참조 픽셀의 유한 `x` 및 `y`, 양의 유한 `w` 및
+`h` 참조 픽셀), `bold`(부울), `color`(6자리 16진수), `size`(12~400 참조)를
+포함할 수 있습니다. 픽셀) 및 `align`(`left`, `center` 또는 `right`). 상자 이름은
+테마의 이름 규칙을 따릅니다. 상자를 재설정하면 해당 항목이 제거됩니다. 마지막
+상자를 재설정하면 기록이 제거됩니다.
 
-A list holds at most 10,000. A copy gets new IDs and no hot key; a split keeps
-the first half as it was. Unknown fields survive at every level. Catalog names
-of 이름표 take the color from `labels.json`, and renaming one rewrites every
-song, service, and template.
+목록에는 최대 10,000가 포함됩니다. 복사본에는 새 ID가 부여되고 단축키는
+없습니다. 스플릿은 전반전을 그대로 유지합니다. 미지의 필드는 모든 레벨에서
+살아남습니다. 이름표의 카탈로그 이름은 `labels.json`의 색상을 따서 이름을 바꾸면
+모든 곡, 예배 및 템플릿이 다시 작성됩니다.
 
-## Song file (`.llsong`)
+## 곡 파일(`.llsong`)
 
 ```json
 {
@@ -127,70 +124,69 @@ song, service, and template.
 }
 ```
 
-| Field                     | Type                         | Meaning                                      |
-| ------------------------- | ---------------------------- | -------------------------------------------- |
-| `format`, `schemaVersion` | `"llsong"`, positive integer | Version 2; newer known files stay read-only. |
-| `id`                      | UUID v4                      | Library song identity.                       |
-| `title`                   | Nonblank string              | Song title, at most 512 characters.          |
-| `titleSlide`              | Optional 슬라이드            | The song's own title, without an 이름표.     |
-| `slides`                  | 0 to 10,000 슬라이드         | The other slides, in playback order.         |
-| `updatedAt`               | Optional timestamp           | Last update.                                 |
+| 필드                      | 유형                  | 의미                                                 |
+| ------------------------- | --------------------- | ---------------------------------------------------- |
+| `format`, `schemaVersion` | `"llsong"`, 양의 정수 | 버전 2; 새로 알려진 파일은 읽기 전용으로 유지됩니다. |
+| `id`                      | UUID v4               | 라이브러리 곡 아이덴티티.                            |
+| `title`                   | 비어 있지 않은 문자열 | 곡 제목은 최대 512자입니다.                          |
+| `titleSlide`              | 옵션 슬라이드         | 이름표가 없는 곡 자체 제목입니다.                    |
+| `slides`                  | 0~10,000 슬라이드     | 다른 슬라이드(재생 순서).                            |
+| `updatedAt`               | 선택적 타임스탬프     | 마지막 업데이트.                                     |
 
-A song has a title slide or at least one other slide, and its title slide shares
-neither its id nor its hot key with another slide. A version 1 file is read as
-version 2 and written as version 2 when it is saved. Its title slide is the one
-that opens the song before its first lyrics: the first slide with a 제목 and no
-가사, or a hymn title; else the first slide with no text and its own background,
-as a hymn's picture from PowerPoint is; else a first slide whose 가사 is only
-the song's title. It becomes `titleSlide` without its 이름표, a last slide that
-shows that same title again, as a title slide or as a copy with 이름표 후주, is
-dropped, and every other slide stays where it is, another title and a last lyric
-that sings the title at the end too, so a title inside a medley stays a slide of
-the song. Every way a song is saved (곡 가져오기, 새 곡, 저장, 다른 이름으로
-저장) keeps it the same way. The editor shows the title slide first among the
-others. When a separate slide labeled 전주 precedes the title, both stay in
-their written order.
+곡에는 제목 슬라이드 또는 다른 슬라이드가 1개 이상 있습니다. 제목 슬라이드는
+다른 슬라이드와 ID나 단축키를 공유하지 않습니다. 버전 1 파일은 버전 2로 읽고
+저장할 때 버전 2로 기록합니다. 첫 가사 전에 곡을 여는 슬라이드를 제목 슬라이드로
+삼습니다. 제목은 있고 가사는 없는 첫 슬라이드 또는 찬송가 제목을 사용합니다.
+해당 슬라이드가 없으면 PowerPoint에서 가져온 찬송가 그림처럼 텍스트 없이 자체
+배경을 가진 첫 슬라이드를 사용합니다. 이 경우에도 해당 슬라이드가 없으면 가사가
+곡 제목과 일치하는 첫 슬라이드를 사용합니다. 이 슬라이드는 이름표를 뺀
+`titleSlide`가 됩니다. 마지막 슬라이드가 제목 슬라이드 또는 이름표가 후주인
+복사본으로 같은 제목을 다시 표시하면 그 슬라이드를 제거합니다. 다른 제목과
+마지막에 제목을 곡하는 가사까지 나머지 슬라이드는 모두 제자리에 둡니다. 따라서
+메들리 중간의 제목은 곡의 슬라이드로 남습니다. 곡 가져오기, 새 곡, 저장, 다른
+이름으로 저장 모두 같은 방식으로 저장합니다. 편집기는 제목 슬라이드를 다른
+슬라이드보다 먼저 보여 줍니다. 이름표가 전주인 별도 슬라이드가 제목보다 앞에
+있으면 둘 다 작성된 순서를 유지합니다.
 
-A song goes into the 예배 순서 with its written 전주 first when present.
-Otherwise its title goes first with 이름표 전주, followed by the other slides.
-Unless 환경설정 준비 > 끝 제목 is off, another title goes last with 이름표 후주
-and next text "(후주)", which the last lyrics show on 무대. Both titles come in
-with the 곡 제목 transition of 환경설정 (4 seconds by default). A song without a
-title slide gets one made from its title. 라이브러리에서 다시 불러오기 makes the
-item's slides the same way. Titles inside a song (a medley) are the operator's
-own; nothing is added there.
+곡을 예배 순서에 넣을 때 작성된 전주가 있으면 맨 앞에 둡니다. 그 외에는 이름표를
+전주로 지정한 제목을 앞에 두고 나머지 슬라이드를 뒤에 둡니다. 환경설정 준비 > 끝
+제목이 켜져 있으면 마지막에 이름표가 후주이고 다음 텍스트가 "(후주)"인 제목을
+추가합니다. 마지막 가사에서 무대에 이 다음 텍스트를 표시합니다. 두 제목 모두
+환경설정의 곡 제목 전환을 사용합니다(기본 4초). 제목 슬라이드가 없는 곡에는 곡
+제목으로 제목 슬라이드를 만듭니다. 라이브러리에서 다시 불러오기도 같은 방식으로
+항목의 슬라이드를 만듭니다. 곡 안의 제목(메들리)은 운영자가 작성하며 앱이
+추가하지 않습니다.
 
-A song has no background, 테마, or groups of its own. An import caps a draft at
-5,000 슬라이드 and 1,500,000 serialized characters.
+곡에는 배경, 테마 또는 자체 그룹이 없습니다. 가져오기는 초안을 5,000 슬라이드 및
+1,500,000 직렬 문자로 제한합니다.
 
 ### PowerPoint
 
-There are two imports: 곡 가져오기 and 이미지로 가져오기.
+가져오기에는 곡 가져오기 및 이미지로 가져오기라는 두 가지가 있습니다.
 
-- The reader caps the source at 512 MiB, 10,000 ZIP entries, 16 MiB per inflated
-  XML part, 1 GiB of inflated data, and 5,000 slides. It refuses encrypted,
-  damaged, oversized, and 4:3 files, and never runs macros.
-- 곡 가져오기 takes the texts and the whole background of each slide as one
-  picture. Sizes and places of the file are never taken over.
-- The first slide with text on a new background that at least three slides in a
-  row have is the title of a song. A short slide with a title of its own, or
-  that shows a title again, is a title too. The largest row of a title is its
-  name; the others become the subtitle. Every other text is lyrics.
-- A title with the number of a hymn (새찬송가 91장, 통일찬송가 204장, 찬송가
-  91장 or 91장, which are of 새찬송가) becomes a 찬송가 제목 슬라이드. Only its
-  number is taken, and the title comes from the hymnal; a title with other words
-  than the hymnal's stays a text of the 슬라이드. A title with more rows than a
-  number and a title is an ordinary one. The song is named after both.
-- The titles of 새찬송가 (645) and 통일찬송가 (558) come with the app
-  (`core/hymns/`).
-- PowerPoint exports the backgrounds, each kind once, before the song opens.
-- The slides of a background whose texts are mostly dark get the 테마 for a
-  bright background.
-- 이미지로 가져오기 makes one 빈 슬라이드 item with a picture for each slide.
+- 리더는 소스를 확장된 XML 부분당 512 MiB, 10,000 ZIP 항목, 16 MiB, 확장된
+  데이터의 1 GiB 및 5,000 슬라이드로 제한합니다. 암호화되었거나 손상되었거나
+  크기가 큰 4:3 파일을 거부하고 매크로를 실행하지 않습니다.
+- 곡 가져오기는 각 슬라이드의 텍스트와 전체 배경을 하나의 사진으로 가져옵니다.
+  파일의 크기와 위치는 절대 인계되지 않습니다.
+- 적어도 3개의 슬라이드가 연속으로 있는 새로운 배경에 텍스트가 있는 첫 번째
+  슬라이드는 곡 제목입니다. 자체 제목이 있거나 제목이 다시 표시되는 짧은
+  슬라이드도 제목입니다. 제목의 가장 큰 행은 제목입니다. 나머지는 자막이 됩니다.
+  다른 모든 텍스트는 가사입니다.
+- 찬송가 번호(새찬송가의 새찬송가 91장, 통일찬송가 204장, 찬송가 91장 또는
+  91장)의 제목은 찬송가 제목 슬라이드가 됩니다. 그 번호만 취하고 제목은
+  찬송가에서 따왔습니다. 찬송가 이외의 다른 단어가 포함된 제목은 슬라이드의
+  텍스트로 유지됩니다. 숫자와 제목보다 행이 많은 제목은 일반적인 제목입니다. 곡
+  이름은 둘 다의 이름을 따서 명명되었습니다.
+- 새찬송가(645) 및 통일찬송가(558)의 제목은 앱(`core/hymns/`)과 함께 제공됩니다.
+- PowerPoint는 곡이 열리기 전에 각 종류의 배경을 한 번씩 내보냅니다.
+- 텍스트가 대부분 어두운 배경의 슬라이드는 밝은 배경의 테마를 얻습니다.
+- 이미지로 가져오기는 각 슬라이드에 대한 그림이 포함된 하나의 빈 슬라이드 항목을
+  만듭니다.
 
-## Service file (`.llservice`)
+## 예배 순서 파일(`.llservice`)
 
-Each 예배 순서 is one file. It holds only items.
+각 예배 순서는 하나의 파일입니다. 항목만 보유하고 있습니다.
 
 ```json
 {
@@ -211,401 +207,392 @@ Each 예배 순서 is one file. It holds only items.
 }
 ```
 
-| Field           | Type                 | Required | Meaning                                                             |
-| --------------- | -------------------- | -------- | ------------------------------------------------------------------- |
-| `format`        | `"llservice"`        | Yes      | File type.                                                          |
-| `schemaVersion` | Integer              | Yes      | 1 in version 1.                                                     |
-| `id`            | UUID                 | Yes      | Service ID. "Open the last service" and the recovery record use it. |
-| `name`          | String               | Yes      | Service name, at most 256 characters (`NAME_LIMIT`).                |
-| `order`         | Array, at most 1,000 | Yes      | The items, in the order they show.                                  |
+| 필드            | 유형               | 필수 | 의미                                                   |
+| --------------- | ------------------ | ---- | ------------------------------------------------------ |
+| `format`        | `"llservice"`      | 예   | 파일 유형.                                             |
+| `schemaVersion` | 정수               | 예   | 버전 1의 1.                                            |
+| `id`            | UUID               | 예   | 예배 ID. "마지막 예배 열기" 및 복구 기록을 사용합니다. |
+| `name`          | 문자열             | 예   | 예배 이름은 최대 256자(`NAME_LIMIT`)입니다.            |
+| `order`         | 어레이(최대 1,000) | 예   | 항목이 표시되는 순서대로 표시됩니다.                   |
 
-### Items
+### 항목
 
-A 예배 순서 holds at most 1,000 items (`SERVICE_LIMITS.items`); a 템플릿 has the
-same limit. An add, a 복제, a 구역 copy, and an import past it are refused with
-"예배 순서 항목은 1000개까지 추가할 수 있습니다.".
+예배 순서는 최대 1,000 항목(`SERVICE_LIMITS.items`)을 보유합니다. 템플릿에는
+동일한 제한이 있습니다. 추가, 복제, 구역 복사본 및 그 이후의 가져오기는 "예배
+순서 항목은 1000개까지 추가할 수 있습니다."로 거부됩니다.
 
-Every item has `id`, `kind`, and `name`. Every kind but 구역 also has `slides`
-and may have `overlays` (12). A name has at most 4,000 characters
-(`SERVICE_LIMITS.itemName`, the slide text cap, since a 설교 is named by its
-title) and may hold line breaks.
+모든 항목에는 `id`, `kind` 및 `name`가 있습니다. 구역을 제외한 모든 종류에는
+`slides`도 있고 `overlays`(12)도 있을 수 있습니다. 이름은 최대 4,000 문자(설교는
+제목으로 이름이 지정되므로 `SERVICE_LIMITS.itemName`, 슬라이드 텍스트 대문자)를
+포함하며 줄 바꿈을 포함할 수 있습니다.
 
-| `kind`    | Item                                      | Its own fields                                                |
-| --------- | ----------------------------------------- | ------------------------------------------------------------- |
-| `header`  | 구역                                      | None                                                          |
-| `song`    | 곡                                        | `song`: the song of the library it came from                  |
-| `bible`   | 성경 구절                                 | `passage`                                                     |
-| `sermon`  | 설교                                      | `passage`                                                     |
-| `liturgy` | 사도신경, 주기도문                        | `liturgy`: `creed` or `prayer`; `translation`: `new` or `old` |
-| `notice`  | 광고                                      | None                                                          |
-| `blank`   | 빈 슬라이드, 타이틀, 예배 준비, 대기 화면 | None                                                          |
-| `media`   | 영상, 사진                                | `media`: the media file                                       |
+| `kind`    | 품목                                      | 자신의 분야                                                       |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| `header`  | 구역                                      | 없음                                                              |
+| `song`    | 곡                                        | `song`: 나온 도서관의 곡                                          |
+| `bible`   | 성경 구절                                 | `passage`                                                         |
+| `sermon`  | 설교                                      | `passage`                                                         |
+| `liturgy` | 사도신경, 주기도문                        | `liturgy`: `creed` 또는 `prayer`; `translation`: `new` 또는 `old` |
+| `notice`  | 광고                                      | 없음                                                              |
+| `blank`   | 빈 슬라이드, 타이틀, 예배 준비, 대기 화면 | 없음                                                              |
+| `media`   | 영상, 사진                                | `media`: 미디어 파일                                              |
 
-A kind only decides how 슬라이드 are made and which tools the editor offers
-(05). An item of a kind this version doesn't know is kept unchanged, shown with
-a warning icon, and can't be output. Editing a library song never changes an
-item: 라이브러리에 저장… opens the song in the song editor with the item's
-slides, every title slide left out and the song's own title kept, and nothing is
-saved until 저장 there; 라이브러리에서 다시 불러오기 asks first and gives the
-item the song as a new item gets it.
+종류는 슬라이드를 만드는 방법과 편집기에서 제공하는 도구(05)만 결정합니다. 본
+버전에서 알 수 없는 종류의 항목은 변경되지 않은 상태로 유지되며 경고 아이콘과
+함께 표시되며 출력할 수 없습니다. 라이브러리 곡을 편집해도 항목은 변경되지
+않습니다. 라이브러리에 저장… 항목의 슬라이드가 포함된 곡 편집기에서 곡이 열리고
+모든 제목 슬라이드는 생략되고 곡 자체 제목은 유지되며 저장까지는 아무것도
+저장되지 않습니다. 라이브러리에서 다시 불러오기가 먼저 물어보고 새로운 항목이
+나오면 그 항목에 곡을 줍니다.
 
-### Passages
+### 본문
 
-`passage` says which verses the 슬라이드 were made from, and how the next ones
-are made.
+`passage`는 슬라이드가 어떤 구절로 만들어졌는지, 다음 구절은 어떻게 만들어졌는지
+알려줍니다.
 
-| Field             | Type                 | Meaning                                               |
-| ----------------- | -------------------- | ----------------------------------------------------- |
-| `translation`     | Translation ID       | Translation.                                          |
-| `ref`             | String               | Normalized reference, for example "요한복음 3:16-18". |
-| `verseNumbers`    | Boolean              | 절 번호. One verse alone has none.                    |
-| `translationName` | Boolean              | Keeps the address with the name of the translation.   |
-| `transition`      | Transition, optional | The transition of new 슬라이드.                       |
+| 필드              | 유형           | 의미                                         |
+| ----------------- | -------------- | -------------------------------------------- |
+| `translation`     | 번역 ID        | 번역.                                        |
+| `ref`             | 문자열         | 정규화된 참조(예: "요한복음 3:16-18")        |
+| `verseNumbers`    | 부울           | 절 번호. 한 구절만으로는 아무 것도 없습니다. |
+| `translationName` | 부울           | 번역 이름과 함께 주소를 유지합니다.          |
+| `transition`      | 전환, 선택사항 | 새로운 슬라이드의 전환.                      |
 
-The text of a verse is in its 슬라이드. It is cut where the operator cuts it, or
-where the app cuts it the first time; a verse whose text was changed by hand is
-not cut again and is not numbered again. The last 슬라이드 of a verse ends it;
-every other one has `continued`.
+구절의 텍스트는 슬라이드에 있습니다. 운영자가 자르는 곳이나 앱이 처음으로 자르는
+곳에서 잘립니다. 손으로 텍스트를 변경한 구절은 다시 잘라내지 않고 다시 번호를
+매기지 않습니다. 구절의 마지막 슬라이드로 끝납니다. 다른 모든 것에는
+`continued`가 있습니다.
 
-### Sections
+### 구역
 
-- The user-facing row is a 구역 (section), kind `header`, with its name.
-- A section groups the following items until the next section. It may have no
-  items. Keep empty sections, including consecutive sections and a final empty
-  section, when reading, editing, copying, and saving a service or template.
-- The operator can add and remove sections freely. 구역 추가 creates a row named
-  새 구역 in rename mode. 항목 추가 inserts content into the selected section,
-  including an empty section. See 04 and 05.
-- Slot is not an item kind. A section row replaces it.
+- 사용자 측 행은 이름이 포함된 구역, 종류 `header`입니다.
+- 섹션은 다음 섹션까지 다음 항목을 그룹화합니다. 항목이 없을 수도 있습니다.
+  예배나 템플릿을 읽고, 편집하고, 복사하고, 저장할 때 연속 섹션과 마지막 빈
+  섹션을 포함하여 빈 섹션을 유지합니다.
+- 운영자는 섹션을 자유롭게 추가하고 제거할 수 있습니다. 구역 추가는 이름 바꾸기
+  모드에서 새 구역라는 행을 생성합니다. 항목 추가는 빈 섹션을 포함하여 선택한
+  섹션에 콘텐츠를 삽입합니다. 04 및 05을 참조합니다.
+- 슬롯은 항목 종류가 아닙니다. 구역 행이 이를 대체합니다.
 
-Source: decided. It replaces the slot behavior in the earlier service samples
-and draft boards.
+출처 : 결정했습니다. 이는 이전 예배 샘플 및 초안 보드의 슬롯 동작을 대체합니다.
 
-## Templates
+## 템플릿
 
-- A 템플릿 uses the service file format (`format: "llservice"`). Store it in the
-  `Templates\` folder of the data folder (proposal).
-- A 템플릿 name has at most 256 characters (`NAME_LIMIT`), like a service name;
-  a copy name (`… 복사본`) is cut to fit.
-- Services and templates have no date or time. Older files' unknown `date` and
-  `time` fields are preserved. Services sort by name; startup opens the last
-  opened service or the first by name.
-- A 템플릿 holds empty sections where content will be added later. Empty
-  sections stay in its order and in the 새 예배 source tree. It can also hold
-  content such as songs, media. For example, the `NewService` board shows 예배
-  전 카운트다운, 주일 광고, and 축도 in a 템플릿. It has no slot items.
+- 템플릿은 예배 순서 파일 형식(`format: "llservice"`)을 사용합니다. 데이터
+  폴더(제안서)의 `Templates\` 폴더에 저장합니다.
+- 템플릿 이름은 예배 이름과 마찬가지로 최대 256 문자(`NAME_LIMIT`)를 갖습니다.
+  복사본 이름(`… 복사본`)이 맞게 잘립니다.
+- 예배와 템플릿에는 날짜나 시간이 없습니다. 이전 파일의 알 수 없는 `date` 및
+  `time` 필드는 보존됩니다. 예배는 이름별로 정렬됩니다. 시작 시 마지막으로 열린
+  예배 또는 이름으로 첫 번째 예배를 엽니다.
+- 템플릿에는 나중에 내용이 추가될 빈 섹션이 있습니다. 빈 섹션은 순서대로 새 예배
+  소스 트리에 유지됩니다. 곡, 미디어 등의 콘텐츠도 담을 수 있습니다. 예를 들어,
+  `NewService` 보드는 템플릿에 예배 전 카운트다운, 주일 광고 및 축도를
+  표시합니다. 슬롯 항목이 없습니다.
 
-Source: `Main` service notes (same file format), `NewService`, and the user's
-decision from the m3-check3 check, October 26 (empty sections replace slot
-items).
+출처: `Main` 예배 노트(동일 파일 형식), `NewService` 및 m3-check3 확인을 통한
+사용자 결정, 10월 26(빈 섹션이 슬롯 항목을 대체함).
 
-New data folders include **주일 2부 예배**. Its sections remain grouping rows. A
-타이틀 is the first 슬라이드 of 사도신경 and 광고, and an item of its own
-elsewhere; 말씀 remains empty. 사도신경 and 주기도문 start with the text of the
-chosen version, which the operator can change.
+새로운 데이터 폴더에는 **주일 2부 예배**가 포함됩니다. 해당 섹션은 그룹화 행으로
+유지됩니다. 타이틀은 사도신경 및 광고의 첫 번째 슬라이드이며 다른 곳에서는 자체
+항목입니다. 말씀는 비어 있습니다. 사도신경 및 주기도문는 선택한 버전의 텍스트로
+시작하며 운영자는 이를 변경할 수 있습니다.
 
-## App-wide settings
+## 앱 전체 설정
 
-Split the app-wide settings into one JSON file per area (proposal). If one file
-breaks, the other areas still work. File names and `format` values (proposal):
+앱 전체 설정을 영역당 하나의 JSON 파일로 분할합니다(제안). 한 파일이
+손상되더라도 다른 영역은 계속 작동합니다. 파일 이름 및 `format` 값(제안):
 
-| File (in the data folder `Settings\`) | `format`                 | Content                                             |
-| ------------------------------------- | ------------------------ | --------------------------------------------------- |
-| `screens.json`                        | `llsettings.screens`     | Screens                                             |
-| `themes.json`                         | `llsettings.themes`      | 테마, the 대기 화면, the default 테마 of each kind  |
-| `macros.json`                         | `llsettings.macros`      | 매크로 and collections                              |
-| `quick.json`                          | `llsettings.quick`       | Quick-run items                                     |
-| `messages.json`                       | `llsettings.messages`    | 메시지 and styles                                   |
-| `props.json`                          | `llsettings.props`       | 그래픽                                              |
-| `timers.json`                         | `llsettings.timers`      | 타이머                                              |
-| `labels.json`                         | `llsettings.labels`      | 이름표 list                                         |
-| `preferences.json`                    | `llsettings.preferences` | 환경설정                                            |
-| `shortcuts.json`                      | `llsettings.shortcuts`   | Changed shortcuts                                   |
-| `bible.json`                          | `llsettings.bible`       | Installed translations, recent passages             |
-| `bibleCuts.json`                      | `llsettings.bibleCuts`   | Confirmed word boundaries for Bible verse splitting |
-| `media.json`                          | `llmedia`                | Media list                                          |
+| 파일(데이터 폴더 `Settings\`에 있음) | `format`                 | 내용                                 |
+| ------------------------------------ | ------------------------ | ------------------------------------ |
+| `screens.json`                       | `llsettings.screens`     | 스크린                               |
+| `themes.json`                        | `llsettings.themes`      | 테마, 대기 화면, 각 종류의 기본 테마 |
+| `macros.json`                        | `llsettings.macros`      | 매크로 및 모음                       |
+| `quick.json`                         | `llsettings.quick`       | 빠른 실행 항목                       |
+| `messages.json`                      | `llsettings.messages`    | 메시지 및 스타일                     |
+| `props.json`                         | `llsettings.props`       | 그래픽                               |
+| `timers.json`                        | `llsettings.timers`      | 타이머                               |
+| `labels.json`                        | `llsettings.labels`      | 이름표 목록                          |
+| `preferences.json`                   | `llsettings.preferences` | 환경설정                             |
+| `shortcuts.json`                     | `llsettings.shortcuts`   | 변경된 단축키                        |
+| `bible.json`                         | `llsettings.bible`       | 설치된 번역, 최근 구절               |
+| `bibleCuts.json`                     | `llsettings.bibleCuts`   | 성경 구절 분할을 위한 단어 경계 확인 |
+| `media.json`                         | `llmedia`                | 미디어 목록                          |
 
-On first launch, create any missing file with its defaults (proposal where the
-sections below don't say otherwise):
+처음 시작할 때 찾을 수 없는 파일을 기본값으로 만듭니다(아래 섹션에서 달리
+언급하지 않는 제안).
 
-| File               | Defaults                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `screens.json`     | See "Screens" below.                                                                                                                  |
-| `themes.json`      | See "테마 (`themes.json`)" below.                                                                                                     |
-| `macros.json`      | No 매크로 and no collections. 모든 매크로 isn't stored; it always shows every 매크로 (07).                                            |
-| `quick.json`       | No items.                                                                                                                             |
-| `messages.json`    | No templates and no `messageStyles`.                                                                                                  |
-| `props.json`       | No 그래픽. The 검은 화면 is built in and isn't stored here (04).                                                                      |
-| `timers.json`      | No 타이머.                                                                                                                            |
-| `labels.json`      | See "이름표 list" below.                                                                                                              |
-| `preferences.json` | The values in the table below. For the import options: `"blankLine"`, `"bracketLine"`, `"title"`, and `"auto"`, as the UI names show. |
-| `shortcuts.json`   | No bindings: every command uses its default key (10).                                                                                 |
-| `bible.json`       | The two bundled translations, 개역한글 (`default: true`) and KJV, and no recent passages.                                             |
-| `bibleCuts.json`   | No confirmed cuts (`entries: {}`).                                                                                                    |
-| `media.json`       | No media and no playlists.                                                                                                            |
+| 파일               | 기본값                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `screens.json`     | 아래의 "화면"을 참조합니다.                                                                                                 |
+| `themes.json`      | 아래 "테마(`themes.json`)"를 참조합니다.                                                                                    |
+| `macros.json`      | 매크로 및 모음이 없습니다. 모든 매크로는 저장되지 않습니다. 항상 모든 매크로(07)를 표시합니다.                              |
+| `quick.json`       | 항목이 없습니다.                                                                                                            |
+| `messages.json`    | 템플릿도 없고 `messageStyles`도 없습니다.                                                                                   |
+| `props.json`       | 그래픽이 없습니다. 검은 화면은 내장되어 있으며 여기에 저장되지 않습니다(04).                                                |
+| `timers.json`      | 타이머는 없습니다.                                                                                                          |
+| `labels.json`      | 아래의 "이름표 목록"을 참조합니다.                                                                                          |
+| `preferences.json` | 아래 표의 값입니다. 가져오기 옵션의 경우 UI 이름에 표시된 대로 `"blankLine"`, `"bracketLine"`, `"title"` 및 `"auto"`입니다. |
+| `shortcuts.json`   | 바인딩 없음: 모든 명령은 기본 키(10)를 사용합니다.                                                                          |
+| `bible.json`       | 두 개의 번들 번역, 개역한글 (`default: true`) 및 KJV, 최근 구절은 없습니다.                                                 |
+| `bibleCuts.json`   | 확인된 컷이 없습니다(`entries: {}`).                                                                                        |
+| `media.json`       | 미디어도 없고 재생목록도 없습니다.                                                                                          |
 
-`app.json` starts with `dataRoot` set to the default data folder, empty
-locations (the defaults), and no other fields.
+`app.json`는 기본 데이터 폴더, 빈 위치(기본값) 및 다른 필드로 설정된
+`dataRoot`로 시작합니다.
 
-### Screens (`screens.json`)
+### 스크린(`screens.json`)
 
-| Field                | Type                                                   | Meaning                                                                                                                                                                                                                                                                                       | Source                                            |
-| -------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `screens[]`          | Array                                                  | The screens, in list order within the 청중 (audience) and 무대 (stage) groups.                                                                                                                                                                                                                | `Screens`                                         |
-| `.id`                | String                                                 | Screen ID.                                                                                                                                                                                                                                                                                    | Proposal                                          |
-| `.name`              | String                                                 | Name, for example "청중 화면"; at most 256 characters (`NAME_LIMIT`).                                                                                                                                                                                                                         | `Screens` property 이름 (name)                    |
-| `.kind`              | `"audience"` \| `"broadcast"` \| `"stage"`             | 종류 (kind): 청중 (audience), 방송 (broadcast), or 무대 (stage).                                                                                                                                                                                                                              | `Screens` property 종류                           |
-| `.messageStyleId`    | Message style ID, optional                             | 메시지 스타일 (message style). Absent, or an ID with no entry in `messageStyles` of `messages.json`, means the built-in 기본 style.                                                                                                                                                           | `Screens` property 메시지 스타일                  |
-| `.method`            | `"fullscreen"` \| `"window"` \| `"capture"` \| `"ndi"` | 방식 (method): 전체 화면 (full screen), 창 (window), 캡처용 창 (capture window), NDI. The broadcast default is NDI; an unavailable runtime falls back to capture without changing the saved method.                                                                                           | `Screens`, `ScreensNDI`                           |
-| `.display`           | Object or absent                                       | The target monitor for full screen: `{ id, name, number, bounds: { x, y, width, height }, scaleFactor, identity? }`. Optional Windows identity has `{ kind: "windows", devicePath, edid?: { manufacturer, product, serial } }`. The app uses these values to find the monitor again (see 03). | `Screens` property 장치 (device), display layout. |
-| `.resolution`        | `{ width, height }`                                    | Size of the capture window. Full screen always uses the monitor's resolution (proposal).                                                                                                                                                                                                      | `Screens` property 해상도 (resolution)            |
-| `.onDisconnect`      | `"window"` \| `"off"`                                  | 연결이 끊기면 (when disconnected): 창으로 바꾸기 (switch to a window) or turn the output off. `"off"` is a proposal.                                                                                                                                                                          | `Screens`                                         |
-| `.alwaysOnTop`       | Boolean                                                | 항상 위 (always on top).                                                                                                                                                                                                                                                                      | `Screens`                                         |
-| `.edgeMargin`        | Number (%)                                             | 가장자리 여백 (edge margin).                                                                                                                                                                                                                                                                  | `Screens` 보정 (correction) group                 |
-| `.offset`            | `{ x, y }` (px)                                        | 위치 미세 조정 (position fine-tuning).                                                                                                                                                                                                                                                        | `Screens` 보정 group                              |
-| `.previewBackground` | `"green"` \| `"black"` \| `"checker"`                  | Background of the in-app preview of the 방송 화면. Default `"green"`.                                                                                                                                                                                                                         | `ScreensNDI`, product log version 56              |
-| `.ndi`               | Object                                                 | NDI settings: `sourceName`, `resolution`, `fps` (29.97, 30, 59.94, or 60; default 30), `alpha`, `networkInterface`, `group`, and `hardwareAcceleration` (Boolean, default true).                                                                                                              | `ScreensNDI`                                      |
+| 필드                 | 유형                                                   | 의미                                                                                                                                                                                                                                                                         | 출처                                            |
+| -------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `screens[]`          | 배열                                                   | 청중(청중) 및 무대(무대) 그룹 내 목록 순서의 화면.                                                                                                                                                                                                                           | `Screens`                                       |
+| `.id`                | 문자열                                                 | 화면 ID.                                                                                                                                                                                                                                                                     | 제안                                            |
+| `.name`              | 문자열                                                 | 이름(예: "청중 화면") 최대 256 문자(`NAME_LIMIT`)입니다.                                                                                                                                                                                                                     | `Screens` 속성 이름(이름)                       |
+| `.kind`              | `"audience"` \| `"broadcast"` \| `"stage"`             | 종류(종류): 청중(청중), 방송(방송) 또는 무대(무대).                                                                                                                                                                                                                          | `Screens` 속성 종류                             |
+| `.messageStyleId`    | 메시지 스타일 ID, 선택사항                             | 메시지 스타일(메시지 스타일). 없거나 `messages.json`의 `messageStyles`에 항목이 없는 ID는 기본 제공 스타일을 의미합니다.                                                                                                                                                     | `Screens` 속성 메시지 스타일                    |
+| `.method`            | `"fullscreen"` \| `"window"` \| `"capture"` \| `"ndi"` | 방식(방법): 전체 화면(전체 화면), 창, 캡처용 창(캡처 창), NDI. 방송 기본값은 NDI입니다. 사용할 수 없는 런타임은 저장된 메서드를 변경하지 않고 캡처로 대체됩니다.                                                                                                             | `Screens`, `ScreensNDI`                         |
+| `.display`           | 객체 또는 부재                                         | 전체 화면 대상 모니터: `{ id, name, number, bounds: { x, y, width, height }, scaleFactor, identity? }`. 선택적 Windows ID에는 `{ kind: "windows", devicePath, edid?: { manufacturer, product, serial } }`가 있습니다. 앱은 이 값을 사용하여 모니터를 다시 찾습니다(03 참조). | `Screens` 속성 장치(장치), 디스플레이 레이아웃. |
+| `.resolution`        | `{ width, height }`                                    | 캡처 창의 크기입니다. 전체 화면은 항상 모니터의 해상도(제안)를 사용합니다.                                                                                                                                                                                                   | `Screens` 속성 해상도(해상도)                   |
+| `.onDisconnect`      | `"window"` \| `"off"`                                  | 연결이 끊기면(연결이 끊어진 경우): 창으로 바꾸기(창으로 전환) 또는 출력을 끕니다. `"off"`는 제안입니다.                                                                                                                                                                      | `Screens`                                       |
+| `.alwaysOnTop`       | 부울                                                   | 항상 위(항상 맨 위에 위치).                                                                                                                                                                                                                                                  | `Screens`                                       |
+| `.edgeMargin`        | 숫자(%)                                                | 가장자리 여백(가장자리 여백).                                                                                                                                                                                                                                                | `Screens` 보정(수정) 그룹                       |
+| `.offset`            | `{ x, y }` (px)                                        | 위치 미세 조정(위치 미세 조정).                                                                                                                                                                                                                                              | `Screens` 보정 그룹                             |
+| `.previewBackground` | `"green"` \| `"black"` \| `"checker"`                  | 방송 화면의 인앱 미리보기 배경. 기본 `"green"`.                                                                                                                                                                                                                              | `ScreensNDI`, 제품 로그 버전 56                 |
+| `.ndi`               | 객체                                                   | NDI 설정: `sourceName`, `resolution`, `fps`(29.97, 30, 59.94 또는 60; 기본값 30), `alpha`, `networkInterface`, `group` 및 `hardwareAcceleration`(부울, 기본값 사실).                                                                                                         | `ScreensNDI`                                    |
 
-Defaults: 청중 화면 (audience, full screen), 방송 화면 (audience, capture
-window, 1920 x 1080), 무대 화면 (stage, full screen). Full screen monitors start
-unassigned (proposal).
+기본값: 청중 화면(청중, 전체 화면), 방송 화면(청중, 캡처 창, 1920 x 1080), 무대
+화면(무대, 전체 화면). 전체 화면 모니터는 할당되지 않은 상태로 시작됩니다(제안).
 
-Don't save whether a screen output is on. At launch, the 환경설정 option 켤 때
-화면 출력 (output on launch) decides. See 03.
+화면 출력이 켜져 있는지 저장하지 마십시오. 출시 시 환경설정 옵션 켤 때 화면
+출력(출시 시 출력)가 결정됩니다. 03을 참조합니다.
 
-### 테마 (`themes.json` and `themes\*.lltheme`)
+### 테마(`themes.json` 및 `themes\*.lltheme`)
 
-Each 테마 is a file of its own; `themes.json` holds their order, the 테마 of new
-슬라이드, and the operator's 타이틀. See 12, "Data".
+각 테마는 자체 파일입니다. `themes.json`는 새로운 슬라이드의 테마 순서과
+운영자의 타이틀 순서을 보유하고 있습니다. 12, "데이터"를 참조합니다.
 
 ### 매크로 (`macros.json`)
 
-| Field           | Type                                                                                                 | Meaning                                                                   | Source                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| `macros[]`      | Array                                                                                                | The 매크로.                                                               | `Macros`                                  |
-| `.id`, `.name`  | String                                                                                               | ID and name, for example 예배 시작 (service start) or 찬양 (praise).      | `Macros`                                  |
-| `.icon`         | String                                                                                               | Icon key from the design system icon list.                                | `Macros` 아이콘 바꾸기 (change icon)      |
-| `.color`        | `"teal"` \| `"green"` \| `"yellow"` \| `"orange"` \| `"rose"` \| `"violet"` \| `"slate"` \| `"gray"` | Tile color. There is no "none".                                           | `Macros` 색 (color), `MacroTile` README   |
-| `.actions[]`    | Array                                                                                                | Actions (see the action kinds in 07).                                     | `Macros` list view "동작 4개" (4 actions) |
-| `.runOnStartup` | Boolean                                                                                              | 시작할 때 실행 (run at startup). See 07, open question.                   | `Macros` right-click menu                 |
-| `.schedule`     | Object or absent                                                                                     | Run at a set time. See 07, open question. No board shows where to set it. | `MacroTile` README (schedule badge)       |
-| `collections[]` | Array                                                                                                | Collections: `id`, `name`, `macroIds[]`.                                  | `Macros` collection 주일 예배             |
+| 필드            | 유형                                                                                                 | 의미                                                                                                    | 출처                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `macros[]`      | 배열                                                                                                 | 매크로.                                                                                                 | `Macros`                                |
+| `.id`, `.name`  | 문자열                                                                                               | ID 및 이름(예: 예배 시작(예배 시작) 또는 찬양(칭찬))                                                    | `Macros`                                |
+| `.icon`         | 문자열                                                                                               | 디자인 시스템 아이콘 목록의 아이콘 키입니다.                                                            | `Macros` 아이콘 바꾸기 (아이콘 변경)    |
+| `.color`        | `"teal"` \| `"green"` \| `"yellow"` \| `"orange"` \| `"rose"` \| `"violet"` \| `"slate"` \| `"gray"` | 타일 색상. "없음"은 없습니다.                                                                           | `Macros` 색(색상), `MacroTile` 읽어보기 |
+| `.actions[]`    | 배열                                                                                                 | 작업(07의 작업 종류 참조)                                                                               | `Macros` 목록 보기 "동작 4개"(4 작업)   |
+| `.runOnStartup` | 부울                                                                                                 | 시작할 때 실행(시작 시 실행). 07, 미결 사항을 참조합니다.                                               | `Macros` 오른쪽 클릭 메뉴               |
+| `.schedule`     | 객체 또는 부재                                                                                       | 정해진 시간에 실행합니다. 07, 미결 사항을 참조합니다. 어떤 보드에도 설정 위치가 표시되어 있지 않습니다. | `MacroTile` README(일정 배지)           |
+| `collections[]` | 배열                                                                                                 | 모음: `id`, `name`, `macroIds[]`.                                                                       | `Macros` 모음 주일 예배                 |
 
 ### 빠른 실행 (`quick.json`)
 
-| Field          | Type                                                        | Meaning                                                                                               | Source                                                                                                        |
-| -------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `items[]`      | Array                                                       | The 빠른 실행 items, in display order.                                                                | `ShowH`                                                                                                       |
-| `.id`, `.name` | String                                                      | ID and display name.                                                                                  | `ShowH`                                                                                                       |
-| `.kind`        | `"song"` \| `"bible"` \| `"prop"` \| `"timer"` \| `"macro"` | Kind (see 04).                                                                                        | `ShowH` (verse, song, 검은 화면, 로고 화면, 시작 카운트다운, 축도). Value names and `"macro"` are a proposal. |
-| `.ref`         | String or object                                            | What the item points to: a song ID, a Bible passage object, a 그래픽 ID, a 타이머 ID, or a 매크로 ID. | Proposal                                                                                                      |
+| 필드           | 유형                                                        | 의미                                                                            | 출처                                                                                                    |
+| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `items[]`      | 배열                                                        | 빠른 실행 항목(표시 순서)                                                       | `ShowH`                                                                                                 |
+| `.id`, `.name` | 문자열                                                      | ID 및 표시 이름.                                                                | `ShowH`                                                                                                 |
+| `.kind`        | `"song"` \| `"bible"` \| `"prop"` \| `"timer"` \| `"macro"` | 종류(04 참조).                                                                  | `ShowH` (구절, 곡, 검은 화면, 로고 화면, 시작 카운트다운, 축도). 값 이름과 `"macro"`는 제안 사항입니다. |
+| `.ref`         | 문자열 또는 객체                                            | 항목이 가리키는 것: 곡 ID, 성경 구절 개체, 그래픽 ID, 타이머 ID 또는 매크로 ID. | 제안                                                                                                    |
 
-Items with unknown kinds are skipped on read and omitted from the next save.
-Other fields on known items and the file are preserved.
+종류를 알 수 없는 항목은 읽을 때 건너뛰고 다음 저장에서는 생략됩니다. 알려진
+항목의 다른 필드와 파일은 유지됩니다.
 
-A 빠른 실행 item has a shortcut command, `quick.<item ID>`, with no default key;
-the operator sets it in 환경설정 > 단축키 (10).
+빠른 실행 항목에는 기본 키가 없는 단축키 명령 `quick.<item ID>`가 있습니다.
+운영자는 환경설정 > 단축키 (10)로 설정합니다.
 
-A newly added `timer` item creates its own timer in `timers.json` and saves that
-timer's ID in `.ref`. Two quick rows never share that ID. Adding the timer and
-its row is one applied edit: a refusal creates neither; a persistence failure
-keeps the applied pair in memory and uses the existing save retry mechanism.
-Renaming a timer row updates its `.name` and the referenced timer's `.name`
-together. Other quick item names remain independent.
+새로 추가된 `timer` 항목은 `timers.json`에 자체 타이머를 생성하고 해당 타이머의
+ID를 `.ref`에 저장합니다. 두 개의 빠른 행은 해당 ID를 공유하지 않습니다.
+타이머와 해당 행을 추가하는 것은 적용된 편집 중 하나입니다. 거부하면 둘 다
+생성되지 않습니다. 지속성 실패는 적용된 쌍을 메모리에 유지하고 기존 저장 재시도
+메커니즘을 사용합니다. 타이머 행의 이름을 바꾸면 해당 `.name`와 참조된 타이머의
+`.name`가 함께 업데이트됩니다. 다른 빠른 항목 이름은 독립적으로 유지됩니다.
 
-### 메시지 and styles (`messages.json`)
+### 메시지 및 스타일(`messages.json`)
 
-| Field          | Type                                        | Meaning                                                                                         | Source                                                 |
-| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `templates[]`  | Array                                       | 메시지, for example 차량 이동 (move your car), 영아부 호출 (nursery call), 자리 안내 (seating). | `Overlays` 메시지 tab                                  |
-| `.id`, `.name` | String                                      | ID and name.                                                                                    | `Overlays`                                             |
-| `.icon`        | `"msg"` \| `"user"`                         | List icon.                                                                                      | `Overlays` (차량 이동 uses msg, 영아부 호출 uses user) |
-| `.text`        | String                                      | The sentence. `{blank name}` marks a blank, for example "{차량 번호} 차량 이동 부탁드립니다".   | `Overlays`                                             |
-| `.targets`     | Array of screen IDs, or `"all"`             | Default target screens (proposal). Optional; absent means `"all"` (04).                         | `Overlays` 보낼 화면 (send to)                         |
-| `.duration`    | Seconds, or `null` for 계속 (until cleared) | Default display time (proposal). Optional; absent means `null` (04).                            | `Overlays` 표시 시간 (display time)                    |
+| 필드           | 유형                                      | 의미                                                                                | 출처                                                                         |
+| -------------- | ----------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `templates[]`  | 배열                                      | 메시지, 예를 들어 차량 이동(차 이동), 영아부 호출(보육실 호출), 자리 안내(좌석).    | `Overlays` 메시지 탭                                                         |
+| `.id`, `.name` | 문자열                                    | 아이디와 이름.                                                                      | `Overlays`                                                                   |
+| `.icon`        | `"msg"` \| `"user"`                       | 목록 아이콘입니다.                                                                  | `Overlays` (차량 이동는 메시지를 사용하고 영아부 호출는 사용자를 사용합니다) |
+| `.text`        | 문자열                                    | 문장. `{blank name}`는 공백을 표시합니다(예: "{차량 번호} 차량 이동 부탁드립니다"). | `Overlays`                                                                   |
+| `.targets`     | 화면 ID 배열 또는 `"all"`                 | 기본 대상 화면(제안). 선택 과목; 부재는 `"all"`(04)를 의미합니다.                   | `Overlays` 보낼 화면 (보내기)                                                |
+| `.duration`    | 초 또는 계속의 경우 `null`(지워질 때까지) | 기본 표시 시간(제안) 선택 과목; 부재는 `null`(04)를 의미합니다.                     | `Overlays` 표시 시간 (표시 시간)                                             |
 
-| Field             | Type                                            | Meaning                                                                                          |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `messageStyles[]` | Array, at most 1,000, optional                  | How a 메시지 is drawn. Each ID is unique. Absent means no styles.                                |
-| `.id`, `.name`    | String                                          | ID and name.                                                                                     |
-| `.font`           | String                                          | Font family, not blank, for example Pretendard.                                                  |
-| `.weight`         | Integer, 1 to 1000                              | Font weight, for example 700.                                                                    |
-| `.size`           | Number above 0 (px)                             | Size in px on a 1920 x 1080 screen.                                                              |
-| `.color`          | `#RRGGBB`                                       | Text color.                                                                                      |
-| `.align`          | `"left"` \| `"center"`                          | Horizontal alignment.                                                                            |
-| `.vAlign`         | `"top"` \| `"middle"` \| `"bottom"`             | Vertical position.                                                                               |
-| `.lineHeight`     | Number above 0                                  | Line spacing, for example 1.4.                                                                   |
-| `.maxLines`       | Integer, 1 or more                              | Bible verse splitting line count; it does not cap text height.                                   |
-| `.margin`         | Number (%), 0 to 100                            | Margin.                                                                                          |
-| `.outline`        | `{ on, width, color }`                          | `width` 1 to 10 px, `color` `#RRGGBB`.                                                           |
-| `.shadow`         | `{ on, blur, distance, angle, opacity, color }` | `blur` 0 to 40, `distance` 0 to 20, `angle` 0 to 360, `opacity` 0 to 100 (%), `color` `#RRGGBB`. |
-| `.background`     | `{ color, opacity }`, optional                  | A `#RRGGBB` fill behind the text, and its opacity from 0 to 100 (%).                             |
+| 필드              | 유형                                            | 의미                                                                                |
+| ----------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `messageStyles[]` | 어레이(최대 1,000), 선택                        | 메시지가 그려지는 방법. 각 ID는 고유합니다. 부재는 스타일이 없음을 의미합니다.      |
+| `.id`, `.name`    | 문자열                                          | 아이디와 이름.                                                                      |
+| `.font`           | 문자열                                          | 공백이 아닌 글꼴 모음(예: Pretendard)                                               |
+| `.weight`         | 정수, 1~1000                                    | 글꼴 두께(예: 700)                                                                  |
+| `.size`           | 0 이상의 숫자(px)                               | 1920 x 1080 화면의 크기(px)입니다.                                                  |
+| `.color`          | `#RRGGBB`                                       | 텍스트 색상.                                                                        |
+| `.align`          | `"left"` \| `"center"`                          | 수평 정렬.                                                                          |
+| `.vAlign`         | `"top"` \| `"middle"` \| `"bottom"`             | 수직 위치.                                                                          |
+| `.lineHeight`     | 0 이상의 숫자                                   | 줄 간격(예: 1.4).                                                                   |
+| `.maxLines`       | 정수, 1 이상                                    | 성경 구절 분할 줄 수; 텍스트 높이를 제한하지 않습니다.                              |
+| `.margin`         | 숫자(%), 0~100                                  | 여백.                                                                               |
+| `.outline`        | `{ on, width, color }`                          | `width` 1~10 px, `color` `#RRGGBB`.                                                 |
+| `.shadow`         | `{ on, blur, distance, angle, opacity, color }` | `blur` 0~40, `distance` 0~20, `angle` 0~360, `opacity` 0~100(%), `color` `#RRGGBB`. |
+| `.background`     | `{ color, opacity }`, 옵션                      | 텍스트 뒤의 `#RRGGBB` 채우기와 0에서 100까지의 불투명도(%)입니다.                   |
 
-The fixed default style is used when no style is chosen: Pretendard 700, 84 px,
-white, centered horizontally and vertically, line height 1.4, two lines, 6%
-margin, outline off, and shadow on (blur 8, distance 4, angle 45, opacity 60,
-black).
+스타일을 선택하지 않은 경우 고정 기본 스타일이 사용됩니다. Pretendard 700, 84
+px, 흰색, 가로 및 세로 중앙에 위치, 선 높이 1.4, 두 줄, 6% 여백, 윤곽선 끄기,
+그림자 켜기(흐림 8, 거리 4, 각도 45, 불투명도 60, 검정).
 
 ### 그래픽 (`props.json`)
 
-| Field          | Type                | Meaning                                                                                                                                                                                                                                                                                               | Source                                                                                   |
-| -------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `props[]`      | Array               | 그래픽, for example 로고 (logo), 설교 본문 자막 (sermon text caption), 시작 카운트다운 (start countdown), 온라인 헌금 안내 (online giving).                                                                                                                                                           | `Overlays` 그래픽 tab                                                                    |
-| `.id`, `.name` | String              | ID and name; the name has at most 256 characters (`NAME_LIMIT`).                                                                                                                                                                                                                                      | `Overlays`                                                                               |
-| `.content`     | Object              | `{ "kind": "image", "media": media ID }` or `{ "kind": "text", "text": string, "style": `font`, `weight`, `size`, `color`, `align`, `vAlign`, `lineHeight`, `maxLines`, `margin`, and Boolean `shadow`and`outline` }`. A `{timer:<timer ID>}` token in the text draws that 타이머's value (proposal). | `Overlays` (a logo image, text such as "예배 시작까지 04:32"). The format is a proposal. |
-| `.targets`     | Array of screen IDs | Target screens.                                                                                                                                                                                                                                                                                       | `Overlays` (each 그래픽 shows its target screen)                                         |
+| 필드           | 유형         | 의미                                                                                                                                                                                                                                                                                                 | 출처                                                                               |
+| -------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `props[]`      | 배열         | 그래픽, 예를 들어 로고(로고), 설교 본문 자막(설교 텍스트 캡션), 시작 카운트다운(카운트다운 시작), 온라인 헌금 안내(온라인 기부).                                                                                                                                                                     | `Overlays` 그래픽 탭                                                               |
+| `.id`, `.name` | 문자열       | ID 및 이름 이름에는 최대 256 문자(`NAME_LIMIT`)가 포함됩니다.                                                                                                                                                                                                                                        | `Overlays`                                                                         |
+| `.content`     | 객체         | `{ "kind": "image", "media": media ID }` 또는 `{ "kind": "text", "text": string, "style": `font`, `weight`, `size`, `color`, `align`, `vAlign`, `lineHeight`, `maxLines`, `margin`, and Boolean `shadow`and`outline` }`. 텍스트의 `{timer:<timer ID>}` 토큰은 해당 타이머의 가치(제안)를 나타냅니다. | `Overlays`(로고 이미지, "예배 시작까지 04:32"와 같은 텍스트). 형식은 제안서입니다. |
+| `.targets`     | 화면 ID 배열 | 대상 화면.                                                                                                                                                                                                                                                                                           | `Overlays`(각 그래픽은 대상 화면을 표시합니다)                                     |
 
 ### 타이머 (`timers.json`)
 
-| Field          | Type                                                         | Meaning                                                                                                                                                               | Source                      |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `timers[]`     | Array                                                        | The 타이머.                                                                                                                                                           | `Overlays` 타이머 tab       |
-| `.id`, `.name` | String                                                       | ID and name, for example 예배 시작 (service start), 설교 (sermon), 예배 경과 (service elapsed), 현재 시각 (current time).                                             | `Overlays`                  |
-| `.kind`        | `"countdownTo"` \| `"countdown"` \| `"elapsed"` \| `"clock"` | Date/time countdown, fixed duration, stopwatch elapsed duration, or clock.                                                                                            | `Overlays`; adds `elapsed`. |
-| `.time`        | `HH:mm`                                                      | Reference time for `countdownTo`.                                                                                                                                     | `Overlays`                  |
-| `.duration`    | Seconds                                                      | Duration of a `countdown`.                                                                                                                                            | `Overlays`                  |
-| `.date`        | `YYYY-MM-DD`, or absent                                      | Calendar date for `countdownTo`, in the computer's local time zone with `.time`. Required by the new date/time editor. Absence preserves the legacy start-day anchor. | Decided                     |
-| `.overrun`     | Boolean, or absent                                           | `countdown` and `countdownTo`: true keeps counting with "-" after zero; false stops and holds zero. Absence means true.                                               | Decided; 10                 |
-| `.start`       | Nonnegative seconds                                          | Initial counted duration of `elapsed`, including zero. It is a duration rather than a time of day.                                                                    | Decided                     |
+| 필드           | 유형                                                         | 의미                                                                                                                                                   | 출처                                |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `timers[]`     | 배열                                                         | 타이머.                                                                                                                                                | `Overlays` 타이머 탭                |
+| `.id`, `.name` | 문자열                                                       | ID 및 이름, 예를 들어 예배 시작(예배 시작), 설교(설교), 예배 경과(예배 경과), 현재 시각(현재 시간)입니다.                                              | `Overlays`                          |
+| `.kind`        | `"countdownTo"` \| `"countdown"` \| `"elapsed"` \| `"clock"` | 날짜/시간 카운트다운, 고정 기간, 스톱워치 경과 기간 또는 시계.                                                                                         | `Overlays`; `elapsed`를 추가합니다. |
+| `.time`        | `HH:mm`                                                      | `countdownTo`의 참조 시간입니다.                                                                                                                       | `Overlays`                          |
+| `.duration`    | 초                                                           | `countdown`의 지속 시간.                                                                                                                               | `Overlays`                          |
+| `.date`        | `YYYY-MM-DD` 또는 부재                                       | `.time`를 사용하는 컴퓨터의 현지 시간대에서 `countdownTo`의 달력 날짜입니다. 새 날짜/시간 편집기에 필요합니다. 부재는 레거시 시작일 앵커를 유지합니다. | 결정                                |
+| `.overrun`     | 부울 또는 없음                                               | `countdown` 및 `countdownTo`: true는 0 이후에 "-"로 계속 계산됩니다. false는 정지하고 0을 유지합니다. 부재는 사실을 의미합니다.                        | 결정했다; 10                        |
+| `.start`       | 음수가 아닌 초                                               | 0을 포함하여 `elapsed`의 초기 계산 기간입니다. 하루 중 시간이 아니라 기간입니다.                                                                       | 결정                                |
 
-Don't save whether a 타이머 is running or how much time is left. That is output
-state (see the recovery record).
+타이머가 실행 중인지 또는 시간이 얼마나 남았는지 저장하지 마십시오. 이것이 출력
+상태입니다(복구 기록 참조).
 
-Deleting a timer definition and its linked known quick timer rows is one
-targeted edit. Other definitions, known quick rows, prop text and unknown fields
-are preserved. Removed IDs are not reused. Live run/selection cleanup
-follows 04.
+타이머 정의 및 연결된 알려진 빠른 타이머 행을 삭제하는 것이 하나의 대상
+편집입니다. 다른 정의, 알려진 빠른 행, 그래픽 텍스트 및 알 수 없는 필드는
+유지됩니다. 삭제된 ID는 재사용되지 않습니다. 실시간 실행/선택 정리는 04를
+따릅니다.
 
-The quick timer flow in 04 uses the existing `countdown` shape: `.duration` is
-the entered minutes times 60 plus seconds, a positive whole number for newly
-added quick timers. Each addition creates a new UUID v4 and a name 타이머 1,
-타이머 2, and so on, using an unused number. It never reuses another timer's ID
-or running state, including when durations match. The configured duration stays
-after a stop/reset. The October 27 modes add optional countdown fields and the
-distinct `elapsed` kind; earlier kinds and fields keep their original meaning.
+04의 퀵 타이머 흐름은 기존 `countdown` 모양을 사용합니다. `.duration`는 입력된
+분과 60에 초를 더한 값으로 새로 추가된 퀵 타이머에 대한 양의 정수입니다. 추가할
+때마다 사용되지 않은 번호를 사용하여 새로운 UUID v4와 이름 타이머 1, 타이머 2
+등이 생성됩니다. 기간이 일치하는 경우를 포함하여 다른 타이머의 ID나 실행 상태를
+절대 재사용하지 않습니다. 구성된 기간은 중지/재설정 후에도 유지됩니다. 10월 27
+모드에는 선택적 카운트다운 필드와 고유한 `elapsed` 종류가 추가됩니다. 이전
+종류와 분야는 원래 의미를 유지합니다.
 
-Names are for display in 빠른 실행, the timer tab and stage pickers. References
-stay ID-based, so 이름 바꾸기 does not break a stage selection or a 그래픽
-token. Renaming from either a quick row or the timer tab applies the timer name
-and linked quick-row names together, preserving unknown fields and running
-state. Quick start/reset changes only the referenced timer's live state. Passing
-zero does not rewrite `.duration`: `.overrun` determines whether the timer stops
-or continues with "-". A finished run holds zero and is not running; a fresh
-start of a finished duration timer starts from its configured duration.
-Completion and pause remain live state, never fields in this settings file.
+이름은 빠른 실행, 타이머 탭 및 스테이지 선택기에 표시됩니다. 참조는 ID 기반으로
+유지되므로 이름 바꾸기는 스테이지 선택이나 그래픽 토큰을 중단하지 않습니다. 빠른
+행 또는 타이머 탭에서 이름을 바꾸면 타이머 이름과 연결된 빠른 행 이름이 함께
+적용되어 알 수 없는 필드와 실행 상태가 유지됩니다. 빠른 시작/재설정은 참조된
+타이머의 실시간 상태만 변경합니다. 0을 전달해도 `.duration`는 다시 작성되지
+않습니다. `.overrun`는 타이머가 "-"를 사용하여 중지할지 아니면 계속할지
+결정합니다. 완료된 실행은 0을 유지하며 실행 중이 아닙니다. 완료된 기간 타이머의
+새로운 시작은 구성된 기간부터 시작됩니다. 완료 및 일시 중지는 라이브 상태로
+유지되며 이 설정 파일에는 필드가 없습니다.
 
-Elapsed records use `.start`, keep counting on main's monotonic clock, hold
-their value while paused and return to `.start` when reset. Existing IDs and
-unknown fields are preserved; stage and prop references continue resolving by
-ID.
+경과된 기록은 `.start`를 사용하고, 메인의 단조 시계를 계속 계산하고, 일시 중지된
+동안 해당 값을 유지하고, 재설정되면 `.start`로 돌아갑니다. 기존 ID와 알 수 없는
+필드는 유지됩니다. 무대 및 그래픽 참조는 계속해서 ID로 확인됩니다.
 
-### 이름표 list (`labels.json`)
+### 이름표 목록(`labels.json`)
 
-| Field                      | Type                             | Meaning                                           | Source                                        |
-| -------------------------- | -------------------------------- | ------------------------------------------------- | --------------------------------------------- |
-| `labels[]`                 | Array                            | The 이름표 list, in the order of the 이름표 menu. | `Reflow` 이름표 menu                          |
-| `.name`                    | String                           | Name. Unique in the list.                         | `Reflow`                                      |
-| `.color`                   | Six-digit `#RRGGBB`, or `"none"` | Color.                                            | `Reflow` color row, `LabelColorPicker` README |
-| `defaultVerseLabelVersion` | Optional positive integer        | Records the one-time addition of the 절 default.  | Startup                                       |
+| 필드                       | 유형                          | 의미                                       | 출처                                          |
+| -------------------------- | ----------------------------- | ------------------------------------------ | --------------------------------------------- |
+| `labels[]`                 | 배열                          | 이름표 메뉴 순서대로 된 이름표 목록입니다. | `Reflow` 이름표 메뉴                          |
+| `.name`                    | 문자열                        | 이름. 목록에서 고유합니다.                 | `Reflow`                                      |
+| `.color`                   | 6자리 `#RRGGBB` 또는 `"none"` | 색상.                                      | `Reflow` 색상 행, `LabelColorPicker` 읽어보기 |
+| `defaultVerseLabelVersion` | 선택적 양의 정수              | 절 기본값의 일회성 추가를 기록합니다.      | 시작                                          |
 
-Defaults, in order: 전주 (`#7D8FD6`), 절 and 1절 to 4절 (`#5FB8C2`), 프리코러스
-(`#8FBF7A`), 후렴 (`#D6B35F`), 포스트코러스 (`#D68F5F`), 브리지 (`#A99AE0`),
-간주 (`#A3A3A3`), 후주 (`#7D8FD6`). Palette names are invalid; no legacy color
-reader or conversion is provided before the first release. Source-slide hot keys
-start unassigned; these names do not generate assignments (October 27 S26
-decision, 10). The board spells 브릿지 and the design system spells 브리지. This
-spec follows the design system.
+기본값(순서: 전주(`#7D8FD6`), 절 및 1절 ~ 4절(`#5FB8C2`), 프리코러스(`#8FBF7A`),
+후렴(`#D6B35F`), 포스트코러스(`#D68F5F`), 브리지(`#A99AE0`), 간주(`#A3A3A3`),
+후주(`#7D8FD6`). 팔레트 이름이 유효하지 않습니다. 첫 번째 릴리스 이전에는 레거시
+색상 판독기나 변환이 제공되지 않습니다. 원본 슬라이드 단축키는 할당되지 않은
+상태로 시작됩니다. 이러한 이름은 할당을 생성하지 않습니다(10월 27 S26 결정, 10).
+보드 철자는 브릿지이고 디자인 시스템 철자는 브리지입니다. 이 사양은 디자인
+시스템을 따릅니다.
 
-On first load of an editable existing catalog without
-`defaultVerseLabelVersion`, add 절 before 1절 if absent, retain every existing
-entry and unknown field, set the marker to 1, and save. An existing 절 keeps its
-color and position. After the marker is set, deleting 절 remains a user choice.
-A read-only or recovered catalog is not rewritten by this update.
+`defaultVerseLabelVersion` 없이 편집 가능한 기존 카탈로그를 처음 로드할 때 1절
+앞에 절를 추가하고(없는 경우) 모든 기존 항목과 알 수 없는 필드를 유지하고 마커를
+1로 설정한 후 저장합니다. 기존 절는 색상과 위치를 유지합니다. 마커가 설정된 후
+절 삭제는 사용자 선택으로 유지됩니다. 읽기 전용 또는 복구된 카탈로그는 이
+업데이트로 다시 작성되지 않습니다.
 
 ### 환경설정 (`preferences.json`)
 
-`general.launchAtLogin` is an optional Boolean, default `false`: the app starts
-when the user signs in to Windows. A change is applied at once to the Windows
-sign-in item (`app.setLoginItemSettings`, main only). At launch Windows is the
-truth: when it reports another value than the file (the item was changed in
-Windows), the file takes Windows' value, so the checkbox shows what Windows
-reports. Only a packaged build on Windows reads or sets the item; a run from
-source and a check with the offscreen windows never touch it.
+`general.launchAtLogin`는 선택적인 부울, 기본값은 `false`입니다. 사용자가
+Windows에 로그인하면 앱이 시작됩니다. Windows 로그인
+항목(`app.setLoginItemSettings`, 메인만)에 변경사항이 한번에 적용됩니다. 시작 시
+Windows는 사실입니다. 파일과 다른 값을 보고할 때(항목이 Windows에서 변경됨)
+파일은 Windows' 값을 사용하므로 체크박스에는 Windows가 보고하는 내용이
+표시됩니다. Windows의 패키지된 빌드만 항목을 읽거나 설정합니다. 소스에서
+실행하고 오프스크린 창을 확인하면 절대 건드리지 않습니다.
 
-`media.defaults` is an optional object of the 새 미디어 choices,
-`{ end, fit, audio }`: `end` is `loop` or `stop` (default `loop`), `fit` is
-`fit`, `fill`, or `stretch` (default `fill`), `audio` is a Boolean (default
-`false`). They set the properties of media imported after the change: a video
-takes all three, an image takes `fit`, and an audio file takes none. `end` and
-`fit` are written to the media item only when they differ from what a media
-without them already does (`loop`, `fill`), and a video always carries `audio`,
-so with the defaults an import is stored as before. Read the choices once when
-an import request is admitted; media already in the list keep their own values.
+`media.defaults`는 새 미디어 선택인 `{ end, fit, audio }`의 선택적 개체입니다.
+`end`는 `loop` 또는 `stop`(기본값 `loop`)이고, `fit`는 `fit`, `fill` 또는
+`stretch`(기본값 `fill`), `audio`입니다. 부울(기본값 `false`)입니다. 변경 후
+가져온 미디어의 속성을 설정합니다. 비디오는 세 가지를 모두 사용하고, 이미지는
+`fit`를 사용하고, 오디오 파일은 아무것도 사용하지 않습니다. `end` 및 `fit`는
+해당 항목이 없는 미디어(`loop`, `fill`)와 다른 경우에만 미디어 항목에 기록되며
+비디오는 항상 `audio`를 전달하므로 기본값을 사용하면 가져오기가 이전과 같이
+저장됩니다. 가져오기 요청이 승인되면 선택을 한 번 읽어봅니다. 이미 목록에 있는
+미디어는 자체 값을 유지합니다.
 
-Every song slide and service slide (text, picture, or verse) may store an
-optional `transition`: `{kind, sec, dir?}`. `kind` is `none`, `dissolve`,
-`push`, or `wipe`; `sec` is a finite number from 0.1 through 10. `dir` is
-permitted only for `push` and `wipe`: `left`, `right`, `up`, or `down`; absent
-uses `left`. An absent transition means no effect. Existing song content and
-unknown fields survive saves unchanged. Selection and apply-all changes use one
-atomic slide-history step each.
+모든 곡 슬라이드 및 예배 슬라이드(텍스트, 그림 또는 구절)는 선택적인
+`transition`: `{kind, sec, dir?}`를 저장할 수 있습니다. `kind`는 `none`,
+`dissolve`, `push` 또는 `wipe`이고; `sec`는 0.1부터 10까지의 유한수입니다.
+`dir`는 `push` 및 `wipe`(`left`, `right`, `up` 또는 `down`)에만 허용됩니다.
+없으면 `left`를 사용합니다. 전환이 없다는 것은 효과가 없음을 의미합니다. 기존 곡
+내용과 알 수 없는 필드는 변경되지 않고 그대로 유지됩니다. 선택 및 전체 적용 변경
+사항은 각각 하나의 원자 슬라이드 기록 단계를 사용합니다.
 
-Slide effects are stored on individual slides. A slide without an effect cuts.
+슬라이드 효과는 개별 슬라이드에 저장됩니다. 효과 컷이 없는 슬라이드입니다.
 
-`show.audio.transitionSeconds` (0 to 5, default 0.5) and
-`show.audio.fadeOutSeconds` (0.5 to 10, default 3) are optional numbers in
-seconds, the crossfade between tracks and the 페이드 아웃 time. A value out of
-range is dropped when the file is read and falls back to its default; 0 for the
-transition is a cut.
+`show.audio.transitionSeconds`(0~5, 기본값 0.5) 및
+`show.audio.fadeOutSeconds`(0.5~10, 기본값 3)는 선택적 숫자(초), 트랙 간
+크로스페이드 및 페이드 아웃 시간입니다. 파일을 읽을 때 범위를 벗어난 값이
+삭제되고 기본값으로 돌아갑니다. 전환용 0 컷입니다.
 
-`media.audioOutput` and `media.previewOutput` are optional objects
-`{ id, label }` (at most 200 characters each), the audio output device of the
-hall and of the preview player. Absent, or an empty `id`, is the Windows default
-device. `label` is the name the device had when it was chosen, so a device that
-comes back under another `id` is found by its name. A device that is not
-connected plays to the default and the saved choice stays. Changing the choice
-does not move, recopy or relink existing media. Preserve an explicit saved
-value; an absent value uses off.
+`media.audioOutput` 및 `media.previewOutput`는 홀 및 미리보기 플레이어의 오디오
+출력 장치인 선택적 개체 `{ id, label }`(각각 최대 200 문자)입니다. 없거나 빈
+`id`가 Windows 기본 장치입니다. `label`는 장치가 선택되었을 때의 이름이므로 다른
+`id` 아래로 돌아오는 장치는 해당 이름으로 검색됩니다. 연결되지 않은 장치는
+기본값으로 재생되며 저장된 선택은 그대로 유지됩니다. 선택을 변경해도 기존
+미디어는 이동, 재복사 또는 재링크되지 않습니다. 명시적으로 저장된 값을
+유지합니다. 값이 없으면 off를 사용합니다.
 
-Store paths relative to the media folder when inside it, absolute otherwise.
-Cancelling or failing an import may remove only copies created by that job,
-never the original. Removing an item from the media list does not delete its
-source file.
+미디어 폴더 안에 있을 때는 해당 폴더를 기준으로 경로를 저장하고, 그렇지 않으면
+절대 경로를 저장합니다. 가져오기를 취소하거나 실패하면 원본은 제거되지 않고 해당
+작업으로 생성된 복사본만 제거될 수 있습니다. 미디어 목록에서 항목을 제거해도
+해당 원본 파일은 삭제되지 않습니다.
 
-| Area    | Field                                                     | Type and default                             | UI name                                                                                                                                                                                                                              | Source                |
-| ------- | --------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| General | `backupCopies`                                            | Integer, 10                                  | 이전 판 > 파일마다 10개 (10 previous versions per file). See recovery copies below.                                                                                                                                                  | `Prefs`               |
-| Output  | `showOnLaunch`                                            | Boolean, false                               | 앱을 켤 때 출력 (output on launch)                                                                                                                                                                                                   | `Prefs`               |
-| Show    | `show.continuousGrid`                                     | boolean, `false`                             | Display all service items in one windowed show grid (04).                                                                                                                                                                            | `Prefs`               |
-| Show    | `show.atLastSlide`                                        | `"stop"` \| `"nextItem"`, `"stop"`           | 마지막 슬라이드에서 다음 슬라이드: 정지 or 다음 항목 (see 04)                                                                                                                                                                        | `Prefs`               |
-| Show    | `show.dimPastItems`                                       | boolean, `false`                             | 지난 순서 흐리게: dim every row above the current output item by position (04, 10)                                                                                                                                                   | Decided               |
-| Show    | `show.doubleClickPrep`                                    | boolean, `false`                             | 진행: a double click on an 예배 순서 item or a 슬라이드 opens it in 준비, as 준비에서 열기 does.                                                                                                                                     |
-| 저장    | `backup.auto`                                             | Boolean, true                                | 자동 백업 (automatic backup)                                                                                                                                                                                                         | `Prefs`               |
-| 저장    | `backup.keep`                                             | Integer, 30                                  | 보관 30개 (keep 30)                                                                                                                                                                                                                  | `Prefs`               |
-| Bible   | `bible.defaults.reference`, `bible.defaults.verseNumbers` | `every` \| `first` \| `last` \| `none`, true | 구절 표시, 절 번호 of a new passage; a saved passage keeps its own values (`bible.verseNumbers` is now `bible.defaults.verseNumbers`). 역본 이름 has no default: a new passage shows it unless its translation is the 기본 역본 (04) | `Prefs`               |
-| Import  | `import.txt.split`                                        | `"blankLine"` \| `"lineBreak"` \| `"symbol"` | 슬라이드 나누기: 빈 줄 (split: blank line)                                                                                                                                                                                           | `Prefs`, `ImportText` |
-| Import  | `import.txt.labels`                                       | `"bracketLine"` \| `"off"`                   | 이름표: 대괄호 줄 (이름표: bracket lines)                                                                                                                                                                                            | `Prefs`               |
-| Import  | `import.txt.firstLine`                                    | `"title"` \| `"lyrics"`                      | 첫 줄: 제목 (first line: title)                                                                                                                                                                                                      | `Prefs`               |
-| Import  | `import.txt.encoding`                                     | `"auto"` \| `"utf-8"` \| `"cp949"`           | 글자 인코딩: 자동 (encoding: auto)                                                                                                                                                                                                   | `Prefs`               |
-| Import  | `import.pptx.*`                                           |                                              | Later (see 09)                                                                                                                                                                                                                       | `Prefs`               |
+| 영역     | 필드                                                      | 유형 및 기본값                               | UI 이름                                                                                                                                                                                                                        | 출처                  |
+| -------- | --------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| 일반     | `backupCopies`                                            | 정수, 10                                     | 이전 판 > 파일마다 10개 (파일당 10 이전 버전). 아래의 복구 복사본을 참조합니다.                                                                                                                                                | `Prefs`               |
+| 출력     | `showOnLaunch`                                            | 부울, 거짓                                   | 앱을 켤 때 출력(실행 시 출력)                                                                                                                                                                                                  | `Prefs`               |
+| 진행     | `show.continuousGrid`                                     | 부울, `false`                                | 하나의 진행 격자(04)에 모든 예배 순서 항목을 표시합니다.                                                                                                                                                                       | `Prefs`               |
+| 진행     | `show.atLastSlide`                                        | `"stop"` \| `"nextItem"`, `"stop"`           | 마지막 슬라이드에서 다음 슬라이드: 정지 또는 다음 항목(04 참조)                                                                                                                                                                | `Prefs`               |
+| 진행     | `show.dimPastItems`                                       | 부울, `false`                                | 지난 순서 흐리게: 현재 출력 항목 위의 모든 행을 위치별로 흐리게 표시합니다(04, 10)                                                                                                                                             | 결정                  |
+| 진행     | `show.doubleClickPrep`                                    | 부울, `false`                                | 진행: 예배 순서 항목을 두 번 클릭하거나 슬라이드를 사용하면 준비에서 열기처럼 준비에서 해당 항목이 열립니다.                                                                                                                   |
+| 저장     | `backup.auto`                                             | 부울, 참                                     | 자동 백업(자동 백업)                                                                                                                                                                                                           | `Prefs`               |
+| 저장     | `backup.keep`                                             | 정수, 30                                     | 보관 30개 (30 유지)                                                                                                                                                                                                            | `Prefs`               |
+| 성경     | `bible.defaults.reference`, `bible.defaults.verseNumbers` | `every` \| `first` \| `last` \| `none`, 참   | 새로운 구절의 구절 표시, 절 번호; 저장된 구절은 고유한 값을 유지합니다(`bible.verseNumbers`는 이제 `bible.defaults.verseNumbers`입니다). 역본 이름에는 기본값이 없습니다. 번역이 기본 역본(04)가 아닌 한 새 구절에 표시됩니다. | `Prefs`               |
+| 가져오기 | `import.txt.split`                                        | `"blankLine"` \| `"lineBreak"` \| `"symbol"` | 슬라이드 나누기: 빈 줄 (분할: 빈 줄)                                                                                                                                                                                           | `Prefs`, `ImportText` |
+| 가져오기 | `import.txt.labels`                                       | `"bracketLine"` \| `"off"`                   | 이름표: 대괄호 줄 (이름표: 괄호선)                                                                                                                                                                                             | `Prefs`               |
+| 가져오기 | `import.txt.firstLine`                                    | `"title"` \| `"lyrics"`                      | 첫 줄: 제목 (첫 번째 줄: 제목)                                                                                                                                                                                                 | `Prefs`               |
+| 가져오기 | `import.txt.encoding`                                     | `"auto"` \| `"utf-8"` \| `"cp949"`           | 글자 인코딩: 자동 (인코딩: 자동)                                                                                                                                                                                               | `Prefs`               |
+| 가져오기 | `import.pptx.*`                                           |                                              | 나중에(09 참조)                                                                                                                                                                                                                | `Prefs`               |
 
-- The song, media, and backup locations are needed before the app reads any
-  data. Store them in `app.json` in the app data folder, not in this file.
-- The output area's prevent sleep, always on top, and when disconnected options
-  overlap the per-screen values. In version 1 they are the defaults for a new
-  screen (proposal, open question).
-- The board's "자동 저장: 1분마다" (autosave: every minute) isn't used. The app
-  saves on every change (decided).
-- For the board's 오류 보고 보내기 (send error reports), 사용 통계 보내기 (send
-  usage statistics), and update area, see 06 and the open questions.
+- 앱이 데이터를 읽기 전에 곡, 미디어 및 백업 위치가 필요합니다. 이 파일이 아닌
+  앱 데이터 폴더의 `app.json`에 저장하세요.
+- 출력 영역은 절전 모드를 방지하고 항상 위에 표시되며 연결이 끊어지면 옵션이
+  화면별 값과 겹칩니다. 버전 1에서는 새 화면(제안, 미결 사항)의 기본값입니다.
+- 보드의 "자동 저장: 1분마다"(자동 저장: 매분)는 사용되지 않습니다. 앱은 모든
+  변경 사항을 저장합니다(결정됨).
+- 보드의 오류 보고 보내기(오류 보고서 보내기), 사용 통계 보내기(사용 통계
+  보내기) 및 업데이트 영역은 06 및 미결 사항을 참조합니다.
 
-### Shortcuts (`shortcuts.json`)
+### 단축키(`shortcuts.json`)
 
-Decided on 2026-10-25 (10, "Storage").
+2026-10-25(10, "스토리지")로 결정했습니다.
 
-- Store only the commands whose keys differ from the defaults. Each key is a
-  physical key with its modifiers, so a stored key never depends on the layout
-  or the IME:
+- 키가 기본값과 다른 명령만 저장합니다. 각 키는 수정자가 포함된 물리적 키이므로
+  저장된 키는 레이아웃이나 IME에 종속되지 않습니다.
 
   ```json
   {
@@ -618,680 +605,656 @@ Decided on 2026-10-25 (10, "Storage").
   }
   ```
 
-  - `code` is a `KeyboardEvent.code` value. `mods` holds `"ctrl"`, `"alt"`, and
-    `"shift"`, in that order.
-  - An empty array means "no key".
-  - Keep bindings for command IDs this version doesn't know, so a newer
-    version's keys survive.
-  - A binding that fails validation is dropped and logged, and the command falls
-    back to its default.
+  - `code`는 `KeyboardEvent.code` 값입니다. `mods`에는 `"ctrl"`, `"alt"`,
+    `"shift"`가 순서대로 들어 있습니다.
+  - 빈 배열은 "키 없음"을 의미합니다.
+  - 이 버전이 알지 못하는 명령 ID에 대한 바인딩을 유지하므로 최신 버전의 키가
+    유지됩니다.
+  - 유효성 검사에 실패한 바인딩은 삭제되고 기록되며 명령은 기본값으로
+    돌아갑니다.
 
-- 10 lists the command IDs and their default keys.
+- 10에는 명령 ID와 해당 기본 키가 나열되어 있습니다.
 
-Source: `Shortcuts`, `KeyCap` README, 10.
+출처: `Shortcuts`, `KeyCap` README, 10.
 
-### Bible (`bible.json`)
+### 성경 (`bible.json`)
 
-| Field            | Type  | Meaning                                                                                                                | Source                |
-| ---------------- | ----- | ---------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `translations[]` | Array | Installed translations: `id`, `name` (개역한글), `lang` (한국어), `file` (translation file name), `default` (Boolean). | `Prefs` 성경 (Bible)  |
-| `recents[]`      | Array | Recent passages: `ref` and `translation` from the Bible passage object. Up to 10 (proposal).                           | `Bible` 최근 (recent) |
+| 필드             | 유형 | 의미                                                                                              | 출처                |
+| ---------------- | ---- | ------------------------------------------------------------------------------------------------- | ------------------- |
+| `translations[]` | 배열 | 설치된 번역: `id`, `name` (개역한글), `lang` (한국어), `file` (번역 파일 이름), `default` (부울). | `Prefs` 성경        |
+| `recents[]`      | 배열 | 최근 구절: 성경 구절 개체의 `ref` 및 `translation`. 최대 10(제안).                                | `Bible` 최근 (최근) |
 
-### Confirmed Bible cuts (`bibleCuts.json`)
+### 확인된 성경 컷(`bibleCuts.json`)
 
-`Settings/bibleCuts.json` uses `format: "llsettings.bibleCuts"` and
-`schemaVersion: 1`. `entries` is keyed first by installed translation ID, then
-by `book:chapter:verse` (for example `krv` and `43:3:16`). Each value is
-`{hash, cuts, confirmedAt}`. `hash` is Copible 1.6's eight-character lowercase
-FNV-1a hash of the whitespace-normalized verse text. `cuts` is a sorted, unique
-list of positive word indices, where cut `j` means before word `j`. A fitting
-rule-based split that breaks an oversized word can use `unit: "character"` to
-store UTF-16 offsets in the normalized verse. `confirmedAt` is a UTC timestamp.
-The file contains no Bible text.
+`Settings/bibleCuts.json`는 `format: "llsettings.bibleCuts"` 및
+`schemaVersion: 1`를 사용합니다. `entries`는 먼저 설치된 번역 ID로 입력된 다음
+`book:chapter:verse`로 입력됩니다(예: `krv` 및 `43:3:16`). 각 값은
+`{hash, cuts, confirmedAt}`입니다. `hash`는 공백으로 정규화된 절 텍스트의
+Copible 1.6의 8자리 소문자 FNV-1a 해시입니다. `cuts`는 긍정적인 단어 인덱스의
+정렬된 고유 목록입니다. 여기서 컷 `j`는 단어 `j` 이전을 의미합니다. 큰 단어를
+분리하는 피팅 규칙 기반 분할은 `unit: "character"`를 사용하여 정규화된 절에
+UTF-16 오프셋을 저장할 수 있습니다. `confirmedAt`는 UTC 타임스탬프입니다. 파일에
+성경 본문이 없습니다.
 
-There are at most 200 translations and 40,000 entries in total. An entry has at
-most 1,296 cuts, each no greater than 20,000 (the Bible text cap). Refuse
-additional entries when full, retaining all existing confirmations. Reads and
-writes use the settings store's validation, recovery copies, and atomic writes.
+총 200 번역과 40,000 항목이 있습니다. 항목에는 최대 1,296 컷이 있으며 각 컷은
+20,000(성경 텍스트 캡)보다 크지 않습니다. 가득 차면 추가 항목을 거부하고 모든
+기존 확인을 유지합니다. 읽기 및 쓰기에는 설정 저장소의 유효성 검사, 복구 복사본
+및 원자성 쓰기가 사용됩니다.
 
-A saved entry is used only when its text hash still matches, its indices are
-inside that verse, and every part fits the current measurement, including the
-first-slide verse number and the smaller ` (계속)` marker on non-last parts.
-Otherwise use automatic splitting without deleting the entry. Restoring the
-previous theme can make the saved entry usable again. Confirming replaces the
-entry immediately. Cancelling a review keeps earlier confirmations and leaves
-unconfirmed verses unchanged. AI suggestions belong to the active review and are
-discarded on close unless confirmed. A saved Bible or sermon passage can carry
-its own `cuts` record keyed by `book:chapter:verse`, using the same entry
-format. Its projection uses those entries or the rule-based splitter. Later
-confirmations for other passages affect future lookups and additions through the
-shared settings file.
+저장된 항목은 텍스트 해시가 여전히 일치하고, 색인이 해당 절 내부에 있고, 첫 번째
+슬라이드 절 번호와 마지막이 아닌 부분의 더 작은 ` (계속)` 표시를 포함하여 모든
+부분이 현재 측정에 맞는 경우에만 사용됩니다. 그렇지 않으면 항목을 삭제하지 않고
+자동 분할을 사용합니다. 이전 테마를 복원하면 저장된 항목을 다시 사용할 수
+있습니다. 확인하면 항목이 즉시 대체됩니다. 검토를 취소하면 이전 확인 내용이
+유지되고 확인되지 않은 구절은 변경되지 않은 채로 남습니다. AI 제안은 활성 검토에
+속하며 확인되지 않는 한 종료 시 삭제됩니다. 저장된 성경이나 설교 구절은 동일한
+입력 형식을 사용하여 `book:chapter:verse`로 입력된 자체 `cuts` 레코드를 가질 수
+있습니다. 프로젝션에서는 해당 항목이나 규칙 기반 분할기를 사용합니다. 다른
+구절에 대한 나중에 확인은 공유 설정 파일을 통한 향후 조회 및 추가에 영향을
+미칩니다.
 
-### `app.json` in the app data folder (proposal)
+### 앱 데이터 폴더의 `app.json`(제안)
 
-M2 check 1 adds `uiZoomPercent` (100 to 200, step 10 percentage points,
-default 100) for control windows on this computer. 10 defines UI zoom and the
-proposed layout reset, which restores local window bounds, zoom, and all size
-classes' column widths and thumbnail percentages. The data store remains the
-only writer (`docs/TECH.md`, "Storage").
+M2 확인 1는 이 컴퓨터의 조작 창에 대해 `uiZoomPercent`(100~200, 단계 10 백분율
+포인트, 기본값 100)를 추가합니다. 10는 UI 확대/축소 및 제안된 레이아웃 재설정을
+정의합니다. 이는 로컬 창 경계, 확대/축소 및 모든 크기 구간의 열 너비와 축소판
+비율을 복원합니다. 데이터 저장소는 유일한 작성자(`docs/TECH.md`, "Storage")로
+유지됩니다.
 
-Media browser UI choices are optional app-local fields. `mediaStrip` remembers
-the shared bottom bin's visibility in 진행 and 준비 (04). `mediaBrowser.columns`
-keeps the media grid's integer column count, 2 to 8 (default 5), separately from
-lyric thumbnail scaling. `mediaBrowser.view` is `"grid"` or `"list"` (default
-`"grid"`); audio playlists still display tracks as a list. Missing values use
-these UI defaults without adding fields to an unchanged file. Partial UI updates
-keep other fields and unknown metadata through the same writer.
+미디어 브라우저 UI 선택은 선택적 앱 로컬 필드입니다. `mediaStrip`는 진행 및
+준비(04)에서 공유 하단 상자의 가시성을 기억합니다. `mediaBrowser.columns`는 가사
+썸네일 스케일링과 별도로 미디어 격자의 정수 열 수인 2~8(기본값 5)를 유지합니다.
+`mediaBrowser.view`는 `"grid"` 또는 `"list"`(기본값 `"grid"`)입니다. 오디오 재생
+목록에는 여전히 트랙이 목록으로 표시됩니다. 누락된 값은 변경되지 않은 파일에
+필드를 추가하지 않고 이러한 UI 기본값을 사용합니다. 부분적인 UI 업데이트는
+동일한 작성자를 통해 다른 필드와 알 수 없는 메타데이터를 유지합니다.
 
-`mediaImportFolder` is the optional last media file-picker folder, local to this
-app data folder. A successful file choice remembers the first chosen file's
-parent folder; cancellation keeps the previous folder. The next import opens
-there immediately, without waiting for copies, analysis, a folder scan, or a
-configuration write. With no absolute saved folder, use the operating system's
-Videos folder as the initial location. Dragging files into the app does not
-change this picker preference.
+`mediaImportFolder`는 이 앱 데이터 폴더에 로컬인 선택적 마지막 미디어 파일 선택
+폴더입니다. 성공적인 파일 선택은 첫 번째로 선택한 파일의 상위 폴더를 기억합니다.
+취소하면 이전 폴더가 유지됩니다. 복사, 분석, 폴더 검색 또는 구성 쓰기를 기다리지
+않고 다음 가져오기가 즉시 열립니다. 절대 저장 폴더가 없으면 운영 체제의 비디오
+폴더를 초기 위치로 사용하십시오. 파일을 앱으로 드래그해도 이 선택기 기본 설정은
+변경되지 않습니다.
 
-| Field                                           | Meaning                                                                                                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dataRoot`                                      | The data folder.                                                                                                                                       |
-| `songsPath`, `mediaPath`, `backupPath`          | The 환경설정 song, media, and backup locations. Empty means the default folder under the data folder.                                                  |
-| `lastServiceId`                                 | The last opened 예배 순서.                                                                                                                             |
-| `layout.narrow`, `layout.normal`, `layout.wide` | Left and right column widths per size class. `layout.normal.thumbnailScalePercent` holds the shared 진행 tile scale (50 to 200, whole %, default 100). |
-| `previewBig`                                    | The screen ID shown large in the 진행 preview.                                                                                                         |
-| `macroView`, `macroCollection`                  | View and collection of the 매크로 tab.                                                                                                                 |
-| `mediaStrip`                                    | Saved open or closed choice. When present, it wins over the size class and height defaults. With no saved choice, use the defaults in 04.              |
+| 필드                                            | 의미                                                                                                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataRoot`                                      | 데이터 폴더.                                                                                                                                                   |
+| `songsPath`, `mediaPath`, `backupPath`          | 환경설정 곡, 미디어 및 백업 위치입니다. 비어 있음은 데이터 폴더 아래의 기본 폴더를 의미합니다.                                                                 |
+| `lastServiceId`                                 | 마지막으로 열린 예배 순서.                                                                                                                                     |
+| `layout.narrow`, `layout.normal`, `layout.wide` | 크기 구간별 왼쪽 및 오른쪽 열의 너비입니다. `layout.normal.thumbnailScalePercent`는 진행 타일에 공통으로 적용할 배율을 저장합니다(50~200, 정수 %, 기본값 100). |
+| `previewBig`                                    | 진행 미리보기에 화면 ID가 크게 표시됩니다.                                                                                                                     |
+| `macroView`, `macroCollection`                  | 매크로 탭 보기 및 수집.                                                                                                                                        |
+| `mediaStrip`                                    | 열린 선택 또는 닫힌 선택을 저장했습니다. 존재하는 경우 크기 구간 및 높이 기본값을 우선합니다. 저장된 선택이 없으면 04의 기본값을 사용합니다.                   |
 
-## Media list (`Settings\media.json`)
+## 미디어 목록(`Settings\media.json`)
 
-A fresh media catalog and `Media` folder are empty. The `Media` folder decides
-which media exist: every picture, video and sound file in it (top level, known
-kinds, not hidden) is in the list, and `media.json` keeps only what a file can't
-hold: the ID other files refer to, the display name, the settings, the
-playlists, and the hidden pictures of PowerPoint imports. The list follows the
-folder at launch and whenever the folder changes:
+새로운 미디어 카탈로그와 `Media` 폴더가 비어 있습니다. `Media` 폴더는 어떤
+미디어가 존재하는지 결정합니다. 그 안의 모든 사진, 비디오 및 사운드
+파일(숨겨지지 않은 최상위 수준, 알려진 종류)이 목록에 있으며, `media.json`는
+파일이 보유할 수 없는 것(다른 파일이 참조하는 ID, 표시 이름, 설정, 재생목록 및
+PowerPoint 가져오기의 숨겨진 사진)만 유지합니다. 목록은 시작 시 및 폴더가 변경될
+때마다 폴더를 따릅니다.
 
-- A file that is new to the folder joins the list as an import of a file already
-  in the folder does, named after its file, once it has not changed for 5
-  seconds. Files an import is writing (named in `.imports`) wait. A picture the
-  app made from slides (`llp-ppt-` at the start of its name) joins hidden, as
-  those pictures always are.
-- An item whose file left the folder leaves the list. `removed[]` keeps it with
-  its place in the list and in each playlist, and a deleted item is kept the
-  same way. When its file is in the folder again, it comes back as it was, so
-  the songs and items that use its ID show it again.
-- A folder that can't be read, that went away, or that another folder made in
-  its place replaced (checked every 30 seconds, as Windows tells a watch nothing
-  when its folder is moved) changes nothing; the app looks for it again every 10
-  seconds and follows it once it is back, as when it is restored from the
-  휴지통. Bundled theme backgrounds and decorations stay in the app assets, with
-  their existing IDs resolved outside `media.json`; they do not appear in Media,
-  media search, or counts and cannot be renamed or deleted. Section themes use
-  gradient presets instead of image files (12).
+- 5초 동안 변경되지 않은 경우 폴더에 이미 있는 파일을 가져올 때 해당 파일의
+  이름을 따서 폴더에 새로 추가된 파일이 목록에 추가됩니다. 가져오기가 작성 중인
+  파일(`.imports`로 명명됨)을 기다리세요. 슬라이드(이름의 시작 부분에
+  `llp-ppt-`)로 만든 앱의 사진은 항상 그렇듯이 숨겨져 있습니다.
+- 파일이 폴더를 떠난 항목은 목록에서 벗어납니다. `removed[]`는 목록과 각 재생
+  목록의 해당 위치를 유지하며 삭제된 항목은 동일한 방식으로 유지됩니다. 해당
+  파일이 다시 폴더에 있으면 원래대로 돌아오므로 해당 ID를 사용하는 곡과 항목에
+  다시 표시됩니다.
+- 읽을 수 없거나 사라졌거나 그 자리에 만들어진 다른 폴더가 교체된 폴더(폴더가
+  이동될 때 Windows가 시계에 아무 것도 알려주지 않으므로 30초마다 확인)는
+  아무것도 변경하지 않습니다. 앱은 10초마다 이를 다시 찾고, 휴지통에서 복원될
+  때처럼 다시 돌아오면 따라갑니다. 번들로 제공되는 테마 배경 및 장식은 앱 자산에
+  유지되며 기존 ID는 `media.json` 외부에서 확인됩니다. 미디어, 미디어 검색 또는
+  개수에 표시되지 않으며 이름을 바꾸거나 삭제할 수 없습니다. 테마 섹션은 이미지
+  파일(12) 대신 그라디언트 사전 설정을 사용합니다.
 
-The `media.sections.prepare` edit retains only its `type` field as a no-op.
-Section insertion chooses a gradient theme and does not add media entries or
-files.
+`media.sections.prepare` 편집은 `type` 필드만 무작동으로 유지합니다. 섹션
+삽입에서는 그라데이션 테마를 선택하고 미디어 항목이나 파일을 추가하지 않습니다.
 
-| Field                     | Type                                | Meaning                                                                                                                                                                                           | Source                          |
-| ------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `items[]`                 | Array                               | All media ("모든 미디어", all media, in the 보관함 group).                                                                                                                                        | `Media`                         |
-| `.id`                     | String                              | Media ID.                                                                                                                                                                                         | `Main` samples                  |
-| `.name`                   | String                              | Name: the file name without the extension, at most 256 characters (`MEDIA_LIMITS.name`; an imported name is cut to fit).                                                                          | `MediaTile` README              |
-| `.kind`                   | `"video"` \| `"image"` \| `"audio"` | Kind. Leave room for more values later, such as `"input"` for a camera (see 09).                                                                                                                  | `Media`, product log version 63 |
-| `.file`                   | String                              | File path. Relative to the media folder if inside it, absolute otherwise.                                                                                                                         | `Media` (file location)         |
-| `.size`                   | Integer (bytes)                     | File size.                                                                                                                                                                                        | `Media` footer "2.1GB"          |
-| `.duration`               | Seconds, or absent                  | Duration (video, audio).                                                                                                                                                                          | `Media`                         |
-| `.width`, `.height`       | Integer                             | Size of images and videos.                                                                                                                                                                        | Proposal                        |
-| `.props.end`              | `"loop"` \| `"stop"`                | 끝나면 (at the end): 반복 (loop) or 정지 (stop).                                                                                                                                                  | `Media` properties              |
-| `.props.in`, `.props.out` | Seconds                             | 구간 (range) start and end.                                                                                                                                                                       | `Media` properties              |
-| `.props.speed`            | Number                              | 속도 (speed), for example 1.0.                                                                                                                                                                    | `Media` properties              |
-| `.props.fit`              | `"fit"` \| `"fill"` \| `"stretch"`  | 맞춤 (fit): 맞추기 (fit), 채우기 (fill), 늘리기 (stretch).                                                                                                                                        | `Media` properties              |
-| `.props.area`             | `{ x, y, scale }`, or absent        | 크기 and 위치 when the media is shown by itself, in shares of the screen like a slide background's `area`; absent is the whole screen.                                                            | Like 배경 위치 (12)             |
-| `.props.audio`            | Boolean                             | 소리 켜기 (sound on).                                                                                                                                                                             | `Media` properties              |
-| `.props.volume`           | 0 to 100                            | 음량 (volume).                                                                                                                                                                                    | `Media` properties              |
-| `playlists[]`             | Array                               | Media playlists, for example 배경 영상 (background videos), 예배 전 반복 (pre-service loop), 광고 이미지 (announcement images), 설교 이미지 (sermon images): `id`, `name`, `items[]` (media IDs). | `Media`                         |
-| `audioPlaylists[]`        | Array                               | Audio playlists, for example 예배 전 음악 (pre-service music), 헌금 연주 (offering music), 효과음 (sound effects): `id`, `name`, `items[]`, `loop` (Boolean).                                     | `Media`, `Overlays` 오디오 tab  |
-| `removed[]`               | Array                               | Items that left the list, newest last, at most 1,000: `item` (as in `items[]`), `index` and `next` (its place in the list), `memberships` (its places in each playlist).                          | Decided                         |
+| 필드                      | 유형                                | 의미                                                                                                                                                             | 출처                          |
+| ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `items[]`                 | 배열                                | 모든 미디어("모든 미디어", 보관함 그룹의 모든 미디어).                                                                                                           | `Media`                       |
+| `.id`                     | 문자열                              | 미디어 ID.                                                                                                                                                       | `Main` 샘플                   |
+| `.name`                   | 문자열                              | 이름: 확장자가 없는 파일 이름으로, 최대 256자입니다(`MEDIA_LIMITS.name`; 가져온 이름은 맞게 잘립니다).                                                           | `MediaTile` 읽어보기          |
+| `.kind`                   | `"video"` \| `"image"` \| `"audio"` | 종류. 카메라의 경우 `"input"`와 같이 나중에 더 많은 값을 위한 공간을 남겨두세요(09 참조).                                                                        | `Media`, 제품 로그 버전 63    |
+| `.file`                   | 문자열                              | 파일 경로. 미디어 폴더가 포함된 경우 해당 폴더를 기준으로 하고, 그렇지 않으면 절대적입니다.                                                                      | `Media`(파일 위치)            |
+| `.size`                   | 정수(바이트)                        | 파일 크기.                                                                                                                                                       | `Media` 바닥글 "2.1GB"        |
+| `.duration`               | 초 또는 결석                        | 기간(비디오, 오디오).                                                                                                                                            | `Media`                       |
+| `.width`, `.height`       | 정수                                | 이미지 및 비디오의 크기.                                                                                                                                         | 제안                          |
+| `.props.end`              | `"loop"` \| `"stop"`                | 끝나면(끝): 반복(루프) 또는 정지(중지).                                                                                                                          | `Media` 속성                  |
+| `.props.in`, `.props.out` | 초                                  | 구간(범위) 시작 및 끝.                                                                                                                                           | `Media` 속성                  |
+| `.props.speed`            | 번호                                | 속도(속도)(예: 1.0)                                                                                                                                              | `Media` 속성                  |
+| `.props.fit`              | `"fit"` \| `"fill"` \| `"stretch"`  | 맞춤(맞춤): 맞추기(맞춤), 채우기(채우기), 늘리기(늘이기).                                                                                                        | `Media` 속성                  |
+| `.props.area`             | `{ x, y, scale }` 또는 부재         | 크기 및 위치 미디어가 자체적으로 표시되는 경우 슬라이드 배경의 `area`와 같이 화면 공유에 표시됩니다. 결석은 전체 화면입니다.                                     | 배경 위치 (12) 처럼           |
+| `.props.audio`            | 부울                                | 소리 켜기(소리 켜짐).                                                                                                                                            | `Media` 속성                  |
+| `.props.volume`           | 0~100                               | 음량(볼륨).                                                                                                                                                      | `Media` 속성                  |
+| `playlists[]`             | 배열                                | 미디어 재생목록, 예: 배경 영상(배경 비디오), 예배 전 반복(예배 전 루프), 광고 이미지(공지 이미지), 설교 이미지(설교 이미지): `id`, `name`, `items[]`(미디어 ID). | `Media`                       |
+| `audioPlaylists[]`        | 배열                                | 오디오 재생목록(예: 예배 전 음악(예배 전 음악), 헌금 연주(음악 제공), 효과음(음향 효과): `id`, `name`, `items[]`, `loop`(부울)).                                 | `Media`, `Overlays` 오디오 탭 |
+| `removed[]`               | 배열                                | 목록을 떠난 항목(최신 항목, 최대 1,000): `item`(`items[]`에서와 같이), `index` 및 `next`(목록에서의 해당 위치), `memberships`(각 재생목록에서의 해당 위치).      | 결정                          |
 
-- One media item can be in several playlists (proposal). Removing it from a
-  playlist keeps it in the media list.
-- Thumbnails and durations live in `cache\`. If they're deleted, rebuild them. A
-  window asks for a thumbnail by an address that carries a revision of the
-  item's file, and keeps the picture for good; a relinked or replaced file has a
-  new revision, so its new thumbnail shows at once.
-- Importing media always copies the file into the media folder, except a file
-  already inside it.
+- 하나의 미디어 항목이 여러 재생목록에 있을 수 있습니다(제안). 재생목록에서
+  제거하면 미디어 목록에 유지됩니다.
+- 썸네일과 지속 시간은 `cache\`에 있습니다. 삭제된 경우 다시 빌드하세요. 창은
+  항목 파일의 개정판을 전달하고 그림을 영원히 유지하는 주소로 축소판을
+  요청합니다. 다시 링크되거나 교체된 파일에는 새 개정판이 있으므로 새 축소판이
+  즉시 표시됩니다.
+- 미디어를 가져오면 파일이 이미 미디어 폴더에 있는 경우를 제외하고 항상 해당
+  파일이 미디어 폴더에 복사됩니다.
 
-## Bible translations
+## 성경 번역
 
-For an operator lookup, an unavailable or incomplete configured default uses the
-built-in live translation. A lookup for a book absent from the chosen
-translation also uses the live translation. Saved items retain their stored
-translation and use cached live chapters when that translation lacks the book.
+운영자 조회의 경우 사용할 수 없거나 불완전하게 구성된 기본값은 내장된 실시간
+번역을 사용합니다. 선택한 번역에 없는 책을 검색할 때도 실시간 번역이 사용됩니다.
+저장된 항목은 저장된 번역을 유지하며 해당 번역에 책이 없을 경우 캐시된 라이브
+장을 사용합니다.
 
-- The built-in GAE translation temporarily fetches requested chapters live from
-  the Korean Bible Society. It is the fallback when no translation is installed.
-  Fetched chapters are cached in memory and as validated files under
-  `bible/live` for future sessions; the app does not download the Bible in bulk.
-  Missing service passages load in the background and offer retry after failure.
-- Installed `.llbible` translations remain available without network access and
-  keep their existing default selection and file format. No Bible text is
-  committed to the repository.
+- 내장된 GAE 번역은 요청한 장을 일시적으로 한국성서공회에서 실시간으로
+  가져옵니다. 번역이 설치되지 않은 경우의 대체입니다. 가져온 장은 메모리에
+  캐시되며 향후 세션을 위해 `bible/live` 아래에 검증된 파일로 저장됩니다. 앱은
+  성경을 대량으로 다운로드하지 않습니다. 누락된 예배 통로는 백그라운드에서
+  로드되고 실패 후 재시도를 제공합니다.
+- 설치된 `.llbible` 번역은 네트워크 액세스 없이도 계속 사용할 수 있으며 기존
+  기본 선택 및 파일 형식을 유지합니다. 어떤 성경 본문도 저장소에 위탁되지
+  않습니다.
 
-### What comes from copible
+### Copible에서 제공하는 데이터
 
-The Bible behavior reference is Copible 1.6.0 (read-only source review, November
-9). It does not ship an offline translation file format:
+성경 행동 참조는 Copible 1.6.0(읽기 전용 소스 검토, 11월 9)입니다. 오프라인 번역
+파일 형식은 제공되지 않습니다.
 
-- copible fetches verse text live, one chapter at a time, from the Korean Bible
-  Society website (`https://www.bskorea.or.kr/bible/korbibReadpage.php` with
-  `version=GAE`, in `src/data/bible-crawler.js`). `GAE` is 개역개정, the
-  translation used by the temporary live source. It has no translation switcher
-  or parallel translation view.
-- So this app defines its own translation file format (below), and the text of
-  개역한글 and KJV comes from a public-domain source that the user chooses (see
-  "Candidate text sources").
+- copible은 대한성서공회
+  웹사이트(`https://www.bskorea.or.kr/bible/korbibReadpage.php` with
+  `version=GAE`, in `src/data/bible-crawler.js`)에서 한 번에 한 장씩 실시간으로
+  구절 텍스트를 가져옵니다. `GAE`는 임시 라이브 소스에서 사용되는 번역인
+  개역개정입니다. 번역 전환기나 병렬 번역 보기가 없습니다.
+- 따라서 이 앱은 자체 번역 파일 형식(아래)을 정의하고 개역한글 및 KJV의 텍스트는
+  사용자가 선택한 공개 도메인 소스에서 가져옵니다("후보 텍스트 소스" 참조).
 
-What this app reuses, ported to TypeScript with tests, without copying any text:
+이 앱이 재사용하는 내용은 텍스트를 복사하지 않고 테스트를 통해 TypeScript로
+포팅되었습니다.
 
-| Part            | In copible                                                                                                                                                                                                         | In this app                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Book metadata   | 66 books with `id`, `korean`, `koreanShort`, `english`, `englishShort`, `testament`, `chapters` (`src/data/bible-metadata.js`)                                                                                     | The same shape ("Book metadata")                                                                    |
-| Book matching   | Exact matches on the four names; partial matches that compare Hangul by its letters (jamo) and also try the input as QWERTY typed with the Korean IME off, with es-hangul (`disassemble`, `convertQwertyToHangul`) | The same rules for the suggestions in the 빠른 실행 Bible field (04)                                |
-| Reference entry | Four fields: book, chapter, required start verse, optional end verse in the same chapter                                                                                                                           | The same operator fields (04); stored/API references additionally accept the extended grammar below |
-| Live fetching   | The crawler above                                                                                                                                                                                                  | Main-process chapter fetch with an in-memory cache                                                  |
+| 부품            | 복사 가능                                                                                                                                                                        | 이 앱에서는                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 도서 메타데이터 | `id`, `korean`, `koreanShort`, `english`, `englishShort`, `testament`, `chapters` (`src/data/bible-metadata.js`)가 포함된 66 책                                                  | 동일한 모양('책 메타데이터')                                                    |
+| 도서매칭        | 네 가지 이름이 정확히 일치합니다. 한글을 문자(jamo)로 비교하고 한국어 IME를 끄고 es-hangul(`disassemble`, `convertQwertyToHangul`)을 사용하여 QWERTY로 입력을 시도하는 부분 일치 | 빠른 실행 성경 필드(04)의 제안에 대한 동일한 규칙                               |
+| 참조 항목       | 4개 필드: 책, 장, 필수 시작 절, 같은 장의 선택적 끝 절                                                                                                                           | 동일한 운영자 필드(04); 저장된/API 참조는 아래의 확장 문법을 추가로 허용합니다. |
+| 라이브 가져오기 | 위의 크롤러                                                                                                                                                                      | 인메모리 캐시를 사용한 메인 프로세스 챕터 가져오기                              |
 
-### Book metadata (proposal)
+### 성경 책 메타데이터(제안)
 
-The app bundles one table of the 66 books in code. It isn't a user file.
+앱은 66 책의 한 테이블을 코드로 묶습니다. 사용자 파일이 아닙니다.
 
-| Field          | Type               | Meaning                                                                        |
-| -------------- | ------------------ | ------------------------------------------------------------------------------ |
-| `id`           | Integer, 1 to 66   | Canonical order, from 창세기 (1) to 요한계시록 (66). Translation files use it. |
-| `korean`       | String             | Full Korean name, for example 창세기.                                          |
-| `koreanShort`  | String             | Korean abbreviation the operator types, for example 창.                        |
-| `english`      | String             | English name, for example Genesis.                                             |
-| `englishShort` | String             | Three-character English code, lowercase, for example gen.                      |
-| `testament`    | `"old"` \| `"new"` | Testament.                                                                     |
-| `chapters`     | Integer            | Number of chapters.                                                            |
+| 필드           | 유형               | 의미                                                                               |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `id`           | 정수, 1~66         | 창세기(1)부터 요한계시록(66)까지의 정식 순서입니다. 번역 파일은 그것을 사용합니다. |
+| `korean`       | 문자열             | 전체 한국어 이름(예: 창세기)                                                       |
+| `koreanShort`  | 문자열             | 한국어 약어 운영자 유형(예: 창)                                                    |
+| `english`      | 문자열             | 영어 이름(예: Genesis)입니다.                                                      |
+| `englishShort` | 문자열             | 3자리 영어 코드, 소문자(예: gen)                                                   |
+| `testament`    | `"old"` \| `"new"` | 성서.                                                                              |
+| `chapters`     | 정수               | 장 수.                                                                             |
 
-- Verse counts aren't in this table. They come from each translation file,
-  because versification differs between translations (one dataset counts 31,101
-  verses for 개역한글 and 31,102 for KJV).
-- Matching accepts the current codes `ezk`, `jol`, `jnh`, `nam`, `mrk`, `jhn`,
-  and `php` alongside the older `eze`, `joe`, `jon`, `nah`, `mar`, `joh`, and
-  `phi`. Exact codes take priority over incidental IME-off containment matches.
-  Jamo containment is not arbitrary spelling correction or multi-syllable
-  initial-only search.
+- 절 개수는 이 표에 없습니다. 번역마다 검증이 다르기 때문에 각 번역 파일에서
+  나옵니다(하나의 데이터 세트는 개역한글의 경우 31,101 절, KJV의 경우 31,102
+  절을 계산합니다).
+- 일치에서는 이전 `eze`, `joe`, `jon`, `nah`, `mar`, `joh`와 함께 현재 코드
+  `ezk`, `jol`, `jnh`, `nam`, `mrk`, `jhn` 및 `php`를 허용합니다. 그리고 `phi`.
+  부수적인 IME-off 격리 일치보다 정확한 코드가 우선합니다. Jamo 억제는 임의의
+  철자 교정이나 다중 음절 초기 전용 검색이 아닙니다.
 
-### Translation file (`.llbible`, schema version 2)
+### 번역 파일(`.llbible`, 스키마 버전 2)
 
-Each installed translation is one read-only, chapter-based file in `bible\`
-under the app data folder. The settings file keeps its existing translation IDs
-and file names. The runtime reads schema version 2; the former whole-file JSON
-schema version 1 is build-time converter input.
+설치된 각 번역은 앱 데이터 폴더 아래 `bible\`에 있는 하나의 읽기 전용 장 기반
+파일입니다. 설정 파일은 기존 번역 ID와 파일 이름을 유지합니다. 런타임은 스키마
+버전 2를 읽습니다. 이전의 전체 파일 JSON 스키마 버전 1은 빌드 타임 변환기
+입력입니다.
 
-The container has this byte layout:
+컨테이너에는 다음과 같은 바이트 레이아웃이 있습니다.
 
 ```text
-4-byte unsigned little-endian header length H
-H bytes of UTF-8 JSON header
-chapter blocks in canonical book and chapter order
+4바이트 부호 없는 리틀 엔디언 헤더 길이 H
+H바이트 UTF-8 JSON 헤더
+정경의 책과 장 순서에 따른 장 블록
 ```
 
-`H` excludes the length prefix. There is no byte order mark or separator after
-the header. The chapter data starts at byte `4 + H`. An offset in the table is
-relative to that data start, so metadata size changes never change the table's
-offsets. All lengths and offsets count UTF-8 bytes, not characters.
+`H`는 길이 접두어를 제외합니다. 헤더 뒤에는 바이트 순서 표시나 구분 기호가
+없습니다. 챕터 데이터는 `4 + H` 바이트에서 시작됩니다. 테이블의 오프셋은 해당
+데이터 시작을 기준으로 하므로 메타데이터 크기가 변경되더라도 테이블의 오프셋은
+변경되지 않습니다. 모든 길이와 오프셋은 문자가 아닌 UTF-8 바이트로 계산됩니다.
 
-| Header field         | Type                      | Meaning                                                                        |
-| -------------------- | ------------------------- | ------------------------------------------------------------------------------ |
-| `format`             | `"llbible"`               | File type.                                                                     |
-| `schemaVersion`      | `2`                       | Chapter-based container version; other file types keep their own versions.     |
-| `id`                 | String                    | Lowercase installed translation ID, matching its entry in `bible.json`.        |
-| `name`               | String                    | Name in the translation select.                                                |
-| `shortName`          | String                    | Name appended to a reference when 역본 이름 is on (04).                        |
-| `language`           | String (BCP 47)           | For example `ko` or `en`; chooses reference book names.                        |
-| `source`             | Object                    | `title`, `publisher`, HTTP(S) `url`, `license`, and `retrieved` date.          |
-| `books[]`            | Array                     | Chapter offset table grouped by books in canonical order. Books may be absent. |
-| `books[].id`         | Integer, 1 to 66          | Unique, strictly increasing ID from "Book metadata".                           |
-| `books[].chapters[]` | Array                     | One entry for each chapter, in order, with the book metadata's chapter count.  |
-| `.offset`            | Non-negative safe integer | Byte offset of the chapter block from the chapter data start.                  |
-| `.bytes`             | Positive safe integer     | Length of the chapter block in bytes, including its final LF.                  |
-| `.verses`            | Positive safe integer     | Number of verse slots, including omitted verses.                               |
+| 헤더 필드            | 유형                    | 의미                                                                              |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `format`             | `"llbible"`             | 파일 유형.                                                                        |
+| `schemaVersion`      | `2`                     | 챕터 기반 컨테이너 버전 다른 파일 형식은 자체 버전을 유지합니다.                  |
+| `id`                 | 문자열                  | `bible.json`의 항목과 일치하는 소문자로 설치된 번역 ID입니다.                     |
+| `name`               | 문자열                  | 번역에서 이름을 선택합니다.                                                       |
+| `shortName`          | 문자열                  | 역본 이름이 켜져 있을 때 참조에 추가되는 이름(04)                                 |
+| `language`           | 문자열(BCP 47)          | 예를 들어 `ko` 또는 `en`; 참고 도서 이름을 선택합니다.                            |
+| `source`             | 객체                    | `title`, `publisher`, HTTP(S) `url`, `license` 및 `retrieved` 날짜입니다.         |
+| `books[]`            | 배열                    | 표준 순서에 따라 책별로 그룹화된 장 오프셋 테이블입니다. 책이 없을 수도 있습니다. |
+| `books[].id`         | 정수, 1~66              | '도서 메타데이터'에서 엄격하게 증가하는 고유한 ID입니다.                          |
+| `books[].chapters[]` | 배열                    | 책 메타데이터의 장 수에 따라 순서대로 각 장마다 하나의 항목입니다.                |
+| `.offset`            | 음수가 아닌 안전한 정수 | 챕터 데이터 시작부터 챕터 블록의 바이트 오프셋입니다.                             |
+| `.bytes`             | 양의 안전한 정수        | 마지막 LF를 포함하여 챕터 블록의 길이(바이트)입니다.                              |
+| `.verses`            | 양의 안전한 정수        | 생략된 구절을 포함한 구절 슬롯의 수입니다.                                        |
 
-Each chapter block is a compact UTF-8 JSON array of verse strings followed by
-one LF byte. Array index 0 is verse 1; an omitted verse is `""`, preserving its
-number. The decoded count must match the table's `verses`. Verse strings are
-trimmed source text without verse numbers or markup. Neither runtime nor
-converter edits the text; an invalid source must be corrected before packing.
-The existing source attribution rules apply.
+각 장 블록은 컴팩트한 UTF-8 JSON 절 문자열 배열과 그 뒤에 붙는 LF 1바이트로
+구성합니다. 배열 인덱스 0은 1절입니다. 생략된 절은 `""`이며 그 번호는 그대로
+유지됩니다. 디코딩된 개수는 테이블의 `verses`와 일치해야 합니다. 절 문자열은 절
+번호나 마크업 없이 잘린 원본 텍스트입니다. 런타임이나 변환기 모두 텍스트를
+편집하지 않습니다. 잘못된 소스는 포장하기 전에 수정해야 합니다. 기존 소스 귀속
+규칙이 적용됩니다.
 
-This chapter block contains invented text only and is 32 bytes including LF:
+이 장 블록에는 발명된 텍스트만 포함되어 있으며 LF를 포함한 32 바이트입니다.
 
 ```text
 ["Invented first sentence.",""]
 ```
 
-For a file containing only book 57, which has one chapter, its table is
-`[{"id":57,"chapters":[{"offset":0,"bytes":32,"verses":2}]}]`.
+하나의 장이 있고 책 57만 포함하는 파일의 경우 해당 테이블은
+`[{"id":57,"chapters":[{"offset":0,"bytes":32,"verses":2}]}]`입니다.
 
-#### Reading and validation
+#### 읽기 및 검증
 
-- Launch reads the four-byte length, exactly the header bytes, and the file's
-  size. It validates installed headers without reading chapter blocks. Book
-  completion uses "Book metadata"; entry bounds use the built-in GAE number
-  table.
-- Validate metadata, `format`, version, installed ID, book ordering and chapter
-  counts before publishing an index. Offsets and sums must be safe integers. The
-  first offset is zero, each subsequent block starts at the previous end, and
-  the final end equals the chapter data size. Reject gaps, overlaps, truncation
-  and entries outside the file. An empty book table has no data.
-- A lookup first validates its reference and requested verse count against the
-  header and existing lookup limits. It reads only the needed uncached chapters,
-  using positioned reads at `4 + H + offset`. Fill each requested byte span
-  across partial reads; EOF before its end is an error. Validate UTF-8, JSON,
-  final LF, verse count and strings before using a block.
-- A broken header or unreadable file is skipped with one warning for that file.
-  A later broken chapter invalidates its translation and cached chapters, also
-  reporting only one warning for that file per library session. Other
-  translations stay available. Repeated lookups never repeat the warning.
-- Missing books and invalid references retain the existing lookup errors and
-  behavior below. The window lookup API and passage objects are unchanged.
-- Files remain read-only. File handles close after reading and on failure;
-  clearing or disposing the library drops its index and chapter cache. Pending
-  work after disposal cannot publish a result or refill the cache.
+- Launch는 4바이트 길이, 정확히 헤더 바이트 및 파일 크기를 읽습니다. 챕터 블록을
+  읽지 않고 설치된 헤더의 유효성을 검사합니다. 책 완성은 "책 메타데이터"를
+  사용합니다. 진입 범위는 내장된 GAE 번호 테이블을 사용합니다.
+- 색인을 게시하기 전에 메타데이터, `format`, 버전, 설치된 ID, 책 순서 및 장 수를
+  확인합니다. 오프셋과 합계는 안전한 정수여야 합니다. 첫 번째 오프셋은 0이고 각
+  후속 블록은 이전 끝에서 시작하며 마지막 끝은 장 데이터 크기와 같습니다. 파일
+  외부의 간격, 겹침, 잘림 및 항목을 거부합니다. 빈 책 테이블에는 데이터가
+  없습니다.
+- 조회는 먼저 헤더와 기존 조회 제한에 대해 해당 참조와 요청된 절 수를
+  확인합니다. `4 + H + offset`에 위치된 읽기를 사용하여 캐시되지 않은 필요한
+  챕터만 읽습니다. 부분 읽기 전체에서 요청된 각 바이트 범위를 채웁니다. 끝나기
+  전의 EOF는 오류입니다. 블록을 사용하기 전에 UTF-8, JSON, 최종 LF, 구절 수 및
+  문자열을 확인하십시오.
+- 헤더가 깨졌거나 읽을 수 없는 파일은 해당 파일에 대한 한 번의 경고와 함께
+  건너뜁니다. 나중에 깨진 장은 번역 및 캐시된 챕터를 무효화하고 라이브러리
+  세션당 해당 파일에 대해 하나의 경고만 보고합니다. 다른 번역도 계속 제공됩니다.
+  반복된 조회에서는 경고가 반복되지 않습니다.
+- 누락된 도서 및 유효하지 않은 참조는 아래의 기존 조회 오류 및 동작을
+  유지합니다. 창 조회 API 및 통로 개체는 변경되지 않습니다.
+- 파일은 읽기 전용으로 유지됩니다. 읽기 후 및 실패 시 파일 핸들이 닫힙니다.
+  라이브러리를 지우거나 폐기하면 해당 인덱스와 챕터 캐시가 삭제됩니다. 폐기 후
+  보류 중인 작업은 결과를 게시하거나 캐시를 다시 채울 수 없습니다.
 
-The reader has these named bounds. Check byte lengths before allocating read
-buffers, and reject files or blocks that exceed their applicable bound.
+판독기에는 이러한 명명된 경계가 있습니다. 읽기 버퍼를 할당하기 전에 바이트
+길이를 확인하고 적용 가능한 범위를 초과하는 파일이나 블록을 거부하십시오.
 
-| Constant                        | Value     | Meaning                                                      |
-| ------------------------------- | --------- | ------------------------------------------------------------ |
-| `BIBLE_HEADER_MAX_BYTES`        | 1,048,576 | Header JSON bytes, excluding its four-byte length.           |
-| `BIBLE_CHAPTER_MAX_BYTES`       | 1,048,576 | Bytes of one chapter block, including LF.                    |
-| `BIBLE_CHAPTER_CACHE_LIMIT`     | 32        | Decoded chapters retained across all installed translations. |
-| `BIBLE_CHAPTER_CACHE_MAX_BYTES` | 8,388,608 | Sum of source block byte lengths retained in that cache.     |
+| 상수                            | 가치      | 의미                                                   |
+| ------------------------------- | --------- | ------------------------------------------------------ |
+| `BIBLE_HEADER_MAX_BYTES`        | 1,048,576 | 4바이트 길이를 제외한 헤더 JSON 바이트입니다.          |
+| `BIBLE_CHAPTER_MAX_BYTES`       | 1,048,576 | LF를 포함한 한 챕터 블록의 바이트 수입니다.            |
+| `BIBLE_CHAPTER_CACHE_LIMIT`     | 32        | 설치된 모든 번역에 걸쳐 디코딩된 챕터가 유지됩니다.    |
+| `BIBLE_CHAPTER_CACHE_MAX_BYTES` | 8,388,608 | 해당 캐시에 보관된 소스 블록 바이트 길이의 합계입니다. |
 
-The recent-chapter cache is least recently used. Hits refresh recency; a miss
-adds only a fully validated chapter and evicts oldest entries until both cache
-bounds hold. Eviction never changes installed files or passages already read.
+최근 장 캐시는 최근에 사용한 순서를 기준으로 관리합니다. 캐시에 있는 장을 읽으면
+최근 사용 위치를 갱신합니다. 캐시에 없으면 검증을 마친 장만 추가합니다. 캐시의
+두 한도를 모두 충족할 때까지 오래 사용하지 않은 항목부터 뺍니다. 캐시 항목을
+제거해도 설치한 파일이나 이미 읽은 절은 바뀌지 않습니다.
 
-#### Build-time conversion
+#### 빌드 시간 변환
 
-A build-time script converts a checked `.llbible` schema version 1 JSON file
-into this version 2 container. It preserves metadata, unknown metadata fields,
-book order, every verse string and omitted-verse slots. It computes block
-lengths and relative offsets from the serialized UTF-8 bytes and validates the
-completed index before writing. Input and destination paths must differ.
+빌드 타임 스크립트는 확인된 `.llbible` 스키마 버전 1 JSON 파일을 이 버전 2
+컨테이너로 변환합니다. 메타데이터, 알 수 없는 메타데이터 필드, 책 순서, 모든 절
+문자열 및 생략된 절 슬롯을 보존합니다. 직렬화된 UTF-8 바이트에서 블록 길이와
+상대 오프셋을 계산하고 쓰기 전에 완료된 인덱스의 유효성을 검사합니다. 입력
+경로와 대상 경로는 달라야 합니다.
 
-Write to a temporary file in the destination folder, flush and atomically rename
-it over the destination. Failure leaves an existing destination intact. This
-prepares files delivered in an app update; the running app does not convert or
-install files. Other formats such as USFM, OSIS and SWORD remain build-time
-source preparation. Tests and committed examples contain invented sentences
-only; never commit Bible text or output derived from a crawl.
+대상 폴더의 임시 파일에 쓰고, 이를 플러시하고 대상에서 원자적으로 이름을
+바꿉니다. 실패하면 기존 대상이 그대로 유지됩니다. 이렇게 하면 앱 업데이트로
+전달되는 파일이 준비됩니다. 실행 중인 앱은 파일을 변환하거나 설치하지 않습니다.
+USFM, OSIS 및 SWORD와 같은 다른 형식은 빌드 타임 소스 준비로 유지됩니다.
+테스트와 커밋된 예제에는 만들어진 문장만 포함됩니다. 크롤링에서 파생된 성경
+텍스트나 출력을 커밋하지 마십시오.
 
-### Reference input
+### 성경 참조 입력
 
-The 진행 and 준비 reference form uses four shared fields: 책, 장, 시작절, and
-optional 끝절. The form builds a normalized single-chapter reference for the
-grammar below; stored references still accept whole chapters and ranges across
-chapters. Typing a complete single-chapter reference in 책 and pressing Enter
-resolves it; Tab fills the numeric fields. Whole-chapter input retains its
-chapter reference.
+진행과 준비의 성경 참조 입력에는 책, 장, 시작절, 끝절(선택) 네 필드를 공통으로
+사용합니다. 아래 문법에 맞춰 한 장 안의 참조를 정규화합니다. 저장된 참조에는 장
+전체나 여러 장에 걸친 범위도 허용합니다. 책 필드에 한 장 이내의 완전한 참조를
+쓰고 Enter를 누르면 본문을 조회합니다. Tab을 누르면 숫자 필드를 채웁니다. 장
+전체를 입력하면 장 참조 형태를 유지합니다.
 
-- 책 lists Korean names, standard abbreviations, their 초성, English names and
-  codes, and Korean text typed with the IME off. It ranks exact abbreviations,
-  exact full names, abbreviation prefixes, name prefixes, exact abbreviation
-  initials, exact name initials, initial prefixes, then containment; ties keep
-  canonical order. One-syllable abbreviations do not contribute initials. The
-  list is bounded by the 66 books, with no initial highlight. Exact matches
-  remain in this list along with other containment matches. Tab completes the
-  exact match or the only candidate to the full name and moves to 장. With
-  several candidates and no exact match, Tab stays until an arrow-key selection
-  is made.
-- 장 is an integer from 1 to the book's chapter count. 시작절 is an integer from
-  1 to the selected chapter's verse count. 끝절 is empty for one verse, or an
-  integer from 시작절 through the chapter's last verse. Changing 시작절 clears
-  끝절. An entirely empty reference form lets Tab pass through without
-  validation. Otherwise invalid fields block forward Tab and expose a short
-  Korean reason only through the field tooltip. Shift Tab remains backward
-  navigation.
-- A 끝절 above the last verse blocks Tab, but lookup clamps it to that last
-  verse. An end below 시작절 remains invalid and blocks lookup.
-- Optional `bounds` in a Bible lookup reply contains `bookId` and
-  `chapterVerses`, one positive verse-slot count per chapter, including omitted
-  verses. A book-only request returns this from the built-in GAE number table
-  without reading chapter text, regardless of the selected translation. The
-  field uses the same fixed table without waiting for a reply.
-- A successful lookup carries optional `translationLabel` for screen references,
-  taken from the installed translation's `shortName`, capped at 256 characters.
-  The passage's `translationName` option controls whether it is drawn (04).
+- 책 후보에는 한국어 이름, 표준 약어, 초성, 영어 이름과 코드, IME를 끈 상태에서
+  입력한 한글을 사용합니다. 정확히 일치하는 약어, 전체 이름, 약어 접두사, 이름
+  접두사, 정확히 일치하는 약어 초성, 이름 초성, 초성 접두사, 포함 일치 순으로
+  정렬합니다. 점수가 같으면 정경 순서를 유지합니다. 한 음절 약어는 초성 일치에
+  쓰지 않습니다. 목록은 66권을 넘지 않으며 처음에는 강조한 행이 없습니다. 정확히
+  일치하는 후보와 포함 일치 후보를 함께 표시합니다. Tab은 정확히 일치하거나
+  유일한 후보를 전체 이름으로 완성하고 장으로 이동합니다. 정확한 일치 없이 여러
+  후보가 있으면 방향키로 고를 때까지 Tab을 눌러도 이동하지 않습니다.
+- 장은 1부터 책의 장 수까지의 정수입니다. 시작절은 1부터 선택한 장의 절 수까지의
+  정수입니다. 한 절을 입력할 때는 끝절을 비웁니다. 범위를 입력할 때 끝절은
+  시작절부터 해당 장의 마지막 절까지의 정수입니다. 시작절을 바꾸면 끝절을
+  지웁니다. 참조 입력 전체가 비어 있으면 검증하지 않고 Tab 이동을 허용합니다. 그
+  외에는 유효하지 않은 필드에서 Tab으로 나가지 못하게 하며, 필드 도구 설명에만
+  짧은 한국어 이유를 표시합니다. Shift Tab은 계속 뒤로 이동합니다.
+- 끝절이 마지막 절보다 크면 Tab으로 나갈 수 없습니다. 조회 시에는 마지막
+  절까지만 사용합니다. 끝절이 시작절보다 작으면 유효하지 않으므로 조회하지
+  않습니다.
+- 성경 조회 응답의 선택 필드 `bounds`는 `bookId`와 `chapterVerses`를 담습니다.
+  장별 배열은 생략된 절을 포함해 장마다 양의 절 개수를 하나씩 담습니다. 책만
+  요청한 경우에는 선택한 번역본과 관계없이 장 본문을 읽지 않고 기본 제공 GAE 절
+  번호 표에서 반환합니다. 필드는 응답을 기다리지 않고 같은 고정 표를 사용합니다.
+- 조회에 성공하면 화면 참조에 사용할 선택 필드 `translationLabel`을 반환할 수
+  있습니다. 설치된 번역본의 `shortName`을 사용하며 최대 256자입니다. 표시 여부는
+  본문의 `translationName` 옵션으로 정합니다(04).
 
-### Reference grammar (proposal)
+### 성경 참조 문법(제안)
 
-Stored references and the lookup API accept these forms. Each form has a colon
-form and a Korean form with 장 and 절; one reference uses one of them
-throughout, so a mixed reference such as "요 3:16-4장 2절" is invalid. Spaces
-between the book, the numbers, and the separators are optional ("요3:16",
-"요한복음3장16절"), and "~" works like "-" ("요 3:16~18"). Space-separated
-references such as "요 3 16" and "요 3 16 18" select one verse or a same-chapter
-range. Psalms also accepts 편 in place of 장, such as "시편 23편". Common
-English abbreviations such as Jn, Rom and 1Co are accepted.
+저장된 참조와 조회 API에는 아래 형식을 허용합니다. 각 형식은 콜론 표기 또는 장과
+절을 쓰는 한국어 표기를 사용합니다. 참조 하나는 같은 표기만 써야 하므로 "요
+3:16-4장 2절"처럼 섞으면 유효하지 않습니다. 책, 숫자, 구분 기호 사이 공백은
+생략할 수 있습니다("요3:16", "요한복음3장16절"). "~"는 "-"와 같은 범위 구분
+기호로 인식합니다("요 3:16~18"). "요 3 16", "요 3 16 18"처럼 Space로 구분한
+입력은 한 절 또는 같은 장 안의 범위를 선택합니다. 시편은 "시편 23편"처럼 장 대신
+편을 사용할 수 있습니다. Jn, Rom, 1Co 등 일반적인 영어 약어를 허용합니다.
 
-| Form                  | Colon form  | Korean form         | Meaning                      |
-| --------------------- | ----------- | ------------------- | ---------------------------- |
-| Whole chapter         | 요 3        | 요 3장              | Every verse of chapter 3     |
-| One verse             | 요 3:16     | 요 3장 16절         | Verse 16 of chapter 3        |
-| Range in one chapter  | 요 3:16-18  | 요 3장 16-18절      | Verses 16 to 18 of chapter 3 |
-| Range across chapters | 요 3:16-4:2 | 요 3장 16절-4장 2절 | From 3:16 through 4:2        |
+| 양식           | 콜론 형태   | 한국어 형식         | 의미                        |
+| -------------- | ----------- | ------------------- | --------------------------- |
+| 전체 장        | 요 3        | 요 3장              | 3 장의 모든 구절            |
+| 한 구절        | 요 3:16     | 요 3장 16절         | 3 장의 16 절                |
+| 한 장의 범위   | 요 3:16-18  | 요 3장 16-18절      | 3 장의 16부터 18까지의 구절 |
+| 장 전체의 범위 | 요 3:16-4:2 | 요 3장 16절-4장 2절 | 3:16에서 4:2까지            |
 
-- The book part follows "Book matching" in the table above. An exact match wins;
-  otherwise one partial match is used; several partial matches go to the
-  suggestion list, where the operator picks one (04).
-- Chapter and verse numbers are whole numbers from 1. Anything else is invalid.
+- 책 이름은 위 표의 책 일치 규칙을 따릅니다. 정확히 일치하는 책이 있으면
+  우선합니다. 없으면 부분 일치 후보가 하나일 때 그 후보를 사용합니다. 여러 권이
+  부분 일치하면 후보 목록을 열고 운영자가 하나를 선택합니다(04).
+- 장과 절 번호는 1부터 시작하는 정수여야 합니다.
 
-Endpoint and order rules, checked against the chosen translation's file. The
-start and the end are compared as (chapter, verse) pairs, chapter first: the end
-comes before the start when its chapter is earlier, or when the chapters are
-equal and its verse is earlier. Only a pair with the same chapter and the same
-verse is one verse.
+시작과 끝이 유효한지, 순서가 맞는지 선택한 번역본 파일에서 검사합니다. 시작과
+끝을 (장, 절) 쌍으로 비교할 때 장을 먼저 비교합니다. 끝의 장이 더 앞이거나 같은
+장에서 끝의 절 번호가 더 작으면 역순입니다. 장과 절이 모두 같을 때만 한 절로
+처리합니다.
 
-| Case                                         | Result                                              | Example (요한복음 has 21 chapters, and its chapter 3 has 36 verses)                          |
-| -------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| The start chapter doesn't exist              | Invalid                                             | 요 22:1                                                                                      |
-| The start verse doesn't exist in its chapter | Invalid                                             | 요 3:40                                                                                      |
-| The end chapter doesn't exist                | Invalid                                             | 요 3:16-22:1                                                                                 |
-| The end verse is past the end of its chapter | Invalid; never shorten the requested range          | 요 3:16-99 is invalid                                                                        |
-| The end comes before the start               | Invalid (reversed)                                  | 요 3:18-16, 요 4:2-3:16                                                                      |
-| The end is in a later chapter                | A range across chapters, whatever the verse numbers | 요 3:16-4:2 (verse 2 is lower than 16, and the range is valid), 요 3:16-4:16 (not one verse) |
-| The end chapter equals the start chapter     | Read as a range in one chapter                      | 요 3:16-3:18 becomes 요 3:16-18                                                              |
-| The end equals the start                     | Read as one verse                                   | 요 3:16-16 and 요 3:16-3:16 become 요 3:16                                                   |
+| 케이스                                 | 결과                                                  | 예(요한복음에는 21 장이 있고 해당 장 3에는 36 절이 있습니다)             |
+| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| 시작 챕터가 존재하지 않습니다.         | 유효하지 않음                                         | 요 22:1                                                                  |
+| 시작 절이 해당 장에 존재하지 않습니다. | 유효하지 않음                                         | 요 3:40                                                                  |
+| 마지막 장은 존재하지 않습니다          | 유효하지 않음                                         | 요 3:16-22:1                                                             |
+| 마지막 절이 해당 장의 끝을 지났습니다. | 유효하지 않습니다. 요청한 범위를 절대로 줄이지 마세요 | 요 3:16-99가 잘못되었습니다.                                             |
+| 끝은 시작보다 먼저 온다                | 유효하지 않음(역순)                                   | 요 3:18-16, 요 4:2-3:16                                                  |
+| 끝은 다음 장에 있어요                  | 절 번호에 상관없이 여러 장에 걸친 범위                | 요 3:16-4:2 (2 절은 16보다 낮고 범위가 유효함), 요 3:16-4:16 (1 절 아님) |
+| 끝 장은 시작 장과 같습니다.            | 한 장의 범위로 읽기                                   | 요 3:16-3:18는 요 3:16-18가 됩니다.                                      |
+| 끝은 시작과 같다                       | 한 구절로 읽으세요                                    | 요 3:16-16 및 요 3:16-3:16는 요 3:16가 됩니다.                           |
 
-- An invalid reference shows the error ring with the reason in a tooltip (04):
-  "구절을 찾을 수 없습니다." (passage not recognized) for a form the grammar
-  doesn't accept, "없는 장입니다" (no such chapter) or "없는 절입니다" (no such
-  verse) for an endpoint that doesn't exist, and "끝 절이 시작 절보다 앞입니다."
-  (the passage is reversed) for a reversed range (proposal for the wording).
-- The normalized `ref` of a Bible passage object uses the colon form and the
-  full Korean book name, after these rules: "요한복음 3", "요한복음 3:16",
-  "요한복음 3:16-18", "요한복음 3:16-4:2". Display ranges with `~` in Korean and
-  English. Input and stored references accept `-`, `~`, and `～`.
-- The reference drawn on a 슬라이드 uses the book name in the translation's
-  language: 요한복음 3:16 for 개역한글, John 3:16 for KJV.
+- 잘못된 참조는 도구 설명(04)에 "구절을 찾을 수 없습니다"라는 이유와 함께 오류
+  링을 표시합니다. (인식되지 않는 구절) 문법이 허용하지 않는 형식의 경우 "없는
+  장입니다"(해당 장 없음) 또는 존재하지 않는 끝점의 경우 "없는 절입니다"(해당 절
+  없음) 및 "끝 절이 시작 절보다 앞입니다." (구절이 반전됨) 반전된 범위(어휘에
+  대한 제안)에 대한 것입니다.
+- 성경 구절 개체의 표준화된 `ref`는 "요한복음 3", "요한복음 3:16", "요한복음
+  3:16-18", "요한복음 3:16-4:2" 규칙 뒤에 콜론 형식과 전체 한국어 책 이름을
+  사용합니다. `~`로 범위를 한국어와 영어로 표시합니다. 입력 및 저장된 참조는
+  `-`, `~` 및 `～`를 허용합니다.
+- 슬라이드에 그려진 참조는 번역 언어의 책 이름을 사용합니다: 개역한글의 경우
+  요한복음 3:16, KJV의 경우 John 3:16.
 
-### Joined verses
+### 합쳐진 절
 
-The Korean Bible Society can publish a consecutive range as one block, such as
-`1-2` in Romans 9. Live chapter caches under `bible/live` keep one array slot
-per verse number. The first slot of a joined block holds
-`{"text":"...","endVerse":2}` for a block ending at verse 2. The remaining slots
-of that block hold empty strings. Standalone verses and omitted slots still use
-strings, and existing string-only arrays are valid. The end of a joined block
-must follow its start, fit within the chapter, and cover only empty slots.
+대한성서공회는 로마서 9장의 `1-2`처럼 이어지는 여러 절을 한 묶음으로 게시할 수
+있습니다. `bible/live` 아래의 실시간 장 캐시는 절 번호마다 배열 칸 하나를
+둡니다. 예를 들어 2절에서 끝나는 묶음의 첫 칸은 `{"text":"...","endVerse":2}`를
+저장합니다. 묶음의 나머지 칸에는 빈 문자열을 넣습니다. 일반 절과 생략된 절의
+칸은 계속 문자열을 사용하며, 기존처럼 문자열만 있는 배열도 허용합니다. 묶음의
+마지막 절은 첫 절보다 뒤에 있고 같은 장 안에 있어야 하며, 첫 절 뒤에는 빈 칸만
+포함할 수 있습니다.
 
-A lookup that intersects a joined block includes its entire text once, with
-`verse` set to the first number and `endVerse` set to the last number. Slide
-verse references carry the same optional `endVerse`. The requested reference is
-retained. The displayed reference includes the full joined endpoints and uses a
-hyphen when it names only that block. Next and previous verse actions move past
-the entire block.
+조회 범위가 묶음과 겹치면 묶음의 텍스트 전체를 한 번 포함합니다. `verse`에는
+묶음의 시작 번호를, `endVerse`에는 끝 번호를 넣습니다. 슬라이드의 절 참조도 같은
+선택 필드 `endVerse`를 담습니다. 사용자가 요청한 참조는 그대로 유지합니다.
+화면에는 묶음의 시작과 끝 번호를 모두 표시하며, 해당 묶음만 가리키는 경우에는
+하이픈으로 연결합니다. 다음 절과 이전 절 동작은 묶음 전체를 한 절처럼
+건너갑니다.
 
-### Omitted verses (proposal)
+### 생략된 구절(제안)
 
-A translation file keeps an empty string for a verse that the translation leaves
-out, so every other verse keeps its original number. Lookup and display skip
-those verses and never renumber the rest:
+번역 파일은 번역이 생략된 구절에 대해 빈 문자열을 유지하므로 다른 모든 구절은
+원래 번호를 유지합니다. 조회 및 표시는 해당 구절을 건너뛰고 나머지 부분의 번호를
+다시 매기지 않습니다.
 
-- **One verse.** A reference to one omitted verse is invalid, with the reason
-  "이 역본에는 없는 절입니다." (this translation doesn't have this verse) in the
-  tooltip. The operator can choose another translation. The app never outputs a
-  blank 슬라이드.
-- **A range or a whole chapter.** The omitted verses are left out, and the
-  others keep their numbers. If verse 3 of a chapter is omitted, "1-5" gives
-  verses 1, 2, 4, and 5, shown with those numbers. The passage's reference keeps
-  the range as typed, 1-5. A range in which every verse is omitted is invalid,
-  with the same reason as one verse.
-- **Splitting into 슬라이드.** Each available verse starts a new slide; long
-  verses split further as in 04. Omitted verses make no slide. Legacy packing
-  values never combine neighboring verses, including in unmeasured fallbacks.
-- **References on 슬라이드.** With 참조 set to 슬라이드마다, each 슬라이드 shows
-  its verse's original number: verse 4 in John 3 shows `요한복음 3:4`, with
-  `3:4` in the tile band. Further parts keep the same verse reference (04).
-- **Endpoints.** An endpoint that names an omitted verse still counts as an
-  existing verse for the endpoint rules above, because the verse exists in the
-  numbering.
+- **한 구절.** 생략된 한 구절에 대한 참조는 "이 역본에는 없는 절입니다"라는
+  이유로 유효하지 않습니다. (이 번역에는 이 구절이 없습니다) 도구 설명에
+  있습니다. 운영자는 다른 번역을 선택할 수 있습니다. 앱은 빈 슬라이드를 출력하지
+  않습니다.
+- **범위 또는 장 전체.** 생략한 절은 건너뛰고 나머지 절의 원래 번호를
+  유지합니다. 해당 장의 3절이 생략된 경우 "1-5"는 1, 2, 4, 5절을 원래 번호로
+  표시합니다. 본문의 참조는 입력한 범위 1-5를 유지합니다. 범위 안의 모든 절이
+  생략되면 한 절 조회와 같은 이유로 유효하지 않습니다.
+- **슬라이드 분할.** 표시할 수 있는 절마다 새 슬라이드를 만듭니다. 긴 절은 04의
+  방식으로 더 나눕니다. 생략한 절은 슬라이드를 만들지 않습니다. 이전 버전의 묶음
+  값은 텍스트 크기를 측정할 수 없는 대체 경로에서도 인접한 절을 합치지 않습니다.
+  레거시 패킹 값은 측정되지 않은 폴백을 포함하여 인접한 구절을 결합하지
+  않습니다.
+- **슬라이드별 참조.** 참조를 슬라이드마다 표시하도록 설정하면 각 슬라이드에 그
+  절의 원래 번호를 표시합니다. 요한복음 3장의 4절은 `요한복음 3:4`를 표시하고
+  타일 아래 띠에는 `3:4`를 표시합니다. 같은 절을 여러 슬라이드로 나눠도 같은
+  참조를 유지합니다(04).
+- **범위의 시작과 끝.** 생략된 절도 번호가 있으므로 위의 범위 검증 규칙에서
+  존재하는 절로 취급합니다.
 
-### Candidate text sources (for the user's choice)
+### 후보 텍스트 소스(사용자 선택)
 
-The user chooses where the bundled text comes from. Nothing has been downloaded.
-Each row gives what the source itself states.
+사용자는 번들 텍스트의 출처를 선택합니다. 아무것도 다운로드되지 않았습니다. 각
+행은 소스 자체에 명시된 내용을 제공합니다.
 
-| Translation | Source                         | Where                                                             | Copyright or license, as stated                                                                                                | Format                                                         |
-| ----------- | ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| 개역한글    | CrossWire SWORD module `KorRV` | https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=KorRV | "Public Domain"; "Korean Revised Version 1952/1961 from Wikisource"; version 2.0.1 (2019-01-07)                                | SWORD module (needs a SWORD reader to convert)                 |
-| 개역한글    | Korean Wikisource, 개역한글판  | https://ko.wikisource.org/wiki/개역한글판                         | Public domain notice on the page, with a caution that the work may not be public domain in the United States                   | Wiki pages, one per book                                       |
-| 개역한글    | crizin/bible-db                | https://github.com/crizin/bible-db                                | "Korean Bible Society, Public Domain"; 31,101 verses; text crawled from holybible.or.kr; scripts MIT, data licensed per source | JSONL files, SQLite release                                    |
-| 개역한글    | scrollmapper/bible_databases   | https://github.com/scrollmapper/bible_databases                   | Repository MIT; lists "KorRV: 개역성경"; the README states no copyright for the text itself                                    | SQLite, CSV, JSON, YAML, TXT, and others                       |
-| KJV         | eBible.org, `eng-kjv`          | https://ebible.org/find/details.php?id=eng-kjv                    | "Public Domain"; printing in the United Kingdom needs permission under letters patent (https://ebible.org/kjv/copr.htm)        | USFM, USFX, VPL with SQL, plain text, SWORD module, and others |
-| KJV         | scrollmapper/bible_databases   | https://github.com/scrollmapper/bible_databases                   | Repository MIT; "King James Version (1769) with Strongs Numbers and Morphology and CatchWords"                                 | Same as above; the Strong's markup must be stripped            |
-| KJV         | crizin/bible-db                | https://github.com/crizin/bible-db                                | "scrollmapper (CrossWire/eBible), PD"; 31,102 verses                                                                           | JSONL files, SQLite release                                    |
+| 번역     | 출처                          | 어디에                                                            | 명시된 저작권 또는 라이센스                                                                                                      | 형식                                                     |
+| -------- | ----------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 개역한글 | CrossWire 소드 모듈 `KorRV`   | https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=KorRV | "공개 도메인"; "위키소스의 한국어 개정판 1952/1961"; 버전 2.0.1 (2019-01-07)                                                     | SWORD 모듈(변환하려면 SWORD 리더가 필요함)               |
+| 개역한글 | 한국어 위키자료, 개역한글판   | https://ko.wikisource.org/wiki/개역한글판                         | 해당 저작물이 미국에서 퍼블릭 도메인이 아닐 수도 있다는 주의와 함께 페이지에 퍼블릭 도메인 고지                                  | Wiki 페이지(책당 하나씩)                                 |
+| 개역한글 | 크리진/성경-db                | https://github.com/crizin/bible-db                                | "한국성서공회, 퍼블릭 도메인"; 31,101 구절; Holybible.or.kr에서 크롤링된 텍스트; 스크립트 MIT, 소스별로 라이선스가 부여된 데이터 | JSONL 파일, SQLite 릴리스                                |
+| 개역한글 | 스크롤 매퍼/성경 데이터베이스 | https://github.com/scrollmapper/bible_databases                   | 저장소 MIT; "KorRV: 개역성경"를 나열합니다. README에는 텍스트 자체에 대한 저작권이 없다고 명시되어 있습니다.                     | SQLite, CSV, JSON, YAML, TXT 등                          |
+| KJV      | eBible.org, `eng-kjv`         | https://ebible.org/find/details.php?id=eng-kjv                    | "공개 도메인"; 영국에서 인쇄하려면 편지 특허(https://ebible.org/kjv/copr.htm)에 따라 허가가 필요합니다.                          | USFM, USFX, SQL이 포함된 VPL, 일반 텍스트, SWORD 모듈 등 |
+| KJV      | 스크롤 매퍼/성경 데이터베이스 | https://github.com/scrollmapper/bible_databases                   | 저장소 MIT; "강수와 형태론 및 CatchWords가 포함된 킹 제임스 버전(1769)"                                                          | 위와 동일합니다. Strong의 마크업을 제거해야 합니다.      |
+| KJV      | 크리진/성경-db                | https://github.com/crizin/bible-db                                | "스크롤매퍼(CrossWire/eBible), PD"; 31,102 구절                                                                                  | JSONL 파일, SQLite 릴리스                                |
 
-Copyright status:
+저작권 상태:
 
-- **개역한글.** The Korean Bible Society lists the first publication as July 10,
-  1961, and the end of the economic copyright term as December 31, 2011
-  (https://www.bskorea.or.kr/bbs/content.php?co_id=subpage2_3_4_1). Its FAQ says
-  the text can be used without paying royalties, provided that the moral rights
-  to keep the text unchanged (동일성유지권) and to name the author (성명표시권)
-  are respected
-  (https://www.bskorea.or.kr/bbs/board.php?bo_table=copyright_faq&wr_id=5). The
-  app meets both: it never changes a verse, and `source` names the translation
-  and its publisher.
-- **KJV.** Public domain outside the United Kingdom; in the United Kingdom,
-  printing needs permission under letters patent
-  (https://ebible.org/kjv/copr.htm). The app is used in one church in Korea and
-  isn't distributed.
+- **개역한글.** 대한성서공회는 첫 번째 출판물을 7월 10, 1961로 기재하고, 경제적
+  저작권 기간의 끝을 12월 31,
+  2011(https://www.bskorea.or.kr/bbs/content.php?co_id=subpage2_3_4_1)로
+  기재합니다. FAQ에는 텍스트를 변경하지 않고 유지하고(동일성유지권) 저자 이름을
+  지정할 저작인격권(성명표시권)이 존중되는
+  경우(https://www.bskorea.or.kr/bbs/board.php?bo_table=copyright_faq&wr_id=5),
+  로열티를 지불하지 않고도 해당 텍스트를 사용할 수 있다고 명시되어 있습니다.
+  앱은 두 가지를 모두 충족합니다. 절을 변경하지 않으며 `source`는 번역 이름과
+  출판사 이름을 지정합니다.
+- **KJV.** 영국 이외의 공개 도메인. 영국에서 인쇄하려면 편지
+  특허(https://ebible.org/kjv/copr.htm)에 따른 허가가 필요합니다. 이 앱은 한국의
+  한 교회에서 사용되며 배포되지 않습니다.
 
-Proposal: KJV from eBible.org (its USFM is a standard format with a clear
-statement); 개역한글 from the CrossWire `KorRV` module, compared verse by verse
-with a second source (crizin/bible-db) by the conversion script before it's
-used. The user decides.
+제안: eBible.org의 KJV(USFM은 명확한 설명이 포함된 표준 형식입니다); CrossWire
+`KorRV` 모듈의 개역한글는 사용되기 전에 변환 스크립트를 통해 두 번째
+소스(crizin/bible-db)와 절별로 비교했습니다. 사용자가 결정합니다.
 
-### Dependency proposal: es-hangul
+### 의존성 제안: es-hangul
 
-- copible's book matching uses es-hangul. This app would use it for the same
-  matching, and its `getChoseong` could also serve the 초성 search of the
-  라이브러리 (05).
-- es-hangul 2.4.0 on npm: MIT license, no runtime dependencies, about 148 KB
-  unpacked, last modified on 2026-08-24 (npm registry, read on 2026-10-25), from
-  Toss (https://github.com/toss/es-hangul).
-- It's a proposal only. Adding it needs its reason in `docs/TECH.md` and the
-  lead's approval first (`CONTRIBUTING.md`, `docs/TECH.md`, "Criteria for adding
-  a dependency"). Splitting Hangul syllables into letters takes a few dozen
-  lines and could be written in-house; converting QWERTY input to Hangul is a
-  larger piece of logic, which is the main reason to take the library.
+- Cosible의 도서 매칭은 es-hangul을 사용합니다. 이 앱은 동일한 매칭에 이를
+  사용하며 `getChoseong`는 라이브러리(05)의 초성 검색도 제공할 수 있습니다.
+- npm의 es-hangul 2.4.0: MIT 라이선스, 런타임 의존성 없음, 압축 해제된 148 KB
+  정보, Toss(https://github.com/toss/es-hangul)의 2026-08-24(npm 레지스트리,
+  2026-10-25에서 읽기)에서 마지막 수정됨.
+- 제안일 뿐입니다. 추가하려면 먼저 `docs/TECH.md`의 이유와 리드의 승인이
+  필요합니다(`CONTRIBUTING.md`, `docs/TECH.md`, "의존성 추가 기준"). 한글 음절을
+  글자로 나누는 데는 수십 줄이 걸리며 자체적으로 작성할 수 있습니다. QWERTY
+  입력을 한글로 변환하는 것은 더 큰 논리이며 이것이 라이브러리를 사용하는 주된
+  이유입니다.
 
-Open questions (also in the README, row 4):
+미결 사항(README의 4 행에도 있음):
 
-- Which text sources to use (table above).
-- Whether the bundled translation files may be committed to the public
-  repository. Proposal: keep them out of git and have the conversion script
-  build them from a pinned source file at build time, so that no Bible text
-  lands in the repository and nothing is fetched at run time.
+- 사용할 텍스트 소스(위 표)
+- 번들 번역 파일을 공개 저장소에 커밋할 수 있는지 여부입니다. 제안: git 외부에
+  보관하고 변환 스크립트가 빌드 시 고정된 원본 파일에서 빌드하도록 하여 성경
+  텍스트가 저장소에 들어가지 않고 런타임에 아무것도 가져오지 않도록 합니다.
 
-Source: read-only look at `<copible clone>` (2026-10-25), the sources in the
-table above, `Prefs` 성경, `Bible`, product log (copible, offline data
-preferred), `docs/HANDOFF.md` (개역한글 and KJV).
+출처: 읽기 전용으로 `<copible clone>`(2026-10-25), 위 표의 출처, `Prefs` 성경,
+`Bible`, 제품 로그(복사 가능, 오프라인 데이터 선호), `docs/HANDOFF.md`(개역한글
+및 KJV)를 살펴봅니다.
 
-## Schema versions and migration
+## 스키마 버전 및 마이그레이션
 
-- In schema version 1, an item can store each manual value under its stable
-  slide identity and theme slot, with the source theme, role, and screen for
-  screen-specific slots. An absent value uses the theme's automatic fill. A
-  stored empty string keeps that box empty. A verse part uses its canonical
-  translation, verse, and part. A sermon has separate opening and closing slide
-  identities. A standalone media item has one slide identity. Saved values for
-  live text roles are ignored, including when switching themes.
-- Theme text elements can specify a named slot, a default-fill role, and a
-  shared or screen-specific binding. Elements without a slot use their existing
-  identity and automatic source. A theme switch looks for matching explicit
-  slots first, then for a compatible role when it identifies a single slot.
-  Unmatched values stay with the slide and reappear when their original theme is
-  restored.
+- 스키마 버전 1에서 항목은 화면별 슬롯에 대한 소스 테마, 역할 및 화면과 함께
+  안정적인 슬라이드 ID 및 테마 슬롯 아래에 각 수동 값을 저장할 수 있습니다. 없는
+  값은 테마의 자동 채우기를 사용합니다. 저장된 빈 문자열은 해당 상자를 비워
+  둡니다. 운문 부분은 정식 번역, 운문 및 부분을 사용합니다. 설교에는 별도의 시작
+  및 종료 슬라이드 정체성이 있습니다. 독립형 미디어 항목에는 하나의 슬라이드
+  ID가 있습니다. 테마 전환 시를 포함하여 라이브 텍스트 역할에 대해 저장된 값은
+  무시됩니다.
+- 테마 텍스트 요소는 명명된 슬롯, 기본 채우기 역할, 공유 또는 화면별 바인딩을
+  지정할 수 있습니다. 슬롯이 없는 요소는 기존 ID와 자동 소스를 사용합니다. 테마
+  스위치는 먼저 일치하는 명시적 슬롯을 찾은 다음 단일 슬롯을 식별할 때 호환되는
+  역할을 찾습니다. 일치하지 않는 값은 슬라이드에 유지되고 원래 테마가 복원되면
+  다시 나타납니다.
 
-- If a file's `schemaVersion` is lower than the version the app knows, convert
-  it to the current version in memory. Write the file in the new version the
-  next time it changes. Before the first write in the new version, keep the old
-  version as a recovery copy (proposal).
-- If a file's `schemaVersion` is higher than the version the app knows, open the
-  file read-only. The operator can't edit it. Its row shows a warning icon, with
-  the reason in a tooltip (proposal).
-- If `format` is wrong, the JSON is broken, or the content fails its schema,
-  never lose the file's content. Write a log entry and show one warning
-  notification. What happens next depends on the file (`docs/TECH.md`
-  "Storage"):
-  - **A song, 예배 순서, or 템플릿 file** isn't touched. It's skipped: it
-    doesn't appear in its list, and items that point to a skipped song show the
-    problem state (08).
-  - **An app-wide settings file** (a file in the table under "App-wide
-    settings") runs its area from the newest recovery copy that reads, or else
-    from that area's first-launch defaults, and the app keeps running. Before
-    the area's next write replaces the file, the app copies the broken file to
-    `(name).broken-(YYYYMMDD-HHmmss).json` in the same folder, so its content
-    stays available. The notification's detail names the area and whether a
-    recovery copy or the defaults were used.
-  - **`app.json`** is never overwritten while it's broken. The app uses only its
-    location fields that are valid, uses the defaults for everything else, and
-    doesn't write the file until it reads again.
-- Keep unknown fields in every version.
+- 파일의 `schemaVersion`가 앱이 알고 있는 버전보다 낮은 경우 메모리의 현재
+  버전으로 변환하세요. 다음에 파일이 변경되면 새 버전에 파일을 쓰세요. 새 버전에
+  처음 쓰기 전에 이전 버전을 복구 복사본(제안)으로 유지합니다.
+- 파일의 `schemaVersion`가 앱이 알고 있는 버전보다 높은 경우 파일을 읽기
+  전용으로 엽니다. 운영자는 편집할 수 없습니다. 해당 행에는 도구 설명(제안)에
+  이유와 함께 경고 아이콘이 표시됩니다.
+- `format`가 틀리거나 JSON가 손상되거나 콘텐츠가 해당 스키마에 실패하더라도 파일
+  콘텐츠가 손실되지 않습니다. 로그 항목을 작성하고 경고 알림을 하나 표시합니다.
+  다음에 일어나는 일은 파일(`docs/TECH.md` "Storage")에 따라 다릅니다.
+  - **곡, 예배 순서 또는 템플릿 파일**은 그대로 둡니다. 해당 파일을 건너뛰어
+    목록에 표시하지 않으며, 건너뛴 곡을 참조하는 항목에는 문제 상태를
+    표시합니다(08).
+  - **앱 전체 설정 파일**("앱 전체 설정" 표에 나오는 파일)에 문제가 있으면 읽을
+    수 있는 최신 복구 사본을 해당 영역에 적용합니다. 복구 사본도 읽을 수 없으면
+    최초 실행 기본값을 적용하며 앱은 계속 실행됩니다. 다음에 해당 영역의 파일을
+    쓰기 전에 손상된 파일을 같은 폴더의
+    `(name).broken-(YYYYMMDD-HHmmss).json`으로 복사해 내용을 보존합니다. 알림
+    상세에는 해당 영역과 복구 사본 또는 기본값 중 무엇을 적용했는지 표시합니다.
+  - **`app.json`**는 손상된 동안 덮어쓰지 않습니다. 앱은 유효한 위치 필드만
+    사용하고 다른 모든 항목에는 기본값을 사용하며 다시 읽을 때까지 파일을 쓰지
+    않습니다.
+- 모든 버전에서 알 수 없는 필드를 유지합니다.
 
-## Save rules
+## 저장 규칙
 
-### Autosave
+### 자동 저장
 
-- Save songs, 예배 순서, 템플릿, settings, and the media list on every change.
-  When changes come in a burst, such as typing, write once within 0.5 seconds
-  after the last change (proposal). Before the app quits, write everything that
-  is pending.
-- The "HH:MM 저장됨" in the status bar is the time of the last successful write.
-- Save asynchronously in the main process. Saving must never stall output or
-  input (implementation requirement).
-- The board's 환경설정 option "자동 저장: 1분마다" conflicts with the decision
-  to save on every change, so the app doesn't have it (decided).
+- 변경할 때마다 곡, 예배 순서, 템플릿, 설정 및 미디어 목록을 저장합니다.
+  타이핑과 같이 변경 사항이 급증하는 경우 마지막 변경(제안) 후 0.5초 이내에 한
+  번 작성합니다. 앱이 종료되기 전에 대기 중인 모든 항목을 작성하세요.
+- 상태 표시줄의 "HH:MM 저장됨"는 마지막 쓰기 성공 시간입니다.
+- 메인 프로세스에서 비동기식으로 저장합니다. 저장 시 출력이나 입력이
+  중단되어서는 안 됩니다(구현 요구 사항).
+- 보드의 환경설정 옵션 "자동 저장: 1분마다"는 모든 변경 사항을 저장한다는 결정과
+  충돌하므로 앱에는 해당 사항이 없습니다(결정).
 
-### Atomic writes (implementation requirement)
+### 원자적 쓰기(구현 요구 사항)
 
-- Write the whole file to a temporary file in the same folder, flush it to disk,
-  and then rename it over the original. A power loss during a write must never
-  leave a half-written file.
-- If writes to one file overlap, run them in order. The later content must win.
+- 전체 파일을 동일한 폴더의 임시 파일에 쓰고 디스크에 플러시한 다음 원본 위에
+  이름을 바꿉니다. 쓰기 중 전원 손실로 인해 절반만 작성된 파일이 남아 있어서는
+  안 됩니다.
+- 같은 파일에 대한 여러 쓰기 요청은 순서대로 실행해 나중에 요청한 내용을 최종
+  저장합니다.
 
-An imported media copy has a durable intent in `Media\.imports\<media ID>.json`
-before copying starts. Its temporary file is flushed before it becomes the final
-media file. The intent is removed only after the media list is saved or the
-unused copy is removed. At launch, before imports are accepted, reconcile these
-intents with the readable media list: keep any registered file, and remove only
-unregistered files owned by an unfinished intent. If the media list could not be
-read reliably, leave the intents and files untouched. Unjournaled files are
-never inferred to be imports. The journal accepts at most 200 unfinished
-intents; an unreadable or invalid intent is left in place and logged instead of
-being used to delete a file.
+가져온 미디어 복사본에는 복사가 시작되기 전에 `Media\.imports\<media ID>.json`에
+지속성 의도가 있습니다. 임시 파일은 최종 미디어 파일이 되기 전에 플러시됩니다.
+인텐트는 미디어 목록이 저장된 후에만 제거되거나 사용되지 않은 복사본이 제거된
+후에만 제거됩니다. 시작 시 가져오기가 허용되기 전에 이러한 인텐트를 읽을 수 있는
+미디어 목록과 조정합니다. 등록된 파일은 모두 유지하고 완료되지 않은 인텐트가
+소유한 등록되지 않은 파일만 제거합니다. 미디어 목록을 안정적으로 읽을 수 없는
+경우 인텐트와 파일을 그대로 둡니다. 저널링되지 않은 파일은 가져오기로 추론되지
+않습니다. 저널은 최대 200개의 미완성 의도를 허용합니다. 읽을 수 없거나 잘못된
+의도는 파일을 삭제하는 데 사용되는 대신 그대로 유지되고 기록됩니다.
 
-### Recovery copies (implementation requirement)
+### 복구 복사본(구현 요구 사항)
 
-- Before you overwrite a file, keep the previous version as
-  `.recovery\<kind>\<ID>\<time>.json` (proposed location).
-- Keep as many copies per file as the 환경설정 option 복구 사본 says (default
-  10). Delete the oldest first. So that typing doesn't create a copy per
-  keystroke, make at most one copy of the same file every 5 minutes (proposal).
-- `docs/TECH.md` proposed 5 copies. The board shows 10 as the default. This spec
-  follows the board.
+- 파일을 덮어쓰기 전에 이전 버전을 `.recovery\<kind>\<ID>\<time>.json`(제안
+  위치)로 유지합니다.
+- 환경설정 옵션 복구 사본(기본값 10)에 명시된 만큼 파일당 복사본을 유지합니다.
+  가장 오래된 것을 먼저 삭제하세요. 입력으로 인해 키 입력당 복사본이 생성되지
+  않도록 5분마다 동일한 파일의 복사본을 최대 한 개 만드십시오(제안).
+- `docs/TECH.md`는 5 사본을 제안했습니다. 보드에는 10가 기본값으로 표시됩니다.
+  이 사양은 보드를 따릅니다.
 
-### Automatic backup
+### 자동 백업
 
-- If 자동 백업 is on, back up once a day, at launch, when no service is running.
-  Start at idle after the service view and configured output windows are ready.
-  Each window's first complete current frame satisfies its launch readiness;
-  subsequent live changes do not undo it while other windows finish preparing.
-  Quitting before readiness cancels the deferred attempt; quitting during a
-  backup retains the normal shutdown wait. Check output-on exclusion when the
-  deferred attempt actually starts. Copy the song, service, 템플릿, and settings
-  folders into a folder in the backup location named after the backup's start
-  time, `YYYY-MM-DD_HHmmss` (proposal). Leave out media files because of their
-  size (proposal).
-- A backup copies into a folder with `.partial` at the end of its name and
-  renames it to the final name only when every file is copied, so a folder
-  without `.partial` is always a complete backup (proposal).
-- The last backup time (마지막 백업 in 환경설정) is the time in the name of the
-  newest complete backup folder; with none, it shows 없음 (none). It isn't
-  stored anywhere, so `app.json` keeps a single writer.
-- 환경설정 refuses a backup location that a backup would copy into itself: one
-  inside, or equal to, the song, service, 템플릿, settings, 미디어, or data
-  folder, or one that holds any of them. It likewise refuses a 곡 or 미디어
-  folder inside or equal to the backup location. The row's tooltip gives the
-  reason, and nothing is stored.
-- One backup runs at a time in the app: while the launch backup or 지금 백업
-  copies, another request is refused as running, and 환경설정 shows 지금 백업
-  disabled (lint-312).
-- 지금 백업 (back up now) runs a backup at once. Keep as many backups as the
-  보관 option says (default 30).
-- If the backup location isn't writable (for example, the drive is missing),
-  skip the backup and show a warning notification (proposal).
+- 자동 백업가 켜져 있으면 예배가 실행되지 않는 시작 시 하루에 한 번
+  백업하십시오. 예배 보기 및 구성된 출력 창이 준비된 후 유휴 상태에서
+  시작합니다. 각 창의 첫 번째 완전한 현재 프레임은 실행 준비 상태를 충족합니다.
+  후속 라이브 변경 사항은 다른 창에서 준비가 완료되는 동안 실행 취소되지
+  않습니다. 준비가 되기 전에 종료하면 연기된 시도가 취소됩니다. 백업 도중
+  종료하면 정상적인 종료 대기가 유지됩니다. 지연된 시도가 실제로 시작될 때 출력
+  제외를 확인하십시오. 곡, 예배, 템플릿 및 설정 폴더를 백업 시작 시간
+  `YYYY-MM-DD_HHmmss`(제안)의 이름을 딴 백업 위치의 폴더에 복사합니다.
+  크기(제안) 때문에 미디어 파일을 제외합니다.
+- 백업은 이름 끝에 `.partial`가 있는 폴더에 복사되고 모든 파일이 복사될 때만
+  최종 이름으로 이름이 바뀌므로 `.partial`가 없는 폴더는 항상 완전한
+  백업(제안)입니다.
+- 마지막 백업 시간(환경설정의 마지막 백업)은 최신 전체 백업 폴더 이름의
+  시간입니다. 없음이 있으면 없음(없음)가 표시됩니다. 어디에도 저장되지 않으므로
+  `app.json`는 단일 작성자를 유지합니다.
+- 환경설정은 백업이 자체적으로 복사하는 백업 위치(곡, 예배, 템플릿, 설정, 미디어
+  또는 데이터 폴더 내부 또는 이와 동일하거나 이들 중 하나를 포함하는 위치)를
+  거부합니다. 마찬가지로 백업 위치 내부 또는 동일한 곡 또는 미디어 폴더를
+  거부합니다. 행의 도구 설명에 이유가 표시되며 아무것도 저장되지 않습니다.
+- 앱에서는 한 번에 하나의 백업이 실행됩니다. 백업 실행 또는 지금 백업 복사가
+  실행되는 동안 다른 요청은 실행이 거부되고 환경설정에서는 지금 백업가
+  비활성화된 것으로 표시됩니다(lint-312).
+- 지금 백업(back up now)는 한번에 백업을 실행합니다. 보관 옵션에 명시된 만큼
+  많은 백업을 유지합니다(기본값 30).
+- 백업 위치에 쓸 수 없는 경우(예: 드라이브 누락) 백업을 건너뛰고 경고
+  알림(제안)을 표시합니다.
 
-### Save failures
+### 저장 실패
 
-- If a write fails (disk full, no permission, missing folder), keep the content
-  in memory and show the warning notification "저장할 수 없음" (can't save). The
-  notification's 다시 시도 (try again) button writes again. The save time in the
-  status bar doesn't change (proposal).
-- A save failure never affects the output.
+- 쓰기가 실패하는 경우(디스크 가득 참, 권한 없음, 폴더 누락) 콘텐츠를 메모리에
+  유지하고 경고 알림 "저장할 수 없음"(저장할 수 없음)를 표시합니다. 알림의 다시
+  시도(다시 시도) 버튼을 누르면 다시 작성됩니다. 상태 표시줄의 저장 시간은
+  변경되지 않습니다(제안).
+- 저장 실패는 출력에 영향을 주지 않습니다.
 
-## What isn't saved, and the recovery record
+## 저장하지 않는 데이터와 복구 기록
 
-Don't put the output state in song, service, or settings files. Instead, the
-main process writes it to the recovery record each time it changes. You can
-batch ordinary edits to once per second. Output on/off changes bypass this
-interval and finish the durable record write before the switch is published.
+곡, 예배 또는 설정 파일에 출력 상태를 넣지 마십시오. 대신 메인 프로세스는 변경될
+때마다 이를 복구 레코드에 씁니다. 일반 편집을 초당 한 번씩 일괄 처리할 수
+있습니다. 출력 켜기/끄기 변경 사항은 이 간격을 우회하고 스위치가 게시되기 전에
+내구성 있는 레코드 쓰기를 완료합니다.
 
-`recovery\live.json` uses the `llrecovery` file format, schema version 1. Its
-`state` is the complete live output state, alongside the service ID. It keeps
-the captured live content, including the actual slide lines, rather than only
-the references needed to reconstruct it from song or Bible files. Output removes
-audio, timer, and clear undo state before writing. The whole record is at most 4
-MiB, with 1 KiB of it reserved for the header, so the state must fit in the rest
-(01, "The main process owns the output state").
+`recovery\live.json`는 `llrecovery` 파일 형식, 스키마 버전 1를 사용합니다.
+`state`는 예배 ID와 함께 완전한 라이브 출력 상태입니다. 곡나 성경 파일에서
+재구성하는 데 필요한 참조만이 아니라 실제 슬라이드 대사를 포함하여 캡처된 라이브
+콘텐츠를 유지합니다. 출력은 쓰기 전에 오디오, 타이머 및 실행 취소 상태를
+제거합니다. 전체 레코드는 많아야 4 MiB이고 그 중 1 KiB는 헤더용으로 예약되어
+있으므로 상태는 나머지 부분에 맞아야 합니다(01, "주 프로세스가 출력 상태를
+소유합니다").
 
-| Field or excluded state | Meaning                                                                                        | Row in the recovery dialog                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `format`                | `llrecovery`                                                                                   | Not displayed                              |
-| `schemaVersion`         | `1`                                                                                            | Not displayed                              |
-| `savedAt`               | Write time                                                                                     | The time in the dialog's details           |
-| `serviceId`             | Current service ID, or `null` when no service is open or its content hasn't been read yet      | 마지막 슬라이드 (last 슬라이드)            |
-| `state`                 | The complete live output state; its fields provide the three restore rows                      | See the rows below                         |
-| `state.version`         | The state's change count                                                                       | Not displayed; restore starts a new count  |
-| `state.outputs`         | Screen ID (the only key) to output on or off                                                   | 화면 출력 (screen output)                  |
-| `state.layers.slide`    | Complete live 슬라이드: source item ID, position, label, and displayed lines                   | 마지막 슬라이드                            |
-| `state.layers.media`    | Background media choice, loop setting, and playback start time                                 | 마지막 슬라이드 (proposal)                 |
-| `state.layers.prop`     | Complete active 그래픽 layer, including captured item payloads when present                    | 표시 중이던 항목 (items that were showing) |
-| `state.layers.message`  | Complete active 메시지 layer, including displayed text and captured item payloads when present | 표시 중이던 항목                           |
-| `state.stageMessage`    | Captured stage message text when present                                                       | 표시 중이던 항목                           |
-| Timer state             | Excluded before writing; running timers are not recorded for restart                           | Not restored                               |
-| `state.layers.audio`    | Cleared before writing; audio playback is not recorded for restart                             | Not restored                               |
-| `state.canUndo`         | Written as `false`; the undo history of clears is not recorded                                 | Not restored                               |
+| 필드 또는 제외된 상태  | 의미                                                                                        | 복구 대화 상자의 행                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `format`               | `llrecovery`                                                                                | 표시되지 않음                                        |
+| `schemaVersion`        | `1`                                                                                         | 표시되지 않음                                        |
+| `savedAt`              | 쓰기 시간                                                                                   | 대화 상자 세부정보의 시간                            |
+| `serviceId`            | 현재 예배 ID 또는 예배가 열려 있지 않거나 콘텐츠를 아직 읽지 않은 경우 `null`               | 마지막 슬라이드(마지막 슬라이드)                     |
+| `state`                | 완전한 라이브 출력 상태. 해당 필드는 세 개의 복원 행을 제공합니다.                          | 아래 행을 참조합니다.                                |
+| `state.version`        | 상태의 변경 횟수                                                                            | 표시되지 않습니다. 복원은 새로운 카운트를 시작합니다 |
+| `state.outputs`        | 출력을 켜거나 끌 화면 ID(유일한 키)                                                         | 화면 출력(화면 출력)                                 |
+| `state.layers.slide`   | 완전한 출력 중인 슬라이드: 소스 항목 ID, 위치, 이름표 및 표시된 라인                        | 마지막 슬라이드                                      |
+| `state.layers.media`   | 백그라운드 미디어 선택, 루프 설정 및 재생 시작 시간                                         | 마지막 슬라이드(제안)                                |
+| `state.layers.prop`    | 캡처된 항목 페이로드가 있는 경우 포함하여 완전한 활성 그래픽 레이어                         | 표시 중이던 항목 (표시된 항목)                       |
+| `state.layers.message` | 표시된 텍스트와 캡처된 항목 페이로드(있는 경우)를 포함하여 활성 메시지 레이어를 완성합니다. | 표시 중이던 항목                                     |
+| `state.stageMessage`   | 존재하는 경우 캡처된 단계 메시지 텍스트                                                     | 표시 중이던 항목                                     |
+| 타이머 상태            | 쓰기 전에는 제외되었습니다. 다시 시작하기 위해 실행 중인 타이머가 기록되지 않습니다.        | 복원되지 않음                                        |
+| `state.layers.audio`   | 쓰기 전에 지워졌습니다. 다시 시작하기 위해 오디오 재생이 녹음되지 않습니다                  | 복원되지 않음                                        |
+| `state.canUndo`        | `false`로 작성; 클리어의 실행 취소 내역은 기록되지 않습니다.                                | 복원되지 않음                                        |
 
-- Create `recovery\session.lock` at launch and delete it on a clean exit. If the
-  file exists at launch, treat the last exit as a crash and open the output
-  state recovery dialog. See 08.
-- These things aren't saved either: undo history of clears, undo history of
-  edits, an imported song before 저장, and the selection and open menus in 진행.
+- 시작 시 `recovery\session.lock`를 생성하고 깨끗한 종료 시 삭제합니다. 시작 시
+  파일이 존재하는 경우 마지막 종료를 충돌로 처리하고 출력 상태 복구 대화 상자를
+  엽니다. 08을 참조합니다.
+- 삭제 취소 기록, 편집 취소 기록, 저장 이전에 가져온 곡, 진행의 선택 및 열기
+  메뉴 등도 저장되지 않습니다.
 
-Source: `Main` service notes ("출력 상태는 파일에 넣지 않습니다"), `Main`
-decision "복구는 출력 상태만", `Recovery` (three restore rows), product log
-versions 61 and 62.
+출처: `Main` 예배 노트("출력 상태는 파일에 넣지 않습니다"), `Main` 결정 "복구는
+출력 상태만", `Recovery`(복원 행 3개), 제품 로그 버전 61 및 62.
 
-The built-in GAE translation fetches only requested chapters live from the
-Korean Bible Society. Requested chapters are cached in memory and on disk,
-validated when read, and are never downloaded in bulk. Missing service chapters
-load in the background; failure is shown with retry. Installed `.llbible`
-translations continue to work.
+내장된 GAE 번역은 한국성서공회에서 실시간으로 요청한 장만 가져옵니다. 요청된
+장은 메모리와 디스크에 캐시되고 읽을 때 유효성이 검사되며 대량으로 다운로드되지
+않습니다. 누락된 예배 챕터가 백그라운드에서 로드됩니다. 재시도하면 실패가
+표시됩니다. 설치된 `.llbible` 번역은 계속 작동합니다.

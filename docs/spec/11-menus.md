@@ -1,740 +1,746 @@
-# Menus and popovers
+# 메뉴 및 팝업
 
-What every menu and popover in the app shows and does. Menus follow ProPresenter
-(PP) 7 as of March 2026; the PP screens were checked in Renewed Vision support
-articles and tutorial videos, cited by link and time. The appearance of a menu
-(sizes, colors, states) is in the `Menu` README of the design system; this file
-sets the rows. Status: Now (exists), New (build), Off (disabled row for a PP
-feature we lack), Moved, Removed.
+앱의 모든 메뉴와 팝업이 표시하는 항목과 동작을 정합니다. 2026년 3월 기준
+ProPresenter(PP) 7을 따릅니다. PP 화면은 Renewed Vision 지원 문서와 튜토리얼
+영상에서 확인했으며 링크와 영상 시점을 출처로 표시합니다. 메뉴 크기, 색, 상태 등
+모양은 디자인 시스템의 `Menu` README에서 정합니다. 이 문서는 행을 정의합니다.
+상태는 지금(이미 있음), 신규(구현 예정), 꺼짐(아직 없는 PP 기능을 비활성 상태로
+표시), 이동됨, 제거됨입니다.
 
-## Shared rules
+## 공유 규칙
 
-- **Pointer timing:** While a menu is open, entering another top-level name
-  switches to it immediately. A submenu opens after 400 ms on its parent. Keep
-  an open submenu during that delay while the pointer crosses another row toward
-  it; entering the submenu cancels the pending switch. Only the row under the
-  pointer receives the pointed highlight. Outside the menu, keep the open
-  parent's expanded mark without pointing to another row.
-- **Context target:** Right-click on a selected row preserves the selection;
-  right-click on an unselected row selects only that row. Existing single
-  selection lists remain single selection. Selecting a context target never
-  outputs or runs it. Multi-selection menus contain only commands applicable to
-  every selected row, with counts where the meaning changes.
-- **Context order:** Default action (the same as Enter or double-click), item
-  settings, 메모, clipboard (잘라내기, 복사, 붙여넣기, 복제), library/service
-  and export, 항목 숨기기, 삭제 last. Undo and redo precede clipboard commands.
-  Library commands order 라이브러리에서 보기, 라이브러리에 저장, 라이브러리에서
-  다시 불러오기, then exports. Separate only nonempty groups; never leave
-  leading, trailing or doubled separators. This rule takes precedence over the
-  historical PP group numbers in the tables below.
-- **Reference:** PP screenshots document available commands. Context ordering
-  and selection follow the shared rules above for every object menu.
-- **Rows PP has and we lack:** Show them as disabled rows (text-off, no hover,
-  tooltip "아직 없는 기능"), including nested rows and placeholder submenu
-  parents, so the feature can be built later. Implemented commands that cannot
-  run now stay disabled with their reason.
-- **Appearance:** Measured from PP and scaled to our 16px text: width 276 (or
-  wider for long rows), vertical padding 6, radius 12, row 28, highlight inset 5
-  with radius 9, text starts 28 from the menu edge, separator 1px
-  rgba(255,255,255,0.11) with 6 above and below and 18 from each side, border
-  inset 1px rgba(255,255,255,0.2) plus outer 1px rgba(0,0,0,0.6) and shadow 0 12
-  32 rgba(0,0,0,0.55), text weight about 460, hover accent-fill with white text,
-  the parent of an open submenu rgba(255,255,255,0.13).
-- **One highlighted row per menu:** Entering another row removes the open
-  submenu parent's background immediately, even while its submenu remains open
-  for the 400ms travel delay. Keep the parent marked while the pointer is in its
-  submenu or crossing the gap within that delay. Entering a deeper submenu
-  preserves its ancestor chain; leaving the chain closes it after the delay.
-  Keyboard navigation cancels pending ancestor exit timers, keeping the focused
-  submenu open until keyboard navigation closes it or the pointer takes over.
-- **Check:** A ✓ (14px) sits in the left padding, 10 from the edge. Text never
-  moves, and no row keeps an empty leading slot.
-- **Submenu:** A › (about 6x11) 19 from the right edge. Targets in a submenu may
-  be grouped under gray headings (13px, weight 600, text-3), as PP does for Add
-  To.
-- **Icons:** Only where PP has them in that menu: 잘라내기 (scissors), 복사
-  (copy), 붙여넣기 (clipboard), 복제 (plus-square), and rows that name an action
-  or a kind (동작 편집, 동작 삭제: <대상>, the kinds in 동작 추가). 삭제 has the
-  trash icon in the 슬라이드, 그래픽, and 매크로 menus and none in the
-  라이브러리 menu, as in PP. Icon 18 at the text start, its text at 55. In a
-  group where some rows have icons, rows without one (이름 바꾸기) start their
-  text at 55 too. Phosphor Regular, the same set as the app.
-- **Delete:** 삭제 is last, in normal text color. Deletion happens immediately
-  for any selection count, without a confirmation, toast, or notice. A single
-  undo restores the whole deletion. Rows and tiles glide to their new positions
-  when items are added, removed, moved, or pasted; reduced motion disables this.
-- All workspaces keep undo and redo icon buttons in the fixed menu bar, with
-  their action and shortcut in the tooltip. They use the same history as the
-  edit menu and keys and are disabled when their action is unavailable. The
-  icons are Phosphor Regular arrow-u-up-left and arrow-u-up-right.
-- **Wording:** 이름 바꾸기 everywhere (not 이름 변경). An ellipsis marks a
-  command that asks for input in a dialog or another window (수정…, 전환 효과…).
-  Inline editors, workspace or tool-tab switches, and menus or pickers have no
-  ellipsis: 곡 편집, 테마 편집, 이름표, 미디어 속성, and 그림 추가.
-- **Editing commands:** 곡 편집 opens the inline editor in 준비. 환경설정… and
-  화면 설정… open their windows. Every entry point uses the same label for the
-  same task (`windowCommandLabels`).
-- **Row actions in a footer:** When a list keeps a row's actions in a bar below
-  it (the 단축키 page's 기본값으로 and 지우기), the row's right-click and Menu
-  key menu offers the same actions.
-- **Copy names:** Every copy is named `<name> 복사본`, then `<name> 복사본 2`,
-  `3`, … when that name is taken. A copy of a copy is named from the original
-  (`찬양 복사본` copies to `찬양 복사본 2`). 매크로 복제, 테마 복제, the 테마
-  and 곡 다른 이름으로 저장 suggestions, and the 템플릿 saved beside one of the
-  same name all follow it (`copyName`; B25 rule 5).
-- **Reordering:** A list the operator can arrange (the 준비 예배 순서, the 빠른
-  실행 list, the 매크로 모음 list, the 이름표 chips) moves a row by one
-  behavior: a press moves 4 pixels before it becomes a drag, the drop place is
-  drawn as one insertion line (a marker before a chip), Esc puts the row back,
-  and Alt ↑ and Alt ↓ move the focused row by one place (Alt ← and Alt → for
-  chips). Each list keeps its own write (B25 rule 6; 10).
-- **Separators:** Context separators divide nonempty command groups only.
-- **List-row rule:** Apply the context order above to named objects. Keep future
-  features disabled with "아직 없는 기능"; built-in objects retain commands
-  disabled with a reason explaining why the object cannot change.
-- **Keyboard:** The Menu keyboard rules stay (arrows, Home, End, Enter, Space,
-  Esc, type-ahead, Menu key and Shift F10). A menu a key opens, and a searched
-  menu whose results change, points to its first row that can run, never to a
-  disabled row above it; arrows still reach a disabled row so its reason shows,
-  and it does not run. A menu the pointer opens points to nothing.
-- **Select lists:** The 34 Select dropdowns keep their options and take the same
-  appearance. Five lists that have no name get one: MacroActionDialog 동작,
-  대상, 무대 화면, 표시 시간; PropDialog 내용 and 이미지; 출처 위치; the two
-  굵기 lists.
+- **포인터 전환 시간.** 메뉴를 열어 둔 중에 다른 최상위 메뉴 이름으로 포인터를
+  옮기면 즉시 전환합니다. 상위 항목에 포인터를 올린 뒤 400 ms가 지나면 하위
+  메뉴를 엽니다. 열린 하위 메뉴로 가는 도중 다른 행을 지나도 같은 시간 동안 하위
+  메뉴를 열어 둡니다. 그 안에 들어가면 대기 중인 전환을 취소합니다. 포인터가
+  가리키는 행만 강조합니다. 포인터가 메뉴를 벗어나면 다른 행을 가리키지 않고
+  열린 하위 메뉴의 상위 항목에 펼침 표시를 유지합니다.
+- **오른쪽 클릭 대상.** 선택한 행을 오른쪽 클릭하면 현재 선택을 유지합니다.
+  선택하지 않은 행을 오른쪽 클릭하면 그 행만 선택합니다. 한 행만 고를 수 있는
+  목록에는 기존 선택 규칙을 적용합니다. 메뉴 대상을 선택해도 실행하거나 출력하지
+  않습니다. 여러 행을 선택한 메뉴에는 모든 선택 항목에 공통으로 적용할 수 있는
+  명령만 표시하고, 개수가 의미에 영향을 주는 곳에는 개수를 표시합니다.
+- **오른쪽 클릭 메뉴의 순서.** 기본 동작(Enter 또는 두 번 클릭), 항목 설정,
+  메모, 클립보드(잘라내기, 복사, 붙여넣기, 복제), 라이브러리 또는 예배 및
+  내보내기, 항목 숨기기, 삭제 순입니다. 실행 취소와 다시 실행은 클립보드 명령
+  앞에 둡니다. 라이브러리 명령은 라이브러리에서 보기, 라이브러리에 저장,
+  라이브러리에서 다시 불러오기 순이며 다음에 내보내기를 둡니다. 항목이 있는
+  그룹만 구분선으로 나눕니다. 맨 앞과 뒤에는 구분선을 두지 않고 연속으로
+  표시하지 않습니다. 아래 표에 있는 예전 PP 그룹 번호보다 이 규칙을 우선합니다.
+- **참고 자료.** PP 스크린샷에는 사용할 수 있는 명령을 기록합니다. 모든 객체
+  메뉴의 순서와 선택은 위의 공통 규칙을 따릅니다.
+- **PP에만 있는 행.** 나중에 기능을 추가할 수 있도록 비활성 행으로 표시합니다.
+  하위 행과 아직 비어 있는 하위 메뉴의 상위 행도 포함합니다. 비활성 글자색을
+  사용하고 포인터를 올려도 강조하지 않으며 "아직 없는 기능" 도구 설명을
+  표시합니다. 구현된 명령을 현재 실행할 수 없는 경우에도 행을 비활성화하고
+  이유를 표시합니다.
+- **모양.** PP의 값을 앱의 16px 글자에 맞춰 조정합니다. 너비는 276으로 하고
+  내용이 긴 행에는 더 넓게 잡습니다. 위아래 여백 6, 모서리 반경 12, 행 높이 28을
+  적용합니다. 강조 영역은 가장자리에서 5만큼 들이고 반경 9를 적용합니다.
+  텍스트는 메뉴 가장자리에서 28 지점에서 시작합니다. 구분선은 1px
+  rgba(255,255,255,0.11)이며 위아래 여백 6, 양쪽 여백 18을 둡니다. 테두리는
+  안쪽에 1px rgba(255,255,255,0.2), 바깥쪽에 1px rgba(0,0,0,0.6)을 사용합니다.
+  그림자는 0 12 32 rgba(0,0,0,0.55), 글자 두께는 약 460입니다. 포인터로 가리키는
+  행은 accent-fill과 흰 글자를 쓰며 열린 하위 메뉴의 상위 행은
+  rgba(255,255,255,0.13)을 사용합니다.
+- **메뉴마다 강조 행 하나.** 포인터가 다른 행에 들어가면 400ms 동안 기존 하위
+  메뉴를 열어 두더라도 그 메뉴의 상위 행 배경은 즉시 제거합니다. 포인터가 하위
+  메뉴 안에 있거나 정해진 시간 안에 간격을 건너는 중이면 상위 행의 열린 표시를
+  유지합니다. 더 안쪽 메뉴로 들어가면 상위 경로를 모두 유지하며, 경로를 벗어나면
+  지연 뒤 닫습니다. 키보드로 이동할 때는 상위 메뉴를 닫기로 했던 타이머를
+  취소합니다. 키보드로 닫거나 포인터로 조작하기 전까지 포커스가 있는 하위 메뉴는
+  계속 열어 둡니다.
+- **체크 표시.** 왼쪽 여백의 가장자리에서 10 지점에 ✓(14px)를 표시합니다. 글자
+  위치는 바뀌지 않으며 체크가 없는 행을 위해 빈자리를 남기지 않습니다.
+- **하위 메뉴.** 오른쪽 가장자리에서 19 지점에 ›(약 6x11)를 놓습니다. PP의 Add
+  To처럼 회색 머리글(13px, 두께 600, text-3)로 하위 메뉴의 대상을 묶을 수
+  있습니다.
+- **아이콘.** PP의 해당 메뉴에서도 사용하는 경우에만 아이콘을 표시합니다.
+  잘라내기는 가위, 복사는 복사본, 붙여넣기는 클립보드, 복제는 더하기 사각형을
+  사용합니다. 동작 편집, 동작 삭제: <대상>, 동작 추가의 종류처럼 종류나 동작
+  이름을 표시하는 행에도 아이콘을 둡니다. PP처럼 슬라이드, 그래픽, 매크로 메뉴의
+  삭제에는 휴지통을 표시하고 라이브러리 메뉴에는 표시하지 않습니다. 텍스트 시작
+  영역에 18 크기 아이콘을 두고 글자는 55 지점에서 시작합니다. 아이콘이 있는
+  그룹에서는 이름 바꾸기 등 아이콘 없는 행도 글자를 55 지점에서 시작합니다. 앱의
+  다른 아이콘과 같은 Phosphor Regular를 사용합니다.
+- **삭제.** 삭제는 마지막에 배치하고 일반 글자색을 사용합니다. 선택 수와
+  관계없이 확인이나 토스트, 알림 없이 즉시 삭제합니다. 한 번 실행 취소하면
+  삭제한 내용을 모두 복원합니다. 항목을 추가, 제거, 이동하거나 붙여넣으면 행과
+  타일이 새 위치로 부드럽게 움직입니다. 동작 줄이기 설정에서는 이동 효과를
+  사용하지 않습니다.
+- 모든 작업 공간의 고정 메뉴 막대에 실행 취소와 다시 실행 아이콘 버튼을 둡니다.
+  도구 설명에 동작과 단축키를 표시합니다. 편집 메뉴와 단축키가 같은 기록을
+  사용하며 실행할 수 없는 동작은 비활성화합니다. 아이콘은 Phosphor Regular의
+  arrow-u-up-left와 arrow-u-up-right입니다.
+- **문구.** 이름을 바꾸는 동작의 이름은 모든 곳에서 이름 바꾸기를 사용합니다.
+  수정…, 전환 효과…처럼 대화 상자나 별도 창에서 입력을 받는 명령에 줄임표를
+  붙입니다. 인라인 편집기, 작업 공간 또는 도구 탭 전환, 메뉴나 선택기에는
+  줄임표를 붙이지 않습니다. 곡 편집, 테마 편집, 이름표, 미디어 속성, 그림 추가가
+  이에 해당합니다.
+- **편집 명령.** 곡 편집은 준비에서 인라인 편집기를 엽니다. 환경설정…과 화면
+  설정…은 각각 해당 창을 엽니다. 진입점이 달라도 같은 동작이면 같은 표시 이름을
+  씁니다(`windowCommandLabels`).
+- **바닥글의 행 동작.** 단축키 페이지의 기본값으로와 지우기처럼 목록 아래 막대에
+  행 동작을 두는 경우, 행을 오른쪽 클릭하거나 Menu 키를 눌러 여는 메뉴에도 같은
+  동작을 둡니다.
+- **복사본 이름.** 기본 이름은 `<name> 복사본`입니다. 같은 이름이 있으면
+  `<name> 복사본 2`, `3`, …으로 번호를 붙입니다. 복사본을 다시 복사할 때는 최초
+  원본 이름을 기준으로 이름을 정합니다(`찬양 복사본`을 복사하면
+  `찬양 복사본 2`). 매크로 복제, 테마 복제, 테마 및 곡의 다른 이름으로 저장
+  제안, 같은 이름으로 템플릿을 저장할 때도 같은 규칙을 적용합니다(`copyName`,
+  B25 규칙 5).
+- **순서 변경.** 운영자가 순서를 바꿀 수 있는 목록(준비의 예배 순서, 빠른 실행
+  목록, 매크로 모음 목록, 이름표 칩)은 같은 방식으로 행을 옮깁니다. 눌러서
+  4픽셀을 움직인 뒤 끌기로 처리합니다. 놓을 곳에는 삽입선 하나를 표시하고 칩은
+  앞쪽에 표시합니다. Esc는 행을 원래 자리로 옮깁니다. Alt ↑와 Alt ↓는 포커스가
+  있는 행을 한 칸 옮기며 칩은 Alt ←와 Alt →를 사용합니다. 목록마다 변경을 따로
+  저장합니다(B25 규칙 6, 10).
+- **구분선.** 오른쪽 클릭 메뉴에서 비어 있지 않은 명령 그룹 사이만 구분선으로
+  나눕니다.
+- **목록 행 규칙.** 이름 있는 객체의 메뉴도 위의 순서를 따릅니다. 향후 기능은
+  "아직 없는 기능"과 함께 비활성화합니다. 변경할 수 없는 기본 제공 객체는 명령을
+  비활성화하고 이유를 표시합니다.
+- **키보드.** 메뉴의 기존 키보드 규칙을 유지합니다(방향키, Home, End, Enter,
+  Space, Esc, 입력 검색, Menu 키, Shift F10). 키로 메뉴를 열거나 검색 메뉴의
+  결과가 바뀌면 실행할 수 있는 첫 행을 가리킵니다. 그 위에 비활성 행이 있으면
+  초기 선택에서 건너뜁니다. 방향키로 비활성 행에 이동해 이유는 볼 수 있으나
+  실행할 수 없습니다. 포인터로 연 메뉴는 처음에 아무 행도 가리키지 않습니다.
+- **선택 목록.** Select 선택기 34개의 선택지는 유지하고 모양을 통일합니다.
+  이름이 없던 목록에는 이름을 붙입니다. 원문에 명시된 대상은 MacroActionDialog의
+  동작, 대상, 무대 화면, 표시 시간, PropDialog의 내용과 이미지, 출처 위치, 굵기
+  목록 두 개입니다. 원문에는 이름 없는 목록이 5개라고 기록합니다.
 
-## 복제 by kind
+## 종류별 복제
 
-Every list whose right-click menu has 복제 copies the selected set when it
-supports multiple selection, otherwise its selected context target. The copy
-gets a new id and the copy name (`copyName`, above), lands right after the
-original, and is selected where the list has a selection. 편집 > 복제 and Ctrl D
-(`edit.duplicate`) run the same handler as the row where that list has the
-focus, and the row and the key give the same reason when they can't run. A copy
-that would pass the list's cap is refused with the cap's reason, as adding one
-is (the row is disabled with that reason); a locked list gives its lock reason
-first. A copy never holds live state: no running timer or content on output.
+오른쪽 클릭 메뉴에 복제가 있는 모든 목록은 다중 선택을 지원하는 경우 선택한
+세트를 복사하고, 그렇지 않은 경우 선택한 컨텍스트 대상을 복사합니다. 복사본은 새
+ID와 복사본 이름(위의 `copyName`)을 얻고 원본 바로 뒤에 위치하며 목록에 선택
+항목이 있는 위치에서 선택됩니다. 편집 > 복제 및 Ctrl D (`edit.duplicate`)는 해당
+목록에 포커스가 있는 행과 동일한 핸들러를 실행하며 행과 키는 실행될 수 없는 경우
+동일한 이유를 제공합니다. 목록의 한도를 통과하는 복사본은 한도를 추가하는 것과
+마찬가지로 한도의 이유로 거부됩니다(해당 이유로 행이 비활성화됨). 잠긴 목록은
+잠금 이유를 먼저 제공합니다. 복사본은 라이브 상태를 유지하지 않습니다. 실행 중인
+타이머나 출력 내용이 없습니다.
 
-| Kind            | The copy holds                                                                            | Not copied       | Notes                                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 메시지          | name, text, icon, targets, duration                                                       |                  |                                                                                                                                               |
-| 그래픽          | content (image or text and its style), target screens                                     | whether it is on |                                                                                                                                               |
-| 타이머          | kind and its time fields (duration, time and date, start value, 0 지나면)                 | the run          | A new timer has its own run and its own live-timer slot.                                                                                      |
-| 빠른 실행 항목  | name and what it opens (song, Bible passage, 그래픽, 매크로, 검은 화면) with the same ref |                  | A row of a 타이머 gets its own new 타이머 definition (the copy name on both), so the two rows never share one; the 타이머 is copied first.    |
-| 매크로 모음     | name and the same 매크로 (a 매크로 may be in several collections)                         |                  | The 매크로 are not copied.                                                                                                                    |
-| 매크로          | name, icon, color, actions, 시작할 때 실행                                                |                  | Built earlier.                                                                                                                                |
-| 테마            | all screens' layouts                                                                      |                  | Built earlier.                                                                                                                                |
-| 라이브러리 곡   | title, independent slides, 이름표, default background                                     |                  | A new song file; the title takes the copy name against the library's titles.                                                                  |
-| 예배 순서 항목  | its own settings: slides, 테마, 배경, 메모, 시작할 때, 오버레이                           | what is live     | One undo step (10, "Focus precedence"). A 구역 copies the whole section with its items, as one step, since moving a header moves its section. |
-| 미디어          | the entry: name, kind, properties (fit, end, sound)                                       | the file         | A second entry on the same file; deleting one keeps the file and the other (08).                                                              |
-| 미디어 재생목록 | name and the same media ids                                                               | the media        |                                                                                                                                               |
-| 예배 (list row) | the whole 예배 순서 with its items and settings                                           |                  | A new service file named with the copy name; the list keeps the open service open.                                                            |
+| 종류            | 사본이 보유                                                                | 복사되지 않음  | 메모                                                                                                                                   |
+| --------------- | -------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 메시지          | 이름, 텍스트, 아이콘, 대상, 기간                                           |                |                                                                                                                                        |
+| 그래픽          | 콘텐츠(이미지 또는 텍스트 및 스타일), 대상 화면                            | 켜져 있는지    |                                                                                                                                        |
+| 타이머          | 종류 및 해당 시간 필드(기간, 시간 및 날짜, 시작 값, 0 지나면)              | 달리기         | 새로운 타이머에는 자체 실행 및 라이브 타이머 슬롯이 있습니다.                                                                          |
+| 빠른 실행 항목  | 이름과 열리는 내용(곡, 성경 구절, 그래픽, 매크로, 검은 화면)과 동일한 참조 |                | 타이머의 행은 고유한 새로운 타이머 정의(둘 다의 복사본 이름)를 가져오므로 두 행은 하나를 공유하지 않습니다. 타이머가 먼저 복사됩니다.  |
+| 매크로 모음     | 이름과 동일한 매크로(매크로는 여러 모음에 있을 수 있음)                    |                | 매크로는 복사되지 않습니다.                                                                                                            |
+| 매크로          | 이름, 아이콘, 색상, 작업, 시작할 때 실행                                   |                | 더 일찍 지어졌습니다.                                                                                                                  |
+| 테마            | 모든 화면의 레이아웃                                                       |                | 더 일찍 지어졌습니다.                                                                                                                  |
+| 라이브러리 곡   | 제목, 독립 슬라이드, 이름표, 기본 배경                                     |                | 새 곡 파일 제목은 도서관 제목에 대한 사본 이름을 사용합니다.                                                                           |
+| 예배 순서 항목  | 자체 설정: 슬라이드, 테마, 배경, 메모, 시작할 때, 오버레이                 | 라이브가 뭐야? | 실행 취소 1단계(10, "초점 우선 순위"). 머리글을 이동하면 해당 섹션이 이동하므로 구역은 항목이 포함된 전체 섹션을 한 단계로 복사합니다. |
+| 미디어          | 항목: 이름, 종류, 속성(fit, end, sound)                                    | 파일           | 동일한 파일의 두 번째 항목입니다. 하나를 삭제하면 파일이 유지되고 다른 하나(08)가 유지됩니다.                                          |
+| 미디어 재생목록 | 이름과 동일한 미디어 ID                                                    | 언론           |                                                                                                                                        |
+| 예배(목록 행)   | 항목 및 설정이 포함된 전체 예배 순서                                       |                | 복사본 이름으로 명명된 새 예배 순서 파일. 목록은 열린 예배를 열린 상태로 유지합니다.                                                   |
 
-## Menus
+## 메뉴
 
 ### 매크로 오른쪽 클릭
 
-- Where: 진행 도구 > 매크로 (MacroPanel)
-- Opens: Right-click, Menu key, or Shift F10 on a 매크로 tile or row.
-- Purpose: Act on this one 매크로.
-- PP: PP macro right-click (https://www.youtube.com/watch?v=08NRxdDFdHc at 3:20
-  and 3:20 with actions;
+- 여기서: 진행 도구 > 매크로 (MacroPanel)
+- 열기: 매크로 타일 또는 행에서 오른쪽 클릭, 메뉴 키 또는 Shift F10.
+- 목적: 이 매크로에 대해 조치를 취하세요.
+- PP: PP 매크로를 마우스 오른쪽 버튼으로 클릭합니다(3:20의
+  https://www.youtube.com/watch?v=08NRxdDFdHc 및 작업이 있는 3:20,
   https://support.renewedvision.com/hc/en-us/articles/4402663090323).
 
-| Group | Row                      | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Status                                                                                                                                                                                 |
-| ----- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | 모음에 추가 ›            | Submenu of all collections; one that already holds this 매크로 shows ✓ and is disabled; then a separator and 새 모음 (PP Add To, seen on props at 1:57). Picking one adds the 매크로 to it.                                                                                                                                                                                                                                                                                                    | New                                                                                                                                                                                    |
-| 1     | 모음으로 옮기기 ›        | Same list; the shown collection shows ✓ and is disabled; then 새 모음 (PP Move To, seen on props at 1:56). Picking one moves the 매크로 out of the shown collection. Disabled while the tab shows 모든 매크로.                                                                                                                                                                                                                                                                                 | New                                                                                                                                                                                    |
-| 2     | 편집                     | Opens the macro dialog with its name, appearance, and ordered actions.                                                                                                                                                                                                                                                                                                                                                                                                                         | Now                                                                                                                                                                                    |
-| 2     | 이름 바꾸기              | Puts the name into rename mode.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Now                                                                                                                                                                                    |
-| 2     | 색 바꾸기                | Opens the color popover (the 8 macro colors) at the tile. Replaces the color row at the bottom of the menu.                                                                                                                                                                                                                                                                                                                                                                                    | New                                                                                                                                                                                    |
-| 2     | 아이콘 바꾸기            | Opens the icon grid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Now                                                                                                                                                                                    |
-| 2     | 시작할 때 실행           | Turns run-at-startup on or off; ✓ when on. The tile keeps its clock mark.                                                                                                                                                                                                                                                                                                                                                                                                                      | Now                                                                                                                                                                                    |
-| 3     | 동작 추가 ›              | Submenu of action kinds in PP order: 지우기 ›, 슬라이드 출력 대상 › (off), 타이머 ›, 그래픽 ›, 메시지 ›, 배경 미디어 ›, 오디오 ›, 오디오 재생목록 ›, 외부 장치 신호 › (off), 오디오 입력 › (off), 영상 입력 › (off), 매크로 ›, 녹화와 방송 › (off), then 동작 팔레트. 지우기 › lists 모두 지우기 and then each layer (가사, 미디어, 그래픽, 메시지, 오디오) directly, with no 레이어 지우기 level in between: newer than PP (B5). Each kind opens its targets; picking one appends the action. | Now                                                                                                                                                                                    |
-| 3     | 미디어 동작 추가…        | PP: adds a media action from a file.                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Off                                                                                                                                                                                    |
-| 4     | 동작 편집: <대상> ›      | One row per action, with the kind icon (for example "동작 편집: 찬양" for a theme action). Submenu: that kind's choices with ✓ on the current one (which theme, which timer and operation)                                                                                                                                                                                                                                                                                                     | 동작 삭제: <대상>                                                                                                                                                                      | <종류> 열기 (for example 테마 편집). PP Edit Action (Actions video 2:36). Replaces 동작 편집 › and its popover. Hidden when the 매크로 has no actions. | New |
-| 4     | 동작 삭제: <대상>        | With exactly one action: one row with the kind icon, right under its 동작 편집 row; removes it.                                                                                                                                                                                                                                                                                                                                                                                                | New                                                                                                                                                                                    |
-| 5     | 동작 삭제 ›              | With two or more actions: submenu of the actions, each with its kind icon                                                                                                                                                                                                                                                                                                                                                                                                                      | 모두 삭제. Picking one removes it. Hidden when there are none. PP switches between the two forms the same way (Actions video 2:52 and 2:53; Remove All in the Looks setup video 5:25). | Now                                                                                                                                                    |
-| 6     | 속성…                    | PP Inspector….                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Off                                                                                                                                                                                    |
-| 7     | 잘라내기, 복사, 붙여넣기 | PP clipboard rows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Off                                                                                                                                                                                    |
-| 7     | 복제                     | Adds "<name> 복사본" after it ("<name> 복사본 2", 3, … when taken).                                                                                                                                                                                                                                                                                                                                                                                                                            | Now                                                                                                                                                                                    |
-| 8     | 삭제                     | Asks for confirmation and deletes the macro after the operator confirms.                                                                                                                                                                                                                                                                                                                                                                                                                       | Now                                                                                                                                                                                    |
-| -     | 실행                     | Removed: a click runs the 매크로, and PP has no such row.                                                                                                                                                                                                                                                                                                                                                                                                                                      | Removed                                                                                                                                                                                |
+| 그룹 | 행                       | 동작                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 상태                                                                                                                                                                                |
+| ---- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | 모음에 추가 ›            | 모든 모음의 하위 메뉴 이미 이 매크로를 보유하고 있는 항목에는 ✓가 표시되고 비활성화됩니다. 그런 다음 구분 기호와 새 모음(PP Add To, 1:57의 그래픽에 표시됨). 하나를 선택하면 매크로가 추가됩니다.                                                                                                                                                                                                                                                                                                     | 새로운                                                                                                                                                                              |
+| 1    | 모음으로 옮기기 ›        | 동일한 목록; 표시된 모음에는 ✓가 표시되고 비활성화됩니다. 그런 다음 새 모음(PP Move To, 1:56의 그래픽에 표시됨). 하나를 선택하면 매크로가 표시된 모음 밖으로 이동합니다. 탭에 모든 매크로가 표시되는 동안에는 비활성화됩니다.                                                                                                                                                                                                                                                                         | 새로운                                                                                                                                                                              |
+| 2    | 편집                     | 이름, 모양, 순서대로 정렬한 동작과 함께 매크로 대화 상자를 엽니다.                                                                                                                                                                                                                                                                                                                                                                                                                                    | 지금                                                                                                                                                                                |
+| 2    | 이름 바꾸기              | 이름을 이름 바꾸기 모드로 전환합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 지금                                                                                                                                                                                |
+| 2    | 색 바꾸기                | 타일에서 색상 팝업(8 매크로 색상)를 엽니다. 메뉴 하단의 색상 행을 대체합니다.                                                                                                                                                                                                                                                                                                                                                                                                                         | 새로운                                                                                                                                                                              |
+| 2    | 아이콘 바꾸기            | 아이콘 격자를 엽니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 지금                                                                                                                                                                                |
+| 2    | 시작할 때 실행           | 시작 시 실행을 켜거나 끕니다. ✓ 켜져 있을 때. 타일은 시계 표시를 유지합니다.                                                                                                                                                                                                                                                                                                                                                                                                                          | 지금                                                                                                                                                                                |
+| 3    | 동작 추가 ›              | PP 순서의 작업 종류 하위 메뉴: 지우기 ›, 슬라이드 출력 대상 › (off), 타이머 ›, 그래픽 ›, 메시지 ›, 배경 미디어 ›, 오디오 ›, 오디오 재생목록 ›, 외부 장치 신호 › (off), 오디오 입력 › (off), 영상 입력 › (꺼짐), 매크로 ›, 녹화와 방송 › (꺼짐), 동작 팔레트입니다. 지우기 ›는 모두 지우기를 나열한 다음 각 레이어(가사, 미디어, 그래픽, 메시지, 오디오)를 직접 나열하며 그 사이에는 레이어 지우기 레벨이 없습니다. PP(B5)보다 최신입니다. 각 종류는 목표를 엽니다. 하나를 선택하면 작업이 추가됩니다. | 지금                                                                                                                                                                                |
+| 3    | 미디어 동작 추가…        | PP: 파일에서 미디어 작업을 추가합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 끄기                                                                                                                                                                                |
+| 4    | 동작 편집: <대상> ›      | 종류 아이콘이 포함된 작업당 행 1개(예: 테마 작업의 경우 "동작 편집: 찬양") 하위 메뉴: 현재 메뉴에 ✓가 있는 해당 종류 선택(테마, 타이머 및 작동)                                                                                                                                                                                                                                                                                                                                                       | 동작 삭제: <대상>                                                                                                                                                                   | <종류> 열기(예: 테마 편집). PP 편집 작업(작업 비디오 2:36). 동작 편집 › 및 해당 팝업을 대체합니다. 매크로에 작업이 없으면 숨겨집니다. | 새로운 |
+| 4    | 동작 삭제: <대상>        | 정확히 하나의 작업: 동작 편집 행 바로 아래에 종류 아이콘이 있는 행 하나, 그것을 제거합니다.                                                                                                                                                                                                                                                                                                                                                                                                           | 새로운                                                                                                                                                                              |
+| 5    | 동작 삭제 ›              | 두 개 이상의 작업 포함: 작업의 하위 메뉴(각각 종류 아이콘 포함)                                                                                                                                                                                                                                                                                                                                                                                                                                       | 모두 삭제. 하나를 선택하면 제거됩니다. 아무것도 없을 때 숨겨집니다. PP는 동일한 방식으로 두 형식 사이를 전환합니다(작업 비디오 2:52 및 2:53, Looks 설정 비디오 5:25에서 모두 제거). | 지금                                                                                                                                  |
+| 6    | 속성…                    | PP 조사관…                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 끄기                                                                                                                                                                                |
+| 7    | 잘라내기, 복사, 붙여넣기 | PP 클립보드 행.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 끄기                                                                                                                                                                                |
+| 7    | 복제                     | 그 뒤에 "<name> 복사본"를 추가합니다(촬영 시 "<name> 복사본 2", 3, …).                                                                                                                                                                                                                                                                                                                                                                                                                                | 지금                                                                                                                                                                                |
+| 8    | 삭제                     | 확인을 요청하고 운영자가 확인하면 매크로를 삭제합니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 지금                                                                                                                                                                                |
+| -    | 실행                     | 제거됨: 클릭하면 매크로가 실행되고 PP에는 해당 행이 없습니다.                                                                                                                                                                                                                                                                                                                                                                                                                                         | 삭제됨                                                                                                                                                                              |
 
-- With several 매크로 selected, the menu acts on all of them (PP 7.16 video
-  5:57, Add To on four macros). Rows that need one 매크로 (이름 바꾸기, 동작
-  편집) are hidden then.
-- PP 7.16 (2024) shows 동작 편집 › as one submenu when there are two or more
-  actions; the March 2026 build shows one row per action. We follow 2026.
+- 여러 매크로를 선택하면 메뉴가 모두에서 작동합니다(PP 7.16 비디오 5:57, 4개의
+  매크로에 추가). 그러면 하나의 매크로(이름 바꾸기, 동작 편집)가 필요한 행이
+  숨겨집니다.
+- PP 7.16 (2024)는 둘 이상의 작업이 있는 경우 동작 편집 ›를 하나의 하위 메뉴로
+  표시합니다. March 2026 빌드는 작업당 하나의 행을 표시합니다. 우리는 2026를
+  따릅니다.
 
-### 매크로 모음 팝오버
+### 매크로 모음 팝업
 
-- Where: 진행 도구 > 매크로, header button (MacroView)
-- Opens: Click the collection field (a dropdown field like every other, with the
-  current name and ⌄). The list opens under it, at least as wide as the field.
-- Purpose: Pick which collection the tab shows; add a collection.
-- PP: PP Macro Collections popover (https://www.youtube.com/watch?v=08NRxdDFdHc
-  at 2:16).
+- 여기서: 진행 도구 > 매크로, 헤더 버튼(MacroView)
+- 열기: 모음 필드(다른 모든 필드와 마찬가지로 현재 이름과 ⌄가 포함된 선택 목록
+  필드)를 클릭합니다. 최소한 필드만큼 넓은 목록이 그 아래에 열립니다.
+- 목적: 탭에 표시되는 모음을 선택합니다. 모음을 추가합니다.
+- PP: PP 매크로 모음 팝업(2:16의 https://www.youtube.com/watch?v=08NRxdDFdHc).
 
-| Group    | Row               | Does                                                                                                                                                                                        | Status                                                                                                                                                                                                                                                                                             |
-| -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| list     | 모든 매크로       | Always first. Shows every 매크로. Cannot be renamed or deleted.                                                                                                                             | Now                                                                                                                                                                                                                                                                                                |
-| list     | <모음 이름>       | Shows that collection. The current row shows ✓ in the check column, as in every dropdown; no count.                                                                                         | Now                                                                                                                                                                                                                                                                                                |
-| list     | Reorder           | Drag a collection row to reorder (PP 7.16 video 7:00, a collection dragged to the top).                                                                                                     | New                                                                                                                                                                                                                                                                                                |
-| foot     | 새 매크로 모음    | After a separator. Adds a collection at once, named 새 모음 (with a number when that name is taken), and selects it; the list stays open. 이름 바꾸기 changes the name: newer than PP (B9). | New                                                                                                                                                                                                                                                                                                |
-| row menu | 복제, 이름 바꾸기 | 삭제                                                                                                                                                                                        | Right-click on a collection row, by the list-row rule. Deleting keeps the 매크로. 모든 매크로 shows the rows disabled. PP renames a new collection inline right after + (7.16 video 5:18) and the support article says "right-click the collection and select Rename"; the full menu was not seen. | Moved |
+| 그룹    | 행                | 동작                                                                                                                                                                             | 상태                                                                                                                                                                                                                                                                                                                                                |
+| ------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 목록    | 모든 매크로       | 항상 먼저. 모든 매크로를 표시합니다. 이름을 바꾸거나 삭제할 수 없습니다.                                                                                                         | 지금                                                                                                                                                                                                                                                                                                                                                |
+| 목록    | <모음 이름>       | 해당 모음을 표시합니다. 현재 행은 모든 선택 목록에서와 마찬가지로 확인 열에 ✓를 표시합니다. 셀 수 없습니다.                                                                      | 지금                                                                                                                                                                                                                                                                                                                                                |
+| 목록    | 재정렬            | 재정렬하려면 모음 행을 드래그하세요(PP 7.16 비디오 7:00, 모음이 맨 위로 드래그됨).                                                                                               | 새로운                                                                                                                                                                                                                                                                                                                                              |
+| 발      | 새 매크로 모음    | 구분 기호 뒤에. 새 모음(해당 이름을 사용할 때 번호 포함)라는 모음을 한 번에 추가하고 선택합니다. 목록은 계속 열려 있습니다. 이름 바꾸기는 이름을 PP(B9)보다 최신으로 변경합니다. | 새로운                                                                                                                                                                                                                                                                                                                                              |
+| 행 메뉴 | 복제, 이름 바꾸기 | 삭제                                                                                                                                                                             | 목록 행 규칙에 따라 모음 행을 마우스 오른쪽 버튼으로 클릭합니다. 삭제하면 매크로가 유지됩니다. 모든 매크로는 비활성화된 행을 보여 줍니다. PP는 +(7.16 비디오 5:18) 바로 뒤에 새 모음의 이름을 인라인으로 바꾸고 지원 기사에는 "모음을 마우스 오른쪽 버튼으로 클릭하고 이름 바꾸기를 선택하십시오"라고 나와 있습니다. 전체 메뉴가 보이지 않았습니다. | 이동됨 |
 
-- Replaces the Select with 이름 바꾸기 and 삭제 at the bottom.
+- Select를 하단의 이름 바꾸기 및 삭제로 대체합니다.
 
 ### 슬라이드 오른쪽 클릭
 
-In 준비's editable song rows and grids, the menu offers 이름표, 복사, 잘라내기,
-붙여넣기, 복제, 삭제, 실행 취소 and 다시 실행 with the same selection, caret and
-guards as their keys. Right-clicking a selected slide keeps the selection; an
-unselected slide selects itself. The item grid keeps its 오버레이 commands and
-bar handles.
+준비의 편집 가능한 곡 행 및 격자에서 메뉴는 동일한 선택, 캐럿 및 가드를 키로
+사용하여 이름표, 복사, 잘라내기, 붙여넣기, 복제, 삭제, 실행 취소 및 다시 실행을
+제공합니다. 선택한 슬라이드를 마우스 오른쪽 버튼으로 클릭하면 선택이 유지됩니다.
+선택되지 않은 슬라이드는 스스로 선택됩니다. 항목 격자는 오버레이 명령과 막대
+핸들을 유지합니다.
 
-- Where: 준비 thumbnail grids (item view and song editor). In 진행 the menu of a
-  slide has only 출력 and 준비에서 열기: 진행 sends slides out and edits
-  nothing.
-- Opens: Right-click, Menu key, or Shift F10 on a slide.
-- Purpose: Act on this one slide.
-- PP: PP slide right-click (https://www.youtube.com/watch?v=08NRxdDFdHc at
-  1:58).
+- 위치: 준비 썸네일 격자(항목 보기 및 곡 편집기). 진행에서 슬라이드의 메뉴에는
+  출력 및 준비에서 열기만 있습니다. 진행은 슬라이드를 전송하고 아무것도 편집하지
+  않습니다.
+- 열기: 슬라이드에서 오른쪽 클릭, 메뉴 키 또는 Shift F10.
+- 목적: 이 슬라이드에 대해 조치를 취하세요.
+- PP: PP 슬라이드 마우스 오른쪽 버튼을 클릭합니다(1:58에서
+  https://www.youtube.com/watch?v=08NRxdDFdHc).
 
-| Group | Row                                                | Does                                                                                                                         | Status |
-| ----- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1     | 빠른 편집                                          | PP Quick Edit.                                                                                                               | Off    |
-| 1     | 곡 편집                                            | Opens the inline 곡 편집 editor (05) with this slide selected and scrolled into view, like 곡 편집 on a 예배 순서 song item. | New    |
-| 2     | 사용 안 함                                         | PP Disable.                                                                                                                  | Off    |
-| 3     | 테마 ›, 전환 효과…, 단축키…, 다음 타이머로 넘기기… | PP Themes, Transitions, Hot Key, Go to Next Timer.                                                                           | Off    |
-| 4     | 동작 추가 ›, 미디어 동작 추가…                     | PP slide actions. With actions, PP adds "동작 삭제: <대상>" rows here.                                                       | Off    |
-| 5     | 이름표 ›                                           | 이름표 없음, every 이름표 with its color swatch and current check, then 이름표 관리…. The same list as the 이름표 popover.   | Off    |
-| 5     | 슬라이드 이름 ›                                    | PP Label.                                                                                                                    | Off    |
-| 6     | 글자 모양 복사, 글자 모양 붙여넣기                 | PP Copy and Paste Text Style.                                                                                                | Off    |
-| 7     | 잘라내기, 복사, 붙여넣기, 삭제                     | PP clipboard rows.                                                                                                           | Off    |
+| 그룹 | 행                                                 | 동작                                                                                                           | 상태   |
+| ---- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 빠른 편집                                          | PP 빠른 편집.                                                                                                  | 끄기   |
+| 1    | 곡 편집                                            | 예배 순서 곡 항목의 곡 편집처럼 이 슬라이드를 선택하고 보기로 스크롤하여 인라인 곡 편집 편집기(05)를 엽니다.   | 새로운 |
+| 2    | 사용 안 함                                         | PP 비활성화.                                                                                                   | 끄기   |
+| 3    | 테마 ›, 전환 효과…, 단축키…, 다음 타이머로 넘기기… | PP 테마, 전환, 단축키, 다음 타이머로 이동.                                                                     | 끄기   |
+| 4    | 동작 추가 ›, 미디어 동작 추가…                     | PP 슬라이드 작업. 작업을 통해 PP는 여기에 "동작 삭제: <대상>" 행을 추가합니다.                                 | 끄기   |
+| 5    | 이름표 ›                                           | 이름표 없음, 색상 견본 및 현재 확인이 포함된 모든 이름표, 그리고 이름표 관리… 이름표 팝업과 동일한 목록입니다. | 끄기   |
+| 5    | 슬라이드 이름 ›                                    | PP 이름표.                                                                                                     | 끄기   |
+| 6    | 글자 모양 복사, 글자 모양 붙여넣기                 | PP 복사 및 붙여넣기 텍스트 스타일.                                                                             | 끄기   |
+| 7    | 잘라내기, 복사, 붙여넣기, 삭제                     | PP 클립보드 행.                                                                                                | 끄기   |
 
-- Song grids share one row set (`slideMenuEntries`); the item grid adds only the
-  오버레이 rows after it, as 준비's right column does. In 준비, 단축키… opens
-  the source slide's key recorder in the song editor, opening that editor first
-  from an item. The separate key bar is removed. Unsupported actions remain
-  disabled; read-only sources disable key editing with their reason (October 31
-  B22).
+- 곡 격자는 하나의 행 세트(`slideMenuEntries`)를 공유합니다. 항목 격자는 준비의
+  오른쪽 열과 마찬가지로 그 뒤에 오버레이 행만 추가합니다. 준비, 단축키…에서는
+  곡 편집기에서 원본 슬라이드의 키 레코더를 열고 항목에서 해당 편집기를 먼저
+  엽니다. 별도의 키바가 제거되었습니다. 지원되지 않는 작업은 비활성화된 상태로
+  유지됩니다. 읽기 전용 소스는 해당 이유(10월 31 B22)로 인해 키 편집을
+  비활성화합니다.
 
 ### 그래픽 오른쪽 클릭
 
-- Where: 진행 도구 > 그래픽 (PropTab)
-- Opens: Right-click, Menu key, or Shift F10 on a 그래픽 tile.
-- Purpose: Act on this one 그래픽.
-- PP: PP prop right-click (https://www.youtube.com/watch?v=L3dR7Evm-hA at 1:58;
+- 여기서: 진행 도구 > 그래픽 (PropTab)
+- 열기: 그래픽 타일에서 오른쪽 클릭, 메뉴 키 또는 Shift F10.
+- 목적: 이 그래픽에 대해 조치를 취하세요.
+- PP: PP 그래픽을 마우스 오른쪽 버튼으로 클릭합니다(1:58의
+  https://www.youtube.com/watch?v=L3dR7Evm-hA,
   https://support.renewedvision.com/hc/en-us/articles/55744290679315).
 
-| Group | Row                                   | Does                                                                                     | Status |
-| ----- | ------------------------------------- | ---------------------------------------------------------------------------------------- | ------ |
-| 1     | 모음에 추가 ›, 모음으로 옮기기 ›      | PP prop collections (submenus as on a 매크로). We have no prop collections yet.          | Off    |
-| 2     | 수정…                                 | Opens the 그래픽 dialog.                                                                 | Now    |
-| 2     | 전환 효과…                            | PP Transitions.                                                                          | Off    |
-| 2     | 자동 지우기 ›                         | PP Auto-Clear: 안 함 ✓, 5, 10, 15, 20, 30, 45, 60초 후, 직접 입력….                      | Off    |
-| 3     | 잘라내기, 복사, 붙여넣기, 이름 바꾸기 | PP clipboard rows and Rename.                                                            | Off    |
-| 3     | 복제                                  | Copies the 그래픽 (see "복제 by kind"). Ctrl D does the same with the focus on the tile. | Now    |
-| 4     | 삭제                                  | Deletes the 그래픽.                                                                      | Now    |
+| 그룹 | 행                                    | 동작                                                                                           | 상태 |
+| ---- | ------------------------------------- | ---------------------------------------------------------------------------------------------- | ---- |
+| 1    | 모음에 추가 ›, 모음으로 옮기기 ›      | PP 그래픽 모음(매크로의 하위 메뉴) 아직 그래픽 모음이 없습니다.                                | 끄기 |
+| 2    | 수정…                                 | 그래픽 대화 상자를 엽니다.                                                                     | 지금 |
+| 2    | 전환 효과…                            | PP 전환.                                                                                       | 끄기 |
+| 2    | 자동 지우기 ›                         | PP 자동 지우기: 안 함 ✓, 5, 10, 15, 20, 30, 45, 60초 후, 직접 입력…                            | 끄기 |
+| 3    | 잘라내기, 복사, 붙여넣기, 이름 바꾸기 | PP 클립보드 행 및 이름 바꾸기.                                                                 | 끄기 |
+| 3    | 복제                                  | 그래픽을 복사합니다("복제 종류별" 참조). Ctrl D는 타일에 초점을 맞춰 동일한 작업을 수행합니다. | 지금 |
+| 4    | 삭제                                  | 그래픽을 삭제합니다.                                                                           | 지금 |
 
-- PP also has a Prop Collections popover in the panel header (title, +,
-  collections; 1:22). It comes with prop collections; until then the header has
-  no collection button.
+- PP에는 패널 헤더(제목, +, 모음, 1:22)에 그래픽 모음 팝업도 있습니다. 그래픽
+  모음과 함께 제공됩니다. 그때까지는 헤더에 수집 버튼이 없습니다.
 
 ### 타이머 줄 오른쪽 클릭
 
-- Where: 진행 도구 > 타이머 (TimerRowMenu)
-- Opens: Right-click, Menu key, or Shift F10 on a timer row.
-- Purpose: Act on this one timer.
-- PP: Not seen in PP (27 videos, 156 articles). Rows follow the list-row rule,
-  taken from the PP Look preset, playlist, and prop menus.
+- 여기서: 진행 도구 > 타이머 (TimerRowMenu)
+- 열기: 타이머 행에서 오른쪽 클릭, 메뉴 키 또는 Shift F10.
+- 목적: 이 하나의 타이머에 따라 행동합니다.
+- PP: PP(27 동영상, 156 기사)에서는 볼 수 없습니다. 행은 PP Look 사전 설정, 재생
+  목록 및 그래픽 메뉴에서 가져온 목록-행 규칙을 따릅니다.
 
-| Group | Row         | Does                                                                                       | Status |
-| ----- | ----------- | ------------------------------------------------------------------------------------------ | ------ |
-| 1     | 수정…       | Opens 타이머 수정 with the kind and values; 저장 keeps the id. A run keeps its count (04). | Now    |
-| 1     | 복제        | List-row rule; see "복제 by kind".                                                         | Now    |
-| 1     | 이름 바꾸기 | Rename mode.                                                                               | Now    |
-| 2     | 삭제        | Deletes the timer.                                                                         | Now    |
+| 그룹 | 행          | 동작                                                                                           | 상태 |
+| ---- | ----------- | ---------------------------------------------------------------------------------------------- | ---- |
+| 1    | 수정…       | 종류와 값으로 타이머 수정를 엽니다. 저장은 ID를 유지합니다. 실행은 해당 개수(04)를 유지합니다. | 지금 |
+| 1    | 복제        | 목록 행 규칙; "종류별 복제"를 참조합니다.                                                      | 지금 |
+| 1    | 이름 바꾸기 | 이름 바꾸기 모드.                                                                              | 지금 |
+| 2    | 삭제        | 타이머를 삭제합니다.                                                                           | 지금 |
 
-- Start, pause, and reset stay on the row buttons, as PP keeps them on the timer
-  row. The reset command is named 처음으로 on the row, in macro action choices,
-  and in the macro action editor.
+- PP가 타이머 행에 유지하므로 시작, 일시 중지 및 재설정은 행 버튼에 유지됩니다.
+  재설정 명령의 이름은 행, 매크로 동작 선택 및 매크로 동작 편집기에서 처음으로로
+  지정됩니다.
 
 ### 메시지 오른쪽 클릭
 
-- Where: 진행 도구 > 메시지 (MessageEditing)
-- Opens: Right-click, Menu key, or Shift F10 on a template.
-- Purpose: Act on this one 메시지.
-- PP: Not seen in PP (27 videos, 156 articles). Rows follow the list-row rule,
-  taken from the PP Look preset, playlist, and prop menus.
+- 여기서: 진행 도구 > 메시지 (MessageEditing)
+- 열기: 템플릿을 마우스 오른쪽 버튼으로 클릭하거나 메뉴 키 또는 Shift F10를
+  클릭합니다.
+- 목적: 이 메시지에 대해 조치를 취하세요.
+- PP: PP(27 동영상, 156 기사)에서는 볼 수 없습니다. 행은 PP Look 사전 설정, 재생
+  목록 및 그래픽 메뉴에서 가져온 목록-행 규칙을 따릅니다.
 
-| Group | Row         | Does                                    | Status |
-| ----- | ----------- | --------------------------------------- | ------ |
-| 1     | 수정…       | Opens the 메시지 editor.                | Now    |
-| 2     | 복제        | List-row rule; see "복제 by kind".      | Now    |
-| 2     | 이름 바꾸기 | Today the name is changed inside 수정…. | Off    |
-| 3     | 삭제        | Deletes the template.                   | Now    |
+| 그룹 | 행          | 동작                                        | 상태 |
+| ---- | ----------- | ------------------------------------------- | ---- |
+| 1    | 수정…       | 메시지 편집기를 엽니다.                     | 지금 |
+| 2    | 복제        | 목록 행 규칙; "종류별 복제"를 참조합니다.   | 지금 |
+| 2    | 이름 바꾸기 | 오늘은 수정 내부에서 이름이 변경되었습니다… | 끄기 |
+| 3    | 삭제        | 템플릿을 삭제합니다.                        | 지금 |
 
 ### 빠른 실행 추가
 
-- Where: 진행 도구 > 빠른 실행 (QuickEditing)
-- Opens: Click + 빠른 실행 추가.
-- Purpose: Add one thing to 빠른 실행.
-- PP: Our own feature; PP has none.
+- 여기서: 진행 도구 > 빠른 실행 (QuickEditing)
+- 열기: + 빠른 실행 추가를 클릭합니다.
+- 목적: 빠른 실행에 한 가지를 추가합니다.
+- PP: 우리만의 특징입니다. PP에는 아무것도 없습니다.
 
-| Group | Row                                    | Does                                          | Status |
-| ----- | -------------------------------------- | --------------------------------------------- | ------ |
-| 1     | 현재 항목 추가                         | Adds the current item; its name at the right. | Now    |
-| 2     | 그래픽 ›, 타이머…, 매크로 ›, 검은 화면 | Adds that kind.                               | Now    |
+| 그룹 | 행                                     | 동작                                                 | 상태 |
+| ---- | -------------------------------------- | ---------------------------------------------------- | ---- |
+| 1    | 현재 항목 추가                         | 현재 항목을 추가합니다. 오른쪽에 그 이름이 있습니다. | 지금 |
+| 2    | 그래픽 ›, 타이머…, 매크로 ›, 검은 화면 | 그런 종류를 추가합니다.                              | 지금 |
 
-- 타이머 opens a dialog, so it reads 타이머….
+- 타이머는 대화 상자를 열므로 타이머…를 읽습니다.
 
 ### 빠른 실행 항목 오른쪽 클릭
 
-- Where: 진행 도구 > 빠른 실행
-- Opens: Right-click on a row.
-- Purpose: Act on this one row.
-- PP: Our own feature.
+- 여기서: 진행 도구 > 빠른 실행
+- 열기: 행을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 한 행에 대해 작업을 수행합니다.
+- PP: 우리만의 특징이죠.
 
-| Group | Row         | Does                                                                                            | Status |
-| ----- | ----------- | ----------------------------------------------------------------------------------------------- | ------ |
-| 1     | 수정…       | A 타이머 row only: opens 타이머 수정 for the timer the row refers to; a kind change is allowed. | Now    |
-| 1     | 복제        | Copies the row (see "복제 by kind").                                                            | Now    |
-| 1     | 이름 바꾸기 | Rename mode.                                                                                    | Now    |
-| 1     | 삭제        | Removes the row.                                                                                | Now    |
+| 그룹 | 행          | 동작                                                                                          | 상태 |
+| ---- | ----------- | --------------------------------------------------------------------------------------------- | ---- |
+| 1    | 수정…       | 타이머 행만 해당: 행이 참조하는 타이머에 대해 타이머 수정를 엽니다. 친절한 변경이 허용됩니다. | 지금 |
+| 1    | 복제        | 행을 복사합니다("종류별 복제" 참조).                                                          | 지금 |
+| 1    | 이름 바꾸기 | 이름 바꾸기 모드.                                                                             | 지금 |
+| 1    | 삭제        | 행을 제거합니다.                                                                              | 지금 |
 
 ### 항목 추가 (+)
 
-- Where: 예배 순서 panel header (QuickAdd)
-- Opens: Click + 항목 추가.
-- Purpose: Add one item, including an existing library song.
-- PP: PP playlist + menu
-  (https://support.renewedvision.com/hc/en-us/articles/360050786794;
+- 위치: 예배 순서 패널 헤더(QuickAdd)
+- 열기: + 항목 추가를 클릭합니다.
+- 목적: 기존 라이브러리 곡을 포함하여 하나의 항목을 추가합니다.
+- PP의 재생목록 +
+  메뉴(https://support.renewedvision.com/hc/en-us/articles/360050786794,
   https://support.renewedvision.com/hc/en-us/articles/55789101197587).
-  ProPresenter also documents headers, placeholders and presentations in its
-  [playlist + menu](https://support.renewedvision.com/hc/en-us/articles/40377194830995-Creating-and-Using-Playlist-Templates-in-ProPresenter).
+  ProPresenter의
+  [재생목록 + 메뉴](https://support.renewedvision.com/hc/en-us/articles/40377194830995-Creating-and-Using-Playlist-Templates-in-ProPresenter)에서
+  구역 머리글, 자리 표시자, 프레젠테이션도 설명합니다.
 
-| Group | Row                                                                                      | Does                                                                                                                                                                                                                                                                       | Status  |
-| ----- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1     | 곡…                                                                                      | Opens a searchable library song picker and adds the choice after the selected row.                                                                                                                                                                                         | Now     |
-| 2     | 예배 준비, 사도신경 ›, 주기도문 ›, 설교…, 성경 구절…, 광고, 빈 슬라이드, 구역, 대기 화면 | The 예배 요소 list of 준비, in its order, with its icons, making the same items as the list. 사도신경 and 주기도문 offer 새 번역 and 옛 번역; 설교 and 성경 구절 ask for a passage; 광고 and 빈 슬라이드 open 슬라이드 편집 (05); 구역 adds a 구역 header (PP New Header). | Now     |
-| 2     | 타이틀 ›                                                                                 | The titles of the 예배 요소 list, in its order; adds an editable 빈 슬라이드 with its theme, English line and background after the selection (05).                                                                                                                         | Now     |
-| 2     | 미디어 ›                                                                                 | Lists media; missing files are disabled with the reason 미디어 파일을 찾을 수 없습니다.                                                                                                                                                                                    | Now     |
-| 3     | 빈 항목 추가, 영상 스트림 항목…, 오디오 스트림 항목…                                     | PP New Placeholder, New Cue, and stream items.                                                                                                                                                                                                                             | Off     |
-| -     | Inline song list                                                                         | Songs are chosen in the 곡… dialog, or added from 라이브러리 and toolbar search.                                                                                                                                                                                           | Removed |
+| 그룹 | 행                                                                                       | 동작                                                                                                                                                                                                                                                                         | 상태   |
+| ---- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 곡…                                                                                      | 검색 가능한 라이브러리 곡 선택기를 열고 선택한 행 뒤에 선택 항목을 추가합니다.                                                                                                                                                                                               | 지금   |
+| 2    | 예배 준비, 사도신경 ›, 주기도문 ›, 설교…, 성경 구절…, 광고, 빈 슬라이드, 구역, 대기 화면 | 준비의 예배 요소 목록은 아이콘과 함께 순서대로 목록과 동일한 항목을 만듭니다. 사도신경 및 주기도문는 새 번역 및 옛 번역를 제공합니다. 설교 및 성경 구절는 구절을 요청합니다. 광고 및 빈 슬라이드는 슬라이드 편집(05)를 엽니다. 구역은 구역 헤더(PP New Header)를 추가합니다. | 지금   |
+| 2    | 타이틀 ›                                                                                 | 예배 요소 목록의 제목(순서) 선택 항목(05) 뒤에 테마, 영어 줄 및 배경이 포함된 편집 가능한 빈 슬라이드를 추가합니다.                                                                                                                                                          | 지금   |
+| 2    | 미디어 ›                                                                                 | 미디어를 나열합니다. 찾을 수 없는 파일은 미디어 파일을 찾을 수 없습니다 이유로 비활성화됩니다.                                                                                                                                                                               | 지금   |
+| 3    | 빈 항목 추가, 영상 스트림 항목…, 오디오 스트림 항목…                                     | PP 새 자리 표시자, 새 큐 및 스트림 항목.                                                                                                                                                                                                                                     | 끄기   |
+| -    | 인라인 곡 목록                                                                           | 곡은 곡… 대화 상자에서 선택하거나 라이브러리 및 도구 모음 검색에서 추가됩니다.                                                                                                                                                                                               | 삭제됨 |
 
 ### 예배 순서 항목 오른쪽 클릭
 
-- Where: 예배 순서 list (ServiceOrderList)
-- Opens: Right-click on an item or 구역 row.
-- Purpose: Act on this one item.
-- PP: PP playlist item right-click: song (5 hacks video 3:35, Windows), header
-  (Playlist Templates video 1:33; First Playlist video 4:43), placeholder
-  (1:39), stream item
-  (https://support.renewedvision.com/hc/en-us/articles/55789101197587). All
-  start Hide Item | Add to ›; this app omits the unavailable Add to row.
+- 어디에: 예배 순서 목록(ServiceOrderList)
+- 열기: 항목 또는 구역 행을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 한 가지 항목에 대해 조치를 취하십시오.
+- PP: PP 재생목록 항목 오른쪽 클릭: 곡(5 해킹 비디오 3:35, Windows),
+  헤더(재생목록 템플릿 비디오 1:33; 첫 번째 재생목록 비디오 4:43), 자리
+  표시자(1:39), 스트림
+  항목(https://support.renewedvision.com/hc/en-us/articles/55789101197587). 모두
+  시작 항목 숨기기 | ›에 추가; 이 앱에는 사용할 수 없는 추가 행이 생략되어
+  있습니다.
 
-| Group  | Row                                    | Does                                                                                                                                                              | Status |
-| ------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1      | 항목 숨기기                            | PP Hide Item.                                                                                                                                                     | Off    |
-| song   | 출력 대상 ›                            | PP Destination.                                                                                                                                                   | Off    |
-| song   | 곡 편집                                | Opens the song in the inline 곡 편집 editor (05; PP Reflow). Replaces 준비에서 열기 on song items.                                                                | Moved  |
-| other  | 준비에서 열기                          | Items that are not songs, 진행 only (ours).                                                                                                                       | Now    |
-| header | 색 바꾸기                              | 구역 rows only (PP Change Color on a header).                                                                                                                     | Off    |
-| 3      | 복사 (Ctrl C), 붙여넣기 (Ctrl V)       | PP clipboard rows; the Windows build shows the keys at the right.                                                                                                 | Now    |
-| 3      | 복제 (Ctrl D)                          | Copies the item, or the whole 구역 with its items for a 구역 row, as one undo step (see "복제 by kind"). Ctrl D does the same in 준비 with the focus on the list. | Now    |
-| 3      | 위로 옮기기, 아래로 옮기기             | In 준비 only, moves selected item rows one position with Alt ↑ or Alt ↓, as one undo step. Section rows move by drag only.                                        | Now    |
-| 3      | 이름 바꾸기                            | 구역 rows (PP Rename on headers). A song, 성경, or 미디어 item has no name of its own (it shows its source's name), so its row stays disabled as Later.           | Now    |
-| 3      | 삭제                                   | Removes the item from the service. No icon, as in PP.                                                                                                             | Now    |
-| song   | 라이브러리에서 보기                    | Selects the song in the 라이브러리 (PP Show in Library).                                                                                                          | New    |
-| song   | 묶음으로 내보내기…, 이미지로 내보내기… | PP Export as Bundle, Export as Images.                                                                                                                            | Off    |
+| 그룹 | 행                                     | 동작                                                                                                                                                                 | 상태   |
+| ---- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 항목 숨기기                            | PP 숨기기 항목.                                                                                                                                                      | 끄기   |
+| 곡   | 출력 대상 ›                            | PP 목적지.                                                                                                                                                           | 끄기   |
+| 곡   | 곡 편집                                | 인라인 곡 편집 편집기(05; PP Reflow)에서 곡을 엽니다. 곡 항목의 준비에서 열기를 대체합니다.                                                                          | 이동됨 |
+| 다른 | 준비에서 열기                          | 곡이 아닌 항목은 진행(당사)만 해당됩니다.                                                                                                                            | 지금   |
+| 헤더 | 색 바꾸기                              | 구역 행만 해당(헤더의 PP 변경 색상).                                                                                                                                 | 끄기   |
+| 3    | 복사(Ctrl C), 붙여넣기(Ctrl V)         | PP 클립보드 행; Windows 빌드는 오른쪽에 키를 표시합니다.                                                                                                             | 지금   |
+| 3    | 복제 (Ctrl D)                          | 항목 또는 구역 행의 항목과 함께 전체 구역을 하나의 실행 취소 단계로 복사합니다("복제 종류별" 참조). Ctrl D는 목록에 초점을 맞춰 준비에서도 동일한 작업을 수행합니다. | 지금   |
+| 3    | 위로 옮기기, 아래로 옮기기             | 준비에서만 하나의 실행 취소 단계로 Alt ↑ 또는 Alt ↓를 사용하여 선택한 항목 행을 한 위치 이동합니다. 구역 행은 드래그로만 이동됩니다.                                 | 지금   |
+| 3    | 이름 바꾸기                            | 구역 행(헤더의 PP 이름 바꾸기) 곡, 성경 또는 미디어 항목에는 자체 이름이 없으므로(소스 이름 표시) 해당 행은 나중에 비활성화된 상태로 유지됩니다.                     | 지금   |
+| 3    | 삭제                                   | 예배에서 항목을 제거합니다. PP와 마찬가지로 아이콘이 없습니다.                                                                                                       | 지금   |
+| 곡   | 라이브러리에서 보기                    | 라이브러리(라이브러리의 PP에서 보기)에서 곡을 선택합니다.                                                                                                            | 새로운 |
+| 곡   | 묶음으로 내보내기…, 이미지로 내보내기… | 번들로 PP 내보내기, 이미지로 내보내기.                                                                                                                               | 끄기   |
 
-- Groups: 숨기기 | 라이브러리에 저장… and 라이브러리에서 다시 불러오기 | 곡
-  편집… | 출력 대상 | clipboard and 삭제 | 라이브러리와 내보내기.
+- 그룹: 숨기기 | 라이브러리에 저장… 및 라이브러리에서 다시 불러오기 | 곡 편집...
+  | 출력 대상 | 클립보드와 삭제 | 라이브러리와 내보내기.
 
-The 예배 순서 item menu's 복사 and 붙여넣기 rows run the same item clipboard
-commands as Ctrl C/V and 편집. A selected row copies the whole selection; an
-unselected clicked row copies itself. Paste uses the clicked row as its anchor.
-An empty item clipboard, read-only destination or full destination disables
-붙여넣기 with its reason. Text fields keep their native clipboard commands.
+예배 순서 항목 메뉴의 복사 및 붙여넣기 행은 Ctrl C/V 및 편집과 동일한 항목
+클립보드 명령을 실행합니다. 선택한 행은 전체 선택 항목을 복사합니다. 선택되지
+않은 클릭된 행은 자체적으로 복사됩니다. 붙여넣기는 클릭한 행을 앵커로
+사용합니다. 빈 항목 클립보드, 읽기 전용 대상 또는 전체 대상은 해당 이유로
+붙여넣기를 비활성화합니다. 텍스트 필드는 기본 클립보드 명령을 유지합니다.
 
 ### 예배 순서 고르기
 
-- Where: 예배 순서 header (ServiceOrderHeader)
-- Opens: Click the service name.
-- Purpose: Open another service; start a new one.
-- PP: PP playlist sidebar and LIBRARY + menu
-  (https://support.renewedvision.com/hc/en-us/articles/40377194830995;
+- 여기서: 예배 순서 헤더(ServiceOrderHeader)
+- 열기: 예배 이름을 클릭합니다.
+- 목적: 다른 예배를 엽니다. 새로운 것을 시작하세요.
+- PP: PP 재생목록 사이드바 및 LIBRARY +
+  메뉴(https://support.renewedvision.com/hc/en-us/articles/40377194830995;
   https://support.renewedvision.com/hc/en-us/articles/4408670102419).
 
-| Group | Row                                                 | Does                                                                                      | Status |
-| ----- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------ |
-| list  | 검색 and the services by name                       | As today.                                                                                 | Now    |
-| cmd   | 새 예배…                                            | Opens the 새 예배 dialog (it already offers 템플릿).                                      | Now    |
-| cmd   | 다른 예배에서 가져오기, 지금 예배를 템플릿으로 저장 | Moved: to 파일 > 가져오기 > 다른 예배… and to the service right-click (템플릿으로 저장…). | Moved  |
+| 그룹 | 행                                                  | 동작                                                                                                        | 상태   |
+| ---- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------ |
+| 목록 | 검색 및 이름별 예배                                 | 오늘처럼.                                                                                                   | 지금   |
+| cmd  | 새 예배…                                            | 새 예배 대화 상자를 엽니다(이미 템플릿을 제공함).                                                           | 지금   |
+| cmd  | 다른 예배에서 가져오기, 지금 예배를 템플릿으로 저장 | 이동됨: 파일 > 가져오기 > 다른 예배…로 이동하고 예배에서 마우스 오른쪽 버튼을 클릭합니다(템플릿으로 저장…). | 이동됨 |
 
 ### 예배 오른쪽 클릭
 
-- Where: 예배 순서 고르기 list
-- Opens: Right-click on a service row.
-- Purpose: Act on this one service.
-- PP: PP playlist right-click
-  (https://support.renewedvision.com/hc/en-us/articles/40377194830995).
+- 어디에: 예배 순서 고르기 목록
+- 열기: 예배 행을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 한 예배에 대해 조치를 취합니다.
+- PP: PP 재생목록을 마우스 오른쪽 버튼으로
+  클릭합니다(https://support.renewedvision.com/hc/en-us/articles/40377194830995).
 
-| Group | Row              | Does                                                   | Status |
-| ----- | ---------------- | ------------------------------------------------------ | ------ |
-| 1     | 이름 바꾸기      | Rename mode.                                           | New    |
-| 1     | 템플릿으로 저장… | Saves it as a 템플릿.                                  | Moved  |
-| 2     | 내보내기, 인쇄   | PP Export, Print.                                      | Off    |
-| 3     | 복제             | PP Duplicate. A new service file (see "복제 by kind"). | Now    |
-| 3     | 삭제             | Deletes the service (not the open one).                | Now    |
+| 그룹 | 행               | 동작                                               | 상태   |
+| ---- | ---------------- | -------------------------------------------------- | ------ |
+| 1    | 이름 바꾸기      | 이름 바꾸기 모드.                                  | 새로운 |
+| 1    | 템플릿으로 저장… | 템플릿으로 저장합니다.                             | 이동됨 |
+| 2    | 내보내기, 인쇄   | PP수출,인쇄.                                       | 끄기   |
+| 3    | 복제             | PP 중복. 새로운 예배 순서 파일("복제 종류별" 참조) | 지금   |
+| 3    | 삭제             | 예배를 삭제합니다(열린 예배 아님).                 | 지금   |
 
-Song items also offer 라이브러리에 저장… and 라이브러리에서 다시 불러오기. The
-former opens the source song in the song editor with the item's slides, its
-title slides left out (05); the latter asks to replace only this item's slides
-and captures the service and song revisions. 곡 편집… opens the item deck in the
-existing editor.
+곡 항목에는 라이브러리에 저장… 및 라이브러리에서 다시 불러오기도 제공됩니다.
+전자는 항목의 슬라이드, 제목 슬라이드가 생략된(05) 곡 편집기에서 소스 곡을
+엽니다. 후자는 이 항목의 슬라이드만 교체하도록 요청하고 예배 및 곡 개정판을
+캡처합니다. 곡 편집… 기존 편집기에서 항목 덱을 엽니다.
 
 ### 라이브러리 곡 오른쪽 클릭
 
-- Where: 준비 > 라이브러리 (LibraryPanel)
-- Opens: Right-click on a song row.
-- Purpose: Act on this one song.
-- PP: PP presentation right-click
-  (https://support.renewedvision.com/hc/en-us/articles/360041344234).
+- 여기서: 준비 > 라이브러리 (LibraryPanel)
+- 열기: 곡 행을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 곡 한 곡을 연주해 봅니다.
+- PP: PP 프레젠테이션을 마우스 오른쪽 버튼으로
+  클릭합니다(https://support.renewedvision.com/hc/en-us/articles/360041344234).
 
-| Group | Row                                                                       | Does                                                                                                                                                                                                                    | Status |
-| ----- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1     | 예배 순서에 추가                                                          | Adds the song immediately after the 예배 순서 row chosen last (a library song opened since keeps it), or at the end with none; disabled with its reason when no service is open or it is read-only.                     | Now    |
-| 2     | 출력 대상 ›                                                               | PP Destination.                                                                                                                                                                                                         | Off    |
-| 3     | 곡 편집                                                                   | Opens the song in the inline 곡 편집 editor (05; PP Reflow).                                                                                                                                                            | New    |
-| 4     | 복사, 붙여넣기                                                            | PP clipboard rows, with icons (Arrangements video 3:08).                                                                                                                                                                | Off    |
-| 4     | 복제                                                                      | Copies the song (see "복제 by kind"); Ctrl D with the focus on the list.                                                                                                                                                | Now    |
-| 4     | 이름 바꾸기                                                               | No icon, text aligned with the icon rows. Opens a 곡 이름 바꾸기 dialog with the title rule of the 곡 편집 title field (not empty, at most 200 characters, no other song has it); off for a song a newer version wrote. | Now    |
-| 4     | 삭제                                                                      | No icon, as in PP. Deletes immediately.                                                                                                                                                                                 | Now    |
-| 5     | 탐색기에서 보기 (now), 묶음으로 내보내기… (off), 이미지로 내보내기… (off) | PP Show in Finder, Export as Bundle, Export as Images. 탐색기에서 보기 names only the song id; main finds the file.                                                                                                     |        | Off |
+| 그룹 | 행                                                                        | 동작                                                                                                                                                                                                                 | 상태   |
+| ---- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 예배 순서에 추가                                                          | 마지막으로 선택한 예배 순서 행 바로 뒤에 곡을 추가하거나(보관한 이후 열린 라이브러리 곡), 곡이 없는 끝에 곡을 추가합니다. 열려 있는 예배가 없거나 읽기 전용인 경우 해당 이유로 비활성화됩니다.                       | 지금   |
+| 2    | 출력 대상 ›                                                               | PP 목적지.                                                                                                                                                                                                           | 끄기   |
+| 3    | 곡 편집                                                                   | 인라인 곡 편집 편집기(05; PP Reflow)에서 곡을 엽니다.                                                                                                                                                                | 새로운 |
+| 4    | 복사, 붙여넣기                                                            | 아이콘이 있는 PP 클립보드 행(구성 비디오 3:08)                                                                                                                                                                       | 끄기   |
+| 4    | 복제                                                                      | 곡을 복사합니다("복제 종류별" 참조). 목록에 초점을 맞춘 Ctrl D입니다.                                                                                                                                                | 지금   |
+| 4    | 이름 바꾸기                                                               | 아이콘이 없으며 텍스트가 아이콘 행에 맞춰 정렬됩니다. 곡 편집 제목 필드의 제목 규칙을 사용하여 곡 이름 바꾸기 대화 상자를 엽니다(비어 있지 않고 최대 200 문자, 다른 곡에는 없음). 최신 버전이 쓴 곡을 들으러 가세요. | 지금   |
+| 4    | 삭제                                                                      | PP와 마찬가지로 아이콘이 없습니다. 즉시 삭제합니다.                                                                                                                                                                  | 지금   |
+| 5    | 탐색기에서 보기(현재), 묶음으로 내보내기…(꺼짐), 이미지로 내보내기…(꺼짐) | Finder에 PP 표시, 번들로 내보내기, 이미지로 내보내기. 탐색기에서 보기는 곡 ID만 지정합니다. main이 파일을 찾습니다.                                                                                                  |        | 끄기 |
 
-### 이름표 팝오버
+### 이름표 팝업
 
-- Where: 준비 editor (LabelMenu)
-- Opens: Click a slide’s label chip or Ctrl G.
-- Purpose: Pick the 이름표 of a slide or open the shared catalog manager.
-- PP: PP slide Group submenu (Arrangements video 0:55 and 1:07): Edit… | Ungroup
-  | groups with color swatches | Settings. Colors are set in Settings > Groups,
-  not in the menu.
+- 어디에: 준비 편집기(LabelMenu)
+- 열기: 슬라이드의 이름표 칩 또는 Ctrl G를 클릭합니다.
+- 목적: 슬라이드의 이름표를 선택하거나 공유 카탈로그 관리자를 엽니다.
+- PP: PP 슬라이드 그룹 하위 메뉴(구성 비디오 0:55 및 1:07): 편집… | 그룹 해제 |
+  색상 견본이 있는 그룹 | 설정. 색상은 메뉴가 아닌 설정 > 그룹에서 설정됩니다.
 
-| Group | Row          | Does                                                                                   | Status |
-| ----- | ------------ | -------------------------------------------------------------------------------------- | ------ |
-| 1     | 이름표 없음  | Removes the 이름표 (PP Ungroup).                                                       | Now    |
-| 2     | <이름표>     | Every 이름표 with its color swatch; ✓ in the left padding on the current one.          | Now    |
-| 3     | 이름 적기…   | Types a free label for this slide.                                                     | Now    |
-| 3     | 이름표 관리… | Opens the shared catalog dialog with editable names, palettes, deletion, and creation. | Now    |
+| 그룹 | 행           | 동작                                                                              | 상태 |
+| ---- | ------------ | --------------------------------------------------------------------------------- | ---- |
+| 1    | 이름표 없음  | 이름표(PP 그룹 해제)를 제거합니다.                                                | 지금 |
+| 2    | <이름표>     | 색상 견본이 포함된 모든 이름표; ✓ 현재 패딩의 왼쪽 패딩에 있습니다.               | 지금 |
+| 3    | 이름 적기…   | 이 슬라이드에 대한 직접 입력한 이름표를 입력합니다.                               | 지금 |
+| 3    | 이름표 관리… | 편집 가능한 이름, 팔레트, 삭제 및 생성이 포함된 공유 카탈로그 대화 상자를 엽니다. | 지금 |
 
-- 이름 적기… opens an inline free-name field. It changes the slide’s label
-  without creating a shared catalog entry.
+- 이름 적기… 인라인 자유 이름 필드를 엽니다. 공유 카탈로그 항목을 생성하지 않고
+  슬라이드의 이름을 변경합니다.
 
 ### 이름표 관리
 
-- Where: 이름표 picker and 환경설정 > 이름표
-- Opens: 이름표 관리…, or the 이름표 page after 라이브러리.
-- Purpose: Manage the shared catalog through the same editor in a dialog or
-  page.
-- PP: Not seen in PP as a menu. PP edits groups in Settings > Groups (name,
-  color list, delete; Arrangements video 1:02). Rows follow the list-row rule
-  plus the color that PP keeps per group.
+- 여기서: 이름표 선택기 및 환경설정 > 이름표
+- 열림: 이름표 관리… 또는 라이브러리 이후의 이름표 페이지.
+- 목적: 대화 상자나 페이지에서 동일한 편집기를 통해 공유 카탈로그를 관리합니다.
+- PP: PP에는 메뉴로 표시되지 않습니다. PP는 설정 > 그룹(이름, 색상 목록, 삭제,
+  구성 비디오 1:02)에서 그룹을 편집합니다. 행은 목록-행 규칙과 PP가 그룹별로
+  유지하는 색상을 따릅니다.
 
-Each row has a focusable grip, an editable name, a small color button and 삭제.
-Only the grip drags; Alt Up/Down moves one row and preserves focus. Catalog
-order is saved immediately and is used by every label menu. The color button
-opens the menu-surface popover below it, left aligned, flipping above near the
-window bottom. It contains none and eight presets, a separator, a
-saturation/brightness area, a hue bar and a hex field with a sample. Colors
-store any `#RRGGBB` or `none`. Presets apply and close; dragging previews live
-and saves once on release. Arrows move 1%, Shift 10%. Hex applies on Enter or
-blur; Esc and outside clicks close without reverting applied changes (05). Names
-and colors save immediately. Renaming rewrites matching names in every song;
-deleting only removes the catalog definition and keeps song names. Keep scope
-tooltips on these controls. The palette's name is accessible without repeating
-it visibly beside the name field.
+각 행에는 초점을 맞출 수 있는 그립, 편집 가능한 이름, 작은 색상 버튼 및 삭제가
+있습니다. 그립만 끌립니다. Alt Up/Down은 한 행을 이동하고 포커스를 유지합니다.
+카탈로그 순서는 즉시 저장되며 모든 이름표 메뉴에서 사용됩니다. 색상 버튼을
+누르면 그 아래 메뉴 표면 팝업이 왼쪽 정렬되어 창 하단 근처에서 위로 뒤집힙니다.
+여기에는 8개의 사전 설정, 구분 기호, 채도/밝기 영역, 색조 막대 및 샘플이 포함된
+16진수 필드가 포함되어 있습니다. 색상은 `#RRGGBB` 또는 `none`를 저장합니다. 사전
+설정이 적용되고 닫힙니다. 미리보기를 실시간으로 드래그하고 출시 시 한 번
+저장합니다. 화살표는 1%, Shift 10%를 이동합니다. Hex는 Enter 또는 흐림에
+적용됩니다. Esc 및 외부 클릭은 적용된 변경 사항을 되돌리지 않고 닫힙니다(05).
+이름과 색상이 즉시 저장됩니다. 이름을 바꾸면 모든 곡에서 일치하는 이름이 다시
+작성됩니다. 삭제하면 카탈로그 정의만 제거되고 곡 이름은 유지됩니다. 이러한
+컨트롤에 범위 도구 설명을 유지합니다. 팔레트 이름은 이름 필드 옆에 눈에 띄게
+반복하지 않고도 액세스할 수 있습니다.
 
-새 이름표 at the footer's left adds a uniquely named row and selects its name
-for editing. It does not assign the label to a slide. 닫기 is the only footer
-completion action in the dialog. The preferences page shares the row controls,
-save and rename behavior, immediate deletion and 새 이름표 action. Its changes
-appear in open dialogs and song editors at once.
+바닥글 왼쪽의 새 이름표는 고유한 이름의 행을 추가하고 편집할 이름을 선택합니다.
+슬라이드에는 이름표를 할당하지 않습니다. 닫기는 대화 상자의 유일한 바닥글 완성
+작업입니다. 기본 설정 페이지는 행 컨트롤, 저장 및 이름 바꾸기 동작, 즉시 삭제 및
+새 이름표 작업을 공유합니다. 변경 사항은 열린 대화 상자와 곡 편집기에 동시에
+나타납니다.
 
-- No 복제: PP groups have no duplicate.
+- 복제 없음: PP 그룹에 중복이 없습니다.
 
 ### 미디어 오른쪽 클릭
 
-- Where: 미디어 view (MediaView)
-- Opens: Right-click on a media tile.
-- Purpose: Act on this one media file.
-- PP: PP media bin item right-click (Media Inspector video 0:25): Inspector…,
-  Transitions… | Behavior ›, Scaling ›, Alpha Type › | Playback, Loop, End
-  Behavior › | Next Cue › | Cut, Copy, Paste, Duplicate, Rename, Delete | Show
-  in Finder, Clean Up By ›.
+- 어디에: 미디어 보기(MediaView)
+- 열기: 미디어 타일을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 하나의 미디어 파일에 대해 작업을 수행합니다.
+- PP: PP 미디어 보관함 항목을 마우스 오른쪽 버튼으로 클릭합니다(Media Inspector
+  비디오 0:25): Inspector…, Transitions… | 동작 ›, 스케일링 ›, 알파 유형 › |
+  재생, 루프, 종료 동작 › | 다음 큐 › | 잘라내기, 복사, 붙여넣기, 복제, 이름
+  바꾸기, 삭제 | Finder에 표시, 정리 방법 ›.
 
-| Group | Row                      | Does                                                                                                                                                                                                                                                                               | Status |
-| ----- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 6     | 예배 순서에 추가         | Adds an image or video after the selected item, at the end of a selected section, or at the end with no selection, in the library/service group. Disabled with a reason when the file is missing. Audio is excluded because service media items do not use the audio output layer. | Now    |
-| 0     | 다시 연결…               | Only when the file is missing (ours).                                                                                                                                                                                                                                              | Now    |
-| 1     | 속성                     | Selects the media tile and shows its properties in place (PP Inspector).                                                                                                                                                                                                           | Now    |
-| 1     | 전환 효과…               | PP Transitions.                                                                                                                                                                                                                                                                    | Off    |
-| 2     | 동작 ›, 알파 ›           | PP Behavior, Alpha Type.                                                                                                                                                                                                                                                           | Off    |
-| 2     | 맞춤 ›                   | PP Scaling. Choices 채우기, 맞추기, 늘리기 with a check on the current one (default 채우기); writes `props.fit` like 미디어 속성 (one write). Off for a list a newer version wrote; not on audio.                                                                                  | Now    |
-| 3     | 재생 ›, 반복 ›           | PP Playback, Loop. 반복 waits for a separate loop property; 끝나면 › 반복 covers looping until then.                                                                                                                                                                               | Off    |
-| 3     | 끝나면 ›                 | PP End Behavior. Choices 반복, 정지 with a check on the current one (default 반복); writes `props.end` like 미디어 속성 (one write). Off for a list a newer version wrote and for an image ("이미지는 재생할 수 없습니다."); not on audio.                                         | Now    |
-| 4     | 다음 항목 ›              | PP Next Cue.                                                                                                                                                                                                                                                                       | Off    |
-| 5     | 잘라내기, 복사, 붙여넣기 | PP clipboard rows with icons.                                                                                                                                                                                                                                                      | Off    |
-| 5     | 복제                     | Copies the media entry (see "복제 by kind"); Ctrl D with the tile selected.                                                                                                                                                                                                        | Now    |
-| 5     | 이름 바꾸기              | No icon. Opens a 미디어 이름 바꾸기 dialog (the name must not be empty); the file keeps its name. Off for a list a newer version wrote.                                                                                                                                            | Now    |
-| 5     | 재생목록에서 빼기        | Only inside a playlist (ours), right before 삭제.                                                                                                                                                                                                                                  | Now    |
-| 5     | 삭제                     | Trash icon, as in PP. Deletes immediately without a notice.                                                                                                                                                                                                                        | Now    |
-| 6     | 탐색기에서 보기          | PP Show in Finder. Shows the file in the file manager when it is inside the media folders.                                                                                                                                                                                         | Now    |
-| 6     | 정리 기준 ›              | PP Clean Up By.                                                                                                                                                                                                                                                                    | Off    |
-| -     | 복사 멈추기              | While the file is being copied, the menu holds only this row (ours).                                                                                                                                                                                                               | Now    |
+| 그룹 | 행                       | 동작                                                                                                                                                                                                                                                   | 상태 |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| 6    | 예배 순서에 추가         | 라이브러리/예배 그룹에서 선택한 항목 뒤, 선택한 섹션 끝 또는 선택 항목이 없는 끝 부분에 이미지 또는 비디오를 추가합니다. 파일을 찾을 수 없는 이유로 비활성화되었습니다. 예배 미디어 항목은 오디오 출력 레이어를 사용하지 않으므로 오디오는 제외됩니다. | 지금 |
+| 0    | 다시 연결…               | 파일을 찾을 수 없는 경우에만(우리의 것)                                                                                                                                                                                                                | 지금 |
+| 1    | 속성                     | 미디어 타일을 선택하고 해당 속성을 제자리에 표시합니다(PP Inspector).                                                                                                                                                                                  | 지금 |
+| 1    | 전환 효과…               | PP 전환.                                                                                                                                                                                                                                               | 끄기 |
+| 2    | 동작 ›, 알파 ›           | PP 행동, 알파 유형.                                                                                                                                                                                                                                    | 끄기 |
+| 2    | 맞춤 ›                   | PP 스케일링. 현재 항목을 확인하여 채우기, 맞추기, 늘리기를 선택합니다(기본값 채우기). 미디어 속성처럼 `props.fit`를 씁니다(1회 쓰기). 최신 버전이 작성한 목록은 꺼져 있습니다. 오디오에는 없습니다.                                                    | 지금 |
+| 3    | 재생 ›, 반복 ›           | PP 재생, 루프. 반복는 별도의 루프 속성을 기다립니다. 끝나면 › 반복는 그때까지의 루핑을 다룹니다.                                                                                                                                                       | 끄기 |
+| 3    | 끝나면 ›                 | PP 종료 동작. 현재 항목을 확인하여 반복, 정지를 선택합니다(기본값 반복). 미디어 속성처럼 `props.end`를 씁니다(1회 쓰기). 최신 버전이 작성한 목록과 이미지("이미지는 재생할 수 없습니다.")의 경우 꺼짐; 오디오에는 없습니다.                            | 지금 |
+| 4    | 다음 항목 ›              | PP 다음 큐.                                                                                                                                                                                                                                            | 끄기 |
+| 5    | 잘라내기, 복사, 붙여넣기 | 아이콘이 있는 PP 클립보드 행입니다.                                                                                                                                                                                                                    | 끄기 |
+| 5    | 복제                     | 미디어 항목을 복사합니다("복제 종류별" 참조). 타일이 선택된 Ctrl D.                                                                                                                                                                                    | 지금 |
+| 5    | 이름 바꾸기              | 아이콘이 없습니다. 미디어 이름 바꾸기 대화 상자를 엽니다(이름은 비워둘 수 없습니다). 파일은 이름을 유지합니다. 최신 버전이 작성한 목록은 꺼져 있습니다.                                                                                                | 지금 |
+| 5    | 재생목록에서 빼기        | 삭제 바로 앞의 재생목록(우리 것) 내부에서만 가능합니다.                                                                                                                                                                                                | 지금 |
+| 5    | 삭제                     | PP와 마찬가지로 휴지통 아이콘입니다. 별도 통보 없이 즉시 삭제합니다.                                                                                                                                                                                   | 지금 |
+| 6    | 탐색기에서 보기          | Finder에 PP 표시. 파일이 미디어 폴더 안에 있을 때 파일 관리자에 표시됩니다.                                                                                                                                                                            | 지금 |
+| 6    | 정리 기준 ›              | PP 클린업 바이.                                                                                                                                                                                                                                        | 끄기 |
+| -    | 복사 멈추기              | 파일이 복사되는 동안 메뉴에는 이 행(우리 행)만 보관됩니다.                                                                                                                                                                                             | 지금 |
 
-- Audio files in a 오디오 playlist follow the PP audio item menu (same video
-  0:26): 탐색기에서 보기 (now), 재생 › (off), 효과음으로 지정 (off) | 속성 (now,
-  opens media properties), 이름 바꾸기 (now) | 삭제.
+- 오디오 재생목록의 오디오 파일은 PP 오디오 항목 메뉴를 따릅니다(동일한 비디오
+  0:26): 탐색기에서 보기(현재), 재생 ›(꺼짐), 효과음으로 지정(꺼짐) | 속성(현재,
+  미디어 속성 열기), 이름 바꾸기(현재) | 삭제.
 
 ### 재생목록 오른쪽 클릭
 
-- Where: 미디어 and 오디오 playlist list
-- Opens: Right-click a playlist row.
-- Purpose: Act on this one playlist.
-- PP: PP media playlist right-click (support article screenshot, 2026).
+- 어디에: 미디어 및 오디오 재생목록 목록
+- 열기: 재생목록 행을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 하나의 재생목록에 따라 행동합니다.
+- PP: PP 미디어 재생목록을 마우스 오른쪽 버튼으로 클릭합니다(지원 기사 스크린샷,
+  2026).
 
-| Group | Row         | Does                                                                                      | Status |
-| ----- | ----------- | ----------------------------------------------------------------------------------------- | ------ |
-| 1     | 통신에 사용 | PP Select for Communications.                                                             | Off    |
-| 2     | 이름 바꾸기 | Rename.                                                                                   | Now    |
-| 2     | 복제        | PP Duplicate. Copies the playlist (see "복제 by kind"); Ctrl D with the focus on its row. | Now    |
-| 2     | 삭제        | Delete.                                                                                   | Now    |
+| 그룹 | 행          | 동작                                                                                    | 상태 |
+| ---- | ----------- | --------------------------------------------------------------------------------------- | ---- |
+| 1    | 통신에 사용 | PP는 통신용으로 선택합니다.                                                             | 끄기 |
+| 2    | 이름 바꾸기 | 이름을 바꿉니다.                                                                        | 지금 |
+| 2    | 복제        | PP 중복. 재생목록을 복사합니다("복제 종류별" 참조). Ctrl D 행에 초점이 맞춰져 있습니다. | 지금 |
+| 2    | 삭제        | 삭제.                                                                                   | 지금 |
 
 ### 화면 추가 (+)
 
-- Where: 화면 설정 > 청중 or 무대 group header
-- Opens: Click +.
-- Purpose: Add one screen to this group.
-- PP: PP Screen Configuration + menu (support article).
+- 여기서: 화면 설정 > 청중 또는 무대 그룹 헤더
+- 열림: +를 클릭합니다.
+- 목적: 이 그룹에 하나의 화면을 추가합니다.
+- PP: PP 화면 구성 + 메뉴(지원 기사).
 
-| Group     | Row                   | Does                                                                              | Status |
-| --------- | --------------------- | --------------------------------------------------------------------------------- | ------ |
-| 모니터    | <모니터 N> (해상도)   | Arrangement thumbnail with this monitor in blue. Adds a full-screen output there. | Now    |
-| 창        | 새 창, 새 캡처 창     | Windowed output and capture window.                                               | Now    |
-| NDI       | 새 NDI ›              | PP NDI.                                                                           | Off    |
-| 자리 표시 | 새 자리 표시 ›        | PP Placeholder.                                                                   | Off    |
-| 2         | 묶음…, 가장자리 합성… | PP Grouped, Edge Blend (청중 only).                                               | Off    |
+| 그룹      | 행                    | 동작                                                                  | 상태 |
+| --------- | --------------------- | --------------------------------------------------------------------- | ---- |
+| 모니터    | <모니터 N> (해상도)   | 이 모니터가 파란색인 구성 썸네일. 거기에 전체 화면 출력을 추가합니다. | 지금 |
+| 창        | 새 창, 새 캡처 창     | 창으로 표시된 출력 및 캡처 창.                                        | 지금 |
+| NDI       | 새 NDI ›              | PP NDI.                                                               | 끄기 |
+| 자리 표시 | 새 자리 표시 ›        | PP 자리표시자.                                                        | 끄기 |
+| 2         | 묶음…, 가장자리 합성… | PP 그룹화, Edge Blend(청중에만 해당)                                  | 끄기 |
 
 ### 화면 오른쪽 클릭
 
-- Where: 화면 설정 screen list
-- Opens: Right-click a screen.
-- Purpose: Act on this one screen.
-- PP: PP screen right-click (support article, 2026).
+- 어디에: 화면 설정 화면 목록
+- 열기: 화면을 마우스 오른쪽 버튼으로 클릭합니다.
+- 목적: 이 한 화면에서 실행합니다.
+- PP: PP 화면을 마우스 오른쪽 버튼으로 클릭합니다(지원 문서, 2026).
 
-| Group | Row               | Does                                                                                                                             | Status |
-| ----- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1     | 이름 바꾸기       |                                                                                                                                  | Now    |
-| 1     | 삭제              | Disabled when it is the only screen of its kind, with the reason "마지막 청중 화면은 삭제할 수 없습니다." (방송, 무대 likewise). | Now    |
-| 1     | 사용 안 함 / 사용 | Turns this screen's output off or on (the same switch as the per-screen check in 출력 today).                                    | New    |
+| 그룹 | 행                | 동작                                                                                                                       | 상태   |
+| ---- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 이름 바꾸기       |                                                                                                                            | 지금   |
+| 1    | 삭제              | 해당 종류의 유일한 화면인 경우 "마지막 청중 화면은 삭제할 수 없습니다"라는 이유로 비활성화됩니다. (방송, 무대도 마찬가지). | 지금   |
+| 1    | 사용 안 함 / 사용 | 이 화면의 출력을 끄거나 켭니다(현재 출력의 화면별 확인과 동일한 스위치).                                                   | 새로운 |
 
 ### 파일
 
-- Where: Menu bar
-- Opens: Click 파일.
-- Purpose: Make, bring in, and save out files.
-- PP: PP File menu (support article, 2026).
+- 어디에: 메뉴 막대
+- 열기: 파일를 클릭합니다.
+- 목적: 파일을 만들고, 가져오고, 저장합니다.
+- PP: PP 파일 메뉴(지원 문서, 2026).
 
-| Group | Row                     | Does                                                                                                                                                                                                                      | Status                                |
-| ----- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1     | 새 곡 (Ctrl N)          | PP New Presentation. Opens 준비 and makes a song, the same as the 라이브러리 header's plus (05). Off while the window has no app connection.                                                                              | Now                                   |
-| 1     | 새 예배                 |                                                                                                                                                                                                                           | Now                                   |
-| 1     | 예배 열기… (Ctrl O)     | Opens the same service picker as the 예배 순서 heading (04), from any control workspace. Opening a different service uses the live-output confirmation (04), then stops the live item and returns all outputs to standby. | Now                                   |
-| 1     | 새 라이브러리           |                                                                                                                                                                                                                           | Off                                   |
-| 1     | 가져오기 ›              | 텍스트 파일… (Ctrl Shift I), 라이브러리… (off), 미디어…, 클립보드 텍스트…, 다른 예배…                                                                                                                                     | MultiTracks… (off), SongSelect… (off) | PowerPoint를 슬라이드로…, PowerPoint를 이미지로…, 개체와 글자로… (off). | Now |
-| 2     | 내보내기 ›              |                                                                                                                                                                                                                           | Off                                   |
-| 2     | 예배를 템플릿으로 저장… | Was 지금 예배를 템플릿으로 저장.                                                                                                                                                                                          | Moved                                 |
-| 3     | 인쇄…                   |                                                                                                                                                                                                                           | Off                                   |
+| 그룹 | 행                      | 동작                                                                                                                                                                                          | 상태                                    |
+| ---- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1    | 새 곡 (Ctrl N)          | PP 새로운 프레젠테이션. 준비를 열고 라이브러리 헤더의 플러스(05)와 동일한 곡을 만듭니다. 창이 앱에 연결되지 않은 동안 꺼집니다.                                                               | 지금                                    |
+| 1    | 새 예배                 |                                                                                                                                                                                               | 지금                                    |
+| 1    | 예배 열기… (Ctrl O)     | 모든 제어 작업 영역에서 예배 순서 제목(04)과 동일한 예배 선택기를 엽니다. 다른 예배를 열려면 라이브 출력 확인(04)을 사용한 다음 출력 중인 항목을 중지하고 모든 출력을 대기 상태로 되돌립니다. | 지금                                    |
+| 1    | 새 라이브러리           |                                                                                                                                                                                               | 끄기                                    |
+| 1    | 가져오기 ›              | 텍스트 파일… (Ctrl Shift I), 라이브러리… (꺼짐), 미디어…, 클립보드 텍스트…, 다른 예배…                                                                                                        | MultiTracks… (꺼짐), SongSelect… (꺼짐) | PowerPoint를 슬라이드로…, PowerPoint를 이미지로…, 개체와 글자로… (꺼짐). | 지금 |
+| 2    | 내보내기 ›              |                                                                                                                                                                                               | 끄기                                    |
+| 2    | 예배를 템플릿으로 저장… | 지금 예배를 템플릿으로 저장였습니다.                                                                                                                                                          | 이동됨                                  |
+| 3    | 인쇄…                   |                                                                                                                                                                                               | 끄기                                    |
 
-- No icons in menu bar menus (PP has none).
+- 메뉴 막대 메뉴에 아이콘이 없습니다(PP에는 없음).
 
 ### 보기
 
-- Where: Menu bar
-- Opens: Click 보기.
-- Purpose: Switch workspace and open tools.
-- PP: PP View menu (support article, 2026).
+- 어디에: 메뉴 막대
+- 열기: 보기를 클릭합니다.
+- 목적: 작업 공간을 전환하고 도구를 엽니다.
+- PP: PP 보기 메뉴(지원 기사, 2026).
 
-| Group | Row                                                              | Does                                                                                                                                                | Status |
-| ----- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1     | 진행 (Ctrl S), 슬라이드 편집기 (off), 준비 (Ctrl R), 성경 (off)  | Ctrl E keeps opening 준비 until a slide editor exists.                                                                                              | Now    |
-| 3     | 슬라이드 보기 ›                                                  |                                                                                                                                                     | Off    |
-| 4     | 오디오, 무대, 타이머, 메시지, 그래픽, 매크로                     | Opens its owning tool tab, including the per-item 메시지 and 그래픽 controls (04).                                                                  | New    |
-| 5     | 타임코드 (off), 미디어 (Ctrl Shift V), 캘린더 (off), 동작 팔레트 | 미디어 toggles the shared bottom bin.                                                                                                               | Now    |
-| 6     | 미리보기 ›                                                       |                                                                                                                                                     | Off    |
-| 7     | 전체 화면                                                        | A check row for the control window (PP View > Full Screen): puts it in or out of full screen and shows the state. No key, since spec 10 names none. | Now    |
-| -     | 화면 설정                                                        | The workspace is now 테마 (layers icon). Screen settings move to a separate window under 출력.                                                      | Moved  |
+| 그룹 | 행                                                              | 동작                                                                                                                                   | 상태   |
+| ---- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1    | 진행(Ctrl S), 슬라이드 편집기(꺼짐), 준비(Ctrl R), 성경(꺼짐)   | Ctrl E는 슬라이드 편집기가 존재할 때까지 준비를 계속 엽니다.                                                                           | 지금   |
+| 3    | 슬라이드 보기 ›                                                 |                                                                                                                                        | 끄기   |
+| 4    | 오디오, 무대, 타이머, 메시지, 그래픽, 매크로                    | 항목별 메시지 및 그래픽 컨트롤(04)을 포함하여 소유 도구 탭을 엽니다.                                                                   | 새로운 |
+| 5    | 타임코드(꺼짐), 미디어(Ctrl Shift V), 캘린더(꺼짐), 동작 팔레트 | 미디어는 공유 하단 상자를 전환합니다.                                                                                                  | 지금   |
+| 6    | 미리보기 ›                                                      |                                                                                                                                        | 끄기   |
+| 7    | 전체 화면                                                       | 조작 창에 대한 확인 행(PP 보기 > 전체 화면): 전체 화면에 들어가거나 나오며 상태를 표시합니다. 사양 10 이름이 없음이므로 키가 없습니다. | 지금   |
+| -    | 화면 설정                                                       | 작업 공간은 이제 테마(레이어 아이콘)입니다. 화면 설정은 출력 아래의 별도 창으로 이동합니다.                                            | 이동됨 |
 
 ### 출력
 
-- Where: Menu bar
-- Opens: Click 출력.
-- Purpose: Turn outputs on or off and change what they show.
-- PP: PP Screens menu (support article, 2026).
-- Groups follow the app's three screen roles, with 화면 설정… last.
+- 어디에: 메뉴 막대
+- 열기: 출력을 클릭합니다.
+- 목적: 출력을 켜거나 끄고 표시 내용을 변경합니다.
+- PP: PP 화면 메뉴(지원 기사, 2026).
+- 그룹은 마지막으로 화면 설정…를 사용하여 앱의 세 가지 화면 역할을 따릅니다.
 
-| Group     | Row                                     | Does                                                                               | Status |
-| --------- | --------------------------------------- | ---------------------------------------------------------------------------------- | ------ |
-| 청중 화면 | 출력 끄기 / 출력 켜기, 대기 화면        |                                                                                    | New    |
-| 무대 화면 | 출력 끄기 / 출력 켜기                   |                                                                                    | New    |
-| 방송 화면 | 출력 끄기 / 출력 켜기, 방송 설정… (off) | Same output command as the other screen groups.                                    | Now    |
-| -         | <화면> 문제 보기                        | Only while a warning holds, before the final settings row.                         | Now    |
-| 2         | 화면 설정…                              | Opens or focuses the single 화면 설정 window. Last, after a separator. Ctrl Alt 1. | Moved  |
-| -         | Per-screen checks                       | Moved to 화면 설정 (사용 안 함).                                                   | Moved  |
+| 그룹      | 행                                       | 동작                                                                                        | 상태   |
+| --------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
+| 청중 화면 | 출력 끄기 / 출력 켜기, 대기 화면         |                                                                                             | 새로운 |
+| 무대 화면 | 출력 끄기 / 출력 켜기                    |                                                                                             | 새로운 |
+| 방송 화면 | 출력 끄기 / 출력 켜기, 방송 설정… (꺼짐) | 다른 화면 그룹과 동일한 출력 명령입니다.                                                    | 지금   |
+| -         | <화면> 문제 보기                         | 경고가 유지되는 동안에만, 최종 설정 행 이전에.                                              | 지금   |
+| 2         | 화면 설정…                               | 단일 화면 설정 창을 열거나 포커스를 둡니다. 마지막으로 구분 기호 뒤에 있습니다. Ctrl Alt 1. | 이동됨 |
+| -         | 화면별 확인                              | 화면 설정(사용 안 함)로 이동했습니다.                                                       | 이동됨 |
 
 ### 플러그인
 
-- Where: Menu bar, between 출력 and 창
+- 위치: 메뉴 모음, 출력과 창 사이
 
-| Group | Row              | Status | Notes                                                                                                                           |
-| ----- | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | `<plugin name>…` | Now    | One row per enabled plugin, sorted by name. Opens its 조작 창. Starting and problem states disable the row and show the reason. |
-| 2     | 플러그인 관리…   | Now    | Opens 환경설정 > 플러그인.                                                                                                      |
+| 그룹 | 행               | 상태 | 메모                                                                                                                                   |
+| ---- | ---------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `<plugin name>…` | 지금 | 활성화된 플러그인당 행이 하나씩 있으며 이름별로 정렬됩니다. 조작 창을 엽니다. 시작 및 문제 상태는 행을 비활성화하고 이유를 표시합니다. |
+| 2    | 플러그인 관리…   | 지금 | 환경설정 > 플러그인를 엽니다.                                                                                                          |
 
-See [15-plugins.md](15-plugins.md) for plugin controls and states.
+플러그인 컨트롤과 상태는 [15-plugins.md](15-plugins.md)를 참조합니다.
 
 ### 편집
 
-- Where: Menu bar
-- Opens: Click 편집.
-- Purpose: Undo and redo, text editing, and duplicating or deleting the
-  selection.
-- PP: PP Edit menu on Windows. The rows and Windows keys are the "Edit Menu"
-  table of S1; Key Mappings is "Edit>Key Mappings on Windows" (S2). Neither
-  source shows separators or the position of Key Mappings, so the groups are
-  ours (Not seen in PP). S1's four rows marked N/A on Windows (Show Spelling and
-  Grammar, Check Spelling, Special Characters and Emojis, Start Dictation) are
-  left out.
-- Every row shows its key (`shortcutText`), so a key the operator changed in
-  환경설정 shows here.
-- The menu acts on what had keyboard focus when it opened (see "Which thing a
-  row acts on").
+- 어디에: 메뉴 막대
+- 열기: 편집을 클릭합니다.
+- 목적: 실행 취소 및 다시 실행, 텍스트 편집, 선택 항목 복제 또는 삭제.
+- PP: Windows의 PP 편집 메뉴. 행과 Windows 키는 S1의 "메뉴 편집" 테이블입니다.
+  키 매핑은 "편집>Windows의 키 매핑"(S2)입니다. 두 소스 모두 구분 기호나 키 매핑
+  위치를 표시하지 않으므로 그룹은 우리 그룹입니다(PP에는 표시되지 않음).
+  Windows에서 N/A로 표시된 S1의 4개 행(맞춤법 및 문법 표시, 맞춤법 검사, 특수
+  문자 및 이모티콘, 받아쓰기 시작)은 생략됩니다.
+- 모든 행에는 해당 키(`shortcutText`)가 표시되므로 환경설정에서 운영자가 변경된
+  키가 여기에 표시됩니다.
+- 메뉴는 열렸을 때 키보드 포커스가 있었던 항목에 따라 작동합니다("행이 작동하는
+  항목" 참조).
 
-| Group | Row                      | Does                                                                                                                                                                                                                                                              | Command                     | Status |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------ |
-| 1     | 실행 취소 (Ctrl Z)       | PP Undo.                                                                                                                                                                                                                                                          | `edit.undo`                 | New    |
-| 1     | 다시 실행 (Ctrl Y)       | PP Redo. Ctrl Shift Z also works (10).                                                                                                                                                                                                                            | `edit.redo`                 | New    |
-| 2     | 잘라내기 (Ctrl X)        | PP Cut. Acts on the text field that had focus.                                                                                                                                                                                                                    | (fixed)                     | New    |
-| 2     | 복사 (Ctrl C)            | PP Copy. Acts on the text field that had focus.                                                                                                                                                                                                                   | (fixed)                     | New    |
-| 2     | 텍스트 스타일 복사       | PP Copy Text Style, Ctrl Alt C. Lyrics are plain lines, so there is no style (10).                                                                                                                                                                                | None                        | Off    |
-| 2     | 붙여넣기 (Ctrl V)        | PP Paste. Acts on the text field that had focus.                                                                                                                                                                                                                  | (fixed)                     | New    |
-| 2     | 텍스트 스타일 붙여넣기   | PP Paste Text Style, Alt Shift V.                                                                                                                                                                                                                                 | None                        | Off    |
-| 2     | 스타일 맞춰 붙여넣기     | PP Paste and Match Style, Alt V. Pasting into the song editor is always plain text (10).                                                                                                                                                                          | None                        | Off    |
-| 3     | 복제 (Ctrl D)            | PP Duplicate. Runs the same handler as the 복제 row of the focused list (see "복제 by kind"); otherwise disabled with "여기서는 쓸 수 없습니다.". The key shows on the row while it is disabled. Where the list's own row is disabled, this row shows its reason. | `edit.duplicate`            | Now    |
-| 3     | 삭제 (Delete)            | PP Delete. Runs the selected thing's delete immediately, with no confirmation or notice.                                                                                                                                                                          | `edit.delete`               | New    |
-| 3     | 모두 선택 (Ctrl A)       | PP Select All. Acts on the text field that had focus.                                                                                                                                                                                                             | (fixed)                     | New    |
-| 3     | 선택 해제 (Ctrl Shift D) | PP Deselect. Esc clears a selection here (10).                                                                                                                                                                                                                    | None                        | Off    |
-| 4     | 찾기 (Ctrl F)            | PP Search. Focuses the toolbar 검색.                                                                                                                                                                                                                              | `search.focus`              | Now    |
-| 5     | 단축키…                  | PP Key Mappings (S2). Opens 환경설정 at the 단축키 page, or shows that page in the window that is already open.                                                                                                                                                   | `app.preferences.shortcuts` | Now    |
+| 그룹 | 행                       | 동작                                                                                                                                                                                                                                           | 명령                        | 상태   |
+| ---- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------ |
+| 1    | 실행 취소 (Ctrl Z)       | PP 실행 취소.                                                                                                                                                                                                                                  | `edit.undo`                 | 새로운 |
+| 1    | 다시 실행 (Ctrl Y)       | PP 다시 실행. Ctrl Shift Z도 작동합니다(10).                                                                                                                                                                                                   | `edit.redo`                 | 새로운 |
+| 2    | 잘라내기 (Ctrl X)        | PP컷. 포커스가 있는 텍스트 필드에 대해 작업합니다.                                                                                                                                                                                             | (고정)                      | 새로운 |
+| 2    | 복사 (Ctrl C)            | PP복사. 포커스가 있는 텍스트 필드에 대해 작업합니다.                                                                                                                                                                                           | (고정)                      | 새로운 |
+| 2    | 텍스트 스타일 복사       | PP 복사 텍스트 스타일, Ctrl Alt C. 가사가 일반 행이므로 스타일이 없습니다(10).                                                                                                                                                                 | 없음                        | 끄기   |
+| 2    | 붙여넣기 (Ctrl V)        | PP 페이스트. 포커스가 있는 텍스트 필드에 대해 작업합니다.                                                                                                                                                                                      | (고정)                      | 새로운 |
+| 2    | 텍스트 스타일 붙여넣기   | PP 붙여넣기 텍스트 스타일, Alt Shift V.                                                                                                                                                                                                        | 없음                        | 끄기   |
+| 2    | 스타일 맞춰 붙여넣기     | PP 붙여넣기 및 일치 스타일, Alt V. 곡 편집기에 붙여넣는 것은 항상 일반 텍스트입니다(10).                                                                                                                                                       | 없음                        | 끄기   |
+| 3    | 복제 (Ctrl D)            | PP 중복. 포커스 목록의 복제 행과 동일한 핸들러를 실행합니다("종류별 복제" 참조). 그렇지 않으면 "여기서는 쓸 수 없습니다."로 비활성화됩니다. 키는 비활성화된 동안 행에 표시됩니다. 목록 자체 행이 비활성화된 경우 이 행에 그 이유가 표시됩니다. | `edit.duplicate`            | 지금   |
+| 3    | 삭제 (삭제)              | PP 삭제. 확인이나 알림 없이 선택한 항목의 삭제를 즉시 실행합니다.                                                                                                                                                                              | `edit.delete`               | 새로운 |
+| 3    | 모두 선택 (Ctrl A)       | PP 모두 선택. 포커스가 있는 텍스트 필드에 대해 작업합니다.                                                                                                                                                                                     | (고정)                      | 새로운 |
+| 3    | 선택 해제 (Ctrl Shift D) | PP 선택 취소. Esc는 여기에서 선택 항목을 지웁니다(10).                                                                                                                                                                                         | 없음                        | 끄기   |
+| 4    | 찾기 (Ctrl F)            | PP 검색. 도구 모음 검색에 포커스를 둡니다.                                                                                                                                                                                                     | `search.focus`              | 지금   |
+| 5    | 단축키…                  | PP 키 매핑(S2). 단축키 페이지에서 환경설정을 열거나 이미 열려 있는 창에 해당 페이지를 표시합니다.                                                                                                                                              | `app.preferences.shortcuts` | 지금   |
 
-Which thing a row acts on:
+행이 어떤 역할을 하는지:
 
-- 실행 취소 and 다시 실행 act on the same thing as their keys do (10, "Focus
-  precedence"): in a text field, that field's own text history; otherwise the
-  예배 순서 history while the 예배 순서 list had focus. Focus goes back to where
-  it was before the menu opened, so the next key press continues where the
-  operator was. Neither ever restores a clear (03, 10).
-- Disabled with a reason when there is nothing to do: "되돌릴 편집이 없습니다."
-  and "다시 실행할 편집이 없습니다.". Where the focused place has no history,
-  both rows are disabled with those same reasons.
-- The inline song editor shares 편집 with the control window. Its rows and slide
-  grid own their slide history; text fields keep their text commands.
-- 잘라내기, 복사, 붙여넣기 and 모두 선택 use the focused song slide surface's
-  handlers when it owns those commands. In text fields they retain native
-  editing. Without either owner they are disabled with a reason.
+- 실행 취소 및 다시 실행은 키와 동일한 작업을 수행합니다(10, "포커스 우선
+  순위"). 텍스트 필드에서는 해당 필드의 자체 텍스트 기록입니다. 그렇지 않으면
+  예배 순서 목록에 포커스가 있는 동안 예배 순서 기록이 표시됩니다. 초점은 메뉴가
+  열리기 전의 위치로 돌아가므로 다음 키 누름은 운영자가 있던 곳에서 계속됩니다.
+  둘 다 클리어(03, 10)를 복원하지 않습니다.
+- 할 일이 없을 때 비활성화되는 이유: "되돌릴 편집이 없습니다." 및 "다시 실행할
+  편집이 없습니다." 초점을 맞춘 장소에 기록이 없는 경우 동일한 이유로 두 행이
+  모두 비활성화됩니다.
+- 인라인 곡 편집기는 편집을 조작 창과 공유합니다. 해당 행과 슬라이드 격자는
+  슬라이드 기록을 소유합니다. 텍스트 필드는 텍스트 명령을 유지합니다.
+- 잘라내기, 복사, 붙여넣기 및 모두 선택는 해당 명령을 소유할 때 포커스가 있는 곡
+  슬라이드 표면의 핸들러를 사용합니다. 텍스트 필드에서는 기본 편집 내용이
+  유지됩니다. 소유자가 없으면 이유가 있어서 비활성화됩니다.
 
-- 복제 and 삭제 are enabled when the focused place has a handler for the command
-  (`edit.duplicate`, `edit.delete`), and disabled with "선택한 곳에서는 쓸 수
-  없음" otherwise. 복제 has a handler in the lists of "복제 by kind" that are
-  built (테마, 매크로, the 진행 tool lists, 라이브러리 곡, 미디어, 미디어
-  재생목록, and the 예배 순서 in 준비), so it is on there with the focus on a
-  row.
+- 복제 및 삭제는 포커스가 있는 위치에 명령에 대한 핸들러(`edit.duplicate`,
+  `edit.delete`)가 있는 경우 활성화되고, 그렇지 않은 경우 "선택한 곳에서는 쓸 수
+  없음"를 사용하여 비활성화됩니다. 복제에는 빌드된 "종류별 복제" 목록(테마,
+  매크로, 진행 공구 목록, 라이브러리 곡, 미디어, 미디어 재생목록 및 준비의 예배
+  순서) 목록에 핸들러가 있으므로 포커스가 행에 맞춰져 있습니다.
 
 ### 창
 
-- Where: Menu bar
-- Opens: Click 창.
-- Purpose: Control the main window.
-- PP: Not seen in PP. S1 and S2 list no Window menu on Windows, and no other
-  source shows its rows. The rows follow the product decision in 01 (최소화,
-  최대화) and the title bar buttons.
+- 어디에: 메뉴 막대
+- 열기: 창를 클릭합니다.
+- 목적: 메인 창을 제어합니다.
+- PP: PP에는 표시되지 않습니다. S1 및 S2에는 Windows에 창 메뉴가 나열되지 않으며
+  다른 소스에는 해당 행이 표시되지 않습니다. 행은 01(최소화, 최대화) 및 제목
+  표시줄 버튼의 제품 결정을 따릅니다.
 
-| Group | Row    | Does                                                                          | Command           | Status |
-| ----- | ------ | ----------------------------------------------------------------------------- | ----------------- | ------ |
-| 1     | 최소화 | The same as the title bar button.                                             | `window.minimize` | New    |
-| 1     | 최대화 | Maximizes the window or restores it, the same as the title bar 최대화 button. | `window.maximize` | New    |
+| 그룹 | 행     | 동작                                                             | 명령              | 상태   |
+| ---- | ------ | ---------------------------------------------------------------- | ----------------- | ------ |
+| 1    | 최소화 | 제목 표시줄 버튼과 동일합니다.                                   | `window.minimize` | 새로운 |
+| 1    | 최대화 | 제목 표시줄 최대화 버튼과 동일하게 창을 최대화하거나 복원합니다. | `window.maximize` | 새로운 |
 
-- 최소화 and 최대화 have no default keys (10).
-- No list of open windows: the app has one main window. 화면 설정 and 환경설정
-  open from their own commands; 곡 편집 stays inside 준비.
+- 최소화 및 최대화에는 기본 키(10)가 없습니다.
+- 열려 있는 창 목록 없음: 앱에는 하나의 기본 창이 있습니다. 화면 설정 및
+  환경설정은 자체 명령으로 열립니다. 곡 편집은 준비 내부에 유지됩니다.
 
 ### 도움말
 
-- Where: Last menu in the menu bar
-- Opens: Click 도움말.
-- Purpose: Settings, screen setup, shortcuts, version information and the log
-  folder.
-- PP: The PP 7 user guide (S4) names "Welcome to ProPresenter" in the Help menu,
-  and a support page says the menu holds links to resources. No source lists its
-  rows on Windows, so the rows and groups are ours (Not seen in PP).
+- 위치. 메뉴 막대의 마지막 메뉴
+- 열기. 도움말 클릭
+- 용도. 환경설정, 화면 설정, 단축키, 버전 정보, 로그 폴더
+- PP: PP 7 사용자 가이드(S4)에서는 도움말 메뉴에 "ProPresenter에 오신 것을
+  환영합니다"라는 이름이 지정되어 있으며 지원 페이지에는 메뉴에 리소스에 대한
+  링크가 포함되어 있다고 나와 있습니다. Windows에 행을 나열하는 소스가 없으므로
+  행과 그룹은 우리의 것입니다(PP에는 표시되지 않음).
 
-| Group | Row                | Does                                                                                                | Command           | Status |
-| ----- | ------------------ | --------------------------------------------------------------------------------------------------- | ----------------- | ------ |
-| 1     | 환경설정… (Ctrl ,) | Opens preferences.                                                                                  | `app.preferences` | Now    |
-| 1     | 화면 설정…         | Opens screen settings.                                                                              | None              | Now    |
-| 1     | 단축키…            | Opens the shortcuts page.                                                                           | None              | Now    |
-| 1     | 시작 안내          | PP Welcome to ProPresenter. The app has no walkthrough.                                             | None              | Off    |
-| 2     | 기록 폴더 열기     | Opens the log folder (`logs` in the app data folder, 02) in the file manager.                       | `app.openLogs`    | Now    |
-| 2     | 업데이트 확인      | Checks public releases; the update flow and output guards are in 01, "App updates".                 | `app.checkUpdate` | Now    |
-| 2     | 버전 정보          | A small dialog with the app name and version and one 확인 button, no links (the app works offline). | `app.about`       | Now    |
+| 그룹 | 행                 | 동작                                                                                       | 명령              | 상태 |
+| ---- | ------------------ | ------------------------------------------------------------------------------------------ | ----------------- | ---- |
+| 1    | 환경설정… (Ctrl ,) | 환경설정을 엽니다.                                                                         | `app.preferences` | 지금 |
+| 1    | 화면 설정…         | 화면 설정을 엽니다.                                                                        | 없음              | 지금 |
+| 1    | 단축키…            | 단축키 페이지를 엽니다.                                                                    | 없음              | 지금 |
+| 1    | 시작 안내          | PP ProPresenter에 오신 것을 환영합니다. 앱에는 연습이 없습니다.                            | 없음              | 끄기 |
+| 2    | 기록 폴더 열기     | 파일 관리자에서 로그 폴더(앱 데이터 폴더 02의 `logs`)를 엽니다.                            | `app.openLogs`    | 지금 |
+| 2    | 업데이트 확인      | 공개 릴리스를 확인합니다. 업데이트 흐름 및 출력 가드는 01, "앱 업데이트"에 있습니다.       | `app.checkUpdate` | 지금 |
+| 2    | 버전 정보          | 앱 이름과 버전, 확인 버튼 1개가 포함된 작은 대화 상자, 링크 없음(앱은 오프라인에서 작동함) | `app.about`       | 지금 |
 
-- PP's links to online resources are left out: the app works without the
-  internet (TECH rule 5).
+- 온라인 리소스에 대한 PP의 링크는 제외됩니다. 앱은 인터넷 없이 작동합니다(기술
+  규칙 5).
 
 ### 곡 검색 결과
 
-- Where: Toolbar 검색 (ToolbarSearch)
-- Opens: Type in 검색 or Ctrl F.
-- Purpose: Find a song and open or add it.
-- PP: PP Quick Search (support article).
+- 어디에: 도구 모음 검색 (ToolbarSearch)
+- 열림: 검색 또는 Ctrl F를 입력합니다.
+- 목적: 곡을 찾아서 열거나 추가합니다.
+- PP: PP 빠른 검색(지원 문서).
 
-| Group | Row                                          | Does                                    | Status |
-| ----- | -------------------------------------------- | --------------------------------------- | ------ |
-| list  | Results                                      | As today.                               | Now    |
-| foot  | Enter 키로 열기, Ctrl Enter 예배 순서에 추가 | Footer hints and the Ctrl Enter action. | New    |
+| 그룹 | 행                                           | 동작                            | 상태   |
+| ---- | -------------------------------------------- | ------------------------------- | ------ |
+| 목록 | 결과                                         | 오늘처럼.                       | 지금   |
+| 발   | Enter 키로 열기, Ctrl Enter 예배 순서에 추가 | 바닥글 힌트 및 Ctrl Enter 작업. | 새로운 |
 
-## Unchanged except for the shared appearance
+## 공유된 모습 외에는 변함 없음
 
-- 배경 선택 and 기본 배경 pickers
-- 더 보기 tab overflow
+- 배경 선택 및 기본 배경 피커
+- 더 보기 탭 오버플로
 - 성경 구절 추천
 - 이름표 넣기
-- 템플릿 and past-service rows in dialogs
+- 대화 상자의 템플릿 및 지난 예배 행
 - 다른 화면 출력
 - 글꼴
 - 날짜 선택
 
-The Output theme submenu uses the same radio rows, separator, and 테마 편집
-entry as the toolbar. 대기 화면 (F1) takes the live item off every screen and
-reveals standby. Selecting it again restores the item, as does clear undo (12).
+출력의 테마 하위 메뉴는 도구 모음과 같은 라디오 항목, 구분선, 테마 편집 항목을
+사용합니다. 대기 화면(F1)은 모든 화면에서 출력 중인 항목을 내리고 대기 화면을
+표시합니다. 다시 선택하거나 지우기 되돌리기를 실행하면 항목을 복원합니다(12).
 
-The 진행 menu holds 마지막 슬라이드에서 다음 항목으로 and 이어서 보여 주기,
-shared with 환경설정 > 예배 순서.
+진행 메뉴에는 환경설정 > 예배 순서와 공유되는 마지막 슬라이드에서 다음 항목으로
+및 이어서 보여 주기가 포함되어 있습니다.
 
-The 출력 menu offers 테스트 화면 with one command per screen. Selecting a screen
-enables its output and shows the test pattern (06); the next output or clear
-replaces it.
+출력 메뉴는 화면당 하나의 명령이 있는 테스트 화면을 제공합니다. 화면을 선택하면
+출력이 활성화되고 테스트 패턴(06)이 표시됩니다. 다음 출력이나 클리어가 이를
+대체합니다.

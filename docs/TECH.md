@@ -1,382 +1,358 @@
-# Technical decisions
+# 기술 결정
 
-This app must not stop during a service. Every technical choice first asks:
-"Does the output keep running during a service?" Before you add a feature, add a
-library, or upgrade a version, record the reason in this document.
+이 앱은 예배 중에 멈춰서는 안 됩니다. 모든 기술 결정에서 "예배 중에 출력이 계속
+작동합니까?"를 먼저 확인합니다. 기능이나 라이브러리를 추가하거나 버전을 올리기
+전에 이유를 이 문서에 기록합니다.
 
-## Principles
+## 원칙
 
-1. **Output comes first.** Output windows must never stop because of other work,
-   such as the control window, saving files, importing, or analyzing media. Do
-   heavy work in a process other than the output.
-2. **Keep dependencies few and pin exact versions.** Write exact versions in
-   `package.json`, without `^`, and commit `package-lock.json`. Upgrade versions
-   only in a week without a service, after the checklist below.
-3. **Decide when it's needed.** For features we don't use yet (PowerPoint, sheet
-   music, camera), choose the library in that phase with a short spike. Choose
-   by "Criteria for adding a dependency" below.
-4. **Extend through registries.** A new content type, output target, macro
-   action, import format, or input device must take only one new entry in its
-   registry. Don't change existing code to wedge it in.
-5. **Work without the internet.** Don't rely on the network during a service.
-   Bundle the Bible text and fonts with the app. Install an update only when the
-   user clicks, and never while an output is on.
+1. **출력 우선.** 조작 창, 파일 저장, 미디어 가져오기나 분석 때문에 출력 창이
+   멈춰서는 안 됩니다. 무거운 작업은 출력과 별도인 프로세스에서 수행합니다.
+2. **최소한의 의존성과 정확한 버전 고정.** `package.json`에 `^` 없이 정확한
+   버전을 쓰고 `package-lock.json`을 커밋합니다. 아래 체크리스트를 확인한 뒤
+   예배가 없는 주에만 버전을 올립니다.
+3. **필요한 시점의 결정.** 아직 사용하지 않는 기능(PowerPoint, 악보, 카메라)은
+   해당 단계에서 짧은 기술 검증을 거쳐 라이브러리를 고릅니다. 아래의 "의존성
+   추가 기준"을 따릅니다.
+4. **레지스트리를 통한 확장.** 새 콘텐츠 유형, 출력 대상, 매크로 동작, 가져오기
+   형식, 입력 장치를 추가할 때는 해당 레지스트리에 항목 하나만 추가합니다.
+   추가를 위해 기존 코드를 변경하지 않습니다.
+5. **오프라인 동작.** 예배 중에는 네트워크에 의존하지 않습니다. 성경 본문과
+   글꼴을 앱에 포함합니다. 업데이트는 사용자가 클릭할 때만 설치하며 출력이 켜져
+   있으면 설치하지 않습니다.
 
-## Stack
+## 기술 스택
 
-| Area            | Choice                                                          | Version policy                                            | Reason                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------- | --------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App framework   | Electron                                                        | Pinned to 44.9.x (lowered from 45.0.0 in phase 1)         | 45.0.0 is the first release, out on October 21, 2026. 44 has reached its ninth patch and is within its support period. Upgrade to 45 after a few patches, in a week without a service, after the checklist                                                                                                                                                                                  |
-| Build           | electron-vite 6, Vite 8                                         | Pinned exactly                                            | Builds main, preload, and renderer with one configuration. It's a tool that doesn't affect runtime stability                                                                                                                                                                                                                                                                                |
-| Language        | TypeScript 7, strict                                            | Pinned exactly                                            | Used for type checking only (`tsc`, TypeScript 7). Lint runs typescript-eslint, which supports only up to TypeScript 6.0, so `typescript` is aliased to `@typescript/typescript6` for lint and the editor, and TypeScript 7 is installed as `@typescript/native` and provides `tsc`                                                                                                         |
-| UI              | React 19                                                        | Pinned exactly                                            |                                                                                                                                                                                                                                                                                                                                                                                             |
-| Styling         | CSS Modules and design tokens (CSS variables in `tokens.css`)   |                                                           | We build the design system components ourselves instead of using a UI library, to match the appearance exactly and to stay unaffected by changes in outside libraries                                                                                                                                                                                                                       |
-| Renderer state  | Zustand 5                                                       | Pinned exactly                                            | Holds only the copy of the live output state that the main process sends and the state inside the window (selected row, open menu)                                                                                                                                                                                                                                                          |
-| Panel resizing  | react-resizable-panels 4                                        | Compare with building it ourselves in phase 1             | We need dragging between columns and remembering sizes per window size range                                                                                                                                                                                                                                                                                                                |
-| Font            | Pretendard Variable (OFL), bundled with the app                 |                                                           |                                                                                                                                                                                                                                                                                                                                                                                             |
-| Icons           | Phosphor Regular (MIT), 86 icons, `design/system/upload/Icons/` | Decide how to include them in phase 1 (SVG as components) | Use only the same set as the design system                                                                                                                                                                                                                                                                                                                                                  |
-| Data validation | valibot 1.5.0                                                   | Pinned exactly                                            | Validates formats when files are read and IPC messages arrive. Smallest of zod, zod/mini, valibot, and arktype (2.7 KB gzip for the song schema), keeps unknown fields, has brands and exact optional fields, and reports the field path. Only `src/core/schema/` imports it, behind `parse<Format>` and `serialize<Format>`, so replacing it touches only that folder; zod is the fallback |
-| Logging         | One rotating log file (electron-log family)                     | Decide in phase 1                                         | Lets us see what happened after a service                                                                                                                                                                                                                                                                                                                                                   |
-| Formatting      | Prettier with Google `gts` defaults (`.prettierrc.json`)        | Pinned exactly                                            | Formats code, CSS, JSON, and Markdown the same way in every session. Settings are in `CONTRIBUTING.md`                                                                                                                                                                                                                                                                                      |
-| Unit tests      | Vitest                                                          | Add in phase 1                                            | Models, conversions, live output state handling                                                                                                                                                                                                                                                                                                                                             |
-| UI tests        | Playwright's Electron support                                   | Add in phase 2                                            | Core flows such as opening a song, output, and clearing. Only `playwright-core` is installed: it drives the app's own Electron and downloads no browsers                                                                                                                                                                                                                                    |
-| Text import     | iconv-lite 0.7.3                                                | Pinned exactly                                            | Decodes CP949 text files. Node's `TextDecoder` decodes `windows-949` as EUC-KR and breaks CP949 extended Hangul (for example 뷁). Used only behind one wrapper in `src/main/import/`; UTF-8 and UTF-16 stay on the strict built-in decoder, and a result with replacement characters is rejected                                                                                            |
+| 영역            | 선택                                                              | 버전 정책                                        | 이유                                                                                                                                                                                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 앱 프레임워크   | Electron                                                          | 44.9.x로 고정(1단계에서 45.0.0에서 낮춤)         | 45.0.0은 2026년 10월 21일에 나온 첫 릴리스입니다. 44는 아홉 번째 패치가 나왔으며 지원 기간 안에 있습니다. 45에 패치가 몇 차례 나온 뒤 체크리스트를 확인하고 예배가 없는 주에 업그레이드합니다.                                                                                                                                                               |
+| 빌드            | electron-vite 6, Vite 8                                           | 정확한 버전으로 고정                             | 설정 하나로 메인, 프리로드, 렌더러를 빌드합니다. 런타임 안정성에 영향을 주지 않는 도구입니다.                                                                                                                                                                                                                                                                |
+| 언어            | TypeScript 7, 엄격 모드                                           | 정확한 버전으로 고정                             | 타입 검사에만 사용합니다(`tsc`, TypeScript 7). 린트에서 사용하는 typescript-eslint는 TypeScript 6.0까지만 지원하므로 린트와 편집기에는 `typescript`를 `@typescript/typescript6`의 별칭으로 연결합니다. TypeScript 7은 `@typescript/native`로 설치하며 `tsc`를 제공합니다.                                                                                    |
+| UI              | React 19                                                          | 정확한 버전으로 고정                             |                                                                                                                                                                                                                                                                                                                                                              |
+| 스타일          | CSS Modules 및 디자인 토큰(`tokens.css`의 CSS 변수)               |                                                  | 디자인 시스템의 모양과 정확히 일치시키고 외부 라이브러리 변경의 영향을 피하기 위해 UI 라이브러리를 쓰지 않고 구성 요소를 직접 만듭니다.                                                                                                                                                                                                                      |
+| 렌더러 상태     | Zustand 5                                                         | 정확한 버전으로 고정                             | 메인 프로세스가 보내는 라이브 출력 상태의 복사본과 창 내부 상태(선택한 행, 열린 메뉴)만 보관합니다.                                                                                                                                                                                                                                                          |
+| 패널 크기 조절  | react-resizable-panels 4                                          | 1단계에서 직접 구현과 비교                       | 열 사이를 끌어 조절하고 창 크기 범위마다 너비를 기억해야 합니다.                                                                                                                                                                                                                                                                                             |
+| 글꼴            | 앱에 포함한 Pretendard Variable(OFL)                              |                                                  |                                                                                                                                                                                                                                                                                                                                                              |
+| 아이콘          | Phosphor Regular(MIT), 아이콘 86개, `design/system/upload/Icons/` | 1단계에서 포함 방식 결정(SVG를 구성 요소로 사용) | 디자인 시스템과 동일한 세트만 사용합니다.                                                                                                                                                                                                                                                                                                                    |
+| 데이터 검증     | valibot 1.5.0                                                     | 정확한 버전으로 고정                             | 파일을 읽거나 IPC 메시지를 받을 때 형식을 검증합니다. zod, zod/mini, valibot, arktype 중 가장 작고(곡 스키마는 gzip으로 2.7 KB), 알 수 없는 필드를 유지하고, 브랜드와 정확한 선택 필드를 지원하며, 필드 경로를 보고합니다. `src/core/schema/`만 `parse<Format>` 및 `serialize<Format>` 뒤에서 가져오므로 교체할 때는 해당 폴더만 바꿉니다. 대안은 zod입니다. |
+| 로그            | 순환 로그 파일 하나(electron-log 계열)                            | 1단계에서 결정                                   | 예배 이후에 어떤 일이 있었는지 확인할 수 있습니다.                                                                                                                                                                                                                                                                                                           |
+| 서식            | Google `gts` 기본 설정을 적용한 Prettier(`.prettierrc.json`)      | 정확한 버전으로 고정                             | 모든 세션에서 코드, CSS, JSON, Markdown에 같은 서식을 적용합니다. 설정은 `CONTRIBUTING.md`에 있습니다.                                                                                                                                                                                                                                                       |
+| 단위 테스트     | Vitest                                                            | 1단계에서 추가                                   | 모델, 변환, 라이브 출력 상태 처리에 사용합니다.                                                                                                                                                                                                                                                                                                              |
+| UI 테스트       | Playwright의 Electron 지원                                        | 2단계에서 추가                                   | 곡 열기, 출력, 지우기 등 주요 흐름을 검사합니다. `playwright-core`만 설치하여 앱 자체 Electron을 구동하며 브라우저는 내려받지 않습니다.                                                                                                                                                                                                                      |
+| 텍스트 가져오기 | iconv-lite 0.7.3                                                  | 정확한 버전으로 고정                             | CP949 텍스트 파일을 디코딩합니다. Node의 `TextDecoder`는 `windows-949`를 EUC-KR로 디코딩해 CP949 확장 한글(예: 뷁)을 깨뜨립니다. `src/main/import/`의 래퍼 하나를 통해서만 사용합니다. UTF-8과 UTF-16에는 엄격한 내장 디코더를 계속 사용하고 대체 문자가 들어 있는 결과는 거부합니다.                                                                        |
 
-## Process structure
+## 프로세스 구조
 
-The diagram uses the app's Korean names for the workspaces, the screens, and the
-예배 순서 (service order, the item list of one service). The workspaces are 진행
-(Show), 준비 (Prep), and 화면 설정 (Screen settings). The screens are 청중 화면
-(audience screen), 무대 화면 (stage screen), and 방송 화면 (broadcast screen).
+다이어그램은 작업 공간, 화면, 예배 순서(한 예배의 항목 목록)에 앱의 한국어
+이름을 사용합니다. 작업 공간은 진행, 준비, 화면 설정입니다. 화면은 청중 화면,
+무대 화면, 방송 화면입니다.
 
 ```text
-Main process
-  Live output state store (the single source of truth) ← runs commands in order
-  File store (songs, 예배 순서, settings, media list, autosave, backups)
-  Display management (finds monitors, detects connects and disconnects)
-  Output window management (one window per screen; relaunches a crashed
-    window and restores its state)
-  Recovery record (writes the live output state to disk at short intervals)
-Control window (renderer): 진행, 준비, 화면 설정
-Output windows (renderer): 청중 화면, 무대 화면, 방송 화면 capture window, each
-  separate. On Windows a full screen output draws its page offscreen and a
-  presenter shows it (see Performance)
-Media analysis window (hidden renderer, on demand): video and audio duration,
-  playability, and video thumbnails, with the same Chromium decoder as output
-Utility process (utilityProcess): import conversion, NDI sending, output
-  presenters
+메인 프로세스
+  라이브 출력 상태 저장소(단일 기준) ← 명령을 순서대로 실행
+  파일 저장소(곡, 예배 순서, 설정, 미디어 목록, 자동 저장, 백업)
+  디스플레이 관리(모니터 검색, 연결 및 해제 감지)
+  출력 창 관리(화면당 창 하나, 비정상 종료된 창을 다시 열고 상태 복원)
+  복구 기록(라이브 출력 상태를 짧은 간격으로 디스크에 기록)
+조작 창(렌더러): 진행, 준비, 화면 설정
+출력 창(렌더러): 청중 화면, 무대 화면, 방송 화면 캡처 창을 각각 분리합니다.
+  Windows의 전체 화면 출력은 페이지를 화면 밖에서 그리고 프레젠터로 표시합니다(성능 참조).
+미디어 분석 창(필요할 때 열리는 숨은 렌더러): 출력과 같은 Chromium 디코더로
+  동영상과 오디오의 길이, 재생 가능 여부, 동영상 썸네일을 분석합니다.
+유틸리티 프로세스(utilityProcess): 가져오기 변환, NDI 송신, 출력 프레젠터
 ```
 
-- The control window and the output windows don't change the live output state.
-  They send commands (`{type, payload}`) to the main process, and the main
-  process sends the new state it produced (with a revision number) to every
-  window.
-- Commands run one at a time, in order. That way undo, logging, and recovery
-  share the same path.
-- Output windows never open dialogs. An error in an output window is only
-  logged, and the window keeps the last good frame.
-- When an output window process dies (`render-process-gone`), the main process
-  relaunches it and sends the current state. The control window reports it only
-  in the status bar and with a notification.
-- Native modules (NDI and others) run only inside the utility process. If native
-  code crashes, the output windows and the main process stay alive.
+- 조작 창과 출력 창은 라이브 출력 상태를 직접 변경하지 않습니다.
+  명령(`{type, payload}`)을 메인 프로세스로 보내고, 메인 프로세스는 생성한 새
+  상태를 리비전 번호와 함께 모든 창에 보냅니다.
+- 명령은 한 번에 하나씩 순서대로 실행합니다. 실행 취소, 로그 기록, 복구가 같은
+  경로를 사용합니다.
+- 출력 창은 대화 상자를 열지 않습니다. 오류는 로그에만 남기고 마지막 정상
+  프레임을 유지합니다.
+- 출력 창 프로세스가 종료되면(`render-process-gone`) 메인 프로세스가 다시
+  실행하고 현재 상태를 보냅니다. 조작 창은 상태 표시줄과 알림으로만 이를
+  알립니다.
+- 네이티브 모듈(NDI 등)은 유틸리티 프로세스 안에서만 실행합니다. 네이티브 코드가
+  비정상 종료되어도 출력 창과 메인 프로세스는 계속 실행됩니다.
 
-## Code structure
+## 코드 구조
 
-The code is split into layers. A layer imports only itself and the layers below
-it, and lint enforces the order (`llp/layer-imports`, declared in
-`scripts/lint/layers.mts`).
+코드를 레이어로 나눕니다. 각 레이어는 자신과 아래 레이어만 가져올 수 있습니다.
+린트 규칙 `llp/layer-imports`(`scripts/lint/layers.mts`에 선언)로 순서를
+검사합니다.
 
-| Layer                       | Holds                                                                 | May import                                  |
-| --------------------------- | --------------------------------------------------------------------- | ------------------------------------------- |
-| `src/core/`                 | Pure rules and data schemas, with no I/O, Electron, or React          | Nothing else                                |
-| `src/contracts/`            | The IPC API between processes and its test mocks                      | core                                        |
-| `src/main/`, `src/preload/` | The main process and the preload bridges                              | core, contracts                             |
-| `renderer/src/ui/`          | Design system components with no app state                            | core, contracts                             |
-| `renderer/src/rendering/`   | Drawing shared by the previews and the output windows                 | core, contracts                             |
-| `renderer/src/platform/`    | Renderer services shared by features: documents, undo, screens, keys  | core, contracts, ui                         |
-| `renderer/src/session/`     | The control window's working session: the open 예배 순서 and the show | core, contracts, ui, platform               |
-| `renderer/src/features/`    | One folder per feature, in the order below                            | The layers above and the features before it |
-| `renderer/src/app/`         | The control window: composes the features into 진행, 준비, 화면 설정  | Everything in the control window            |
-| `renderer/src/pictures/`    | Slides drawn in the control window                                    | core, contracts, ui, platform, rendering    |
-| `renderer/src/output/`      | The output windows                                                    | core, contracts, rendering                  |
+| 레이어                      | 역할                                                           | 가져올 수 있는 레이어                    |
+| --------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
+| `src/core/`                 | I/O, Electron, React에 의존하지 않는 순수 규칙과 데이터 스키마 | 다른 레이어 없음                         |
+| `src/contracts/`            | 프로세스 간 IPC API와 테스트 모의 객체                         | core                                     |
+| `src/main/`, `src/preload/` | 메인 프로세스와 프리로드 브리지                                | core, contracts                          |
+| `renderer/src/ui/`          | 앱 상태를 갖지 않는 디자인 시스템 구성 요소                    | core, contracts                          |
+| `renderer/src/rendering/`   | 미리보기와 출력 창이 공유하는 렌더링                           | core, contracts                          |
+| `renderer/src/platform/`    | 기능에서 공유하는 렌더러 서비스(문서, 실행 취소, 화면, 키)     | core, contracts, ui                      |
+| `renderer/src/session/`     | 조작 창의 작업 세션(열린 예배 순서와 진행 상태)                | core, contracts, ui, platform            |
+| `renderer/src/features/`    | 기능별 폴더 하나(아래 순서 참조)                               | 위 레이어와 먼저 나오는 기능             |
+| `renderer/src/app/`         | 조작 창(기능을 조합해 진행, 준비, 화면 설정 구성)              | 조작 창의 모든 레이어                    |
+| `renderer/src/pictures/`    | 조작 창에 그리는 슬라이드                                      | core, contracts, ui, platform, rendering |
+| `renderer/src/output/`      | 출력 창                                                        | core, contracts, rendering               |
 
-The features, from the most basic to the most composed: media, songs, bible,
-service, presentation, screens, tools, quick. A feature that needs another
-feature's action takes it from a feature before it, or the action moves to the
-feature that owns it.
+기능을 가장 기본적인 것부터 조합이 많은 것까지 나열하면 media, songs, bible,
+service, presentation, screens, tools, quick 순서입니다. 다른 기능의 동작이
+필요하면 앞 순서에 있는 기능에서 가져오거나, 동작을 그 동작의 소유 기능으로
+옮깁니다.
 
-- Each folder of `src/core/` is a module with one entry, its `index.ts`. Other
-  code imports the module by its alias (`@core/songs`) and never a file inside
-  it; inside a module, imports are relative (`llp/module-entry`). What a module
-  builds on is listed in `scripts/lint/layers.mts`, and no two modules build on
-  each other. `schema/` holds the data contracts and `common/` the small helpers
-  that every module uses; their files are imported one by one.
-- Put a rule that needs no I/O in `src/core/` and test it there. Renderer and
-  main code call it instead of copying it.
-- 진행 and 준비 are compositions in `app/`, not owners of features. A feature
-  used by both lives once in `features/`.
-- An IPC call is declared once, in its area's file in `src/contracts/ipc/`: the
-  channel, the parsers for the request and the reply, and the member of
-  `window.llp` built on the preload script's port. The preload script and its
-  checks don't change per call.
-- A channel is named `area:thing:verb`. A read ends in `:get`, a value main
-  pushes when it changes ends in `:changed`, a write of one value ends in
-  `:set`, and any other command names what it does (`service:open`). An action
-  is one call: a call that differs from another only in an argument takes that
-  argument as optional instead.
-- A reply says one thing. `null` means only that the thing is not there,
-  `boolean` only whether the call was accepted, and a call that can fail for
-  reasons the operator should tell apart answers a result with the reason
-  (`service:open` answers the opened service, or `missing`, `busy` or `failed`).
-- `src/` holds no test code. A test lives in `test/`, in the folder that mirrors
-  the code it tests, and may use any layer of its own process around that code,
-  never another process's code. Shared mocks and fixtures live in
-  `test/fixtures/` and follow the same rule.
+- `src/core/`의 각 폴더는 진입점 `index.ts` 하나를 가진 모듈입니다. 다른 코드는
+  별칭(`@core/songs`)으로 모듈을 가져오고 내부 파일에 직접 접근하지 않습니다.
+  모듈 내부에서는 상대 경로로 가져옵니다(`llp/module-entry`). 각 모듈의 의존성은
+  `scripts/lint/layers.mts`에 나열하며 모듈 두 개가 서로 의존하지 않습니다.
+  `schema/`에는 데이터 계약, `common/`에는 모든 모듈이 쓰는 작은 도우미를 두고
+  해당 파일은 각각 가져옵니다.
+- I/O가 필요 없는 규칙은 `src/core/`에 두고 그곳에서 테스트합니다. 렌더러와
+  메인은 규칙을 복제하지 않고 호출합니다.
+- 진행과 준비는 `app/`에서 기능을 조합합니다. 두 작업 공간이 사용하는 기능은
+  `features/`에 한 번만 구현합니다.
+- IPC 호출은 `src/contracts/ipc/`의 해당 영역 파일에 한 번만 선언합니다. 채널,
+  요청 및 응답 파서, 프리로드 스크립트의 포트로 구성하는 `window.llp` 멤버를
+  함께 선언합니다. 프리로드 스크립트와 검사 로직은 호출마다 바꾸지 않습니다.
+- 채널 이름은 `area:thing:verb` 형식입니다. 읽기는 `:get`, 메인이 변경 시 보내는
+  값은 `:changed`, 값 하나를 쓰는 호출은 `:set`으로 끝납니다. 그 외 명령은
+  수행할 동작을 이름으로 씁니다(`service:open`). 동작 하나는 호출 하나로
+  처리합니다. 인수만 달라지는 호출은 해당 인수를 선택으로 받습니다.
+- 응답은 한 가지 사실을 전달합니다. `null`은 대상이 없음을, `boolean`은 호출
+  수락 여부만을 나타냅니다. 운영자가 실패 이유를 구분해야 하는 호출은 이유가
+  포함된 결과를 반환합니다(`service:open`은 열린 예배 또는 `missing`, `busy`,
+  `failed`를 반환).
+- `src/`에는 테스트 코드를 두지 않습니다. `test/` 아래에서 테스트 대상 코드와
+  같은 폴더 구조를 사용합니다. 테스트는 같은 프로세스 안의 주변 레이어를 사용할
+  수 있으며 다른 프로세스의 코드는 사용하지 않습니다. 공유 모의 객체와 픽스처는
+  `test/fixtures/`에 두며 같은 규칙을 따릅니다.
 
-## Themes and slides
+## 테마 및 슬라이드
 
-A 테마 is the slide master: it makes the whole frame, and a 슬라이드 only fills
-it (`docs/spec/12-themes.md`, "The model"). Four rules follow, and a change that
-breaks one is not merged.
+테마는 전체 프레임을 구성하는 슬라이드 마스터입니다. 슬라이드는 프레임에 넣을
+값만 채웁니다(`docs/spec/12-themes.md`의 "모델"). 다음 네 규칙 중 하나라도
+위반한 변경은 병합하지 않습니다.
 
-1. **One value, one home.** A size, place, font, or phrase is in the theme file.
-   A text is in the 슬라이드. Nothing copies either, and an item holds neither.
-2. **One module per job.** The table names it. Other code calls it.
-3. **Drawing knows no kinds.** `core/theme/` and `rendering/theme/` never name a
-   song, a passage, a notice, or a built-in theme. What differs is in the files.
-4. **A kind only makes slides.** A song, a passage, or a sermon decides how its
-   슬라이드 are made and which extra tools the editor has, and nothing after
-   that.
+1. **값마다 저장 위치 하나.** 크기, 위치, 글꼴, 문구는 테마 파일에 둡니다. 실제
+   텍스트는 슬라이드에 둡니다. 어느 쪽도 복사하지 않으며 항목에는 둘 다 저장하지
+   않습니다.
+2. **역할마다 모듈 하나.** 아래 표에 있는 모듈을 다른 코드에서 호출합니다.
+3. **렌더링에서 콘텐츠 종류를 참조하지 않음.** `core/theme/`와
+   `rendering/theme/`에서는 곡, 본문, 광고, 기본 제공 테마를 지칭하지 않습니다.
+   차이는 파일에 둡니다.
+4. **콘텐츠 종류는 슬라이드 생성만 결정.** 곡, 본문, 설교는 슬라이드를 만드는
+   방식과 편집기의 추가 도구만 결정합니다.
 
-| What                            | Owned by                               | Stored in                         | Changed in       |
-| ------------------------------- | -------------------------------------- | --------------------------------- | ---------------- |
-| The form of a 테마              | `core/schema/theme.ts`                 |                                   |                  |
-| The 테마 that come with the app | `core/theme/builtIn/*.json`            | The app                           | A change of code |
-| The operator's 테마             | `main/store/themeFiles.ts`             | `Settings\themes\<id>.lltheme`    | 테마             |
-| Values and phrases              | `core/theme/template.ts`, `content.ts` |                                   |                  |
-| Sizes and places                | `core/theme/layout.ts`                 |                                   |                  |
-| Drawing                         | `rendering/theme/`                     |                                   |                  |
-| The form of a 슬라이드          | `core/schema/slide.ts`                 |                                   |                  |
-| The 슬라이드 of an item         | `core/schema/service.ts`               | `.llservice`, the item's `slides` | 준비             |
-| The 슬라이드 of a song          | `core/schema/song.ts`                  | `.llsong`, `slides`               | 준비             |
-| Making 슬라이드                 | `core/slides/make.ts`                  |                                   | Insert, import   |
-| What each screen shows now      | `core/schema/live.ts`                  | `live.json`                       | 진행             |
-| Clock, timers, stage message    | `rendering/layers/`                    | `screens.json`                    | 화면 설정        |
+| 대상                         | 담당 모듈                              | 저장 위치                      | 변경 방법      |
+| ---------------------------- | -------------------------------------- | ------------------------------ | -------------- |
+| 테마 형식                    | `core/schema/theme.ts`                 |                                |                |
+| 기본 제공 테마               | `core/theme/builtIn/*.json`            | 앱                             | 코드 변경      |
+| 운영자 테마                  | `main/store/themeFiles.ts`             | `Settings\themes\<id>.lltheme` | 테마           |
+| 값과 문구                    | `core/theme/template.ts`, `content.ts` |                                |                |
+| 크기와 위치                  | `core/theme/layout.ts`                 |                                |                |
+| 그리기                       | `rendering/theme/`                     |                                |                |
+| 슬라이드 형식                | `core/schema/slide.ts`                 |                                |                |
+| 항목의 슬라이드              | `core/schema/service.ts`               | `.llservice`의 항목 `slides`   | 준비           |
+| 곡의 슬라이드                | `core/schema/song.ts`                  | `.llsong`의 `slides`           | 준비           |
+| 슬라이드 생성                | `core/slides/make.ts`                  |                                | 삽입, 가져오기 |
+| 각 화면에 현재 표시하는 내용 | `core/schema/live.ts`                  | `live.json`                    | 진행           |
+| 시계, 타이머, 무대 메시지    | `rendering/layers/`                    | `screens.json`                 | 화면 설정      |
 
-## Registries (extension points)
+## 레지스트리(확장 지점)
 
-| Registry                                         | In v1                                                 | Later                                        |
-| ------------------------------------------------ | ----------------------------------------------------- | -------------------------------------------- |
-| Content types (what's drawn inside a 장 (slide)) | Lyrics, Bible verses, text                            | Sheet music, camera input elements           |
-| Layers                                           | Background media, 장, props, audio, messages, notices |                                              |
-| Output targets                                   | Monitor windows, capture window, NDI                  |                                              |
-| Macro actions                                    | The actions in the action palette of the macro board  | New actions, such as turning on camera input |
-| Import formats                                   | Text files, clipboard text                            | PowerPoint                                   |
-| Input devices                                    | (None)                                                | Cameras (USB capture, NDI input)             |
-| Media types                                      | Video, images, audio                                  | Video input                                  |
+| 레지스트리                         | v1                                            | 이후                        |
+| ---------------------------------- | --------------------------------------------- | --------------------------- |
+| 콘텐츠 유형(장 안에 그리는 콘텐츠) | 가사, 성경 구절, 텍스트                       | 악보, 카메라 입력 요소      |
+| 레이어                             | 배경 미디어, 장, 그래픽, 오디오, 메시지, 광고 |                             |
+| 출력 대상                          | 모니터 창, 캡처 창, NDI                       |                             |
+| 매크로 동작                        | 매크로 보드의 동작 팔레트에 있는 동작         | 카메라 입력 켜기 등 새 동작 |
+| 가져오기 형식                      | 텍스트 파일, 클립보드 텍스트                  | PowerPoint                  |
+| 입력 장치                          | 없음                                          | 카메라(USB 캡처, NDI 입력)  |
+| 미디어 유형                        | 동영상, 이미지, 오디오                        | 동영상 입력                 |
 
-Each registry entry registers a type name, a data format (schema), a renderer
-(the drawing side), and an editor (property fields) as one bundle.
+각 레지스트리 항목은 유형 이름, 데이터 형식(스키마), 렌더러(그리기), 편집기(속성
+필드)를 한 묶음으로 등록합니다.
 
-## Storage
+## 저장소
 
-- Songs (`.llsong`) and 예배 순서 (`.llservice`) are JSON files. App-wide
-  settings are JSON files too. The formats are in `docs/spec/02-data.md`.
-- To write a file, write a temporary file, flush it to disk, then rename it to
-  the original name. A power cut in the middle never leaves a half-written file.
-- Keep a few earlier versions of each file as backups (proposal: 5).
-- Every file carries a format version. Unknown fields aren't deleted; they're
-  written back as they are.
-- No migrations before the first release: no user files exist yet, so a format
-  change replaces the format in place, with no conversion from the earlier
-  version, no backup of old files, and no parallel schema. From the first
-  release on, reading converts old versions to the new one.
-- If a song or 예배 순서 file has a bad format, don't touch the original. Skip
-  only that file, keep running with the rest, and report it in a notification.
-- If an app-wide settings file is broken, run that area from its newest readable
-  recovery copy, or else the defaults, and report it. Copy the broken file aside
-  before the next write, so its content is kept (`docs/spec/02-data.md`). A
-  broken `app.json` is never overwritten; only its valid location fields are
-  used.
-- The data store (`src/main/store/`) is the only module that reads, validates,
-  and writes `app.json`. Other modules, the UI state store included, read and
-  change their fields through its interface, because two whole-file writers
-  would overwrite each other's fields.
-- To keep search fast even with thousands of songs in the library, keep an index
-  of titles, lyrics, and initial consonants in memory (phase 3 decides the
-  method).
+- 곡(`.llsong`), 예배 순서(`.llservice`), 앱 전체 설정은 JSON 파일입니다. 형식은
+  `docs/spec/02-data.md`에 있습니다.
+- 파일을 쓸 때는 임시 파일에 쓴 다음 디스크에 플러시하고 원래 이름으로 바꿉니다.
+  쓰는 도중 전원이 끊겨도 일부만 기록된 파일이 남지 않습니다.
+- 각 파일의 예전 버전을 몇 개 백업으로 보관합니다(제안은 5개).
+- 모든 파일에 형식 버전을 기록합니다. 알 수 없는 필드는 그대로 다시 씁니다.
+- 첫 릴리스 전에는 사용자 파일이 아직 없으므로 마이그레이션을 하지 않습니다.
+  형식을 변경할 때는 이전 버전 변환, 예전 파일 백업, 병렬 스키마 없이 기존
+  형식을 교체합니다. 첫 릴리스부터는 예전 버전을 읽을 때 새 버전으로 변환합니다.
+- 곡이나 예배 순서 파일의 형식이 잘못되면 원본을 건드리지 않습니다. 해당 파일만
+  건너뛰고 나머지 파일로 계속 실행하며 알림으로 보고합니다.
+- 앱 전체 설정 파일이 손상되면 읽을 수 있는 최신 복구 사본으로 해당 영역을
+  실행합니다. 읽을 수 있는 사본이 없으면 기본값을 사용하며 알림으로 보고합니다.
+  내용을 보존할 수 있도록 다음 쓰기 전에 손상된 파일을 별도로
+  복사합니다(`docs/spec/02-data.md`). 손상된 `app.json`은 덮어쓰지 않으며 유효한
+  위치 필드만 사용합니다.
+- 데이터 저장소(`src/main/store/`)만 `app.json`을 읽고 검증하고 씁니다. UI 상태
+  저장소를 포함한 다른 모듈은 그 인터페이스를 통해 자신의 필드를 읽고
+  변경합니다. 두 모듈이 각각 전체 파일을 쓰면 서로의 필드를 덮어쓸 수 있기
+  때문입니다.
+- 라이브러리에 곡이 수천 개 있어도 빠르게 검색할 수 있도록 제목, 가사, 초성
+  색인을 메모리에 유지합니다. 색인 방식은 3단계에서 정합니다.
 
-## Media
+## 미디어
 
-- Video uses Chromium's video playback. A looping background loops natively in
-  one video element; measured at the wrap, it joins with a shorter paint gap
-  than the old two-element swap and no black frame, and it holds one decoder
-  instead of two. The next background is loaded ahead of time.
-- A phase 1 test decides the supported formats (proposal: H.264 MP4, VP9 WebM).
-  Check the format and duration on import, and report files that can't play at
-  that point.
-- Turn on hardware acceleration. Measure the output window frame rate and show
-  it in the status bar.
-- Media analysis runs in a hidden renderer, not the utility process. Video and
-  audio duration, whether a file can play, and video thumbnails come from a
-  hidden, sandboxed window that main opens on demand. It decodes with the same
-  Chromium media stack as the output windows, so "can't play" means the output
-  really can't play it and a thumbnail is a real frame. It never shows, analyzes
-  one file at a time from a capped queue, and closes after a short idle time.
-  Rejected: container parsers in the utility process (a dozen parsers, and a
-  codec name only guesses at playability) and ffprobe or ffmpeg binaries (size
-  and licensing).
-- Images are measured and scaled in main with Electron's `nativeImage`, at the
-  tile size, into the capped thumbnail cache.
+- 동영상은 Chromium으로 재생합니다. 반복 배경은 동영상 요소 하나의 기본 반복
+  기능을 사용합니다. 반복 경계를 측정했을 때 두 요소를 바꾸던 방식보다 프레임을
+  그리는 간격이 짧고 검은 프레임이 없으며, 디코더 하나만 사용합니다. 다음 배경은
+  미리 불러옵니다.
+- 지원 형식은 1단계 테스트로 정합니다(제안은 H.264 MP4, VP9 WebM). 가져올 때
+  형식과 길이를 확인하고 재생할 수 없는 파일을 그 시점에 알립니다.
+- 하드웨어 가속을 켭니다. 출력 창의 프레임 속도를 측정해 상태 표시줄에
+  표시합니다.
+- 미디어 분석은 숨겨진 렌더러에서 실행합니다. 메인이 필요할 때 여는 숨은
+  샌드박스 창에서 동영상과 오디오의 길이, 파일의 재생 가능 여부, 동영상 썸네일을
+  얻습니다. 출력 창과 동일한 Chromium 미디어 스택으로 디코딩하므로 "재생할 수
+  없음"은 출력에서 실제로 재생할 수 없다는 뜻이고 썸네일은 실제 프레임입니다.
+  창을 표시하지 않고 크기가 제한된 큐에서 파일을 한 번에 하나씩 분석하며 짧은
+  유휴 시간 뒤 닫습니다. 유틸리티 프로세스의 컨테이너 파서(파서가 12개 정도
+  필요하며 코덱 이름으로는 재생 가능 여부만 추정), ffprobe와 ffmpeg
+  바이너리(크기와 라이선스)는 채택하지 않았습니다.
+- 메인에서 Electron의 `nativeImage`로 이미지 크기를 측정하고 타일 크기에 맞춰
+  조절한 뒤 크기 제한이 있는 썸네일 캐시에 넣습니다.
 
-## Quality bar
+## 품질 기준
 
-A pull request is approved only when it meets everything below
-(`docs/REVIEW.md`).
+풀 리퀘스트는 아래 조건을 모두 만족할 때만 승인합니다(`docs/REVIEW.md`).
 
-### Preventing runtime errors
+### 런타임 오류 방지
 
-- Compile for ES2025, which Electron's Chromium and Node run, so the newer
-  built-ins (Set methods, `Object.groupBy`, iterator helpers) are available.
-- On top of TypeScript strict mode, turn on `noUncheckedIndexedAccess` and
-  `exactOptionalPropertyTypes` (phase 1).
-- Don't use `any`, type assertions that bypass checks, or `!`. Lint blocks them.
-- Validate values that come from outside, such as files, IPC messages, the
-  clipboard, and media metadata, with a schema. When validation fails, drop only
-  that value and log it.
-- Return the result of work that can fail (reading files, opening media, finding
-  monitors) as a result type (success, or failure with a reason). Never throw
-  exceptions across IPC.
-- The main process catches and logs unhandled exceptions and rejections, and
-  keeps running. Wrap the UI parts of the control window in error boundaries, so
-  that an error in one part doesn't blank the whole window.
-- Output windows keep the last good frame even when rendering throws an error.
+- Electron의 Chromium과 Node가 실행할 수 있는 ES2025로 컴파일해 최신 내장
+  기능(Set 메서드, `Object.groupBy`, 반복자 도우미)을 사용합니다.
+- TypeScript 엄격 모드와 함께 `noUncheckedIndexedAccess` 및
+  `exactOptionalPropertyTypes`를 활성화합니다(1단계).
+- `any`, 검사를 우회하는 타입 단언, `!`를 사용하지 않습니다. 린트가 이를
+  차단합니다.
+- 파일, IPC 메시지, 클립보드, 미디어 메타데이터 등 외부에서 들어온 값은 스키마로
+  검증합니다. 검증에 실패하면 그 값만 버리고 로그에 남깁니다.
+- 실패할 수 있는 작업(파일 읽기, 미디어 열기, 모니터 찾기)은 성공 또는 이유를
+  포함한 실패를 나타내는 결과 타입으로 반환합니다. IPC 너머로 예외를 던지지
+  않습니다.
+- 메인 프로세스는 처리되지 않은 예외와 거부를 잡아 로그에 남기고 계속
+  실행합니다. 조작 창의 UI 영역을 오류 경계로 감싸 한 영역의 오류로 창 전체가
+  비지 않도록 합니다.
+- 렌더링에서 예외가 발생해도 출력 창은 마지막 정상 프레임을 유지합니다.
 
-### Tests
+### 테스트
 
-- The data model, format conversion, import conversion, live output state
-  handling, macro execution, and autosave and recovery must have unit tests.
-- When you fix a bug, first add a test that reproduces it.
-- Test live output state handling in the form "given a sequence of commands, the
-  expected state comes out." Also add a test that random command sequences don't
-  break the state.
-- Write tests that are fast (the whole unit suite runs in under 1 minute),
-  independent of each other, and that never touch real user folders (use
-  temporary folders).
-- From phase 2 on, UI tests (Playwright Electron) check the core flows
-  automatically.
+- 데이터 모델, 형식 변환, 가져오기 변환, 라이브 출력 상태 처리, 매크로 실행,
+  자동 저장 및 복구에는 단위 테스트가 필요합니다.
+- 버그를 수정할 때는 먼저 버그를 재현하는 테스트를 추가합니다.
+- 라이브 출력 상태 처리는 "명령 순서가 주어지면 예상 상태를 얻는다"는 형태로
+  테스트합니다. 임의의 명령 순서가 상태를 깨뜨리지 않는 테스트도 추가합니다.
+- 각 테스트는 빠르고(전체 단위 테스트가 1분 이내), 서로 독립적이며, 실제 사용자
+  폴더를 사용하지 않아야 합니다. 임시 폴더를 사용합니다.
+- 2단계부터 UI 테스트(Playwright Electron)로 주요 흐름을 자동 검사합니다.
 
-### Memory
+### 메모리
 
-- Release everything you register: event subscriptions, timers, IPC listeners,
-  `URL.createObjectURL` results, video and audio elements, windows, and utility
-  processes.
-- Something that holds outside resources (a child process, a process it started,
-  a temporary folder, a turn) is one object that owns them all and frees them in
-  `[Symbol.asyncDispose]`, which runs once however often it is called. Callers
-  hold it with `await using`, so every path frees it: success, cancel, timeout,
-  and a throw. A process the app started is remembered by its id until it is
-  gone, so one left behind is ended on the next use, also after the app
-  restarts; one the operator may be using (it shows a window) is never ended
-  without asking.
-- Output windows reuse a fixed number of video elements (one for the current
-  background and one for the next background). When a video is done, clear its
-  source (remove `src`, then call `load()`) to give back decoder memory.
-- Make thumbnails and preview images at their displayed size, and keep them in a
-  cache with a size cap.
-- Cap the size of lists such as logs, undo history, and recent items.
-- A cap on unsaved work (memo drafts, files waiting to be written) never drops
-  an entry. Coalesce entries for the same document so only the latest waits, set
-  one named hard cap, and at the cap refuse the new edit before anything is
-  accepted, with the reason visible in a tooltip or the edit result.
-- Soak tests record the memory of the main process, the control window, and the
-  output windows separately. If memory keeps growing for 60 minutes, the test
-  fails. Before each sample the recorder collects garbage in every window, so
-  the test judges memory that stays held, not garbage waiting for collection. An
-  offscreen run reports the GPU process without judging it, because offscreen
-  drawing grows it while real windows don't.
+- 이벤트 구독, 타이머, IPC 리스너, `URL.createObjectURL` 결과, 동영상 및 오디오
+  요소, 창, 유틸리티 프로세스 등 등록한 모든 리소스를 해제합니다.
+- 외부 리소스(자식 프로세스, 직접 시작한 프로세스, 임시 폴더, 작업 차례)는 객체
+  하나가 모두 소유하고 `[Symbol.asyncDispose]`에서 해제합니다. 이 메서드는 여러
+  번 호출해도 한 번만 실행됩니다. 호출자가 `await using`으로 객체를 보유하므로
+  성공, 취소, 시간 초과, 예외 등 모든 경로에서 리소스를 해제합니다. 앱이 시작한
+  프로세스의 ID는 프로세스가 사라질 때까지 기억합니다. 남겨진 프로세스는 앱을
+  다시 시작한 뒤라도 다음 사용 시 종료합니다. 운영자가 사용 중일 수 있는
+  프로세스(창을 표시하는 경우)는 확인 없이 종료하지 않습니다.
+- 출력 창은 고정된 수의 동영상 요소를 재사용합니다(현재 배경과 다음 배경에
+  하나씩). 동영상 사용이 끝나면 소스를 지워(`src`를 제거한 다음 `load()` 호출)
+  디코더 메모리를 반환합니다.
+- 썸네일과 미리보기 이미지는 표시할 크기로 만들고 크기 제한이 있는 캐시에
+  보관합니다.
+- 로그, 실행 취소 기록, 최근 항목 등 목록의 크기를 제한합니다.
+- 저장되지 않은 작업(메모 초안, 쓰기 대기 중인 파일)에 상한을 적용할 때 기존
+  항목을 버리지 않습니다. 같은 문서의 항목은 최신 값 하나로 합치고 이름을 붙인
+  고정 상한을 둡니다. 상한에 도달하면 새 편집을 받아들이기 전에 거부하고 도구
+  설명이나 편집 결과에 이유를 표시합니다.
+- 장시간 테스트는 메인 프로세스, 조작 창, 출력 창의 메모리를 각각 기록합니다.
+  60분 동안 메모리가 계속 늘면 실패합니다. 샘플링 전에 모든 창에서 가비지 모음을
+  실행해 수거를 기다리는 메모리 대신 계속 점유하는 메모리를 판단합니다. 화면
+  밖에서 그릴 때는 실제 창과 달리 GPU 프로세스의 메모리가 늘어나므로, 오프스크린
+  실행에서는 GPU 프로세스를 기록하되 합격 판정에 사용하지 않습니다.
 
-### Performance
+### 성능
 
-- Aim to show a 장 in the output window within one frame of the click (measure
-  and record it).
-- Output windows must hold 60 fps. If the fps in the status bar drops, find the
-  cause.
-- A full screen output shows each frame at its own monitor's refresh. Chromium
-  paces every window by the primary display on Windows, so a full screen output
-  draws its page offscreen and a presenter (a utility process with its own
-  Direct3D 11 flip swap chain on that monitor) presents the frames and blends
-  slide transitions (wipe, push, dissolve) one step per vblank, like
-  PowerPoint's slide show. Window and capture placements, and any presenter
-  failure, use the ordinary output window.
-- Don't read or write files synchronously in the main process (except reading
-  settings at startup).
-- The control window re-renders only what's needed. Select only the values you
-  need from the state store, and render only the visible part of long lists
-  (library, media).
-- Keep heavy work off the main process: import conversion runs in the utility
-  process, media analysis in the hidden media analysis window, and other work
-  (building the search index) is split into small chunks.
+- 클릭한 뒤 1프레임 이내에 출력 창에 장을 표시하는 것을 목표로 합니다. 결과를
+  측정하고 기록합니다.
+- 출력 창은 60 fps를 유지해야 합니다. 상태 표시줄의 fps가 떨어지면 원인을
+  확인합니다.
+- 전체 화면 출력은 대상 모니터의 주사율로 각 프레임을 표시합니다. Windows에서
+  Chromium은 모든 창을 주 디스플레이의 주사율에 맞추므로, 전체 화면 출력은
+  페이지를 화면 밖에서 그립니다. 프레젠터(해당 모니터에 자체 Direct3D 11 플립
+  스왑 체인이 있는 유틸리티 프로세스)는 PowerPoint 슬라이드 쇼처럼 프레임을
+  표시하고 vblank마다 슬라이드 전환(닦기, 밀기, 디졸브)을 한 단계씩 합성합니다.
+  창 또는 캡처 방식으로 출력하거나 프레젠터가 실패하면 일반 출력 창을
+  사용합니다.
+- 메인 프로세스에서 파일을 동기적으로 읽거나 쓰지 않습니다. 시작할 때 설정을
+  읽는 경우만 예외입니다.
+- 조작 창은 필요한 부분만 다시 렌더링합니다. 상태 저장소에서 필요한 값만
+  선택하며 긴 목록(라이브러리, 미디어)은 보이는 영역만 렌더링합니다.
+- 메인 프로세스에 무거운 작업을 맡기지 않습니다. 가져오기 변환은 유틸리티
+  프로세스에서, 미디어 분석은 숨겨진 미디어 분석 창에서 수행합니다. 그 외
+  작업(검색 색인 만들기)은 작은 단위로 나눕니다.
 
-### Code health
+### 코드 품질
 
-- Follow the clean code rules, the comment rules, and the modern language
-  features in `CONTRIBUTING.md`. Reviewers request changes when a rule is
-  broken.
-- `npm run format:check` passes.
+- `CONTRIBUTING.md`의 클린 코드 규칙, 주석 규칙, 최신 언어 기능 지침을 따릅니다.
+  규칙에 어긋나면 리뷰에서 수정을 요청합니다.
+- `npm run format:check`를 통과해야 합니다.
 
-## Verification
+## 검증
 
-- **Unit tests:** the data model, format conversion, import conversion, and live
-  output state handling (given commands, does the expected state come out).
-- **UI tests:** from phase 2 on, run the core flows automatically.
-- **Soak test:** from phase 2 on, in every phase, run looping video and 장
-  changes automatically for 60 minutes on real monitors, and record changes in
-  memory and frame rate.
-- **Failure tests:** force-quit an output window process, unplug a monitor,
-  force-quit the app while it saves, delete a media file, and load a broken song
-  file. Check that the app recovers from each.
-- **Version upgrade checklist:** the type check and unit tests pass, the UI
-  tests pass, a 60-minute soak test, the failure tests, and an output window
-  frame rate comparison. If anything gets worse, don't upgrade.
+- **단위 테스트.** 데이터 모델, 형식 변환, 가져오기 변환, 라이브 출력 상태
+  처리를 검사합니다. 명령을 보내 예상한 상태가 나오는지 확인합니다.
+- **UI 테스트.** 2단계부터 주요 흐름을 자동 실행합니다.
+- **장시간 테스트.** 2단계부터 각 단계에서 실제 모니터로 60분 동안 동영상을 반복
+  재생하고 장을 자동으로 전환하며 메모리와 프레임 속도 변화를 기록합니다.
+- **장애 테스트.** 출력 창 프로세스 강제 종료, 모니터 연결 해제, 저장 중 앱 강제
+  종료, 미디어 파일 삭제, 손상된 곡 파일 읽기를 수행합니다. 앱이 각 상황에서
+  복구되는지 확인합니다.
+- **버전 업그레이드 체크리스트.** 타입 검사 및 단위 테스트 통과, UI 테스트 통과,
+  60분 장시간 테스트, 장애 테스트, 출력 창 프레임 속도 비교를 확인합니다. 어느
+  항목이라도 나빠지면 업그레이드하지 않습니다.
 
-## Criteria for adding a dependency
+## 의존성 추가 기준
 
-NDI output uses Koffi 3.3.7 (MIT) in the utility process to load the separately
-installed NDI Runtime. The Windows prebuilt module works with Electron 44
-without a compiler on the church PC. A real receiver captured the broadcast
-screen with alpha. The installer unpacks the native module; OBS interoperability
-remains a separate lead check.
+NDI 출력은 유틸리티 프로세스에서 Koffi 3.3.7(MIT)을 사용해 별도 설치된 NDI
+Runtime을 불러옵니다. 사전 빌드된 Windows 모듈은 교회 PC에 컴파일러가 없어도
+Electron 44에서 작동합니다. 실제 수신기로 알파 채널이 포함된 방송 화면을
+캡처했습니다. 설치 프로그램은 네이티브 모듈의 압축을 풉니다. OBS 상호 운용성은
+리드가 별도로 확인합니다.
 
-Add a new library only when it meets all of the following, you've recorded the
-reason in this document, and the lead has approved it.
+아래 조건을 모두 만족하고 이 문서에 이유를 기록한 뒤 리드가 승인한 경우에만
+라이브러리를 추가합니다.
 
-- It's actively maintained (a release within the last year), and its license
-  fits this project.
-- If it's in the output path, it must be pure JavaScript. Native modules run
-  only inside the utility process.
-- It sits behind one small wrapper in our code, so that replacing it later means
-  changing only the wrapper.
-- If we can do the same thing in a few dozen lines, we do it ourselves.
+- 프로젝트가 활발하게 유지 관리되며(최근 1년 안에 릴리스) 라이선스가 이
+  프로젝트에 맞습니다.
+- 출력 경로에 들어가는 라이브러리는 순수 JavaScript여야 합니다. 네이티브 모듈은
+  유틸리티 프로세스 안에서만 실행합니다.
+- 작은 래퍼 하나를 통해 사용합니다. 나중에 교체할 때는 그 래퍼만 변경합니다.
+- 같은 일을 수십 줄로 할 수 있으면 직접 구현합니다.
 
-## Operating rules
+## 운영 규칙
 
-- The app is installed with one Windows installer file (electron-builder, NSIS,
-  x64), which the GitHub Release of each version carries. A release is a draft
-  until the user publishes it, and only a published release reaches the app.
-- The installed app looks for a newer release at launch and from 도움말 >
-  업데이트 확인, and downloads it in the background. It installs it only after
-  the user clicks 설치, never while an output is on, and never on quit.
-- Don't install a new version on the day before a service or on the day of a
-  service.
-- Crash records stay on this computer only (they're never sent out).
+- 각 버전의 GitHub 릴리스에 올라오는 Windows 설치 파일 하나(electron-builder,
+  NSIS, x64)로 앱을 설치합니다. 사용자가 게시하기 전까지 릴리스는 초안이며
+  게시한 릴리스만 앱에 전달됩니다.
+- 설치한 앱은 시작할 때와 도움말 > 업데이트 확인에서 새 릴리스를 확인하고
+  백그라운드에서 내려받습니다. 사용자가 설치를 클릭해야 설치하며, 출력 중이나
+  종료할 때는 설치하지 않습니다.
+- 예배 전날과 예배 당일에는 새 버전을 설치하지 않습니다.
+- 비정상 종료 기록은 이 컴퓨터에만 보관하며 외부로 전송하지 않습니다.
 
-## To be decided
+## 미정
 
-| Item                                                          | Phase                             |
-| ------------------------------------------------------------- | --------------------------------- |
-| Initial consonant search method                               | Phase 3 (prep)                    |
-| Bible text sources (format decided in `docs/spec/02-data.md`) | Phase 3 (tools), the user decides |
-| NDI network controls                                          | Later                             |
-| PowerPoint reading, sheet music rendering, camera input       | The phase of each feature         |
+| 항목                                                   | 단계                       |
+| ------------------------------------------------------ | -------------------------- |
+| 초성 검색 방식                                         | 3단계(준비)                |
+| 성경 본문 출처(형식은 `docs/spec/02-data.md`에서 결정) | 3단계(도구), 사용자가 결정 |
+| NDI 네트워크 제어                                      | 이후                       |
+| PowerPoint 읽기, 악보 렌더링, 카메라 입력              | 각 기능의 단계             |
