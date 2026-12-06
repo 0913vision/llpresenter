@@ -1,3 +1,9 @@
+import {
+  isPaletteLabel,
+  type SectionItem,
+  type WorshipSections,
+} from './worshipSections';
+
 /** A single scripture passage in reading order. */
 export interface Passage {
   book: string;
@@ -5,12 +11,6 @@ export interface Passage {
   verseStart: string | number;
   verseEnd: string | number;
   endChapter?: number;
-}
-
-/** A song title and its optional hymn number. */
-export interface Song {
-  title: string;
-  hymnNumber?: number;
 }
 
 /** Values available when filling a template, including the current local date. */
@@ -21,7 +21,7 @@ export interface WorshipSnapshot {
   worship?: string;
   sermonTitle?: string;
   passages?: readonly Passage[];
-  sections?: ReadonlyMap<string, readonly Song[]>;
+  sections?: WorshipSections;
 }
 
 /** Variables the operator can insert into a broadcast template. */
@@ -34,15 +34,28 @@ export const TEMPLATE_VARIABLES = [
   '{본문}',
 ] as const;
 
-/** Offers both forms for sections with songs and names that fit in braces. */
+/** Offers a list for each section and both forms for its palette kinds. */
 export function templateVariables(
   sections: WorshipSnapshot['sections'],
 ): readonly string[] {
   return [
     ...TEMPLATE_VARIABLES,
-    ...Array.from(sections ?? [])
-      .filter(([name, songs]) => songs.length > 0 && !/[{}]/u.test(name))
-      .flatMap(([name]) => [`{${name}.*}`, `{${name}.0}`]),
+    ...Array.from(sections?.byName ?? [])
+      .filter(
+        ([name, items]) =>
+          items.length > 0 && name !== '*' && !/[{}]/u.test(name),
+      )
+      .flatMap(([name, items]) => {
+        const labels = new Set(items.map(item => item.label));
+        labels.delete(undefined);
+        return [
+          ...(sectionKind(name, sections) === undefined ? [`{${name}.*}`] : []),
+          ...Array.from(labels).flatMap(label => [
+            `{${name}.${label}.*}`,
+            `{${name}.${label}.1}`,
+          ]),
+        ];
+      }),
   ];
 }
 
@@ -92,8 +105,10 @@ export function fillTemplate(
   };
   return template.replace(/\{([^{}]+)\}/g, (match, key: string) => {
     if (key === '방송 링크') return snapshot.broadcastLink ?? '';
-    const value = values[key] ?? fillSectionVariable(key, snapshot.sections);
-    return typeof value === 'string' && value.trim() ? value : match;
+    const value = values[key];
+    return typeof value === 'string' && value.trim()
+      ? value
+      : (fillSectionVariable(key, snapshot.sections) ?? match);
   });
 }
 
@@ -101,30 +116,47 @@ function fillSectionVariable(
   key: string,
   sections: WorshipSnapshot['sections'],
 ): string | undefined {
-  const [, name, selector] = /^(.+)\.(\*|\d+)$/su.exec(key) ?? [];
-  if (name === undefined || selector === undefined) return undefined;
-  const songs = sections?.get(name.trim());
-  if (songs === undefined) return undefined;
+  const [, scope, selector] = /^(.+)\.(\*|마지막|\d+)$/su.exec(key) ?? [];
+  if (scope === undefined || selector === undefined) return undefined;
+  const kind = sectionKind(scope, sections);
+  const items =
+    kind === undefined
+      ? sectionRows(scope, sections)
+      : kind.rows.filter(item => item.label === kind.label);
+  if (!items?.length) return undefined;
   if (selector === '*') {
-    const seen = new Set<string>();
-    return formatSongList(
-      songs.filter(({title}) => {
-        const name = title.trim();
-        if (seen.has(name)) return false;
-        seen.add(name);
-        return true;
-      }),
-    );
+    return items
+      .map((item, index) => `${index + 1}. ${formatSectionItem(item)}`)
+      .join('\n\n');
   }
-  const song = songs[Number(selector)];
-  return song === undefined ? undefined : formatSong(song);
+  const item =
+    selector === '마지막' ? items.at(-1) : items[Number(selector) - 1];
+  return item === undefined ? undefined : formatSectionItem(item);
 }
 
-function formatSongList(songs: readonly Song[]): string {
-  return songs
-    .filter(song => song.title.trim())
-    .map((song, index) => `${index + 1}. ${formatSong(song)}`)
-    .join('\n\n');
+function sectionRows(
+  scope: string,
+  sections: WorshipSnapshot['sections'],
+): readonly SectionItem[] | undefined {
+  const name = scope.trim();
+  return name === '*' ? sections?.all : sections?.byName.get(name);
+}
+
+interface SectionKind {
+  readonly rows: readonly SectionItem[];
+  readonly label: string;
+}
+
+function sectionKind(
+  scope: string,
+  sections: WorshipSnapshot['sections'],
+): SectionKind | undefined {
+  const [, name, label] = /^(.+)\.([^.]+)$/su.exec(scope) ?? [];
+  if (name === undefined || label === undefined || !isPaletteLabel(label)) {
+    return undefined;
+  }
+  const rows = sectionRows(name, sections);
+  return rows === undefined ? undefined : {rows, label};
 }
 
 /** Uses the broadcast link alone when the operator has left the message blank. */
@@ -135,8 +167,8 @@ export function fillShareTemplate(
   return fillTemplate(template.trim() ? template : '{방송 링크}', snapshot);
 }
 
-function formatSong(song: Song): string {
-  return song.hymnNumber
-    ? `${song.title} (새찬송가 ${song.hymnNumber}장)`
-    : song.title;
+function formatSectionItem(item: SectionItem): string {
+  return item.hymnNumber
+    ? `${item.title} (새찬송가 ${item.hymnNumber}장)`
+    : item.title;
 }

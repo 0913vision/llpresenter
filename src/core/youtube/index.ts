@@ -3,7 +3,6 @@ export {
   fillTemplate,
   templateVariables,
   type Passage,
-  type Song,
   type WorshipSnapshot,
 } from './templates';
 export {broadcastDeleteReason, broadcastState} from './broadcastState';

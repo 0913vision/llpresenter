@@ -12,6 +12,7 @@ import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivac
 import {YoutubeTemplateFields} from '@renderer/features/preferences/pages/YoutubeTemplateFields';
 import {saveBroadcastTemplate} from '@renderer/features/preferences/pages/saveBroadcastTemplate';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
+import {useThemes} from '@renderer/platform/documents/themes';
 import {BroadcastButton} from './BroadcastButton';
 import type {BroadcastActions} from './useBroadcastActions';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
@@ -36,9 +37,10 @@ export function NewBroadcast({
   actions,
 }: NewBroadcastProps): JSX.Element {
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
+  const themes = useThemes(state => state.themes);
   const saved = service.youtube ?? EMPTY_YOUTUBE_TEMPLATE;
   const template = {...saved, ...draft};
-  const snapshot = worshipSnapshot(service, new Date());
+  const snapshot = worshipSnapshot(service, new Date(), themes);
   const title = fillTemplate(template.title, snapshot);
   const description = fillTemplate(template.description, snapshot);
   const kakaoMessage = template.kakaoMessage ?? '';

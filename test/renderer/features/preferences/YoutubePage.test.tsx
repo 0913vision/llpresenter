@@ -178,7 +178,8 @@ it('inserts an open service section variable and previews the title from the ser
   fireEvent.change(description, {target: {value: fullDescription}});
   description.setSelectionRange(1, 1);
   await userEvent.click(insert);
-  await userEvent.click(screen.getByRole('menuitem', {name: '{말씀 후.0}'}));
+  const variable = '{말씀 후.설교.1}';
+  await userEvent.click(screen.getByRole('menuitem', {name: variable}));
   expect(description.value).toBe(fullDescription);
   expect(
     screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
@@ -188,9 +189,12 @@ it('inserts an open service section variable and previews the title from the ser
   description.setSelectionRange(1, 3);
   await userEvent.click(insert);
   expect(screen.getByRole('menuitem', {name: '{말씀 후.*}'})).toBeDefined();
+  expect(
+    screen.getByRole('menuitem', {name: '{말씀 후.설교.*}'}),
+  ).toBeDefined();
+  expect(screen.getByRole('menuitem', {name: '{말씀 후.곡.1}'})).toBeDefined();
   expect(screen.queryByRole('menuitem', {name: '{찬양 목록}'})).toBeNull();
   expect(screen.queryByRole('menuitem', {name: '{마지막 찬양}'})).toBeNull();
-  const variable = '{말씀 후.0}';
   await userEvent.click(screen.getByRole('menuitem', {name: variable}));
   expect(description.value).toBe(`[${variable}]`);
   expect(document.activeElement).toBe(description);
@@ -198,14 +202,14 @@ it('inserts an open service section variable and previews the title from the ser
   expect(description.selectionEnd).toBe(description.selectionStart);
   expect(
     screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,
-  ).toBe('[첫 곡]');
+  ).toBe('[첫 줄 둘째 줄]');
   await userEvent.click(within(template).getByRole('button', {name: '저장'}));
   expect(edit).toHaveBeenCalledWith({
     type: 'service.update',
     baseRevision: 1,
     service: {
       ...service,
-      youtube: {...service.youtube, description: '[{말씀 후.0}]'},
+      youtube: {...service.youtube, description: '[{말씀 후.설교.1}]'},
     },
   });
   expect(command).not.toHaveBeenCalled();

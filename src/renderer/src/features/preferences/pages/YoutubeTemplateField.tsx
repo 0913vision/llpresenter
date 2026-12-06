@@ -4,6 +4,7 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {Menu} from '@renderer/ui/menus/Menu';
+import type {MenuItem} from '@renderer/ui/menus/menuModel';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './YoutubeTemplateField.module.css';
 
@@ -119,12 +120,19 @@ export function TemplateField({
             label={menuLabel}
             anchor={{kind: 'element', element: anchor}}
             onClose={() => setAnchor(undefined)}
-            entries={variables.map(variable => ({
-              kind: 'item',
-              id: variable,
-              label: variable,
-              onSelect: () => insert(variable),
-            }))}
+            entries={[
+              {
+                kind: 'group',
+                id: 'template-variable-help',
+                label: '템플릿 변수',
+              },
+              ...variables.map((variable): MenuItem => ({
+                kind: 'item',
+                id: variable,
+                label: variable,
+                onSelect: () => insert(variable),
+              })),
+            ]}
           />
         ) : null}
       </div>

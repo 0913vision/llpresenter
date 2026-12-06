@@ -6,6 +6,7 @@ import {
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
 import {logFailure} from '@renderer/platform/logFailure';
+import {useThemes} from '@renderer/platform/documents/themes';
 import {Button} from '@renderer/ui/buttons/Button';
 import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {saveBroadcastTemplate} from './saveBroadcastTemplate';
@@ -59,6 +60,7 @@ function TemplateEditor({
   readonly document: ServiceDocument;
 }): JSX.Element {
   const {service, access} = document;
+  const themes = useThemes(state => state.themes);
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -91,7 +93,7 @@ function TemplateEditor({
       <YoutubeTemplateFields
         placement="preferences"
         template={template}
-        snapshot={worshipSnapshot(service, new Date())}
+        snapshot={worshipSnapshot(service, new Date(), themes)}
         disabled={disabled}
         onChange={change => setDraft({...draft, ...change})}
       />
