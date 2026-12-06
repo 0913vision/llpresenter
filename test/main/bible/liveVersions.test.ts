@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {BibleChapterLibrary} from '@main/bible/chapterLibrary';
 import {BibleLibrary} from '@main/bible/library';
@@ -31,6 +32,51 @@ describe('live translation sources', () => {
     ]);
     expect(parseLiveChapter(cogJoel)).toHaveLength(21);
   });
+
+  it.each([
+    ['saeSong1', 17, 4],
+    ['saeSong2', 17, 10],
+    ['saeGenesis1', 31, 0],
+  ])('reads the full chapter from %s', async (fixture, count, inlineLabel) => {
+    const html = await readFile(
+      new URL(`../../fixtures/main/bible/${fixture}.html.txt`, import.meta.url),
+      'utf8',
+    );
+    const verses = parseLiveChapter(html);
+    expect(verses).toHaveLength(count);
+    expect(
+      verses?.every(verse => typeof verse === 'string' && verse !== ''),
+    ).toBe(true);
+    expect(
+      verses?.filter(verse => typeof verse === 'string').join(' '),
+    ).not.toMatch(/\((?:여자|남자|친구들)\)/u);
+    if (inlineLabel !== 0) {
+      expect(verses?.[inlineLabel - 1]).toContain('. Sample');
+    }
+  });
+
+  it.each([
+    {book: 22, chapter: 1, translation: 'bsk-sae', label: '1', ok: false},
+    {book: 22, chapter: 1, translation: 'bsk-sae', label: '17', ok: false},
+    {book: 22, chapter: 1, translation: 'bsk-sae', label: '1-8', ok: false},
+    {book: 22, chapter: 1, translation: 'bsk-sae', label: '1-9', ok: true},
+    {book: 22, chapter: 1, translation: 'bsk-sae', label: '1-35', ok: false},
+    {book: 29, chapter: 3, translation: 'bsk-cog', label: '1-5', ok: true},
+    {book: 29, chapter: 3, translation: 'bsk-cog', label: '1-4', ok: false},
+    {book: 29, chapter: 3, translation: 'bsk-han', label: '1-5', ok: false},
+    {book: 29, chapter: 4, translation: 'bsk-cog', label: '1-21', ok: true},
+  ])(
+    'checks the count of book $book chapter $chapter in $translation with verse label $label',
+    async ({book, chapter, translation, label, ok}) => {
+      const html = `<div id="tdBible1"><span><b class="number">${label}</b>Sample text</span></div>`;
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(html)));
+      expect(await fetchLiveChapter(book, chapter, translation)).toMatchObject(
+        ok
+          ? {ok: true}
+          : {ok: false, reason: 'the page has an unexpected verse count'},
+      );
+    },
+  );
 
   it('combines 공동번역 half-verses under their printed verse number', () => {
     const page = `<div id="tdBible1">

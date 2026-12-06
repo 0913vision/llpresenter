@@ -1,12 +1,13 @@
 import {readFile, stat} from 'node:fs/promises';
 import {join} from 'node:path';
-import {BIBLE_VERSE_COUNTS, liveBibleOf, liveChapterCount} from '@core/bible';
+import {liveBibleOf, liveChapterCount} from '@core/bible';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {
   parseLiveBibleChapter,
   type LiveBibleChapter,
 } from '@core/schema/bible/liveBibleChapter';
 import {writeFileAtomically} from '../base/files/atomicWrite';
+import {matchesLiveVerseCount} from './liveVerseCount';
 
 const MAX_BYTES = 8_388_608;
 
@@ -50,8 +51,7 @@ export async function readLiveChapter(
       JSON.parse(await readFile(file, 'utf8')),
     );
     return value !== null &&
-      (translation !== LIVE_BIBLE_ID ||
-        value.length === BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1])
+      matchesLiveVerseCount({book, chapter, translation}, value)
       ? value
       : null;
   } catch {
@@ -74,9 +74,8 @@ export async function writeLiveChapter(
   const file = location(folder, {book, chapter, translation});
   if (
     file === null ||
-    (translation === LIVE_BIBLE_ID &&
-      verses.length !== BIBLE_VERSE_COUNTS[book - 1]?.[chapter - 1]) ||
-    parseLiveBibleChapter(verses) === null
+    parseLiveBibleChapter(verses) === null ||
+    !matchesLiveVerseCount({book, chapter, translation}, verses)
   ) {
     return;
   }

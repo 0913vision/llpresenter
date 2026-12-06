@@ -6,6 +6,7 @@ import {
   type LiveBibleChapter,
 } from '@core/schema/bible/liveBibleChapter';
 import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
+import {matchesLiveVerseCount} from './liveVerseCount';
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -53,8 +54,10 @@ function content(node: Node, clean = false): string {
  * Bible site, or `null` when the page holds no chapter.
  */
 export function parseLiveChapter(html: string): LiveBibleChapter | null {
+  // NOTE(0913vision): The site opens headings with <H VAL=1.0> and closes
+  // them with </font>. Balance the tag so it cannot swallow later verses.
   const container = findElement(
-    parse(html),
+    parse(html.replace(/<h\s+val=1\.0>/giu, '<font size="2">')),
     node => attribute(node, 'id') === 'tdBible1',
   );
   if (!container) return null;
@@ -153,25 +156,27 @@ export async function fetchLiveChapter(
   try {
     const signal = AbortSignal.timeout(10000);
     const html = await fetchHtml(url, signal);
-    const verses = parseLiveChapter(html);
+    let verses = parseLiveChapter(html);
     if (source.code === 'COG' && book === 18 && chapter === 24 && verses) {
       // NOTE(0913vision): The site's chapter selector puts Job 24:18–24 on a second page.
       const inset = parseLiveChapter(
         await fetchHtml(url.replace('chap=24', 'chap=(24)'), signal),
       );
       if (!inset) return {ok: false, reason: 'the page has no verses'};
-      const combined = parseLiveBibleChapter(
+      verses = parseLiveBibleChapter(
         verses.map((verse, index) =>
           verse === '' ? (inset[index] ?? '') : verse,
         ),
       );
-      return combined === null
-        ? {ok: false, reason: 'the page has no verses'}
-        : {ok: true, verses: combined};
     }
-    return verses === null
-      ? {ok: false, reason: 'the page has no verses'}
-      : {ok: true, verses};
+    if (verses === null) return {ok: false, reason: 'the page has no verses'};
+    if (
+      source.code !== 'GAE' &&
+      !matchesLiveVerseCount({translation, book, chapter}, verses)
+    ) {
+      return {ok: false, reason: 'the page has an unexpected verse count'};
+    }
+    return {ok: true, verses};
   } catch (error) {
     return {
       ok: false,

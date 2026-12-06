@@ -1,0 +1,42 @@
+<div id="tdBible1" class="bible_read">
+                            <b>Sample</b><br/><font style='display:none;' size=2>Sample</font><font class="chapNum">Sample 1 Sample</font><br /><br /><font class="smallTitle">Sample</font><br /><br />
+<span style="color:#376BCB;"><span class="number">1&nbsp;&nbsp;&nbsp;</span><font size=2><a class=comment ><font size=2>1)</font></a></font>Sample.
+
+<div id='D_3480143_1' class=D2  style='display:none;z-index:100' >Sample 'Sample' Sample 'Sample'</div></font></span><br />
+<span><span class="number">2&nbsp;&nbsp;&nbsp;</span>Sample, Sample, <font size=2><a class=comment ><font size=2>2)</font></a></font>Sample.
+
+<div id='D_216065_1' class=D2  style='display:none;z-index:100' >Sample 'Sample' Sample 'Sample'</div></font></span><br />
+<span><span class="number">3&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample" Sample, Sample. </font></span><br />
+<span><span class="number">4&nbsp;&nbsp;&nbsp;</span>Sample. Sample, </font></span><br />
+<span><span class="number">5&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample, Sample.</font></span><br />
+<span><span class="number">6&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample, Sample" Sample. </font></span><br />
+<span><span class="number">7&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. </font></span><br />
+<span><span class="number">8&nbsp;&nbsp;&nbsp;</span>Sample. Sample, Sample.</font></span><br />
+<span><span class="number">9&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample, Sample" Sample, Sample. </font></span><br />
+<span><span class="number">10&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample. </font></span><br />
+<span><span class="number">11&nbsp;&nbsp;&nbsp;</span>Sample "Sample. Sample" Sample, Sample. </font></span><br />
+<span><span class="number">12&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. Sample. </font></span><br />
+<span><span class="number">13&nbsp;&nbsp;&nbsp;</span>Sample, Sample.</font></span><br />
+<span><span class="number">14&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample, Sample, Sample. </font></span><br />
+<span><span class="number">15&nbsp;&nbsp;&nbsp;</span>Sample" Sample, Sample. </font></span><br />
+<span><span class="number">16&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. Sample. </font></span><br />
+<span><span class="number">17&nbsp;&nbsp;&nbsp;</span>Sample, </font></span><br />
+<span><span class="number">18&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample. </font></span><br />
+<span><span class="number">19&nbsp;&nbsp;&nbsp;</span>Sample, Sample.</font></span><br />
+<span><span class="number">20&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample, Sample" Sample. </font></span><br />
+<span><span class="number">21&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample. </font></span><br />
+<span><span class="number">22&nbsp;&nbsp;&nbsp;</span>Sample "Sample. Sample" Sample. </font></span><br />
+<span><span class="number">23&nbsp;&nbsp;&nbsp;</span>Sample, Sample.</font></span><br />
+<span><span class="number">24&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample. Sample" Sample, Sample. </font></span><br />
+<span><span class="number">25&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. Sample.</font></span><br />
+<span><span class="number">26&nbsp;&nbsp;&nbsp;</span><font size='1'></font>Sample "Sample, Sample <font size=2><a class=comment ><font size=2>3)</font></a></font>Sample. Sample, Sample" Sample,
+
+<div id='D_393053_1' class=D2  style='display:none;z-index:100' ><font class="name">Sample</font>, '<font class="name">Sample</font>'</div></font></span><br />
+<span><span class="number">27&nbsp;&nbsp;&nbsp;</span>Sample <font size=2><a class=comment ><font size=2>3)</font></a></font>Sample, Sample. Sample.
+
+<div id='D_267053_1' class=D2  style='display:none;z-index:100' ><font class="name">Sample</font>, '<font class="name">Sample</font>'</div></font></span><br />
+<span><span class="number">28&nbsp;&nbsp;&nbsp;</span>Sample. Sample "Sample. Sample. Sample" Sample. </font></span><br />
+<span><span class="number">29&nbsp;&nbsp;&nbsp;</span>Sample "Sample. Sample. </font></span><br />
+<span><span class="number">30&nbsp;&nbsp;&nbsp;</span>Sample, Sample" Sample, Sample. </font></span><br />
+<span><span class="number">31&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample, Sample.</font></span>
+</div>

@@ -1,0 +1,26 @@
+<div id="tdBible1" class="bible_read">
+                            <b>Sample</b><br/><font style='display:none;' size=2>Sample</font><font class="chapNum">Sample 1 Sample</font><br />
+<span style="color:#376BCB;"><span class="number">1&nbsp;&nbsp;&nbsp;</span><font class="name">Sample</font>Sample</font></span><H VAL=1.0><font size=2><a class=comment ><font size=2>1)</font></a></font>(여자)</font><br /><br />
+<span><span class="number">2&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample.
+
+<div id='D_4010219_1' class=D2  style='display:none;z-index:100' ><font class="name">Sample</font>Sample. Sample '친구들'Sample. Sample</div></font></span><br />
+<span><span class="number">3&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample, Sample. </font></span><br />
+<span><span class="number">4&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample, Sample, <font size=2><a class=comment ><font size=2>2)</font></a></font>Sample. <H VAL=1.0>(친구들)</font><br />Sample, Sample. Sample, Sample.
+
+<div id='D_404053_1' class=D2  style='display:none;z-index:100' ><font class="name">Sample</font>Sample</div></font></span><H VAL=1.0>(여자)</font><br /><br />
+<span><span class="number">5&nbsp;&nbsp;&nbsp;</span><font class="name">Sample</font>Sample, Sample, <font class="name">Sample</font>Sample, <font size=2><a class=comment ><font size=2>3)</font></a></font><font class="name">Sample</font>Sample, Sample.
+
+<div id='D_285045_1' class=D2  style='display:none;z-index:100' >Sample '<font class="name">Sample</font>Sample'</div></font></span><br />
+<span><span class="number">6&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. Sample, Sample, Sample. </font></span><br />
+<span><span class="number">7&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample? Sample? Sample, Sample? </font></span><H VAL=1.0>(친구들)</font><br /><br />
+<span><span class="number">8&nbsp;&nbsp;&nbsp;</span>Sample, Sample, Sample. Sample, Sample. </font></span><H VAL=1.0>(남자)</font><br /><br />
+<span><span class="number">9&nbsp;&nbsp;&nbsp;</span>Sample <font class="name">Sample</font>Sample. </font></span><br />
+<span><span class="number">10&nbsp;&nbsp;&nbsp;</span>Sample, Sample. </font></span><H VAL=1.0>(친구들)</font><br /><br />
+<span><span class="number">11&nbsp;&nbsp;&nbsp;</span>Sample. </font></span><H VAL=1.0>(여자)</font><br /><br />
+<span><span class="number">12&nbsp;&nbsp;&nbsp;</span>Sample, Sample <font class="name">Sample</font> Sample. </font></span><br />
+<span><span class="number">13&nbsp;&nbsp;&nbsp;</span>Sample. </font></span><br />
+<span><span class="number">14&nbsp;&nbsp;&nbsp;</span>Sample <font class="name">Sample</font> Sample <font class="name">Sample</font> Sample. </font></span><H VAL=1.0>(남자)</font><br /><br />
+<span><span class="number">15&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample, Sample. </font></span><H VAL=1.0>(여자)</font><br /><br />
+<span><span class="number">16&nbsp;&nbsp;&nbsp;</span>Sample, Sample. Sample! Sample. </font></span><H VAL=1.0>(남자)</font><br /><br />
+<span><span class="number">17&nbsp;&nbsp;&nbsp;</span>Sample, Sample.</font></span>
+</div>

@@ -23,6 +23,23 @@ describe('the disk copy of a live Bible chapter', () => {
     expect(await readLiveChapter(folder, {...address, book: 39})).toBeNull();
   });
 
+  it('rejects a one-slot Song of Songs cache and accepts its replacement', async () => {
+    const folder = await makeTempDir();
+    const address = {book: 22, chapter: 1, translation: 'bsk-sae'};
+    const directory = join(folder, 'live-sae');
+    const file = join(directory, '22-1.json');
+    await mkdir(directory);
+    await writeFile(file, '["Old heading"]');
+    expect(await readLiveChapter(folder, address)).toBeNull();
+
+    await writeLiveChapter(folder, {...address, verses: ['Another heading']});
+    expect(await readFile(file, 'utf8')).toBe('["Old heading"]');
+
+    const verses = versesOf(22, 1);
+    await writeLiveChapter(folder, {...address, verses});
+    expect(await readLiveChapter(folder, address)).toEqual(verses);
+  });
+
   it('keeps a chapter under live as its book and chapter, and reads it back', async () => {
     const folder = await makeTempDir();
     const verses = versesOf(43, 3);
