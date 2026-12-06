@@ -8,6 +8,8 @@ import {
   waitFor,
 } from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import type {LlpApi} from '@contracts/ipc/api';
+import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {SettingsRequest} from '@contracts/ipc/window';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {ControlSession} from '@renderer/app/controlSession';
@@ -38,6 +40,9 @@ vi.mock('@renderer/app/PreferencesWindow', () => ({
           preferences ready
         </button>
         <span>{props.request?.page}</span>
+        <span>{props.youtube?.state?.channel}</span>
+        <span>{props.youtube?.categories?.[0]?.title}</span>
+        <span>{props.youtube?.reason}</span>
       </main>
     );
   },
@@ -88,7 +93,10 @@ afterEach(() => {
   delete window.llp;
 });
 
-function mount(initial: Promise<SettingsRequest> = Promise.resolve(general)) {
+function mount(
+  initial: Promise<SettingsRequest> = Promise.resolve(general),
+  youtube?: Partial<LlpApi['youtube']>,
+) {
   let push: (request: SettingsRequest) => void = () => undefined;
   const begin = vi.fn(async () => true);
   const ready = vi.fn();
@@ -96,6 +104,7 @@ function mount(initial: Promise<SettingsRequest> = Promise.resolve(general)) {
   const session = new ControlSession(undefined);
   const resume = vi.spyOn(session, 'resume');
   window.llp = mockLlpApi({
+    youtube: youtube ?? {},
     window: {
       settingsRequest: () => initial,
       beginSettingsRequest: begin,
@@ -196,4 +205,49 @@ describe('the shared settings renderer', () => {
     );
     expect(screen.getByRole('main', {name: 'preferences'})).toBeTruthy();
   });
+});
+
+it('keeps the previous page until the YouTube account and choices are ready', async () => {
+  const state: YoutubeState = {
+    signedIn: true,
+    channel: 'Channel',
+    streams: [],
+    health: 'noData',
+  };
+  const categories = Promise.withResolvers<YoutubeState>();
+  const command = vi.fn<LlpApi['youtube']['command']>(async request => ({
+    ok: true,
+    state: request.kind === 'listCategories' ? await categories.promise : state,
+  }));
+  const {push, begin} = mount(Promise.resolve(general), {
+    state: async () => state,
+    command,
+  });
+  await screen.findByText('general');
+  const youtube = {...shortcuts, page: 'youtube'} satisfies SettingsRequest;
+  push(youtube);
+  await waitFor(() =>
+    expect(command).toHaveBeenCalledWith({kind: 'listCategories'}),
+  );
+  expect(screen.queryByText('youtube')).toBeNull();
+  expect(begin).not.toHaveBeenCalledWith(youtube);
+  categories.resolve({
+    ...state,
+    categories: [{id: '22', title: '인물/블로그'}],
+  });
+  await screen.findByText('youtube');
+  expect(screen.getByText('Channel')).toBeDefined();
+  expect(screen.getByText('인물/블로그')).toBeDefined();
+});
+
+it('opens the YouTube page with the read failure when account data is unavailable', async () => {
+  const {push} = mount(Promise.resolve(general), {
+    state: async () => {
+      throw new Error('unavailable');
+    },
+  });
+  await screen.findByText('general');
+  push({...shortcuts, page: 'youtube'});
+  await screen.findByText('youtube');
+  expect(screen.getByText('유튜브 상태를 불러오지 못했습니다.')).toBeDefined();
 });

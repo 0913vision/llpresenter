@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -78,6 +79,7 @@ afterEach(() => {
   cleanup();
   useOpenService.setState({service: null});
   delete window.llp;
+  vi.restoreAllMocks();
 });
 
 it.each([
@@ -190,7 +192,7 @@ it('saves the KakaoTalk template and copies its message once the broadcast has a
   const message = await screen.findByRole<HTMLTextAreaElement>('textbox', {
     name: '카톡 문구',
   });
-  const copy = () => screen.getByRole('button', {name: '카톡 링크 복사'});
+  const copy = () => screen.getByRole('button', {name: '카톡 공지 복사'});
   expect(message.value).toBe('');
   expect(copy().getAttribute('aria-disabled')).toBe('true');
   expect(
@@ -220,8 +222,9 @@ it('saves the KakaoTalk template and copies its message once the broadcast has a
 it('copies only the broadcast link for a service without a KakaoTalk template', async () => {
   const user = userEvent.setup();
   mount(CREATED);
-  await user.click(await screen.findByRole('button', {name: '카톡 링크 복사'}));
+  await user.click(await screen.findByRole('button', {name: '카톡 공지 복사'}));
   expect(await navigator.clipboard.readText()).toBe(CREATED.link);
+  expect(screen.getByRole('button', {name: '복사했습니다'})).toBeDefined();
 });
 
 it('copies the created link and shows a refused start reason', async () => {
@@ -232,7 +235,7 @@ it('copies the created link and shows a refused start reason', async () => {
     reason: '방송 신호가 없습니다.',
   });
   await screen.findByText('준비');
-  await user.click(screen.getByRole('button', {name: '복사'}));
+  await user.click(screen.getByRole('button', {name: '링크 복사'}));
   expect(await navigator.clipboard.readText()).toBe(CREATED.link);
   await user.click(screen.getByRole('button', {name: '방송 시작'}));
   expect(command).toHaveBeenCalledWith({
@@ -282,4 +285,58 @@ it('preserves the ended state until the operator starts a new setup', async () =
   await userEvent.click(screen.getByRole('button', {name: '새 방송'}));
   expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
   expect(command).not.toHaveBeenCalled();
+});
+
+it('marks the broadcast button busy until start is accepted and shows the new state', async () => {
+  const {command} = mount(CREATED);
+  const result = Promise.withResolvers<YoutubeReply>();
+  command.mockReturnValue(result.promise);
+  const start = await screen.findByRole('button', {name: '방송 시작'});
+  fireEvent.click(start);
+  expect(start.getAttribute('aria-busy')).toBe('true');
+  expect(start.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(start);
+  expect(command).toHaveBeenCalledOnce();
+  await act(async () => {
+    result.resolve({ok: true, state: {...CREATED, lifecycle: 'testing'}});
+    await result.promise;
+  });
+  expect(start.hasAttribute('aria-busy')).toBe(false);
+  expect(screen.getByText('테스트')).toBeDefined();
+  expect(screen.getByText('방송 시작을 요청했습니다.')).toBeDefined();
+});
+
+it('restores the copy label after 1.5 seconds and shows a refused copy', async () => {
+  const user = userEvent.setup();
+  const write = vi.spyOn(navigator.clipboard, 'writeText');
+  mount(CREATED);
+  const copy = await screen.findByRole('button', {name: '링크 복사'});
+  vi.useFakeTimers();
+  try {
+    const pending = Promise.withResolvers<undefined>();
+    write.mockReturnValueOnce(pending.promise);
+    fireEvent.click(copy);
+    expect(copy.getAttribute('aria-busy')).toBe('true');
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+    });
+    expect(copy.getAttribute('aria-label')).toBe('복사했습니다');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1499);
+    });
+    expect(copy.getAttribute('aria-label')).toBe('복사했습니다');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(copy.getAttribute('aria-label')).toBe('링크 복사');
+  } finally {
+    vi.useRealTimers();
+  }
+  write.mockRejectedValueOnce(new Error('clipboard unavailable'));
+  await user.click(copy);
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '클립보드에 복사하지 못했습니다.',
+  );
+  expect(copy.getAttribute('aria-label')).toBe('링크 복사');
 });

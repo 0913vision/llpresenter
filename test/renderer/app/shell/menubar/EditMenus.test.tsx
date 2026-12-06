@@ -371,11 +371,11 @@ describe('the 창 menu', () => {
   });
 });
 
-describe('the LoveLight menu', () => {
+describe('the help menu', () => {
   it('keeps 시작 안내 unavailable and enables logs, updates and version information', async () => {
     const user = userEvent.setup();
     render(<MenuBar title="" />);
-    const menu = await openMenu(user, 'LoveLight');
+    const menu = await openMenu(user, '도움말');
     const rows = within(menu).getAllByRole('menuitem');
     expect(rows.map(row => row.textContent)).toEqual([
       '환경설정…Ctrl ,',
@@ -404,13 +404,13 @@ describe('the LoveLight menu', () => {
     window.llp = mockLlpApi({window: {openPreferences, openScreens}});
     const user = userEvent.setup();
     render(<MenuBar title="" />);
-    let menu = await openMenu(user, 'LoveLight');
+    let menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '환경설정…'));
     expect(openPreferences).toHaveBeenLastCalledWith();
-    menu = await openMenu(user, 'LoveLight');
+    menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '화면 설정…'));
     expect(openScreens).toHaveBeenCalledOnce();
-    menu = await openMenu(user, 'LoveLight');
+    menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '단축키…'));
     expect(openPreferences).toHaveBeenLastCalledWith('shortcuts');
     expect(openPreferences).toHaveBeenCalledTimes(2);
@@ -421,7 +421,7 @@ describe('the LoveLight menu', () => {
     window.llp = mockLlpApi({window: {openLogFolder}});
     const user = userEvent.setup();
     render(<MenuBar title="" />);
-    const menu = await openMenu(user, 'LoveLight');
+    const menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '기록 폴더 열기'));
     expect(openLogFolder).toHaveBeenCalledOnce();
   });
@@ -434,7 +434,7 @@ describe('the LoveLight menu', () => {
     });
     const user = userEvent.setup();
     render(<MenuBar title="" />);
-    const menu = await openMenu(user, 'LoveLight');
+    const menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '버전 정보'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('버전 정보')).toBeTruthy();

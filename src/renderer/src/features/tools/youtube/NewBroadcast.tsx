@@ -12,9 +12,9 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {fillTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivacy';
-import {logFailure} from '@renderer/platform/logFailure';
-import {Button} from '@renderer/ui/buttons/Button';
-import {PropertyControl, PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {BroadcastButton} from './BroadcastButton';
+import type {BroadcastActions} from './useBroadcastActions';
+import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {
   broadcastMetadataReason,
   invalidMetadata,
@@ -24,11 +24,14 @@ import {TemplateField} from './TemplateField';
 import {worshipSnapshot} from './worshipSnapshot';
 import styles from './YoutubeTab.module.css';
 
+const SAVE_FAILED = '방송 템플릿을 저장하지 못했습니다.';
+
 interface NewBroadcastProps {
   readonly service: Service;
   readonly state: YoutubeState;
   readonly connection: ReturnType<typeof useYoutube>;
   readonly readOnly: boolean;
+  readonly actions: BroadcastActions;
 }
 
 export function NewBroadcast({
@@ -36,10 +39,9 @@ export function NewBroadcast({
   state,
   connection,
   readOnly,
+  actions,
 }: NewBroadcastProps): JSX.Element {
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
-  const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const saved = service.youtube ?? EMPTY_YOUTUBE_TEMPLATE;
   const template = {...saved, ...draft};
   const snapshot = worshipSnapshot(service, new Date());
@@ -51,35 +53,18 @@ export function NewBroadcast({
     template.description !== saved.description ||
     kakaoMessage !== (saved.kakaoMessage ?? '') ||
     template.privacy !== saved.privacy;
-  const {run, busy} = connection;
-  const pending = busy || saving;
-  const locked = pending || readOnly;
+  const {request} = connection;
+  const {pending, perform} = actions;
+  const busy = connection.busy || pending !== undefined;
+  const locked = busy || readOnly;
   const metadataReason = broadcastMetadataReason(title, description);
 
-  function save(onSaved?: () => void): void {
+  async function save(): Promise<boolean> {
     const api = window.llp;
-    if (!api || pending || readOnly) return;
-    setSaving(true);
-    setSaveFailed(false);
-    saveBroadcastTemplate(api, service.id, draft).then(
-      ok => {
-        setSaving(false);
-        setSaveFailed(!ok);
-        if (ok) {
-          setDraft({});
-          onSaved?.();
-        }
-      },
-      (cause: unknown) => {
-        logFailure(
-          window.llp,
-          'Could not save the service broadcast template',
-          cause,
-        );
-        setSaving(false);
-        setSaveFailed(true);
-      },
-    );
+    if (!api || readOnly) return false;
+    const ok = await saveBroadcastTemplate(api, service.id, draft);
+    if (ok) setDraft({});
+    return ok;
   }
 
   function create(): void {
@@ -88,22 +73,25 @@ export function NewBroadcast({
     const filledTitle = fillTemplate(template.title, current);
     const filledDescription = fillTemplate(template.description, current);
     if (invalidMetadata(filledTitle, filledDescription)) return;
-    const send = (): void => {
-      run({
-        kind: 'create',
-        serviceId: service.id,
-        directStart: true,
-        settings: {
-          ...(state.details ?? DEFAULT_BROADCAST_DETAILS),
-          title: filledTitle.trim(),
-          description: filledDescription,
-          privacy: template.privacy,
-          scheduleTime: now.toISOString(),
-        },
-      });
-    };
-    if (dirty) save(send);
-    else send();
+    perform(
+      'create',
+      async () => {
+        if (dirty && !(await save())) return SAVE_FAILED;
+        return request({
+          kind: 'create',
+          serviceId: service.id,
+          directStart: true,
+          settings: {
+            ...(state.details ?? DEFAULT_BROADCAST_DETAILS),
+            title: filledTitle.trim(),
+            description: filledDescription,
+            privacy: template.privacy,
+            scheduleTime: now.toISOString(),
+          },
+        });
+      },
+      {success: '방송을 생성했습니다.', failure: SAVE_FAILED},
+    );
   }
 
   return (
@@ -143,35 +131,35 @@ export function NewBroadcast({
       <PropertyRow label="방송">
         {({controlId}) => (
           <div id={controlId} className={styles.actions}>
-            <Button size="sm" disabled>
-              카톡 링크 복사
-            </Button>
-            <Button
-              size="sm"
+            <BroadcastButton label="카톡 공지 복사" copyState="idle" disabled />
+            <BroadcastButton
+              label="템플릿 저장"
+              pending={pending === 'saveTemplate'}
               disabled={locked || !dirty}
-              onClick={() => save()}
-            >
-              템플릿 저장
-            </Button>
-            <Button
-              size="sm"
+              onClick={() => {
+                perform(
+                  'saveTemplate',
+                  async () => ((await save()) ? true : SAVE_FAILED),
+                  {
+                    success: '방송 템플릿을 저장했습니다.',
+                    failure: SAVE_FAILED,
+                  },
+                );
+              }}
+            />
+            <BroadcastButton
+              label="방송 생성"
               variant="primary"
-              disabled={pending || metadataReason !== undefined}
+              pending={pending === 'create'}
+              disabled={
+                busy || metadataReason !== undefined || (readOnly && dirty)
+              }
               title={metadataReason}
               onClick={create}
-            >
-              방송 생성
-            </Button>
+            />
           </div>
         )}
       </PropertyRow>
-      {saveFailed ? (
-        <PropertyControl>
-          <span role="alert" className={styles.error}>
-            방송 템플릿을 저장하지 못했습니다.
-          </span>
-        </PropertyControl>
-      ) : null}
     </>
   );
 }

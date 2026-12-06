@@ -334,12 +334,12 @@ describe('the 파일 menu', () => {
     setup();
     window.llp = mockLlpApi({window: {openPreferences}});
     render(<MenuBar title="" />);
-    await userEvent.click(screen.getByRole('menuitem', {name: 'LoveLight'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '도움말'}));
     await userEvent.click(
       screen.getByRole('menuitem', {name: windowCommandLabels.preferences}),
     );
 
     expect(openPreferences).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('menu', {name: 'LoveLight'})).toBeNull();
+    expect(screen.queryByRole('menu', {name: '도움말'})).toBeNull();
   });
 });

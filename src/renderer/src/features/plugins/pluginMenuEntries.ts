@@ -2,7 +2,7 @@ import type {PluginEntry} from '@core/schema/plugins/state';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
 import {PLUGIN_STARTING, PLUGIN_UNAVAILABLE} from './usePlugins';
 
-export const PLUGIN_MENU = '도구';
+export const PLUGIN_MENU = '플러그인';
 const PLUGIN_NO_UI = '조작 창이 없는 플러그인입니다.';
 
 export function pluginMenuEntries(

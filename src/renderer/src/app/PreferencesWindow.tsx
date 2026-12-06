@@ -10,6 +10,7 @@ import {
   PreferencesView,
   type PreferencesViewHandle,
 } from '@renderer/features/preferences/PreferencesView';
+import type {PreparedYoutubePage} from '@renderer/features/preferences/pages/prepareYoutubePage';
 import type {PreferencePageId} from '@core/schema/app/preferencePages';
 import {useShortcutSettings} from '@renderer/platform/shortcuts/useShortcutSettings';
 import type {PreferencesRequest} from '@contracts/ipc/window';
@@ -31,6 +32,7 @@ export function PreferencesWindow({
   closeFlush,
   session,
   request,
+  youtube,
   onReady,
   onPageSelect,
   viewRef,
@@ -38,6 +40,7 @@ export function PreferencesWindow({
   readonly closeFlush?: CloseFlush | undefined;
   readonly session: ControlSession;
   readonly request: PreferencesRequest | undefined;
+  readonly youtube?: PreparedYoutubePage | undefined;
   readonly onReady: (request: PreferencesRequest) => void;
   readonly onPageSelect: (page: PreferencePageId) => void;
   readonly viewRef?: Ref<PreferencesViewHandle> | undefined;
@@ -70,6 +73,7 @@ export function PreferencesWindow({
           labelStore={session.labels}
           onReady={onReady}
           request={request}
+          youtube={youtube}
           onPageSelect={onPageSelect}
           viewRef={viewRef}
         />

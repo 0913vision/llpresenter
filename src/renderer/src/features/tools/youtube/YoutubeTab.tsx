@@ -3,7 +3,8 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {Service} from '@core/schema/services/service';
 import {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {useOpenService} from '@renderer/session/service/openService';
-import {Button} from '@renderer/ui/buttons/Button';
+import {BroadcastButton} from './BroadcastButton';
+import {useBroadcastActions} from './useBroadcastActions';
 import {
   Properties,
   PropertyControl,
@@ -18,12 +19,10 @@ type Connection = ReturnType<typeof useYoutube>;
 
 function DetailsButton(): JSX.Element {
   return (
-    <Button
-      size="sm"
+    <BroadcastButton
+      label="자세히 보기"
       onClick={() => window.llp?.window.openPreferences('youtube')}
-    >
-      자세히 보기
-    </Button>
+    />
   );
 }
 
@@ -89,23 +88,36 @@ interface RowsProps {
 
 function BroadcastRows(props: RowsProps): JSX.Element {
   const {service, state} = props;
+  const actions = useBroadcastActions();
   const [nextBroadcast, setNextBroadcast] = useState<string>();
   const current =
     state.serviceId === service.id ? state.broadcastId : undefined;
   return (
     <PropertyGroup title="방송 정보" action={<DetailsButton />}>
-      {current && current !== nextBroadcast ? (
+      {current && current !== nextBroadcast && actions.pending !== 'create' ? (
         <ExistingBroadcast
           key={current}
           service={service}
           state={state}
           connection={props.connection}
           broadcastId={current}
+          actions={actions}
           onNew={() => setNextBroadcast(current)}
         />
       ) : (
-        <NewBroadcast {...props} />
+        <NewBroadcast {...props} actions={actions} />
       )}
+      <PropertyControl>
+        <span className={styles.result}>
+          {actions.result?.failed ? (
+            <span role="alert" className={styles.error}>
+              {actions.result.text}
+            </span>
+          ) : (
+            <span role="status">{actions.result?.text}</span>
+          )}
+        </span>
+      </PropertyControl>
     </PropertyGroup>
   );
 }

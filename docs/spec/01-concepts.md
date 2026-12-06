@@ -295,9 +295,9 @@ READMEs, `Prefs`.
 ### Menu bar
 
 - From the left: the app name "LoveLight", the menus (파일 File, 편집 Edit, 보기
-  View, 출력 Output, 창 Window, 도움말 Help), the current service name in the
-  middle, and the window buttons at the right end. The service name in the
-  middle isn't clickable.
+  View, 진행 Show, 출력 Output, 플러그인 Plugins, 창 Window, 도움말 Help), the
+  current service name in the middle, and the window buttons at the right end.
+  The service name in the middle isn't clickable.
 - The 파일 menu has these items: 새 예배 (New service), 다른 예배에서 가져오기
   (Import from another service), 지금 예배를 템플릿으로 저장 (Save current
   service as template), 가져오기 (Import, submenu: 텍스트 파일 Text file,

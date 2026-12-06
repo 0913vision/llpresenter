@@ -25,6 +25,7 @@ import {StoragePage} from './pages/StoragePage';
 import {useLibraryLocations} from './useLibraryLocations';
 import {BiblePage} from './pages/BiblePage';
 import {PluginsPage} from './pages/PluginsPage';
+import type {PreparedYoutubePage} from './pages/prepareYoutubePage';
 import {YoutubePage} from './pages/YoutubePage';
 import {ShortcutsPage} from './shortcuts/ShortcutsPage';
 import {useBibleEdits} from './useBibleEdits';
@@ -56,6 +57,7 @@ interface PreferencesViewProps {
   readonly labelStore?: LabelCatalog | undefined;
   /** What the settings window asks for; none before it asks. */
   readonly request: PreferencesRequest | undefined;
+  readonly youtube?: PreparedYoutubePage | undefined;
   /** Told once the page that is asked for has drawn. */
   readonly onReady: (request: PreferencesRequest) => void;
   readonly onPageSelect: (page: PreferencePageId) => void;
@@ -87,6 +89,7 @@ function PreferencesContent({
   onReady,
   readiness,
   request,
+  youtube,
   onPageSelect,
   viewRef,
 }: PreferencesViewProps & {readonly readiness: LoadReadiness}): JSX.Element {
@@ -217,7 +220,7 @@ function PreferencesContent({
           ) : null}
           {page === 'bible' ? <BiblePage edits={edits} bible={bible} /> : null}
           {page === 'plugins' ? <PluginsPage /> : null}
-          {page === 'youtube' ? <YoutubePage /> : null}
+          {page === 'youtube' ? <YoutubePage prepared={youtube} /> : null}
         </Properties>
       </section>
     </div>

@@ -13,9 +13,9 @@ const NAMES = [
   '보기',
   '진행',
   '출력',
-  '도구',
+  '플러그인',
   '창',
-  'LoveLight',
+  '도움말',
 ] as const;
 
 beforeEach(() => {
@@ -94,11 +94,11 @@ describe('the menu bar keyboard', () => {
     expect(document.activeElement).toBe(trigger('편집'));
     expect(stops()).toEqual(['편집']);
     await user.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(document.activeElement).toBe(trigger('LoveLight'));
+    expect(document.activeElement).toBe(trigger('도움말'));
     await user.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(trigger('파일'));
     await user.keyboard('{End}');
-    expect(document.activeElement).toBe(trigger('LoveLight'));
+    expect(document.activeElement).toBe(trigger('도움말'));
     await user.keyboard('{Home}');
     expect(document.activeElement).toBe(trigger('파일'));
   });
@@ -133,7 +133,7 @@ describe('the menu bar keyboard', () => {
     expect(screen.getByRole('menu', {name: '출력'})).toBeDefined();
     // NOTE(0913vision): The initial test-pattern row takes Right for its submenu.
     await user.keyboard('{End}{ArrowRight}');
-    expect(screen.getByRole('menu', {name: '도구'})).toBeDefined();
+    expect(screen.getByRole('menu', {name: '플러그인'})).toBeDefined();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('menu', {name: '창'})).toBeDefined();
     await user.keyboard('{Escape}');

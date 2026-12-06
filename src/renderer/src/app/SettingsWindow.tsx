@@ -12,6 +12,10 @@ import {
 } from 'react';
 import type {SettingsRequest, PreferencesRequest} from '@contracts/ipc/window';
 import type {PreferencePageId} from '@core/schema/app/preferencePages';
+import {
+  prepareYoutubePage,
+  type PreparedYoutubePage,
+} from '@renderer/features/preferences/pages/prepareYoutubePage';
 import type {PreferencesViewHandle} from '@renderer/features/preferences/PreferencesView';
 import type {ControlSession} from './controlSession';
 import {PreferencesWindow} from './PreferencesWindow';
@@ -28,6 +32,7 @@ export function SettingsWindow({
 }): JSX.Element {
   const api = window.llp?.window;
   const [current, setCurrent] = useState<SettingsRequest | null>(null);
+  const [youtube, setYoutube] = useState<PreparedYoutubePage>();
   const shown = useRef<SettingsRequest | null>(null);
   const preferences = useRef<PreferencesViewHandle>(null);
   const start = useRef<Promise<SettingsRequest> | null>(null);
@@ -58,11 +63,25 @@ export function SettingsWindow({
           return;
         }
       }
+      const needsYoutube =
+        request.view === 'preferences' &&
+        request.page === 'youtube' &&
+        (shown.current?.view !== 'preferences' ||
+          shown.current.page !== 'youtube');
+      const prepared = needsYoutube ? await prepareYoutubePage() : undefined;
+      if (!active() || waiting()) return;
       const accepted = await api.beginSettingsRequest(request);
       if (!active() || !accepted || waiting()) return;
       if (!request.preparing && reopening) {
         session.resume();
         reopening = false;
+      }
+      if (
+        needsYoutube ||
+        request.view !== 'preferences' ||
+        request.page !== 'youtube'
+      ) {
+        setYoutube(prepared);
       }
       shown.current = request;
       document.title = request.view === 'screens' ? '화면 설정' : '환경설정';
@@ -128,6 +147,7 @@ export function SettingsWindow({
             session={session}
             closeFlush={closeFlush}
             request={current?.view === 'preferences' ? current : undefined}
+            youtube={youtube}
             onReady={preferencesReady}
             onPageSelect={selectPage}
             viewRef={preferences}

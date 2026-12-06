@@ -179,9 +179,6 @@ class PreparedSettingsWindow implements SettingsWindowRegistration {
     this.prepare();
     this.win?.webContents.setBackgroundThrottling(false);
     this.win?.contentView.setVisible(true);
-    if (this.options.mode === 'offscreen') {
-      this.win?.webContents.startPainting();
-    }
     if (existing) this.pushRequest();
     if (this.win?.isVisible() && this.options.mode === 'normal') {
       this.win.focus();
@@ -316,6 +313,8 @@ class PreparedSettingsWindow implements SettingsWindowRegistration {
     // NOTE(0913vision): Capture only on an explicit open: it starts painting a
     // never-shown renderer without exposing its first incomplete native frame.
     if (this.options.mode === 'offscreen') {
+      if (this.presented === null) win.webContents.startPainting();
+      this.presented = request;
       win.webContents.invalidate();
       return;
     }

@@ -4,12 +4,15 @@ import type {
   YoutubeCommand,
   YoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
+import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {logFailure} from '@renderer/platform/logFailure';
 
-export function useYoutube() {
+const COMMAND_FAILED = 'YouTube 요청을 처리하지 못했습니다.';
+
+export function useYoutube(prepared?: PreparedYoutubePage) {
   const api = window.llp?.youtube;
-  const [state, setState] = useState<YoutubeState>();
-  const [reason, setReason] = useState<string>();
+  const [state, setState] = useState<YoutubeState | undefined>(prepared?.state);
+  const [reason, setReason] = useState(prepared?.reason);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const pushCount = useRef(0);
@@ -31,30 +34,36 @@ export function useYoutube() {
     );
   }, [api]);
 
-  function run(command: YoutubeCommand, onSaved?: () => void): void {
-    if (!api || inFlight.current) return;
+  async function request(command: YoutubeCommand): Promise<boolean> {
+    if (!api || inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);
     setReason(undefined);
     const before = pushCount.current;
-    const finish = (): void => {
+    try {
+      const reply = await api.command(command);
+      if (pushCount.current === before) setState(reply.state);
+      if (!reply.ok) setReason(reply.reason ?? COMMAND_FAILED);
+      return reply.ok;
+    } catch (error) {
+      logFailure(window.llp, 'YouTube command failed', error);
+      setReason(COMMAND_FAILED);
+      return false;
+    } finally {
       inFlight.current = false;
       setBusy(false);
-    };
-    api.command(command).then(
-      reply => {
-        finish();
-        if (pushCount.current === before) setState(reply.state);
-        if (reply.ok) onSaved?.();
-        else setReason(reply.reason ?? 'YouTube 요청을 처리하지 못했습니다.');
-      },
-      (error: unknown) => {
-        finish();
-        logFailure(window.llp, 'YouTube command failed', error);
-        setReason('YouTube 요청을 처리하지 못했습니다.');
-      },
-    );
+    }
   }
 
-  return {state, reason: reason ?? state?.reason, busy, run};
+  function run(command: YoutubeCommand, onSaved?: () => void): void {
+    request(command)
+      .then(ok => {
+        if (ok) onSaved?.();
+      })
+      .catch((error: unknown) =>
+        logFailure(window.llp, 'YouTube command callback failed', error),
+      );
+  }
+
+  return {state, reason: reason ?? state?.reason, busy, request, run};
 }

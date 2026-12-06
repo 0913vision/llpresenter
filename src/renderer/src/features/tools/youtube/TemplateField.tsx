@@ -65,7 +65,12 @@ export function TemplateField({
         return (
           <div className={styles.templateField}>
             {multiline ? (
-              <TextArea {...props} ref={area} rows={2} />
+              <TextArea
+                {...props}
+                ref={area}
+                rows={2}
+                className={styles.compactText}
+              />
             ) : (
               <TextField {...props} ref={input} size="sm" block />
             )}

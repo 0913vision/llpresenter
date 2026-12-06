@@ -595,7 +595,7 @@ appear in open dialogs and song editors at once.
 | 2         | 화면 설정…                              | Opens or focuses the single 화면 설정 window. Last, after a separator. Ctrl Alt 1. | Moved  |
 | -         | Per-screen checks                       | Moved to 화면 설정 (사용 안 함).                                                   | Moved  |
 
-### 도구
+### 플러그인
 
 - Where: Menu bar, between 출력 and 창
 
@@ -681,13 +681,12 @@ Which thing a row acts on:
 - No list of open windows: the app has one main window. 화면 설정 and 환경설정
   open from their own commands; 곡 편집 stays inside 준비.
 
-### LoveLight
+### 도움말
 
-- Where: Menu bar, beside the window menu
-- Opens: Click LoveLight.
+- Where: Last menu in the menu bar
+- Opens: Click 도움말.
 - Purpose: Settings, screen setup, shortcuts, version information and the log
-  folder. The app-name menu follows ProPresenter (S1) and the user's placement
-  decision.
+  folder.
 - PP: The PP 7 user guide (S4) names "Welcome to ProPresenter" in the Help menu,
   and a support page says the menu holds links to resources. No source lists its
   rows on Windows, so the rows and groups are ours (Not seen in PP).

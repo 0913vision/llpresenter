@@ -10,18 +10,33 @@ import {
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {YoutubeDefaults} from './YoutubeDefaults';
+import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {useYoutube} from './useYoutube';
 import styles from './YoutubePage.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
 
 /** Account, broadcast and service template settings. */
-export function YoutubePage(): JSX.Element {
-  const connection = useYoutube();
+export function YoutubePage({
+  prepared,
+}: {
+  readonly prepared?: PreparedYoutubePage | undefined;
+}): JSX.Element {
+  const connection = useYoutube(prepared);
+  const [initialAccount, setInitialAccount] = useState(
+    prepared?.state?.signedIn === true,
+  );
+  if (initialAccount && !connection.state?.signedIn) setInitialAccount(false);
   return (
     <>
-      <YoutubeAccount connection={connection} />
-      <YoutubeDefaults connection={connection} />
+      <YoutubeAccount
+        connection={connection}
+        streamsPrepared={initialAccount}
+      />
+      <YoutubeDefaults
+        connection={connection}
+        prepared={initialAccount ? prepared : undefined}
+      />
       {connection.reason ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>
@@ -35,25 +50,21 @@ export function YoutubePage(): JSX.Element {
 
 function YoutubeAccount({
   connection,
+  streamsPrepared,
 }: {
   readonly connection: Connection;
+  readonly streamsPrepared: boolean;
 }): JSX.Element {
   const {state, busy, run} = connection;
   const signedIn = state?.signedIn === true;
   const requestedStreams = useRef(false);
-  useEffect(
-    () => () => {
-      requestedStreams.current = false;
-    },
-    [],
-  );
   useEffect(() => {
     if (!signedIn) requestedStreams.current = false;
-    if (signedIn && !busy && !requestedStreams.current) {
+    if (signedIn && !streamsPrepared && !busy && !requestedStreams.current) {
       requestedStreams.current = true;
       run({kind: 'listStreams'});
     }
-  }, [signedIn, busy, run]);
+  }, [signedIn, streamsPrepared, busy, run]);
   return (
     <PropertyGroup title="Google 계정">
       {signedIn ? (

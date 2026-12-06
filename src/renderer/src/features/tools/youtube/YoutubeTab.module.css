@@ -12,6 +12,34 @@
   color: var(--warning);
 }
 
+.result {
+  display: block;
+  min-height: var(--size-control-xs);
+}
+
+textarea.compactText {
+  font: var(--type-label);
+}
+
+.button:not([aria-disabled='true']):active .buttonContent {
+  transform: scale(0.94);
+}
+
+.buttonContent {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  transition: transform var(--motion-hover);
+}
+
+.buttonContent > span {
+  grid-area: 1 / 1;
+}
+
+.buttonMeasure {
+  visibility: hidden;
+}
+
 .templateField {
   display: grid;
   flex: 1;

@@ -18,6 +18,7 @@ import {
   PropertyValue,
   type PropertyControlIds,
 } from '@renderer/ui/panels/PropertyRow';
+import type {PreparedYoutubePage} from './prepareYoutubePage';
 import type {useYoutube} from './useYoutube';
 import styles from './YoutubePage.module.css';
 
@@ -37,8 +38,10 @@ type Connection = ReturnType<typeof useYoutube>;
 
 export function YoutubeDefaults({
   connection,
+  prepared,
 }: {
   readonly connection: Connection;
+  readonly prepared?: PreparedYoutubePage | undefined;
 }): JSX.Element {
   const {state, busy, run} = connection;
   const details = state?.details ?? DEFAULT_BROADCAST_DETAILS;
@@ -56,6 +59,7 @@ export function YoutubeDefaults({
             }
             ids={ids}
             state={state}
+            prepared={prepared}
             disabled={disabled}
             onChange={category => save({category})}
           />
@@ -94,16 +98,20 @@ export function YoutubeDefaults({
 function CategorySelect({
   ids,
   state,
+  prepared,
   disabled,
   onChange,
 }: {
   readonly ids: PropertyControlIds;
   readonly state: YoutubeState | undefined;
+  readonly prepared: PreparedYoutubePage | undefined;
   readonly disabled: boolean;
   readonly onChange: (category: string) => void;
 }): JSX.Element {
   const signedIn = state?.signedIn === true;
-  const [categories, setCategories] = useState<YoutubeState['categories']>();
+  const [categories, setCategories] = useState<YoutubeState['categories']>(
+    prepared?.categories,
+  );
   useEffect(() => {
     const api = window.llp?.youtube;
     if (!api || !signedIn) return undefined;
@@ -127,7 +135,7 @@ function CategorySelect({
         },
       );
     };
-    if (navigator.onLine) refresh();
+    if (navigator.onLine && !prepared) refresh();
     window.addEventListener('online', refresh);
     window.addEventListener('offline', clear);
     return () => {
@@ -135,7 +143,7 @@ function CategorySelect({
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', clear);
     };
-  }, [signedIn]);
+  }, [signedIn, prepared]);
   const value = state?.details?.category ?? DEFAULT_BROADCAST_DETAILS.category;
   const name =
     categories?.find(category => category.id === value)?.title ??

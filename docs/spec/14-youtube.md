@@ -83,10 +83,10 @@ before; the app never starts or stops OBS.
   the 예배. 방송 생성 also saves edits before sending the filled text. The app
   uses the broadcast defaults in 환경설정, binds the broadcast to the picked
   stream, and shows its short link (`https://youtu.be/<id>`, the form YouTube
-  Studio shares) with a copy button. The category and the thumbnail are set
-  after the broadcast is bound; when YouTube refuses either, the broadcast stays
-  and the tab says which of them did not reach YouTube. When an account or
-  stream is missing, the tab shows its status and 자세히 보기.
+  Studio shares) with 링크 복사. The category and the thumbnail are set after
+  the broadcast is bound; when YouTube refuses either, the broadcast stays and
+  the tab says which of them did not reach YouTube. When an account or stream is
+  missing, the tab shows its status and 자세히 보기.
 - **During the service.** The tab shows the broadcast's state (준비, 테스트,
   라이브, 종료) and the stream's health (좋음, 보통, 나쁨, 신호 없음). 방송 시작
   takes the broadcast live when OBS is sending, through 테스트 first when the
@@ -94,23 +94,29 @@ before; the app never starts or stops OBS.
   사용 it goes live by itself when OBS starts. 방송 중단 ends it after a
   question, as OBS asks, because an ended broadcast can't continue; a Stream
   Deck button needs a second press within 3 seconds instead. The 공개 범위 and
-  the title can be changed while it is live. 카톡 링크 복사 is enabled when the
+  the title can be changed while it is live. 카톡 공지 복사 is enabled when the
   broadcast link is available. It copies the filled 카톡 문구, or just the link
   if the template is empty.
-- **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. It shows the
-  Google OAuth client ID and masked secret entry while signed out. After sign-in
-  it shows the channel and stream selector and loads the stream list. The page
-  offers 키 복사 and 서버 주소 복사 after 새로 고침 for the selected stream,
-  including automatically generated streams. Each button fetches its value on
-  demand and copies it to the system clipboard for pasting into OBS. The app
-  never displays, stores, or logs the key, and the key and address never cross
-  IPC. The page also holds the broadcast defaults (category, made for kids,
-  latency, auto-start, auto-stop, DVR, and thumbnail). Changes take effect as
-  they are made. YouTube supplies the category names in Korean, from the list
-  YouTube Studio offers (YouTube's US list; the Korean list leaves out
-  비영리/사회운동). The category selector is disabled when signed out or
-  offline. Both selectors show their saved names while the lists are
-  unavailable, or an empty value when no name is saved.
+- **Action feedback.** Broadcast action buttons show a pressed state, then a
+  disabled progress indicator during the request. The 상태 row follows the
+  broadcast lifecycle, and a status line confirms success or shows the reason
+  for failure. The two copy buttons keep their width and show 복사했습니다 for
+  1.5 seconds on success.
+- **Settings.** 자세히 보기 opens the 유튜브 page in 환경설정. Before presenting
+  the page, the app reads the account, broadcast defaults, and available stream
+  and category lists. It shows the Google OAuth client ID and masked secret
+  entry while signed out. After sign-in it shows the channel and stream selector
+  and loads the stream list. The page offers 키 복사 and 서버 주소 복사 after
+  새로 고침 for the selected stream, including automatically generated streams.
+  Each button fetches its value on demand and copies it to the system clipboard
+  for pasting into OBS. The app never displays, stores, or logs the key, and the
+  key and address never cross IPC. The page also holds the broadcast defaults
+  (category, made for kids, latency, auto-start, auto-stop, DVR, and thumbnail).
+  Changes take effect as they are made. YouTube supplies the category names in
+  Korean, from the list YouTube Studio offers (YouTube's US list; the Korean
+  list leaves out 비영리/사회운동). The category selector is disabled when
+  signed out or offline. Both selectors show their saved names while the lists
+  are unavailable, or an empty value when no name is saved.
 - **Buttons.** The remote control interface (13) offers 방송 생성, 방송 시작,
   방송 중단, and 공개 범위 for the Stream Deck.
 - Every call to YouTube writes one INFO line (what, the broadcast id, the

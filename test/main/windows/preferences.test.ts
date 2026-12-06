@@ -350,7 +350,7 @@ describe('환경설정 window', () => {
     expect(prepared.show).toHaveBeenCalledTimes(2);
   });
 
-  it('starts offscreen painting only when the prepared window is requested', async () => {
+  it('starts offscreen painting once the requested view is ready', async () => {
     const {open, last, owner} = setup('offscreen');
     vi.advanceTimersByTime(1000);
     const prepared = last();
@@ -358,6 +358,7 @@ describe('환경설정 window', () => {
     await drawn(prepared);
     expect(prepared.webContents.startPainting).not.toHaveBeenCalled();
     open();
+    expect(prepared.webContents.startPainting).not.toHaveBeenCalled();
     await drawn(prepared);
     expect(prepared.webContents.startPainting).toHaveBeenCalledOnce();
     expect(prepared.webContents.capturePage).not.toHaveBeenCalled();

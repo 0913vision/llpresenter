@@ -959,7 +959,7 @@ same place. Native window and field keys are identified separately.
   readiness signal belongs to its current request, including after a renderer
   reload.
 - The window and its frame stay as in 06: a separate window titled "환경설정",
-  opened from LoveLight > 환경설정 or Ctrl ,.
+  opened from 도움말 > 환경설정 or Ctrl ,.
 - Pages, in this order. Each row's name is one line in the left column; no
   helper text sits on a page, and a row has a tooltip only where its table says
   so.
@@ -1608,7 +1608,7 @@ fields, Esc clears slide selection or caret first, then returns to the table.
 The 일반 page offers 시작할 때 최대화 (`general.startMaximized`, default on),
 applied on the next launch. Double-clicking a column gap restores its default
 width. 보기 > 칸 배치 초기화 restores all column widths in every size class.
-환경설정 opens from the LoveLight menu beside the window menu, together with
+환경설정 opens from the 도움말 menu at the end of the menu bar, together with
 screen settings, shortcuts, and about and update commands, following the user's
 choice and ProPresenter's application menu.
 

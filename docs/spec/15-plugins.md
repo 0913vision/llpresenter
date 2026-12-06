@@ -2,13 +2,14 @@
 
 A plugin is a small program the operator adds to the app, as with OBS plugins,
 to reach another program (the first one: a church media server). The operator
-opens its 조작 창 from the 도구 menu. A plugin can also run without a window.
-Plugins do not draw on the screens. The app works the same without any plugin.
+opens its 조작 창 from the 플러그인 menu. A plugin can also run without a
+window. Plugins do not draw on the screens. The app works the same without any
+plugin.
 
 ## References
 
 - OBS Studio: a plugin is a module in the plugins folder, installed by copying
-  it there. Plugins add rows to the Tools (도구) menu that open their own
+  it there. Plugins add rows to the 플러그인 (Plugins) menu that open their own
   dialogs. OBS 32 adds a Plugin Manager under Tools that lists the plugins and
   turns each one on or off. Plugin settings are described as properties (text,
   number, check box, list, button) and OBS draws them with its own controls.
@@ -32,9 +33,9 @@ Plugins do not draw on the screens. The app works the same without any plugin.
   operator chose to trust.
 - **Fails alone.** A plugin that fails to load, throws while starting, does not
   finish `activate` within 10 seconds, or exits, is stopped. Its row in 환경설정
-  shows 문제 with the reason, its 도구 row is disabled with the same reason, and
-  the log has one WARN line. The app does not restart it by itself; 다시 시작 on
-  its row does. Outputs, 진행 and the service never wait for a plugin.
+  shows 문제 with the reason, its 플러그인 row is disabled with the same reason,
+  and the log has one WARN line. The app does not restart it by itself; 다시
+  시작 on its row does. Outputs, 진행 and the service never wait for a plugin.
 - **Checked messages.** Every message from a plugin is checked against the API
   version 2 shapes and limits. A message that fails is dropped with one WARN
   line naming the plugin and the reason.
@@ -62,7 +63,7 @@ for an API version the app doesn't offer, shows as 문제 with the reason and
 can't be turned on. When two folders have one id, the first by folder name is
 used and the second shows "같은 ID의 플러그인이 이미 있습니다.".
 
-## 도구 menu
+## 플러그인 menu
 
 A menu bar menu between 출력 and 창.
 
