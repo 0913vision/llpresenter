@@ -19,6 +19,7 @@ import {
 } from '@fixtures/core/screenDocuments';
 import {useShowToolTab} from '@renderer/features/tools/showToolTab';
 import {MessageTab} from '@renderer/features/tools/messages/MessageTab';
+import panelStyles from '@renderer/ui/panels/Panel.module.css';
 import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
 import {fieldValue} from '@fixtures/renderer/ui/fieldValue';
 
@@ -340,12 +341,16 @@ it('keeps the 보내기 row as a direct child of the scrolling tab body, after t
   messageFixture();
   const {container} = render(<MessageTab />);
   await ready();
+  const body = container.querySelector(`.${panelStyles.flush}`);
+  if (body === null) throw new Error('Missing scrolling body');
   const row = sendButton().parentElement;
-  expect(row?.parentElement).toBe(container);
+  expect(row?.parentElement).toBe(body);
   const list = screen.getByRole('listbox', {name: '메시지'});
-  const children = [...container.children];
+  const children = [...body.children];
   const listAt = children.findIndex(child => child.contains(list));
   const rowAt = children.findIndex(child => child === row);
   expect(listAt).toBeGreaterThan(-1);
   expect(rowAt).toBeGreaterThan(listAt);
+  const add = screen.getByRole('button', {name: '새 메시지'});
+  expect(add.closest('footer')).toBe(body.nextElementSibling);
 });

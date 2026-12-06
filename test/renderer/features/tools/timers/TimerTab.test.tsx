@@ -141,7 +141,7 @@ it('adds a standalone timer from an empty list, without adding a quick row', asy
     return {ok: true, value: {id: 'timers', revision: 2}};
   });
   render(<TimerTab />);
-  const add = screen.getByRole('button', {name: '타이머 추가'});
+  const add = screen.getByRole('button', {name: '새 타이머'});
   await waitFor(() =>
     expect(add.getAttribute('aria-disabled')).not.toBe('true'),
   );
@@ -166,7 +166,7 @@ it('disables definition creation on a read-only document', async () => {
   render(<TimerTab />);
   // NOTE(0913vision): The list, the 무대 타이머 picker and its screens.
   await waitFor(() => expect(f.count()).toBe(3));
-  fireEvent.click(screen.getByRole('button', {name: '타이머 추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '새 타이머'}));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(f.edit).not.toHaveBeenCalled();
 });

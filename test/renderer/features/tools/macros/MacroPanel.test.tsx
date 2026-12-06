@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 it.each([true, false])(
-  'keeps the add tile mounted through an edit with accepted=%s',
+  'keeps the add button mounted through an edit with accepted=%s',
   async accepted => {
     const f = fixture();
     const pending = deferred<EditResult>();

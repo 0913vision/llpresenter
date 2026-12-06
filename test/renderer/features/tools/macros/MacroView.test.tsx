@@ -108,6 +108,9 @@ it('shows the chosen collection in list mode with its action count', () => {
     />,
   );
   expect(screen.getByText('1개')).toBeDefined();
+  const add = screen.getByRole('button', {name: '새 매크로'});
+  expect(add.closest('footer')).not.toBeNull();
+  expect(screen.queryByRole('option', {name: '새 매크로'})).toBeNull();
   expect(screen.queryByRole('option', {name: /시작/})).toBeNull();
   const row = screen.getByRole('option', {name: '마침'});
   expect(row.getAttribute('aria-selected')).toBe('true');

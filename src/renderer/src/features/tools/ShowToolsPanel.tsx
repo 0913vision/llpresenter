@@ -1,11 +1,7 @@
-import {Activity, useState, type JSX} from 'react';
+import {Activity, type JSX} from 'react';
 import {useShowToolTab} from '@renderer/features/tools/showToolTab';
 import {Panel, PanelBody, PanelHeader} from '@renderer/ui/panels/Panel';
 import {ResponsivePanelTabs} from '@renderer/ui/panels/ResponsivePanelTabs';
-import {
-  PanelActionScope,
-  PanelActionTarget,
-} from '@renderer/ui/panels/PanelActionSlot';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {SHOW_TOOLS, showTool} from './showTools';
 import {AudioTab} from './audio/AudioTab';
@@ -28,7 +24,6 @@ export function ShowToolsPanel({
   const setTool = useShowToolTab(state => state.setTool);
   const selectedTab = showTool(tool);
   const selected = selectedTab.value;
-  const [actions, setActions] = useState<HTMLElement | null>(null);
 
   return (
     <div className={styles.root}>
@@ -40,24 +35,20 @@ export function ShowToolsPanel({
             onChange={setTool}
             moreLabel="더 보기"
           />
-          <PanelActionTarget onPlace={setActions} />
         </PanelHeader>
         <PanelBody
           variant={selectedTab.scrolls ? 'flush' : 'fixed'}
+          className={selectedTab.scrolls ? undefined : styles.body}
           tab={selected}
         >
-          <PanelActionScope place={actions}>
-            {selected === 'audio' ? <AudioTab onProblem={onProblem} /> : null}
-            {selected === 'timer' ? <TimerTab onProblem={onProblem} /> : null}
-            {selected === 'message' ? (
-              <MessageTab onProblem={onProblem} />
-            ) : null}
-            {selected === 'prop' ? <PropTab onProblem={onProblem} /> : null}
-            {selected === 'macro' ? <MacroTab onProblem={onProblem} /> : null}
-            <Activity mode={selected === 'youtube' ? 'visible' : 'hidden'}>
-              <YoutubeTab />
-            </Activity>
-          </PanelActionScope>
+          {selected === 'audio' ? <AudioTab onProblem={onProblem} /> : null}
+          {selected === 'timer' ? <TimerTab onProblem={onProblem} /> : null}
+          {selected === 'message' ? <MessageTab onProblem={onProblem} /> : null}
+          {selected === 'prop' ? <PropTab onProblem={onProblem} /> : null}
+          {selected === 'macro' ? <MacroTab onProblem={onProblem} /> : null}
+          <Activity mode={selected === 'youtube' ? 'visible' : 'hidden'}>
+            <YoutubeTab />
+          </Activity>
         </PanelBody>
       </Panel>
     </div>

@@ -230,7 +230,7 @@ it('says why a 빠른 실행 timer row cannot be edited when its timer is missin
 it('opens a new timer at 5분, a valid default', async () => {
   const f = setup();
   render(<TimerTab />);
-  fireEvent.click(await screen.findByRole('button', {name: '타이머 추가'}));
+  fireEvent.click(await screen.findByRole('button', {name: '새 타이머'}));
   expect(screen.getByRole('textbox', {name: '분'})).toHaveProperty(
     'value',
     '5',
@@ -250,7 +250,7 @@ it('opens a new timer at 5분, a valid default', async () => {
 it('starts a new 경과 timer from 0 when nothing was typed', async () => {
   setup();
   render(<TimerTab />);
-  fireEvent.click(await screen.findByRole('button', {name: '타이머 추가'}));
+  fireEvent.click(await screen.findByRole('button', {name: '새 타이머'}));
   fireEvent.click(screen.getByRole('button', {name: '타이머 종류'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '경과'}));
   expect(screen.getByRole('textbox', {name: '분'})).toHaveProperty(

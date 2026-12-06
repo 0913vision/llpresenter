@@ -3,10 +3,10 @@
  * scrolls as a whole; the others have a list in them that scrolls.
  */
 export const SHOW_TOOLS = [
-  {value: 'message', label: '메시지', scrolls: true},
+  {value: 'message', label: '메시지', scrolls: false},
   {value: 'timer', label: '타이머', scrolls: false},
   {value: 'audio', label: '오디오', scrolls: false},
-  {value: 'prop', label: '그래픽', scrolls: true},
+  {value: 'prop', label: '그래픽', scrolls: false},
   {value: 'macro', label: '매크로', scrolls: false},
   {value: 'youtube', label: '유튜브', scrolls: true},
 ] as const satisfies ReadonlyArray<{

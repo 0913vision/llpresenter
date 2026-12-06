@@ -2,7 +2,7 @@ import {logFailure} from '@renderer/platform/logFailure';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
-import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
+import {ToolAddFooter} from '../ToolAddFooter';
 import {limitReason} from '@core/common/limitReason';
 import {
   keyMenuAnchor,
@@ -16,7 +16,7 @@ import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {createMessageTemplateId} from '@core/schema/common/ids';
 import type {Screen} from '@core/schema/screens/screens';
 import type {MessageTemplate} from '@core/schema/tools/messages';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
+import {PanelBody} from '@renderer/ui/panels/Panel';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useDuplicateShortcut} from '../useDuplicateShortcut';
@@ -48,12 +48,16 @@ export function MessageEditing({
   screens,
   onProblem,
   onSelect,
+  beforeList,
+  afterList,
   children,
 }: {
   readonly document: NamedDocument<'messages'> | null;
   readonly screens: readonly Screen[];
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onSelect: (id: string) => void;
+  readonly beforeList?: ReactNode;
+  readonly afterList?: ReactNode;
   readonly children: ReactNode;
 }): JSX.Element {
   const [menu, setMenu] = useState<{
@@ -146,41 +150,42 @@ export function MessageEditing({
   });
   return (
     <>
-      <PanelAction>
-        <IconButton
-          icon="plus"
-          label="메시지 추가"
-          disabled={locked || full}
-          title={fullReason}
-          onClick={() => setEditor({kind: 'add'})}
-        />
-      </PanelAction>
-      <div
-        ref={root}
-        onContextMenu={event => {
-          if (openMenu(event.target, pointerMenuAnchor(event))) {
-            event.preventDefault();
-          }
-        }}
-        onKeyDown={event => {
-          if (
-            isContextMenuKey(event) &&
-            openMenu(
-              event.target,
-              keyMenuAnchor(
-                event,
-                event.target instanceof HTMLElement
-                  ? event.target
-                  : event.currentTarget,
-              ),
-            )
-          ) {
-            takeMenuKey(event);
-          }
-        }}
-      >
-        {children}
-      </div>
+      <PanelBody variant="flush">
+        {beforeList}
+        <div
+          ref={root}
+          onContextMenu={event => {
+            if (openMenu(event.target, pointerMenuAnchor(event))) {
+              event.preventDefault();
+            }
+          }}
+          onKeyDown={event => {
+            if (
+              isContextMenuKey(event) &&
+              openMenu(
+                event.target,
+                keyMenuAnchor(
+                  event,
+                  event.target instanceof HTMLElement
+                    ? event.target
+                    : event.currentTarget,
+                ),
+              )
+            ) {
+              takeMenuKey(event);
+            }
+          }}
+        >
+          {children}
+        </div>
+        {afterList}
+      </PanelBody>
+      <ToolAddFooter
+        label="새 메시지"
+        disabled={locked || full}
+        title={fullReason}
+        onClick={() => setEditor({kind: 'add'})}
+      />
       {menu ? (
         <Menu
           context

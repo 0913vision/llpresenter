@@ -181,38 +181,42 @@ export function MessageTab({
     messages?.value.templates.find(template => template.id === selectedId) ??
     messages?.value.templates[0];
   return (
-    <>
-      <StageMessageSection onProblem={onProblem} />
-      <ActiveMessages />
-      <MessageEditing
-        document={messages}
-        screens={screens ?? []}
-        onProblem={onProblem}
+    <MessageEditing
+      document={messages}
+      screens={screens ?? []}
+      onProblem={onProblem}
+      onSelect={setSelectedId}
+      beforeList={
+        <>
+          <StageMessageSection onProblem={onProblem} />
+          <ActiveMessages />
+        </>
+      }
+      afterList={
+        selected === undefined ? null : (
+          <Composer
+            key={JSON.stringify([
+              selected.id,
+              selected.text,
+              selected.targets ?? 'all',
+              selected.duration ?? null,
+            ])}
+            template={selected}
+            screens={screens ?? []}
+          />
+        )
+      }
+    >
+      <ListBox
+        label="메시지"
+        workspace="show"
+        selected={selected?.id}
         onSelect={setSelectedId}
       >
-        <ListBox
-          label="메시지"
-          workspace="show"
-          selected={selected?.id}
-          onSelect={setSelectedId}
-        >
-          {messages?.value.templates.map(template => (
-            <TemplateRow key={template.id} template={template} />
-          ))}
-        </ListBox>
-      </MessageEditing>
-      {selected === undefined ? null : (
-        <Composer
-          key={JSON.stringify([
-            selected.id,
-            selected.text,
-            selected.targets ?? 'all',
-            selected.duration ?? null,
-          ])}
-          template={selected}
-          screens={screens ?? []}
-        />
-      )}
-    </>
+        {messages?.value.templates.map(template => (
+          <TemplateRow key={template.id} template={template} />
+        ))}
+      </ListBox>
+    </MessageEditing>
   );
 }

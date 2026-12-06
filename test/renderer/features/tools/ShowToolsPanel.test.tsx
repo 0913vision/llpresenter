@@ -80,12 +80,34 @@ it.each([
         screen.getByRole('tab', {name}).getAttribute('aria-selected'),
       ).toBe('true');
     }
-    expect(screen.getByRole('tabpanel', {name: '유튜브'})).toBeDefined();
+    const youtube = screen.getByRole('tabpanel', {name: '유튜브'});
+    expect(youtube.querySelector('footer button')).toBeNull();
     expect(
       screen.getByRole('button', {name: '더 보기'}).hasAttribute('data-active'),
     ).toBe(false);
   },
 );
+
+it.each([
+  ['message', '메시지', '새 메시지'],
+  ['timer', '타이머', '새 타이머'],
+  ['prop', '그래픽', '새 그래픽'],
+  ['macro', '매크로', '새 매크로'],
+] as const)('puts the %s add button in the tab footer', (tool, name, add) => {
+  widths.resize(180);
+  useShowToolTab.setState({tool});
+  render(<ShowToolsPanel sizeClass="narrow" />);
+  const panel = screen.getByRole('tabpanel', {name});
+  const header = panel.previousElementSibling;
+  if (!(header instanceof HTMLElement)) throw new Error('Missing header');
+
+  expect(within(header).getAllByRole('button')).toEqual([
+    screen.getByRole('button', {name: '더 보기'}),
+  ]);
+  const button = within(panel).getByRole('button', {name: add});
+  expect(button.closest('footer')).not.toBeNull();
+  expect(screen.getAllByRole('button', {name: add})).toEqual([button]);
+});
 
 it('opens macro controls and marks the latest live macro', async () => {
   widths.resize(360);

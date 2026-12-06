@@ -171,7 +171,7 @@ it('adds a validated template and selects it without sending', async () => {
   const fixture = setup();
   render(<MessageTab />);
   await screen.findByRole('option', {name: '차량 이동'});
-  fireEvent.click(button('메시지 추가'));
+  fireEvent.click(button('새 메시지'));
   expect(button('추가').getAttribute('aria-disabled')).toBe('true');
   fill('이름', '  새 안내  ');
   fill('문구', '  ');
@@ -293,7 +293,7 @@ it('keeps an applied addition with a disk warning and prevents duplicate clicks'
   });
   render(<MessageTab onProblem={fixture.problem} />);
   await screen.findByRole('option', {name: '차량 이동'});
-  fireEvent.click(button('메시지 추가'));
+  fireEvent.click(button('새 메시지'));
   fill('이름', '새 안내');
   fill('문구', '안내석으로 와 주세요');
   fireEvent.click(button('추가'));

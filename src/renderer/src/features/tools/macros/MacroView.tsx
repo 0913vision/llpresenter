@@ -26,7 +26,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {MacroCollectionPicker} from './collections/MacroCollectionPicker';
 import {PanelFooter} from '@renderer/ui/panels/Panel';
 import {ViewModeSwitch} from '@renderer/ui/choices/ViewModeSwitch';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
+import {ToolAddFooter} from '../ToolAddFooter';
 import {modalStack} from '@renderer/ui/popups/modalStack';
 import styles from './MacroView.module.css';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
@@ -252,11 +252,7 @@ export function MacroView({
       </div>
       <div className={styles.content}>
         {mode === 'grid' ? (
-          <MacroGrid
-            {...props}
-            onNew={onNew}
-            newDisabledReason={newDisabledReason}
-          >
+          <MacroGrid {...props}>
             {shown.map(item => (
               <MacroTile
                 key={item.id}
@@ -286,26 +282,26 @@ export function MacroView({
           </MacroList>
         )}
       </div>
-      <PanelFooter
-        count={shown.length}
-        end={
-          <ViewModeSwitch
-            label="매크로 보기 방식"
-            value={mode}
-            onChange={onMode}
-          />
-        }
-      >
-        {mode === 'list' && onNew !== undefined ? (
-          <IconButton
-            icon="plus"
+      <div>
+        <PanelFooter
+          count={shown.length}
+          end={
+            <ViewModeSwitch
+              label="매크로 보기 방식"
+              value={mode}
+              onChange={onMode}
+            />
+          }
+        />
+        {onNew === undefined ? null : (
+          <ToolAddFooter
             label="새 매크로"
             disabled={newDisabledReason !== undefined}
             title={newDisabledReason}
             onClick={onNew}
           />
-        ) : undefined}
-      </PanelFooter>
+        )}
+      </div>
     </div>
   );
 }

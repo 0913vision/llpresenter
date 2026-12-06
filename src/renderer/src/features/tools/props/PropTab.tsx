@@ -2,13 +2,13 @@ import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
 import {useScreenList} from '@renderer/platform/screens/useScreenList';
-import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
+import {ToolAddFooter} from '../ToolAddFooter';
 import {useLayoutEffect, useRef, useState, type JSX} from 'react';
 import {limitReason} from '@core/common/limitReason';
 import {createPropId} from '@core/schema/common/ids';
 import type {Prop} from '@core/schema/tools/props';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
+import {PanelBody} from '@renderer/ui/panels/Panel';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
@@ -120,22 +120,23 @@ export function PropTab({
     );
   });
   return (
-    <div className={styles.root} ref={root}>
-      <PanelAction>
-        <IconButton
-          icon="plus"
-          label="그래픽 추가"
-          disabled={locked || document.value.props.length >= MAX_PROPS}
-          onClick={() => setEditor({kind: 'add'})}
-        />
-      </PanelAction>
-      <PropGrid
-        props={document?.value.props ?? []}
-        screens={screens ?? []}
-        media={media?.value.items}
-        onMenu={(prop, anchor, action) => {
-          setMenu({prop, anchor, ...action});
-        }}
+    <>
+      <PanelBody variant="flush">
+        <div className={styles.root} ref={root}>
+          <PropGrid
+            props={document?.value.props ?? []}
+            screens={screens ?? []}
+            media={media?.value.items}
+            onMenu={(prop, anchor, action) => {
+              setMenu({prop, anchor, ...action});
+            }}
+          />
+        </div>
+      </PanelBody>
+      <ToolAddFooter
+        label="새 그래픽"
+        disabled={locked || full}
+        onClick={() => setEditor({kind: 'add'})}
       />
       {menu ? (
         <Menu
@@ -191,6 +192,6 @@ export function PropTab({
           }
         />
       ) : null}
-    </div>
+    </>
   );
 }

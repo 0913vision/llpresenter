@@ -57,7 +57,7 @@ afterEach(() => {
 it('adds a text prop with a target and sends a settings edit', async () => {
   const f = fixture();
   render(<PropTab />);
-  const add = await screen.findByRole('button', {name: '그래픽 추가'});
+  const add = await screen.findByRole('button', {name: '새 그래픽'});
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   fireEvent.click(add);
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
@@ -138,7 +138,7 @@ it('deletes from the keyboard menu without a dialog and routes undo to the same 
 it('adds an image prop only after choosing an image and target', async () => {
   const f = fixture();
   render(<PropTab />);
-  const add = await screen.findByRole('button', {name: '그래픽 추가'});
+  const add = await screen.findByRole('button', {name: '새 그래픽'});
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   fireEvent.click(add);
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
@@ -172,7 +172,7 @@ it('locks every draft control until an outstanding save finishes', async () => {
   const pending = deferred<EditResult>();
   f.edit.mockReturnValueOnce(pending.promise);
   render(<PropTab />);
-  const add = await screen.findByRole('button', {name: '그래픽 추가'});
+  const add = await screen.findByRole('button', {name: '새 그래픽'});
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
   fireEvent.click(add);
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
