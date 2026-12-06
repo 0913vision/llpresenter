@@ -157,12 +157,12 @@ the compact 예배 순서, or the library; its right column shows the selected
   없습니다". Verses that stay keep their 슬라이드 and settings.
 - **사도신경 and 주기도문** have 새 번역 and 옛 번역, which put the text of that
   version in and keep an opening 타이틀.
-- **곡** has 라이브러리에 저장… and 라이브러리에서 다시 불러오기. 라이브러리에
-  저장… opens the song in the song editor with the item's slides: the song's own
-  title slide first, then the item's slides without any title slide (전주, 후주,
-  or one in the middle). Nothing is saved until 저장 there, which asks before it
-  overwrites the song; 실행 취소 shows the song as the library has it.
-  라이브러리에서 다시 불러오기 asks first.
+- **곡** has 라이브러리에 저장…. It opens the song editor with the item's
+  slides: the song's own title slide first, then the item's slides without any
+  title slide (전주, 후주, or one in the middle). Nothing is saved until 저장
+  there, which asks before it overwrites the song; 실행 취소 shows the song as
+  the library has it. 라이브러리에서 다시 불러오기 in the 예배 순서 item's
+  context menu asks first.
 
 ### Selection
 
@@ -408,11 +408,14 @@ name.
 
 The right column of the table shows the selected item, with no tabs: one
 슬라이드 under the same header; then what the item was made from under 원본 (the
-라이브러리 song with 라이브러리에 저장 and 다시 불러오기, or the passage and its
-성경) and, for a 예식문, its 예식문 버전 under 이번 예배; then the 슬라이드
-heading with 편집 at its right end and the pictures of the item in a grid with a
-remembered size. A double click opens the editor at that 슬라이드. An item made
-from neither shows only the pictures.
+라이브러리 song or the passage and its 성경) and, for a 예식문, its 예식문 버전
+under 이번 예배; then the 슬라이드 heading with 편집 at its right end and the
+pictures of the item in a grid with a remembered size. A double click opens the
+editor at that 슬라이드. An item made from neither shows only the pictures.
+
+For a song item, 원본 shows the 곡 row with 열기 and a standard-size
+라이브러리에 저장… button below it. The 예배 순서 item's context menu offers
+라이브러리에서 다시 불러오기.
 
 ### What belongs to the service and what belongs to the song
 

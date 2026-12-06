@@ -167,7 +167,6 @@ export function DetailsPanel({
       <SlidePreview {...preview} index={selected} />
       <DetailsInfo
         item={slidesItem}
-        songId={library?.songId ?? null}
         reason={readOnly ? NEWER_FILE_REASON : undefined}
         onOpenSong={id => onOpenSong(id, 0)}
         report={report}

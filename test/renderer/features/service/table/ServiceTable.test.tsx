@@ -1,6 +1,7 @@
 import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {createSongId} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
 import {DetailsPanel} from '@renderer/features/service/details/DetailsPanel';
 import {ServiceTableList} from '@renderer/features/service/table/ServiceTableList';
@@ -13,6 +14,7 @@ import {
 } from '@fixtures/renderer/session/openServiceFixture';
 
 const SONG = itemId(2);
+const LIBRARY_SONG = createSongId('00000000-0000-4000-8000-000000000002');
 
 function order(song: object = {}): readonly ServiceItem[] {
   return [
@@ -20,6 +22,7 @@ function order(song: object = {}): readonly ServiceItem[] {
     {
       id: SONG,
       kind: 'song',
+      song: LIBRARY_SONG,
       name: '새 노래',
       slides: [
         slideOf(1, 'songTitle', {texts: {제목: '새 노래'}}),
@@ -92,6 +95,20 @@ describe('the details of an item', () => {
     if (second === undefined) throw new Error('Missing slide');
     await userEvent.dblClick(second);
     expect(onOpenItem).toHaveBeenCalledWith(SONG, 1);
+  });
+
+  it('offers saving from the song source without a usage row or reload button', () => {
+    showDetails();
+    const details = within(screen.getByRole('region', {name: '세부정보'}));
+    const source = within(details.getByRole('group', {name: '원본'}));
+    expect(source.getByRole('group', {name: '곡'})).toBeTruthy();
+    expect(
+      source.getByRole('button', {name: '라이브러리에 저장…'}),
+    ).toBeTruthy();
+    expect(details.queryByText('라이브러리에 저장')).toBeNull();
+    expect(details.queryByText('쓰는 곳')).toBeNull();
+    expect(details.queryByText('다시 불러오기')).toBeNull();
+    expect(details.queryByRole('button', {name: /다시 불러오기/u})).toBeNull();
   });
 
   it('counts the items of a section', () => {

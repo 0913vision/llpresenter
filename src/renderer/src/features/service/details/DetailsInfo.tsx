@@ -1,11 +1,14 @@
 import {useMemo, type JSX} from 'react';
 import {displayReference, withLiveBible} from '@core/bible';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
+import {
+  isItemOfKind,
+  type ServiceItemOf,
+  type SlidesItem,
+} from '@core/schema/services/service';
 import type {SongId} from '@core/schema/common/ids';
-import {isItemOfKind, type SlidesItem} from '@core/schema/services/service';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import type {Report} from '@renderer/session/service/serviceEdit';
-import {songUsage} from '@renderer/features/songs/library/songUsage';
 import {useSongDraft} from '@renderer/features/songs/draft';
 import {Button} from '@renderer/ui/buttons/Button';
 import {
@@ -14,7 +17,6 @@ import {
   PropertyRow,
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
-import {Tooltip} from '@renderer/ui/popups/Tooltip';
 import {LiturgyVersion} from '../editor/ItemTools';
 import {useServiceSongMenu} from '../order/menu/useServiceSongMenu';
 import styles from './DetailsInfo.module.css';
@@ -22,81 +24,46 @@ import {useShow} from '@renderer/session/show/showStore';
 import {SONG_NOT_FOUND} from '@renderer/features/songs/library/readLibrarySong';
 
 function SongSource({
-  songId,
-  itemId,
+  item,
   onOpenSong,
   report,
 }: {
-  readonly songId: SongId;
-  /** The item that uses the song; none for the song of the library itself. */
-  readonly itemId: string | null;
+  readonly item: ServiceItemOf<'song'>;
   readonly onOpenSong: (songId: SongId) => void;
   readonly report: Report;
 }): JSX.Element {
   const serviceId = useShow(view => view.serviceId);
+  const {id, song: songId} = item;
   const library = useSongDraft(view => view.library);
-  const status = useSongDraft(view => view.libraryStatus);
-  const target = useMemo(
-    () => (itemId === null ? null : {id: itemId, serviceId}),
-    [itemId, serviceId],
-  );
+  const target = useMemo(() => ({id, serviceId}), [id, serviceId]);
   const transfer = useServiceSongMenu(target, report);
-  const usage = songUsage(library, status, songId);
   const song = library.find(entry => entry.id === songId);
   const reason = transfer.reason ?? (transfer.locked ? '저장 중' : undefined);
   return (
     <PropertyGroup title="원본">
-      {itemId === null ? null : (
-        <PropertyValue
-          label="곡"
-          value={song?.title ?? '없는 곡'}
-          action={
-            <Button
-              disabled={song === undefined}
-              title={song === undefined ? SONG_NOT_FOUND : undefined}
-              onClick={() => onOpenSong(songId)}
-            >
-              열기
-            </Button>
-          }
-        />
-      )}
-      <Tooltip text={usage.tooltip}>
-        <div tabIndex={0}>
-          <PropertyValue label="쓰는 곳" value={usage.text} />
-        </div>
-      </Tooltip>
-      {itemId === null ? null : (
-        <>
-          <PropertyRow label="라이브러리에 저장">
-            {() => (
-              <Button
-                className={styles.button}
-                disabled={reason !== undefined}
-                title={reason}
-                onClick={transfer.save}
-              >
-                <span className={styles.buttonName}>라이브러리에 저장…</span>
-              </Button>
-            )}
-          </PropertyRow>
-          <PropertyRow label="다시 불러오기">
-            {() => (
-              <Button
-                className={styles.button}
-                disabled={reason !== undefined}
-                title={reason}
-                onClick={transfer.reload}
-              >
-                <span className={styles.buttonName}>
-                  라이브러리에서 다시 불러오기
-                </span>
-              </Button>
-            )}
-          </PropertyRow>
-        </>
-      )}
-      {transfer.dialog}
+      <PropertyValue
+        label="곡"
+        value={song?.title ?? '없는 곡'}
+        action={
+          <Button
+            disabled={song === undefined}
+            title={song === undefined ? SONG_NOT_FOUND : undefined}
+            onClick={() => onOpenSong(songId)}
+          >
+            열기
+          </Button>
+        }
+      />
+      <div className={styles.actions}>
+        <Button
+          size="md"
+          disabled={reason !== undefined}
+          title={reason}
+          onClick={transfer.save}
+        >
+          라이브러리에 저장…
+        </Button>
+      </div>
     </PropertyGroup>
   );
 }
@@ -128,14 +95,11 @@ function PassageSource({
  */
 export function DetailsInfo({
   item,
-  songId,
   reason,
   onOpenSong,
   report,
 }: {
   readonly item: SlidesItem | undefined;
-  /** The song of the library that is selected instead of an item. */
-  readonly songId: SongId | null;
   readonly reason: string | undefined;
   readonly onOpenSong: (songId: SongId) => void;
   readonly report: Report;
@@ -145,19 +109,7 @@ export function DetailsInfo({
     item !== undefined && isItemOfKind(item, 'liturgy') ? item : null;
   const source =
     song !== null ? (
-      <SongSource
-        songId={song.song}
-        itemId={song.id}
-        onOpenSong={onOpenSong}
-        report={report}
-      />
-    ) : songId !== null ? (
-      <SongSource
-        songId={songId}
-        itemId={null}
-        onOpenSong={onOpenSong}
-        report={report}
-      />
+      <SongSource item={song} onOpenSong={onOpenSong} report={report} />
     ) : item !== undefined && 'passage' in item ? (
       <PassageSource passage={item.passage} />
     ) : null;
