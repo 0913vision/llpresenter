@@ -119,6 +119,37 @@ it('retries a stale partial edit on the latest settings while close waits for th
   );
 });
 
+it('writes the dialog fields together and preserves other macro settings', async () => {
+  const doc = document([{...raw, runOnStartup: true, future: true}]);
+  const edit = vi
+    .fn()
+    .mockResolvedValue({ok: true, value: {id: 'macros', revision: 2}});
+  const api = mockLlpApi({settings: {get: async () => doc, edit}});
+  const details = {
+    name: '새 이름',
+    icon: 'macro',
+    color: 'green',
+    actions: [{kind: 'clearAll'}],
+  } as const;
+  await saveMacroEdit(api, {kind: 'save-details', item, details});
+  expect(edit).toHaveBeenCalledOnce();
+  expect(edit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      value: {...doc.value, macros: [{...doc.value.macros[0], ...details}]},
+    }),
+  );
+});
+
+it('refuses to save a dialog over actions changed since it opened', async () => {
+  const doc = document([{...raw, actions: [{kind: 'clearAll'}]}]);
+  const edit = vi.fn();
+  const api = mockLlpApi({settings: {get: async () => doc, edit}});
+  await expect(
+    saveMacroEdit(api, {kind: 'save-details', item, details: item}),
+  ).rejects.toThrow('Macro details changed');
+  expect(edit).not.toHaveBeenCalled();
+});
+
 it('updates memberships without duplicates and reports persistence failures as applied', async () => {
   const doc = document([raw], [{...group, macroIds: [item.id]}]);
   const failure = {

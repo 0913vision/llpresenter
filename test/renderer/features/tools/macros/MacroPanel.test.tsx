@@ -89,12 +89,15 @@ it('shows and closes the palette requested from View without a macro target', as
   expect(screen.queryByRole('region', {name: '동작 팔레트'})).toBeNull();
 });
 
-it('runs a macro tile', async () => {
+it('runs a single pointer click after waiting for a double-click', async () => {
   const f = fixture();
   render(<MacroPanel />);
   const tile = await screen.findByRole('option', {name: '찬양'});
-  fireEvent.click(tile);
-  expect(f.send).toHaveBeenCalledWith({type: 'macro.run', macroId: id});
+  fireEvent.click(tile, {detail: 1});
+  expect(f.send).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(f.send).toHaveBeenCalledWith({type: 'macro.run', macroId: id}),
+  );
   fireEvent.contextMenu(tile);
   expect(tile.hasAttribute('data-menu-target')).toBe(true);
 });
@@ -127,6 +130,138 @@ async function openActionSubmenu(name: string) {
   await openMenu();
   await openSubmenu(name);
 }
+
+async function openNewMacro() {
+  const add = await screen.findByRole('button', {name: '새 매크로'});
+  await waitFor(() => expect(add.getAttribute('aria-disabled')).toBeNull());
+  fireEvent.click(add);
+  return screen.getByRole('dialog', {name: '새 매크로'});
+}
+
+it('creates a macro with two actions when Enter submits the draft', async () => {
+  const f = fixture();
+  render(<MacroPanel />);
+  const dialog = await openNewMacro();
+  const name = within(dialog).getByRole('textbox', {name: '이름'});
+  expect(document.activeElement).toBe(name);
+  fireEvent.change(name, {target: {value: '  두 가지 동작  '}});
+  const addAction = within(dialog).getByRole('button', {name: '동작 추가'});
+  fireEvent.click(addAction);
+  await openSubmenu('지우기');
+  fireEvent.click(screen.getByRole('menuitem', {name: '모두 지우기'}));
+  fireEvent.click(addAction);
+  await openSubmenu('오디오');
+  fireEvent.click(screen.getByRole('menuitem', {name: '정지'}));
+  expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+  expect(f.edit).not.toHaveBeenCalled();
+  name.focus();
+  fireEvent.keyDown(name, {key: 'Enter'});
+  await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
+  const edit = f.edit.mock.calls[0]?.[0];
+  if (edit?.name !== 'macros') throw new Error('Missing edit');
+  expect(edit.value.macros.at(-1)).toMatchObject({
+    name: '두 가지 동작',
+    actions: [{kind: 'clearAll'}, {kind: 'audio', operation: 'stop'}],
+  });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('rejects a blank name and discards a creation draft on Escape', async () => {
+  const f = fixture();
+  render(<MacroPanel />);
+  const dialog = await openNewMacro();
+  const name = within(dialog).getByRole('textbox', {name: '이름'});
+  fireEvent.change(name, {target: {value: '  '}});
+  expect(
+    within(dialog)
+      .getByRole('button', {name: '만들기'})
+      .getAttribute('aria-disabled'),
+  ).toBe('true');
+  fireEvent.keyDown(name, {key: 'Enter'});
+  expect(screen.getByRole('dialog', {name: '새 매크로'})).toBe(dialog);
+  fireEvent.keyDown(name, {key: 'Escape'});
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(f.edit).not.toHaveBeenCalled();
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+});
+
+it('opens edit on double-click without running the macro and saves action order', async () => {
+  const f = fixture([{kind: 'clearAll'}, {kind: 'audio', operation: 'stop'}]);
+  render(<MacroPanel />);
+  const tile = await screen.findByRole('option', {name: '찬양'});
+  fireEvent.click(tile, {detail: 1});
+  fireEvent.click(tile, {detail: 2});
+  fireEvent.doubleClick(tile, {detail: 2});
+  const dialog = screen.getByRole('dialog', {name: '매크로 편집'});
+  fireEvent.click(
+    within(dialog).getByRole('button', {name: '오디오, 정지 위로 이동'}),
+  );
+  expect(f.edit).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', {name: '저장'}));
+  await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
+  const edit = f.edit.mock.calls[0]?.[0];
+  if (edit?.name !== 'macros') throw new Error('Missing edit');
+  expect(edit.value.macros[0]?.actions).toEqual([
+    {kind: 'audio', operation: 'stop'},
+    {kind: 'clearAll'},
+  ]);
+  expect(f.send).not.toHaveBeenCalled();
+});
+
+it('opens the same editor from the macro menu and discards changes on cancel', async () => {
+  const f = fixture([{kind: 'clearAll'}]);
+  render(<MacroPanel />);
+  await openMenu();
+  fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
+  const dialog = await screen.findByRole('dialog', {name: '매크로 편집'});
+  fireEvent.click(
+    within(dialog).getByRole('button', {name: '모두 지우기 삭제'}),
+  );
+  expect(within(dialog).queryByRole('listitem')).toBeNull();
+  fireEvent.click(within(dialog).getByRole('button', {name: '취소'}));
+  expect(f.edit).not.toHaveBeenCalled();
+  await openMenu();
+  fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
+  expect(
+    within(
+      await screen.findByRole('dialog', {name: '매크로 편집'}),
+    ).getAllByRole('listitem'),
+  ).toHaveLength(1);
+});
+
+it('asks before deleting and keeps the macro when the operator cancels', async () => {
+  const f = fixture();
+  render(
+    <div data-workspace-layout="show">
+      <div data-show-slide-grid>
+        <div role="listbox" aria-label="슬라이드" tabIndex={-1} />
+      </div>
+      <MacroPanel />
+    </div>,
+  );
+  await openMenu();
+  fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
+  const question = await screen.findByRole('alertdialog', {
+    name: '‘찬양’ 매크로를 삭제하시겠습니까?',
+  });
+  expect(f.edit).not.toHaveBeenCalled();
+  fireEvent.click(within(question).getByRole('button', {name: '취소'}));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.getByRole('option', {name: '찬양'})).toBeDefined();
+  expect(f.edit).not.toHaveBeenCalled();
+  await openMenu();
+  fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', {
+      name: '삭제',
+    }),
+  );
+  await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
+  const focus = document.activeElement;
+  expect(focus?.contains(screen.getByRole('listbox', {name: '매크로'}))).toBe(
+    true,
+  );
+});
 
 it('appends clear all directly from the menu without a dialog', async () => {
   const f = fixture();

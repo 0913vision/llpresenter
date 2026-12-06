@@ -38,6 +38,7 @@ export function MacroPanel({
     openMenu,
     dropAction,
     create,
+    editMacro,
     choosePaletteAction,
     closeMenu,
     menuHandlers,
@@ -45,7 +46,7 @@ export function MacroPanel({
   const [paletteDragging, setPaletteDragging] = useState(false);
   return (
     <>
-      <div className={styles.panel} ref={root}>
+      <div className={styles.panel} ref={root} tabIndex={-1}>
         <MacroView
           macros={macros}
           collections={collections}
@@ -60,6 +61,7 @@ export function MacroPanel({
           onCollection={selectCollection}
           onMode={changeMode}
           onRun={start}
+          onEdit={editMacro}
           onMenu={openMenu}
           onDropAction={dropAction}
           onNew={create}

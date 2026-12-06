@@ -23,6 +23,7 @@ import {
 /** What the 매크로 menu can ask its panel to do. */
 export interface MacroMenuHandlers extends MacroActionMenuHandlers {
   readonly start?: () => void;
+  readonly editMacro: () => void;
   readonly rename: () => void;
   readonly changeIcon: () => void;
   readonly changeColor: () => void;
@@ -124,6 +125,14 @@ function appearanceEntries(
 ): readonly MenuEntry[] {
   const {item, locked} = input;
   return [
+    {
+      kind: 'item',
+      id: 'edit-macro',
+      label: '편집',
+      icon: 'edit',
+      ...menuAvailability(locked ? lockedReason(input) : undefined),
+      onSelect: handlers.editMacro,
+    },
     {
       kind: 'item',
       id: 'rename',

@@ -38,6 +38,8 @@ export interface AlertDialogProps {
   readonly onCancel?: (() => void) | undefined;
   readonly cancelLabel?: string | undefined;
   readonly initialFocus?: 'primary' | 'cancel' | undefined;
+  /** Where focus returns once the confirmation closes. */
+  readonly restoreFocus?: (() => void) | undefined;
   /** The buttons on the right, the primary one last. */
   readonly actions: readonly AlertAction[];
   /** A section of states to pick, such as 복구할 상태 and its check rows. */
@@ -134,6 +136,7 @@ export function AlertDialog({
   onCancel,
   cancelLabel = CANCEL_LABEL,
   initialFocus = 'primary',
+  restoreFocus,
   actions,
   list,
 }: AlertDialogProps): JSX.Element {
@@ -148,6 +151,7 @@ export function AlertDialog({
     onEscape: escapeAction(onCancel, actions),
     onEnter: initialFocus === 'cancel' ? onCancel : enterAction(actions),
     initialFocus: 'primary',
+    restoreFocus,
   });
   return (
     <ModalScrim>

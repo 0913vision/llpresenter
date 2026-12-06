@@ -2,7 +2,10 @@ import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {act, cleanup, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import type {EditResult} from '@core/schema/services/contentEdit';
-import {useMacroPanel} from '@renderer/features/tools/macros/useMacroPanel';
+import {
+  useMacroPanel,
+  type MacroPanelModel,
+} from '@renderer/features/tools/macros/useMacroPanel';
 import {useMacroPalette} from '@renderer/features/tools/macros/actions/useMacroPalette';
 import {deferred} from '@fixtures/renderer/features/tools/quickTesting';
 import {
@@ -27,7 +30,14 @@ async function mount(onProblem = vi.fn()) {
   return view;
 }
 
-it('immediately selects a macro in the displayed collection without renaming', async () => {
+function submitNewMacro(model: MacroPanelModel) {
+  const editor = model.editor;
+  if (editor?.kind !== 'create-macro') throw new Error('Missing draft');
+  const {name, icon, color, actions} = editor.item;
+  act(() => model.saveMacro({name, icon, color, actions}));
+}
+
+it('selects a submitted macro in the displayed collection while it saves', async () => {
   const f = mockMacroPanel();
   const pending = deferred<EditResult>();
   f.edit.mockReturnValueOnce(pending.promise);
@@ -36,11 +46,12 @@ it('immediately selects a macro in the displayed collection without renaming', a
     result.current.selectCollection(firstCollection(result.current).id),
   );
   act(() => result.current.create());
+  submitNewMacro(result.current);
   const created = result.current.macros[1];
   if (!created) throw new Error('Missing new macro');
   expect(created.name).toBe('새 매크로');
   expect(result.current.selectedId).toBe(created.id);
-  expect(result.current.editor).toBeNull();
+  expect(result.current.editor?.kind).toBe('create-macro');
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing macro edit');
@@ -63,6 +74,7 @@ it('rolls back a refused macro creation and reports the failure', async () => {
   const onProblem = vi.fn();
   const {result} = await mount(onProblem);
   act(() => result.current.create());
+  submitNewMacro(result.current);
   expect(result.current.macros).toHaveLength(2);
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   await act(async () => {
@@ -112,6 +124,7 @@ it('uses the first free macro name and counts up after each accepted create', as
   });
   for (const name of ['새 매크로 2', '새 매크로 4']) {
     act(() => result.current.create());
+    submitNewMacro(result.current);
     expect(
       result.current.macros.find(item => item.id === result.current.selectedId)
         ?.name,
@@ -121,15 +134,19 @@ it('uses the first free macro name and counts up after each accepted create', as
   expect(result.current.editor).toBeNull();
 });
 
-it('does not open rename over a newer selection after a delayed creation', async () => {
+it('does not reopen a closed draft after a delayed creation', async () => {
   const f = mockMacroPanel();
   const pending = deferred<EditResult>();
   f.edit.mockReturnValueOnce(pending.promise);
   const {result} = await mount();
   act(() => result.current.create());
+  submitNewMacro(result.current);
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const collectionId = firstCollection(result.current).id;
-  act(() => result.current.selectCollection(collectionId));
+  act(() => {
+    result.current.close();
+    result.current.selectCollection(collectionId);
+  });
   await act(async () => {
     pending.resolve({ok: true, value: {id: 'macros', revision: 2}});
     await pending.promise;
@@ -149,6 +166,7 @@ it('creates in all macros after the selected collection is removed', async () =>
     f.push(settingsDocument('macros', {macros: [macro], collections: []}, 2)),
   );
   act(() => result.current.create());
+  submitNewMacro(result.current);
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing macro edit');
@@ -172,11 +190,13 @@ it('duplicates the selected macro', async () => {
   );
 });
 
-it('deletes a macro immediately without counting uses', async () => {
+it('deletes a macro only after confirmation', async () => {
   const f = mockMacroPanel();
   const {result} = await mount();
   act(() => result.current.menuHandlers(firstMacro(result.current)).remove());
-  expect(result.current.editor).toBeNull();
+  expect(result.current.deleting?.id).toBe(id);
+  expect(f.edit).not.toHaveBeenCalled();
+  act(() => result.current.confirmDelete());
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing macro edit');

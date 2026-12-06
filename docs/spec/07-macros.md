@@ -14,10 +14,8 @@ order), 진행 도구 (show tools), 테마 (theme), 그래픽 (prop), 메시지 
 - A 매크로 has a name, an icon, a color, and an ordered list of actions. 매크로
   are app-wide settings (see 02).
 - 매크로 live in the 매크로 tab of the 진행 도구, as macros live in
-  ProPresenter's Show Controls (S5). The operator edits 매크로 with the
-  right-click menu, as ProPresenter does (S5), and with the action palette (our
-  design; ProPresenter's Action Palette adds actions to slides, S4 p. 83). The
-  app has no separate 매크로 editor window (our design).
+  ProPresenter's Show Controls (S5). The tab opens a modal for creating or
+  editing a 매크로.
 
 Source: `Main` board guide (매크로), `Main` decision "매크로", `Main`
 "프로프리젠터와 다른 점" (매크로 편집), product log (매크로 redrawn after
@@ -42,8 +40,7 @@ ProPresenter).
 - Each 매크로 is a 64 px colored tile with its icon, and its name below (up to
   two lines).
 - A 새 매크로 (new 매크로) tile with a dashed outline sits at the end. Clicking
-  it creates a 매크로 named "새 매크로" with a default icon and color, and opens
-  its name in rename mode (proposal).
+  it opens the 새 매크로 dialog.
 
 ### List view
 
@@ -79,8 +76,9 @@ Source: `Macros`, `Overlays` 매크로 tab, `MacroTile` README.
 
 ## Running a 매크로
 
-- Clicking a tile runs the 매크로 at once, with no confirmation. The last run
-  mark moves to it.
+- Clicking a tile or row once runs the 매크로 after the double-click interval,
+  with no confirmation. Enter, Space, and macro shortcuts run it immediately.
+  The last run mark moves to it.
 - Run the actions in list order. Each action is a command that goes through the
   main process like any other command (see 01). Version 1 has no wait or delay
   action (proposal).
@@ -102,12 +100,24 @@ Source: `MacroTile` README (runs at once, no confirmation), `docs/TECH.md`
 
 ## Right-click menu
 
-The rows, groups, and order of the 매크로 right-click menu follow ProPresenter
-and are set in [11-menus.md](11-menus.md), "매크로 오른쪽 클릭". 삭제 asks in a
-confirmation dialog, for example "‘예배 시작’ 매크로를 삭제하시겠습니까?"
-(Delete this 매크로?).
+The rows, groups, and order of the 매크로 right-click menu are set in
+[11-menus.md](11-menus.md), "매크로 오른쪽 클릭". 삭제 asks in an AlertDialog,
+for example "‘예배 시작’ 매크로를 삭제하시겠습니까?" (Delete this 매크로?). 취소
+keeps the macro. 삭제 removes it from the tab and all collections in a single
+edit that 실행 취소 can restore.
 
 Source: `Macros`, 11-menus.md.
+
+## Creating and editing a 매크로
+
+- 새 매크로 opens a medium Dialog from the grid tile or list footer. A
+  double-click or the 편집 menu item opens the same Dialog as 매크로 편집.
+- The dialog shows 이름, 색, 아이콘, and the ordered 동작 list. 동작 추가 uses
+  the existing action choices. Each action shows its kind and settings and has
+  controls to edit, move up or down, or remove it.
+- 만들기 or 저장 applies the draft in one edit. Enter submits a valid draft
+  according to the dialog keyboard rules. 취소 or Esc discards the draft,
+  subject to text field and open menu key handling.
 
 ## Action palette
 

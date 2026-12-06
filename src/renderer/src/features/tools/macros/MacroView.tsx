@@ -1,4 +1,10 @@
-import {useLayoutEffect, useRef, type DragEvent, type JSX} from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type DragEvent,
+  type JSX,
+} from 'react';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import type {
@@ -20,11 +26,23 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {MacroCollectionPicker} from './collections/MacroCollectionPicker';
 import {PanelFooter} from '@renderer/ui/panels/Panel';
 import {ViewModeSwitch} from '@renderer/ui/choices/ViewModeSwitch';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
+import {modalStack} from '@renderer/ui/popups/modalStack';
 import styles from './MacroView.module.css';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 
 /** Whether the macros are drawn as tiles or as rows. */
 export type MacroViewMode = 'grid' | 'list';
+
+const DOUBLE_CLICK_WAIT_MS = 500;
+
+function cancelMacroClick(
+  timers: Map<Macro['id'], number>,
+  id: Macro['id'],
+): void {
+  window.clearTimeout(timers.get(id));
+  timers.delete(id);
+}
 
 /** Whether a drag carries a step from the 동작 palette. */
 function carriesAction(event: DragEvent): boolean {
@@ -52,6 +70,7 @@ export function MacroView({
   onCollection,
   onMode,
   onRun,
+  onEdit,
   onMenu,
   onNew,
   newDisabledReason,
@@ -73,6 +92,7 @@ export function MacroView({
   readonly onCollection: (id: MacroCollection['id'] | undefined) => void;
   readonly onMode: (mode: MacroViewMode) => void;
   readonly onRun: (item: Macro) => void;
+  readonly onEdit?: ((item: Macro) => void) | undefined;
   readonly onMenu: (
     item: Macro,
     anchor: MenuAnchor,
@@ -92,6 +112,14 @@ export function MacroView({
     ((item: Macro, kind: MacroActionKind) => void) | undefined;
 }): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
+  const pendingClicks = useRef(new Map<Macro['id'], number>());
+  useEffect(() => {
+    const timers = pendingClicks.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
   const collection = collections.find(item => item.id === collectionId);
   const members = collection ? new Set(collection.macroIds) : undefined;
   const shown = members ? macros.filter(item => members.has(item.id)) : macros;
@@ -160,6 +188,7 @@ export function MacroView({
     onMenu: (index: number, anchor: MenuAnchor) => {
       const item = shown[index];
       if (item) {
+        cancelMacroClick(pendingClicks.current, item.id);
         onMenu(item, anchor, optionsOf(root.current)[index]);
       }
     },
@@ -168,6 +197,30 @@ export function MacroView({
     <div
       ref={root}
       className={styles.root}
+      onClickCapture={event => {
+        if (onEdit === undefined || event.detail === 0) return;
+        const item = macroAt(event.target);
+        if (item === undefined) return;
+        event.stopPropagation();
+        const timers = pendingClicks.current;
+        cancelMacroClick(timers, item.id);
+        if (event.detail === 1) {
+          timers.set(
+            item.id,
+            window.setTimeout(() => {
+              timers.delete(item.id);
+              if (!modalStack.isOpen) onRun(item);
+            }, DOUBLE_CLICK_WAIT_MS),
+          );
+        }
+      }}
+      onDoubleClick={event => {
+        const item = macroAt(event.target);
+        if (item !== undefined && !collectionLocked) {
+          cancelMacroClick(pendingClicks.current, item.id);
+          onEdit?.(item);
+        }
+      }}
       onDragOver={event => {
         if (onDropAction && carriesAction(event) && macroAt(event.target)) {
           event.preventDefault();
@@ -242,7 +295,17 @@ export function MacroView({
             onChange={onMode}
           />
         }
-      />
+      >
+        {mode === 'list' && onNew !== undefined ? (
+          <IconButton
+            icon="plus"
+            label="새 매크로"
+            disabled={newDisabledReason !== undefined}
+            title={newDisabledReason}
+            onClick={onNew}
+          />
+        ) : undefined}
+      </PanelFooter>
     </div>
   );
 }

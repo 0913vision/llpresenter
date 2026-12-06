@@ -20,6 +20,10 @@ import {
 export type MacroChanges = Partial<
   Pick<Macro, 'name' | 'icon' | 'color' | 'runOnStartup'>
 >;
+
+/** The fields edited together in the macro dialog. */
+export type MacroDetails = Pick<Macro, 'name' | 'icon' | 'color' | 'actions'>;
+
 /** One change to the macros. */
 export type MacroEdit =
   | {
@@ -36,6 +40,11 @@ export type MacroEdit =
       readonly kind: 'update';
       readonly id: Macro['id'];
       readonly changes: MacroChanges;
+    }
+  | {
+      readonly kind: 'save-details';
+      readonly item: Macro;
+      readonly details: MacroDetails;
     }
   | {readonly kind: 'delete'; readonly id: Macro['id']}
   | {
@@ -137,12 +146,33 @@ function apply(file: MacrosFile, edit: MacroEdit): MacrosFile {
       return setMembership(file, edit);
     case 'update':
       return changeMacro(file, edit.id, macro => ({...macro, ...edit.changes}));
+    case 'save-details':
+      return changeMacro(file, edit.item.id, macro =>
+        updateDetails(macro, edit.item, edit.details),
+      );
     case 'action':
       return changeMacro(file, edit.id, macro => ({
         ...macro,
         actions: editMacroActions(macro.actions, edit.action),
       }));
   }
+}
+
+function updateDetails(
+  current: Macro,
+  expected: Macro,
+  details: MacroDetails,
+): Macro {
+  const {name, icon, color, actions} = expected;
+  if (
+    current.name !== name ||
+    current.icon !== icon ||
+    current.color !== color ||
+    JSON.stringify(current.actions) !== JSON.stringify(actions)
+  ) {
+    throw new Error('Macro details changed');
+  }
+  return {...current, ...details};
 }
 
 /** Takes a 매크로 out of the list and out of every collection. */

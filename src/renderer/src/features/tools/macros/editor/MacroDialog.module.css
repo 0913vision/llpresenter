@@ -1,0 +1,42 @@
+.body {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: stretch;
+}
+
+.body > button {
+  justify-self: start;
+}
+
+.list {
+  min-height: var(--size-row);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.action {
+  display: flex;
+  min-height: var(--size-row);
+  align-items: center;
+  padding-inline: var(--panel-inset);
+}
+
+.action + .action {
+  border-top: 1px solid var(--line);
+}
+
+.actionText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.settings {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

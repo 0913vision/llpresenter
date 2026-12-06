@@ -12,6 +12,12 @@ import type {ShowTool} from '../../showTools';
 
 /** Captures the macro and action snapshot used by the active editor. */
 export type MacroEditor =
+  | {
+      kind: 'create-macro';
+      item: Macro;
+      collection: MacroCollection['id'] | undefined;
+    }
+  | {kind: 'edit-macro'; item: Macro}
   | {kind: 'color'; item: Macro; anchor: HTMLElement}
   | {kind: 'icon'; item: Macro}
   | {kind: 'new-collection'; item: Macro}
@@ -56,6 +62,7 @@ export interface MacroMenuContext {
   readonly start: (item: Macro) => void;
   /** Opens 이름 바꾸기 once the menu has closed. */
   readonly rename: (item: Macro) => void;
+  readonly editMacro: (item: Macro) => void;
   readonly edit: (editor: MacroEditor) => void;
   /** The tile the menu opened from, which the color picker points at. */
   readonly trigger: HTMLElement | undefined;
@@ -77,6 +84,7 @@ export function macroMenuHandlers(
   const {commit, edit} = context;
   return {
     start: () => context.start(item),
+    editMacro: () => context.editMacro(item),
     rename: () => context.rename(item),
     changeIcon: () => edit({kind: 'icon', item}),
     changeColor: () => {

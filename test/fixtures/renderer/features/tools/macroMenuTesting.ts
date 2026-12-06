@@ -5,6 +5,7 @@ import type {MacroMenuHandlers} from '@renderer/features/tools/macros/menu/macro
 export function mockHandlers(): MacroMenuHandlers {
   const mockRun = vi.fn();
   return {
+    editMacro: mockRun,
     rename: mockRun,
     changeIcon: mockRun,
     changeColor: mockRun,

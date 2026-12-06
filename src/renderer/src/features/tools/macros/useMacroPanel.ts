@@ -1,4 +1,5 @@
 import {limitReason} from '@core/common/limitReason';
+import {logFailure} from '@renderer/platform/logFailure';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {useContext, useRef, useState, type RefObject} from 'react';
@@ -33,6 +34,7 @@ import {useMacroEditor} from './editor/useMacroEditor';
 import {useMacroRemovals} from './useMacroRemovals';
 import {useMacroLayout} from './useMacroLayout';
 import {useMacroWrites} from './useMacroWrites';
+import type {MacroDetails} from './macroEdits';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 
 /** The context menu of one 매크로, and the button that opened it, if any. */
@@ -61,6 +63,12 @@ export interface MacroPanelModel {
   readonly newDisabledReason: string | undefined;
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly create: () => void;
+  readonly editMacro: (item: Macro) => void;
+  readonly saveMacro: (details: MacroDetails) => void;
+  readonly deleting: Macro | null;
+  readonly cancelDelete: () => void;
+  readonly confirmDelete: () => void;
+  readonly focusGrid: () => void;
   readonly createCollection: () => void;
   readonly selectCollection: (id: MacroCollection['id'] | undefined) => void;
   readonly changeMode: (value: MacroViewMode) => void;
@@ -121,6 +129,11 @@ export function useMacroPanel({
   const locked = busy || document?.access !== 'editable' || !window.llp;
   const currentGroup = collections.find(item => item.id === collection);
   const currentCollection = currentGroup?.id;
+  const newDisabledReason =
+    toolMenuReason(locked, busy) ??
+    (macros.length >= MACRO_FILE_LIMITS.macros
+      ? limitReason('매크로', MACRO_FILE_LIMITS.macros)
+      : undefined);
   const editorState = useMacroEditor({
     onClose: writes.moved,
     commit,
@@ -131,24 +144,47 @@ export function useMacroPanel({
   const renameAfterMenu = useMenuHandoff<Macro>(menu !== null, item =>
     setEditor({kind: 'rename', item}),
   );
+  const editMacro = (item: Macro): void => {
+    if (locked) return;
+    writes.moved();
+    setEditor({kind: 'edit-macro', item});
+  };
+  const editAfterMenu = useMenuHandoff<Macro>(menu !== null, editMacro);
   const start = (item: Macro): void => {
     writes.moved();
     setSelected(undefined);
     sendLive({type: 'macro.run', macroId: item.id});
   };
   const create = (): void => {
-    if (locked) return;
+    if (newDisabledReason !== undefined) return;
     const item = newMacro(
       crypto.randomUUID(),
       new Set(macros.map(macro => macro.name)),
     );
     if (item === null) return;
     writes.moved();
+    setEditor({kind: 'create-macro', item, collection: currentCollection});
+  };
+  const saveMacro = (details: MacroDetails): void => {
+    if (locked) return;
+    if (editor?.kind === 'edit-macro') {
+      commit({kind: 'save-details', item: editor.item, details}, close);
+      return;
+    }
+    if (editor?.kind !== 'create-macro') return;
+    const item = {...editor.item, ...details};
+    const collection = editor.collection;
     setSelected(item.id);
-    macroCreation.create(
-      {...item, collection: currentCollection},
-      run({kind: 'add', item, collection: currentCollection}),
-      () => setSelected(current => (current === item.id ? selected : current)),
+    const save = run({kind: 'add', item, collection});
+    macroCreation.create({...item, collection}, save, () =>
+      setSelected(current => (current === item.id ? selected : current)),
+    );
+    writes.heldUntouched(save).then(
+      saved => {
+        if (saved) close();
+      },
+      (cause: unknown) =>
+        logFailure(window.llp, 'Macro creation callback failed', cause),
     );
   };
   useWindowShortcuts([
@@ -170,18 +206,21 @@ export function useMacroPanel({
   const focusGrid = (): void => {
     focusHistorySurface(root?.current ?? null);
   };
-  const {askDelete, askRemoveActions} = useMacroRemovals({
-    macros,
-    locked,
-    menuOpen: menu !== null,
-    closeMenu: () => setMenu(null),
-    focusGrid,
-    commit: edit => commit(edit),
-  });
+  const {askDelete, askRemoveActions, ...deleteConfirmation} = useMacroRemovals(
+    {
+      macros,
+      locked,
+      menuOpen: menu !== null,
+      closeMenu: () => setMenu(null),
+      focusGrid,
+      commit,
+    },
+  );
   const menuHandlers = (item: Macro): MacroMenuHandlers =>
     macroMenuHandlers(item, {
       start,
       rename: renameAfterMenu,
+      editMacro: editAfterMenu,
       edit: setEditor,
       trigger: menu?.trigger,
       shown: currentCollection,
@@ -243,19 +282,23 @@ export function useMacroPanel({
     collections,
     currentCollection,
     mode,
-    selectedId: editor?.item.id ?? menu?.item.id ?? selected,
+    selectedId:
+      editor?.item.id ??
+      menu?.item.id ??
+      deleteConfirmation.deleting?.id ??
+      selected,
     menu,
     editor,
     palette,
     locked,
     lockReason: toolMenuReason(locked, busy),
     onProblem,
-    newDisabledReason:
-      toolMenuReason(locked, busy) ??
-      (macros.length >= MACRO_FILE_LIMITS.macros
-        ? limitReason('매크로', MACRO_FILE_LIMITS.macros)
-        : undefined),
+    newDisabledReason,
     create,
+    editMacro,
+    saveMacro,
+    ...deleteConfirmation,
+    focusGrid,
     createCollection,
     selectCollection,
     changeMode,

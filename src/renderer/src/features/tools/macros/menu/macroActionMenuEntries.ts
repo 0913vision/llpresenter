@@ -110,7 +110,7 @@ function actionIcon(action: MacroAction): string | undefined {
 function kindRow(
   row: MacroActionDescriptor,
   input: MacroActionMenuInput,
-  handlers: MacroActionMenuHandlers,
+  choose: MacroActionMenuHandlers['chooseAction'],
 ): MenuItem {
   const full = input.item.actions.length >= MACRO_FILE_LIMITS.actions;
   const empty =
@@ -135,7 +135,7 @@ function kindRow(
       macroActionChoices({
         kind: row.kind,
         targets: input.targets?.[row.kind],
-        choose: handlers.chooseAction,
+        choose,
       }),
   };
 }
@@ -144,10 +144,6 @@ function addActionEntries(
   input: MacroActionMenuInput,
   handlers: MacroActionMenuHandlers,
 ): readonly MenuEntry[] {
-  const row = (kind: MacroActionKind): MenuItem =>
-    kindRow(MACRO_ACTIONS[kind], input, handlers);
-  const {slideDestination, communication, audioInput, videoInput, capture} =
-    LATER_KINDS;
   return [
     {
       kind: 'item',
@@ -155,58 +151,7 @@ function addActionEntries(
       label: '동작 추가',
       ...menuAvailability(input.locked ? lockedReason(input) : undefined),
       submenu: [
-        {
-          kind: 'item',
-          id: 'clear',
-          contextGroup: 'delete',
-          label: '지우기',
-          icon: 'eraser',
-          ...menuAvailability(
-            input.item.actions.length >= MACRO_FILE_LIMITS.actions
-              ? limitReason('동작', MACRO_FILE_LIMITS.actions)
-              : undefined,
-          ),
-          loadSubmenu: () => [
-            {
-              ...row('clearAll'),
-              icon: undefined,
-              loadSubmenu: undefined,
-              onSelect: () => handlers.chooseAction({kind: 'clearAll'}),
-            },
-            menuSeparator('clear-layers'),
-            ...macroActionChoices({
-              kind: 'clearLayer',
-              targets: input.targets?.clearLayer?.filter(
-                target => target.clearTarget === 'layer',
-              ),
-              choose: handlers.chooseAction,
-            }),
-          ],
-        },
-        laterRow('slide-destination', slideDestination.label, {
-          icon: slideDestination.icon,
-          submenu: true,
-        }),
-        row('timer'),
-        row('prop'),
-        row('message'),
-        row('media'),
-        row('audio'),
-        row('audioPlaylist'),
-        laterRow('communication', communication.label, {
-          icon: communication.icon,
-          submenu: true,
-        }),
-        laterRow('audio-input', audioInput.label, {
-          icon: audioInput.icon,
-          submenu: true,
-        }),
-        laterRow('video-input', videoInput.label, {
-          icon: videoInput.icon,
-          submenu: true,
-        }),
-        row('macro'),
-        laterRow('capture', capture.label, {icon: capture.icon, submenu: true}),
+        ...macroAddActionChoices(input, handlers.chooseAction),
         menuSeparator('palette-separator'),
         {
           kind: 'item',
@@ -217,6 +162,71 @@ function addActionEntries(
       ],
     },
     laterRow('add-media-action', '미디어 동작 추가…'),
+  ];
+}
+
+/** The action choices shared by the macro dialog and the context menu. */
+export function macroAddActionChoices(
+  input: MacroActionMenuInput,
+  choose: MacroActionMenuHandlers['chooseAction'],
+): readonly MenuEntry[] {
+  const row = (kind: MacroActionKind): MenuItem =>
+    kindRow(MACRO_ACTIONS[kind], input, choose);
+  const {slideDestination, communication, audioInput, videoInput, capture} =
+    LATER_KINDS;
+  return [
+    {
+      kind: 'item',
+      id: 'clear',
+      contextGroup: 'delete',
+      label: '지우기',
+      icon: 'eraser',
+      ...menuAvailability(
+        input.item.actions.length >= MACRO_FILE_LIMITS.actions
+          ? limitReason('동작', MACRO_FILE_LIMITS.actions)
+          : undefined,
+      ),
+      loadSubmenu: () => [
+        {
+          ...row('clearAll'),
+          icon: undefined,
+          loadSubmenu: undefined,
+          onSelect: () => choose({kind: 'clearAll'}),
+        },
+        menuSeparator('clear-layers'),
+        ...macroActionChoices({
+          kind: 'clearLayer',
+          targets: input.targets?.clearLayer?.filter(
+            target => target.clearTarget === 'layer',
+          ),
+          choose,
+        }),
+      ],
+    },
+    laterRow('slide-destination', slideDestination.label, {
+      icon: slideDestination.icon,
+      submenu: true,
+    }),
+    row('timer'),
+    row('prop'),
+    row('message'),
+    row('media'),
+    row('audio'),
+    row('audioPlaylist'),
+    laterRow('communication', communication.label, {
+      icon: communication.icon,
+      submenu: true,
+    }),
+    laterRow('audio-input', audioInput.label, {
+      icon: audioInput.icon,
+      submenu: true,
+    }),
+    laterRow('video-input', videoInput.label, {
+      icon: videoInput.icon,
+      submenu: true,
+    }),
+    row('macro'),
+    laterRow('capture', capture.label, {icon: capture.icon, submenu: true}),
   ];
 }
 
