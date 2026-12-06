@@ -3,7 +3,6 @@ import {isItemOfKind, type Service} from '@core/schema/services/service';
 import {itemTitle} from '@core/slides';
 import {
   worshipSections,
-  worshipSongs,
   type Passage,
   type WorshipSnapshot,
 } from '@core/youtube';
@@ -36,6 +35,5 @@ export function worshipSnapshot(service: Service, now: Date): WorshipSnapshot {
     ...(sermonTitle === undefined ? {} : {sermonTitle}),
     passages,
     sections: worshipSections(service.order),
-    ...worshipSongs(service.order),
   };
 }

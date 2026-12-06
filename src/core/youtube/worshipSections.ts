@@ -3,36 +3,7 @@ import {
   type ServiceItem,
   type ServiceItemOf,
 } from '@core/schema/services/service';
-import type {Song, WorshipSnapshot} from './templates';
-
-/** Selects the distinct songs before the word and the last song after it. */
-export function worshipSongs(
-  order: readonly ServiceItem[],
-): Pick<WorshipSnapshot, 'songs' | 'closingSong'> {
-  const songs = new Map<string, Song>();
-  let closingSong: Song | undefined;
-  let afterWord = false;
-  for (const item of order) {
-    if (isItemOfKind(item, 'bible') || isItemOfKind(item, 'sermon')) {
-      afterWord = true;
-      continue;
-    }
-    if (!isItemOfKind(item, 'song')) continue;
-    const title = item.name.trim();
-    if (!title || (!afterWord && songs.has(title))) continue;
-
-    const song = songFromItem(item);
-    if (afterWord) {
-      closingSong = song;
-    } else {
-      songs.set(title, song);
-    }
-  }
-  return {
-    songs: [...songs.values()],
-    ...(closingSong === undefined ? {} : {closingSong}),
-  };
-}
+import type {Song} from './templates';
 
 /** Groups songs by the first section with each name, in service order. */
 export function worshipSections(

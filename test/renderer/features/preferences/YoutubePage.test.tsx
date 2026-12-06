@@ -161,6 +161,10 @@ it('inserts an open service section variable and previews the title from the ser
   expect(
     screen.getByRole('menuitemradio', {name: '{말씀 후.*}'}),
   ).toBeDefined();
+  expect(screen.queryByRole('menuitemradio', {name: '{찬양 목록}'})).toBeNull();
+  expect(
+    screen.queryByRole('menuitemradio', {name: '{마지막 찬양}'}),
+  ).toBeNull();
   await userEvent.click(
     screen.getByRole('menuitemradio', {name: '{말씀 후.0}'}),
   );

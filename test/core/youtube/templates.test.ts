@@ -15,8 +15,6 @@ describe('broadcast templates', () => {
       '{예배}',
       '{설교 제목}',
       '{본문}',
-      '{찬양 목록}',
-      '{마지막 찬양}',
     ]);
     expect(fillTemplate('', {today: '2026.11.29', worship: '주일예배'})).toBe(
       '',
@@ -78,13 +76,12 @@ describe('broadcast templates', () => {
     ).toBe('요한복음 3:16~4:2, 5, 6장');
   });
 
-  it('leaves missing variables visible and numbers hymns', () => {
+  it('leaves missing and removed variables visible beside populated variables', () => {
     expect(
-      fillTemplate('{예배} {설교 제목}\n{찬양 목록}', {
+      fillTemplate('{예배} {설교 제목}\n{찬양 목록}\n{마지막 찬양}', {
         today: '2026.11.29',
         worship: '주일예배',
-        songs: [{title: '찬양', hymnNumber: 10}, {title: '노래'}],
       }),
-    ).toBe('주일예배 {설교 제목}\n1. 찬양 (새찬송가 10장)\n\n2. 노래');
+    ).toBe('주일예배 {설교 제목}\n{찬양 목록}\n{마지막 찬양}');
   });
 });

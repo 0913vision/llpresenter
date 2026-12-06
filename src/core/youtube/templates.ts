@@ -21,8 +21,6 @@ export interface WorshipSnapshot {
   worship?: string;
   sermonTitle?: string;
   passages?: readonly Passage[];
-  songs?: readonly Song[];
-  closingSong?: Song;
   sections?: ReadonlyMap<string, readonly Song[]>;
 }
 
@@ -34,8 +32,6 @@ export const TEMPLATE_VARIABLES = [
   '{예배}',
   '{설교 제목}',
   '{본문}',
-  '{찬양 목록}',
-  '{마지막 찬양}',
 ] as const;
 
 /** Offers both forms for sections with songs and names that fit in braces. */
@@ -93,8 +89,6 @@ export function fillTemplate(
     본문: snapshot.passages?.length
       ? formatPassages(snapshot.passages)
       : undefined,
-    '찬양 목록': snapshot.songs && formatSongList(snapshot.songs),
-    '마지막 찬양': snapshot.closingSong && formatSong(snapshot.closingSong),
   };
   return template.replace(/\{([^{}]+)\}/g, (match, key: string) => {
     if (key === '방송 링크') return snapshot.broadcastLink ?? '';
