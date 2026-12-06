@@ -36,6 +36,30 @@ function parse(json: unknown) {
 }
 
 describe('parseAppConfig', () => {
+  it('retains slide notes window bounds on a monitor left of the primary', () => {
+    const notesWindow = {
+      x: -650,
+      y: 30,
+      width: 480,
+      height: 360,
+      maximized: false,
+    };
+    const loaded = expectSuccess(parse({...fullConfig(), notesWindow}));
+    const serialized = expectSuccess(serializeAppConfig(loaded.data, FILE));
+    expect(
+      expectSuccess(parseAppConfig(serialized, FILE)).data.notesWindow,
+    ).toEqual(notesWindow);
+  });
+
+  it('rejects an invalid slide notes window size', () => {
+    expectFailure(
+      parse({
+        ...fullConfig(),
+        notesWindow: {x: 10, y: 20, width: -1, height: 360, maximized: false},
+      }),
+    );
+  });
+
   it('round trips remembered panel heights while preserving future row fields', () => {
     const rows = {'media.bin': 220, 'show.preview': 280, 'future.panel': 7};
     const loaded = expectSuccess(

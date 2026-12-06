@@ -155,6 +155,15 @@ export class AppConfigFile implements UiStateFields {
     return this.config.preferencesPage;
   }
 
+  get notesWindow(): AppConfig['notesWindow'] {
+    return this.config.notesWindow;
+  }
+
+  setNotesWindow(placement: NonNullable<AppConfig['notesWindow']>): void {
+    this.config = {...this.config, notesWindow: placement};
+    this.scheduleSave();
+  }
+
   setPreferencesPage(page: PreferencePageId): void {
     this.config = {...this.config, preferencesPage: page};
     this.scheduleSave();

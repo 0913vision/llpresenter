@@ -18,6 +18,7 @@ const devPort = Number(process.env['LLP_DEV_PORT'] ?? DEFAULT_DEV_PORT);
 
 export default defineConfig({
   main: {
+    envPrefix: ['MAIN_VITE_', 'VITE_NOTES_DRAFT'],
     resolve: {alias: shared},
     build: {
       rolldownOptions: {

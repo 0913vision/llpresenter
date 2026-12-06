@@ -23,6 +23,7 @@ import {
   loadUiState,
 } from '@renderer/app/shell/columns/loadColumnWidthStore';
 import {App} from './App';
+import {NotesDraftPublisher} from './notesDraft/NotesDraftPublisher';
 import {ControlSession} from './controlSession';
 import {startRemoteControl} from './remoteControl';
 import {logUncaughtErrors} from './uncaughtErrors';
@@ -84,6 +85,25 @@ async function startWindowPage(
 }
 
 async function start(container: HTMLElement): Promise<void> {
+  if (
+    import.meta.env.VITE_NOTES_DRAFT === 'a' &&
+    new URLSearchParams(window.location.search).get('window') === 'notes'
+  ) {
+    document.title = '슬라이드 노트';
+    const {NotesDraftWindow} = await import('./notesDraft/NotesDraftWindow');
+    const notesRoot = createRoot(container);
+    const stopLogging = logUncaughtErrors(window.llp, 'slide notes window');
+    window.addEventListener(
+      'pagehide',
+      () => {
+        notesRoot.unmount();
+        stopLogging();
+      },
+      {once: true},
+    );
+    notesRoot.render(<NotesDraftWindow />);
+    return;
+  }
   const page = windowPageOf(window.location.search);
   const stopLogging =
     page === undefined
@@ -140,6 +160,9 @@ async function start(container: HTMLElement): Promise<void> {
   lifecycle.root = createRoot(container);
   lifecycle.root.render(
     <StrictMode>
+      {import.meta.env.VITE_NOTES_DRAFT === 'a' ? (
+        <NotesDraftPublisher />
+      ) : null}
       <App
         columnWidthStore={columnWidthStore}
         session={session}

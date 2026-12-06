@@ -27,6 +27,7 @@ import {BoxLook} from './BoxLook';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
 import {TransitionTab} from './TransitionTab';
+import {SlideNotesField} from './SlideNotesField';
 
 /** Whether the slide before one shows nothing of it. */
 function isHiddenBefore(
@@ -101,6 +102,17 @@ export function SlideInspector({
             />
           </div>
           <Properties>
+            {import.meta.env.VITE_NOTES_DRAFT === 'a' ||
+            import.meta.env.VITE_NOTES_DRAFT === 'b' ? (
+              <SlideNotesField
+                key={chosen
+                  .map(entry => entry.id)
+                  .sort()
+                  .join(',')}
+                deck={deck}
+                chosen={chosen}
+              />
+            ) : null}
             {tab === 'texts' ? (
               <TextsTab
                 deck={deck}

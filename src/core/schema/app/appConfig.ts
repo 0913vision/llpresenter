@@ -116,6 +116,7 @@ const appConfigSchema = jsonObject({
   ),
   screensWindow: v.exactOptional(windowPlacementSchema),
   preferencesWindow: v.exactOptional(windowPlacementSchema),
+  notesWindow: v.exactOptional(windowPlacementSchema),
   preferencesPage: v.exactOptional(v.picklist(PREFERENCE_PAGE_IDS)),
   ...rememberedViewEntries,
   mediaImportFolder: v.exactOptional(v.string()),

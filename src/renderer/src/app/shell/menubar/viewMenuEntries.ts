@@ -52,6 +52,16 @@ export function viewMenuEntries({
     laterRow('slide-view', '슬라이드 보기', {submenu: true}),
     menuSeparator('tools'),
     ...toolRows(onWorkspace),
+    ...(import.meta.env.VITE_NOTES_DRAFT === 'a' && onWorkspace !== undefined
+      ? [
+          {
+            kind: 'item' as const,
+            id: 'slide-notes',
+            label: '슬라이드 노트',
+            onSelect: () => window.llp?.window.openNotesDraft(),
+          },
+        ]
+      : []),
     menuSeparator('views'),
     laterRow('timecode', '타임코드'),
     {

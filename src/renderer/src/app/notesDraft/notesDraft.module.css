@@ -1,0 +1,29 @@
+.window {
+  height: 100%;
+  overflow: auto;
+  padding: var(--panel-inset);
+  background: var(--bg-panel);
+  font: var(--type-heading);
+}
+
+.panel {
+  min-height: 0;
+}
+
+.cues {
+  max-height: 10rem;
+}
+
+.window p,
+.cues p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.next {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}

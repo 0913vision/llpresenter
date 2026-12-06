@@ -14,6 +14,7 @@ import {registerLibrarySearch} from '../search/register';
 import {registerLibraryLocations} from '../store/locations/locationsChannels';
 import {serveMedia} from '../windows/mediaProtocol';
 import {registerWindowChannels} from '../windows/windowChannels';
+import {registerNotesDraft} from '../windows/notesDraft';
 import type {Foundation} from './foundation';
 import {startRecoveryRecord} from './recoveryRecord';
 
@@ -54,7 +55,7 @@ export function startServices(
   foundation: Foundation,
   isControlWindow: (win: BrowserWindow) => boolean,
 ) {
-  const {store, data, appConfig, log, shutdown} = foundation;
+  const {store, data, appConfig, windowMode, log, shutdown} = foundation;
   const stopLaunchAtLogin = registerLaunchAtLogin({
     settings: data.settings,
     applyEdit: data.applySettingsEdit,
@@ -72,6 +73,15 @@ export function startServices(
   const stopLiveChannels = registerLiveChannels(store, log);
   const stopWindowLog = registerWindowLog(log);
   const stopWindowChannels = startWindowChannels(foundation, isControlWindow);
+  const stopNotesDraft =
+    !app.isPackaged && import.meta.env.VITE_NOTES_DRAFT === 'a'
+      ? registerNotesDraft({
+          mode: windowMode,
+          config: appConfig,
+          log,
+          isControlWindow,
+        })
+      : () => undefined;
   const stopSearch = registerLibrarySearch(data.songs, log);
   const stopBible = registerBible({
     folder: join(app.getPath('userData'), BIBLE_FOLDER),
@@ -103,6 +113,7 @@ export function startServices(
     stopLiveChannels,
     stopWindowLog,
     stopWindowChannels,
+    stopNotesDraft,
     stopSearch,
     stopBible,
     stopOverlays,

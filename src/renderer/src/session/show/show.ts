@@ -39,6 +39,7 @@ import {
   isLibrarySource,
   liveTileIndex,
   projectedLiveCursor,
+  tilesForView,
 } from './showLibrary';
 import {liveReturn} from './liveReturn';
 import {beginOutputRequest} from './showOutput';
@@ -191,15 +192,27 @@ function outsideItem(
 /** The slide that outputting a tile sends, with what comes after it. */
 export function outputSlideOf(cursor: TileCursor): SlideLayer | null {
   const view = useShow.getState();
-  const following = nextTileAtLast(
-    {live: cursor, openItemId: cursor.itemId, tilesOf},
-    view.rows,
-    atLastSlide,
-  );
+  const following = followingLiveTile(view, cursor);
   const slide = slideLayerOf(cursor, tilesOf, {theme: themeOfTile, following});
   return slide === null
     ? null
     : {...slide, ...outsideItem(view, cursor.itemId)};
+}
+
+/** The next tile when following a live slide and the show sequence setting. */
+export function followingLiveTile(
+  view: ShowView,
+  cursor: TileCursor,
+): TileCursor | null {
+  return nextTileAtLast(
+    {
+      live: cursor,
+      openItemId: cursor.itemId,
+      tilesOf: itemId => tilesForView(view, itemId),
+    },
+    view.rows,
+    atLastSlide,
+  );
 }
 
 /** Whether the item before one ends on a slide that shows nothing of it. */

@@ -5,6 +5,7 @@ import {
   type PreferencePageId,
 } from '@core/schema/app/preferencePages';
 import {message, push, query, request, signal, type IpcPort} from './endpoint';
+import {notesDraftEndpoints} from './notesDraft';
 
 /** A title bar action on the calling window. */
 export type WindowAction =
@@ -223,6 +224,10 @@ export const windowEndpoints = {
 export function windowApi(port: IpcPort) {
   const openPreferences = port.message(windowEndpoints.openPreferences);
   return {
+    openNotesDraft: port.signal(notesDraftEndpoints.open),
+    notesDraft: port.query(notesDraftEndpoints.get),
+    setNotesDraft: port.message(notesDraftEndpoints.set),
+    onNotesDraft: port.subscribe(notesDraftEndpoints.changed),
     /** Reads and follows the latest route of the one settings window. */
     settingsRequest: port.query(windowEndpoints.settingsRequest),
     onSettingsRequest: port.subscribe(windowEndpoints.showSettingsRequest),

@@ -8,8 +8,37 @@ import {
 import {join} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
 import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
+import {notesDraftEndpoints} from '@contracts/ipc/notesDraft';
 
 describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
+  it.each([
+    {variant: 'a', registered: true},
+    {variant: 'b', registered: false},
+  ])(
+    'registers separate notes window channels only for draft A ($variant)',
+    async ({variant, registered}) => {
+      vi.stubEnv('VITE_NOTES_DRAFT', variant);
+      mocks.electron.app.isPackaged = false;
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+        mocks.electron.app.isPackaged = true;
+      });
+      await startMain();
+      const {channel} = notesDraftEndpoints.get;
+      const {ipcMain} = mocks.electron;
+      expect(ipcMain.handle.mock.calls.some(([name]) => name === channel)).toBe(
+        registered,
+      );
+      beforeQuit();
+      await vi.waitFor(() =>
+        expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
+      );
+      expect(
+        ipcMain.removeHandler.mock.calls.some(([name]) => name === channel),
+      ).toBe(registered);
+    },
+  );
+
   it('requires strict renderer confirmation and durable stores before update disposal', async () => {
     await startMain();
     const update = mocks.updateContexts[0];

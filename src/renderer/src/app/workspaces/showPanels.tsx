@@ -35,11 +35,17 @@ import {SERVICE_ORDER, serviceOrderParts} from './serviceOrderPanel';
 import {useShow} from '@renderer/session/show/showStore';
 import {type NamedDocument} from '@core/schema/app/settingsDocuments';
 import type {SizeClass} from '@core/schema/app/appConfig';
+import {NotesDraftPanel} from '../notesDraft/NotesDraftPanel';
 
 const SHOW_COLUMNS = [
   [SERVICE_ORDER, '빠른 실행'],
   ['슬라이드'],
-  ['미리보기', '지우기', '진행 도구'],
+  [
+    '미리보기',
+    '지우기',
+    ...(import.meta.env.VITE_NOTES_DRAFT === 'b' ? ['노트'] : []),
+    '진행 도구',
+  ],
 ] as const;
 
 /** Keeps 진행 commands registered while another workspace is visible. */
@@ -116,6 +122,8 @@ function showPanelParts({
       };
     case '지우기':
       return {bare: <ClearRow compact={sizeClass === 'narrow'} />};
+    case '노트':
+      return {size: 'fit', embedded: <NotesDraftPanel />};
     case '슬라이드':
       if (shownSearch !== null) {
         return {
