@@ -17,21 +17,10 @@
 .actions {
   display: flex;
   gap: var(--space-2);
-  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .usage {
   color: var(--text-3);
   font: var(--type-caption);
-}
-
-.actions button {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions:has(button + button) button {
-  flex: 1 1 0;
 }

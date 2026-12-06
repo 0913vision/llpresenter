@@ -93,7 +93,7 @@ function SongSource({
               title={reason}
               onClick={transfer.reload}
             >
-              라이브러리에서 다시 불러오기
+              다시 불러오기
             </Button>
           ) : null}
         </div>
