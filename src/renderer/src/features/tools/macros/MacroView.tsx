@@ -30,6 +30,7 @@ import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {modalStack} from '@renderer/ui/popups/modalStack';
 import styles from './MacroView.module.css';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
+import {ToolAddAction, TOOL_ADD_DRAFT} from '../ToolAddAction';
 
 /** Whether the macros are drawn as tiles or as rows. */
 export type MacroViewMode = 'grid' | 'list';
@@ -239,6 +240,14 @@ export function MacroView({
         }
       }}
     >
+      {TOOL_ADD_DRAFT && onNew !== undefined ? (
+        <ToolAddAction
+          label="새 매크로"
+          disabled={newDisabledReason !== undefined}
+          title={newDisabledReason}
+          onClick={onNew}
+        />
+      ) : null}
       <div className={styles.header}>
         <MacroCollectionPicker
           collections={collections}
@@ -254,7 +263,7 @@ export function MacroView({
         {mode === 'grid' ? (
           <MacroGrid
             {...props}
-            onNew={onNew}
+            onNew={TOOL_ADD_DRAFT ? undefined : onNew}
             newDisabledReason={newDisabledReason}
           >
             {shown.map(item => (
@@ -296,7 +305,7 @@ export function MacroView({
           />
         }
       >
-        {mode === 'list' && onNew !== undefined ? (
+        {!TOOL_ADD_DRAFT && mode === 'list' && onNew !== undefined ? (
           <IconButton
             icon="plus"
             label="새 매크로"

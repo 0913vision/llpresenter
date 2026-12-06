@@ -9,3 +9,8 @@
   flex: 1;
   min-height: 0;
 }
+
+.addFooter {
+  border-top: 1px solid var(--line);
+  padding: var(--space-2) var(--space-8);
+}

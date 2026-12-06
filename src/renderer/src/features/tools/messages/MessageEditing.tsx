@@ -2,7 +2,7 @@ import {logFailure} from '@renderer/platform/logFailure';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
-import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
+import {ToolAddAction, TOOL_ADD_DRAFT} from '../ToolAddAction';
 import {limitReason} from '@core/common/limitReason';
 import {
   keyMenuAnchor,
@@ -16,7 +16,6 @@ import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {createMessageTemplateId} from '@core/schema/common/ids';
 import type {Screen} from '@core/schema/screens/screens';
 import type {MessageTemplate} from '@core/schema/tools/messages';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useDuplicateShortcut} from '../useDuplicateShortcut';
@@ -146,15 +145,12 @@ export function MessageEditing({
   });
   return (
     <>
-      <PanelAction>
-        <IconButton
-          icon="plus"
-          label="메시지 추가"
-          disabled={locked || full}
-          title={fullReason}
-          onClick={() => setEditor({kind: 'add'})}
-        />
-      </PanelAction>
+      <ToolAddAction
+        label={TOOL_ADD_DRAFT ? '새 메시지' : '메시지 추가'}
+        disabled={locked || full}
+        title={fullReason}
+        onClick={() => setEditor({kind: 'add'})}
+      />
       <div
         ref={root}
         onContextMenu={event => {

@@ -8,6 +8,7 @@ import {
 } from '@renderer/ui/panels/PanelActionSlot';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {SHOW_TOOLS, showTool} from './showTools';
+import {TOOL_ADD_DRAFT} from './ToolAddAction';
 import {AudioTab} from './audio/AudioTab';
 import {MessageTab} from './messages/MessageTab';
 import {TimerTab} from './timers/TimerTab';
@@ -29,6 +30,7 @@ export function ShowToolsPanel({
   const selectedTab = showTool(tool);
   const selected = selectedTab.value;
   const [actions, setActions] = useState<HTMLElement | null>(null);
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
 
   return (
     <div className={styles.root}>
@@ -40,13 +42,15 @@ export function ShowToolsPanel({
             onChange={setTool}
             moreLabel="더 보기"
           />
-          <PanelActionTarget onPlace={setActions} />
+          {TOOL_ADD_DRAFT === 'a' ? null : (
+            <PanelActionTarget onPlace={setActions} />
+          )}
         </PanelHeader>
         <PanelBody
           variant={selectedTab.scrolls ? 'flush' : 'fixed'}
           tab={selected}
         >
-          <PanelActionScope place={actions}>
+          <PanelActionScope place={TOOL_ADD_DRAFT === 'a' ? footer : actions}>
             {selected === 'audio' ? <AudioTab onProblem={onProblem} /> : null}
             {selected === 'timer' ? <TimerTab onProblem={onProblem} /> : null}
             {selected === 'message' ? (
@@ -59,6 +63,10 @@ export function ShowToolsPanel({
             </Activity>
           </PanelActionScope>
         </PanelBody>
+        {TOOL_ADD_DRAFT === 'a' &&
+        ['timer', 'message', 'prop', 'macro'].includes(selected) ? (
+          <footer className={styles.addFooter} ref={setFooter} />
+        ) : null}
       </Panel>
     </div>
   );

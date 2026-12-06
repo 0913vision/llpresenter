@@ -1,11 +1,10 @@
-import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
+import {ToolAddAction, TOOL_ADD_DRAFT} from '../ToolAddAction';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
 import {useRef, useState, type JSX} from 'react';
 import {createTimerId} from '@core/schema/common/ids';
 import {MAX_TIMER_DEFINITIONS} from '@core/schema/tools/timers';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerDialog} from './TimerDialog';
@@ -77,15 +76,12 @@ export function TimerTab({
   return (
     <div className={styles.root} ref={root}>
       <StageTimer onProblem={onProblem} />
-      <PanelAction>
-        <IconButton
-          icon="plus"
-          label="타이머 추가"
-          disabled={locked || reason !== undefined}
-          title={reason}
-          onClick={() => setAdding(true)}
-        />
-      </PanelAction>
+      <ToolAddAction
+        label={TOOL_ADD_DRAFT ? '새 타이머' : '타이머 추가'}
+        disabled={locked || reason !== undefined}
+        title={reason}
+        onClick={() => setAdding(true)}
+      />
       {api ? (
         <WindowedTimers
           api={api}
