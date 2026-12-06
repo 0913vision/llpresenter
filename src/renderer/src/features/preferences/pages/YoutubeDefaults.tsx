@@ -20,6 +20,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import type {useYoutube} from './useYoutube';
+import {youtubeTemplateDraftMode} from './youtubeDraftMode';
 import styles from './YoutubePage.module.css';
 
 const LATENCIES = [
@@ -75,6 +76,7 @@ export function YoutubeDefaults({
             value={details.latency}
             onChange={latency => save({latency})}
             disabled={disabled}
+            block={youtubeTemplateDraftMode !== undefined}
           />
         )}
       </PropertyRow>
@@ -261,11 +263,13 @@ function YoutubeThumbnail({
         }
       />
       {error ? (
-        <PropertyControl>
-          <span role="alert" className={styles.error}>
-            {error}
-          </span>
-        </PropertyControl>
+        <div className={styles.standalone}>
+          <PropertyControl>
+            <span role="alert" className={styles.error}>
+              {error}
+            </span>
+          </PropertyControl>
+        </div>
       ) : null}
     </>
   );

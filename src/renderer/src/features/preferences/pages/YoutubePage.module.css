@@ -1,8 +1,52 @@
-.actions {
+.aligned {
+  --youtube-form-width: 100%;
+  --youtube-control-start: calc(
+    var(--property-label-width) + var(--property-gap)
+  );
+  --property-control-max: calc(
+    var(--youtube-form-width) - var(--youtube-control-start)
+  );
+}
+
+.aligned[data-template-layout='b'] {
+  --youtube-preview-gap: var(--space-16);
+  --youtube-preview-width: min(30%, var(--size-dialog-aside));
+  --youtube-form-width: calc(
+    100% - var(--youtube-preview-width) - var(--youtube-preview-gap)
+  );
+}
+
+.actions,
+.stream {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-6);
+}
+
+.aligned .actions,
+.aligned .stream {
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.aligned .stream {
+  width: 100%;
+}
+
+.aligned .stream .result:not(:empty) {
+  width: 100%;
+}
+
+.aligned .standalone {
+  --property-control-max: none;
+
+  width: var(--youtube-form-width);
+  padding-inline-start: var(--youtube-control-start);
+}
+
+.aligned .standaloneAction {
+  margin-inline-start: auto;
 }
 
 .password {

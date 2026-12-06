@@ -20,6 +20,19 @@
   min-width: calc(var(--space-24) + var(--space-16));
 }
 
+.field[data-size='md'] {
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+}
+
+.field[data-size='md'] > :first-child:not([role='switch']) {
+  flex: 0 0 100%;
+}
+
+.field[data-size='md'] > .mark:empty {
+  position: absolute;
+}
+
 .footer {
   justify-content: flex-end;
   width: 100%;
@@ -45,11 +58,19 @@
 }
 
 .thumbnail {
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.thumbnail span {
+.thumbnail > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.thumbnail > .failure {
+  flex-basis: 100%;
 }

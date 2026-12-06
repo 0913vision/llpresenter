@@ -68,6 +68,7 @@ export function YoutubeTemplateDraft({
       mode === 'a' && field ? `${field.label} 변수 삽입` : '변수 삽입';
     return (
       <Button
+        className={styles.variable}
         size="md"
         aria-label={label}
         aria-haspopup="menu"
@@ -114,14 +115,15 @@ export function YoutubeTemplateDraft({
 
   return (
     <div className={mode === 'a' ? styles.stacked : styles.columns}>
+      {mode === 'b' ? (
+        <div className={styles.toolbar}>{variableButton(focused)}</div>
+      ) : null}
       <div className={styles.fields}>
-        {mode === 'b' ? (
-          <div className={styles.toolbar}>{variableButton(focused)}</div>
-        ) : null}
         {templateFields.map(field => {
           const controlId = `${id}-${field.key}`;
           const props = {
             id: controlId,
+            className: styles.editor,
             ref: (editor: Editor | null) => {
               editors.current[field.key] = editor;
             },
@@ -133,12 +135,10 @@ export function YoutubeTemplateDraft({
           };
           return (
             <div key={field.key} className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor={controlId} className={styles.label}>
-                  {field.label}
-                </label>
-                {mode === 'a' ? variableButton(field) : null}
-              </div>
+              <label htmlFor={controlId} className={styles.label}>
+                {field.label}
+              </label>
+              {mode === 'a' ? variableButton(field) : null}
               {field.multiline ? (
                 <TextArea {...props} />
               ) : (

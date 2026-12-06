@@ -7,8 +7,10 @@ import {
   type PropertyControlIds,
 } from '@renderer/ui/panels/PropertyRow';
 import type {ControlSize} from '@renderer/ui/types';
+import {classNames} from '@renderer/ui/classNames';
 import type {YoutubeDraftMode} from './youtubeDraftMode';
 import styles from './YoutubeDraftForm.module.css';
+import pageStyles from './YoutubePage.module.css';
 
 const CONFIRMATION_MS = 2500;
 
@@ -109,7 +111,7 @@ export function YoutubeDraftForm<Values extends object>({
     return (
       <PropertyRow key={key} label={label} alignTop={alignTop}>
         {ids => (
-          <span className={styles.field}>
+          <span className={styles.field} data-size={size}>
             {control(ids)}
             {result?.reason ? (
               <span className={styles.failure} role="alert">
@@ -134,7 +136,13 @@ export function YoutubeDraftForm<Values extends object>({
     <>
       {children({values, disabled, change, finish, row})}
       {mode === 'a' ? (
-        <div className={styles.actions} data-size={size}>
+        <div
+          className={classNames(
+            styles.actions,
+            size === 'md' && pageStyles.standalone,
+          )}
+          data-size={size}
+        >
           <PropertyControl>
             <span className={styles.footer}>
               {confirmation?.reason ? (

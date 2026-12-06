@@ -11,7 +11,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {YoutubeDefaults} from './YoutubeDefaults';
 import {YoutubeOptionsDraft} from './YoutubeOptionsDraft';
-import {youtubeDraftMode} from './youtubeDraftMode';
+import {youtubeDraftMode, youtubeTemplateDraftMode} from './youtubeDraftMode';
 import {YoutubeServiceTemplates} from './YoutubeServiceTemplates';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {useYoutube} from './useYoutube';
@@ -31,7 +31,10 @@ export function YoutubePage({
   );
   if (initialAccount && !connection.state?.signedIn) setInitialAccount(false);
   return (
-    <>
+    <div
+      className={youtubeTemplateDraftMode ? styles.aligned : undefined}
+      data-template-layout={youtubeTemplateDraftMode}
+    >
       <YoutubeAccount
         connection={connection}
         streamsPrepared={initialAccount}
@@ -51,13 +54,15 @@ export function YoutubePage({
       )}
       <YoutubeServiceTemplates state={connection.state} />
       {connection.reason ? (
-        <PropertyControl>
-          <span role="alert" className={styles.error}>
-            {connection.reason}
-          </span>
-        </PropertyControl>
+        <div className={styles.standalone}>
+          <PropertyControl>
+            <span role="alert" className={styles.error}>
+              {connection.reason}
+            </span>
+          </PropertyControl>
+        </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -126,9 +131,12 @@ function YoutubeStream({
     run({kind: 'copyStream', field}, () => setCopiedStreamId(streamId));
   }
   return (
-    <PropertyRow label="스트림">
+    <PropertyRow
+      label="스트림"
+      alignTop={youtubeTemplateDraftMode !== undefined}
+    >
       {({controlId, labelId}) => (
-        <div className={styles.actions}>
+        <div className={styles.stream}>
           <SelectMenu
             id={controlId}
             aria-labelledby={labelId}
@@ -138,6 +146,7 @@ function YoutubeStream({
               label: title || '자동 생성된 키',
             }))}
             value={streamId}
+            block={youtubeTemplateDraftMode !== undefined}
             valueText={
               streams.some(stream => stream.id === streamId)
                 ? undefined
@@ -224,23 +233,26 @@ function YoutubeSignIn({
           />
         )}
       </PropertyRow>
-      <PropertyControl>
-        <Button
-          size="md"
-          variant="primary"
-          disabled={busy || !state || !clientId.trim() || !secret.trim()}
-          onClick={() => {
-            setSecret('');
-            run({
-              kind: 'signIn',
-              clientId: clientId.trim(),
-              clientSecret: secret.trim(),
-            });
-          }}
-        >
-          로그인
-        </Button>
-      </PropertyControl>
+      <div className={styles.standalone}>
+        <PropertyControl>
+          <Button
+            className={styles.standaloneAction}
+            size="md"
+            variant="primary"
+            disabled={busy || !state || !clientId.trim() || !secret.trim()}
+            onClick={() => {
+              setSecret('');
+              run({
+                kind: 'signIn',
+                clientId: clientId.trim(),
+                clientSecret: secret.trim(),
+              });
+            }}
+          >
+            로그인
+          </Button>
+        </PropertyControl>
+      </div>
     </>
   );
 }
