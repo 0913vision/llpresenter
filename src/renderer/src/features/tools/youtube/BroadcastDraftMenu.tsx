@@ -22,6 +22,7 @@ export function BroadcastDraftMenu({
         ref={trigger}
         icon="more"
         label="방송 메뉴"
+        size="sm"
         menu
         expanded={!!anchor}
         onClick={event => setAnchor(event.currentTarget)}

@@ -14,10 +14,8 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
-import {
-  BroadcastEditDraft,
-  type BroadcastDraftMode,
-} from './BroadcastEditDraft';
+import type {YoutubeDraftMode} from '@renderer/features/preferences/pages/youtubeDraftMode';
+import {BroadcastEditDraft} from './BroadcastEditDraft';
 import {invalidMetadata} from './broadcastMetadata';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
@@ -83,7 +81,7 @@ export function ExistingBroadcast({
   readonly broadcastId: string;
   readonly actions: BroadcastActions;
   readonly onNew: () => void;
-  readonly draftMode?: BroadcastDraftMode | undefined;
+  readonly draftMode?: YoutubeDraftMode | undefined;
   readonly onDraftTitleSaved: (title: string) => void;
 }): JSX.Element {
   const {request} = connection;

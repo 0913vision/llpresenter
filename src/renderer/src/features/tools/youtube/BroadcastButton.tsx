@@ -5,7 +5,7 @@ import styles from './YoutubeTab.module.css';
 
 const COPIED = '복사했습니다';
 
-interface BroadcastButtonProps extends Omit<ButtonProps, 'children'> {
+interface BroadcastButtonProps extends Omit<ButtonProps, 'children' | 'size'> {
   readonly label: string;
   readonly pending?: boolean | undefined;
   readonly copyState?: 'idle' | 'copied' | undefined;
@@ -22,6 +22,7 @@ export function BroadcastButton({
   return (
     <Button
       {...props}
+      size="sm"
       className={styles.button}
       disabled={disabled === true || pending === true}
       aria-busy={pending ? true : undefined}
