@@ -1,19 +1,17 @@
-import type {JSX} from 'react';
-import {useButtonPress} from '@renderer/ui/buttons/press';
-import {
-  titleTooltip,
-  useTooltip,
-  withTooltipProps,
-} from '@renderer/ui/popups/Tooltip';
-import styles from './plugins.module.css';
+import type {FocusEventHandler, JSX} from 'react';
+import {useButtonPress} from '../buttons/press';
+import {titleTooltip, useTooltip, withTooltipProps} from '../popups/Tooltip';
+import styles from './Switch.module.css';
 
-export function PluginSwitch({
+/** A two-state switch that reports the next value when pressed. */
+export function Switch({
   id,
   label,
   title,
   checked,
   disabled,
   onChange,
+  onBlur: onLeave,
 }: {
   readonly id?: string | undefined;
   readonly label?: string | undefined;
@@ -21,12 +19,14 @@ export function PluginSwitch({
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly onChange: (checked: boolean) => void;
+  readonly onBlur?: FocusEventHandler<HTMLButtonElement> | undefined;
 }): JSX.Element {
   const {targetProps, tooltip} = useTooltip(titleTooltip(title));
   const {onBlur, ...press} = useButtonPress<HTMLButtonElement>({
     disabled,
     spaceOnly: true,
     onPress: () => onChange(!checked),
+    onBlur: onLeave,
   });
   return (
     <>

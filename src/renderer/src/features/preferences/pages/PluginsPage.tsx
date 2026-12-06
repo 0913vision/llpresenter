@@ -1,7 +1,7 @@
 import {useState, type JSX} from 'react';
 import type {PluginCommand, PluginEntry} from '@core/schema/plugins/state';
 import {Button} from '@renderer/ui/buttons/Button';
-import {PluginSwitch} from '@renderer/features/plugins/PluginSwitch';
+import {Switch} from '@renderer/ui/choices/Switch';
 import {
   PLUGIN_STARTING,
   runPlugin,
@@ -65,7 +65,7 @@ export function PluginsPage(): JSX.Element {
                   <span>{entry.description}</span>
                 )}
               </div>
-              <PluginSwitch
+              <Switch
                 id={controlId}
                 checked={entry.enabled}
                 disabled={busy || !entry.available}
