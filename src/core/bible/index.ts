@@ -23,6 +23,7 @@ export {defaultTranslationOf, showsTranslationName} from './translationName';
 export {
   PASSAGE_REASONS,
   type ReferenceProblem,
+  type ParsedReference,
   type ResolvedPassage,
   parseReference,
   resolvePassage,

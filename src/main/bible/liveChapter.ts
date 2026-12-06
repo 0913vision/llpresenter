@@ -2,6 +2,8 @@ import {parse, type DefaultTreeAdapterTypes} from 'parse5';
 import {BIBLE_BOOKS, liveBibleOf, liveChapterCount} from '@core/bible';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 import {
+  MOVED_VERSE_LABEL,
+  isMovedVerse,
   parseLiveBibleChapter,
   type LiveBibleChapter,
 } from '@core/schema/bible/liveBibleChapter';
@@ -54,10 +56,10 @@ function content(node: Node, clean = false): string {
  * Bible site, or `null` when the page holds no chapter.
  */
 export function parseLiveChapter(html: string): LiveBibleChapter | null {
-  // NOTE(0913vision): The site opens headings with <H VAL=1.0> and closes
+  // NOTE(0913vision): The site opens headings with <H VAL=1.0> or <H VAL=1.1> and closes
   // them with </font>. Balance the tag so it cannot swallow later verses.
   const container = findElement(
-    parse(html.replace(/<h\s+val=1\.0>/giu, '<font size="2">')),
+    parse(html.replace(/<h\s+val=1\.[01]>/giu, '<font size="2">')),
     node => attribute(node, 'id') === 'tdBible1',
   );
   if (!container) return null;
@@ -75,37 +77,56 @@ export function parseLiveChapter(html: string): LiveBibleChapter | null {
       );
   if (elements.length === 0) return null;
   const verses: Array<LiveBibleChapter[number]> = [];
-  let firstHalf: number | undefined;
+  let numberedCount = 0;
+  let previousHalf: string | undefined;
   for (const verse of elements) {
     const numberElement = findElement(verse, node =>
       (attribute(node, 'class') ?? '').split(/\s+/u).includes('number'),
     );
     const numberText = numberElement ? content(numberElement) : '';
     const label = numberText.trim();
+    const text = content(verse, true).replace(numberText, '').trim();
+    if (MOVED_VERSE_LABEL.test(label)) {
+      verses.push({label, text});
+      previousHalf = undefined;
+      continue;
+    }
     const split = SPLIT_VERSE_NUMBER.exec(label);
+    const half = split?.[2];
     const [, start, end] = VERSE_NUMBER.exec(split?.[1] ?? label) ?? [];
     const number = Number(start);
     const endVerse = end === undefined ? number : Number(end);
-    const text = content(verse, true).replace(numberText, '').trim();
-    if (split?.[2] === '하' && firstHalf === number) {
-      const previous = verses[number - 1];
+    if (
+      half &&
+      previousHalf &&
+      previousHalf !== half &&
+      number === numberedCount
+    ) {
+      const previous = verses.at(-1);
       if (typeof previous !== 'string') return null;
-      verses[number - 1] = [previous, text].filter(Boolean).join(' ');
-      firstHalf = undefined;
+      const halves = half === '하' ? [previous, text] : [text, previous];
+      verses[verses.length - 1] = halves.filter(Boolean).join(' ');
+      previousHalf = undefined;
       continue;
     }
     if (
       !Number.isSafeInteger(number) ||
       !Number.isSafeInteger(endVerse) ||
-      number <= verses.length ||
+      number <= numberedCount ||
       (end !== undefined && endVerse <= number) ||
       endVerse > BIBLE_LOOKUP_LIMITS.verses
     ) {
       return null;
     }
-    while (verses.length < endVerse) verses.push('');
-    verses[number - 1] = end === undefined ? text : {text, endVerse};
-    firstHalf = split?.[2] === '상' ? number : undefined;
+    for (let missing = numberedCount + 1; missing < number; missing++) {
+      verses.push('');
+    }
+    verses.push(end === undefined ? text : {text, endVerse});
+    for (let continuation = number; continuation < endVerse; continuation++) {
+      verses.push('');
+    }
+    numberedCount = endVerse;
+    previousHalf = half;
   }
   return parseLiveBibleChapter(verses);
 }
@@ -171,7 +192,7 @@ export async function fetchLiveChapter(
     }
     if (verses === null) return {ok: false, reason: 'the page has no verses'};
     if (
-      source.code !== 'GAE' &&
+      (source.code !== 'GAE' || verses.some(isMovedVerse)) &&
       !matchesLiveVerseCount({translation, book, chapter}, verses)
     ) {
       return {ok: false, reason: 'the page has an unexpected verse count'};

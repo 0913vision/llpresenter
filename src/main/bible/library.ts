@@ -6,6 +6,7 @@ import {
   resolvePassage,
   type ReferenceProblem,
   type ResolvedPassage,
+  type ParsedReference,
   exactBibleBook,
   matchBooks,
   liveBibleOf,
@@ -19,7 +20,38 @@ import {
   type BibleChapterLibraryOptions,
 } from './chapterLibrary';
 import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
-import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
+import {
+  isMovedVerse,
+  numberedBibleVerses,
+  type LiveBibleChapter,
+  type NumberedBibleChapter,
+} from '@core/schema/bible/liveBibleChapter';
+
+interface VerseMove {
+  readonly chapter: number;
+  readonly verses: readonly number[];
+  readonly page: number;
+}
+
+const COG_VERSE_MOVES: Readonly<Record<number, VerseMove>> = {
+  13: {chapter: 9, verses: [33], page: 6},
+  20: {chapter: 6, verses: [22], page: 5},
+  23: {chapter: 41, verses: [6, 7], page: 40},
+  28: {chapter: 13, verses: [14], page: 14},
+};
+
+function requestedVerse(
+  reference: ParsedReference,
+  chapter: number,
+  verse: number,
+): boolean {
+  return (
+    (chapter > reference.chapter || verse >= (reference.verse ?? 1)) &&
+    (chapter < reference.endChapter ||
+      reference.endVerse === null ||
+      verse <= reference.endVerse)
+  );
+}
 
 /** Resolves passages from an indexed catalog without loading whole files. */
 export class BibleLibrary {
@@ -82,8 +114,49 @@ export class BibleLibrary {
     const {book, chapter} = parsed.value;
     const verses = this.catalog.cachedChapter(translation, book.id, chapter);
     return verses
-      ? {bookId: book.id, chapter, verses: verses.length}
+      ? {bookId: book.id, chapter, verses: numberedBibleVerses(verses).length}
       : undefined;
+  }
+
+  private async readLivePassage(
+    reference: ParsedReference,
+    readPage: (chapter: number) => Promise<LiveBibleChapter | null>,
+    move: VerseMove | undefined,
+  ): Promise<Map<number, NumberedBibleChapter> | null> {
+    const contents = new Map<number, NumberedBibleChapter>();
+    let sourcePage: LiveBibleChapter | undefined;
+    for (
+      let current = reference.chapter;
+      current <= reference.endChapter;
+      current++
+    ) {
+      const page = await readPage(current);
+      if (!page) return null;
+      if (current === move?.page) sourcePage = page;
+      contents.set(current, numberedBibleVerses(page));
+    }
+    if (!move) return contents;
+
+    const target = contents.get(move.chapter);
+    if (!target) return contents;
+    const missing = move.verses.filter(
+      verse =>
+        requestedVerse(reference, move.chapter, verse) &&
+        target[verse - 1] === '',
+    );
+    if (missing.length === 0) return contents;
+
+    const source = sourcePage ?? (await readPage(move.page));
+    if (!source) return null;
+    const movedVerses = source.filter(isMovedVerse);
+    const moved = target.slice();
+    for (const verse of missing) {
+      const label = `${move.chapter}:${verse}`;
+      const slot = movedVerses.find(slot => slot.label === label);
+      if (slot) moved[verse - 1] = slot.text;
+    }
+    contents.set(move.chapter, moved);
+    return contents;
   }
 
   async resolve(
@@ -114,23 +187,25 @@ export class BibleLibrary {
           error: {code: 'reversed', message: PASSAGE_REASONS.reversed},
         };
       }
-      const contents = new Map<number, LiveBibleChapter>();
+      const contents = await this.readLivePassage(
+        parsed.value,
+        current =>
+          cacheOnly
+            ? this.catalog.cachedLiveChapter(book.id, current, translation)
+            : this.catalog.chapter(translation, book.id, current),
+        live.code === 'COG' ? COG_VERSE_MOVES[book.id] : undefined,
+      );
+      if (!contents) {
+        return {
+          ok: false,
+          error: {
+            code: 'translation',
+            message: '성경 본문을 받지 못했습니다. 인터넷 연결을 확인하십시오.',
+          },
+        };
+      }
       const chapters = [];
-      for (let current = chapter; current <= endChapter; current++) {
-        const verses = cacheOnly
-          ? await this.catalog.cachedLiveChapter(book.id, current, translation)
-          : await this.catalog.chapter(translation, book.id, current);
-        if (!verses) {
-          return {
-            ok: false,
-            error: {
-              code: 'translation',
-              message:
-                '성경 본문을 받지 못했습니다. 인터넷 연결을 확인하십시오.',
-            },
-          };
-        }
-        contents.set(current, verses);
+      for (const [current, verses] of contents) {
         chapters[current - 1] = {offset: 0, bytes: 1, verses: verses.length};
       }
       const result = await resolvePassage(
@@ -161,7 +236,9 @@ export class BibleLibrary {
       {
         ...header,
         readChapter: (book, chapter) =>
-          this.catalog.chapter(translation, book, chapter),
+          this.catalog
+            .chapter(translation, book, chapter)
+            .then(lines => lines && numberedBibleVerses(lines)),
       },
       input,
     );
