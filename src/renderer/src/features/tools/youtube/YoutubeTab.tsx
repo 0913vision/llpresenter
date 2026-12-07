@@ -13,6 +13,7 @@ import {
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {NewBroadcast} from './NewBroadcast';
+import {HymnBroadcastDraft} from './HymnBroadcastDraft';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {BroadcastMenu} from './BroadcastMenu';
 import styles from './YoutubeTab.module.css';
@@ -53,6 +54,17 @@ export function YoutubeTab(): JSX.Element {
   const service = useOpenService(view => view.service);
   const readOnly = useOpenService(view => view.readOnly);
   const message = unavailable(state, service);
+  if (
+    (import.meta.env.VITE_HYMN_DRAFT === '1' ||
+      import.meta.env.VITE_HYMN_DRAFT === 'today') &&
+    service
+  ) {
+    return (
+      <Properties className={styles.tab}>
+        <HymnBroadcastDraft service={service} />
+      </Properties>
+    );
+  }
   return (
     <Properties className={styles.tab}>
       {message || !state || !service ? (

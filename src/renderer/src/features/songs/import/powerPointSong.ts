@@ -1,7 +1,8 @@
 import type {LlpApi} from '@contracts/ipc/api';
 import type {PowerPointSource} from '@core/schema/songs/powerpointImport';
 import type {TextImportDraft} from '@core/schema/songs/textImport';
-import {importedSongTitle} from '@core/slides';
+import {hymnTitle} from '@core/hymns';
+import {importedSongTitle, titleContent} from '@core/slides';
 import {powerpointBrightBackgrounds, powerpointSlides} from '@core/songs';
 import {openInLibrary} from '@renderer/session/prepTarget';
 import {openImportedSong, type ImportPictures} from '../draft';
@@ -23,6 +24,14 @@ function missingBackgrounds(
   return [title, meta];
 }
 
+/** The name proposed for a recognized hymn in the temporary design. */
+export function draftHymnTitle(
+  slide: Parameters<typeof titleContent>[0],
+): string | undefined {
+  const content = titleContent(slide);
+  if (content.hymn === undefined) return undefined;
+  return content.texts['제목'] ?? hymnTitle(content.hymn);
+}
 /** The title the slides show, or the name of the file. */
 function titleOf({fileName, slides}: PowerPointSource): string {
   const slide = powerpointSlides(slides).find(entry => entry.titleSlide);
@@ -30,6 +39,10 @@ function titleOf({fileName, slides}: PowerPointSource): string {
     slide === undefined
       ? ''
       : importedSongTitle({...slide, lines: [...slide.lines]});
+  if (import.meta.env.VITE_HYMN_DRAFT === '1' && slide !== undefined) {
+    const hymnName = draftHymnTitle({...slide, lines: [...slide.lines]});
+    if (hymnName !== undefined) return hymnName;
+  }
   return name === '' ? fileName.replace(/\.[^.]+$/u, '') : name;
 }
 

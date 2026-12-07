@@ -83,6 +83,7 @@ export {
 } from './selection';
 export {
   importedSongTitle,
+  titleContent,
   newSongSlides,
   songSlides,
   withSongTitle,
