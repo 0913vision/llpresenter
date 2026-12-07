@@ -93,6 +93,7 @@ describe('Workspace theme loading', () => {
       ready,
       columns: [['테마']],
       partsOf: () => ({}),
+      questions: <></>,
     }));
     const store = createMemoryColumnWidthStore();
     const view = render(
@@ -121,6 +122,7 @@ describe('Workspace switches', () => {
       ready: true,
       columns: [['테마']],
       partsOf: () => ({}),
+      questions: <></>,
     }));
     const store = createMemoryColumnWidthStore();
     const view = render(
@@ -486,5 +488,28 @@ describe('Workspace media bin', () => {
     );
 
     expect(bin.dataset['open']).toBe('true');
+  });
+});
+
+describe('Workspace theme questions', () => {
+  it('draws the theme save question outside every workspace frame, so it closes after the switch that hides 테마', () => {
+    let question = (
+      <div role="alertdialog">테마의 변경을 저장하시겠습니까?</div>
+    );
+    vi.spyOn(screensPanels, 'useScreensPanels').mockImplementation(() => ({
+      ready: true,
+      columns: [['테마']],
+      partsOf: () => ({}),
+      questions: question,
+    }));
+    const store = createMemoryColumnWidthStore();
+    const view = render(
+      <Workspace id="screens" sizeClass="normal" store={store} />,
+    );
+    const shown = view.getByRole('alertdialog');
+    expect(shown.closest('[data-workspace-frame]')).toBeNull();
+    question = <></>;
+    view.rerender(<Workspace id="prep" sizeClass="normal" store={store} />);
+    expect(view.queryByRole('alertdialog')).toBeNull();
   });
 });

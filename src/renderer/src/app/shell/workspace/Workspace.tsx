@@ -239,6 +239,7 @@ export function Workspace({
           {columnFrame('screens', screens, {visible: visibleId === 'screens'})}
         </KeptFrame>
       </div>
+      {screens.questions}
       {mediaOpen ? (
         <ResizeGap
           axis="row"

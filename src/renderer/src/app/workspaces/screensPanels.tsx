@@ -1,3 +1,4 @@
+import type {JSX} from 'react';
 import type {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
 import {useThemePanels} from '@renderer/features/screens/themes/useThemePanels';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -14,10 +15,15 @@ export function useScreensPanels({
   readonly active: boolean;
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly leaveGuard?: ThemeLeaveGuard | undefined;
-}): WorkspacePanels & {readonly ready: boolean} {
+}): WorkspacePanels & {
+  readonly ready: boolean;
+  /** The theme save questions, drawn outside the workspace frame. */
+  readonly questions: JSX.Element;
+} {
   const panels = useThemePanels(active, onProblem, leaveGuard);
   return {
     ready: panels.ready,
+    questions: panels.questions,
     columns: COLUMNS,
     partsOf: title => ({
       embedded:

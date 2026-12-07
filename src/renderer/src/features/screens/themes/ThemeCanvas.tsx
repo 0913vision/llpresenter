@@ -25,7 +25,6 @@ import {
 import {ThemeList} from './list/ThemeList';
 import {ThemeImageDialog} from './elements/ThemeImageDialog';
 import {ThemeSaveBar} from './saving/ThemeSaveBar';
-import {ThemeSaveDialogs} from './saving/ThemeSaveDialogs';
 import {elementName} from './themeNames';
 import {
   useThemeClipboard,
@@ -162,7 +161,6 @@ export function useThemeSurfaces(
         {model.imageRequest === null ? null : (
           <ThemeImageDialog model={model} />
         )}
-        <ThemeSaveDialogs model={model} />
         {menu === null ? null : (
           <Menu
             context
