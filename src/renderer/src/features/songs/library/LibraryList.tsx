@@ -12,6 +12,7 @@ import {
   useShowSelected,
 } from '@renderer/ui/lists/selection/useRowRange';
 import type {SongId} from '@core/schema/common/ids';
+import {hymnLabel} from '@core/hymns';
 import {
   SONG_DRAG_MIME,
   serializeSongDragPayload,
@@ -34,6 +35,7 @@ import {LibraryFolderName, LibraryFolderRow} from './LibraryFolderRow';
 import type {LibraryFolders} from './useLibraryFolders';
 import {useLibraryDrop} from './useLibraryDrop';
 import {classNames} from '@renderer/ui/classNames';
+import {useSongDraft} from '../draft';
 
 const OVERSCAN = 4;
 const INITIAL_ROWS = 12;
@@ -83,6 +85,7 @@ export function LibraryList({
   folders,
   searching = false,
 }: LibraryListProps): JSX.Element {
+  const draft = useSongDraft(view => view.draft);
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;
   const tree = useMemo(
@@ -218,6 +221,11 @@ export function LibraryList({
           }
           if (item.kind !== 'song') return null;
           const {song, line} = item.row;
+          const hymn =
+            import.meta.env.VITE_HYMN_DRAFT === '1' &&
+            draft?.song.id === song.id
+              ? draft.song.slides[0]?.hymn
+              : undefined;
           return (
             <div
               key={song.id}
@@ -284,8 +292,10 @@ export function LibraryList({
                       text={song.folder ?? '최상위'}
                       className={styles.folderLabel}
                     />
-                  ) : (
+                  ) : hymn === undefined ? (
                     `슬라이드 ${song.slideCount}개`
+                  ) : (
+                    hymnLabel(hymn)
                   )
                 }
                 reason={line}

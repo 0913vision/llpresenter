@@ -18,18 +18,16 @@ describe('hymn broadcast draft values', () => {
   it('keeps names as shown and exposes separate hymn parts', () => {
     expect(preview('{헌금.곡.1}', sections)).toBe('기쁜 소리 들리니');
     expect(
-      preview(
-        '{헌금.곡.1.종류} {헌금.곡.1.장 번호}장 {헌금.곡.1.제목}',
-        sections,
-      ),
+      preview('{헌금.곡.1.찬송가} {헌금.곡.1.장}장 {헌금.곡.1}', sections),
     ).toBe('새찬송가 518장 기쁜 소리 들리니');
-    expect(preview('{헌금.곡.*}', sections)).toBe(
-      '1. 기쁜 소리 들리니\n\n2. 다른 곡',
-    );
+    expect(preview('{헌금.곡.*}', sections)).toBe('기쁜 소리 들리니\n다른 곡');
   });
   it('leaves unavailable hymn values and missing items visible', () => {
-    expect(preview('{헌금.곡.2.장 번호} {헌금.곡.3}', sections)).toBe(
-      '{헌금.곡.2.장 번호} {헌금.곡.3}',
+    expect(preview('{헌금.곡.2.장} {헌금.곡.3}', sections)).toBe(
+      '{헌금.곡.2.장} {헌금.곡.3}',
+    );
+    expect(preview('{헌금.곡.1.제목} {헌금.곡.*.장}', sections)).toBe(
+      '{헌금.곡.1.제목} {헌금.곡.*.장}',
     );
   });
 });

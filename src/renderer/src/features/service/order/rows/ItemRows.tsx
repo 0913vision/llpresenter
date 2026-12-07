@@ -1,5 +1,7 @@
 import type {JSX} from 'react';
 import type {RowProblem, ServiceRow} from '@core/presentation';
+import {hymnLabel} from '@core/hymns';
+import {isItemOfKind} from '@core/schema/services/service';
 import {
   MISSING_MEDIA_TIP,
   MISSING_SONG_TIP,
@@ -14,6 +16,7 @@ import {useShow} from '@renderer/session/show/showStore';
 import {useMedia} from '@renderer/platform/documents/media';
 import type {MediaId} from '@core/schema/common/ids';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
+import {useOpenService} from '@renderer/session/service/openService';
 
 const problemTips: Readonly<Record<RowProblem, string>> = {
   'missing-song': MISSING_SONG_TIP,
@@ -77,6 +80,14 @@ export function ItemRows({
 }): JSX.Element {
   const tiles = useShow(view => view.tiles);
   const missing = useMedia(view => view.missing);
+  const service = useOpenService(view => view.service);
+  const hymns = new Map<string, string>(
+    (service?.order ?? []).flatMap(item => {
+      if (!isItemOfKind(item, 'song')) return [];
+      const hymn = item.slides.find(slide => slide.hymn !== undefined)?.hymn;
+      return hymn === undefined ? [] : [[item.id, hymnLabel(hymn)] as const];
+    }),
+  );
   const countOf = (row: ServiceRow): number => tiles[row.id]?.length ?? 0;
   return (
     <>
@@ -105,11 +116,16 @@ export function ItemRows({
               live={row.id === liveItemId}
               done={done.has(row.id)}
               meta={
-                workspace !== 'prep' || table !== undefined || navigator
-                  ? undefined
-                  : row.kind === 'media'
-                    ? durations[row.id]
-                    : `슬라이드 ${countOf(row)}개`
+                import.meta.env.VITE_HYMN_DRAFT === '1' &&
+                workspace === 'prep' &&
+                !navigator &&
+                hymns.has(row.id)
+                  ? hymns.get(row.id)
+                  : workspace !== 'prep' || table !== undefined || navigator
+                    ? undefined
+                    : row.kind === 'media'
+                      ? durations[row.id]
+                      : `슬라이드 ${countOf(row)}개`
               }
               cells={table?.cellsOf(
                 row,

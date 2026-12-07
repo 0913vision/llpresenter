@@ -21,7 +21,10 @@ describe('song hymn draft', () => {
     expect(next.title).toBe('슬픈 마음 있는 사람');
     expect(next.slides[0]?.hymn).toEqual({hymnal: 'new', number: 91});
     expect(next.slides[0]?.theme).toBe(SONG_THEME_IDS.dark.hymnTitle);
-    expect(next.slides[0]?.texts).toEqual({부제: 'keep'});
+    expect(next.slides[0]?.texts).toEqual({
+      제목: '슬픈 마음 있는 사람',
+      부제: 'keep',
+    });
     expect(withDraftHymn(next, 'new', 518).title).toBe('기쁜 소리 들리니');
     expect(withDraftHymn(next, 'none', 91).slides[0]?.texts['제목']).toBe(
       '슬픈 마음 있는 사람',

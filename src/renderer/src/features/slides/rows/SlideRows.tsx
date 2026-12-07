@@ -11,7 +11,7 @@ import type {SlideId} from '@core/schema/common/ids';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import {changeSlides, withLabel} from '@core/slides';
-import {themeOfSlide} from '@core/theme';
+import {SONG_THEME_IDS, themeOfSlide} from '@core/theme';
 import {LabelMenu} from '@renderer/features/labels/LabelMenu';
 import {useLabelCatalog} from '@renderer/features/labels/labels';
 import {useThemes} from '@renderer/platform/documents/themes';
@@ -42,6 +42,7 @@ const GRID_CELL_CHROME = 60;
 /** The theme of every slide, and the boxes of it that have a column. */
 function useRowThemes(
   tiles: readonly ShowTile[],
+  song: boolean,
 ): ReadonlyMap<
   string,
   {readonly theme: ThemeFile; readonly boxes: readonly string[]}
@@ -55,11 +56,19 @@ function useRowThemes(
     >();
     for (const {slide} of tiles) {
       if (own.has(slide.theme)) continue;
-      const theme = themeOfSlide(themes, slide);
+      const draftTitle =
+        import.meta.env.VITE_HYMN_DRAFT === '1' &&
+        song &&
+        slide.hymn !== undefined &&
+        slide.theme === SONG_THEME_IDS.dark.hymnTitle;
+      const theme = themeOfSlide(
+        themes,
+        draftTitle ? {...slide, theme: SONG_THEME_IDS.dark.title} : slide,
+      );
       own.set(slide.theme, {theme, boxes: shownColumns(theme, columns)});
     }
     return own;
-  }, [tiles, themes, columns]);
+  }, [tiles, themes, columns, song]);
 }
 
 /** How large the pictures of the list are. */
@@ -96,7 +105,7 @@ export function SlideRows({
   const selection = useDeckSelection(deck);
   const reveal = useReveal();
   const catalog = useLabelCatalog();
-  const rowThemes = useRowThemes(tiles);
+  const rowThemes = useRowThemes(tiles, deck.source.kind === 'song');
   const viewport = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState<{
     readonly anchor: HTMLElement;

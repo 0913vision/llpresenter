@@ -42,8 +42,7 @@ export function withDraftHymn(song: Song, next: Kind, number: number): Song {
     song.title === '새 곡' ||
     (first.hymn !== undefined && song.title === hymnTitle(first.hymn));
   const title = useHymnalTitle ? hymnTitle(value) : song.title;
-  const {제목: _title, ...otherTexts} = first.texts;
-  const texts = useHymnalTitle ? otherTexts : first.texts;
+  const texts = useHymnalTitle ? {...first.texts, 제목: title} : first.texts;
   return {
     ...song,
     title,

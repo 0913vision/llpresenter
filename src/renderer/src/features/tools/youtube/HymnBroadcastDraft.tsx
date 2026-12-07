@@ -1,5 +1,5 @@
 import {useState, type JSX} from 'react';
-import {HYMNAL_NAMES, hymnTitle} from '@core/hymns';
+import {HYMNAL_NAMES} from '@core/hymns';
 import {isItemOfKind, type Service} from '@core/schema/services/service';
 import type {Hymn} from '@core/schema/songs/hymn';
 import {itemTitle} from '@core/slides';
@@ -33,21 +33,20 @@ function rowsBySection(service: Service): Map<string, Row[]> {
 export function preview(text: string, sections: Map<string, Row[]>): string {
   return text.replace(/\{[^{}]+\}/gu, match => {
     const [, section, index, part] =
-      /^\{([^{}.]+)\.곡\.(\*|\d+)(?:\.(종류|장 번호|제목))?\}$/u.exec(match) ??
-      [];
+      /^\{([^{}.]+)\.곡\.(\*|\d+)(?:\.(찬송가|장))?\}$/u.exec(match) ?? [];
     if (section === undefined || index === undefined) return match;
     const rows = sections.get(section);
     if (rows === undefined) return match;
     if (index === '*') {
-      return rows.map((row, i) => `${i + 1}. ${row.title}`).join('\n\n');
+      if (part !== undefined) return match;
+      return rows.map(row => row.title).join('\n');
     }
     const row = rows[Number(index) - 1];
     if (row === undefined) return match;
     if (part === undefined) return row.title;
     if (row.hymn === undefined) return match;
-    if (part === '종류') return HYMNAL_NAMES[row.hymn.hymnal];
-    if (part === '장 번호') return String(row.hymn.number);
-    return hymnTitle(row.hymn);
+    if (part === '찬송가') return HYMNAL_NAMES[row.hymn.hymnal];
+    return String(row.hymn.number);
   });
 }
 
@@ -63,9 +62,8 @@ export function HymnBroadcastDraft({
   const variables = [...sections.keys()].flatMap(name => [
     `{${name}.곡.*}`,
     `{${name}.곡.1}`,
-    `{${name}.곡.1.종류}`,
-    `{${name}.곡.1.장 번호}`,
-    `{${name}.곡.1.제목}`,
+    `{${name}.곡.1.찬송가}`,
+    `{${name}.곡.1.장}`,
   ]);
   return (
     <PropertyGroup title="방송 정보">
