@@ -136,19 +136,29 @@ function fillSectionVariable(
   key: string,
   sections: WorshipSnapshot['sections'],
 ): string | undefined {
-  const [, scope, selector, property] =
-    /^(.+)\.(\*|마지막|\d+)(?:\.(장|제목))?$/su.exec(key) ?? [];
-  if (scope === undefined || selector === undefined) return undefined;
+  const [, scope, firstFormat, secondFormat, selector, property] =
+    /^(.+)\.(?:\*(?:\.(번호|빈줄)(?:\.(번호|빈줄))?)?|(마지막|\d+)(?:\.(장|제목))?)$/su.exec(
+      key,
+    ) ?? [];
+  if (scope === undefined) return undefined;
   const kind = sectionKind(scope, sections);
   const items =
     kind === undefined
       ? sectionRows(scope, sections)
       : kind.rows.filter(item => item.label === kind.label);
   if (!items?.length) return undefined;
-  if (selector === '*') {
-    return property === undefined
-      ? items.map(sectionItemValue).join('\n')
-      : undefined;
+  if (selector === undefined) {
+    if (secondFormat !== undefined && firstFormat === secondFormat) {
+      return undefined;
+    }
+    const formats = [firstFormat, secondFormat];
+    const numbered = formats.includes('번호');
+    return items
+      .map((item, index) => {
+        const value = sectionItemValue(item);
+        return numbered ? `${index + 1}. ${value}` : value;
+      })
+      .join(formats.includes('빈줄') ? '\n\n' : '\n');
   }
   const item =
     selector === '마지막' ? items.at(-1) : items[Number(selector) - 1];

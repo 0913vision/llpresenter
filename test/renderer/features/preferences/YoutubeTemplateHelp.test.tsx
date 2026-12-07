@@ -36,6 +36,13 @@ const SERVICE: Service = {
         },
       ],
     },
+    {
+      id: createServiceItemId('f144baf0-9751-4d7d-a743-4ab5d4d437a3'),
+      kind: 'song',
+      name: '두 번째 곡',
+      song: createSongId('f144baf0-9751-4d7d-a743-4ab5d4d437a3'),
+      slides: [],
+    },
   ],
 };
 
@@ -44,6 +51,7 @@ const SECTION_NAMES = [
   '날짜와 예배',
   '예배 순서에서 가져오기',
   '종류로 고르기',
+  '목록 모양',
   '찬송가',
 ];
 
@@ -79,6 +87,17 @@ it('links to each rule in order and fills examples from the open service', async
     section('예배 순서에서 가져오기').getByText('{첫 구역.*}'),
   ).toBeTruthy();
   expect(section('종류로 고르기').getByText('{첫 구역.곡.*}')).toBeTruthy();
+  const listFormat = section('목록 모양');
+  expect(listFormat.getByText('{첫 구역.곡.*}')).toBeTruthy();
+  expect(listFormat.getByText('{첫 구역.곡.*.번호}')).toBeTruthy();
+  expect(listFormat.getByText('{첫 구역.곡.*.번호.빈줄}')).toBeTruthy();
+  const numberedSongs = '1. 첫 곡 (새찬송가 10장)';
+  expect(
+    listFormat.getAllByText(/1\. 첫 곡/).map(example => example.textContent),
+  ).toEqual([
+    `${numberedSongs}\n2. 두 번째 곡`,
+    `${numberedSongs}\n\n2. 두 번째 곡`,
+  ]);
   expect(section('찬송가').getByText('첫 곡 (새찬송가 10장)')).toBeTruthy();
   expect(section('찬송가').getByText('10장 첫 곡')).toBeTruthy();
 });
@@ -91,5 +110,8 @@ it('keeps the syntax examples and hides all results when no service is open', ()
       .map(region => within(region).getByRole('heading').textContent),
   ).toEqual(SECTION_NAMES);
   expect(section('종류로 고르기').getByText('{구역.종류.*}')).toBeTruthy();
+  expect(
+    section('목록 모양').getByText('{구역.종류.*.번호.빈줄}'),
+  ).toBeTruthy();
   expect(screen.queryByText('나오는 것')).toBeNull();
 });

@@ -112,6 +112,18 @@ export function youtubeTemplateHelpSections(
       examples: [`{${kind}.1}`, `{${kind}.*}`],
     },
     {
+      id: 'list-format',
+      title: '목록 모양',
+      rules: [
+        '목록 변수의 * 뒤에 .번호나 .빈줄을 붙입니다.',
+        '.번호는 항목 앞에 1.부터 순서대로 번호를 붙입니다.',
+        '.빈줄은 항목 사이에 빈 줄을 하나 넣습니다.',
+        '두 옵션은 어느 순서로든 한 번씩 붙일 수 있습니다.',
+        '한 항목을 가리키는 변수에 붙이거나 옵션을 반복하면 입력한 그대로 표시합니다.',
+      ],
+      examples: [`{${kind}.*}`, `{${kind}.*.번호}`, `{${kind}.*.번호.빈줄}`],
+    },
+    {
       id: 'hymns',
       title: '찬송가',
       rules: [
