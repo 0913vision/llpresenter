@@ -1,8 +1,10 @@
 import {useEffect, useRef, useState, type JSX, type KeyboardEvent} from 'react';
 import {LIBRARY_SEARCH_LIMITS} from '@core/schema/songs/librarySearch';
+import {hymnListLabel} from '@core/schema/songs/hymn';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Icon} from '@renderer/ui/Icon';
 import {MatchedText} from '@renderer/ui/text/MatchedText';
+import {TitleWithSuffix} from '@renderer/ui/text/TitleWithSuffix';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {ROW_POINTER_CLASS} from '@renderer/ui/lists/rowPointer';
 import {classNames} from '@renderer/ui/classNames';
@@ -130,11 +132,13 @@ export function SearchResultsPanel({
             >
               <Icon name="song" size={SONG_ICON_SIZE} />
               <span className={styles.lines}>
-                <MatchedText
-                  text={match.title}
-                  query={shown.query}
-                  className={styles.title}
-                />
+                <TitleWithSuffix suffix={hymnListLabel(match.hymn)}>
+                  <MatchedText
+                    text={match.title}
+                    query={shown.query}
+                    className={styles.title}
+                  />
+                </TitleWithSuffix>
                 {match.match.kind === 'lyrics' ? (
                   <MatchedText
                     text={match.match.line}

@@ -34,6 +34,13 @@ export function hymnLabel({hymnal, number}: Hymn): string {
   return `${HYMNAL_NAMES[hymnal]} ${number}장`;
 }
 
+/** The short list label and its full hymnal name for the tooltip. */
+export function hymnListLabel(hymn: Hymn | undefined) {
+  return hymn === undefined
+    ? undefined
+    : {text: `${hymn.number}장`, tooltip: hymnLabel(hymn)};
+}
+
 /** Removes the stored hymn's label from a legacy song name. */
 export function withoutHymnLabel(title: string, hymn: Hymn): string {
   const label = hymnLabel(hymn);

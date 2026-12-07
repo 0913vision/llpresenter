@@ -1,6 +1,7 @@
 import {serviceIdSchema} from '@core/schema/common/ids';
 import {parseService} from '@core/schema/services/service';
 import {testId} from '@fixtures/core/schema/testHelpers';
+import {slideOf} from '@fixtures/core/slides';
 import {join} from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 import {
@@ -24,6 +25,34 @@ import {
 } from '@fixtures/main/store/contentStoreFixtures';
 
 describe('ContentStore lists', () => {
+  it('publishes the hymn from the stored title slide and drops it after removal', async () => {
+    const {store, events, song} = setUp();
+    expect(store.songList()[0]).not.toHaveProperty('hymn');
+    const hymn = {hymnal: 'new', number: 91} as const;
+    const edited = {
+      ...song.data,
+      titleSlide: slideOf(4, 'songTitle', {hymn}),
+    };
+    expect(
+      await store.apply({type: 'song.update', song: edited, baseRevision: 1}),
+    ).toMatchObject({ok: true});
+    expect(store.songList()[0]).toMatchObject({
+      hymn,
+      title: song.data.title,
+      slideCount: 4,
+    });
+    expect(events.songsListChanged).toHaveBeenLastCalledWith(store.songList());
+    expect(
+      await store.apply({
+        type: 'song.update',
+        song: song.data,
+        baseRevision: 2,
+      }),
+    ).toMatchObject({ok: true});
+    expect(store.songList()[0]).not.toHaveProperty('hymn');
+    expect(events.songsListChanged).toHaveBeenLastCalledWith(store.songList());
+  });
+
   it('counts the items of each 예배 순서 and 템플릿 without their headers', () => {
     const {store} = setUp([
       serviceFile(SUNDAY, [

@@ -95,6 +95,7 @@ describe('library search results', () => {
         {
           ...hit,
           songId: OTHER_ID,
+          hymn: {hymnal: 'unified', number: 91},
           match: {kind: 'lyrics', line: '새로운 문장'},
         },
       ],
@@ -110,6 +111,7 @@ describe('library search results', () => {
     {...hit, title: 1},
     {...hit, slideCount: -1},
     {...hit, slideCount: 1.5},
+    {...hit, hymn: {hymnal: 'unified', number: 559}},
     {...hit, match: {kind: 'lyrics'}},
     {...hit, match: {kind: 'lyrics', line: 1}},
     {...hit, match: {kind: 'other'}},

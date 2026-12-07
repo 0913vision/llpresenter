@@ -55,6 +55,10 @@
   text-overflow: ellipsis;
 }
 
+.titleLine {
+  flex: 1 1 auto;
+}
+
 .beforeMark {
   flex: 0 1 auto;
 }

@@ -26,6 +26,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it.each([false, true])(
+  'shows the library hymn when searching is %s',
+  searching => {
+    const [song, ordinary] = libraryFixture().list();
+    if (!song || !ordinary) throw new Error('Missing fixtures');
+    render(
+      <LibraryList
+        rows={[
+          {song: {...song, hymn: {hymnal: 'unified', number: 91}}},
+          {song: ordinary},
+        ]}
+        searching={searching}
+        selected={null}
+        onSelect={vi.fn()}
+        onOpen={vi.fn()}
+        onNavigate={vi.fn()}
+        onContextMenu={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('option', {name: `${song.title} 91장`}),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('option', {name: ordinary.title}).textContent,
+    ).not.toContain('91장');
+  },
+);
+
 it('stays where it was scrolled, away from the selected song', () => {
   const song = libraryFixture().list()[0];
   if (!song) throw new Error('Missing fixture');

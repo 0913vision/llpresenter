@@ -28,6 +28,7 @@ import {
 import styles from './LibraryPanel.module.css';
 import {useDragClickGuard} from '@renderer/ui/lists/drag/useDragClickGuard';
 import type {LibraryRow} from './librarySearch';
+import {hymnListLabel} from '@core/schema/songs/hymn';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import {LibraryFolderName, LibraryFolderRow} from './LibraryFolderRow';
@@ -277,6 +278,7 @@ export function LibraryList({
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
+                titleSuffix={hymnListLabel(song.hymn)}
                 selected={batch.size === 0 ? undefined : batch.has(song.id)}
                 meta={
                   searching ? (

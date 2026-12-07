@@ -119,6 +119,7 @@ export class SongSearchIndex {
         songId: song.songId,
         title: song.title.original,
         slideCount: song.slideCount,
+        ...(song.hymn === undefined ? {} : {hymn: song.hymn}),
       };
       let match: LibrarySearchMatch['match'] | undefined;
       if (

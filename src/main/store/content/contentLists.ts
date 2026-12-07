@@ -13,6 +13,7 @@ import {
   type Template,
 } from '@core/schema/services/service';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
+import {hymnOf} from '@core/schema/songs/hymnOf';
 import type {StoredDocument} from '../files/documents';
 import {songFolderOf} from './songFolderEdits';
 
@@ -30,6 +31,7 @@ export function librarySongs(
   return songs
     .map(({data, access, file}) => {
       const folder = songFolderOf(songRoot, file);
+      const hymn = hymnOf(data);
       return {
         id: data.id,
         title: data.title,
@@ -39,6 +41,7 @@ export function librarySongs(
           .filter(service => usesSong(service.data, data.id))
           .map(service => ({id: service.data.id, name: service.data.name})),
         ...(folder === undefined ? {} : {folder}),
+        ...(hymn === undefined ? {} : {hymn}),
       };
     })
     .sort((a, b) => TITLES.compare(a.title, b.title));

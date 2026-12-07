@@ -87,6 +87,16 @@ describe('parseSongDocument', () => {
 });
 
 describe('the list checks', () => {
+  it.each([645, 646])(
+    'checks a library row with new hymnal number %s',
+    number => {
+      const row = {...librarySong(), hymn: {hymnal: 'new', number}};
+      const parsed = parseLibrarySongs([row]);
+      if (number === 645) expect(parsed).toEqual({ok: true, value: [row]});
+      else expect(parsed.ok).toBe(false);
+    },
+  );
+
   it('accepts lists of songs, 예배 순서, and 템플릿', () => {
     expect(parseLibrarySongs([librarySong()])).toEqual({
       ok: true,

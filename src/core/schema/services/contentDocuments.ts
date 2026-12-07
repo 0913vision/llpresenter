@@ -7,6 +7,7 @@ import {nonNegativeInteger, positiveInteger} from '../common/primitives';
 import {serviceSchema, templateSchema} from './service';
 import {songSchema} from '../songs/song';
 import {libraryFolderNameSchema} from '../songs/libraryFolders';
+import {hymnSchema} from '../songs/hymn';
 
 /**
  * A document's revision in the main process: 1 when it is read at launch, and
@@ -49,6 +50,7 @@ const librarySongSchema = payloadObject({
   access: accessSchema,
   usedBy: v.array(payloadObject({id: serviceIdSchema, name: v.string()})),
   folder: v.exactOptional(libraryFolderNameSchema),
+  hymn: v.exactOptional(hymnSchema),
 });
 
 /** The most items a list row counts; main reports no more than this. */

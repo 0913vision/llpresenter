@@ -704,9 +704,18 @@ describe('Enter with no result chosen', () => {
 
   it('shows all results in the center column, each with the line it was found by, and opens one', async () => {
     const {mount, search} = setup();
+    search.mockImplementation(async ({query}) => ({
+      query,
+      matches: matches.map(match =>
+        match.songId === songId
+          ? {...match, hymn: {hymnal: 'unified', number: 91}}
+          : match,
+      ),
+    }));
     mount();
     await userEvent.type(screen.getByRole('combobox', {name: '검색'}), '창작');
     await screen.findByRole('option', {name: /아침길/});
+    expect(screen.getByRole('option', {name: /새벽빛 91장/})).toBeDefined();
 
     await userEvent.keyboard('{Enter}');
 
@@ -725,7 +734,8 @@ describe('Enter with no result chosen', () => {
     const lyricRow = within(results).getByRole('option', {name: /아침길/});
     expect(lyricRow.textContent).toContain('창작한 후렴 줄');
     expect(lyricRow.querySelector('mark')?.textContent).toBe('창작');
-    const titleRow = within(results).getByRole('option', {name: /새벽빛/});
+    expect(lyricRow.textContent).not.toContain('91장');
+    const titleRow = within(results).getByRole('option', {name: /새벽빛 91장/});
     expect(titleRow.textContent).not.toContain('제목');
 
     results.focus();

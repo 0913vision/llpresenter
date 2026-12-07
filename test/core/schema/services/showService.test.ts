@@ -28,7 +28,13 @@ function service(more: object = {}) {
     readOnly: false,
     rows: [
       {kind: 'header', id: 'a', title: '찬양'},
-      {kind: 'song', id: 'b', title: '빛의 길', song: SONG},
+      {
+        kind: 'song',
+        id: 'b',
+        title: '빛의 길',
+        song: SONG,
+        hymn: {hymnal: 'unified', number: 91},
+      },
       {kind: 'unknown', id: 'c', title: '', problem: 'unknown-kind'},
       {kind: 'blank', id: 'd', title: '광고', media: [MEDIA]},
     ],
@@ -46,6 +52,19 @@ describe('the open service', () => {
   it.each([
     ['a row without an id', {rows: [{kind: 'header', id: '', title: ''}]}],
     ['a row of no kind', {rows: [{kind: 'poll', id: 'a', title: ''}]}],
+    [
+      'a hymn number outside its hymnal',
+      {
+        rows: [
+          {
+            kind: 'song',
+            id: 'b',
+            title: '',
+            hymn: {hymnal: 'new', number: 646},
+          },
+        ],
+      },
+    ],
     [
       'a problem it does not know',
       {rows: [{kind: 'song', id: 'a', title: '', problem: 'other'}]},

@@ -9,6 +9,8 @@ import {
   type SlidesItem,
 } from '@core/schema/services/service';
 import {itemTitle} from '@core/slides';
+import type {Hymn} from '@core/schema/songs/hymn';
+import {hymnOf} from '@core/schema/songs/hymnOf';
 
 /** One row of the 예배 순서 tree in the service dialogs. */
 export interface TreeRow {
@@ -17,6 +19,7 @@ export interface TreeRow {
   readonly label: string;
   /** The item's 16px kind icon, as the 예배 순서 list draws it. */
   readonly icon?: string | undefined;
+  readonly hymn?: Hymn;
   /** The header the row sits under, if any. */
   readonly headerId?: ServiceItemId | undefined;
 }
@@ -37,7 +40,7 @@ const UNNAMED: Readonly<Record<SlidesItem['kind'], string>> = {
 function rowOf(
   item: ServiceItem,
   songTitles: ReadonlyMap<string, string>,
-): Pick<TreeRow, 'label' | 'icon'> {
+): Pick<TreeRow, 'label' | 'icon' | 'hymn'> {
   if (isItemOfKind(item, 'header')) return {label: singleLineName(item.name)};
   if (!hasSlides(item)) {
     return {
@@ -49,7 +52,12 @@ function rowOf(
     item.kind === 'song'
       ? singleLineName(songTitles.get(item.song) ?? item.name)
       : itemTitle(item);
-  return {label: label || UNNAMED[item.kind], icon: iconByKind[item.kind]};
+  const hymn = hymnOf(item);
+  return {
+    label: label || UNNAMED[item.kind],
+    icon: iconByKind[item.kind],
+    ...(hymn === undefined ? {} : {hymn}),
+  };
 }
 
 /** The rows of a 예배 순서 or 템플릿, each item under the header before it. */

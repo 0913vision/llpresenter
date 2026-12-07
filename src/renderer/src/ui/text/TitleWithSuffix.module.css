@@ -1,0 +1,21 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.line > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.suffix {
+  flex: none;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+[role='option'][aria-selected='true'] .suffix {
+  color: var(--text-on-selection);
+}

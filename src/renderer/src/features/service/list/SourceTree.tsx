@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from 'react';
 import type {ServiceItemId} from '@core/schema/common/ids';
+import {hymnListLabel} from '@core/schema/songs/hymn';
 import {
   Checkbox,
   nextCheckState,
@@ -26,6 +27,7 @@ import {
   type TreeSelection,
 } from './serviceTree';
 import {ROW_POINTER_CLASS} from '@renderer/ui/lists/rowPointer';
+import {TitleWithSuffix} from '@renderer/ui/text/TitleWithSuffix';
 import styles from './ServiceDialogs.module.css';
 
 const TREE_ITEM = '[role="treeitem"]';
@@ -107,8 +109,10 @@ function TreeItem({
       {row.icon === undefined ? null : (
         <Icon name={row.icon} className={styles.icon} />
       )}
-      <span id={labelId} className={styles.label}>
-        {row.label}
+      <span id={labelId} className={styles.name}>
+        <TitleWithSuffix suffix={hymnListLabel(row.hymn)}>
+          <span className={styles.label}>{row.label}</span>
+        </TitleWithSuffix>
       </span>
     </div>
   );

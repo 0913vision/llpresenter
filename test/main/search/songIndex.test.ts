@@ -52,8 +52,15 @@ describe('SongSearchIndex', () => {
     expect(ids('통일찬송가 91장')).toEqual([unified.id]);
     expect(ids('Hymn 1')).toEqual([current.id]);
     expect(ids('새찬송가 9')).toEqual([]);
+    expect(index.search({query: '91'}).matches).toMatchObject([
+      {songId: current.id, hymn: {hymnal: 'new', number: 91}},
+      {songId: unified.id, hymn: {hymnal: 'unified', number: 91}},
+    ]);
     index.upsert(song(1, 'Hymn 1'));
     expect(ids('새찬송가 91')).toEqual([]);
+    expect(index.search({query: 'Hymn 1'}).matches[0]).not.toHaveProperty(
+      'hymn',
+    );
   });
   it('finds title and lyric initials with the required hymn example', async () => {
     const title = song(1, '만복의 근원 하나님');

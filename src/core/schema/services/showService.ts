@@ -7,6 +7,7 @@ import {mediaIdSchema, songIdSchema} from '../common/ids';
 import {autoValuesSchema} from '../live/liveState';
 import {liveItemKinds} from '../live/liveTheme';
 import {SLIDE_LIMITS, slideSchema} from '../slides/slide';
+import {hymnSchema} from '../songs/hymn';
 import {
   parsePayload,
   payloadObject,
@@ -37,6 +38,7 @@ const showRowSchema = v.pipe(
       title: v.string(),
       problem: v.exactOptional(v.picklist(showRowProblems)),
       song: v.exactOptional(songIdSchema),
+      hymn: v.exactOptional(hymnSchema),
       passage: v.exactOptional(biblePassageSchema),
       /**
        * The media of its slides' own backgrounds, each once, so a window marks

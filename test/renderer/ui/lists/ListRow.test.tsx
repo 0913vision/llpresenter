@@ -23,6 +23,29 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 afterEach(resetTooltips);
 
 describe('ListRow', () => {
+  it('names a row with its suffix and gives the number its own tooltip', async () => {
+    render(
+      <ListBox label="Songs" selected="a" onSelect={vi.fn()}>
+        <ListRow
+          value="a"
+          title="Hymn title"
+          titleSuffix={{text: '91장', tooltip: '새찬송가 91장'}}
+          icon="song"
+          meta="슬라이드 4개"
+        />
+        <ListRow value="b" title="Ordinary song" />
+      </ListBox>,
+    );
+    const row = screen.getByRole('option', {name: 'Hymn title 91장'});
+    expect(row.textContent).toBe('Hymn title 91장슬라이드 4개');
+    expect(
+      screen.getByRole('option', {name: 'Ordinary song'}).textContent,
+    ).toBe('Ordinary song');
+    expect((await hoverForTooltip(screen.getByText('91장')))?.textContent).toBe(
+      '새찬송가 91장',
+    );
+  });
+
   it('marks a row with unsaved edits by a dot after its name', () => {
     render(
       <ListBox label="Themes" selected="a" onSelect={vi.fn()}>

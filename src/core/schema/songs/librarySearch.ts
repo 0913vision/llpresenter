@@ -3,6 +3,7 @@ import type {ReadonlyKnown} from '../common/fileFormat';
 import {parsePayload, payloadObject, plainObject} from '../common/payload';
 import {songIdSchema} from '../common/ids';
 import {nonNegativeInteger, positiveInteger} from '../common/primitives';
+import {hymnSchema} from './hymn';
 
 /**
  * The 라이브러리 search's `limit`: 50 when absent, at most 200, which is also the
@@ -25,6 +26,7 @@ const librarySearchMatchSchema = payloadObject({
   songId: songIdSchema,
   title: v.string(),
   slideCount: nonNegativeInteger,
+  hymn: v.exactOptional(hymnSchema),
   match: v.pipe(
     plainObject,
     v.variant('kind', [

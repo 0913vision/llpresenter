@@ -1,8 +1,12 @@
 import {expect, it} from 'vitest';
-import {createMediaId, createServiceItemId} from '@core/schema/common/ids';
+import {
+  createMediaId,
+  createServiceItemId,
+  createSongId,
+} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
 import {pastDocument} from '@fixtures/core/serviceList';
-import {lyricsSlide} from '@fixtures/core/slides';
+import {lyricsSlide, slideOf} from '@fixtures/core/slides';
 import {buildShowService} from '@main/store/content/showService';
 
 const WARM = createMediaId('60000000-0000-4000-8000-000000000011');
@@ -53,4 +57,26 @@ it('marks a row whose background left the media list, and sends no media for an 
   );
   expect(gone).toMatchObject({problem: 'missing-media', media: [GONE]});
   expect(plain).not.toHaveProperty('media');
+});
+
+it('uses the service item opening even if the source song is missing, and omits a later hymn title', () => {
+  const hymn = {hymnal: 'unified', number: 91} as const;
+  const opening = slideOf(1, 'songTitle', {hymn});
+  const lyrics = lyricsSlide(2, 'Invented lyrics');
+  const song = {
+    kind: 'song',
+    id: createServiceItemId(ITEM),
+    name: '곡',
+    song: createSongId('70000000-0000-4000-8000-000000000003'),
+    slides: [opening, lyrics],
+  } satisfies ServiceItem;
+  const [hymnRow, medleyRow] = rowsOf(
+    [
+      song,
+      {...song, id: createServiceItemId(OTHER), slides: [lyrics, opening]},
+    ],
+    [],
+  );
+  expect(hymnRow).toMatchObject({hymn, problem: 'missing-song'});
+  expect(medleyRow).not.toHaveProperty('hymn');
 });

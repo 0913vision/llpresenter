@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type {LibrarySong} from '@core/schema/services/contentDocuments';
+import {hymnListLabel} from '@core/schema/songs/hymn';
 import type {SongId} from '@core/schema/common/ids';
 import {LIBRARY_SEARCH_LIMITS} from '@core/schema/songs/librarySearch';
 import {Dialog} from '@renderer/ui/popups/Dialog';
@@ -192,6 +193,7 @@ export function SongPicker({
                 optionId={optionId(song.id)}
                 value={song.id}
                 title={song.title}
+                titleSuffix={hymnListLabel(song.hymn)}
                 icon="song"
               />
             ))}

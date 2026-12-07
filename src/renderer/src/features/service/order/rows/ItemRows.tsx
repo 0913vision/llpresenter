@@ -1,5 +1,6 @@
 import type {JSX} from 'react';
 import type {RowProblem, ServiceRow} from '@core/presentation';
+import {hymnListLabel} from '@core/schema/songs/hymn';
 import {
   MISSING_MEDIA_TIP,
   MISSING_SONG_TIP,
@@ -92,6 +93,7 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
+              titleSuffix={hymnListLabel(row.hymn)}
               accessibleName={
                 row.title.trim() === ''
                   ? serviceRowLabel(row, numbers.get(row.id) ?? 1)

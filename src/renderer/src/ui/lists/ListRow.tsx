@@ -16,6 +16,7 @@ import {titleTooltip, useTooltip, withTooltipProps} from '../popups/Tooltip';
 import {TextField} from '../fields/TextField';
 import {useRenameDraft} from '../fields/useRenameDraft';
 import {TruncatedText} from '../text/TruncatedText';
+import {TitleWithSuffix, type TitleSuffix} from '../text/TitleWithSuffix';
 import {ListBoxContext, workspaceActivationKeys, isRowKey} from './ListBox';
 import {singleLineName} from '@core/common/singleLineName';
 import styles from './ListRow.module.css';
@@ -34,6 +35,8 @@ export interface ListRowProps {
   /** The value the list reports when this row is selected. */
   readonly value: string;
   readonly title: string;
+  /** Secondary text beside the title that stays visible when the title shrinks. */
+  readonly titleSuffix?: TitleSuffix | undefined;
   /** Accessible name when the visible title alone cannot name the row. */
   readonly accessibleName?: string | undefined;
   readonly className?: string | undefined;
@@ -146,6 +149,7 @@ function RowContent({
     lead,
     icon,
     title,
+    titleSuffix,
     meta,
     sub,
     live = false,
@@ -158,19 +162,32 @@ function RowContent({
     styles.title,
     props.modified === true && styles.beforeMark,
   );
+  const textId = titleSuffix === undefined ? titleId : undefined;
   const titleText =
     rename === undefined ? (
-      <TruncatedText id={titleId} text={title} className={titleClass} />
+      <TruncatedText id={textId} text={title} className={titleClass} />
     ) : (
-      <NameField id={titleId} label={title} rename={rename} />
+      <NameField id={textId} label={title} rename={rename} />
     );
+  const titled = (
+    <TitleWithSuffix
+      id={titleId}
+      suffix={titleSuffix}
+      className={classNames(
+        styles.titleLine,
+        props.modified === true && styles.beforeMark,
+      )}
+    >
+      {titleText}
+    </TitleWithSuffix>
+  );
   const name = (
     <>
       {sub === undefined ? (
-        titleText
+        titled
       ) : (
         <span className={styles.lines}>
-          {titleText}
+          {titled}
           <span className={styles.sub}>
             {sub.map((part, index) => (
               <span key={index}>{part}</span>
@@ -226,6 +243,10 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
     () => props.selected ?? selection.get() === value,
   );
   const titleId = useId();
+  const accessibleName =
+    props.accessibleName === undefined || props.titleSuffix === undefined
+      ? props.accessibleName
+      : `${props.accessibleName} ${props.titleSuffix.text}`;
   const {targetProps, tooltip} = useTooltip(titleTooltip(props.reason));
   const select = (): void => onSelect(value);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -240,8 +261,8 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       role="option"
       id={props.optionId}
       aria-selected={isSelected}
-      aria-labelledby={props.accessibleName === undefined ? titleId : undefined}
-      aria-label={props.accessibleName}
+      aria-labelledby={accessibleName === undefined ? titleId : undefined}
+      aria-label={accessibleName}
       aria-disabled={disabled ? true : undefined}
       data-value={value}
       data-state={rowState(live, done, warning !== undefined)}

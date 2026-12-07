@@ -29,9 +29,13 @@
   color: var(--text-2);
 }
 
-.label {
+.name {
   flex: 0 1 auto;
   min-width: 0;
+}
+
+.label {
+  display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

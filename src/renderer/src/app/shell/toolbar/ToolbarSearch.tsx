@@ -13,6 +13,8 @@ import {
 } from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import type {LibrarySearchMatch} from '@core/schema/songs/librarySearch';
+import {hymnListLabel} from '@core/schema/songs/hymn';
+import {TitleWithSuffix} from '@renderer/ui/text/TitleWithSuffix';
 import {Icon} from '@renderer/ui/Icon';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -123,7 +125,13 @@ function ResultRow({
     >
       <Icon name="song" size={SONG_ICON_SIZE} />
       <span className={styles.lines}>
-        <MatchedText text={match.title} query={query} className={styles.line} />
+        <TitleWithSuffix suffix={hymnListLabel(match.hymn)}>
+          <MatchedText
+            text={match.title}
+            query={query}
+            className={styles.line}
+          />
+        </TitleWithSuffix>
         {lyrics ? (
           <MatchedText
             text={lyrics}
