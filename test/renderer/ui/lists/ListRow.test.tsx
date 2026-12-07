@@ -23,6 +23,28 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 afterEach(resetTooltips);
 
 describe('ListRow', () => {
+  it('places a hymn number before or after a title without changing other rows', () => {
+    render(
+      <ListBox label="Songs" selected={undefined} onSelect={vi.fn()}>
+        <ListRow
+          value="before"
+          title="Hymn"
+          icon="song"
+          titleAffix={{text: '91장', position: 'before'}}
+        />
+        <ListRow
+          value="after"
+          title="Other"
+          icon="song"
+          titleAffix={{text: '91장', position: 'after'}}
+        />
+        <ListRow value="plain" title="Song" icon="song" />
+      </ListBox>,
+    );
+    expect(screen.getByRole('option', {name: '91장 Hymn'})).toBeDefined();
+    expect(screen.getByRole('option', {name: 'Other 91장'})).toBeDefined();
+    expect(screen.getByRole('option', {name: 'Song'})).toBeDefined();
+  });
   it('names a hymn marker and keeps ordinary song names', async () => {
     render(
       <ListBox label="Songs" selected={undefined} onSelect={vi.fn()}>

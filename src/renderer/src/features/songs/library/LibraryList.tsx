@@ -89,6 +89,8 @@ export function LibraryList({
 }: LibraryListProps): JSX.Element {
   const draft = useSongDraft(view => view.draft);
   const service = useOpenService(view => view.service);
+  const variant = import.meta.env.VITE_HYMN_DRAFT;
+  const draftList = variant === '1' || variant === 'na' || variant === 'da';
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;
   const tree = useMemo(
@@ -225,10 +227,9 @@ export function LibraryList({
           if (item.kind !== 'song') return null;
           const {song, line} = item.row;
           const hymn =
-            import.meta.env.VITE_HYMN_DRAFT === '1' &&
-            draft?.song.id === song.id
+            draftList && draft?.song.id === song.id
               ? draft.song.slides[0]?.hymn
-              : import.meta.env.VITE_HYMN_DRAFT === '1'
+              : draftList
                 ? service?.order
                     .filter(
                       item =>
@@ -298,11 +299,19 @@ export function LibraryList({
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
-                wideIcon={import.meta.env.VITE_HYMN_DRAFT === '1'}
+                wideIcon={variant === '1'}
                 iconMarker={
-                  hymn === undefined
+                  hymn === undefined || variant !== '1'
                     ? undefined
                     : {text: String(hymn.number), label: hymnLabel(hymn)}
+                }
+                titleAffix={
+                  hymn === undefined || (variant !== 'na' && variant !== 'da')
+                    ? undefined
+                    : {
+                        text: `${hymn.number}장`,
+                        position: variant === 'na' ? 'before' : 'after',
+                      }
                 }
                 selected={batch.size === 0 ? undefined : batch.has(song.id)}
                 meta={

@@ -39,6 +39,9 @@ export interface ListRowProps {
   /** The value the list reports when this row is selected. */
   readonly value: string;
   readonly title: string;
+  /** A temporary identity shown as part of the title. */
+  readonly titleAffix?:
+    {readonly text: string; readonly position: 'before' | 'after'} | undefined;
   /** Replace the type icon with a short identifier and its full name. */
   readonly iconMarker?:
     {readonly text: string; readonly label: string} | undefined;
@@ -158,6 +161,7 @@ function RowContent({
     lead,
     icon,
     title,
+    titleAffix,
     iconMarker,
     wideIcon,
     meta,
@@ -173,7 +177,21 @@ function RowContent({
     props.modified === true && styles.beforeMark,
   );
   const titleText =
-    rename === undefined ? (
+    rename === undefined && titleAffix?.position === 'before' ? (
+      <span id={titleId} className={titleClass}>
+        <span className={styles.titleAffix}>{titleAffix.text}</span>{' '}
+        {singleLineName(title)}
+      </span>
+    ) : rename === undefined && titleAffix?.position === 'after' ? (
+      <span
+        id={titleId}
+        className={styles.titleWithSuffix}
+        aria-label={`${singleLineName(title)} ${titleAffix.text}`}
+      >
+        <TruncatedText text={title} className={styles.title} />
+        <span className={styles.titleAffix}>{titleAffix.text}</span>
+      </span>
+    ) : rename === undefined ? (
       <TruncatedText id={titleId} text={title} className={titleClass} />
     ) : (
       <NameField id={titleId} label={title} rename={rename} />

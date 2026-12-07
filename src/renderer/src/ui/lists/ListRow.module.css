@@ -55,6 +55,23 @@
   text-overflow: ellipsis;
 }
 
+.titleWithSuffix {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.titleAffix {
+  flex: none;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.titleWithSuffix .title {
+  flex: 0 1 auto;
+}
+
 .iconSlot {
   display: inline-flex;
   flex: 0 0 var(--size-icon-24);

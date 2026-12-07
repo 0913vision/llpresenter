@@ -32,6 +32,15 @@ function hymnMarker(hymn: Hymn | undefined) {
     : {text: String(hymn.number), label: hymnLabel(hymn)};
 }
 
+function hymnAffix(hymn: Hymn | undefined, variant: string | undefined) {
+  if (hymn === undefined || (variant !== 'na' && variant !== 'da'))
+    return undefined;
+  return {
+    text: `${hymn.number}장`,
+    position: variant === 'na' ? ('before' as const) : ('after' as const),
+  };
+}
+
 /**
  * The warning of a row: the problem main found, or a background whose file
  * this window knows is missing (spec 08, "Missing media file").
@@ -88,6 +97,7 @@ export function ItemRows({
   const tiles = useShow(view => view.tiles);
   const missing = useMedia(view => view.missing);
   const service = useOpenService(view => view.service);
+  const variant = import.meta.env.VITE_HYMN_DRAFT;
   const hymns = new Map<string, Hymn>(
     (service?.order ?? []).flatMap(item => {
       if (!isItemOfKind(item, 'song')) return [];
@@ -110,12 +120,11 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
-              wideIcon={import.meta.env.VITE_HYMN_DRAFT === '1'}
+              wideIcon={variant === '1'}
               iconMarker={
-                import.meta.env.VITE_HYMN_DRAFT === '1'
-                  ? hymnMarker(hymns.get(row.id))
-                  : undefined
+                variant === '1' ? hymnMarker(hymns.get(row.id)) : undefined
               }
+              titleAffix={hymnAffix(hymns.get(row.id), variant)}
               accessibleName={
                 row.title.trim() === ''
                   ? serviceRowLabel(row, numbers.get(row.id) ?? 1)
