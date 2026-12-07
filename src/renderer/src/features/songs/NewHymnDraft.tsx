@@ -8,12 +8,12 @@ import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {
   Properties,
-  PropertyGroup,
   PropertyRow,
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {editSong, openNewSong, requestLeaveSong} from './draft';
 import {withDraftHymn} from './HymnDraft';
+import styles from './NewHymnDraft.module.css';
 
 const useHymnPrompt = create<{open: boolean}>(() => ({open: false}));
 const OPTIONS = [
@@ -51,33 +51,42 @@ function HymnPrompt(): JSX.Element {
       primary={{label: '만들기', disabled: !valid, onSelect: createHymn}}
     >
       <Properties>
-        <PropertyGroup>
-          <PropertyRow label="종류">
-            {({controlId, labelId}) => (
-              <SegmentedControl
-                id={controlId}
-                labelledBy={labelId}
-                options={OPTIONS}
-                value={hymnal}
-                onChange={setHymnal}
-                fill
-              />
-            )}
-          </PropertyRow>
-          <PropertyRow label="장 번호">
-            {({controlId}) => (
-              <TextField
-                id={controlId}
-                value={text}
-                onChange={setText}
-                inputMode="numeric"
-                autoFocus
-                block
-              />
-            )}
-          </PropertyRow>
-          <PropertyValue label="제목" value={title} />
-        </PropertyGroup>
+        <PropertyRow label="종류">
+          {({controlId, labelId}) => (
+            <SegmentedControl
+              id={controlId}
+              labelledBy={labelId}
+              options={OPTIONS}
+              value={hymnal}
+              onChange={setHymnal}
+              fill
+            />
+          )}
+        </PropertyRow>
+        <PropertyRow label="장 번호" alignTop>
+          {({controlId}) => (
+            <div className={styles.numberGroup}>
+              <div className={styles.numberRow}>
+                <TextField
+                  id={controlId}
+                  className={styles.number}
+                  value={text}
+                  onChange={setText}
+                  inputMode="numeric"
+                  autoFocus
+                  invalid={text !== '' && !valid}
+                />
+                <span>장</span>
+              </div>
+              {text !== '' && !valid ? (
+                <span className={styles.reason} role="alert">
+                  없는 장 번호입니다.
+                </span>
+              ) : null}
+            </div>
+          )}
+        </PropertyRow>
+        <PropertyValue label="제목" value={title} />
       </Properties>
     </Dialog>
   );

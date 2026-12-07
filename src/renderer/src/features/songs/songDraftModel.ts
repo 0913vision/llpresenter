@@ -1,4 +1,5 @@
 import {sameJson} from '@core/common/sameJson';
+import {hymnTitle} from '@core/hymns';
 import {withTypedUndoStep} from '@core/common/undoHistory';
 import type {
   LibrarySong,
@@ -39,9 +40,24 @@ export interface SongDraft {
  * was before the file kept the title apart; saving splits it again.
  */
 export function editingSong(song: Song): Song {
-  if (song.titleSlide === undefined) return song;
   const {titleSlide: _titleSlide, ...rest} = song;
-  return {...rest, slides: songSlidesOf(song)};
+  const slides =
+    song.titleSlide === undefined ? song.slides : songSlidesOf(song);
+  const first = slides[0];
+  if (
+    import.meta.env.VITE_HYMN_DRAFT !== '1' ||
+    first?.hymn === undefined ||
+    first.texts['제목']
+  ) {
+    return song.titleSlide === undefined ? song : {...rest, slides};
+  }
+  return {
+    ...rest,
+    slides: [
+      {...first, texts: {...first.texts, 제목: hymnTitle(first.hymn)}},
+      ...slides.slice(1),
+    ],
+  };
 }
 
 /** A draft of `song` with no history. */

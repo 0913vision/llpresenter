@@ -18,5 +18,6 @@ it('shows the hymnal title for a valid number and refuses an invalid number', ()
   expect(create.getAttribute('aria-disabled')).toBeNull();
   fireEvent.change(number, {target: {value: '999'}});
   expect(create.getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('alert').textContent).toBe('없는 장 번호입니다.');
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
 });

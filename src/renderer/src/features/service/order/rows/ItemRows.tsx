@@ -102,6 +102,9 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
+              reserveTitlePrefix={
+                import.meta.env.VITE_HYMN_DRAFT === '1' && row.kind === 'song'
+              }
               titlePrefix={
                 import.meta.env.VITE_HYMN_DRAFT === '1'
                   ? hymns.get(row.id)

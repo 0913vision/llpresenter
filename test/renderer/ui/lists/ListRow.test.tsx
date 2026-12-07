@@ -27,7 +27,7 @@ describe('ListRow', () => {
     render(
       <ListBox label="Songs" selected={undefined} onSelect={vi.fn()}>
         <ListRow value="hymn" title="Hymn" titlePrefix="91장" />
-        <ListRow value="song" title="Song" />
+        <ListRow value="song" title="Song" reserveTitlePrefix />
       </ListBox>,
     );
     expect(screen.getByRole('option', {name: '91장 Hymn'})).toBeDefined();

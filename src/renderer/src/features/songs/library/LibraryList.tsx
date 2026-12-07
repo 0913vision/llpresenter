@@ -293,10 +293,13 @@ export function LibraryList({
                 icon="song"
                 className={classNames(
                   styles.songRow,
+                  import.meta.env.VITE_HYMN_DRAFT === '1' &&
+                    styles.hymnDraftRow,
                   canMove && styles.alignedRow,
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
+                reserveTitlePrefix={import.meta.env.VITE_HYMN_DRAFT === '1'}
                 titlePrefix={
                   hymn === undefined ? undefined : `${hymn.number}장`
                 }

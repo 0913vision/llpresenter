@@ -37,7 +37,6 @@ import {useDeckTiles, type SlideDeck} from '../slides/slideDeck';
 import {songUsage} from './library/songUsage';
 import {ask, editSong, editSongTitle, requestSave, useSongDraft} from './draft';
 import {isUnsaved, songTitleProblem} from './songDraftModel';
-import {HymnDraft} from './HymnDraft';
 
 /** The slides of the library song that is open. */
 export function useSongDeck(report: Report): SlideDeck | null {
@@ -154,10 +153,6 @@ function SongHeader({
           }}
         />
       </div>
-      {import.meta.env.VITE_HYMN_DRAFT === '1' &&
-      (draft.document !== null || draft.imported) ? (
-        <HymnDraft />
-      ) : null}
       {busy ? <Progress value={null} label="배경 가져오는 중" /> : null}
       {draft.document === null ? null : (
         <Tooltip text={usage.tooltip}>

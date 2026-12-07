@@ -1,7 +1,9 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {SONG_THEME_IDS} from '@core/theme';
 import {song} from '@fixtures/core/songs/blockFixtures';
 import {withDraftHymn} from '@renderer/features/songs/HymnDraft';
+import {editingSong} from '@renderer/features/songs/songDraftModel';
+import {draftHymnChange} from '@renderer/features/slides/inspector/HymnGroup';
 
 const base = song();
 const first = base.slides[0];
@@ -34,5 +36,43 @@ describe('song hymn draft', () => {
     expect(withDraftHymn({...draft, slides: []}, 'new', 91).slides).toEqual([]);
     expect(withDraftHymn(draft, 'new', 0)).toBe(draft);
     expect(withDraftHymn(draft, 'new', 646)).toBe(draft);
+  });
+  it('shows the hymnal title in an empty title field and preserves an override', () => {
+    vi.stubEnv('VITE_HYMN_DRAFT', '1');
+    try {
+      const hymn = withDraftHymn(draft, 'new', 91);
+      const titleSlide = hymn.slides[0];
+      if (titleSlide === undefined) throw new Error('Missing title slide');
+      const empty = {
+        ...hymn,
+        slides: [{...titleSlide, texts: {}}, ...hymn.slides.slice(1)],
+      };
+      const custom = {
+        ...hymn,
+        slides: [
+          {...titleSlide, texts: {제목: '다른 제목'}},
+          ...hymn.slides.slice(1),
+        ],
+      };
+      expect(editingSong(empty).slides[0]?.texts['제목']).toBe(
+        '슬픈 마음 있는 사람',
+      );
+      expect(editingSong(custom).slides[0]?.texts['제목']).toBe('다른 제목');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+  it('updates an automatic title when the inspector changes the hymn but keeps a custom title', () => {
+    const slide = withDraftHymn(draft, 'new', 91).slides[0];
+    if (slide === undefined) throw new Error('Missing title slide');
+    expect(
+      draftHymnChange(slide, {hymnal: 'new', number: 518}).texts['제목'],
+    ).toBe('기쁜 소리 들리니');
+    expect(
+      draftHymnChange(
+        {...slide, texts: {제목: '다른 제목'}},
+        {hymnal: 'new', number: 518},
+      ).texts['제목'],
+    ).toBe('다른 제목');
   });
 });

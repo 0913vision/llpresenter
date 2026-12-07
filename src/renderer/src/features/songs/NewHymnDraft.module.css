@@ -1,0 +1,23 @@
+.numberGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.numberRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--text-2);
+  font: var(--type-body);
+}
+
+.number {
+  flex: none;
+  width: var(--size-field-number);
+}
+
+.reason {
+  color: var(--warning);
+  font: var(--type-label);
+}

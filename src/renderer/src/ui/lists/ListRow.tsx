@@ -36,6 +36,8 @@ export interface ListRowProps {
   readonly title: string;
   /** A muted identifier immediately before the title. */
   readonly titlePrefix?: string | undefined;
+  /** Reserve the same identifier column even when this row has no identifier. */
+  readonly reserveTitlePrefix?: boolean | undefined;
   /** Accessible name when the visible title alone cannot name the row. */
   readonly accessibleName?: string | undefined;
   readonly className?: string | undefined;
@@ -151,6 +153,7 @@ function RowContent({
     icon,
     title,
     titlePrefix,
+    reserveTitlePrefix,
     meta,
     sub,
     live = false,
@@ -171,9 +174,16 @@ function RowContent({
     );
   const name = (
     <>
-      {titlePrefix === undefined || rename !== undefined ? null : (
-        <span id={prefixId} className={styles.titlePrefix}>
-          {titlePrefix}
+      {!reserveTitlePrefix &&
+      (titlePrefix === undefined || rename !== undefined) ? null : (
+        <span
+          id={prefixId}
+          className={styles.titlePrefix}
+          aria-hidden={
+            titlePrefix === undefined || rename !== undefined ? true : undefined
+          }
+        >
+          {rename === undefined ? titlePrefix : undefined}
         </span>
       )}
       {sub === undefined ? (

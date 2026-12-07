@@ -1,7 +1,8 @@
 import type {JSX} from 'react';
-import {HYMNAL_NAMES} from '@core/hymns';
+import {HYMNAL_NAMES, hymnTitle} from '@core/hymns';
 import {HYMN_COUNTS, type Hymn, type Hymnal} from '@core/schema/songs/hymn';
-import {withHymn} from '@core/slides';
+import type {Slide} from '@core/schema/slides/slide';
+import {withHymn, withText} from '@core/slides';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
@@ -14,6 +15,15 @@ const HYMNALS: ReadonlyArray<{readonly value: Hymnal; readonly label: string}> =
     {value: 'unified', label: HYMNAL_NAMES.unified},
   ];
 
+/** Keeps an unedited hymn title in step with a new number in the draft. */
+export function draftHymnChange(slide: Slide, hymn: Hymn): Slide {
+  const updated = withHymn(slide, hymn);
+  return slide.hymn !== undefined &&
+    slide.texts['제목'] === hymnTitle(slide.hymn)
+    ? withText(updated, '제목', hymnTitle(hymn))
+    : updated;
+}
+
 /** Which hymn a slide is the title of; its theme writes the rest. */
 export function HymnGroup({deck, chosen}: ChosenSlides): JSX.Element {
   const hymn = chosen[0]?.hymn;
@@ -21,7 +31,11 @@ export function HymnGroup({deck, chosen}: ChosenSlides): JSX.Element {
   const set = (change: Partial<Hymn>): void => {
     const next = {hymnal, number: hymn?.number ?? 1, ...change};
     const number = Math.min(next.number, HYMN_COUNTS[next.hymnal]);
-    changeSelected(deck, slide => withHymn(slide, {...next, number}));
+    changeSelected(deck, slide => {
+      return import.meta.env.VITE_HYMN_DRAFT === '1'
+        ? draftHymnChange(slide, {...next, number})
+        : withHymn(slide, {...next, number});
+    });
   };
   return (
     <PropertyGroup title="찬송가">
