@@ -34,8 +34,9 @@ export function withDraftHymn(song: Song, next: Kind, number: number): Song {
       ],
     };
   }
-  if (!Number.isInteger(number) || number < 1 || number > HYMN_COUNTS[next])
+  if (!Number.isInteger(number) || number < 1 || number > HYMN_COUNTS[next]) {
     return song;
+  }
   const value = {hymnal: next, number};
   const useHymnalTitle =
     song.title === '새 곡' ||
