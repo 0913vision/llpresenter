@@ -2,7 +2,7 @@ import type {JSX} from 'react';
 import {HYMNAL_NAMES, hymnTitle} from '@core/hymns';
 import {HYMN_COUNTS, type Hymn, type Hymnal} from '@core/schema/songs/hymn';
 import type {Slide} from '@core/schema/slides/slide';
-import {withHymn, withText} from '@core/slides';
+import {withHymn, withOwnText} from '@core/slides';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
@@ -20,7 +20,7 @@ export function draftHymnChange(slide: Slide, hymn: Hymn): Slide {
   const updated = withHymn(slide, hymn);
   return slide.hymn !== undefined &&
     slide.texts['제목'] === hymnTitle(slide.hymn)
-    ? withText(updated, '제목', hymnTitle(hymn))
+    ? withOwnText(updated, '제목', hymnTitle(hymn))
     : updated;
 }
 
