@@ -155,7 +155,6 @@ export function Workspace({
     prep,
     target: prepTarget,
     selectedItem: prepItemId,
-    sizeClass,
     notesPane,
     onProblem,
     onOpenPrep,

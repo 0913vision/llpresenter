@@ -4,7 +4,6 @@ import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
 import {assignHotKey} from '@core/slides';
 import {Button} from '@renderer/ui/buttons/Button';
-import {useSizeClass} from '@renderer/ui/panels/useSizeClass';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {ColumnMenu} from './rows/ColumnMenu';
@@ -47,7 +46,7 @@ export function SlideEditor({
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
   const mode = useSlideSurfaceMode();
-  const sizeClass = useSizeClass();
+  const [gridWidth, setGridWidth] = useState(0);
   const large = useOpenedSlide({deck, tiles, root});
   const {tile} = large;
   const back = tile === undefined ? onBack : large.close;
@@ -78,7 +77,7 @@ export function SlideEditor({
                 decoration={decoration}
                 onOpen={large.open}
                 hidden={tile !== undefined}
-                sizeClass={sizeClass}
+                onGridWidth={setGridWidth}
               />
             </SlideSurface>
           </div>
@@ -100,7 +99,7 @@ export function SlideEditor({
               {mode === 'list' ? <ColumnMenu tiles={tiles} /> : null}
               <SlideSurfaceView
                 ui={ui}
-                sizeClass={sizeClass}
+                gridWidth={gridWidth}
                 lockMode={tile !== undefined}
               />
             </>

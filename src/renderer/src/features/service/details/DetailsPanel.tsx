@@ -1,10 +1,10 @@
-import {useCallback, useEffect, useMemo, useState, type JSX} from 'react';
+import {useEffect, useMemo, useState, type JSX} from 'react';
 import {singleLineName} from '@core/common/singleLineName';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {ServiceItemId, SongId} from '@core/schema/common/ids';
 import {hasSlides, isItemOfKind} from '@core/schema/services/service';
 import type {ShowLibrarySong} from '@core/schema/songs/showLibrarySong';
-import {itemTiles} from '@core/slides';
+import {itemTiles, type ThumbnailGridMeasure} from '@core/slides';
 import {useLabelColors} from '@renderer/features/labels/labels';
 import type {Report} from '@renderer/session/service/serviceEdit';
 import {detailsScale} from '@renderer/platform/thumbnailScale';
@@ -28,7 +28,6 @@ import {
 } from '../../slides/SlidePreview';
 import {SlideSidePanel} from '../../slides/SlideSidePanel';
 import styles from './DetailsPanel.module.css';
-import type {SizeClass} from '@core/schema/app/appConfig';
 import {readLibrarySong} from '@renderer/features/songs/library/readLibrarySong';
 import {editorTask} from '@renderer/platform/editorTask';
 
@@ -72,26 +71,19 @@ function useLibrarySong(
 export function DetailsPanel({
   target,
   api,
-  sizeClass,
   onOpenItem,
   onOpenSong,
   report,
 }: {
   readonly target: DetailsTarget | null;
   readonly api: LlpApi;
-  readonly sizeClass: SizeClass;
   /** Opens an item in the editor, at a slide. */
   readonly onOpenItem: (itemId: string, position: number) => void;
   readonly onOpenSong: (songId: SongId, position: number) => void;
   readonly report: Report;
 }): JSX.Element {
-  const scale = detailsScale.use(sizeClass);
-  const fitColumns = detailsScale.useFit(sizeClass);
-  const fitPercent = detailsScale.useFitPercent(sizeClass);
-  const onFitPercent = useCallback(
-    (percent: number) => detailsScale.measure(sizeClass, percent),
-    [sizeClass],
-  );
+  const scale = detailsScale.use();
+  const [grid, setGrid] = useState<ThumbnailGridMeasure>();
   const colors = useLabelColors();
   const screen = usePreviewScreen();
   const order = useOpenService(view => view.service?.order);
@@ -163,14 +155,9 @@ export function DetailsPanel({
             <ThumbnailSizeControl
               compact
               value={scale}
-              fit={{
-                columns: fitColumns,
-                percent: fitPercent,
-                onSelect: value =>
-                  detailsScale.saveFit(sizeClass, value, api.ui),
-              }}
-              onChange={value => detailsScale.show(sizeClass, value)}
-              onCommit={value => detailsScale.save(sizeClass, value, api.ui)}
+              fit={{grid}}
+              onChange={detailsScale.show}
+              onCommit={value => detailsScale.save(value, api.ui)}
             />
           }
         />
@@ -194,8 +181,7 @@ export function DetailsPanel({
         ids={tiles.map(entry => entry.slide.id)}
         scope={key}
         scale={scale}
-        fitColumns={fitColumns}
-        onFitPercent={onFitPercent}
+        onMeasure={setGrid}
         selected={selected}
         onSelect={index => setSelection({key, index})}
         onEdit={edit}

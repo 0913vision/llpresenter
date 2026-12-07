@@ -63,6 +63,7 @@ export function ShowTiles({
       label="슬라이드"
       columns={columns}
       tileWidth={tileWidth}
+      measuredTracks
       positionOffset={start}
       setSize={tiles.length}
       selected={undefined}

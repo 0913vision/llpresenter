@@ -61,7 +61,6 @@ it('leaves 준비 to the 예배 순서 and its items while a library song is ope
     usePrepPanels({
       prep: undefined,
       target: null,
-      sizeClass: 'wide',
       notesPane,
       onProblem: undefined,
       onOpenPrep: undefined,

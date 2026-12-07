@@ -6,20 +6,19 @@ import {
 import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
 import {flushSync} from 'react-dom';
 
-/** The usable width of a grid's content box and its column gap, in CSS px. */
-export interface GridMeasure {
-  readonly width: number;
-  readonly gap: number;
-}
+import type {ThumbnailGridMeasure} from '@core/slides';
 
-const UNMEASURED: GridMeasure = {width: 0, gap: 0};
+const UNMEASURED: ThumbnailGridMeasure = {width: 0, gap: 0};
 
 function pixelsOf(value: string): number {
   const pixels = Number.parseFloat(value);
   return Number.isFinite(pixels) ? pixels : 0;
 }
 
-function sameMeasure(a: GridMeasure, b: GridMeasure): boolean {
+function sameMeasure(
+  a: ThumbnailGridMeasure,
+  b: ThumbnailGridMeasure,
+): boolean {
   return a.width === b.width && a.gap === b.gap;
 }
 
@@ -31,7 +30,8 @@ function sameMeasure(a: GridMeasure, b: GridMeasure): boolean {
 export function useGridMeasure(
   container: RefObject<HTMLElement | null>,
   selector: string,
-): GridMeasure {
+  onMeasure?: (measure: ThumbnailGridMeasure) => void,
+): ThumbnailGridMeasure {
   const [measure, setMeasure] = useState(UNMEASURED);
   // NOTE(0913vision): Only the observer sets the measure, so it keeps the
   // latest one here too.
@@ -89,5 +89,6 @@ export function useGridMeasure(
       observer.disconnect();
     };
   }, [container, selector]);
+  useLayoutEffect(() => onMeasure?.(measure), [measure, onMeasure]);
   return measure;
 }

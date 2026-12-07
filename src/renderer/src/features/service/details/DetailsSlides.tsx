@@ -7,9 +7,8 @@ import {
 } from 'react';
 import type {LabelColor} from '@core/labels';
 import {SlideThumbnail, ThumbnailGrid} from '@renderer/ui/tiles/SlideThumbnail';
-import {DEFAULT_TILE_WIDTH, detailsGridGeometry} from './detailsGridGeometry';
-import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
-import {fittedThumbnailPercent} from '@renderer/ui/choices/thumbnailSize';
+import {detailsGridGeometry} from './detailsGridGeometry';
+import type {ThumbnailGridMeasure} from '@core/slides';
 import styles from './DetailsSlides.module.css';
 import {scrollParent} from '@renderer/ui/lists/measure/scrollParent';
 import {useReflow} from '@renderer/ui/panels/useReflow';
@@ -29,14 +28,15 @@ interface Range {
   readonly stride: number;
   readonly columns: number;
   readonly tileWidth: number;
+  readonly width: number;
+  readonly gap: number;
 }
 
 /** Windows the grid against the panel's own scroll, so pictures outside it are not drawn. */
 export function DetailsSlides({
   count,
   scale = 100,
-  fitColumns,
-  onFitPercent,
+  onMeasure,
   selected,
   onSelect,
   onEdit,
@@ -48,8 +48,7 @@ export function DetailsSlides({
 }: {
   readonly count: number;
   readonly scale?: number | undefined;
-  readonly fitColumns?: ThumbnailFitColumns | null | undefined;
-  readonly onFitPercent?: ((percent: number) => void) | undefined;
+  readonly onMeasure?: ((measure: ThumbnailGridMeasure) => void) | undefined;
   readonly selected: number;
   readonly onSelect: (index: number) => void;
   readonly onEdit: (index: number) => void;
@@ -73,7 +72,9 @@ export function DetailsSlides({
     start: 0,
     end: Math.min(count, INITIAL_COUNT),
     stride: 0,
-    columns: fitColumns ?? COLUMNS,
+    columns: COLUMNS,
+    width: 0,
+    gap: 0,
     tileWidth: detailsGridGeometry({width: 0, gap: 0, scale}).tileWidth,
   });
   useLayoutEffect(() => {
@@ -90,15 +91,13 @@ export function DetailsSlides({
       const gapX = tokenPixels(css, '--space-12', 12);
       const gapY = tokenPixels(css, '--space-16', 16);
       const band = tokenPixels(css, '--size-thumb-band', 24);
+      const width =
+        element.getBoundingClientRect().width || element.clientWidth;
       const {columns, tileWidth} = detailsGridGeometry({
-        width: element.getBoundingClientRect().width || element.clientWidth,
+        width,
         gap: gapX,
         scale,
-        fitColumns,
       });
-      if (fitColumns != null) {
-        onFitPercent?.(fittedThumbnailPercent(tileWidth, DEFAULT_TILE_WIDTH));
-      }
       const stride = Math.max(1, (tileWidth * 9) / 16 + band + gapY);
       const top =
         scroll.getBoundingClientRect().top -
@@ -110,6 +109,8 @@ export function DetailsSlides({
           overscan: OVERSCAN,
         }),
         stride,
+        width,
+        gap: gapX,
         columns,
         tileWidth,
       });
@@ -126,7 +127,9 @@ export function DetailsSlides({
       scroll.removeEventListener('scroll', measure);
       observer?.disconnect();
     };
-  }, [count, scale, fitColumns, onFitPercent]);
+  }, [count, scale]);
+  const {width, gap} = range;
+  useLayoutEffect(() => onMeasure?.({width, gap}), [width, gap, onMeasure]);
   const start = range.stride === 0 ? 0 : range.start;
   const end = range.stride === 0 ? Math.min(count, INITIAL_COUNT) : range.end;
   useLayoutEffect(() => {
@@ -198,8 +201,9 @@ export function DetailsSlides({
         workspace="prep"
         preventSelectionScroll
         label="슬라이드"
-        columns={fitColumns ?? range.columns}
-        tileWidth={fitColumns == null ? range.tileWidth : undefined}
+        columns={range.columns}
+        tileWidth={range.tileWidth}
+        measuredTracks={width > 0}
         className={styles.grid}
         positionOffset={start}
         setSize={count}

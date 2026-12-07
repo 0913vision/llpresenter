@@ -1,29 +1,23 @@
 import type {JSX} from 'react';
-import type {SizeClass} from '@core/schema/app/appConfig';
+import type {ThumbnailGridMeasure} from '@core/slides';
 import {ThumbnailSizeControl} from '@renderer/ui/choices/ThumbnailSizeControl';
 import {showGridScale} from './thumbnailScale';
 
-/** Changes and saves the shared slide-grid scale. */
+/** The shared size control for the ?? slide and Bible grids. */
 export function SlideSizeControl({
-  sizeClass,
+  grid,
 }: {
-  readonly sizeClass: SizeClass;
+  readonly grid: ThumbnailGridMeasure | undefined;
 }): JSX.Element {
-  const scale = showGridScale.use(sizeClass);
-  const columns = showGridScale.useFit(sizeClass);
-  const percent = showGridScale.useFitPercent(sizeClass);
+  const scale = showGridScale.use();
   return (
     <ThumbnailSizeControl
       workspace="show"
       compact
       value={scale}
-      fit={{
-        columns,
-        percent,
-        onSelect: value => showGridScale.saveFit(sizeClass, value),
-      }}
-      onChange={value => showGridScale.show(sizeClass, value)}
-      onCommit={value => showGridScale.save(sizeClass, value)}
+      fit={{grid}}
+      onChange={showGridScale.show}
+      onCommit={showGridScale.save}
     />
   );
 }

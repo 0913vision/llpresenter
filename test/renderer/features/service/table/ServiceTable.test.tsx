@@ -71,7 +71,6 @@ describe('the details of an item', () => {
       <DetailsPanel
         target={{kind: 'item', itemId: id}}
         api={service.api}
-        sizeClass="normal"
         onOpenItem={onOpenItem}
         onOpenSong={vi.fn()}
         report={service.report}

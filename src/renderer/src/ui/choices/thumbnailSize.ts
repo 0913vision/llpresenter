@@ -1,14 +1,15 @@
-/** The smallest thumbnail size, in percent of the default (spec 13). */
-export const MIN_THUMBNAIL_SCALE_PERCENT = 50;
-/** The largest thumbnail size, in percent of the default (spec 13). */
-export const MAX_THUMBNAIL_SCALE_PERCENT = 200;
+import {
+  DEFAULT_THUMBNAIL_WIDTH,
+  MAX_THUMBNAIL_SCALE_PERCENT,
+  MIN_THUMBNAIL_SCALE_PERCENT,
+} from '@core/slides';
+
 /** The thumbnail size a new window starts with. */
 export const DEFAULT_THUMBNAIL_SCALE_PERCENT = 100;
 /** How much one arrow key changes the thumbnail size, in percent. */
 export const THUMBNAIL_SCALE_STEP = 1;
 /** How much Shift with an arrow key changes the thumbnail size, in percent. */
 export const THUMBNAIL_SCALE_SHIFT_STEP = 10;
-const DEFAULT_THUMBNAIL_WIDTH = 240;
 
 /** Keeps a live thumbnail percentage in the spec-13 range, including fractions. */
 export function clampThumbnailScale(value: number): number {
@@ -33,12 +34,4 @@ export function thumbnailWidth(scalePercent: number): number {
     (DEFAULT_THUMBNAIL_WIDTH * clampThumbnailScale(scalePercent)) /
     DEFAULT_THUMBNAIL_SCALE_PERCENT
   );
-}
-
-/** The displayed fit percentage, including sizes beyond the fixed range. */
-export function fittedThumbnailPercent(
-  width: number,
-  baseWidth = DEFAULT_THUMBNAIL_WIDTH,
-): number {
-  return Math.round((width / baseWidth) * DEFAULT_THUMBNAIL_SCALE_PERCENT);
 }

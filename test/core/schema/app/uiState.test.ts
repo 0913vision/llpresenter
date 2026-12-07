@@ -317,21 +317,25 @@ it('validates and retains the independent details slide scale', () => {
   }
 });
 
-it.each([
-  'thumbnailFitColumns',
-  'detailsSlideFitColumns',
-  'editorSlideFitColumns',
-])('accepts a fit selection or fixed size for %s', field => {
-  for (const value of [3, 4, 5, 6, null]) {
-    const change = {sizeClass: 'wide', [field]: value};
-    expect(parseLayoutChange(change)).toEqual({ok: true, value: change});
-    const state = {layout: {wide: {[field]: value}}};
-    expect(parseUiState(state)).toEqual({ok: true, value: state});
-  }
-  for (const value of [2, 7, 3.5, '4', false]) {
-    expect(parseLayoutChange({sizeClass: 'wide', [field]: value}).ok).toBe(
-      false,
-    );
-    expect(parseUiState({layout: {wide: {[field]: value}}}).ok).toBe(false);
-  }
+it('loads a 0.262.0 layout with its retired fit columns', () => {
+  const state = {
+    mediaStrip: false,
+    layout: {
+      narrow: {left: 220, right: 360, detailsSlideFitColumns: 3},
+      normal: {
+        thumbnailScalePercent: 85,
+        thumbnailFitColumns: 4,
+        detailsSlideScalePercent: 70,
+        detailsSlideFitColumns: null,
+        editorSlideView: 'grid',
+        editorSlideScalePercent: 125,
+        editorSlideFitColumns: 5,
+      },
+      wide: {prepRight: 520, editorSlideFitColumns: 6},
+    },
+  };
+  expect(parseUiState(state)).toEqual({ok: true, value: state});
+  expect(
+    parseLayoutChange({sizeClass: 'normal', thumbnailFitColumns: 4}).ok,
+  ).toBe(false);
 });

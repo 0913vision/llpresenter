@@ -692,9 +692,10 @@ M2 확인 1는 이 컴퓨터의 조작 창에 대해 `uiZoomPercent`(100~200, �
 | `macroView`, `macroCollection`                   | 매크로 탭의 보기 방식과 선택한 모음입니다.                                                                                                                     |
 | `mediaStrip`                                     | 미디어 띠를 열어 둘지 닫아 둘지 저장합니다. 저장한 값이 있으면 창의 크기 구간과 높이에 따른 기본값보다 우선합니다. 값이 없으면 04의 기본값을 씁니다.           |
 
-슬라이드 격자의 맞춤 설정은 각 창 크기 구간의 `thumbnailFitColumns`,
-`detailsSlideFitColumns`, `editorSlideFitColumns`에 저장합니다. 값은 맞춤 열 수
-(3~6) 또는 고정 크기(`null`)입니다.
+진행 격자, 준비 세부정보, 슬라이드 편집기의 크기는 각각 일반 창 구간의
+`thumbnailScalePercent`, `detailsSlideScalePercent`, `editorSlideScalePercent`에
+백분율로 저장합니다. 일반 구간에 값이 없으면 좁음, 넓음 구간 순서로 기존 값의
+유무를 확인합니다. 저장된 값이 없으면 100%를 사용합니다.
 
 ## 미디어 목록(`Settings\media.json`)
 

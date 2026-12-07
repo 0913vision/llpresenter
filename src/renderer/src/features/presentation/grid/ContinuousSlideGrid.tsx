@@ -1,3 +1,4 @@
+import {thumbnailColumns} from '@core/slides';
 import {
   useContext,
   useEffect,
@@ -17,7 +18,7 @@ import {
 import {useLive} from '@renderer/session/live';
 import {projectedLiveCursor} from '@renderer/session/show/showLibrary';
 import {useShow} from '@renderer/session/show/showStore';
-import {useShowTileWidth} from './useShowTileWidth';
+import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
 import {firstSlideWindowSize} from './useSlideWindow';
 import {useGridMeasure} from '@renderer/ui/lists/measure/useGridMeasure';
 import {useSlideTransitionProgress} from '../useSlideTransitionProgress';
@@ -100,8 +101,7 @@ function windowKey(
 export function ContinuousSlideGrid({
   columns,
   scalePercent,
-  fitColumns,
-  onFitPercent,
+  onMeasure,
   onOpenPrep,
   doubleClickPrep = false,
 }: SlideGridProps): JSX.Element {
@@ -116,16 +116,14 @@ export function ContinuousSlideGrid({
   const rows = useShow(view => view.rows);
   const tiles = useShow(view => view.tiles);
   const progress = useSlideTransitionProgress();
-  const {width, gap} = useGridMeasure(keeper, '[data-continuous-measure]');
-  const tileWidth = useShowTileWidth(
-    {width, gap},
-    {scalePercent, fitColumns, onFitPercent},
+  const {width, gap} = useGridMeasure(
+    keeper,
+    '[data-continuous-measure]',
+    onMeasure,
   );
+  const tileWidth = thumbnailWidth(scalePercent);
   const tracks =
-    fitColumns ??
-    (width > 0
-      ? Math.max(1, Math.floor((width + gap) / (tileWidth + gap)))
-      : columns);
+    width > 0 ? thumbnailColumns({width, gap}, tileWidth) : columns;
   const windowKeyRef = useRef<
     ((top: number, height: number) => string) | undefined
   >(undefined);

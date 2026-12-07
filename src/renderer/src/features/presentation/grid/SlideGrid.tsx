@@ -17,8 +17,8 @@ import {
   commitShownItem,
   useShownItemId,
 } from '@renderer/session/show/shownItem';
-import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
-import {useShowTileWidth} from './useShowTileWidth';
+import type {ThumbnailGridMeasure} from '@core/slides';
+import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
 import {useGridMeasure} from '@renderer/ui/lists/measure/useGridMeasure';
 import styles from './SlideGrid.module.css';
 import {useSlideWindow} from './useSlideWindow';
@@ -38,8 +38,7 @@ export interface SlideGridProps {
   readonly columns: number;
   /** The 슬라이드 size in percent, 50 to 200. */
   readonly scalePercent: number;
-  readonly fitColumns?: ThumbnailFitColumns | null | undefined;
-  readonly onFitPercent?: ((percent: number) => void) | undefined;
+  readonly onMeasure?: ((measure: ThumbnailGridMeasure) => void) | undefined;
   readonly onOpenPrep?:
     ((itemId: string, position?: number) => void) | undefined;
   /** A double click on a 슬라이드 opens it in 준비 (환경설정). */
@@ -50,8 +49,7 @@ export interface SlideGridProps {
 export function SlideGrid({
   columns,
   scalePercent,
-  fitColumns,
-  onFitPercent,
+  onMeasure,
   onOpenPrep,
   doubleClickPrep = false,
 }: SlideGridProps): JSX.Element {
@@ -98,15 +96,11 @@ export function SlideGrid({
       document.removeEventListener('pointerdown', pointerDown, true);
     };
   }, []);
-  const {width, gap} = useGridMeasure(keeperRef, GRID_SELECTOR);
-  const tileWidth = useShowTileWidth(
-    {width, gap},
-    {scalePercent, fitColumns, onFitPercent},
-  );
+  const {width, gap} = useGridMeasure(keeperRef, GRID_SELECTOR, onMeasure);
+  const tileWidth = thumbnailWidth(scalePercent);
   const window = useSlideWindow(keeperRef, {
     count: tiles?.length ?? 0,
     columns,
-    fitColumns,
     tileWidth,
     width,
     gap,
@@ -158,8 +152,8 @@ export function SlideGrid({
           start={window.start}
           end={window.end}
           numberOffset={offset ?? 0}
-          columns={fitColumns ?? columns}
-          tileWidth={fitColumns == null ? tileWidth : undefined}
+          columns={window.tracks}
+          tileWidth={tileWidth}
           live={liveIndex}
           progress={transitionProgress}
           onMenu={setMenu}

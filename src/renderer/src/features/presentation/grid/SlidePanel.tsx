@@ -1,4 +1,6 @@
-import {useCallback, useSyncExternalStore, type JSX} from 'react';
+import {create} from 'zustand';
+import type {ThumbnailGridMeasure} from '@core/slides';
+import {useSyncExternalStore, type JSX} from 'react';
 import {useShallow} from 'zustand/react/shallow';
 import {defaultThumbnailColumns} from '@renderer/ui/panels/sizeClass';
 import {
@@ -27,6 +29,17 @@ import {useShow} from '@renderer/session/show/showStore';
 import {type SizeClass} from '@core/schema/app/appConfig';
 
 const PROBLEM_ICON_SIZE = 14;
+const useGrid = create<{readonly measure?: ThumbnailGridMeasure}>(() => ({}));
+
+function reportGridMeasure(measure: ThumbnailGridMeasure): void {
+  useGrid.setState({measure});
+}
+
+/** The size control for the active Show slide grid. */
+export function SlidePanelSizeControl(): JSX.Element {
+  const grid = useGrid(view => view.measure);
+  return <SlideSizeControl grid={grid} />;
+}
 
 /** The 슬라이드 grid at the chosen thumbnail size. */
 export function SlidePanelBody({
@@ -38,12 +51,7 @@ export function SlidePanelBody({
     ((itemId: string, position?: number) => void) | undefined;
 }): JSX.Element {
   const settings = useSettingsDocument('preferences', '환경설정', undefined);
-  const scalePercent = showGridScale.use(sizeClass);
-  const fitColumns = showGridScale.useFit(sizeClass);
-  const onFitPercent = useCallback(
-    (percent: number) => showGridScale.measure(sizeClass, percent),
-    [sizeClass],
-  );
+  const scalePercent = showGridScale.use();
   const shownItemId = useShownItemId();
   const isServiceItem = useShow(
     view =>
@@ -57,8 +65,7 @@ export function SlidePanelBody({
     <Grid
       columns={defaultThumbnailColumns[sizeClass]}
       scalePercent={scalePercent}
-      fitColumns={fitColumns}
-      onFitPercent={onFitPercent}
+      onMeasure={reportGridMeasure}
       onOpenPrep={onOpenPrep}
       doubleClickPrep={settings?.value.show?.doubleClickPrep === true}
     />
@@ -123,11 +130,7 @@ export function SlidePanelMeta(): JSX.Element | null {
 }
 
 /** The footer under the slide grid, with the 현 위치로 button. */
-export function SlidePanelFooter({
-  sizeClass,
-}: {
-  readonly sizeClass: SizeClass;
-}): JSX.Element {
+export function SlidePanelFooter(): JSX.Element {
   const live = useSyncExternalStore(liveReturn.subscribe, liveReturn.getButton);
   return (
     <GridFooter
@@ -142,7 +145,7 @@ export function SlidePanelFooter({
           </Button>
         )
       }
-      zoom={<SlideSizeControl sizeClass={sizeClass} />}
+      zoom={<SlidePanelSizeControl />}
     />
   );
 }

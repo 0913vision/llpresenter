@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -28,9 +27,7 @@ import type {SlideDeck} from '../slideDeck';
 import {shownColumns, useSlideColumns} from './slideColumns';
 import {SlideRow} from './SlideRow';
 import {useSlideSurfaceMode} from './SlideSurfaceView';
-import type {SizeClass} from '@core/schema/app/appConfig';
 import {editorScale} from '@renderer/platform/thumbnailScale';
-import {fittedThumbnailPercent} from '@renderer/ui/choices/thumbnailSize';
 import {useRevealInsertedSlide} from './useRevealInsertedSlide';
 import {useSlideTextShortcuts} from '../texts/useSlideTextShortcuts';
 import {GRID_GAP, useSlideRowWindow} from './useSlideRowWindow';
@@ -87,7 +84,7 @@ export function SlideRows({
   decoration,
   onOpen,
   hidden,
-  sizeClass,
+  onGridWidth,
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
@@ -95,11 +92,10 @@ export function SlideRows({
   readonly decoration?: ((revision: string) => ReactNode) | undefined;
   readonly onOpen?: ((id: SlideId) => void) | undefined;
   readonly hidden: boolean;
-  readonly sizeClass: SizeClass;
+  readonly onGridWidth: (width: number) => void;
 }): JSX.Element {
   const mode = useSlideSurfaceMode();
-  const scale = editorScale.use(sizeClass);
-  const fitColumns = editorScale.useFit(sizeClass);
+  const scale = editorScale.use();
   const grid = mode === 'grid';
   const selection = useDeckSelection(deck);
   const reveal = useReveal();
@@ -138,7 +134,7 @@ export function SlideRows({
       ? tiles.findIndex(tile => tile.slide.id === focus.id)
       : -1;
   }, [selection, tiles]);
-  const {total, offsets, columns, cellWidth, fitted, indices, setScrollTop} =
+  const {total, offsets, columns, cellWidth, indices, setScrollTop} =
     useSlideRowWindow({
       viewport,
       content,
@@ -147,13 +143,8 @@ export function SlideRows({
       focused: focusedIndex,
       mode,
       scale,
-      fitColumns,
+      onGridWidth,
     });
-  useLayoutEffect(() => {
-    if (fitted !== undefined && !hidden) {
-      editorScale.measure(sizeClass, fittedThumbnailPercent(fitted));
-    }
-  }, [fitted, hidden, sizeClass]);
   useRevealInsertedSlide({
     viewport,
     ids,

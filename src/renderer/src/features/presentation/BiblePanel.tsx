@@ -10,8 +10,7 @@ import {
   PanelTools,
 } from '@renderer/ui/panels/Panel';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
-import {SlidePanelBody} from './grid/SlidePanel';
-import {SlideSizeControl} from '@renderer/platform/SlideSizeControl';
+import {SlidePanelBody, SlidePanelSizeControl} from './grid/SlidePanel';
 import {BibleAdjacentButtons} from '../bible/adjacent/BibleAdjacentButtons';
 import {BibleDisplayControls} from './BibleDisplayControls';
 import styles from './BiblePanel.module.css';
@@ -49,7 +48,7 @@ export function BiblePanel({
         <SlidePanelBody sizeClass={sizeClass} />
       </PanelBody>
       <div className={styles.footer}>
-        <GridFooter zoom={<SlideSizeControl sizeClass={sizeClass} />}>
+        <GridFooter zoom={<SlidePanelSizeControl />}>
           <BibleAdjacentButtons key={source.id} source={source} />
         </GridFooter>
       </div>

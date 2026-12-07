@@ -51,7 +51,6 @@ export interface NumberFieldProps extends Omit<
   readonly rounding?: 'step' | 'none';
   /** `commit` buffers typing until Enter or blur; Escape cancels it. */
   readonly updateOn?: 'change' | 'commit' | undefined;
-  readonly reportUnchangedCommit?: boolean | undefined;
   /** Where focus goes after Escape in a commit-mode field. */
   readonly onEscape?: (() => void) | undefined;
   /** A unit drawn outside the field, such as 개 or 줄. */
@@ -85,7 +84,6 @@ export function NumberField({
   step = 1,
   largeStep = roundNumberToStep(step * DEFAULT_LARGE_STEP_MULTIPLIER, step),
   updateOn = 'change',
-  reportUnchangedCommit = false,
   formatValue,
   rounding = 'step',
   unit,
@@ -137,9 +135,7 @@ export function NumberField({
     if (draft === null) return;
     const typed = parseNumberText(draft, suffix);
     if (typed !== undefined) {
-      const next = clamp(snap(typed), range);
-      if (reportUnchangedCommit) onChange(next);
-      else report(next);
+      report(clamp(snap(typed), range));
     }
     setDraft(null);
   };

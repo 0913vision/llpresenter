@@ -1,3 +1,4 @@
+import {thumbnailColumns} from '@core/slides';
 import {
   isHiddenWorkspace,
   onWorkspaceVisible,
@@ -59,7 +60,6 @@ export function useSlideWindow(
   {
     count,
     columns,
-    fitColumns,
     tileWidth,
     width,
     gap,
@@ -69,7 +69,6 @@ export function useSlideWindow(
   }: {
     readonly count: number;
     readonly columns: number;
-    readonly fitColumns?: number | null | undefined;
     readonly tileWidth: number;
     readonly width: number;
     readonly gap: number;
@@ -208,10 +207,7 @@ export function useSlideWindow(
     remeasure.current();
   }, [keeper, itemId, count, startAtTop]);
   const tracks =
-    fitColumns ??
-    (width > 0
-      ? Math.max(1, Math.floor((width + gap) / (tileWidth + gap)))
-      : columns);
+    width > 0 ? thumbnailColumns({width, gap}, tileWidth) : columns;
   const stride = (tileWidth * 9) / 16 + measure.band + measure.rowGap;
   const rows = Math.ceil(count / tracks);
   const {start, end} = gridRange(
@@ -336,6 +332,7 @@ export function useSlideWindow(
     start,
     end,
     windowSize,
+    tracks,
     offset: first * stride,
     height: Math.max(0, rows * stride - measure.rowGap) + measure.inset * 2,
   };

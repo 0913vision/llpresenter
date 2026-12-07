@@ -36,6 +36,26 @@ function parse(json: unknown) {
 }
 
 describe('parseAppConfig', () => {
+  it('loads the saved layout of 0.262.0 with retired fit fields', () => {
+    const config = fullConfig();
+    const layout = {
+      ...config.layout,
+      normal: {
+        ...config.layout.normal,
+        thumbnailScalePercent: 108,
+        detailsSlideScalePercent: 70,
+        editorSlideScalePercent: 123,
+        editorSlideView: 'grid',
+        thumbnailFitColumns: 4,
+        detailsSlideFitColumns: null,
+        editorSlideFitColumns: 5,
+      },
+    };
+    expect(expectSuccess(parse({...config, layout})).data.layout).toEqual(
+      layout,
+    );
+  });
+
   it('retains slide notes window bounds on a monitor left of the primary', () => {
     const notesWindow = {
       x: -650,

@@ -47,7 +47,6 @@ import {
 import {SERVICE_ORDER, serviceOrderParts} from './serviceOrderPanel';
 import {useShow} from '@renderer/session/show/showStore';
 import {usePrepLibraryChoice} from '@renderer/session/prepLibraryChoice';
-import type {SizeClass} from '@core/schema/app/appConfig';
 import {readLibrarySong} from '@renderer/features/songs/library/readLibrarySong';
 import {
   PrepNotesLayout,
@@ -188,7 +187,6 @@ function useReturnFocus(
 /** What the panels of 준비 and 라이브러리 work with. */
 interface PanelsInput {
   readonly prep: PrepBinding | undefined;
-  readonly sizeClass: SizeClass;
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onOpenPrep: ((itemId: string) => void) | undefined;
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
@@ -214,7 +212,6 @@ export function usePrepPanels({
   prep,
   target,
   selectedItem: retainedItem,
-  sizeClass,
   notesPane,
   onProblem,
   onOpenPrep,
@@ -290,7 +287,6 @@ export function usePrepPanels({
             <DetailsPanel
               target={details}
               api={prep.api}
-              sizeClass={sizeClass}
               onOpenItem={editItemInPrep}
               onOpenSong={prep.openSong}
               report={report}

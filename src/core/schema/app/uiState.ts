@@ -1,5 +1,4 @@
 import * as v from 'valibot';
-import {thumbnailFitSchema} from './thumbnailFit';
 import type {Result} from '@core/common/result';
 import {
   MACRO_VIEWS,
@@ -49,12 +48,9 @@ const layoutChangeSchema = v.pipe(
     right: integerIn(COLUMN_LIMITS.right),
     prepRight: integerIn(COLUMN_LIMITS.prepRight),
     thumbnailScalePercent: integerIn(COLUMN_LIMITS.thumbnailScalePercent),
-    thumbnailFitColumns: thumbnailFitSchema,
     detailsSlideScalePercent: integerIn(COLUMN_LIMITS.thumbnailScalePercent),
-    detailsSlideFitColumns: thumbnailFitSchema,
     editorSlideView: v.exactOptional(v.picklist(['list', 'grid'])),
     editorSlideScalePercent: integerIn(COLUMN_LIMITS.thumbnailScalePercent),
-    editorSlideFitColumns: thumbnailFitSchema,
   }),
   v.check(
     ({left, right}) => (left === undefined) === (right === undefined),

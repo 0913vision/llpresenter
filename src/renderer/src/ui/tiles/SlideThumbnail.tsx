@@ -42,6 +42,8 @@ export interface ThumbnailGridBaseProps extends TileListPosition {
   readonly columns: number;
   /** Fixed CSS-pixel tile width from thumbnailWidth; omitting it fills columns. */
   readonly tileWidth?: number | undefined;
+  /** Uses the track count already calculated by a windowed grid. */
+  readonly measuredTracks?: boolean | undefined;
   /**
    * The index of the selected thumbnail, which takes the Tab stop. While it is
    * `undefined`, the first thumbnail takes it.
@@ -76,6 +78,7 @@ export type ThumbnailGridProps =
 interface GridStyle extends CSSProperties {
   readonly '--thumb-columns': number;
   readonly '--thumb-width'?: string | undefined;
+  readonly '--thumb-tracks'?: number | undefined;
 }
 
 /**
@@ -95,6 +98,7 @@ export function ThumbnailGrid(props: ThumbnailGridProps): JSX.Element {
       : undefined;
   const style: GridStyle = {
     '--thumb-columns': columns,
+    '--thumb-tracks': props.measuredTracks ? columns : undefined,
     '--thumb-width': fixedWidth === undefined ? undefined : `${fixedWidth}px`,
   };
   return (
@@ -107,7 +111,9 @@ export function ThumbnailGrid(props: ThumbnailGridProps): JSX.Element {
       moves={
         workspace === 'show' && props.gridFocus ? {} : workspaceMoves[workspace]
       }
-      columns={fixedWidth === undefined ? columns : 'auto'}
+      columns={
+        fixedWidth === undefined || props.measuredTracks ? columns : 'auto'
+      }
       spaceKey={workspaceSpaceKey[workspace]}
       takesClickFocus
       preventSelectionScroll={props.preventSelectionScroll}

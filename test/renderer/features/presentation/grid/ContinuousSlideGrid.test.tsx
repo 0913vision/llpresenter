@@ -446,23 +446,23 @@ it('drops the picked row when the operator wheels the grid on the way to it', ()
   expect(pickedSlideItem()).toBeNull();
 });
 
-it('keeps the fitted track count when the content box changes width', () => {
-  const onFitPercent = vi.fn();
+it('changes the track count while keeping the tile width after resizing', () => {
+  const onMeasure = vi.fn();
   render(
     <ContinuousSlideGrid
       columns={4}
       scalePercent={100}
-      fitColumns={6}
-      onFitPercent={onFitPercent}
+      onMeasure={onMeasure}
     />,
   );
   const grid = () => screen.getAllByRole('listbox', {name: '슬라이드'})[0];
   act(() => Observer.all.forEach(observer => observer.report(563.5)));
-  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('6');
-  const narrowWidth = grid()?.style.getPropertyValue('--thumb-width');
-  const narrowPercent = onFitPercent.mock.lastCall;
+  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('2');
+  expect(grid()?.style.getPropertyValue('--thumb-width')).toBe('240px');
   act(() => Observer.all.forEach(observer => observer.report(954.5)));
-  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('6');
-  expect(grid()?.style.getPropertyValue('--thumb-width')).not.toBe(narrowWidth);
-  expect(onFitPercent.mock.lastCall).not.toEqual(narrowPercent);
+  expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('3');
+  expect(grid()?.style.getPropertyValue('--thumb-width')).toBe('240px');
+  expect(onMeasure).toHaveBeenLastCalledWith(
+    expect.objectContaining({width: 954.5}),
+  );
 });

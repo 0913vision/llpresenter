@@ -10,36 +10,33 @@ afterEach(() => {
   showGridScale.seed({});
 });
 
-it('checks the chosen fit and returns to fixed size when the operator types its percentage', async () => {
+it('commits four columns as a percentage and keeps it after a width change', async () => {
   const user = userEvent.setup();
   const setLayout = vi.fn();
   window.llp = mockLlpApi({ui: {setLayout}});
-  showGridScale.seed({});
-  showGridScale.measure('normal', 84);
-  render(<SlideSizeControl sizeClass="normal" />);
+  const {rerender} = render(<SlideSizeControl grid={{width: 1020, gap: 12}} />);
 
   const button = screen.getByRole('button', {name: '맞춤'});
   await user.click(button);
   const menu = screen.getByRole('menu', {name: '맞춤'});
-  expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4);
-  await user.click(within(menu).getByRole('menuitemradio', {name: '가로 5칸'}));
-  expect(setLayout).toHaveBeenLastCalledWith({
+  expect(within(menu).getAllByRole('menuitem')).toHaveLength(4);
+  await user.click(within(menu).getByRole('menuitem', {name: '가로 4칸'}));
+  expect(setLayout).toHaveBeenCalledExactlyOnceWith({
     sizeClass: 'normal',
-    thumbnailFitColumns: 5,
+    thumbnailScalePercent: 102,
   });
-  await user.click(button);
-  expect(
-    screen.getByRole('menuitemradio', {name: '가로 5칸', checked: true}),
-  ).toBeTruthy();
-  await user.keyboard('{Escape}');
   const field = screen.getByRole('spinbutton', {name: '슬라이드 크기 백분율'});
-  expect(field).toHaveProperty('value', '84%');
-  await user.clear(field);
-  await user.type(field, '84{Enter}');
-  expect(setLayout).toHaveBeenLastCalledWith({
-    sizeClass: 'normal',
-    thumbnailFitColumns: null,
-    thumbnailScalePercent: 84,
-  });
-  expect(button.getAttribute('aria-pressed')).toBe('false');
+  const slider = screen.getByRole('slider', {name: '슬라이드 크기'});
+  expect(field).toHaveProperty('value', '102%');
+  expect(slider).toHaveProperty('value', '102');
+
+  rerender(<SlideSizeControl grid={{width: 600, gap: 12}} />);
+  expect(field).toHaveProperty('value', '102%');
+  expect(slider).toHaveProperty('value', '102');
+  expect(setLayout).toHaveBeenCalledTimes(1);
+  await user.click(button);
+  const unavailable = screen.getByRole('menuitem', {name: '가로 5칸'});
+  expect(unavailable.getAttribute('aria-disabled')).toBe('true');
+  await user.click(unavailable);
+  expect(setLayout).toHaveBeenCalledTimes(1);
 });

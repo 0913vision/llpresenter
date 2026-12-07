@@ -1,22 +1,22 @@
 import {useState, type JSX} from 'react';
-import {
-  THUMBNAIL_FIT_COLUMNS,
-  type ThumbnailFitColumns,
-} from '@core/schema/app/thumbnailFit';
+import {fitThumbnailPercent, type ThumbnailGridMeasure} from '@core/slides';
 import {Button} from '../buttons/Button';
 import {Menu} from '../menus/Menu';
 import {menuButtonProps} from '../menus/menuButton';
+import {menuAvailability} from '../menus/menuModel';
 import type {ListWorkspace} from '../lists/workspace';
 
-/** Chooses how many slide thumbnails fit across the grid. */
+const FIT_COLUMNS = [3, 4, 5, 6] as const;
+
+/** Sets the size once for the chosen number of columns. */
 export function ThumbnailFitMenu({
-  columns,
+  grid,
   onSelect,
   disabled,
   workspace,
 }: {
-  readonly columns: ThumbnailFitColumns | null;
-  readonly onSelect: (columns: ThumbnailFitColumns) => void;
+  readonly grid: ThumbnailGridMeasure | undefined;
+  readonly onSelect: (percent: number) => void;
   readonly disabled: boolean;
   readonly workspace: ListWorkspace;
 }): JSX.Element {
@@ -28,7 +28,6 @@ export function ThumbnailFitMenu({
         ref={setTrigger}
         variant="ghost"
         disabled={disabled}
-        aria-pressed={columns !== null}
         onMouseDown={event => {
           if (workspace === 'show') event.preventDefault();
         }}
@@ -44,14 +43,25 @@ export function ThumbnailFitMenu({
         <Menu
           label="맞춤"
           anchor={{kind: 'element', element: trigger}}
-          entries={THUMBNAIL_FIT_COLUMNS.map(value => ({
-            kind: 'item',
-            id: String(value),
-            label: `가로 ${value}칸`,
-            check: 'radio',
-            checked: columns === value,
-            onSelect: () => onSelect(value),
-          }))}
+          entries={FIT_COLUMNS.map(columns => {
+            const percent =
+              grid === undefined
+                ? undefined
+                : fitThumbnailPercent(grid, columns);
+            return {
+              kind: 'item',
+              id: String(columns),
+              label: `가로 ${columns}칸`,
+              ...menuAvailability(
+                percent === undefined
+                  ? '현재 너비에서는 이 칸 수에 맞출 수 없습니다.'
+                  : undefined,
+              ),
+              onSelect: () => {
+                if (percent !== undefined) onSelect(percent);
+              },
+            };
+          })}
           onClose={() => setOpen(false)}
         />
       ) : null}

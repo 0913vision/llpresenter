@@ -28,9 +28,9 @@ it('draws only the initial window of a long item and selects without output', as
 });
 
 it.each([
-  [50, 4],
+  [50, 3],
   [75, 2],
-  [100, 2],
+  [100, 1],
   [125, 1],
   [150, 1],
   [175, 1],
@@ -52,8 +52,8 @@ it.each([50, 100, 200])(
 );
 
 it.each([
-  [50, 4],
-  [100, 2],
+  [50, 3],
+  [100, 1],
   [200, 1],
 ])(
   'keeps windowing and vertical keyboard movement aligned at %i%%',
@@ -98,26 +98,3 @@ it.each([
     }
   },
 );
-
-it('uses the fitted tracks for vertical keyboard navigation', async () => {
-  const select = vi.fn();
-  render(
-    <DetailsSlides
-      count={12}
-      fitColumns={6}
-      selected={0}
-      onSelect={select}
-      onEdit={vi.fn()}
-      labelAt={() => undefined}
-      colorAt={() => 'none'}
-      picture={index => <span>{index}</span>}
-    />,
-  );
-  const grid = screen.getByRole('listbox', {name: '슬라이드'});
-  expect(grid.style.getPropertyValue('--thumb-columns')).toBe('6');
-  const tile = within(grid).getAllByRole('option')[0];
-  if (tile === undefined) throw new Error('Missing slide');
-  await userEvent.click(tile);
-  await userEvent.keyboard('{ArrowDown}');
-  expect(select).toHaveBeenLastCalledWith(6);
-});

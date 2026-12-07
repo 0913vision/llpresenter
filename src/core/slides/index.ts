@@ -1,5 +1,12 @@
 export {adjacentSlide} from './adjacentSlide';
-export {fitThumbnailWidth} from './fitThumbnailWidth';
+export {
+  DEFAULT_THUMBNAIL_WIDTH,
+  fitThumbnailPercent,
+  MAX_THUMBNAIL_SCALE_PERCENT,
+  MIN_THUMBNAIL_SCALE_PERCENT,
+  thumbnailColumns,
+  type ThumbnailGridMeasure,
+} from './thumbnailGrid';
 export {
   BOLD_BOX_WEIGHT,
   boxOverrideOf,

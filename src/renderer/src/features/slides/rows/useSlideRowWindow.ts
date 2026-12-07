@@ -3,8 +3,7 @@ import {
   isLayoutResizeActive,
   onLayoutResizeEnd,
 } from '@renderer/ui/panels/layoutResize';
-import {fitThumbnailWidth} from '@core/slides';
-import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
+import {thumbnailColumns} from '@core/slides';
 import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
 
 /** Whether the slides are drawn as rows or as a grid of tiles. */
@@ -38,7 +37,7 @@ export function useSlideRowWindow({
   focused,
   mode,
   scale,
-  fitColumns,
+  onGridWidth,
 }: {
   readonly viewport: RefObject<HTMLDivElement | null>;
   readonly content: RefObject<HTMLDivElement | null>;
@@ -49,7 +48,7 @@ export function useSlideRowWindow({
   readonly focused: number;
   readonly mode: SlideSurfaceMode;
   readonly scale: number;
-  readonly fitColumns: ThumbnailFitColumns | null;
+  readonly onGridWidth: (width: number) => void;
 }) {
   const [size, setSize] = useState(lastSize);
   const [scrollTop, setScrollTop] = useState(0);
@@ -58,15 +57,13 @@ export function useSlideRowWindow({
     if (node === null) return undefined;
     const read = (): void => {
       if (node.clientWidth === 0) return;
-      lastSize = {
-        width: node.clientWidth,
+      const contentWidth = content.current?.getBoundingClientRect().width ?? 0;
+      const next = {
+        width: contentWidth > 0 ? contentWidth : node.clientWidth,
         height: node.clientHeight,
       };
-      const contentWidth = content.current?.getBoundingClientRect().width ?? 0;
-      const next =
-        fitColumns !== null && contentWidth > 0
-          ? {...lastSize, width: contentWidth}
-          : lastSize;
+      lastSize = next;
+      onGridWidth(next.width);
       setSize(before =>
         before.width === next.width && before.height === next.height
           ? before
@@ -75,7 +72,7 @@ export function useSlideRowWindow({
     };
     read();
     const observer = new ResizeObserver(() => {
-      if (fitColumns !== null || !isLayoutResizeActive()) read();
+      if (!isLayoutResizeActive()) read();
     });
     const stop = onLayoutResizeEnd(read);
     observer.observe(node);
@@ -83,19 +80,11 @@ export function useSlideRowWindow({
       stop();
       observer.disconnect();
     };
-  }, [viewport, content, fitColumns]);
-  const fitted =
-    mode === 'grid' && fitColumns !== null
-      ? fitThumbnailWidth(size.width, GRID_GAP, fitColumns)
-      : undefined;
-  const cellWidth = fitted ?? thumbnailWidth(scale);
+  }, [viewport, content, onGridWidth]);
+  const cellWidth = thumbnailWidth(scale);
   const columns =
     mode === 'grid'
-      ? (fitColumns ??
-        Math.max(
-          1,
-          Math.floor((size.width + GRID_GAP) / (cellWidth + GRID_GAP)),
-        ))
+      ? thumbnailColumns({width: size.width, gap: GRID_GAP}, cellWidth)
       : 1;
   const offsets = useMemo(() => {
     const result = [0];
@@ -131,7 +120,6 @@ export function useSlideRowWindow({
     offsets,
     columns,
     cellWidth,
-    fitted,
     indices: [...indices].sort((a, b) => a - b),
     setScrollTop,
   };
