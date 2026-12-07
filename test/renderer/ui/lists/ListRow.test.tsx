@@ -23,15 +23,28 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 afterEach(resetTooltips);
 
 describe('ListRow', () => {
-  it('includes an optional title prefix in the accessible name', () => {
+  it('names a hymn marker and keeps ordinary song names', async () => {
     render(
       <ListBox label="Songs" selected={undefined} onSelect={vi.fn()}>
-        <ListRow value="hymn" title="Hymn" titlePrefix="91장" />
-        <ListRow value="song" title="Song" reserveTitlePrefix />
+        <ListRow
+          value="hymn"
+          title="Hymn"
+          wideIcon
+          iconMarker={{text: '91', label: '새찬송가 91장'}}
+        />
+        <ListRow value="song" title="Song" wideIcon icon="song" />
       </ListBox>,
     );
-    expect(screen.getByRole('option', {name: '91장 Hymn'})).toBeDefined();
+    expect(
+      screen.getByRole('option', {name: '새찬송가 91장 Hymn'}),
+    ).toBeDefined();
+    expect(screen.getByRole('img', {name: '새찬송가 91장'}).textContent).toBe(
+      '91',
+    );
     expect(screen.getByRole('option', {name: 'Song'})).toBeDefined();
+    const marker = screen.getByRole('img', {name: '새찬송가 91장'});
+    expect((await hoverForTooltip(marker))?.textContent).toBe('새찬송가 91장');
+    pointAway(marker);
   });
   it('marks a row with unsaved edits by a dot after its name', () => {
     render(

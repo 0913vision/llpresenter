@@ -12,6 +12,7 @@ import {
   useShowSelected,
 } from '@renderer/ui/lists/selection/useRowRange';
 import type {SongId} from '@core/schema/common/ids';
+import {hymnLabel} from '@core/hymns';
 import {
   SONG_DRAG_MIME,
   serializeSongDragPayload,
@@ -293,15 +294,15 @@ export function LibraryList({
                 icon="song"
                 className={classNames(
                   styles.songRow,
-                  import.meta.env.VITE_HYMN_DRAFT === '1' &&
-                    styles.hymnDraftRow,
                   canMove && styles.alignedRow,
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
-                reserveTitlePrefix={import.meta.env.VITE_HYMN_DRAFT === '1'}
-                titlePrefix={
-                  hymn === undefined ? undefined : `${hymn.number}장`
+                wideIcon={import.meta.env.VITE_HYMN_DRAFT === '1'}
+                iconMarker={
+                  hymn === undefined
+                    ? undefined
+                    : {text: String(hymn.number), label: hymnLabel(hymn)}
                 }
                 selected={batch.size === 0 ? undefined : batch.has(song.id)}
                 meta={

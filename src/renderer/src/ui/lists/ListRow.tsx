@@ -12,7 +12,12 @@ import {Icon} from '../Icon';
 import {hasModifier} from '../keys/modifierKeys';
 import {pressHandler, useButtonPress} from '../buttons/press';
 import {LiveBadge} from '../tiles/StatusMarks';
-import {titleTooltip, useTooltip, withTooltipProps} from '../popups/Tooltip';
+import {
+  Tooltip,
+  titleTooltip,
+  useTooltip,
+  withTooltipProps,
+} from '../popups/Tooltip';
 import {TextField} from '../fields/TextField';
 import {useRenameDraft} from '../fields/useRenameDraft';
 import {TruncatedText} from '../text/TruncatedText';
@@ -34,10 +39,11 @@ export interface ListRowProps {
   /** The value the list reports when this row is selected. */
   readonly value: string;
   readonly title: string;
-  /** A muted identifier immediately before the title. */
-  readonly titlePrefix?: string | undefined;
-  /** Reserve the same identifier column even when this row has no identifier. */
-  readonly reserveTitlePrefix?: boolean | undefined;
+  /** Replace the type icon with a short identifier and its full name. */
+  readonly iconMarker?:
+    {readonly text: string; readonly label: string} | undefined;
+  /** Give the type icon a wider, consistently aligned slot. */
+  readonly wideIcon?: boolean | undefined;
   /** Accessible name when the visible title alone cannot name the row. */
   readonly accessibleName?: string | undefined;
   readonly className?: string | undefined;
@@ -142,18 +148,18 @@ function RowEnd({children}: {readonly children: ReactNode}): JSX.Element {
 function RowContent({
   props,
   titleId,
-  prefixId,
+  markerId,
 }: {
   readonly props: ListRowProps;
   readonly titleId: string;
-  readonly prefixId: string;
+  readonly markerId: string;
 }): JSX.Element {
   const {
     lead,
     icon,
     title,
-    titlePrefix,
-    reserveTitlePrefix,
+    iconMarker,
+    wideIcon,
     meta,
     sub,
     live = false,
@@ -174,18 +180,6 @@ function RowContent({
     );
   const name = (
     <>
-      {!reserveTitlePrefix &&
-      (titlePrefix === undefined || rename !== undefined) ? null : (
-        <span
-          id={prefixId}
-          className={styles.titlePrefix}
-          aria-hidden={
-            titlePrefix === undefined || rename !== undefined ? true : undefined
-          }
-        >
-          {rename === undefined ? titlePrefix : undefined}
-        </span>
-      )}
       {sub === undefined ? (
         titleText
       ) : (
@@ -208,7 +202,26 @@ function RowContent({
   return (
     <>
       {lead === undefined ? null : <span className={styles.lead}>{lead}</span>}
-      {icon === undefined ? null : (
+      {wideIcon ? (
+        iconMarker === undefined ? (
+          <span className={styles.iconSlot}>
+            {icon === undefined ? null : (
+              <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
+            )}
+          </span>
+        ) : (
+          <Tooltip text={iconMarker.label}>
+            <span
+              id={markerId}
+              role="img"
+              aria-label={iconMarker.label}
+              className={styles.iconSlot}
+            >
+              <span className={styles.iconNumber}>{iconMarker.text}</span>
+            </span>
+          </Tooltip>
+        )
+      ) : icon === undefined ? null : (
         <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
       )}
       {cells === undefined ? (
@@ -246,7 +259,7 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
     () => props.selected ?? selection.get() === value,
   );
   const titleId = useId();
-  const prefixId = useId();
+  const markerId = useId();
   const {targetProps, tooltip} = useTooltip(titleTooltip(props.reason));
   const select = (): void => onSelect(value);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -263,8 +276,8 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       aria-selected={isSelected}
       aria-labelledby={
         props.accessibleName === undefined
-          ? props.titlePrefix !== undefined && props.rename === undefined
-            ? `${prefixId} ${titleId}`
+          ? props.wideIcon === true && props.iconMarker !== undefined
+            ? `${markerId} ${titleId}`
             : titleId
           : undefined
       }
@@ -281,7 +294,7 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       onClick={pressHandler(disabled, select)}
       onKeyDown={onKeyDown}
     >
-      <RowContent props={props} titleId={titleId} prefixId={prefixId} />
+      <RowContent props={props} titleId={titleId} markerId={markerId} />
       {tooltip}
     </div>
   );

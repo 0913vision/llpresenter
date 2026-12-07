@@ -1,6 +1,8 @@
 import type {JSX} from 'react';
 import type {RowProblem, ServiceRow} from '@core/presentation';
+import {hymnLabel} from '@core/hymns';
 import {isItemOfKind} from '@core/schema/services/service';
+import type {Hymn} from '@core/schema/songs/hymn';
 import {
   MISSING_MEDIA_TIP,
   MISSING_SONG_TIP,
@@ -23,6 +25,12 @@ const problemTips: Readonly<Record<RowProblem, string>> = {
   'unknown-kind': '아직 없는 기능',
   'newer-version': NEWER_FILE_REASON,
 };
+
+function hymnMarker(hymn: Hymn | undefined) {
+  return hymn === undefined
+    ? undefined
+    : {text: String(hymn.number), label: hymnLabel(hymn)};
+}
 
 /**
  * The warning of a row: the problem main found, or a background whose file
@@ -80,11 +88,11 @@ export function ItemRows({
   const tiles = useShow(view => view.tiles);
   const missing = useMedia(view => view.missing);
   const service = useOpenService(view => view.service);
-  const hymns = new Map<string, string>(
+  const hymns = new Map<string, Hymn>(
     (service?.order ?? []).flatMap(item => {
       if (!isItemOfKind(item, 'song')) return [];
       const hymn = item.slides.find(slide => slide.hymn !== undefined)?.hymn;
-      return hymn === undefined ? [] : [[item.id, `${hymn.number}장`] as const];
+      return hymn === undefined ? [] : [[item.id, hymn] as const];
     }),
   );
   const countOf = (row: ServiceRow): number => tiles[row.id]?.length ?? 0;
@@ -102,12 +110,10 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
-              reserveTitlePrefix={
-                import.meta.env.VITE_HYMN_DRAFT === '1' && row.kind === 'song'
-              }
-              titlePrefix={
+              wideIcon={import.meta.env.VITE_HYMN_DRAFT === '1'}
+              iconMarker={
                 import.meta.env.VITE_HYMN_DRAFT === '1'
-                  ? hymns.get(row.id)
+                  ? hymnMarker(hymns.get(row.id))
                   : undefined
               }
               accessibleName={
