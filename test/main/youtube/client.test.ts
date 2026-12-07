@@ -1,4 +1,5 @@
 import {expect, it, vi} from 'vitest';
+import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
 import {YoutubeClient} from '@main/youtube/client';
 
 function setup(...responses: Response[]) {
@@ -15,47 +16,69 @@ function setup(...responses: Response[]) {
   };
 }
 
-it('reads live content details and preserves other editable fields when updating DVR', async () => {
-  const editable = {
-    monitorStream: {enableMonitorStream: true, broadcastStreamDelayMs: 1500},
-    closedCaptionsType: 'closedCaptionsEmbedded',
-    latencyPreference: 'normal',
-    projection: '360',
-    enableEmbed: true,
-    enableAutoStart: false,
-    recordFromStart: true,
-    availabilityConfig: {globalConfig: {excludedRegionCodes: ['US']}},
-  };
-  const {client, fetch} = setup(
-    Response.json({
-      items: [
-        {
-          id: 'broadcast',
-          contentDetails: {
-            ...editable,
-            monitorStream: {...editable.monitorStream, embedHtml: '<iframe>'},
-            boundStreamId: 'stream',
-            enableDvr: true,
-          },
-        },
-      ],
-    }),
-    Response.json({id: 'broadcast'}),
-  );
-  await client.updateContentDetails('broadcast', {dvr: false});
-  expect(fetch.mock.calls[0]?.[0]).toHaveProperty(
-    'search',
-    '?part=snippet%2Cstatus%2CcontentDetails&id=broadcast',
-  );
-  const [url, request] = fetch.mock.calls[1] ?? [];
-  expect(url).toHaveProperty('search', '?part=contentDetails');
-  expect(request?.method).toBe('PUT');
-  if (typeof request?.body !== 'string') throw new Error('Expected JSON body');
-  expect(JSON.parse(request.body)).toEqual({
-    id: 'broadcast',
-    contentDetails: {...editable, enableDvr: false},
+it('leaves recording to YouTube when creating a broadcast', async () => {
+  const {client, fetch} = setup(Response.json({id: 'broadcast'}));
+  await client.create({
+    ...DEFAULT_BROADCAST_DETAILS,
+    title: 'Title',
+    description: '',
+    privacy: 'private',
+    scheduleTime: '2026-11-29T01:00:00Z',
   });
+  const request = fetch.mock.calls[0]?.[1];
+  expect(request?.method).toBe('POST');
+  if (typeof request?.body !== 'string') throw new Error('Expected JSON body');
+  expect(JSON.parse(request.body)).not.toHaveProperty(
+    'contentDetails.recordFromStart',
+  );
 });
+
+it.each([true, false, undefined])(
+  'preserves editable content details including a recording value of %s when updating DVR',
+  async recordFromStart => {
+    const editable = {
+      monitorStream: {enableMonitorStream: true, broadcastStreamDelayMs: 1500},
+      closedCaptionsType: 'closedCaptionsEmbedded',
+      latencyPreference: 'normal',
+      projection: '360',
+      enableEmbed: true,
+      enableAutoStart: false,
+      ...(recordFromStart === undefined ? {} : {recordFromStart}),
+      availabilityConfig: {globalConfig: {excludedRegionCodes: ['US']}},
+    };
+    const {client, fetch} = setup(
+      Response.json({
+        items: [
+          {
+            id: 'broadcast',
+            contentDetails: {
+              ...editable,
+              monitorStream: {...editable.monitorStream, embedHtml: '<iframe>'},
+              boundStreamId: 'stream',
+              enableDvr: true,
+            },
+          },
+        ],
+      }),
+      Response.json({id: 'broadcast'}),
+    );
+    await client.updateContentDetails('broadcast', {dvr: false});
+    expect(fetch.mock.calls[0]?.[0]).toHaveProperty(
+      'search',
+      '?part=snippet%2Cstatus%2CcontentDetails&id=broadcast',
+    );
+    const [url, request] = fetch.mock.calls[1] ?? [];
+    expect(url).toHaveProperty('search', '?part=contentDetails');
+    expect(request?.method).toBe('PUT');
+    if (typeof request?.body !== 'string') {
+      throw new Error('Expected JSON body');
+    }
+    expect(JSON.parse(request.body)).toEqual({
+      id: 'broadcast',
+      contentDetails: {...editable, enableDvr: false},
+    });
+  },
+);
 
 it('refuses a content update without a monitor setting or with incompatible captions', async () => {
   for (const contentDetails of [

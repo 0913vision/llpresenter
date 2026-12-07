@@ -26,6 +26,11 @@ it('reads broadcast defaults and persists edits while rejecting an invalid file'
     const file = join(folder, 'preferences.json');
     const store = youtubePreferencesFile(file);
     expect(await store.read()).toEqual(DEFAULT_BROADCAST_DETAILS);
+    await writeFile(
+      file,
+      JSON.stringify({...PREFERENCES, recordFromStart: false}),
+    );
+    expect(await store.read()).toEqual(PREFERENCES);
     await store.write(PREFERENCES);
     expect(await store.read()).toEqual(PREFERENCES);
     await expect(

@@ -34,7 +34,6 @@ const SWITCHES = [
   ['autoStart', '자동 시작 사용'],
   ['autoStop', '자동 중단 사용'],
   ['dvr', 'DVR 사용'],
-  ['recordFromStart', '시작부터 녹화'],
   ['embed', '퍼가기 허용'],
 ] as const;
 const OPTION_KEYS = [
@@ -82,7 +81,6 @@ function BroadcastOptions({
   const [result, setResult] = useState<{error?: string}>();
   const saved: BroadcastDetails = {
     captions: 'closedCaptionsDisabled',
-    recordFromStart: true,
     embed: true,
     ...(state?.details ?? DEFAULT_BROADCAST_DETAILS),
   };

@@ -71,7 +71,6 @@ const detailChanges = v.pipe(
     autoStop: v.exactOptional(broadcastDetailFields.autoStop),
     dvr: v.exactOptional(broadcastDetailFields.dvr),
     captions: broadcastDetailFields.captions,
-    recordFromStart: broadcastDetailFields.recordFromStart,
     embed: broadcastDetailFields.embed,
   }),
   v.check(

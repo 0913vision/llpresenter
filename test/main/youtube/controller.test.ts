@@ -305,14 +305,6 @@ it('refuses a stale options target and an incompatible default without writes', 
     expect(incompatible.reason).toContain('자막');
     expect(preferences.write).not.toHaveBeenCalled();
     expect(content).not.toHaveBeenCalled();
-    expect(
-      await controller.command({
-        kind: 'saveBroadcastOptions',
-        broadcastId: null,
-        details: {recordFromStart: false},
-      }),
-    ).toMatchObject({ok: true, state: {details: {recordFromStart: false}}});
-    expect(content).not.toHaveBeenCalled();
   } finally {
     controller.dispose();
   }

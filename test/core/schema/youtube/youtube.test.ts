@@ -34,7 +34,7 @@ describe('broadcast settings', () => {
     const options = {
       kind: 'saveBroadcastOptions',
       broadcastId: 'broadcast',
-      details: {captions: 'closedCaptionsEmbedded', recordFromStart: false},
+      details: {captions: 'closedCaptionsEmbedded'},
     };
     expect(parseYoutubeCommand(options)).toEqual({ok: true, value: options});
     expect(
@@ -47,9 +47,6 @@ describe('broadcast settings', () => {
     expect(
       parseYoutubeCommand({...options, details: {captions: 'unknown'}}).ok,
     ).toBe(false);
-    expect(
-      parseYoutubeCommand({...options, details: {recordFromStart: 'false'}}).ok,
-    ).toBe(false);
     expect(parseYoutubeCommand({...options, details: {}}).ok).toBe(false);
     expect(
       parseYoutubeCommand({kind: options.kind, broadcastId: null}).ok,
@@ -61,6 +58,30 @@ describe('broadcast settings', () => {
     expect(
       parseYoutubeCommand({kind: 'deleteBroadcast', broadcastId: ''}).ok,
     ).toBe(false);
+  });
+  it.each([
+    {kind: 'saveDetails'},
+    {kind: 'saveBroadcastOptions', broadcastId: 'broadcast'},
+  ])('ignores the retired recording option in $kind', command => {
+    expect(
+      parseYoutubeCommand({...command, details: {recordFromStart: false}}).ok,
+    ).toBe(false);
+    expect(
+      parseYoutubeCommand({
+        ...command,
+        details: {dvr: false, recordFromStart: false},
+      }),
+    ).toEqual({ok: true, value: {...command, details: {dvr: false}}});
+  });
+
+  it('ignores a retired recording setting on broadcast creation', () => {
+    const command = {kind: 'create', serviceId: 'service', settings: SETTINGS};
+    expect(
+      parseYoutubeCommand({
+        ...command,
+        settings: {...SETTINGS, recordFromStart: false},
+      }),
+    ).toEqual({ok: true, value: command});
   });
   it('accepts only key and server copy commands', () => {
     for (const field of ['key', 'server']) {

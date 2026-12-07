@@ -251,7 +251,6 @@ export class YoutubeClient {
           enableAutoStop: settings.autoStop,
           enableDvr: settings.dvr,
           closedCaptionsType: settings.captions,
-          recordFromStart: settings.recordFromStart,
           enableEmbed: settings.embed,
           ...(directStart ? {monitorStream: {enableMonitorStream: false}} : {}),
         },
@@ -332,7 +331,6 @@ export class YoutubeClient {
           enableAutoStart: changes.autoStart ?? details.enableAutoStart,
           enableAutoStop: changes.autoStop ?? details.enableAutoStop,
           enableDvr: changes.dvr ?? details.enableDvr,
-          recordFromStart: changes.recordFromStart ?? details.recordFromStart,
           enableEmbed: changes.embed ?? details.enableEmbed,
         },
       },
@@ -553,7 +551,6 @@ function koreanReason(reason: string | undefined): string {
     case 'closedCaptionsTypeModificationNotAllowed':
     case 'enableClosedCaptionsModificationNotAllowed':
     case 'enableAutoStartModificationNotAllowed':
-    case 'recordFromStartModificationNotAllowed':
       return '현재 방송 상태에서는 이 설정을 변경할 수 없습니다.';
     case 'invalidClosedCaptionsType':
     case 'invalidLatencyPreferenceOptions':

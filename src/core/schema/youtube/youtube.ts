@@ -52,7 +52,6 @@ export const broadcastDetailFields = {
   autoStop: v.boolean(),
   dvr: v.boolean(),
   captions: v.exactOptional(youtubeCaptionsSchema),
-  recordFromStart: v.exactOptional(v.boolean()),
   embed: v.exactOptional(v.boolean()),
 };
 export const broadcastDetailsSchema = v.object(broadcastDetailFields);
@@ -100,7 +99,6 @@ export const broadcastSettingsSchema = v.object({
   autoStop: v.boolean(),
   dvr: v.boolean(),
   captions: broadcastDetailFields.captions,
-  recordFromStart: broadcastDetailFields.recordFromStart,
   embed: broadcastDetailFields.embed,
   scheduleTime: v.pipe(v.string(), v.isoTimestamp()),
 });

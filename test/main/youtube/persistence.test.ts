@@ -26,6 +26,8 @@ describe('broadcast recovery file', () => {
       expect(await store.readBroadcast()).toBeNull();
       await store.writeBroadcast(saved);
       expect(await store.readBroadcast()).toEqual(saved);
+      await writeFile(file, JSON.stringify({...saved, recordFromStart: false}));
+      expect(await store.readBroadcast()).toEqual(saved);
       await writeFile(file, '{"broadcastId":""}');
       await expect(store.readBroadcast()).rejects.toThrow();
       await store.writeBroadcast(null);
