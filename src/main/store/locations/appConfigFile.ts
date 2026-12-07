@@ -27,6 +27,7 @@ export type UiFields = Pick<
   | 'macroView'
   | 'showToolTab'
   | 'slideColumns'
+  | 'canvasGrid'
   | 'mediaStrip'
   | 'mediaBrowser'
   | 'mediaImportFolder'
@@ -215,6 +216,7 @@ export class AppConfigFile implements UiStateFields {
       macroCollection,
       showToolTab,
       slideColumns,
+      canvasGrid,
       notesPaneCollapsed,
       mediaStrip,
       mediaBrowser,
@@ -231,6 +233,7 @@ export class AppConfigFile implements UiStateFields {
       ...(macroCollection === undefined ? {} : {macroCollection}),
       ...(showToolTab === undefined ? {} : {showToolTab}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
+      ...(canvasGrid === undefined ? {} : {canvasGrid}),
       ...(notesPaneCollapsed === undefined ? {} : {notesPaneCollapsed}),
       ...(mediaStrip === undefined ? {} : {mediaStrip}),
       ...(mediaBrowser === undefined ? {} : {mediaBrowser}),

@@ -5,6 +5,7 @@ import {startLiveSync} from '@renderer/session/live';
 import {startOpenServiceSync} from '@renderer/session/service/openService';
 import {startServiceSync} from '@renderer/session/show/show';
 import {seedSlideColumns} from '@renderer/features/slides/rows/slideColumns';
+import {seedCanvasGrid} from '@renderer/platform/canvasGrid';
 import {seedSlideSurfaceView} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {
   renameDraftLabel,
@@ -182,6 +183,7 @@ async function start(container: HTMLElement): Promise<void> {
   seedShowToolTab(uiState);
   detailsScale.seed(uiState);
   seedSlideSurfaceView(uiState);
+  seedCanvasGrid(uiState);
   seedSlideColumns(uiState);
   const columnWidthStore = createColumnWidthStore(window.llp, uiState);
   lifecycle.root = createRoot(container);

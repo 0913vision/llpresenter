@@ -22,6 +22,10 @@
 .picture [data-slide-edit-box] {
   cursor: text;
 }
+.guides {
+  position: absolute;
+  pointer-events: none;
+}
 
 .picture [data-slide-edit-box][hidden] {
   display: block;

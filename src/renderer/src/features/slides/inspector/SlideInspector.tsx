@@ -1,10 +1,17 @@
 import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
-import {boxOfTextElement, hidesNext, slideScreenOf} from '@core/slides';
-import {themeOfSlide} from '@core/theme';
+import {
+  boxOfTextElement,
+  elementFrameKey,
+  hidesNext,
+  slideScreenOf,
+} from '@core/slides';
+import {resolveThemeScreen, themeOfSlide} from '@core/theme';
 import {pictureScreen} from '@renderer/pictures/slideDrawing';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isHiddenBeforeItem} from '@renderer/session/show/show';
+import {CanvasAlignment} from '@renderer/ui/canvas/CanvasAlignment';
+import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
 import {Properties} from '@renderer/ui/panels/PropertyRow';
 import {focusedSlide, selectedSlides, useDeckSelection} from '../deckSelection';
@@ -61,24 +68,36 @@ export function SlideInspector({
   const only = chosen.length === 1 ? tile : undefined;
   const tab = useInspectorTab();
   const box = useSlideBoxSelection(state => state.box);
+  const arrangement = useSlideBoxSelection(state => state.arrangement);
+  const open =
+    arrangement?.deckId === deck.id && arrangement.slideId === only?.slide.id
+      ? arrangement
+      : null;
   const screens = useThemes(view => view.screens);
   const audience = screen.views.find(view => view.role === 'audience');
+  const display = pictureScreen(screens, {screenId: audience?.id});
   const element =
     box?.deckId === deck.id &&
     box.slideId === only?.slide.id &&
     theme !== undefined &&
     audience !== undefined
-      ? slideScreenOf(
-          theme,
-          pictureScreen(screens, {screenId: audience.id}),
-          only.slide.boxOverrides,
-        )?.elements.find(element => element.id === box.elementId)
+      ? slideScreenOf(theme, display, only.slide)?.elements.find(
+          element => element.id === box.elementId,
+        )
       : undefined;
   const boxElement = element?.kind === 'text' ? element : undefined;
   const boxName =
     theme === undefined || boxElement === undefined
       ? undefined
       : boxOfTextElement(theme, boxElement);
+  const source =
+    theme === undefined
+      ? undefined
+      : resolveThemeScreen(theme, display)?.source;
+  const frameKey =
+    theme === undefined || source === undefined || boxElement === undefined
+      ? undefined
+      : elementFrameKey(theme.id, source, boxElement.id);
   return (
     <SlideSidePanel label="슬라이드 속성" screen={screen}>
       {tile === undefined ? null : (
@@ -111,19 +130,35 @@ export function SlideInspector({
                 hidden={isHiddenBefore(deck, tiles, index)}
               />
             ) : tab === 'look' ? (
-              boxName !== undefined &&
-              boxElement !== undefined &&
-              only !== undefined ? (
-                <BoxLook
-                  key={boxElement.id}
-                  deck={deck}
-                  slide={only.slide}
-                  name={boxName}
-                  element={boxElement}
-                />
-              ) : (
-                <LookTab deck={deck} chosen={chosen} />
-              )
+              <>
+                {open === null ? null : (
+                  <CanvasAlignment
+                    count={open.count}
+                    readOnlyReason={
+                      deck.readOnly
+                        ? NEWER_FILE_REASON
+                        : open.limitReached
+                          ? '이 슬라이드에서 수정할 수 있는 개체 수에 도달했습니다'
+                          : undefined
+                    }
+                    onAlign={open.align}
+                  />
+                )}
+                {boxName !== undefined &&
+                boxElement !== undefined &&
+                only !== undefined ? (
+                  <BoxLook
+                    key={boxElement.id}
+                    deck={deck}
+                    slide={only.slide}
+                    name={boxName}
+                    element={boxElement}
+                    frameKey={frameKey}
+                  />
+                ) : (
+                  <LookTab deck={deck} chosen={chosen} />
+                )}
+              </>
             ) : (
               <TransitionTab deck={deck} chosen={chosen} />
             )}

@@ -1,16 +1,17 @@
 import {expect, it} from 'vitest';
 import {resizeHandles} from '@core/canvas/frameEdit';
-import {guideFrame} from '@core/canvas/smartGuides';
+import {gridCellSize, guideFrame} from '@core/canvas';
+import {CANVAS_GRID} from '@core/schema/app/canvasGrid';
 
 const start = {x: 100, y: 100, w: 100, h: 80, future: 7};
 const target = {x: 300, y: 400, w: 200, h: 100};
+const defaultGrid = {width: 1920, spacingPercent: CANVAS_GRID.spacingPercent};
 it('uses the document minimum for guided resize candidates', () => {
   const result = guideFrame({
     start,
     delta: {x: -92, y: -72},
     handle: 'se',
     keepRatio: false,
-    snapGrid: false,
     bypass: false,
     scale: 1,
     distance: 2,
@@ -26,7 +27,6 @@ function move(overrides: Partial<Parameters<typeof guideFrame>[0]> = {}) {
     delta: {x: 249, y: 309},
     handle: 'move',
     keepRatio: false,
-    snapGrid: false,
     bypass: false,
     scale: 1,
     distance: 6,
@@ -55,13 +55,29 @@ it.each([0.5, 1, 2])(
   },
 );
 it('uses a guide before the grid only on its matched axis', () => {
-  expect(move({snapGrid: true, delta: {x: 249, y: 13}})).toEqual({
-    frame: {...start, x: 350, y: 120},
+  expect(move({grid: defaultGrid, delta: {x: 249, y: 13}})).toEqual({
+    frame: {...start, x: 350, y: 192},
     guides: {x: 400},
   });
 });
+
+it('uses the canvas width to compute square grid cells on both axes', () => {
+  expect(gridCellSize(defaultGrid)).toBe(192);
+  expect(gridCellSize({width: 1920, spacingPercent: 5})).toBe(96);
+  expect(gridCellSize({width: 2000, spacingPercent: 15})).toBe(300);
+  const gesture = {targets: [], delta: {x: 31, y: 13}};
+  expect(
+    move({...gesture, grid: {width: 400, spacingPercent: 10}}).frame,
+  ).toMatchObject({x: 120, y: 120});
+  expect(
+    move({...gesture, grid: {width: 800, spacingPercent: 10}}).frame,
+  ).toMatchObject({x: 160, y: 80});
+  expect(
+    move({...gesture, grid: {width: 0, spacingPercent: 10}}).frame,
+  ).toMatchObject({x: 131, y: 113});
+});
 it('bypasses snapping without changing the saved gesture origin', () => {
-  expect(move({bypass: true, snapGrid: true})).toEqual({
+  expect(move({bypass: true, grid: defaultGrid})).toEqual({
     frame: {...start, x: 349, y: 409},
     guides: {},
   });
@@ -151,7 +167,7 @@ it('keeps ratio and opposite anchors, showing only actual alignments', () => {
   ).toMatchObject({frame: {x: 0, y: 50, w: 300, h: 150}, guides: {x: 0}});
 });
 it('does not acquire an illegal resize or jump on a zero-distance click', () => {
-  expect(move({delta: {x: 0, y: 0}, snapGrid: true})).toEqual({
+  expect(move({delta: {x: 0, y: 0}, grid: defaultGrid})).toEqual({
     frame: start,
     guides: {},
   });
@@ -180,7 +196,7 @@ it.each(['move', 'nw', 'se'] as const)(
         delta: {x: 0, y: 0},
         handle,
         keepRatio: true,
-        snapGrid: true,
+        grid: defaultGrid,
         bypass,
       });
       expect(result.frame).toBe(fractional);
@@ -201,7 +217,7 @@ it('combines the grid and a kept ratio on the axis of the moving corner', () => 
     delta: {x: 31, y: 1},
     handle: 'se',
     keepRatio: true,
-    snapGrid: true,
+    grid: {width: 400, spacingPercent: 5},
     bypass: false,
     scale: 0.5,
     distance: 6,

@@ -4,7 +4,7 @@ import {
   type ElementFrame,
   type ResizeHandle,
 } from './frameEdit';
-import {snapToGrid} from './gridSnap';
+import {snapToGrid, type GridSpacing} from './gridSnap';
 
 type Axis = 'x' | 'y';
 /**
@@ -24,7 +24,7 @@ interface GuideGesture {
   readonly delta: {x: number; y: number};
   readonly handle: ResizeHandle | 'move';
   readonly keepRatio: boolean;
-  readonly snapGrid: boolean;
+  readonly grid?: GridSpacing | undefined;
   readonly bypass: boolean;
   readonly scale: number;
   readonly distance: number;
@@ -77,7 +77,12 @@ function nearest(
   )) {
     for (const value of movingAnchors(frame, axis, gesture.handle)) {
       const offset = position - value;
-      if (Math.abs(offset) * gesture.scale > gesture.distance) continue;
+      if (
+        !Number.isFinite(offset) ||
+        Math.abs(offset) * gesture.scale > gesture.distance
+      ) {
+        continue;
+      }
       if (best !== undefined && Math.abs(offset) >= Math.abs(best.offset)) {
         continue;
       }
@@ -91,8 +96,8 @@ function nearest(
           ? keepAspect(candidate, gesture, axis)
           : candidate;
       if (
-        next.w >= (gesture.minimumSize ?? MIN_SIZE) &&
-        next.h >= (gesture.minimumSize ?? MIN_SIZE)
+        (next.w === frame.w || next.w >= (gesture.minimumSize ?? MIN_SIZE)) &&
+        (next.h === frame.h || next.h >= (gesture.minimumSize ?? MIN_SIZE))
       ) {
         best = {position, offset};
       }
@@ -206,14 +211,16 @@ export function guideFrame(gesture: GuideGesture): {
     minimumSize = MIN_SIZE,
   } = gesture;
   if (delta.x === 0 && delta.y === 0) return {frame: start, guides: {}};
-  const grid =
-    gesture.snapGrid && !bypass ? snapToGrid(start, delta, gesture) : {delta};
-  const fallback = editFrame(start, grid.delta, {
+  const snapped =
+    gesture.grid !== undefined && !bypass
+      ? snapToGrid(start, delta, {...gesture, grid: gesture.grid})
+      : {delta};
+  const fallback = editFrame(start, snapped.delta, {
     handle,
     keepRatio,
     precision: 'pointer',
     minimumSize,
-    ...('ratioAxis' in grid ? {ratioAxis: grid.ratioAxis} : {}),
+    ...('ratioAxis' in snapped ? {ratioAxis: snapped.ratioAxis} : {}),
   });
   if (guidesUnusable(gesture)) return {frame: fallback, guides: {}};
   const raw = editFrame(start, delta, {

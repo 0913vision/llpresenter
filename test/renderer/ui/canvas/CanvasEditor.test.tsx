@@ -8,6 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
+import {CANVAS_GRID} from '@core/schema/app/canvasGrid';
 import type {ElementFrame} from '@core/canvas/frameEdit';
 import {CanvasEditor} from '@renderer/ui/canvas/CanvasEditor';
 import {mockCanvasViewport} from '@fixtures/renderer/ui/canvasTesting';
@@ -102,7 +103,7 @@ function setup(
     const [value, setValue] = useState(current);
     const [selected, setSelected] = useState<string | null>(null);
     const [keepRatio, setKeepRatio] = useState(false);
-    const [snapGrid, setSnapGrid] = useState(false);
+    const [grid, setGrid] = useState(CANVAS_GRID);
     useLayoutEffect(() => {
       feed = setValue;
       return () => {
@@ -123,8 +124,8 @@ function setup(
         actions={mockActions}
         keepRatio={keepRatio}
         setKeepRatio={setKeepRatio}
-        snapGrid={snapGrid}
-        setSnapGrid={setSnapGrid}
+        grid={grid}
+        onGridChange={change => setGrid(current => ({...current, ...change}))}
         getElementLabel={element => element.name}
         renderContent={() => null}
       />
@@ -455,8 +456,13 @@ it('snaps scaled pointer moves while leaving numeric values and arrows precise',
     {fieldFrames: [{x: 133, y: 130, w: 400, h: 200}]},
   );
   const item = await screen.findByRole('button', {name: '요소'});
-  const grid = screen.getByRole('button', {name: '격자에 맞추기'});
-  expect(grid.getAttribute('aria-pressed')).toBe('false');
+  const grid = screen.getByRole('button', {name: '눈금'});
+  fireEvent.click(grid);
+  const snap = screen.getByRole('checkbox', {
+    name: '개체를 눈금에 맞춰 이동',
+  });
+  expect(snap.getAttribute('aria-checked')).toBe('false');
+  fireEvent.click(snap);
   fireEvent.click(grid);
   expect(edit).not.toHaveBeenCalled();
   const canvas = screen.getByLabelText('테스트 캔버스');
@@ -468,7 +474,7 @@ it('snaps scaled pointer moves while leaving numeric values and arrows precise',
   });
   fireEvent.pointerMove(canvas, {pointerId: 5, clientX: 13, clientY: 7});
   fireEvent.pointerUp(canvas, {pointerId: 5});
-  await waitFor(() => expect(frame()).toMatchObject({x: 120, y: 120}));
+  await waitFor(() => expect(frame()).toMatchObject({x: 192, y: 192}));
   fireEvent.keyDown(canvas, {key: 'ArrowRight', code: 'ArrowRight'});
   fireEvent.keyDown(canvas, {
     key: 'ArrowDown',
@@ -485,6 +491,10 @@ it('snaps scaled pointer moves while leaving numeric values and arrows precise',
   fireEvent.keyDown(x, {key: 'Enter'});
   await waitFor(() => expect(frame()).toMatchObject({x: 133, y: 130}));
   fireEvent.click(grid);
+  fireEvent.click(
+    screen.getByRole('checkbox', {name: '개체를 눈금에 맞춰 이동'}),
+  );
+  fireEvent.click(grid);
   fireEvent.pointerDown(item, {
     button: 0,
     pointerId: 6,
@@ -494,6 +504,56 @@ it('snaps scaled pointer moves while leaving numeric values and arrows precise',
   fireEvent.pointerMove(canvas, {pointerId: 6, clientX: 4, clientY: 6});
   fireEvent.pointerUp(canvas, {pointerId: 6});
   await waitFor(() => expect(frame()).toMatchObject({x: 141, y: 142}));
+});
+
+it('uses the typed grid percentage for square cells without turning on snapping', () => {
+  const {view, edit} = setup();
+  fireEvent.click(screen.getByRole('button', {name: '눈금'}));
+  const spacing = screen.getByRole('spinbutton', {name: '간격'});
+  expect(spacing).toHaveProperty('value', '10%');
+  fireEvent.click(screen.getByRole('checkbox', {name: '화면의 눈금 표시'}));
+  fireEvent.change(spacing, {target: {value: '17'}});
+  fireEvent.keyDown(spacing, {key: 'Enter'});
+  expect(spacing).toHaveProperty('value', '17%');
+  const visible =
+    view.container.querySelector<HTMLElement>('[data-canvas-grid]');
+  const [width, height] = visible?.style.backgroundSize.split(' ') ?? [];
+  expect(width).toBe('17%');
+  expect(Number.parseFloat(height ?? '')).toBeCloseTo((1920 * 17) / 1080);
+  expect(
+    screen
+      .getByRole('checkbox', {name: '개체를 눈금에 맞춰 이동'})
+      .getAttribute('aria-checked'),
+  ).toBe('false');
+  expect(edit).not.toHaveBeenCalled();
+});
+
+it('steps grid spacing by ten percentage points and disables each clamped end', () => {
+  setup();
+  fireEvent.click(screen.getByRole('button', {name: '눈금'}));
+  const spacing = screen.getByRole('spinbutton', {name: '간격'});
+  const minus = screen.getByRole('button', {name: '간격 줄이기'});
+  const plus = screen.getByRole('button', {name: '간격 늘리기'});
+  fireEvent.click(minus);
+  expect(spacing).toHaveProperty('value', '5%');
+  expect(minus.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(minus);
+  expect(spacing).toHaveProperty('value', '5%');
+  fireEvent.click(plus);
+  expect(spacing).toHaveProperty('value', '15%');
+  expect(minus.getAttribute('aria-disabled')).toBeNull();
+  fireEvent.change(spacing, {target: {value: '37%'}});
+  fireEvent.keyDown(spacing, {key: 'Enter'});
+  fireEvent.click(plus);
+  expect(spacing).toHaveProperty('value', '47%');
+  fireEvent.click(plus);
+  expect(spacing).toHaveProperty('value', '50%');
+  expect(plus.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(plus);
+  expect(spacing).toHaveProperty('value', '50%');
+  fireEvent.click(minus);
+  expect(spacing).toHaveProperty('value', '40%');
+  expect(plus.getAttribute('aria-disabled')).toBeNull();
 });
 
 it('cancels a draft on Escape and keeps read-only elements selectable', async () => {
@@ -524,10 +584,13 @@ it('cancels a draft on Escape and keeps read-only elements selectable', async ()
     code: 'Delete',
   });
   expect(readOnly.edit).not.toHaveBeenCalled();
-  const grid = screen.getByRole('button', {name: '격자에 맞추기'});
-  expect(grid.getAttribute('aria-disabled')).toBe('true');
+  const grid = screen.getByRole('button', {name: '눈금'});
   fireEvent.click(grid);
-  expect(grid.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(screen.getByRole('checkbox', {name: '화면의 눈금 표시'}));
+  expect(
+    readOnly.view.container.querySelector('[data-canvas-grid]'),
+  ).not.toBeNull();
+  expect(readOnly.edit).not.toHaveBeenCalled();
   expect(
     screen.getByRole('spinbutton', {name: 'W'}).hasAttribute('readonly'),
   ).toBe(true);

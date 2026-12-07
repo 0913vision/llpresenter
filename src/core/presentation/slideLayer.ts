@@ -83,6 +83,9 @@ export function slideLayerOf(
     ...(slide.boxOverrides === undefined
       ? {}
       : {boxOverrides: slide.boxOverrides}),
+    ...(slide.elementFrames === undefined
+      ? {}
+      : {elementFrames: slide.elementFrames}),
     ...(slide.continued === undefined ? {} : {continued: true}),
     ...(slide.background === undefined ? {} : {background: slide.background}),
     ...(slide.verse === undefined ? {} : {verse: slide.verse}),

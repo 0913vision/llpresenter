@@ -8,36 +8,40 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import {alignFrames, type Alignment} from '@core/canvas';
 import {flushSync} from 'react-dom';
 import type {SlideId} from '@core/schema/common/ids';
-import type {ThemeFile, ThemeFrame} from '@core/schema/screens/theme';
+import type {ThemeFile} from '@core/schema/screens/theme';
+import type {Slide} from '@core/schema/slides/slide';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
   adjacentSlide,
   boxOfTextElement,
-  boxOverrideOf,
-  canAddBoxOverride,
   canTypeInBox,
   ownText,
-  slideScreenOf,
+  changeSlides,
+  canAddElementFrames,
+  withElementFrames,
   takesManyRows,
-  withBoxOverride,
 } from '@core/slides';
-import {themeOfSlide} from '@core/theme';
-import {pictureScreen} from '@renderer/pictures/slideDrawing';
+import {resolveThemeScreen, themeOfSlide} from '@core/theme';
+import {tileDrawing} from '@renderer/pictures/slideDrawing';
+import {useThemePlacement} from '@renderer/pictures/useThemePlacement';
+import {useCanvasGrid} from '@renderer/platform/canvasGrid';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isComposing} from '@renderer/ui/fields/ime';
 import type {SlideDeck} from '../slideDeck';
 import {
   PreviewPicture,
   previewNextAtEnd,
+  previewNextText,
   usePreviewScreen,
   type PreviewView,
 } from '../SlidePreview';
 import {useOpenBoxes} from '../texts/useOwnText';
 import {replayFromFields} from '../texts/useSlideText';
 import {BoxHandles} from './BoxHandles';
-import {BOX_HANDLES, boxPlane, insideBox, moveBoxFrame} from './boxFrame';
+import {BOX_HANDLES, insideBox} from './boxFrame';
 import {PictureTextField} from './PictureTextField';
 import {
   caretAt,
@@ -45,9 +49,17 @@ import {
   pictureBoxNode,
   type PictureBox,
 } from './pictureBoxes';
-import {editSlideBox, useSlideBoxSelection} from './slideBoxSelection';
+import {useSlideBoxSelection} from './slideBoxSelection';
 import {useBoxGesture} from './useBoxGesture';
 import styles from './LargeSlide.module.css';
+import {SlideCanvasGuides} from './SlideCanvasGuides';
+import {
+  SLIDE_CANVAS_FRAME,
+  slideObjects,
+  withObjectFrame,
+  usesNamedFrame,
+  type SlideObjectMove,
+} from './slideObjects';
 
 interface LargeSlideProps {
   readonly deck: SlideDeck;
@@ -116,16 +128,30 @@ function EditablePicture({
   const nudgeRun = useRef({number: 0, lastAt: -Infinity});
   const screens = useThemes(state => state.screens);
   const {slide} = tile;
+  const grid = useCanvasGrid();
   const audience = view.role === 'audience';
+  const nextAtEnd = previewNextAtEnd(deck, index);
+  const next = audience ? null : previewNextText(tiles, index, nextAtEnd);
+  const picture = useMemo(
+    () =>
+      tileDrawing(
+        tile,
+        {themes: null, screens},
+        {theme, tiles, role: view.role, screenId: view.id, next},
+      ),
+    [tile, tiles, theme, screens, view.role, view.id, next],
+  );
+  const {drawing, screen: display} = picture;
+  const source = resolveThemeScreen(theme, display)?.source;
+  const placement = useThemePlacement(drawing);
+  const objects = useMemo(
+    () => slideObjects(drawing, placement, {theme, source}),
+    [drawing, placement, theme, source],
+  );
   const unlocked = useOpenBoxes(deck.id, slide.id, slide.theme);
   const boxes = useMemo(() => {
-    const screen = slideScreenOf(
-      theme,
-      pictureScreen(screens, {role: view.role, screenId: view.id}),
-      slide.boxOverrides,
-    );
     const eligible = new Map<string, PictureBox>();
-    for (const element of screen?.elements ?? []) {
+    for (const element of drawing?.screen.elements ?? []) {
       if (element.kind !== 'text') continue;
       const name = boxOfTextElement(theme, element);
       if (
@@ -140,25 +166,74 @@ function EditablePicture({
       }
     }
     return eligible;
-  }, [theme, screens, view.role, view.id, slide, deck.readOnly, unlocked]);
-  const [selected, setSelected] = useState<string | null>(null);
+  }, [theme, drawing, slide, deck.readOnly, unlocked]);
+  const [selected, setSelected] = useState<readonly string[]>([]);
+  const selectedObjects = selected.flatMap(id => objects.get(id) ?? []);
+  const object = selectedObjects.length === 1 ? selectedObjects[0] : undefined;
   const [editing, setEditing] = useState(false);
   const [caret, setCaret] = useState<number | null>(null);
-  const box = selected === null ? undefined : boxes.get(selected);
-  const savedFrame =
-    box === undefined ? undefined : boxOverrideOf(slide, box.name)?.frame;
-  function commit(
-    chosen: PictureBox,
-    frame: ThemeFrame,
-    undoKey?: string,
-  ): void {
-    editSlideBox(
-      deck,
-      {slideId: slide.id, name: chosen.name, undoKey},
-      {frame},
+  const box = object === undefined ? undefined : boxes.get(object.id);
+  function editFrame(change: (slide: Slide) => Slide, undoKey?: string): void {
+    if (deck.readOnly) return;
+    deck.edit(
+      slides => changeSlides(slides, new Set([slide.id]), change),
+      undoKey,
     );
   }
-  const gesture = useBoxGesture(host, commit);
+
+  function commit(move: SlideObjectMove, undoKey?: string): void {
+    editFrame(current => withObjectFrame(current, move), undoKey);
+  }
+
+  const arrangementFull = !canAddElementFrames(
+    slide,
+    selectedObjects.map(value => value.frameKey),
+  );
+  const canMove =
+    !deck.readOnly &&
+    (object === undefined || usesNamedFrame(slide, object) || !arrangementFull);
+
+  const align = useRef<((command: Alignment) => void) | null>(null);
+  useLayoutEffect(() => {
+    align.current = command => {
+      const moves = alignFrames(
+        command,
+        selectedObjects,
+        SLIDE_CANVAS_FRAME,
+      ).flatMap(({id, frame}) => {
+        const target = objects.get(id);
+        return target === undefined ? [] : [{object: target, frame}];
+      });
+      if (
+        moves.some(
+          ({object: target, frame}) =>
+            target.frame.x !== frame.x || target.frame.y !== frame.y,
+        )
+      ) {
+        editFrame(current =>
+          withElementFrames(
+            current,
+            new Map(
+              moves.map(({object: target, frame}) => [target.frameKey, frame]),
+            ),
+          ),
+        );
+      }
+    };
+  });
+  useLayoutEffect(() => {
+    useSlideBoxSelection.setState({
+      arrangement: {
+        deckId: deck.id,
+        slideId: slide.id,
+        count: selectedObjects.length,
+        limitReached: arrangementFull,
+        align: command => align.current?.(command),
+      },
+    });
+  }, [deck.id, slide.id, selectedObjects.length, arrangementFull]);
+
+  const gesture = useBoxGesture(host, grid, commit);
   const shown =
     gesture.draft === null
       ? tiles
@@ -167,14 +242,14 @@ function EditablePicture({
           return at === index && draft !== null
             ? {
                 ...entry,
-                slide: withBoxOverride(slide, draft.box, {frame: draft.frame}),
+                slide: withObjectFrame(slide, draft),
               }
             : entry;
         });
 
   useLayoutEffect(() => {
     host.current?.focus({preventScroll: true});
-    return () => useSlideBoxSelection.setState({box: null});
+    return () => useSlideBoxSelection.setState({box: null, arrangement: null});
   }, []);
   useLayoutEffect(() => {
     const ground = host.current;
@@ -191,12 +266,13 @@ function EditablePicture({
     return () => redraw.disconnect();
   }, [boxes]);
 
-  function choose(chosen: PictureBox | undefined): void {
-    setSelected(chosen?.element.id ?? null);
+  function choose(ids: readonly string[]): void {
+    setSelected(ids);
+    const id = ids.length === 1 ? ids[0] : undefined;
     useSlideBoxSelection.setState({
       box:
-        audience && chosen !== undefined
-          ? {deckId: deck.id, slideId: slide.id, elementId: chosen.element.id}
+        audience && id !== undefined && boxes.has(id)
+          ? {deckId: deck.id, slideId: slide.id, elementId: id}
           : null,
     });
   }
@@ -243,47 +319,63 @@ function EditablePicture({
       value => value === target.dataset['boxHandle'],
     );
     if (
-      box !== undefined &&
+      object !== undefined &&
       (handle !== undefined || target.hasAttribute('data-box-edge'))
     ) {
       event.preventDefault();
       stopTyping();
-      if (canAddBoxOverride(slide, box.name)) {
-        gesture.start(event, {box, frame: savedFrame, handle});
-      }
+      if (canMove) gesture.start(event, {object, handle, objects});
       return;
     }
-    const id = target.closest<HTMLElement>('[data-slide-edit-box]')?.dataset[
-      'themeElement'
-    ];
+    const drawn = target.closest<HTMLElement>(
+      '[data-theme-element], [data-theme-background]',
+    );
+    const id =
+      drawn?.dataset['themeElement'] ?? drawn?.dataset['themeBackground'];
+    const hit = id === undefined ? undefined : objects.get(id);
+    const multiple = event.shiftKey || event.ctrlKey || event.metaKey;
     const chosen =
-      target.closest('[data-theme-view]') === null
+      hit?.element.kind === 'background' && !multiple && object?.id !== hit.id
         ? undefined
-        : id === undefined
-          ? selectedBoxAt(event)
-          : boxes.get(id);
+        : hit;
     event.preventDefault();
-    if (chosen === undefined) {
-      choose(undefined);
+    if (chosen !== undefined && multiple) {
+      stopTyping();
+      choose(
+        selected.includes(chosen.id)
+          ? selected.filter(value => value !== chosen.id)
+          : [...selected, chosen.id],
+      );
+      return;
+    }
+    const point = {x: event.clientX, y: event.clientY};
+    const current = host.current;
+    const picked =
+      chosen ??
+      (current !== null &&
+      object !== undefined &&
+      target.closest('[data-theme-view]') !== null &&
+      insideBox(current, object.frame, point)
+        ? object
+        : undefined);
+    if (picked === undefined) {
+      choose([]);
       stopTyping();
       return;
     }
-    choose(chosen);
-    activate(chosen, event);
-  }
-
-  function selectedBoxAt(
-    event: PointerEvent<HTMLDivElement>,
-  ): PictureBox | undefined {
-    return audience &&
-      box !== undefined &&
-      insideBox(
-        event.currentTarget,
-        {box, frame: savedFrame},
-        {x: event.clientX, y: event.clientY},
-      )
-      ? box
-      : undefined;
+    choose([picked.id]);
+    const typed = boxes.get(picked.id);
+    if (typed !== undefined) activate(typed, event);
+    else {
+      stopTyping();
+      if (
+        !deck.readOnly &&
+        (usesNamedFrame(slide, picked) ||
+          canAddElementFrames(slide, [picked.frameKey]))
+      ) {
+        gesture.start(event, {object: picked, objects});
+      }
+    }
   }
 
   function typeInSelection(text?: string): void {
@@ -308,6 +400,10 @@ function EditablePicture({
       return;
     }
     replayFromFields(deck, event);
+    if (event.key === 'Alt' && gesture.updateBypass(true)) {
+      event.preventDefault();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) {
       endNudgeRun();
       return;
@@ -342,27 +438,26 @@ function EditablePicture({
     }
     const delta = NUDGES.get(event.key);
     const ground = host.current;
-    if (
-      !audience ||
-      box === undefined ||
-      delta === undefined ||
-      ground === null
-    ) {
+    if (object === undefined || delta === undefined || ground === null) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    if (!canAddBoxOverride(slide, box.name) || gesture.draft !== null) return;
-    const plane = boxPlane(ground, box, savedFrame);
-    if (plane === undefined) return;
+    if (!canMove || gesture.draft !== null) return;
     const step = event.shiftKey ? LARGE_NUDGE : 1;
     const run = nudgeRun.current;
     const now = Date.now();
     if (now - run.lastAt >= NUDGE_PAUSE_MS) run.number += 1;
     run.lastAt = now;
     commit(
-      box,
-      moveBoxFrame(plane.frame, {x: delta.x * step, y: delta.y * step}),
+      {
+        object,
+        frame: {
+          ...object.frame,
+          x: object.frame.x + delta.x * step,
+          y: object.frame.y + delta.y * step,
+        },
+      },
       `nudge:${pictureId}:${run.number}`,
     );
   }
@@ -384,6 +479,11 @@ function EditablePicture({
         tabIndex={-1}
         onBlur={endNudgeRun}
         onKeyDown={keyDown}
+        onKeyUp={event => {
+          if (event.key === 'Alt' && gesture.updateBypass(false)) {
+            event.preventDefault();
+          }
+        }}
         onPaste={event => {
           if (event.target !== event.currentTarget || box === undefined) return;
           const text = event.clipboardData.getData('text/plain');
@@ -401,15 +501,26 @@ function EditablePicture({
           tiles={shown}
           index={index}
           view={view}
-          nextAtEnd={previewNextAtEnd(deck, index)}
+          nextAtEnd={nextAtEnd}
         />
-        {audience && box !== undefined ? (
-          <BoxHandles
-            host={host}
-            box={box}
-            frame={gesture.draft?.frame ?? savedFrame}
+        {grid.show || gesture.draft !== null ? (
+          <SlideCanvasGuides
+            spacingPercent={grid.show ? grid.spacingPercent : undefined}
+            guides={gesture.draft?.guides}
           />
         ) : null}
+        {selectedObjects.map(value => (
+          <BoxHandles
+            key={value.id}
+            host={host}
+            frame={
+              gesture.draft?.object.id === value.id
+                ? gesture.draft.frame
+                : value.frame
+            }
+            handles={selectedObjects.length === 1 && canMove}
+          />
+        ))}
         {box === undefined || !editing ? null : (
           <PictureTextField
             key={box.element.id}
@@ -419,7 +530,7 @@ function EditablePicture({
             host={host}
             caret={caret}
             onClose={restoreFocus => {
-              if (!audience) choose(undefined);
+              if (!audience && restoreFocus) choose([]);
               if (restoreFocus) stopTyping();
               else setEditing(false);
             }}

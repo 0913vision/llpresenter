@@ -28,6 +28,7 @@ export class UiStateStore {
       macroCollection,
       showToolTab,
       slideColumns,
+      canvasGrid,
     } = this.fields.read();
     return {
       ...(layout === undefined ? {} : {layout}),
@@ -40,6 +41,7 @@ export class UiStateStore {
       ...(macroCollection === undefined ? {} : {macroCollection}),
       ...(showToolTab === undefined ? {} : {showToolTab}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
+      ...(canvasGrid === undefined ? {} : {canvasGrid}),
     };
   }
 

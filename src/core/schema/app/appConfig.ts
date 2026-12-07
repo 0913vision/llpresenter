@@ -19,6 +19,7 @@ import {mediaBrowserSchema} from '../media/mediaBrowser';
 import {panelRowsSchema} from './panelRows';
 import {launchTimesSchema} from './launch';
 import {PREFERENCE_PAGE_IDS} from './preferencePages';
+import {canvasGridSchema} from './canvasGrid';
 import {slideColumnsSchema} from '../slides/slideColumns';
 import {
   jsonObject,
@@ -99,6 +100,7 @@ export const rememberedViewEntries = {
     v.fallback(v.picklist(SHOW_TOOL_TABS), SHOW_TOOL_TABS[0]),
   ),
   slideColumns: v.exactOptional(slideColumnsSchema),
+  canvasGrid: v.exactOptional(canvasGridSchema),
   notesPaneCollapsed: v.exactOptional(v.boolean()),
   mediaStrip: v.exactOptional(v.boolean()),
   mediaBrowser: v.exactOptional(mediaBrowserSchema),

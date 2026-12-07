@@ -15,6 +15,7 @@ import {
   type CanvasElement,
   type CanvasGesture,
 } from './canvasDraft';
+import type {CanvasGrid} from '@core/schema/app/canvasGrid';
 import {tokenPixels} from '../tokenPixels';
 
 /** How the canvas saves frames; the owner answers whether each save held. */
@@ -49,7 +50,7 @@ export function useCanvasGesture<T extends CanvasElement>({
   selectedIds,
   select,
   keepRatio,
-  snapGrid,
+  grid,
 }: {
   readonly layout: CanvasDocument<T>;
   readonly canvas: {readonly current: HTMLElement | null};
@@ -58,7 +59,7 @@ export function useCanvasGesture<T extends CanvasElement>({
   readonly selectedIds: readonly string[] | undefined;
   readonly select: (id: string | null) => void;
   readonly keepRatio: boolean;
-  readonly snapGrid: boolean;
+  readonly grid: CanvasGrid;
 }) {
   const [draft, setDraft] = useState<CanvasDraft | null>(null);
   const gesture = useRef<CanvasGesture | null>(null);
@@ -142,9 +143,11 @@ export function useCanvasGesture<T extends CanvasElement>({
       handle,
       target: event.currentTarget,
       keepRatio,
-      snapGrid,
+      grid: grid.snap
+        ? {width: layout.width, spacingPercent: grid.spacingPercent}
+        : undefined,
       minimumSize: layout.minimumSize ?? MIN_SIZE,
-      distance: tokenPixels(getComputedStyle(surface), '--size-guide-snap'),
+      distance: tokenPixels(getComputedStyle(surface), '--size-guide-snap', 6),
       targets: [
         {x: 0, y: 0, w: layout.width, h: layout.height},
         ...layout.elements

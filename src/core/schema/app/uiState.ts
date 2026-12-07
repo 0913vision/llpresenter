@@ -15,6 +15,7 @@ import {
   payloadObject,
   type PayloadError,
 } from '../common/payload';
+import {canvasGridSchema} from './canvasGrid';
 import {slideColumnsSchema} from '../slides/slideColumns';
 
 /**
@@ -76,6 +77,7 @@ const rememberedViewChangeSchema = v.pipe(
     macroCollection: v.exactOptional(v.nullable(macroCollectionIdSchema)),
     showToolTab: v.exactOptional(v.picklist(SHOW_TOOL_TABS)),
     slideColumns: v.exactOptional(slideColumnsSchema),
+    canvasGrid: v.exactOptional(canvasGridSchema),
   }),
   v.check(
     value => Object.keys(value).length > 0,
@@ -110,6 +112,7 @@ export type UiState = Pick<
   | 'macroCollection'
   | 'showToolTab'
   | 'slideColumns'
+  | 'canvasGrid'
 >;
 
 /** Checks a `ui:get` reply on the receiving side. Never throws. */

@@ -19,7 +19,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {sampleDrawing} from './themeDrawing';
 import type {ThemeLeaveGuard} from './saving/themeLeaveGuard';
 import {useThemeElements} from './elements/useThemeElements';
-import {useThemePlacement} from './elements/useThemePlacement';
+import {useThemePlacement} from '@renderer/pictures/useThemePlacement';
 import {useThemeResources} from './useThemeResources';
 import {useThemeSaveFlow} from './saving/useThemeSaveFlow';
 import {useThemeSelection} from './useThemeSelection';

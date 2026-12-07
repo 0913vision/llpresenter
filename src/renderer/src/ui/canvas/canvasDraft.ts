@@ -6,6 +6,7 @@ import {
   translateFrames,
   type ElementFrame,
   type GuideLines,
+  type GridSpacing,
   type ResizeHandle,
   type SelectedFrame,
 } from '@core/canvas';
@@ -54,7 +55,7 @@ export interface CanvasGesture {
   readonly handle: ResizeHandle | 'move';
   readonly target: HTMLElement;
   readonly keepRatio: boolean;
-  readonly snapGrid: boolean;
+  readonly grid: GridSpacing | undefined;
   readonly distance: number;
   readonly targets: readonly ElementFrame[];
   readonly minimumSize: number;
@@ -121,9 +122,27 @@ export function gestureFrame(
   const frame = layout.contained
     ? roundGeometryFrame(frameWithinBounds(rounded, layout))
     : rounded;
+  const frames = groupFrames(gesture, frame, layout);
+  const shown =
+    frames?.find(member => member.id === gesture.elementId)?.frame ?? frame;
   return {
     frame,
-    frames: groupFrames(gesture, frame, layout),
-    guides: frame === guided.frame ? guided.guides : {},
+    frames,
+    guides: {
+      ...(shown.x === rounded.x &&
+      shown.w === rounded.w &&
+      contained.x === guided.frame.x &&
+      contained.w === guided.frame.w &&
+      guided.guides.x !== undefined
+        ? {x: guided.guides.x}
+        : {}),
+      ...(shown.y === rounded.y &&
+      shown.h === rounded.h &&
+      contained.y === guided.frame.y &&
+      contained.h === guided.frame.h &&
+      guided.guides.y !== undefined
+        ? {y: guided.guides.y}
+        : {}),
+    },
   };
 }

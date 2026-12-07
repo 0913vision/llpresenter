@@ -13,3 +13,5 @@ export {
 export {formatGeometryValue, roundGeometryFrame} from './geometryValue';
 export {type SelectedFrame, translateFrames} from './selectionFrames';
 export {type GuideLines, guideFrame} from './smartGuides';
+export {type GridSpacing, gridCellSize} from './gridSnap';
+export {alignmentMinimum, alignFrames, type Alignment} from './alignment';

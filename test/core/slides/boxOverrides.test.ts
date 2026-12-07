@@ -1,13 +1,15 @@
 import {expect, it} from 'vitest';
 import {
   boxOverrideOf,
+  elementFrameKey,
   resetBoxOverride,
   slideScreenOf,
   withBoxOverride,
+  withElementFrames,
 } from '@core/slides';
 import {BUILT_IN_THEME_IDS} from '@core/theme';
 import {lyricsSlide} from '@fixtures/core/slides';
-import {builtIn, THEME_MAIN} from '@fixtures/core/themeOutput';
+import {builtIn, THEME_MAIN, THEME_STAGE} from '@fixtures/core/themeOutput';
 
 const theme = builtIn(BUILT_IN_THEME_IDS.lyrics);
 const audience = {id: THEME_MAIN, kind: 'audience'} as const;
@@ -23,7 +25,7 @@ it('merges only edited properties of the named box and inherits later theme edit
   const slide = lyricsSlide(1, 'Lyrics');
   const own = withBoxOverride(slide, '가사', {align: 'right', frame});
   const patched = withBoxOverride(own, '가사', {bold: false, size: 91});
-  const base = slideScreenOf(theme, audience, undefined);
+  const base = slideScreenOf(theme, audience);
   if (base === null) throw new Error('Audience layout is missing');
   const original = textBox(base);
   const grouped = {
@@ -42,14 +44,14 @@ it('merges only edited properties of the named box and inherits later theme edit
     ),
   };
   const later = {...theme, screens: {...theme.screens, audience: grouped}};
-  const applied = slideScreenOf(later, audience, patched.boxOverrides);
+  const applied = slideScreenOf(later, audience, patched);
   expect(textBox(applied)).toMatchObject({
     frame,
     style: {weight: 400, size: 91, align: 'right', color: '#334455'},
     fit: {sizes: [91], together: false},
   });
   expect(applied?.stacks).toEqual([]);
-  expect(slideScreenOf(later, audience, slide.boxOverrides)).toBe(grouped);
+  expect(slideScreenOf(later, audience, slide)).toBe(grouped);
   expect(withBoxOverride(patched, '가사', {size: 91})).toBe(patched);
 });
 
@@ -73,4 +75,37 @@ it('refuses a thirteenth box while still allowing an existing one to change', ()
   expect(
     boxOverrideOf(withBoxOverride(slide, 'Box 0', {bold: true}), 'Box 0'),
   ).toEqual({frame, bold: true});
+});
+
+it('applies the object frame only in its theme and layout, even when IDs repeat', () => {
+  const layout = slideScreenOf(theme, audience);
+  const background = layout?.elements.find(
+    element => element.kind === 'background',
+  );
+  if (background === undefined) throw new Error('Missing background');
+  const key = elementFrameKey(theme.id, 'audience', background.id);
+  const slide = withElementFrames(
+    lyricsSlide(1, 'Lyrics'),
+    new Map([[key, frame]]),
+  );
+  expect(
+    slideScreenOf(theme, audience, slide)?.elements.find(
+      element => element.id === background.id,
+    )?.frame,
+  ).toEqual(frame);
+  const stage = {id: THEME_STAGE, kind: 'stage'} as const;
+  expect(slideScreenOf(theme, stage, slide)).toEqual(
+    slideScreenOf(theme, stage),
+  );
+  const linked = {
+    ...theme,
+    screens: {...theme.screens, stage: {mode: 'same', as: 'audience'} as const},
+  };
+  expect(slideScreenOf(linked, stage, slide)).toEqual(
+    slideScreenOf(theme, audience, slide),
+  );
+  const other = builtIn(BUILT_IN_THEME_IDS.notice);
+  expect(slideScreenOf(other, audience, slide)).toEqual(
+    slideScreenOf(other, audience),
+  );
 });

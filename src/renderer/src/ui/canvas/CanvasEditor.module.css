@@ -50,6 +50,26 @@
   position: absolute;
   background: var(--guide);
 }
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      var(--line-control) var(--size-guide-line),
+      transparent var(--size-guide-line)
+    ),
+    linear-gradient(
+      to bottom,
+      var(--line-control) var(--size-guide-line),
+      transparent var(--size-guide-line)
+    );
+}
+.alignment {
+  display: flex;
+  flex-wrap: wrap;
+}
 .guideX {
   top: 0;
   bottom: 0;

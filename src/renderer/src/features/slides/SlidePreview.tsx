@@ -129,6 +129,18 @@ export function SlidePreview({
   );
 }
 
+/** The next text in a preview, including the next item at the end of a deck. */
+export function previewNextText(
+  tiles: readonly ShowTile[],
+  index: number,
+  nextAtEnd: string | null,
+): string | null {
+  const tile = tiles[index];
+  const after = tiles[index + 1];
+  if (tile === undefined || after === undefined) return nextAtEnd;
+  return hidesNext(tile.slide) ? null : nextTextOfTile(after, themeOfTile);
+}
+
 /** The picture of a slide of a list on one screen. */
 export function PreviewPicture({
   tiles,
@@ -140,13 +152,7 @@ export function PreviewPicture({
 }): JSX.Element | null {
   const tile = tiles[index];
   if (tile === undefined) return null;
-  const after = tiles[index + 1];
-  const next =
-    after === undefined
-      ? nextAtEnd
-      : hidesNext(tile.slide)
-        ? null
-        : nextTextOfTile(after, themeOfTile);
+  const next = previewNextText(tiles, index, nextAtEnd);
   return (
     <div className={styles.canvas}>
       <TilePicture

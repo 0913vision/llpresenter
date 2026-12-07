@@ -1,44 +1,63 @@
 import {useRef, useState, type PointerEvent, type RefObject} from 'react';
-import type {ThemeFrame} from '@core/schema/screens/theme';
-import {boxPlane, moveBoxFrame, type BoxHandle} from './boxFrame';
-import type {PictureBox} from './pictureBoxes';
+import {guideFrame, type ElementFrame} from '@core/canvas';
+import type {CanvasGrid} from '@core/schema/app/canvasGrid';
+import {tokenPixels} from '@renderer/ui/tokenPixels';
+import {canvasPlane, type BoxHandle} from './boxFrame';
+import {
+  SLIDE_CANVAS_FRAME,
+  type SlideObject,
+  type SlideObjectMove,
+} from './slideObjects';
 
 interface BoxGesture {
   readonly pointerId: number;
   readonly x: number;
   readonly y: number;
-  readonly handle?: BoxHandle | undefined;
-  readonly frame: ThemeFrame;
+  readonly handle: BoxHandle | 'move';
   readonly scale: number;
-  readonly box: PictureBox;
+  readonly object: SlideObject;
+  readonly targets: readonly ElementFrame[];
+  readonly distance: number;
+  delta: {x: number; y: number};
 }
 
 const DRAG_THRESHOLD = 3;
 
-function gestureFrame(
-  event: PointerEvent<HTMLDivElement>,
-  gesture: BoxGesture,
-): ThemeFrame | undefined {
-  const x = event.clientX - gesture.x;
-  const y = event.clientY - gesture.y;
-  if (Math.hypot(x, y) < DRAG_THRESHOLD) return undefined;
-  return moveBoxFrame(
-    gesture.frame,
-    {x: Math.round(x / gesture.scale), y: Math.round(y / gesture.scale)},
-    gesture.handle,
-  );
+function dragDelta(event: PointerEvent<HTMLDivElement>, gesture: BoxGesture) {
+  return {x: event.clientX - gesture.x, y: event.clientY - gesture.y};
 }
 
-/** Previews a pointer gesture and saves its frame only when it is released. */
+function gestureFrame(gesture: BoxGesture, grid: CanvasGrid, bypass: boolean) {
+  const {object, delta, scale, handle, targets, distance} = gesture;
+  if (Math.hypot(delta.x, delta.y) < DRAG_THRESHOLD) return undefined;
+  return guideFrame({
+    start: object.frame,
+    delta: {x: Math.round(delta.x / scale), y: Math.round(delta.y / scale)},
+    handle,
+    keepRatio: false,
+    grid: grid.snap
+      ? {width: SLIDE_CANVAS_FRAME.w, spacingPercent: grid.spacingPercent}
+      : undefined,
+    bypass,
+    scale,
+    distance,
+    targets,
+    minimumSize: Math.min(1, object.frame.w, object.frame.h),
+  });
+}
+
+/** Previews a snapped object move and saves it only on pointer release. */
 export function useBoxGesture(
   host: RefObject<HTMLDivElement | null>,
-  commit: (box: PictureBox, frame: ThemeFrame) => void,
+  grid: CanvasGrid,
+  commit: (change: SlideObjectMove) => void,
 ) {
   const press = useRef<BoxGesture | null>(null);
-  const [draft, setDraft] = useState<{
-    readonly box: string;
-    readonly frame: ThemeFrame;
-  } | null>(null);
+  const [draft, setDraft] = useState<
+    | (SlideObjectMove &
+        Pick<NonNullable<ReturnType<typeof gestureFrame>>, 'guides'>)
+    | null
+  >(null);
 
   function cancel(): boolean {
     if (press.current === null) return false;
@@ -47,33 +66,52 @@ export function useBoxGesture(
     return true;
   }
 
+  function preview(gesture: BoxGesture, bypass: boolean): boolean {
+    const next = gestureFrame(gesture, grid, bypass);
+    setDraft(next === undefined ? null : {object: gesture.object, ...next});
+    return next !== undefined;
+  }
+
   return {
     draft,
     cancel,
+    updateBypass(bypass: boolean): boolean {
+      const gesture = press.current;
+      if (gesture === null) return false;
+      preview(gesture, bypass);
+      return true;
+    },
     start(
       event: PointerEvent<HTMLDivElement>,
       {
-        box,
-        frame,
-        handle,
+        object,
+        handle = 'move',
+        objects,
       }: {
-        readonly box: PictureBox;
-        readonly frame: ThemeFrame | undefined;
-        readonly handle: BoxHandle | undefined;
+        readonly object: SlideObject;
+        readonly handle?: BoxGesture['handle'] | undefined;
+        readonly objects: ReadonlyMap<string, SlideObject>;
       },
     ): void {
       const ground = host.current;
       if (ground === null || !event.isPrimary || event.button !== 0) return;
-      const plane = boxPlane(ground, box, frame);
+      const plane = canvasPlane(ground);
       if (plane === undefined) return;
       press.current = {
         pointerId: event.pointerId,
         x: event.clientX,
         y: event.clientY,
-        frame: plane.frame,
         scale: plane.scale,
-        box,
+        object,
         handle,
+        targets: [
+          SLIDE_CANVAS_FRAME,
+          ...[...objects.values()]
+            .filter(value => value.id !== object.id)
+            .map(value => value.frame),
+        ],
+        distance: tokenPixels(getComputedStyle(ground), '--size-guide-snap', 6),
+        delta: {x: 0, y: 0},
       };
     },
     move: (event: PointerEvent<HTMLDivElement>): void => {
@@ -83,21 +121,31 @@ export function useBoxGesture(
         cancel();
         return;
       }
-      const frame = gestureFrame(event, gesture);
+      gesture.delta = dragDelta(event, gesture);
       if (
-        frame !== undefined &&
+        preview(gesture, event.altKey) &&
         !event.currentTarget.hasPointerCapture(event.pointerId)
       ) {
         event.currentTarget.setPointerCapture(event.pointerId);
       }
-      setDraft(frame === undefined ? null : {box: gesture.box.name, frame});
     },
     end: (event: PointerEvent<HTMLDivElement>): void => {
       const gesture = press.current;
       if (gesture?.pointerId !== event.pointerId) return;
-      const frame = gestureFrame(event, gesture);
+      gesture.delta = dragDelta(event, gesture);
+      const moved = gestureFrame(gesture, grid, event.altKey);
       cancel();
-      if (frame !== undefined) commit(gesture.box, frame);
+      if (moved === undefined) return;
+      const {frame: before} = gesture.object;
+      const {frame} = moved;
+      if (
+        frame.x !== before.x ||
+        frame.y !== before.y ||
+        frame.w !== before.w ||
+        frame.h !== before.h
+      ) {
+        commit({object: gesture.object, frame});
+      }
     },
   };
 }

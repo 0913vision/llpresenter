@@ -80,6 +80,7 @@ export interface SlideLayer extends LiveSlidePosition {
   readonly theme: ThemeId;
   readonly texts: SlideTexts;
   readonly boxOverrides?: NonNullable<Slide['boxOverrides']>;
+  readonly elementFrames?: NonNullable<Slide['elementFrames']>;
   readonly auto: AutoValues;
   readonly continued?: true;
   /** The slide's own background; the theme's when absent. */

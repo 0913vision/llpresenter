@@ -11,9 +11,13 @@ export {
   BOLD_BOX_WEIGHT,
   boxOverrideOf,
   canAddBoxOverride,
+  canAddElementFrames,
+  elementFrameKey,
   resetBoxOverride,
+  resetElementFrame,
   slideScreenOf,
   withBoxOverride,
+  withElementFrames,
 } from './boxOverrides';
 export {
   NEXT_BOX,

@@ -105,6 +105,7 @@ export class ThemeView {
     this.root.dataset['themeView'] = '';
     this.backdrop.className = styles.layer ?? '';
     this.canvas.className = styles.canvas ?? '';
+    this.canvas.dataset['themeCanvas'] = '';
     this.canvas.style.width = `${THEME_CANVAS.width}px`;
     this.canvas.style.height = `${THEME_CANVAS.height}px`;
     this.backgroundBox.className = styles.element ?? '';
@@ -217,6 +218,9 @@ export class ThemeView {
     const {screen, background, standby} = drawing;
     const element = screen.elements.find(entry => entry.kind === 'background');
     this.backgroundBox.hidden = element === undefined;
+    if (element === undefined) {
+      delete this.backgroundBox.dataset['themeBackground'];
+    } else this.backgroundBox.dataset['themeBackground'] = element.id;
     if (element === undefined) {
       this.showBackground(null, false, false);
       return;

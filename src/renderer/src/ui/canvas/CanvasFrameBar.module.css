@@ -12,9 +12,6 @@
   gap: var(--space-4);
   color: var(--text-2);
 }
-.first {
-  order: -1;
-}
 .zoom {
   display: flex;
   align-items: center;

@@ -1,0 +1,20 @@
+.settings {
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+}
+
+.spacing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: var(--radius-hairline) solid var(--line-menu);
+  color: var(--text-2);
+}
+
+.spacing .spacingValue {
+  width: calc(2 * var(--size-control-sm));
+  height: var(--size-control-sm);
+  padding: 0 var(--space-6);
+  font: var(--type-label);
+}

@@ -1,6 +1,27 @@
 import type {JSX} from 'react';
-import type {GuideLines} from '@core/canvas';
+import {gridCellSize, type GridSpacing, type GuideLines} from '@core/canvas';
 import styles from './CanvasEditor.module.css';
+
+/** The editor grid, scaled with the reference canvas. */
+export function CanvasGridLines({
+  spacingPercent,
+  width,
+  height,
+}: {
+  readonly height: number;
+} & GridSpacing): JSX.Element {
+  const cell = gridCellSize({width, spacingPercent});
+  return (
+    <div
+      className={styles.grid}
+      data-canvas-grid
+      aria-hidden="true"
+      style={{
+        backgroundSize: `${spacingPercent}% ${(100 * cell) / height}%`,
+      }}
+    />
+  );
+}
 
 /** The lines a dragged frame snaps to, inside the document only. */
 export function CanvasGuides({

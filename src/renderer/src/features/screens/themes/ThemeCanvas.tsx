@@ -4,6 +4,7 @@ import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import type {ElementFrame} from '@core/canvas';
 import {restackElements, type StackingStep, drawnFrame} from '@core/theme';
 import {SlidePicture} from '@renderer/pictures/SlidePicture';
+import {changeCanvasGrid, useCanvasGrid} from '@renderer/platform/canvasGrid';
 import {CanvasEditor} from '@renderer/ui/canvas/CanvasEditor';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {
@@ -193,6 +194,7 @@ function ThemeCanvas({
   readonly onMenu: (id: string | null, anchor: MenuAnchor) => void;
 }): JSX.Element | null {
   const host = useRef<HTMLDivElement>(null);
+  const grid = useCanvasGrid();
   useEffect(() => {
     const request = model.focusRequest;
     if (request === null) return;
@@ -295,8 +297,9 @@ function ThemeCanvas({
         footer="zoom"
         keepRatio={model.keepRatio}
         setKeepRatio={model.setKeepRatio}
-        snapGrid={model.snapGrid}
-        setSnapGrid={model.setSnapGrid}
+        grid={grid}
+        onGridChange={changeCanvasGrid}
+        onToggleSelection={model.toggleSelection}
         getElementLabel={element => element.name}
         renderContent={values => {
           const moved =

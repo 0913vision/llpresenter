@@ -1,4 +1,4 @@
-import type {JSX} from 'react';
+import type {JSX, ReactNode} from 'react';
 import {IconButton} from '../buttons/IconButton';
 import {GeometryField} from './GeometryField';
 import {MIN_SIZE, type ElementFrame, type FrameField} from '@core/canvas';
@@ -15,8 +15,7 @@ export function CanvasFrameBar({
   readOnlyReason,
   keepRatio,
   setKeepRatio,
-  snapGrid,
-  setSnapGrid,
+  gridControl,
   change,
   showFields = true,
   zoomControl,
@@ -29,8 +28,7 @@ export function CanvasFrameBar({
   readOnlyReason: string | undefined;
   keepRatio: boolean;
   setKeepRatio: (value: boolean) => void;
-  snapGrid: boolean;
-  setSnapGrid: (value: boolean) => void;
+  gridControl: ReactNode;
   change: (field: FrameField, value: number) => void;
   showFields?: boolean;
   minimumSize?: number;
@@ -77,15 +75,6 @@ export function CanvasFrameBar({
         title={readOnlyReason}
         onPressedChange={setKeepRatio}
       />
-      <IconButton
-        icon="grid"
-        className={showFields ? undefined : styles.first}
-        label="격자에 맞추기"
-        pressed={snapGrid}
-        disabled={readOnly}
-        title={readOnlyReason}
-        onPressedChange={setSnapGrid}
-      />
       <div className={styles.zoom}>
         {zoomControl === undefined ? null : (
           <IconButton
@@ -116,6 +105,7 @@ export function CanvasFrameBar({
           </>
         )}
       </div>
+      {gridControl}
     </footer>
   );
 }

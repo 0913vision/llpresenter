@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {
+  alignFrames,
   editFrameValue,
+  type Alignment,
   frameWithinBounds,
   type ElementFrame,
   type FrameFieldChange,
@@ -22,6 +24,8 @@ import {
   moveElement,
   type ThemePlacement,
   ownScreenOf,
+  pinElement,
+  withoutFrameConstraints,
   withScreen,
 } from '@core/theme';
 import type {ThemeSelection} from '../useThemeSelection';
@@ -76,6 +80,7 @@ export function useThemeElements(
       if (layout === null) return undefined;
       const current = currentLayout(theme, target) ?? layout;
       const changed = change(current);
+      if (changed === current) return theme;
       return changed === undefined
         ? undefined
         : withScreen(theme, screen, {layout: changed, screens});
@@ -177,7 +182,49 @@ export function useThemeElements(
     }
   };
 
+  const align = (command: Alignment): void => {
+    const chosen = new Set(selectedIds);
+    elements(current => {
+      const selected = current.elements.flatMap(element =>
+        chosen.has(element.id)
+          ? [{id: element.id, frame: drawnFrame(current, element, placement)}]
+          : [],
+      );
+      const aligned = alignFrames(command, selected, {
+        x: 0,
+        y: 0,
+        w: THEME_CANVAS.width,
+        h: THEME_CANVAS.height,
+      });
+      const before = new Map<string, ElementFrame>(
+        selected.map(value => [value.id, value.frame]),
+      );
+      if (
+        !aligned.some(({id, frame}) => {
+          const from = before.get(id);
+          return (
+            from !== undefined && (frame.x !== from.x || frame.y !== from.y)
+          );
+        })
+      ) {
+        return current;
+      }
+      const moved = new Map(aligned.map(({id, frame}) => [id, frame]));
+      return withoutFrameConstraints(
+        {
+          ...current,
+          elements: current.elements.map(element => {
+            const to = moved.get(element.id);
+            return to === undefined ? element : pinElement(element, to);
+          }),
+        },
+        new Set(moved.keys()),
+      );
+    });
+  };
+
   return {
+    align,
     imageRequest,
     cancelImage: () => setImageRequest(null),
     confirmImage: (media: MediaId) => {

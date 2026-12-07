@@ -4,6 +4,8 @@ import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
 import {assignHotKey} from '@core/slides';
 import {Button} from '@renderer/ui/buttons/Button';
+import {changeCanvasGrid, useCanvasGrid} from '@renderer/platform/canvasGrid';
+import {CanvasGridControl} from '@renderer/ui/canvas/CanvasGridControl';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {ColumnMenu} from './rows/ColumnMenu';
@@ -45,6 +47,7 @@ export function SlideEditor({
   readonly escapeFromSlideSurface?: boolean | undefined;
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
+  const grid = useCanvasGrid();
   const mode = useSlideSurfaceMode();
   const [gridWidth, setGridWidth] = useState(0);
   const large = useOpenedSlide({deck, tiles, root});
@@ -102,6 +105,9 @@ export function SlideEditor({
                 gridWidth={gridWidth}
                 lockMode={tile !== undefined}
               />
+              {tile === undefined ? null : (
+                <CanvasGridControl grid={grid} onChange={changeCanvasGrid} />
+              )}
             </>
           }
         >

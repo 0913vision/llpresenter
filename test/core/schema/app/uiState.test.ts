@@ -7,6 +7,24 @@ import {
   parseUiState,
 } from '@core/schema/app/uiState';
 
+it.each([5, 10, 17, 37, 50])(
+  'accepts a canvas grid interval of %s percent in saved state and changes',
+  spacingPercent => {
+    const value = {canvasGrid: {show: false, snap: true, spacingPercent}};
+    expect(parseUiState(value)).toEqual({ok: true, value});
+    expect(parseRememberedViewChange(value)).toEqual({ok: true, value});
+  },
+);
+
+it.each([0, 4, 51, 20.5, '20', undefined])(
+  'rejects a malformed canvas grid interval %s',
+  spacingPercent => {
+    const value = {canvasGrid: {show: true, snap: true, spacingPercent}};
+    expect(parseUiState(value).ok).toBe(false);
+    expect(parseRememberedViewChange(value).ok).toBe(false);
+  },
+);
+
 describe('parseLayoutChange', () => {
   it('accepts bounded panel heights alone and drops unknown row keys', () => {
     expect(

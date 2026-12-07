@@ -106,7 +106,7 @@ function save() {
   return screen.getByRole('button', {name: '저장'});
 }
 
-async function openTab(user: User, name: '요소' | '화면' | '테마') {
+async function openTab(user: User, name: '디자인' | '화면' | '테마') {
   await user.click(properties().getByRole('tab', {name}));
 }
 
@@ -125,6 +125,29 @@ afterEach(() => {
 });
 
 describe('elements', () => {
+  it('aligns the selected frame against the canvas through the design inspector', async () => {
+    const {user, saved} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.notice));
+    await openTab(user, '디자인');
+    const center = properties().getByRole('button', {name: '가운데 맞춤'});
+    expect(center.getAttribute('aria-disabled')).toBe('true');
+    await user.click(elementRow('제목'));
+    expect(center.getAttribute('aria-disabled')).toBeNull();
+    await user.click(center);
+    await overwrite(user);
+    await waitFor(() => {
+      const layout = saved(BUILT_IN_THEME_IDS.notice)?.screens.audience;
+      const title =
+        layout?.mode === 'own'
+          ? layout.elements.find(
+              element =>
+                element.kind === 'text' && element.content.includes('{제목}'),
+            )
+          : undefined;
+      expect(title?.frame).toMatchObject({x: 190, w: 1540});
+    });
+  });
+
   it('changes a text and saves it only after asking', async () => {
     const {user, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));

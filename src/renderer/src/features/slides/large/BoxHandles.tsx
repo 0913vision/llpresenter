@@ -1,7 +1,6 @@
 import {useLayoutEffect, useRef, type JSX, type RefObject} from 'react';
-import type {ThemeFrame} from '@core/schema/screens/theme';
-import {BOX_HANDLES, boxPlane} from './boxFrame';
-import type {PictureBox} from './pictureBoxes';
+import type {ElementFrame} from '@core/canvas';
+import {BOX_HANDLES, canvasPlane} from './boxFrame';
 import styles from './LargeSlide.module.css';
 
 const BOX_EDGES = ['n', 'e', 's', 'w'] as const;
@@ -9,12 +8,12 @@ const BOX_EDGES = ['n', 'e', 's', 'w'] as const;
 /** Selection bounds in CSS coordinates with handles anchored to the frame. */
 export function BoxHandles({
   host,
-  box,
   frame,
+  handles,
 }: {
   readonly host: RefObject<HTMLDivElement | null>;
-  readonly box: PictureBox;
-  readonly frame: ThemeFrame | undefined;
+  readonly frame: ElementFrame;
+  readonly handles: boolean;
 }): JSX.Element {
   const outline = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -22,10 +21,11 @@ export function BoxHandles({
     const node = outline.current;
     if (ground === null || node === null) return undefined;
     const place = (): void => {
-      const plane = boxPlane(ground, box, frame);
+      const plane = canvasPlane(ground);
       node.hidden = plane === undefined;
       if (plane === undefined) return;
-      const {scale, origin, frame: at} = plane;
+      const {scale, origin} = plane;
+      const at = frame;
       Object.assign(node.style, {
         left: `${origin.x + at.x * scale}px`,
         top: `${origin.y + at.y * scale}px`,
@@ -42,7 +42,7 @@ export function BoxHandles({
       resize.disconnect();
       redraw.disconnect();
     };
-  }, [host, box, frame]);
+  }, [host, frame]);
   return (
     <div
       ref={outline}
@@ -50,10 +50,10 @@ export function BoxHandles({
       data-slide-box-selection
       aria-hidden
     >
-      {BOX_EDGES.map(edge => (
+      {(handles ? BOX_EDGES : []).map(edge => (
         <span key={edge} className={styles.edge} data-box-edge={edge} />
       ))}
-      {BOX_HANDLES.map(handle => (
+      {(handles ? BOX_HANDLES : []).map(handle => (
         <span key={handle} className={styles.handle} data-box-handle={handle} />
       ))}
     </div>

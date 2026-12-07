@@ -1,9 +1,12 @@
 import {lendPreviewImage} from '@renderer/rendering/media/previewMedia';
-import {act, fireEvent, screen, within} from '@testing-library/react';
+import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {BUILT_IN_THEME_IDS, SONG_THEME_IDS} from '@core/theme/builtIn/ids';
+import {elementFrameKey} from '@core/slides';
+import {builtIn} from '@fixtures/core/themeOutput';
 import {MEDIA_DRAG_MIME} from '@renderer/features/media/mediaDrag';
+import {seedCanvasGrid} from '@renderer/platform/canvasGrid';
 import {useMedia} from '@renderer/platform/documents/media';
 import {fixtureMedia, itemMedia} from '@fixtures/core/mediaList';
 import {lyricsSlide, slideId, slideOf, verseOf} from '@fixtures/core/slides';
@@ -298,6 +301,56 @@ describe('the large slide', () => {
     fireEvent.pointerDown(node, press);
     fireEvent.pointerUp(large(), press);
   };
+
+  it('positions the grid when it was enabled before the large slide opens', async () => {
+    const bounds = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    bounds.mockImplementation(function (this: HTMLElement) {
+      return this.matches('[data-theme-canvas]')
+        ? new DOMRect(20, 10, 960, 540)
+        : new DOMRect();
+    });
+    seedCanvasGrid({canvasGrid: {show: true, snap: false, spacingPercent: 10}});
+    try {
+      renderEditor([lyricsSlide(1, 'Lyrics')], {grid: true});
+      fireEvent.doubleClick(row(0));
+      await waitFor(() => {
+        const grid = large().querySelector('[data-canvas-grid]')?.parentElement;
+        expect(grid?.style.width).toBe('960px');
+        expect(grid?.style.height).toBe('540px');
+      });
+    } finally {
+      bounds.mockRestore();
+      act(() => seedCanvasGrid({}));
+    }
+  });
+
+  it('aligns a picture from the design inspector and undoes one frame edit', async () => {
+    const theme = builtIn(BUILT_IN_THEME_IDS.notice);
+    const layout = theme.screens.audience;
+    const image =
+      layout.mode === 'own'
+        ? layout.elements.find(element => element.kind === 'picture')
+        : undefined;
+    if (image === undefined) throw new Error('Missing picture');
+    const key = elementFrameKey(theme.id, 'audience', image.id);
+    const frame = {x: 21, y: 50, w: 300, h: 150};
+    const slide = slideOf(1, 'notice', {elementFrames: {[key]: frame}});
+    const {current} = renderEditor([slide], {grid: true});
+    fireEvent.doubleClick(row(0));
+    await openTab('디자인');
+    const center = inspector().getByRole('button', {name: '가운데 맞춤'});
+    expect(center.getAttribute('aria-disabled')).toBe('true');
+    const picture = large().querySelector('[data-kind="picture"]');
+    if (!(picture instanceof HTMLElement)) {
+      throw new Error('Missing rendered picture');
+    }
+    choose(picture);
+    expect(center.getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(center);
+    expect(current.slides[0]?.elementFrames?.[key]).toEqual({...frame, x: 810});
+    fireEvent.keyDown(center, {key: 'z', ctrlKey: true});
+    expect(current.slides[0]).toEqual(slide);
+  });
 
   async function expectEscapeOrder(
     user: ReturnType<typeof userEvent.setup>,

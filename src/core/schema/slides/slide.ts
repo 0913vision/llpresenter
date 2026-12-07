@@ -6,7 +6,13 @@ import {
   joinedVerseEndSchema,
 } from '../bible/bibleLookup';
 import {hymnSchema} from '../songs/hymn';
-import {slideIdSchema, themeIdSchema, translationIdSchema} from '../common/ids';
+import {
+  screenIdSchema,
+  slideIdSchema,
+  themeElementIdSchema,
+  themeIdSchema,
+  translationIdSchema,
+} from '../common/ids';
 import {LIVE_STATE_LIMITS, liveTextSchema} from '../live/liveLimits';
 import {
   jsonObject,
@@ -22,6 +28,7 @@ import {
   themeFrameSchema,
   THEME_FILE_LIMITS,
 } from '../screens/theme';
+import {SCREEN_KIND_ORDER} from '../screens/screens';
 import {slideHotKeySchema} from './slideHotKey';
 import {slideTransitionSchema} from './slideTransition';
 
@@ -34,6 +41,7 @@ export const SLIDE_LIMITS = {
   text: LIVE_STATE_LIMITS.textCharacters,
   label: 64,
   notes: 4000,
+  elementFrames: 160,
 } as const;
 
 /** Private, multiline cues for the operator. */
@@ -80,6 +88,28 @@ export const slideBoxOverridesSchema = v.pipe(
   v.maxEntries(THEME_FILE_LIMITS.boxes),
 );
 
+const screenKind = v.picklist(SCREEN_KIND_ORDER);
+const FRAME_KEY_MAX_LENGTH = 110;
+const slideFrameKeySchema = v.pipe(
+  v.string(),
+  v.maxLength(FRAME_KEY_MAX_LENGTH),
+  v.check(value => {
+    const [theme, screen, element, extra] = value.split(':', 4);
+    return (
+      extra === undefined &&
+      v.is(themeIdSchema, theme) &&
+      (v.is(screenKind, screen) || v.is(screenIdSchema, screen)) &&
+      v.is(themeElementIdSchema, element)
+    );
+  }, 'Expected a theme, layout source, and element ID'),
+);
+
+/** Local positions indexed by the theme, layout source, and element ID. */
+export const slideElementFramesSchema = v.pipe(
+  jsonRecord(slideFrameKeySchema, themeFrameSchema),
+  v.maxEntries(SLIDE_LIMITS.elementFrames),
+);
+
 /** The edited properties of one named text box. */
 export type SlideBoxOverride = ReadonlyKnown<
   v.InferOutput<typeof slideBoxOverrideSchema>
@@ -116,6 +146,7 @@ export const slideSchema = jsonObject({
   texts: slideTextsSchema,
   notes: v.exactOptional(slideNotesSchema),
   boxOverrides: v.exactOptional(slideBoxOverridesSchema),
+  elementFrames: v.exactOptional(slideElementFramesSchema),
   /** What the slide before shows as its next text; the theme's when absent. */
   next: v.exactOptional(liveTextSchema),
   /** Whether it shows nothing of the next slide; the theme's rule when absent. */

@@ -20,9 +20,9 @@ export function layerContent(slide: SlideLayer): SlideContent {
 function themeOn(
   theme: LiveThemeOutput['theme'],
   screen: Pick<RenderScreen, 'id' | 'kind'>,
-  boxOverrides: Slide['boxOverrides'],
+  overrides: Pick<SlideOnScreen, 'boxOverrides' | 'elementFrames'>,
 ): Pick<ThemeDrawing, 'theme' | 'screen'> | null {
-  const own = slideScreenOf(theme, screen, boxOverrides);
+  const own = slideScreenOf(theme, screen, overrides);
   return own === null ? null : {theme, screen: own};
 }
 
@@ -30,7 +30,10 @@ function themeOn(
 export type SlideOnScreen = Pick<
   ThemeDrawing,
   'content' | 'next' | 'background' | 'media' | 'peers' | 'standby'
-> & {readonly boxOverrides?: Slide['boxOverrides']};
+> & {
+  readonly boxOverrides?: Slide['boxOverrides'];
+  readonly elementFrames?: Slide['elementFrames'];
+};
 
 /**
  * What one screen draws of one slide; null when the theme has nothing for that
@@ -47,9 +50,9 @@ export function drawingOn(
     readonly screen: RenderScreen;
     readonly transparent?: boolean | undefined;
   },
-  {boxOverrides, ...slide}: SlideOnScreen,
+  {boxOverrides, elementFrames, ...slide}: SlideOnScreen,
 ): ThemeDrawing | null {
-  const on = themeOn(theme, screen, boxOverrides);
+  const on = themeOn(theme, screen, {boxOverrides, elementFrames});
   if (on === null) return null;
   const emptyColor = screen.emptyColor ?? '#000000';
   return {
@@ -78,6 +81,7 @@ export function liveDrawing(
     {
       content: slide === null ? null : layerContent(slide),
       boxOverrides: slide?.boxOverrides,
+      elementFrames: slide?.elementFrames,
       next: slide?.next ?? null,
       background: output.background,
       ...(standby ? {} : {media}),

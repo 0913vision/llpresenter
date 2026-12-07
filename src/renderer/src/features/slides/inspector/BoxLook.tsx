@@ -26,11 +26,13 @@ export function BoxLook({
   slide,
   name,
   element,
+  frameKey,
 }: {
   readonly deck: SlideDeck;
   readonly slide: Slide;
   readonly name: string;
   readonly element: ThemeTextElement;
+  readonly frameKey: string | undefined;
 }): JSX.Element {
   const reason = deck.readOnly
     ? NEWER_FILE_REASON
@@ -39,9 +41,11 @@ export function BoxLook({
       : undefined;
   const disabled = reason !== undefined;
   const {style} = element;
-  const hasOverride = boxOverrideOf(slide, name) !== undefined;
+  const hasOverride =
+    boxOverrideOf(slide, name) !== undefined ||
+    (frameKey !== undefined && slide.elementFrames?.[frameKey] !== undefined);
   const change = (value: SlideBoxOverride | null): void =>
-    editSlideBox(deck, {slideId: slide.id, name}, value);
+    editSlideBox(deck, {slideId: slide.id, name, frameKey}, value);
   return (
     <PropertyGroup title={name}>
       <PropertyRow label="굵게">

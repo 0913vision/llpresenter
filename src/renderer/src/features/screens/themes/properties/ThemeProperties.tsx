@@ -1,4 +1,5 @@
 import type {JSX} from 'react';
+import {CanvasAlignment} from '@renderer/ui/canvas/CanvasAlignment';
 import {SlidePicture} from '@renderer/pictures/SlidePicture';
 import {
   Panel,
@@ -51,7 +52,7 @@ export function ThemeProperties({
       <PanelHeader>
         <PanelTabs
           tabs={[
-            {value: 'element', label: '요소'},
+            {value: 'element', label: '디자인'},
             {value: 'screen', label: '화면'},
             {value: 'theme', label: '테마'},
           ]}
@@ -64,8 +65,17 @@ export function ThemeProperties({
           <ThemeFileProperties model={model} />
         ) : model.tab === 'screen' ? (
           <ThemeScreenProperties model={model} />
-        ) : element === undefined ? null : (
-          <ThemeElementProperties model={model} element={element} />
+        ) : (
+          <>
+            <CanvasAlignment
+              count={model.selectedIds.length}
+              readOnlyReason={model.elementReason}
+              onAlign={model.align}
+            />
+            {element === undefined ? null : (
+              <ThemeElementProperties model={model} element={element} />
+            )}
+          </>
         )}
       </PanelBody>
     </Panel>

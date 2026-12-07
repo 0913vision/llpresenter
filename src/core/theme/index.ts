@@ -32,6 +32,8 @@ export {
   moveElement,
   splitOf,
   stackOf,
+  pinElement,
+  withoutFrameConstraints,
 } from './frames';
 export {
   addGradientStop,

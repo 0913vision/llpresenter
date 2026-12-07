@@ -5,9 +5,19 @@ import {
   type OwnThemeScreen,
   type ThemeFile,
   type ThemeTextElement,
+  type ThemeFrame,
 } from '@core/schema/screens/theme';
-import type {Slide, SlideBoxOverride} from '@core/schema/slides/slide';
-import {resolveThemeScreen} from '@core/theme';
+import type {ThemeElementId, ThemeId} from '@core/schema/common/ids';
+import {
+  SLIDE_LIMITS,
+  type Slide,
+  type SlideBoxOverride,
+} from '@core/schema/slides/slide';
+import {
+  pinElement,
+  resolveThemeScreen,
+  withoutFrameConstraints,
+} from '@core/theme';
 import {boxOfTextElement} from './boxes';
 
 export const BOLD_BOX_WEIGHT = 700;
@@ -56,6 +66,44 @@ export function resetBoxOverride(slide: Slide, name: string): Slide {
   return Object.keys(kept).length === 0 ? rest : {...rest, boxOverrides: kept};
 }
 
+/** Whether all of these frame keys fit in the slide's override record. */
+export function canAddElementFrames(
+  slide: Slide,
+  keys: Iterable<string>,
+): boolean {
+  return (
+    new Set([...Object.keys(slide.elementFrames ?? {}), ...keys]).size <=
+    SLIDE_LIMITS.elementFrames
+  );
+}
+
+/** Saves a set of object frames together, within the slide's storage limit. */
+export function withElementFrames(
+  slide: Slide,
+  changes: ReadonlyMap<string, ThemeFrame>,
+): Slide {
+  if (changes.size === 0 || !canAddElementFrames(slide, changes.keys())) {
+    return slide;
+  }
+  const elementFrames = {
+    ...slide.elementFrames,
+    ...Object.fromEntries(changes),
+  };
+  return sameJson(slide.elementFrames, elementFrames)
+    ? slide
+    : {...slide, elementFrames};
+}
+
+/** Releases one slide object back to the theme's frame. */
+export function resetElementFrame(slide: Slide, id: string): Slide {
+  const {elementFrames, ...rest} = slide;
+  if (elementFrames === undefined || !Object.hasOwn(elementFrames, id)) {
+    return slide;
+  }
+  const {[id]: _removed, ...kept} = elementFrames;
+  return Object.keys(kept).length === 0 ? rest : {...rest, elementFrames: kept};
+}
+
 function mergeBox(
   element: ThemeTextElement,
   {frame, bold, color, size, align}: SlideBoxOverride,
@@ -93,39 +141,56 @@ function mergeBox(
   };
 }
 
-/** Resolves a theme screen and applies the slide's audience box edits. */
+/** Identifies the object in the theme layout that owns it. */
+export function elementFrameKey(
+  theme: ThemeId,
+  source: Screen['id'] | Screen['kind'],
+  id: ThemeElementId,
+): string {
+  return `${theme}:${source}:${id}`;
+}
+
+/** Resolves a theme screen and applies the slide's local object edits. */
 export function slideScreenOf(
   theme: ThemeFile,
   screen: Pick<Screen, 'id' | 'kind'>,
-  boxOverrides: Slide['boxOverrides'],
+  {
+    boxOverrides,
+    elementFrames,
+  }: {
+    readonly boxOverrides?: Slide['boxOverrides'];
+    readonly elementFrames?: Slide['elementFrames'];
+  } = {},
 ): OwnThemeScreen | null {
   const resolved = resolveThemeScreen(theme, screen);
   if (resolved === null) return null;
-  const {layout, usesAudience} = resolved;
-  if (!usesAudience || boxOverrides === undefined) return layout;
+  const {layout, usesAudience, source} = resolved;
+  if (
+    (!usesAudience || boxOverrides === undefined) &&
+    elementFrames === undefined
+  ) {
+    return layout;
+  }
   const detached = new Set<string>();
   const elements = layout.elements.map(element => {
-    if (element.kind !== 'text') return element;
-    const name = boxOfTextElement(theme, element);
+    const name =
+      usesAudience && element.kind === 'text'
+        ? boxOfTextElement(theme, element)
+        : undefined;
     const entry =
-      name === undefined ? undefined : boxOverrideOf({boxOverrides}, name);
-    if (entry === undefined) return element;
-    if (entry.frame !== undefined) detached.add(element.id);
-    return mergeBox(element, entry);
+      name === undefined || boxOverrides === undefined
+        ? undefined
+        : boxOverrideOf({boxOverrides}, name);
+    const styled =
+      element.kind === 'text' && entry !== undefined
+        ? mergeBox(element, entry)
+        : element;
+    const frame =
+      elementFrames?.[elementFrameKey(theme.id, source, element.id)];
+    if (frame !== undefined || entry?.frame !== undefined) {
+      detached.add(element.id);
+    }
+    return frame === undefined ? styled : pinElement(styled, frame);
   });
-  if (detached.size === 0) return {...layout, elements};
-  const stacks = layout.stacks?.flatMap(stack => {
-    const texts = stack.texts.filter(id => !detached.has(id));
-    return texts.length === 0 ? [] : [{...stack, texts}];
-  });
-  const splits = layout.splits?.flatMap(split => {
-    const upper = split.upper.filter(id => !detached.has(id));
-    return upper.length === 0 ? [] : [{...split, upper}];
-  });
-  return {
-    ...layout,
-    elements,
-    ...(stacks === undefined ? {} : {stacks}),
-    ...(splits === undefined ? {} : {splits}),
-  };
+  return withoutFrameConstraints({...layout, elements}, detached);
 }

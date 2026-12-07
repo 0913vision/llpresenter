@@ -8,8 +8,8 @@ import {useAlive} from '@renderer/ui/useAlive';
  */
 export type ThemeTab = 'element' | 'screen' | 'theme';
 /**
- * The selected elements of one scope, with the open tab, the keep-ratio and
- * snap-to-grid switches, and the request to focus a field; a new `scope` clears
+ * The selected elements of one scope, the open tab, the keep-ratio switch,
+ * and the request to focus a field; a new `scope` clears
  * the selection.
  */
 export function useThemeSelection(
@@ -24,8 +24,6 @@ export function useThemeSelection(
   const [tab, setTab] = useState<ThemeTab>('theme');
 
   const [keepRatio, setKeepRatio] = useState(false);
-
-  const [snapGrid, setSnapGrid] = useState(false);
 
   const [focusRequest, setFocusRequest] = useState<{
     scope: string;
@@ -92,8 +90,7 @@ export function useThemeSelection(
     focusRequest: focusRequest?.scope === scope ? focusRequest : null,
     keepRatio,
     setKeepRatio,
-    snapGrid,
-    setSnapGrid,
+
     tab,
     setTab,
     select,
@@ -103,6 +100,12 @@ export function useThemeSelection(
       selectMany(visibleElements.map(element => element.id));
     },
     selectMany,
+    toggleSelection: (id: string) =>
+      selectMany(
+        selectedIds.includes(id)
+          ? selectedIds.filter(value => value !== id)
+          : [...selectedIds, id],
+      ),
     focus: (id: string | null) => setFocusRequest({scope, id}),
   };
 }

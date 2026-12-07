@@ -82,15 +82,23 @@ export function themeScreenOf(
 export function resolveThemeScreen(
   theme: ThemeFile,
   screen: Pick<Screen, 'id' | 'kind'>,
-): {readonly layout: OwnThemeScreen; readonly usesAudience: boolean} | null {
-  let layout = theme.others?.[screen.id] ?? theme.screens[screen.kind];
+): {
+  readonly layout: OwnThemeScreen;
+  readonly usesAudience: boolean;
+  readonly source: Screen['id'] | Screen['kind'];
+} | null {
+  const custom = theme.others?.[screen.id];
+  let layout = custom ?? theme.screens[screen.kind];
+  let source: Screen['id'] | Screen['kind'] =
+    custom === undefined ? screen.kind : screen.id;
   const seen = new Set<string>([screen.kind]);
   while (layout.mode === 'same') {
     if (seen.has(layout.as)) return null;
     seen.add(layout.as);
+    source = layout.as;
     layout = theme.screens[layout.as];
   }
   return layout.mode === 'own'
-    ? {layout, usesAudience: seen.has('audience')}
+    ? {layout, usesAudience: seen.has('audience'), source}
     : null;
 }

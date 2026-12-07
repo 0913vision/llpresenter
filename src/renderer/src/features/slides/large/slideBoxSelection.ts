@@ -1,7 +1,13 @@
 import {create} from 'zustand';
+import type {Alignment} from '@core/canvas';
 import type {SlideId} from '@core/schema/common/ids';
 import type {SlideBoxOverride} from '@core/schema/slides/slide';
-import {changeSlides, resetBoxOverride, withBoxOverride} from '@core/slides';
+import {
+  changeSlides,
+  resetBoxOverride,
+  resetElementFrame,
+  withBoxOverride,
+} from '@core/slides';
 import type {SlideDeck} from '../slideDeck';
 
 interface SelectedSlideBox {
@@ -13,7 +19,14 @@ interface SelectedSlideBox {
 /** The box that the large slide and its inspector share. */
 export const useSlideBoxSelection = create<{
   readonly box: SelectedSlideBox | null;
-}>(() => ({box: null}));
+  readonly arrangement: {
+    readonly deckId: string;
+    readonly slideId: SlideId;
+    readonly count: number;
+    readonly limitReached: boolean;
+    readonly align: (command: Alignment) => void;
+  } | null;
+}>(() => ({box: null, arrangement: null}));
 
 /** Applies a box edit through the deck's ordinary save and history path. */
 export function editSlideBox(
@@ -22,10 +35,12 @@ export function editSlideBox(
     slideId,
     name,
     undoKey,
+    frameKey,
   }: {
     readonly slideId: SlideId;
     readonly name: string;
     readonly undoKey?: string | undefined;
+    readonly frameKey?: string | undefined;
   },
   change: SlideBoxOverride | null,
 ): void {
@@ -34,7 +49,12 @@ export function editSlideBox(
     slides =>
       changeSlides(slides, new Set([slideId]), slide =>
         change === null
-          ? resetBoxOverride(slide, name)
+          ? resetBoxOverride(
+              frameKey === undefined
+                ? slide
+                : resetElementFrame(slide, frameKey),
+              name,
+            )
           : withBoxOverride(slide, name, change),
       ),
     undoKey,

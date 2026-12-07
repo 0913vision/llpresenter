@@ -543,6 +543,20 @@ describe('the next text', () => {
 });
 
 describe('a live slide that is edited', () => {
+  it('sends one slide update when only an object position changes', () => {
+    const first = lyricsSlide(1, '가');
+    applyService(serviceOf({deck: [first]}));
+    const live = goLive('deck', 0);
+    const key = `${first.theme}:audience:00000000-0000-4000-9000-000000000001`;
+    const elementFrames = {[key]: {x: 20, y: 140, w: 1640, h: 450}};
+    const deck = [{...first, elementFrames}];
+    applyService(serviceOf({deck}, 3));
+    applyService(serviceOf({deck}, 4));
+    expect(commands()).toEqual([
+      {type: 'slide.update', slide: {...live, elementFrames}},
+    ]);
+  });
+
   it('sends one slide update when only the live box override changes', () => {
     const first = lyricsSlide(1, '가');
     const next = lyricsSlide(2, '나');

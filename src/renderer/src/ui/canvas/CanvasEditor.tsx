@@ -11,12 +11,15 @@ import {
   useState,
   type CSSProperties,
   type JSX,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react';
 import {useElementSize} from '../panels/useElementSize';
 import {CanvasFrameBar} from './CanvasFrameBar';
-import {CanvasGuides} from './CanvasGuides';
+import type {CanvasGrid} from '@core/schema/app/canvasGrid';
+import {CanvasGridControl} from './CanvasGridControl';
+import {CanvasGridLines, CanvasGuides} from './CanvasGuides';
 import {
   withDraft,
   type CanvasDocument,
@@ -36,8 +39,9 @@ export interface CanvasEditorProps<T extends CanvasElement> {
   readonly actions: CanvasActions;
   readonly keepRatio: boolean;
   readonly setKeepRatio: (value: boolean) => void;
-  readonly snapGrid: boolean;
-  readonly setSnapGrid: (value: boolean) => void;
+  readonly grid: CanvasGrid;
+  readonly onGridChange: (change: Partial<CanvasGrid>) => void;
+  readonly onToggleSelection?: (id: string) => void;
   readonly toolbar?: ReactNode;
   readonly resolvedFrames?: Readonly<Record<string, ElementFrame>> | undefined;
   readonly hitPriority?: Readonly<Record<string, number>> | undefined;
@@ -110,7 +114,7 @@ function CanvasElementBox({
   readonly inSelection: boolean;
   readonly handles: boolean;
   readonly priority: number | undefined;
-  readonly onChoose: () => void;
+  readonly onChoose: (event: MouseEvent<HTMLButtonElement>) => void;
   readonly onPress: (
     event: PointerEvent<HTMLButtonElement>,
     handle: 'move' | ResizeHandle,
@@ -156,8 +160,9 @@ export function CanvasEditor<T extends CanvasElement>({
   actions,
   keepRatio,
   setKeepRatio,
-  snapGrid,
-  setSnapGrid,
+  grid,
+  onGridChange,
+  onToggleSelection,
   toolbar,
   resolvedFrames,
   hitPriority,
@@ -176,7 +181,7 @@ export function CanvasEditor<T extends CanvasElement>({
       selectedIds,
       select,
       keepRatio,
-      snapGrid,
+      grid,
     });
   const ownsCommand = (event: KeyboardEvent): boolean =>
     event.target instanceof Node &&
@@ -242,7 +247,10 @@ export function CanvasEditor<T extends CanvasElement>({
             aria-label={`${label} 캔버스`}
             onPointerMove={move}
             onPointerUp={event => {
-              if (gesture.current?.id === event.pointerId) stop(true);
+              if (gesture.current?.id === event.pointerId) {
+                update(event.altKey);
+                stop(true);
+              }
             }}
             onPointerCancel={() => stop(false)}
             onLostPointerCapture={event => {
@@ -297,6 +305,13 @@ export function CanvasEditor<T extends CanvasElement>({
             }}
           >
             {renderContent(picture.elements)}
+            {grid.show ? (
+              <CanvasGridLines
+                spacingPercent={grid.spacingPercent}
+                width={layout.width}
+                height={layout.height}
+              />
+            ) : null}
             {draft?.frames !== undefined && !draft.pending ? (
               <span
                 className={styles.dragCount}
@@ -306,7 +321,7 @@ export function CanvasEditor<T extends CanvasElement>({
                 {draft.frames.length}
               </span>
             ) : null}
-            {draft?.guides === undefined || selected !== draft.id ? null : (
+            {draft?.guides === undefined ? null : (
               <CanvasGuides
                 guides={draft.guides}
                 width={layout.width}
@@ -324,11 +339,27 @@ export function CanvasEditor<T extends CanvasElement>({
                 inSelection={selectedIds?.includes(element.id) === true}
                 handles={selected === element.id && !readOnly}
                 priority={hitPriority?.[element.id]}
-                onChoose={() => {
-                  if (!dragged.current) select(element.id);
+                onChoose={event => {
+                  if (!dragged.current) {
+                    if (
+                      onToggleSelection !== undefined &&
+                      (event.shiftKey || event.ctrlKey || event.metaKey)
+                    ) {
+                      onToggleSelection(element.id);
+                    } else select(element.id);
+                  }
                   dragged.current = false;
                 }}
-                onPress={(event, handle) => start(event, element, handle)}
+                onPress={(event, handle) => {
+                  if (
+                    onToggleSelection !== undefined &&
+                    (event.shiftKey || event.ctrlKey || event.metaKey)
+                  ) {
+                    dragged.current = false;
+                    return;
+                  }
+                  start(event, element, handle);
+                }}
               />
             ))}
           </div>
@@ -349,8 +380,7 @@ export function CanvasEditor<T extends CanvasElement>({
         readOnlyReason={readOnlyReason}
         keepRatio={keepRatio}
         setKeepRatio={setKeepRatio}
-        snapGrid={snapGrid}
-        setSnapGrid={setSnapGrid}
+        gridControl={<CanvasGridControl grid={grid} onChange={onGridChange} />}
         change={(field, value) => {
           const element = picture.elements.find(
             element => element.id === selected,

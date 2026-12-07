@@ -12,6 +12,45 @@ import type {ThemePlacement} from './layout';
 
 const SMALLEST = 1;
 
+/** Pins an element to a frame, releasing its own layout constraints. */
+export function pinElement(
+  element: ThemeElement,
+  frame: ThemeFrame,
+): ThemeElement {
+  if (element.kind === 'shape') {
+    const {around: _around, beside: _beside, ...fixed} = element;
+    return {...fixed, frame};
+  }
+  if (element.kind === 'next') {
+    const {of: _of, ratio: _ratio, ...fixed} = element;
+    return {...fixed, frame};
+  }
+  return {...element, frame};
+}
+
+/** Releases the positioned elements from stacks and splits. */
+export function withoutFrameConstraints(
+  layout: OwnThemeScreen,
+  positioned: ReadonlySet<string>,
+): OwnThemeScreen {
+  if (positioned.size === 0) return layout;
+  const stacks = layout.stacks?.flatMap(stack => {
+    const texts = stack.texts.filter(id => !positioned.has(id));
+    return texts.length === 0 ? [] : [{...stack, texts}];
+  });
+  const splits = layout.splits?.flatMap(split => {
+    const upper = split.upper.filter(id => !positioned.has(id));
+    return upper.length === 0 || positioned.has(split.lower)
+      ? []
+      : [{...split, upper}];
+  });
+  return {
+    ...layout,
+    ...(stacks === undefined ? {} : {stacks}),
+    ...(splits === undefined ? {} : {splits}),
+  };
+}
+
 /** The stack a text stands in. */
 export function stackOf(
   screen: OwnThemeScreen,
