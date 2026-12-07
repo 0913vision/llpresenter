@@ -91,6 +91,43 @@ afterEach(() => {
   delete window.llp;
 });
 
+it.each([
+  {studioAccount: 'signed-out', status: '로그인 필요', disabled: false},
+  {studioAccount: 'unknown', status: '로그인 여부 미확인', disabled: false},
+  {studioAccount: 'signing-in', status: '로그인 창 열림', disabled: true},
+] satisfies ReadonlyArray<{
+  studioAccount: YoutubeState['studioAccount'];
+  status: string;
+  disabled: boolean;
+}>)(
+  'offers Studio sign-in when $studioAccount',
+  async ({studioAccount, status, disabled}) => {
+    const {command} = mount({...SIGNED_OUT, studioAccount});
+    await screen.findByText(status);
+    const button = screen.getByRole('button', {name: '스튜디오 로그인'});
+    expect(button.getAttribute('aria-disabled')).toBe(disabled ? 'true' : null);
+    await userEvent.click(button);
+    if (disabled) {
+      expect(command).not.toHaveBeenCalled();
+    } else {
+      expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signInStudio'});
+    }
+  },
+);
+
+it('signs out of Studio and offers sign-in again', async () => {
+  const {command} = mount({...SIGNED_OUT, studioAccount: 'signed-in'});
+  await screen.findByText('로그인됨');
+  command.mockResolvedValueOnce({
+    ok: true,
+    state: {...SIGNED_OUT, studioAccount: 'signed-out'},
+  });
+  await userEvent.click(screen.getByRole('button', {name: '로그아웃'}));
+  expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signOutStudio'});
+  await screen.findByText('로그인 필요');
+  expect(screen.getByRole('button', {name: '스튜디오 로그인'})).toBeDefined();
+});
+
 it('inserts an open service section variable and previews the title from the sermon slide', async () => {
   const first = 'f144baf0-9751-4d7d-a743-4ab5d4d437a1';
   const second = 'f144baf0-9751-4d7d-a743-4ab5d4d437a2';

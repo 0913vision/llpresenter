@@ -82,6 +82,16 @@ describe('broadcast settings', () => {
     }
   });
 
+  it('accepts Studio sign-out without an operator-supplied profile path', () => {
+    const command = {kind: 'signOutStudio'};
+    expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
+    expect(parseYoutubeCommand({kind: ['signOutStudio']}).ok).toBe(false);
+    expect(parseYoutubeCommand({...command, profileRoot: 'other'})).toEqual({
+      ok: true,
+      value: command,
+    });
+  });
+
   it('preserves verified Studio status and rejects a failed step it cannot display', () => {
     const state = {signedIn: true, streams: [], health: 'noData'};
     const signedIn = {

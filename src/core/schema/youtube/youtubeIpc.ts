@@ -150,6 +150,7 @@ const command = v.union([
     broadcastId: studioId,
   }),
   payloadObject({kind: v.literal('signInStudio')}),
+  payloadObject({kind: v.literal('signOutStudio')}),
   payloadObject({
     kind: v.literal('disableStudioChat'),
     broadcastId: studioId,

@@ -1,6 +1,6 @@
 import {execFile, spawn, type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdir, stat} from 'node:fs/promises';
+import {mkdir, rm, stat} from 'node:fs/promises';
 import {join, win32} from 'node:path';
 import type {StudioAccount} from '@core/schema/youtube/youtubeIpc';
 import {YoutubeError} from './failure';
@@ -17,6 +17,58 @@ import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
 
 const CLOSE_TIMEOUT_MS = 1500;
 const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾지 못했습니다.';
+const SIGN_OUT_BUSY =
+  '스튜디오 로그아웃을 완료하지 못했습니다. 다른 스튜디오 작업이 진행 중입니다. 작업을 마치고 스튜디오 브라우저를 닫은 뒤 다시 시도하십시오.';
+const BROWSER_QUERY_TIMEOUT_MS = 5000;
+const STUDIO_BROWSER_QUERY = String.raw`
+$ErrorActionPreference = 'Stop'
+$root = [regex]::Escape($env:LLP_STUDIO_PROFILE_ROOT)
+$pattern = '(?:^|\s)\x22?--user-data-dir=\x22?' + $root + '\\(?:msedge|chrome)\x22?(?:\s|$)'
+$filter = 'Name = ''msedge.exe'' OR Name = ''chrome.exe'''
+$processes = Get-CimInstance -ClassName Win32_Process -Filter $filter -Property CommandLine
+[bool]($processes | Where-Object { $_.CommandLine -match $pattern } | Select-Object -First 1)
+`;
+
+async function hasStudioBrowser(
+  profileRoot: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const root = process.env['SystemRoot'];
+  if (!root || !win32.isAbsolute(root)) {
+    throw new Error('Windows directory unavailable');
+  }
+  const powershell = win32.join(
+    root,
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  );
+  const output = await new Promise<string>((resolve, reject) => {
+    execFile(
+      powershell,
+      ['-NoProfile', '-NonInteractive', '-Command', STUDIO_BROWSER_QUERY],
+      {
+        encoding: 'utf8',
+        env: {...process.env, LLP_STUDIO_PROFILE_ROOT: profileRoot},
+        maxBuffer: 8192,
+        signal,
+        timeout: BROWSER_QUERY_TIMEOUT_MS,
+        windowsHide: true,
+      },
+      (error, stdout) => {
+        if (error) {
+          reject(new Error('Studio browser query failed', {cause: error}));
+          return;
+        }
+        resolve(stdout.trim());
+      },
+    );
+  });
+  if (output === 'True') return true;
+  if (output === 'False') return false;
+  throw new Error('Invalid Studio browser query result');
+}
 
 function active(child: ChildProcess): boolean {
   return (
@@ -132,9 +184,11 @@ export class StudioBrowser {
     };
   }
 
-  private reserve(): AbortController {
+  private reserve(
+    busyReason = '스튜디오 로그인을 마치고 브라우저를 닫으십시오.',
+  ): AbortController {
     if (this.operation) {
-      throw new YoutubeError('스튜디오 로그인을 마치고 브라우저를 닫으십시오.');
+      throw new YoutubeError(busyReason);
     }
     const operation = new AbortController();
     this.operation = operation;
@@ -223,6 +277,38 @@ export class StudioBrowser {
       this.operation = undefined;
       if (error instanceof YoutubeError) throw error;
       throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
+    }
+  }
+
+  /** Removes the dedicated profile only after verifying it is idle. */
+  async signOut(): Promise<void> {
+    const operation = this.reserve(SIGN_OUT_BUSY);
+    try {
+      const running = await hasStudioBrowser(
+        this.profileRoot,
+        operation.signal,
+      ).catch((cause: unknown) => {
+        throw new YoutubeError(
+          '스튜디오 로그아웃을 완료하지 못했습니다. 브라우저 실행 여부를 확인할 수 없습니다. 앱을 다시 시작한 뒤 다시 시도하십시오.',
+          {cause},
+        );
+      });
+      if (running) {
+        throw new YoutubeError(
+          '스튜디오 로그아웃을 완료하지 못했습니다. 스튜디오 브라우저가 열려 있습니다. 브라우저를 닫은 뒤 다시 시도하십시오.',
+        );
+      }
+      try {
+        operation.signal.throwIfAborted();
+        await rm(this.profileRoot, {recursive: true, force: true});
+      } catch (cause) {
+        throw new YoutubeError(
+          '스튜디오 로그아웃을 완료하지 못했습니다. 전용 프로필 폴더를 삭제할 수 없습니다. 폴더 접근 권한을 확인한 뒤 다시 시도하십시오.',
+          {cause},
+        );
+      }
+    } finally {
+      this.operation = undefined;
     }
   }
 

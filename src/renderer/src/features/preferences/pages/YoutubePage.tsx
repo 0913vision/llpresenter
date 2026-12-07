@@ -68,6 +68,7 @@ function YoutubeAccount({
 }): JSX.Element {
   const {state, busy, run} = connection;
   const signedIn = state?.signedIn === true;
+  const studioSignedIn = state?.studioAccount === 'signed-in';
   const requestedStreams = useRef(false);
   useEffect(() => {
     if (!signedIn) requestedStreams.current = false;
@@ -106,9 +107,11 @@ function YoutubeAccount({
           <Button
             size="md"
             disabled={busy || !state || state.studioAccount === 'signing-in'}
-            onClick={() => run({kind: 'signInStudio'})}
+            onClick={() =>
+              run({kind: studioSignedIn ? 'signOutStudio' : 'signInStudio'})
+            }
           >
-            스튜디오 로그인
+            {studioSignedIn ? '로그아웃' : '스튜디오 로그인'}
           </Button>
         }
       />

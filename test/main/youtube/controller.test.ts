@@ -20,7 +20,10 @@ function failure(): Error {
 }
 
 function setup(
-  studio?: Pick<StudioBrowser, 'checkAccount' | 'signIn' | 'disableChat'>,
+  studio?: Pick<
+    StudioBrowser,
+    'checkAccount' | 'signIn' | 'signOut' | 'disableChat'
+  >,
 ) {
   const oauth = new OAuth({
     store: {read: vi.fn(), write: vi.fn(), clear: vi.fn()},
@@ -104,6 +107,7 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
       .fn<StudioBrowser['checkAccount']>()
       .mockResolvedValue('signed-in'),
     signIn: vi.fn<StudioBrowser['signIn']>(),
+    signOut: vi.fn<StudioBrowser['signOut']>(),
     disableChat: vi
       .fn<StudioBrowser['disableChat']>()
       .mockResolvedValue({status: 'signed-out'}),
@@ -137,6 +141,52 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     expect(update.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
       studio.disableChat.mock.invocationCallOrder[0] ?? 0,
     );
+  } finally {
+    controller.dispose();
+  }
+});
+
+it('reports Studio sign-out independently of the Google account', async () => {
+  const studio = {
+    checkAccount: vi
+      .fn<StudioBrowser['checkAccount']>()
+      .mockResolvedValue('signed-in'),
+    signIn: vi.fn<StudioBrowser['signIn']>(async report => {
+      report('signed-in');
+    }),
+    signOut: vi.fn<StudioBrowser['signOut']>().mockResolvedValue(undefined),
+    disableChat: vi.fn<StudioBrowser['disableChat']>(),
+  };
+  const {controller, changed, oauth} = setup(studio);
+  const signOutGoogle = vi.spyOn(oauth, 'signOut').mockResolvedValue(undefined);
+  await controller.initialize();
+  try {
+    const reason = '스튜디오 로그아웃을 완료하지 못했습니다.';
+    studio.signOut.mockRejectedValueOnce(new YoutubeError(reason));
+    expect(await controller.command({kind: 'signOutStudio'})).toMatchObject({
+      ok: false,
+      reason,
+      state: {signedIn: true, studioAccount: 'signed-in'},
+    });
+    expect(await controller.command({kind: 'signOutStudio'})).toMatchObject({
+      ok: true,
+      state: {signedIn: true, studioAccount: 'signed-out'},
+    });
+    expect(changed).toHaveBeenLastCalledWith(
+      expect.objectContaining({studioAccount: 'signed-out'}),
+    );
+    expect(signOutGoogle).not.toHaveBeenCalled();
+
+    await controller.command({kind: 'signInStudio'});
+    studio.signOut.mockClear();
+    const googleReply = await controller.command({kind: 'signOut'});
+    expect(googleReply).toMatchObject({
+      ok: true,
+      state: {signedIn: false, studioAccount: 'signed-in'},
+    });
+    expect(studio.signOut).not.toHaveBeenCalled();
+
+    expect(signOutGoogle).toHaveBeenCalledExactlyOnceWith();
   } finally {
     controller.dispose();
   }

@@ -103,7 +103,10 @@ export class YoutubeController {
       preferences?: ReturnType<typeof youtubePreferencesFile>;
       writeClipboard: (text: string) => Promise<void>;
       openBrowser: (url: string) => Promise<void>;
-      studio?: Pick<StudioBrowser, 'checkAccount' | 'signIn' | 'disableChat'>;
+      studio?: Pick<
+        StudioBrowser,
+        'checkAccount' | 'signIn' | 'signOut' | 'disableChat'
+      >;
       log: Pick<Logger, 'warn' | 'error'>;
     },
   ) {}
@@ -177,7 +180,9 @@ export class YoutubeController {
         ok: false,
         state: this.get(),
         reason:
-          'YouTube 요청을 처리하지 못했습니다. 다른 YouTube 요청이 진행 중입니다.',
+          command.kind === 'signOutStudio'
+            ? '스튜디오 로그아웃을 완료하지 못했습니다. 다른 YouTube 요청이 진행 중입니다. 요청이 끝난 뒤 다시 시도하십시오.'
+            : 'YouTube 요청을 처리하지 못했습니다. 다른 YouTube 요청이 진행 중입니다.',
       };
     }
     this.busy = true;
@@ -283,6 +288,8 @@ export class YoutubeController {
         return this.openStudio(command.broadcastId);
       case 'signInStudio':
         return this.signInStudio();
+      case 'signOutStudio':
+        return this.signOutStudio();
       case 'disableStudioChat':
         return this.disableStudioChat(command.broadcastId);
     }
@@ -298,6 +305,16 @@ export class YoutubeController {
       throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
     }
     await this.options.studio.signIn(status => this.setStudioAccount(status));
+  }
+
+  private async signOutStudio(): Promise<void> {
+    if (!this.options.studio) {
+      throw new YoutubeError(
+        '스튜디오 로그아웃을 완료하지 못했습니다. 전용 브라우저를 사용할 수 없습니다. 일반 모드에서 앱을 실행한 뒤 다시 시도하십시오.',
+      );
+    }
+    await this.options.studio.signOut();
+    this.state.studioAccount = 'signed-out';
   }
 
   private async disableStudioChat(broadcastId: string): Promise<void> {
