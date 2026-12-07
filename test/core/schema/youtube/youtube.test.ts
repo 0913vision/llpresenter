@@ -246,7 +246,7 @@ describe('broadcast settings', () => {
     for (const schema of [serviceSchema, templateSchema]) {
       expect(v.safeParse(schema, file).success).toBe(true);
       expect(v.safeParse(schema, {...file, youtube}).success).toBe(true);
-      const kakaoMessage = '{방송 링크}\n{월 일} {예배}';
+      const kakaoMessage = '{방송 링크}\n{월}월 {일}일 {예배}';
       expect(
         v.safeParse(schema, {...file, youtube: {...youtube, kakaoMessage}}),
       ).toMatchObject({success: true, output: {youtube: {kakaoMessage}}});

@@ -28,7 +28,7 @@ const SERVICE: Service = {
   id: SERVICE_ID,
   name: '예배 A',
   youtube: {
-    title: '{예배} {날짜}',
+    title: '{예배} {월}/{일}',
     description: '{설교 제목}',
     privacy: 'private',
   },
@@ -102,10 +102,10 @@ it('saves raw service text and creates the broadcast from the filled preview', a
   const title = await screen.findByRole<HTMLInputElement>('textbox', {
     name: '방송 제목',
   });
-  expect(title.value).toBe('{예배} {날짜}');
+  expect(title.value).toBe('{예배} {월}/{일}');
   expect(
     screen.getByRole('status', {name: '방송 제목 미리보기'}).textContent,
-  ).toMatch(/^예배 A \d{4}\.\d{2}\.\d{2}$/);
+  ).toMatch(/^예배 A [1-9]\d?\/[1-9]\d?$/);
   expect(
     screen.getByRole<HTMLTextAreaElement>('textbox', {name: '방송 설명'}).value,
   ).toBe('{설교 제목}');
@@ -156,7 +156,7 @@ it('inserts a variable at the caret and saves the template without creating a br
     service: {
       ...SERVICE,
       youtube: {
-        title: '{예배} {날짜}',
+        title: '{예배} {월}/{일}',
         description: '[{예배}]',
         privacy: 'unlisted',
       },

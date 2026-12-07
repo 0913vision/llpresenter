@@ -39,10 +39,13 @@ it('counts title cards in section positions and filters by kind before selecting
     '찬양 / 첫 곡 (새찬송가 10장)',
   );
   expect(fillTemplate('{찬양.*}', snapshot)).toBe(
-    '1. 찬양\n\n2. 첫 곡 (새찬송가 10장)\n\n3. 둘째 곡\n\n4. 둘째 곡',
+    '찬양\n첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
   );
   expect(fillTemplate('{찬양.곡.*}', snapshot)).toBe(
-    '1. 첫 곡 (새찬송가 10장)\n\n2. 둘째 곡\n\n3. 둘째 곡',
+    '첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
+  );
+  expect(fillTemplate('1. {찬양.곡.1}\n2. {찬양.곡.2}', snapshot)).toBe(
+    '1. 첫 곡 (새찬송가 10장)\n2. 둘째 곡',
   );
   expect(
     fillTemplate('{말씀.설교.1} / {말씀.성경 구절.마지막}', snapshot),
@@ -78,7 +81,7 @@ it('uses the whole service for star scope and supports the last item', () => {
   const snapshot = {today: TODAY, sections};
 
   expect(fillTemplate('{*.곡.*}', snapshot)).toBe(
-    '1. 구역 앞 곡\n\n2. 첫 곡\n\n3. 둘째 곡\n\n4. 마지막 곡',
+    '구역 앞 곡\n첫 곡\n둘째 곡\n마지막 곡',
   );
   expect(fillTemplate('{*.1} / {*.설교.1} / {*.마지막}', snapshot)).toBe(
     '구역 앞 곡 / 설교 슬라이드 제목 / 마치는 카드',
@@ -87,7 +90,7 @@ it('uses the whole service for star scope and supports the last item', () => {
     '마지막 곡 / 첫 곡',
   );
   expect(fillTemplate('{*.*}', snapshot)).toBe(
-    '1. 구역 앞 곡\n\n2. 첫 곡\n\n3. 둘째 곡\n\n4. 설교 슬라이드 제목\n\n5. 마지막 곡\n\n6. 마치는 카드',
+    '구역 앞 곡\n첫 곡\n둘째 곡\n설교 슬라이드 제목\n마지막 곡\n마치는 카드',
   );
 });
 
@@ -137,7 +140,7 @@ it('preserves invalid and missing variables and supports literal dotted section 
   const snapshot = {today: TODAY, sections};
   expect(
     fillTemplate('{ 찬양 .1} / {파트.2.1} / {파트.2.곡.*}', snapshot),
-  ).toBe('첫 곡 / 지원하지 않는 항목 / 1. 둘째 곡');
+  ).toBe('첫 곡 / 지원하지 않는 항목 / 둘째 곡');
   const missing = [
     '{없는 구역.*}',
     '{찬양.없는 종류.1}',
@@ -163,7 +166,7 @@ it('gives typed selectors precedence when a dotted name matches the same token',
   ]);
   const snapshot = {today: TODAY, sections};
   expect(fillTemplate('{찬양.곡.*} / {찬양.곡.곡.1}', snapshot)).toBe(
-    '1. 첫 곡 / 둘째 곡',
+    '첫 곡 / 둘째 곡',
   );
   expect(
     templateVariables(sections).filter(variable => variable === '{찬양.곡.*}'),

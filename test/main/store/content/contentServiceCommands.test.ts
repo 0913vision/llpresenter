@@ -54,7 +54,7 @@ describe('ContentStore 예배 순서 and 템플릿 edits', () => {
     const source = store.service(SUNDAY);
     if (!source) throw new Error('Expected the existing service');
     const youtube = {
-      title: '{예배} {날짜}',
+      title: '{예배} {년}.{월}.{일}',
       description: '{본문}',
       privacy: 'unlisted',
     } as const;

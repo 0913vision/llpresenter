@@ -26,8 +26,9 @@ export interface WorshipSnapshot {
 
 /** Variables the operator can insert into a broadcast template. */
 export const TEMPLATE_VARIABLES = [
-  '{날짜}',
-  '{월 일}',
+  '{년}',
+  '{월}',
+  '{일}',
   '{방송 링크}',
   '{예배}',
   '{설교 제목}',
@@ -91,12 +92,13 @@ export function fillTemplate(
   template: string,
   snapshot: WorshipSnapshot,
 ): string {
-  const [, month, day] =
-    /^\d{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.exec(snapshot.today) ??
+  const [, year, month, day] =
+    /^(\d{4})\.(0[1-9]|1[0-2])\.(0[1-9]|[12]\d|3[01])$/.exec(snapshot.today) ??
     [];
   const values: Record<string, string | undefined> = {
-    날짜: snapshot.today,
-    '월 일': month && day ? `${Number(month)}월 ${Number(day)}일` : undefined,
+    년: year === undefined ? undefined : String(Number(year)),
+    월: month === undefined ? undefined : String(Number(month)),
+    일: day === undefined ? undefined : String(Number(day)),
     예배: snapshot.worship,
     '설교 제목': snapshot.sermonTitle,
     본문: snapshot.passages?.length
@@ -125,9 +127,7 @@ function fillSectionVariable(
       : kind.rows.filter(item => item.label === kind.label);
   if (!items?.length) return undefined;
   if (selector === '*') {
-    return items
-      .map((item, index) => `${index + 1}. ${formatSectionItem(item)}`)
-      .join('\n\n');
+    return items.map(formatSectionItem).join('\n');
   }
   const item =
     selector === '마지막' ? items.at(-1) : items[Number(selector) - 1];

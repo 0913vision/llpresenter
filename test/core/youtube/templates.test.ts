@@ -3,14 +3,15 @@ import {
   fillShareTemplate,
   fillTemplate,
   formatPassages,
-  TEMPLATE_VARIABLES,
+  templateVariables,
 } from '@core/youtube/templates';
 
 describe('broadcast templates', () => {
   it('offers the variables and leaves an empty template empty', () => {
-    expect(TEMPLATE_VARIABLES).toEqual([
-      '{날짜}',
-      '{월 일}',
+    expect(templateVariables(undefined)).toEqual([
+      '{년}',
+      '{월}',
+      '{일}',
       '{방송 링크}',
       '{예배}',
       '{설교 제목}',
@@ -20,15 +21,20 @@ describe('broadcast templates', () => {
       '',
     );
   });
-  it('fills the date captured at fill time for a reused service', () => {
-    expect(
-      fillTemplate('{날짜} {예배}', {today: '2026.12.06', worship: '주일예배'}),
-    ).toBe('2026.12.06 주일예배');
+  it.each([
+    ['{년}', '2027'],
+    ['{월}', '1'],
+    ['{일}', '2'],
+    ['{월}월 {일}일', '1월 2일'],
+    ['{월}/{일}', '1/2'],
+    ['{년}.{월}.{일}', '2027.1.2'],
+  ])('fills %s using the date captured at fill time', (template, expected) => {
+    expect(fillTemplate(template, {today: '2027.01.02'})).toBe(expected);
   });
   it('fills a KakaoTalk message with the supplied link and an unpadded date', () => {
     expect(
       fillShareTemplate(
-        '{방송 링크}\n\n{월 일} {예배} 링크입니다.\n(유튜브에서 목사님 성함을 검색하셔서 들어오실 수 있습니다.)',
+        '{방송 링크}\n\n{월}월 {일}일 {예배} 링크입니다.\n(유튜브에서 목사님 성함을 검색하셔서 들어오실 수 있습니다.)',
         {
           today: '2026.12.03',
           worship: '주일예배',
@@ -44,11 +50,15 @@ describe('broadcast templates', () => {
     const snapshot = {today: '2027.01.02', broadcastLink};
     expect(fillShareTemplate('', snapshot)).toBe(broadcastLink);
     expect(fillShareTemplate(' \n', snapshot)).toBe(broadcastLink);
-    expect(fillTemplate('{월 일}', snapshot)).toBe('1월 2일');
   });
-  it('leaves the link empty without a broadcast and preserves an unavailable date variable', () => {
-    expect(fillTemplate('{방송 링크}[{월 일}]', {today: ''})).toBe('[{월 일}]');
-  });
+  it.each(['', '2027.13.02'])(
+    'keeps date variables visible for an unavailable date (%j)',
+    today => {
+      expect(fillTemplate('{방송 링크}[{년}.{월}.{일}]', {today})).toBe(
+        '[{년}.{월}.{일}]',
+      );
+    },
+  );
   it('joins consecutive passages by book and chapter', () => {
     expect(
       formatPassages([
@@ -78,10 +88,13 @@ describe('broadcast templates', () => {
 
   it('leaves missing and removed variables visible beside populated variables', () => {
     expect(
-      fillTemplate('{예배} {설교 제목}\n{찬양 목록}\n{마지막 찬양}', {
-        today: '2026.11.29',
-        worship: '주일예배',
-      }),
-    ).toBe('주일예배 {설교 제목}\n{찬양 목록}\n{마지막 찬양}');
+      fillTemplate(
+        '{예배} {설교 제목}\n{찬양 목록}\n{마지막 찬양}\n{날짜} {월 일}',
+        {
+          today: '2026.11.29',
+          worship: '주일예배',
+        },
+      ),
+    ).toBe('주일예배 {설교 제목}\n{찬양 목록}\n{마지막 찬양}\n{날짜} {월 일}');
   });
 });
