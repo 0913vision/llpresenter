@@ -249,8 +249,12 @@ export function isHiddenBeforeItem(itemId: ItemId): boolean {
 /** Outputs a tile and shows it selected in the 장 panel. */
 export function outputTile(
   cursor: TileCursor,
-  reverseTransition?: SlideLayer['reverseTransition'],
+  options?: {
+    readonly reverseTransition?: SlideLayer['reverseTransition'];
+    readonly origin?: 'grid-click';
+  },
 ): void {
+  const {reverseTransition, origin} = options ?? {};
   const projected = outputSlideOf(cursor);
   if (projected === null) return;
   beginOutputRequest();
@@ -266,6 +270,7 @@ export function outputTile(
       ? projected
       : {...projected, reverseTransition},
     startServiceItem(cursor.itemId),
+    origin,
   );
   useShow.setState({openItemId: cursor.itemId, selectedTile: cursor.index});
   if (quickPassage) finishQuickPassage();
@@ -371,10 +376,10 @@ export function outputPrevious(): void {
     atLastSlide,
   );
   if (cursor === null) return;
-  outputTile(
-    cursor,
-    useLive.getState().state?.layers.slide?.transition ?? null,
-  );
+  outputTile(cursor, {
+    reverseTransition:
+      useLive.getState().state?.layers.slide?.transition ?? null,
+  });
 }
 
 /** Outputs the first or last tile of the open presentation without wrapping. */

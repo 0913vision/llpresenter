@@ -6,11 +6,17 @@ import {sendLive} from '../live';
 export function sendSlideOutput(
   slide: SlideLayer,
   start?: SingleLiveCommand,
+  origin?: 'grid-click',
 ): void {
+  const command: SingleLiveCommand = {
+    type: 'slide.show',
+    slide,
+    ...(origin === undefined ? {} : {origin}),
+  };
   sendLive(
     start === undefined
-      ? {type: 'slide.show', slide}
-      : {type: 'live.batch', commands: [start, {type: 'slide.show', slide}]},
+      ? command
+      : {type: 'live.batch', commands: [start, command]},
   );
 }
 

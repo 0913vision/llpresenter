@@ -91,3 +91,32 @@ it('shows a slide again at once, without its transition, while that transition r
   store.dispatch({type: 'slide.show', slide: wiped});
   expect(shown()?.transitionStartedAt).toBeUndefined();
 });
+
+it('records only a move to a different slide and keeps its dispatch origin', () => {
+  const {store} = setup();
+  const first = slide('First');
+  const second = slide('Second', 2);
+  store.dispatch({type: 'slide.show', slide: first, origin: 'grid-click'});
+  const click = store.state.slideMove;
+  expect(click).toMatchObject({
+    origin: 'grid-click',
+    from: null,
+    to: {slideId: first.slideId},
+  });
+  store.dispatch({type: 'layer.clear.toggle', target: 'all'});
+  expect(store.state.layers.slide).toBeNull();
+  expect(store.state.slideMove).toEqual(click);
+  store.dispatch({type: 'layer.clear.toggle', target: 'all'});
+  expect(store.state.layers.slide?.slideId).toBe(first.slideId);
+  store.dispatch({type: 'black.toggle'});
+  store.dispatch({type: 'slide.update', slide: slide('Edited')});
+  store.dispatch({type: 'slide.show', slide: first});
+  expect(store.state.slideMove).toEqual(click);
+  store.dispatch({type: 'slide.show', slide: second});
+  expect(store.state.slideMove).toEqual({
+    version: store.state.version,
+    origin: 'navigation',
+    from: {itemId: first.itemId, slideId: first.slideId, position: 0},
+    to: {itemId: second.itemId, slideId: second.slideId, position: 1},
+  });
+});

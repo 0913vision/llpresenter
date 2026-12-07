@@ -1,4 +1,4 @@
-import type {SlideLayer} from '@core/schema/live/live';
+import type {LiveSlidePosition, SlideLayer} from '@core/schema/live/live';
 import {sameJson} from '@core/common/sameJson';
 import {setLayer, withLayers} from '../history';
 import {defineSlice} from '../slice';
@@ -7,6 +7,14 @@ import {
   showMedia,
   withShownBackground,
 } from '../media/mediaLayer';
+
+function slidePosition({
+  itemId,
+  slideId,
+  position,
+}: LiveSlidePosition): LiveSlidePosition {
+  return {itemId, slideId, position};
+}
 
 /** Puts content on a layer: a slide, a background, or a message. */
 export const contentSlice = defineSlice({
@@ -100,7 +108,22 @@ export const contentSlice = defineSlice({
             },
           };
         }
-        return shown;
+        const from = previous ?? history.state.slideMove?.to ?? null;
+        if (from?.itemId === slide.itemId && from.slideId === slide.slideId) {
+          return shown;
+        }
+        return {
+          ...shown,
+          state: {
+            ...shown.state,
+            slideMove: {
+              version: shown.state.version,
+              from: from === null ? null : slidePosition(from),
+              to: slidePosition(slide),
+              origin: command.origin ?? 'navigation',
+            },
+          },
+        };
       }
       case 'media.show':
         return context.apply(

@@ -1,10 +1,12 @@
 import * as v from 'valibot';
 import {
   layerKinds,
+  liveSlideOrigins,
   type ClearTarget,
   type MediaChoice,
   type MessageLayer,
   type SlideLayer,
+  type LiveSlideMove,
 } from './live';
 import type {Result} from '@core/common/result';
 import {
@@ -45,7 +47,11 @@ export type SingleLiveCommand =
   | ScreenCommand
   | MessageExpiry
   | OverlayClear
-  | {readonly type: 'slide.show'; readonly slide: SlideLayer}
+  | {
+      readonly type: 'slide.show';
+      readonly slide: SlideLayer;
+      readonly origin?: LiveSlideMove['origin'];
+    }
   /** The live slide was edited; what it shows changes, its output does not. */
   | {readonly type: 'slide.update'; readonly slide: SlideLayer}
   | {readonly type: 'media.show'; readonly media: MediaChoice}
@@ -112,7 +118,11 @@ const singleCommandOptions = [
   ...screenCommandOptions,
   messageExpirySchema,
   overlayClearSchema,
-  v.object({type: v.literal('slide.show'), slide: layerSchemas.slide}),
+  v.object({
+    type: v.literal('slide.show'),
+    slide: layerSchemas.slide,
+    origin: v.exactOptional(v.picklist(liveSlideOrigins)),
+  }),
   v.object({type: v.literal('slide.update'), slide: layerSchemas.slide}),
   v.object({type: v.literal('media.show'), media: mediaChoiceSchema}),
   v.object({type: v.literal('media.properties.refresh')}),

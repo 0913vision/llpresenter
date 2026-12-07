@@ -16,8 +16,8 @@ export interface ResizeAnchor {
 
 /**
  * Where to scroll when the tiles of a grid change size, so the operator keeps
- * looking at the same tile: the one already kept, else the live tile when it
- * is in sight, else the first tile of the first row in sight.
+ * looking at the same tile: the one already kept, else the first tile of the
+ * first fully visible row.
  */
 export function resizeAnchor(
   old: GridGeometry & {readonly anchor?: ResizeAnchor | undefined},
@@ -25,7 +25,6 @@ export function resizeAnchor(
   {
     top,
     height,
-    live,
     count,
     rowGap,
   }: {
@@ -33,29 +32,17 @@ export function resizeAnchor(
     readonly top: number;
     /** The height of the view. */
     readonly height: number;
-    readonly live: number | null;
     readonly count: number;
     readonly rowGap: number;
   },
 ): ResizeAnchor {
-  const liveTop =
-    live === null
-      ? -Infinity
-      : old.inset + Math.floor(live / old.tracks) * old.stride;
-  const liveVisible =
-    live !== null &&
-    live < count &&
-    liveTop + old.stride > top &&
-    liveTop < top + height;
   const index =
     old.anchor && old.anchor.index < count
       ? old.anchor.index
-      : liveVisible
-        ? live
-        : Math.min(
-            count - 1,
-            Math.max(0, Math.ceil((top - old.inset) / old.stride)) * old.tracks,
-          );
+      : Math.min(
+          count - 1,
+          Math.max(0, Math.ceil((top - old.inset) / old.stride)) * old.tracks,
+        );
   const oldTop = old.inset + Math.floor(index / old.tracks) * old.stride;
   const offset = old.anchor?.offset ?? oldTop - top;
   const newTop = next.inset + Math.floor(index / next.tracks) * next.stride;

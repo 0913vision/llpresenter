@@ -28,6 +28,7 @@ import {useSlideTransitionProgress} from '../useSlideTransitionProgress';
 import {tileReflowIds} from './tileReflowIds';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {useShow} from '@renderer/session/show/showStore';
+import {liveReturn} from '@renderer/session/show/liveReturn';
 
 const GRID_SELECTOR = '[role="listbox"]';
 
@@ -104,9 +105,16 @@ export function SlideGrid({
     itemId: openItemId,
     startAtTop: bibleLookup,
   });
+  const returnToLive = useEffectEvent(() => window.returnToLive());
+  useEffect(() => {
+    liveReturn.offer(() => returnToLive(), false);
+    return () => liveReturn.offer(null);
+  }, []);
+  useEffect(() => {
+    liveReturn.report(window.away);
+  }, [window.away]);
   const entryRef = useContext(ShowSlideEntry);
   const enter = useEffectEvent(() => {
-    if (liveIndex !== null) window.reveal();
     keeperRef.current
       ?.querySelector<HTMLElement>(GRID_SELECTOR)
       ?.focus({preventScroll: true});

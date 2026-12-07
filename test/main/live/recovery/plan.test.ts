@@ -123,7 +123,7 @@ describe('recovery plan', () => {
           },
         },
         commands: [
-          {type: 'slide.show', slide: LIVE_SLIDE},
+          {type: 'slide.show', slide: LIVE_SLIDE, origin: 'restore'},
           {type: 'media.show', media: {mediaId: MEDIA, loop: true}},
         ],
       },

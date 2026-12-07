@@ -16,3 +16,9 @@ export {
 } from './navigation';
 export {nextTextOfTile, peersOf, slideLayerOf} from './slideLayer';
 export {continuousSections, type ContinuousSection} from './continuousSections';
+export {
+  isSlideVisible,
+  slideFollowTop,
+  slideReadingTop,
+  type SlideBounds,
+} from './slideFollow';

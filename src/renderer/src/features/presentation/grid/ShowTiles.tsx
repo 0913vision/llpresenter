@@ -68,7 +68,9 @@ export function ShowTiles({
       selected={undefined}
       onSelect={() => undefined}
       onOutput={index => {
-        if (itemId !== null) outputTile({itemId, index: start + index});
+        if (itemId !== null) {
+          outputTile({itemId, index: start + index}, {origin: 'grid-click'});
+        }
       }}
       onMenu={(index, anchor) => {
         if (itemId !== null) onMenu({itemId, index: start + index, anchor});
@@ -119,7 +121,11 @@ export function ShowTileMenu({
       label="슬라이드"
       anchor={menu.anchor}
       entries={showSlideMenuEntries({
-        output: () => outputTile({itemId: menu.itemId, index: menu.index}),
+        output: () =>
+          outputTile(
+            {itemId: menu.itemId, index: menu.index},
+            {origin: 'grid-click'},
+          ),
         edit:
           onOpenPrep === undefined
             ? undefined

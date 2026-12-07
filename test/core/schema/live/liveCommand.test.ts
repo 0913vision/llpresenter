@@ -5,8 +5,18 @@ import {
   MAX_LIVE_BATCH_COMMANDS,
 } from '@core/schema/live/liveCommand';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
+import {shownText} from '@fixtures/core/liveSlide';
 
 describe('parseLiveCommand', () => {
+  it('accepts only recorded origins for a slide command', () => {
+    const command = {
+      type: 'slide.show',
+      slide: {itemId: 'item', position: 0, ...shownText('Slide')},
+    };
+    expect(parseLiveCommand(command).ok).toBe(true);
+    expect(parseLiveCommand({...command, origin: 'grid-click'}).ok).toBe(true);
+    expect(parseLiveCommand({...command, origin: 'wheel'}).ok).toBe(false);
+  });
   it('accepts the black screen toggle command', () => {
     expect(parseLiveCommand({type: 'black.toggle'})).toEqual({
       ok: true,

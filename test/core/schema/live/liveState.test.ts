@@ -29,6 +29,20 @@ function busyState(): LiveState {
 }
 
 describe('parseLiveState', () => {
+  it('validates the retained slide move', () => {
+    const {slideId} = shownText('Slide');
+    const slideMove = {
+      version: 1,
+      from: null,
+      to: {itemId: 'item', slideId, position: 0},
+      origin: 'navigation',
+    };
+    const state = {...emptyLiveState(), version: 1, slideMove};
+    expect(parseLiveState(state)).toEqual({ok: true, value: state});
+    expect(
+      parseLiveState({...state, slideMove: {...slideMove, version: -1}}).ok,
+    ).toBe(false);
+  });
   it.each([true, false])(
     'accepts an item restore flag of %s',
     canRestoreItem => {

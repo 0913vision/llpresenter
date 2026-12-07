@@ -1,6 +1,11 @@
 import * as v from 'valibot';
 import {slideTransitionSchema} from '../slides/slideTransition';
-import {layerKinds, type LayerKind, type LiveState} from './live';
+import {
+  layerKinds,
+  liveSlideOrigins,
+  type LayerKind,
+  type LiveState,
+} from './live';
 import type {Result} from '@core/common/result';
 import {AUTO_TOKENS} from '../slides/slideContent';
 import {
@@ -43,6 +48,11 @@ import {slideBackgroundSchema} from '../screens/theme';
 const id = v.pipe(v.string(), v.nonEmpty());
 const count = v.pipe(v.number(), v.integer(), v.minValue(0));
 const liveVersion = v.pipe(count, v.maxValue(Number.MAX_SAFE_INTEGER));
+const liveSlidePosition = payloadObject({
+  itemId: id,
+  slideId: slideIdSchema,
+  position: count,
+});
 
 /** Checks the version acknowledged by the control renderer. */
 export function parseLiveVersion(value: unknown) {
@@ -144,6 +154,14 @@ export const liveStateSchema = payloadObject({
   stageMessage: v.exactOptional(v.nullable(liveNonBlankTextSchema)),
   version: count,
   blackScreen: v.exactOptional(v.boolean()),
+  slideMove: v.exactOptional(
+    payloadObject({
+      version: liveVersion,
+      from: v.nullable(liveSlidePosition),
+      to: liveSlidePosition,
+      origin: v.picklist(liveSlideOrigins),
+    }),
+  ),
   layers: payloadObject({
     media: v.nullable(layerSchemas.media),
     slide: v.nullable(layerSchemas.slide),

@@ -1,13 +1,19 @@
 import {
   useContext,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type JSX,
 } from 'react';
-import {continuousSections, type ContinuousSection} from '@core/presentation';
+import {
+  continuousSections,
+  isSlideVisible,
+  slideReadingTop,
+  type ContinuousSection,
+} from '@core/presentation';
 import {useLive} from '@renderer/session/live';
 import {projectedLiveCursor} from '@renderer/session/show/showLibrary';
 import {useShow} from '@renderer/session/show/showStore';
@@ -29,10 +35,14 @@ import {useReflow} from '@renderer/ui/panels/useReflow';
 import {useContinuousViewport} from './useContinuousViewport';
 import {useGridKeepsFocus} from './useGridKeepsFocus';
 import {ShowTileMenu, ShowTiles, type TileMenu} from './ShowTiles';
+import {useContinuousAnchor} from './useContinuousAnchor';
+import {useSlideFollow} from './useSlideFollow';
+import {
+  onWorkspaceVisible,
+  workspaceFrame,
+} from '@renderer/ui/panels/workspaceVisibility';
 
 const BAND = 30;
-/** How long the grid's own scroll to the live slide may take. */
-const FOLLOW_MS = 1500;
 const HEADING = 37;
 const INSET = 14;
 
@@ -69,17 +79,6 @@ function drawnRows(
     Math.ceil((top + height - section.top - BAND) / stride) + 1,
   );
   return {first, last: Math.max(first, last)};
-}
-
-/** The scroll top that puts a tile on the reading line, 40% down the view. */
-function readingTop(
-  tile: {readonly top: number; readonly bottom: number},
-  viewport: HTMLElement,
-): number {
-  return Math.max(
-    0,
-    (tile.top + tile.bottom) / 2 - viewport.clientHeight * 0.4,
-  );
 }
 
 /** Identifies the sections and tile rows rendered for a viewport position. */
@@ -124,28 +123,11 @@ export function ContinuousSlideGrid({
   const windowKeyRef = useRef<
     ((top: number, height: number) => string) | undefined
   >(undefined);
-  const {metrics, control: scrolling} = useContinuousViewport(
-    keeper,
-    windowKeyRef,
-    endGridPick,
-  );
-  /** Until when the grid's own scroll is bringing the live slide into sight. */
-  const bringingLive = useRef(0);
-  const followRef = useRef<
-    (behavior?: ScrollBehavior, keyed?: 'down' | 'other') => void
-  >(() => undefined);
-  const followed = useRef<{
-    item: string | undefined;
-    index: number | undefined;
-  } | null>(null);
-  // NOTE(0913vision): Coming back to 진행 positions the grid again, also when
-  // it stayed built while another workspace showed.
-  useLayoutEffect(
-    () => () => {
-      followed.current = null;
-    },
-    [],
-  );
+  const {
+    metrics,
+    control: scrolling,
+    bringingLive,
+  } = useContinuousViewport(keeper, windowKeyRef, endGridPick);
   const stride =
     width > 0 ? (tileWidth * 9) / 16 + metrics.band + metrics.rowGap : 1;
   const sections = useMemo(
@@ -169,65 +151,43 @@ export function ContinuousSlideGrid({
     attribute: 'data-reflow-id',
     scope: 'continuous-service',
   });
-  useLayoutEffect(() => {
-    windowKeyRef.current = (top, height) =>
-      windowKey(sections, {top, height, stride, tracks});
-  }, [sections, stride, tracks]);
   const liveTile = useMemo(() => {
     const section = sections.find(value => value.row.id === cursorItem);
     if (!section || cursorIndex === undefined || stride <= 1) return null;
     const top = section.top + BAND + Math.floor(cursorIndex / tracks) * stride;
     return {top, bottom: top + stride - metrics.rowGap};
   }, [sections, cursorItem, cursorIndex, stride, tracks, metrics.rowGap]);
+  useLayoutEffect(() => {
+    windowKeyRef.current = (top, height) =>
+      JSON.stringify([
+        windowKey(sections, {top, height, stride, tracks}),
+        liveTile === null || isSlideVisible(liveTile, {top, height}),
+      ]);
+  }, [sections, stride, tracks, liveTile]);
   const last = sections.at(-1);
   const total =
     (last?.top ?? INSET) + Math.max(last?.height ?? 0, metrics.height) + INSET;
-  useLayoutEffect(() => {
-    // NOTE(0913vision): The grid moves only when the live slide leaves the
-    // view, or when a key moves it further down past the reading line; a
-    // click or a scroll leaves the grid where the user put it.
-    followRef.current = (behavior = 'smooth', keyed) => {
-      const viewport = keeper.current?.parentElement;
-      if (
-        !viewport ||
-        liveTile === null ||
-        scrolling.dragging() ||
-        (keyed === undefined && scrolling.paused())
-      ) {
-        return;
-      }
-      const center = (liveTile.top + liveTile.bottom) / 2;
-      const offscreen =
-        liveTile.top < viewport.scrollTop ||
-        liveTile.bottom > viewport.scrollTop + viewport.clientHeight;
-      const pastLine =
-        keyed === 'down' &&
-        center - viewport.scrollTop > viewport.clientHeight * 0.55;
-      if (offscreen || pastLine) {
-        bringingLive.current = performance.now() + FOLLOW_MS;
-        viewport.scrollTo({top: readingTop(liveTile, viewport), behavior});
-      }
-    };
-    // NOTE(0913vision): Only a new live tile scrolls smoothly. On entering
-    // 진행 and after a size change, the grid is in place before its first
-    // frame, without visible scrolling.
-    const last = followed.current;
-    followed.current = {item: cursorItem, index: cursorIndex};
-    const moved =
-      last !== null && (last.item !== cursorItem || last.index !== cursorIndex);
-    const order = (item: string | undefined): number =>
-      sections.findIndex(value => value.row.id === item);
-    const down =
-      last !== null &&
-      (order(cursorItem) > order(last.item) ||
-        (cursorItem === last.item &&
-          (cursorIndex ?? 0) > (last.index ?? Number.MAX_SAFE_INTEGER)));
-    const byKey = moved && scrolling.keyedWithin(1000);
-    followRef.current(
-      moved ? 'smooth' : 'instant',
-      byKey ? (down ? 'down' : 'other') : undefined,
-    );
-  }, [cursorItem, cursorIndex, sections, liveTile, scrolling]);
+  const layout = useMemo(
+    () => ({sections, tracks, stride, band: BAND}),
+    [sections, tracks, stride],
+  );
+  useContinuousAnchor(keeper, layout, scrolling.position);
+  const enter = useEffectEvent((behavior: 'smooth' | 'instant') => {
+    const viewport = keeper.current?.parentElement;
+    if (!viewport || liveTile === null || viewport.clientHeight <= 0) return;
+    if (
+      isSlideVisible(liveTile, {
+        top: viewport.scrollTop,
+        height: viewport.clientHeight,
+      })
+    ) {
+      return;
+    }
+    const top = slideReadingTop(liveTile, viewport.clientHeight);
+    if (Math.abs(top - viewport.scrollTop) < 1) return;
+    if (behavior === 'instant') scrolling.position(viewport, top);
+    else scrolling.toLive(viewport, top);
+  });
   useLayoutEffect(() => {
     if (initialized.current || width <= 0 || sections.length === 0) return;
     initialized.current = true;
@@ -236,12 +196,18 @@ export function ContinuousSlideGrid({
     );
     if (section && keeper.current?.parentElement) {
       keeper.current.parentElement.scrollTop = section.top;
+    } else {
+      enter('instant');
     }
   }, [sections, width]);
+  useSlideFollow({keeper, tile: liveTile, scroll: scrolling.toLive});
+  useLayoutEffect(() => {
+    const frame = keeper.current ? workspaceFrame(keeper.current) : null;
+    return onWorkspaceVisible(frame, () => enter('instant'));
+  }, []);
   useEffect(() => {
     if (!entryRef) return;
     entryRef.current = () => {
-      followRef.current();
       keeper.current
         ?.querySelector<HTMLElement>('[role="listbox"]')
         ?.focus({preventScroll: true});
@@ -277,35 +243,34 @@ export function ContinuousSlideGrid({
   useEffect(() => () => revealSlideItem(null), []);
   // NOTE(0913vision): The view stays where the user scrolled; 현 위치로 in the
   // footer brings the live slide back to the reading line.
+  const returnToLive = useEffectEvent(() => {
+    const viewport = keeper.current?.parentElement;
+    if (!viewport || liveTile === null) return;
+    const top = slideReadingTop(liveTile, viewport.clientHeight);
+    if (Math.abs(top - viewport.scrollTop) >= 1) {
+      scrolling.toLive(viewport, top);
+    }
+  });
   useEffect(() => {
-    liveReturn.offer(() => {
-      const viewport = keeper.current?.parentElement;
-      if (!viewport || liveTile === null) return;
-      scrolling.resume();
-      viewport.scrollTo({
-        top: readingTop(liveTile, viewport),
-        behavior: 'smooth',
-      });
-    });
-  }, [liveTile, scrolling]);
-  useEffect(() => () => liveReturn.offer(null), []);
+    liveReturn.offer(() => returnToLive());
+    return () => liveReturn.offer(null);
+  }, []);
   useEffect(() => {
+    const viewport = keeper.current?.parentElement;
     const away =
+      viewport !== undefined &&
+      viewport !== null &&
       liveTile !== null &&
-      (liveTile.top < metrics.top ||
-        liveTile.bottom > metrics.top + metrics.height);
+      !isSlideVisible(liveTile, {
+        top: viewport.scrollTop,
+        height: viewport.clientHeight,
+      });
     // NOTE(0913vision): While the grid itself brings the live slide into
     // sight, it isn't away, so the blue row stays on LIVE (church check, Nov
     // 28: the row before LIVE showed for a moment at an item change). The
     // operator's own scroll ends that at once.
-    const bringing =
-      performance.now() < bringingLive.current &&
-      !scrolling.paused() &&
-      !scrolling.dragging();
-    if (!away) bringingLive.current = 0;
-    if (away && bringing) return;
-    liveReturn.report(away);
-  }, [liveTile, metrics.top, metrics.height, scrolling]);
+    liveReturn.report(away && !bringingLive);
+  }, [liveTile, metrics.top, metrics.height, bringingLive]);
   const drawn = {top: metrics.top, height: metrics.height, stride, tracks};
   return (
     <div

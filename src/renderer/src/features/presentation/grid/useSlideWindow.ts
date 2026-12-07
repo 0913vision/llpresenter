@@ -4,6 +4,11 @@ import {
   workspaceFrame,
 } from '@renderer/ui/panels/workspaceVisibility';
 import {
+  isSlideVisible,
+  slideReadingTop,
+  type SlideBounds,
+} from '@core/presentation';
+import {
   useEffectEvent,
   useLayoutEffect,
   useRef,
@@ -14,6 +19,7 @@ import {flushSync} from 'react-dom';
 import {gridRange} from '@renderer/ui/lists/selection/useRowRange';
 import {watchUserScroll} from './userScroll';
 import {resizeAnchor, type ResizeAnchor} from './slideWindowAnchor';
+import {useSlideFollow} from './useSlideFollow';
 
 const OVERSCAN_ROWS = 1;
 const INITIAL_ROWS = 2;
@@ -32,39 +38,19 @@ export function firstSlideWindowSize(
   return (visible + OVERSCAN_ROWS * 2) * tracks;
 }
 
-function follow(
-  viewport: HTMLElement | null | undefined,
+function tileBounds(
   index: number,
   geometry: {
     tracks: number;
     stride: number;
     inset: number;
     rowGap: number;
-    behavior: ScrollBehavior;
   },
-): void {
-  if (
-    !viewport ||
-    index < 0 ||
-    viewport.clientHeight <= 0 ||
-    geometry.stride <= 1
-  ) {
-    return;
-  }
-  const {tracks, stride, inset, rowGap, behavior} = geometry;
+): SlideBounds | null {
+  if (index < 0 || geometry.stride <= 1) return null;
+  const {tracks, stride, inset, rowGap} = geometry;
   const top = Math.floor(index / tracks) * stride + inset;
-  const center = top + (stride - rowGap) / 2;
-  const relative = center - viewport.scrollTop;
-  if (
-    relative >= viewport.clientHeight * 0.3 &&
-    relative <= viewport.clientHeight * 0.55
-  ) {
-    return;
-  }
-  const target = Math.max(0, center - viewport.clientHeight * 0.4);
-  if (Math.abs(target - viewport.scrollTop) >= 1) {
-    viewport.scrollTo({top: target, behavior});
-  }
+  return {top, bottom: top + stride - rowGap};
 }
 
 /** Windows the show grid inside its existing panel scroll surface. */
@@ -112,24 +98,9 @@ export function useSlideWindow(
     inset: number;
     anchor?: ResizeAnchor | undefined;
   } | null>(null);
-  const pausedUntil = useRef(0);
-  const dragging = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const current = useRef<(behavior?: ScrollBehavior) => void>(() => undefined);
-  const followed = useRef<{
-    live: number | null;
-    itemId: string | null;
-    height: number;
-  } | null>(null);
-  // NOTE(0913vision): Coming back to 진행 positions the grid again, also when
-  // it stayed built while another workspace showed.
-  useLayoutEffect(
-    () => () => {
-      followed.current = null;
-    },
-    [],
-  );
-  const remeasure = useRef<() => void>(() => undefined);
+  const moving = useRef(false);
+  const entered = useRef<string | null | undefined>(undefined);
+  const remeasure = useRef<(sync?: boolean) => void>(() => undefined);
   const measured = useRef(false);
   const read = useRef<{
     itemId: string | null;
@@ -149,18 +120,19 @@ export function useSlideWindow(
       }
       setScrollTop(viewport.scrollTop);
     };
-    const defer = (): void => {
+    const stop = (): void => {
+      moving.current = false;
+    };
+    const operatorMoved = (): void => {
       if (geometry.current) {
         geometry.current = {...geometry.current, anchor: undefined};
       }
-      pausedUntil.current = Date.now() + 1500;
-      if (timer.current !== undefined) clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
-        timer.current = undefined;
-        if (!dragging.current) current.current();
-      }, 1500);
+      if (moving.current) {
+        stop();
+        viewport.scrollTo({top: viewport.scrollTop, behavior: 'instant'});
+      }
     };
-    const readNow = (sync: boolean): void => {
+    const readNow = (sync = false): void => {
       if (isHiddenWorkspace(frame)) return;
       // NOTE(0913vision): the buffered grid element changes per item; read the current one.
       const grid =
@@ -189,11 +161,7 @@ export function useSlideWindow(
       else update();
       measured.current = true;
     };
-    remeasure.current = () => readNow(false);
-    const unwatch = onWorkspaceVisible(frame, () => {
-      readNow(true);
-      current.current('instant');
-    });
+    remeasure.current = readNow;
     // NOTE(0913vision): A grid shown again keeps its size; the first resize
     // observation checks it in the frame, before it paints, so showing the
     // grid reads no layout first.
@@ -208,19 +176,14 @@ export function useSlideWindow(
           });
     observer?.observe(viewport);
     viewport.addEventListener('scroll', scroll, {passive: true});
-    const stopWatching = watchUserScroll(viewport, {
-      moved: defer,
-      dragging: on => {
-        dragging.current = on;
-      },
-    });
+    viewport.addEventListener('scrollend', stop);
+    const stopWatching = watchUserScroll(viewport, operatorMoved);
     if (!shownAgain || observer === undefined) readNow(false);
     return () => {
-      unwatch();
       observer?.disconnect();
       viewport.removeEventListener('scroll', scroll);
+      viewport.removeEventListener('scrollend', stop);
       stopWatching();
-      if (timer.current !== undefined) clearTimeout(timer.current);
       remeasure.current = () => undefined;
     };
   }, [keeper]);
@@ -287,7 +250,6 @@ export function useSlideWindow(
       const anchor = resizeAnchor(old, next, {
         top,
         height: measure.height,
-        live,
         count,
         rowGap: measure.rowGap,
       });
@@ -304,41 +266,70 @@ export function useSlideWindow(
       ...next,
       ...(old?.itemId === itemId && old.anchor ? {anchor: old.anchor} : {}),
     };
-  }, [keeper, itemId, tracks, stride, measure, count, live]);
-  useLayoutEffect(() => {
-    current.current = (behavior = 'smooth') => {
-      if (
-        live !== null &&
-        !isHiddenWorkspace(
-          keeper.current ? workspaceFrame(keeper.current) : null,
-        ) &&
-        !dragging.current &&
-        Date.now() >= pausedUntil.current
-      ) {
-        follow(keeper.current?.parentElement, live, {
-          tracks,
-          stride,
-          ...measure,
-          behavior,
-        });
+  }, [keeper, itemId, tracks, stride, measure, count]);
+  const tile =
+    live === null ? null : tileBounds(live, {tracks, stride, ...measure});
+  const scrollToLive = (
+    viewport: HTMLElement,
+    top: number,
+    behavior: ScrollBehavior = 'smooth',
+  ): void => {
+    moving.current = behavior === 'smooth';
+    viewport.scrollTo({top, behavior});
+  };
+  const enter = (behavior: ScrollBehavior): void => {
+    const viewport = keeper.current?.parentElement;
+    if (!viewport || tile === null || viewport.clientHeight <= 0) return;
+    const relative = (tile.top + tile.bottom) / 2 - viewport.scrollTop;
+    if (
+      relative < viewport.clientHeight * 0.3 ||
+      relative > viewport.clientHeight * 0.55
+    ) {
+      const top = slideReadingTop(tile, viewport.clientHeight);
+      if (Math.abs(top - viewport.scrollTop) >= 1) {
+        scrollToLive(viewport, top, behavior);
       }
-    };
-    // NOTE(0913vision): Only a new live tile scrolls smoothly. On entering
-    // 진행 and after a size change, the grid is in place before its first
-    // frame, without visible scrolling.
-    const last = followed.current;
-    followed.current = {live, itemId, height: measure.height};
-    const moved =
-      last !== null && (last.live !== live || last.itemId !== itemId);
-    if (moved && geometry.current) {
-      geometry.current = {...geometry.current, anchor: undefined};
     }
-    if (last === null || moved || last.height !== measure.height) {
-      current.current(moved ? 'smooth' : 'instant');
+  };
+  const enterWorkspace = useEffectEvent(() => enter('instant'));
+  useLayoutEffect(() => {
+    const frame = keeper.current ? workspaceFrame(keeper.current) : null;
+    return onWorkspaceVisible(frame, () => {
+      remeasure.current(true);
+      enterWorkspace();
+    });
+  }, [keeper]);
+  const enterItem = (followsMove: boolean): void => {
+    const viewport = keeper.current?.parentElement;
+    if (
+      measure.height <= 0 ||
+      !viewport ||
+      isHiddenWorkspace(workspaceFrame(viewport)) ||
+      entered.current === itemId
+    ) {
+      return;
     }
-  }, [keeper, live, itemId, tracks, stride, measure]);
+    const first = entered.current === undefined;
+    entered.current = itemId;
+    if (!followsMove) enter(first ? 'instant' : 'smooth');
+  };
+  useSlideFollow({
+    keeper,
+    tile,
+    shownItem: itemId,
+    scroll: scrollToLive,
+    onCommit: enterItem,
+  });
   return {
-    reveal: (): void => current.current(),
+    returnToLive: (): void => {
+      const viewport = keeper.current?.parentElement;
+      if (!viewport || tile === null) return;
+      scrollToLive(viewport, slideReadingTop(tile, viewport.clientHeight));
+    },
+    away:
+      tile !== null &&
+      measure.height > 0 &&
+      !isSlideVisible(tile, {top: scrollTop, height: measure.height}),
     start,
     end,
     windowSize,

@@ -17,7 +17,7 @@ const SLIDES = '[data-panel="슬라이드"]';
 const GRID = '[role="listbox"][aria-label="슬라이드"]';
 const SIZE = '[role="group"][aria-label="슬라이드 크기"]';
 
-/** Lets the virtual grid reveal its logical entry before taking focus. */
+/** Lets the virtual grid take focus without shifting the viewport. */
 export const ShowSlideEntry = createContext<RefObject<
   (() => void) | null
 > | null>(null);

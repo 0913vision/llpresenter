@@ -117,7 +117,7 @@ export function SlidePanelMeta(): JSX.Element | null {
 
 /** The footer under the slide grid, with the 현 위치로 button. */
 export function SlidePanelFooter(): JSX.Element {
-  const live = useSyncExternalStore(liveReturn.subscribe, liveReturn.get);
+  const live = useSyncExternalStore(liveReturn.subscribe, liveReturn.getButton);
   return (
     <GridFooter
       actions={

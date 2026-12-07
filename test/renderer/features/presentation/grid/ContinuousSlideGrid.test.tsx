@@ -10,7 +10,8 @@ import {ContinuousSlideGrid} from '@renderer/features/presentation/grid/Continuo
 import {applyService, openItem} from '@renderer/session/show/show';
 import {useLive} from '@renderer/session/live';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
-import {emptyLiveState} from '@core/schema/live/live';
+import {emptyLiveState, type LiveSlideMove} from '@core/schema/live/live';
+import type {LiveCommand} from '@core/schema/live/liveCommand';
 import {liveReturn} from '@renderer/session/show/liveReturn';
 import {SlidePanelMeta} from '@renderer/features/presentation/grid/SlidePanel';
 import {useShow} from '@renderer/session/show/showStore';
@@ -53,7 +54,7 @@ class Observer implements ResizeObserver {
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer);
   window.llp = mockLlpApi();
-  useLive.setState({state: null});
+  useLive.setState({state: null, lastStartedItemId: null});
   applyService({
     id: 'service',
     name: 'Service',
@@ -104,8 +105,8 @@ it('wraps fixed-width tiles as the grid narrows', () => {
   expect(grid()?.style.getPropertyValue('--thumb-columns')).toBe('1');
 });
 
-it('windows ordered item bands, scrolls to a requested item, and outputs its tile', async () => {
-  const send = vi.fn();
+it('windows ordered item bands, scrolls to a requested item, and outputs its tile', () => {
+  const send = vi.fn<(command: LiveCommand) => void>();
   window.llp = mockLlpApi({live: {send}});
   const {container} = render(
     <div>
@@ -134,7 +135,16 @@ it('windows ordered item bands, scrolls to a requested item, and outputs its til
   if (!second) throw new Error('Missing second slide');
   fireEvent.click(second);
   expect(useShow.getState().openItemId).toBe('two');
-  expect(send).toHaveBeenCalled();
+  const command = send.mock.lastCall?.[0];
+  const slide =
+    command?.type === 'live.batch'
+      ? command.commands.find(child => child.type === 'slide.show')
+      : command;
+  expect(slide).toMatchObject({
+    type: 'slide.show',
+    origin: 'grid-click',
+    slide: {itemId: 'two'},
+  });
 });
 
 it('shows the next item in the panel header when a section heading is at the top and nothing is live', () => {
@@ -198,13 +208,12 @@ function measuredViewport({withOrder = false, height = 300} = {}): HTMLElement {
   return viewport;
 }
 
-it('does not follow an in-view click after a key press', () => {
-  setLive('one');
-  const viewport = measuredViewport();
+it('does not follow a click after a key press even when the tile is clipped', () => {
+  goLive('one');
+  const viewport = measuredViewport({height: 180});
   vi.mocked(viewport.scrollTo).mockClear();
   fireEvent.keyDown(window, {key: 'ArrowDown', code: 'ArrowDown'});
-  fireEvent.pointerDown(screen.getByText('Second'));
-  setLive('two');
+  goLive('two', 'grid-click');
   expect(viewport.scrollTo).not.toHaveBeenCalled();
 });
 
@@ -296,6 +305,28 @@ it('keeps the same target offset as earlier bands leave and rejoin the window', 
   expect(band('c')?.parentElement?.style.top).toBe(original);
 });
 
+it('anchors the visible tile row when a narrower continuous grid reflows', () => {
+  applyLongService();
+  goLive('a');
+  const viewport = measuredViewport({height: 720});
+  viewport.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
+    if (typeof options === 'object') viewport.scrollTop = options.top ?? 0;
+  });
+  const bandTop = (): number => {
+    const band = viewport.querySelector<HTMLElement>(
+      '[data-reflow-id="heading:b"]',
+    );
+    return Number.parseFloat(band?.parentElement?.style.top ?? '');
+  };
+  viewport.scrollTop = bandTop() + 30 + 135 + 7;
+  fireEvent.scroll(viewport);
+  act(() => Observer.all.forEach(observer => observer.report(340)));
+  expect(viewport.scrollTop).toBe(bandTop() + 30 + 2 * 135 + 7);
+  expect(viewport.scrollTo).toHaveBeenLastCalledWith(
+    expect.objectContaining({behavior: 'instant'}),
+  );
+});
+
 it('keeps the keyboard in the grid when the band that held it scrolls out of its window', () => {
   applyLongService();
   const viewport = measuredViewport();
@@ -325,14 +356,25 @@ it('lets the grid go once the operator clicks elsewhere', () => {
 });
 
 /** Puts the first slide of an item of the service live. */
-function goLive(itemId: string): void {
+function goLive(
+  itemId: string,
+  origin: LiveSlideMove['origin'] = 'navigation',
+): void {
   const slideId = useShow.getState().tiles[itemId]?.[0]?.slide.id;
   if (slideId === undefined) throw new Error(`No slide in ${itemId}`);
-  const state = emptyLiveState();
+  const state = useLive.getState().state ?? emptyLiveState();
+  const version = state.version + 1;
   act(() =>
     useLive.setState({
       state: {
         ...state,
+        version,
+        slideMove: {
+          version,
+          from: state.slideMove?.to ?? null,
+          to: {itemId, slideId, position: 0},
+          origin,
+        },
         layers: {
           ...state.layers,
           slide: {...shownText(['Live']), itemId, position: 0, slideId},
@@ -354,18 +396,28 @@ it('keeps the live slide in sight while the grid itself scrolls to it', () => {
   expect(liveReturn.get()).toBe('here');
 });
 
-it('leaves the view where the operator wheeled it right after a key press', () => {
+it('keeps the wheel position through clear and restore, then follows a new navigation move', () => {
   applyLongService();
   goLive('a');
   const viewport = measuredViewport();
   vi.mocked(viewport.scrollTo).mockClear();
-  fireEvent.keyDown(window, {key: 'ArrowRight', code: 'ArrowRight'});
+  viewport.scrollTop = 400;
   fireEvent.wheel(viewport);
+  fireEvent.scroll(viewport);
+  const live = useLive.getState().state;
+  if (!live) throw new Error('Missing live state');
+  act(() =>
+    useLive.setState({state: {...live, layers: {...live.layers, slide: null}}}),
+  );
+  act(() => useLive.setState({state: live}));
+  expect(viewport.scrollTo).not.toHaveBeenCalled();
+  expect(liveReturn.get()).toBe('away');
+  goLive('a', 'grid-click');
+  expect(viewport.scrollTo).not.toHaveBeenCalled();
   goLive('e');
-  expect(viewport.scrollTo).not.toHaveBeenCalledWith(
+  expect(viewport.scrollTo).toHaveBeenCalledWith(
     expect.objectContaining({behavior: 'smooth'}),
   );
-  expect(liveReturn.get()).toBe('away');
 });
 
 it('stops a smooth scroll of its own when the operator turns the wheel', () => {

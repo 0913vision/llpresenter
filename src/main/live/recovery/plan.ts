@@ -112,7 +112,9 @@ function slideStep(
   const {serviceId, item} = source;
   if (!hasSlides(item) || slide.position >= item.slides.length) return null;
   const media = state.layers.media;
-  const commands: SingleLiveCommand[] = [{type: 'slide.show', slide}];
+  const commands: SingleLiveCommand[] = [
+    {type: 'slide.show', slide, origin: 'restore'},
+  ];
   if (media?.chosen === true) {
     commands.push({
       type: 'media.show',

@@ -50,11 +50,29 @@ export interface MediaLayer extends MediaChoice {
 /** The texts of the other slides that share the size of this one. */
 export type SlidePeer = Pick<SlideContent, 'texts' | 'auto' | 'continued'>;
 
-/** The slide on output: what it shows, and where it is in its item. */
-export interface SlideLayer {
+/** Identifies the slide and its position when it went live. */
+export interface LiveSlidePosition {
   readonly itemId: string;
   readonly slideId: SlideId;
   readonly position: number;
+}
+
+export const liveSlideOrigins = [
+  'navigation',
+  'grid-click',
+  'restore',
+] as const;
+
+/** The dispatch that last moved the live slide, retained across clears. */
+export interface LiveSlideMove {
+  readonly version: number;
+  readonly from: LiveSlidePosition | null;
+  readonly to: LiveSlidePosition;
+  readonly origin: (typeof liveSlideOrigins)[number];
+}
+
+/** The slide on output: what it shows, and where it is in its item. */
+export interface SlideLayer extends LiveSlidePosition {
   readonly sequenceLength?: number;
   /** What the item is, for an item outside the open 예배 순서. */
   readonly kind?: LiveItemKind;
@@ -138,6 +156,7 @@ export interface LiveState {
   /** Asks the control renderer to commit this frame before releasing it to outputs. */
   readonly waitingForControl?: true;
   readonly blackScreen?: boolean;
+  readonly slideMove?: LiveSlideMove;
   readonly layers: LiveLayers;
   /** Output on or off per screen id. A missing screen is off. */
   readonly outputs: Readonly<Record<string, boolean>>;
