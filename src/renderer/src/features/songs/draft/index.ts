@@ -19,6 +19,7 @@ export {
 export {
   closeSongDraft,
   openImportedSong,
+  openNewHymn,
   openNewSong,
   openSongDraft,
   openSongDraftWithItem,

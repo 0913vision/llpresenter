@@ -2,10 +2,13 @@ import {songSlidesOf} from '@core/schema/songs/song';
 import {useCallback, useRef, useState, type JSX} from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import type {SongDocument} from '@core/schema/services/contentDocuments';
+import type {Hymn} from '@core/schema/songs/hymn';
+import {NewHymnDialog} from '@renderer/features/songs/NewHymnDialog';
 import {PowerPointImportFlow} from '@renderer/features/songs/import/PowerPointImportFlow';
 import {TextImportFlow} from '@renderer/features/songs/import/TextImportFlow';
 import {SongDraftDialogs} from '@renderer/features/songs/SongDraftDialogs';
 import {
+  openNewHymn,
   openNewSong,
   openSongDraft,
   requestLeaveSong,
@@ -37,6 +40,7 @@ export interface PrepActions {
   readonly importSong: (source: ImportSource) => void;
   /** 새 곡: opens 준비 and makes a song, as the library's plus does. */
   readonly newSong: () => void;
+  readonly newHymn: () => void;
   readonly openSong: (songId: SongId, position?: number) => void;
   readonly revealSong: (songId: SongId) => Promise<void>;
   readonly onOpenPrep: (itemId: string, position?: number) => void;
@@ -53,6 +57,7 @@ export function usePrepActions(
 ): PrepActions {
   const {api, report} = session;
   const [source, setSource] = useState<ImportSource | null>(null);
+  const [hymnDialog, setHymnDialog] = useState(false);
   const revealRequest = useRef(0);
   const done = useCallback(() => setSource(null), []);
   const draft = useSongDraft(view => view.draft);
@@ -96,6 +101,17 @@ export function usePrepActions(
       openInLibrary();
     });
   };
+  const newHymn = (): void => setHymnDialog(true);
+  const createHymn = (hymn: Hymn): void => {
+    setHymnDialog(false);
+    revealRequest.current++;
+    requestLeaveSong(() => {
+      const song = openNewHymn(hymn);
+      if (song === null) return;
+      openDeckAt(song.id, song.slides[0]?.id);
+      openInLibrary();
+    });
+  };
   const onOpenPrep = (itemId: string, position?: number): void => {
     const view = useShow.getState();
     if (isLibrarySource(view, itemId)) {
@@ -104,7 +120,10 @@ export function usePrepActions(
   };
   const imported = songOpen && draft !== null && draft.document === null;
   return {
-    prep: api === undefined ? undefined : {api, onNewSong: newSong, openSong},
+    prep:
+      api === undefined
+        ? undefined
+        : {api, onNewSong: newSong, onNewHymn: newHymn, openSong},
     imported,
     editingSong: songOpen && draft !== null,
     canImport: api !== undefined && source === null,
@@ -112,6 +131,7 @@ export function usePrepActions(
       if (api !== undefined && source === null) setSource(next);
     },
     newSong,
+    newHymn,
     openSong,
     revealSong,
     onOpenPrep,
@@ -119,6 +139,12 @@ export function usePrepActions(
       api === undefined ? null : (
         <>
           <SongDraftDialogs />
+          {hymnDialog ? (
+            <NewHymnDialog
+              onCancel={() => setHymnDialog(false)}
+              onCreate={createHymn}
+            />
+          ) : null}
           {source === 'powerpoint-images' ? (
             <PowerPointImagesFlow api={api} onDone={done} onProblem={report} />
           ) : source === 'powerpoint' ? (

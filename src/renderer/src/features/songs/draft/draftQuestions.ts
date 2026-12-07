@@ -24,7 +24,8 @@ export function requestLeaveSong(
     draft !== null &&
     draft.document === null &&
     !draft.imported &&
-    draft.past.length === 0;
+    draft.past.length === 0 &&
+    draft.song.slides[0]?.hymn === undefined;
   if (draft === null || untouched || !isUnsaved(draft)) {
     closeSongDraft();
     proceed();

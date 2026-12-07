@@ -1,27 +1,27 @@
 import type {JSX} from 'react';
 import {HYMNAL_NAMES} from '@core/hymns';
 import {HYMN_COUNTS, type Hymn, type Hymnal} from '@core/schema/songs/hymn';
-import {withHymn} from '@core/slides';
+import {withTitleHymn} from '@core/slides';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {focusSlides} from '../deckSelection';
 import {changeSelected, type ChosenSlides} from './changeSelected';
 
-const HYMNALS: ReadonlyArray<{readonly value: Hymnal; readonly label: string}> =
-  [
-    {value: 'new', label: HYMNAL_NAMES.new},
-    {value: 'unified', label: HYMNAL_NAMES.unified},
-  ];
+const HYMNALS: ReadonlyArray<{
+  readonly value: Hymnal | 'none';
+  readonly label: string;
+}> = [
+  {value: 'none', label: '없음'},
+  {value: 'new', label: HYMNAL_NAMES.new},
+  {value: 'unified', label: HYMNAL_NAMES.unified},
+];
 
 /** Which hymn a slide is the title of; its theme writes the rest. */
 export function HymnGroup({deck, chosen}: ChosenSlides): JSX.Element {
   const hymn = chosen[0]?.hymn;
-  const hymnal = hymn?.hymnal ?? 'new';
-  const set = (change: Partial<Hymn>): void => {
-    const next = {hymnal, number: hymn?.number ?? 1, ...change};
-    const number = Math.min(next.number, HYMN_COUNTS[next.hymnal]);
-    changeSelected(deck, slide => withHymn(slide, {...next, number}));
+  const set = (next: Hymn | undefined): void => {
+    changeSelected(deck, slide => withTitleHymn(slide, next));
   };
   return (
     <PropertyGroup title="찬송가">
@@ -32,28 +32,38 @@ export function HymnGroup({deck, chosen}: ChosenSlides): JSX.Element {
             labelledBy={labelId}
             fill
             options={HYMNALS}
-            value={hymnal}
+            value={hymn?.hymnal ?? 'none'}
             disabled={deck.readOnly}
-            onChange={value => set({hymnal: value})}
+            onChange={hymnal =>
+              set(
+                hymnal === 'none'
+                  ? undefined
+                  : {
+                      hymnal,
+                      number: Math.min(hymn?.number ?? 1, HYMN_COUNTS[hymnal]),
+                    },
+              )
+            }
           />
         )}
       </PropertyRow>
-      <PropertyRow label="장 번호">
-        {({controlId}) => (
-          <NumberField
-            id={controlId}
-            value={hymn?.number ?? 0}
-            min={1}
-            max={HYMN_COUNTS[hymnal]}
-            unit="장"
-            updateOn="commit"
-            onEscape={focusSlides}
-            readOnly={deck.readOnly}
-            formatValue={value => (value === 0 ? '' : String(value))}
-            onChange={number => set({number})}
-          />
-        )}
-      </PropertyRow>
+      {hymn === undefined ? null : (
+        <PropertyRow label="장 번호">
+          {({controlId}) => (
+            <NumberField
+              id={controlId}
+              value={hymn.number}
+              min={1}
+              max={HYMN_COUNTS[hymn.hymnal]}
+              unit="장"
+              updateOn="commit"
+              onEscape={focusSlides}
+              readOnly={deck.readOnly}
+              onChange={number => set({...hymn, number})}
+            />
+          )}
+        </PropertyRow>
+      )}
     </PropertyGroup>
   );
 }

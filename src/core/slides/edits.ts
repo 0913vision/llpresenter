@@ -1,4 +1,3 @@
-import type {Hymn} from '@core/schema/songs/hymn';
 import type {SlideId, ThemeId} from '@core/schema/common/ids';
 import type {Slide, VerseReference} from '@core/schema/slides/slide';
 import type {SlideBackground} from '@core/schema/screens/theme';
@@ -62,11 +61,6 @@ export function withBackground(
   if (sameJson(slide.background, background)) return slide;
   const {background: _background, ...kept} = slide;
   return background === undefined ? kept : {...kept, background};
-}
-
-/** The slide with this hymn; the same slide when it has it already. */
-export function withHymn(slide: Slide, hymn: Hymn): Slide {
-  return sameJson(slide.hymn, hymn) ? slide : {...slide, hymn};
 }
 
 /**

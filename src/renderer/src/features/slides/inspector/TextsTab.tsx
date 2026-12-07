@@ -1,7 +1,14 @@
 import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {ThemeFile} from '@core/schema/screens/theme';
-import {boxesOf, fillsItself, NEXT_BOX, showsHymn} from '@core/slides';
+import {songTitleIndex} from '@core/schema/songs/songTitle';
+import {
+  boxesOf,
+  fillsItself,
+  hasHymnTitleDefault,
+  NEXT_BOX,
+  showsHymn,
+} from '@core/slides';
 import {PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {SlideTextField} from '../texts/SlideTextField';
 import type {ChosenSlides} from './changeSelected';
@@ -34,12 +41,23 @@ export function TextsTab({
     tile === undefined || theme === undefined ? null : {deck, tile, theme};
   const boxes = place === null ? [] : boxesOf(place.theme);
   const own = boxes.filter(
-    box => place !== null && !fillsItself(place.theme, box),
+    box =>
+      place !== null &&
+      (!fillsItself(place.theme, box) || hasHymnTitleDefault(place.theme, box)),
   );
   const filled = boxes.filter(box => !own.includes(box));
+  const songTitle =
+    place !== null &&
+    deck.source.kind === 'song' &&
+    (place.theme.purpose === 'songTitle' ||
+      deck.slides[songTitleIndex(deck.slides, deck.source.title)]?.id ===
+        place.tile.slide.id);
   return (
     <>
-      {place === null || !showsHymn(place.theme) ? null : (
+      {place === null ||
+      (!showsHymn(place.theme) &&
+        place.tile.slide.hymn === undefined &&
+        !songTitle) ? null : (
         <HymnGroup deck={deck} chosen={chosen} />
       )}
       {place === null || own.length === 0 ? null : (

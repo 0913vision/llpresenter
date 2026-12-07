@@ -1186,24 +1186,30 @@ describe('the title slide of a hymn', () => {
     await userEvent.click(row(0));
     await openTab('내용');
     const group = within(inspector().getByRole('group', {name: '찬송가'}));
+    expect(group.queryByRole('spinbutton', {name: '장 번호'})).toBeNull();
+    await userEvent.click(group.getByRole('radio', {name: '새찬송가'}));
     const number = group.getByRole('spinbutton', {name: '장 번호'});
-    expect(number).toHaveProperty('value', '');
+    await userEvent.clear(number);
     await userEvent.type(number, '91{Enter}');
     expect(current.slides[0]?.hymn).toEqual({hymnal: 'new', number: 91});
     const own = (name: string): HTMLInputElement =>
       inspector().getByRole<HTMLInputElement>('textbox', {name});
     expect(own('찬송가').placeholder).toBe('새찬송가 91장');
     expect(own('제목').placeholder).toBe('슬픈 마음 있는 사람');
-    expect(within(row(0)).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(row(0)).getByRole('textbox', {name: '제목'})).toHaveProperty(
+      'placeholder',
+      '슬픈 마음 있는 사람',
+    );
+    expect(within(row(0)).queryByRole('textbox', {name: '부제'})).toBeNull();
     await userEvent.clear(number);
     await userEvent.type(number, '600{Enter}');
     await userEvent.click(group.getByRole('radio', {name: '통일찬송가'}));
     expect(current.slides[0]?.hymn).toEqual({hymnal: 'unified', number: 558});
   });
 
-  it('is asked for by no other theme', async () => {
+  it('keeps the hymn group off a lyrics slide', async () => {
     renderEditor(song());
-    await userEvent.click(row(0));
+    await userEvent.click(row(1));
     await openTab('내용');
     expect(inspector().queryByRole('group', {name: '찬송가'})).toBeNull();
   });

@@ -2,7 +2,7 @@ import {create} from 'zustand';
 import type {SlideColumns} from '@core/schema/slides/slideColumns';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {UiState} from '@core/schema/app/uiState';
-import {boxesOf, fillsItself} from '@core/slides';
+import {boxesOf, fillsItself, hasHymnTitleDefault} from '@core/slides';
 
 const useColumns = create<{readonly columns: SlideColumns}>(() => ({
   columns: {},
@@ -19,7 +19,7 @@ export function seedSlideColumns(state: UiState): void {
  * does not.
  */
 function firstState(theme: ThemeFile, box: string): boolean {
-  return !fillsItself(theme, box);
+  return !fillsItself(theme, box) || hasHymnTitleDefault(theme, box);
 }
 
 /** The columns the list of slides shows for slides with a theme. */

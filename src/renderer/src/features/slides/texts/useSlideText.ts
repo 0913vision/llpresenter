@@ -4,7 +4,7 @@ import {
   fillsItself,
   ownText,
   takesManyRows,
-  withTypedText,
+  withOwnText,
 } from '@core/slides';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {useTypedValue} from '@renderer/ui/fields/typedValue';
@@ -36,7 +36,7 @@ export function useSlideText(place: SlideBox) {
       deck.edit(
         slides =>
           changeSlides(slides, new Set([slide.id]), entry =>
-            withTypedText(theme, entry, {box, text: own}),
+            withOwnText(entry, box, own),
           ),
         `text:${slide.id}:${box}`,
       );

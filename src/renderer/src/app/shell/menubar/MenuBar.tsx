@@ -161,6 +161,7 @@ function FileMenu({
   onProblem,
   onImportText,
   onNewSong,
+  onNewHymn,
   onWorkspace,
   control,
   clipboard,
@@ -169,6 +170,7 @@ function FileMenu({
   readonly onWorkspace: ((workspace: Workspace) => void) | undefined;
   readonly onImportText: ImportText | undefined;
   readonly onNewSong: (() => void) | undefined;
+  readonly onNewHymn: (() => void) | undefined;
   readonly control: MenuControl;
   readonly clipboard: ReturnType<typeof useClipboardAvailability>['status'];
 }): JSX.Element {
@@ -179,6 +181,7 @@ function FileMenu({
     service: actions.entries,
     onImportText,
     onNewSong,
+    onNewHymn,
     onOpenService:
       window.llp === undefined
         ? undefined
@@ -444,6 +447,7 @@ export function MenuBar({
   onProblem = logProblem,
   onImportText,
   onNewSong,
+  onNewHymn,
   clipboardAvailable,
   onWorkspace,
   onMedia,
@@ -456,6 +460,7 @@ export function MenuBar({
   /** Mounts P5's file and clipboard entry flow when its host is available. */
   readonly onImportText?: ImportText | undefined;
   readonly onNewSong?: (() => void) | undefined;
+  readonly onNewHymn?: (() => void) | undefined;
   readonly clipboardAvailable?: (() => Promise<boolean>) | undefined;
   readonly onWorkspace?: ((workspace: Workspace) => void) | undefined;
   readonly onMedia?: (() => void) | undefined;
@@ -492,6 +497,7 @@ export function MenuBar({
           onProblem={onProblem}
           onImportText={onImportText}
           onNewSong={onNewSong}
+          onNewHymn={onNewHymn}
           onWorkspace={onWorkspace}
           clipboard={clipboard}
           control={controlFor(FILE_MENU)}

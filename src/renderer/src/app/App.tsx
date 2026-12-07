@@ -219,6 +219,9 @@ function ControlApp({
           onNewSong={
             session.api === undefined ? undefined : prepActions.newSong
           }
+          onNewHymn={
+            session.api === undefined ? undefined : prepActions.newHymn
+          }
           title={serviceName}
           onProblem={session.report}
           warnings={warnings}

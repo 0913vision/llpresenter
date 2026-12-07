@@ -1,5 +1,5 @@
 import {useId, type JSX} from 'react';
-import {canTypeInBox, fillsItself} from '@core/slides';
+import {canTypeInBox, fillsItself, hasHymnTitleDefault} from '@core/slides';
 import {Icon} from '@renderer/ui/Icon';
 import {OwnTextButton} from './OwnTextButton';
 import {SlideTextArea, type SlideBox} from './SlideTextArea';
@@ -31,7 +31,9 @@ export function SlideTextField({
       {alone && !filled ? null : (
         <span className={styles.name}>
           <label htmlFor={id}>{box}</label>
-          {filled ? <OwnTextButton own={own} /> : null}
+          {filled && !hasHymnTitleDefault(theme, box) ? (
+            <OwnTextButton own={own} />
+          ) : null}
         </span>
       )}
       <SlideTextArea

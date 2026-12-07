@@ -10,11 +10,13 @@ import userEvent from '@testing-library/user-event';
 import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
+import {openDeckAt} from '@renderer/features/slides/deckSelection';
 import {
   closeSongDraft,
   editSong,
   editSongTitle,
   openImportedSong,
+  openNewHymn,
   openNewSong,
   openSongDraft,
   overwriteSong,
@@ -95,6 +97,41 @@ it('starts a new song with its title and an empty slide of lyrics', async () => 
     BUILT_IN_THEME_IDS.lyrics,
   ]);
   expect(document.activeElement).toBe(title());
+});
+
+it('lets the title slide become a hymn and undo each identity change', async () => {
+  await setup();
+  act(() => {
+    openNewSong();
+    const {song} = draft();
+    openDeckAt(song.id, song.slides[0]?.id);
+  });
+  const group = within(screen.getByRole('group', {name: /^찬송가$/u}));
+  expect(group.queryByRole('spinbutton', {name: '장 번호'})).toBeNull();
+  await userEvent.click(group.getByRole('radio', {name: '새찬송가'}));
+  expect(draft().song.slides[0]?.hymn).toEqual({hymnal: 'new', number: 1});
+  await userEvent.click(group.getByRole('radio', {name: '없음'}));
+  expect(draft().song.slides[0]?.hymn).toBeUndefined();
+  act(() => {
+    replaySong('undo');
+  });
+  expect(draft().song.slides[0]?.hymn).toEqual({hymnal: 'new', number: 1});
+});
+
+it('keeps the confirmed new hymn when leaving is cancelled', async () => {
+  await setup();
+  const proceed = vi.fn();
+  act(() => {
+    expect(openNewHymn({hymnal: 'new', number: 999})).toBeNull();
+    openNewHymn({hymnal: 'new', number: 91});
+    requestLeaveSong(proceed);
+  });
+  expect(proceed).not.toHaveBeenCalled();
+  await userEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', {name: '취소'}),
+  );
+  expect(draft().song.title).toBe('슬픈 마음 있는 사람');
+  expect(draft().song.slides[0]?.hymn).toEqual({hymnal: 'new', number: 91});
 });
 
 it('cancels a new song with the cancel button without writing it', async () => {

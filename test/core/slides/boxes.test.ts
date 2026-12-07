@@ -4,7 +4,7 @@ import {
   boxOfTextElement,
   canTypeInBox,
   takesManyRows,
-  withTypedText,
+  withOwnText,
 } from '@core/slides';
 import {BUILT_IN_THEMES} from '@core/theme/builtIn';
 import {BUILT_IN_THEME_IDS, SONG_THEME_IDS} from '@core/theme/builtIn/ids';
@@ -15,38 +15,22 @@ const hymnTheme = BUILT_IN_THEMES.find(
   theme => theme.id === SONG_THEME_IDS.dark.hymnTitle,
 );
 
-it('takes a hymn typed into the number box as the hymn of the slide', () => {
-  if (hymnTheme === undefined) throw new Error('no hymn title theme');
-  const slide = lyricsSlide(1, '');
-  const typed = withTypedText(hymnTheme, slide, {
-    box: '찬송가',
-    text: '새찬송가 7장',
-  });
-  expect(typed.hymn).toEqual({hymnal: 'new', number: 7});
+it('keeps hymn identity when the displayed number text is overridden', () => {
+  const hymn = {hymnal: 'new', number: 91} as const;
+  const slide = lyricsSlide(1, '', {hymn});
+  const typed = withOwnText(slide, '찬송가', '새찬송가 7장');
+  expect(typed.hymn).toEqual(hymn);
   expect(typed.texts['찬송가']).toBe('새찬송가 7장');
   expect(
-    withTypedText(hymnTheme, slide, {
-      box: '찬송가',
-      text: '통일 6장 찬양 성부 성자 성령',
-    }).hymn,
-  ).toEqual({hymnal: 'unified', number: 6});
+    withOwnText(lyricsSlide(1, ''), '찬송가', '새찬송가 7장').hymn,
+  ).toBeUndefined();
 });
 
-it('keeps other texts and other boxes as typed', () => {
+it('allows an override in the hymnal title without unlocking the number', () => {
   if (hymnTheme === undefined) throw new Error('no hymn title theme');
-  const slide = lyricsSlide(1, '');
-  expect(
-    withTypedText(hymnTheme, slide, {box: '찬송가', text: '새찬송가 7'}).hymn,
-  ).toBe(slide.hymn);
-  expect(
-    withTypedText(hymnTheme, slide, {
-      box: '찬송가',
-      text: '새찬송가 7장 다른 노래',
-    }).hymn,
-  ).toBe(slide.hymn);
-  expect(
-    withTypedText(hymnTheme, slide, {box: '제목', text: '새찬송가 7장'}).hymn,
-  ).toBe(slide.hymn);
+  const locked = {slide: lyricsSlide(1, ''), readOnly: false, unlocked: false};
+  expect(canTypeInBox(hymnTheme, '제목', locked)).toBe(true);
+  expect(canTypeInBox(hymnTheme, '찬송가', locked)).toBe(false);
 });
 
 it('takes several lines in 미리 보여줄 내용 and in a box set to 여러 줄, one in others', () => {

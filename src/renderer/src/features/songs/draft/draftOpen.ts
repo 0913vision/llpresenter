@@ -1,5 +1,7 @@
 import {createSongId, type SongId} from '@core/schema/common/ids';
+import {hymnTitle} from '@core/hymns';
 import type {SongDocument} from '@core/schema/services/contentDocuments';
+import type {Hymn} from '@core/schema/songs/hymn';
 import {SONG_SCHEMA_VERSION, type Song} from '@core/schema/songs/song';
 import type {TextImportDraft} from '@core/schema/songs/textImport';
 import type {Slide} from '@core/schema/slides/slide';
@@ -128,6 +130,15 @@ export function openNewSong(): void {
     null,
   );
   focusTitle();
+}
+
+/** Starts an unsaved song named for the hymn, with its opening slide selected. */
+export function openNewHymn(hymn: Hymn): Song | null {
+  const title = hymnTitle(hymn);
+  if (title === '') return null;
+  const song = unsavedSong(title, newSongSlides(slideMaking(), title, hymn));
+  show(song, null);
+  return song;
 }
 
 /** Opens a song that was read from a file or the clipboard. */

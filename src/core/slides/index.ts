@@ -14,11 +14,11 @@ export {
   canTypeInBox,
   filledText,
   fillsItself,
+  hasHymnTitleDefault,
   ownText,
   showsHymn,
   takesManyRows,
   withOwnText,
-  withTypedText,
 } from './boxes';
 export {
   assignHotKey,
@@ -32,7 +32,6 @@ export {
   sameVerse,
   slidesText,
   withBackground,
-  withHymn,
   withLabel,
   withTheme,
   withTransition,
@@ -86,6 +85,7 @@ export {
   newSongSlides,
   songSlides,
   withSongTitle,
+  withTitleHymn,
 } from './songSlides';
 export {
   type PassageSplit,

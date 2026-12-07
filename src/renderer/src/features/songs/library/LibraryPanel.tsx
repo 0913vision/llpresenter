@@ -64,6 +64,7 @@ export interface LibraryPanelProps {
   readonly onOpenSong: (selection: LibrarySelection) => void;
   readonly onSelectSong?: ((songId: SongId) => void) | undefined;
   readonly onNewSong?: (() => void) | undefined;
+  readonly onNewHymn?: (() => void) | undefined;
   readonly beforeOpen?: ((open: () => void) => void) | undefined;
   /** The workspace host merges problems into its one notification list. */
   readonly onProblem: (notice: Notice) => void;
@@ -78,6 +79,7 @@ export function LibraryPanel({
   onOpenSong,
   onSelectSong,
   onNewSong,
+  onNewHymn,
   beforeOpen,
   onProblem,
 }: LibraryPanelProps): JSX.Element {
@@ -300,6 +302,8 @@ export function LibraryPanel({
           onClose={() => setFolderMenu(null)}
           entries={folderMenuEntries(folderMenu, newFolder, {
             createSong: () => afterMenu(createSong),
+            createHymn:
+              onNewHymn === undefined ? undefined : () => afterMenu(onNewHymn),
             songBusy: library.busy,
             folderBusy: folders.busy,
             rename: folder => afterMenu(() => folders.rename(folder)),
@@ -339,6 +343,7 @@ export function LibraryPanel({
 
 interface FolderMenuActions {
   readonly createSong: () => void;
+  readonly createHymn: (() => void) | undefined;
   readonly songBusy: boolean;
   readonly folderBusy: boolean;
   readonly rename: (folder: string) => void;
@@ -351,6 +356,15 @@ function folderMenuEntries(
   actions: FolderMenuActions,
 ): readonly MenuItem[] {
   if (menu.mode === 'add') {
+    const songBusy = actions.songBusy ? '곡을 변경하는 중입니다.' : undefined;
+    const hymn: MenuItem = {
+      kind: 'item',
+      id: 'new-hymn',
+      label: '새 찬송가…',
+      icon: 'song',
+      onSelect: () => actions.createHymn?.(),
+      ...menuAvailability(songBusy),
+    };
     return [
       {
         kind: 'item',
@@ -358,10 +372,9 @@ function folderMenuEntries(
         label: '새 곡',
         icon: 'song',
         onSelect: actions.createSong,
-        ...menuAvailability(
-          actions.songBusy ? '곡을 변경하는 중입니다.' : undefined,
-        ),
+        ...menuAvailability(songBusy),
       },
+      ...(actions.createHymn === undefined ? [] : [hymn]),
       newFolder,
     ];
   }

@@ -16,6 +16,7 @@ interface FileMenuInput {
   readonly service: ServiceActionEntries;
   readonly onImportText: ImportText | undefined;
   readonly onNewSong: (() => void) | undefined;
+  readonly onNewHymn: (() => void) | undefined;
   readonly onOpenService: (() => void) | undefined;
   readonly clipboard: 'checking' | 'empty' | 'ready';
   readonly media: MenuItem;
@@ -58,6 +59,13 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       command: 'library.newSong',
       ...menuAvailability(input.onNewSong === undefined ? NOT_YET : undefined),
       onSelect: () => input.onNewSong?.(),
+    },
+    {
+      kind: 'item',
+      id: 'new-hymn',
+      label: '새 찬송가…',
+      ...menuAvailability(input.onNewHymn === undefined ? NOT_YET : undefined),
+      onSelect: () => input.onNewHymn?.(),
     },
     {...service.newService, command: 'service.new', icon: undefined},
     {
