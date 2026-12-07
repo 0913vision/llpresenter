@@ -18,54 +18,80 @@
 .slot {
   position: absolute;
   inset-inline: 0;
-  height: calc(var(--size-row-double) + var(--size-row));
+  height: calc(var(--size-row) + var(--space-10));
 }
 .row {
   height: 100%;
   box-sizing: border-box;
-  padding: var(--space-8) var(--inset-end) var(--space-8) var(--panel-inset);
+  padding-inline: var(--panel-inset) var(--inset-end);
   border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns:
+    var(--size-control-sm) minmax(0, 1fr)
+    minmax(0, calc(var(--size-row-double) * 2 + var(--size-row))) var(
+      --size-control-sm
+    );
+  align-items: center;
+  gap: var(--space-8);
 }
+
+.row[data-running='true'] {
+  background: var(--bg-control-hover);
+  box-shadow: inset var(--size-live-bar) 0 0 var(--live);
+}
+
 .row:focus-visible {
   outline: var(--space-2) solid var(--accent);
   outline-offset: calc(-1 * var(--space-2));
 }
-.heading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  font: var(--type-label-strong);
-  min-width: 0;
+
+.playIcon {
+  grid-column: 1;
+  grid-row: 1;
 }
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+.resetIcon {
+  grid-column: 4;
+  grid-row: 1;
 }
-.kind {
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-3);
-  font: var(--type-caption);
-}
-.reading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: var(--space-8);
-}
+
+.name,
 .value {
-  flex: 1;
+  grid-row: 1;
   min-width: 0;
   overflow: hidden;
+  padding-inline: var(--space-8);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.name {
+  grid-column: 2;
+  font: var(--type-body);
+}
+
+.value {
+  grid-column: 3;
   font: var(--type-heading);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.actions {
-  display: flex;
-  gap: var(--space-6);
+
+.inlineEditor {
+  display: grid;
+  grid-column: 2 / 4;
+  grid-row: 1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--space-8);
+  min-width: 0;
+}
+
+.nameField input {
+  font: var(--type-body);
+}
+
+.timeField input {
+  font: var(--type-heading);
+  line-height: var(--size-control-sm);
 }

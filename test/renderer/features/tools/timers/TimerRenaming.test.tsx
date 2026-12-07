@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {useLive} from '@renderer/session/live';
@@ -137,13 +138,15 @@ it('opens the complete read-only timer menu with disabled commands', async () =>
   expect(renderedToolMenuRows(menu)).toEqual([
     '수정…',
     '|',
+    '종류',
+    '0에 도달하면',
     '이름 바꾸기',
     '|',
     '복제',
     '|',
     '삭제',
   ]);
-  for (const row of screen.getAllByRole('menuitem')) {
+  for (const row of within(menu).getAllByRole('menuitem')) {
     expect(row.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(row);
   }

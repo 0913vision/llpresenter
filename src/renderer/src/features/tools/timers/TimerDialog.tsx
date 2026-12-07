@@ -1,15 +1,15 @@
-import {useRef, useState, type JSX} from 'react';
+import {useState, type JSX} from 'react';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
-import {parseTimerDuration, TimerDurationFields} from './TimerDurationFields';
+import {TimerDurationFields} from './TimerDurationFields';
 import {TimerOverrunField} from './TimerOverrunField';
 import {
   localDateText,
+  parseTimerDuration,
   timerDateReason,
   timerTimeReason,
-  type TimerConfiguration,
   type TimerEditDraft,
 } from '@core/timers';
 
@@ -20,39 +20,22 @@ const KINDS = [
   {value: 'clock', label: '시계'},
 ] as const;
 const SECONDS_PER_MINUTE = 60;
-/**
- * A new countdown starts at 5분. ProPresenter's timer article names no default
- * duration, so this is our own; an elapsed timer starts from 0.
- */
-const NEW_COUNTDOWN_SECONDS = 300;
-
-function initialDuration(initial: TimerEditDraft | undefined): number {
-  if (initial?.kind === 'countdown') return initial.duration;
-  if (initial?.kind === 'elapsed') return initial.start;
-  return initial === undefined ? NEW_COUNTDOWN_SECONDS : 0;
+function initialDuration(initial: TimerEditDraft): number {
+  if (initial.kind === 'countdown') return initial.duration;
+  return initial.kind === 'elapsed' ? initial.start : 0;
 }
 
-type TimerDialogProps = {
+interface TimerDialogProps {
+  readonly initial: TimerEditDraft;
   readonly locked: boolean;
   readonly onClose: () => void;
-} & (
-  | {
-      readonly initial?: undefined;
-      readonly onSave: (fields: TimerConfiguration) => Promise<boolean>;
-    }
-  | {
-      readonly initial: TimerEditDraft;
-      readonly onSave: (fields: TimerEditDraft) => Promise<boolean>;
-    }
-);
+  readonly onSave: (fields: TimerEditDraft) => Promise<boolean>;
+}
 
-/** The dialog that makes a 타이머 of any kind or changes one. */
+/** Edits the timer referenced by a 빠른 실행 row. */
 export function TimerDialog(props: TimerDialogProps): JSX.Element {
   const {initial, locked, onClose} = props;
-  const [kind, setKind] = useState<TimerEditDraft['kind']>(
-    initial?.kind ?? 'countdown',
-  );
-  const typed = useRef(false);
+  const [kind, setKind] = useState(initial.kind);
   const [minutes, setMinutes] = useState(() =>
     String(Math.floor(initialDuration(initial) / SECONDS_PER_MINUTE)),
   );
@@ -60,15 +43,15 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
     String(initialDuration(initial) % SECONDS_PER_MINUTE),
   );
   const [overrun, setOverrun] = useState(
-    initial?.kind === 'countdown' || initial?.kind === 'countdownTo'
+    initial.kind === 'countdown' || initial.kind === 'countdownTo'
       ? initial.overrun
       : true,
   );
   const [date, setDate] = useState(() =>
-    initial?.kind === 'countdownTo' ? initial.date : localDateText(new Date()),
+    initial.kind === 'countdownTo' ? initial.date : localDateText(new Date()),
   );
   const [time, setTime] = useState(
-    initial?.kind === 'countdownTo' ? initial.time : '12:00',
+    initial.kind === 'countdownTo' ? initial.time : '12:00',
   );
   const duration = parseTimerDuration(
     minutes,
@@ -115,11 +98,11 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
   };
   return (
     <Dialog
-      title={initial ? '타이머 수정' : '타이머 추가'}
+      title="타이머 수정"
       size="s"
       onCancel={onClose}
       primary={{
-        label: initial ? '저장' : '추가',
+        label: '저장',
         disabled: locked || fields === undefined,
         title: reason,
         onSelect: save,
@@ -134,13 +117,7 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
               block
               disabled={locked}
               value={kind}
-              onChange={next => {
-                setKind(next);
-                if (initial || typed.current) return;
-                const start = next === 'elapsed' ? 0 : NEW_COUNTDOWN_SECONDS;
-                setMinutes(String(Math.floor(start / SECONDS_PER_MINUTE)));
-                setSeconds(String(start % SECONDS_PER_MINUTE));
-              }}
+              onChange={setKind}
               options={KINDS}
             />
           )}
@@ -149,14 +126,8 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
           <TimerDurationFields
             minutes={minutes}
             seconds={seconds}
-            onMinutesChange={value => {
-              typed.current = true;
-              setMinutes(value);
-            }}
-            onSecondsChange={value => {
-              typed.current = true;
-              setSeconds(value);
-            }}
+            onMinutesChange={setMinutes}
+            onSecondsChange={setSeconds}
             disabled={locked}
             minimum={kind === 'elapsed' ? 0 : 1}
           />

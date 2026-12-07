@@ -7,7 +7,6 @@ import type {TimerRename} from '@core/schema/tools/timerEdit';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {MAX_TIMER_DEFINITIONS} from '@core/schema/tools/timers';
 import {
-  nextTimerName,
   type TimerEditDraft,
   validTimerConfiguration,
   type TimerConfiguration,
@@ -21,30 +20,11 @@ import {
   writeSettings,
 } from '@renderer/session/settingsWrites';
 
-/**
- * A countdown to make: its id, its duration in seconds and whether it runs on
- * past 0.
- */
-export interface NewCountdown {
+/** A named 타이머 definition ready to add. */
+export type NewTimer = TimerConfiguration & {
   readonly id: TimerId;
-  readonly duration: number;
-  readonly overrun: boolean;
-}
-/** A 타이머 of any kind to make, with its id. */
-export type NewTimer = TimerConfiguration & {readonly id: TimerId};
-
-/**
- * Adds a new countdown to the timers file; throws when its duration is invalid.
- */
-export async function saveNewCountdown(
-  api: LlpApi,
-  timer: NewCountdown,
-): Promise<EditResult> {
-  if (!validTimerConfiguration({kind: 'countdown', ...timer})) {
-    throw new Error('Invalid countdown duration');
-  }
-  return saveNewTimer(api, {kind: 'countdown', ...timer});
-}
+  readonly name: string;
+};
 
 /** Deletes a 타이머 from the timers file. */
 export function deleteTimer(
@@ -60,6 +40,37 @@ export function renameTimer(
   edit: TimerRename,
 ): Promise<EditResult> {
   return gatedSettingsWrite(api, () => api.settings.edit(edit));
+}
+
+/** Sets what a countdown does at zero without changing its other fields. */
+export function saveTimerOverrun(
+  api: LlpApi,
+  change: {
+    readonly id: TimerId;
+    readonly overrun: boolean;
+  },
+): Promise<EditResult> {
+  return writeSettings(api, async () => {
+    const document = await editableSettings(api, 'timers');
+    const timer = document.value.timers.find(item => item.id === change.id);
+    if (timer?.kind !== 'countdown' && timer?.kind !== 'countdownTo') {
+      throw new Error('Only countdowns can continue past zero');
+    }
+    if ((timer.overrun ?? true) === change.overrun) {
+      return unchangedSettings(document, timer.id);
+    }
+    return {
+      type: 'settings.update',
+      name: 'timers',
+      baseRevision: document.revision,
+      value: {
+        ...document.value,
+        timers: document.value.timers.map(item =>
+          item.id === timer.id ? {...timer, overrun: change.overrun} : item,
+        ),
+      },
+    };
+  });
 }
 
 /** A copy of one 타이머: its own id, the copy name, right after the original. */
@@ -97,6 +108,9 @@ export function saveNewTimer(
   api: LlpApi,
   timer: NewTimer,
 ): Promise<EditResult> {
+  if (!timer.name.trim() || timer.name.length > NAME_LIMIT) {
+    return Promise.reject(new Error('Invalid timer name'));
+  }
   if (!validTimerConfiguration(timer)) {
     return Promise.reject(new Error('Invalid timer configuration'));
   }
@@ -108,8 +122,9 @@ export function saveNewTimer(
       if (
         Object.entries(timer).some(
           ([key, value]) =>
+            key !== 'name' &&
             (key === 'overrun' ? (saved.get(key) ?? true) : saved.get(key)) !==
-            value,
+              value,
         )
       ) {
         throw new Error('The timer ID is already in use');
@@ -119,14 +134,13 @@ export function saveNewTimer(
     if (document.value.timers.length >= MAX_TIMER_DEFINITIONS) {
       throw new Error('The timer list is full');
     }
-    const name = nextTimerName(document.value.timers.map(item => item.name));
     return {
       type: 'settings.update',
       name: 'timers',
       baseRevision: document.revision,
       value: {
         ...document.value,
-        timers: [...document.value.timers, {name, ...timer}],
+        timers: [...document.value.timers, timer],
       },
     };
   });

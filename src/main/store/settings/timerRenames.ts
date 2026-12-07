@@ -14,6 +14,15 @@ interface PreparedRename {
   readonly applied: EditSuccess;
 }
 
+const CONFIGURATION_FIELDS = new Set([
+  'kind',
+  'duration',
+  'date',
+  'time',
+  'overrun',
+  'start',
+]);
+
 /**
  * Prepares the rename of a timer, with the 빠른 타이머 that uses it, or refuses it.
  */
@@ -26,14 +35,18 @@ export function prepareTimerRename(
   const {timers, quick} = editable.value;
   const timer = timers.value.timers.find(timer => timer.id === edit.timerId);
   if (!timer) return timerRefusal('not-found', 'The timer is missing');
-  const items = quick.value.items.map(row =>
-    isKnownQuickItem(row) &&
-    row.kind === 'timer' &&
-    row.ref === timer.id &&
-    row.name !== edit.timerName
-      ? {...row, name: edit.timerName}
-      : row,
-  );
+  const renameLinks =
+    edit.configuration === undefined || timer.name !== edit.timerName;
+  const items = renameLinks
+    ? quick.value.items.map(row =>
+        isKnownQuickItem(row) &&
+        row.kind === 'timer' &&
+        row.ref === timer.id &&
+        row.name !== edit.timerName
+          ? {...row, name: edit.timerName}
+          : row,
+      )
+    : quick.value.items;
   const quickChanged = items.some(
     (row, index) => row !== quick.value.items[index],
   );
@@ -42,14 +55,26 @@ export function prepareTimerRename(
   }
   const next: SettingsDocument[] = [];
   let revision = timers.revision;
-  if (timer.name !== edit.timerName) {
+  if (timer.name !== edit.timerName || edit.configuration !== undefined) {
+    const updated =
+      edit.configuration === undefined
+        ? {...timer, name: edit.timerName}
+        : {
+            ...Object.fromEntries(
+              Object.entries(timer).filter(
+                ([key]) => !CONFIGURATION_FIELDS.has(key),
+              ),
+            ),
+            ...edit.configuration,
+            name: edit.timerName,
+          };
     const parsed = parseSettingsDocument({
       ...timers,
       revision: timers.revision + 1,
       value: {
         ...timers.value,
         timers: timers.value.timers.map(row =>
-          row.id === timer.id ? {...row, name: edit.timerName} : row,
+          row.id === timer.id ? updated : row,
         ),
       },
     });

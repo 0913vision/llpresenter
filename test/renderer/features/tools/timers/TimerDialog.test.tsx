@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {TimerDialog} from '@renderer/features/tools/timers/TimerDialog';
-import type {TimerConfiguration} from '@core/timers/timerConfiguration';
+import type {TimerConfiguration} from '@core/timers';
 
 afterEach(() => {
   cleanup();
@@ -25,14 +25,21 @@ function choose(name: string) {
 function setup(locked = false) {
   const save = vi.fn().mockResolvedValue(true);
   const close = vi.fn();
-  render(<TimerDialog locked={locked} onSave={save} onClose={close} />);
+  render(
+    <TimerDialog
+      initial={{kind: 'countdown', duration: 300, overrun: true}}
+      locked={locked}
+      onSave={save}
+      onClose={close}
+    />,
+  );
   return {save, close};
 }
 
 it('requires a positive countdown and saves its overrun choice', async () => {
   const f = setup();
   change('분', '0');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).not.toHaveBeenCalled();
   change('초', '60');
   expect(
@@ -41,7 +48,7 @@ it('requires a positive countdown and saves its overrun choice', async () => {
   change('분', '2');
   change('초', '5');
   fireEvent.click(screen.getByRole('radio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdown',
     duration: 125,
@@ -61,12 +68,12 @@ it('rejects nonexistent dates and invalid local times before saving a dated targ
   expect(
     screen.getByRole('textbox', {name: '시각'}).getAttribute('aria-invalid'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).not.toHaveBeenCalled();
   change('날짜', '2028-02-29');
   change('시각', '23:59');
   fireEvent.click(screen.getByRole('radio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdownTo',
     date: '2028-02-29',
@@ -81,10 +88,10 @@ it('allows elapsed zero, blocks invalid duration and preserves a draft across ki
   choose('경과');
   expect(screen.queryByRole('radio', {name: '계속'})).toBeNull();
   expect(
-    screen.getByRole('button', {name: '추가'}).getAttribute('aria-disabled'),
+    screen.getByRole('button', {name: '저장'}).getAttribute('aria-disabled'),
   ).not.toBe('true');
   change('초', '-1');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).not.toHaveBeenCalled();
   change('분', '1');
   change('초', '15');
@@ -97,7 +104,7 @@ it('allows elapsed zero, blocks invalid duration and preserves a draft across ki
   );
   change('분', '0');
   change('초', '0');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({kind: 'elapsed', start: 0});
   await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
 });
@@ -106,7 +113,7 @@ it('saves a clock without hidden duration fields and leaves a refused save open'
   const f = setup();
   f.save.mockResolvedValue(false);
   choose('시계');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({kind: 'clock'});
   await Promise.resolve();
   expect(f.close).not.toHaveBeenCalled();
@@ -116,7 +123,7 @@ it('blocks saving and kind changes when locked and cancels without saving', () =
   const f = setup(true);
   fireEvent.click(screen.getByRole('button', {name: '타이머 종류'}));
   expect(screen.queryByRole('menu')).toBeNull();
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
   expect(f.save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   expect(f.close).toHaveBeenCalledOnce();

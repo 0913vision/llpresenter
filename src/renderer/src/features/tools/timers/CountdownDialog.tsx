@@ -1,7 +1,8 @@
+import {parseTimerDuration} from '@core/timers';
 import {useState, type JSX} from 'react';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Properties} from '@renderer/ui/panels/PropertyRow';
-import {parseTimerDuration, TimerDurationFields} from './TimerDurationFields';
+import {TimerDurationFields} from './TimerDurationFields';
 import {TimerOverrunField} from './TimerOverrunField';
 
 /**

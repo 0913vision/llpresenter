@@ -6,8 +6,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerEditDialog} from './TimerEditDialog';
 
 /**
- * The 수정… row of a 타이머 and its dialog, for a 타이머 row and for a 빠른 실행
- * row of a 타이머. The dialog opens once the menu has closed.
+ * The 수정… action for a 빠른 실행 timer. Its dialog opens after the menu closes.
  *
  * @returns `open` for the row, `reason` when the 타이머 can't be edited (it
  * isn't known), and `dialog` to render beside the menu.

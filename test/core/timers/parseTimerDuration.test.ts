@@ -1,6 +1,6 @@
 import {expect, it} from 'vitest';
 import {MAX_TIMER_SECONDS} from '@core/schema/tools/timers';
-import {parseTimerDuration} from '@renderer/features/tools/timers/TimerDurationFields';
+import {parseTimerDuration} from '@core/timers/timerTimeField';
 
 it.each([
   ['0', '1', 1],

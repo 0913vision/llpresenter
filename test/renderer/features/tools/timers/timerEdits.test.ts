@@ -11,14 +11,20 @@ import {deferred} from '@fixtures/renderer/features/tools/quickTesting';
 import {
   deleteTimer,
   renameTimer,
-  saveNewCountdown,
   saveNewTimer,
+  saveTimerOverrun,
 } from '@renderer/features/tools/timers/timerEdits';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import type {TimerConfiguration} from '@core/timers/timerConfiguration';
 
 const id = createTimerId('00000000-0000-4000-8000-000000000001');
-const fields = {id, duration: 30, overrun: false};
+const fields = {
+  kind: 'countdown' as const,
+  name: '타이머 2',
+  id,
+  duration: 30,
+  overrun: false,
+};
 const configurations: readonly TimerConfiguration[] = [
   {kind: 'countdownTo', date: '2028-02-29', time: '23:59', overrun: false},
   {kind: 'elapsed', start: 0},
@@ -60,7 +66,7 @@ it('adds a separately named definition and keeps unknown fields', async () => {
     .fn()
     .mockResolvedValue({ok: true, value: {id: 'timers', revision: 2}});
   const api = mockLlpApi({settings: {get: async () => value, edit}});
-  await expect(saveNewCountdown(api, fields)).resolves.toMatchObject({
+  await expect(saveNewTimer(api, fields)).resolves.toMatchObject({
     ok: true,
   });
   expect(edit).toHaveBeenCalledExactlyOnceWith({
@@ -69,10 +75,7 @@ it('adds a separately named definition and keeps unknown fields', async () => {
     baseRevision: 1,
     value: {
       ...value.value,
-      timers: [
-        ...value.value.timers,
-        {...fields, kind: 'countdown', name: '타이머 2'},
-      ],
+      timers: [...value.value.timers, fields],
     },
   });
 });
@@ -92,7 +95,7 @@ it.each(configurations)(
       .fn()
       .mockResolvedValue({ok: true, value: {id: 'timers', revision: 2}});
     const api = mockLlpApi({settings: {get, edit}});
-    await saveNewTimer(api, {id, ...configuration});
+    await saveNewTimer(api, {id, name: '타이머 1', ...configuration});
     expect(edit).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         value: {
@@ -106,7 +109,7 @@ it.each(configurations)(
       document([{id, name: 'Renamed', ...configuration, future: true}]),
     );
     await expect(
-      saveNewTimer(api, {id, ...configuration}),
+      saveNewTimer(api, {id, name: '타이머 1', ...configuration}),
     ).resolves.toMatchObject({ok: true});
     expect(edit).not.toHaveBeenCalled();
     const other =
@@ -114,9 +117,9 @@ it.each(configurations)(
         ? {kind: 'elapsed', start: 0}
         : {kind: 'clock'};
     get.mockResolvedValue(document([{id, name: 'Occupied', ...other}]));
-    await expect(saveNewTimer(api, {id, ...configuration})).rejects.toThrow(
-      'already in use',
-    );
+    await expect(
+      saveNewTimer(api, {id, name: '타이머 1', ...configuration}),
+    ).rejects.toThrow('already in use');
   },
 );
 
@@ -130,10 +133,13 @@ it('refuses invalid new configurations before reading or writing', async () => {
     {kind: 'countdownTo', date: '2027-02-29', time: '12:00', overrun: true},
     {kind: 'countdownTo', date: '2028-02-29', time: '24:00', overrun: true},
   ] satisfies readonly TimerConfiguration[]) {
-    await expect(saveNewTimer(api, {id, ...configuration})).rejects.toThrow(
-      'Invalid timer',
-    );
+    await expect(
+      saveNewTimer(api, {id, name: '타이머 1', ...configuration}),
+    ).rejects.toThrow('Invalid timer');
   }
+  await expect(saveNewTimer(api, {...fields, name: '   '})).rejects.toThrow(
+    'Invalid timer name',
+  );
   expect(get).not.toHaveBeenCalled();
   expect(edit).not.toHaveBeenCalled();
 });
@@ -152,7 +158,7 @@ it('holds close through a deferred read and retries on the newest document', asy
     })
     .mockResolvedValue({ok: true, value: {id: 'timers', revision: 3}});
   const api = mockLlpApi({settings: {get, edit}});
-  const saving = saveNewCountdown(api, fields);
+  const saving = saveNewTimer(api, fields);
   let closed = false;
   const closing = pendingWritesOf(api)
     .flush()
@@ -181,7 +187,7 @@ it('accepts an applied disk warning without retrying', async () => {
     },
   });
   const api = mockLlpApi({settings: {get: async () => document(), edit}});
-  await expect(saveNewCountdown(api, fields)).resolves.toMatchObject({
+  await expect(saveNewTimer(api, fields)).resolves.toMatchObject({
     ok: false,
     error: {reason: 'write-failed'},
   });
@@ -197,21 +203,19 @@ it('recognizes an identical applied definition and refuses an occupied ID', asyn
       document([{...fields, kind: 'countdown', name: '타이머 1'}]),
     );
   const api = mockLlpApi({settings: {get, edit}});
-  await expect(saveNewCountdown(api, fields)).resolves.toMatchObject({
+  await expect(saveNewTimer(api, fields)).resolves.toMatchObject({
     ok: true,
   });
   expect(edit).not.toHaveBeenCalled();
   get.mockResolvedValue(document([{id, name: 'Existing', kind: 'clock'}]));
-  await expect(saveNewCountdown(api, fields)).rejects.toThrow('already in use');
+  await expect(saveNewTimer(api, fields)).rejects.toThrow('already in use');
 });
 
 it('refuses read-only, full and invalid writes', async () => {
   const edit = vi.fn();
   const get = vi.fn().mockResolvedValue(document([], 'readOnly'));
   const api = mockLlpApi({settings: {get, edit}});
-  await expect(saveNewCountdown(api, fields)).rejects.toThrow(
-    'cannot be edited',
-  );
+  await expect(saveNewTimer(api, fields)).rejects.toThrow('cannot be edited');
   get.mockResolvedValue(
     document(
       Array.from({length: MAX_TIMER_DEFINITIONS}, (_, n) => ({
@@ -221,13 +225,37 @@ it('refuses read-only, full and invalid writes', async () => {
       })),
     ),
   );
-  await expect(saveNewCountdown(api, fields)).rejects.toThrow('full');
+  await expect(saveNewTimer(api, fields)).rejects.toThrow('full');
   for (const duration of [0, -1, 0.5, NaN, Infinity, MAX_TIMER_SECONDS + 1]) {
-    await expect(saveNewCountdown(api, {...fields, duration})).rejects.toThrow(
-      'Invalid countdown',
+    await expect(saveNewTimer(api, {...fields, duration})).rejects.toThrow(
+      'Invalid timer',
     );
   }
   expect(edit).not.toHaveBeenCalled();
+});
+
+it('changes only zero behavior and refuses a timer without a countdown', async () => {
+  const countdown = {...fields, overrun: true, future: 'kept'};
+  const clock = {
+    id: createTimerId('00000000-0000-4000-8000-000000000002'),
+    kind: 'clock',
+    name: '시계',
+  };
+  const current = document([countdown, clock]);
+  const edit = vi.fn().mockResolvedValue({ok: true, value: {id, revision: 2}});
+  const api = mockLlpApi({settings: {get: async () => current, edit}});
+
+  await saveTimerOverrun(api, {id, overrun: false});
+  expect(edit).toHaveBeenCalledExactlyOnceWith({
+    type: 'settings.update',
+    name: 'timers',
+    baseRevision: current.revision,
+    value: {...current.value, timers: [{...countdown, overrun: false}, clock]},
+  });
+  await expect(
+    saveTimerOverrun(api, {id: clock.id, overrun: false}),
+  ).rejects.toThrow('Only countdowns');
+  expect(edit).toHaveBeenCalledOnce();
 });
 
 describe('timer deletion', () => {

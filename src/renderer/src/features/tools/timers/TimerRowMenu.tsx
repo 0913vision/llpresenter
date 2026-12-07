@@ -11,13 +11,68 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {createTimerId} from '@core/schema/common/ids';
-import {duplicateTimer, renameTimer} from './timerEdits';
+import {duplicateTimer, renameTimer, saveTimerOverrun} from './timerEdits';
 import {useDuplicateShortcut} from '../useDuplicateShortcut';
-import {useTimerEditDialog} from './useTimerEditDialog';
 import {useToolEditing} from '../useToolEditing';
 import styles from './TimerTab.module.css';
 import {namedToolMenuEntries, toolMenuReason} from '../toolMenuEntries';
-import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
+import {
+  menuAvailability,
+  type MenuAnchor,
+  type MenuItem,
+} from '@renderer/ui/menus/menuModel';
+
+const TIMER_KINDS = [
+  {value: 'countdown', label: '카운트다운'},
+  {value: 'countdownTo', label: '시각까지'},
+  {value: 'elapsed', label: '경과'},
+  {value: 'clock', label: '시계'},
+] as const;
+
+function overrunEntry(
+  timer: Timer,
+  reason: string | undefined,
+  change: (enabled: boolean) => void,
+): MenuItem[] {
+  if (timer.kind !== 'countdown' && timer.kind !== 'countdownTo') return [];
+  return [
+    {
+      kind: 'item',
+      id: 'timer-zero',
+      label: '0에 도달하면',
+      ...menuAvailability(reason),
+      submenu: [false, true].map(enabled => ({
+        kind: 'item',
+        id: String(enabled),
+        label: enabled ? '계속' : '멈춤',
+        check: 'radio',
+        checked: (timer.overrun ?? true) === enabled,
+        onSelect: () => change(enabled),
+      })),
+    },
+  ];
+}
+
+function kindEntry(
+  timer: Timer,
+  reason: string | undefined,
+  change: (kind: Timer['kind']) => void,
+): MenuItem {
+  return {
+    kind: 'item',
+    id: 'timer-kind',
+    label: '종류',
+    ...menuAvailability(reason),
+    submenu: TIMER_KINDS.map(({value, label}) => ({
+      kind: 'item',
+      id: value,
+      label,
+      check: 'radio',
+      checked: timer.kind === value,
+      onSelect: () => change(value),
+    })),
+  };
+}
 
 function TimerNameDialog({
   timer,
@@ -56,6 +111,9 @@ export function TimerRowMenu({
   onProblem,
   onRemove,
   children,
+  onEdit,
+  editingInline,
+  running,
 }: {
   readonly api: LlpApi;
   readonly timer: Timer;
@@ -65,6 +123,9 @@ export function TimerRowMenu({
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onRemove: ((timer: Timer) => void) | undefined;
   readonly children: ReactNode;
+  readonly onEdit: (kind?: Timer['kind']) => void;
+  readonly editingInline: boolean;
+  readonly running: boolean;
 }): JSX.Element {
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const removeAfterMenu = useMenuHandoff(menu !== null, () =>
@@ -94,14 +155,22 @@ export function TimerRowMenu({
       log: 'Could not copy timer',
     },
   });
-  const locked = !editable || editing.busy;
-  const change = useTimerEditDialog({
+  const zero = useToolEditing({
     api,
-    timer,
-    menuOpen: menu !== null,
-    locked,
     onProblem,
+    write: saveTimerOverrun,
+    area: {
+      key: 'timer-zero',
+      label: '타이머',
+      log: 'Could not edit countdown behavior',
+    },
   });
+  const locked = !editable || editing.busy || zero.busy;
+  const reason = toolMenuReason(locked, editing.busy || zero.busy);
+  const inlineAfterMenu = useMenuHandoff<Timer['kind'] | 'edit'>(
+    menu !== null,
+    kind => onEdit(kind === 'edit' ? undefined : kind),
+  );
   const duplicateReason = !editable
     ? toolMenuReason(true)
     : editing.busy || copying.busy
@@ -127,16 +196,30 @@ export function TimerRowMenu({
     <section
       ref={row}
       className={styles.row}
+      data-running={running ? true : undefined}
+      data-preserve-click-focus=""
       role="group"
       aria-label={timer.name || '이름 없음'}
       tabIndex={-1}
+      onDoubleClick={event => {
+        if (
+          !locked &&
+          !editingInline &&
+          event.target instanceof Element &&
+          event.currentTarget.contains(event.target) &&
+          !event.target.closest('button, form')
+        ) {
+          onEdit();
+        }
+      }}
       onContextMenu={event => {
+        if (editingInline) return;
         event.preventDefault();
         event.stopPropagation();
         setMenu(pointerMenuAnchor(event));
       }}
       onKeyDown={event => {
-        openMenuFromKey(event, setMenu);
+        if (!editingInline) openMenuFromKey(event, setMenu);
       }}
     >
       {children}
@@ -146,22 +229,31 @@ export function TimerRowMenu({
           label="타이머"
           anchor={menu}
           onClose={() => setMenu(null)}
-          entries={namedToolMenuEntries({
-            reason: toolMenuReason(locked, editing.busy),
-            edit: change.open,
-            rename: () => renameAfterMenu(true),
-            duplicate,
-            duplicateReason,
-            remove: onRemove
-              ? () => {
-                  removeAfterMenu(true);
-                  setMenu(null);
-                }
-              : undefined,
-          })}
+          entries={[
+            kindEntry(timer, reason, inlineAfterMenu),
+            ...overrunEntry(timer, reason, overrun => {
+              zero
+                .run({id: timer.id, overrun})
+                .catch((cause: unknown) =>
+                  console.error('Timer zero behavior callback failed:', cause),
+                );
+            }),
+            ...namedToolMenuEntries({
+              reason,
+              edit: () => inlineAfterMenu('edit'),
+              rename: () => renameAfterMenu(true),
+              duplicate,
+              duplicateReason,
+              remove: onRemove
+                ? () => {
+                    removeAfterMenu(true);
+                    setMenu(null);
+                  }
+                : undefined,
+            }),
+          ]}
         />
       ) : null}
-      {change.dialog}
       {renaming ? (
         <TimerNameDialog
           timer={timer}

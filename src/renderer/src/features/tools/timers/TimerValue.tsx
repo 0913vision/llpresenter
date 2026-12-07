@@ -10,11 +10,23 @@ export function TimerValue({
   api,
   timer,
   run,
+  paddedMinutes = false,
 }: {
   readonly api: LlpApi;
   readonly timer: Timer;
   readonly run: TimerRun | undefined;
+  readonly paddedMinutes?: boolean;
 }): JSX.Element {
   const now = useTimerNow(api, isTimerTicking(timer, run));
-  return <span>{timerText(timer, run, now)}</span>;
+  const text = timerText(timer, run, now);
+  return (
+    <span>
+      {paddedMinutes
+        ? text.replace(
+            /^(-?)(\d):(?=\d{2}$)/u,
+            (_match, sign: string, minute: string) => `${sign}0${minute}:`,
+          )
+        : text}
+    </span>
+  );
 }
