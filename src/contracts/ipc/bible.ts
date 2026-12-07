@@ -13,9 +13,14 @@ import {
   type BibleAiRequest,
 } from '@core/schema/bible/bibleAi';
 import {query, request, type IpcPort} from './endpoint';
+import {parseAvailableBibleTranslations} from '@core/schema/bible/bible';
 
 /** The Bible calls between windows and main. */
 export const bibleEndpoints = {
+  translations: query(
+    'bible:translations:get',
+    parseAvailableBibleTranslations,
+  ),
   lookup: request<BibleLookupRequest, BibleLookupReply>('bible:lookup', {
     request: parseBibleLookupRequest,
     reply: (value, sent) => parseBibleLookupReply(sent, value),
@@ -34,6 +39,7 @@ export const bibleEndpoints = {
 /** The Bible part of `window.llp`. */
 export function bibleApi(port: IpcPort) {
   return {
+    getTranslations: port.query(bibleEndpoints.translations),
     /** Resolves offline text and book suggestions without changing live output. */
     lookup: port.request(bibleEndpoints.lookup),
     /** Rejects on unavailable AI or a failed request; the verse uses rules. */

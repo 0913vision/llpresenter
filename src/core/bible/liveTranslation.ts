@@ -5,7 +5,7 @@ import {BIBLE_BOOKS} from './bibleBooks';
 /** The text the live translation holds. */
 export const LIVE_BIBLE_TEXT = '개역개정';
 
-/** The built-in 개역개정 translation shown live; it is never the default. */
+/** The built-in 개역개정 translation shown live. */
 export const LIVE_BIBLE: Translation = {
   id: LIVE_BIBLE_ID,
   name: `${LIVE_BIBLE_TEXT} (실시간)`,
@@ -46,6 +46,16 @@ const liveBibles = [
 /** The online source and cache identity for a built-in translation. */
 export function liveBibleOf(id: string) {
   return liveBibles.find(bible => bible.translation.id === id);
+}
+
+/** The same edition available from the live source for a configured file. */
+export function liveBibleForFile(translation: Translation) {
+  return liveBibles.find(
+    bible =>
+      bible.name === translation.name ||
+      (bible.code === 'GAE' && translation.id === 'gae') ||
+      (bible.code === 'HAN' && translation.id === 'krv'),
+  );
 }
 
 /** Chapter limits from the source's book selector, in canonical book order. */

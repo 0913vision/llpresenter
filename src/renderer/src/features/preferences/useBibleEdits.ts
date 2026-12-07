@@ -4,6 +4,7 @@ import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocum
 import type {Notice} from '@renderer/ui/popups/notices';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {useQueuedWrites} from './useQueuedWrites';
+import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
 
 const TITLE = '성경';
 const SAVE_FAILURE: Notice = {
@@ -48,6 +49,10 @@ export function withDefaultTranslation(
 /** Reads the installed translations and saves the default one at once. */
 export function useBibleEdits(onProblem: (notice: Notice) => void): BibleEdits {
   const document = useSettingsDocument('bible', TITLE, onProblem);
+  const {translations} = useAvailableBibleTranslations(
+    window.llp?.bible,
+    document?.value.translations,
+  );
   const change = useQueuedWrites({
     document,
     send: (base, value) =>
@@ -63,10 +68,13 @@ export function useBibleEdits(onProblem: (notice: Notice) => void): BibleEdits {
     onProblem,
   });
   return {
-    translations:
-      document === null ? null : withLiveBible(document.value.translations),
+    translations,
     lockedReason:
       document?.access === 'readOnly' ? NEWER_FILE_REASON : undefined,
-    makeDefault: id => change(stored => withDefaultTranslation(stored, id)),
+    makeDefault: id => {
+      if (translations?.some(item => item.id === id)) {
+        change(stored => withDefaultTranslation(stored, id));
+      }
+    },
   };
 }

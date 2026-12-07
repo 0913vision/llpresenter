@@ -1,4 +1,3 @@
-import {withLiveBible} from '@core/bible';
 import {
   useEffect,
   useLayoutEffect,
@@ -12,6 +11,7 @@ import type {RecentPassage} from '@core/schema/bible/bible';
 import type {TranslationId} from '@core/schema/common/ids';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {PassageDialog} from './PassageDialog';
+import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
 
 /** Resolves selected recent passages before handing them to the add flow. */
 export function BiblePassageDialog({
@@ -40,6 +40,10 @@ export function BiblePassageDialog({
   readonly onReferenceEdit?: (() => void) | undefined;
 }): JSX.Element {
   const document = useSettingsDocument('bible', '성경', undefined);
+  const {translations} = useAvailableBibleTranslations(
+    window.llp?.bible,
+    document?.value.translations,
+  );
   const generation = useRef(0);
   const current = useRef({onChoose, disabled, limit});
   useLayoutEffect(() => {
@@ -84,7 +88,7 @@ export function BiblePassageDialog({
         generation.current += 1;
       }}
       translation={translation}
-      translations={withLiveBible(document?.value.translations ?? [])}
+      translations={translations ?? []}
       recents={document?.value.recents ?? []}
       action={action}
       {...(name === undefined ? {} : {name})}

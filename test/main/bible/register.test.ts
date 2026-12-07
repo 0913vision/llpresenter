@@ -9,7 +9,7 @@ const ipc = await vi.hoisted(async () =>
 vi.mock('electron', () => ({ipcMain: ipc.ipcMain}));
 
 describe('Bible IPC registration', () => {
-  it('validates requests, logs read failures, and removes the handler on close', async () => {
+  it('validates requests, reports unavailable settings, and removes both handlers on close', async () => {
     const log = {
       info: vi.fn(),
       warn: vi.fn(),
@@ -25,6 +25,13 @@ describe('Bible IPC registration', () => {
       const ask = (value: unknown) => ipc.invoke(bibleEndpoints.lookup, value);
       await expect(ask({})).rejects.toThrow('Malformed bible:lookup request');
       expect(log.warn).toHaveBeenCalledOnce();
+      expect(log.warn).toHaveBeenCalledWith(
+        'refused a malformed bible:lookup request',
+        expect.anything(),
+      );
+      await expect(ipc.invoke(bibleEndpoints.translations)).rejects.toThrow(
+        'Bible settings are unavailable',
+      );
       await expect(
         ask({input: '요 3:16', translation: 'sample'}),
       ).rejects.toThrow('Could not look up a Bible passage');
@@ -34,6 +41,7 @@ describe('Bible IPC registration', () => {
       stop();
     }
     expect(ipc.has(bibleEndpoints.lookup.channel)).toBe(false);
+    expect(ipc.has(bibleEndpoints.translations.channel)).toBe(false);
   });
 
   it('looks up what the operator asks for, and closes its session', async () => {

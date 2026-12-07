@@ -40,6 +40,7 @@ import {
   isOutputRequestCurrent,
 } from '@renderer/session/show/showOutput';
 import {useShow} from '@renderer/session/show/showStore';
+import {withLiveBible} from '@core/bible';
 
 async function passage(input: string) {
   const reply = await formLookupReply(lookupRequest(input));
@@ -86,6 +87,20 @@ afterEach(() => {
 });
 
 describe('BibleQuickField', () => {
+  it('offers the readable catalog even when the configured default is missing', async () => {
+    const fixture = panelApi();
+    window.llp = fixture.api;
+    vi.spyOn(fixture.api.bible, 'getTranslations').mockResolvedValue(
+      withLiveBible([]),
+    );
+    render(<BibleQuickField api={fixture.api} />);
+
+    fireEvent.click(await screen.findByRole('button', {name: '역본'}));
+    expect(
+      await screen.findByRole('menuitemradio', {name: '개역개정 (실시간)'}),
+    ).toBeTruthy();
+    expect(screen.queryByRole('menuitemradio', {name: 'Invented'})).toBeNull();
+  });
   it('shows both keyboard extensions in the fields while preserving the live verse', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;

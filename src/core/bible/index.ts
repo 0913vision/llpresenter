@@ -17,7 +17,13 @@ export {
   displayReference,
   verseLabel,
 } from './displayReference';
-export {liveBibleOf, liveChapterCount, withLiveBible} from './liveTranslation';
+export {
+  LIVE_BIBLE,
+  liveBibleForFile,
+  liveBibleOf,
+  liveChapterCount,
+  withLiveBible,
+} from './liveTranslation';
 export {QUICK_BIBLE_TRANSITION} from './quickTransition';
 export {defaultTranslationOf, showsTranslationName} from './translationName';
 export {

@@ -6,7 +6,7 @@ import {
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
-import type {TranslationId} from '@core/schema/common/ids';
+import {LIVE_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
 import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
@@ -34,6 +34,7 @@ import {
 } from '../bible/passageActions';
 import {BibleReferenceField} from '../bible/reference/BibleReferenceField';
 import {BibleTranslationMenu} from '../bible/reference/BibleTranslationMenu';
+import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
 import {PassageDialog} from '../bible/finder/PassageDialog';
 import {useBibleDisplayDefaults} from './useBibleDisplayDefaults';
 import {focusSlideGrid} from '../presentation/focusSlideGrid';
@@ -154,14 +155,18 @@ export function BibleQuickField({
     title: '성경',
     onProblem: undefined,
   });
-  const translations = document
-    ? withLiveBible(document.value.translations)
-    : [];
+  const {translations: available} = useAvailableBibleTranslations(
+    api.bible,
+    document?.value.translations,
+  );
+  const translations = available ?? [];
   const [selected, setSelected] = useState<TranslationId>();
   const currentTranslation =
-    display === null
+    display === null || document === null
       ? undefined
-      : (selected ?? defaultTranslationOf(translations));
+      : (selected ??
+        defaultTranslationOf(document.value.translations) ??
+        LIVE_BIBLE_ID);
   /** How a new passage shows: the 절 번호 of 환경설정, and its translation name unless it is the 기본 역본. */
   const displayFor = (passage: BibleLookupPassage): BibleDisplay | null =>
     display === null
@@ -170,7 +175,7 @@ export function BibleQuickField({
           ...display,
           translationName: showsTranslationName(
             passage.translation,
-            translations,
+            withLiveBible(document?.value.translations ?? []),
           ),
         };
   const [finderOpen, setFinderOpen] = useState(false);

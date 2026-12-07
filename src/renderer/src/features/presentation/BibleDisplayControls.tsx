@@ -5,6 +5,7 @@ import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocum
 import {CheckRow} from '@renderer/ui/choices/Checkbox';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {restyleBiblePassage} from '../bible/passageActions';
+import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
 import {displayOf, usePassageSwap} from '../bible/adjacent/usePassageSwap';
 import type {BibleSource} from '@renderer/session/show/bibleSource';
 import styles from './BiblePanel.module.css';
@@ -27,7 +28,10 @@ export function BibleDisplayControls({
     setReadFailed(true),
   );
   const {busy, problem, swap} = usePassageSwap(source);
-  const translations = withLiveBible(document?.value.translations ?? []);
+  const {translations, failed} = useAvailableBibleTranslations(
+    api?.bible,
+    document?.value.translations,
+  );
   const changeTranslation = async (
     translation: TranslationId,
   ): Promise<void> => {
@@ -51,7 +55,7 @@ export function BibleDisplayControls({
         report: problem =>
           onProblem(
             warningNotice('bible-panel:translation', problem, [
-              translations.find(item => item.id === translation)?.name ??
+              translations?.find(item => item.id === translation)?.name ??
                 translation,
             ]),
           ),
@@ -63,7 +67,7 @@ export function BibleDisplayControls({
             ...displayOf(source),
             translationName: showsTranslationName(
               passage.translation,
-              translations,
+              withLiveBible(document?.value.translations ?? []),
             ),
           },
           passage,
@@ -75,8 +79,8 @@ export function BibleDisplayControls({
     ? PASSAGE_UNAVAILABLE
     : busy
       ? '역본 불러오는 중'
-      : document === null
-        ? readFailed
+      : translations === null
+        ? readFailed || failed
           ? '역본을 불러오지 못했습니다.'
           : '역본 불러오는 중'
         : translations.length === 0
@@ -91,15 +95,15 @@ export function BibleDisplayControls({
           className={styles.translation}
           value={source.passage.translation}
           valueText={
-            translations.find(item => item.id === source.passage.translation)
+            translations?.find(item => item.id === source.passage.translation)
               ?.name ?? source.passage.translation
           }
-          options={translations.map(item => ({
+          options={(translations ?? []).map(item => ({
             value: item.id,
             label: item.name,
           }))}
           disabled={
-            !api || busy || document === null || translations.length === 0
+            !api || busy || translations === null || translations.length === 0
           }
           title={reason}
           onChange={translation => {

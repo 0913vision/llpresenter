@@ -12,7 +12,8 @@ import {BibleLookupSession} from '@main/bible/lookup';
 import * as library from '@main/bible/library';
 import * as chapterFile from '@main/bible/chapterFile';
 import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {createTranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {translationFile} from '@fixtures/core/bible/testFiles';
 
 vi.mock('@main/bible/chapterFile', async () => ({
   ...(await import('@fixtures/main/bible/mockBibleFolder')),
@@ -78,6 +79,45 @@ async function setup() {
 }
 
 describe('Bible lookup session', () => {
+  it('offers indexed files and live editions, and picks up a restored file', async () => {
+    const {session, folder, get} = await setup();
+    const stored = document();
+    const [sample] = stored.value.translations;
+    if (!sample) throw new Error('Missing sample Bible fixture');
+    get.mockReturnValue({
+      ...stored,
+      value: {
+        ...stored.value,
+        translations: [
+          sample,
+          {
+            ...sample,
+            id: createTranslationId('missing'),
+            file: 'missing.llbible',
+            default: false,
+          },
+          {
+            ...sample,
+            id: createTranslationId('broken'),
+            file: 'broken.llbible',
+            default: false,
+          },
+        ],
+      },
+    });
+    broken(folder, 'broken.llbible');
+    expect(
+      (await session.availableTranslations()).map(item => item.id),
+    ).toEqual(['sample', LIVE_BIBLE_ID, 'bsk-han', 'bsk-sae', 'bsk-cog']);
+    bibleFolder.put(join(folder, 'missing.llbible'), {
+      ...translationFile(),
+      id: 'missing',
+    });
+    expect(
+      (await session.availableTranslations()).map(item => item.id),
+    ).toContain('missing');
+    expect(get().value.translations).toHaveLength(3);
+  });
   it('keeps compact Korean chapter references separate from numbered book aliases', async () => {
     const {session} = await setup();
     const reply = await session.lookup(request('요3장 16절'));

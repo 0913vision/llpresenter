@@ -53,16 +53,17 @@ export function useReferenceLookups({
   const chapterNumber = /^\d+$/u.test(fields.chapter)
     ? Number(fields.chapter)
     : 0;
+  const effective = metadata?.effectiveTranslation ?? translation;
   const chapterProbe = useBibleLookup({
     api,
     translation,
     input:
-      translation &&
-      translation !== LIVE_BIBLE_ID &&
-      liveBibleOf(translation) &&
+      effective &&
+      effective !== LIVE_BIBLE_ID &&
+      liveBibleOf(effective) &&
       book &&
       chapterNumber > 0 &&
-      chapterNumber <= (liveChapterCount(translation, book.id) ?? 0)
+      chapterNumber <= (liveChapterCount(effective, book.id) ?? 0)
         ? `${book.korean} ${chapterNumber}`
         : '',
     onPreview: ignorePreview,
@@ -71,7 +72,7 @@ export function useReferenceLookups({
     metadataBook === undefined
       ? undefined
       : referenceBounds(
-          translation,
+          effective,
           metadataBook.id,
           chapterProbe?.chapterBounds,
         );

@@ -390,7 +390,7 @@ describe('Bible preview display controls', () => {
     const listeners = fixture.listenerCount();
     expect(listeners).toBeGreaterThan(0);
     const document = translations();
-    act(() =>
+    await act(async () =>
       fixture.push({
         ...document,
         revision: 2,

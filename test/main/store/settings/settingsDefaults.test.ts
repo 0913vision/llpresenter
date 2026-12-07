@@ -3,6 +3,7 @@ import {parseSettingsDocument} from '@core/schema/app/settingsDocuments';
 import {STARTER_SCREEN_IDS} from '@core/screens/screens';
 import {settingsDefaults} from '@main/store/settings/settingsDefaults';
 import {DEFAULT_LABELS} from '@main/store/settings/defaults';
+import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 
 it('starts the label menu with the ordered import labels and colors', () => {
   expect(DEFAULT_LABELS.map(({name, color}) => [name, color])).toEqual([
@@ -22,7 +23,7 @@ it('starts the label menu with the ordered import labels and colors', () => {
 });
 
 describe('starter screen defaults', () => {
-  it('names translation files with the extension accepted by the Bible loader', () => {
+  it('defaults to built-in live GAE without preconfiguring any offline files', () => {
     const parsed = parseSettingsDocument({
       name: 'bible',
       value: {
@@ -36,9 +37,8 @@ describe('starter screen defaults', () => {
     if (!parsed.ok || parsed.value.name !== 'bible') {
       throw new Error('Invalid Bible defaults');
     }
-    expect(parsed.value.value.translations.map(({file}) => file)).toEqual([
-      'krv.llbible',
-      'kjv.llbible',
+    expect(parsed.value.value.translations).toMatchObject([
+      {id: LIVE_BIBLE_ID, default: true},
     ]);
   });
   it('gives the starter screens stable IDs with always-on-top off', () => {

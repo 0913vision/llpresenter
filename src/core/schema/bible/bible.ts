@@ -11,6 +11,11 @@ import {
 import {translationIdSchema} from '../common/ids';
 import type {MigrationStep} from '../common/migration';
 import {
+  parsePayload,
+  payloadObject,
+  type PayloadError,
+} from '../common/payload';
+import {
   jsonObject,
   listWithUniqueIds,
   nonBlankText,
@@ -21,7 +26,7 @@ import {
 // name may not name a folder, a drive, or a step up (`docs/spec/02-data.md`).
 const BARE_FILE_NAME = /^(?!\.{1,2}$)[^\\/:]+$/;
 
-const translationSchema = jsonObject({
+const translationFields = {
   id: translationIdSchema,
   name: nonBlankText,
   lang: v.string(),
@@ -30,7 +35,18 @@ const translationSchema = jsonObject({
     v.regex(BARE_FILE_NAME, 'Expected a file name without a folder'),
   ),
   default: v.boolean(),
-});
+};
+const translationSchema = jsonObject(translationFields);
+const availableTranslationsSchema = listWithUniqueIds(
+  payloadObject(translationFields),
+);
+
+/** Validates the readable translations offered by the Bible catalog. */
+export function parseAvailableBibleTranslations(
+  value: unknown,
+): Result<readonly Translation[], PayloadError> {
+  return parsePayload(availableTranslationsSchema, value);
+}
 
 const recentPassageSchema = jsonObject({
   ref: nonBlankText,

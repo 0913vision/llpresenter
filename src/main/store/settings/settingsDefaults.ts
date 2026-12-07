@@ -2,6 +2,7 @@ import {defaultPreferences} from '@core/schema/app/preferences';
 import {THEME_CANVAS, type Screen} from '@core/schema/screens/screens';
 import type {SettingsName} from '@core/schema/app/settingsDocuments';
 import {STARTER_SCREEN_IDS} from '@core/screens';
+import {LIVE_BIBLE} from '@core/bible';
 import {DEFAULT_THEMES} from './themeFiles';
 import {DEFAULT_LABELS} from './defaults';
 
@@ -51,22 +52,7 @@ export const settingsDefaults: Readonly<Record<SettingsName, object>> = {
   preferences: defaultPreferences,
   shortcuts: {bindings: {}},
   bible: {
-    translations: [
-      {
-        id: 'krv',
-        name: '개역한글',
-        lang: '한국어',
-        file: 'krv.llbible',
-        default: true,
-      },
-      {
-        id: 'kjv',
-        name: 'KJV',
-        lang: 'English',
-        file: 'kjv.llbible',
-        default: false,
-      },
-    ],
+    translations: [{...LIVE_BIBLE, default: true}],
     recents: [],
   },
 };

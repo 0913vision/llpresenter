@@ -1,4 +1,5 @@
 import type {LlpApi} from '@contracts/ipc/api';
+import {withLiveBible} from '@core/bible';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {emptyLiveState} from '@core/schema/live/live';
 import {UI_ZOOM, UI_ZOOM_FACTOR} from '@core/schema/app/uiZoom';
@@ -100,6 +101,12 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.update,
     },
     bible: {
+      getTranslations: async () => {
+        const document = await overrides.settings?.get?.({name: 'bible'});
+        return withLiveBible(
+          document?.name === 'bible' ? document.value.translations : [],
+        );
+      },
       chooseBoundary: () => Promise.reject(new Error('Local LLM unavailable')),
       cancelBoundary: () => Promise.resolve(false),
       getLlmStatus: () =>

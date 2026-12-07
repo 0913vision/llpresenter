@@ -2,11 +2,15 @@ import {BibleChapterCache} from './chapterCache';
 import {InTurn} from '@core/common/inTurn';
 import {
   BOOK_SUGGESTION_LIMIT,
+  defaultTranslationOf,
   findBibleBooks,
+  liveBibleForFile,
   liveBibleOf,
   matchBooks,
+  withLiveBible,
 } from '@core/bible';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
+import type {Translation} from '@core/schema/bible/bible';
 import {
   BIBLE_LOOKUP_LIMITS,
   parseBibleLookupReply,
@@ -29,6 +33,11 @@ export interface BibleLookupOptions {
   readonly settings: Promise<SettingsReader | null>;
   readonly log: Logger;
   readonly cache?: BibleChapterCache;
+}
+
+interface BibleCatalog {
+  readonly library: BibleLibrary;
+  readonly translations: readonly Translation[];
 }
 
 async function suggestions(request: BibleLookupRequest, library: BibleLibrary) {
@@ -66,7 +75,6 @@ export class BibleLookupSession {
   private readonly cache: BibleChapterCache;
   private readonly warnedFiles = new Set<string>();
   private translationsKey: string | null = null;
-  private defaultTranslation: string | undefined;
   /** The startup index, then the lookups, one after another. */
   private readonly line = new InTurn();
   private waiting = 0;
@@ -92,13 +100,26 @@ export class BibleLookupSession {
     cacheOnly = false,
     operatorLookup = false,
   ): Promise<BibleLookupReply> {
+    return this.enqueue(() =>
+      this.resolve(request, {cacheOnly, operatorLookup}),
+    );
+  }
+
+  async availableTranslations(): Promise<readonly Translation[]> {
+    return this.enqueue(async () => {
+      const {library, translations} = await this.requireCatalog();
+      return withLiveBible(
+        translations.filter(item => library.hasTranslation(item.id)),
+      );
+    });
+  }
+
+  private enqueue<T>(run: () => Promise<T>): Promise<T> {
     if (this.disposed || this.waiting >= BIBLE_LOOKUP_LIMITS.pending) {
       return Promise.reject(new Error('Bible lookup is unavailable'));
     }
     this.waiting++;
-    const answer = this.line.run(() =>
-      this.resolve(request, {cacheOnly, operatorLookup}),
-    );
+    const answer = this.line.run(run);
     const done = (): void => {
       this.waiting--;
     };
@@ -132,7 +153,13 @@ export class BibleLookupSession {
     return true;
   }
 
-  private async refresh(): Promise<BibleLibrary | null> {
+  private async requireCatalog(): Promise<BibleCatalog> {
+    const catalog = await this.refresh();
+    if (!catalog) throw new Error('Bible settings are unavailable');
+    return catalog;
+  }
+
+  private async refresh(): Promise<BibleCatalog | null> {
     this.ensureOpen();
     const settings = await this.options.settings;
     this.ensureOpen();
@@ -140,26 +167,20 @@ export class BibleLookupSession {
     if (document?.name !== 'bible') {
       return null;
     }
-    this.defaultTranslation =
-      document.value.translations.find(item => item.default)?.id ??
-      document.value.translations[0]?.id;
-    const key = JSON.stringify(
-      document.value.translations.map(({id, file}) => ({id, file})),
-    );
-    if (key !== this.translationsKey || this.needsRefresh) {
+    const {translations} = document.value;
+    const key = JSON.stringify(translations.map(({id, file}) => ({id, file})));
+    let library = this.library;
+    if (!library || key !== this.translationsKey || this.needsRefresh) {
       this.needsRefresh = false;
       const loaded = await loadBibleLibrary({
         folder: this.options.folder,
         cache: this.cache,
-        translations: document.value.translations,
+        translations,
         onProblem: problem => {
           if (this.skippedFirst(problem.file)) {
             this.options.log.warn('skipped a Bible translation', problem);
           }
         },
-        // NOTE(0913vision): The settings start with translations whose files
-        // are put in the Bible folder later, so a missing file is the usual
-        // state, not a problem; only a broken file warns.
         onMissing: file => {
           if (this.skippedFirst(file)) {
             this.options.log.info(
@@ -181,8 +202,9 @@ export class BibleLookupSession {
       this.library?.clear(true);
       this.library = loaded;
       this.translationsKey = key;
+      library = loaded;
     }
-    return this.library;
+    return {library, translations};
   }
 
   private async resolve(
@@ -192,8 +214,7 @@ export class BibleLookupSession {
       operatorLookup,
     }: {readonly cacheOnly: boolean; readonly operatorLookup: boolean},
   ): Promise<BibleLookupReply> {
-    const library = await this.refresh();
-    if (!library) throw new Error('Bible settings are unavailable');
+    const {library, translations} = await this.requireCatalog();
     const [, name = ''] = BOOK_PREFIX.exec(request.input.trim()) ?? [];
     const matches = matchBooks(name);
     const book = matches.length === 1 ? matches[0] : undefined;
@@ -201,23 +222,32 @@ export class BibleLookupSession {
     // refreshes may read the web Bible in place of the chosen translation.
     const mayUseWeb =
       !liveBibleOf(request.translation) && (cacheOnly || operatorLookup);
-    const target =
-      mayUseWeb &&
-      this.chosenIsIncomplete(library, request.translation, {
-        bookId: book?.id,
-        operatorLookup,
-      })
-        ? LIVE_BIBLE_ID
-        : request.translation;
+    const chosen = request.translation;
+    const installed = library.hasTranslation(chosen);
+    const configured = translations.find(item => item.id === chosen);
+    const sameEdition =
+      configured && liveBibleForFile(configured)?.translation.id;
+    const incomplete =
+      (book !== undefined && !library.hasBook(chosen, book.id)) ||
+      (operatorLookup &&
+        chosen === defaultTranslationOf(translations) &&
+        !library.complete(chosen));
+    let target = chosen;
+    if (mayUseWeb) {
+      if (!installed) target = sameEdition ?? chosen;
+      else if (incomplete) target = LIVE_BIBLE_ID;
+    }
     let result = await library.resolve(target, request.input, cacheOnly);
     if (
       mayUseWeb &&
-      target !== LIVE_BIBLE_ID &&
+      target === chosen &&
+      sameEdition !== undefined &&
       !result.ok &&
       result.error.code === 'translation' &&
       !library.hasTranslation(target)
     ) {
-      result = await library.resolve(LIVE_BIBLE_ID, request.input, cacheOnly);
+      target = sameEdition;
+      result = await library.resolve(target, request.input, cacheOnly);
     }
     const effective = result.ok ? result.value.translation : target;
     const chapterBounds = library.chapterBounds(effective, request.input);
@@ -239,29 +269,5 @@ export class BibleLookupSession {
       throw new Error(`Invalid Bible lookup reply: ${reply.error.message}`);
     }
     return reply.value;
-  }
-
-  /**
-   * Whether the chosen translation can't answer the lookup: it is not
-   * installed, lacks the book, or, for the operator, is the default one and
-   * installed only in part.
-   */
-  private chosenIsIncomplete(
-    library: BibleLibrary,
-    translation: BibleLookupRequest['translation'],
-    {
-      bookId,
-      operatorLookup,
-    }: {readonly bookId: number | undefined; readonly operatorLookup: boolean},
-  ): boolean {
-    if (!library.hasTranslation(translation)) return true;
-    if (bookId !== undefined && !library.hasBook(translation, bookId)) {
-      return true;
-    }
-    return (
-      operatorLookup &&
-      translation === this.defaultTranslation &&
-      !library.complete(translation)
-    );
   }
 }
