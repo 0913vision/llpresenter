@@ -2,15 +2,10 @@ import type {LlpApi} from '@contracts/ipc/api';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {
   adjacentVerseRange,
-  liveBibleOf,
-  liveChapterCount,
-  parseReference,
   passageBook,
-  type ReferenceBounds,
   type VerseDirection,
 } from '@core/bible';
 import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 
 /** Reads one additional verse without applying a stale lookup to the view. */
 export async function lookupAdjacentPassage({
@@ -32,37 +27,7 @@ export async function lookupAdjacentPassage({
     withinLookupTimeout(() =>
       lookup({translation: passage.translation, input}),
     );
-  let bounds: ReferenceBounds | undefined;
-  if (
-    passage.translation !== LIVE_BIBLE_ID &&
-    liveBibleOf(passage.translation)
-  ) {
-    const parsed = parseReference(passage.ref);
-    if (!parsed.ok) return null;
-    const {chapter, endChapter, verse} = parsed.value;
-    const first = passage.verses[0];
-    const coveredStart = Math.min(verse ?? 1, first?.verse ?? Infinity);
-    const target =
-      direction === 'next'
-        ? endChapter
-        : coveredStart > 1
-          ? chapter
-          : chapter - 1;
-    if (target < 1 || (scope === 'chapter' && target < chapter)) return null;
-    const {chapterBounds} = await read(`${book.korean} ${target}`);
-    if (chapterBounds?.bookId !== book.id || chapterBounds.chapter !== target) {
-      throw new Error('Bible chapter counts are unavailable');
-    }
-    bounds = {
-      bookId: book.id,
-      chapterVerses: Array.from(
-        {length: liveChapterCount(passage.translation, book.id) ?? 0},
-        (_, index) => (index + 1 === target ? chapterBounds.verses : undefined),
-      ),
-    };
-  } else {
-    bounds = (await read(book.korean)).bounds;
-  }
+  const {bounds} = await read(book.korean);
   if (!current()) return null;
   if (!bounds) throw new Error('Bible chapter counts are unavailable');
   const input = adjacentVerseRange(passage, bounds, {

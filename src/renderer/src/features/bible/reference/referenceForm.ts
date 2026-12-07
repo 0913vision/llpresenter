@@ -1,9 +1,5 @@
 import {
-  BIBLE_BOOKS,
-  BIBLE_VERSE_COUNTS,
   EMPTY_REFERENCE,
-  liveBibleOf,
-  liveChapterCount,
   parseReference,
   recentPassages,
   referenceFieldsState,
@@ -13,8 +9,7 @@ import {
   type ReferencePart,
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
-import {LIVE_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
-import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
+import type {TranslationId} from '@core/schema/common/ids';
 import type {BibleSuggestion} from './bibleSuggestion';
 import {PASSAGE_LOAD_FAILED} from '@renderer/platform/problemReasons';
 
@@ -27,40 +22,6 @@ export const REFERENCE_LABELS = {
   start: '시작절',
   end: '끝절',
 } as const;
-
-/** The verses of every chapter of every book, which bound the fields. */
-export const LIVE_BOUNDS = new Map(
-  BIBLE_BOOKS.map(book => [
-    book.id,
-    {bookId: book.id, chapterVerses: BIBLE_VERSE_COUNTS[book.id - 1] ?? []},
-  ]),
-);
-
-/** Chapter limits are known before the selected online chapter is read. */
-export function referenceBounds(
-  translation: TranslationId | undefined,
-  bookId: number,
-  chapterBounds?: BibleLookupReply['chapterBounds'],
-): ReferenceBounds | undefined {
-  if (
-    !translation ||
-    translation === LIVE_BIBLE_ID ||
-    !liveBibleOf(translation)
-  ) {
-    return LIVE_BOUNDS.get(bookId);
-  }
-  const chapters = liveChapterCount(translation, bookId);
-  if (chapters === undefined) return undefined;
-  return {
-    bookId,
-    chapterLimit: chapters,
-    chapterVerses: Array.from({length: chapters}, (_, index) =>
-      chapterBounds?.bookId === bookId && chapterBounds.chapter === index + 1
-        ? chapterBounds.verses
-        : undefined,
-    ),
-  };
-}
 
 /** The fields of a reference the form opens with. */
 export function fieldsOfReference(ref: string | undefined): ReferenceFields {
@@ -81,14 +42,15 @@ export function fieldsOfReference(ref: string | undefined): ReferenceFields {
 /** Resolve a complete reference using the same bounds as submission. */
 export function fullReferenceCandidate(
   value: string,
-  translation?: TranslationId,
+  bookBounds?: ReferenceBounds,
 ) {
   const parsed = parseReference(value);
   if (!parsed.ok || parsed.value.chapter !== parsed.value.endChapter) {
     return null;
   }
   const reference = parsed.value;
-  const bounds = referenceBounds(translation, reference.book.id);
+  const bounds =
+    bookBounds?.bookId === reference.book.id ? bookBounds : undefined;
   const last = bounds?.chapterVerses[reference.chapter - 1];
   const next: ReferenceFields = {
     book: reference.book.korean,
@@ -100,7 +62,7 @@ export function fullReferenceCandidate(
   const chapterInput = `${reference.book.korean} ${reference.chapter}`;
   let input = parsedState.input;
   if (
-    !parsedState.errors.chapter &&
+    (!bounds || !parsedState.errors.chapter) &&
     (reference.verse === null || last === undefined)
   ) {
     input =

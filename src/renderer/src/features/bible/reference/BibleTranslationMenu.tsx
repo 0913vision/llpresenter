@@ -7,12 +7,10 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 export function BibleTranslationMenu({
   translations,
   value,
-  shown = value,
   onChange,
 }: {
   readonly translations: readonly Translation[];
   readonly value: TranslationId | undefined;
-  readonly shown?: TranslationId | undefined;
   readonly onChange: (id: TranslationId) => void;
 }): JSX.Element {
   return (
@@ -21,7 +19,7 @@ export function BibleTranslationMenu({
       popup="menu"
       aria-label="역본"
       value={value}
-      valueText={translations.find(item => item.id === shown)?.name}
+      valueText={translations.find(item => item.id === value)?.name}
       options={translations.map(({id, name}) => ({value: id, label: name}))}
       onChange={onChange}
     />

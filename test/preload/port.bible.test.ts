@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import {bibleApi, bibleEndpoints} from '@contracts/ipc/bible';
 import {createIpcPort, type IpcRendererPort} from '../../src/preload/port';
-import {LIVE_BIBLE} from '@core/bible';
+import {DEFAULT_BIBLE} from '@core/bible';
 
 describe('Bible AI preload contract', () => {
   it('checks chooser requests, returned indices, cancellation and the status query', async () => {
@@ -67,9 +67,9 @@ it('validates the available translations query reply', async () => {
       vi.fn(),
     ),
   );
-  invoke.mockResolvedValueOnce([LIVE_BIBLE]);
-  await expect(api.getTranslations()).resolves.toEqual([LIVE_BIBLE]);
+  invoke.mockResolvedValueOnce([DEFAULT_BIBLE]);
+  await expect(api.getTranslations()).resolves.toEqual([DEFAULT_BIBLE]);
   expect(invoke).toHaveBeenCalledWith(bibleEndpoints.translations.channel);
-  invoke.mockResolvedValueOnce([LIVE_BIBLE, LIVE_BIBLE]);
+  invoke.mockResolvedValueOnce([DEFAULT_BIBLE, DEFAULT_BIBLE]);
   await expect(api.getTranslations()).rejects.toThrow('Bad reply');
 });

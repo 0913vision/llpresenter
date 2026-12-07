@@ -1,14 +1,6 @@
 import {BibleChapterCache} from './chapterCache';
 import {InTurn} from '@core/common/inTurn';
-import {
-  BOOK_SUGGESTION_LIMIT,
-  defaultTranslationOf,
-  findBibleBooks,
-  liveBibleForFile,
-  liveBibleOf,
-  matchBooks,
-  withLiveBible,
-} from '@core/bible';
+import {BOOK_SUGGESTION_LIMIT, findBibleBooks} from '@core/bible';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import type {Translation} from '@core/schema/bible/bible';
 import {
@@ -19,7 +11,6 @@ import {
 } from '@core/schema/bible/bibleLookup';
 import type {Logger} from '../base/log';
 import {BibleLibrary, loadBibleLibrary} from './library';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
 
 const BOOK_PREFIX = /^(요한\s*[1-3]\s*서|(?:[1-3]\s*)?[\p{L}\p{M}\s]+)(.*)$/u;
 const WARNED_FILE_LIMIT = 128;
@@ -47,11 +38,7 @@ async function suggestions(request: BibleLookupRequest, library: BibleLibrary) {
   for (const book of findBibleBooks(name).slice(0, BOOK_SUGGESTION_LIMIT)) {
     const input = `${book.korean} ${range.trim()}`.trim();
     if (input.length > BIBLE_LOOKUP_LIMITS.input) continue;
-    const result = await library.resolve(
-      request.translation,
-      input,
-      liveBibleOf(request.translation) !== undefined,
-    );
+    const result = await library.resolve(request.translation, input);
     candidates.push({
       bookId: book.id,
       name: book.korean,
@@ -95,22 +82,14 @@ export class BibleLookupSession {
       );
   }
 
-  lookup(
-    request: BibleLookupRequest,
-    cacheOnly = false,
-    operatorLookup = false,
-  ): Promise<BibleLookupReply> {
-    return this.enqueue(() =>
-      this.resolve(request, {cacheOnly, operatorLookup}),
-    );
+  lookup(request: BibleLookupRequest): Promise<BibleLookupReply> {
+    return this.enqueue(() => this.resolve(request));
   }
 
   async availableTranslations(): Promise<readonly Translation[]> {
     return this.enqueue(async () => {
       const {library, translations} = await this.requireCatalog();
-      return withLiveBible(
-        translations.filter(item => library.hasTranslation(item.id)),
-      );
+      return translations.filter(item => library.hasTranslation(item.id));
     });
   }
 
@@ -189,17 +168,12 @@ export class BibleLookupSession {
             );
           }
         },
-        onFetchProblem: problem =>
-          this.options.log.warn(
-            'could not fetch a Bible chapter from the web',
-            problem,
-          ),
       });
       if (this.disposed) {
         loaded.clear();
         this.ensureOpen();
       }
-      this.library?.clear(true);
+      this.library?.clear();
       this.library = loaded;
       this.translationsKey = key;
       library = loaded;
@@ -209,57 +183,20 @@ export class BibleLookupSession {
 
   private async resolve(
     request: BibleLookupRequest,
-    {
-      cacheOnly,
-      operatorLookup,
-    }: {readonly cacheOnly: boolean; readonly operatorLookup: boolean},
   ): Promise<BibleLookupReply> {
-    const {library, translations} = await this.requireCatalog();
+    const {library} = await this.requireCatalog();
     const [, name = ''] = BOOK_PREFIX.exec(request.input.trim()) ?? [];
-    const matches = matchBooks(name);
-    const book = matches.length === 1 ? matches[0] : undefined;
-    // NOTE(0913vision): Only the operator's lookups and the cache-only
-    // refreshes may read the web Bible in place of the chosen translation.
-    const mayUseWeb =
-      !liveBibleOf(request.translation) && (cacheOnly || operatorLookup);
-    const chosen = request.translation;
-    const installed = library.hasTranslation(chosen);
-    const configured = translations.find(item => item.id === chosen);
-    const sameEdition =
-      configured && liveBibleForFile(configured)?.translation.id;
-    const incomplete =
-      (book !== undefined && !library.hasBook(chosen, book.id)) ||
-      (operatorLookup &&
-        chosen === defaultTranslationOf(translations) &&
-        !library.complete(chosen));
-    let target = chosen;
-    if (mayUseWeb) {
-      if (!installed) target = sameEdition ?? chosen;
-      else if (incomplete) target = LIVE_BIBLE_ID;
-    }
-    let result = await library.resolve(target, request.input, cacheOnly);
-    if (
-      mayUseWeb &&
-      target === chosen &&
-      sameEdition !== undefined &&
-      !result.ok &&
-      result.error.code === 'translation' &&
-      !library.hasTranslation(target)
-    ) {
-      target = sameEdition;
-      result = await library.resolve(target, request.input, cacheOnly);
-    }
-    const effective = result.ok ? result.value.translation : target;
-    const chapterBounds = library.chapterBounds(effective, request.input);
-    const candidates = await suggestions(
-      {...request, translation: effective},
-      library,
+    const result = await library.resolve(request.translation, request.input);
+    const candidates = await suggestions(request, library);
+    const bounds = library.bounds(request.translation, name);
+    const chapterBounds = library.chapterBounds(
+      request.translation,
+      request.input,
     );
-    const bounds = library.bounds(effective, name);
     this.ensureOpen();
     const reply = parseBibleLookupReply(request, {
       ...request,
-      effectiveTranslation: effective,
+      effectiveTranslation: request.translation,
       suggestions: candidates,
       ...(bounds === undefined ? {} : {bounds}),
       ...(chapterBounds === undefined ? {} : {chapterBounds}),

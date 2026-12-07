@@ -4,7 +4,7 @@ import {
   defaultPreferences,
   type Preferences,
 } from '@core/schema/app/preferences';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {DEFAULT_BIBLE_ID} from '@core/schema/common/ids';
 import {useBibleDefaults} from '@renderer/features/service/items/useBibleDefaults';
 import {bibleDocument} from '@fixtures/contracts/ipc/bibleApi';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
@@ -59,7 +59,9 @@ it('uses the built-in Bible when no translation is the default', async () => {
   const document = bibleDocument();
   setup({...document, value: {...document.value, translations: []}});
   const {result} = renderHook(() => useBibleDefaults());
-  await waitFor(() => expect(result.current?.translation).toBe(LIVE_BIBLE_ID));
+  await waitFor(() =>
+    expect(result.current?.translation).toBe(DEFAULT_BIBLE_ID),
+  );
 });
 
 it('follows a changed verse number setting, and stops following when it is gone', async () => {

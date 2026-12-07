@@ -15,7 +15,7 @@ import {
   createSlideId,
   createSongId,
   createThemeId,
-  LIVE_BIBLE_ID,
+  DEFAULT_BIBLE_ID,
 } from '@core/schema/common/ids';
 import type {Service} from '@core/schema/services/service';
 import type {
@@ -145,7 +145,7 @@ it('inserts an open service section variable and previews the title from the ser
         kind: 'sermon',
         name: '저장된 제목',
         passage: {
-          translation: LIVE_BIBLE_ID,
+          translation: DEFAULT_BIBLE_ID,
           ref: '요한복음 3:16',
           verseNumbers: false,
           translationName: false,

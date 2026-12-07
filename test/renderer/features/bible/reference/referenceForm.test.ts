@@ -119,7 +119,10 @@ describe('the fields of a reference', () => {
 
 describe('a whole reference typed in the 책 field', () => {
   it('fills a whole chapter from its first to its last verse', () => {
-    const candidate = fullReferenceCandidate('시편 23');
+    const candidate = fullReferenceCandidate('시편 23', {
+      bookId: 19,
+      chapterVerses: Array.from({length: 23}, () => 6),
+    });
     expect(candidate?.next).toEqual({
       book: '시편',
       chapter: '23',
@@ -130,7 +133,12 @@ describe('a whole reference typed in the 책 field', () => {
   });
 
   it('points at the part that is out of range, and takes no reference across chapters', () => {
-    expect(fullReferenceCandidate('요한복음 3:99')?.invalidPart).toBe('start');
+    expect(
+      fullReferenceCandidate('요한복음 3:99', {
+        bookId: 43,
+        chapterVerses: [51, 25, 36],
+      })?.invalidPart,
+    ).toBe('start');
     expect(fullReferenceCandidate('요한복음 3:16-4:2')).toBeNull();
     expect(fullReferenceCandidate('아무 글')).toBeNull();
   });

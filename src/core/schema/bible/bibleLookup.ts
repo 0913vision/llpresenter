@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import type {ReadonlyKnown} from '../common/fileFormat';
-import {LIVE_BIBLE_ID, translationIdSchema} from '../common/ids';
+import {translationIdSchema} from '../common/ids';
 import {parsePayload, payloadObject, plainObject} from '../common/payload';
 import {nonBlankText, positiveInteger} from '../common/primitives';
 
@@ -184,11 +184,8 @@ export function parseBibleLookupReply(
     reply.input !== request.input ||
     reply.translation !== request.translation ||
     (reply.effectiveTranslation !== undefined &&
-      reply.effectiveTranslation !== request.translation &&
-      reply.effectiveTranslation !== LIVE_BIBLE_ID) ||
-    (reply.result.ok &&
-      reply.result.value.translation !== request.translation &&
-      reply.result.value.translation !== LIVE_BIBLE_ID)
+      reply.effectiveTranslation !== request.translation) ||
+    (reply.result.ok && reply.result.value.translation !== request.translation)
   ) {
     return {
       ok: false,

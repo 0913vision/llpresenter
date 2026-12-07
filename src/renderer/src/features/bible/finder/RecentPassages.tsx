@@ -31,7 +31,6 @@ export function RecentPassages({
   scope = 'dialog',
   disabled = false,
   highlight = -1,
-  showTranslation = true,
 }: {
   readonly recents: readonly RecentPassage[];
   readonly translations: readonly Translation[];
@@ -40,7 +39,6 @@ export function RecentPassages({
   readonly scope?: 'show' | 'dialog';
   readonly disabled?: boolean;
   readonly highlight?: number;
-  readonly showTranslation?: boolean;
 }): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
   const bindings = useSyncExternalStore(
@@ -117,8 +115,7 @@ export function RecentPassages({
         {length: scope === 'dialog' ? entries.length : 10},
         (_, index) => {
           const recent = entries[index];
-          const otherTranslation =
-            showTranslation && recent && recent.translation !== translation;
+          const otherTranslation = recent && recent.translation !== translation;
           const entry = translations.find(
             item => item.id === recent?.translation,
           );

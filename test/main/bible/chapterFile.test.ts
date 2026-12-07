@@ -1,5 +1,5 @@
 import * as fs from 'node:fs/promises';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 import {makeTempDir} from '@fixtures/tempDir';
 import {
@@ -14,6 +14,9 @@ import {
   translationFile,
 } from '@fixtures/core/bible/testFiles';
 import {BIBLE_HEADER_MAX_BYTES} from '@core/schema/bible/bibleChunks';
+import {loadBibleLibrary} from '@main/bible/library';
+import {createTranslationId} from '@core/schema/common/ids';
+import {encodeChunkedBible} from '../../../scripts/bible/encode';
 
 vi.mock('node:fs/promises', async importOriginal => {
   const original = await importOriginal<typeof fs>();
@@ -53,6 +56,54 @@ async function observeNextOpen() {
 }
 
 describe('positioned Bible file reads', () => {
+  it('reads joined verses at both addresses using the stored COG chapter division', async () => {
+    const id = createTranslationId('cog');
+    const joined = {text: 'Invented joined sentence.', endVerse: 2};
+    const source = {
+      ...translationFile([]),
+      id,
+      shortName: '공동번역',
+      books: [
+        {id: 29, chapters: [['One.'], ['Two.'], ['Three.'], [joined, '']]},
+        {id: 39, chapters: [['One.'], ['Two.'], ['Three.']]},
+      ],
+    };
+    const bytes = encodeChunkedBible(
+      Buffer.from(JSON.stringify(source)),
+      'cog',
+    );
+    const file = await fixtureFile(bytes);
+    const library = await loadBibleLibrary({
+      folder: dirname(file),
+      translations: [
+        {
+          id,
+          name: '공동번역',
+          lang: '한국어',
+          file: 'sample.llbible',
+          default: true,
+        },
+      ],
+      onProblem: vi.fn(),
+    });
+    expect(library.bounds(id, '요엘')?.chapterVerses).toEqual([1, 1, 1, 2]);
+    expect(library.bounds(id, '말라기')?.chapterVerses).toEqual([1, 1, 1]);
+    for (const verse of [1, 2]) {
+      expect(await library.resolve(id, `요엘 4:${verse}`)).toMatchObject({
+        ok: true,
+        value: {
+          displayRef: '요엘 4:1-2',
+          translationLabel: '공동번역',
+          verses: [{chapter: 4, verse: 1, ...joined}],
+        },
+      });
+    }
+    expect(await library.resolve(id, '말라기 4:1')).toMatchObject({
+      ok: false,
+      error: {code: 'chapter'},
+    });
+  });
+
   it('indexes only the prefix and header, then reads exactly the requested Unicode chapter', async () => {
     const value = translationFile([57, 65]);
     value.books[1]?.chapters.splice(0, 1, ['Invented 한글 sentence.', '']);

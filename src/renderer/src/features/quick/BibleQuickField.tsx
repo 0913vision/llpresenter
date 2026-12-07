@@ -2,11 +2,10 @@ import {
   defaultTranslationOf,
   QUICK_BIBLE_TRANSITION,
   showsTranslationName,
-  withLiveBible,
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
-import {LIVE_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
+import {DEFAULT_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
 import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
@@ -76,7 +75,9 @@ function useGridFocusAfterShow(recheck: boolean) {
 function useFieldSession() {
   const [session, setSession] = useState(0);
   const [range, setRange] = useState<BibleLookupPassage | null>(null);
+  const latestRange = useRef<BibleLookupPassage | null>(null);
   const restart = (): void => {
+    latestRange.current = null;
     setRange(null);
     setSession(value => value + 1);
   };
@@ -89,6 +90,7 @@ function useFieldSession() {
           open?.quickKeyboardRef !== undefined &&
           open.quickKeyboardRef !== before?.quickKeyboardRef
         ) {
+          latestRange.current = open.passage;
           setRange(open.passage);
         }
         const cancelledPreview =
@@ -104,7 +106,12 @@ function useFieldSession() {
       }),
     [],
   );
-  return {session, range, restart};
+  return {
+    session,
+    range,
+    restart,
+    isCurrentRange: () => latestRange.current === range,
+  };
 }
 
 /**
@@ -166,7 +173,7 @@ export function BibleQuickField({
       ? undefined
       : (selected ??
         defaultTranslationOf(document.value.translations) ??
-        LIVE_BIBLE_ID);
+        DEFAULT_BIBLE_ID);
   /** How a new passage shows: the 절 번호 of 환경설정, and its translation name unless it is the 기본 역본. */
   const displayFor = (passage: BibleLookupPassage): BibleDisplay | null =>
     display === null
@@ -175,7 +182,7 @@ export function BibleQuickField({
           ...display,
           translationName: showsTranslationName(
             passage.translation,
-            withLiveBible(document?.value.translations ?? []),
+            document?.value.translations ?? [],
           ),
         };
   const [finderOpen, setFinderOpen] = useState(false);
@@ -299,6 +306,9 @@ export function BibleQuickField({
         )
       }
       onPreview={passage => {
+        // NOTE(0913vision): The source can grow by a verse before React
+        // replaces the field that was still previewing the old range.
+        if (!field.isCurrentRange()) return;
         const view = useShow.getState();
         const source = bibleSourceFor(view, view.openItemId);
         if (

@@ -1,9 +1,21 @@
-import {useImperativeHandle, type Ref, type RefObject} from 'react';
-import {referenceFieldsState, type ReferencePart} from '@core/bible';
+import {
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useRef,
+  type Ref,
+  type RefObject,
+} from 'react';
+import {
+  LOADING_CHAPTER,
+  referenceFieldsState,
+  type ReferencePart,
+} from '@core/bible';
 import type {
   BibleLookupPassage,
   BibleLookupReply,
 } from '@core/schema/bible/bibleLookup';
+import type {TranslationId} from '@core/schema/common/ids';
 import {
   focusPart,
   fullReferenceCandidate,
@@ -46,7 +58,11 @@ export function useReferenceSubmit({
     ((equivalent: BibleLookupPassage | null) => void) | undefined;
 }) {
   const {fields, setFields, setBlocked, setRecent, translation} = entry;
-  const {reply, passage, bounds} = lookups;
+  const {reply, passage, bounds, loadingBounds} = lookups;
+  const waitingForBounds = useRef<{
+    readonly part: ReferencePart;
+    readonly translation: TranslationId;
+  } | null>(null);
 
   const send = (sent: BibleLookupPassage, clampedEnd?: number): void => {
     if (clampedEnd !== undefined) {
@@ -68,6 +84,10 @@ export function useReferenceSubmit({
     translation,
     settle,
   });
+  const forget = (): void => {
+    waitingForBounds.current = null;
+    pendingSubmit.forget();
+  };
 
   /** Sends what the fields say, from the field that Enter was pressed in. */
   const submit = (part: ReferencePart): void => {
@@ -84,8 +104,16 @@ export function useReferenceSubmit({
     const currentState = referenceFieldsState(current, bounds);
     const input = entry.recent?.ref ?? currentState.input;
     const clampedEnd = current.end === '' ? undefined : currentState.clampedEnd;
-    if (passage && reply?.input === input) {
-      pendingSubmit.forget();
+    if (
+      translation !== undefined &&
+      loadingBounds &&
+      currentState.errors.chapter === undefined &&
+      currentState.errors.start === LOADING_CHAPTER &&
+      currentState.errors.end === LOADING_CHAPTER
+    ) {
+      waitingForBounds.current = {part, translation};
+    } else if (passage && reply?.input === input) {
+      forget();
       send(passage, clampedEnd);
     } else if (
       translation !== undefined &&
@@ -97,6 +125,17 @@ export function useReferenceSubmit({
       setBlocked(part);
     }
   };
+  const submitWithBounds = useEffectEvent(submit);
+  useEffect(() => {
+    const waiting = waitingForBounds.current;
+    if (waiting === null) return;
+    if (waiting.translation !== translation || submissionDisabled) {
+      waitingForBounds.current = null;
+    } else if (!loadingBounds) {
+      waitingForBounds.current = null;
+      submitWithBounds(waiting.part);
+    }
+  }, [loadingBounds, submissionDisabled, translation]);
 
   /**
    * Takes a whole reference typed in the 책 field into the fields, and sends
@@ -105,13 +144,17 @@ export function useReferenceSubmit({
    * @returns Whether the value was a whole reference.
    */
   const acceptFullReference = (value: string, submitNow: boolean): boolean => {
-    const candidate = fullReferenceCandidate(value, translation);
+    const candidate = fullReferenceCandidate(value, bounds);
     if (candidate === null) return false;
+    forget();
     const {reference, next, parsedState, input, invalidPart} = candidate;
+    const waitForBounds =
+      submitNow && loadingBounds && reference.verse !== null;
     onIntent?.();
     onEdit?.(null);
     setRecent(
-      (reference.verse === null || (submitNow && !parsedState.input)) &&
+      (reference.verse === null ||
+        (submitNow && !waitForBounds && !parsedState.input)) &&
         input &&
         translation !== undefined
         ? {ref: input, translation}
@@ -121,6 +164,10 @@ export function useReferenceSubmit({
     suggestions.hide();
     setBlocked(input ? null : invalidPart);
     if (submitNow && input && translation !== undefined) {
+      if (waitForBounds) {
+        waitingForBounds.current = {part: 'end', translation};
+        return true;
+      }
       const pending = {
         input,
         translation,
@@ -134,7 +181,6 @@ export function useReferenceSubmit({
         pendingSubmit.wait(pending);
       }
     } else {
-      pendingSubmit.forget();
       queueMicrotask(() =>
         focusPart(root.current, input ? 'end' : invalidPart),
       );
@@ -149,7 +195,7 @@ export function useReferenceSubmit({
       if (!acceptFullReference(book, true)) submit('book');
     },
   }));
-  return {submit, acceptFullReference, forget: pendingSubmit.forget};
+  return {submit, acceptFullReference, forget};
 }
 
 /**

@@ -44,11 +44,11 @@ describe('Bible lookup payloads', () => {
     expect(parsed.ok).toBe(valid);
     if (valid) expect(parsed).toMatchObject({value: {result: {value}}});
   });
-  it('accepts the live translation as the effective source and rejects unrelated sources', () => {
+  it('accepts the requested file as the effective source and rejects unrelated sources', () => {
     expect(
       parseBibleLookupReply(parsedRequest(), {
         ...reply,
-        effectiveTranslation: 'bsk-gae',
+        effectiveTranslation: 'sample',
       }).ok,
     ).toBe(true);
     expect(

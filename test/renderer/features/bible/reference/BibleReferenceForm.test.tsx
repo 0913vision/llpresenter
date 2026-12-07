@@ -17,7 +17,7 @@ import {Dialog} from '@renderer/ui/popups/Dialog';
 import {formLookupReply} from '@fixtures/core/bibleReplies';
 import {lookupRequest} from '@fixtures/core/bibleLookups';
 import {BIBLE_BOOKS} from '@core/bible/bibleBooks';
-import {createTranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {createTranslationId} from '@core/schema/common/ids';
 
 beforeEach(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -68,20 +68,78 @@ async function enterPassage(
 }
 
 describe('shared Bible reference form', () => {
-  it('shows the 공동번역 chapter range and reads its selected chapter’s last verse', async () => {
+  it.each([true, false])(
+    'waits for file bounds before submitting a typed range (cancelled: %s)',
+    async cancelled => {
+      const view = setup();
+      let finish: ((reply: BibleLookupReply) => void) | undefined;
+      view.lookup.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finish = resolve;
+          }),
+      );
+      fireEvent.change(view.book, {target: {value: '요'}});
+      fireEvent.change(view.chapter, {target: {value: '3'}});
+      fireEvent.change(view.start, {target: {value: '16'}});
+      expect(view.end.disabled).toBe(false);
+      fireEvent.change(view.end, {target: {value: '99'}});
+      fireEvent.keyDown(view.end, {key: 'Enter'});
+      await waitFor(() => expect(finish).toBeDefined());
+      expect(view.onSubmit).not.toHaveBeenCalled();
+      if (cancelled) fireEvent.keyDown(view.end, {key: 'Escape'});
+      await act(async () =>
+        finish?.(await formLookupReply(lookupRequest('요한복음'))),
+      );
+      if (cancelled) {
+        expect(view.onSubmit).not.toHaveBeenCalled();
+      } else {
+        await waitFor(() =>
+          expect(view.onSubmit).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ref: '요한복음 3:16-36'}),
+          ),
+        );
+        expect(view.end.value).toBe('36');
+      }
+    },
+  );
+
+  it('clamps a full reference submitted before its file bounds arrive', async () => {
+    const view = setup();
+    let finish: ((reply: BibleLookupReply) => void) | undefined;
+    view.lookup.mockImplementation(request =>
+      request.input === '요한복음'
+        ? new Promise(resolve => {
+            finish = resolve;
+          })
+        : formLookupReply(request),
+    );
+    fireEvent.change(view.book, {target: {value: '요 3:16-99'}});
+    fireEvent.keyDown(view.book, {key: 'Enter'});
+    await waitFor(() => expect(finish).toBeDefined());
+    expect(view.onSubmit).not.toHaveBeenCalled();
+    await act(async () =>
+      finish?.(await formLookupReply(lookupRequest('요한복음'))),
+    );
+    await waitFor(() =>
+      expect(view.onSubmit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ref: '요한복음 3:16-36'}),
+      ),
+    );
+  });
+
+  it('validates the 공동번역 chapter and verse range from its installed index', async () => {
     const lookup = vi.fn(
       async (request: Parameters<typeof formLookupReply>[0]) => ({
         ...(await formLookupReply(request)),
-        ...(request.input === '요엘 4'
-          ? {chapterBounds: {bookId: 29, chapter: 4, verses: 21}}
-          : {}),
+        bounds: {bookId: 29, chapterVerses: [20, 27, 5, 21]},
       }),
     );
     render(
       <BibleReferenceForm
         dialogMode
         api={{lookup}}
-        translation={createTranslationId('bsk-cog')}
+        translation={createTranslationId('cog')}
         onPreview={vi.fn()}
         onSubmit={vi.fn()}
       />,
@@ -90,48 +148,19 @@ describe('shared Bible reference form', () => {
       target: {value: '요엘'},
     });
     const chapter = screen.getByRole<HTMLInputElement>('textbox', {name: '장'});
-    expect(chapter.placeholder).toBe('1~4');
+    await waitFor(() => expect(chapter.placeholder).toBe('1~4'));
     fireEvent.change(chapter, {target: {value: '4'}});
-    await waitFor(() =>
-      expect(
-        screen.getByRole<HTMLInputElement>('textbox', {name: '시작절'})
-          .placeholder,
-      ).toBe('1~21'),
-    );
-    expect(lookup).toHaveBeenCalledWith({
-      translation: 'bsk-cog',
-      input: '요엘 4',
+    const start = screen.getByRole<HTMLInputElement>('textbox', {
+      name: '시작절',
     });
+    await waitFor(() => expect(start.placeholder).toBe('1~21'));
+    fireEvent.change(chapter, {target: {value: '5'}});
+    expect(start.disabled).toBe(true);
+    expect(lookup.mock.calls.flat().map(request => request.input)).toEqual([
+      '요엘',
+    ]);
   });
 
-  it('keeps the live translation row in place while quick-run metadata loads', async () => {
-    const lookup = vi.fn(
-      async (request: Parameters<typeof formLookupReply>[0]) => {
-        const reply = await formLookupReply(
-          request,
-          BIBLE_BOOKS.map(book => book.id),
-        );
-        return {...reply, effectiveTranslation: LIVE_BIBLE_ID};
-      },
-    );
-    const view = render(
-      <BibleReferenceForm
-        overlayLabels
-        api={{lookup}}
-        translation={lookupRequest().translation}
-        onPreview={vi.fn()}
-        onSubmit={vi.fn()}
-      />,
-    );
-    const row = view.container.querySelector('[class*="translation"]');
-    expect(row).not.toBeNull();
-    expect(row?.textContent).toBe('');
-    fireEvent.change(screen.getByRole('combobox', {name: '책'}), {
-      target: {value: '요한복음'},
-    });
-    await waitFor(() => expect(screen.getByRole('status')).toBe(row));
-    expect(row?.textContent).toBe('개역개정 (실시간)');
-  });
   it('prefills the current passage in the book, chapter and verse fields', () => {
     render(
       <BibleReferenceForm
@@ -166,7 +195,7 @@ describe('shared Bible reference form', () => {
     await waitFor(() => expect(view.end.placeholder).toBe('36'));
     expect(view.end.value).toBe('');
     fireEvent.change(view.chapter, {target: {value: '1'}});
-    await waitFor(() => expect(view.end.placeholder).toBe('51'));
+    await waitFor(() => expect(view.end.placeholder).toBe('8'));
   });
 
   it.each([
@@ -191,22 +220,6 @@ describe('shared Bible reference form', () => {
       );
     },
   );
-  it('uses full book metadata when a live reply has no installed bounds', async () => {
-    const view = setup();
-    view.lookup.mockImplementation(async request => {
-      const reply = await formLookupReply(
-        request,
-        BIBLE_BOOKS.map(book => book.id),
-      );
-      const {bounds: _bounds, ...withoutBounds} = reply;
-      return {...withoutBounds, effectiveTranslation: LIVE_BIBLE_ID};
-    });
-    fireEvent.change(view.book, {target: {value: '합'}});
-    expect(view.book.getAttribute('aria-invalid')).toBeNull();
-    fireEvent.change(view.chapter, {target: {value: '3'}});
-    await waitFor(() => expect(view.start.disabled).toBe(false));
-    expect(screen.getByRole('status').textContent).toBe('개역개정 (실시간)');
-  });
   it.each(['-', '~', '\uFF5E'])(
     'accepts a typed and pasted chapter and verse range with %s',
     async separator => {

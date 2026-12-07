@@ -6,6 +6,7 @@ import {
   parseBibleChapter,
   type BibleChunkHeader,
 } from '@core/schema/bible/bibleChunks';
+import type {NumberedBibleChapter} from '@core/schema/bible/numberedBibleChapter';
 
 /**
  * The part of a file handle that reads at a given position, so tests can
@@ -86,7 +87,7 @@ export async function readBibleChapter(
   indexed: BibleChapterFile,
   bookId: number,
   chapter: number,
-): Promise<readonly string[]> {
+): Promise<NumberedBibleChapter> {
   const entry = indexed.header.books
     .find(book => book.id === bookId)
     ?.chapters.at(chapter - 1);

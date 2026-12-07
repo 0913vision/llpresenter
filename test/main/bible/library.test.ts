@@ -13,9 +13,6 @@ import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
 vi.mock('@main/bible/chapterFile', async () => ({
   ...(await import('@fixtures/main/bible/mockBibleFolder')),
 }));
-vi.mock('@main/bible/liveChapterDisk', async () => ({
-  ...(await import('@fixtures/main/bible/mockBibleFolder')),
-}));
 
 function installed(file = 'sample.llbible', id = 'sample'): Translation {
   return {

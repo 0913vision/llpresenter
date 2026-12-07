@@ -10,6 +10,10 @@ import {
 import {translationIdSchema} from '../common/ids';
 import {isLanguageTag} from '../common/languageTag';
 import {jsonObject, nonBlankText, positiveInteger} from '../common/primitives';
+import {
+  numberedBibleVerseSchema,
+  validJoinedVerses,
+} from './numberedBibleChapter';
 
 const LAST_BOOK_ID = 66;
 const retrievedDate = v.pipe(
@@ -27,7 +31,16 @@ const retrievedDate = v.pipe(
 const bookSchema = jsonObject({
   id: v.pipe(positiveInteger, v.maxValue(LAST_BOOK_ID)),
   chapters: v.pipe(
-    v.array(v.pipe(v.array(v.string()), v.minLength(1))),
+    v.array(
+      v.pipe(
+        v.array(numberedBibleVerseSchema),
+        v.minLength(1),
+        v.check(
+          slots => validJoinedVerses(slots),
+          'Invalid joined verse slots',
+        ),
+      ),
+    ),
     v.minLength(1),
   ),
 });

@@ -22,7 +22,6 @@ import {BibleReferenceForm} from '../reference/BibleReferenceForm';
 import {BibleTranslationMenu} from '../reference/BibleTranslationMenu';
 import {recentListTakes} from './passageDialogKeys';
 import {RecentPassages} from './RecentPassages';
-import {useShownTranslation} from './useShownTranslation';
 import styles from './PassageDialog.module.css';
 
 /** Some field of the reference has text in it. */
@@ -139,7 +138,6 @@ export function PassageDialog({
 }): JSX.Element {
   const surface = useRef<HTMLElement>(null);
   const form = useRef<{submit: () => void}>(null);
-  const intentVersion = useRef(0);
   const submissionVersion = useRef(0);
   const formVersion = submissionVersion.current;
   const [highlight, setHighlight] = useState(-1);
@@ -150,7 +148,6 @@ export function PassageDialog({
   const requested = chosen ?? translation;
   /** A lookup or submit still on its way is for a passage no longer asked. */
   const dropPending = (): void => {
-    intentVersion.current += 1;
     submissionVersion.current += 1;
   };
   /** Empties the fields and the highlight, as for a new passage. */
@@ -170,14 +167,6 @@ export function PassageDialog({
     initialFocus: 'text-field',
   });
   const entries = recentPassages(recents);
-  const firstRef = entries[0]?.ref;
-  const named = useShownTranslation({
-    api,
-    translation: requested,
-    firstRef,
-    intent: intentVersion,
-  });
-  const effective = named.shown;
   const changeTranslation = (id: TranslationId): void => {
     if (id === requested) return;
     dropPending();
@@ -265,10 +254,8 @@ export function PassageDialog({
             api={api}
             initialRef={resetKey === 0 ? initialRef : undefined}
             translation={requested}
-            onEffectiveTranslation={named.found}
             onIntent={() => {
               setHighlight(-1);
-              intentVersion.current += 1;
               onIntent?.();
             }}
             onEscape={close}
@@ -287,7 +274,6 @@ export function PassageDialog({
               <BibleTranslationMenu
                 translations={translations}
                 value={requested}
-                shown={effective}
                 onChange={changeTranslation}
               />
             </div>
@@ -298,8 +284,7 @@ export function PassageDialog({
           disabled={disabled}
           recents={recents}
           translations={translations}
-          translation={effective}
-          showTranslation={named.known}
+          translation={requested}
           onPick={pickRecent}
           highlight={highlight}
         />

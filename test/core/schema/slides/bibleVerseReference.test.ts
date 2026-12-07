@@ -1,11 +1,11 @@
 import {describe, expect, it} from 'vitest';
 import * as v from 'valibot';
 import {bibleVerseReferenceSchema} from '@core/schema/slides/slide';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {DEFAULT_BIBLE_ID} from '@core/schema/common/ids';
 
 describe('Bible slide verse references', () => {
   const reference = {
-    translation: LIVE_BIBLE_ID,
+    translation: DEFAULT_BIBLE_ID,
     book: 45,
     chapter: 9,
     verse: 4,

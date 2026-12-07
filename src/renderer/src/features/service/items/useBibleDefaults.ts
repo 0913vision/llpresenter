@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {type TranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {type TranslationId, DEFAULT_BIBLE_ID} from '@core/schema/common/ids';
 import type {Preferences} from '@core/schema/app/preferences';
 import type {Translation} from '@core/schema/bible/bible';
 import {defaultTranslationOf} from '@core/bible';
@@ -31,7 +31,7 @@ export function useBibleDefaults(): PassageDefaults | null {
     api.settings.get({name: 'bible'}).then(bible => {
       if (bible.name !== 'bible') return;
       translations = bible.value.translations;
-      translation = defaultTranslationOf(translations) ?? LIVE_BIBLE_ID;
+      translation = defaultTranslationOf(translations) ?? DEFAULT_BIBLE_ID;
       publish();
     }, failed);
     api.preferences.get().then(value => {

@@ -1,6 +1,11 @@
 import * as v from 'valibot';
 import {bibleTranslationMetadata} from './bibleTranslation';
 import {BIBLE_LOOKUP_LIMITS} from './bibleLookup';
+import {
+  numberedBibleVerseSchema,
+  validJoinedVerses,
+  type NumberedBibleChapter,
+} from './numberedBibleChapter';
 import {checkPart, type ReadonlyKnown} from '../common/fileFormat';
 import {
   jsonObject,
@@ -115,7 +120,7 @@ export function parseBibleChunkHeader(
 export function parseBibleChapter(
   bytes: Uint8Array,
   entry: BibleChapterOffset,
-): readonly string[] {
+): NumberedBibleChapter {
   if (bytes.length !== entry.bytes || bytes.at(-1) !== 10) {
     throw new Error('Bible chapter must have its indexed size and final LF');
   }
@@ -123,15 +128,15 @@ export function parseBibleChapter(
     v.pipe(
       v.array(
         v.pipe(
-          v.string(),
-          v.maxLength(BIBLE_LOOKUP_LIMITS.verseText),
-          v.check(
-            text => text === text.trim(),
-            'Verse text must already be trimmed',
-          ),
+          numberedBibleVerseSchema,
+          v.check(slot => {
+            const text = typeof slot === 'string' ? slot : slot.text;
+            return text === text.trim();
+          }, 'Verse text must already be trimmed'),
         ),
       ),
       v.length(entry.verses),
+      v.check(slots => validJoinedVerses(slots), 'Invalid joined verse slots'),
     ),
     decodeJson(bytes.subarray(0, -1)),
   );

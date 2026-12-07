@@ -1,4 +1,3 @@
-import {BIBLE_VERSE_COUNTS} from '@core/bible/bibleVerseCounts';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import {join} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
@@ -12,13 +11,10 @@ import {BibleLookupSession} from '@main/bible/lookup';
 import * as library from '@main/bible/library';
 import * as chapterFile from '@main/bible/chapterFile';
 import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
-import {createTranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {createTranslationId} from '@core/schema/common/ids';
 import {translationFile} from '@fixtures/core/bible/testFiles';
 
 vi.mock('@main/bible/chapterFile', async () => ({
-  ...(await import('@fixtures/main/bible/mockBibleFolder')),
-}));
-vi.mock('@main/bible/liveChapterDisk', async () => ({
   ...(await import('@fixtures/main/bible/mockBibleFolder')),
 }));
 
@@ -79,7 +75,7 @@ async function setup() {
 }
 
 describe('Bible lookup session', () => {
-  it('offers indexed files and live editions, and picks up a restored file', async () => {
+  it('offers only indexed files and picks up a restored file', async () => {
     const {session, folder, get} = await setup();
     const stored = document();
     const [sample] = stored.value.translations;
@@ -108,7 +104,7 @@ describe('Bible lookup session', () => {
     broken(folder, 'broken.llbible');
     expect(
       (await session.availableTranslations()).map(item => item.id),
-    ).toEqual(['sample', LIVE_BIBLE_ID, 'bsk-han', 'bsk-sae', 'bsk-cog']);
+    ).toEqual(['sample']);
     bibleFolder.put(join(folder, 'missing.llbible'), {
       ...translationFile(),
       id: 'missing',
@@ -130,17 +126,6 @@ describe('Bible lookup session', () => {
       ok: true,
       value: {ref: '요한복음 3:16'},
     });
-    const hasBook = vi
-      .spyOn(library.BibleLibrary.prototype, 'hasBook')
-      .mockReturnValue(false);
-    try {
-      const fallback = await session.lookup(request('요3장 16절'), true);
-      expect(fallback.effectiveTranslation).toBe(LIVE_BIBLE_ID);
-      expect(fallback.bounds?.bookId).toBe(43);
-      expect(fallback.suggestions[0]?.bookId).toBe(43);
-    } finally {
-      hasBook.mockRestore();
-    }
   });
   it('reloads a restored Bible file without a settings change or app restart', async () => {
     const {folder, session} = await setup();
@@ -152,18 +137,35 @@ describe('Bible lookup session', () => {
     bibleFolder.put(file);
     expect((await session.lookup(request())).result.ok).toBe(true);
   });
+  it('keeps a lookup on the requested file when that translation or book is missing', async () => {
+    const {session} = await setup();
+    const missing = createTranslationId('missing');
+    expect(
+      await session.lookup({...request(), translation: missing}),
+    ).toMatchObject({
+      effectiveTranslation: missing,
+      result: {ok: false, error: {code: 'translation'}},
+    });
+    expect(await session.lookup(request('창세기 1:1'))).toMatchObject({
+      effectiveTranslation: 'sample',
+      result: {ok: false, error: {code: 'missingBook'}},
+    });
+    expect((await session.lookup(request())).result.ok).toBe(true);
+  });
   it('returns chapter bounds for a book-only request without reading chapter text', async () => {
     const read = vi.spyOn(chapterFile, 'readBibleChapter');
     const {session} = await setup();
     const answer = await session.lookup(request('요한복음'));
     expect(answer.bounds).toEqual({
       bookId: 43,
-      chapterVerses: BIBLE_VERSE_COUNTS[42],
+      chapterVerses: translationFile().books[0]?.chapters.map(
+        verses => verses.length,
+      ),
     });
     expect(answer.result.ok).toBe(false);
     expect(read).not.toHaveBeenCalled();
     expect((await session.lookup(request('베'))).bounds).toBeUndefined();
-    expect((await session.lookup(request('출애굽기'))).bounds?.bookId).toBe(2);
+    expect((await session.lookup(request('출애굽기'))).bounds).toBeUndefined();
   });
 
   it.each([

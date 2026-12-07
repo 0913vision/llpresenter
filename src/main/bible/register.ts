@@ -17,7 +17,7 @@ export function registerBible(options: BibleLookupOptions): () => void {
   ipc.query(bibleEndpoints.translations, () => session.availableTranslations());
   ipc.request(bibleEndpoints.lookup, async request => {
     try {
-      return await session.lookup(request, false, true);
+      return await session.lookup(request);
     } catch (error: unknown) {
       log.error('could not look up a Bible passage', error);
       throw new Error('Could not look up a Bible passage', {cause: error});

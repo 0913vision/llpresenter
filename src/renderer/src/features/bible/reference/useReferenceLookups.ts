@@ -1,16 +1,15 @@
 import {
   exactBibleBook,
+  editionChapterCount,
   findBibleBooks,
-  liveBibleOf,
-  liveChapterCount,
+  parseReference,
   reconcileReferenceFields,
   referenceFieldsState,
   selectedBook,
 } from '@core/bible';
 import type {BibleLookupApi} from '@contracts/ipc/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
-import {fullReferenceCandidate, referenceBounds} from './referenceForm';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {fullReferenceCandidate} from './referenceForm';
 import {useBibleLookup} from './useBibleLookup';
 import type {ReferenceEntry} from './useReferenceEntry';
 
@@ -20,8 +19,8 @@ function ignorePreview(): void {
 
 /**
  * What the entry reads as: the book it names, the bounds of that book, the
- * state of every field, and three lookups. The book's own lookup tells the
- * translation; a whole reference typed in the 책 field is looked up as it is
+ * state of every field, and three lookups. The book's lookup reads the file
+ * index; a whole reference typed in the 책 field is looked up as it is
  * typed, so Enter sends it at once; the fields' passage is the one a submit
  * sends.
  */
@@ -42,8 +41,12 @@ export function useReferenceLookups({
   const {fields, setFields, recent, translation} = entry;
   const book = selectedBook(fields.book);
   const books = findBibleBooks(fields.book);
+  const parsedBook = parseReference(fields.book);
   const metadataBook =
-    exactBibleBook(fields.book) ?? books[keyboardPointed ?? -1] ?? book;
+    exactBibleBook(fields.book) ??
+    (parsedBook.ok
+      ? parsedBook.value.book
+      : (books[keyboardPointed ?? -1] ?? book));
   const metadata = useBibleLookup({
     api,
     translation,
@@ -53,33 +56,22 @@ export function useReferenceLookups({
   const chapterNumber = /^\d+$/u.test(fields.chapter)
     ? Number(fields.chapter)
     : 0;
-  const effective = metadata?.effectiveTranslation ?? translation;
-  const chapterProbe = useBibleLookup({
-    api,
-    translation,
-    input:
-      effective &&
-      effective !== LIVE_BIBLE_ID &&
-      liveBibleOf(effective) &&
-      book &&
-      chapterNumber > 0 &&
-      chapterNumber <= (liveChapterCount(effective, book.id) ?? 0)
-        ? `${book.korean} ${chapterNumber}`
-        : '',
-    onPreview: ignorePreview,
-  });
-  const bounds =
-    metadataBook === undefined
-      ? undefined
-      : referenceBounds(
-          effective,
-          metadataBook.id,
-          chapterProbe?.chapterBounds,
-        );
+  const counts = metadata?.bounds;
+  const chapterLimit =
+    metadataBook && editionChapterCount(translation ?? '', metadataBook.id);
+  const bounds = counts
+    ? {...counts, chapterLimit: counts.chapterVerses.length}
+    : metadataBook && chapterLimit !== undefined
+      ? {
+          bookId: metadataBook.id,
+          chapterVerses: [],
+          ...(metadata ? {} : {chapterLimit}),
+        }
+      : undefined;
   const reconciled = reconcileReferenceFields(fields, bounds);
   if (reconciled !== fields) setFields(reconciled);
   const state = referenceFieldsState(reconciled, bounds);
-  const fullReference = fullReferenceCandidate(reconciled.book, translation);
+  const fullReference = fullReferenceCandidate(reconciled.book, bounds);
   const ahead = useBibleLookup({
     api,
     translation,
@@ -102,10 +94,10 @@ export function useReferenceLookups({
     books,
     metadataBook,
     bounds,
+    loadingBounds: metadataBook !== undefined && metadata === null,
     state,
     fullReference,
     ahead,
-    chapterProbe,
     /** What the fields, or the chosen recent passage, ask for. */
     input,
     reply,
@@ -113,8 +105,6 @@ export function useReferenceLookups({
     chapterInput,
     chapterNumber,
     lastVerse: bounds?.chapterVerses[chapterNumber - 1],
-    effectiveTranslation:
-      passage?.translation ?? metadata?.effectiveTranslation,
   };
 }
 

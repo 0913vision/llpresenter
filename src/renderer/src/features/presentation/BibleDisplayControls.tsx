@@ -1,4 +1,4 @@
-import {showsTranslationName, withLiveBible} from '@core/bible';
+import {showsTranslationName} from '@core/bible';
 import {useState, type JSX} from 'react';
 import type {TranslationId} from '@core/schema/common/ids';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
@@ -67,7 +67,7 @@ export function BibleDisplayControls({
             ...displayOf(source),
             translationName: showsTranslationName(
               passage.translation,
-              withLiveBible(document?.value.translations ?? []),
+              document?.value.translations ?? [],
             ),
           },
           passage,

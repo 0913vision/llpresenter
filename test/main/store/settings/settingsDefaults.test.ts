@@ -3,7 +3,7 @@ import {parseSettingsDocument} from '@core/schema/app/settingsDocuments';
 import {STARTER_SCREEN_IDS} from '@core/screens/screens';
 import {settingsDefaults} from '@main/store/settings/settingsDefaults';
 import {DEFAULT_LABELS} from '@main/store/settings/defaults';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import {DEFAULT_BIBLE_ID} from '@core/schema/common/ids';
 
 it('starts the label menu with the ordered import labels and colors', () => {
   expect(DEFAULT_LABELS.map(({name, color}) => [name, color])).toEqual([
@@ -38,7 +38,7 @@ describe('starter screen defaults', () => {
       throw new Error('Invalid Bible defaults');
     }
     expect(parsed.value.value.translations).toMatchObject([
-      {id: LIVE_BIBLE_ID, default: true},
+      {id: DEFAULT_BIBLE_ID, default: true},
     ]);
   });
   it('gives the starter screens stable IDs with always-on-top off', () => {

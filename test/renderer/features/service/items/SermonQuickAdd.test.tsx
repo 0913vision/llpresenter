@@ -143,8 +143,7 @@ it('does not insert a pending recent after the title is cleared', async () => {
   const title = screen.getByRole('textbox', {name: '설교 제목'});
   fireEvent.change(title, {target: {value: 'Title'}});
   const recent = await screen.findByRole('button', {name: /요한복음 3:16/});
-  await waitFor(() => expect(fixture.lookup).toHaveBeenCalled());
-  let finish: (reply: BibleLookupReply) => void = () => {};
+  let finish: ((reply: BibleLookupReply) => void) | undefined;
   fixture.lookup.mockImplementationOnce(
     () =>
       new Promise(resolve => {
@@ -152,9 +151,10 @@ it('does not insert a pending recent after the title is cleared', async () => {
       }),
   );
   fireEvent.click(recent);
+  await waitFor(() => expect(finish).toBeDefined());
   fireEvent.change(title, {target: {value: ''}});
   await act(async () =>
-    finish(await formLookupReply(lookupRequest('요한복음 3:16'))),
+    finish?.(await formLookupReply(lookupRequest('요한복음 3:16'))),
   );
   expect(onInsert).not.toHaveBeenCalled();
 });

@@ -2,7 +2,7 @@ import {
   parseBibleChunkHeader as parseHeader,
   type BibleChunkHeader,
 } from '@core/schema/bible/bibleChunks';
-import {BIBLE_BOOKS} from '@core/bible';
+import {editionChapterCount} from '@core/bible';
 
 /** Adds canonical chapter-count checks to the shared container validation. */
 export function parseBibleChunkHeader(
@@ -12,8 +12,7 @@ export function parseBibleChunkHeader(
 ): BibleChunkHeader {
   const header = parseHeader(bytes, bodyBytes, installedId);
   for (const book of header.books) {
-    const canonical = BIBLE_BOOKS.find(candidate => candidate.id === book.id);
-    if (book.chapters.length !== canonical?.chapters) {
+    if (book.chapters.length !== editionChapterCount(header.id, book.id)) {
       throw new Error('Invalid Bible chapter count');
     }
   }

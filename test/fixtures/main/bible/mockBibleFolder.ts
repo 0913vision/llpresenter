@@ -1,25 +1,16 @@
-import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
-import {join, resolve} from 'node:path';
+import {resolve} from 'node:path';
 import type {BibleChapterFile} from '@main/bible/chapterFile';
 import {parseBibleChunkHeader} from '@main/bible/chunkFormat';
-import type {
-  readLiveChapter as readDiskChapter,
-  writeLiveChapter as writeDiskChapter,
-} from '@main/bible/liveChapterDisk';
 import {
   chunkedTranslationFile,
   translationFile,
 } from '@fixtures/core/bible/testFiles';
 
 type Translation = ReturnType<typeof translationFile>;
-type ChapterAddress = Parameters<typeof readDiskChapter>[1];
-
 /** A translation file of the mock Bible folder, or one that can't be read. */
 type TranslationEntry = Translation | 'broken';
 
 const translations = new Map<string, TranslationEntry>();
-const liveChapters = new Map<string, LiveBibleChapter>();
 let folders = 0;
 
 function missing(file: string): Error {
@@ -41,18 +32,11 @@ function translationAt(file: string): TranslationEntry {
   return found;
 }
 
-function liveFile(folder: string, address: ChapterAddress): string {
-  const {book, chapter, translation = LIVE_BIBLE_ID} = address;
-  return join(folder, translation, `${book}-${chapter}.json`);
-}
-
 /**
  * The Bible folder above the file system: a test puts, breaks and removes its
- * `.llbible` files by path and reads the live chapters kept in it, while the
- * modules that own the real files read and write here. Mock both with
+ * `.llbible` files by path. Mock the file reader with
  * `vi.mock('@main/bible/chapterFile', async () => ({...(await import('@fixtures/main/bible/mockBibleFolder'))}))`
- * and the same for `@main/bible/liveChapterDisk`, so no Bible test above them
- * needs a real folder or leaves one.
+ * so no Bible test above it needs a real folder or leaves one.
  */
 export const bibleFolder = {
   /** A new empty Bible folder; nothing is on disk. */
@@ -69,17 +53,6 @@ export const bibleFolder = {
   },
   remove(file: string): void {
     translations.delete(file);
-  },
-  /** The verses kept for a chapter of the live source, if any. */
-  liveChapter(
-    folder: string,
-    book: number,
-    chapter: number,
-  ): LiveBibleChapter | undefined {
-    return liveChapters.get(liveFile(folder, {book, chapter}));
-  },
-  removeLiveChapter(folder: string, book: number, chapter: number): void {
-    liveChapters.delete(liveFile(folder, {book, chapter}));
   },
 };
 
@@ -125,11 +98,3 @@ export function readBibleChapter(
     return verses;
   });
 }
-
-export const readLiveChapter: typeof readDiskChapter = (folder, address) =>
-  Promise.resolve(liveChapters.get(liveFile(folder, address)) ?? null);
-
-export const writeLiveChapter: typeof writeDiskChapter = (folder, chapter) => {
-  liveChapters.set(liveFile(folder, chapter), chapter.verses);
-  return Promise.resolve();
-};

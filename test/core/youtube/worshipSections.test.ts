@@ -5,7 +5,7 @@ import {
   createSlideId,
   createSongId,
   createThemeId,
-  LIVE_BIBLE_ID,
+  DEFAULT_BIBLE_ID,
 } from '@core/schema/common/ids';
 import type {SlidePurpose} from '@core/schema/screens/theme';
 import type {ServiceItem} from '@core/schema/services/service';
@@ -338,7 +338,7 @@ function serviceOrder(rows: readonly OrderRow[]): ServiceItem[] {
                 ]
               : [],
           passage: {
-            translation: LIVE_BIBLE_ID,
+            translation: DEFAULT_BIBLE_ID,
             ref: '요한복음 3:16',
             verseNumbers: false,
             translationName: false,

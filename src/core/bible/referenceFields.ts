@@ -141,7 +141,7 @@ export function referenceFieldsState(
     end:
       book !== undefined &&
       errors.chapter === undefined &&
-      errors.start === undefined,
+      (errors.start === undefined || errors.start === LOADING_CHAPTER),
   };
   return {book, errors, input, clampedEnd, enabled};
 }

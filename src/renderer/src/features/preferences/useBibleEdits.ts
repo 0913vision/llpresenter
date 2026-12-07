@@ -1,5 +1,4 @@
 import type {BibleFile, Translation} from '@core/schema/bible/bible';
-import {withLiveBible} from '@core/bible';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
@@ -29,16 +28,10 @@ export function withDefaultTranslation(
   stored: BibleFile,
   id: Translation['id'],
 ): BibleFile {
-  const selected = withLiveBible(stored.translations).find(
-    item => item.id === id,
-  );
-  if (!selected) return stored;
-  const translations = stored.translations.some(item => item.id === id)
-    ? stored.translations
-    : [...stored.translations, selected];
+  if (!stored.translations.some(item => item.id === id)) return stored;
   return {
     ...stored,
-    translations: translations.map(translation =>
+    translations: stored.translations.map(translation =>
       translation.default === (translation.id === id)
         ? translation
         : {...translation, default: translation.id === id},

@@ -1,6 +1,4 @@
-import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
-import {fetchLiveChapter} from './liveChapter';
-import {readLiveChapter, writeLiveChapter} from './liveChapterDisk';
+import type {NumberedBibleChapter} from '@core/schema/bible/numberedBibleChapter';
 import {basename, extname, join} from 'node:path';
 import type {Translation} from '@core/schema/bible/bible';
 import type {FileError} from '@core/schema/common/fileFormat';
@@ -10,8 +8,6 @@ import {
   readBibleChapterFile,
   type BibleChapterFile,
 } from './chapterFile';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
-import {liveBibleOf} from '@core/bible';
 import {isMissingFile} from '../base/files/fsErrors';
 
 /**
@@ -29,15 +25,6 @@ export interface BibleChapterLibraryOptions {
    * goes to `onProblem`. Without it, a missing file goes to `onProblem` too.
    */
   readonly onMissing?: ((file: string) => void) | undefined;
-  /** A chapter of the web Bible that could not be had, and why. */
-  readonly onFetchProblem?: ((problem: LiveFetchProblem) => void) | undefined;
-}
-
-/** A chapter of the web Bible that could not be had, and why. */
-export interface LiveFetchProblem {
-  readonly book: number;
-  readonly chapter: number;
-  readonly reason: string;
 }
 
 function fileProblem(file: string, error: unknown): FileError {
@@ -54,23 +41,12 @@ export class BibleChapterLibrary {
   private readonly files = new Map<string, BibleChapterFile>();
   private closed = false;
   private readonly cache: BibleChapterCache;
-  private readonly folder: string | undefined;
-  private readonly onFetchProblem:
-    ((problem: LiveFetchProblem) => void) | undefined;
-
   constructor(
     files: readonly BibleChapterFile[],
     private readonly onProblem: (problem: FileError) => void,
-    options: {
-      readonly cache?: BibleChapterCache | undefined;
-      readonly folder?: string | undefined;
-      readonly onFetchProblem?:
-        ((problem: LiveFetchProblem) => void) | undefined;
-    } = {},
+    cache = new BibleChapterCache(),
   ) {
-    this.cache = options.cache ?? new BibleChapterCache();
-    this.folder = options.folder;
-    this.onFetchProblem = options.onFetchProblem;
+    this.cache = cache;
     for (const file of files) this.files.set(file.header.id, file);
   }
 
@@ -82,75 +58,11 @@ export class BibleChapterLibrary {
     return this.files.get(translation)?.header;
   }
 
-  cachedChapter(
-    translation: string,
-    book: number,
-    chapter: number,
-  ): LiveBibleChapter | null {
-    return this.closed
-      ? null
-      : (this.cache.read(translation, book, chapter) ?? null);
-  }
-
-  /** Reads session memory and then the validated on-disk live cache only. */
-  async cachedLiveChapter(
-    book: number,
-    chapter: number,
-    translation: string = LIVE_BIBLE_ID,
-  ): Promise<LiveBibleChapter | null> {
-    const cached = this.cachedChapter(translation, book, chapter);
-    if (cached !== null || this.closed || this.folder === undefined) {
-      return cached;
-    }
-    const verses = await readLiveChapter(this.folder, {
-      book,
-      chapter,
-      translation,
-    });
-    if (verses === null || this.isClosed()) return null;
-    this.cache.store({
-      translation,
-      book,
-      chapter,
-      bytes: Buffer.byteLength(JSON.stringify(verses)),
-      verses,
-    });
-    return verses;
-  }
-
   async chapter(
     translation: string,
     book: number,
     chapter: number,
-  ): Promise<LiveBibleChapter | null> {
-    if (liveBibleOf(translation)) {
-      if (this.closed) return null;
-      const cached = await this.cachedLiveChapter(book, chapter, translation);
-      if (cached) return cached;
-      const fetched = await fetchLiveChapter(book, chapter, translation);
-      if (!fetched.ok) {
-        this.onFetchProblem?.({book, chapter, reason: fetched.reason});
-        return null;
-      }
-      if (this.isClosed()) return null;
-      const {verses} = fetched;
-      this.cache.store({
-        translation,
-        book,
-        chapter,
-        bytes: Buffer.byteLength(JSON.stringify(verses)),
-        verses,
-      });
-      if (this.folder !== undefined) {
-        await writeLiveChapter(this.folder, {
-          book,
-          chapter,
-          verses,
-          translation,
-        });
-      }
-      return this.isClosed() ? null : verses;
-    }
+  ): Promise<NumberedBibleChapter | null> {
     const indexed = this.files.get(translation);
     const entry = indexed?.header.books
       .find(candidate => candidate.id === book)
@@ -181,15 +93,10 @@ export class BibleChapterLibrary {
     }
   }
 
-  private isClosed(): boolean {
-    return this.closed;
-  }
-
-  clear(preserveLive = false): void {
+  clear(): void {
     this.closed = true;
     this.files.clear();
-    if (preserveLive) this.cache.clearFiles();
-    else this.cache.clear();
+    this.cache.clear();
   }
 }
 
@@ -200,7 +107,6 @@ export async function loadBibleChapterLibrary({
   translations,
   onProblem,
   onMissing,
-  onFetchProblem,
 }: BibleChapterLibraryOptions): Promise<BibleChapterLibrary> {
   const files: BibleChapterFile[] = [];
   const ids = new Set<string>();
@@ -211,7 +117,6 @@ export async function loadBibleChapterLibrary({
     onProblem(problem);
   };
   for (const installed of translations) {
-    if (liveBibleOf(installed.id)) continue;
     const file = join(folder, installed.file);
     try {
       if (ids.has(installed.id)) {
@@ -231,9 +136,5 @@ export async function loadBibleChapterLibrary({
       else report(fileProblem(file, error));
     }
   }
-  return new BibleChapterLibrary(files, report, {
-    cache,
-    folder,
-    onFetchProblem,
-  });
+  return new BibleChapterLibrary(files, report, cache);
 }

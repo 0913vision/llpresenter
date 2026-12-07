@@ -122,8 +122,8 @@ export function createScreenId(uuid: string): ScreenId {
 /** The id of a Bible translation: the name of its bundled or added file. */
 export type TranslationId = v.InferOutput<typeof translationIdSchema>;
 
-/** The id of the built-in 개역개정 translation that is shown live. */
-export const LIVE_BIBLE_ID = v.parse(translationIdSchema, 'bsk-gae');
+/** The id of the default 개역개정 file. */
+export const DEFAULT_BIBLE_ID = v.parse(translationIdSchema, 'gae');
 
 /** Brands a built-in translation id after checking the shared id format. */
 export function createTranslationId(id: string): TranslationId {

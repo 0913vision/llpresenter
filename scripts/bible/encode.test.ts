@@ -90,6 +90,21 @@ describe('chunked Bible encoder', () => {
     {...translationFile(), books: [{id: 57, chapters: [[]]}]},
     {
       ...translationFile(),
+      books: [
+        {id: 57, chapters: [[{text: 'Joined', endVerse: 2}, 'Overlaps']]},
+      ],
+    },
+    {
+      ...translationFile(),
+      books: [{id: 57, chapters: [[{text: 'Joined', endVerse: 3}, '']]}],
+    },
+    {
+      ...translationFile(),
+      id: 'cog',
+      books: [{id: 29, chapters: [['One.'], ['Two.'], ['Three.']]}],
+    },
+    {
+      ...translationFile(),
       books: [{id: 57, chapters: [Array<string>(40_001).fill('')]}],
     },
     {

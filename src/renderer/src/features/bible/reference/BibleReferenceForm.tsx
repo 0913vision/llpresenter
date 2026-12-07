@@ -16,7 +16,7 @@ import {
   BIBLE_LOOKUP_LIMITS,
   type BibleLookupPassage,
 } from '@core/schema/bible/bibleLookup';
-import {type TranslationId, LIVE_BIBLE_ID} from '@core/schema/common/ids';
+import type {TranslationId} from '@core/schema/common/ids';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {BibleSuggestions} from './BibleSuggestions';
 import {useReferenceEdits} from './useReferenceEdits';
@@ -43,7 +43,6 @@ export interface BibleReferenceFormProps {
   readonly submissionDisabled?: boolean | undefined;
   readonly initialRef?: string | undefined;
   readonly dialogMode?: boolean;
-  readonly onEffectiveTranslation?: ((id: TranslationId) => void) | undefined;
   readonly overlayLabels?: boolean;
   readonly api: BibleLookupApi;
   readonly translation: TranslationId | undefined;
@@ -126,8 +125,8 @@ function useReferenceReports(
   props: BibleReferenceFormProps,
   lookups: ReferenceLookups,
 ): void {
-  const {onSubmitCandidate, onEffectiveTranslation, onReady} = props;
-  const {chapterInput, fullReference, effectiveTranslation, passage} = lookups;
+  const {onSubmitCandidate, onReady} = props;
+  const {chapterInput, fullReference, passage} = lookups;
   const hasCandidate =
     chapterInput !== null ||
     (fullReference !== null && fullReference.input !== '');
@@ -135,9 +134,6 @@ function useReferenceReports(
     () => onSubmitCandidate?.(hasCandidate),
     [onSubmitCandidate, hasCandidate],
   );
-  useEffect(() => {
-    if (effectiveTranslation) onEffectiveTranslation?.(effectiveTranslation);
-  }, [effectiveTranslation, onEffectiveTranslation]);
   useEffect(() => onReady?.(passage ?? null), [onReady, passage]);
 }
 
@@ -224,13 +220,10 @@ export function BibleReferenceForm(
       lookup:
         lookups.reply?.result.ok === false
           ? lookups.reply.result.error
-          : lookups.chapterProbe?.result.ok === false
-            ? lookups.chapterProbe.result.error
-            : undefined,
+          : undefined,
       blocked: entry.blocked,
       errors: lookups.state.errors,
     });
-  const liveTranslation = lookups.effectiveTranslation === LIVE_BIBLE_ID;
 
   return (
     <div
@@ -319,15 +312,6 @@ export function BibleReferenceForm(
           onKeyDown={event => onKeyDown(part, event)}
         />
       ))}
-      {!dialogMode &&
-      (overlayLabels || props.onEscape !== undefined || liveTranslation) ? (
-        <span
-          className={styles.translation}
-          role={liveTranslation ? 'status' : undefined}
-        >
-          {liveTranslation ? '개역개정 (실시간)' : null}
-        </span>
-      ) : null}
       {expanded ? (
         <BibleSuggestions
           id={listId}

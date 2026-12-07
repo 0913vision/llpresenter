@@ -329,18 +329,19 @@ it('ignores a recent lookup that resolves after clicking cancel', async () => {
     />,
   );
   const recent = await screen.findByRole('button', {name: /3:17/});
-  await waitFor(() => expect(fixture.lookup).toHaveBeenCalled());
-  let finish: (reply: BibleLookupReply) => void = () => undefined;
-  fixture.lookup.mockImplementationOnce(
-    () =>
-      new Promise(resolve => {
-        finish = resolve;
-      }),
-  );
+  expect(fixture.lookup).not.toHaveBeenCalled();
+  const {promise, resolve} = Promise.withResolvers<BibleLookupReply>();
+  fixture.lookup.mockReturnValueOnce(promise);
   fireEvent.click(recent);
+  await waitFor(() =>
+    expect(fixture.lookup).toHaveBeenCalledExactlyOnceWith({
+      input: ref,
+      translation,
+    }),
+  );
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   expect(close).toHaveBeenCalledOnce();
-  await act(async () => finish(await formLookupReply(lookupRequest(ref))));
+  await act(async () => resolve(await formLookupReply(lookupRequest(ref))));
   expect(choose).not.toHaveBeenCalled();
 });
 

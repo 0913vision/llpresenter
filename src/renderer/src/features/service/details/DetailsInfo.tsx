@@ -1,5 +1,5 @@
 import {useMemo, type JSX} from 'react';
-import {displayReference, withLiveBible} from '@core/bible';
+import {displayReference} from '@core/bible';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import {
   isItemOfKind,
@@ -75,7 +75,7 @@ function PassageSource({
   readonly passage: BiblePassage;
 }): JSX.Element {
   const bible = useSettingsDocument('bible', '성경', undefined);
-  const translation = withLiveBible(bible?.value.translations ?? []).find(
+  const translation = bible?.value.translations.find(
     entry => entry.id === passage.translation,
   );
   return (

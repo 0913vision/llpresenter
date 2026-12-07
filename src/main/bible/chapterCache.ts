@@ -1,10 +1,8 @@
-import type {LiveBibleChapter} from '@core/schema/bible/liveBibleChapter';
-import {LIVE_BIBLE_ID} from '@core/schema/common/ids';
-import {liveBibleOf} from '@core/bible';
+import type {NumberedBibleChapter} from '@core/schema/bible/numberedBibleChapter';
 
 /**
  * The most installed chapters the cache keeps. The one read longest ago goes
- * first; live chapters are not counted.
+ * first.
  */
 export const BIBLE_CHAPTER_CACHE_LIMIT = 32;
 /**
@@ -22,14 +20,14 @@ export interface CachedBibleChapter {
   readonly book: number;
   readonly chapter: number;
   readonly bytes: number;
-  readonly verses: LiveBibleChapter;
+  readonly verses: NumberedBibleChapter;
 }
 
 function cacheKey(translation: string, book: number, chapter: number): string {
   return JSON.stringify([translation, book, chapter]);
 }
 
-/** Installed chapters share an LRU budget; live chapters remain for the session. */
+/** Installed chapters share an LRU budget. */
 export class BibleChapterCache {
   private readonly entries = new Map<string, CachedBibleChapter>();
   private bytes = 0;
@@ -39,7 +37,7 @@ export class BibleChapterCache {
     translation: string,
     book: number,
     chapter: number,
-  ): LiveBibleChapter | undefined {
+  ): NumberedBibleChapter | undefined {
     const key = cacheKey(translation, book, chapter);
     const entry = this.entries.get(key);
     if (!entry) return undefined;
@@ -52,16 +50,12 @@ export class BibleChapterCache {
     const key = cacheKey(entry.translation, entry.book, entry.chapter);
     this.remove(key);
     this.entries.set(key, entry);
-    if (entry.translation !== LIVE_BIBLE_ID) this.bytes += entry.bytes;
+    this.bytes += entry.bytes;
     while (
-      [...this.entries.values()].filter(
-        item => item.translation !== LIVE_BIBLE_ID,
-      ).length > BIBLE_CHAPTER_CACHE_LIMIT ||
+      this.entries.size > BIBLE_CHAPTER_CACHE_LIMIT ||
       this.bytes > BIBLE_CHAPTER_CACHE_MAX_BYTES
     ) {
-      const oldest = [...this.entries].find(
-        ([, item]) => item.translation !== LIVE_BIBLE_ID,
-      )?.[0];
+      const oldest = this.entries.keys().next().value;
       if (oldest === undefined) break;
       this.remove(oldest);
     }
@@ -73,12 +67,6 @@ export class BibleChapterCache {
     }
   }
 
-  clearFiles(): void {
-    for (const [key, entry] of this.entries) {
-      if (!liveBibleOf(entry.translation)) this.remove(key);
-    }
-  }
-
   clear(): void {
     this.entries.clear();
     this.bytes = 0;
@@ -87,7 +75,7 @@ export class BibleChapterCache {
   private remove(key: string): void {
     const entry = this.entries.get(key);
     if (!entry) return;
-    if (entry.translation !== LIVE_BIBLE_ID) this.bytes -= entry.bytes;
+    this.bytes -= entry.bytes;
     this.entries.delete(key);
   }
 }

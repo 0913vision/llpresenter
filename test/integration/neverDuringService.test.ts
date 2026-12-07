@@ -43,7 +43,6 @@ describe('never during a service', () => {
     ).toEqual([]);
   });
 
-  // NOTE(0913vision): The live Bible adapter also fetches missing service chapters in the background.
   it('limits network access to the Bible and YouTube adapters', () => {
     const productCode = code.filter(file => !file.includes('gallery'));
     expect(
@@ -52,7 +51,6 @@ describe('never during a service', () => {
         productCode,
       ),
     ).toEqual([
-      'src/main/bible/liveChapter.ts',
       'src/main/bible/llm/http.ts',
       'src/main/youtube/client.ts',
       'src/main/youtube/oauth.ts',
@@ -64,18 +62,10 @@ describe('never during a service', () => {
         productCode,
       ),
     ).toEqual([
-      'src/main/bible/liveChapter.ts',
       'src/main/youtube/controller.ts',
       'src/main/youtube/oauth.ts',
       'src/main/youtube/register.ts',
       'src/main/youtube/studioPage.ts',
-    ]);
-    const adapter = readFileSync(
-      join(SOURCE, 'main/bible/liveChapter.ts'),
-      'utf8',
-    );
-    expect(adapter.match(/https?:\/\/[a-z0-9.-]+\/[^?`'"\s]+/g)).toEqual([
-      'https://www.bskorea.or.kr/bible/korbibReadpage.php',
     ]);
     const youtube = readFileSync(
       join(SOURCE, 'main/youtube/register.ts'),

@@ -167,8 +167,7 @@ describe('quick panel integration', () => {
       await waitFor(() => expect(field.disabled).toBe(false));
       fireEvent.keyDown(field, {key: 'b', code: 'KeyB', ctrlKey: true});
       await screen.findByRole('dialog');
-      await waitFor(() => expect(fixture.lookup).toHaveBeenCalledWith(recent));
-      fixture.lookup.mockClear();
+      expect(fixture.lookup).not.toHaveBeenCalled();
       fixture.lookup.mockReturnValueOnce(passage.promise);
       if (method === 'mouse') {
         fireEvent.click(
@@ -182,7 +181,9 @@ describe('quick panel integration', () => {
           altKey: true,
         });
       }
-      await waitFor(() => expect(fixture.lookup).toHaveBeenCalledWith(recent));
+      await waitFor(() =>
+        expect(fixture.lookup).toHaveBeenCalledExactlyOnceWith(recent),
+      );
       await act(async () => song.resolve(fixture.song));
       expect(fixture.send).not.toHaveBeenCalled();
       expect(useShow.getState().librarySong).toBeNull();

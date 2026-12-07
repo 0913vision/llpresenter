@@ -61,7 +61,7 @@ describe('Bible IPC registration', () => {
     });
     const request = {translation: 'missing', input: '하박국 3:17-19'};
     await expect(ipc.invoke(bibleEndpoints.lookup, request)).rejects.toThrow();
-    expect(lookup).toHaveBeenCalledWith(request, false, true);
+    expect(lookup).toHaveBeenCalledWith(request);
     stop();
     expect(dispose).toHaveBeenCalledOnce();
     lookup.mockRestore();
