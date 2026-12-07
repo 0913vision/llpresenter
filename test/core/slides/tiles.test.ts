@@ -73,15 +73,22 @@ describe('a hymn', () => {
       const values = valuesOf(title, slide);
       return [values?.[AUTO_TOKENS.song], values?.[AUTO_TOKENS.hymnNumber]];
     };
-    expect(named('91장 슬픈 마음')).toEqual(['슬픈 마음', '새찬송가 91장']);
+    expect(named('91장 슬픈 마음')).toEqual(['91장 슬픈 마음', undefined]);
     expect(named('슬픈 마음', {hymn: sad})).toEqual([
       '슬픈 마음',
       '새찬송가 91장',
     ]);
-    expect(named('새찬송가 91장')).toEqual([
+    expect(named('새찬송가 91장', {hymn: sad})).toEqual([
       '슬픈 마음 있는 사람',
       '새찬송가 91장',
     ]);
+    expect(named('새찬송가 91장 슬픈 마음', {hymn: sad})).toEqual([
+      '슬픈 마음',
+      '새찬송가 91장',
+    ]);
+    expect(named('새찬송가 92장 다른 이름', {hymn: sad})[1]).toBe(
+      '새찬송가 91장',
+    );
     expect(named('빛의 길')).toEqual(['빛의 길', undefined]);
   });
 

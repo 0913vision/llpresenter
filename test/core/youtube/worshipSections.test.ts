@@ -9,6 +9,7 @@ import {
 } from '@core/schema/common/ids';
 import type {SlidePurpose} from '@core/schema/screens/theme';
 import type {ServiceItem} from '@core/schema/services/service';
+import type {Hymn} from '@core/schema/songs/hymn';
 import {itemTitle} from '@core/slides';
 import {BUILT_IN_THEME_IDS, themeOf} from '@core/theme';
 import {fillTemplate, templateVariables, worshipSections} from '@core/youtube';
@@ -29,23 +30,19 @@ it('counts title cards in section positions and filters by kind before selecting
     {kind: 'bible', name: '저장된 본문 이름'},
     {kind: 'header', name: '찬양'},
     {kind: 'blank', name: '찬양', purpose: 'title'},
-    {kind: 'song', name: '첫 곡', hymnNumber: 10},
+    {kind: 'song', name: '첫 곡', hymn: {hymnal: 'new', number: 10}},
     '둘째 곡',
     '둘째 곡',
   ]);
   const snapshot = {today: TODAY, sections};
 
-  expect(fillTemplate('{찬양.1} / {찬양.곡.1}', snapshot)).toBe(
-    '찬양 / 첫 곡 (새찬송가 10장)',
-  );
+  expect(fillTemplate('{찬양.1} / {찬양.곡.1}', snapshot)).toBe('찬양 / 첫 곡');
   expect(fillTemplate('{찬양.*}', snapshot)).toBe(
-    '찬양\n첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
+    '찬양\n첫 곡\n둘째 곡\n둘째 곡',
   );
-  expect(fillTemplate('{찬양.곡.*}', snapshot)).toBe(
-    '첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
-  );
+  expect(fillTemplate('{찬양.곡.*}', snapshot)).toBe('첫 곡\n둘째 곡\n둘째 곡');
   expect(fillTemplate('1. {찬양.곡.1}\n2. {찬양.곡.2}', snapshot)).toBe(
-    '1. 첫 곡 (새찬송가 10장)\n2. 둘째 곡',
+    '1. 첫 곡\n2. 둘째 곡',
   );
   expect(
     fillTemplate('{말씀.설교.1} / {말씀.성경 구절.마지막}', snapshot),
@@ -63,7 +60,46 @@ it('counts title cards in section positions and filters by kind before selecting
     '{찬양.타이틀.1}',
     '{찬양.곡.*}',
     '{찬양.곡.1}',
+    '{찬양.곡.1.장}',
+    '{찬양.곡.1.제목}',
   ]);
+});
+
+it('fills hymn properties of individual rows and preserves unresolved selectors', () => {
+  const sections = sectionsFor([
+    {kind: 'header', name: '찬양'},
+    {kind: 'blank', name: '시작', purpose: 'title'},
+    {kind: 'song', name: '첫 곡', hymn: {hymnal: 'new', number: 91}},
+    {kind: 'unknown', name: '지원하지 않는 항목'},
+    '일반 곡',
+    {
+      kind: 'song',
+      name: '통일찬송가 6장 마지막 곡',
+      hymn: {hymnal: 'unified', number: 6},
+    },
+  ]);
+  const snapshot = {today: TODAY, sections};
+  expect(
+    fillTemplate('새찬송가 {찬양.곡.1.장}장 {찬양.2.제목}', snapshot),
+  ).toBe('새찬송가 91장 첫 곡');
+  expect(
+    fillTemplate(
+      '{찬양.곡.마지막.제목} / {찬양.마지막.장} / {찬양.마지막.제목}',
+      snapshot,
+    ),
+  ).toBe('마지막 곡 / 6 / 마지막 곡');
+  expect(fillTemplate('{찬양.마지막}', snapshot)).toBe(
+    '통일찬송가 6장 마지막 곡',
+  );
+  expect(
+    fillTemplate(
+      '[{찬양.1.장}/{찬양.타이틀.1.제목}] [{찬양.곡.2.장}/{찬양.곡.2.제목}]',
+      snapshot,
+    ),
+  ).toBe('[/시작] [/일반 곡]');
+  const unresolved =
+    '{찬양.곡.4.제목} {찬양.곡.*.장} {찬양.3.장} {찬양.3.제목} {찬양.곡.1.찬송가} {찬양.곡.1.번호}';
+  expect(fillTemplate(unresolved, snapshot)).toBe(unresolved);
 });
 
 it('uses the whole service for star scope and supports the last item', () => {
@@ -181,7 +217,7 @@ type OrderRow =
     }
   | {kind: 'blank'; name: string; purpose?: SlidePurpose; titleText?: string}
   | {kind: 'liturgy'; name: string; liturgy: 'creed' | 'prayer'}
-  | {kind: 'song'; name: string; hymnNumber: number};
+  | {kind: 'song'; name: string; hymn: Hymn};
 
 function serviceOrder(rows: readonly OrderRow[]): ServiceItem[] {
   return rows.map((row, index) => {
@@ -245,7 +281,7 @@ function serviceOrder(rows: readonly OrderRow[]): ServiceItem[] {
               id: createSlideId(uuid),
               theme: createThemeId(uuid),
               texts: {},
-              hymn: {hymnal: 'new', number: row.hymnNumber},
+              hymn: row.hymn,
             },
           ],
         };

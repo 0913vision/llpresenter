@@ -68,8 +68,9 @@ it('names a song after its title slide', () => {
     });
   expect(name(['빛의 길', 'The Way of Light'])).toBe('빛의 길');
   expect(name(['빛의', '길'], 2)).toBe('빛의 길');
-  expect(name(['슬픈 마음', '새찬송가 91장'])).toBe('새찬송가 91장 슬픈 마음');
-  expect(name(['통일찬송가 6장'])).toBe('통일찬송가 6장 찬양 성부 성자 성령');
+  expect(name(['슬픈 마음', '새찬송가 91장'])).toBe('슬픈 마음');
+  expect(name(['통일찬송가 6장'])).toBe('찬양 성부 성자 성령');
+  expect(name(['새찬송가 999장'])).toBe('새찬송가 999장');
 });
 
 describe('withSongTitle', () => {

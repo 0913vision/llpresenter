@@ -1,4 +1,4 @@
-import {lyricsSlide} from '@fixtures/core/slides';
+import {lyricsSlide, slideOf} from '@fixtures/core/slides';
 import {setImmediate} from 'node:timers/promises';
 import {describe, expect, it} from 'vitest';
 import {createSongId} from '@core/schema/common/ids';
@@ -26,6 +26,35 @@ function song(
 }
 
 describe('SongSearchIndex', () => {
+  it('matches exact hymn numbers independently of the song title', async () => {
+    const makeHymn = (
+      id: number,
+      hymnal: 'new' | 'unified',
+      number: number,
+    ) => ({
+      ...song(id, `Hymn ${id}`),
+      titleSlide: slideOf(2, 'songTitle', {hymn: {hymnal, number}}),
+    });
+    const current = makeHymn(1, 'new', 91);
+    const unified = makeHymn(2, 'unified', 91);
+    const longer = makeHymn(3, 'new', 191);
+    const index = await buildSongSearchIndex([
+      longer,
+      unified,
+      current,
+      song(4, 'Ordinary song'),
+    ]);
+    const ids = (query: string) =>
+      index.search({query}).matches.map(match => match.songId);
+    expect(ids('91')).toEqual([current.id, unified.id]);
+    expect(ids('91장')).toEqual([current.id, unified.id]);
+    expect(ids('새찬송가 91')).toEqual([current.id]);
+    expect(ids('통일찬송가 91장')).toEqual([unified.id]);
+    expect(ids('Hymn 1')).toEqual([current.id]);
+    expect(ids('새찬송가 9')).toEqual([]);
+    index.upsert(song(1, 'Hymn 1'));
+    expect(ids('새찬송가 91')).toEqual([]);
+  });
   it('finds title and lyric initials with the required hymn example', async () => {
     const title = song(1, '만복의 근원 하나님');
     const lyrics = song(2, '새 노래', ['만복의 근원 하나님']);

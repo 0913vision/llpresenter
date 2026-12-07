@@ -5,7 +5,7 @@ import type {Slide} from '@core/schema/slides/slide';
 import {isTitleText} from '@core/schema/songs/songTitle';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import {SONG_THEME_IDS} from '@core/theme';
-import {hymnAt, hymnLabel, hymnTitle, isTitleOf} from '@core/hymns';
+import {hymnAt, hymnTitle, isTitleOf} from '@core/hymns';
 import {makeSlide, type SlideMaking} from './make';
 
 type ImportedSlide = TextImportDraft['slides'][number];
@@ -40,7 +40,7 @@ export function importedSongTitle(slide: ImportedSlide): string {
   const {hymn, title} = titleOf(slide);
   const name = singleLineName(title);
   if (hymn === null) return name;
-  return `${hymnLabel(hymn)} ${name || hymnTitle(hymn)}`;
+  return name || hymnTitle(hymn);
 }
 
 /** The texts of a title slide, and the theme for them. */

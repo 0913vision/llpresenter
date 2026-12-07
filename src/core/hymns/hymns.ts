@@ -2,12 +2,6 @@ import type {Hymn, Hymnal} from '@core/schema/songs/hymn';
 import newHymnal from './newHymnal.json';
 import unifiedHymnal from './unifiedHymnal.json';
 
-/** What each hymnal is called. */
-export const HYMNAL_NAMES = {
-  new: '새찬송가',
-  unified: '통일찬송가',
-} as const satisfies Readonly<Record<Hymnal, string>>;
-
 /** The titles of each hymnal, the one of number 1 first. */
 const TITLES: Readonly<Record<Hymnal, readonly string[]>> = {
   new: newHymnal,
@@ -17,11 +11,6 @@ const TITLES: Readonly<Record<Hymnal, readonly string[]>> = {
 /** The title a hymn has in its hymnal. */
 export function hymnTitle({hymnal, number}: Hymn): string {
   return TITLES[hymnal][number - 1] ?? '';
-}
-
-/** A hymn and its number as they are written, such as 새찬송가 91장. */
-export function hymnLabel({hymnal, number}: Hymn): string {
-  return `${HYMNAL_NAMES[hymnal]} ${number}장`;
 }
 
 /** 새찬송가 91장, 통일 찬송가 91장, 찬송가 91장, and 91장 alone. */

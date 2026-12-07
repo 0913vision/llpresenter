@@ -51,7 +51,10 @@ export function isTitleText(text: string, title: string): boolean {
  * with no text and its own background, as a hymn's picture of its title from
  * PowerPoint is; else a first slide whose lyrics are only the song's title.
  */
-function titleIndex(slides: readonly TitleLike[], title: string): number {
+export function songTitleIndex(
+  slides: readonly TitleLike[],
+  title: string,
+): number {
   const lyrics = slides.findIndex(slide => lyricsOf(slide) !== '');
   const leading = lyrics === -1 ? slides : slides.slice(0, lyrics);
   const titled = leading.findIndex(isTitleSlide);
@@ -82,7 +85,7 @@ export interface SongParts<TSlide extends {readonly label?: string}> {
 export function splitSongTitle<
   TSlide extends TitleLike & {readonly label?: string},
 >(slides: readonly TSlide[], title: string): SongParts<TSlide> {
-  const first = titleIndex(slides, title);
+  const first = songTitleIndex(slides, title);
   const found = slides[first];
   if (found === undefined) return {titleSlide: undefined, slides};
   const keepsTitleInOrder =

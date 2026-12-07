@@ -1,8 +1,9 @@
 import {BIBLE_BOOKS, displayPassageReference, verseLabel} from '@core/bible';
 import {singleLineName} from '@core/common/singleLineName';
-import {hymnAt, hymnLabel, hymnTitle} from '@core/hymns';
+import {hymnLabel, hymnTitle} from '@core/hymns';
 import {NO_LABEL_COLOR, type LabelColor} from '@core/labels';
-import type {Hymn} from '@core/schema/songs/hymn';
+import {withoutHymnLabel, type Hymn} from '@core/schema/songs/hymn';
+import {hymnOf} from '@core/schema/songs/hymnOf';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
   hasSlides,
@@ -24,27 +25,14 @@ export interface SlideSource {
   readonly title: string;
   /** The address of the passage the item is made of. */
   readonly passage?: string | undefined;
+  /** The library title slide's hymn. Null when the title slide has no hymn. */
+  readonly hymn?: Hymn | null;
 }
 
-interface SongName {
-  /** The song's name without its hymn number. */
-  readonly title: string;
-  readonly hymn: Hymn | undefined;
-}
-
-/**
- * A song's name and the hymn it is, from its name (새찬송가 91장 슬픈 마음)
- * or from its title slide; a name that is only the number takes the title of
- * the hymnal.
- */
-function songName(name: string, shown: Hymn | undefined): SongName {
-  const first = name.split(/\r?\n/u, 1)[0] ?? '';
-  const named = hymnAt(first);
-  const hymn = named?.hymn ?? shown;
-  const own = (
-    named === null ? name : named.rest + name.slice(first.length)
-  ).trim();
-  return {title: own || (hymn === undefined ? '' : hymnTitle(hymn)), hymn};
+function songName(name: string, hymn: Hymn | undefined): string {
+  const title = name.trim();
+  if (hymn === undefined) return title;
+  return withoutHymnLabel(title, hymn) || hymnTitle(hymn);
 }
 
 function hymnValues(hymn: Hymn | undefined): AutoValues {
@@ -62,10 +50,12 @@ export function autoValues(
   source: SlideSource,
 ): readonly AutoValues[] {
   const counts = new Map<string, number>();
+  const songHymn =
+    source.hymn === undefined && source.kind === 'song'
+      ? hymnOf({kind: 'song', name: source.title, slides})
+      : (source.hymn ?? undefined);
   const song =
-    source.kind === 'song'
-      ? songName(source.title, slides.find(slide => slide.hymn)?.hymn)
-      : undefined;
+    source.kind === 'song' ? songName(source.title, songHymn) : undefined;
   return slides.map((slide, index) => {
     const number = (counts.get(slide.theme) ?? 0) + 1;
     counts.set(slide.theme, number);
@@ -81,8 +71,8 @@ export function autoValues(
       ...(source.passage === undefined
         ? {}
         : {[AUTO_TOKENS.passage]: source.passage}),
-      ...(song === undefined ? {} : {[AUTO_TOKENS.song]: song.title}),
-      ...hymnValues(hymn ?? song?.hymn),
+      ...(song === undefined ? {} : {[AUTO_TOKENS.song]: song}),
+      ...hymnValues(hymn ?? songHymn),
     };
   });
 }
@@ -191,12 +181,12 @@ export function itemTiles(
 
 /** The 장 tiles of a song of the library, in slide order. */
 export function songTiles(
-  song: Pick<Song, 'title' | 'titleSlide' | 'slides'>,
+  song: Pick<Song, 'format' | 'title' | 'titleSlide' | 'slides'>,
   colors?: ReadonlyMap<string, LabelColor>,
 ): readonly ShowTile[] {
   return slideTiles(
     songSlidesOf(song),
-    {kind: 'song', title: song.title},
+    {kind: 'song', title: song.title, hymn: hymnOf(song) ?? null},
     colors,
   );
 }

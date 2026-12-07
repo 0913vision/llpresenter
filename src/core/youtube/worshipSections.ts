@@ -1,3 +1,5 @@
+import type {Hymn} from '@core/schema/songs/hymn';
+import {hymnOf} from '@core/schema/songs/hymnOf';
 import {
   hasSlides,
   isItemOfKind,
@@ -18,6 +20,8 @@ const ITEM_LABELS = {
   Exclude<SlidesItem['kind'], 'blank' | 'liturgy'>,
   string
 >;
+
+export const SONG_LABEL = ITEM_LABELS.song;
 
 const LITURGY_LABELS = {
   creed: '사도신경',
@@ -52,7 +56,7 @@ export function isPaletteLabel(label: string): boolean {
 export interface SectionItem {
   title: string;
   label?: ItemLabel;
-  hymnNumber?: number;
+  hymn?: Hymn;
 }
 
 /** Items in service order, including the rows before the first section. */
@@ -95,9 +99,8 @@ function sectionItem(item: ServiceItem, display: SectionDisplay): SectionItem {
   const title = display.itemTitle(item);
   if (!hasSlides(item)) return {title};
   const label = itemLabel(item, display);
-  if (item.kind !== 'song') return {title, label};
-  const hymn = item.slides.find(slide => slide.hymn?.hymnal === 'new')?.hymn;
-  return hymn ? {title, label, hymnNumber: hymn.number} : {title, label};
+  const hymn = hymnOf(item);
+  return hymn === undefined ? {title, label} : {title, label, hymn};
 }
 
 function itemLabel(item: SlidesItem, display: SectionDisplay): ItemLabel {

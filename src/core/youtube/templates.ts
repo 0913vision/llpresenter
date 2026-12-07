@@ -1,5 +1,7 @@
+import {withoutHymnLabel} from '@core/schema/songs/hymn';
 import {
   isPaletteLabel,
+  SONG_LABEL,
   type SectionItem,
   type WorshipSections,
 } from './worshipSections';
@@ -35,7 +37,9 @@ export const TEMPLATE_VARIABLES = [
   '{본문}',
 ] as const;
 
-/** Offers a list for each section and both forms for its palette kinds. */
+const SONG_PROPERTIES = ['장', '제목'] as const;
+
+/** Offers section and kind variables, including hymn properties for songs. */
 export function templateVariables(
   sections: WorshipSnapshot['sections'],
 ): readonly string[] {
@@ -54,6 +58,11 @@ export function templateVariables(
           ...Array.from(labels).flatMap(label => [
             `{${name}.${label}.*}`,
             `{${name}.${label}.1}`,
+            ...(label === SONG_LABEL
+              ? SONG_PROPERTIES.map(
+                  property => `{${name}.${label}.1.${property}}`,
+                )
+              : []),
           ]),
         ];
       }),
@@ -118,7 +127,8 @@ function fillSectionVariable(
   key: string,
   sections: WorshipSnapshot['sections'],
 ): string | undefined {
-  const [, scope, selector] = /^(.+)\.(\*|마지막|\d+)$/su.exec(key) ?? [];
+  const [, scope, selector, property] =
+    /^(.+)\.(\*|마지막|\d+)(?:\.(장|제목))?$/su.exec(key) ?? [];
   if (scope === undefined || selector === undefined) return undefined;
   const kind = sectionKind(scope, sections);
   const items =
@@ -127,11 +137,20 @@ function fillSectionVariable(
       : kind.rows.filter(item => item.label === kind.label);
   if (!items?.length) return undefined;
   if (selector === '*') {
-    return items.map(formatSectionItem).join('\n');
+    return property === undefined
+      ? items.map(item => item.title).join('\n')
+      : undefined;
   }
   const item =
     selector === '마지막' ? items.at(-1) : items[Number(selector) - 1];
-  return item === undefined ? undefined : formatSectionItem(item);
+  if (item === undefined || property === undefined) return item?.title;
+  if (item.label === undefined) return undefined;
+  if (property === '장') {
+    return item.hymn === undefined ? '' : String(item.hymn.number);
+  }
+  return item.hymn === undefined
+    ? item.title
+    : withoutHymnLabel(item.title, item.hymn);
 }
 
 function sectionRows(
@@ -165,10 +184,4 @@ export function fillShareTemplate(
   snapshot: WorshipSnapshot,
 ): string {
   return fillTemplate(template.trim() ? template : '{방송 링크}', snapshot);
-}
-
-function formatSectionItem(item: SectionItem): string {
-  return item.hymnNumber
-    ? `${item.title} (새찬송가 ${item.hymnNumber}장)`
-    : item.title;
 }
