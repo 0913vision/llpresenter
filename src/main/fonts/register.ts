@@ -37,7 +37,7 @@ function isAppFontPage(sender: WebContents, control: FontReader): boolean {
 
 /** Exposes cached font metadata to the control page and its 화면 설정 and 환경설정 windows. */
 export function registerFonts(
-  control: {readonly webContents: FontReader},
+  control: {readonly webContents: FontReader | null},
   log: Logger,
   ready?: Promise<boolean>,
 ): () => void {
@@ -53,8 +53,10 @@ export function registerFonts(
     changed: value => ipc.push(outputEndpoints.fontsChanged, value),
   });
   const check = ({contents, isMainFrame}: Caller): void => {
-    if (isMainFrame && contents === control.webContents) return;
-    const appPage = isMainFrame && isAppFontPage(contents, control.webContents);
+    const current = control.webContents;
+    if (isMainFrame && contents === current) return;
+    const appPage =
+      isMainFrame && current !== null && isAppFontPage(contents, current);
     if (appPage && BrowserWindow.fromWebContents(contents) !== null) return;
     if (appPage) {
       // NOTE(0913vision): The page of a window that was just closed can still

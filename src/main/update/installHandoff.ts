@@ -1,12 +1,14 @@
 import type {ShutdownCoordinator} from '../base/shutdown';
 
+interface HandoffContents {
+  isDestroyed(): boolean;
+  executeJavaScript?(code: string): Promise<unknown>;
+}
+
 /** What handing the app over to an update's installer uses. */
 export interface InstallHandoffOptions {
   readonly control: {
-    readonly webContents: {
-      isDestroyed(): boolean;
-      executeJavaScript?(code: string): Promise<unknown>;
-    };
+    readonly webContents: HandoffContents | null;
   };
   readonly shutdown: Pick<ShutdownCoordinator, 'quitForUpdate'>;
   readonly savePending: () => Promise<boolean>;
@@ -79,10 +81,8 @@ export async function handOverToInstaller(
   }
 }
 
-async function handoffPainted(
-  contents: InstallHandoffOptions['control']['webContents'],
-): Promise<void> {
-  if (contents.isDestroyed()) return;
+async function handoffPainted(contents: HandoffContents | null): Promise<void> {
+  if (contents === null || contents.isDestroyed()) return;
   let limit: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([

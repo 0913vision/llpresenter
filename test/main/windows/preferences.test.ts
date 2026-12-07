@@ -518,6 +518,20 @@ describe('환경설정 window', () => {
     await vi.waitFor(() => expect(win.hide).toHaveBeenCalledOnce());
   });
 
+  it('can replace the control window after the previous one was destroyed', async () => {
+    const {control, owner} = setup();
+    control.destroy();
+    Object.defineProperty(control, 'webContents', {
+      get() {
+        throw new Error('Object has been destroyed');
+      },
+    });
+    const replacement = new BrowserWindow();
+    expect(() => owner.replaceControl(replacement)).not.toThrow();
+    expect(replacement.listenerCount('closed')).toBe(1);
+    await owner.dispose();
+  });
+
   it('finishes disposal when settings is destroyed during the save question', async () => {
     const {open, last, owner} = setup();
     open();

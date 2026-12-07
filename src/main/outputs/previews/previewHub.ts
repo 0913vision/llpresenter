@@ -6,6 +6,7 @@ import type {
 } from '@core/schema/live/previewMirror';
 import {pushToWindow} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
+import {liveContents} from '../../base/renderers/liveContents';
 import type {LiveStore} from '../../live/store';
 import {createAlphaMirror} from './alphaMirror';
 import {
@@ -95,8 +96,8 @@ export class PreviewHub {
 
   /** How a window gets the pictures of a screen; null while it has none. */
   sourceOf(screenId: string, caller: WebContents): string | null {
-    const {control, store, screens} = this.context;
-    if (!this.mayShow(caller) || control.isDestroyed()) return null;
+    const {store, screens} = this.context;
+    if (!this.mayShow(caller)) return null;
     if (!screens().some(({id}) => id === screenId)) return null;
     if (store.state.outputs[screenId] !== true) return null;
     if (this.startAlpha(screenId)) return 'alpha';
@@ -131,7 +132,7 @@ export class PreviewHub {
 
   /** Starts, stops, or goes on with the pictures of a screen in a window. */
   control({screenId, action}: PreviewControl, caller: WebContents): void {
-    if (this.context.control.isDestroyed() || !this.mayShow(caller)) return;
+    if (!this.mayShow(caller)) return;
     if (action === 'ack') {
       const mirror = this.mirrors.get(screenId);
       mirror?.fanout.ack(caller.id);
@@ -158,8 +159,9 @@ export class PreviewHub {
   /** Whether a window is one of the operator's that shows previews. */
   private mayShow(contents: WebContents): boolean {
     const {control} = this.context;
-    if (contents.isDestroyed()) return false;
-    if (contents === control.webContents) return true;
+    const current = liveContents(control);
+    if (current === null || contents.isDestroyed()) return false;
+    if (contents === current) return true;
     const win = liveWindows().find(({webContents}) => webContents === contents);
     const page = pageOf(contents);
     return (

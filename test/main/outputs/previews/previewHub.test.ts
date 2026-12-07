@@ -102,6 +102,7 @@ function setup() {
   return {
     hub,
     store,
+    controlWindow: control,
     control: control.webContents,
     settings: settings.webContents,
     output,
@@ -223,10 +224,16 @@ describe('PreviewHub', () => {
   });
 
   it('gives no source for an output that is off, or once the control window is gone', () => {
-    const {hub, store, control, settings} = setup();
+    const {hub, store, control, controlWindow, settings} = setup();
     store.state = {...store.state, outputs: {[MAIN]: false, [CAPTIONS]: true}};
     expect(hub.sourceOf(MAIN, control)).toBeNull();
-    close(settings.id);
+    expect(hub.sourceOf(CAPTIONS, settings)).toBe('alpha');
+    vi.spyOn(controlWindow, 'isDestroyed').mockReturnValue(true);
+    Object.defineProperty(controlWindow, 'webContents', {
+      get() {
+        throw new Error('Object has been destroyed');
+      },
+    });
     expect(hub.sourceOf(CAPTIONS, settings)).toBeNull();
   });
 });

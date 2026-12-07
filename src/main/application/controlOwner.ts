@@ -7,6 +7,7 @@ import {
 import type {Logger} from '../base/log';
 import type {ProblemFeed} from '../base/problemFeed';
 import {logConsoleErrors} from '../base/renderers/consoleErrors';
+import {liveContents} from '../base/renderers/liveContents';
 import type {WindowMode} from '../base/renderers/windowMode';
 import type {LaunchIdle} from '../store/launchIdle';
 import type {UiZoomRegistration} from '../store/settings/uiZoom';
@@ -60,8 +61,8 @@ export class ControlOwner {
     return this.win;
   }
 
-  get webContents(): WebContents {
-    return this.window.webContents;
+  get webContents(): WebContents | null {
+    return liveContents(this.win);
   }
 
   isCurrent(win: BrowserWindow): boolean {

@@ -13,10 +13,12 @@ import {contentsForLog} from '../base/renderers/pageUrl';
 
 interface RegisterOptions extends InstallHandoffOptions {
   readonly control: {
-    readonly webContents: InstallHandoffOptions['control']['webContents'] & {
-      readonly mainFrame: object;
-      send(channel: string, value: unknown): void;
-    };
+    readonly webContents:
+      | (NonNullable<InstallHandoffOptions['control']['webContents']> & {
+          readonly mainFrame: object;
+          send(channel: string, value: unknown): void;
+        })
+      | null;
   };
   readonly store: Pick<LiveStore, 'state' | 'subscribe'>;
   readonly log: Logger;
@@ -47,7 +49,10 @@ export function registerUpdates(options: RegisterOptions): () => void {
     outputsOn,
     log,
     changed: value => {
-      pushToWindow(control.webContents, updateEndpoints.changed, {value, log});
+      const contents = control.webContents;
+      if (contents !== null) {
+        pushToWindow(contents, updateEndpoints.changed, {value, log});
+      }
     },
     installAfterShutdown: (install, version, onHandoff) =>
       handOverToInstaller(options, {install, version, onHandoff}),

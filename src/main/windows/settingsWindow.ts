@@ -7,6 +7,7 @@ import {
 import type {PreferencePageId} from '@core/schema/app/preferencePages';
 import type {AppConfigFile} from '../store/locations/appConfigFile';
 import {IpcHost, pushToWindow} from '../base/ipcHost';
+import {liveContents} from '../base/renderers/liveContents';
 import {logWindowResponsiveness} from '../base/renderers/responsiveness';
 import {registerControlClose, type ControlClose} from './controlClose';
 import {
@@ -95,13 +96,13 @@ class PreparedSettingsWindow implements SettingsWindowRegistration {
 
   readonly replaceControl = (control: BrowserWindow): void => {
     const previous = this.control;
-    previous.removeListener('closed', this.controlClosed);
-    if (!previous.webContents.isDestroyed()) {
-      previous.webContents.removeListener(
-        'did-finish-load',
-        this.scheduleWarmup,
-      );
+    if (!previous.isDestroyed()) {
+      previous.removeListener('closed', this.controlClosed);
     }
+    liveContents(previous)?.removeListener(
+      'did-finish-load',
+      this.scheduleWarmup,
+    );
     this.control = control;
     if (this.win !== null && !this.win.isDestroyed()) {
       this.win.setParentWindow(control);

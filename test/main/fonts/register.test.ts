@@ -41,8 +41,12 @@ afterEach(() => {
 });
 
 it('answers the control page and its 화면 설정 and 환경설정 windows, refuses output pages, other pages and frames, and removes the handler', async () => {
+  const contents = {mainFrame: {}, getURL: () => 'file:///app/index.html'};
+  let closed = false;
   const control = {
-    webContents: {mainFrame: {}, getURL: () => 'file:///app/index.html'},
+    get webContents() {
+      return closed ? null : contents;
+    },
   };
   const log: Logger = {
     info: vi.fn(),
@@ -55,15 +59,13 @@ it('answers the control page and its 화면 설정 and 환경설정 windows, ref
   try {
     const ask = native.handlers.get(outputEndpoints.fonts.channel);
     if (ask === undefined) throw new Error('Missing fonts handler');
-    expect(() =>
-      ask({sender: {}, senderFrame: control.webContents.mainFrame}),
-    ).toThrow('Invalid');
-    expect(() => ask({sender: control.webContents, senderFrame: {}})).toThrow(
+    expect(() => ask({sender: {}, senderFrame: contents.mainFrame})).toThrow(
       'Invalid',
     );
+    expect(() => ask({sender: contents, senderFrame: {}})).toThrow('Invalid');
     const event = {
-      sender: control.webContents,
-      senderFrame: control.webContents.mainFrame,
+      sender: contents,
+      senderFrame: contents.mainFrame,
     };
     const snapshot = native.handlers.get(outputEndpoints.fontSnapshot.channel);
     if (snapshot === undefined) {
@@ -103,6 +105,10 @@ it('answers the control page and its 화면 설정 and 환경설정 windows, ref
       ask({sender: foreignSettings, senderFrame: foreignSettings.mainFrame}),
     ).toThrow('Invalid');
     expect(() => ask({sender: settings, senderFrame: {}})).toThrow('Invalid');
+    closed = true;
+    expect(() =>
+      ask({sender: settings, senderFrame: settings.mainFrame}),
+    ).toThrow('Invalid font catalog request');
     expect(native.read).toHaveBeenCalledOnce();
   } finally {
     stop();

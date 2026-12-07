@@ -5,17 +5,25 @@ import type {
   RemoteControlRequest,
 } from '@core/schema/remote/control';
 import {IpcHost, pushToWindow} from '../base/ipcHost';
+import type {Logger} from '../base/log';
 import type {WebContents} from 'electron';
 
-interface ControlOwner {
-  readonly webContents: WebContents;
+type ResetEvent = 'did-start-loading' | 'render-process-gone';
+
+interface ControlContents extends Pick<WebContents, 'isDestroyed' | 'send'> {
+  on(event: ResetEvent, listener: () => void): unknown;
+  removeListener(event: ResetEvent, listener: () => void): unknown;
 }
-import type {Logger} from '../base/log';
+
+interface ControlOwner {
+  readonly webContents: ControlContents | null;
+}
 
 /** Main-to-control request/reply bridge, bounded and reset on navigation. */
 export class RemoteBridge {
   private readonly ipc: IpcHost;
-  private ready: WebContents | null = null;
+  private readonly listeningContents: ControlContents | null;
+  private ready: ControlContents | null = null;
   private readonly pending = new Map<
     string,
     (reply: RemoteControlReply | null) => void
@@ -37,15 +45,21 @@ export class RemoteBridge {
       }
       this.pending.get(reply.requestId)?.(reply);
     });
-    control.webContents.on('did-start-loading', this.reset);
-    control.webContents.on('render-process-gone', this.reset);
+    this.listeningContents = control.webContents;
+    this.listeningContents?.on('did-start-loading', this.reset);
+    this.listeningContents?.on('render-process-gone', this.reset);
   }
 
   /** Requests a command or service snapshot, returning null until ready. */
   ask(
     request: Omit<RemoteControlRequest, 'requestId'>,
   ): Promise<RemoteControlReply | null> {
-    if (this.ready !== this.control.webContents || this.pending.size >= 32) {
+    const contents = this.control.webContents;
+    if (
+      contents === null ||
+      this.ready !== contents ||
+      this.pending.size >= 32
+    ) {
       return Promise.resolve(null);
     }
     const requestId = randomUUID();
@@ -58,7 +72,7 @@ export class RemoteBridge {
       };
       this.pending.set(requestId, finish);
       if (
-        !pushToWindow(this.control.webContents, remoteEndpoints.requests, {
+        !pushToWindow(contents, remoteEndpoints.requests, {
           value: {...request, requestId},
           log: this.log,
         })
@@ -71,8 +85,11 @@ export class RemoteBridge {
   /** Releases listeners and pending calls. */
   dispose(): void {
     this.reset();
-    this.control.webContents.removeListener('did-start-loading', this.reset);
-    this.control.webContents.removeListener('render-process-gone', this.reset);
+    const contents = this.listeningContents;
+    if (contents !== null && !contents.isDestroyed()) {
+      contents.removeListener('did-start-loading', this.reset);
+      contents.removeListener('render-process-gone', this.reset);
+    }
     this.ipc.close();
   }
 

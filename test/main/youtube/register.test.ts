@@ -17,6 +17,9 @@ describe('broadcast state push', () => {
         log,
       ),
     ).not.toThrow();
+    log.warn.mockClear();
+    pushYoutubeState(() => null, state, log);
+    expect(log.warn).not.toHaveBeenCalled();
     pushYoutubeState(() => ({isDestroyed: () => true, send}), state, log);
     expect(send).not.toHaveBeenCalled();
     pushYoutubeState(() => ({isDestroyed: () => false, send}), state, log);

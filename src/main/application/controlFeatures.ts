@@ -127,7 +127,7 @@ export function startControlFeatures(
   shutdown.add({name: 'stop YouTube channels', run: stopYoutube});
   const stopPlugins = registerPlugins({
     ready: launchIdle.ready,
-    control: () => control.webContents,
+    control: () => control.webContents ?? undefined,
     settings: () => settingsWindow.webContents,
     log,
   });

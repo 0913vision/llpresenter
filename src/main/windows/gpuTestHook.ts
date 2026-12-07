@@ -30,7 +30,7 @@ function failGpu(kind: 'crash' | 'hang', log: Logger): void {
  * @returns A function that stops listening.
  */
 export function registerGpuTestHook(
-  control: () => WebContents,
+  control: () => WebContents | null,
   log: Logger,
 ): () => void {
   const hear = ({sender}: IpcMainEvent, kind: unknown): void => {

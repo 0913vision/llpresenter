@@ -18,7 +18,12 @@ function setup(
   {
     saved = true,
     controlClosed = false,
-  }: {readonly saved?: boolean; readonly controlClosed?: boolean} = {},
+    windowClosed = false,
+  }: {
+    readonly saved?: boolean;
+    readonly controlClosed?: boolean;
+    readonly windowClosed?: boolean;
+  } = {},
 ) {
   const steps: string[] = [];
   const step =
@@ -27,12 +32,15 @@ function setup(
       steps.push(name);
       return value;
     };
+  const executeJavaScript = vi.fn(step('painted', undefined));
   const options = {
     control: {
-      webContents: {
-        isDestroyed: () => controlClosed,
-        executeJavaScript: vi.fn(step('painted', undefined)),
-      },
+      webContents: windowClosed
+        ? null
+        : {
+            isDestroyed: () => controlClosed,
+            executeJavaScript,
+          },
     },
     shutdown: {
       quitForUpdate: vi.fn<QuitForUpdate>((_install, _allowed, checks) =>
@@ -55,7 +63,7 @@ function setup(
         steps.push('handoff shown');
       },
     });
-  return {options, steps, handOver};
+  return {options, steps, handOver, executeJavaScript};
 }
 
 /** A quit that goes ahead: saves, shows the handoff, then quits. */
@@ -130,15 +138,14 @@ it('takes the restart back and goes on when the quit fails', async () => {
 it('waits for no paint of a closed control window, and at most half a second for an open one', async () => {
   const closed = setup(quitting, {controlClosed: true});
   expect(await closed.handOver()).toBe(true);
-  expect(
-    closed.options.control.webContents.executeJavaScript,
-  ).not.toHaveBeenCalled();
+  expect(closed.executeJavaScript).not.toHaveBeenCalled();
+  const destroyed = setup(quitting, {windowClosed: true});
+  expect(await destroyed.handOver()).toBe(true);
+  expect(destroyed.executeJavaScript).not.toHaveBeenCalled();
 
   vi.useFakeTimers();
   const stuck = setup(quitting);
-  stuck.options.control.webContents.executeJavaScript.mockReturnValue(
-    new Promise(() => undefined),
-  );
+  stuck.executeJavaScript.mockReturnValue(new Promise(() => undefined));
   let done = false;
   const handing = stuck.handOver().then(() => {
     done = true;

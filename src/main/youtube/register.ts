@@ -13,12 +13,15 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 /** Sends a state update only when the current control window is available. */
 export function pushYoutubeState(
-  contents: () => Pick<Electron.WebContents, 'isDestroyed' | 'send'>,
+  contents: () => Pick<Electron.WebContents, 'isDestroyed' | 'send'> | null,
   state: YoutubeState,
   log: Pick<Logger, 'warn' | 'error'>,
 ): void {
   try {
-    pushToWindow(contents(), youtubeEndpoints.changed, {value: state, log});
+    const current = contents();
+    if (current !== null) {
+      pushToWindow(current, youtubeEndpoints.changed, {value: state, log});
+    }
   } catch (error) {
     log.warn('Could not send YouTube state to the control window', error);
   }
@@ -26,7 +29,7 @@ export function pushYoutubeState(
 
 /** Registers the control window's YouTube IPC endpoints. */
 export function registerYoutube(
-  control: {webContents: Electron.WebContents},
+  control: {readonly webContents: Electron.WebContents | null},
   log: Logger,
   options: {
     settings: Parameters<typeof youtubePersistence>[1];

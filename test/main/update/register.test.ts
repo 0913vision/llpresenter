@@ -34,12 +34,16 @@ function setup(enabled = true) {
     ready = resolve;
   });
   fake.updater.check.mockResolvedValue(null);
+  const contents = {
+    id: 1,
+    mainFrame: {},
+    isDestroyed: () => false,
+    send: vi.fn(),
+  };
+  let closed = false;
   const control = {
-    webContents: {
-      id: 1,
-      mainFrame: {},
-      isDestroyed: () => false,
-      send: vi.fn(),
+    get webContents() {
+      return closed ? null : contents;
     },
   };
   const shutdown = {
@@ -59,7 +63,15 @@ function setup(enabled = true) {
     log: recordingLogger(),
     store: new LiveStore(),
   });
-  return {ready, stop, control, shutdown};
+  return {
+    ready,
+    stop,
+    contents,
+    shutdown,
+    close: () => {
+      closed = true;
+    },
+  };
 }
 
 describe('update registration', () => {
@@ -84,9 +96,9 @@ describe('update registration', () => {
     expect(fake.updater.dispose).toHaveBeenCalledOnce();
   });
   it('never constructs the network adapter in dev or test mode', async () => {
-    const {ready, stop, control} = setup(false);
+    const {ready, stop, contents} = setup(false);
     ready(true);
-    ipc.send(updateEndpoints.check, undefined, control.webContents);
+    ipc.send(updateEndpoints.check, undefined, contents);
     await Promise.resolve();
     expect(fake.create).not.toHaveBeenCalled();
     expect(fake.updater.check).not.toHaveBeenCalled();
@@ -103,23 +115,34 @@ describe('update registration', () => {
     expect(fake.updater.check).not.toHaveBeenCalled();
   });
   it('rejects another window, a frame inside the page, and malformed actions', () => {
-    const {stop, control} = setup();
+    const {stop, contents} = setup();
     const install = {revision: 0, action: 'install'};
-    const frame = {sender: control.webContents, senderFrame: {}};
+    const frame = {sender: contents, senderFrame: {}};
     ipc.send(updateEndpoints.check, undefined, {id: 2});
     ipc.send(updateEndpoints.act, install, {id: 2});
-    ipc.send(
-      updateEndpoints.act,
-      {...install, action: 'erase'},
-      control.webContents,
-    );
+    ipc.send(updateEndpoints.act, {...install, action: 'erase'}, contents);
     expect(() => ipc.answer(updateEndpoints.get, undefined, {id: 2})).toThrow();
     expect(() =>
       ipc.handlers.get(updateEndpoints.get.channel)?.(frame),
     ).toThrow();
     expect(fake.updater.check).not.toHaveBeenCalled();
     expect(fake.updater.install).not.toHaveBeenCalled();
-    expect(control.webContents.send).not.toHaveBeenCalled();
+    expect(contents.send).not.toHaveBeenCalled();
     stop();
+  });
+
+  it('drops state pushes and rejects late IPC after the control window closes', async () => {
+    const {ready, stop, contents, close} = setup();
+    try {
+      close();
+      ready(true);
+      await vi.waitFor(() => expect(fake.updater.check).toHaveBeenCalledOnce());
+      expect(contents.send).not.toHaveBeenCalled();
+      expect(() =>
+        ipc.answer(updateEndpoints.get, undefined, contents),
+      ).toThrow('Only the control window may ask about updates');
+    } finally {
+      stop();
+    }
   });
 });
