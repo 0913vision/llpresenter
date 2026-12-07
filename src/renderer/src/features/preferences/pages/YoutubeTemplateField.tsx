@@ -1,11 +1,9 @@
-import {useId, useLayoutEffect, useRef, useState, type JSX} from 'react';
-import {Button} from '@renderer/ui/buttons/Button';
-import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
+import {useId, type JSX} from 'react';
+import type {WorshipSnapshot} from '@core/youtube';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
-import {Menu} from '@renderer/ui/menus/Menu';
-import type {MenuItem} from '@renderer/ui/menus/menuModel';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {YoutubeVariableHelp} from './YoutubeVariableHelp';
 import styles from './YoutubeTemplateField.module.css';
 
 interface TemplateFieldProps {
@@ -15,7 +13,7 @@ interface TemplateFieldProps {
   readonly onChange: (value: string) => void;
   readonly limit: number;
   readonly disabled: boolean;
-  readonly variables: readonly string[];
+  readonly snapshot: WorshipSnapshot;
   readonly multiline?: boolean;
   readonly placement?: 'preferences' | 'tools' | undefined;
 }
@@ -27,53 +25,21 @@ export function TemplateField({
   onChange,
   limit,
   disabled,
-  variables,
+  snapshot,
   multiline = false,
   placement = 'tools',
 }: TemplateFieldProps): JSX.Element {
   const preferencesId = useId();
-  const area = useRef<HTMLTextAreaElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const [anchor, setAnchor] = useState<HTMLButtonElement>();
-  const [insertion, setInsertion] = useState<{
-    readonly field: HTMLInputElement | HTMLTextAreaElement;
-    readonly caret: number;
-  }>();
-
-  useLayoutEffect(() => {
-    if (insertion?.field.isConnected) {
-      insertion.field.focus();
-      insertion.field.setSelectionRange(insertion.caret, insertion.caret);
-    }
-  }, [insertion]);
-
-  function insert(variable: string): void {
-    const field = multiline ? area.current : input.current;
-    if (disabled || !field) return;
-    const start = field.selectionStart ?? value.length;
-    const end = field.selectionEnd ?? start;
-    const next = value.slice(0, start) + variable + value.slice(end);
-    if (next.length > limit) return;
-    onChange(next);
-    setInsertion({field, caret: start + variable.length});
-  }
-
   function editor(controlId: string): JSX.Element {
     const props = {id: controlId, value, onChange, maxLength: limit, disabled};
     return multiline ? (
       <TextArea
         {...props}
-        ref={area}
         rows={placement === 'tools' ? 2 : undefined}
         className={placement === 'tools' ? styles.compactText : undefined}
       />
     ) : (
-      <TextField
-        {...props}
-        ref={input}
-        size={placement === 'tools' ? 'sm' : 'md'}
-        block
-      />
+      <TextField {...props} size={placement === 'tools' ? 'sm' : 'md'} block />
     );
   }
 
@@ -92,49 +58,26 @@ export function TemplateField({
     );
   }
 
-  const menuLabel = `${label} 변수 삽입`;
+  const help = (
+    <YoutubeVariableHelp
+      fieldLabel={label}
+      snapshot={snapshot}
+      size={placement === 'preferences' ? 'md' : 'sm'}
+      className={placement === 'preferences' ? styles.variable : undefined}
+    />
+  );
   if (placement === 'preferences') {
     return (
       <div className={styles.preferencesField}>
         <label htmlFor={preferencesId} className={styles.label}>
           {label}
         </label>
-        <Button
-          className={styles.variable}
-          size="md"
-          aria-label={menuLabel}
-          aria-haspopup="menu"
-          aria-expanded={anchor !== undefined}
-          disabled={disabled}
-          onClick={event => setAnchor(event.currentTarget)}
-        >
-          변수 삽입
-        </Button>
+        {help}
         <div className={styles.editor}>{editor(preferencesId)}</div>
         <div className={styles.preview}>
           <span className={styles.label}>미리보기</span>
           {previewOutput(preferencesId, styles.previewBox)}
         </div>
-        {anchor ? (
-          <Menu
-            label={menuLabel}
-            anchor={{kind: 'element', element: anchor}}
-            onClose={() => setAnchor(undefined)}
-            entries={[
-              {
-                kind: 'group',
-                id: 'template-variable-help',
-                label: '템플릿 변수',
-              },
-              ...variables.map((variable): MenuItem => ({
-                kind: 'item',
-                id: variable,
-                label: variable,
-                onSelect: () => insert(variable),
-              })),
-            ]}
-          />
-        ) : null}
       </div>
     );
   }
@@ -144,16 +87,8 @@ export function TemplateField({
       {({controlId}) => (
         <div className={styles.templateField}>
           {editor(controlId)}
+          {help}
           {previewOutput(controlId, styles.filled)}
-          <SelectMenu
-            size="sm"
-            aria-label={menuLabel}
-            valueText="변수 삽입"
-            value={undefined}
-            options={variables.map(value => ({value, label: value}))}
-            disabled={disabled}
-            onChange={insert}
-          />
         </div>
       )}
     </PropertyRow>

@@ -54,19 +54,42 @@ it('counts title cards in section positions and filters by kind before selecting
   expect(
     templateVariables(sections).filter(variable => variable.includes('.')),
   ).toEqual([
+    '{말씀.1}',
     '{말씀.*}',
-    '{말씀.설교.*}',
+    '{말씀.마지막}',
     '{말씀.설교.1}',
-    '{말씀.성경 구절.*}',
+    '{말씀.설교.*}',
+    '{말씀.설교.마지막}',
     '{말씀.성경 구절.1}',
+    '{말씀.성경 구절.*}',
+    '{말씀.성경 구절.마지막}',
+    '{찬양.1}',
     '{찬양.*}',
-    '{찬양.타이틀.*}',
+    '{찬양.마지막}',
     '{찬양.타이틀.1}',
-    '{찬양.곡.*}',
+    '{찬양.타이틀.*}',
+    '{찬양.타이틀.마지막}',
     '{찬양.곡.1}',
+    '{찬양.곡.*}',
+    '{찬양.곡.마지막}',
     '{찬양.곡.1.장}',
     '{찬양.곡.1.제목}',
   ]);
+});
+
+it('offers whole-order examples when only unnamed or unusable sections have items', () => {
+  const sections = sectionsFor([
+    '첫 곡',
+    {kind: 'header', name: '{구역}'},
+    '마지막 곡',
+  ]);
+  const variables = templateVariables(sections);
+  expect(variables).toContain('{*.1}');
+  expect(variables).toContain('{*.곡.마지막}');
+  expect(variables).not.toContain('{{구역}.1}');
+  expect(fillTemplate('{*.곡.마지막}', {today: TODAY, sections})).toBe(
+    '마지막 곡',
+  );
 });
 
 it('fills hymn properties of individual rows and preserves unresolved selectors', () => {

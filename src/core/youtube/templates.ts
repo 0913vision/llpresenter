@@ -27,7 +27,7 @@ export interface WorshipSnapshot {
   sections?: WorshipSections;
 }
 
-/** Variables the operator can insert into a broadcast template. */
+/** Variables available in every broadcast template. */
 export const TEMPLATE_VARIABLES = [
   '{년}',
   '{월}',
@@ -44,30 +44,38 @@ const SONG_PROPERTIES = ['장', '제목'] as const;
 export function templateVariables(
   sections: WorshipSnapshot['sections'],
 ): readonly string[] {
+  const named = Array.from(sections?.byName ?? []).filter(
+    ([name, items]) => items.length > 0 && name !== '*' && !/[{}]/u.test(name),
+  );
+  const scopes: ReadonlyArray<readonly [string, readonly SectionItem[]]> =
+    sections !== undefined && sections.all.length > 0 && named.length === 0
+      ? [['*', sections.all]]
+      : named;
   return [
     ...TEMPLATE_VARIABLES,
-    ...Array.from(sections?.byName ?? [])
-      .filter(
-        ([name, items]) =>
-          items.length > 0 && name !== '*' && !/[{}]/u.test(name),
-      )
-      .flatMap(([name, items]) => {
-        const labels = new Set(items.map(item => item.label));
-        labels.delete(undefined);
-        return [
-          ...(sectionKind(name, sections) === undefined ? [`{${name}.*}`] : []),
-          ...Array.from(labels).flatMap(label => [
-            `{${name}.${label}.*}`,
-            `{${name}.${label}.1}`,
+    ...scopes.flatMap(([name, items]) => {
+      const labels = new Set(items.map(item => item.label));
+      labels.delete(undefined);
+      return [
+        ...(sectionKind(name, sections) === undefined
+          ? sectionExamples(name)
+          : []),
+        ...Array.from(labels).flatMap(label => {
+          const scope = `${name}.${label}`;
+          return [
+            ...sectionExamples(scope),
             ...(label === SONG_LABEL
-              ? SONG_PROPERTIES.map(
-                  property => `{${name}.${label}.1.${property}}`,
-                )
+              ? SONG_PROPERTIES.map(property => `{${scope}.1.${property}}`)
               : []),
-          ]),
-        ];
-      }),
+          ];
+        }),
+      ];
+    }),
   ];
+}
+
+function sectionExamples(scope: string): string[] {
+  return [`{${scope}.1}`, `{${scope}.*}`, `{${scope}.마지막}`];
 }
 
 /** Joins consecutive passages while omitting repeated books and chapters. */

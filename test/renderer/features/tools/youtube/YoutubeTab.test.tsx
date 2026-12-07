@@ -165,17 +165,23 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
   expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signInStudio'});
 });
 
-it('inserts a variable at the caret and saves the template without creating a broadcast', async () => {
+it('opens variable help from each field and saves a typed variable without creating a broadcast', async () => {
   const {command, edit} = mount(READY);
   const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {
     name: '방송 설명',
   });
-  fireEvent.change(description, {target: {value: '[]'}});
-  description.setSelectionRange(1, 1);
-  await userEvent.click(
-    screen.getByRole('button', {name: '방송 설명 변수 삽입'}),
-  );
-  await userEvent.click(screen.getByRole('menuitemradio', {name: '{예배}'}));
+  for (const field of ['방송 제목', '방송 설명', '카톡 문구']) {
+    const name = `${field} 변수 도움말`;
+    await userEvent.click(screen.getByRole('button', {name}));
+    const popup = screen.getByRole('dialog', {name});
+    expect(within(popup).getByText('예배 A')).toBeDefined();
+    expect(within(popup).getByText('{구역.종류.번호}')).toBeDefined();
+    expect(within(popup).getByText('{구역.곡.번호.장}')).toBeDefined();
+    await userEvent.click(description);
+    expect(screen.queryByRole('dialog', {name})).toBeNull();
+  }
+  expect(description.value).toBe('{설교 제목}');
+  fireEvent.change(description, {target: {value: '[{예배}]'}});
   expect(description.value).toBe('[{예배}]');
   expect(
     screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,

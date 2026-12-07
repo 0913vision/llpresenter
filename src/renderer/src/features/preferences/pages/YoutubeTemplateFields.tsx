@@ -5,11 +5,7 @@ import {
   YOUTUBE_TITLE_TEMPLATE_MAX,
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
-import {
-  fillTemplate,
-  templateVariables,
-  type WorshipSnapshot,
-} from '@core/youtube';
+import {fillTemplate, type WorshipSnapshot} from '@core/youtube';
 import {TemplateField} from './YoutubeTemplateField';
 
 interface TemplateFieldsProps {
@@ -27,7 +23,6 @@ export function YoutubeTemplateFields({
   placement,
   onChange,
 }: TemplateFieldsProps): JSX.Element {
-  const variables = templateVariables(snapshot.sections);
   const kakaoMessage = template.kakaoMessage ?? '';
   return (
     <>
@@ -39,7 +34,7 @@ export function YoutubeTemplateFields({
         onChange={title => onChange({title})}
         limit={YOUTUBE_TITLE_TEMPLATE_MAX}
         disabled={disabled}
-        variables={variables}
+        snapshot={snapshot}
       />
       <TemplateField
         placement={placement}
@@ -49,7 +44,7 @@ export function YoutubeTemplateFields({
         onChange={description => onChange({description})}
         limit={YOUTUBE_DESCRIPTION_TEMPLATE_MAX}
         disabled={disabled}
-        variables={variables}
+        snapshot={snapshot}
         multiline
       />
       <TemplateField
@@ -60,7 +55,7 @@ export function YoutubeTemplateFields({
         onChange={kakaoMessage => onChange({kakaoMessage})}
         limit={YOUTUBE_SHARE_TEMPLATE_MAX}
         disabled={disabled}
-        variables={variables}
+        snapshot={snapshot}
         multiline
       />
     </>
