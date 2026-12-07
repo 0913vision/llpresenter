@@ -1,4 +1,6 @@
 import type {JSX} from 'react';
+import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
+import {ThumbnailFitMenu} from './ThumbnailFitMenu';
 import {classNames} from '../classNames';
 import {NumberField} from '../fields/NumberField';
 import {Slider} from './Slider';
@@ -15,7 +17,15 @@ import styles from './ThumbnailSizeControl.module.css';
 
 export interface ThumbnailSizeControlProps {
   readonly value: number;
-  /** Live percentage, including fractions during a drag. */
+  readonly fit?:
+    | {
+        readonly columns: ThumbnailFitColumns | null;
+        readonly percent: number | undefined;
+        readonly disabled?: boolean | undefined;
+        readonly onSelect: (columns: ThumbnailFitColumns) => void;
+      }
+    | undefined;
+  /** Live percentage in whole steps. */
   readonly onChange: (value: number) => void;
   /** Whole percentage after pointer release, a key, Enter, or field blur. */
   readonly onCommit?: ((value: number) => void) | undefined;
@@ -33,14 +43,17 @@ export function ThumbnailSizeControl({
   value,
   onChange,
   onCommit,
+  fit,
   workspace = 'prep',
   compact = false,
   disabled = false,
   className,
 }: ThumbnailSizeControlProps): JSX.Element {
-  const percentage = clampThumbnailScale(value);
+  const percentage = clampThumbnailScale(fit?.percent ?? value);
+  const fieldPercent = fit?.percent ?? commitThumbnailScale(percentage);
   const finishDrag = (next: number): void => {
     const committed = commitThumbnailScale(next);
+    if (fit?.columns != null && committed === percentage) return;
     if (committed !== next) onChange(committed);
     onCommit?.(committed);
   };
@@ -61,13 +74,14 @@ export function ThumbnailSizeControl({
         icon="grid"
         min={MIN_THUMBNAIL_SCALE_PERCENT}
         max={MAX_THUMBNAIL_SCALE_PERCENT}
-        step="any"
+        step={THUMBNAIL_SCALE_STEP}
         shiftStep={THUMBNAIL_SCALE_SHIFT_STEP}
         value={percentage}
-        valueText={`${commitThumbnailScale(percentage)}%`}
+        valueText={`${fieldPercent}%`}
         onChange={onChange}
         onCommit={finishDrag}
         width={compact ? 'compact' : 'regular'}
+        className={fit === undefined ? undefined : styles.fitSlider}
         disabled={disabled}
       />
       <NumberField
@@ -76,12 +90,21 @@ export function ThumbnailSizeControl({
         max={MAX_THUMBNAIL_SCALE_PERCENT}
         step={THUMBNAIL_SCALE_STEP}
         updateOn="commit"
-        value={commitThumbnailScale(percentage)}
+        value={fieldPercent}
+        reportUnchangedCommit={fit !== undefined}
         suffix="%"
         onChange={commitField}
         disabled={disabled}
         className={styles.field}
       />
+      {fit === undefined ? null : (
+        <ThumbnailFitMenu
+          columns={fit.columns}
+          onSelect={fit.onSelect}
+          workspace={workspace}
+          disabled={disabled || fit.disabled === true}
+        />
+      )}
     </span>
   );
 }

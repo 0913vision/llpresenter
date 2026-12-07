@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import {thumbnailFitSchema} from './thumbnailFit';
 import type {Result} from '@core/common/result';
 import {
   parseFile,
@@ -34,9 +35,12 @@ const columnLayoutSchema = jsonObject({
   right: v.exactOptional(nonNegativeNumber),
   prepRight: v.exactOptional(nonNegativeNumber),
   thumbnailScalePercent: v.exactOptional(positiveInteger),
+  thumbnailFitColumns: thumbnailFitSchema,
   detailsSlideScalePercent: v.exactOptional(positiveInteger),
+  detailsSlideFitColumns: thumbnailFitSchema,
   editorSlideView: v.exactOptional(v.picklist(['list', 'grid'])),
   editorSlideScalePercent: v.exactOptional(positiveInteger),
+  editorSlideFitColumns: thumbnailFitSchema,
 });
 
 const sizeClassLayout = v.exactOptional(columnLayoutSchema);

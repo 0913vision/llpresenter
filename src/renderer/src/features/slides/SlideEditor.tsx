@@ -4,6 +4,7 @@ import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
 import {assignHotKey} from '@core/slides';
 import {Button} from '@renderer/ui/buttons/Button';
+import {useSizeClass} from '@renderer/ui/panels/useSizeClass';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {ColumnMenu} from './rows/ColumnMenu';
@@ -12,7 +13,7 @@ import type {SlideDeck} from './slideDeck';
 import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
 import {SlideSurface} from './surface/SlideSurface';
-import {SlideSurfaceView, useSlideSurfaceView} from './rows/SlideSurfaceView';
+import {SlideSurfaceView, useSlideSurfaceMode} from './rows/SlideSurfaceView';
 import type {SlideSurfaceMode} from './rows/useSlideRowWindow';
 import {useOpenedSlide} from './rows/useOpenedSlide';
 import {LargeSlide} from './large/LargeSlide';
@@ -45,7 +46,8 @@ export function SlideEditor({
   readonly escapeFromSlideSurface?: boolean | undefined;
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
-  const view = useSlideSurfaceView();
+  const mode = useSlideSurfaceMode();
+  const sizeClass = useSizeClass();
   const large = useOpenedSlide({deck, tiles, root});
   const {tile} = large;
   const back = tile === undefined ? onBack : large.close;
@@ -58,7 +60,7 @@ export function SlideEditor({
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
-        {header(back, tile === undefined ? undefined : view.mode)}
+        {header(back, tile === undefined ? undefined : mode)}
         <div className={styles.slideArea}>
           <div className={styles.gridArea} inert={tile !== undefined}>
             <SlideSurface
@@ -76,6 +78,7 @@ export function SlideEditor({
                 decoration={decoration}
                 onOpen={large.open}
                 hidden={tile !== undefined}
+                sizeClass={sizeClass}
               />
             </SlideSurface>
           </div>
@@ -94,8 +97,12 @@ export function SlideEditor({
           count={deck.slides.length}
           zoom={
             <>
-              {view.mode === 'list' ? <ColumnMenu tiles={tiles} /> : null}
-              <SlideSurfaceView ui={ui} lockMode={tile !== undefined} />
+              {mode === 'list' ? <ColumnMenu tiles={tiles} /> : null}
+              <SlideSurfaceView
+                ui={ui}
+                sizeClass={sizeClass}
+                lockMode={tile !== undefined}
+              />
             </>
           }
         >

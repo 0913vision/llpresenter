@@ -4,16 +4,14 @@ import type {LayoutChange} from '@core/schema/app/uiState';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {
   createThumbnailScaleStore,
-  saveThumbnailScale,
   seedThumbnailScale,
-  showThumbnailScale,
-  useThumbnailScale,
+  showGridScale,
 } from '@renderer/platform/thumbnailScale';
 
 const setLayout = vi.fn<(change: LayoutChange) => void>();
 
 function scaleOf(): number {
-  return renderHook(useThumbnailScale).result.current;
+  return renderHook(() => showGridScale.use('normal')).result.current;
 }
 
 beforeEach(() => {
@@ -27,20 +25,21 @@ afterEach(() => {
 });
 
 describe('thumbnail scale', () => {
-  it('shows a dragged size with its fraction, clamped, and saves nothing', () => {
-    showThumbnailScale(137.4);
-    expect(scaleOf()).toBe(137.4);
-    showThumbnailScale(500);
+  it('shows a dragged size in whole steps and saves nothing', () => {
+    showGridScale.show('normal', 137.4);
+    expect(scaleOf()).toBe(137);
+    showGridScale.show('normal', 500);
     expect(scaleOf()).toBe(200);
-    showThumbnailScale(10);
+    showGridScale.show('normal', 10);
     expect(scaleOf()).toBe(50);
     expect(setLayout).not.toHaveBeenCalled();
   });
 
   it('saves one finished size as a whole percentage for every window width', () => {
-    showThumbnailScale(137.4);
-    saveThumbnailScale(137.4);
-    expect(scaleOf()).toBe(137);
+    showGridScale.show('normal', 137.4);
+    const shown = scaleOf();
+    showGridScale.save('normal', 137.4);
+    expect(scaleOf()).toBe(shown);
     expect(setLayout).toHaveBeenCalledExactlyOnceWith({
       sizeClass: 'normal',
       thumbnailScalePercent: 137,
@@ -48,10 +47,10 @@ describe('thumbnail scale', () => {
   });
 
   it('sends a saved size only once', () => {
-    saveThumbnailScale(120);
-    saveThumbnailScale(120.2);
-    saveThumbnailScale(100);
-    saveThumbnailScale(100);
+    showGridScale.save('normal', 120);
+    showGridScale.save('normal', 120.2);
+    showGridScale.save('normal', 100);
+    showGridScale.save('normal', 100);
     expect(setLayout.mock.calls).toEqual([
       [{sizeClass: 'normal', thumbnailScalePercent: 120}],
       [{sizeClass: 'normal', thumbnailScalePercent: 100}],
@@ -67,7 +66,7 @@ describe('thumbnail scale', () => {
       },
     });
     expect(scaleOf()).toBe(200);
-    saveThumbnailScale(200);
+    showGridScale.save('normal', 200);
     expect(setLayout).not.toHaveBeenCalled();
   });
 
@@ -109,4 +108,44 @@ it('keeps independently created scale stores and persisted fields separate', () 
   expect(renderHook(() => details.use('normal')).result.current).toBe(162);
   expect(renderHook(() => details.use('wide')).result.current).toBe(200);
   expect(renderHook(() => details.use('narrow')).result.current).toBe(100);
+});
+
+it('persists fit by size class and measures it without writing new preferences', () => {
+  const store = createThumbnailScaleStore('detailsSlideScalePercent');
+  store.saveFit('normal', 4);
+  store.measure('normal', 49);
+  store.measure('normal', 71);
+  expect(renderHook(() => store.useFit('wide')).result.current).toBe(4);
+  expect(renderHook(() => store.useFitPercent('normal')).result.current).toBe(
+    71,
+  );
+  expect(setLayout).toHaveBeenCalledExactlyOnceWith({
+    sizeClass: 'normal',
+    detailsSlideFitColumns: 4,
+  });
+  store.seed({
+    layout: {
+      narrow: {detailsSlideFitColumns: 6},
+      normal: {detailsSlideFitColumns: 4},
+      wide: {detailsSlideFitColumns: null},
+    },
+  });
+  expect(renderHook(() => store.useFit('narrow')).result.current).toBe(6);
+  expect(renderHook(() => store.useFit('normal')).result.current).toBe(4);
+  expect(renderHook(() => store.useFit('wide')).result.current).toBeNull();
+});
+
+it('keeps the preview when a drag replaces fit with the previous fixed percentage', () => {
+  const store = createThumbnailScaleStore('detailsSlideScalePercent');
+  store.seed({layout: {normal: {detailsSlideFitColumns: 5}}});
+  store.show('normal', 100.4);
+  expect(renderHook(() => store.useFit('normal')).result.current).toBeNull();
+  expect(renderHook(() => store.use('normal')).result.current).toBe(100);
+  expect(setLayout).not.toHaveBeenCalled();
+  store.save('normal', 100.4);
+  expect(setLayout).toHaveBeenCalledExactlyOnceWith({
+    sizeClass: 'normal',
+    detailsSlideScalePercent: 100,
+    detailsSlideFitColumns: null,
+  });
 });

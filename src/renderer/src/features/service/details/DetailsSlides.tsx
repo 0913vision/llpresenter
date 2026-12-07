@@ -7,7 +7,9 @@ import {
 } from 'react';
 import type {LabelColor} from '@core/labels';
 import {SlideThumbnail, ThumbnailGrid} from '@renderer/ui/tiles/SlideThumbnail';
-import {detailsGridGeometry} from './detailsGridGeometry';
+import {DEFAULT_TILE_WIDTH, detailsGridGeometry} from './detailsGridGeometry';
+import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
+import {fittedThumbnailPercent} from '@renderer/ui/choices/thumbnailSize';
 import styles from './DetailsSlides.module.css';
 import {scrollParent} from '@renderer/ui/lists/measure/scrollParent';
 import {useReflow} from '@renderer/ui/panels/useReflow';
@@ -33,6 +35,8 @@ interface Range {
 export function DetailsSlides({
   count,
   scale = 100,
+  fitColumns,
+  onFitPercent,
   selected,
   onSelect,
   onEdit,
@@ -44,6 +48,8 @@ export function DetailsSlides({
 }: {
   readonly count: number;
   readonly scale?: number | undefined;
+  readonly fitColumns?: ThumbnailFitColumns | null | undefined;
+  readonly onFitPercent?: ((percent: number) => void) | undefined;
   readonly selected: number;
   readonly onSelect: (index: number) => void;
   readonly onEdit: (index: number) => void;
@@ -67,8 +73,8 @@ export function DetailsSlides({
     start: 0,
     end: Math.min(count, INITIAL_COUNT),
     stride: 0,
-    columns: COLUMNS,
-    tileWidth: detailsGridGeometry(0, 0, scale).tileWidth,
+    columns: fitColumns ?? COLUMNS,
+    tileWidth: detailsGridGeometry({width: 0, gap: 0, scale}).tileWidth,
   });
   useLayoutEffect(() => {
     const element = host.current;
@@ -84,11 +90,15 @@ export function DetailsSlides({
       const gapX = tokenPixels(css, '--space-12', 12);
       const gapY = tokenPixels(css, '--space-16', 16);
       const band = tokenPixels(css, '--size-thumb-band', 24);
-      const {columns, tileWidth} = detailsGridGeometry(
-        element.clientWidth,
-        gapX,
+      const {columns, tileWidth} = detailsGridGeometry({
+        width: element.getBoundingClientRect().width || element.clientWidth,
+        gap: gapX,
         scale,
-      );
+        fitColumns,
+      });
+      if (fitColumns != null) {
+        onFitPercent?.(fittedThumbnailPercent(tileWidth, DEFAULT_TILE_WIDTH));
+      }
       const stride = Math.max(1, (tileWidth * 9) / 16 + band + gapY);
       const top =
         scroll.getBoundingClientRect().top -
@@ -116,7 +126,7 @@ export function DetailsSlides({
       scroll.removeEventListener('scroll', measure);
       observer?.disconnect();
     };
-  }, [count, scale]);
+  }, [count, scale, fitColumns, onFitPercent]);
   const start = range.stride === 0 ? 0 : range.start;
   const end = range.stride === 0 ? Math.min(count, INITIAL_COUNT) : range.end;
   useLayoutEffect(() => {
@@ -188,8 +198,8 @@ export function DetailsSlides({
         workspace="prep"
         preventSelectionScroll
         label="슬라이드"
-        columns={range.columns}
-        tileWidth={range.tileWidth}
+        columns={fitColumns ?? range.columns}
+        tileWidth={fitColumns == null ? range.tileWidth : undefined}
         className={styles.grid}
         positionOffset={start}
         setSize={count}

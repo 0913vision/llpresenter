@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {sizeClassFor} from '@renderer/ui/panels/sizeClass';
+import {sizeClassFor} from './sizeClass';
 import {type SizeClass} from '@core/schema/app/appConfig';
 
 /** Re-renders only when the window crosses a size class boundary. */

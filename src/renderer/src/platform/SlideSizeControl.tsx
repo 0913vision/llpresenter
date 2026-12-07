@@ -1,26 +1,29 @@
 import type {JSX} from 'react';
+import type {SizeClass} from '@core/schema/app/appConfig';
 import {ThumbnailSizeControl} from '@renderer/ui/choices/ThumbnailSizeControl';
-import type {ListWorkspace} from '@renderer/ui/lists/workspace';
-import {
-  saveThumbnailScale,
-  showThumbnailScale,
-  useThumbnailScale,
-} from './thumbnailScale';
+import {showGridScale} from './thumbnailScale';
 
 /** Changes and saves the shared slide-grid scale. */
 export function SlideSizeControl({
-  workspace = 'show',
+  sizeClass,
 }: {
-  readonly workspace?: ListWorkspace | undefined;
+  readonly sizeClass: SizeClass;
 }): JSX.Element {
-  const scale = useThumbnailScale();
+  const scale = showGridScale.use(sizeClass);
+  const columns = showGridScale.useFit(sizeClass);
+  const percent = showGridScale.useFitPercent(sizeClass);
   return (
     <ThumbnailSizeControl
-      workspace={workspace}
+      workspace="show"
       compact
       value={scale}
-      onChange={showThumbnailScale}
-      onCommit={saveThumbnailScale}
+      fit={{
+        columns,
+        percent,
+        onSelect: value => showGridScale.saveFit(sizeClass, value),
+      }}
+      onChange={value => showGridScale.show(sizeClass, value)}
+      onCommit={value => showGridScale.save(sizeClass, value)}
     />
   );
 }

@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -26,7 +27,10 @@ import {visibleGridInsertionPosition} from '../gridInsertionPosition';
 import type {SlideDeck} from '../slideDeck';
 import {shownColumns, useSlideColumns} from './slideColumns';
 import {SlideRow} from './SlideRow';
-import {useSlideSurfaceView} from './SlideSurfaceView';
+import {useSlideSurfaceMode} from './SlideSurfaceView';
+import type {SizeClass} from '@core/schema/app/appConfig';
+import {editorScale} from '@renderer/platform/thumbnailScale';
+import {fittedThumbnailPercent} from '@renderer/ui/choices/thumbnailSize';
 import {useRevealInsertedSlide} from './useRevealInsertedSlide';
 import {useSlideTextShortcuts} from '../texts/useSlideTextShortcuts';
 import {GRID_GAP, useSlideRowWindow} from './useSlideRowWindow';
@@ -83,6 +87,7 @@ export function SlideRows({
   decoration,
   onOpen,
   hidden,
+  sizeClass,
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
@@ -90,21 +95,25 @@ export function SlideRows({
   readonly decoration?: ((revision: string) => ReactNode) | undefined;
   readonly onOpen?: ((id: SlideId) => void) | undefined;
   readonly hidden: boolean;
+  readonly sizeClass: SizeClass;
 }): JSX.Element {
-  const view = useSlideSurfaceView();
-  const grid = view.mode === 'grid';
+  const mode = useSlideSurfaceMode();
+  const scale = editorScale.use(sizeClass);
+  const fitColumns = editorScale.useFit(sizeClass);
+  const grid = mode === 'grid';
   const selection = useDeckSelection(deck);
   const reveal = useReveal();
   const catalog = useLabelCatalog();
   const rowThemes = useRowThemes(tiles);
   const viewport = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState<{
     readonly anchor: HTMLElement;
     readonly id: SlideId;
   } | null>(null);
   const ids = useMemo(() => tiles.map(tile => tile.slide.id), [tiles]);
   const {current, saveHeight} = useMeasuredRows(
-    `${deck.id}:${view.mode}:${view.scale}`,
+    `${deck.id}:${mode}:${scale}`,
     ids,
     viewport,
   );
@@ -117,11 +126,11 @@ export function SlideRows({
       return grid
         ? (cellWidth * 9) / 16 + GRID_CELL_CHROME
         : Math.max(
-            LIST_ROW_CHROME + (LIST_PICTURE_HEIGHT * view.scale) / 100,
+            LIST_ROW_CHROME + (LIST_PICTURE_HEIGHT * scale) / 100,
             40 + TEXT_ROW_HEIGHT * textRows(tile),
           );
     },
-    [tiles, current, grid, view.scale],
+    [tiles, current, grid, scale],
   );
   const focusedIndex = useMemo(() => {
     const {focus} = selection;
@@ -129,15 +138,22 @@ export function SlideRows({
       ? tiles.findIndex(tile => tile.slide.id === focus.id)
       : -1;
   }, [selection, tiles]);
-  const {total, offsets, columns, cellWidth, indices, setScrollTop} =
+  const {total, offsets, columns, cellWidth, fitted, indices, setScrollTop} =
     useSlideRowWindow({
       viewport,
+      content,
       count: tiles.length,
       heightOf,
       focused: focusedIndex,
-      mode: view.mode,
-      scale: view.scale,
+      mode,
+      scale,
+      fitColumns,
     });
+  useLayoutEffect(() => {
+    if (fitted !== undefined && !hidden) {
+      editorScale.measure(sizeClass, fittedThumbnailPercent(fitted));
+    }
+  }, [fitted, hidden, sizeClass]);
   useRevealInsertedSlide({
     viewport,
     ids,
@@ -208,13 +224,13 @@ export function SlideRows({
       role="group"
       aria-label="슬라이드"
       className={styles.blocks}
-      style={scaleStyle(view.scale)}
+      style={scaleStyle(scale)}
       data-slide-deck={deck.id}
-      data-view={view.mode}
+      data-view={mode}
       data-slide-columns={columns}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
     >
-      <div className={styles.blockWindow} style={{height: total}}>
+      <div ref={content} className={styles.blockWindow} style={{height: total}}>
         {indices.map(index => {
           const tile = tiles[index];
           if (tile === undefined) return null;

@@ -34,3 +34,11 @@ export function thumbnailWidth(scalePercent: number): number {
     DEFAULT_THUMBNAIL_SCALE_PERCENT
   );
 }
+
+/** The displayed fit percentage, including sizes beyond the fixed range. */
+export function fittedThumbnailPercent(
+  width: number,
+  baseWidth = DEFAULT_THUMBNAIL_WIDTH,
+): number {
+  return Math.round((width / baseWidth) * DEFAULT_THUMBNAIL_SCALE_PERCENT);
+}

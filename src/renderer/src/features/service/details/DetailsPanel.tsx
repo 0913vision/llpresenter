@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState, type JSX} from 'react';
+import {useCallback, useEffect, useMemo, useState, type JSX} from 'react';
 import {singleLineName} from '@core/common/singleLineName';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {ServiceItemId, SongId} from '@core/schema/common/ids';
@@ -86,6 +86,12 @@ export function DetailsPanel({
   readonly report: Report;
 }): JSX.Element {
   const scale = detailsScale.use(sizeClass);
+  const fitColumns = detailsScale.useFit(sizeClass);
+  const fitPercent = detailsScale.useFitPercent(sizeClass);
+  const onFitPercent = useCallback(
+    (percent: number) => detailsScale.measure(sizeClass, percent),
+    [sizeClass],
+  );
   const colors = useLabelColors();
   const screen = usePreviewScreen();
   const order = useOpenService(view => view.service?.order);
@@ -157,6 +163,12 @@ export function DetailsPanel({
             <ThumbnailSizeControl
               compact
               value={scale}
+              fit={{
+                columns: fitColumns,
+                percent: fitPercent,
+                onSelect: value =>
+                  detailsScale.saveFit(sizeClass, value, api.ui),
+              }}
               onChange={value => detailsScale.show(sizeClass, value)}
               onCommit={value => detailsScale.save(sizeClass, value, api.ui)}
             />
@@ -182,6 +194,8 @@ export function DetailsPanel({
         ids={tiles.map(entry => entry.slide.id)}
         scope={key}
         scale={scale}
+        fitColumns={fitColumns}
+        onFitPercent={onFitPercent}
         selected={selected}
         onSelect={index => setSelection({key, index})}
         onEdit={edit}

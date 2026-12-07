@@ -316,3 +316,22 @@ it('validates and retains the independent details slide scale', () => {
     ).toBe(false);
   }
 });
+
+it.each([
+  'thumbnailFitColumns',
+  'detailsSlideFitColumns',
+  'editorSlideFitColumns',
+])('accepts a fit selection or fixed size for %s', field => {
+  for (const value of [3, 4, 5, 6, null]) {
+    const change = {sizeClass: 'wide', [field]: value};
+    expect(parseLayoutChange(change)).toEqual({ok: true, value: change});
+    const state = {layout: {wide: {[field]: value}}};
+    expect(parseUiState(state)).toEqual({ok: true, value: state});
+  }
+  for (const value of [2, 7, 3.5, '4', false]) {
+    expect(parseLayoutChange({sizeClass: 'wide', [field]: value}).ok).toBe(
+      false,
+    );
+    expect(parseUiState({layout: {wide: {[field]: value}}}).ok).toBe(false);
+  }
+});

@@ -1,6 +1,6 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {useSizeClass} from '@renderer/app/shell/useSizeClass';
+import {useSizeClass} from '@renderer/ui/panels/useSizeClass';
 
 afterEach(() => {
   vi.unstubAllGlobals();

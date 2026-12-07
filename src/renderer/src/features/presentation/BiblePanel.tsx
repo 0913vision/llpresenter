@@ -49,7 +49,7 @@ export function BiblePanel({
         <SlidePanelBody sizeClass={sizeClass} />
       </PanelBody>
       <div className={styles.footer}>
-        <GridFooter zoom={<SlideSizeControl />}>
+        <GridFooter zoom={<SlideSizeControl sizeClass={sizeClass} />}>
           <BibleAdjacentButtons key={source.id} source={source} />
         </GridFooter>
       </div>

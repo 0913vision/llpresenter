@@ -45,7 +45,7 @@ export function ShowTiles({
   /** How many slides of the service come before the item. */
   readonly numberOffset: number;
   readonly columns: number;
-  readonly tileWidth: number;
+  readonly tileWidth: number | undefined;
   /** The index of the live tile in the item. */
   readonly live: number | null;
   readonly progress: TransitionProgress | undefined;

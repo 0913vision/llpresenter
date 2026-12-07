@@ -1,4 +1,5 @@
 export {adjacentSlide} from './adjacentSlide';
+export {fitThumbnailWidth} from './fitThumbnailWidth';
 export {
   BOLD_BOX_WEIGHT,
   boxOverrideOf,

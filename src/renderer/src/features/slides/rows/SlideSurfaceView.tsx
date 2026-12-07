@@ -1,79 +1,74 @@
 import {create} from 'zustand';
 import type {JSX} from 'react';
 import type {UiState} from '@core/schema/app/uiState';
+import type {SizeClass} from '@core/schema/app/appConfig';
 import type {UiApi} from '@contracts/ipc/ui';
+import {editorScale} from '@renderer/platform/thumbnailScale';
 import type {SlideSurfaceMode} from './useSlideRowWindow';
 import {ViewModeSwitch} from '@renderer/ui/choices/ViewModeSwitch';
 import {ThumbnailSizeControl} from '@renderer/ui/choices/ThumbnailSizeControl';
-import {
-  clampThumbnailScale,
-  commitThumbnailScale,
-} from '@renderer/ui/choices/thumbnailSize';
 import styles from './SlideSurfaceView.module.css';
 
-interface View {
-  readonly mode: SlideSurfaceMode;
-  readonly scale: number;
-}
-const useView = create<View>(() => ({
+const useView = create<{readonly mode: SlideSurfaceMode}>(() => ({
   mode: 'list',
-  scale: 100,
 }));
+
 /** Takes the view that was saved on this computer. */
 export function seedSlideSurfaceView(uiState: UiState): void {
-  const saved = uiState.layout?.normal;
-  useView.setState({
-    mode: saved?.editorSlideView ?? 'list',
-    scale: clampThumbnailScale(saved?.editorSlideScalePercent ?? 100),
-  });
+  useView.setState({mode: uiState.layout?.normal?.editorSlideView ?? 'list'});
+  editorScale.seed(uiState);
 }
+
 /** The current window's slide surface preference. */
-export function useSlideSurfaceView(): View {
-  return useView();
+export function useSlideSurfaceMode(): SlideSurfaceMode {
+  return useView(view => view.mode);
 }
-function update(next: Partial<View>): void {
-  useView.setState(next);
-}
+
 function saveMode(
   mode: SlideSurfaceMode,
   ui: Pick<UiApi, 'setLayout'> | undefined,
 ): void {
-  update({mode});
+  if (useView.getState().mode === mode) return;
+  useView.setState({mode});
   ui?.setLayout({sizeClass: 'normal', editorSlideView: mode});
 }
-function saveScale(
-  scale: number,
-  ui: Pick<UiApi, 'setLayout'> | undefined,
-): void {
-  const whole = commitThumbnailScale(scale);
-  update({scale: whole});
-  ui?.setLayout({sizeClass: 'normal', editorSlideScalePercent: whole});
-}
-/**
- * The toolbar that switches the slides between list and grid and sets the size
- * of the thumbnails; `ui` saves the choice in the window layout.
- */
+
+/** Switches between list and grid and sets the thumbnail size. */
 export function SlideSurfaceView({
   ui,
+  sizeClass,
   lockMode,
 }: {
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
+  readonly sizeClass: SizeClass;
   readonly lockMode: boolean;
 }): JSX.Element {
-  const current = useSlideSurfaceView();
+  const mode = useSlideSurfaceMode();
+  const scale = editorScale.use(sizeClass);
+  const columns = editorScale.useFit(sizeClass);
+  const percent = editorScale.useFitPercent(sizeClass);
   return (
     <div role="toolbar" aria-label="슬라이드 보기" className={styles.toolbar}>
       <ViewModeSwitch
         label="슬라이드 보기 방식"
-        value={current.mode}
+        value={mode}
         disabled={lockMode}
-        onChange={mode => saveMode(mode, ui)}
+        onChange={next => saveMode(next, ui)}
       />
       <ThumbnailSizeControl
         compact
-        value={current.scale}
-        onChange={scale => update({scale: clampThumbnailScale(scale)})}
-        onCommit={scale => saveScale(scale, ui)}
+        value={scale}
+        fit={{
+          columns: mode === 'grid' ? columns : null,
+          percent: mode === 'grid' ? percent : undefined,
+          disabled: lockMode && mode === 'list',
+          onSelect: next => {
+            editorScale.saveFit(sizeClass, next, ui);
+            saveMode('grid', ui);
+          },
+        }}
+        onChange={value => editorScale.show(sizeClass, value)}
+        onCommit={value => editorScale.save(sizeClass, value, ui)}
       />
     </div>
   );

@@ -59,6 +59,7 @@ export function useSlideWindow(
   {
     count,
     columns,
+    fitColumns,
     tileWidth,
     width,
     gap,
@@ -68,6 +69,7 @@ export function useSlideWindow(
   }: {
     readonly count: number;
     readonly columns: number;
+    readonly fitColumns?: number | null | undefined;
     readonly tileWidth: number;
     readonly width: number;
     readonly gap: number;
@@ -206,9 +208,10 @@ export function useSlideWindow(
     remeasure.current();
   }, [keeper, itemId, count, startAtTop]);
   const tracks =
-    width > 0
+    fitColumns ??
+    (width > 0
       ? Math.max(1, Math.floor((width + gap) / (tileWidth + gap)))
-      : columns;
+      : columns);
   const stride = (tileWidth * 9) / 16 + measure.band + measure.rowGap;
   const rows = Math.ceil(count / tracks);
   const {start, end} = gridRange(

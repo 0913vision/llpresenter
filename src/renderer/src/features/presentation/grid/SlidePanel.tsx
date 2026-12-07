@@ -1,4 +1,4 @@
-import {useSyncExternalStore, type JSX} from 'react';
+import {useCallback, useSyncExternalStore, type JSX} from 'react';
 import {useShallow} from 'zustand/react/shallow';
 import {defaultThumbnailColumns} from '@renderer/ui/panels/sizeClass';
 import {
@@ -7,7 +7,7 @@ import {
   tilesForView,
   useLiveTileIndex,
 } from '@renderer/session/show/showLibrary';
-import {useThumbnailScale} from '@renderer/platform/thumbnailScale';
+import {showGridScale} from '@renderer/platform/thumbnailScale';
 import {SlideSizeControl} from '@renderer/platform/SlideSizeControl';
 import {Button} from '@renderer/ui/buttons/Button';
 import {Icon} from '@renderer/ui/Icon';
@@ -38,7 +38,12 @@ export function SlidePanelBody({
     ((itemId: string, position?: number) => void) | undefined;
 }): JSX.Element {
   const settings = useSettingsDocument('preferences', '환경설정', undefined);
-  const scalePercent = useThumbnailScale();
+  const scalePercent = showGridScale.use(sizeClass);
+  const fitColumns = showGridScale.useFit(sizeClass);
+  const onFitPercent = useCallback(
+    (percent: number) => showGridScale.measure(sizeClass, percent),
+    [sizeClass],
+  );
   const shownItemId = useShownItemId();
   const isServiceItem = useShow(
     view =>
@@ -52,6 +57,8 @@ export function SlidePanelBody({
     <Grid
       columns={defaultThumbnailColumns[sizeClass]}
       scalePercent={scalePercent}
+      fitColumns={fitColumns}
+      onFitPercent={onFitPercent}
       onOpenPrep={onOpenPrep}
       doubleClickPrep={settings?.value.show?.doubleClickPrep === true}
     />
@@ -116,7 +123,11 @@ export function SlidePanelMeta(): JSX.Element | null {
 }
 
 /** The footer under the slide grid, with the 현 위치로 button. */
-export function SlidePanelFooter(): JSX.Element {
+export function SlidePanelFooter({
+  sizeClass,
+}: {
+  readonly sizeClass: SizeClass;
+}): JSX.Element {
   const live = useSyncExternalStore(liveReturn.subscribe, liveReturn.getButton);
   return (
     <GridFooter
@@ -131,7 +142,7 @@ export function SlidePanelFooter(): JSX.Element {
           </Button>
         )
       }
-      zoom={<SlideSizeControl />}
+      zoom={<SlideSizeControl sizeClass={sizeClass} />}
     />
   );
 }

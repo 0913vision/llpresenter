@@ -17,7 +17,8 @@ import {
   commitShownItem,
   useShownItemId,
 } from '@renderer/session/show/shownItem';
-import {thumbnailWidth} from '@renderer/ui/choices/thumbnailSize';
+import type {ThumbnailFitColumns} from '@core/schema/app/thumbnailFit';
+import {useShowTileWidth} from './useShowTileWidth';
 import {useGridMeasure} from '@renderer/ui/lists/measure/useGridMeasure';
 import styles from './SlideGrid.module.css';
 import {useSlideWindow} from './useSlideWindow';
@@ -37,6 +38,8 @@ export interface SlideGridProps {
   readonly columns: number;
   /** The 슬라이드 size in percent, 50 to 200. */
   readonly scalePercent: number;
+  readonly fitColumns?: ThumbnailFitColumns | null | undefined;
+  readonly onFitPercent?: ((percent: number) => void) | undefined;
   readonly onOpenPrep?:
     ((itemId: string, position?: number) => void) | undefined;
   /** A double click on a 슬라이드 opens it in 준비 (환경설정). */
@@ -47,6 +50,8 @@ export interface SlideGridProps {
 export function SlideGrid({
   columns,
   scalePercent,
+  fitColumns,
+  onFitPercent,
   onOpenPrep,
   doubleClickPrep = false,
 }: SlideGridProps): JSX.Element {
@@ -94,10 +99,14 @@ export function SlideGrid({
     };
   }, []);
   const {width, gap} = useGridMeasure(keeperRef, GRID_SELECTOR);
-  const tileWidth = thumbnailWidth(scalePercent);
+  const tileWidth = useShowTileWidth(
+    {width, gap},
+    {scalePercent, fitColumns, onFitPercent},
+  );
   const window = useSlideWindow(keeperRef, {
     count: tiles?.length ?? 0,
     columns,
+    fitColumns,
     tileWidth,
     width,
     gap,
@@ -149,8 +158,8 @@ export function SlideGrid({
           start={window.start}
           end={window.end}
           numberOffset={offset ?? 0}
-          columns={columns}
-          tileWidth={tileWidth}
+          columns={fitColumns ?? columns}
+          tileWidth={fitColumns == null ? tileWidth : undefined}
           live={liveIndex}
           progress={transitionProgress}
           onMenu={setMenu}

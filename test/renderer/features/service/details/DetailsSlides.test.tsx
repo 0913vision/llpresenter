@@ -36,14 +36,16 @@ it.each([
   [175, 1],
   [200, 1],
 ])('uses %i%% zoom for %i columns at the panel width', (scale, columns) => {
-  expect(detailsGridGeometry(456, 12, scale).columns).toBe(columns);
+  expect(detailsGridGeometry({width: 456, gap: 12, scale}).columns).toBe(
+    columns,
+  );
 });
 
 it.each([50, 100, 200])(
   'keeps tile width at %i%% when the panel grows',
   scale => {
-    const narrow = detailsGridGeometry(360, 12, scale);
-    const wide = detailsGridGeometry(1000, 12, scale);
+    const narrow = detailsGridGeometry({width: 360, gap: 12, scale});
+    const wide = detailsGridGeometry({width: 1000, gap: 12, scale});
     expect(wide.tileWidth).toBe(narrow.tileWidth);
     expect(wide.columns).toBeGreaterThan(narrow.columns);
   },
@@ -96,3 +98,26 @@ it.each([
     }
   },
 );
+
+it('uses the fitted tracks for vertical keyboard navigation', async () => {
+  const select = vi.fn();
+  render(
+    <DetailsSlides
+      count={12}
+      fitColumns={6}
+      selected={0}
+      onSelect={select}
+      onEdit={vi.fn()}
+      labelAt={() => undefined}
+      colorAt={() => 'none'}
+      picture={index => <span>{index}</span>}
+    />,
+  );
+  const grid = screen.getByRole('listbox', {name: '슬라이드'});
+  expect(grid.style.getPropertyValue('--thumb-columns')).toBe('6');
+  const tile = within(grid).getAllByRole('option')[0];
+  if (tile === undefined) throw new Error('Missing slide');
+  await userEvent.click(tile);
+  await userEvent.keyboard('{ArrowDown}');
+  expect(select).toHaveBeenLastCalledWith(6);
+});

@@ -44,7 +44,7 @@ import {
 import {watchInputModality} from '@renderer/ui/keys/inputModality';
 import {NotificationStack} from '@renderer/ui/popups/Notification';
 import {Toolbar} from '@renderer/app/shell/toolbar/Toolbar';
-import {useSizeClass} from '@renderer/app/shell/useSizeClass';
+import {useSizeClass} from '@renderer/ui/panels/useSizeClass';
 import {useMediaStripVisibility} from '@renderer/app/shell/useMediaStripVisibility';
 import {useSidebarCollapse} from '@renderer/app/shell/workspace/useSidebarCollapse';
 import {useUiZoomKeys} from '@renderer/app/shell/uiZoomKeys';
