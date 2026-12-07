@@ -3,6 +3,7 @@ import {YoutubeClient} from '@main/youtube/client';
 import {YoutubeController} from '@main/youtube/controller';
 import {OAuth} from '@main/youtube/oauth';
 import {YoutubeError} from '@main/youtube/failure';
+import type {StudioBrowser} from '@main/youtube/studioBrowser';
 
 const ACCESS_TOKEN = 'test-access-token';
 const REFRESH_TOKEN = 'test-refresh-token';
@@ -18,7 +19,9 @@ function failure(): Error {
   });
 }
 
-function setup() {
+function setup(
+  studio?: Pick<StudioBrowser, 'checkAccount' | 'signIn' | 'disableChat'>,
+) {
   const oauth = new OAuth({
     store: {read: vi.fn(), write: vi.fn(), clear: vi.fn()},
     openBrowser: vi.fn(),
@@ -46,6 +49,7 @@ function setup() {
   const preferences = {read: vi.fn(), write: vi.fn()};
   const log = {warn: vi.fn(), error: vi.fn()};
   const changed = vi.fn();
+  const openBrowser = vi.fn<(url: string) => Promise<void>>();
   const writeClipboard = vi
     .fn<(text: string) => Promise<void>>()
     .mockResolvedValue(undefined);
@@ -55,6 +59,8 @@ function setup() {
     preferences,
     log,
     writeClipboard,
+    openBrowser,
+    ...(studio ? {studio} : {}),
   });
   return {
     controller,
@@ -65,6 +71,7 @@ function setup() {
     log,
     changed,
     writeClipboard,
+    openBrowser,
     fetch,
     callLog,
   };
@@ -90,6 +97,95 @@ const TRACKED = {
   serviceId: 'service',
   bound: true,
 };
+
+it('reports Studio sign-in separately from a successful broadcast edit', async () => {
+  const studio = {
+    checkAccount: vi
+      .fn<StudioBrowser['checkAccount']>()
+      .mockResolvedValue('signed-in'),
+    signIn: vi.fn<StudioBrowser['signIn']>(),
+    disableChat: vi
+      .fn<StudioBrowser['disableChat']>()
+      .mockResolvedValue({status: 'signed-out'}),
+  };
+  const {controller, client, persistence} = setup(studio);
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const update = vi
+    .spyOn(client, 'update')
+    .mockResolvedValue({id: TRACKED.broadcastId});
+  await controller.initialize();
+  try {
+    const reply = await controller.command({
+      kind: 'updateBroadcast',
+      broadcastId: TRACKED.broadcastId,
+      title: 'New title',
+      description: '',
+      privacy: 'private',
+    });
+    expect(reply).toMatchObject({
+      ok: true,
+      state: {
+        title: 'New title',
+        signedIn: true,
+        studioAccount: 'signed-out',
+        studioChat: {status: 'signed-out'},
+      },
+    });
+    expect(studio.disableChat).toHaveBeenCalledExactlyOnceWith(
+      TRACKED.broadcastId,
+    );
+    expect(update.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
+      studio.disableChat.mock.invocationCallOrder[0] ?? 0,
+    );
+  } finally {
+    controller.dispose();
+  }
+});
+
+it('opens the current broadcast in the browser only on request', async () => {
+  const {controller, persistence, openBrowser} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  await controller.initialize();
+  try {
+    expect(openBrowser).not.toHaveBeenCalled();
+    const reply = await controller.command({
+      kind: 'openStudio',
+      broadcastId: TRACKED.broadcastId,
+    });
+    expect(reply.ok).toBe(true);
+    expect(openBrowser).toHaveBeenCalledExactlyOnceWith(
+      'https://studio.youtube.com/video/broadcast/livestreaming?hl=ko',
+    );
+  } finally {
+    controller.dispose();
+  }
+});
+
+it('rejects a stale Studio request and reports a browser launch failure', async () => {
+  const {controller, persistence, openBrowser} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  await controller.initialize();
+  try {
+    const stale = await controller.command({
+      kind: 'openStudio',
+      broadcastId: 'old-broadcast',
+    });
+    expect(stale.ok).toBe(false);
+    expect(openBrowser).not.toHaveBeenCalled();
+    openBrowser.mockRejectedValueOnce(new Error('No browser handler'));
+    const failed = await controller.command({
+      kind: 'openStudio',
+      broadcastId: TRACKED.broadcastId,
+    });
+    expect(failed).toMatchObject({
+      ok: false,
+      reason: '기본 브라우저에서 YouTube Studio를 열지 못했습니다.',
+      state: {broadcastId: TRACKED.broadcastId},
+    });
+  } finally {
+    controller.dispose();
+  }
+});
 
 it('saves only the successful current-broadcast options as new defaults', async () => {
   const {controller, client, persistence, preferences} = setup();

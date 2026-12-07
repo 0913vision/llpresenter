@@ -473,6 +473,7 @@ describe('YouTube account and broadcast', () => {
     const controller = new YoutubeController(oauth, client, {
       log,
       writeClipboard: vi.fn(),
+      openBrowser: vi.fn(),
       changed: () => undefined,
       persistence,
     });
@@ -543,6 +544,7 @@ describe('YouTube account and broadcast', () => {
     const restarted = new YoutubeController(oauth, client, {
       log,
       writeClipboard: vi.fn(),
+      openBrowser: vi.fn(),
       changed: () => undefined,
       persistence,
       preferences: {

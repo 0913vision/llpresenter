@@ -56,6 +56,7 @@ describe('never during a service', () => {
       'src/main/bible/llm/http.ts',
       'src/main/youtube/client.ts',
       'src/main/youtube/oauth.ts',
+      'src/main/youtube/studioCdp.ts',
     ]);
     expect(
       mentions(
@@ -67,6 +68,7 @@ describe('never during a service', () => {
       'src/main/youtube/controller.ts',
       'src/main/youtube/oauth.ts',
       'src/main/youtube/register.ts',
+      'src/main/youtube/studioPage.ts',
     ]);
     const adapter = readFileSync(
       join(SOURCE, 'main/bible/liveChapter.ts'),
@@ -83,6 +85,22 @@ describe('never during a service', () => {
       'https://accounts.google.com/o/oauth2/v2/auth',
       'https://oauth2.googleapis.com/token',
       'https://www.googleapis.com/youtube/v3/',
+    ]);
+    const studioCdp = readFileSync(
+      join(SOURCE, 'main/youtube/studioCdp.ts'),
+      'utf8',
+    );
+    expect(studioCdp.match(/(?:https?|wss?):\/\/[^\s`'"]+/g)).toEqual([
+      'http://127.0.0.1:${port}/json/version',
+      'ws://127.0.0.1:${port}/devtools/browser/',
+    ]);
+    const studioPage = readFileSync(
+      join(SOURCE, 'main/youtube/studioPage.ts'),
+      'utf8',
+    );
+    expect(studioPage.match(/https?:\/\/[^/?\s`'"]+/g)).toEqual([
+      'https://studio.youtube.com',
+      'https://accounts.google.com',
     ]);
   });
 

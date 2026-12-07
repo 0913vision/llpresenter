@@ -1,0 +1,177 @@
+import {
+  parseStudioEvaluation,
+  parseStudioNavigation,
+  parseStudioNewTarget,
+  parseStudioResponse,
+  parseStudioSession,
+  parseStudioTarget,
+  type StudioCdpResponse,
+} from '@core/schema/youtube/studioProtocol';
+
+/** Waits for the socket event belonging to one DevTools operation. */
+function socketReply<T>(
+  socket: WebSocket,
+  signal: AbortSignal,
+  listen: (finish: (value: T) => void, listeners: AbortSignal) => void,
+): Promise<T> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const listeners = new AbortController();
+    const fail = () => {
+      listeners.abort();
+      reject(new Error('Studio DevTools connection ended'));
+    };
+    socket.addEventListener('error', fail, {signal: listeners.signal});
+    socket.addEventListener('close', fail, {signal: listeners.signal});
+    signal.addEventListener('abort', fail, {signal: listeners.signal});
+    listen(value => {
+      listeners.abort();
+      resolve(value);
+    }, listeners.signal);
+  });
+}
+
+export class StudioCdp implements Disposable {
+  private nextId = 0;
+  private sessionId: string | undefined;
+
+  private constructor(private readonly socket: WebSocket) {}
+
+  static async connect(port: number, signal: AbortSignal): Promise<StudioCdp> {
+    const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
+      signal,
+      redirect: 'error',
+    });
+    if (!response.ok) {
+      throw new Error('Could not open a Studio DevTools target');
+    }
+    const {webSocketDebuggerUrl: endpoint} = parseStudioTarget(
+      await response.json(),
+    );
+    const prefix = `ws://127.0.0.1:${port}/devtools/browser/`;
+    if (
+      !endpoint.startsWith(prefix) ||
+      !/^[a-f0-9-]+$/iu.test(endpoint.slice(prefix.length))
+    ) {
+      throw new Error('Unexpected Studio DevTools target');
+    }
+    const socket = new WebSocket(endpoint);
+    try {
+      await socketReply<undefined>(socket, signal, (finish, listeners) =>
+        socket.addEventListener('open', () => finish(undefined), {
+          signal: listeners,
+        }),
+      );
+      const cdp = new StudioCdp(socket);
+      const {targetId} = parseStudioNewTarget(
+        await cdp.send(
+          {method: 'Target.createTarget', params: {url: 'about:blank'}},
+          signal,
+        ),
+      );
+      const {sessionId} = parseStudioSession(
+        await cdp.send(
+          {method: 'Target.attachToTarget', params: {targetId, flatten: true}},
+          signal,
+        ),
+      );
+      cdp.sessionId = sessionId;
+      return cdp;
+    } catch (error) {
+      socket.close();
+      throw error;
+    }
+  }
+
+  private send(
+    {
+      method,
+      params,
+      sessionId,
+    }: {
+      readonly method: string;
+      readonly params: object;
+      readonly sessionId?: string | undefined;
+    },
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    const id = ++this.nextId;
+    if (this.socket.readyState !== WebSocket.OPEN) {
+      throw new Error('Studio DevTools socket is closed');
+    }
+    return socketReply<StudioCdpResponse>(
+      this.socket,
+      signal,
+      (finish, listeners) => {
+        this.socket.addEventListener(
+          'message',
+          event => {
+            if (typeof event.data !== 'string') return;
+            const parsed = parseStudioResponse(event.data);
+            if (parsed?.id === id) finish(parsed);
+          },
+          {signal: listeners},
+        );
+        this.socket.send(JSON.stringify({id, method, params, sessionId}));
+      },
+    ).then(response => {
+      if (response.error) {
+        if (
+          method === 'Runtime.evaluate' &&
+          response.error.code === -32000 &&
+          /context|navigat/iu.test(response.error.message)
+        ) {
+          return undefined;
+        }
+        throw new Error('Studio DevTools command failed');
+      }
+      return response.result;
+    });
+  }
+
+  async navigate(url: string, signal: AbortSignal): Promise<void> {
+    const result = parseStudioNavigation(
+      await this.send(
+        {method: 'Page.navigate', params: {url}, sessionId: this.sessionId},
+        signal,
+      ),
+    );
+    if (result.errorText) throw new Error('Could not load Studio');
+  }
+
+  async reload(signal: AbortSignal): Promise<void> {
+    await this.send(
+      {
+        method: 'Page.reload',
+        params: {ignoreCache: true},
+        sessionId: this.sessionId,
+      },
+      signal,
+    );
+  }
+
+  async evaluate(expression: string, signal: AbortSignal): Promise<unknown> {
+    const response = await this.send(
+      {
+        method: 'Runtime.evaluate',
+        params: {expression, returnByValue: true},
+        sessionId: this.sessionId,
+      },
+      signal,
+    );
+    if (response === undefined) return undefined;
+    const result = parseStudioEvaluation(response);
+    if (result.exceptionDetails !== undefined) {
+      throw new Error('Studio page is unavailable');
+    }
+    return result.result.value;
+  }
+
+  async closeBrowser(signal: AbortSignal): Promise<void> {
+    await this.send({method: 'Browser.close', params: {}}, signal);
+  }
+
+  [Symbol.dispose](): void {
+    this.socket.close();
+  }
+}

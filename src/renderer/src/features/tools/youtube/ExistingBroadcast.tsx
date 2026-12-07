@@ -1,6 +1,9 @@
 import {useState, type JSX} from 'react';
 import type {Service} from '@core/schema/services/service';
-import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
+import type {
+  StudioChatStep,
+  YoutubeState,
+} from '@core/schema/youtube/youtubeIpc';
 import {
   broadcastLabels,
   streamHealthLabels,
@@ -14,6 +17,32 @@ import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {BroadcastMetadataForm} from './BroadcastMetadataForm';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
+
+const CHAT_STEPS: Readonly<Record<StudioChatStep, string>> = {
+  browser: '브라우저 시작',
+  load: '방송 열기',
+  edit: '방송 수정 열기',
+  customize: '맞춤설정 열기',
+  chat: '실시간 채팅 설정',
+  save: '저장',
+  reload: '새로 고침',
+  verify: '저장 결과 확인',
+};
+
+function chatStatus(chat: YoutubeState['studioChat']): string {
+  switch (chat?.status) {
+    case undefined:
+      return '꺼짐 여부 미확인';
+    case 'pending':
+      return '채팅을 끄는 중입니다.';
+    case 'off':
+      return '꺼짐 확인';
+    case 'signed-out':
+      return '스튜디오 로그인이 필요합니다.';
+    case 'failed':
+      return `채팅을 끄지 못했습니다. (${CHAT_STEPS[chat.step]})`;
+  }
+}
 
 export function ExistingBroadcast({
   service,
@@ -103,6 +132,61 @@ export function ExistingBroadcast({
           </span>
         }
       />
+      {!ended ? (
+        <PropertyValue
+          label="실시간 채팅"
+          value={chatStatus(state.studioChat)}
+          action={
+            <span className={styles.actions}>
+              {state.studioChat?.status === 'signed-out' &&
+              state.studioAccount !== 'signed-in' ? (
+                <BroadcastButton
+                  label="스튜디오 로그인"
+                  pending={pending === 'signInStudio'}
+                  disabled={busy || state.studioAccount === 'signing-in'}
+                  onClick={() =>
+                    perform(
+                      'signInStudio',
+                      () => request({kind: 'signInStudio'}),
+                      {},
+                    )
+                  }
+                />
+              ) : state.studioChat?.status !== 'off' ? (
+                <BroadcastButton
+                  label="채팅 끄기"
+                  pending={pending === 'disableStudioChat'}
+                  disabled={
+                    busy ||
+                    state.studioChat?.status === 'pending' ||
+                    state.studioAccount === 'signing-in'
+                  }
+                  onClick={() =>
+                    perform(
+                      'disableStudioChat',
+                      () => request({kind: 'disableStudioChat', broadcastId}),
+                      {},
+                    )
+                  }
+                />
+              ) : null}
+              <BroadcastButton
+                label="YouTube Studio 열기"
+                title="수정 → 맞춤설정 → 실시간 채팅"
+                pending={pending === 'openStudio'}
+                disabled={busy || state.studioChat?.status === 'pending'}
+                onClick={() =>
+                  perform(
+                    'openStudio',
+                    () => request({kind: 'openStudio', broadcastId}),
+                    {failure: 'YouTube Studio를 열지 못했습니다.'},
+                  )
+                }
+              />
+            </span>
+          }
+        />
+      ) : null}
       <PropertyValue
         label="상태"
         value={

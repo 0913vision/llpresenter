@@ -10,6 +10,7 @@ import type {
   YoutubeState,
   YoutubePreferences,
   SavedYoutubeBroadcast,
+  StudioAccount,
 } from '@core/schema/youtube/youtubeIpc';
 import {
   broadcastDeleteReason,
@@ -23,6 +24,8 @@ import {describeYoutubeFailure, YoutubeError} from './failure';
 import type {YoutubePersistence} from './persistence';
 import type {youtubePreferencesFile} from './preferences';
 import {applyBroadcastOptions} from './broadcastOptions';
+import type {StudioBrowser} from './studioBrowser';
+import {studioBroadcastUrl} from './studioPage';
 
 type OperatorCommand = Exclude<YoutubeCommand, {kind: 'listCategories'}>;
 type Action<Kind extends OperatorCommand['kind']> = Extract<
@@ -99,6 +102,8 @@ export class YoutubeController {
       persistence: YoutubePersistence;
       preferences?: ReturnType<typeof youtubePreferencesFile>;
       writeClipboard: (text: string) => Promise<void>;
+      openBrowser: (url: string) => Promise<void>;
+      studio?: Pick<StudioBrowser, 'checkAccount' | 'signIn' | 'disableChat'>;
       log: Pick<Logger, 'warn' | 'error'>;
     },
   ) {}
@@ -148,6 +153,9 @@ export class YoutubeController {
       this.state.reason = 'YouTube 계정 정보를 불러오지 못했습니다.';
     }
     this.emit();
+    if (this.options.studio && !this.disposed) {
+      this.setStudioAccount(await this.options.studio.checkAccount());
+    }
   }
 
   /** Returns a snapshot for IPC. */
@@ -157,6 +165,7 @@ export class YoutubeController {
 
   /** Runs one operator action and returns its result. */
   async command(command: YoutubeCommand): Promise<YoutubeReply> {
+    if (this.disposed) return {ok: false, state: this.get()};
     if (command.kind === 'listCategories') {
       this.categoryRequest ??= this.loadCategories().finally(() => {
         this.categoryRequest = undefined;
@@ -217,7 +226,8 @@ export class YoutubeController {
     if (
       (command.kind === 'updateBroadcast' ||
         command.kind === 'updatePrivacy' ||
-        command.kind === 'transitionBroadcast') &&
+        command.kind === 'transitionBroadcast' ||
+        command.kind === 'disableStudioChat') &&
       !this.isEditableBroadcast(command.broadcastId)
     ) {
       throw new YoutubeError(
@@ -269,6 +279,60 @@ export class YoutubeController {
         return this.stop();
       case 'deleteBroadcast':
         return this.deleteBroadcast(command.broadcastId);
+      case 'openStudio':
+        return this.openStudio(command.broadcastId);
+      case 'signInStudio':
+        return this.signInStudio();
+      case 'disableStudioChat':
+        return this.disableStudioChat(command.broadcastId);
+    }
+  }
+
+  private setStudioAccount(status: StudioAccount): void {
+    this.state.studioAccount = status;
+    this.emit();
+  }
+
+  private async signInStudio(): Promise<void> {
+    if (!this.options.studio) {
+      throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
+    }
+    await this.options.studio.signIn(status => this.setStudioAccount(status));
+  }
+
+  private async disableStudioChat(broadcastId: string): Promise<void> {
+    if (
+      !this.options.studio ||
+      !this.isEditableBroadcast(broadcastId) ||
+      this.disposed
+    ) {
+      return;
+    }
+    this.state.studioChat = {status: 'pending'};
+    this.emit();
+    const result = await this.options.studio.disableChat(broadcastId);
+    if (!this.isCurrent(broadcastId)) return;
+    if (result.status === 'off') this.state.studioAccount = 'signed-in';
+    if (result.status === 'signed-out') this.state.studioAccount = 'signed-out';
+    this.state.studioChat = result;
+    this.emit();
+  }
+
+  private async openStudio(broadcastId: string): Promise<void> {
+    if (!this.isEditableBroadcast(broadcastId)) {
+      throw new YoutubeError(
+        'YouTube Studio를 열지 못했습니다. 현재 방송을 확인하십시오.',
+      );
+    }
+    try {
+      await this.options.openBrowser(studioBroadcastUrl(broadcastId));
+    } catch (error) {
+      throw new YoutubeError(
+        '기본 브라우저에서 YouTube Studio를 열지 못했습니다.',
+        {
+          cause: error,
+        },
+      );
     }
   }
 
@@ -440,12 +504,17 @@ export class YoutubeController {
     this.state.privacy = settings.privacy;
     this.state.link = watchLink(broadcast.id);
     this.state.lifecycle = 'created';
+    delete this.state.studioChat;
     this.saved = {broadcastId: broadcast.id, serviceId, streamId, bound: false};
     this.emit();
     this.schedule();
-    await this.options.persistence.writeBroadcast(this.saved);
-    await this.bind();
-    await this.finishSetup(broadcast.id, settings);
+    try {
+      await this.options.persistence.writeBroadcast(this.saved);
+      await this.bind();
+      await this.finishSetup(broadcast.id, settings);
+    } finally {
+      await this.disableStudioChat(broadcast.id);
+    }
   }
 
   /**
@@ -488,10 +557,13 @@ export class YoutubeController {
   private async update(
     command: Action<'update' | 'updateBroadcast'>,
   ): Promise<void> {
-    await this.client.update(this.broadcastId(), command);
+    const broadcastId = this.broadcastId();
+    await this.client.update(broadcastId, command);
     this.state.title = command.title;
     this.state.description = command.description;
     this.state.privacy = command.privacy;
+    this.emit();
+    await this.disableStudioChat(broadcastId);
   }
 
   /** Changes visibility without updating the rest of the broadcast metadata. */
@@ -501,6 +573,8 @@ export class YoutubeController {
   }: Action<'updatePrivacy'>): Promise<void> {
     await this.client.updatePrivacy(broadcastId, privacy);
     this.state.privacy = privacy;
+    this.emit();
+    await this.disableStudioChat(broadcastId);
   }
 
   /** Starts a broadcast or ends it if testing or live. */
@@ -639,6 +713,9 @@ export class YoutubeController {
         command,
       );
       if (Object.keys(applied).length > 0) {
+        await this.disableStudioChat(broadcastId);
+      }
+      if (Object.keys(applied).length > 0) {
         try {
           await this.savePreferences({
             ...this.preferences,
@@ -695,6 +772,7 @@ export class YoutubeController {
     this.deletedBroadcastId = undefined;
     this.cancelTimer();
     delete this.state.broadcastId;
+    delete this.state.studioChat;
     delete this.state.serviceId;
     delete this.state.lifecycle;
     delete this.state.link;

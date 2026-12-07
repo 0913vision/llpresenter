@@ -1,5 +1,8 @@
 import {useEffect, useRef, useState, type JSX} from 'react';
-import type {YoutubeCommand} from '@core/schema/youtube/youtubeIpc';
+import type {
+  StudioAccount,
+  YoutubeCommand,
+} from '@core/schema/youtube/youtubeIpc';
 import {Button} from '@renderer/ui/buttons/Button';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -16,6 +19,12 @@ import {useYoutube} from './useYoutube';
 import styles from './YoutubePage.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
+const STUDIO_STATUS: Readonly<Record<StudioAccount, string>> = {
+  unknown: '로그인 여부 미확인',
+  'signed-out': '로그인 필요',
+  'signing-in': '로그인 창 열림',
+  'signed-in': '로그인됨',
+};
 
 /** Account, broadcast and service template settings. */
 export function YoutubePage({
@@ -89,6 +98,19 @@ function YoutubeAccount({
       <YoutubeStream
         key={signedIn ? 'signed-in' : 'signed-out'}
         connection={connection}
+      />
+      <PropertyValue
+        label="YouTube Studio"
+        value={STUDIO_STATUS[state?.studioAccount ?? 'unknown']}
+        action={
+          <Button
+            size="md"
+            disabled={busy || !state || state.studioAccount === 'signing-in'}
+            onClick={() => run({kind: 'signInStudio'})}
+          >
+            스튜디오 로그인
+          </Button>
+        }
       />
     </PropertyGroup>
   );

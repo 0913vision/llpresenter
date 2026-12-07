@@ -10,6 +10,8 @@ import {YoutubeController} from './controller';
 import {youtubePersistence} from './persistence';
 import {youtubePreferencesFile} from './preferences';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
+import {windowModeFrom} from '../base/renderers/windowMode';
+import {StudioBrowser} from './studioBrowser';
 
 /** Sends a state update only when the current control window is available. */
 export function pushYoutubeState(
@@ -36,7 +38,7 @@ export function registerYoutube(
     apply: Parameters<typeof youtubePersistence>[2];
     settingsContents: () => Electron.WebContents | undefined;
   },
-): () => void {
+): () => Promise<void> {
   const oauth = new OAuth({
     store: credentialStore(
       join(app.getPath('userData'), 'youtube-credentials.dat'),
@@ -57,9 +59,15 @@ export function registerYoutube(
     options.settings,
     options.apply,
   );
+  const studio =
+    windowModeFrom(process.env, app.isPackaged) === 'normal'
+      ? new StudioBrowser(join(app.getPath('userData'), 'studio-browser'))
+      : undefined;
   const controller = new YoutubeController(oauth, client, {
     log,
     writeClipboard: text => clipboard.writeText(text),
+    openBrowser: url => shell.openExternal(url),
+    ...(studio ? {studio} : {}),
     changed: state => {
       pushYoutubeState(() => control.webContents, state, log);
       const settings = options.settingsContents();
@@ -90,8 +98,9 @@ export function registerYoutube(
     await ready;
     return controller.command(command);
   });
-  return () => {
+  return async () => {
     controller.dispose();
     ipc.close();
+    await studio?.dispose();
   };
 }

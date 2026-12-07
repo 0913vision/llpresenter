@@ -72,6 +72,32 @@ describe('broadcast settings', () => {
     }
   });
 
+  it('accepts only a bounded video ID for opening Studio', () => {
+    for (const kind of ['openStudio', 'disableStudioChat']) {
+      const command = {kind, broadcastId: 'aB_2-3'};
+      expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
+      for (const broadcastId of ['', '../live', 'a?hl=en', 'x'.repeat(257)]) {
+        expect(parseYoutubeCommand({...command, broadcastId}).ok).toBe(false);
+      }
+    }
+  });
+
+  it('preserves verified Studio status and rejects a failed step it cannot display', () => {
+    const state = {signedIn: true, streams: [], health: 'noData'};
+    const signedIn = {
+      ...state,
+      studioAccount: 'signed-in',
+      studioChat: {status: 'off'},
+    };
+    expect(parseYoutubeState(signedIn)).toEqual({ok: true, value: signedIn});
+    expect(
+      parseYoutubeState({
+        ...state,
+        studioChat: {status: 'failed', step: 'unknown'},
+      }).ok,
+    ).toBe(false);
+  });
+
   it('accepts optional ingestion fields and rejects invalid values', () => {
     const response = (ingestionAddress: unknown) => ({
       items: [{id: 'stream', cdn: {ingestionInfo: {ingestionAddress}}}],

@@ -132,6 +132,39 @@ it('saves raw service text and creates the broadcast from the filled preview', a
   });
 });
 
+it('offers Studio for the new broadcast and leaves chat unconfirmed after opening', async () => {
+  const {command} = mount(READY, {ok: true, state: CREATED});
+  const create = await screen.findByRole('button', {name: '방송 생성'});
+  expect(
+    screen.queryByRole('button', {name: 'YouTube Studio 열기'}),
+  ).toBeNull();
+  await userEvent.click(create);
+  const openStudio = await screen.findByRole('button', {
+    name: 'YouTube Studio 열기',
+  });
+  expect(command).toHaveBeenCalledTimes(1);
+  await userEvent.click(openStudio);
+  expect(command).toHaveBeenLastCalledWith({
+    kind: 'openStudio',
+    broadcastId: CREATED.broadcastId,
+  });
+  expect(screen.getByText('꺼짐 여부 미확인')).toBeTruthy();
+});
+
+it('offers Studio sign-in when chat could not be toggled without a session', async () => {
+  const {command} = mount({
+    ...CREATED,
+    studioChat: {status: 'signed-out'},
+    studioAccount: 'signed-out',
+  });
+  expect(await screen.findByText('스튜디오 로그인이 필요합니다.')).toBeTruthy();
+  expect(
+    screen.getByRole('button', {name: 'YouTube Studio 열기'}),
+  ).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', {name: '스튜디오 로그인'}));
+  expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signInStudio'});
+});
+
 it('inserts a variable at the caret and saves the template without creating a broadcast', async () => {
   const {command, edit} = mount(READY);
   const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {

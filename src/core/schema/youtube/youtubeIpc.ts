@@ -43,6 +43,7 @@ export function parseYoutubePreferences(value: unknown) {
 }
 
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
+const studioId = v.pipe(id, v.regex(/^[A-Za-z0-9_-]+$/u));
 const savedBroadcast = payloadObject({
   broadcastId: id,
   serviceId: id,
@@ -144,9 +145,42 @@ const command = v.union([
     action: v.picklist(['start', 'stop']),
   }),
   payloadObject({kind: v.literal('deleteBroadcast'), broadcastId: id}),
+  payloadObject({
+    kind: v.literal('openStudio'),
+    broadcastId: studioId,
+  }),
+  payloadObject({kind: v.literal('signInStudio')}),
+  payloadObject({
+    kind: v.literal('disableStudioChat'),
+    broadcastId: studioId,
+  }),
 ]);
+const studioAccount = v.picklist([
+  'unknown',
+  'signed-out',
+  'signing-in',
+  'signed-in',
+]);
+const studioChatStep = v.picklist([
+  'browser',
+  'load',
+  'edit',
+  'customize',
+  'chat',
+  'save',
+  'reload',
+  'verify',
+]);
+const studioChat = v.union([
+  payloadObject({status: v.picklist(['pending', 'off', 'signed-out'])}),
+  payloadObject({status: v.literal('failed'), step: studioChatStep}),
+]);
+export type StudioAccount = v.InferOutput<typeof studioAccount>;
+export type StudioChatStep = v.InferOutput<typeof studioChatStep>;
 const state = payloadObject({
   signedIn: v.boolean(),
+  studioAccount: v.optional(studioAccount),
+  studioChat: v.optional(studioChat),
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
   streams: v.pipe(
     v.array(payloadObject({id, title: v.pipe(v.string(), v.maxLength(256))})),
