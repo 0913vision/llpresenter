@@ -36,6 +36,7 @@ import {useShow} from '@renderer/session/show/showStore';
 import {type NamedDocument} from '@core/schema/app/settingsDocuments';
 import type {SizeClass} from '@core/schema/app/appConfig';
 import {NotesDockTarget} from '../slideNotes/NotesDockTarget';
+import {useDockedNotesTitleDrag} from '../slideNotes/notesTitleDrag';
 import notesStyles from '../slideNotes/slideNotes.module.css';
 import {SlideNotesPanel} from '../slideNotes/SlideNotesPanel';
 import {useNotesDetached} from '../slideNotes/useNotesDetached';
@@ -88,6 +89,7 @@ function showPanelParts({
   quickDocument,
   shownSearch,
   notesDetached,
+  notesPanel,
 }: {
   readonly title: string;
   readonly sizeClass: SizeClass;
@@ -99,6 +101,7 @@ function showPanelParts({
   readonly quickDocument: NamedDocument<'quick'> | null;
   readonly shownSearch: ShownSearch | null;
   readonly notesDetached: boolean;
+  readonly notesPanel: ReactNode;
 }): PanelParts {
   switch (title) {
     case '빠른 실행':
@@ -133,7 +136,7 @@ function showPanelParts({
     case '지우기':
       return {bare: <ClearRow compact={sizeClass === 'narrow'} />};
     case '노트':
-      return {size: 'content', embedded: <SlideNotesPanel />};
+      return {size: 'content', embedded: notesPanel};
     case '슬라이드':
       if (shownSearch !== null) {
         return {
@@ -184,6 +187,8 @@ export function useShowPanels({
   readonly sidebarAction: ReactNode;
 }): WorkspacePanels {
   const notesDetached = useNotesDetached();
+  const [notesExpanded, setNotesExpanded] = useState(true);
+  const notesTitleDrag = useDockedNotesTitleDrag();
   const [bibleSelection, setBibleSelection] = useState(0);
   const quickDocument = useSettingsDocument('quick', '빠른 실행', onProblem);
   const shownItemId = useShownItemId();
@@ -211,6 +216,13 @@ export function useShowPanels({
             quickDocument,
             shownSearch,
             notesDetached,
+            notesPanel: (
+              <SlideNotesPanel
+                expanded={notesExpanded}
+                onToggle={() => setNotesExpanded(value => !value)}
+                {...notesTitleDrag}
+              />
+            ),
           }),
   };
 }

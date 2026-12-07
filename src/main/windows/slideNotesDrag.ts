@@ -6,7 +6,7 @@ type DragWindow = Pick<BrowserWindow, 'getPosition' | 'setPosition'>;
 
 interface DragStart {
   readonly cursor: NotesPoint;
-  readonly offset: NotesPoint;
+  readonly origin: NotesPoint;
 }
 
 interface DockCallbacks {
@@ -27,19 +27,23 @@ export class NotesWindowDrag {
     if (phase === 'start') {
       this.clear();
       const [x = 0, y = 0] = win.getPosition();
-      this.start = {cursor: point, offset: {x: point.x - x, y: point.y - y}};
-      return;
-    }
-    if (phase === 'cancel') {
-      this.clear();
+      this.start = {cursor: point, origin: {x, y}};
       return;
     }
     const start = this.start;
     if (start === null) return;
+    if (phase === 'cancel') {
+      if (this.moving) win.setPosition(start.origin.x, start.origin.y);
+      this.clear();
+      return;
+    }
     this.moving ||= isNotesDrag(start.cursor, point);
     const over = this.moving && this.callbacks.over(point);
-    if (this.moving && !over) {
-      win.setPosition(point.x - start.offset.x, point.y - start.offset.y);
+    if (this.moving) {
+      win.setPosition(
+        start.origin.x + point.x - start.cursor.x,
+        start.origin.y + point.y - start.cursor.y,
+      );
     }
     if (phase === 'drop') {
       if (over) this.callbacks.dock();

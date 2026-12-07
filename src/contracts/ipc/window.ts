@@ -226,6 +226,7 @@ export function windowApi(port: IpcPort) {
   return {
     openSlideNotes: port.signal(slideNotesEndpoints.open),
     tearOffSlideNotes: port.message(slideNotesEndpoints.tearOff),
+    beginSlideNotesTearOff: port.message(slideNotesEndpoints.beginTearOff),
     slideNotesReady: port.signal(slideNotesEndpoints.ready),
     dockSlideNotes: port.signal(slideNotesEndpoints.dock),
     slideNotesDockedReady: port.signal(slideNotesEndpoints.dockedReady),

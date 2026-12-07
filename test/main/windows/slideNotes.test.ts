@@ -241,7 +241,7 @@ it('uses the release display and waits for the destination to paint before each 
       endpoints.dockHover.channel,
       true,
     );
-    expect(notes.setPosition).not.toHaveBeenCalled();
+    expect(notes.setPosition).toHaveBeenLastCalledWith(-426, 324);
     expect(
       await ipc.invoke(endpoints.detached, undefined, control.webContents),
     ).toBe(true);
@@ -255,6 +255,78 @@ it('uses the release display and waits for the destination to paint before each 
     expect(notes.isDestroyed()).toBe(false);
     ipc.send(endpoints.dockedReady, undefined, control.webContents);
     expect(notes.isDestroyed()).toBe(true);
+  } finally {
+    stop();
+  }
+});
+
+it('moves a tear-off at its grab offset while held and restores the dock on cancel', async () => {
+  const {setNotesWindow, stop} = setup(undefined, 'offscreen');
+  const source = control.webContents;
+  const offset = {x: 30, y: 12};
+  ipc.send(
+    endpoints.dockZone,
+    {x: 1000, y: 100, width: 200, height: 600},
+    source,
+  );
+  const detached = () => ipc.invoke(endpoints.detached, undefined, source);
+  try {
+    ipc.send(endpoints.beginTearOff, offset, source);
+    const notes = opened[1];
+    if (notes === undefined) throw new Error('Notes window was not prepared');
+    ipc.send(endpoints.ready, undefined, notes.webContents);
+    ipc.send(endpoints.drag, {phase: 'move', point: {x: -453, y: 350}}, source);
+    expect(await detached()).toBe(false);
+    expect(notes.setPosition).not.toHaveBeenCalled();
+
+    ipc.send(endpoints.drag, {phase: 'move', point: {x: -456, y: 350}}, source);
+    expect(await detached()).toBe(true);
+    expect(notes.setPosition).toHaveBeenLastCalledWith(-486, 338);
+    ipc.send(endpoints.drag, {phase: 'move', point: {x: -400, y: 400}}, source);
+    expect(notes.setPosition).toHaveBeenLastCalledWith(-430, 388);
+    expect(await detached()).toBe(true);
+
+    ipc.send(
+      endpoints.drag,
+      {phase: 'cancel', point: {x: -400, y: 400}},
+      source,
+    );
+    expect(await detached()).toBe(false);
+    expect(notes.isDestroyed()).toBe(false);
+    ipc.send(endpoints.dockedReady, undefined, source);
+    expect(notes.isDestroyed()).toBe(true);
+    expect(setNotesWindow).not.toHaveBeenCalled();
+  } finally {
+    stop();
+  }
+});
+
+it('keeps the last drag position and waits for the first ready frame on a quick drop', async () => {
+  const {setNotesWindow, stop} = setup(undefined, 'offscreen');
+  const source = control.webContents;
+  ipc.send(
+    endpoints.dockZone,
+    {x: 1000, y: 100, width: 200, height: 600},
+    source,
+  );
+  try {
+    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
+    const first = opened[1];
+    ipc.send(endpoints.drag, {phase: 'drop', point: {x: -400, y: 350}}, source);
+    expect(first?.isDestroyed()).toBe(true);
+    expect(setNotesWindow).not.toHaveBeenCalled();
+
+    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
+    const notes = opened[2];
+    if (notes === undefined) throw new Error('Notes window was not prepared');
+    ipc.send(endpoints.drag, {phase: 'move', point: {x: -550, y: 350}}, source);
+    ipc.send(endpoints.drag, {phase: 'drop', point: {x: -400, y: 400}}, source);
+    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(false);
+    expect(notes.setPosition).toHaveBeenLastCalledWith(-430, 388);
+    ipc.send(endpoints.ready, undefined, notes.webContents);
+    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(true);
+    expect(notes.isDestroyed()).toBe(false);
+    expect(setNotesWindow).toHaveBeenCalledOnce();
   } finally {
     stop();
   }

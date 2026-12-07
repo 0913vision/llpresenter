@@ -171,6 +171,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       openPreferences: () => undefined,
       openSlideNotes: () => undefined,
       tearOffSlideNotes: () => undefined,
+      beginSlideNotesTearOff: () => undefined,
       slideNotesReady: () => undefined,
       dockSlideNotes: () => undefined,
       slideNotesDockedReady: () => undefined,

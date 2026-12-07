@@ -11,6 +11,7 @@ import {message, push, query, signal} from './endpoint';
 export const slideNotesEndpoints = {
   open: signal('window:notes:open'),
   tearOff: message('window:notes:tear-off', parseNotesPoint),
+  beginTearOff: message('window:notes:begin-tear-off', parseNotesPoint),
   ready: signal('window:notes:ready'),
   dock: signal('window:notes:dock'),
   dockedReady: signal('window:notes:docked-ready'),

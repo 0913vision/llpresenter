@@ -12,9 +12,9 @@ import styles from './slideNotes.module.css';
 export function SlideNotesWindow(): JSX.Element {
   const [notes, setNotes] = useState<NotesSnapshot | null>(null);
   const ready = notes !== null;
-  const titleDrag = useNotesTitleDrag(drag =>
-    window.llp?.window.dragSlideNotes(drag),
-  );
+  const titleDrag = useNotesTitleDrag({
+    update: drag => window.llp?.window.dragSlideNotes(drag),
+  });
   const dock = (): void => window.llp?.window.dockSlideNotes();
   useEffect(() => {
     if (!ready) return;

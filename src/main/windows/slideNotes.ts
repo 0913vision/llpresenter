@@ -3,10 +3,11 @@ import type {PushEndpoint} from '@contracts/ipc/endpoint';
 import {slideNotesEndpoints} from '@contracts/ipc/slideNotes';
 import {
   EMPTY_SLIDE_NOTES,
+  type NotesDrag,
   type NotesPoint,
   type NotesZone,
 } from '@core/schema/app/slideNotes';
-import {inNotesZone} from '@core/app';
+import {inNotesZone, pastNotesZone} from '@core/app';
 import {NotesWindowDrag} from './slideNotesDrag';
 import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
 import type {Logger} from '../base/log';
@@ -35,6 +36,11 @@ interface NotesWindowOptions {
   readonly mode: WindowMode;
   readonly log: Logger;
   readonly isControlWindow: (win: BrowserWindow) => boolean;
+}
+
+interface TearOffDrag {
+  readonly offset: NotesPoint;
+  started: boolean;
 }
 
 function windowBounds(
@@ -78,11 +84,14 @@ function windowBounds(
 function createNotesWindow(
   control: BrowserWindow,
   {config, mode, log}: NotesWindowOptions,
-  release: NotesPoint | undefined,
+  placement: {
+    readonly release: NotesPoint | undefined;
+    readonly canRemember: () => boolean;
+  },
 ): BrowserWindow {
   const {webPreferences, ...testOptions} = windowTestOptions(mode);
   const win = new BrowserWindow({
-    ...windowBounds(control, config.notesWindow, release),
+    ...windowBounds(control, config.notesWindow, placement.release),
     frame: false,
     show: false,
     title: '슬라이드 노트',
@@ -99,7 +108,7 @@ function createNotesWindow(
   blockNavigation(win);
   discardTestFrames(win.webContents, mode);
   const remember = (): void => {
-    config.setNotesWindow({...win.getNormalBounds(), maximized: false});
+    if (placement.canRemember()) rememberNotesWindow(config, win);
   };
   win.on('moved', remember);
   win.on('resized', remember);
@@ -110,6 +119,13 @@ function createNotesWindow(
     win.destroy();
   });
   return win;
+}
+
+function rememberNotesWindow(
+  config: NotesWindowOptions['config'],
+  win: BrowserWindow,
+): void {
+  config.setNotesWindow({...win.getNormalBounds(), maximized: false});
 }
 
 function screenZone(
@@ -138,6 +154,9 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
   let snapshot = EMPTY_SLIDE_NOTES;
   let zone: NotesZone | null = null;
   let detached = false;
+  let painted = false;
+  let tearOff: TearOffDrag | null = null;
+  let savePlacement = false;
   let dockTimer: ReturnType<typeof setTimeout> | undefined;
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   const position = (point: NotesPoint): NotesPoint =>
@@ -167,6 +186,11 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     dockTimer = undefined;
     win?.close();
   };
+  const beginDock = (): void => {
+    if (!detached) return;
+    setDetached(false);
+    dockTimer = setTimeout(finishDock, DOCK_HANDOFF_MS);
+  };
   const drag = new NotesWindowDrag({
     over: point =>
       owner !== null && inNotesZone(screenZone(owner, zone), point),
@@ -176,12 +200,15 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
         win?.setOpacity(value ? DOCK_PREVIEW_OPACITY : 1);
       }
     },
-    dock: () => {
-      if (!detached) return;
-      setDetached(false);
-      dockTimer = setTimeout(finishDock, DOCK_HANDOFF_MS);
-    },
+    dock: beginDock,
   });
+  const reveal = (): void => {
+    if (win === null || detached || !painted || tearOff?.started === false) {
+      return;
+    }
+    if (mode === 'normal') win.showInactive();
+    setDetached(true);
+  };
   const open = (control: BrowserWindow, release?: NotesPoint): void => {
     if (win !== null) {
       if (detached && mode === 'normal') {
@@ -190,7 +217,11 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       }
       return;
     }
-    const created = createNotesWindow(control, options, release);
+    savePlacement = tearOff === null;
+    const created = createNotesWindow(control, options, {
+      release,
+      canRemember: () => savePlacement,
+    });
     win = created;
     owner = control;
     openTimer = setTimeout(() => {
@@ -210,10 +241,49 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       clearTimeout(dockTimer);
       dockTimer = undefined;
       win = null;
+      painted = false;
+      tearOff = null;
       drag.clear();
       setDetached(false);
       owner = null;
     });
+  };
+  const beginTearOff = (control: BrowserWindow, offset: NotesPoint): void => {
+    if (win !== null || screenZone(control, zone) === null) return;
+    const zoom = control.webContents.getZoomFactor();
+    tearOff = {
+      offset: {x: Math.round(offset.x * zoom), y: Math.round(offset.y * zoom)},
+      started: false,
+    };
+    open(control);
+  };
+  const updateTearOff = (
+    control: BrowserWindow,
+    {phase, point}: NotesDrag,
+  ): void => {
+    const active = tearOff;
+    if (active === null || win === null || phase === 'start') return;
+    if (phase === 'cancel') {
+      tearOff = null;
+      if (detached) beginDock();
+      else win.destroy();
+      return;
+    }
+    const cursor = position(point);
+    const dockZone = screenZone(control, zone);
+    active.started ||= dockZone !== null && pastNotesZone(dockZone, cursor);
+    if (active.started) {
+      win.setPosition(cursor.x - active.offset.x, cursor.y - active.offset.y);
+      reveal();
+    }
+    if (phase !== 'drop') return;
+    tearOff = null;
+    if (active.started) {
+      savePlacement = true;
+      rememberNotesWindow(options.config, win);
+    } else {
+      win.destroy();
+    }
   };
   ipc.signal(slideNotesEndpoints.open, caller => {
     const control = controlFor(caller);
@@ -223,22 +293,19 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     const control = controlFor(caller);
     if (control !== null) open(control, position(point));
   });
+  ipc.message(slideNotesEndpoints.beginTearOff, (offset, caller) => {
+    const control = controlFor(caller);
+    if (control !== null) beginTearOff(control, offset);
+  });
   ipc.signal(slideNotesEndpoints.ready, caller => {
-    if (
-      !fromNotes(caller) ||
-      win === null ||
-      detached ||
-      dockTimer !== undefined
-    ) {
-      return;
-    }
+    if (!fromNotes(caller) || painted) return;
     clearTimeout(openTimer);
     openTimer = undefined;
-    if (mode === 'normal') win.showInactive();
-    setDetached(true);
+    painted = true;
+    reveal();
   });
   ipc.signal(slideNotesEndpoints.dock, caller => {
-    if (fromNotes(caller)) drag.dock();
+    if (fromNotes(caller) && tearOff === null) drag.dock();
   });
   ipc.signal(slideNotesEndpoints.dockedReady, caller => {
     if (owner !== null && controlFor(caller) === owner) finishDock();
@@ -249,7 +316,15 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     if (zone === null) drag.clearHighlight();
   });
   ipc.message(slideNotesEndpoints.drag, (value, caller) => {
-    if (fromNotes(caller) && win !== null && detached) {
+    const control = controlFor(caller);
+    if (control !== null && control === owner) {
+      updateTearOff(control, value);
+    } else if (
+      fromNotes(caller) &&
+      win !== null &&
+      detached &&
+      tearOff === null
+    ) {
       drag.handle(win, {...value, point: position(value.point)});
     }
   });

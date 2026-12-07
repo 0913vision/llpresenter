@@ -35,10 +35,18 @@ it('highlights the slot without docking, clears on cancel, and docks on release'
   const target = {x: 510, y: 250};
   drag.handle(win, {phase: 'start', point: start});
   drag.handle(win, {phase: 'move', point: target});
+  expect(win.setPosition).toHaveBeenLastCalledWith(492, 234);
   expect(highlight).toHaveBeenLastCalledWith(true);
   expect(dock).not.toHaveBeenCalled();
+  drag.handle(win, {phase: 'move', point: {x: 520, y: 260}});
+  expect(win.setPosition).toHaveBeenLastCalledWith(502, 244);
+  drag.handle(win, {phase: 'move', point: {x: 490, y: 240}});
+  expect(win.setPosition).toHaveBeenLastCalledWith(472, 224);
+  expect(highlight).toHaveBeenLastCalledWith(false);
+  drag.handle(win, {phase: 'move', point: target});
 
   drag.handle(win, {phase: 'cancel', point: target});
+  expect(win.setPosition).toHaveBeenLastCalledWith(100, 200);
   drag.handle(win, {phase: 'drop', point: target});
   expect(highlight).toHaveBeenLastCalledWith(false);
   expect(dock).not.toHaveBeenCalled();
@@ -46,5 +54,5 @@ it('highlights the slot without docking, clears on cancel, and docks on release'
   drag.handle(win, {phase: 'start', point: start});
   drag.handle(win, {phase: 'drop', point: target});
   expect(dock).toHaveBeenCalledOnce();
-  expect(win.setPosition).not.toHaveBeenCalled();
+  expect(win.setPosition).toHaveBeenLastCalledWith(492, 234);
 });

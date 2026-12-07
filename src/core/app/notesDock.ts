@@ -20,3 +20,14 @@ export function inNotesZone(
     point.y < zone.y + zone.height
   );
 }
+
+/** Whether the cursor has moved a drag-sized distance beyond the sidebar. */
+export function pastNotesZone(zone: NotesZone, point: NotesPoint): boolean {
+  return isNotesDrag(
+    {
+      x: Math.max(zone.x, Math.min(point.x, zone.x + zone.width)),
+      y: Math.max(zone.y, Math.min(point.y, zone.y + zone.height)),
+    },
+    point,
+  );
+}
