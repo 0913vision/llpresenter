@@ -6,7 +6,7 @@ export {
   type WorshipSnapshot,
 } from './templates';
 export {broadcastDeleteReason, broadcastState} from './broadcastState';
-export {worshipSections} from './worshipSections';
+export {TEMPLATE_ITEM_KINDS, worshipSections} from './worshipSections';
 export {
   recentStreamDates,
   recentStreamTitle,

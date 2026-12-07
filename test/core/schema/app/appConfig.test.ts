@@ -94,6 +94,30 @@ describe('parseAppConfig', () => {
     );
   });
 
+  it('round trips the broadcast template help window and rejects an invalid size', () => {
+    const youtubeTemplateHelpWindow = {
+      x: -650,
+      y: 30,
+      width: 680,
+      height: 780,
+      maximized: false,
+    };
+    const loaded = expectSuccess(
+      parse({...fullConfig(), youtubeTemplateHelpWindow}),
+    );
+    const serialized = expectSuccess(serializeAppConfig(loaded.data, FILE));
+    expect(
+      expectSuccess(parseAppConfig(serialized, FILE)).data
+        .youtubeTemplateHelpWindow,
+    ).toEqual(youtubeTemplateHelpWindow);
+    expectFailure(
+      parse({
+        ...fullConfig(),
+        youtubeTemplateHelpWindow: {...youtubeTemplateHelpWindow, width: 0},
+      }),
+    );
+  });
+
   it('round trips remembered panel heights while preserving future row fields', () => {
     const rows = {'media.bin': 220, 'show.preview': 280, 'future.panel': 7};
     const loaded = expectSuccess(

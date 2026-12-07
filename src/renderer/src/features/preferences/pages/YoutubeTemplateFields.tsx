@@ -34,7 +34,6 @@ export function YoutubeTemplateFields({
         onChange={title => onChange({title})}
         limit={YOUTUBE_TITLE_TEMPLATE_MAX}
         disabled={disabled}
-        snapshot={snapshot}
       />
       <TemplateField
         placement={placement}
@@ -44,7 +43,6 @@ export function YoutubeTemplateFields({
         onChange={description => onChange({description})}
         limit={YOUTUBE_DESCRIPTION_TEMPLATE_MAX}
         disabled={disabled}
-        snapshot={snapshot}
         multiline
       />
       <TemplateField
@@ -55,7 +53,6 @@ export function YoutubeTemplateFields({
         onChange={kakaoMessage => onChange({kakaoMessage})}
         limit={YOUTUBE_SHARE_TEMPLATE_MAX}
         disabled={disabled}
-        snapshot={snapshot}
         multiline
       />
     </>

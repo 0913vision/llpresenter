@@ -125,7 +125,7 @@ it('signs out of Studio and offers sign-in again', async () => {
   expect(screen.getByRole('button', {name: '스튜디오 로그인'})).toBeDefined();
 });
 
-it('shows variable help with current values from the open service and saves a typed variable', async () => {
+it('opens template help from Preferences and saves a typed variable', async () => {
   const first = 'f144baf0-9751-4d7d-a743-4ab5d4d437a1';
   const second = 'f144baf0-9751-4d7d-a743-4ab5d4d437a2';
   const third = 'f144baf0-9751-4d7d-a743-4ab5d4d437a3';
@@ -172,12 +172,14 @@ it('shows variable help with current values from the open service and saves a ty
     ],
   };
   const command = vi.fn();
+  const openYoutubeTemplateHelp = vi.fn();
   const edit = vi.fn().mockResolvedValue({
     ok: true,
     value: {id: service.id, revision: 2},
   });
   window.llp = mockLlpApi({
     youtube: {state: async () => SIGNED_OUT, command},
+    window: {openYoutubeTemplateHelp},
     service: {
       get: async () => ({
         id: service.id,
@@ -208,7 +210,7 @@ it('shows variable help with current values from the open service and saves a ty
     expect(preview.tagName).toBe('OUTPUT');
     expect(preview.getAttribute('for')).toBe(field.id);
     expect(
-      within(template).getByRole('button', {name: `${name} 변수 도움말`}),
+      within(template).getByRole('button', {name: `${name} 템플릿 도움말`}),
     ).toBeDefined();
   }
   expect(
@@ -217,48 +219,14 @@ it('shows variable help with current values from the open service and saves a ty
   expect(
     screen.getByRole('status', {name: '카톡 문구 미리보기'}).textContent,
   ).toBe('');
-  const help = screen.getByRole('button', {name: '방송 설명 변수 도움말'});
+  const help = screen.getByRole('button', {name: '방송 설명 템플릿 도움말'});
   await userEvent.click(help);
-  const popup = screen.getByRole('dialog', {name: '방송 설명 변수 도움말'});
-  const rows = within(popup).getAllByRole('listitem');
+  expect(openYoutubeTemplateHelp).toHaveBeenCalledExactlyOnceWith();
   expect(
-    rows.slice(0, 7).map(row => row.querySelector('code')?.textContent),
-  ).toEqual([
-    '{년}',
-    '{월}',
-    '{일}',
-    '{방송 링크}',
-    '{예배}',
-    '{설교 제목}',
-    '{본문}',
-  ]);
-  expect(rows[3]?.textContent).toBe('{방송 링크}YouTube 방송 링크');
-  for (const [example, value] of [
-    ['{예배}', '예배 A'],
-    ['{설교 제목}', '첫 줄 둘째 줄'],
-    ['{본문}', '요한복음 3:16'],
-    ['{말씀 후.1}', '첫 줄 둘째 줄'],
-    ['{말씀 후.*}', '첫 줄 둘째 줄\n첫 곡 (새찬송가 10장)'],
-    ['{말씀 후.설교.*}', '첫 줄 둘째 줄'],
-    ['{말씀 후.설교.1}', '첫 줄 둘째 줄'],
-    ['{말씀 후.마지막}', '첫 곡 (새찬송가 10장)'],
-    ['{말씀 후.곡.마지막}', '첫 곡 (새찬송가 10장)'],
-    ['{말씀 후.곡.1.장}', '10'],
-    ['{말씀 후.곡.1.제목}', '첫 곡'],
-  ] as const) {
-    const row = within(popup).getByText(example).closest('li');
-    expect(row?.lastElementChild?.textContent).toBe(value);
-  }
-  expect(within(popup).queryByRole('menuitem')).toBeNull();
-  expect(within(popup).queryByRole('button')).toBeNull();
-  const variable = '{말씀 후.설교.1}';
-  await userEvent.click(within(popup).getByText(variable));
-  expect(description.value).toBe('[]');
-  await userEvent.keyboard('{Escape}');
-  expect(
-    screen.queryByRole('dialog', {name: '방송 설명 변수 도움말'}),
+    screen.queryByRole('dialog', {name: '방송 설명 템플릿 도움말'}),
   ).toBeNull();
-  expect(document.activeElement).toBe(help);
+  const variable = '{말씀 후.설교.1}';
+  expect(description.value).toBe('[]');
   fireEvent.change(description, {target: {value: `[${variable}]`}});
   expect(
     screen.getByRole('status', {name: '방송 설명 미리보기'}).textContent,

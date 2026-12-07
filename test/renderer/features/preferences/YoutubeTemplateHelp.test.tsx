@@ -1,0 +1,95 @@
+import {cleanup, render, screen, within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {afterEach, expect, it} from 'vitest';
+import {
+  createServiceId,
+  createServiceItemId,
+  createSlideId,
+  createSongId,
+  createThemeId,
+} from '@core/schema/common/ids';
+import type {Service} from '@core/schema/services/service';
+import {YoutubeTemplateHelp} from '@renderer/features/preferences/pages/YoutubeTemplateHelp';
+
+afterEach(cleanup);
+
+const TITLE = '방송 템플릿 도움말';
+const ID = 'f144baf0-9751-4d7d-a743-4ab5d4d437a1';
+const SERVICE: Service = {
+  format: 'llservice',
+  schemaVersion: 1,
+  id: createServiceId(ID),
+  name: '예배 A',
+  order: [
+    {id: createServiceItemId(ID), kind: 'header', name: '첫 구역'},
+    {
+      id: createServiceItemId('f144baf0-9751-4d7d-a743-4ab5d4d437a2'),
+      kind: 'song',
+      name: '첫 곡',
+      song: createSongId(ID),
+      slides: [
+        {
+          id: createSlideId(ID),
+          theme: createThemeId(ID),
+          texts: {},
+          hymn: {hymnal: 'new', number: 10},
+        },
+      ],
+    },
+  ],
+};
+
+const SECTION_NAMES = [
+  '변수',
+  '날짜와 예배',
+  '예배 순서에서 가져오기',
+  '종류로 고르기',
+  '찬송가',
+];
+
+function section(name: string) {
+  return within(screen.getByRole('region', {name}));
+}
+
+it('links to each rule in order and fills examples from the open service', async () => {
+  render(
+    <YoutubeTemplateHelp
+      title={TITLE}
+      service={SERVICE}
+      broadcastLink="https://youtu.be/example"
+    />,
+  );
+  expect(screen.getByRole('heading', {level: 1, name: TITLE})).toBeTruthy();
+  const contents = within(screen.getByRole('navigation', {name: '목차'}));
+  expect(contents.getAllByRole('link').map(link => link.textContent)).toEqual(
+    SECTION_NAMES,
+  );
+  await userEvent.click(contents.getByRole('link', {name: '종류로 고르기'}));
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', {name: '종류로 고르기'}),
+  );
+  expect(section('변수').getByText('{예배}').tagName).toBe('CODE');
+  expect(section('변수').getByText('예배 A').tagName).toBe('DIV');
+  expect(section('변수').getAllByText('{없는 변수}')).toHaveLength(2);
+  expect(
+    section('날짜와 예배').getByText(/https:\/\/youtu\.be\/example/),
+  ).toBeTruthy();
+  expect(section('날짜와 예배').getAllByRole('listitem')).toHaveLength(6);
+  expect(
+    section('예배 순서에서 가져오기').getByText('{첫 구역.*}'),
+  ).toBeTruthy();
+  expect(section('종류로 고르기').getByText('{첫 구역.곡.*}')).toBeTruthy();
+  expect(section('찬송가').getByText('첫 곡 (새찬송가 10장)')).toBeTruthy();
+  expect(section('찬송가').getByText('10장 첫 곡')).toBeTruthy();
+});
+
+it('keeps the syntax examples and hides all results when no service is open', () => {
+  render(<YoutubeTemplateHelp title={TITLE} />);
+  expect(
+    screen
+      .getAllByRole('region')
+      .map(region => within(region).getByRole('heading').textContent),
+  ).toEqual(SECTION_NAMES);
+  expect(section('종류로 고르기').getByText('{구역.종류.*}')).toBeTruthy();
+  expect(screen.queryByText('나오는 것')).toBeNull();
+});

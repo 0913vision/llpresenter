@@ -46,6 +46,37 @@ const WINDOW_PAGES: Readonly<Record<string, WindowPage>> = {
   },
 };
 
+async function startStandaloneWindow(
+  container: HTMLElement,
+  {
+    title,
+    load,
+    stop,
+  }: {
+    readonly title: string;
+    readonly load: () => Promise<ComponentType>;
+    readonly stop?: () => void;
+  },
+): Promise<void> {
+  document.title = title;
+  const stopLogging = logUncaughtErrors(window.llp, `${title} window`);
+  const lifecycle: {stopped: boolean; root?: Root} = {stopped: false};
+  window.addEventListener(
+    'pagehide',
+    () => {
+      lifecycle.stopped = true;
+      lifecycle.root?.unmount();
+      stop?.();
+      stopLogging();
+    },
+    {once: true},
+  );
+  const Page = await load();
+  if (lifecycle.stopped) return;
+  lifecycle.root = createRoot(container);
+  lifecycle.root.render(<Page />);
+}
+
 function windowPageOf(search: string): WindowPage | undefined {
   const name = new URLSearchParams(search).get('window');
   return name !== null && Object.hasOwn(WINDOW_PAGES, name)
@@ -84,24 +115,21 @@ async function startWindowPage(
 }
 
 async function start(container: HTMLElement): Promise<void> {
-  if (new URLSearchParams(window.location.search).get('window') === 'notes') {
-    document.title = '슬라이드 노트';
-    const stopLogging = logUncaughtErrors(window.llp, 'slide notes window');
-    const lifecycle: {stopped: boolean; root?: Root} = {stopped: false};
-    window.addEventListener(
-      'pagehide',
-      () => {
-        lifecycle.stopped = true;
-        lifecycle.root?.unmount();
-        stopLogging();
-      },
-      {once: true},
-    );
-    const {SlideNotesWindow} = await import('./slideNotes/SlideNotesWindow');
-    if (lifecycle.stopped) return;
-    lifecycle.root = createRoot(container);
-    lifecycle.root.render(<SlideNotesWindow />);
-    return;
+  const view = new URLSearchParams(window.location.search).get('window');
+  if (view === 'notes') {
+    return startStandaloneWindow(container, {
+      title: '슬라이드 노트',
+      load: async () =>
+        (await import('./slideNotes/SlideNotesWindow')).SlideNotesWindow,
+    });
+  }
+  if (view === 'youtube-template-help') {
+    return startStandaloneWindow(container, {
+      title: '방송 템플릿 도움말',
+      load: async () =>
+        (await import('./YoutubeTemplateHelpWindow')).YoutubeTemplateHelpWindow,
+      stop: startThemesSync(window.llp),
+    });
   }
   const page = windowPageOf(window.location.search);
   const stopLogging =

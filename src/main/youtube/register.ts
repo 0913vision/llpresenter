@@ -37,6 +37,7 @@ export function registerYoutube(
     settings: Parameters<typeof youtubePersistence>[1];
     apply: Parameters<typeof youtubePersistence>[2];
     settingsContents: () => Electron.WebContents | undefined;
+    templateHelpContents?: () => Electron.WebContents | undefined;
   },
 ): () => Promise<void> {
   const oauth = new OAuth({
@@ -72,6 +73,8 @@ export function registerYoutube(
       pushYoutubeState(() => control.webContents, state, log);
       const settings = options.settingsContents();
       if (settings) pushYoutubeState(() => settings, state, log);
+      const help = options.templateHelpContents?.();
+      if (help) pushYoutubeState(() => help, state, log);
     },
     persistence,
     preferences: youtubePreferencesFile(
@@ -85,8 +88,14 @@ export function registerYoutube(
     (contents === control.webContents ||
       contents === options.settingsContents());
   ipc.query(youtubeEndpoints.state, async caller => {
-    if (!allowed(caller)) {
-      throw new Error('Only the control window may access YouTube');
+    if (
+      !allowed(caller) &&
+      !(
+        caller.isMainFrame &&
+        caller.contents === options.templateHelpContents?.()
+      )
+    ) {
+      throw new Error('This window cannot read YouTube state');
     }
     await ready;
     return controller.get();

@@ -47,6 +47,9 @@ const PALETTE_LABELS: ReadonlySet<string> = new Set([
   ...Object.values(BLANK_LABELS),
 ]);
 
+/** The item kinds accepted by broadcast template variables. */
+export const TEMPLATE_ITEM_KINDS: readonly string[] = [...PALETTE_LABELS];
+
 /** Whether a variable suffix names an item kind in the palette. */
 export function isPaletteLabel(label: string): boolean {
   return PALETTE_LABELS.has(label);

@@ -1,5 +1,4 @@
-import {useEffect, useState, type JSX} from 'react';
-import {followLatest} from '@core/common/followLatest';
+import {useState, type JSX} from 'react';
 import type {ServiceDocument} from '@core/schema/services/contentDocuments';
 import {
   EMPTY_YOUTUBE_TEMPLATE,
@@ -10,48 +9,21 @@ import {useThemes} from '@renderer/platform/documents/themes';
 import {Button} from '@renderer/ui/buttons/Button';
 import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {saveBroadcastTemplate} from './saveBroadcastTemplate';
+import {OpenYoutubeService} from './OpenYoutubeService';
 import {worshipSnapshot} from './worshipSnapshot';
 import {YoutubeTemplateFields} from './YoutubeTemplateFields';
 import styles from './YoutubePage.module.css';
 
-export function YoutubeServiceTemplates(): JSX.Element | null {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const api = window.llp;
-  useEffect(() => {
-    if (api === undefined) return undefined;
-    return followLatest(
-      {read: api.service.get, subscribe: api.service.subscribe},
-      {
-        apply: open => setOpenId(open?.id ?? null),
-        failed: error =>
-          logFailure(api, 'Could not read the open service', error),
-      },
-    );
-  }, [api]);
-  return openId === null ? null : <OpenTemplate key={openId} id={openId} />;
-}
-
-function OpenTemplate({id}: {readonly id: string}): JSX.Element | null {
-  const api = window.llp;
-  const [document, setDocument] = useState<ServiceDocument | null>(null);
-  useEffect(() => {
-    if (api === undefined) return undefined;
-    return followLatest(
-      {
-        read: () => api.services.get(id),
-        subscribe: apply =>
-          api.services.subscribe(change => {
-            if (change.serviceId === id) apply(change.document);
-          }),
-      },
-      {
-        apply: setDocument,
-        failed: error =>
-          logFailure(api, 'Could not read the service template', error),
-      },
-    );
-  }, [api, id]);
-  return document === null ? null : <TemplateEditor document={document} />;
+export function YoutubeServiceTemplates(): JSX.Element {
+  return (
+    <OpenYoutubeService>
+      {document =>
+        document === null ? null : (
+          <TemplateEditor key={document.service.id} document={document} />
+        )
+      }
+    </OpenYoutubeService>
+  );
 }
 
 function TemplateEditor({

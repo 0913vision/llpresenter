@@ -203,6 +203,8 @@ export const windowEndpoints = {
     parseSettingsRequest,
   ),
   openScreens: signal('window:open-screens'),
+  openYoutubeTemplateHelp: signal('window:youtube-template-help:open'),
+  youtubeTemplateHelpReady: signal('window:youtube-template-help:ready'),
   openPreferences: message<PreferencePageId | null>(
     'window:open-preferences',
     parsePreferencePageOrLast,
@@ -247,6 +249,12 @@ export function windowApi(port: IpcPort) {
     settingsReady: port.message(windowEndpoints.settingsReady),
     /** Opens or focuses the screen configuration window. */
     openScreens: port.signal(windowEndpoints.openScreens),
+    openYoutubeTemplateHelp: port.signal(
+      windowEndpoints.openYoutubeTemplateHelp,
+    ),
+    youtubeTemplateHelpReady: port.signal(
+      windowEndpoints.youtubeTemplateHelpReady,
+    ),
     /**
      * Opens or focuses the 환경설정 window: on `page`, or on the page it
      * showed last.

@@ -165,6 +165,17 @@ export class AppConfigFile implements UiStateFields {
     this.scheduleSave();
   }
 
+  get youtubeTemplateHelpWindow(): AppConfig['youtubeTemplateHelpWindow'] {
+    return this.config.youtubeTemplateHelpWindow;
+  }
+
+  setYoutubeTemplateHelpWindow(
+    placement: NonNullable<AppConfig['youtubeTemplateHelpWindow']>,
+  ): void {
+    this.config = {...this.config, youtubeTemplateHelpWindow: placement};
+    this.scheduleSave();
+  }
+
   setPreferencesPage(page: PreferencePageId): void {
     this.config = {...this.config, preferencesPage: page};
     this.scheduleSave();

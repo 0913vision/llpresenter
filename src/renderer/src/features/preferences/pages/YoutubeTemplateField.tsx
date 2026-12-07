@@ -1,9 +1,8 @@
 import {useId, type JSX} from 'react';
-import type {WorshipSnapshot} from '@core/youtube';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
-import {YoutubeVariableHelp} from './YoutubeVariableHelp';
 import styles from './YoutubeTemplateField.module.css';
 
 interface TemplateFieldProps {
@@ -13,7 +12,6 @@ interface TemplateFieldProps {
   readonly onChange: (value: string) => void;
   readonly limit: number;
   readonly disabled: boolean;
-  readonly snapshot: WorshipSnapshot;
   readonly multiline?: boolean;
   readonly placement?: 'preferences' | 'tools' | undefined;
 }
@@ -25,7 +23,6 @@ export function TemplateField({
   onChange,
   limit,
   disabled,
-  snapshot,
   multiline = false,
   placement = 'tools',
 }: TemplateFieldProps): JSX.Element {
@@ -59,11 +56,13 @@ export function TemplateField({
   }
 
   const help = (
-    <YoutubeVariableHelp
-      fieldLabel={label}
-      snapshot={snapshot}
+    <IconButton
+      icon="info"
+      label={`${label} 템플릿 도움말`}
+      title="방송 템플릿 도움말"
       size={placement === 'preferences' ? 'md' : 'sm'}
       className={placement === 'preferences' ? styles.variable : undefined}
+      onClick={() => window.llp?.window.openYoutubeTemplateHelp()}
     />
   );
   if (placement === 'preferences') {
