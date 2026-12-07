@@ -89,7 +89,7 @@ export function LibraryList({
 }: LibraryListProps): JSX.Element {
   const draft = useSongDraft(view => view.draft);
   const service = useOpenService(view => view.service);
-  const variant = import.meta.env.VITE_HYMN_DRAFT;
+  const variant: unknown = import.meta.env.VITE_HYMN_DRAFT;
   const draftList = variant === '1' || variant === 'na' || variant === 'da';
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;

@@ -33,8 +33,9 @@ function hymnMarker(hymn: Hymn | undefined) {
 }
 
 function hymnAffix(hymn: Hymn | undefined, variant: string | undefined) {
-  if (hymn === undefined || (variant !== 'na' && variant !== 'da'))
+  if (hymn === undefined || (variant !== 'na' && variant !== 'da')) {
     return undefined;
+  }
   return {
     text: `${hymn.number}장`,
     position: variant === 'na' ? ('before' as const) : ('after' as const),
@@ -97,7 +98,7 @@ export function ItemRows({
   const tiles = useShow(view => view.tiles);
   const missing = useMedia(view => view.missing);
   const service = useOpenService(view => view.service);
-  const variant = import.meta.env.VITE_HYMN_DRAFT;
+  const variant: unknown = import.meta.env.VITE_HYMN_DRAFT;
   const hymns = new Map<string, Hymn>(
     (service?.order ?? []).flatMap(item => {
       if (!isItemOfKind(item, 'song')) return [];
@@ -124,7 +125,10 @@ export function ItemRows({
               iconMarker={
                 variant === '1' ? hymnMarker(hymns.get(row.id)) : undefined
               }
-              titleAffix={hymnAffix(hymns.get(row.id), variant)}
+              titleAffix={hymnAffix(
+                hymns.get(row.id),
+                typeof variant === 'string' ? variant : undefined,
+              )}
               accessibleName={
                 row.title.trim() === ''
                   ? serviceRowLabel(row, numbers.get(row.id) ?? 1)
