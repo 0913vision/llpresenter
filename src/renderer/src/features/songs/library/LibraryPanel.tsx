@@ -39,6 +39,7 @@ import {
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
 import {NEW_FOLDER, useLibraryFolders} from './useLibraryFolders';
+import {requestNewHymn} from '../NewHymnDraft';
 
 interface FolderMenu {
   readonly anchor: MenuAnchor;
@@ -362,6 +363,20 @@ function folderMenuEntries(
           actions.songBusy ? '곡을 변경하는 중입니다.' : undefined,
         ),
       },
+      ...(import.meta.env.VITE_HYMN_DRAFT === '1'
+        ? [
+            {
+              kind: 'item' as const,
+              id: 'new-hymn',
+              label: '새 찬송가…',
+              icon: 'song',
+              onSelect: requestNewHymn,
+              ...menuAvailability(
+                actions.songBusy ? '곡을 변경하는 중입니다.' : undefined,
+              ),
+            },
+          ]
+        : []),
       newFolder,
     ];
   }

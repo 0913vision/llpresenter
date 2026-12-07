@@ -5,6 +5,7 @@ import type {SongDocument} from '@core/schema/services/contentDocuments';
 import {PowerPointImportFlow} from '@renderer/features/songs/import/PowerPointImportFlow';
 import {TextImportFlow} from '@renderer/features/songs/import/TextImportFlow';
 import {SongDraftDialogs} from '@renderer/features/songs/SongDraftDialogs';
+import {NewHymnDraft} from '@renderer/features/songs/NewHymnDraft';
 import {
   openNewSong,
   openSongDraft,
@@ -119,6 +120,7 @@ export function usePrepActions(
       api === undefined ? null : (
         <>
           <SongDraftDialogs />
+          {import.meta.env.VITE_HYMN_DRAFT === '1' ? <NewHymnDraft /> : null}
           {source === 'powerpoint-images' ? (
             <PowerPointImagesFlow api={api} onDone={done} onProblem={report} />
           ) : source === 'powerpoint' ? (

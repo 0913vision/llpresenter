@@ -1,6 +1,5 @@
 import type {JSX} from 'react';
 import type {RowProblem, ServiceRow} from '@core/presentation';
-import {hymnLabel} from '@core/hymns';
 import {isItemOfKind} from '@core/schema/services/service';
 import {
   MISSING_MEDIA_TIP,
@@ -85,7 +84,7 @@ export function ItemRows({
     (service?.order ?? []).flatMap(item => {
       if (!isItemOfKind(item, 'song')) return [];
       const hymn = item.slides.find(slide => slide.hymn !== undefined)?.hymn;
-      return hymn === undefined ? [] : [[item.id, hymnLabel(hymn)] as const];
+      return hymn === undefined ? [] : [[item.id, `${hymn.number}장`] as const];
     }),
   );
   const countOf = (row: ServiceRow): number => tiles[row.id]?.length ?? 0;
@@ -103,6 +102,11 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
+              titlePrefix={
+                import.meta.env.VITE_HYMN_DRAFT === '1'
+                  ? hymns.get(row.id)
+                  : undefined
+              }
               accessibleName={
                 row.title.trim() === ''
                   ? serviceRowLabel(row, numbers.get(row.id) ?? 1)
@@ -116,16 +120,11 @@ export function ItemRows({
               live={row.id === liveItemId}
               done={done.has(row.id)}
               meta={
-                import.meta.env.VITE_HYMN_DRAFT === '1' &&
-                workspace === 'prep' &&
-                !navigator &&
-                hymns.has(row.id)
-                  ? hymns.get(row.id)
-                  : workspace !== 'prep' || table !== undefined || navigator
-                    ? undefined
-                    : row.kind === 'media'
-                      ? durations[row.id]
-                      : `슬라이드 ${countOf(row)}개`
+                workspace !== 'prep' || table !== undefined || navigator
+                  ? undefined
+                  : row.kind === 'media'
+                    ? durations[row.id]
+                    : `슬라이드 ${countOf(row)}개`
               }
               cells={table?.cellsOf(
                 row,

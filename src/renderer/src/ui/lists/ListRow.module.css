@@ -55,6 +55,12 @@
   text-overflow: ellipsis;
 }
 
+.titlePrefix {
+  flex: none;
+  color: var(--text-3);
+  font: var(--type-caption);
+}
+
 .beforeMark {
   flex: 0 1 auto;
 }

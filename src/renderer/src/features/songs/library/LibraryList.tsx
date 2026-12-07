@@ -12,7 +12,6 @@ import {
   useShowSelected,
 } from '@renderer/ui/lists/selection/useRowRange';
 import type {SongId} from '@core/schema/common/ids';
-import {hymnLabel} from '@core/hymns';
 import {
   SONG_DRAG_MIME,
   serializeSongDragPayload,
@@ -36,6 +35,8 @@ import type {LibraryFolders} from './useLibraryFolders';
 import {useLibraryDrop} from './useLibraryDrop';
 import {classNames} from '@renderer/ui/classNames';
 import {useSongDraft} from '../draft';
+import {useOpenService} from '@renderer/session/service/openService';
+import {isItemOfKind} from '@core/schema/services/service';
 
 const OVERSCAN = 4;
 const INITIAL_ROWS = 12;
@@ -86,6 +87,7 @@ export function LibraryList({
   searching = false,
 }: LibraryListProps): JSX.Element {
   const draft = useSongDraft(view => view.draft);
+  const service = useOpenService(view => view.service);
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;
   const tree = useMemo(
@@ -225,7 +227,17 @@ export function LibraryList({
             import.meta.env.VITE_HYMN_DRAFT === '1' &&
             draft?.song.id === song.id
               ? draft.song.slides[0]?.hymn
-              : undefined;
+              : import.meta.env.VITE_HYMN_DRAFT === '1'
+                ? service?.order
+                    .filter(
+                      item =>
+                        isItemOfKind(item, 'song') && item.song === song.id,
+                    )
+                    .flatMap(item =>
+                      isItemOfKind(item, 'song') ? item.slides : [],
+                    )
+                    .find(slide => slide.hymn !== undefined)?.hymn
+                : undefined;
           return (
             <div
               key={song.id}
@@ -285,6 +297,9 @@ export function LibraryList({
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
+                titlePrefix={
+                  hymn === undefined ? undefined : `${hymn.number}장`
+                }
                 selected={batch.size === 0 ? undefined : batch.has(song.id)}
                 meta={
                   searching ? (
@@ -292,10 +307,8 @@ export function LibraryList({
                       text={song.folder ?? '최상위'}
                       className={styles.folderLabel}
                     />
-                  ) : hymn === undefined ? (
-                    `슬라이드 ${song.slideCount}개`
                   ) : (
-                    hymnLabel(hymn)
+                    `슬라이드 ${song.slideCount}개`
                   )
                 }
                 reason={line}

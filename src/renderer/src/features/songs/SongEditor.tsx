@@ -154,7 +154,10 @@ function SongHeader({
           }}
         />
       </div>
-      {import.meta.env.VITE_HYMN_DRAFT === '1' ? <HymnDraft /> : null}
+      {import.meta.env.VITE_HYMN_DRAFT === '1' &&
+      (draft.document !== null || draft.imported) ? (
+        <HymnDraft />
+      ) : null}
       {busy ? <Progress value={null} label="배경 가져오는 중" /> : null}
       {draft.document === null ? null : (
         <Tooltip text={usage.tooltip}>

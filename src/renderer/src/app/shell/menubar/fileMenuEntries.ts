@@ -2,6 +2,7 @@ import {NOT_YET, laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
 import type {TextImportReadRequest} from '@core/schema/songs/textImport';
 import type {ServiceActionEntries} from '@renderer/features/service/list/useServiceActions';
+import {requestNewHymn} from '@renderer/features/songs/NewHymnDraft';
 import {
   menuAvailability,
   type MenuEntry,
@@ -59,6 +60,19 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       ...menuAvailability(input.onNewSong === undefined ? NOT_YET : undefined),
       onSelect: () => input.onNewSong?.(),
     },
+    ...(import.meta.env.VITE_HYMN_DRAFT === '1'
+      ? [
+          {
+            kind: 'item' as const,
+            id: 'new-hymn',
+            label: '새 찬송가…',
+            onSelect: requestNewHymn,
+            ...menuAvailability(
+              input.onNewSong === undefined ? NOT_YET : undefined,
+            ),
+          },
+        ]
+      : []),
     {...service.newService, command: 'service.new', icon: undefined},
     {
       kind: 'item',

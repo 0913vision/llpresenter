@@ -23,6 +23,16 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 afterEach(resetTooltips);
 
 describe('ListRow', () => {
+  it('includes an optional title prefix in the accessible name', () => {
+    render(
+      <ListBox label="Songs" selected={undefined} onSelect={vi.fn()}>
+        <ListRow value="hymn" title="Hymn" titlePrefix="91장" />
+        <ListRow value="song" title="Song" />
+      </ListBox>,
+    );
+    expect(screen.getByRole('option', {name: '91장 Hymn'})).toBeDefined();
+    expect(screen.getByRole('option', {name: 'Song'})).toBeDefined();
+  });
   it('marks a row with unsaved edits by a dot after its name', () => {
     render(
       <ListBox label="Themes" selected="a" onSelect={vi.fn()}>

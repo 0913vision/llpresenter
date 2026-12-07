@@ -34,6 +34,8 @@ export interface ListRowProps {
   /** The value the list reports when this row is selected. */
   readonly value: string;
   readonly title: string;
+  /** A muted identifier immediately before the title. */
+  readonly titlePrefix?: string | undefined;
   /** Accessible name when the visible title alone cannot name the row. */
   readonly accessibleName?: string | undefined;
   readonly className?: string | undefined;
@@ -138,14 +140,17 @@ function RowEnd({children}: {readonly children: ReactNode}): JSX.Element {
 function RowContent({
   props,
   titleId,
+  prefixId,
 }: {
   readonly props: ListRowProps;
   readonly titleId: string;
+  readonly prefixId: string;
 }): JSX.Element {
   const {
     lead,
     icon,
     title,
+    titlePrefix,
     meta,
     sub,
     live = false,
@@ -166,6 +171,11 @@ function RowContent({
     );
   const name = (
     <>
+      {titlePrefix === undefined || rename !== undefined ? null : (
+        <span id={prefixId} className={styles.titlePrefix}>
+          {titlePrefix}
+        </span>
+      )}
       {sub === undefined ? (
         titleText
       ) : (
@@ -226,6 +236,7 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
     () => props.selected ?? selection.get() === value,
   );
   const titleId = useId();
+  const prefixId = useId();
   const {targetProps, tooltip} = useTooltip(titleTooltip(props.reason));
   const select = (): void => onSelect(value);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -240,7 +251,13 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       role="option"
       id={props.optionId}
       aria-selected={isSelected}
-      aria-labelledby={props.accessibleName === undefined ? titleId : undefined}
+      aria-labelledby={
+        props.accessibleName === undefined
+          ? props.titlePrefix !== undefined && props.rename === undefined
+            ? `${prefixId} ${titleId}`
+            : titleId
+          : undefined
+      }
       aria-label={props.accessibleName}
       aria-disabled={disabled ? true : undefined}
       data-value={value}
@@ -254,7 +271,7 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       onClick={pressHandler(disabled, select)}
       onKeyDown={onKeyDown}
     >
-      <RowContent props={props} titleId={titleId} />
+      <RowContent props={props} titleId={titleId} prefixId={prefixId} />
       {tooltip}
     </div>
   );
