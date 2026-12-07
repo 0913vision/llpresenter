@@ -36,13 +36,17 @@ it('counts title cards in section positions and filters by kind before selecting
   ]);
   const snapshot = {today: TODAY, sections};
 
-  expect(fillTemplate('{찬양.1} / {찬양.곡.1}', snapshot)).toBe('찬양 / 첫 곡');
-  expect(fillTemplate('{찬양.*}', snapshot)).toBe(
-    '찬양\n첫 곡\n둘째 곡\n둘째 곡',
+  expect(fillTemplate('{찬양.1} / {찬양.2} / {찬양.곡.1}', snapshot)).toBe(
+    '찬양 / 첫 곡 (새찬송가 10장) / 첫 곡 (새찬송가 10장)',
   );
-  expect(fillTemplate('{찬양.곡.*}', snapshot)).toBe('첫 곡\n둘째 곡\n둘째 곡');
+  expect(fillTemplate('{찬양.*}', snapshot)).toBe(
+    '찬양\n첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
+  );
+  expect(fillTemplate('{찬양.곡.*}', snapshot)).toBe(
+    '첫 곡 (새찬송가 10장)\n둘째 곡\n둘째 곡',
+  );
   expect(fillTemplate('1. {찬양.곡.1}\n2. {찬양.곡.2}', snapshot)).toBe(
-    '1. 첫 곡\n2. 둘째 곡',
+    '1. 첫 곡 (새찬송가 10장)\n2. 둘째 곡',
   );
   expect(
     fillTemplate('{말씀.설교.1} / {말씀.성경 구절.마지막}', snapshot),
@@ -88,8 +92,14 @@ it('fills hymn properties of individual rows and preserves unresolved selectors'
       snapshot,
     ),
   ).toBe('마지막 곡 / 6 / 마지막 곡');
-  expect(fillTemplate('{찬양.마지막}', snapshot)).toBe(
-    '통일찬송가 6장 마지막 곡',
+  expect(fillTemplate('{찬양.마지막} / {찬양.곡.마지막}', snapshot)).toBe(
+    '마지막 곡 (통일찬송가 6장) / 마지막 곡 (통일찬송가 6장)',
+  );
+  expect(fillTemplate('{*.곡.*}', snapshot)).toBe(
+    '첫 곡 (새찬송가 91장)\n일반 곡\n마지막 곡 (통일찬송가 6장)',
+  );
+  expect(fillTemplate('{*.*}', snapshot)).toBe(
+    '시작\n첫 곡 (새찬송가 91장)\n지원하지 않는 항목\n일반 곡\n마지막 곡 (통일찬송가 6장)',
   );
   expect(
     fillTemplate(
@@ -128,6 +138,31 @@ it('uses the whole service for star scope and supports the last item', () => {
   expect(fillTemplate('{*.*}', snapshot)).toBe(
     '구역 앞 곡\n첫 곡\n둘째 곡\n설교 슬라이드 제목\n마지막 곡\n마치는 카드',
   );
+});
+
+it('uses a valid name prefix for a hymn without stored metadata', () => {
+  const sections = sectionsFor([
+    {kind: 'header', name: '찬양'},
+    {kind: 'song', name: '새찬송가 149장 주 달려 죽은 십자가'},
+    '통일찬송가 559장 범위 밖',
+    {
+      kind: 'song',
+      name: '새찬송가 149장 다른 곡',
+      hymn: {hymnal: 'unified', number: 6},
+    },
+    {kind: 'notice', name: '새찬송가 149장 안내'},
+  ]);
+  const snapshot = {today: TODAY, sections};
+
+  expect(fillTemplate('{찬양.*}', snapshot)).toBe(
+    '주 달려 죽은 십자가 (새찬송가 149장)\n통일찬송가 559장 범위 밖\n새찬송가 149장 다른 곡 (통일찬송가 6장)\n새찬송가 149장 안내',
+  );
+  expect(
+    fillTemplate(
+      '{찬양.1.장}/{찬양.1.제목} [{찬양.2.장}/{찬양.2.제목}] {찬양.3.장}',
+      snapshot,
+    ),
+  ).toBe('149/주 달려 죽은 십자가 [/통일찬송가 559장 범위 밖] 6');
 });
 
 it('uses palette names for both liturgies and all four blank-item purposes', () => {
@@ -217,7 +252,7 @@ type OrderRow =
     }
   | {kind: 'blank'; name: string; purpose?: SlidePurpose; titleText?: string}
   | {kind: 'liturgy'; name: string; liturgy: 'creed' | 'prayer'}
-  | {kind: 'song'; name: string; hymn: Hymn};
+  | {kind: 'song'; name: string; hymn?: Hymn};
 
 function serviceOrder(rows: readonly OrderRow[]): ServiceItem[] {
   return rows.map((row, index) => {
@@ -280,8 +315,9 @@ function serviceOrder(rows: readonly OrderRow[]): ServiceItem[] {
             {
               id: createSlideId(uuid),
               theme: createThemeId(uuid),
-              texts: {},
-              hymn: row.hymn,
+              ...(row.hymn === undefined
+                ? {texts: {가사: '첫 절 가사'}}
+                : {texts: {}, hymn: row.hymn}),
             },
           ],
         };

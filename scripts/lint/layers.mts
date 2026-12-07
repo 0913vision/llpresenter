@@ -35,7 +35,7 @@ const CORE_MODULES: Readonly<Record<string, readonly string[]>> = {
   theme: ['canvas'],
   timers: [],
   plugins: [],
-  youtube: [],
+  youtube: ['hymns'],
 };
 
 function coreLayer(name: string, imports: readonly string[]): Layer {

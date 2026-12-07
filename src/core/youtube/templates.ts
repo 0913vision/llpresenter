@@ -1,4 +1,5 @@
-import {withoutHymnLabel} from '@core/schema/songs/hymn';
+import {hymnAt} from '@core/hymns';
+import {hymnLabel, withoutHymnLabel} from '@core/schema/songs/hymn';
 import {
   isPaletteLabel,
   SONG_LABEL,
@@ -138,19 +139,34 @@ function fillSectionVariable(
   if (!items?.length) return undefined;
   if (selector === '*') {
     return property === undefined
-      ? items.map(item => item.title).join('\n')
+      ? items.map(sectionItemValue).join('\n')
       : undefined;
   }
   const item =
     selector === '마지막' ? items.at(-1) : items[Number(selector) - 1];
-  if (item === undefined || property === undefined) return item?.title;
+  if (item === undefined) return undefined;
+  if (property === undefined) return sectionItemValue(item);
   if (item.label === undefined) return undefined;
+  const {title, hymn} = sectionItemHeading(item);
   if (property === '장') {
-    return item.hymn === undefined ? '' : String(item.hymn.number);
+    return hymn === undefined ? '' : String(hymn.number);
   }
-  return item.hymn === undefined
-    ? item.title
-    : withoutHymnLabel(item.title, item.hymn);
+  return title;
+}
+
+function sectionItemValue(item: SectionItem): string {
+  const {title, hymn} = sectionItemHeading(item);
+  return hymn === undefined ? title : `${title} (${hymnLabel(hymn)})`;
+}
+
+function sectionItemHeading(
+  item: SectionItem,
+): Pick<SectionItem, 'title' | 'hymn'> {
+  if (item.hymn !== undefined) {
+    return {title: withoutHymnLabel(item.title, item.hymn), hymn: item.hymn};
+  }
+  const named = item.label === SONG_LABEL ? hymnAt(item.title) : null;
+  return named === null ? item : {title: named.rest, hymn: named.hymn};
 }
 
 function sectionRows(
