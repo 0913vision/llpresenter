@@ -40,8 +40,9 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
     command: YoutubeCommand,
     feedback: 'global' | 'form',
   ): Promise<Omit<YoutubeReply, 'state'> & {readonly state?: YoutubeState}> {
-    if (!api || inFlight.current || localStorage.getItem('progress-draft'))
+    if (!api || inFlight.current || localStorage.getItem('progress-draft')) {
       return {ok: false, reason: COMMAND_FAILED};
+    }
     inFlight.current = true;
     setBusy(true);
     setReason(undefined);
