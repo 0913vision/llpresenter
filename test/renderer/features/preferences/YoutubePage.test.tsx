@@ -172,14 +172,13 @@ it('opens template help from Preferences and saves a typed variable', async () =
     ],
   };
   const command = vi.fn();
-  const openYoutubeTemplateHelp = vi.fn();
+  const openTemplateHelp = vi.fn();
   const edit = vi.fn().mockResolvedValue({
     ok: true,
     value: {id: service.id, revision: 2},
   });
   window.llp = mockLlpApi({
-    youtube: {state: async () => SIGNED_OUT, command},
-    window: {openYoutubeTemplateHelp},
+    youtube: {state: async () => SIGNED_OUT, command, openTemplateHelp},
     service: {
       get: async () => ({
         id: service.id,
@@ -209,9 +208,10 @@ it('opens template help from Preferences and saves a typed variable', async () =
     });
     expect(preview.tagName).toBe('OUTPUT');
     expect(preview.getAttribute('for')).toBe(field.id);
-    expect(
-      within(template).getByRole('button', {name: `${name} 템플릿 도움말`}),
-    ).toBeDefined();
+    const helpName = `${name} 템플릿 도움말`;
+    const help = within(template).getByRole('button', {name: helpName});
+    await userEvent.click(help);
+    expect(screen.queryByRole('dialog', {name: helpName})).toBeNull();
   }
   expect(
     screen.getByRole('status', {name: '방송 제목 미리보기'}).textContent,
@@ -219,12 +219,7 @@ it('opens template help from Preferences and saves a typed variable', async () =
   expect(
     screen.getByRole('status', {name: '카톡 문구 미리보기'}).textContent,
   ).toBe('');
-  const help = screen.getByRole('button', {name: '방송 설명 템플릿 도움말'});
-  await userEvent.click(help);
-  expect(openYoutubeTemplateHelp).toHaveBeenCalledExactlyOnceWith();
-  expect(
-    screen.queryByRole('dialog', {name: '방송 설명 템플릿 도움말'}),
-  ).toBeNull();
+  expect(openTemplateHelp.mock.calls).toEqual([[], [], []]);
   const variable = '{말씀 후.설교.1}';
   expect(description.value).toBe('[]');
   fireEvent.change(description, {target: {value: `[${variable}]`}});

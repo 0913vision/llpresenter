@@ -56,7 +56,7 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
     .fn<(request: YoutubeCommand) => Promise<YoutubeReply>>()
     .mockResolvedValue(result);
   const openPreferences = vi.fn();
-  const openYoutubeTemplateHelp = vi.fn();
+  const openTemplateHelp = vi.fn();
   const edit = vi
     .fn<(request: ContentEdit) => Promise<EditResult>>()
     .mockResolvedValue({
@@ -64,8 +64,8 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
       value: {id: SERVICE_ID, revision: 2},
     });
   window.llp = mockLlpApi({
-    youtube: {state: async () => state, command},
-    window: {openPreferences, openYoutubeTemplateHelp},
+    youtube: {openTemplateHelp, state: async () => state, command},
+    window: {openPreferences},
     services: {
       get: async () => ({revision: 1, access: 'editable', service: SERVICE}),
     },
@@ -73,7 +73,7 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
   });
   useOpenService.setState({service: SERVICE});
   render(<YoutubeTab />);
-  return {command, edit, openPreferences, openYoutubeTemplateHelp};
+  return {command, edit, openPreferences, openTemplateHelp};
 }
 
 afterEach(() => {
@@ -167,7 +167,7 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
 });
 
 it('opens template help from each field and saves a typed variable without creating a broadcast', async () => {
-  const {command, edit, openYoutubeTemplateHelp} = mount(READY);
+  const {command, edit, openTemplateHelp} = mount(READY);
   const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {
     name: '방송 설명',
   });
@@ -176,7 +176,7 @@ it('opens template help from each field and saves a typed variable without creat
     await userEvent.click(screen.getByRole('button', {name}));
     expect(screen.queryByRole('dialog', {name})).toBeNull();
   }
-  expect(openYoutubeTemplateHelp).toHaveBeenCalledTimes(3);
+  expect(openTemplateHelp.mock.calls).toEqual([[], [], []]);
   expect(description.value).toBe('{설교 제목}');
   fireEvent.change(description, {target: {value: '[{예배}]'}});
   expect(description.value).toBe('[{예배}]');

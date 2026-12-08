@@ -62,6 +62,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.plugins,
     },
     youtube: {
+      openTemplateHelp: () => undefined,
       state: () =>
         Promise.resolve({signedIn: false, streams: [], health: 'noData'}),
       command: () =>
@@ -169,8 +170,6 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       editText: () => undefined,
       openScreens: () => undefined,
       openPreferences: () => undefined,
-      openYoutubeTemplateHelp: () => undefined,
-      youtubeTemplateHelpReady: () => undefined,
       openSlideNotes: () => undefined,
       tearOffSlideNotes: () => undefined,
       beginSlideNotesTearOff: () => undefined,

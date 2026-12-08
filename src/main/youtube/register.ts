@@ -10,7 +10,8 @@ import {YoutubeController} from './controller';
 import {youtubePersistence} from './persistence';
 import {youtubePreferencesFile} from './preferences';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
-import {windowModeFrom} from '../base/renderers/windowMode';
+import type {WindowMode} from '../base/renderers/windowMode';
+import {registerTemplateHelp} from './openTemplateHelp';
 import {StudioBrowser} from './studioBrowser';
 
 /** Sends a state update only when the current control window is available. */
@@ -37,7 +38,7 @@ export function registerYoutube(
     settings: Parameters<typeof youtubePersistence>[1];
     apply: Parameters<typeof youtubePersistence>[2];
     settingsContents: () => Electron.WebContents | undefined;
-    templateHelpContents?: () => Electron.WebContents | undefined;
+    windowMode: WindowMode;
   },
 ): () => Promise<void> {
   const oauth = new OAuth({
@@ -61,7 +62,7 @@ export function registerYoutube(
     options.apply,
   );
   const studio =
-    windowModeFrom(process.env, app.isPackaged) === 'normal'
+    options.windowMode === 'normal'
       ? new StudioBrowser(join(app.getPath('userData'), 'studio-browser'))
       : undefined;
   const controller = new YoutubeController(oauth, client, {
@@ -73,8 +74,6 @@ export function registerYoutube(
       pushYoutubeState(() => control.webContents, state, log);
       const settings = options.settingsContents();
       if (settings) pushYoutubeState(() => settings, state, log);
-      const help = options.templateHelpContents?.();
-      if (help) pushYoutubeState(() => help, state, log);
     },
     persistence,
     preferences: youtubePreferencesFile(
@@ -87,14 +86,9 @@ export function registerYoutube(
     isMainFrame &&
     (contents === control.webContents ||
       contents === options.settingsContents());
+  registerTemplateHelp(ipc, {allowed, mode: options.windowMode, log});
   ipc.query(youtubeEndpoints.state, async caller => {
-    if (
-      !allowed(caller) &&
-      !(
-        caller.isMainFrame &&
-        caller.contents === options.templateHelpContents?.()
-      )
-    ) {
+    if (!allowed(caller)) {
       throw new Error('This window cannot read YouTube state');
     }
     await ready;

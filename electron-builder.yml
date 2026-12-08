@@ -11,6 +11,8 @@ files:
   - '!**/*.{llbible,gguf,log}'
   - '!**/{.llp,test,tests,coverage,userData,logs}/**/*'
 extraResources:
+  - from: resources/help/youtube-templates.html
+    to: help/youtube-templates.html
   - from: design/system/project/fonts/LICENSE.txt
     to: notices/Pretendard-OFL.txt
   - from: src/renderer/src/ui/icons/LICENSE-phosphor.txt

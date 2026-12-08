@@ -94,29 +94,26 @@ describe('parseAppConfig', () => {
     );
   });
 
-  it('round trips the broadcast template help window and rejects an invalid size', () => {
-    const youtubeTemplateHelpWindow = {
-      x: -650,
-      y: 30,
-      width: 680,
-      height: 780,
-      maximized: false,
-    };
-    const loaded = expectSuccess(
-      parse({...fullConfig(), youtubeTemplateHelpWindow}),
-    );
-    const serialized = expectSuccess(serializeAppConfig(loaded.data, FILE));
-    expect(
-      expectSuccess(parseAppConfig(serialized, FILE)).data
-        .youtubeTemplateHelpWindow,
-    ).toEqual(youtubeTemplateHelpWindow);
-    expectFailure(
-      parse({
+  it.each([680, 0])(
+    'loads a 0.263.0 config with a retired template help window width of %i',
+    width => {
+      const config = {
         ...fullConfig(),
-        youtubeTemplateHelpWindow: {...youtubeTemplateHelpWindow, width: 0},
-      }),
-    );
-  });
+        youtubeTemplateHelpWindow: {
+          x: -650,
+          y: 30,
+          width,
+          height: 780,
+          maximized: false,
+        },
+      };
+      const loaded = expectSuccess(parse(config));
+      expect(loaded.data).toEqual(config);
+      expect(
+        JSON.parse(expectSuccess(serializeAppConfig(loaded.data, FILE))),
+      ).toEqual(config);
+    },
+  );
 
   it('round trips remembered panel heights while preserving future row fields', () => {
     const rows = {'media.bin': 220, 'show.preview': 280, 'future.panel': 7};

@@ -124,14 +124,6 @@ async function start(container: HTMLElement): Promise<void> {
         (await import('./slideNotes/SlideNotesWindow')).SlideNotesWindow,
     });
   }
-  if (view === 'youtube-template-help') {
-    return startStandaloneWindow(container, {
-      title: '방송 템플릿 도움말',
-      load: async () =>
-        (await import('./YoutubeTemplateHelpWindow')).YoutubeTemplateHelpWindow,
-      stop: startThemesSync(window.llp),
-    });
-  }
   const page = windowPageOf(window.location.search);
   const stopLogging =
     page === undefined

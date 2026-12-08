@@ -62,7 +62,7 @@ export function TemplateField({
       title="방송 템플릿 도움말"
       size={placement === 'preferences' ? 'md' : 'sm'}
       className={placement === 'preferences' ? styles.variable : undefined}
-      onClick={() => window.llp?.window.openYoutubeTemplateHelp()}
+      onClick={() => window.llp?.youtube.openTemplateHelp()}
     />
   );
   if (placement === 'preferences') {

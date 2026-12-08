@@ -18,7 +18,6 @@ import {
   saveRestartOutputs,
 } from '../update/restartOutputs';
 import {registerSettingsWindow} from '../windows/settingsWindow';
-import {registerYoutubeTemplateHelp} from '../windows/youtubeTemplateHelp';
 import type {ControlOwner} from './controlOwner';
 import type {Foundation} from './foundation';
 import type {Services} from './services';
@@ -114,20 +113,6 @@ export function startControlFeatures(
     screens: {config: appConfig},
   });
   const stopFonts = registerFonts(control, log, launchIdle.ready);
-  const youtubeTemplateHelp = registerYoutubeTemplateHelp({
-    config: appConfig,
-    get control() {
-      return control.window;
-    },
-    zoom,
-    mode: windowMode,
-    log,
-    settingsContents: () => settingsWindow.webContents,
-  });
-  shutdown.add({
-    name: 'close the broadcast template help window',
-    run: youtubeTemplateHelp.dispose,
-  });
   shutdown.confirmWith(
     async requireSaved =>
       (await settingsWindow.close(requireSaved)) &&
@@ -138,7 +123,7 @@ export function startControlFeatures(
     settings: data.settings,
     apply: data.applySettingsEdit,
     settingsContents: () => settingsWindow.webContents,
-    templateHelpContents: () => youtubeTemplateHelp.webContents,
+    windowMode,
   });
   shutdown.add({name: 'stop YouTube channels', run: stopYoutube});
   const stopPlugins = registerPlugins({
