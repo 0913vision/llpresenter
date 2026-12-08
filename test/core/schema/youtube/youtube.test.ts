@@ -33,7 +33,10 @@ const SETTINGS = {
 it('accepts a bounded YouTube work snapshot and rejects invalid job states', () => {
   const state = {signedIn: false, streams: [], health: 'noData'};
   expect(parseYoutubeState(state).ok).toBe(true);
-  const running = {broadcastSetup: {id: 1, phase: 'running'}};
+  const running = {
+    broadcastSetup: {id: 1, phase: 'running'},
+    signIn: {id: 2, phase: 'running'},
+  };
   expect(parseYoutubeState({...state, work: running})).toEqual({
     ok: true,
     value: {...state, work: running},
@@ -43,9 +46,7 @@ it('accepts a bounded YouTube work snapshot and rejects invalid job states', () 
     {id: Number.MAX_SAFE_INTEGER + 1, phase: 'running'},
     {id: 1, phase: 'waiting'},
   ]) {
-    expect(parseYoutubeState({...state, work: {broadcastSetup: job}}).ok).toBe(
-      false,
-    );
+    expect(parseYoutubeState({...state, work: {signIn: job}}).ok).toBe(false);
   }
 });
 

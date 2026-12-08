@@ -27,6 +27,7 @@ import {selectedScreenIn, useScreensSelection} from '../selection';
 import {useOutputStatuses} from '../useOutputStatuses';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {SCREEN_DRAG_MIME} from '../screenDrag';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './ScreenList.module.css';
 import {useDragClickGuard} from '@renderer/ui/lists/drag/useDragClickGuard';
 import {useScreenRowActions} from './useScreenRowActions';
@@ -187,6 +188,9 @@ export function ScreenList({
         }
       }}
     >
+      {document === null ? (
+        <DelayedBusyMark label="설정을 불러오는 중" />
+      ) : null}
       <ListBox
         label={LIST_LABEL}
         selected={selected}

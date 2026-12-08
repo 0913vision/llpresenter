@@ -70,7 +70,6 @@ export function StatusBar({
           {monitors.some(monitor => monitor.identityUnavailable) ? (
             <span>모니터 정보를 확인하지 못했습니다.</span>
           ) : null}
-          {saveState === 'saving' ? <span>저장을 시도하는 중...</span> : null}
           {saveState === 'failed' ? (
             <span role="alert">변경 내용을 저장하지 못했습니다.</span>
           ) : null}
@@ -78,6 +77,9 @@ export function StatusBar({
             <span key={`${index}:${message}`}>{message}</span>
           ))}
         </div>
+        {saveState === 'saving' ? (
+          <BusyMark label="저장을 시도하는 중" />
+        ) : null}
         {jobs.map(job =>
           job.failed ? (
             <button

@@ -194,6 +194,7 @@ const youtubeJobs = payloadObject({
   broadcastStart: v.exactOptional(youtubeWork),
   broadcastStop: v.exactOptional(youtubeWork),
   studioSignIn: v.exactOptional(youtubeWork),
+  signIn: v.exactOptional(youtubeWork),
 });
 export type YoutubeWork = v.InferOutput<typeof youtubeWork>;
 export type YoutubeWorkKind = keyof v.InferOutput<typeof youtubeJobs>;

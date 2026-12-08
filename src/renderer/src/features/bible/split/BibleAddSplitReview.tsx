@@ -1,6 +1,7 @@
 import type {JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {type VerseInput, planSlides} from '@core/bible';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {verseKey} from './BibleRefinements';
 import {SplitReview} from './SplitReview';
@@ -39,7 +40,7 @@ export function BibleAddSplitReview({
         initialFocus="surface"
         primary={{label: '취소', onSelect: onCancel}}
       >
-        <span role="status">불러오는 중</span>
+        <DelayedBusyMark label="불러오는 중" />
       </Dialog>
     );
   }

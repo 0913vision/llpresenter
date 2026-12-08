@@ -794,6 +794,43 @@ it('reuses recent discovery until it expires, is refreshed, or the account signs
   }
 });
 
+it.each([true, false])(
+  'publishes Google sign-in work with account success %s',
+  async success => {
+    const {controller, client, oauth} = setup();
+    try {
+      vi.spyOn(client, 'channel').mockResolvedValue(undefined);
+      let finish = (): void => undefined;
+      vi.spyOn(oauth, 'signIn').mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            finish = () => {
+              if (success) resolve();
+              else reject(new Error('Sign-in did not finish'));
+            };
+          }),
+      );
+      const pending = controller.command({
+        kind: 'signIn',
+        clientId: 'client',
+        clientSecret: 'secret',
+      });
+      await vi.waitFor(() => expect(oauth.signIn).toHaveBeenCalledOnce());
+      const work = controller.get().work?.signIn;
+      expect(work?.phase).toBe('running');
+      finish();
+      const result = await pending;
+      expect(result.ok).toBe(success);
+      expect(result.state.work?.signIn).toEqual({
+        id: work?.id,
+        phase: success ? 'done' : 'failed',
+      });
+    } finally {
+      controller.dispose();
+    }
+  },
+);
+
 describe('YouTube controller 방송 시작', () => {
   afterEach(() => vi.useRealTimers());
 

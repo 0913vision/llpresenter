@@ -345,6 +345,7 @@ function showPreferenceRow(
   return {
     on: read !== null && isOn(read.show),
     reason: read === null ? NOT_YET_READ : preferences.lockedReason,
+    busyLabel: read === null ? NOT_YET_READ : undefined,
     toggle: () =>
       preferences.change(stored => ({...stored, show: flip(stored.show)})),
   };

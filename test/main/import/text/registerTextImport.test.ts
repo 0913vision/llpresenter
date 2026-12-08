@@ -422,6 +422,14 @@ const previewRequest = {
 };
 
 describe('text import IPC registration', () => {
+  it('leaves a cancelled file picker quiet', async () => {
+    setup();
+    const caller = windowOf();
+    expect(
+      await handler(textImportEndpoints.readText.channel)(readRequest, caller),
+    ).toEqual({ok: true, value: null});
+    expect(caller.send).not.toHaveBeenCalled();
+  });
   it('reads a valid request through the file dialog and previews a valid one with the converter', async () => {
     const {control, log} = setup();
     const file = {
@@ -440,9 +448,14 @@ describe('text import IPC registration', () => {
       filePaths: ['C:/data/Example.txt'],
     });
 
+    const caller = windowOf();
     expect(
-      await handler(textImportEndpoints.readText.channel)(readRequest),
+      await handler(textImportEndpoints.readText.channel)(readRequest, caller),
     ).toEqual({ok: true, value: file});
+    expect(caller.send).toHaveBeenCalledExactlyOnceWith(
+      textImportEndpoints.reading.channel,
+      'Example.txt',
+    );
     expect(readTextImport).toHaveBeenLastCalledWith(
       readRequest,
       expect.anything(),

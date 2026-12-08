@@ -22,6 +22,7 @@ export interface ContinuousRow {
   readonly on: boolean;
   /** Why the row can't change, such as a file of a newer version. */
   readonly reason: string | undefined;
+  readonly busyLabel?: string | undefined;
   readonly toggle: () => void;
 }
 
@@ -103,6 +104,7 @@ export function showViewMenuEntries(
       label: '마지막 슬라이드에서 다음 항목으로',
       check: 'checkbox',
       checked: continuous.on,
+      busyLabel: continuous.busyLabel,
       ...menuAvailability(continuous.reason),
       onSelect: continuous.toggle,
     },
@@ -112,6 +114,7 @@ export function showViewMenuEntries(
       label: '이어서 보여 주기',
       check: 'checkbox',
       checked: continuousGrid.on,
+      busyLabel: continuousGrid.busyLabel,
       ...menuAvailability(continuousGrid.reason),
       onSelect: continuousGrid.toggle,
     },

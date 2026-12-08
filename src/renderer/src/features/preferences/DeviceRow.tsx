@@ -40,8 +40,8 @@ export function DeviceRow({
     devices: readonly AudioDevice[];
     loading: boolean;
   } | null>(null);
-  const available = snapshot?.devices ?? devices;
-  const pending = snapshot?.loading ?? loading ?? false;
+  const available = snapshot?.loading === false ? snapshot.devices : devices;
+  const pending = loading ?? false;
   const {missing, sinkId} = resolveAudioSink(choice, available);
   const value = missing ? choice.id : sinkId;
   const options: Array<SelectOption<string>> = [
@@ -57,6 +57,7 @@ export function DeviceRow({
             label: '불러오는 중',
             disabled: true as const,
             title: '장치 목록을 불러오는 중',
+            busyLabel: '불러오는 중',
           },
         ]
       : []),

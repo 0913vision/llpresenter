@@ -31,6 +31,12 @@ function textImportRow(
     kind: 'item',
     id: `import:${source}`,
     label: source === 'file' ? '텍스트 파일…' : '클립보드 텍스트…',
+    busyLabel:
+      onImportText !== undefined &&
+      source === 'clipboard' &&
+      clipboard === 'checking'
+        ? '확인 중'
+        : undefined,
     command: source === 'file' ? 'import.textFile' : 'import.clipboard',
     meta: shortcutText(
       source === 'file' ? 'import.textFile' : 'import.clipboard',

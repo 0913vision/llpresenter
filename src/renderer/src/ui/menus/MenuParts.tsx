@@ -14,6 +14,7 @@ import {
   type MenuItem,
 } from './menuModel';
 import {ariaShortcut, titleTooltip, useTooltip} from '../popups/Tooltip';
+import {DelayedBusyMark} from '../tiles/BusyMark';
 import styles from './Menu.module.css';
 import {
   useInputCompletion,
@@ -129,6 +130,7 @@ export function MenuItemRow({
       aria-checked={
         item.check === undefined ? undefined : item.checked === true
       }
+      aria-label={item.label === item.busyLabel ? item.label : undefined}
       aria-disabled={item.disabled === true ? true : undefined}
       aria-haspopup={hasSubmenu ? 'menu' : undefined}
       aria-expanded={hasSubmenu ? expanded : undefined}
@@ -177,7 +179,9 @@ export function MenuItemRow({
         data-renaming={item.rename !== undefined || undefined}
       >
         {item.rename === undefined ? (
-          singleLineName(item.label)
+          item.label === item.busyLabel ? null : (
+            singleLineName(item.label)
+          )
         ) : (
           <NameField
             label={item.label}
@@ -188,6 +192,9 @@ export function MenuItemRow({
           />
         )}
       </span>
+      {item.busyLabel === undefined ? null : (
+        <DelayedBusyMark label={item.busyLabel} />
+      )}
       {meta === undefined ? null : (
         <span
           className={styles.meta}

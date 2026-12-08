@@ -140,41 +140,33 @@ export function useLibrary(
   const report = useLibraryReport(onProblem);
   const {busy, isEditing, runEdit} = useEditLock(report, isActive);
 
-  const {
-    clear: clearSearch,
-    again: searchAgain,
-    ...search
-  } = useLibrarySearch({
+  const {again: searchAgain, ...search} = useLibrarySearch({
     api,
     songs,
     report,
     isActive,
   });
 
-  const accept = useCallback(
-    (entries: readonly LibrarySong[]) => {
-      requests.current.list++;
-      const sorted = [...entries].sort(
-        (a, b) => titles.compare(a.title, b.title) || a.id.localeCompare(b.id),
-      );
-      rows.current = sorted;
-      setSongs(sorted);
-      clearSearch();
-      setLoading(false);
-      setListed(true);
-      setSelected(current =>
-        sorted.some(song => song.id === current) ? current : null,
-      );
-      if (
-        opening.current !== null &&
-        !sorted.some(song => song.id === opening.current)
-      ) {
-        requests.current.open++;
-        opening.current = null;
-      }
-    },
-    [clearSearch],
-  );
+  const accept = useCallback((entries: readonly LibrarySong[]) => {
+    requests.current.list++;
+    const sorted = [...entries].sort(
+      (a, b) => titles.compare(a.title, b.title) || a.id.localeCompare(b.id),
+    );
+    rows.current = sorted;
+    setSongs(sorted);
+    setLoading(false);
+    setListed(true);
+    setSelected(current =>
+      sorted.some(song => song.id === current) ? current : null,
+    );
+    if (
+      opening.current !== null &&
+      !sorted.some(song => song.id === opening.current)
+    ) {
+      requests.current.open++;
+      opening.current = null;
+    }
+  }, []);
 
   const readList = useCallback(async () => {
     const version = ++requests.current.list;
@@ -326,6 +318,7 @@ export function useLibrary(
     listed,
     /** The search for the current query has answered. */
     searched: search.searched,
+    searching: search.searching,
     busy,
     report,
     open,

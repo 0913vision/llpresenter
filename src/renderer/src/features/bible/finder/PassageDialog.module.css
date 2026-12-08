@@ -23,6 +23,12 @@
   position: relative;
   flex: none;
 }
+.searching {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-row);
+  padding-inline: var(--panel-inset);
+}
 .accessory {
   position: absolute;
   right: var(--space-20);

@@ -21,6 +21,7 @@ import {
   type MediaListChoice,
 } from './mediaEntries';
 import {useMediaView} from './MediaViewProvider';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './MediaListPanels.module.css';
 import {
   contextMenuAnchor,
@@ -228,7 +229,7 @@ function useCreate(kind: 'media' | 'audio', onCreated: (id: string) => void) {
       : view.document.access === 'readOnly'
         ? NEWER_FILE_REASON
         : undefined;
-  return {create, disabledReason};
+  return {create, disabledReason, busy: creating || view.document === null};
 }
 
 /**
@@ -240,7 +241,10 @@ function useCreate(kind: 'media' | 'audio', onCreated: (id: string) => void) {
 export function MediaListsPanel(): JSX.Element {
   const {view, choice, choose} = useMediaView();
   const editing = usePlaylistEditing('media');
-  const {create, disabledReason} = useCreate('media', editing.startRename);
+  const {create, disabledReason, busy} = useCreate(
+    'media',
+    editing.startRename,
+  );
   const items =
     view.document?.value.items.filter(item => item.internal !== true).length ??
     0;
@@ -264,6 +268,9 @@ export function MediaListsPanel(): JSX.Element {
           onChange={() => undefined}
         />
         <PanelActions>
+          {busy && disabledReason !== undefined ? (
+            <DelayedBusyMark label={disabledReason} />
+          ) : null}
           <IconButton
             icon="plus"
             label="새 재생목록"
@@ -322,7 +329,10 @@ export function MediaListsPanel(): JSX.Element {
 export function AudioListsPanel(): JSX.Element {
   const {view, choice, choose} = useMediaView();
   const editing = usePlaylistEditing('audio');
-  const {create, disabledReason} = useCreate('audio', editing.startRename);
+  const {create, disabledReason, busy} = useCreate(
+    'audio',
+    editing.startRename,
+  );
   const playlists = view.document?.value.audioPlaylists ?? [];
   const list = useRef<HTMLDivElement>(null);
   useReflow(list, {
@@ -340,6 +350,9 @@ export function AudioListsPanel(): JSX.Element {
           onChange={() => undefined}
         />
         <PanelActions>
+          {busy && disabledReason !== undefined ? (
+            <DelayedBusyMark label={disabledReason} />
+          ) : null}
           <IconButton
             icon="plus"
             label="새 오디오 재생목록"

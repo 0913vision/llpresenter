@@ -4,6 +4,25 @@ import {BUSY_MARK_DELAY} from '@renderer/ui/tiles/BusyMark';
 
 afterEach(() => vi.useRealTimers());
 
+it.each([
+  ['signIn', 'youtubePreferences'],
+  ['serviceOpen', 'servicePicker'],
+  ['textImport', 'library'],
+] as const)('tracks %s to completion or a failure at %s', (kind, place) => {
+  vi.useFakeTimers();
+  const source = new RunningWork();
+  const completed = source.start(kind);
+  expect(source.getSnapshot()).toEqual([]);
+  vi.advanceTimersByTime(BUSY_MARK_DELAY);
+  expect(source.getSnapshot()).toMatchObject([{place, failed: false}]);
+  completed.done();
+  expect(source.getSnapshot()).toEqual([]);
+  source.start(kind).fail();
+  expect(source.getSnapshot()).toMatchObject([{id: 2, place, failed: true}]);
+  expect(source.acknowledge(2)).toBe(place);
+  expect(source.getSnapshot()).toEqual([]);
+});
+
 it('stays quiet until the deadline and never shows an early completion', () => {
   vi.useFakeTimers();
   const source = new RunningWork();

@@ -176,6 +176,7 @@ export function useServiceSongMenu(
   return {
     songId: current?.item.song,
     reason,
+    busyLabel: reason === '불러오는 중' ? reason : undefined,
     locked: current?.readOnly === true || busy,
     save: () => {
       if (current === null || api === undefined) return;

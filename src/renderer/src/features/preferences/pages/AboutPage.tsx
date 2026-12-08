@@ -1,4 +1,5 @@
 import {useContext, useEffect, useState, type JSX} from 'react';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import {PropertyGroup, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {ActionRow, CheckboxRow} from '../PreferenceRows';
@@ -8,7 +9,7 @@ const VERSION_LOADING = '확인 중';
 /** 정보: 버전, 문제 해결. */
 export function AboutPage(): JSX.Element {
   const readiness = useContext(LoadReadinessContext);
-  const [version, setVersion] = useState(VERSION_LOADING);
+  const [version, setVersion] = useState<string | null>(null);
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const [verbose, setVerbose] = useState(false);
   useEffect(() => {
@@ -54,7 +55,15 @@ export function AboutPage(): JSX.Element {
   return (
     <>
       <PropertyGroup>
-        <PropertyValue label="버전" value={version} />
+        <PropertyValue
+          label="버전"
+          value={
+            version ??
+            (window.llp === undefined ? null : (
+              <DelayedBusyMark label={VERSION_LOADING} />
+            ))
+          }
+        />
       </PropertyGroup>
       <PropertyGroup title="문제 해결">
         <ActionRow

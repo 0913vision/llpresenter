@@ -34,12 +34,14 @@ function setup() {
   const lookup = vi.fn(formLookupReply);
   const onPreview = vi.fn();
   const onSubmit = vi.fn();
+  const onSearching = vi.fn();
   const api = {lookup};
   const props = {
     api,
     translation: lookupRequest().translation,
     onPreview,
     onSubmit,
+    onSearching,
   };
   const view = render(<BibleReferenceForm {...props} />);
   return {
@@ -86,6 +88,7 @@ describe('shared Bible reference form', () => {
       fireEvent.change(view.end, {target: {value: '99'}});
       fireEvent.keyDown(view.end, {key: 'Enter'});
       await waitFor(() => expect(finish).toBeDefined());
+      expect(view.props.onSearching).toHaveBeenLastCalledWith(true);
       expect(view.onSubmit).not.toHaveBeenCalled();
       if (cancelled) fireEvent.keyDown(view.end, {key: 'Escape'});
       await act(async () =>
@@ -101,6 +104,9 @@ describe('shared Bible reference form', () => {
         );
         expect(view.end.value).toBe('36');
       }
+      await waitFor(() =>
+        expect(view.props.onSearching).toHaveBeenLastCalledWith(false),
+      );
     },
   );
 

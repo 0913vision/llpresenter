@@ -12,6 +12,7 @@ import type {
   TextImportSource,
 } from '@core/schema/songs/textImport';
 import {TextField} from '@renderer/ui/fields/TextField';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useLabelColors} from '@renderer/features/labels/labels';
@@ -60,6 +61,7 @@ export function TextImportDialog({
   onRemember,
   onEncoding,
   reading = false,
+  suspended = false,
 }: {
   readonly api: LlpApi['textImport'];
   readonly source: TextImportSource;
@@ -73,10 +75,11 @@ export function TextImportDialog({
   readonly onRemember?: ((choice: TextImportChoice) => void) | undefined;
   /** True while the file is read again; 편집 waits for it. */
   readonly reading?: boolean | undefined;
+  readonly suspended?: boolean | undefined;
   /** Reads the same file again with this encoding. */
   readonly onEncoding?:
     ((encoding: Preferences['import']['txt']['encoding']) => void) | undefined;
-}): JSX.Element {
+}): JSX.Element | null {
   const [options, setOptions] = useState<TextImportOptions>(() => ({
     split: defaults.split,
     labels: defaults.labels,
@@ -128,6 +131,7 @@ export function TextImportDialog({
           ),
     [mappingOpen, preview.draft, mapping.chosen, shownTitle],
   );
+  if (suspended) return null;
   return (
     <>
       <Dialog
@@ -187,12 +191,18 @@ export function TextImportDialog({
             <span className={styles.count}>슬라이드 {tiles.length}</span>
           </div>
           <div className={styles.preview}>
-            <SlidePreviewGrid
-              tiles={tiles}
-              numberOf={index => index + 1}
-              isSelected={index => index === selected}
-              onSelect={setSelected}
-            />
+            {reading || preview.pending ? (
+              <DelayedBusyMark
+                label={reading ? '파일을 다시 읽는 중' : '미리보기 준비 중'}
+              />
+            ) : (
+              <SlidePreviewGrid
+                tiles={tiles}
+                numberOf={index => index + 1}
+                isSelected={index => index === selected}
+                onSelect={setSelected}
+              />
+            )}
           </div>
         </div>
       </Dialog>

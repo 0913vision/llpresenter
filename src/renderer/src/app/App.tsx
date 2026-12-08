@@ -3,6 +3,7 @@ import {
   PanelFailureContext,
 } from '@renderer/ui/panels/PanelBoundary';
 import {logPanelFailure} from './panelFailures';
+import {requestServicePicker} from '@renderer/features/service/order/picker/servicePickerRequests';
 import {useAudioOutputs} from '@renderer/features/preferences/useAudioOutputs';
 import {ShownItemProvider} from '@renderer/session/show/shownItem';
 import {NumberJumpOverlay} from '@renderer/features/presentation/keyboard/NumberJumpOverlay';
@@ -276,6 +277,12 @@ function ControlApp({
           end={<NoticeHistoryButton session={session} />}
           onOpenWork={place => {
             switch (place) {
+              case 'youtubePreferences':
+                window.llp?.window.openPreferences('youtube');
+                break;
+              case 'servicePicker':
+                requestServicePicker(() => onWorkspace('show'));
+                break;
               case 'youtube':
                 openTool('youtube', onWorkspace);
                 break;

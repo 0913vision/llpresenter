@@ -116,6 +116,7 @@ function QuickAddMenu({
       (cause: unknown) => {
         logFailure(api, 'Could not read the quick add source', cause);
         if (active) {
+          setCurrent({view, choice: null});
           onProblem(
             warningNotice('quick:source', '항목을 불러오지 못했습니다.'),
           );
@@ -138,16 +139,19 @@ function QuickAddMenu({
     label,
     submenu,
     reason,
+    busyLabel,
   }: {
     readonly id: string;
     readonly label: string;
     readonly submenu: readonly MenuEntry[];
     readonly reason: string;
+    readonly busyLabel: string | undefined;
   }): MenuEntry => ({
     kind: 'item',
     id,
     label,
     submenu,
+    busyLabel,
     ...menuAvailability(submenu.length === 0 ? reason : undefined),
   });
   return (
@@ -161,6 +165,8 @@ function QuickAddMenu({
           id: 'current',
           label: '현재 항목 추가',
           meta: choice?.name,
+          busyLabel:
+            current?.view !== view ? '현재 항목 불러오는 중' : undefined,
           ...menuAvailability(
             choice === null
               ? current?.view === view
@@ -181,6 +187,7 @@ function QuickAddMenu({
               entry(item.id, {kind: 'prop', name: item.name, ref: item.id}),
             ) ?? [],
           reason: props === null ? '그래픽 불러오는 중' : '그래픽 없음',
+          busyLabel: props === null ? '그래픽 불러오는 중' : undefined,
         }),
         {kind: 'item', id: 'timer', label: '타이머…', onSelect: onAddTimer},
         group({
@@ -191,6 +198,7 @@ function QuickAddMenu({
               entry(item.id, {kind: 'macro', name: item.name, ref: item.id}),
             ) ?? [],
           reason: macros === null ? '매크로 불러오는 중' : '매크로 없음',
+          busyLabel: macros === null ? '매크로 불러오는 중' : undefined,
         }),
       ]}
     />

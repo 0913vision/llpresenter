@@ -3,6 +3,7 @@ import type {
   StudioAccount,
   YoutubeCommand,
 } from '@core/schema/youtube/youtubeIpc';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Button} from '@renderer/ui/buttons/Button';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -48,6 +49,11 @@ export function YoutubePage({
         prepared={initialAccount ? prepared : undefined}
       />
       <YoutubeServiceTemplates />
+      {connection.state?.work?.signIn?.phase === 'running' ? (
+        <PropertyControl>
+          <DelayedBusyMark label="Google 계정 로그인 중" />
+        </PropertyControl>
+      ) : null}
       {connection.reason ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>

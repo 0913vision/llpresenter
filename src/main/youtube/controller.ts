@@ -64,6 +64,7 @@ function commandWork(command: OperatorCommand): YoutubeWorkKind | undefined {
   if (command.kind === 'transitionBroadcast') {
     return transitionWork(command.action);
   }
+  if (command.kind === 'signIn') return 'signIn';
   if (command.kind === 'signInStudio') return 'studioSignIn';
   return undefined;
 }
@@ -247,6 +248,8 @@ export class YoutubeController {
       await this.dispatch(command);
       if (work === 'broadcastSetup') {
         this.finishWork(work, this.setupFailed() ? 'failed' : 'done');
+      } else if (work === 'signIn') {
+        this.finishWork(work, this.state.signedIn ? 'done' : 'failed');
       } else if (command.kind === 'transitionBroadcast') {
         this.watchTransition(command);
       }
@@ -264,7 +267,12 @@ export class YoutubeController {
           ? error.message.slice(0, 240)
           : 'YouTube 요청을 처리하지 못했습니다.';
       this.state.reason = reason;
-      if (work !== undefined) this.finishWork(work, 'failed');
+      if (work !== undefined) {
+        this.finishWork(
+          work,
+          work === 'signIn' && this.state.signedIn ? 'done' : 'failed',
+        );
+      }
       this.emit();
       return {
         ok: false,

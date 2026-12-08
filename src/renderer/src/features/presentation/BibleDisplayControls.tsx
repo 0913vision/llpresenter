@@ -3,6 +3,7 @@ import {useState, type JSX} from 'react';
 import type {TranslationId} from '@core/schema/common/ids';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {CheckRow} from '@renderer/ui/choices/Checkbox';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {restyleBiblePassage} from '../bible/passageActions';
 import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
@@ -89,6 +90,9 @@ export function BibleDisplayControls({
   return (
     <div className={styles.options}>
       <div className={styles.translationGroup}>
+        {api && (busy || (translations === null && !readFailed && !failed)) ? (
+          <DelayedBusyMark label="역본 불러오는 중" />
+        ) : null}
         <SelectMenu
           aria-label="역본"
           size="sm"

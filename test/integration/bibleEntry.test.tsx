@@ -392,6 +392,8 @@ it('cancels a pending typed submission when a recent is picked', async () => {
     expect(fixture.lookup).toHaveBeenCalledWith({input: typed, translation}),
   );
   fireEvent.keyDown(start, {key: 'Enter'});
+  await screen.findByText('검색 중');
+  expect(screen.queryByRole('button', {name: /3:17/})).toBeNull();
   fireEvent.keyDown(start, {key: '1', code: 'Digit1', altKey: true});
   await waitFor(() =>
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(

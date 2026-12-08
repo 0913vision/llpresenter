@@ -1,3 +1,4 @@
+import {runningWork} from '@renderer/platform/runningWork';
 import {followLatest} from '@core/common/followLatest';
 import {logFailure} from '@renderer/platform/logFailure';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -103,18 +104,26 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
     pending.current = true;
     setBusy(true);
     const changes = serviceChanges.current;
+    const job = runningWork.start('serviceOpen');
     try {
       const answer = await api.service.open({serviceId: entry.id});
-      if (!alive.current) return;
       if (!answer.ok) {
-        report(answer.error.reason === 'failed' ? 'open' : answer.error.reason);
+        job.fail();
+        if (alive.current) {
+          report(
+            answer.error.reason === 'failed' ? 'open' : answer.error.reason,
+          );
+        }
         return;
       }
       const next = answer.value;
       if (next.id !== entry.id) {
-        report('open');
+        job.fail();
+        if (alive.current) report('open');
         return;
       }
+      job.done();
+      if (!alive.current) return;
       if (
         changes === serviceChanges.current ||
         useShow.getState().serviceId === next.id
@@ -122,6 +131,7 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
         applyService(next);
       }
     } catch (cause) {
+      job.fail();
       logFailure(api, 'Could not open the service', cause);
       if (alive.current) report('open');
     } finally {

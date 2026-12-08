@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
   parseTextImportReadRequest,
+  parseTextImportReading,
   parseTextImportClipboardAvailable,
   parseTextImportReadResult,
   parseTextImportPreviewRequest,
@@ -13,6 +14,18 @@ const source = {
   fileName: '새 노래.txt',
   text: '첫째 문장\n둘째 문장',
 } as const;
+
+describe('text import reading boundary', () => {
+  it.each(['Songs.txt', null])(
+    'accepts a source name or clipboard marker %j',
+    value => {
+      expect(expectSuccess(parseTextImportReading(value))).toBe(value);
+    },
+  );
+  it.each(['', '   ', 1, {}])('rejects an invalid source name %j', value => {
+    expect(parseTextImportReading(value).ok).toBe(false);
+  });
+});
 
 describe('clipboard availability boundary', () => {
   it.each([true, false])('accepts the bounded boolean %s', value => {

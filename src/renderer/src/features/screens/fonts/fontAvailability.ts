@@ -60,6 +60,8 @@ export function weightChoices(
       {
         value: String(weight),
         label: String(weight),
+        busyLabel:
+          state.status === 'loading' ? '설치 글꼴을 불러오는 중' : undefined,
         disabled: true,
         title:
           state.status === 'loading'

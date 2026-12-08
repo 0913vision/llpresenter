@@ -11,6 +11,7 @@ export type SelectOption<T extends string> = MenuAvailability & {
   readonly icon?: string | undefined;
   /** Short extra info at the right end of the list row. */
   readonly meta?: string | undefined;
+  readonly busyLabel?: string | undefined;
 };
 
 /** A command below the choices, such as 새 구성, after a separator. */

@@ -10,6 +10,7 @@ import type {
 } from '@core/schema/services/serviceOpen';
 import {emptyLiveState} from '@core/schema/live/live';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
+import {runningWork} from '@renderer/platform/runningWork';
 import {applyService} from '@renderer/session/show/show';
 import {useLive} from '@renderer/session/live';
 import {ServiceOrderHeader} from '@renderer/features/service/order/picker/ServiceOrderHeader';
@@ -81,6 +82,9 @@ async function openMenu(
   await screen.findAllByRole('menuitemradio');
 }
 afterEach(() => {
+  for (const entry of runningWork.getSnapshot()) {
+    runningWork.acknowledge(entry.id);
+  }
   delete window.llp;
   applyService(null);
 });
@@ -143,6 +147,7 @@ describe('service picker', () => {
     await user.click(screen.getByRole('menuitemradio', {name: /저녁 예배/}));
     await waitFor(() => expect(useShow.getState().serviceId).toBe(second));
     expect(api.service.open).toHaveBeenCalledWith({serviceId: second});
+    expect(runningWork.getSnapshot()).toEqual([]);
     expect(useLive.getState().state).toBe(live);
     expect(send).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).toBeNull();
@@ -161,6 +166,9 @@ describe('service picker', () => {
         expect.objectContaining({key: 'service-picker:missing'}),
       ),
     );
+    expect(runningWork.getSnapshot()).toMatchObject([
+      {place: 'servicePicker', failed: true},
+    ]);
     expect(useShow.getState().serviceId).toBe(first);
     expect(useLive.getState().state).toBe(live);
     expect(send).not.toHaveBeenCalled();
@@ -221,12 +229,18 @@ describe('service picker', () => {
     await user.click(screen.getByRole('button', {name: '주일 예배'}));
     expect(screen.queryByRole('menu')).toBeNull();
     expect(api.service.open).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(runningWork.getSnapshot()).toMatchObject([
+        {place: 'servicePicker', failed: false},
+      ]),
+    );
     act(() => applyService(projection(third)));
     await act(async () => {
       finish({ok: true, value: projection(second)});
       await Promise.resolve();
     });
     expect(useShow.getState().serviceId).toBe(third);
+    expect(runningWork.getSnapshot()).toEqual([]);
   });
 
   it('reports rejected opens with their cause and keeps the current service', async () => {

@@ -22,6 +22,7 @@ import {BibleReferenceForm} from '../reference/BibleReferenceForm';
 import {BibleTranslationMenu} from '../reference/BibleTranslationMenu';
 import {recentListTakes} from './passageDialogKeys';
 import {RecentPassages} from './RecentPassages';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './PassageDialog.module.css';
 
 /** Some field of the reference has text in it. */
@@ -140,6 +141,7 @@ export function PassageDialog({
   const form = useRef<{submit: () => void}>(null);
   const submissionVersion = useRef(0);
   const formVersion = submissionVersion.current;
+  const [searching, setSearching] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [ready, setReady] = useState<BibleLookupPassage | null>(null);
   const [submitCandidate, setSubmitCandidate] = useState(false);
@@ -153,6 +155,7 @@ export function PassageDialog({
   /** Empties the fields and the highlight, as for a new passage. */
   const restart = (): void => {
     dropPending();
+    setSearching(false);
     setHighlight(-1);
     setResetKey(value => value + 1);
   };
@@ -216,7 +219,7 @@ export function PassageDialog({
     }
     // NOTE(0913vision): Typing anywhere ends a choice in the recent list.
     if (highlight >= 0 && event.key.length === 1) setHighlight(-1);
-    if (!recentListTakes(event)) return;
+    if (searching || !recentListTakes(event)) return;
     const highlighted = highlight >= 0 ? entries[highlight] : undefined;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (entries.length === 0) return;
@@ -261,6 +264,7 @@ export function PassageDialog({
             onEscape={close}
             onPreview={() => undefined}
             onReady={setReady}
+            onSearching={setSearching}
             onAhead={onAhead}
             onSubmitCandidate={setSubmitCandidate}
             onSubmit={passage => {
@@ -279,15 +283,22 @@ export function PassageDialog({
             </div>
           ) : null}
         </div>
-        <RecentPassages
-          scope="dialog"
-          disabled={disabled}
-          recents={recents}
-          translations={translations}
-          translation={requested}
-          onPick={pickRecent}
-          highlight={highlight}
-        />
+        {searching ? (
+          <div className={styles.searching}>
+            <DelayedBusyMark label="검색 중" />
+          </div>
+        ) : null}
+        <div hidden={searching}>
+          <RecentPassages
+            scope="dialog"
+            disabled={disabled}
+            recents={recents}
+            translations={translations}
+            translation={requested}
+            onPick={pickRecent}
+            highlight={highlight}
+          />
+        </div>
         <PassageDialogFooter
           name={name}
           action={action}

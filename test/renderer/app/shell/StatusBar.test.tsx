@@ -128,10 +128,9 @@ describe('StatusBar', () => {
   });
   it('shows saving and failure messages while those states last', () => {
     const view = render(<StatusBar saveState="saving" />);
-    expect(screen.getByRole('status').textContent).toBe(
-      '저장을 시도하는 중...',
-    );
+    expect(screen.getByText('저장을 시도하는 중')).toBeDefined();
     view.rerender(<StatusBar saveState="failed" />);
+    expect(screen.queryByText('저장을 시도하는 중')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(
       '변경 내용을 저장하지 못했습니다.',
     );

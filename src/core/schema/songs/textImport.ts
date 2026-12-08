@@ -156,6 +156,11 @@ export function parseTextImportReadRequest(value: unknown) {
   return checkPart(readRequestSchema, value);
 }
 
+/** Checks the source name reported when the read starts. */
+export function parseTextImportReading(value: unknown) {
+  return checkPart(v.nullable(nonBlankText), value);
+}
+
 /** Checks whether the clipboard holds text to import. */
 export function parseTextImportClipboardAvailable(value: unknown) {
   return checkPart(v.boolean(), value);

@@ -21,6 +21,17 @@ const work = {
     '스튜디오 로그인을 완료하지 못했습니다.',
     'youtube',
   ],
+  signIn: [
+    'Google 계정 로그인 중',
+    'Google 계정 로그인을 완료하지 못했습니다.',
+    'youtubePreferences',
+  ],
+  serviceOpen: ['예배 여는 중', '예배를 열지 못했습니다.', 'servicePicker'],
+  textImport: [
+    '텍스트 가져오기 중',
+    '텍스트를 가져오지 못했습니다.',
+    'library',
+  ],
   powerpoint: [
     'PowerPoint 가져오기 중',
     'PowerPoint 가져오기를 완료하지 못했습니다.',

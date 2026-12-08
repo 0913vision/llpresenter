@@ -18,6 +18,7 @@ const YOUTUBE_WORK: readonly YoutubeWorkKind[] = [
   'broadcastStart',
   'broadcastStop',
   'studioSignIn',
+  'signIn',
 ];
 
 function followYoutube(api: LlpApi): () => void {

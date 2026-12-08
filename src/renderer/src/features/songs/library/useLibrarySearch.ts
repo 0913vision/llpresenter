@@ -21,22 +21,31 @@ export function useLibrarySearch({
   readonly isActive: () => boolean;
 }) {
   const [query, setQuery] = useState('');
-  const [search, setSearch] = useState<LibrarySearchResult | null>(null);
   const [version, setVersion] = useState(0);
+  const [settled, setSettled] = useState<{
+    query: string;
+    songs: readonly LibrarySong[];
+    version: number;
+    result: LibrarySearchResult | null;
+  } | null>(null);
+  const searching =
+    query !== '' &&
+    (settled?.query !== query ||
+      settled.songs !== songs ||
+      settled.version !== version);
   useEffect(() => {
     if (query === '') return undefined;
     let current = true;
-    const load = async (): Promise<void> => {
-      const found = await searchAllPages(api.library.search, {
-        query,
-        total: songs.length,
-        stale: () => !current,
-      });
-      if (current && found !== null) setSearch(found);
+    const settle = (result: LibrarySearchResult | null): void => {
+      if (current) setSettled({query, songs, version, result});
     };
-    load().catch(() => {
+    void searchAllPages(api.library.search, {
+      query,
+      total: songs.length,
+      stale: () => !current,
+    }).then(settle, () => {
       if (current) {
-        setSearch(null);
+        settle(null);
         report('search', {
           icon: 'refresh',
           label: '다시 검색',
@@ -50,6 +59,7 @@ export function useLibrarySearch({
       current = false;
     };
   }, [api, query, songs, version, report, isActive]);
+  const search = searching ? null : (settled?.result ?? null);
   const visible = useMemo(
     () => libraryRows(songs, query, search),
     [songs, query, search],
@@ -57,18 +67,16 @@ export function useLibrarySearch({
   return {
     query,
     visible,
+    searching,
     /** The search for the current query has answered. */
     searched: query !== '' && search?.query === query,
     change: (value: string): void => {
       if (value === query) return;
-      setSearch(null);
+      setSettled(null);
       setQuery(value);
     },
-    /** Drops the found rows; the list changed under them. */
-    clear: useCallback(() => setSearch(null), []),
     /** Searches again; a song changed. */
     again: useCallback(() => {
-      setSearch(null);
       setVersion(value => value + 1);
     }, []),
   };

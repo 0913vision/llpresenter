@@ -13,6 +13,8 @@ import {useLabels} from '@renderer/features/labels/labels';
 import {openInLibrary} from '@renderer/session/prepTarget';
 import {openImportedSong, requestLeaveSong, useSongDraft} from '../draft';
 import {usePreferenceEdits} from '../../preferences/usePreferenceEdits';
+import {ImportProgressDialog} from '@renderer/ui/popups/ImportProgressDialog';
+import {useTextReadProgress} from './useTextReadProgress';
 import {TextImportDialog} from './TextImportDialog';
 import {TextImportEncodingDialog} from './TextImportEncodingDialog';
 import type {TextEncoding} from './textEncodings';
@@ -46,6 +48,7 @@ export function TextImportFlow({
   readonly onProblem: (notice: Notice) => void;
 }): JSX.Element | null {
   const pending = useRef<ReturnType<typeof read> | null>(null);
+  const {dialog, finish, suspended} = useTextReadProgress(api.textImport);
   const [input, setInput] = useState<{
     source: TextImportSource;
     defaults: Preferences['import']['txt'];
@@ -92,6 +95,7 @@ export function TextImportFlow({
         if (!result.ok || result.value === null) {
           throw new Error('The file could not be read again');
         }
+        finish(false);
         const next = result.value;
         remember({encoding});
         setRetry(null);
@@ -102,7 +106,10 @@ export function TextImportFlow({
       })
       .catch((error: unknown) => {
         console.error('Text import read failed', error);
-        if (isLatest()) readFailed();
+        if (isLatest()) {
+          finish(true);
+          readFailed();
+        }
       })
       .finally(() => {
         if (isLatest()) setReading(false);
@@ -121,6 +128,7 @@ export function TextImportFlow({
     pending.current
       .then(({defaults, result}) => {
         if (!isActive()) return;
+        finish(!result.ok);
         if (
           !result.ok &&
           source === 'file' &&
@@ -133,38 +141,54 @@ export function TextImportFlow({
       })
       .catch((error: unknown) => {
         console.error('Text import read failed', error);
-        if (isActive()) failed();
+        if (isActive()) {
+          finish(true);
+          failed();
+        }
       });
     return () => {
       active = false;
     };
-  }, [api, source, onDone, onProblem]);
+  }, [api, source, onDone, onProblem, finish]);
+  const progress =
+    dialog === null ? null : (
+      <ImportProgressDialog title="곡 불러오기" state={dialog} />
+    );
   if (input === null) {
-    return retry === null ? null : (
-      <TextImportEncodingDialog
-        fileName={retry.fileName}
-        tried={retry.defaults.encoding}
-        reading={reading}
-        onRead={encode}
-        onCancel={onDone}
-      />
+    return retry === null || suspended ? (
+      progress
+    ) : (
+      <>
+        <TextImportEncodingDialog
+          fileName={retry.fileName}
+          tried={retry.defaults.encoding}
+          reading={reading}
+          onRead={encode}
+          onCancel={onDone}
+        />
+        {progress}
+      </>
     );
   }
   return (
-    <TextImportDialog
-      api={api.textImport}
-      source={input.source}
-      defaults={input.defaults}
-      labels={labels}
-      library={library}
-      onProblem={onProblem}
-      onRemember={remember}
-      onEncoding={encode}
-      reading={reading}
-      onDiscard={onDone}
-      onEdit={draft => {
-        if (latestRead.current < 0 || !reading) edit(draft);
-      }}
-    />
+    <>
+      <TextImportDialog
+        api={api.textImport}
+        source={input.source}
+        defaults={input.defaults}
+        labels={labels}
+        library={library}
+        onProblem={onProblem}
+        onRemember={remember}
+        onEncoding={encode}
+        reading={reading}
+        suspended={suspended}
+        onDiscard={onDone}
+        onEdit={draft => {
+          if (latestRead.current < 0 || !reading) edit(draft);
+        }}
+      />
+      {progress}
+    </>
   );
 }

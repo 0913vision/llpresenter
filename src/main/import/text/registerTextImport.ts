@@ -1,3 +1,4 @@
+import {basename} from 'node:path';
 import {clipboard, dialog, type BrowserWindow} from 'electron';
 import {textImportEndpoints} from '@contracts/ipc/textImport';
 import type {
@@ -8,7 +9,7 @@ import type {
 } from '@core/schema/songs/textImport';
 import {TEXT_IMPORT_LIMITS} from '@core/schema/songs/textImportLimits';
 import {convertTextImport} from '@core/songs';
-import {IpcHost} from '../../base/ipcHost';
+import {IpcHost, pushToWindow} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
 import type {WindowMode} from '../../base/renderers/windowMode';
 import type {UiStateFields} from '../../store/locations/appConfigFile';
@@ -92,7 +93,10 @@ class TextImportSession {
     }
   }
 
-  async read(request: TextImportReadRequest): Promise<TextImportReadResult> {
+  async read(
+    request: TextImportReadRequest,
+    reading: (fileName: string | null) => void,
+  ): Promise<TextImportReadResult> {
     if (this.isDisposed() || this.reading) {
       return {
         ok: false,
@@ -104,14 +108,18 @@ class TextImportSession {
     }
     this.reading = true;
     try {
+      if (request.source === 'clipboard') reading(null);
       const result = await readTextImport(request, {
         ...this.inputs,
         chooseFile: async () => {
-          if (request.again === true && this.lastFile !== null) {
-            return this.lastFile;
+          const path =
+            request.again === true && this.lastFile !== null
+              ? this.lastFile
+              : await this.inputs.chooseFile();
+          if (path !== null) {
+            this.lastFile = path;
+            reading(basename(path));
           }
-          const path = await this.inputs.chooseFile();
-          if (path !== null) this.lastFile = path;
           return path;
         },
       });
@@ -165,7 +173,14 @@ export function registerTextImport(
   ipc.query(textImportEndpoints.clipboardAvailable, () =>
     session.clipboardAvailable(),
   );
-  ipc.request(textImportEndpoints.readText, request => session.read(request));
+  ipc.request(textImportEndpoints.readText, (request, {contents}) =>
+    session.read(request, value =>
+      pushToWindow(contents, textImportEndpoints.reading, {
+        value,
+        log: context.log,
+      }),
+    ),
+  );
   ipc.request(textImportEndpoints.previewText, request =>
     session.preview(request),
   );

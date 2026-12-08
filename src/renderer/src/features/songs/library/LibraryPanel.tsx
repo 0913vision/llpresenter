@@ -28,6 +28,7 @@ import {SONG_TITLE_LIMIT, songTitleReason} from '@core/songs';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {LibraryList} from './LibraryList';
 import {useLibrary, type LibraryApi, type LibrarySelection} from './useLibrary';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './LibraryPanel.module.css';
 import {libraryMenuEntries} from './libraryMenuEntries';
 import {useLibraryServices} from './useLibraryServices';
@@ -219,13 +220,19 @@ export function LibraryPanel({
         <PanelBody tab="library" variant="flush" className={styles.body}>
           <div
             className={styles.list}
-            aria-busy={library.loading}
+            aria-busy={library.loading || library.searching}
             ref={listArea}
             onContextMenu={event => {
               if (!event.defaultPrevented) openFolderMenu(event, null);
             }}
           >
-            {library.visible.length === 0 &&
+            {library.searching ? (
+              <div className={styles.searching}>
+                <DelayedBusyMark label="검색 중" />
+              </div>
+            ) : null}
+            {!library.searching &&
+            library.visible.length === 0 &&
             (library.query !== '' ||
               (folders.names.length === 0 && folders.draft === null)) &&
             (library.query === '' ? library.listed : library.searched) ? (
@@ -233,29 +240,31 @@ export function LibraryPanel({
                 text={library.query === '' ? '곡 없음' : '검색 결과 없음'}
               />
             ) : null}
-            <LibraryList
-              rows={library.visible}
-              folders={{...folders, onMenu: openFolderMenu}}
-              searching={library.query !== ''}
-              selected={library.selected}
-              onSelect={id => {
-                if (navigating) open(id);
-                else {
+            {!library.searching ? (
+              <LibraryList
+                rows={library.visible}
+                folders={{...folders, onMenu: openFolderMenu}}
+                searching={library.query !== ''}
+                selected={library.selected}
+                onSelect={id => {
+                  if (navigating) open(id);
+                  else {
+                    library.select(id);
+                    onSelectSong?.(id);
+                  }
+                }}
+                onOpen={open}
+                onNavigate={library.select}
+                onContextMenu={(event, id) => {
+                  event.preventDefault();
                   library.select(id);
-                  onSelectSong?.(id);
-                }
-              }}
-              onOpen={open}
-              onNavigate={library.select}
-              onContextMenu={(event, id) => {
-                event.preventDefault();
-                library.select(id);
-                setMenu({
-                  id,
-                  anchor: contextMenuAnchor(event),
-                });
-              }}
-            />
+                  setMenu({
+                    id,
+                    anchor: contextMenuAnchor(event),
+                  });
+                }}
+              />
+            ) : null}
           </div>
         </PanelBody>
         <PanelFooter count={library.songs.length} />

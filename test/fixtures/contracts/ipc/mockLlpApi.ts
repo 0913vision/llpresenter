@@ -306,6 +306,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
           ok: false,
           error: {reason: 'empty', message: 'mockLlpApi has no text'},
         }),
+      subscribeReading: () => () => undefined,
       ...overrides.textImport,
     },
     recovery: {

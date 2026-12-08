@@ -87,6 +87,7 @@ export function orderMenuEntries(
         save: songMenu.save,
         reload: songMenu.reload,
         reason: songMenu.reason,
+        busyLabel: songMenu.busyLabel,
         locked: songMenu.locked,
         showInLibrary:
           songMenu.songId && onShowInLibrary

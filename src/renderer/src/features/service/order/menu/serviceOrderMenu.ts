@@ -52,6 +52,7 @@ export interface ServiceOrderMenuInput {
     readonly reload: () => void;
     readonly locked: boolean;
     readonly reason: string | undefined;
+    readonly busyLabel?: string | undefined;
     readonly showInLibrary: (() => void) | undefined;
   };
 }
@@ -92,6 +93,7 @@ function openRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
       {
         kind: 'item',
         id: 'save-to-library',
+        busyLabel: input.song?.busyLabel,
         contextGroup: 'library',
         label: '라이브러리에 저장…',
         ...menuAvailability(songReason(input.song)),

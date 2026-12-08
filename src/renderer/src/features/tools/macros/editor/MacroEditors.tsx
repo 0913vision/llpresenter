@@ -2,6 +2,7 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {nameReason} from '@renderer/ui/fields/nameReason';
 import {useState, type JSX} from 'react';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -82,7 +83,7 @@ function ActionDialog({
           onSelect: () => undefined,
         }}
       >
-        <span>{'대상을 불러오는 중'}</span>
+        <DelayedBusyMark label="대상을 불러오는 중" />
       </Dialog>
     );
   }

@@ -13,6 +13,10 @@ import {fullReferenceCandidate} from './referenceForm';
 import {useBibleLookup} from './useBibleLookup';
 import type {ReferenceEntry} from './useReferenceEntry';
 
+function loadingLookup(input: string, reply: unknown): boolean {
+  return input.trim() !== '' && reply === null;
+}
+
 function ignorePreview(): void {
   return undefined;
 }
@@ -81,6 +85,7 @@ export function useReferenceLookups({
   const input = recent?.ref ?? state.input;
   const reply = useBibleLookup({api, translation, input, onPreview});
   const passage = reply?.result.ok ? reply.result.value : undefined;
+  const loadingBounds = metadataBook !== undefined && metadata === null;
   // NOTE(0913vision): A book and a chapter with no verse ask for the whole
   // chapter.
   const chapterInput =
@@ -94,7 +99,7 @@ export function useReferenceLookups({
     books,
     metadataBook,
     bounds,
-    loadingBounds: metadataBook !== undefined && metadata === null,
+    loadingBounds,
     state,
     fullReference,
     ahead,
@@ -102,6 +107,11 @@ export function useReferenceLookups({
     input,
     reply,
     passage,
+    searching:
+      translation !== undefined &&
+      (loadingBounds ||
+        loadingLookup(input, reply) ||
+        loadingLookup(fullReference?.input ?? '', ahead)),
     chapterInput,
     chapterNumber,
     lastVerse: bounds?.chapterVerses[chapterNumber - 1],

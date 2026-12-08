@@ -12,6 +12,8 @@ import type {LlpApi} from '@contracts/ipc/api';
 import type {TextImportReadResult} from '@core/schema/songs/textImport';
 import {convertTextImport} from '@core/songs/textImport';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
+import {runningWork} from '@renderer/platform/runningWork';
+import {BUSY_MARK_DELAY} from '@renderer/ui/tiles/BusyMark';
 import {TextImportFlow} from '@renderer/features/songs/import/TextImportFlow';
 import {
   closeSongDraft,
@@ -37,10 +39,17 @@ function text(value: string): TextImportReadResult {
 
 function setup(read: LlpApi['textImport']['read']) {
   const fixture = editorFixture();
+  let reportReading: (name: string | null) => void = () => undefined;
   const api = mockLlpApi({
     ...fixture.api,
     textImport: {
       read,
+      subscribeReading: listener => {
+        reportReading = listener;
+        return () => {
+          reportReading = () => undefined;
+        };
+      },
       preview: request => Promise.resolve(convertTextImport(request)),
     },
   });
@@ -60,8 +69,60 @@ function setup(read: LlpApi['textImport']['read']) {
         <SongDraftDialogs />
       </StrictMode>,
     );
-  return {show, onDone, onProblem};
+  return {
+    show,
+    onDone,
+    onProblem,
+    reading: () => reportReading('Invented.txt'),
+  };
 }
+
+it.each([true, false])(
+  'clears the background text read or retains its failure (%s)',
+  async success => {
+    vi.useFakeTimers();
+    let finish: (result: TextImportReadResult) => void = () => undefined;
+    const read = vi.fn(
+      () =>
+        new Promise<TextImportReadResult>(resolve => {
+          finish = resolve;
+        }),
+    );
+    const {show, reading} = setup(read);
+    show();
+    await act(async () => undefined);
+    expect(read).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => reading());
+    await act(async () => {
+      vi.advanceTimersByTime(BUSY_MARK_DELAY - 1);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    fireEvent.click(screen.getByRole('button', {name: '백그라운드에서 계속'}));
+    await act(async () => {
+      vi.advanceTimersByTime(BUSY_MARK_DELAY);
+    });
+    expect(runningWork.getSnapshot()).toMatchObject([
+      {place: 'library', failed: false},
+    ]);
+    await act(async () =>
+      finish(
+        success
+          ? text('Lyrics')
+          : {
+              ok: false,
+              error: {reason: 'read-failed', message: 'Read failed'},
+            },
+      ),
+    );
+    expect(runningWork.getSnapshot()).toMatchObject(
+      success ? [] : [{place: 'library', failed: true}],
+    );
+  },
+);
 
 function draft() {
   return useSongDraft.getState().draft;
@@ -72,6 +133,10 @@ beforeEach(() => {
   useThemes.setState({themes: themes(), screens: themeScreens});
 });
 afterEach(() => {
+  vi.useRealTimers();
+  for (const entry of runningWork.getSnapshot()) {
+    runningWork.acknowledge(entry.id);
+  }
   act(closeSongDraft);
   stop();
   delete window.llp;

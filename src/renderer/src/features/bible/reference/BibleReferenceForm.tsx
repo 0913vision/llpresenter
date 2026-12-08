@@ -54,6 +54,7 @@ export interface BibleReferenceFormProps {
   readonly autoFocus?: boolean;
   /** Submit from any field in quick run instead of advancing on Enter. */
   readonly recents?: readonly RecentPassage[];
+  readonly onSearching?: ((searching: boolean) => void) | undefined;
   readonly onReady?: (passage: BibleLookupPassage | null) => void;
   readonly onSubmitCandidate?: ((valid: boolean) => void) | undefined;
   /** A whole reference typed in the 책 field, looked up before Enter. */
@@ -125,7 +126,7 @@ function useReferenceReports(
   props: BibleReferenceFormProps,
   lookups: ReferenceLookups,
 ): void {
-  const {onSubmitCandidate, onReady} = props;
+  const {onSubmitCandidate, onReady, onSearching} = props;
   const {chapterInput, fullReference, passage} = lookups;
   const hasCandidate =
     chapterInput !== null ||
@@ -135,6 +136,10 @@ function useReferenceReports(
     [onSubmitCandidate, hasCandidate],
   );
   useEffect(() => onReady?.(passage ?? null), [onReady, passage]);
+  useEffect(
+    () => onSearching?.(lookups.searching),
+    [onSearching, lookups.searching],
+  );
 }
 
 /** Shares book completion and endpoint validation across Show and Prep. */

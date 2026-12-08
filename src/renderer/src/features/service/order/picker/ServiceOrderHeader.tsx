@@ -1,4 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, type JSX} from 'react';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Icon} from '@renderer/ui/Icon';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -94,6 +95,7 @@ export function ServiceOrderHeader({
           <Icon name="down" size={CHEVRON_SIZE} className={styles.chevron} />
         )}
       </button>
+      {picker.busy ? <DelayedBusyMark label="예배 여는 중" /> : null}
       {picker.overlays}
     </>
   );

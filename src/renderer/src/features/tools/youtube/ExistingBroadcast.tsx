@@ -211,9 +211,11 @@ export function ExistingBroadcast({
       <PropertyValue
         label="상태"
         value={
-          state.lifecycle
-            ? broadcastLabels[lifecycle]
-            : '방송 상태를 불러오는 중입니다.'
+          state.lifecycle ? (
+            broadcastLabels[lifecycle]
+          ) : (
+            <DelayedBusyMark label="방송 상태를 불러오는 중입니다." />
+          )
         }
       />
       <PropertyValue

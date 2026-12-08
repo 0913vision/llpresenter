@@ -15,6 +15,7 @@ import {
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {BroadcastMenu} from './BroadcastMenu';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './YoutubeTab.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
@@ -55,7 +56,11 @@ export function YoutubeTab(): JSX.Element {
   const message = unavailable(state, service);
   return (
     <Properties className={styles.tab}>
-      {message || !state || !service ? (
+      {!state && !reason ? (
+        <PropertyControl>
+          <DelayedBusyMark label="유튜브 상태를 불러오는 중입니다." />
+        </PropertyControl>
+      ) : message || !state || !service ? (
         <PropertyValue
           label="상태"
           value={message ?? ''}

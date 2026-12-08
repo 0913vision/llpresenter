@@ -1,6 +1,7 @@
 import {useState, type JSX} from 'react';
 import {passageBook, type VerseDirection} from '@core/bible';
 import type {BibleSource} from '@renderer/session/show/bibleSource';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Button} from '@renderer/ui/buttons/Button';
 import {lookupAdjacentPassage} from './lookupAdjacentPassage';
 import {usePassageSwap} from './usePassageSwap';
@@ -39,6 +40,7 @@ export function BibleAdjacentButtons({
   const beginning = first?.chapter === 1 && first.verse === 1;
   return (
     <>
+      {busy ? <DelayedBusyMark label="구절 불러오는 중" /> : null}
       {(['previous', 'next'] as const).map(direction => {
         const noVerse =
           edge === direction || (direction === 'previous' && beginning);

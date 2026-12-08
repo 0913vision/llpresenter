@@ -14,6 +14,13 @@
   min-height: 0;
 }
 
+.searching {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-row);
+  padding-inline: var(--panel-inset);
+}
+
 .viewport {
   --folder-disclosure-gutter: calc(var(--size-icon-12) + var(--space-10));
 

@@ -15,6 +15,7 @@ import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurf
 import {WindowedTimers} from './WindowedTimers';
 import {StageTimer} from '../stage/StageControls';
 import {TimerRowEditor} from './TimerRowEditor';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './TimerTab.module.css';
 
 /** The 타이머 tab of the 진행 tools. */
@@ -106,6 +107,9 @@ export function TimerTab({
   return (
     <div className={styles.root} ref={root}>
       <StageTimer onProblem={onProblem} />
+      {api && document === null ? (
+        <DelayedBusyMark label="타이머 불러오는 중" />
+      ) : null}
       {api ? (
         <WindowedTimers
           api={api}

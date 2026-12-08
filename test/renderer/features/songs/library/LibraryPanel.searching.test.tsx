@@ -53,6 +53,34 @@ describe('library panel', () => {
     expect(document.activeElement).not.toBe(input);
   });
 
+  it.each([true, false])(
+    'replaces the library rows while a slow search is pending (%s)',
+    async success => {
+      const {fixture} = await setup();
+      const search = fixture.api.library.search;
+      let finish = (): void => undefined;
+      vi.spyOn(fixture.api.library, 'search').mockImplementation(
+        request =>
+          new Promise((resolve, reject) => {
+            finish = () => {
+              if (success) resolve(search(request));
+              else reject(new Error('Search failed'));
+            };
+          }),
+      );
+      fireEvent.change(screen.getByRole('textbox', {name: '라이브러리 검색'}), {
+        target: {value: '만복'},
+      });
+      expect(screen.queryByText('검색 중')).toBeNull();
+      await screen.findByText('검색 중');
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+      await act(async () => finish());
+      expect(screen.queryByText('검색 중')).toBeNull();
+      if (success) expect(screen.getAllByRole('option')).toHaveLength(1);
+      else expect(screen.queryAllByRole('option')).toHaveLength(0);
+    },
+  );
+
   it('finds matching songs after the first 200 results', async () => {
     const fixture = libraryFixture(
       Array.from({length: 205}, (_, index) =>
