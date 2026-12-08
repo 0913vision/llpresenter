@@ -30,6 +30,25 @@ function exampleScopes(
   };
 }
 
+/** A section and kind with two or more items, so .번호 and .빈줄 show in the example. */
+function listExample(
+  snapshot: WorshipSnapshot | undefined,
+  offered: ReadonlySet<string>,
+  fallback: string,
+): string {
+  for (const [name, items] of snapshot?.sections?.byName ?? []) {
+    if (!offered.has(`{${name}.1}`)) continue;
+    const counts = new Map<string, number>();
+    for (const {label} of items) {
+      if (label === undefined) continue;
+      const count = (counts.get(label) ?? 0) + 1;
+      if (count >= 2) return `${name}.${label}`;
+      counts.set(label, count);
+    }
+  }
+  return fallback;
+}
+
 function hymnExample(
   snapshot: WorshipSnapshot | undefined,
   offered: ReadonlySet<string>,
@@ -57,6 +76,7 @@ export function youtubeTemplateHelpSections(
   const offered = new Set(templateVariables(snapshot?.sections));
   const {section, kind} = exampleScopes(snapshot, offered);
   const hymn = hymnExample(snapshot, offered);
+  const list = listExample(snapshot, offered, kind);
   return [
     {
       id: 'variables',
@@ -121,7 +141,7 @@ export function youtubeTemplateHelpSections(
         '두 옵션은 어느 순서로든 한 번씩 붙일 수 있습니다.',
         '한 항목을 가리키는 변수에 붙이거나 옵션을 반복하면 입력한 그대로 표시합니다.',
       ],
-      examples: [`{${kind}.*}`, `{${kind}.*.번호}`, `{${kind}.*.번호.빈줄}`],
+      examples: [`{${list}.*}`, `{${list}.*.번호}`, `{${list}.*.번호.빈줄}`],
     },
     {
       id: 'hymns',

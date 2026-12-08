@@ -102,6 +102,37 @@ it('links to each rule in order and fills examples from the open service', async
   expect(section('찬송가').getByText('10장 첫 곡')).toBeTruthy();
 });
 
+it('shows the list shapes on a section and kind with two or more items', () => {
+  const song = (id: string, name: string): Service['order'][number] => ({
+    id: createServiceItemId(id),
+    kind: 'song',
+    name,
+    song: createSongId(id),
+    slides: [],
+  });
+  const later: Service = {
+    ...SERVICE,
+    order: [
+      {id: createServiceItemId(ID), kind: 'header', name: '첫 구역'},
+      song('f144baf0-9751-4d7d-a743-4ab5d4d437a2', '첫 곡'),
+      {
+        id: createServiceItemId('f144baf0-9751-4d7d-a743-4ab5d4d437a4'),
+        kind: 'header',
+        name: '둘째 구역',
+      },
+      song('f144baf0-9751-4d7d-a743-4ab5d4d437a5', '셋째 곡'),
+      song('f144baf0-9751-4d7d-a743-4ab5d4d437a6', '넷째 곡'),
+    ],
+  };
+  render(<YoutubeTemplateHelp title={TITLE} service={later} />);
+  expect(section('종류로 고르기').getByText('{첫 구역.곡.*}')).toBeTruthy();
+  const listFormat = section('목록 모양');
+  expect(listFormat.getByText('{둘째 구역.곡.*.번호.빈줄}')).toBeTruthy();
+  expect(
+    listFormat.getAllByText(/1\. 셋째 곡/).map(example => example.textContent),
+  ).toEqual(['1. 셋째 곡\n2. 넷째 곡', '1. 셋째 곡\n\n2. 넷째 곡']);
+});
+
 it('keeps the syntax examples and hides all results when no service is open', () => {
   render(<YoutubeTemplateHelp title={TITLE} />);
   expect(
