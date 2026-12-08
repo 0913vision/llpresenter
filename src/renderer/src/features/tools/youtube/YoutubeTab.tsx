@@ -49,33 +49,9 @@ function unavailable(
 /** Broadcast controls for the open service. */
 export function YoutubeTab(): JSX.Element {
   const connection = useYoutube();
-  const {reason} = connection;
-  const draft = localStorage.getItem('progress-draft');
+  const {state, reason} = connection;
   const service = useOpenService(view => view.service);
   const readOnly = useOpenService(view => view.readOnly);
-  const phase = localStorage.getItem('progress-phase') ?? 'pending';
-  const state: YoutubeState | undefined =
-    draft && service
-      ? {
-          signedIn: true,
-          studioAccount: 'signed-in',
-          streams: [],
-          streamId: 'draft',
-          serviceId: service.id,
-          broadcastId: 'draft',
-          title: '방송',
-          description: '',
-          privacy: 'unlisted',
-          link: 'https://example.com',
-          lifecycle: 'created',
-          health: 'noData',
-          studioChat:
-            phase === 'failed'
-              ? {status: 'failed', step: 'chat'}
-              : {status: phase === 'done' ? 'off' : 'pending'},
-          studioComments: {status: phase === 'pending' ? 'pending' : 'off'},
-        }
-      : connection.state;
   const message = unavailable(state, service);
   return (
     <Properties className={styles.tab}>

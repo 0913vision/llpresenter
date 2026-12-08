@@ -6,7 +6,6 @@ import {ndiAccelerationLabel} from '@renderer/features/screens/properties/ndiAcc
 import {useMonitors} from '@renderer/features/screens/useMonitors';
 import {useScreenSummaries} from '@renderer/platform/screens/ScreenSummaries';
 import styles from './StatusBar.module.css';
-import {Spinner} from '@renderer/ui/tiles/Spinner';
 
 /** The fixed-height status bar shows only conditions requiring attention. */
 export function StatusBar({
@@ -54,26 +53,6 @@ export function StatusBar({
   });
   return (
     <footer role="status" className={styles.bar}>
-      {localStorage.getItem('progress-draft') === 'b' &&
-      localStorage.getItem('progress-phase') !== 'done' ? (
-        <span style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-          {localStorage.getItem('progress-example') ? (
-            <>
-              <Spinner size="sm" />
-              {localStorage.getItem('progress-example') === 'ppt'
-                ? 'PowerPoint 가져오기 중'
-                : '업데이트 중'}
-            </>
-          ) : localStorage.getItem('progress-phase') === 'failed' ? (
-            '방송 설정을 완료하지 못했습니다.'
-          ) : (
-            <>
-              <Spinner size="sm" />
-              방송 설정 중
-            </>
-          )}
-        </span>
-      ) : null}
       {standby ? <span>대기</span> : null}
       {monitors.some(monitor => monitor.identityUnavailable) ? (
         <span>모니터 정보를 확인하지 못했습니다.</span>

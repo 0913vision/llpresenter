@@ -1,4 +1,3 @@
-import {Spinner} from '@renderer/ui/tiles/Spinner';
 import {Button} from '@renderer/ui/buttons/Button';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Progress} from '@renderer/ui/tiles/StatusMarks';
@@ -65,12 +64,6 @@ export function ImportProgressDialog({
           <div className={styles.file} title={state.fileName}>
             {state.fileName}
           </div>
-          {localStorage.getItem('progress-example') ? (
-            <span style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-              <Spinner size="sm" />
-              진행 중
-            </span>
-          ) : null}
           <Progress label={title} value={state.value} valueText={state.label} />
           <div className={styles.meta}>{state.label}</div>
         </>

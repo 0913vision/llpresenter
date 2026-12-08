@@ -20,7 +20,7 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
   const pushCount = useRef(0);
 
   useEffect(() => {
-    if (!api || localStorage.getItem('progress-draft')) return undefined;
+    if (!api) return undefined;
     return followLatest(
       {read: api.state, subscribe: api.subscribe},
       {
@@ -40,9 +40,7 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
     command: YoutubeCommand,
     feedback: 'global' | 'form',
   ): Promise<Omit<YoutubeReply, 'state'> & {readonly state?: YoutubeState}> {
-    if (!api || inFlight.current || localStorage.getItem('progress-draft')) {
-      return {ok: false, reason: COMMAND_FAILED};
-    }
+    if (!api || inFlight.current) return {ok: false, reason: COMMAND_FAILED};
     inFlight.current = true;
     setBusy(true);
     setReason(undefined);

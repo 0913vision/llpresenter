@@ -1,5 +1,3 @@
-import {ImportProgressDialog} from '@renderer/ui/popups/ImportProgressDialog';
-import {UpdateProgressDialog} from './update/UpdateProgressDialog';
 import {
   PanelBoundary,
   PanelFailureContext,
@@ -208,24 +206,6 @@ function ControlApp({
       <QuickObjectShortcuts api={session.api} onProblem={session.report} />
       <AudioShortcuts onProblem={session.report} />
       {update.dialog}
-      {localStorage.getItem('progress-example') === 'ppt' ? (
-        <ImportProgressDialog
-          title="PowerPoint 가져오기"
-          state={{
-            kind: 'progress',
-            fileName: 'presentation.pptx',
-            value: 45,
-            label: '9 / 20',
-            cancel: undefined,
-            background: () => undefined,
-          }}
-        />
-      ) : null}
-      {localStorage.getItem('progress-example') === 'update' ? (
-        <UpdateProgressDialog
-          status={{kind: 'downloading', version: '0.265.0', percent: 45}}
-        />
-      ) : null}
       <PanelBoundary label="메뉴 모음">
         <MenuBar
           onWorkspace={tabs.onTab}
