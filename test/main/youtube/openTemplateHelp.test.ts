@@ -1,6 +1,7 @@
-import {join, resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
-import {beforeEach, expect, it, vi} from 'vitest';
+import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {youtubeEndpoints} from '@contracts/ipc/youtube';
 import {IpcHost} from '@main/base/ipcHost';
 import {registerTemplateHelp} from '@main/youtube/openTemplateHelp';
@@ -15,81 +16,127 @@ const {app, openExternal} = vi.hoisted(() => ({
 }));
 vi.mock('electron', () => ({app, shell: {openExternal}, ipcMain: ipc.ipcMain}));
 
-const DEV_ROOT = resolve('LoveLight Presenter #dev');
-const INSTALL_RESOURCES = resolve(
-  'LoveLight Presenter #installed',
-  'resources',
-);
 const CONTROL = {id: 1};
 const ENDPOINT = youtubeEndpoints.openTemplateHelp;
+const PAGE = /^http:\/\/127\.0\.0\.1:\d+\/youtube-templates\.html$/;
+let root: string;
+let closers: Array<() => void>;
 
-beforeEach(() => {
+beforeEach(async () => {
   ipc.reset();
+  closers = [];
+  root = await mkdtemp(join(tmpdir(), 'llp-help-'));
   app.isPackaged = false;
-  app.getAppPath.mockReset().mockReturnValue(DEV_ROOT);
+  app.getAppPath.mockReset().mockReturnValue(join(root, 'dev'));
   openExternal.mockReset().mockResolvedValue(undefined);
+  for (const [folder, text] of [
+    [join(root, 'dev', 'resources'), '<h1>dev page</h1>'],
+    [join(root, 'installed', 'resources'), '<h1>installed page</h1>'],
+  ] as const) {
+    await mkdir(join(folder, 'help'), {recursive: true});
+    await writeFile(join(folder, 'help', 'youtube-templates.html'), text);
+  }
+});
+
+afterEach(async () => {
+  for (const close of closers) close();
+  await rm(root, {recursive: true, force: true});
 });
 
 function setup(mode: 'normal' | 'offscreen' = 'normal') {
   const log = recordingLogger();
   const host = new IpcHost(log);
-  registerTemplateHelp(host, {
+  const close = registerTemplateHelp(host, {
     allowed: ({contents, isMainFrame}) =>
       isMainFrame && contents.id === CONTROL.id,
     mode,
     log,
   });
-  return {host, log};
+  closers.push(close);
+  return {host, log, close};
+}
+
+async function openedUrl(log: ReturnType<typeof recordingLogger>) {
+  await vi.waitFor(() => expect(log.messages('info')).toHaveLength(1));
+  const [line] = log.messages('info');
+  return String(line).replace('Opened the template help: ', '');
 }
 
 it.each([
-  ['development', false, join(DEV_ROOT, 'resources')],
-  ['packaged', true, INSTALL_RESOURCES],
-])('opens the shipped file in the %s layout', async (_name, packaged, root) => {
-  app.isPackaged = packaged;
-  const restore = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
-  Object.defineProperty(process, 'resourcesPath', {
-    configurable: true,
-    value: INSTALL_RESOURCES,
-  });
-  try {
-    const {log} = setup();
-    const url = pathToFileURL(
-      join(root, 'help', 'youtube-templates.html'),
-    ).href;
+  ['development', false, '<h1>dev page</h1>'],
+  ['packaged', true, '<h1>installed page</h1>'],
+])(
+  'serves the shipped page over loopback http in the %s layout and opens that address',
+  async (_name, packaged, text) => {
+    app.isPackaged = packaged;
+    const restore = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+    Object.defineProperty(process, 'resourcesPath', {
+      configurable: true,
+      value: join(root, 'installed', 'resources'),
+    });
+    try {
+      const {log} = setup();
+      ipc.send(ENDPOINT, 'https://example.invalid', CONTROL);
+      const url = await openedUrl(log);
 
-    ipc.send(ENDPOINT, 'https://example.invalid', CONTROL);
+      expect(url).toMatch(PAGE);
+      expect(openExternal).toHaveBeenCalledExactlyOnceWith(url);
+      const response = await fetch(url);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe(
+        'text/html; charset=utf-8',
+      );
+      expect(await response.text()).toBe(text);
+    } finally {
+      if (restore) Object.defineProperty(process, 'resourcesPath', restore);
+      else Reflect.deleteProperty(process, 'resourcesPath');
+    }
+  },
+);
 
-    expect(openExternal).toHaveBeenCalledExactlyOnceWith(url);
-    expect(log.messages('info')).toEqual([]);
-    await Promise.resolve();
-    expect(log.messages('info')).toEqual([`Opened the template help: ${url}`]);
-  } finally {
-    if (restore) Object.defineProperty(process, 'resourcesPath', restore);
-    else Reflect.deleteProperty(process, 'resourcesPath');
+it('serves only the help page', async () => {
+  const {log} = setup('offscreen');
+  ipc.send(ENDPOINT, undefined, CONTROL);
+  const url = await openedUrl(log);
+  const origin = new URL(url).origin;
+
+  for (const path of [
+    '/',
+    '/help/youtube-templates.html',
+    '/../package.json',
+  ]) {
+    expect((await fetch(`${origin}${path}`)).status).toBe(404);
   }
+  expect((await fetch(url, {method: 'POST'})).status).toBe(404);
 });
 
-it('logs the fixed file URL without opening a browser in test mode', () => {
+it('logs the address without opening a browser in test mode, and reuses the server', async () => {
   const {log} = setup('offscreen');
-  const url = pathToFileURL(
-    join(DEV_ROOT, 'resources', 'help', 'youtube-templates.html'),
-  ).href;
-
   ipc.send(ENDPOINT, undefined, CONTROL);
+  const first = await openedUrl(log);
+  ipc.send(ENDPOINT, undefined, CONTROL);
+  await vi.waitFor(() => expect(log.messages('info')).toHaveLength(2));
 
   expect(openExternal).not.toHaveBeenCalled();
-  expect(log.messages('info')).toEqual([`Opened the template help: ${url}`]);
+  expect(log.messages('info')).toEqual([
+    `Opened the template help: ${first}`,
+    `Opened the template help: ${first}`,
+  ]);
 });
 
-it('ignores requests from unrelated windows and stops on shutdown', () => {
-  const {host, log} = setup();
+it('ignores requests from unrelated windows and stops serving on shutdown', async () => {
+  const {host, log, close} = setup('offscreen');
   ipc.send(ENDPOINT, undefined, {id: 2});
+  expect(log.entries).toEqual([]);
+
+  ipc.send(ENDPOINT, undefined, CONTROL);
+  const url = await openedUrl(log);
+  close();
   host.close();
   ipc.send(ENDPOINT, undefined, CONTROL);
 
-  expect(openExternal).not.toHaveBeenCalled();
-  expect(log.entries).toEqual([]);
+  await expect(fetch(url)).rejects.toThrow();
+  expect(log.messages('info')).toHaveLength(1);
 });
 
 it('logs a browser launch failure without reporting success', async () => {

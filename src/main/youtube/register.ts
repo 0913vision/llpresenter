@@ -86,7 +86,11 @@ export function registerYoutube(
     isMainFrame &&
     (contents === control.webContents ||
       contents === options.settingsContents());
-  registerTemplateHelp(ipc, {allowed, mode: options.windowMode, log});
+  const closeHelp = registerTemplateHelp(ipc, {
+    allowed,
+    mode: options.windowMode,
+    log,
+  });
   ipc.query(youtubeEndpoints.state, async caller => {
     if (!allowed(caller)) {
       throw new Error('This window cannot read YouTube state');
@@ -103,6 +107,7 @@ export function registerYoutube(
   });
   return async () => {
     controller.dispose();
+    closeHelp();
     ipc.close();
     await studio?.dispose();
   };
