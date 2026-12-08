@@ -70,6 +70,8 @@ import {BibleInsertionReview} from '@renderer/features/bible/split/BibleInsertio
 import {LoadReadiness, LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import {useShow} from '@renderer/session/show/showStore';
 import {SlideNotesProvider} from './slideNotes/SlideNotesProvider';
+import {openTool} from './shell/menubar/showToolCommands';
+import {useRunningWork} from './useRunningWork';
 
 function noSubscription(): () => void {
   return () => undefined;
@@ -195,6 +197,7 @@ function ControlApp({
   useOutputNotices(session.api, session);
   usePlaybackNotices(session.api, session);
   useLaunchReady(session.api, readiness);
+  useRunningWork(session.api);
   const saveState = useSaveState(session);
   const content = (
     <div className={styles.app} data-size={sizeClass}>
@@ -271,6 +274,21 @@ function ControlApp({
           standby={recovery.offer !== null}
           saveState={saveState}
           end={<NoticeHistoryButton session={session} />}
+          onOpenWork={place => {
+            switch (place) {
+              case 'youtube':
+                openTool('youtube', onWorkspace);
+                break;
+              case 'media':
+                if (workspace === 'screens') onWorkspace('show');
+                mediaStrip.setVisible(true);
+                break;
+              case 'library':
+              case 'show':
+                onWorkspace(place);
+                break;
+            }
+          }}
         />
       </PanelBoundary>
       {prepActions.surface}

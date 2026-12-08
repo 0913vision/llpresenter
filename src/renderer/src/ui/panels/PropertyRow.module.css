@@ -71,6 +71,11 @@
   padding: var(--space-4) 0;
 }
 
+.wrappedRow {
+  align-items: baseline;
+  padding: var(--space-4) 0;
+}
+
 .label {
   flex: 0 0 var(--property-label-width);
   min-width: 0;
@@ -112,6 +117,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wrap {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.wrap > .value {
+  align-items: baseline;
+}
+
+.wrap > .action {
+  max-width: 100%;
+}
+
+.wrappedText {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .valueIcon {

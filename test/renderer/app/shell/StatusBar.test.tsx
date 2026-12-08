@@ -1,8 +1,9 @@
-import {cleanup, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {readFileSync} from 'node:fs';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {OutputStatuses} from '@core/schema/live/outputStatus';
 import {StatusBar} from '@renderer/app/shell/StatusBar';
+import {runningWork} from '@renderer/platform/runningWork';
 
 const fixture = vi.hoisted((): {statuses: OutputStatuses} => ({statuses: {}}));
 const identity = vi.hoisted(() => ({unavailable: false}));
@@ -169,19 +170,52 @@ describe('StatusBar', () => {
       'utf8',
     );
     expect(css).not.toMatch(/justify-content:\s*flex-end/);
+    expect(css).toMatch(/\.messages\s*\{[^}]*margin-inline-start:\s*auto/);
     expect(css).toMatch(
-      /\.bar > span:first-child\s*\{\s*margin-inline-start:\s*auto/,
-    );
-    expect(css).toMatch(
-      /\.bar > span\s*\{\s*flex:\s*none;\s*white-space:\s*nowrap/,
+      /\.entries > \*,\s*\.messages > span\s*\{\s*flex:\s*none;\s*white-space:\s*nowrap/,
     );
     expect(css).toMatch(/overflow-x:\s*auto/);
     expect(css).toMatch(
-      /\.bar::-webkit-scrollbar\s*\{\s*height:\s*var\(--size-scrollbar-thumb\)/,
+      /\.entries::-webkit-scrollbar\s*\{\s*height:\s*var\(--size-scrollbar-thumb\)/,
     );
     const tokens = readFileSync('src/renderer/src/styles/tokens.css', 'utf8');
     expect(tokens).toMatch(/--size-scrollbar-thumb:\s*6px/);
     expect(tokens).toMatch(/--size-statusbar:\s*28px/);
     expect(tokens).toMatch(/--type-caption:\s*400 14px\/20px/);
+  });
+
+  it('shows running work before the bell and opens the source of a dismissed failure', async () => {
+    vi.useFakeTimers();
+    try {
+      const open = vi.fn();
+      render(
+        <StatusBar
+          onOpenWork={open}
+          end={<button type="button">알림</button>}
+        />,
+      );
+      const setup = runningWork.start('broadcastSetup');
+      const importJob = runningWork.start('powerpoint');
+      expect(screen.queryByText('방송 설정 중')).toBeNull();
+      await act(async () => vi.advanceTimersByTimeAsync(300));
+      const bell = screen.getByRole('button', {name: '알림'});
+      expect(bell.previousElementSibling?.lastElementChild?.textContent).toBe(
+        'PowerPoint 가져오기 중',
+      );
+      act(() => {
+        setup.fail();
+        importJob.done();
+      });
+      expect(screen.queryByText('PowerPoint 가져오기 중')).toBeNull();
+      const failure = screen.getByRole('button', {
+        name: '방송 설정을 완료하지 못했습니다.',
+      });
+      expect(bell.previousElementSibling?.lastElementChild).toBe(failure);
+      fireEvent.click(failure);
+      expect(open).toHaveBeenCalledExactlyOnceWith('youtube');
+      expect(screen.queryByText('방송 설정을 완료하지 못했습니다.')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

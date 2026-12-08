@@ -185,11 +185,24 @@ const studioComments = v.union([
 ]);
 export type StudioAccount = v.InferOutput<typeof studioAccount>;
 export type StudioChatStep = v.InferOutput<typeof studioChatStep>;
+const youtubeWork = payloadObject({
+  id: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+  phase: v.picklist(['running', 'done', 'failed']),
+});
+const youtubeJobs = payloadObject({
+  broadcastSetup: v.exactOptional(youtubeWork),
+  broadcastStart: v.exactOptional(youtubeWork),
+  broadcastStop: v.exactOptional(youtubeWork),
+  studioSignIn: v.exactOptional(youtubeWork),
+});
+export type YoutubeWork = v.InferOutput<typeof youtubeWork>;
+export type YoutubeWorkKind = keyof v.InferOutput<typeof youtubeJobs>;
 const state = payloadObject({
   signedIn: v.boolean(),
   studioAccount: v.optional(studioAccount),
   studioChat: v.optional(studioChat),
   studioComments: v.optional(studioComments),
+  work: v.exactOptional(youtubeJobs),
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
   streams: v.pipe(
     v.array(payloadObject({id, title: v.pipe(v.string(), v.maxLength(256))})),

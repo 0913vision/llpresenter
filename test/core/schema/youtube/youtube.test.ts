@@ -30,6 +30,25 @@ const SETTINGS = {
   scheduleTime: '2026-11-29T01:00:00Z',
 };
 
+it('accepts a bounded YouTube work snapshot and rejects invalid job states', () => {
+  const state = {signedIn: false, streams: [], health: 'noData'};
+  expect(parseYoutubeState(state).ok).toBe(true);
+  const running = {broadcastSetup: {id: 1, phase: 'running'}};
+  expect(parseYoutubeState({...state, work: running})).toEqual({
+    ok: true,
+    value: {...state, work: running},
+  });
+  for (const job of [
+    {id: 0, phase: 'running'},
+    {id: Number.MAX_SAFE_INTEGER + 1, phase: 'running'},
+    {id: 1, phase: 'waiting'},
+  ]) {
+    expect(parseYoutubeState({...state, work: {broadcastSetup: job}}).ok).toBe(
+      false,
+    );
+  }
+});
+
 describe('broadcast settings', () => {
   it('loads preferences saved before comments and license were added', () => {
     const {

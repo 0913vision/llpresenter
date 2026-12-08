@@ -167,7 +167,6 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
 });
 
 it.each([
-  [{status: 'pending'}, '확인 중'],
   [{status: 'off'}, '꺼짐 확인'],
   [{status: 'on'}, '켜짐 확인'],
   [
@@ -185,6 +184,46 @@ it.each([
     );
   },
 );
+
+it('keeps both pending rows quiet, then shows the same running label', async () => {
+  vi.useFakeTimers();
+  try {
+    mount({
+      ...CREATED,
+      studioChat: {status: 'pending'},
+      studioComments: {status: 'pending'},
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('group', {name: '실시간 채팅'})).toBeTruthy();
+    expect(screen.queryByText('끄는 중')).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    for (const name of ['실시간 채팅', '댓글']) {
+      expect(
+        within(screen.getByRole('group', {name})).getByRole('status')
+          .textContent,
+      ).toBe('끄는 중');
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('shows the complete chat failure and a verified comments value', async () => {
+  mount({
+    ...CREATED,
+    studioChat: {status: 'failed', step: 'verify'},
+    studioComments: {status: 'off'},
+  });
+  const chat = await screen.findByRole('group', {name: '실시간 채팅'});
+  const failed = within(chat).getByText(
+    '채팅을 끄지 못했습니다. (저장 결과 확인)',
+  );
+  expect(failed.getAttribute('title')).toBeNull();
+  expect(within(chat).queryByRole('status')).toBeNull();
+  expect(
+    within(screen.getByRole('group', {name: '댓글'})).getByText('꺼짐 확인'),
+  ).toBeTruthy();
+});
 
 it('opens template help from each field and saves a typed variable without creating a broadcast', async () => {
   const {command, edit, openTemplateHelp} = mount(READY);

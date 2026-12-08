@@ -11,6 +11,7 @@ import {
   type Template,
 } from '@core/schema/services/service';
 import {parseSong, type Song} from '@core/schema/songs/song';
+import type {LibraryScanResult} from '@core/schema/songs/libraryScan';
 import type {AppConfigFile} from './appConfigFile';
 import {EMPTY_MEDIA_LIST} from '../settings/defaults';
 import {listFiles, loadFiles, type StoredFile} from '../files/library';
@@ -85,6 +86,7 @@ type DataRead = Pick<
 export async function loadStore(
   context: StoreContext,
   onProgress: OnProgress = () => undefined,
+  scanned: (result: LibraryScanResult) => void = () => undefined,
 ): Promise<Result<LoadedStore, FileError>> {
   const {appConfig} = context;
   const {locations, ignored} = resolveLocations(
@@ -95,7 +97,7 @@ export async function loadStore(
   if (!confined.ok) {
     return confined;
   }
-  const data = await readData(confined.value, onProgress);
+  const data = await readData(confined.value, onProgress, scanned);
   return {
     ok: true,
     value: {
@@ -131,6 +133,7 @@ export function chooseOpenService(
 async function readData(
   locations: DataLocations,
   onProgress: OnProgress,
+  scanned: (result: LibraryScanResult) => void,
 ): Promise<DataRead> {
   const counter = new PartCounter(onProgress);
   const [songFiles, serviceFiles, templateFiles] = await Promise.all([
@@ -144,7 +147,13 @@ async function readData(
       (templateFiles.ok ? templateFiles.value.length : 0),
   );
   const [songs, services, templates, media] = await Promise.all([
-    loadFiles({ok: true, value: songFiles.files}, {parse: parseSong, counter}),
+    loadFiles(
+      {ok: true, value: songFiles.files},
+      {parse: parseSong, counter},
+    ).then(loaded => {
+      scanned(songFiles.problems.length === 0 ? 'done' : 'failed');
+      return loaded;
+    }),
     loadFiles(serviceFiles, {parse: parseService, counter}),
     loadFiles(templateFiles, {parse: parseTemplate, counter}),
     readMedia(locations),

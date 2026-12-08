@@ -906,6 +906,113 @@ describe('YouTube controller 방송 시작', () => {
       controller.dispose();
     }
   });
+
+  it.each([
+    ['live', 'done', 5000],
+    ['liveStarting', 'failed', 20_000],
+    ['error', 'done', 10_000],
+  ] as const)(
+    'settles the start job from the regular polls or deadline (%s)',
+    async (lifecycle, phase, elapsed) => {
+      vi.useFakeTimers();
+      const {controller, client} = await started();
+      const broadcast = vi
+        .spyOn(client, 'broadcast')
+        .mockResolvedValueOnce(ready('ready', false));
+      if (lifecycle === 'error') {
+        broadcast
+          .mockRejectedValueOnce(new Error('Offline'))
+          .mockResolvedValue(ready('live', false));
+      } else {
+        broadcast.mockResolvedValue(ready(lifecycle, false));
+      }
+      vi.spyOn(client, 'transition').mockResolvedValue(
+        ready('liveStarting', false),
+      );
+      try {
+        const reply = await controller.command({
+          kind: 'transitionBroadcast',
+          broadcastId: 'broadcast',
+          action: 'start',
+        });
+        expect(reply).toMatchObject({
+          ok: true,
+          state: {
+            lifecycle: 'liveStarting',
+            work: {broadcastStart: {id: 1, phase: 'running'}},
+          },
+        });
+        await vi.advanceTimersByTimeAsync(4999);
+        expect(broadcast).toHaveBeenCalledTimes(1);
+        if (lifecycle === 'error') {
+          await vi.advanceTimersByTimeAsync(1);
+          expect(broadcast).toHaveBeenCalledTimes(2);
+          expect(controller.get().work?.broadcastStart?.phase).toBe('running');
+          await vi.advanceTimersByTimeAsync(elapsed - 5000);
+        } else {
+          await vi.advanceTimersByTimeAsync(elapsed - 4999);
+        }
+        expect(controller.get().work?.broadcastStart).toEqual({id: 1, phase});
+      } finally {
+        controller.dispose();
+      }
+    },
+  );
+
+  it('accepts stop before the first confirmation poll and waits for complete', async () => {
+    vi.useFakeTimers();
+    const {controller, client, persistence} = await started();
+    const broadcast = vi
+      .spyOn(client, 'broadcast')
+      .mockResolvedValueOnce(ready('ready', false))
+      .mockResolvedValueOnce(ready('live', false))
+      .mockResolvedValue(ready('complete', false));
+    const transition = vi
+      .spyOn(client, 'transition')
+      .mockImplementation(async (_id, status) => ready(status, false));
+    try {
+      expect(
+        await controller.command({
+          kind: 'transitionBroadcast',
+          broadcastId: 'broadcast',
+          action: 'start',
+        }),
+      ).toMatchObject({
+        ok: true,
+        state: {work: {broadcastStart: {phase: 'running'}}},
+      });
+      expect(
+        await controller.command({
+          kind: 'transitionBroadcast',
+          broadcastId: 'broadcast',
+          action: 'stop',
+        }),
+      ).toMatchObject({
+        ok: true,
+        state: {
+          lifecycle: 'complete',
+          work: {broadcastStop: {phase: 'running'}},
+        },
+      });
+      expect(transition.mock.calls.map(([, status]) => status)).toEqual([
+        'live',
+        'complete',
+      ]);
+      expect(broadcast).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(controller.get()).toMatchObject({
+        lifecycle: 'complete',
+        work: {broadcastStop: {phase: 'running'}},
+      });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(controller.get().work?.broadcastStop?.phase).toBe('done');
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(broadcast).toHaveBeenCalledTimes(3);
+      expect(persistence.writeBroadcast).toHaveBeenCalledExactlyOnceWith(null);
+    } finally {
+      controller.dispose();
+    }
+  });
 });
 
 describe('YouTube controller 방송 생성', () => {

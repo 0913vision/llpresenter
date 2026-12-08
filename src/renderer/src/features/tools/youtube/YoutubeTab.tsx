@@ -94,10 +94,7 @@ function BroadcastRows(props: RowsProps): JSX.Element {
   const [nextBroadcast, setNextBroadcast] = useState<string>();
   const current =
     state.serviceId === service.id ? state.broadcastId : undefined;
-  const broadcastId =
-    current !== nextBroadcast && actions.pending !== 'create'
-      ? current
-      : undefined;
+  const broadcastId = current !== nextBroadcast ? current : undefined;
   const busy = props.connection.busy || actions.pending !== undefined;
   return (
     <PropertyGroup

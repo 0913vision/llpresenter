@@ -10,6 +10,7 @@ import {blankItem, pictureSlide} from '@core/slides';
 import {powerPointFailureCard} from '@renderer/features/songs/import/powerPointFailure';
 import {slideMaking} from '@renderer/platform/documents/themes';
 import {logFailure} from '@renderer/platform/logFailure';
+import {runningWork, type WorkJob} from '@renderer/platform/runningWork';
 import type {OpenServiceResult} from '@renderer/session/service/openService';
 import {
   revealAddedItem,
@@ -192,15 +193,18 @@ function startImport(
   let fileName: string | undefined;
   let progress: PowerPointImageExportProgress | undefined;
   let savingImages = false;
+  let job: WorkJob | undefined;
   const stopped = (): boolean => disposed || cancelled;
   const cancel = (): void => {
     if (!running || !canCancel || stopped()) return;
     cancelled = true;
+    job?.done();
     api.powerpoint.cancelImages().catch(() => undefined);
   };
   const background = (): void => {
     if (inBackground || !running) return;
     inBackground = true;
+    job = runningWork.start('powerpointImages');
     showDialog(null);
     showProgress();
   };
@@ -279,6 +283,8 @@ function startImport(
       running = false;
       if (disposed) return;
       const {title, meta, warning, added} = cancelled ? CANCELLED : outcome;
+      if (warning) job?.fail();
+      else job?.done();
       if (inBackground || (fileName === undefined && !warning)) {
         const detail =
           added === undefined ? meta : `PowerPoint 이미지 ${added.count}장`;
@@ -304,6 +310,8 @@ function startImport(
       });
     })
     .catch((error: unknown) => {
+      if (disposed) job?.done();
+      else job?.fail();
       logFailure(
         api,
         'Could not present the PowerPoint image import result',
@@ -318,6 +326,7 @@ function startImport(
       stopListening();
     }
     disposed = true;
+    job?.done();
   };
 }
 

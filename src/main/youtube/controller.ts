@@ -13,6 +13,8 @@ import type {
   YoutubePreferences,
   SavedYoutubeBroadcast,
   StudioAccount,
+  YoutubeWork,
+  YoutubeWorkKind,
 } from '@core/schema/youtube/youtubeIpc';
 import {
   broadcastDeleteReason,
@@ -42,6 +44,29 @@ const RECENT_STREAM_CACHE_TTL = 10 * 60 * 1000;
 /** How often and how many times 방송 시작 checks that the 테스트 step began. */
 const TEST_CHECK_INTERVAL = 1000;
 const TEST_CHECKS = 20;
+const TRANSITION_CHECK_WINDOW = TEST_CHECKS * TEST_CHECK_INTERVAL;
+
+function transitionWork(action: 'start' | 'stop') {
+  return action === 'start' ? 'broadcastStart' : 'broadcastStop';
+}
+
+type TransitionWork = ReturnType<typeof transitionWork>;
+
+interface TransitionCheck {
+  readonly broadcastId: string;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
+
+function commandWork(command: OperatorCommand): YoutubeWorkKind | undefined {
+  if (command.kind === 'create' || command.kind === 'disableStudioChat') {
+    return 'broadcastSetup';
+  }
+  if (command.kind === 'transitionBroadcast') {
+    return transitionWork(command.action);
+  }
+  if (command.kind === 'signInStudio') return 'studioSignIn';
+  return undefined;
+}
 
 /** Whether YouTube keeps a preview (monitor stream) for the broadcast. */
 function hasMonitorStream(broadcast: YoutubeItem | undefined): boolean {
@@ -96,6 +121,11 @@ export class YoutubeController {
   private saved: SavedYoutubeBroadcast | null = null;
   private deletedBroadcastId: string | undefined;
   private preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
+  private workId = 0;
+  private readonly transitionChecks = new Map<
+    TransitionWork,
+    TransitionCheck
+  >();
 
   constructor(
     private readonly oauth: OAuth,
@@ -188,12 +218,38 @@ export class YoutubeController {
             : 'YouTube 요청을 처리하지 못했습니다. 다른 YouTube 요청이 진행 중입니다.',
       };
     }
+    if (
+      command.kind === 'signInStudio' &&
+      this.state.work?.studioSignIn?.phase === 'running'
+    ) {
+      return {
+        ok: false,
+        state: this.get(),
+        reason: '스튜디오 로그인이 진행 중입니다.',
+      };
+    }
     this.busy = true;
+    const work = commandWork(command);
+    if (command.kind === 'transitionBroadcast') {
+      this.clearTransitionCheck(transitionWork(command.action));
+    }
+    if (work !== undefined) {
+      this.state.work = {
+        ...this.state.work,
+        [work]: {id: ++this.workId, phase: 'running'},
+      };
+      this.emit();
+    }
     try {
       await this.polling;
       delete this.state.reason;
       this.checkCurrentBroadcast(command);
       await this.dispatch(command);
+      if (work === 'broadcastSetup') {
+        this.finishWork(work, this.setupFailed() ? 'failed' : 'done');
+      } else if (command.kind === 'transitionBroadcast') {
+        this.watchTransition(command);
+      }
       if (command.kind !== 'listStreams') this.emit();
       return {ok: true, state: this.get()};
     } catch (error) {
@@ -208,6 +264,7 @@ export class YoutubeController {
           ? error.message.slice(0, 240)
           : 'YouTube 요청을 처리하지 못했습니다.';
       this.state.reason = reason;
+      if (work !== undefined) this.finishWork(work, 'failed');
       this.emit();
       return {
         ok: false,
@@ -223,11 +280,35 @@ export class YoutubeController {
     }
   }
 
+  private setupFailed(): boolean {
+    const {reason, studioChat, studioComments} = this.state;
+    return (
+      reason !== undefined ||
+      studioChat?.status === 'failed' ||
+      studioChat?.status === 'signed-out' ||
+      studioComments?.status === 'failed' ||
+      studioComments?.status === 'signed-out'
+    );
+  }
+
+  private finishWork(
+    kind: YoutubeWorkKind,
+    phase: Exclude<YoutubeWork['phase'], 'running'>,
+  ): void {
+    const job = this.state.work?.[kind];
+    if (job?.phase === 'running') {
+      this.state.work = {...this.state.work, [kind]: {...job, phase}};
+    }
+  }
+
   /** Releases the polling timer. */
   dispose(): void {
     this.disposed = true;
     this.recentStreamCache = undefined;
     this.cancelTimer();
+    for (const kind of this.transitionChecks.keys()) {
+      this.clearTransitionCheck(kind);
+    }
   }
 
   private checkCurrentBroadcast(command: OperatorCommand): void {
@@ -308,7 +389,15 @@ export class YoutubeController {
     if (!this.options.studio) {
       throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
     }
-    await this.options.studio.signIn(status => this.setStudioAccount(status));
+    await this.options.studio.signIn(status => {
+      if (status !== 'signing-in') {
+        this.finishWork(
+          'studioSignIn',
+          status === 'signed-in' ? 'done' : 'failed',
+        );
+      }
+      this.setStudioAccount(status);
+    });
   }
 
   private async signOutStudio(): Promise<void> {
@@ -335,10 +424,15 @@ export class YoutubeController {
     this.state.studioChat = {status: 'pending'};
     this.state.studioComments = {status: 'pending'};
     this.emit();
-    const result = await this.options.studio.applySettings(
-      broadcastId,
-      comments,
-    );
+    const result = await this.options.studio
+      .applySettings(broadcastId, comments)
+      .catch((error: unknown) => {
+        if (this.isCurrent(broadcastId)) {
+          this.state.studioChat = {status: 'failed', step: 'browser'};
+          this.state.studioComments = {status: 'failed', step: 'browser'};
+        }
+        throw error;
+      });
     this.logStudioChat(broadcastId, result.chat);
     this.logStudioComments(broadcastId, result.comments);
     if (!this.isCurrent(broadcastId)) return undefined;
@@ -969,6 +1063,52 @@ export class YoutubeController {
     await this.clearSavedBroadcast();
   }
 
+  private watchTransition({
+    action,
+    broadcastId,
+  }: Action<'transitionBroadcast'>): void {
+    if (this.disposed) return;
+    const kind = transitionWork(action);
+    this.transitionChecks.set(kind, {
+      broadcastId,
+      timer: setTimeout(() => {
+        this.settleTransition(kind, 'failed');
+        if (kind === 'broadcastStop' && this.state.lifecycle === 'complete') {
+          this.schedule();
+        }
+        this.emit();
+      }, TRANSITION_CHECK_WINDOW),
+    });
+    if (action === 'stop') this.schedule();
+  }
+
+  private clearTransitionCheck(kind: TransitionWork): void {
+    const pending = this.transitionChecks.get(kind);
+    if (pending === undefined) return;
+    clearTimeout(pending.timer);
+    this.transitionChecks.delete(kind);
+  }
+
+  private settleTransition(
+    kind: TransitionWork,
+    phase: 'done' | 'failed',
+  ): void {
+    this.clearTransitionCheck(kind);
+    this.finishWork(kind, phase);
+  }
+
+  private observeTransitions(
+    broadcastId: string,
+    lifecycle: YoutubeState['lifecycle'],
+  ): void {
+    for (const [kind, check] of this.transitionChecks) {
+      if (check.broadcastId !== broadcastId) continue;
+      if (lifecycle === (kind === 'broadcastStart' ? 'live' : 'complete')) {
+        this.settleTransition(kind, 'done');
+      }
+    }
+  }
+
   private broadcastId(): string {
     if (!this.state.broadcastId) {
       throw new YoutubeError(
@@ -1010,7 +1150,9 @@ export class YoutubeController {
       this.state.signedIn &&
       this.state.broadcastId &&
       (this.state.lifecycle !== 'complete' ||
-        this.deletedBroadcastId === this.state.broadcastId)
+        this.deletedBroadcastId === this.state.broadcastId ||
+        this.transitionChecks.get('broadcastStop')?.broadcastId ===
+          this.state.broadcastId)
     ) {
       this.timer = setTimeout(() => {
         if (this.busy) {
@@ -1026,6 +1168,8 @@ export class YoutubeController {
   private async poll(): Promise<void> {
     const id = this.state.broadcastId;
     if (!id) return;
+    const checkingStop =
+      this.transitionChecks.get('broadcastStop')?.broadcastId === id;
     try {
       if (this.deletedBroadcastId === id) {
         await this.forgetBroadcast();
@@ -1034,8 +1178,15 @@ export class YoutubeController {
       const broadcast = await this.client.broadcast(id);
       if (!this.isCurrent(id)) return;
       const fields = broadcastState(broadcast);
+      const {lifecycle} = fields;
+      // NOTE(0913vision): Stop already closed the broadcast controls. An
+      // older response during confirmation must not reopen them.
+      if (checkingStop) {
+        delete fields.lifecycle;
+      }
       Object.assign(this.state, fields);
-      if (fields.lifecycle === 'complete') {
+      this.observeTransitions(id, lifecycle);
+      if (lifecycle === 'complete' && this.saved !== null) {
         await this.clearSavedBroadcast();
       }
       const health = await this.readHealth();

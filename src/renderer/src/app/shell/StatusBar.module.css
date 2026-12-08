@@ -8,24 +8,55 @@
   background: var(--bg-app);
   color: var(--text-3);
   font: var(--type-caption);
+}
+
+.entries {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
-.bar > span {
+.entries > :not(:first-child) {
+  margin-inline-start: var(--space-18);
+}
+
+.entries > *,
+.messages > span {
   flex: none;
   white-space: nowrap;
 }
 
-.bar > span:first-child {
+.messages {
+  display: flex;
+  gap: var(--space-18);
   margin-inline-start: auto;
 }
 
-.bar::-webkit-scrollbar {
+.workFailure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--warning);
+  font: inherit;
+  cursor: pointer;
+}
+
+.workFailure:hover {
+  text-decoration: underline;
+}
+
+.entries::-webkit-scrollbar {
   height: var(--size-scrollbar-thumb);
 }
 
-.bar::-webkit-scrollbar-thumb {
+.entries::-webkit-scrollbar-thumb {
   border-radius: var(--radius-full);
   background: var(--line-strong);
 }

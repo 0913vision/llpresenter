@@ -14,6 +14,16 @@ const mediaStampsSchema = v.pipe(
 );
 
 const mediaCheckSchema = payloadObject({mediaId: mediaIdSchema});
+const thumbnailWork = payloadObject({
+  mediaId: mediaIdSchema,
+  phase: v.picklist(['running', 'done', 'failed']),
+});
+
+export type ThumbnailWork = v.InferOutput<typeof thumbnailWork>;
+
+export function parseThumbnailWork(value: unknown) {
+  return parsePayload(thumbnailWork, value);
+}
 
 /**
  * The media whose file main can't find now, in media list order (spec 08,

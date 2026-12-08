@@ -5,11 +5,22 @@ import {
   parseMediaRevealRequest,
   parseMediaStamps,
   parseMissingMedia,
+  parseThumbnailWork,
 } from '@core/schema/media/mediaFiles';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 
 describe('media file payloads', () => {
+  it('accepts thumbnail work only with a media id and known phase', () => {
+    expect(parseThumbnailWork({mediaId: ID, phase: 'running'})).toEqual({
+      ok: true,
+      value: {mediaId: ID, phase: 'running'},
+    });
+    expect(parseThumbnailWork({mediaId: 'bad', phase: 'running'}).ok).toBe(
+      false,
+    );
+    expect(parseThumbnailWork({mediaId: ID, phase: 'pending'}).ok).toBe(false);
+  });
   it('reads the missing media ids up to the media list cap', () => {
     expect(parseMissingMedia([])).toEqual({ok: true, value: []});
     expect(parseMissingMedia([ID])).toEqual({ok: true, value: [ID]});

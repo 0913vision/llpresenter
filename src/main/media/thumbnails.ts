@@ -3,6 +3,7 @@ import {stat} from 'node:fs/promises';
 import {relative} from 'node:path';
 import {parseMediaId, type MediaId} from '@core/schema/common/ids';
 import type {MediaDocument} from '@core/schema/media/mediaEdit';
+import type {ThumbnailWork} from '@core/schema/media/mediaFiles';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import type {Logger} from '../base/log';
 import type {Analysis, AnalysisRequest} from './mediaAnalyser';
@@ -52,6 +53,7 @@ export interface ThumbnailsOptions {
   readonly analyse: (request: AnalysisRequest) => Promise<Analysis>;
   readonly source: Promise<ThumbnailSource | null>;
   readonly log: Logger;
+  readonly report?: (work: ThumbnailWork) => void;
 }
 
 /**
@@ -172,6 +174,28 @@ export class Thumbnails {
     if (picture === null || this.failed.get(mediaId) === picture.file) {
       return null;
     }
+    this.options.report?.({mediaId, phase: 'running'});
+    let phase: ThumbnailWork['phase'] = 'failed';
+    try {
+      const thumbnail = await this.makePicture(picture, mediaId);
+      phase = thumbnail === null ? 'failed' : 'done';
+      return thumbnail;
+    } finally {
+      if (!this.disposed) {
+        this.options.report?.({
+          mediaId,
+          phase: samePath(picture.source.fileOf(mediaId), picture.file)
+            ? phase
+            : 'done',
+        });
+      }
+    }
+  }
+
+  private async makePicture(
+    picture: Picture,
+    mediaId: MediaId,
+  ): Promise<string | null> {
     const stamp = await stampOf(picture.file);
     const analysis = await this.options.analyse({
       file: picture.file,

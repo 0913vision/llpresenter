@@ -20,6 +20,7 @@ import {
   parseMediaRevealRequest,
   parseMediaStamps,
   parseMissingMedia,
+  parseThumbnailWork,
   type MediaStamps,
   type MissingMedia,
 } from '@core/schema/media/mediaFiles';
@@ -55,6 +56,7 @@ export const mediaEndpoints = {
     'media:import:changed',
     parseMediaImportProgress,
   ),
+  thumbnailWork: push('media:thumbnail:work:changed', parseThumbnailWork),
   missing: query<MissingMedia>('media:missing:get', parseMissingMedia),
   missingChanged: push<MissingMedia>(
     'media:missing:changed',
@@ -88,6 +90,7 @@ export function mediaApi(port: IpcPort, platform: WindowPlatform) {
      * @returns A function that removes the listener. Always call it.
      */
     subscribeImports: port.subscribe(mediaEndpoints.importChanged),
+    subscribeThumbnailWork: port.subscribe(mediaEndpoints.thumbnailWork),
     /**
      * Reads the media whose file main can't find now. Rejects, after logging,
      * when the call fails or the answer is malformed.

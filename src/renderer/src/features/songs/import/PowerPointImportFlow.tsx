@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {logFailure} from '@renderer/platform/logFailure';
+import {runningWork, type WorkJob} from '@renderer/platform/runningWork';
 import {
   ImportProgressDialog,
   type ImportProgressDialogState,
@@ -42,6 +43,7 @@ function startImport(
   let fileName: string | undefined;
   let count: string | undefined;
   let value: number | null = null;
+  let job: WorkJob | undefined;
   const stillRunning = (): boolean => active && !cancelled;
 
   const releaseRead = async (): Promise<void> => {
@@ -56,6 +58,7 @@ function startImport(
   const cancel = (): void => {
     if (!running || cancelled) return;
     cancelled = true;
+    job?.done();
     if (exporting) {
       api.powerpoint
         .cancelImages()
@@ -76,6 +79,7 @@ function startImport(
   const background = (): void => {
     if (inBackground || !running || cancelled) return;
     inBackground = true;
+    job = runningWork.start('powerpoint');
     showDialog(null);
     showProgress();
   };
@@ -105,6 +109,7 @@ function startImport(
   };
   const failed = (meta: string): void => {
     if (inBackground) {
+      job?.fail();
       onProblem(warningNotice(PROGRESS_KEY, FAILED, [meta]));
       onDone();
       return;
@@ -160,6 +165,7 @@ function startImport(
     if (song.warning !== undefined) {
       const [title, reason] = song.warning;
       onProblem(warningNotice('powerpoint:backgrounds', title, [reason]));
+      job?.fail();
     }
   };
 
@@ -172,6 +178,7 @@ function startImport(
     })
     .finally(async () => {
       exporting = false;
+      job?.done();
       await releaseRead();
       if (active && running) onDone();
       running = false;

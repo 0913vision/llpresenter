@@ -1,6 +1,7 @@
 import {libraryEndpoints} from '@contracts/ipc/library';
 import type {SongChange} from '@core/schema/services/contentDocuments';
 import type {Song} from '@core/schema/songs/song';
+import type {LibraryScanResult} from '@core/schema/songs/libraryScan';
 import {IpcHost} from '../base/ipcHost';
 import type {Logger} from '../base/log';
 import {buildSongSearchIndex, type SongSearchIndex} from './songIndex';
@@ -38,6 +39,7 @@ async function followSongs(
 export function registerLibrarySearch(
   source: Promise<SongSource | null>,
   log: Logger,
+  scanned?: Promise<LibraryScanResult>,
 ): () => void {
   const ipc = new IpcHost(log);
   let disposed = false;
@@ -47,6 +49,16 @@ export function registerLibrarySearch(
   ready.catch((error: unknown) =>
     log.error('could not index the song library', error),
   );
+  ipc.query(libraryEndpoints.scan, async () => {
+    try {
+      const [files, index] = await Promise.all([scanned, ready]);
+      return files === 'failed' || index === null || disposed
+        ? 'failed'
+        : 'done';
+    } catch {
+      return 'failed';
+    }
+  });
   ipc.request(libraryEndpoints.search, async request => {
     try {
       const index = await ready;

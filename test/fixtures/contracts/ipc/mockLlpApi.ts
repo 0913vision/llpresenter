@@ -279,6 +279,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       import: () => Promise.resolve({ok: true, value: []}),
       subscribe: () => () => undefined,
       subscribeImports: () => () => undefined,
+      subscribeThumbnailWork: () => () => undefined,
       missing: () => Promise.resolve([]),
       subscribeMissing: () => () => undefined,
       stamps: () => Promise.resolve({}),
@@ -289,6 +290,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.media,
     },
     library: {
+      scan: () => Promise.resolve('done'),
       folders: () => Promise.resolve([]),
       subscribeFolders: () => () => undefined,
       showSong: () => Promise.resolve(null),

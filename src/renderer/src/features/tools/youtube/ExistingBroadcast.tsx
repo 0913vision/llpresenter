@@ -14,6 +14,7 @@ import {BroadcastButton} from './BroadcastButton';
 import type {BroadcastActions} from './useBroadcastActions';
 import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
+import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {BroadcastMetadataForm} from './BroadcastMetadataForm';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
@@ -31,27 +32,15 @@ const STUDIO_STEPS: Readonly<Record<StudioChatStep, string>> = {
   verify: '저장 결과 확인',
 };
 
-function chatStatus(chat: YoutubeState['studioChat']): string {
-  switch (chat?.status) {
+function studioSettingValue(
+  setting: YoutubeState['studioComments'],
+  kind: 'chat' | 'comments',
+): string | JSX.Element {
+  switch (setting?.status) {
     case undefined:
-      return '꺼짐 여부 미확인';
+      return kind === 'chat' ? '꺼짐 여부 미확인' : '미확인';
     case 'pending':
-      return '채팅을 끄는 중입니다.';
-    case 'off':
-      return '꺼짐 확인';
-    case 'signed-out':
-      return '스튜디오 로그인이 필요합니다.';
-    case 'failed':
-      return `채팅을 끄지 못했습니다. (${STUDIO_STEPS[chat.step]})`;
-  }
-}
-
-function commentsStatus(comments: YoutubeState['studioComments']): string {
-  switch (comments?.status) {
-    case undefined:
-      return '미확인';
-    case 'pending':
-      return '확인 중';
+      return <DelayedBusyMark label="끄는 중" />;
     case 'on':
       return '켜짐 확인';
     case 'off':
@@ -59,7 +48,7 @@ function commentsStatus(comments: YoutubeState['studioComments']): string {
     case 'signed-out':
       return '스튜디오 로그인이 필요합니다.';
     case 'failed':
-      return `댓글을 확인하지 못했습니다. (${STUDIO_STEPS[comments.step]})`;
+      return `${kind === 'chat' ? '채팅을 끄지 못했습니다.' : '댓글을 확인하지 못했습니다.'} (${STUDIO_STEPS[setting.step]})`;
   }
 }
 
@@ -154,7 +143,8 @@ export function ExistingBroadcast({
       {!ended ? (
         <PropertyValue
           label="실시간 채팅"
-          value={chatStatus(state.studioChat)}
+          value={studioSettingValue(state.studioChat, 'chat')}
+          wrap
           action={
             <span className={styles.actions}>
               {state.studioChat?.status === 'signed-out' &&
@@ -214,7 +204,8 @@ export function ExistingBroadcast({
       {!ended ? (
         <PropertyValue
           label="댓글"
-          value={commentsStatus(state.studioComments)}
+          value={studioSettingValue(state.studioComments, 'comments')}
+          wrap
         />
       ) : null}
       <PropertyValue

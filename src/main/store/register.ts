@@ -21,6 +21,7 @@ import type {Logger} from '../base/log';
 import type {ProblemFeed} from '../base/problemFeed';
 import type {AppConfigFile} from './locations/appConfigFile';
 import {registerContentChannels} from './content/contentChannels';
+import type {LibraryScanResult} from '@core/schema/songs/libraryScan';
 import {ContentStore} from './content/contentStore';
 import {
   loadStore,
@@ -89,6 +90,7 @@ export interface DataStore extends SettingsAccess {
   readonly content: Promise<ContentStore | null>;
   /** The songs of the 라이브러리, once the data is read. */
   readonly songs: Promise<SongFeed | null>;
+  readonly libraryScan: Promise<LibraryScanResult>;
   readonly settings: Promise<SettingsReader | null>;
   /** Applies a whole-file settings edit, for the few modules that write a setting. */
   readonly applySettingsEdit: (edit: SettingsEdit) => Promise<EditResult>;
@@ -136,7 +138,7 @@ export function registerStore({
   const skippedFiles = new SkippedFiles(log);
   const removeSkippedFiles = problems.addStanding(() => skippedFiles.list());
   const stores = openStores({context, appConfig, log, launch, saveFailures});
-  const {loading, held, settings, media, opened} = stores;
+  const {loading, held, settings, media, opened, libraryScan} = stores;
   const mediaChannels = registerMediaChannels(media, log);
   const settingsChannels = registerSettingsChannels(settings, log, edit =>
     renameLabelOnceRead(stores, edit),
@@ -185,6 +187,7 @@ export function registerStore({
     savePending,
     content: contentOf(opened),
     songs: opened.then(ready => ready?.songs ?? null),
+    libraryScan,
     settings,
     applySettingsEdit: edit => applySettingsEditOnceRead(settings, edit),
     media,
@@ -258,6 +261,7 @@ async function applySettingsEditOnceRead(
 /** The stores the app reads at launch; each is null when it could not be read. */
 interface OpenedStores {
   readonly loading: Promise<LoadedStore | null>;
+  readonly libraryScan: Promise<LibraryScanResult>;
   /** The files of deletions, held until the app closes. */
   readonly held: HeldDeletions;
   readonly settings: Promise<SettingsStore | null>;
@@ -287,13 +291,13 @@ function openStores({
     trash: file => shell.trashItem(file),
     log,
   });
+  const scan = Promise.withResolvers<LibraryScanResult>();
   const loading = launch.track(
     'files',
-    readStore(
-      () => ({...context(), appConfig}),
-      log,
-      (done, total) => launch.advance('files', done, total),
-    ),
+    readStore(() => ({...context(), appConfig}), log, {
+      progress: (done, total) => launch.advance('files', done, total),
+      scanned: scan.resolve,
+    }),
   );
   const settings = launch.track(
     'settings',
@@ -342,7 +346,7 @@ function openStores({
       held,
     }),
   );
-  return {loading, held, settings, media, opened};
+  return {loading, held, settings, media, opened, libraryScan: scan.promise};
 }
 
 /**
@@ -419,17 +423,25 @@ export function electronLocationContext(): LocationContext {
 async function readStore(
   context: () => StoreContext,
   log: Logger,
-  onProgress: OnProgress,
+  {
+    progress,
+    scanned,
+  }: {
+    readonly progress: OnProgress;
+    readonly scanned: (result: LibraryScanResult) => void;
+  },
 ): Promise<LoadedStore | null> {
   try {
-    const loaded = await loadStore(context(), onProgress);
+    const loaded = await loadStore(context(), progress, scanned);
     if (!loaded.ok) {
+      scanned('failed');
       log.error('refused the data folder', loaded.error);
       return null;
     }
     logLoadedStore(loaded.value, log);
     return loaded.value;
   } catch (error: unknown) {
+    scanned('failed');
     log.error('could not read the data folder', error);
     return null;
   }

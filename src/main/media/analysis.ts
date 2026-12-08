@@ -1,4 +1,5 @@
 import type {MediaId} from '@core/schema/common/ids';
+import type {ThumbnailWork} from '@core/schema/media/mediaFiles';
 import type {Logger} from '../base/log';
 import {AnalysisFiles} from './analysisFiles';
 import {openAnalysisPage} from './analysisPage';
@@ -17,6 +18,7 @@ export interface MediaAnalysisOptions {
   /** `cache\thumbnails` in the app data folder. */
   readonly thumbnailFolder: string;
   readonly log: Logger;
+  readonly reportThumbnail: (work: ThumbnailWork) => void;
 }
 
 /**
@@ -47,6 +49,7 @@ export function startMediaAnalysis({
   media,
   thumbnailFolder,
   log,
+  reportThumbnail,
 }: MediaAnalysisOptions): MediaAnalysis {
   const files = new AnalysisFiles();
   const analyser = new MediaAnalyser({
@@ -60,6 +63,7 @@ export function startMediaAnalysis({
     analyse: request => analyser.analyse(request),
     source: media,
     log,
+    report: reportThumbnail,
   });
   thumbnails.start().catch((error: unknown) => {
     log.error('could not follow the media list for thumbnails', error);

@@ -168,7 +168,9 @@ export function PropertyRow({
 export interface PropertyValueProps {
   readonly label: string;
   /** The read-only value with its unit, such as 60Hz or 1.0.0. */
-  readonly value: string;
+  readonly value: string | JSX.Element | null;
+  /** Lets a long value wrap and puts the actions below it when needed. */
+  readonly wrap?: boolean | undefined;
   /** A 14px icon before the value, such as `link` for the source song. */
   readonly icon?: string | undefined;
   /** Draws a value that reads like a name in `text`. */
@@ -184,17 +186,22 @@ export function PropertyValue({
   label,
   value,
   icon,
+  wrap = false,
   primary = false,
   meta,
   action,
 }: PropertyValueProps): JSX.Element {
   const labelId = useId();
   return (
-    <div className={styles.row} role="group" aria-labelledby={labelId}>
+    <div
+      className={classNames(styles.row, wrap && styles.wrappedRow)}
+      role="group"
+      aria-labelledby={labelId}
+    >
       <span id={labelId} className={styles.label}>
         {label}
       </span>
-      <span className={styles.control}>
+      <span className={classNames(styles.control, wrap && styles.wrap)}>
         <span className={classNames(styles.value, primary && styles.primary)}>
           {icon === undefined ? null : (
             <Icon
@@ -203,7 +210,13 @@ export function PropertyValue({
               className={styles.valueIcon}
             />
           )}
-          <TruncatedText text={value} className={styles.valueText} />
+          {typeof value !== 'string' ? (
+            value
+          ) : wrap ? (
+            <span className={styles.wrappedText}>{value}</span>
+          ) : (
+            <TruncatedText text={value} className={styles.valueText} />
+          )}
         </span>
         {meta === undefined ? null : (
           <span className={styles.meta}>{meta}</span>

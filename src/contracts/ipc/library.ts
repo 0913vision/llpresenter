@@ -12,10 +12,12 @@ import {
 } from '@core/schema/songs/showLibrarySong';
 import type {SongId} from '@core/schema/common/ids';
 import {parseLibraryFolders} from '@core/schema/songs/libraryFolders';
+import {parseLibraryScan} from '@core/schema/songs/libraryScan';
 import {message, push, query, request, type IpcPort} from './endpoint';
 
 /** The calls that search the 라이브러리 and show its songs. */
 export const libraryEndpoints = {
+  scan: query('library:scan:get', parseLibraryScan),
   folders: query('library:folders', parseLibraryFolders),
   foldersChanged: push('library:folders:changed', parseLibraryFolders),
   search: request<LibrarySearchRequest, LibrarySearchResult>('library:search', {
@@ -39,6 +41,7 @@ export const libraryEndpoints = {
 export function libraryApi(port: IpcPort) {
   const revealSong = port.message(libraryEndpoints.revealSong);
   return {
+    scan: port.query(libraryEndpoints.scan),
     folders: port.query(libraryEndpoints.folders),
     subscribeFolders: port.subscribe(libraryEndpoints.foldersChanged),
     /** Searches main's index; rejects and logs malformed requests or replies. */

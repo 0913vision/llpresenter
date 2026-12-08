@@ -1,7 +1,9 @@
-import {app, type BrowserWindow} from 'electron';
+import {app, BrowserWindow} from 'electron';
+import {mediaEndpoints} from '@contracts/ipc/media';
 import {join} from 'node:path';
 import {isAnyOutputOn} from '@core/schema/live/live';
 import {registerWindowLog} from '../base/windowLog';
+import {pushToWindow} from '../base/ipcHost';
 import {registerBible} from '../bible/register';
 import {registerBibleAi} from '../bible/registerAi';
 import {diagnosticsText} from './diagnostics';
@@ -79,7 +81,7 @@ export function startServices(
     log,
     isControlWindow,
   });
-  const stopSearch = registerLibrarySearch(data.songs, log);
+  const stopSearch = registerLibrarySearch(data.songs, log, data.libraryScan);
   const stopBible = registerBible({
     folder: join(app.getPath('userData'), BIBLE_FOLDER),
     settings: data.settings,
@@ -94,6 +96,16 @@ export function startServices(
     media: data.media,
     thumbnailFolder: join(app.getPath('userData'), THUMBNAIL_FOLDER),
     log,
+    reportThumbnail: value => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed() && isControlWindow(win)) {
+          pushToWindow(win.webContents, mediaEndpoints.thumbnailWork, {
+            value,
+            log,
+          });
+        }
+      }
+    },
   });
   const stopServingMedia = serveMedia({
     resolvePath: data.findMediaFile,
