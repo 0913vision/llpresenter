@@ -1,3 +1,4 @@
+import {Spinner} from '@renderer/ui/tiles/Spinner';
 import type {JSX} from 'react';
 import type {UpdateStatus} from '@core/schema/app/update';
 import {Dialog} from '@renderer/ui/popups/Dialog';
@@ -59,6 +60,12 @@ export function UpdateProgressDialog({
             </li>
           ))}
         </ol>
+        {localStorage.getItem('progress-example') ? (
+          <span style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+            <Spinner size="sm" />
+            진행 중
+          </span>
+        ) : null}
         <Progress label="업데이트 내려받기" value={percent} />
         <p className={styles.percent}>{percent}%</p>
       </div>

@@ -1,6 +1,7 @@
 import {useId, type JSX, type MouseEvent, type ReactNode} from 'react';
 import {classNames} from '../classNames';
 import {Icon} from '../Icon';
+import {Spinner} from '../tiles/Spinner';
 import {TruncatedText} from '../text/TruncatedText';
 import styles from './PropertyRow.module.css';
 
@@ -196,7 +197,9 @@ export function PropertyValue({
       </span>
       <span className={styles.control}>
         <span className={classNames(styles.value, primary && styles.primary)}>
-          {icon === undefined ? null : (
+          {icon === 'draft-spinner' ? (
+            <Spinner size="sm" />
+          ) : icon === undefined ? null : (
             <Icon
               name={icon}
               size={VALUE_ICON_SIZE}

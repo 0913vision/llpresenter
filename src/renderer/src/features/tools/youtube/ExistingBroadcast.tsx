@@ -36,7 +36,7 @@ function chatStatus(chat: YoutubeState['studioChat']): string {
     case undefined:
       return '꺼짐 여부 미확인';
     case 'pending':
-      return '채팅을 끄는 중입니다.';
+      return '끄는 중';
     case 'off':
       return '꺼짐 확인';
     case 'signed-out':
@@ -51,7 +51,7 @@ function commentsStatus(comments: YoutubeState['studioComments']): string {
     case undefined:
       return '미확인';
     case 'pending':
-      return '확인 중';
+      return '끄는 중';
     case 'on':
       return '켜짐 확인';
     case 'off':
@@ -154,6 +154,9 @@ export function ExistingBroadcast({
       {!ended ? (
         <PropertyValue
           label="실시간 채팅"
+          icon={
+            state.studioChat?.status === 'pending' ? 'draft-spinner' : undefined
+          }
           value={chatStatus(state.studioChat)}
           action={
             <span className={styles.actions}>
@@ -214,6 +217,11 @@ export function ExistingBroadcast({
       {!ended ? (
         <PropertyValue
           label="댓글"
+          icon={
+            state.studioComments?.status === 'pending'
+              ? 'draft-spinner'
+              : undefined
+          }
           value={commentsStatus(state.studioComments)}
         />
       ) : null}
