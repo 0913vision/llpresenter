@@ -182,7 +182,7 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
   const dialogs =
     'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog';
   const toasts =
-    'tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
+    'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
   if (describing) {
     const name = (element: HTMLElement): string =>
       (
