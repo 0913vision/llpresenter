@@ -138,3 +138,36 @@ it('reports a signed-out page without clicking anything', async () => {
     false,
   );
 });
+
+it('waits for the saved toast before reloading, and still reads back when it never shows', async () => {
+  const studio = page();
+  let toast = false;
+  studio.act.mockImplementation(async (action, _signal, prior) => {
+    if (action === 'saved') {
+      return {state: toast ? 'done' : 'waiting', document: 1};
+    }
+    return {
+      state: action === 'read' ? (prior === undefined ? 'on' : 'off') : 'done',
+      document: prior === undefined ? 1 : 2,
+    };
+  });
+  expect(
+    await disableStudioChat(studio, new AbortController().signal, 30),
+  ).toStrictEqual({status: 'off'});
+  const calls = studio.act.mock.calls.map(([action]) => action);
+  const reload = studio.reload.mock.invocationCallOrder[0] ?? 0;
+  const lastSaved =
+    studio.act.mock.invocationCallOrder[calls.lastIndexOf('saved')] ?? Infinity;
+  expect(calls).toContain('saved');
+  expect(lastSaved).toBeLessThan(reload);
+
+  studio.act.mockClear();
+  studio.reload.mockClear();
+  toast = true;
+  expect(
+    await disableStudioChat(studio, new AbortController().signal, 30),
+  ).toStrictEqual({status: 'off'});
+  expect(
+    studio.act.mock.calls.filter(([action]) => action === 'saved'),
+  ).toHaveLength(1);
+});

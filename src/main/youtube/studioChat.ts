@@ -99,7 +99,11 @@ export async function disableStudioChat(
       await wait('disable');
       step = 'save';
       await wait('save');
-      await wait('saved');
+      // NOTE(0913vision): the dialog closes before the save reaches YouTube and a reload then drops it; the saved toast
+      // marks the end. Without the toast the step still ends at its timeout, and the read-back below decides.
+      await wait('saved').catch((error: unknown) => {
+        if (error instanceof StudioSignedOut || signal.aborted) throw error;
+      });
     } else if (before.state !== 'off') {
       return await failed();
     }

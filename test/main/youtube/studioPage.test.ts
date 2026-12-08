@@ -51,7 +51,7 @@ it('describes the controls a failed run saw, with Studio labels and no other tex
   const reply = inspectStudio(request('describe'));
   expect(reply.state).toBe('done');
   expect(reply.detail).toBe(
-    `page broadcast ${document.readyState} 1024x768; edit 1; sections 세부정보/실시간 채팅; dialogs 1; checkboxes 실시간 채팅 사용=true`,
+    `page broadcast ${document.readyState} ${document.visibilityState} 1024x768; elements 9/10; edit 1; sections 세부정보/실시간 채팅; dialogs 1; checkboxes 실시간 채팅 사용=true`,
   );
   expect(reply.detail).not.toContain('Private');
 });
@@ -76,6 +76,7 @@ function editDialog(names: {
   replay: string;
   save: string;
   cancel: string;
+  saved: string;
 }) {
   document.body.innerHTML = `
     <ytcp-button id="edit"><button aria-label="${names.edit}">${names.edit}</button></ytcp-button>
@@ -126,7 +127,13 @@ function editDialog(names: {
       saved.push(`chat=${String(byId('chat').getAttribute('aria-checked'))}`);
       byId('dialog').setAttribute('data-hidden', '');
     });
-  return {byId, saved};
+  /** Studio shows its toast about 3 s after the dialog has closed. */
+  const toast = () => {
+    const element = document.createElement('tp-yt-paper-toast');
+    element.innerHTML = `<span>${names.saved}</span>`;
+    document.body.append(element);
+  };
+  return {byId, saved, toast};
 }
 
 /** Asks the page like the step machine does, a few times, until it is not waiting. */
@@ -147,6 +154,7 @@ it.each([
     replay: 'Live chat replay',
     save: 'Save',
     cancel: 'Cancel',
+    saved: 'Changes saved',
   },
   {
     edit: '수정',
@@ -156,11 +164,12 @@ it.each([
     replay: '실시간 채팅 다시보기',
     save: '저장',
     cancel: '취소',
+    saved: '변경사항이 저장됨',
   },
 ])(
-  'turns off only the live chat checkbox in the $customize section and saves',
+  'turns off only the live chat checkbox in the $customize section and waits for "$saved"',
   names => {
-    const {byId, saved} = editDialog(names);
+    const {byId, saved, toast} = editDialog(names);
     expect(settle('ready')).toBe('done');
     expect(settle('open')).toBe('done');
     expect(settle('customize')).toBe('done');
@@ -170,6 +179,9 @@ it.each([
     expect(settle('disable')).toBe('done');
     expect(settle('read')).toBe('off');
     expect(settle('save')).toBe('done');
+    expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
+    expect(settle('saved')).toBe('waiting');
+    toast();
     expect(settle('saved')).toBe('done');
     expect(saved).toEqual(['chat=false']);
     expect(byId('replay').getAttribute('aria-checked')).toBe('false');
@@ -185,6 +197,7 @@ it('waits instead of clicking when Studio names the controls differently', () =>
     replay: 'Revoir le chat',
     save: 'Enregistrer',
     cancel: 'Annuler',
+    saved: 'Modifications enregistrées',
   });
   expect(settle('open')).toBe('waiting');
   expect(inspectStudio(request('describe')).detail).toContain('edit 0');

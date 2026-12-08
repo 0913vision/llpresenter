@@ -36,6 +36,8 @@ export const STUDIO_LABELS = {
   customize: ['맞춤설정', 'Customization'],
   chat: ['실시간 채팅', 'Live chat'],
   save: ['저장', 'Save'],
+  /** The toast Studio shows once a save has reached YouTube, about 3 s after the dialog closes. */
+  saved: ['변경사항이 저장됨', 'Changes saved'],
 } as const satisfies Record<string, readonly string[]>;
 
 export interface PageRequest {
@@ -179,9 +181,15 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     '[role="checkbox"], [role="switch"], input[type="checkbox"], ytcp-checkbox, ytcp-checkbox-lit, tp-yt-paper-checkbox';
   const dialogs =
     'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog';
+  const toasts =
+    'tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
   if (describing) {
-    const name = (element: HTMLElement) =>
-      (element.getAttribute('aria-label') ?? element.innerText)
+    const name = (element: HTMLElement): string =>
+      (
+        element.getAttribute('aria-label') ??
+        find('[aria-label]', undefined, element)?.getAttribute('aria-label') ??
+        element.innerText
+      )
         .trim()
         .replace(/\s+/gu, ' ')
         .slice(0, 24);
@@ -192,7 +200,8 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
           ? 'broadcast'
           : 'other Studio page';
     const detail = [
-      `page ${where} ${document.readyState} ${String(innerWidth)}x${String(innerHeight)}`,
+      `page ${where} ${document.readyState} ${document.visibilityState} ${String(innerWidth)}x${String(innerHeight)}`,
+      `elements ${String(elements.filter(visible).length)}/${String(elements.length)}`,
       `edit ${String(outermost(actions, labels.edit).length)}`,
       `sections ${outermost(sections).map(name).join('/')}`,
       `dialogs ${String(outermost(dialogs).length)}`,
@@ -214,7 +223,9 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     return customize ? result('done') : click(find(actions, labels.edit));
   }
   if (request.action === 'saved') {
-    return customize ? result('waiting') : result('done');
+    return !customize && outermost(toasts, labels.saved).length > 0
+      ? result('done')
+      : result('waiting');
   }
   if (!customize) return result('waiting');
   const dialog = elements.find(
