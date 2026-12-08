@@ -452,7 +452,7 @@ describe('YouTube account and broadcast', () => {
     expect(refreshes).toBe(1);
     expect(calls).toBe(2);
     let saved: SavedYoutubeBroadcast | null = null;
-    const log = {warn: vi.fn(), error: vi.fn()};
+    const log = {info: vi.fn(), warn: vi.fn(), error: vi.fn()};
     let selected: Awaited<ReturnType<YoutubePersistence['readStream']>> = {
       id: '',
     };

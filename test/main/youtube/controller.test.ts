@@ -50,7 +50,7 @@ function setup(
     writeStream: vi.fn(),
   };
   const preferences = {read: vi.fn(), write: vi.fn()};
-  const log = {warn: vi.fn(), error: vi.fn()};
+  const log = {info: vi.fn(), warn: vi.fn(), error: vi.fn()};
   const changed = vi.fn();
   const openBrowser = vi.fn<(url: string) => Promise<void>>();
   const writeClipboard = vi
@@ -145,6 +145,61 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     controller.dispose();
   }
 });
+
+it.each([
+  [
+    {
+      status: 'failed',
+      step: 'edit',
+      detail: 'page broadcast complete 1920x1080; 수정 0',
+    } as const,
+    {status: 'failed', step: 'edit'},
+    [
+      'warn',
+      `Could not turn off the Studio live chat of ${TRACKED.broadcastId} at step edit`,
+      'page broadcast complete 1920x1080; 수정 0',
+    ],
+  ],
+  [
+    {status: 'off'} as const,
+    {status: 'off'},
+    ['info', `Turned off the Studio live chat of ${TRACKED.broadcastId}`],
+  ],
+])(
+  'logs the Studio chat result %o and shows only its status and step',
+  async (result, shown, [level, ...logged]) => {
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      disableChat: vi
+        .fn<StudioBrowser['disableChat']>()
+        .mockResolvedValue(result),
+    };
+    const {controller, client, persistence, log} = setup(studio);
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    vi.spyOn(client, 'update').mockResolvedValue({id: TRACKED.broadcastId});
+    await controller.initialize();
+    try {
+      const reply = await controller.command({
+        kind: 'updateBroadcast',
+        broadcastId: TRACKED.broadcastId,
+        title: 'New title',
+        description: '',
+        privacy: 'private',
+      });
+      expect(reply).toMatchObject({ok: true});
+      expect(reply.ok && reply.state.studioChat).toStrictEqual(shown);
+      const calls =
+        level === 'info' ? log.info.mock.calls : log.warn.mock.calls;
+      expect(calls).toContainEqual(logged);
+    } finally {
+      controller.dispose();
+    }
+  },
+);
 
 it('reports Studio sign-out independently of the Google account', async () => {
   const studio = {

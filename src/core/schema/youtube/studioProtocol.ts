@@ -1,5 +1,8 @@
 import * as v from 'valibot';
 
+/** Longest page description a failed Studio run writes to the log. */
+export const STUDIO_DETAIL_LIMIT = 400;
+
 const TARGET = v.object({webSocketDebuggerUrl: v.string()});
 const NEW_TARGET = v.object({targetId: v.string()});
 const SESSION = v.object({sessionId: v.string()});
@@ -16,6 +19,8 @@ const NAVIGATION = v.object({errorText: v.optional(v.string())});
 const PAGE = v.object({
   state: v.picklist(['waiting', 'done', 'on', 'off', 'signed-out']),
   document: v.number(),
+  /** What a failed run saw on the page: control counts and Studio's own labels, for the log. */
+  detail: v.optional(v.pipe(v.string(), v.maxLength(STUDIO_DETAIL_LIMIT))),
 });
 
 export type StudioPageResult = v.InferOutput<typeof PAGE>;

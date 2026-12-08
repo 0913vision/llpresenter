@@ -90,21 +90,36 @@ it('verifies already disabled chat without writing to Studio', async () => {
   expect(studio.reload).toHaveBeenCalledOnce();
 });
 
-it('reports the step that times out and leaves the following steps untouched', async () => {
+it('reports the step that times out with what the page showed, and leaves the following steps untouched', async () => {
   const studio = page();
+  const detail = 'page broadcast complete 1920x1080; 수정 0';
   studio.act.mockImplementation(async action => ({
-    state: action === 'ready' ? 'done' : 'waiting',
+    state: action === 'ready' || action === 'describe' ? 'done' : 'waiting',
     document: 1,
+    ...(action === 'describe' ? {detail} : {}),
   }));
   expect(
     await disableStudioChat(studio, new AbortController().signal, 30),
-  ).toEqual({status: 'failed', step: 'edit'});
+  ).toStrictEqual({status: 'failed', step: 'edit', detail});
   expect(studio.reload).not.toHaveBeenCalled();
+  const actions = studio.act.mock.calls.map(([action]) => action);
+  expect(actions.at(-1)).toBe('describe');
   expect(
-    studio.act.mock.calls.every(
-      ([action]) => action === 'ready' || action === 'open',
-    ),
+    actions
+      .slice(0, -1)
+      .every(action => action === 'ready' || action === 'open'),
   ).toBe(true);
+});
+
+it('still reports the failed step when the page cannot be described', async () => {
+  const studio = page();
+  studio.act.mockImplementation(async action => {
+    if (action === 'describe') throw new Error('Studio page is unavailable');
+    return {state: action === 'ready' ? 'done' : 'waiting', document: 1};
+  });
+  expect(
+    await disableStudioChat(studio, new AbortController().signal, 30),
+  ).toStrictEqual({status: 'failed', step: 'edit', detail: undefined});
 });
 
 it('reports a signed-out page without clicking anything', async () => {

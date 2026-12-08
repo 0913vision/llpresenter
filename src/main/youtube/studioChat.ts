@@ -3,8 +3,10 @@ import type {StudioAction} from './studioPage';
 import type {StudioPageResult} from '@core/schema/youtube/studioProtocol';
 import type {StudioChatStep} from '@core/schema/youtube/youtubeIpc';
 
-export const STUDIO_STEP_TIMEOUT_MS = 10_000;
+/** Studio's live control room shows its Edit button about 6 s after loading. */
+export const STUDIO_STEP_TIMEOUT_MS = 20_000;
 const CHECK_INTERVAL_MS = 200;
+const DESCRIBE_TIMEOUT_MS = 3000;
 
 export interface StudioPage {
   navigate(signal: AbortSignal): Promise<void>;
@@ -18,7 +20,12 @@ export interface StudioPage {
 
 export type StudioChatResult =
   | {readonly status: 'off' | 'signed-out'}
-  | {readonly status: 'failed'; readonly step: StudioChatStep};
+  | {
+      readonly status: 'failed';
+      readonly step: StudioChatStep;
+      /** What the page showed when the step failed, for the log only. */
+      readonly detail?: string | undefined;
+    };
 
 class StudioSignedOut extends Error {}
 
@@ -47,6 +54,22 @@ async function waitForPage(
   }
 }
 
+/** Reads what the page shows after a failed step; never throws. */
+async function describePage(
+  page: StudioPage,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  try {
+    const deadline = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(DESCRIBE_TIMEOUT_MS),
+    ]);
+    return (await page.act('describe', deadline)).detail;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Runs the edit and requires an unchecked control in a fresh document. */
 export async function disableStudioChat(
   page: StudioPage,
@@ -59,6 +82,9 @@ export async function disableStudioChat(
   }
   function wait(action: StudioAction, previousDocument?: number) {
     return waitForPage(page, action, {signal: deadline(), previousDocument});
+  }
+  async function failed(): Promise<StudioChatResult> {
+    return {status: 'failed', step, detail: await describePage(page, signal)};
   }
   try {
     await page.navigate(deadline());
@@ -75,7 +101,7 @@ export async function disableStudioChat(
       await wait('save');
       await wait('saved');
     } else if (before.state !== 'off') {
-      return {status: 'failed', step};
+      return await failed();
     }
     step = 'reload';
     await page.reload(deadline());
@@ -84,11 +110,11 @@ export async function disableStudioChat(
     await wait('open', before.document);
     await wait('customize', before.document);
     const after = await wait('read', before.document);
-    return after.state === 'off' ? {status: 'off'} : {status: 'failed', step};
+    return after.state === 'off' ? {status: 'off'} : await failed();
   } catch (error) {
     return error instanceof StudioSignedOut
       ? {status: 'signed-out'}
-      : {status: 'failed', step};
+      : await failed();
   }
 }
 

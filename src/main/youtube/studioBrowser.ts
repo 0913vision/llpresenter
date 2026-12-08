@@ -16,6 +16,8 @@ import {
 import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
 
 const CLOSE_TIMEOUT_MS = 1500;
+/** Studio's desktop layout; headless Edge otherwise opens at about 756x488. */
+const HEADLESS_WINDOW_SIZE = '1920,1080';
 const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾지 못했습니다.';
 const SIGN_OUT_BUSY =
   '스튜디오 로그아웃을 완료하지 못했습니다. 다른 스튜디오 작업이 진행 중입니다. 작업을 마치고 스튜디오 브라우저를 닫은 뒤 다시 시도하십시오.';
@@ -211,6 +213,7 @@ export class StudioBrowser {
         '--no-error-dialogs',
         '--disable-background-mode',
         '--headless=new',
+        `--window-size=${HEADLESS_WINDOW_SIZE}`,
         '--remote-debugging-address=127.0.0.1',
         '--remote-debugging-port=0',
       ],
@@ -360,8 +363,12 @@ export class StudioBrowser {
         operation.signal,
         disableStudioChat,
       );
-    } catch {
-      return {status: 'failed', step: 'browser'};
+    } catch (error) {
+      return {
+        status: 'failed',
+        step: 'browser',
+        detail: error instanceof Error ? error.message : undefined,
+      };
     } finally {
       this.operation = undefined;
     }

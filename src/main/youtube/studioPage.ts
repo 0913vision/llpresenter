@@ -1,5 +1,6 @@
 import {
   parseStudioPage,
+  STUDIO_DETAIL_LIMIT,
   type StudioPageResult,
 } from '@core/schema/youtube/studioProtocol';
 import type {StudioCdp} from './studioCdp';
@@ -22,17 +23,33 @@ export type StudioAction =
   | 'read'
   | 'disable'
   | 'save'
-  | 'saved';
+  | 'saved'
+  | 'describe';
 
-interface PageRequest {
+/**
+ * Studio's names for the controls the app uses, in Korean and English. Studio
+ * shows the Google account's YouTube language whatever the browser asks for,
+ * so both are accepted.
+ */
+export const STUDIO_LABELS = {
+  edit: ['수정', 'Edit'],
+  customize: ['맞춤설정', 'Customization'],
+  chat: ['실시간 채팅', 'Live chat'],
+  save: ['저장', 'Save'],
+} as const satisfies Record<string, readonly string[]>;
+
+export interface PageRequest {
   readonly studioOrigin: string;
+  readonly detailLimit: number;
+  readonly labels: typeof STUDIO_LABELS;
   readonly action: StudioAction;
   readonly path?: string | undefined;
   readonly previousDocument?: number | undefined;
 }
 
 // NOTE(0913vision): DevTools runs this function in the page with no module scope.
-function inspectStudio(request: PageRequest): StudioPageResult {
+/** Reads or clicks one Studio control in the page; exported only for page tests. */
+export function inspectStudio(request: PageRequest): StudioPageResult {
   function result(state: StudioPageResult['state']): StudioPageResult {
     return {state, document: performance.timeOrigin};
   }
@@ -40,9 +57,11 @@ function inspectStudio(request: PageRequest): StudioPageResult {
   if (location.origin === 'https://accounts.google.com') {
     return result('signed-out');
   }
+  const describing = request.action === 'describe';
   if (
-    location.origin !== request.studioOrigin ||
-    performance.timeOrigin === request.previousDocument
+    !describing &&
+    (location.origin !== request.studioOrigin ||
+      performance.timeOrigin === request.previousDocument)
   ) {
     return result('waiting');
   }
@@ -54,7 +73,9 @@ function inspectStudio(request: PageRequest): StudioPageResult {
         : 'waiting',
     );
   }
-  if (location.pathname !== request.path) return result('waiting');
+  if (!describing && location.pathname !== request.path) {
+    return result('waiting');
+  }
   if (request.action === 'ready') {
     return result(document.readyState !== 'loading' ? 'done' : 'waiting');
   }
@@ -98,11 +119,12 @@ function inspectStudio(request: PageRequest): StudioPageResult {
       .filter(Boolean)
       .join(' ');
   }
-  function find(
+  /** Visible matches that no other match contains. */
+  function outermost(
     selector: string,
-    label?: string,
+    label?: readonly string[],
     scope?: Element,
-  ): HTMLElement | undefined {
+  ): HTMLElement[] {
     const matches = elements.filter((element): element is HTMLElement => {
       if (
         !element.matches(selector) ||
@@ -118,13 +140,22 @@ function inspectStudio(request: PageRequest): StudioPageResult {
           ariaLabelledBy(element),
           element.innerText,
           element.textContent,
-        ].some(text => text?.trim() === label)
+        ].some(text => text !== null && label.includes(text.trim()))
       );
     });
-    const outer = matches.filter(
+    return matches.filter(
       element =>
         !matches.some(other => other !== element && inside(element, other)),
     );
+  }
+
+  /** The one visible control that matches, or nothing when there are none or several. */
+  function find(
+    selector: string,
+    label?: readonly string[],
+    scope?: Element,
+  ): HTMLElement | undefined {
+    const outer = outermost(selector, label, scope);
     return outer.length === 1 ? outer[0] : undefined;
   }
 
@@ -142,10 +173,45 @@ function inspectStudio(request: PageRequest): StudioPageResult {
   }
 
   const actions = 'button, [role="button"], ytcp-button';
-  const tabs = '[role="tab"], tp-yt-paper-tab, ytcp-tab';
-  const customize = find(tabs, '맞춤설정');
+  const sections = '[role="tab"], [role="menuitem"], tp-yt-paper-tab, ytcp-tab';
+  const {labels} = request;
+  const checkboxes =
+    '[role="checkbox"], [role="switch"], input[type="checkbox"], ytcp-checkbox, ytcp-checkbox-lit, tp-yt-paper-checkbox';
+  const dialogs =
+    'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog';
+  if (describing) {
+    const name = (element: HTMLElement) =>
+      (element.getAttribute('aria-label') ?? element.innerText)
+        .trim()
+        .replace(/\s+/gu, ' ')
+        .slice(0, 24);
+    const where =
+      location.origin !== request.studioOrigin
+        ? location.hostname
+        : location.pathname === request.path
+          ? 'broadcast'
+          : 'other Studio page';
+    const detail = [
+      `page ${where} ${document.readyState} ${String(innerWidth)}x${String(innerHeight)}`,
+      `edit ${String(outermost(actions, labels.edit).length)}`,
+      `sections ${outermost(sections).map(name).join('/')}`,
+      `dialogs ${String(outermost(dialogs).length)}`,
+      `checkboxes ${outermost(checkboxes)
+        .map(box => {
+          const state =
+            box.getAttribute('aria-checked') ??
+            find('[aria-checked]', undefined, box)?.getAttribute(
+              'aria-checked',
+            );
+          return `${name(box)}=${state ?? '?'}`;
+        })
+        .join('/')}`,
+    ].join('; ');
+    return {...result('done'), detail: detail.slice(0, request.detailLimit)};
+  }
+  const customize = find(sections, labels.customize);
   if (request.action === 'open') {
-    return customize ? result('done') : click(find(actions, '수정'));
+    return customize ? result('done') : click(find(actions, labels.edit));
   }
   if (request.action === 'saved') {
     return customize ? result('waiting') : result('done');
@@ -153,19 +219,13 @@ function inspectStudio(request: PageRequest): StudioPageResult {
   if (!customize) return result('waiting');
   const dialog = elements.find(
     element =>
-      element.matches(
-        'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog',
-      ) &&
+      element.matches(dialogs) &&
       visible(element) &&
       inside(customize, element),
   );
   if (!dialog) return result('waiting');
 
-  const checkbox = find(
-    '[role="checkbox"], [role="switch"], input[type="checkbox"], ytcp-checkbox, ytcp-checkbox-lit, tp-yt-paper-checkbox',
-    '실시간 채팅',
-    dialog,
-  );
+  const checkbox = find(checkboxes, labels.chat, dialog);
   if (request.action === 'customize') {
     return checkbox ? result('done') : click(customize);
   }
@@ -182,10 +242,11 @@ function inspectStudio(request: PageRequest): StudioPageResult {
     return result(checked === 'true' ? 'on' : 'off');
   }
   if (request.action === 'disable') {
-    return checked === 'true' ? click(checkbox) : result('done');
+    // NOTE(0913vision): the click goes to the element that holds the state; a click on it reaches the host too.
+    return checked === 'true' ? click(control ?? checkbox) : result('done');
   }
   return checked === 'false'
-    ? click(find(actions, '저장', dialog))
+    ? click(find(actions, labels.save, dialog))
     : result('waiting');
 }
 
@@ -202,6 +263,8 @@ export function studioPage(cdp: StudioCdp, url: string) {
       const request = {
         action,
         studioOrigin: STUDIO_ORIGIN,
+        detailLimit: STUDIO_DETAIL_LIMIT,
+        labels: STUDIO_LABELS,
         path,
         previousDocument,
       };

@@ -25,6 +25,7 @@ import type {YoutubePersistence} from './persistence';
 import type {youtubePreferencesFile} from './preferences';
 import {applyBroadcastOptions} from './broadcastOptions';
 import type {StudioBrowser} from './studioBrowser';
+import type {StudioChatResult} from './studioChat';
 import {studioBroadcastUrl} from './studioPage';
 
 type OperatorCommand = Exclude<YoutubeCommand, {kind: 'listCategories'}>;
@@ -107,7 +108,7 @@ export class YoutubeController {
         StudioBrowser,
         'checkAccount' | 'signIn' | 'signOut' | 'disableChat'
       >;
-      log: Pick<Logger, 'warn' | 'error'>;
+      log: Pick<Logger, 'info' | 'warn' | 'error'>;
     },
   ) {}
 
@@ -328,11 +329,31 @@ export class YoutubeController {
     this.state.studioChat = {status: 'pending'};
     this.emit();
     const result = await this.options.studio.disableChat(broadcastId);
+    this.logStudioChat(broadcastId, result);
     if (!this.isCurrent(broadcastId)) return;
     if (result.status === 'off') this.state.studioAccount = 'signed-in';
     if (result.status === 'signed-out') this.state.studioAccount = 'signed-out';
-    this.state.studioChat = result;
+    this.state.studioChat =
+      result.status === 'failed'
+        ? {status: 'failed', step: result.step}
+        : {status: result.status};
     this.emit();
+  }
+
+  private logStudioChat(broadcastId: string, result: StudioChatResult): void {
+    const {log} = this.options;
+    if (result.status === 'failed') {
+      log.warn(
+        `Could not turn off the Studio live chat of ${broadcastId} at step ${result.step}`,
+        result.detail ?? 'no page description',
+      );
+    } else if (result.status === 'off') {
+      log.info(`Turned off the Studio live chat of ${broadcastId}`);
+    } else {
+      log.warn(
+        `Could not turn off the Studio live chat of ${broadcastId}: Studio is signed out`,
+      );
+    }
   }
 
   private async openStudio(broadcastId: string): Promise<void> {
