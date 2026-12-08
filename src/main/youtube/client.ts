@@ -2,6 +2,7 @@ import {
   parseYoutubeCategory,
   type BroadcastDetails,
   type BroadcastSettings,
+  type YoutubeLicense,
 } from '@core/schema/youtube/youtube';
 import {
   parseEditableContentDetails,
@@ -365,6 +366,17 @@ export class YoutubeClient {
     id: string,
     selfDeclaredMadeForKids: boolean,
   ): Promise<void> {
+    await this.updateVideoStatus(id, {selfDeclaredMadeForKids});
+  }
+
+  async updateLicense(id: string, license: YoutubeLicense): Promise<void> {
+    await this.updateVideoStatus(id, {license});
+  }
+
+  private async updateVideoStatus(
+    id: string,
+    changes: {license?: YoutubeLicense; selfDeclaredMadeForKids?: boolean},
+  ): Promise<void> {
     const video = await this.video(id, 'status');
     const status = video.status;
     if (!status) {
@@ -382,7 +394,8 @@ export class YoutubeClient {
           publishAt: status.publishAt,
           embeddable: status.embeddable,
           publicStatsViewable: status.publicStatsViewable,
-          selfDeclaredMadeForKids,
+          selfDeclaredMadeForKids: status.selfDeclaredMadeForKids,
+          ...changes,
         },
       },
     });

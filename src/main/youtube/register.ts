@@ -63,7 +63,10 @@ export function registerYoutube(
   );
   const studio =
     options.windowMode === 'normal'
-      ? new StudioBrowser(join(app.getPath('userData'), 'studio-browser'))
+      ? new StudioBrowser(
+          join(app.getPath('userData'), 'studio-browser'),
+          broadcastId => log.info(`Relaunching Studio for ${broadcastId}`),
+        )
       : undefined;
   const controller = new YoutubeController(oauth, client, {
     log,

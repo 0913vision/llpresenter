@@ -47,6 +47,7 @@ const status = v.object({
   publishAt: v.optional(v.string()),
   embeddable: v.optional(v.boolean()),
   publicStatsViewable: v.optional(v.boolean()),
+  selfDeclaredMadeForKids: v.optional(v.boolean()),
 });
 const ingestionValue = v.pipe(v.string(), v.minLength(1), v.maxLength(4096));
 const item = v.object({

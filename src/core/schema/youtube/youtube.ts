@@ -7,6 +7,10 @@ export const youtubePrivacySchema = v.picklist([
   'private',
 ]);
 export const youtubeLatencySchema = v.picklist(['normal', 'low', 'ultraLow']);
+export const youtubeLicenseSchema = v.picklist(['youtube', 'creativeCommon']);
+export type YoutubeLicense = v.InferOutput<typeof youtubeLicenseSchema>;
+export const DEFAULT_YOUTUBE_LICENSE: YoutubeLicense = 'youtube';
+export const DEFAULT_YOUTUBE_COMMENTS = true;
 export const youtubeCaptionsSchema = v.picklist([
   'closedCaptionsDisabled',
   'closedCaptionsEmbedded',
@@ -53,6 +57,8 @@ export const broadcastDetailFields = {
   dvr: v.boolean(),
   captions: v.exactOptional(youtubeCaptionsSchema),
   embed: v.exactOptional(v.boolean()),
+  comments: v.exactOptional(v.boolean()),
+  license: v.exactOptional(youtubeLicenseSchema),
 };
 export const broadcastDetailsSchema = v.object(broadcastDetailFields);
 export type BroadcastDetails = v.InferOutput<typeof broadcastDetailsSchema>;
@@ -63,6 +69,8 @@ export const DEFAULT_BROADCAST_DETAILS: BroadcastDetails = {
   autoStart: false,
   autoStop: false,
   dvr: true,
+  comments: DEFAULT_YOUTUBE_COMMENTS,
+  license: DEFAULT_YOUTUBE_LICENSE,
 };
 
 export const YOUTUBE_TITLE_TEMPLATE_MAX = 1000;
@@ -100,6 +108,8 @@ export const broadcastSettingsSchema = v.object({
   dvr: v.boolean(),
   captions: broadcastDetailFields.captions,
   embed: broadcastDetailFields.embed,
+  comments: broadcastDetailFields.comments,
+  license: broadcastDetailFields.license,
   scheduleTime: v.pipe(v.string(), v.isoTimestamp()),
 });
 

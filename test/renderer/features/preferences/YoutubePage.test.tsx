@@ -418,6 +418,45 @@ it('saves the edited broadcast settings and thumbnail together for the named bro
   expect(settings.queryByText('변경됨')).toBeNull();
 });
 
+it('marks and reverts comments and license edits, then saves both for the current broadcast', async () => {
+  const {command} = mount(
+    {...SIGNED_IN, broadcastId: 'broadcast', title: '방송 A'},
+    null,
+  );
+  await screen.findByText('‘방송 A’ 및 새 방송 기본값');
+  const settings = within(screen.getByRole('group', {name: '방송 설정'}));
+  const comments = settings.getByRole('button', {name: '댓글'});
+  const license = settings.getByRole('button', {name: '라이선스'});
+  const save = settings.getByRole('button', {name: '저장'});
+  const user = userEvent.setup();
+  const edit = async () => {
+    await user.click(comments);
+    await user.click(screen.getByRole('menuitemradio', {name: '꺼짐'}));
+    await user.click(license);
+    await user.click(
+      screen.getByRole('menuitemradio', {
+        name: '크리에이티브 커먼즈 - 저작자 표시',
+      }),
+    );
+  };
+  expect(comments.textContent).toContain('켜짐');
+  expect(license.textContent).toContain('표준 YouTube 라이선스');
+  await edit();
+  expect(settings.getAllByText('변경됨')).toHaveLength(2);
+  await user.click(settings.getByRole('button', {name: '되돌리기'}));
+  expect(settings.queryByText('변경됨')).toBeNull();
+  expect(comments.textContent).toContain('켜짐');
+  expect(license.textContent).toContain('표준 YouTube 라이선스');
+  await edit();
+  await user.click(save);
+  expect(command).toHaveBeenCalledWith({
+    kind: 'saveBroadcastOptions',
+    broadcastId: 'broadcast',
+    details: {comments: false, license: 'creativeCommon'},
+  });
+  expect(await settings.findByText('저장했습니다.')).toBeDefined();
+});
+
 it('keeps refused options editable after a partial save', async () => {
   const {command} = mount(
     {

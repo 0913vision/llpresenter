@@ -166,6 +166,26 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
   expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signInStudio'});
 });
 
+it.each([
+  [{status: 'pending'}, '확인 중'],
+  [{status: 'off'}, '꺼짐 확인'],
+  [{status: 'on'}, '켜짐 확인'],
+  [
+    {status: 'failed', step: 'comments'},
+    '댓글을 확인하지 못했습니다. (댓글 설정)',
+  ],
+] as const)(
+  'shows comments status %o alongside live chat',
+  async (studioComments, label) => {
+    mount({...CREATED, studioChat: {status: 'off'}, studioComments});
+    expect(await screen.findByText('댓글')).toBeDefined();
+    expect(screen.getByText('실시간 채팅')).toBeDefined();
+    expect(screen.getAllByText(label)).toHaveLength(
+      label === '꺼짐 확인' ? 2 : 1,
+    );
+  },
+);
+
 it('opens template help from each field and saves a typed variable without creating a broadcast', async () => {
   const {command, edit, openTemplateHelp} = mount(READY);
   const description = await screen.findByRole<HTMLTextAreaElement>('textbox', {

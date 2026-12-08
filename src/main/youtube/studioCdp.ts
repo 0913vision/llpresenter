@@ -1,3 +1,4 @@
+import {setTimeout as delay} from 'node:timers/promises';
 import {
   parseStudioEvaluation,
   parseStudioNavigation,
@@ -7,6 +8,48 @@ import {
   parseStudioTarget,
   type StudioCdpResponse,
 } from '@core/schema/youtube/studioProtocol';
+
+const DEVTOOLS_CHECK_INTERVAL_MS = 250;
+
+async function fetchStudioVersion(
+  port: number,
+  signal: AbortSignal,
+): Promise<Response> {
+  let lastError: TypeError | undefined;
+  for (;;) {
+    try {
+      return await fetch(`http://127.0.0.1:${port}/json/version`, {
+        signal,
+        redirect: 'error',
+      });
+    } catch (error) {
+      if (signal.aborted) {
+        throw lastError ? studioConnectionError(lastError) : error;
+      }
+      if (!(error instanceof TypeError)) throw error;
+      lastError = error;
+    }
+    try {
+      await delay(DEVTOOLS_CHECK_INTERVAL_MS, undefined, {signal});
+    } catch {
+      throw studioConnectionError(lastError);
+    }
+  }
+}
+
+function studioConnectionError(lastError: TypeError): Error {
+  const cause: unknown = lastError.cause;
+  const code =
+    cause &&
+    typeof cause === 'object' &&
+    'code' in cause &&
+    typeof cause.code === 'string'
+      ? ` (${cause.code})`
+      : '';
+  return new Error(`Studio DevTools did not respond${code}`, {
+    cause: lastError,
+  });
+}
 
 /** Waits for the socket event belonging to one DevTools operation. */
 function socketReply<T>(
@@ -38,10 +81,7 @@ export class StudioCdp implements Disposable {
   private constructor(private readonly socket: WebSocket) {}
 
   static async connect(port: number, signal: AbortSignal): Promise<StudioCdp> {
-    const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
-      signal,
-      redirect: 'error',
-    });
+    const response = await fetchStudioVersion(port, signal);
     if (!response.ok) {
       throw new Error('Could not open a Studio DevTools target');
     }

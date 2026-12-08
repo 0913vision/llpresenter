@@ -72,6 +72,8 @@ const detailChanges = v.pipe(
     dvr: v.exactOptional(broadcastDetailFields.dvr),
     captions: broadcastDetailFields.captions,
     embed: broadcastDetailFields.embed,
+    comments: broadcastDetailFields.comments,
+    license: broadcastDetailFields.license,
   }),
   v.check(
     value => Object.keys(value).length > 0,
@@ -167,6 +169,8 @@ const studioChatStep = v.picklist([
   'edit',
   'customize',
   'chat',
+  'details',
+  'comments',
   'save',
   'reload',
   'verify',
@@ -175,12 +179,17 @@ const studioChat = v.union([
   payloadObject({status: v.picklist(['pending', 'off', 'signed-out'])}),
   payloadObject({status: v.literal('failed'), step: studioChatStep}),
 ]);
+const studioComments = v.union([
+  payloadObject({status: v.picklist(['pending', 'on', 'off', 'signed-out'])}),
+  payloadObject({status: v.literal('failed'), step: studioChatStep}),
+]);
 export type StudioAccount = v.InferOutput<typeof studioAccount>;
 export type StudioChatStep = v.InferOutput<typeof studioChatStep>;
 const state = payloadObject({
   signedIn: v.boolean(),
   studioAccount: v.optional(studioAccount),
   studioChat: v.optional(studioChat),
+  studioComments: v.optional(studioComments),
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
   streams: v.pipe(
     v.array(payloadObject({id, title: v.pipe(v.string(), v.maxLength(256))})),

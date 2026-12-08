@@ -19,6 +19,11 @@ export type StudioAction =
   | 'account'
   | 'ready'
   | 'open'
+  | 'details'
+  | 'readComments'
+  | 'closeComments'
+  | 'enableComments'
+  | 'disableComments'
   | 'customize'
   | 'read'
   | 'disable'
@@ -33,6 +38,7 @@ export type StudioAction =
  */
 export const STUDIO_LABELS = {
   edit: ['수정', 'Edit'],
+  details: ['세부정보', 'Details'],
   customize: ['맞춤설정', 'Customization'],
   chat: ['실시간 채팅', 'Live chat'],
   save: ['저장', 'Save'],
@@ -180,9 +186,26 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
   const checkboxes =
     '[role="checkbox"], [role="switch"], input[type="checkbox"], ytcp-checkbox, ytcp-checkbox-lit, tp-yt-paper-checkbox';
   const dialogs =
-    'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog';
+    'tp-yt-paper-dialog, [role="dialog"], ytls-edit-stream-dialog, ytls-broadcast-edit-dialog';
+  const detailsEditor = 'ytcp-video-metadata-editor.iron-selected';
+  const commentsSelect = 'ytcp-select#enablement-state-select';
+  const commentsMenu = 'ytcp-text-menu#select-menu-for-enablement-state-select';
+  const commentsList = 'tp-yt-paper-listbox#paper-list[role="listbox"]';
+  const commentsOption = 'tp-yt-paper-item[role="option"]';
+  const optionIds = {
+    on: 'COMMENTS_ENABLEMENT_STATE_ON',
+    off: 'COMMENTS_ENABLEMENT_STATE_OFF',
+    paused: 'COMMENTS_ENABLEMENT_STATE_PAUSED',
+  };
   const toasts =
     'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
+
+  function commentListboxes(): HTMLElement[] {
+    return elements
+      .filter(element => element.matches(commentsMenu))
+      .flatMap(menu => outermost(commentsList, undefined, menu));
+  }
+
   if (describing) {
     const name = (element: HTMLElement): string =>
       (
@@ -199,12 +222,23 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
         : location.pathname === request.path
           ? 'broadcast'
           : 'other Studio page';
+    const commentControls = outermost(commentsSelect);
+    const [commentControl] = commentControls;
+    const commentValue =
+      commentControls.length === 1 && commentControl
+        ? find('span.dropdown-trigger-text', undefined, commentControl)
+        : undefined;
     const detail = [
       `page ${where} ${document.readyState} ${document.visibilityState} ${String(innerWidth)}x${String(innerHeight)}`,
       `elements ${String(elements.filter(visible).length)}/${String(elements.length)}`,
       `edit ${String(outermost(actions, labels.edit).length)}`,
       `sections ${outermost(sections).map(name).join('/')}`,
       `dialogs ${String(outermost(dialogs).length)}`,
+      ...(commentControls.length > 0
+        ? [
+            `comments ${String(commentControls.length)}; comment lists ${String(commentListboxes().length)}; comment value ${commentValue ? name(commentValue) : '?'}`,
+          ]
+        : []),
       `checkboxes ${outermost(checkboxes)
         .map(box => {
           const state =
@@ -235,6 +269,82 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
       inside(customize, element),
   );
   if (!dialog) return result('waiting');
+
+  function clickComments(
+    element: HTMLElement | undefined,
+    state: 'waiting' | 'done',
+  ): StudioPageResult {
+    if (!element || element.closest('[disabled], [aria-disabled="true"]')) {
+      return result('waiting');
+    }
+    element.scrollIntoView({block: 'center'});
+    element.click();
+    return result(state);
+  }
+
+  function inspectComments(editor: HTMLElement): StudioPageResult {
+    const select = find(commentsSelect, undefined, editor);
+    if (!select) return result('waiting');
+    const trigger = find(
+      'ytcp-dropdown-trigger[role="button"]',
+      undefined,
+      select,
+    );
+    const lists = commentListboxes();
+    if (lists.length > 1) return result('waiting');
+    const [list] = lists;
+    if (request.action === 'closeComments') {
+      if (!list) return result('done');
+      list.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          code: 'Escape',
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      return result('waiting');
+    }
+    if (!list) return clickComments(trigger, 'waiting');
+    if (request.action !== 'readComments') {
+      const wanted =
+        request.action === 'enableComments' ? optionIds.on : optionIds.off;
+      return clickComments(
+        find(`${commentsOption}[test-id="${wanted}"]`, undefined, list),
+        'done',
+      );
+    }
+    const selected = find(
+      `${commentsOption}[aria-selected="true"]`,
+      undefined,
+      list,
+    );
+    const selectedId = selected?.getAttribute('test-id');
+    const state =
+      selectedId === optionIds.on
+        ? 'on'
+        : selectedId === optionIds.off
+          ? 'off'
+          : selectedId === optionIds.paused
+            ? 'paused'
+            : undefined;
+    return result(state ?? 'waiting');
+  }
+
+  const editor = find(detailsEditor, undefined, dialog);
+  if (request.action === 'details') {
+    return editor
+      ? result('done')
+      : click(find(sections, labels.details, dialog));
+  }
+  if (
+    request.action === 'readComments' ||
+    request.action === 'closeComments' ||
+    request.action === 'enableComments' ||
+    request.action === 'disableComments'
+  ) {
+    return editor ? inspectComments(editor) : result('waiting');
+  }
 
   const checkbox = find(checkboxes, labels.chat, dialog);
   if (request.action === 'customize') {

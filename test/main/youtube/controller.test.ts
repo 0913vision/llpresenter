@@ -22,7 +22,7 @@ function failure(): Error {
 function setup(
   studio?: Pick<
     StudioBrowser,
-    'checkAccount' | 'signIn' | 'signOut' | 'disableChat'
+    'checkAccount' | 'signIn' | 'signOut' | 'applySettings'
   >,
 ) {
   const oauth = new OAuth({
@@ -108,9 +108,10 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
       .mockResolvedValue('signed-in'),
     signIn: vi.fn<StudioBrowser['signIn']>(),
     signOut: vi.fn<StudioBrowser['signOut']>(),
-    disableChat: vi
-      .fn<StudioBrowser['disableChat']>()
-      .mockResolvedValue({status: 'signed-out'}),
+    applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
+      chat: {status: 'signed-out'},
+      comments: {status: 'signed-out'},
+    }),
   };
   const {controller, client, persistence} = setup(studio);
   persistence.readBroadcast.mockResolvedValue(TRACKED);
@@ -135,11 +136,12 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
         studioChat: {status: 'signed-out'},
       },
     });
-    expect(studio.disableChat).toHaveBeenCalledExactlyOnceWith(
+    expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
       TRACKED.broadcastId,
+      true,
     );
     expect(update.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
-      studio.disableChat.mock.invocationCallOrder[0] ?? 0,
+      studio.applySettings.mock.invocationCallOrder[0] ?? 0,
     );
   } finally {
     controller.dispose();
@@ -174,9 +176,9 @@ it.each([
         .mockResolvedValue('signed-in'),
       signIn: vi.fn<StudioBrowser['signIn']>(),
       signOut: vi.fn<StudioBrowser['signOut']>(),
-      disableChat: vi
-        .fn<StudioBrowser['disableChat']>()
-        .mockResolvedValue(result),
+      applySettings: vi
+        .fn<StudioBrowser['applySettings']>()
+        .mockResolvedValue({chat: result, comments: {status: 'on'}}),
     };
     const {controller, client, persistence, log} = setup(studio);
     persistence.readBroadcast.mockResolvedValue(TRACKED);
@@ -210,7 +212,7 @@ it('reports Studio sign-out independently of the Google account', async () => {
       report('signed-in');
     }),
     signOut: vi.fn<StudioBrowser['signOut']>().mockResolvedValue(undefined),
-    disableChat: vi.fn<StudioBrowser['disableChat']>(),
+    applySettings: vi.fn<StudioBrowser['applySettings']>(),
   };
   const {controller, changed, oauth} = setup(studio);
   const signOutGoogle = vi.spyOn(oauth, 'signOut').mockResolvedValue(undefined);
@@ -301,6 +303,7 @@ it('saves only the successful current-broadcast options as new defaults', async 
   const audience = vi
     .spyOn(client, 'updateMadeForKids')
     .mockRejectedValue(new YoutubeError('YouTube에서 이 요청을 거부했습니다.'));
+  const license = vi.spyOn(client, 'updateLicense').mockResolvedValue();
   const thumbnail = vi
     .spyOn(client, 'setThumbnail')
     .mockResolvedValue(undefined);
@@ -314,17 +317,19 @@ it('saves only the successful current-broadcast options as new defaults', async 
     const result = await controller.command({
       kind: 'saveBroadcastOptions',
       broadcastId: 'broadcast',
-      details: {dvr: false, madeForKids: true},
+      details: {dvr: false, madeForKids: true, license: 'creativeCommon'},
       thumbnail: image,
     });
     expect(content).toHaveBeenCalledWith('broadcast', {dvr: false});
     expect(audience).toHaveBeenCalledWith('broadcast', true);
+    expect(license).toHaveBeenCalledWith('broadcast', 'creativeCommon');
     expect(thumbnail).toHaveBeenCalledWith('broadcast', image);
     expect(preferences.write).toHaveBeenCalledOnce();
     expect(preferences.write).toHaveBeenCalledWith(
       expect.objectContaining({
         dvr: false,
         madeForKids: false,
+        license: 'creativeCommon',
         thumbnail: image,
       }),
     );
@@ -338,6 +343,94 @@ it('saves only the successful current-broadcast options as new defaults', async 
     controller.dispose();
   }
 });
+
+it('reports a rejected license without saving it as a default', async () => {
+  const {controller, client, persistence, preferences} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  vi.spyOn(client, 'updateLicense').mockRejectedValue(
+    new YoutubeError('YouTube에서 이 요청을 거부했습니다.'),
+  );
+  await controller.initialize();
+  try {
+    const reply = await controller.command({
+      kind: 'saveBroadcastOptions',
+      broadcastId: TRACKED.broadcastId,
+      details: {license: 'creativeCommon'},
+    });
+    expect(reply).toMatchObject({
+      ok: false,
+    });
+    expect(reply.reason).toContain('라이선스');
+    expect(preferences.write).not.toHaveBeenCalled();
+  } finally {
+    controller.dispose();
+  }
+});
+
+it.each(['off', 'failed'] as const)(
+  'saves comments only when the current broadcast confirms the requested setting (%s)',
+  async status => {
+    const detail = 'page broadcast complete; comments on';
+    const comments =
+      status === 'off'
+        ? ({status} as const)
+        : ({status, step: 'comments', detail} as const);
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
+        chat: {status: 'off'},
+        comments,
+      }),
+    };
+    const {controller, persistence, preferences, client, changed, log} =
+      setup(studio);
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    const content = vi.spyOn(client, 'updateContentDetails');
+    await controller.initialize();
+    try {
+      const reply = await controller.command({
+        kind: 'saveBroadcastOptions',
+        broadcastId: TRACKED.broadcastId,
+        details: {comments: false},
+      });
+      expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
+        TRACKED.broadcastId,
+        false,
+      );
+      expect(content).not.toHaveBeenCalled();
+      expect(changed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          studioChat: {status: 'pending'},
+          studioComments: {status: 'pending'},
+        }),
+      );
+      if (status === 'off') {
+        expect(reply.ok).toBe(true);
+        expect(reply.state.studioComments).toEqual({status: 'off'});
+        expect(preferences.write).toHaveBeenCalledOnce();
+        expect(reply.state.details?.comments).toBe(false);
+      } else {
+        expect(reply.ok).toBe(false);
+        expect(reply.reason).toContain('댓글');
+        expect(reply.state.studioComments).toEqual({
+          status: 'failed',
+          step: 'comments',
+        });
+        expect(preferences.write).not.toHaveBeenCalled();
+        expect(log.warn).toHaveBeenCalledWith(
+          'Could not apply Studio comments for broadcast at step comments',
+          detail,
+        );
+      }
+    } finally {
+      controller.dispose();
+    }
+  },
+);
 
 it('refuses a stale options target and an incompatible default without writes', async () => {
   const {controller, client, preferences} = setup();
@@ -829,40 +922,52 @@ describe('YouTube controller 방송 생성', () => {
     scheduleTime: '2026-12-03T09:00:00Z',
   } as const;
 
-  it('keeps a bound broadcast when its category and thumbnail fail', async () => {
-    const {controller, client, preferences, log} = setup();
-    preferences.read.mockResolvedValue({
-      thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
-    });
-    await controller.initialize();
-    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
-    vi.spyOn(client, 'create').mockResolvedValue({id: 'broadcast'});
-    vi.spyOn(client, 'bind').mockResolvedValue({id: 'broadcast'});
-    vi.spyOn(client, 'setCategory').mockRejectedValue(failure());
-    vi.spyOn(client, 'setThumbnail').mockRejectedValue(failure());
-    try {
-      const reply = await controller.command({
-        kind: 'create',
-        serviceId: 'service',
-        settings,
+  it.each([undefined, 'creativeCommon'] as const)(
+    'sets license %s on a bound broadcast even when other options fail',
+    async license => {
+      const {controller, client, preferences, log} = setup();
+      preferences.read.mockResolvedValue({
+        thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
       });
-      expect(reply).toMatchObject({
-        ok: true,
-        state: {
-          broadcastId: 'broadcast',
-          link: 'https://youtu.be/broadcast',
-          reason:
-            '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣지 못했습니다.',
-        },
-      });
-      expect(log.warn.mock.calls.map(([message]): unknown => message)).toEqual([
-        'Could not set the YouTube category',
-        'Could not set the YouTube thumbnail',
-      ]);
-    } finally {
-      controller.dispose();
-    }
-  });
+      await controller.initialize();
+      vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+      vi.spyOn(client, 'create').mockResolvedValue({id: 'broadcast'});
+      vi.spyOn(client, 'bind').mockResolvedValue({id: 'broadcast'});
+      vi.spyOn(client, 'setCategory').mockRejectedValue(failure());
+      const updateLicense = vi
+        .spyOn(client, 'updateLicense')
+        .mockResolvedValue();
+      vi.spyOn(client, 'setThumbnail').mockRejectedValue(failure());
+      try {
+        const reply = await controller.command({
+          kind: 'create',
+          serviceId: 'service',
+          settings: {...settings, ...(license ? {license} : {})},
+        });
+        expect(reply).toMatchObject({
+          ok: true,
+          state: {
+            broadcastId: 'broadcast',
+            link: 'https://youtu.be/broadcast',
+            reason:
+              '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣지 못했습니다.',
+          },
+        });
+        expect(
+          log.warn.mock.calls.map(([message]): unknown => message),
+        ).toEqual([
+          'Could not set the YouTube category',
+          'Could not set the YouTube thumbnail',
+        ]);
+        expect(updateLicense).toHaveBeenCalledExactlyOnceWith(
+          'broadcast',
+          license ?? 'youtube',
+        );
+      } finally {
+        controller.dispose();
+      }
+    },
+  );
 });
 
 describe('YouTube controller failure logging', () => {

@@ -2,20 +2,22 @@ import {execFile, spawn, type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
 import {mkdir, rm, stat} from 'node:fs/promises';
 import {join, win32} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
 import type {StudioAccount} from '@core/schema/youtube/youtubeIpc';
 import {YoutubeError} from './failure';
 import {studioBrowserPath} from './studioBrowserPath';
 import {StudioCdp} from './studioCdp';
 import {
-  disableStudioChat,
+  applyStudioSettings,
   probeStudioAccount,
   STUDIO_STEP_TIMEOUT_MS,
-  type StudioChatResult,
+  type StudioSettingsResult,
   type StudioPage,
 } from './studioChat';
 import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
 
 const CLOSE_TIMEOUT_MS = 1500;
+const RELAUNCH_DELAY_MS = 2000;
 /** Studio's desktop layout; headless Edge otherwise opens at about 756x488. */
 const HEADLESS_WINDOW_SIZE = '1920,1080';
 const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾지 못했습니다.';
@@ -166,12 +168,38 @@ interface BrowserProfile {
   readonly directory: string;
 }
 
+export async function retryStudioLaunch<T>(
+  launch: () => Promise<T>,
+  {
+    signal,
+    relaunching,
+    waitMs = RELAUNCH_DELAY_MS,
+  }: {
+    readonly signal: AbortSignal;
+    readonly relaunching: () => void;
+    readonly waitMs?: number;
+  },
+): Promise<T> {
+  signal.throwIfAborted();
+  try {
+    return await launch();
+  } catch {
+    await delay(waitMs, undefined, {signal});
+    signal.throwIfAborted();
+    relaunching();
+    return launch();
+  }
+}
+
 /** Owns one dedicated Studio profile operation at a time. */
 export class StudioBrowser {
   private operation: AbortController | undefined;
   private session: HeadlessSession | undefined;
 
-  constructor(private readonly profileRoot: string) {}
+  constructor(
+    private readonly profileRoot: string,
+    private readonly reportRelaunch?: (broadcastId: string) => void,
+  ) {}
 
   private async profile(): Promise<BrowserProfile> {
     const exe =
@@ -353,22 +381,32 @@ export class StudioBrowser {
     }
   }
 
-  async disableChat(broadcastId: string): Promise<StudioChatResult> {
-    if (this.operation) return {status: 'failed', step: 'browser'};
+  async applySettings(
+    broadcastId: string,
+    comments: boolean,
+  ): Promise<StudioSettingsResult> {
+    const failed = {status: 'failed', step: 'browser'} as const;
+    if (this.operation) return {chat: failed, comments: failed};
     const operation = this.reserve();
     try {
       const profile = await this.profile();
-      return await this.headless(
-        {profile, url: studioBroadcastUrl(broadcastId)},
-        operation.signal,
-        disableStudioChat,
+      const url = studioBroadcastUrl(broadcastId);
+      return await retryStudioLaunch(
+        () =>
+          this.headless({profile, url}, operation.signal, (page, signal) =>
+            applyStudioSettings(page, signal, {comments}),
+          ),
+        {
+          signal: operation.signal,
+          relaunching: () => this.reportRelaunch?.(broadcastId),
+        },
       );
     } catch (error) {
-      return {
-        status: 'failed',
-        step: 'browser',
+      const result = {
+        ...failed,
         detail: error instanceof Error ? error.message : undefined,
       };
+      return {chat: result, comments: result};
     } finally {
       this.operation = undefined;
     }

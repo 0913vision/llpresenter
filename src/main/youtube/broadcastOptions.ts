@@ -10,7 +10,7 @@ type Changes = Partial<YoutubePreferences>;
 
 interface OptionResult {
   readonly applied: Changes;
-  readonly failures: readonly string[];
+  readonly failures: string[];
 }
 
 /** Applies each independently writable part and reports which defaults can be saved. */
@@ -19,7 +19,13 @@ export async function applyBroadcastOptions(
   id: string,
   {details, thumbnail}: Pick<Options, 'details' | 'thumbnail'>,
 ): Promise<OptionResult> {
-  const {category, madeForKids, ...content} = details ?? {};
+  const {
+    category,
+    madeForKids,
+    license,
+    comments: _comments,
+    ...content
+  } = details ?? {};
   const applied: Changes = {};
   const failures: string[] = [];
 
@@ -52,6 +58,9 @@ export async function applyBroadcastOptions(
     await apply('아동용 영상', {madeForKids}, () =>
       client.updateMadeForKids(id, madeForKids),
     );
+  }
+  if (license !== undefined) {
+    await apply('라이선스', {license}, () => client.updateLicense(id, license));
   }
   if (thumbnail === null) {
     failures.push('현재 방송의 미리보기 이미지는 삭제할 수 없습니다.');

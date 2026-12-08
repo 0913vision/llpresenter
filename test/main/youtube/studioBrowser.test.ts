@@ -3,7 +3,57 @@ import {mkdir, readFile, stat, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {makeTempDir} from '@fixtures/tempDir';
-import {StudioBrowser} from '@main/youtube/studioBrowser';
+import {retryStudioLaunch, StudioBrowser} from '@main/youtube/studioBrowser';
+
+it('relaunches Studio once and returns the second result', async () => {
+  const launch = vi
+    .fn<() => Promise<string>>()
+    .mockRejectedValueOnce(new Error('first launch failed'))
+    .mockResolvedValueOnce('applied');
+  const relaunching = vi.fn();
+  await expect(
+    retryStudioLaunch(launch, {
+      signal: new AbortController().signal,
+      relaunching,
+      waitMs: 0,
+    }),
+  ).resolves.toBe('applied');
+  expect(launch).toHaveBeenCalledTimes(2);
+  expect(relaunching).toHaveBeenCalledOnce();
+});
+
+it('reports the second launch failure without trying a third time', async () => {
+  const launch = vi
+    .fn<() => Promise<never>>()
+    .mockRejectedValueOnce(new Error('first launch failed'))
+    .mockRejectedValueOnce(new Error('second launch failed'));
+  await expect(
+    retryStudioLaunch(launch, {
+      signal: new AbortController().signal,
+      relaunching: vi.fn(),
+      waitMs: 0,
+    }),
+  ).rejects.toThrow('second launch failed');
+  expect(launch).toHaveBeenCalledTimes(2);
+});
+
+it('does not relaunch Studio when the app is shutting down', async () => {
+  const operation = new AbortController();
+  const launch = vi.fn(async () => {
+    operation.abort();
+    throw new Error('launch was interrupted');
+  });
+  const relaunching = vi.fn();
+  await expect(
+    retryStudioLaunch(launch, {
+      signal: operation.signal,
+      relaunching,
+      waitMs: 0,
+    }),
+  ).rejects.toMatchObject({name: 'AbortError'});
+  expect(launch).toHaveBeenCalledOnce();
+  expect(relaunching).not.toHaveBeenCalled();
+});
 
 type Exec = (
   ...args: [

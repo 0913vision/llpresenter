@@ -17,7 +17,7 @@ const EVALUATION = v.object({
 });
 const NAVIGATION = v.object({errorText: v.optional(v.string())});
 const PAGE = v.object({
-  state: v.picklist(['waiting', 'done', 'on', 'off', 'signed-out']),
+  state: v.picklist(['waiting', 'done', 'on', 'off', 'paused', 'signed-out']),
   document: v.number(),
   /** What a failed run saw on the page: control counts and Studio's own labels, for the log. */
   detail: v.optional(v.pipe(v.string(), v.maxLength(STUDIO_DETAIL_LIMIT))),

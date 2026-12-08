@@ -18,12 +18,14 @@ import {BroadcastMetadataForm} from './BroadcastMetadataForm';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
 
-const CHAT_STEPS: Readonly<Record<StudioChatStep, string>> = {
+const STUDIO_STEPS: Readonly<Record<StudioChatStep, string>> = {
   browser: '브라우저 시작',
   load: '방송 열기',
   edit: '방송 수정 열기',
   customize: '맞춤설정 열기',
   chat: '실시간 채팅 설정',
+  details: '세부정보 열기',
+  comments: '댓글 설정',
   save: '저장',
   reload: '새로 고침',
   verify: '저장 결과 확인',
@@ -40,7 +42,24 @@ function chatStatus(chat: YoutubeState['studioChat']): string {
     case 'signed-out':
       return '스튜디오 로그인이 필요합니다.';
     case 'failed':
-      return `채팅을 끄지 못했습니다. (${CHAT_STEPS[chat.step]})`;
+      return `채팅을 끄지 못했습니다. (${STUDIO_STEPS[chat.step]})`;
+  }
+}
+
+function commentsStatus(comments: YoutubeState['studioComments']): string {
+  switch (comments?.status) {
+    case undefined:
+      return '미확인';
+    case 'pending':
+      return '확인 중';
+    case 'on':
+      return '켜짐 확인';
+    case 'off':
+      return '꺼짐 확인';
+    case 'signed-out':
+      return '스튜디오 로그인이 필요합니다.';
+    case 'failed':
+      return `댓글을 확인하지 못했습니다. (${STUDIO_STEPS[comments.step]})`;
   }
 }
 
@@ -152,9 +171,14 @@ export function ExistingBroadcast({
                     )
                   }
                 />
-              ) : state.studioChat?.status !== 'off' ? (
+              ) : state.studioChat?.status !== 'off' ||
+                state.studioComments?.status === 'failed' ? (
                 <BroadcastButton
-                  label="채팅 끄기"
+                  label={
+                    state.studioChat?.status === 'off'
+                      ? '다시 확인'
+                      : '채팅 끄기'
+                  }
                   pending={pending === 'disableStudioChat'}
                   disabled={
                     busy ||
@@ -185,6 +209,12 @@ export function ExistingBroadcast({
               />
             </span>
           }
+        />
+      ) : null}
+      {!ended ? (
+        <PropertyValue
+          label="댓글"
+          value={commentsStatus(state.studioComments)}
         />
       ) : null}
       <PropertyValue

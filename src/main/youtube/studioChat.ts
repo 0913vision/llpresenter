@@ -18,14 +18,19 @@ export interface StudioPage {
   ): Promise<StudioPageResult>;
 }
 
-export type StudioChatResult =
-  | {readonly status: 'off' | 'signed-out'}
+export type StudioSettingResult<Verified extends 'on' | 'off'> =
+  | {readonly status: Verified}
+  | {readonly status: 'signed-out'}
   | {
       readonly status: 'failed';
       readonly step: StudioChatStep;
-      /** What the page showed when the step failed, for the log only. */
       readonly detail?: string | undefined;
     };
+
+export interface StudioSettingsResult {
+  readonly chat: StudioSettingResult<'off'>;
+  readonly comments: StudioSettingResult<'on' | 'off'>;
+}
 
 class StudioSignedOut extends Error {}
 
@@ -70,12 +75,19 @@ async function describePage(
   }
 }
 
-/** Runs the edit and requires an unchecked control in a fresh document. */
-export async function disableStudioChat(
+/** Applies both settings in one edit and verifies them in a fresh document. */
+export async function applyStudioSettings(
   page: StudioPage,
   signal: AbortSignal,
-  timeout = STUDIO_STEP_TIMEOUT_MS,
-): Promise<StudioChatResult> {
+  {
+    comments,
+    timeout = STUDIO_STEP_TIMEOUT_MS,
+  }: {
+    readonly comments: boolean;
+    readonly timeout?: number;
+  },
+): Promise<StudioSettingsResult> {
+  const desiredComments = comments ? 'on' : 'off';
   let step: StudioChatStep = 'load';
   function deadline(): AbortSignal {
     return AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
@@ -83,20 +95,54 @@ export async function disableStudioChat(
   function wait(action: StudioAction, previousDocument?: number) {
     return waitForPage(page, action, {signal: deadline(), previousDocument});
   }
-  async function failed(): Promise<StudioChatResult> {
-    return {status: 'failed', step, detail: await describePage(page, signal)};
+  async function failed() {
+    return {
+      status: 'failed',
+      step,
+      detail: await describePage(page, signal),
+    } as const;
+  }
+  async function editComments() {
+    try {
+      step = 'details';
+      await wait('details');
+      step = 'comments';
+      const before = await wait('readComments');
+      if (before.state === desiredComments) {
+        await wait('closeComments');
+        return {changed: false};
+      }
+      if (
+        before.state !== 'on' &&
+        before.state !== 'off' &&
+        before.state !== 'paused'
+      ) {
+        return {changed: false, failure: await failed()};
+      }
+      await wait(comments ? 'enableComments' : 'disableComments');
+      return {changed: true};
+    } catch (error) {
+      if (error instanceof StudioSignedOut || signal.aborted) throw error;
+      return {changed: false, failure: await failed()};
+    }
   }
   try {
     await page.navigate(deadline());
     await wait('ready');
     step = 'edit';
     await wait('open');
+    const commentsEdit = await editComments();
     step = 'customize';
     await wait('customize');
     step = 'chat';
     const before = await wait('read');
+    if (before.state !== 'on' && before.state !== 'off') {
+      throw new Error('Unknown Studio chat state');
+    }
     if (before.state === 'on') {
       await wait('disable');
+    }
+    if (commentsEdit.changed || before.state === 'on') {
       step = 'save';
       await wait('save');
       // NOTE(0913vision): the dialog closes before the save reaches YouTube and a reload then drops it; the saved toast
@@ -104,8 +150,6 @@ export async function disableStudioChat(
       await wait('saved').catch((error: unknown) => {
         if (error instanceof StudioSignedOut || signal.aborted) throw error;
       });
-    } else if (before.state !== 'off') {
-      return await failed();
     }
     step = 'reload';
     await page.reload(deadline());
@@ -114,11 +158,32 @@ export async function disableStudioChat(
     await wait('open', before.document);
     await wait('customize', before.document);
     const after = await wait('read', before.document);
-    return after.state === 'off' ? {status: 'off'} : await failed();
+    const chat =
+      after.state === 'off' ? ({status: 'off'} as const) : await failed();
+    if (commentsEdit.failure) return {chat, comments: commentsEdit.failure};
+    try {
+      step = 'details';
+      await wait('details', before.document);
+      step = 'comments';
+      const afterComments = await wait('readComments', before.document);
+      await wait('closeComments', before.document);
+      return {
+        chat,
+        comments:
+          afterComments.state === desiredComments
+            ? {status: desiredComments}
+            : await failed(),
+      };
+    } catch (error) {
+      if (error instanceof StudioSignedOut) throw error;
+      return {chat, comments: await failed()};
+    }
   } catch (error) {
-    return error instanceof StudioSignedOut
-      ? {status: 'signed-out'}
-      : await failed();
+    const outcome =
+      error instanceof StudioSignedOut
+        ? ({status: 'signed-out'} as const)
+        : await failed();
+    return {chat: outcome, comments: outcome};
   }
 }
 

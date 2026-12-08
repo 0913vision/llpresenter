@@ -10,6 +10,15 @@ import {
 
 const PATH = new URL(studioBroadcastUrl('broadcast1')).pathname;
 
+function hiddenInTree(element: Element | null): boolean {
+  if (!element) return false;
+  if (element.matches('[data-hidden]')) return true;
+  const root = element.getRootNode();
+  return hiddenInTree(
+    element.parentElement ?? (root instanceof ShadowRoot ? root.host : null),
+  );
+}
+
 function request(action: PageRequest['action']): PageRequest {
   return {
     action,
@@ -24,9 +33,10 @@ beforeAll(() => {
   // NOTE(0913vision): jsdom has no layout, so everything not marked hidden counts as drawn and innerText is its text.
   Object.defineProperty(HTMLElement.prototype, 'getClientRects', {
     value(this: HTMLElement) {
-      return this.closest('[data-hidden]') ? [] : [{}];
+      return hiddenInTree(this) ? [] : [{}];
     },
   });
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {value() {}});
   Object.defineProperty(HTMLElement.prototype, 'innerText', {
     get(this: HTMLElement) {
       return this.textContent;
@@ -85,9 +95,10 @@ function editDialog(names: {
         <li role="menuitem" id="details">${names.details}</li>
         <li role="menuitem" id="customize">${names.customize}</li>
       </ul>
-      <section id="details-page">
+      <ytcp-video-metadata-editor id="details-page" class="iron-selected">
         <ytcp-checkbox-lit><div role="checkbox" aria-checked="true" aria-label="Allow embedding"></div>Allow embedding</ytcp-checkbox-lit>
-      </section>
+        <ytcp-video-metadata-editor-advanced></ytcp-video-metadata-editor-advanced>
+      </ytcp-video-metadata-editor>
       <section id="customize-page" data-hidden>
         <h3>${names.chat}</h3>
         <ytcp-checkbox-lit><div role="checkbox" id="chat" aria-checked="true" aria-label="${names.chat}"></div>${names.chat}</ytcp-checkbox-lit>
@@ -106,8 +117,14 @@ function editDialog(names: {
     byId('dialog').removeAttribute('data-hidden');
   });
   byId('customize').addEventListener('click', () => {
+    byId('details-page').classList.remove('iron-selected');
     byId('details-page').setAttribute('data-hidden', '');
     byId('customize-page').removeAttribute('data-hidden');
+  });
+  byId('details').addEventListener('click', () => {
+    byId('details-page').classList.add('iron-selected');
+    byId('details-page').removeAttribute('data-hidden');
+    byId('customize-page').setAttribute('data-hidden', '');
   });
   for (const id of ['chat', 'replay']) {
     const box = byId(id);
@@ -201,4 +218,120 @@ it('waits instead of clicking when Studio names the controls differently', () =>
   });
   expect(settle('open')).toBe('waiting');
   expect(inspectStudio(request('describe')).detail).toContain('edit 0');
+});
+
+function addComments(
+  editor: Element,
+  names: {label: string; on: string; off: string; paused: string},
+) {
+  const advanced = editor.querySelector('ytcp-video-metadata-editor-advanced');
+  if (!advanced) throw new Error('Missing advanced settings');
+  const settings = advanced.attachShadow({mode: 'open'});
+  settings.innerHTML = `
+    <ytcp-comment-moderation-settings>
+      <ytcp-select id="moderation-type-select"></ytcp-select>
+      <ytcp-select id="enablement-state-select"></ytcp-select>
+    </ytcp-comment-moderation-settings>`;
+  const select = settings.querySelector('ytcp-select#enablement-state-select');
+  if (!select) throw new Error('Missing comments control');
+  const shadow = select.attachShadow({mode: 'open'});
+  shadow.innerHTML = `
+    <ytcp-text-dropdown-trigger id="trigger">
+      <ytcp-dropdown-trigger role="button" class="has-label">${names.label}
+        <span class="dropdown-trigger-text">${names.paused}</span>
+      </ytcp-dropdown-trigger>
+    </ytcp-text-dropdown-trigger>
+    <ytcp-text-menu id="select-menu-for-enablement-state-select">
+      <tp-yt-paper-dialog id="dialog" role="dialog" data-hidden>
+        <tp-yt-paper-listbox id="paper-list" role="listbox">
+          <tp-yt-paper-item role="option" test-id="COMMENTS_ENABLEMENT_STATE_ON" aria-selected="false">${names.on}</tp-yt-paper-item>
+          <tp-yt-paper-item role="option" test-id="COMMENTS_ENABLEMENT_STATE_PAUSED" aria-selected="true">${names.paused}</tp-yt-paper-item>
+          <tp-yt-paper-item role="option" test-id="COMMENTS_ENABLEMENT_STATE_OFF" aria-selected="false">${names.off}</tp-yt-paper-item>
+        </tp-yt-paper-listbox>
+      </tp-yt-paper-dialog>
+    </ytcp-text-menu>`;
+  const menu = shadow.querySelector('[role="dialog"]');
+  const list = shadow.querySelector('[role="listbox"]');
+  const value = shadow.querySelector('.dropdown-trigger-text');
+  const options = [...shadow.querySelectorAll('[role="option"]')];
+  const close = () => {
+    menu?.setAttribute('data-hidden', '');
+    list?.replaceChildren();
+  };
+  close();
+  shadow
+    .querySelector('ytcp-dropdown-trigger')
+    ?.addEventListener('click', () => {
+      list?.append(...options);
+      menu?.removeAttribute('data-hidden');
+    });
+  menu?.addEventListener('keydown', event => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape') {
+      close();
+    }
+  });
+  for (const option of options) {
+    option.addEventListener('click', () => {
+      for (const item of options) {
+        item.setAttribute('aria-selected', String(item === option));
+      }
+      if (value) value.textContent = option.textContent;
+      close();
+    });
+  }
+  return {shadow, value};
+}
+
+it.each([
+  {
+    edit: 'Edit',
+    details: 'Details',
+    customize: 'Customization',
+    chat: 'Live chat',
+    replay: 'Live chat replay',
+    save: 'Save',
+    cancel: 'Cancel',
+    saved: 'Changes saved',
+    label: 'Comments',
+    on: 'On',
+    off: 'Off',
+    paused: 'Pause',
+  },
+  {
+    edit: '수정',
+    details: '세부정보',
+    customize: '맞춤설정',
+    chat: '실시간 채팅',
+    replay: '실시간 채팅 다시보기',
+    save: '저장',
+    cancel: '취소',
+    saved: '변경사항이 저장됨',
+    label: '댓글',
+    on: '켜짐',
+    off: '꺼짐',
+    paused: '일시중지',
+  },
+])('reads and changes only the comments dropdown for $details', names => {
+  const {byId} = editDialog(names);
+  const {shadow, value} = addComments(byId('details-page'), names);
+  expect(settle('open')).toBe('done');
+  expect(settle('customize')).toBe('done');
+  expect(settle('readComments')).toBe('waiting');
+  expect(settle('details')).toBe('done');
+  expect(inspectStudio(request('describe')).detail).toContain(
+    `comment lists 0; comment value ${names.paused}`,
+  );
+  expect(settle('readComments')).toBe('paused');
+  expect(settle('disableComments')).toBe('done');
+  expect(value?.textContent).toBe(names.off);
+  expect(settle('readComments')).toBe('off');
+  expect(settle('enableComments')).toBe('done');
+  expect(value?.textContent).toBe(names.on);
+  expect(settle('readComments')).toBe('on');
+  expect(byId('chat').getAttribute('aria-checked')).toBe('true');
+  shadow
+    .querySelector('[aria-selected="true"]')
+    ?.removeAttribute('aria-selected');
+  expect(settle('readComments')).toBe('waiting');
+  expect(settle('closeComments')).toBe('done');
 });

@@ -1,6 +1,8 @@
 import {useEffect, useState, type JSX} from 'react';
 import {
   DEFAULT_BROADCAST_DETAILS,
+  DEFAULT_YOUTUBE_COMMENTS,
+  DEFAULT_YOUTUBE_LICENSE,
   type BroadcastDetails,
 } from '@core/schema/youtube/youtube';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
@@ -29,6 +31,14 @@ const CAPTIONS = [
   {value: 'closedCaptionsEmbedded', label: '영상에 포함'},
   {value: 'closedCaptionsHttpPost', label: 'HTTP 전송'},
 ] as const;
+const LICENSES = [
+  {value: 'youtube', label: '표준 YouTube 라이선스'},
+  {value: 'creativeCommon', label: '크리에이티브 커먼즈 - 저작자 표시'},
+] as const;
+const COMMENTS = [
+  {value: 'on', label: '켜짐'},
+  {value: 'off', label: '꺼짐'},
+] as const;
 const SWITCHES = [
   ['madeForKids', '아동용 영상인가요?'],
   ['autoStart', '자동 시작 사용'],
@@ -40,6 +50,8 @@ const OPTION_KEYS = [
   'category',
   'latency',
   'captions',
+  'comments',
+  'license',
   ...SWITCHES.map(([key]) => key),
 ] as const;
 
@@ -82,6 +94,8 @@ function BroadcastOptions({
   const saved: BroadcastDetails = {
     captions: 'closedCaptionsDisabled',
     embed: true,
+    comments: DEFAULT_YOUTUBE_COMMENTS,
+    license: DEFAULT_YOUTUBE_LICENSE,
     ...(state?.details ?? DEFAULT_BROADCAST_DETAILS),
   };
   const values = {...saved, ...edits};
@@ -201,6 +215,34 @@ function BroadcastOptions({
           )}
         </YoutubeEditRow>
       ))}
+      <YoutubeEditRow label="댓글" changed={changes.comments !== undefined}>
+        {({controlId, labelId}) => (
+          <SelectMenu
+            id={controlId}
+            aria-labelledby={labelId}
+            options={COMMENTS}
+            menuLabel="댓글"
+            value={values.comments ? 'on' : 'off'}
+            onChange={value => change({comments: value === 'on'})}
+            disabled={disabled}
+            block
+          />
+        )}
+      </YoutubeEditRow>
+      <YoutubeEditRow label="라이선스" changed={changes.license !== undefined}>
+        {({controlId, labelId}) => (
+          <SelectMenu
+            id={controlId}
+            aria-labelledby={labelId}
+            menuLabel="라이선스"
+            options={LICENSES}
+            value={values.license}
+            onChange={license => change({license})}
+            disabled={disabled}
+            block
+          />
+        )}
+      </YoutubeEditRow>
       <YoutubeSaveRow>
         {result?.error !== undefined ? (
           <span role="alert" className={styles.error}>

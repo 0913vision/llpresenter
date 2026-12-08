@@ -123,30 +123,44 @@ it('updates the category with the current title, description, tags and languages
   });
 });
 
-it('updates the owner declaration with the existing writable video status', async () => {
-  const status = {
-    privacyStatus: 'private',
-    license: 'creativeCommon',
-    embeddable: true,
-    publicStatsViewable: true,
-    selfDeclaredMadeForKids: false,
-  };
-  const {client, fetch} = setup(
-    Response.json({
-      items: [{id: 'broadcast', status: {...status, madeForKids: false}}],
-    }),
-    Response.json({id: 'broadcast'}),
-  );
-  await client.updateMadeForKids('broadcast', true);
-  expect(fetch.mock.calls[1]?.[0]).toHaveProperty('search', '?part=status');
-  expect(fetch.mock.calls[1]?.[1]).toMatchObject({
-    method: 'PUT',
-    body: JSON.stringify({
-      id: 'broadcast',
-      status: {...status, selfDeclaredMadeForKids: true},
-    }),
-  });
-});
+it.each([
+  {change: {selfDeclaredMadeForKids: true}} as const,
+  {change: {license: 'youtube'}} as const,
+])(
+  'updates $change with the existing writable video status',
+  async ({change}) => {
+    const status = {
+      privacyStatus: 'private',
+      license: 'creativeCommon',
+      publishAt: '2026-12-08T12:00:00Z',
+      embeddable: true,
+      publicStatsViewable: true,
+      selfDeclaredMadeForKids: false,
+    };
+    const {client, fetch} = setup(
+      Response.json({
+        items: [{id: 'broadcast', status: {...status, madeForKids: false}}],
+      }),
+      Response.json({id: 'broadcast'}),
+    );
+    if ('license' in change) {
+      await client.updateLicense('broadcast', change.license);
+    } else {
+      await client.updateMadeForKids(
+        'broadcast',
+        change.selfDeclaredMadeForKids,
+      );
+    }
+    expect(fetch.mock.calls[1]?.[0]).toHaveProperty('search', '?part=status');
+    expect(fetch.mock.calls[1]?.[1]).toMatchObject({
+      method: 'PUT',
+      body: JSON.stringify({
+        id: 'broadcast',
+        status: {...status, ...change},
+      }),
+    });
+  },
+);
 
 it('accepts a successful empty delete response and propagates a refusal', async () => {
   const {client, fetch} = setup(

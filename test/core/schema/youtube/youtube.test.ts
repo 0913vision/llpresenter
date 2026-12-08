@@ -8,6 +8,7 @@ import {
 import {serviceSchema, templateSchema} from '@core/schema/services/service';
 import {
   parseYoutubeCommand,
+  parseYoutubePreferences,
   parseYoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
 import {parseYoutubeResponse} from '@core/schema/youtube/youtubeResponse';
@@ -30,6 +31,50 @@ const SETTINGS = {
 };
 
 describe('broadcast settings', () => {
+  it('loads preferences saved before comments and license were added', () => {
+    const {
+      comments: _comments,
+      license: _license,
+      ...legacy
+    } = DEFAULT_BROADCAST_DETAILS;
+    expect(parseYoutubePreferences(legacy)).toEqual({ok: true, value: legacy});
+  });
+
+  it.each([
+    {comments: true, license: 'youtube'},
+    {comments: false, license: 'creativeCommon'},
+  ])('keeps comments and license in preferences and commands: %o', details => {
+    const preferences = {...DEFAULT_BROADCAST_DETAILS, ...details};
+    expect(parseYoutubePreferences(preferences)).toEqual({
+      ok: true,
+      value: preferences,
+    });
+    const command = {kind: 'saveBroadcastOptions', broadcastId: null, details};
+    expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
+    expect(v.parse(broadcastSettingsSchema, {...SETTINGS, ...details})).toEqual(
+      {...SETTINGS, ...details},
+    );
+  });
+
+  it.each([{comments: 'off'}, {license: 'custom'}])(
+    'refuses invalid comments and license values: %o',
+    details => {
+      expect(
+        parseYoutubePreferences({...DEFAULT_BROADCAST_DETAILS, ...details}).ok,
+      ).toBe(false);
+      expect(
+        parseYoutubeCommand({
+          kind: 'saveBroadcastOptions',
+          broadcastId: null,
+          details,
+        }).ok,
+      ).toBe(false);
+      expect(v.is(broadcastSettingsSchema, {...SETTINGS, ...details})).toBe(
+        false,
+      );
+    },
+  );
+
   it('validates targeted broadcast option updates and deletion', () => {
     const options = {
       kind: 'saveBroadcastOptions',
