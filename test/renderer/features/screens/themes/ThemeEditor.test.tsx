@@ -33,6 +33,7 @@ function Harness({
       {panels.left}
       {panels.canvas}
       {panels.right}
+      {panels.questions}
     </>
   );
 }
