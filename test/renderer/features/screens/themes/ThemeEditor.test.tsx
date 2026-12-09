@@ -356,7 +356,7 @@ describe('a theme and its screens', () => {
       warning: '청중 화면에 ‘가사’가 나오지 않게 됩니다.',
     },
   ])(
-    'warns before overwriting or leaving with a lost box ($id)',
+    'keeps overwrite and leave questions free of warning lines ($id)',
     async ({id, warning}) => {
       const {user, saved, leaveGuard} = await setup();
       await user.click(themeRow(id));
@@ -364,14 +364,14 @@ describe('a theme and its screens', () => {
       await user.click(properties().getByRole('radio', {name: '비움'}));
       await user.click(save());
       const dialog = within(await screen.findByRole('alertdialog'));
-      expect(dialog.getByText(warning)).toBeTruthy();
+      expect(dialog.queryByText(warning)).toBeNull();
       await user.click(dialog.getByRole('button', {name: '취소'}));
       expect(saved(id)?.screens.audience.mode).toBe('own');
 
       const proceed = vi.fn();
       act(() => leaveGuard.leave(proceed));
       const leave = within(await screen.findByRole('alertdialog'));
-      expect(leave.getByText(warning)).toBeTruthy();
+      expect(leave.queryByText(warning)).toBeNull();
       await user.click(leave.getByRole('button', {name: '저장'}));
       await waitFor(() => expect(proceed).toHaveBeenCalledOnce());
       expect(saved(id)?.screens.audience.mode).toBe('empty');
