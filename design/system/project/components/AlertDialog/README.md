@@ -39,6 +39,7 @@ A confirmation dialog that the user must answer, with one question, before movin
 | State | Background | Text and icon | Other |
 | --- | --- | --- | --- |
 | Open | Scrim `scrim` + surface `bg-dialog` | | Same fade and scale as `Dialog` over 160ms, focus on the primary button. Closes at once |
+| Error tone | `live-tint` icon cell, same surface | `warning` icon in `live` | 3px `live` bar along the left edge. Put each metadata fact on its own row |
 | Overflowing head | Same surface | Same text | Thin scrollbar; inset focus ring when the region receives keyboard focus; buttons stay visible |
 | Secondary button | `bg-control` | `text` | Hover and pressed `bg-control-hover` (`Button`) |
 | Primary button | `accent-fill` | `text-on-fill` 600 | Hover and pressed `accent-fill-hover` |
@@ -48,6 +49,7 @@ A confirmation dialog that the user must answer, with one question, before movin
 ## Behavior
 
 - When the dialog opens, focus the primary button. Enter triggers the primary button, and Esc triggers [취소]. In 출력 상태 복구, which has no [취소], Esc triggers [새로 시작].
+- For the error tone, focus [취소] first. Enter from that initial focus and Esc both cancel.
 - Modified Enter and Esc pass through without running a dialog action.
 - Tab order: overflowing head (if any) → check rows (if any) → buttons from the left. An ordinary head adds no Tab stop. Arrow/Page/Home/End keys scroll the focused head natively.
 - A confirmation dialog has no close (×) button. A click on the scrim doesn't close it.
@@ -62,6 +64,7 @@ A confirmation dialog that the user must answer, with one question, before movin
 
 - End the title with one question: "‘만복의 근원 하나님’ 곡이 이미 있습니다. 덮어쓰시겠습니까?" Wrap the object's name in ‘ ’.
 - When it is clear what the dialog asks, write the title as a noun: "출력 상태 복구".
+- In the error tone before saving a theme, state what will disappear from output: "저장하면 청중 화면에 ‘본문’이 나오지 않습니다." Name the missing placeholders in one metadata line for each affected screen. Use [취소] and [그래도 저장] for the actions.
 - Write only the facts needed to decide as extra info: "라이브러리 곡 슬라이드 4개, 10월 20일 수정", "비정상 종료  10월 25일 오전 11:26". Don't write explanatory paragraphs.
 - When saving a duplicate as a new song, show the exact available title before committing: "새 곡 제목: ‘만복의 근원 하나님 (2)’". Keep it in the metadata read by `aria-describedby`, and wrap it without clipping.
 - When deleting a shared label definition, show its name and the retained-reference fact `모든 곡의 이름표 유지` in metadata. The delete action tooltip explains that removal affects the shared list only. Do not suggest that song labels or slides are deleted.

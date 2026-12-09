@@ -30,12 +30,12 @@ export interface AlertAction {
 export interface AlertDialogProps {
   /** A 24px icon for what the question is about, such as `song`. */
   readonly icon: string;
-  /** One question, or a noun when the question is clear. */
+  /** A confirmation question, a clear noun, or the consequence of proceeding. */
   readonly title: string;
   /** The facts needed to decide, such as 라이브러리 곡 슬라이드 4개, 10월 20일 수정. */
   readonly meta?: readonly string[] | undefined;
-  /** Facts shown one per row, above the other metadata. */
-  readonly metaLines?: readonly string[] | undefined;
+  /** Highlights a consequence in the error tone and shows one fact per row. */
+  readonly tone?: 'error' | undefined;
   /** [취소] at the left end; Esc presses it. */
   readonly onCancel?: (() => void) | undefined;
   readonly cancelLabel?: string | undefined;
@@ -127,15 +127,14 @@ export function AlertListRow({
 }
 
 /**
- * A confirmation dialog that asks one question before going on. Focus starts
- * on the primary button. It has no close button, and a click on the scrim
- * does nothing.
+ * A confirmation dialog that requires an answer before going on. Focus starts
+ * on the primary button by default. A click on the scrim does nothing.
  */
 export function AlertDialog({
   icon,
   title,
   meta = [],
-  metaLines = [],
+  tone,
   onCancel,
   cancelLabel = CANCEL_LABEL,
   initialFocus = 'primary',
@@ -145,7 +144,7 @@ export function AlertDialog({
 }: AlertDialogProps): JSX.Element {
   const titleId = useId();
   const metaId = useId();
-  const hasMeta = meta.length > 0 || metaLines.length > 0;
+  const hasMeta = meta.length > 0;
   const heading = useRef<HTMLDivElement>(null);
   const headingText = useRef<HTMLDivElement>(null);
   const scrollable = useHeadScroll(heading, headingText);
@@ -165,6 +164,7 @@ export function AlertDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={hasMeta ? metaId : undefined}
+        data-tone={tone}
         className={classNames(
           styles.alert,
           list !== undefined && styles.withList,
@@ -187,11 +187,6 @@ export function AlertDialog({
             </h2>
             {hasMeta ? (
               <p id={metaId} className={styles.meta}>
-                {metaLines.map(fact => (
-                  <span key={fact} className={styles.metaLine}>
-                    {fact}
-                  </span>
-                ))}
                 {meta.map(fact => (
                   <span key={fact}>{fact}</span>
                 ))}

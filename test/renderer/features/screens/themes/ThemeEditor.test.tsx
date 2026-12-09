@@ -346,45 +346,161 @@ describe('a shape', () => {
 });
 
 describe('a theme and its screens', () => {
-  it.each([
-    {
-      id: BUILT_IN_THEME_IDS.creed,
-      warning: '청중 화면에 ‘본문’이 나오지 않게 됩니다.',
-    },
-    {
-      id: BUILT_IN_THEME_IDS.lyrics,
-      warning: '청중 화면에 ‘가사’가 나오지 않게 됩니다.',
-    },
-  ])(
-    'warns before overwriting or leaving with a lost box ($id)',
-    async ({id, warning}) => {
-      const {user, saved, leaveGuard} = await setup();
-      await user.click(themeRow(id));
-      await openTab(user, '화면');
-      await user.click(properties().getByRole('radio', {name: '비움'}));
+  const creedWarning = '저장하면 청중 화면에 ‘본문’이 나오지 않습니다.';
+
+  async function emptyScreen(user: User) {
+    await openTab(user, '화면');
+    await user.click(properties().getByRole('radio', {name: '비움'}));
+  }
+
+  it('focuses Cancel and keeps the unsaved changes when Enter or Escape cancels the warning', async () => {
+    const {user, saved} = await setup();
+    const id = BUILT_IN_THEME_IDS.creed;
+    await user.click(themeRow(id));
+    await emptyScreen(user);
+
+    for (const key of ['{Enter}', '{Escape}']) {
       await user.click(save());
-      const dialog = within(await screen.findByRole('alertdialog'));
-      expect(dialog.getByText(warning)).toBeTruthy();
-      await user.click(dialog.getByRole('button', {name: '취소'}));
+      const dialog = within(
+        screen.getByRole('alertdialog', {name: creedWarning}),
+      );
+      expect(document.activeElement).toBe(
+        dialog.getByRole('button', {name: '취소'}),
+      );
+      await user.keyboard(key);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(saved(id)?.screens.audience.mode).toBe('own');
+      expect(
+        properties()
+          .getByRole('radio', {name: '비움'})
+          .getAttribute('aria-checked'),
+      ).toBe('true');
+    }
+  });
 
-      const proceed = vi.fn();
+  it('asks the unchanged overwrite question after the warning is accepted', async () => {
+    const {user, saved} = await setup();
+    const id = BUILT_IN_THEME_IDS.creed;
+    await user.click(themeRow(id));
+    await emptyScreen(user);
+    await user.click(save());
+    await user.click(
+      within(screen.getByRole('alertdialog', {name: creedWarning})).getByRole(
+        'button',
+        {name: '그래도 저장'},
+      ),
+    );
+
+    const overwriteDialog = screen.getByRole('alertdialog', {
+      name: '‘사도신경, 주기도문’ 테마를 덮어쓰시겠습니까?',
+    });
+    expect(saved(id)?.screens.audience.mode).toBe('own');
+    const confirm = within(overwriteDialog).getByRole('button', {
+      name: '덮어쓰기',
+    });
+    expect(document.activeElement).toBe(confirm);
+    await user.click(confirm);
+    await waitFor(() => expect(saved(id)?.screens.audience.mode).toBe('empty'));
+  });
+
+  it('opens the overwrite question immediately when the changed phrase retains the box', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.creed));
+    await user.click(elementRow('본문'));
+    const phrase = properties().getByRole('textbox', {name: '문구 1'});
+    fireEvent.change(phrase, {target: {value: '{본문} 아멘'}});
+    fireEvent.blur(phrase);
+    await user.click(save());
+    const dialog = within(
+      screen.getByRole('alertdialog', {
+        name: '‘사도신경, 주기도문’ 테마를 덮어쓰시겠습니까?',
+      }),
+    );
+    expect(dialog.queryByRole('button', {name: '그래도 저장'})).toBeNull();
+  });
+
+  it('warns when accepting the leave question and leaves only after saving', async () => {
+    const {user, saved, leaveGuard} = await setup();
+    const id = BUILT_IN_THEME_IDS.creed;
+    await user.click(themeRow(id));
+    await emptyScreen(user);
+    const proceed = vi.fn();
+
+    async function requestLeave() {
       act(() => leaveGuard.leave(proceed));
-      const leave = within(await screen.findByRole('alertdialog'));
-      expect(leave.getByText(warning)).toBeTruthy();
+      const leave = within(
+        screen.getByRole('alertdialog', {
+          name: '‘사도신경, 주기도문’ 테마의 변경을 저장하시겠습니까?',
+        }),
+      );
       await user.click(leave.getByRole('button', {name: '저장'}));
-      await waitFor(() => expect(proceed).toHaveBeenCalledOnce());
-      expect(saved(id)?.screens.audience.mode).toBe('empty');
-    },
-  );
+      return within(screen.getByRole('alertdialog', {name: creedWarning}));
+    }
 
-  it('makes a screen show what another one shows, and nothing', async () => {
+    const canceled = await requestLeave();
+    await user.click(canceled.getByRole('button', {name: '취소'}));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(proceed).not.toHaveBeenCalled();
+    expect(saved(id)?.screens.audience.mode).toBe('own');
+
+    const accepted = await requestLeave();
+    await user.click(accepted.getByRole('button', {name: '그래도 저장'}));
+    await waitFor(() => expect(proceed).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(saved(id)?.screens.audience.mode).toBe('empty');
+  });
+
+  it('names both affected screens and describes the loss once per screen', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.creed));
+    await emptyScreen(user);
+    await user.click(properties().getByRole('button', {name: 'Capture 편집'}));
+    await emptyScreen(user);
+    await user.click(save());
+    const dialog = within(
+      screen.getByRole('alertdialog', {
+        name: '저장하면 청중, 방송 화면에 ‘본문’이 나오지 않습니다.',
+      }),
+    );
+    for (const name of ['청중', '방송']) {
+      expect(
+        dialog.getByText(
+          `‘사도신경, 주기도문’ 테마의 ${name} 화면 문구에 {본문}이 없습니다.`,
+        ),
+      ).toBeTruthy();
+    }
+  });
+
+  it('names two lost boxes on one screen and inflects for the last box', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.notice));
+    await emptyScreen(user);
+    await user.click(save());
+    const dialog = within(
+      screen.getByRole('alertdialog', {
+        name: '저장하면 청중 화면에 ‘제목’, ‘내용’이 나오지 않습니다.',
+      }),
+    );
+    expect(
+      dialog.getByText(
+        '‘광고’ 테마의 청중 화면 문구에 {제목}, {내용}이 없습니다.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('warns that the stage will lose its lyrics before saving an empty layout', async () => {
     const {user, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
     await user.click(properties().getByRole('button', {name: 'Stage 편집'}));
-    await openTab(user, '화면');
-    await user.click(properties().getByRole('radio', {name: '비움'}));
-    await overwrite(user);
+    await emptyScreen(user);
+    await user.click(save());
+    const warning = screen.getByRole('alertdialog', {
+      name: '저장하면 무대 화면에 ‘가사’가 나오지 않습니다.',
+    });
+    await user.click(
+      within(warning).getByRole('button', {name: '그래도 저장'}),
+    );
+    await user.click(screen.getByRole('button', {name: '덮어쓰기'}));
     await waitFor(() =>
       expect(saved(BUILT_IN_THEME_IDS.lyrics)?.screens.stage.mode).toBe(
         'empty',
