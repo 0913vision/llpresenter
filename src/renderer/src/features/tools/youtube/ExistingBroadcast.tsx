@@ -7,6 +7,7 @@ import type {
 import {
   broadcastLabels,
   streamHealthLabels,
+  UNLIST_REPLAY_LABEL,
 } from '@core/schema/youtube/youtube';
 import {fillShareTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
@@ -27,20 +28,29 @@ const STUDIO_STEPS: Readonly<Record<StudioChatStep, string>> = {
   chat: '실시간 채팅 설정',
   details: '세부정보 열기',
   comments: '댓글 설정',
+  replay: '다시보기 설정',
   save: '저장',
   reload: '새로 고침',
   verify: '저장 결과 확인',
 };
 
+const STUDIO_FAILURES = {
+  chat: '채팅을 끄지 못했습니다.',
+  comments: '댓글을 확인하지 못했습니다.',
+  replay: '다시보기 설정을 확인하지 못했습니다.',
+};
+
 function studioSettingValue(
   setting: YoutubeState['studioComments'],
-  kind: 'chat' | 'comments',
+  kind: keyof typeof STUDIO_FAILURES,
 ): string | JSX.Element {
   switch (setting?.status) {
     case undefined:
       return kind === 'chat' ? '꺼짐 여부 미확인' : '미확인';
     case 'pending':
-      return <DelayedBusyMark label="끄는 중" />;
+      return (
+        <DelayedBusyMark label={kind === 'replay' ? '확인 중' : '끄는 중'} />
+      );
     case 'on':
       return '켜짐 확인';
     case 'off':
@@ -48,7 +58,7 @@ function studioSettingValue(
     case 'signed-out':
       return '스튜디오 로그인이 필요합니다.';
     case 'failed':
-      return `${kind === 'chat' ? '채팅을 끄지 못했습니다.' : '댓글을 확인하지 못했습니다.'} (${STUDIO_STEPS[setting.step]})`;
+      return `${STUDIO_FAILURES[kind]} (${STUDIO_STEPS[setting.step]})`;
   }
 }
 
@@ -162,7 +172,8 @@ export function ExistingBroadcast({
                   }
                 />
               ) : state.studioChat?.status !== 'off' ||
-                state.studioComments?.status === 'failed' ? (
+                state.studioComments?.status === 'failed' ||
+                state.studioReplay?.status === 'failed' ? (
                 <BroadcastButton
                   label={
                     state.studioChat?.status === 'off'
@@ -205,6 +216,13 @@ export function ExistingBroadcast({
         <PropertyValue
           label="댓글"
           value={studioSettingValue(state.studioComments, 'comments')}
+          wrap
+        />
+      ) : null}
+      {!ended ? (
+        <PropertyValue
+          label={UNLIST_REPLAY_LABEL}
+          value={studioSettingValue(state.studioReplay, 'replay')}
           wrap
         />
       ) : null}

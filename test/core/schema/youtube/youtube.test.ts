@@ -51,33 +51,63 @@ it('accepts a bounded YouTube work snapshot and rejects invalid job states', () 
 });
 
 describe('broadcast settings', () => {
-  it('loads preferences saved before comments and license were added', () => {
+  it('validates replay status and its failure step', () => {
+    const state = {signedIn: true, streams: [], health: 'noData'};
+    for (const studioReplay of [
+      {status: 'pending'},
+      {status: 'on'},
+      {status: 'off'},
+      {status: 'failed', step: 'replay'},
+    ]) {
+      expect(parseYoutubeState({...state, studioReplay})).toEqual({
+        ok: true,
+        value: {...state, studioReplay},
+      });
+    }
+    expect(
+      parseYoutubeState({
+        ...state,
+        studioReplay: {status: 'failed', step: 'unknown'},
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('loads preferences saved before comments, replay and license were added', () => {
     const {
       comments: _comments,
+      unlistReplay: _unlistReplay,
       license: _license,
       ...legacy
     } = DEFAULT_BROADCAST_DETAILS;
     expect(parseYoutubePreferences(legacy)).toEqual({ok: true, value: legacy});
+    expect(DEFAULT_BROADCAST_DETAILS.unlistReplay).toBe(false);
   });
 
   it.each([
-    {comments: true, license: 'youtube'},
-    {comments: false, license: 'creativeCommon'},
-  ])('keeps comments and license in preferences and commands: %o', details => {
-    const preferences = {...DEFAULT_BROADCAST_DETAILS, ...details};
-    expect(parseYoutubePreferences(preferences)).toEqual({
-      ok: true,
-      value: preferences,
-    });
-    const command = {kind: 'saveBroadcastOptions', broadcastId: null, details};
-    expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
-    expect(v.parse(broadcastSettingsSchema, {...SETTINGS, ...details})).toEqual(
-      {...SETTINGS, ...details},
-    );
-  });
+    {comments: true, unlistReplay: true, license: 'youtube'},
+    {comments: false, unlistReplay: false, license: 'creativeCommon'},
+  ])(
+    'keeps comments, replay and license in preferences and commands: %o',
+    details => {
+      const preferences = {...DEFAULT_BROADCAST_DETAILS, ...details};
+      expect(parseYoutubePreferences(preferences)).toEqual({
+        ok: true,
+        value: preferences,
+      });
+      const command = {
+        kind: 'saveBroadcastOptions',
+        broadcastId: null,
+        details,
+      };
+      expect(parseYoutubeCommand(command)).toEqual({ok: true, value: command});
+      expect(
+        v.parse(broadcastSettingsSchema, {...SETTINGS, ...details}),
+      ).toEqual({...SETTINGS, ...details});
+    },
+  );
 
-  it.each([{comments: 'off'}, {license: 'custom'}])(
-    'refuses invalid comments and license values: %o',
+  it.each([{comments: 'off'}, {unlistReplay: 'off'}, {license: 'custom'}])(
+    'refuses invalid comments, replay and license values: %o',
     details => {
       expect(
         parseYoutubePreferences({...DEFAULT_BROADCAST_DETAILS, ...details}).ok,

@@ -24,6 +24,24 @@ function page() {
   };
 }
 
+function applyDialogSettings(
+  studio: StudioPage,
+  signal: AbortSignal,
+  settings: {comments: boolean; timeout?: number},
+) {
+  return applyStudioSettings(
+    {
+      ...studio,
+      act: (action, signal, previousDocument) =>
+        action === 'readReplay'
+          ? Promise.resolve({state: 'off', document: 1})
+          : studio.act(action, signal, previousDocument),
+    },
+    signal,
+    {...settings, unlistReplay: false},
+  );
+}
+
 it.each([true, false])(
   'sets comments to %s and turns chat off with one save before verifying both',
   async comments => {
@@ -41,12 +59,13 @@ it.each([true, false])(
         : simulate(action, signal, previousDocument),
     );
     expect(
-      await applyStudioSettings(studio, new AbortController().signal, {
+      await applyDialogSettings(studio, new AbortController().signal, {
         comments,
       }),
     ).toEqual({
       chat: {status: 'off'},
       comments: {status: expected},
+      replay: {status: 'off'},
     });
     const actions = studio.act.mock.calls.map(([action, , document]) => [
       action,
@@ -97,7 +116,7 @@ it.each([1, 2])(
     }));
     expect(
       (
-        await applyStudioSettings(studio, new AbortController().signal, {
+        await applyDialogSettings(studio, new AbortController().signal, {
           comments: true,
           timeout: 30,
         })
@@ -114,10 +133,14 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
     document: prior === undefined ? 1 : 2,
   }));
   expect(
-    await applyStudioSettings(studio, new AbortController().signal, {
+    await applyDialogSettings(studio, new AbortController().signal, {
       comments: true,
     }),
-  ).toEqual({chat: {status: 'off'}, comments: {status: 'on'}});
+  ).toEqual({
+    chat: {status: 'off'},
+    comments: {status: 'on'},
+    replay: {status: 'off'},
+  });
   const actions = studio.act.mock.calls.map(([action]) => action);
   expect(actions).toEqual([
     'ready',
@@ -148,7 +171,7 @@ it('reports the step that times out with what the page showed, and leaves the fo
   }));
   expect(
     (
-      await applyStudioSettings(studio, new AbortController().signal, {
+      await applyDialogSettings(studio, new AbortController().signal, {
         comments: true,
         timeout: 30,
       })
@@ -172,7 +195,7 @@ it('still reports the failed step when the page cannot be described', async () =
   });
   expect(
     (
-      await applyStudioSettings(studio, new AbortController().signal, {
+      await applyDialogSettings(studio, new AbortController().signal, {
         comments: true,
         timeout: 30,
       })
@@ -186,8 +209,13 @@ it('reports a signed-out page without clicking anything', async () => {
   expect(
     await applyStudioSettings(studio, new AbortController().signal, {
       comments: true,
+      unlistReplay: false,
     }),
-  ).toEqual({chat: {status: 'signed-out'}, comments: {status: 'signed-out'}});
+  ).toEqual({
+    chat: {status: 'signed-out'},
+    comments: {status: 'signed-out'},
+    replay: {status: 'signed-out'},
+  });
   expect(studio.act).toHaveBeenCalledExactlyOnceWith(
     'ready',
     expect.any(AbortSignal),
@@ -220,7 +248,7 @@ it('waits for the saved toast before reloading, and still reads back when it nev
   });
   expect(
     (
-      await applyStudioSettings(studio, new AbortController().signal, {
+      await applyDialogSettings(studio, new AbortController().signal, {
         comments: true,
         timeout: 30,
       })
@@ -238,7 +266,7 @@ it('waits for the saved toast before reloading, and still reads back when it nev
   toast = true;
   expect(
     (
-      await applyStudioSettings(studio, new AbortController().signal, {
+      await applyDialogSettings(studio, new AbortController().signal, {
         comments: true,
         timeout: 30,
       })
@@ -259,12 +287,13 @@ it('keeps the confirmed chat result when comments do not match the requested set
     ...(action === 'describe' ? {detail} : {}),
   }));
   expect(
-    await applyStudioSettings(studio, new AbortController().signal, {
+    await applyDialogSettings(studio, new AbortController().signal, {
       comments: false,
     }),
   ).toEqual({
     chat: {status: 'off'},
     comments: {status: 'failed', step: 'comments', detail},
+    replay: {status: 'off'},
   });
 });
 
@@ -282,7 +311,7 @@ it('still turns off chat when Studio does not expose the comments control', asyn
     document: previousDocument === undefined ? 1 : 2,
   }));
   expect(
-    await applyStudioSettings(studio, new AbortController().signal, {
+    await applyDialogSettings(studio, new AbortController().signal, {
       comments: false,
       timeout: 30,
     }),
@@ -292,3 +321,105 @@ it('still turns off chat when Studio does not expose the comments control', asyn
   });
   expect(studio.act.mock.calls.map(([action]) => action)).toContain('save');
 });
+
+it.each([
+  {
+    before: 'off',
+    desired: true,
+    after: 'on',
+    action: 'enableReplay',
+    status: 'on',
+  },
+  {
+    before: 'on',
+    desired: false,
+    after: 'off',
+    action: 'disableReplay',
+    status: 'off',
+  },
+  {
+    before: 'off',
+    desired: false,
+    after: 'off',
+    action: undefined,
+    status: 'off',
+  },
+  {
+    before: 'off',
+    desired: true,
+    after: 'off',
+    action: 'enableReplay',
+    status: 'failed',
+  },
+  {
+    before: 'waiting',
+    desired: false,
+    after: 'waiting',
+    action: undefined,
+    status: 'failed',
+  },
+] as const)(
+  'applies replay $desired from $before and reports $status after reading $after',
+  async ({before, desired, after, action: change, status}) => {
+    const studio = page();
+    let document = 1;
+    studio.reload.mockImplementation(async () => {
+      document += 1;
+    });
+    const detail = 'replay row present; controls 0';
+    studio.act.mockImplementation(async (action, _signal, prior) => ({
+      state:
+        action === 'readReplay'
+          ? prior === undefined
+            ? before
+            : after
+          : action === 'read'
+            ? 'off'
+            : action === 'readComments'
+              ? 'on'
+              : 'done',
+      document,
+      ...(action === 'describeReplay' ? {detail} : {}),
+    }));
+    const result = await applyStudioSettings(
+      studio,
+      new AbortController().signal,
+      {
+        comments: true,
+        unlistReplay: desired,
+        timeout: 30,
+      },
+    );
+    expect(result.chat).toEqual({status: 'off'});
+    expect(result.comments).toEqual({status: 'on'});
+    expect(result.replay).toEqual(
+      status === 'failed'
+        ? {status, step: before === 'waiting' ? 'replay' : 'verify', detail}
+        : {status},
+    );
+    const actions = studio.act.mock.calls.map(([action]) => action);
+    expect(
+      actions.filter(
+        action => action === 'enableReplay' || action === 'disableReplay',
+      ),
+    ).toEqual(change ? [change] : []);
+    if (change) {
+      expect(actions).toContain('saveReplay');
+      expect(actions.indexOf('saved')).toBeLessThan(
+        actions.lastIndexOf('readReplay'),
+      );
+      expect(studio.act).toHaveBeenCalledWith(
+        'readReplay',
+        expect.any(AbortSignal),
+        1,
+      );
+    } else {
+      expect(actions).not.toContain('saveReplay');
+      if (status !== 'failed') {
+        expect(actions.filter(action => action === 'readReplay')).toHaveLength(
+          2,
+        );
+      }
+    }
+  },
+);

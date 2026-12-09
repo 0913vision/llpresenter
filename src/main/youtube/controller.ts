@@ -1,9 +1,11 @@
 import {InTurn} from '@core/common/inTurn';
 import {
   DEFAULT_BROADCAST_DETAILS,
+  DEFAULT_UNLIST_REPLAY,
   DEFAULT_YOUTUBE_COMMENTS,
   DEFAULT_YOUTUBE_LICENSE,
   isYoutubeHealth,
+  UNLIST_REPLAY_LABEL,
 } from '@core/schema/youtube/youtube';
 import type {YoutubeItem} from '@core/schema/youtube/youtubeResponse';
 import type {
@@ -29,7 +31,11 @@ import type {YoutubePersistence} from './persistence';
 import type {youtubePreferencesFile} from './preferences';
 import {applyBroadcastOptions} from './broadcastOptions';
 import type {StudioBrowser} from './studioBrowser';
-import type {StudioSettingResult} from './studioChat';
+import type {
+  StudioSettingResult,
+  StudioSettings,
+  StudioSettingsResult,
+} from './studioChat';
 import {studioBroadcastUrl} from './studioPage';
 
 type OperatorCommand = Exclude<YoutubeCommand, {kind: 'listCategories'}>;
@@ -37,6 +43,14 @@ type Action<Kind extends OperatorCommand['kind']> = Extract<
   OperatorCommand,
   {kind: Kind}
 >;
+
+function studioStatus<Verified extends 'on' | 'off'>(
+  result: StudioSettingResult<Verified>,
+) {
+  return 'step' in result
+    ? {status: result.status, step: result.step}
+    : {status: result.status};
+}
 
 const POLL_FAILURE = '방송 상태를 불러오지 못했습니다.';
 const POLL_INTERVAL = 5000;
@@ -289,13 +303,13 @@ export class YoutubeController {
   }
 
   private setupFailed(): boolean {
-    const {reason, studioChat, studioComments} = this.state;
+    const {reason, studioChat, studioComments, studioReplay} = this.state;
     return (
       reason !== undefined ||
-      studioChat?.status === 'failed' ||
-      studioChat?.status === 'signed-out' ||
-      studioComments?.status === 'failed' ||
-      studioComments?.status === 'signed-out'
+      [studioChat, studioComments, studioReplay].some(
+        setting =>
+          setting?.status === 'failed' || setting?.status === 'signed-out',
+      )
     );
   }
 
@@ -420,8 +434,8 @@ export class YoutubeController {
 
   private async applyStudioSettings(
     broadcastId: string,
-    comments = this.preferences.comments ?? DEFAULT_YOUTUBE_COMMENTS,
-  ): Promise<StudioSettingResult<'on' | 'off'> | undefined> {
+    settings: Partial<StudioSettings> = {},
+  ): Promise<StudioSettingsResult | undefined> {
     if (
       !this.options.studio ||
       !this.isEditableBroadcast(broadcastId) ||
@@ -431,39 +445,42 @@ export class YoutubeController {
     }
     this.state.studioChat = {status: 'pending'};
     this.state.studioComments = {status: 'pending'};
+    this.state.studioReplay = {status: 'pending'};
     this.emit();
+    const failed = {status: 'failed', step: 'browser'} as const;
     const result = await this.options.studio
-      .applySettings(broadcastId, comments)
-      .catch((error: unknown) => {
-        if (this.isCurrent(broadcastId)) {
-          this.state.studioChat = {status: 'failed', step: 'browser'};
-          this.state.studioComments = {status: 'failed', step: 'browser'};
-        }
-        throw error;
-      });
+      .applySettings(broadcastId, {
+        comments:
+          settings.comments ??
+          this.preferences.comments ??
+          DEFAULT_YOUTUBE_COMMENTS,
+        unlistReplay:
+          settings.unlistReplay ??
+          this.preferences.unlistReplay ??
+          DEFAULT_UNLIST_REPLAY,
+      })
+      .catch(() => ({chat: failed, comments: failed, replay: failed}));
     this.logStudioChat(broadcastId, result.chat);
-    this.logStudioComments(broadcastId, result.comments);
+    this.logStudioSetting(broadcastId, 'comments', result.comments);
+    this.logStudioSetting(broadcastId, 'replay', result.replay);
     if (!this.isCurrent(broadcastId)) return undefined;
     if (
       result.chat.status === 'off' ||
       result.comments.status === 'on' ||
-      result.comments.status === 'off'
+      result.comments.status === 'off' ||
+      result.replay.status === 'on' ||
+      result.replay.status === 'off'
     ) {
       this.state.studioAccount = 'signed-in';
     }
     if (result.chat.status === 'signed-out') {
       this.state.studioAccount = 'signed-out';
     }
-    this.state.studioChat =
-      result.chat.status === 'failed'
-        ? {status: 'failed', step: result.chat.step}
-        : {status: result.chat.status};
-    this.state.studioComments =
-      result.comments.status === 'failed'
-        ? {status: 'failed', step: result.comments.step}
-        : {status: result.comments.status};
+    this.state.studioChat = studioStatus(result.chat);
+    this.state.studioComments = studioStatus(result.comments);
+    this.state.studioReplay = studioStatus(result.replay);
     this.emit();
-    return result.comments;
+    return result;
   }
 
   private logStudioChat(
@@ -485,22 +502,25 @@ export class YoutubeController {
     }
   }
 
-  private logStudioComments(
+  private logStudioSetting(
     broadcastId: string,
+    setting: 'comments' | 'replay',
     result: StudioSettingResult<'on' | 'off'>,
   ): void {
     const {log} = this.options;
     if (result.status === 'failed') {
       log.warn(
-        `Could not apply Studio comments for ${broadcastId} at step ${result.step}`,
+        `Could not apply Studio ${setting} for ${broadcastId} at step ${result.step}`,
         result.detail ?? 'no page description',
       );
     } else if (result.status === 'signed-out') {
       log.warn(
-        `Could not apply Studio comments for ${broadcastId}: Studio is signed out`,
+        `Could not apply Studio ${setting} for ${broadcastId}: Studio is signed out`,
       );
     } else {
-      log.info(`Verified Studio comments ${result.status} for ${broadcastId}`);
+      log.info(
+        `Verified Studio ${setting} ${result.status} for ${broadcastId}`,
+      );
     }
   }
 
@@ -692,6 +712,7 @@ export class YoutubeController {
     this.state.lifecycle = 'created';
     delete this.state.studioChat;
     delete this.state.studioComments;
+    delete this.state.studioReplay;
     this.saved = {broadcastId: broadcast.id, serviceId, streamId, bound: false};
     this.emit();
     this.schedule();
@@ -700,7 +721,7 @@ export class YoutubeController {
       await this.bind();
       await this.finishSetup(broadcast.id, settings);
     } finally {
-      await this.applyStudioSettings(broadcast.id, settings.comments);
+      await this.applyStudioSettings(broadcast.id, settings);
     }
   }
 
@@ -911,17 +932,35 @@ export class YoutubeController {
         broadcastId,
         command,
       );
-      const comments = details?.comments;
-      if (comments !== undefined || Object.keys(applied).length > 0) {
-        const result = await this.applyStudioSettings(broadcastId, comments);
-        if (comments !== undefined) {
-          if (result?.status === (comments ? 'on' : 'off')) {
-            applied.comments = comments;
+      if (
+        details?.comments !== undefined ||
+        details?.unlistReplay !== undefined ||
+        Object.keys(applied).length > 0
+      ) {
+        const result = await this.applyStudioSettings(broadcastId, details);
+        const settings = [
+          {
+            key: 'comments',
+            label: '댓글',
+            value: details?.comments,
+            status: result?.comments.status,
+            failure: '댓글 설정을 확인하지 못했습니다.',
+          },
+          {
+            key: 'unlistReplay',
+            label: UNLIST_REPLAY_LABEL,
+            value: details?.unlistReplay,
+            status: result?.replay.status,
+            failure: '다시보기 설정을 확인하지 못했습니다.',
+          },
+        ] as const;
+        for (const {key, label, value, status, failure} of settings) {
+          if (value === undefined) continue;
+          if (status === (value ? 'on' : 'off')) {
+            applied[key] = value;
           } else {
             failures.push(
-              result?.status === 'signed-out'
-                ? '댓글: 스튜디오 로그인이 필요합니다.'
-                : '댓글: 댓글 설정을 확인하지 못했습니다.',
+              `${label}: ${status === 'signed-out' ? '스튜디오 로그인이 필요합니다.' : failure}`,
             );
           }
         }
@@ -985,6 +1024,7 @@ export class YoutubeController {
     delete this.state.broadcastId;
     delete this.state.studioChat;
     delete this.state.studioComments;
+    delete this.state.studioReplay;
     delete this.state.serviceId;
     delete this.state.lifecycle;
     delete this.state.link;

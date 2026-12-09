@@ -24,6 +24,7 @@ export async function applyBroadcastOptions(
     madeForKids,
     license,
     comments: _comments,
+    unlistReplay: _unlistReplay,
     ...content
   } = details ?? {};
   const applied: Changes = {};

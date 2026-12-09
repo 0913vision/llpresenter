@@ -11,6 +11,8 @@ export const youtubeLicenseSchema = v.picklist(['youtube', 'creativeCommon']);
 export type YoutubeLicense = v.InferOutput<typeof youtubeLicenseSchema>;
 export const DEFAULT_YOUTUBE_LICENSE: YoutubeLicense = 'youtube';
 export const DEFAULT_YOUTUBE_COMMENTS = true;
+export const DEFAULT_UNLIST_REPLAY = false;
+export const UNLIST_REPLAY_LABEL = '라이브 스트림 종료 후 다시보기 일부 공개';
 export const youtubeCaptionsSchema = v.picklist([
   'closedCaptionsDisabled',
   'closedCaptionsEmbedded',
@@ -58,6 +60,7 @@ export const broadcastDetailFields = {
   captions: v.exactOptional(youtubeCaptionsSchema),
   embed: v.exactOptional(v.boolean()),
   comments: v.exactOptional(v.boolean()),
+  unlistReplay: v.exactOptional(v.boolean()),
   license: v.exactOptional(youtubeLicenseSchema),
 };
 export const broadcastDetailsSchema = v.object(broadcastDetailFields);
@@ -70,6 +73,7 @@ export const DEFAULT_BROADCAST_DETAILS: BroadcastDetails = {
   autoStop: false,
   dvr: true,
   comments: DEFAULT_YOUTUBE_COMMENTS,
+  unlistReplay: DEFAULT_UNLIST_REPLAY,
   license: DEFAULT_YOUTUBE_LICENSE,
 };
 
@@ -109,6 +113,7 @@ export const broadcastSettingsSchema = v.object({
   captions: broadcastDetailFields.captions,
   embed: broadcastDetailFields.embed,
   comments: broadcastDetailFields.comments,
+  unlistReplay: broadcastDetailFields.unlistReplay,
   license: broadcastDetailFields.license,
   scheduleTime: v.pipe(v.string(), v.isoTimestamp()),
 });

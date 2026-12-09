@@ -30,6 +30,12 @@ export type StudioSettingResult<Verified extends 'on' | 'off'> =
 export interface StudioSettingsResult {
   readonly chat: StudioSettingResult<'off'>;
   readonly comments: StudioSettingResult<'on' | 'off'>;
+  readonly replay: StudioSettingResult<'on' | 'off'>;
+}
+
+export interface StudioSettings {
+  readonly comments: boolean;
+  readonly unlistReplay: boolean;
 }
 
 class StudioSignedOut extends Error {}
@@ -63,32 +69,77 @@ async function waitForPage(
 async function describePage(
   page: StudioPage,
   signal: AbortSignal,
+  action: 'describe' | 'describeReplay' = 'describe',
 ): Promise<string | undefined> {
   try {
     const deadline = AbortSignal.any([
       signal,
       AbortSignal.timeout(DESCRIBE_TIMEOUT_MS),
     ]);
-    return (await page.act('describe', deadline)).detail;
+    return (await page.act(action, deadline)).detail;
   } catch {
     return undefined;
   }
 }
 
-/** Applies both settings in one edit and verifies them in a fresh document. */
+async function applyReplay(
+  page: StudioPage,
+  unlistReplay: boolean,
+  {signal, timeout}: {readonly signal: AbortSignal; readonly timeout: number},
+): Promise<StudioSettingsResult['replay']> {
+  const desired = unlistReplay ? 'on' : 'off';
+  let step: StudioChatStep = 'replay';
+  function deadline(): AbortSignal {
+    return AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
+  }
+  function wait(action: StudioAction, previousDocument?: number) {
+    return waitForPage(page, action, {signal: deadline(), previousDocument});
+  }
+  try {
+    const before = await wait('readReplay');
+    const changed = before.state !== desired;
+    if (changed) {
+      await wait(unlistReplay ? 'enableReplay' : 'disableReplay');
+      step = 'save';
+      await wait('saveReplay');
+      await wait('saved').catch((error: unknown) => {
+        if (error instanceof StudioSignedOut || signal.aborted) throw error;
+      });
+      step = 'reload';
+      await page.reload(deadline());
+      await wait('ready', before.document);
+    }
+    step = 'verify';
+    const after = await wait(
+      'readReplay',
+      changed ? before.document : undefined,
+    );
+    if (after.state === desired) return {status: desired};
+  } catch (error) {
+    if (error instanceof StudioSignedOut) return {status: 'signed-out'};
+  }
+  return {
+    status: 'failed',
+    step,
+    detail: await describePage(page, signal, 'describeReplay'),
+  };
+}
+
+/** Applies the replay setting in the control room and chat and comments in its edit dialog. */
 export async function applyStudioSettings(
   page: StudioPage,
   signal: AbortSignal,
   {
     comments,
+    unlistReplay,
     timeout = STUDIO_STEP_TIMEOUT_MS,
-  }: {
-    readonly comments: boolean;
+  }: StudioSettings & {
     readonly timeout?: number;
   },
 ): Promise<StudioSettingsResult> {
   const desiredComments = comments ? 'on' : 'off';
   let step: StudioChatStep = 'load';
+  let replay: StudioSettingsResult['replay'] | undefined;
   function deadline(): AbortSignal {
     return AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   }
@@ -129,6 +180,8 @@ export async function applyStudioSettings(
   try {
     await page.navigate(deadline());
     await wait('ready');
+    replay = await applyReplay(page, unlistReplay, {signal, timeout});
+    if (replay.status === 'signed-out') throw new StudioSignedOut();
     step = 'edit';
     await wait('open');
     const commentsEdit = await editComments();
@@ -160,7 +213,9 @@ export async function applyStudioSettings(
     const after = await wait('read', before.document);
     const chat =
       after.state === 'off' ? ({status: 'off'} as const) : await failed();
-    if (commentsEdit.failure) return {chat, comments: commentsEdit.failure};
+    if (commentsEdit.failure) {
+      return {chat, comments: commentsEdit.failure, replay};
+    }
     try {
       step = 'details';
       await wait('details', before.document);
@@ -169,6 +224,7 @@ export async function applyStudioSettings(
       await wait('closeComments', before.document);
       return {
         chat,
+        replay,
         comments:
           afterComments.state === desiredComments
             ? {status: desiredComments}
@@ -176,14 +232,20 @@ export async function applyStudioSettings(
       };
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
-      return {chat, comments: await failed()};
+      return {chat, comments: await failed(), replay};
     }
   } catch (error) {
     const outcome =
       error instanceof StudioSignedOut
         ? ({status: 'signed-out'} as const)
         : await failed();
-    return {chat: outcome, comments: outcome};
+    return {
+      chat: outcome,
+      comments: outcome,
+      replay:
+        replay ??
+        (outcome.status === 'failed' ? {status: 'failed', step} : outcome),
+    };
   }
 }
 

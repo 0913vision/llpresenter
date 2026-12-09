@@ -185,17 +185,45 @@ it.each([
   },
 );
 
-it('keeps both pending rows quiet, then shows the same running label', async () => {
+it.each([
+  [{status: 'off'}, '꺼짐 확인'],
+  [{status: 'on'}, '켜짐 확인'],
+  [
+    {status: 'failed', step: 'verify'},
+    '다시보기 설정을 확인하지 못했습니다. (저장 결과 확인)',
+  ],
+] as const)(
+  'shows the replay status %o next to comments',
+  async (studioReplay, value) => {
+    mount({
+      ...CREATED,
+      studioChat: {status: 'off'},
+      studioComments: {status: 'on'},
+      studioReplay,
+    });
+    const replay = await screen.findByRole('group', {
+      name: '라이브 스트림 종료 후 다시보기 일부 공개',
+    });
+    expect(within(replay).getByText(value)).toBeDefined();
+    if (studioReplay.status === 'failed') {
+      expect(screen.getByRole('button', {name: '다시 확인'})).toBeDefined();
+    }
+  },
+);
+
+it('keeps pending rows quiet before showing their running labels', async () => {
   vi.useFakeTimers();
   try {
     mount({
       ...CREATED,
       studioChat: {status: 'pending'},
       studioComments: {status: 'pending'},
+      studioReplay: {status: 'pending'},
     });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(screen.getByRole('group', {name: '실시간 채팅'})).toBeTruthy();
     expect(screen.queryByText('끄는 중')).toBeNull();
+    expect(screen.queryByText('확인 중')).toBeNull();
     await act(async () => vi.advanceTimersByTimeAsync(300));
     for (const name of ['실시간 채팅', '댓글']) {
       expect(
@@ -203,6 +231,10 @@ it('keeps both pending rows quiet, then shows the same running label', async () 
           .textContent,
       ).toBe('끄는 중');
     }
+    const replay = screen.getByRole('group', {
+      name: '라이브 스트림 종료 후 다시보기 일부 공개',
+    });
+    expect(within(replay).getByRole('status').textContent).toBe('확인 중');
   } finally {
     vi.useRealTimers();
   }

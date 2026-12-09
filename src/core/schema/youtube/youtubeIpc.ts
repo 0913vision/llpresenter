@@ -73,6 +73,7 @@ const detailChanges = v.pipe(
     captions: broadcastDetailFields.captions,
     embed: broadcastDetailFields.embed,
     comments: broadcastDetailFields.comments,
+    unlistReplay: broadcastDetailFields.unlistReplay,
     license: broadcastDetailFields.license,
   }),
   v.check(
@@ -171,6 +172,7 @@ const studioChatStep = v.picklist([
   'chat',
   'details',
   'comments',
+  'replay',
   'save',
   'reload',
   'verify',
@@ -203,6 +205,7 @@ const state = payloadObject({
   studioAccount: v.optional(studioAccount),
   studioChat: v.optional(studioChat),
   studioComments: v.optional(studioComments),
+  studioReplay: v.optional(studioComments),
   work: v.exactOptional(youtubeJobs),
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
   streams: v.pipe(

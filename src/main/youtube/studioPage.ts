@@ -3,6 +3,7 @@ import {
   STUDIO_DETAIL_LIMIT,
   type StudioPageResult,
 } from '@core/schema/youtube/studioProtocol';
+import {UNLIST_REPLAY_LABEL} from '@core/schema/youtube/youtube';
 import type {StudioCdp} from './studioCdp';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
@@ -29,6 +30,11 @@ export type StudioAction =
   | 'disable'
   | 'save'
   | 'saved'
+  | 'readReplay'
+  | 'enableReplay'
+  | 'disableReplay'
+  | 'saveReplay'
+  | 'describeReplay'
   | 'describe';
 
 /**
@@ -41,6 +47,8 @@ export const STUDIO_LABELS = {
   details: ['세부정보', 'Details'],
   customize: ['맞춤설정', 'Customization'],
   chat: ['실시간 채팅', 'Live chat'],
+  additionalSettings: ['추가 설정', 'Additional settings'],
+  replay: [UNLIST_REPLAY_LABEL, 'Unlist live replay once stream ends'],
   save: ['저장', 'Save'],
   /** The toast Studio shows once a save has reached YouTube, about 3 s after the dialog closes. */
   saved: ['변경사항이 저장됨', 'Changes saved'],
@@ -65,7 +73,8 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
   if (location.origin === 'https://accounts.google.com') {
     return result('signed-out');
   }
-  const describing = request.action === 'describe';
+  const describing =
+    request.action === 'describe' || request.action === 'describeReplay';
   if (
     !describing &&
     (location.origin !== request.studioOrigin ||
@@ -199,6 +208,126 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
   };
   const toasts =
     'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
+
+  function inspectReplay(): StudioPageResult {
+    if (
+      location.origin !== request.studioOrigin ||
+      location.pathname !== request.path
+    ) {
+      return result('waiting');
+    }
+    const toggles =
+      '[role="switch"], [aria-checked], [aria-pressed], input[type="checkbox"], tp-yt-paper-toggle-button, ytcp-toggle-button';
+    const pageDialogs = outermost(dialogs);
+    const onPage = (element: Element) =>
+      !pageDialogs.some(dialog => inside(element, dialog));
+    const hasLabel = (text: string | null | undefined) =>
+      labels.replay.some(label => label === text?.trim().replace(/\s+/gu, ' '));
+    const namedToggles = outermost(toggles, labels.replay).filter(onPage);
+    const textLabels = elements.filter(
+      element =>
+        onPage(element) &&
+        visible(element) &&
+        hasLabel(element.textContent) &&
+        ![...element.children].some(child => hasLabel(child.textContent)),
+    );
+    const [label] = textLabels;
+    function findReplayRow(label: Element) {
+      for (
+        let candidate: Element | null = label;
+        candidate && candidate !== document.body;
+        candidate = parent(candidate)
+      ) {
+        const controls = outermost(toggles, undefined, candidate).filter(
+          onPage,
+        );
+        if (controls.length === 0) continue;
+        const [control] = controls;
+        if (!control || controls.length > 1) break;
+        if (
+          !hasLabel(candidate.textContent) &&
+          !candidate.matches('[role="row"], tr, label')
+        ) {
+          break;
+        }
+        const name =
+          control.getAttribute('aria-label') ?? ariaLabelledBy(control);
+        if (!name || hasLabel(name)) return {row: candidate, control};
+        break;
+      }
+      return {row: parent(label) ?? label};
+    }
+    const named = namedToggles.length === 1 ? namedToggles[0] : undefined;
+    const {row, control} = named
+      ? {row: named, control: named}
+      : namedToggles.length === 0 && textLabels.length === 1 && label
+        ? findReplayRow(label)
+        : {};
+
+    function checked(element: HTMLElement): boolean | undefined {
+      if ('checked' in element && typeof element.checked === 'boolean') {
+        return element.checked;
+      }
+      const value =
+        element.getAttribute('aria-checked') ??
+        element.getAttribute('aria-pressed');
+      if (value === 'true' || value === 'false') return value === 'true';
+      return undefined;
+    }
+
+    const descendant =
+      control &&
+      elements.find(
+        (element): element is HTMLElement =>
+          element !== control &&
+          element.matches(toggles) &&
+          visible(element) &&
+          inside(element, control) &&
+          checked(element) !== undefined,
+      );
+    const stateHolder =
+      control && (checked(control) !== undefined ? control : descendant);
+    const state = stateHolder && checked(stateHolder);
+    if (request.action === 'describeReplay') {
+      const shape = row
+        ? `row present; controls ${String(outermost(toggles, undefined, row).length)}`
+        : 'row missing';
+      const detail = `replay ${shape}; label matches ${String(textLabels.length)}; state ${state === undefined ? 'unknown' : state ? 'on' : 'off'}`;
+      return {...result('done'), detail: detail.slice(0, request.detailLimit)};
+    }
+    if (!control || state === undefined) {
+      const collapsed = find(
+        '[aria-expanded="false"]',
+        labels.additionalSettings,
+      );
+      if (collapsed && onPage(collapsed) && request.action === 'readReplay') {
+        click(collapsed);
+      }
+      return result('waiting');
+    }
+    if (request.action === 'readReplay') return result(state ? 'on' : 'off');
+    if (request.action === 'saveReplay') {
+      for (
+        let panel = parent(control);
+        panel && panel !== document.body;
+        panel = parent(panel)
+      ) {
+        if (outermost('*', labels.additionalSettings, panel).length === 0) {
+          continue;
+        }
+        const save = find(actions, labels.save, panel);
+        return save && onPage(save) ? click(save) : result('done');
+      }
+      return result('done');
+    }
+    if (state === (request.action === 'enableReplay')) return result('done');
+    if (control.matches('[disabled], [aria-disabled="true"]')) {
+      return result('waiting');
+    }
+    return click(stateHolder);
+  }
+
+  if (request.action.endsWith('Replay')) return inspectReplay();
 
   function commentListboxes(): HTMLElement[] {
     return elements

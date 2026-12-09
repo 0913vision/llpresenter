@@ -1,8 +1,10 @@
 import {useEffect, useState, type JSX} from 'react';
 import {
   DEFAULT_BROADCAST_DETAILS,
+  DEFAULT_UNLIST_REPLAY,
   DEFAULT_YOUTUBE_COMMENTS,
   DEFAULT_YOUTUBE_LICENSE,
+  UNLIST_REPLAY_LABEL,
   type BroadcastDetails,
 } from '@core/schema/youtube/youtube';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
@@ -44,6 +46,7 @@ const SWITCHES = [
   ['autoStart', '자동 시작 사용'],
   ['autoStop', '자동 중단 사용'],
   ['dvr', 'DVR 사용'],
+  ['unlistReplay', UNLIST_REPLAY_LABEL],
   ['embed', '퍼가기 허용'],
 ] as const;
 const OPTION_KEYS = [
@@ -95,6 +98,7 @@ function BroadcastOptions({
     captions: 'closedCaptionsDisabled',
     embed: true,
     comments: DEFAULT_YOUTUBE_COMMENTS,
+    unlistReplay: DEFAULT_UNLIST_REPLAY,
     license: DEFAULT_YOUTUBE_LICENSE,
     ...(state?.details ?? DEFAULT_BROADCAST_DETAILS),
   };

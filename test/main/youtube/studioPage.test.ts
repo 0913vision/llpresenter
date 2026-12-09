@@ -73,6 +73,102 @@ it('describes another Studio page without naming it', () => {
   );
 });
 
+it.each([
+  {
+    label: '라이브 스트림 종료 후 다시보기 일부 공개',
+    panelLabel: '추가 설정',
+    markup: 'div role="switch" aria-checked="false"',
+    tag: 'div',
+  },
+  {
+    label: 'Unlist live replay once stream ends',
+    panelLabel: 'Additional settings',
+    markup: 'button aria-pressed="false"',
+    tag: 'button',
+  },
+  {
+    label: 'Unlist live replay once stream ends',
+    panelLabel: 'Additional settings',
+    markup: 'tp-yt-paper-toggle-button',
+    tag: 'tp-yt-paper-toggle-button',
+  },
+] as const)(
+  'changes only the replay switch in a nested $panelLabel row using $tag',
+  ({label, panelLabel, markup, tag}) => {
+    document.body.innerHTML = '<div id="studio"></div><button>Save</button>';
+    const studio = document
+      .querySelector('#studio')
+      ?.attachShadow({mode: 'open'});
+    if (!studio) throw new Error('Missing Studio fixture');
+    studio.innerHTML = `<section><h2>${panelLabel}</h2><div id="panel"></div><button>Save</button></section>`;
+    const panel = studio.querySelector('#panel')?.attachShadow({mode: 'open'});
+    if (!panel) throw new Error('Missing additional settings fixture');
+    panel.innerHTML = `<div><span>DVR</span><button role="switch" aria-checked="true"></button></div>
+    <div><span>${label}</span><${markup} id="replay"></${tag}></div>`;
+    const toggle = panel.querySelector('#replay');
+    if (!(toggle instanceof HTMLElement)) {
+      throw new Error('Missing replay fixture');
+    }
+    const attribute = ['aria-checked', 'aria-pressed'].find(name =>
+      toggle.hasAttribute(name),
+    );
+    let checked = false;
+    if (!attribute) {
+      Object.defineProperty(toggle, 'checked', {get: () => checked});
+    }
+    let clicks = 0;
+    toggle.addEventListener('click', () => {
+      clicks += 1;
+      checked = !checked;
+      if (attribute) toggle.setAttribute(attribute, String(checked));
+    });
+    let saves = 0;
+    studio.querySelector('section > button')?.addEventListener('click', () => {
+      saves += 1;
+    });
+    let outsideSaves = 0;
+    document.querySelector('body > button')?.addEventListener('click', () => {
+      outsideSaves += 1;
+    });
+    expect(settle('readReplay')).toBe('off');
+    expect(settle('disableReplay')).toBe('done');
+    expect(clicks).toBe(0);
+    expect(settle('enableReplay')).toBe('done');
+    expect(settle('readReplay')).toBe('on');
+    expect(settle('enableReplay')).toBe('done');
+    expect(clicks).toBe(1);
+    expect(settle('disableReplay')).toBe('done');
+    expect(settle('readReplay')).toBe('off');
+    expect(clicks).toBe(2);
+    expect(settle('saveReplay')).toBe('done');
+    expect(saves).toBe(1);
+    expect(outsideSaves).toBe(0);
+    expect(panel.querySelector('[aria-checked="true"]')).toBeTruthy();
+  },
+);
+
+it('diagnoses a missing replay control without using switches in neighboring rows or dialogs', () => {
+  document.body.innerHTML = `
+    <p>Private channel text</p>
+    <section><h2>Additional settings</h2><div>
+      <div><span>Unlist live replay once stream ends</span></div>
+      <div><span>DVR</span><button role="switch" aria-checked="false"></button></div>
+    </div></section>
+    <div role="dialog"><button role="switch" aria-checked="false" aria-label="Unlist live replay once stream ends"></button></div>`;
+  let clicks = 0;
+  for (const control of document.querySelectorAll('[role="switch"]')) {
+    control.addEventListener('click', () => {
+      clicks += 1;
+    });
+  }
+  expect(settle('readReplay')).toBe('waiting');
+  expect(settle('enableReplay')).toBe('waiting');
+  expect(clicks).toBe(0);
+  expect(inspectStudio(request('describeReplay')).detail).toBe(
+    'replay row present; controls 0; label matches 1; state unknown',
+  );
+});
+
 /**
  * The live control room's edit dialog as Studio drew it at the church in
  * December 2026: sections are menu items, the chat switch is a checkbox among

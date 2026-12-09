@@ -11,6 +11,7 @@ import {
   applyStudioSettings,
   probeStudioAccount,
   STUDIO_STEP_TIMEOUT_MS,
+  type StudioSettings,
   type StudioSettingsResult,
   type StudioPage,
 } from './studioChat';
@@ -383,10 +384,10 @@ export class StudioBrowser {
 
   async applySettings(
     broadcastId: string,
-    comments: boolean,
+    settings: StudioSettings,
   ): Promise<StudioSettingsResult> {
     const failed = {status: 'failed', step: 'browser'} as const;
-    if (this.operation) return {chat: failed, comments: failed};
+    if (this.operation) return {chat: failed, comments: failed, replay: failed};
     const operation = this.reserve();
     try {
       const profile = await this.profile();
@@ -394,7 +395,7 @@ export class StudioBrowser {
       return await retryStudioLaunch(
         () =>
           this.headless({profile, url}, operation.signal, (page, signal) =>
-            applyStudioSettings(page, signal, {comments}),
+            applyStudioSettings(page, signal, settings),
           ),
         {
           signal: operation.signal,
@@ -406,7 +407,7 @@ export class StudioBrowser {
         ...failed,
         detail: error instanceof Error ? error.message : undefined,
       };
-      return {chat: result, comments: result};
+      return {chat: result, comments: result, replay: failed};
     } finally {
       this.operation = undefined;
     }

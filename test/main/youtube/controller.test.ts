@@ -111,6 +111,7 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
       chat: {status: 'signed-out'},
       comments: {status: 'signed-out'},
+      replay: {status: 'signed-out'},
     }),
   };
   const {controller, client, persistence} = setup(studio);
@@ -138,7 +139,7 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     });
     expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
       TRACKED.broadcastId,
-      true,
+      {comments: true, unlistReplay: false},
     );
     expect(update.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
       studio.applySettings.mock.invocationCallOrder[0] ?? 0,
@@ -176,9 +177,11 @@ it.each([
         .mockResolvedValue('signed-in'),
       signIn: vi.fn<StudioBrowser['signIn']>(),
       signOut: vi.fn<StudioBrowser['signOut']>(),
-      applySettings: vi
-        .fn<StudioBrowser['applySettings']>()
-        .mockResolvedValue({chat: result, comments: {status: 'on'}}),
+      applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
+        chat: result,
+        comments: {status: 'on'},
+        replay: {status: 'off'},
+      }),
     };
     const {controller, client, persistence, log} = setup(studio);
     persistence.readBroadcast.mockResolvedValue(TRACKED);
@@ -384,6 +387,7 @@ it.each(['off', 'failed'] as const)(
       applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
         chat: {status: 'off'},
         comments,
+        replay: {status: 'off'},
       }),
     };
     const {controller, persistence, preferences, client, changed, log} =
@@ -399,7 +403,7 @@ it.each(['off', 'failed'] as const)(
       });
       expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
         TRACKED.broadcastId,
-        false,
+        {comments: false, unlistReplay: false},
       );
       expect(content).not.toHaveBeenCalled();
       expect(changed).toHaveBeenCalledWith(
@@ -424,6 +428,72 @@ it.each(['off', 'failed'] as const)(
         expect(log.warn).toHaveBeenCalledWith(
           'Could not apply Studio comments for broadcast at step comments',
           detail,
+        );
+      }
+    } finally {
+      controller.dispose();
+    }
+  },
+);
+
+it.each([true, false])(
+  'saves the active broadcast replay default only after verification (%s)',
+  async verified => {
+    const replay = verified
+      ? ({status: 'on'} as const)
+      : ({
+          status: 'failed',
+          step: 'verify',
+          detail: 'replay row present; state off',
+        } as const);
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
+        chat: {status: 'off'},
+        comments: {status: 'on'},
+        replay,
+      }),
+    };
+    const {controller, persistence, preferences, client, changed, log} =
+      setup(studio);
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    const content = vi.spyOn(client, 'updateContentDetails');
+    await controller.initialize();
+    try {
+      const reply = await controller.command({
+        kind: 'saveBroadcastOptions',
+        broadcastId: TRACKED.broadcastId,
+        details: {unlistReplay: true},
+      });
+      expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
+        TRACKED.broadcastId,
+        {comments: true, unlistReplay: true},
+      );
+      expect(content).not.toHaveBeenCalled();
+      expect(changed).toHaveBeenCalledWith(
+        expect.objectContaining({studioReplay: {status: 'pending'}}),
+      );
+      expect(reply.state.broadcastId).toBe(TRACKED.broadcastId);
+      expect(reply.ok).toBe(verified);
+      if (verified) {
+        expect(reply.state.studioReplay).toEqual({status: 'on'});
+        expect(preferences.write).toHaveBeenCalledWith(
+          expect.objectContaining({unlistReplay: true}),
+        );
+      } else {
+        expect(reply.reason).toContain('다시보기 설정을 확인하지 못했습니다.');
+        expect(reply.state.studioReplay).toEqual({
+          status: 'failed',
+          step: 'verify',
+        });
+        expect(preferences.write).not.toHaveBeenCalled();
+        expect(log.warn).toHaveBeenCalledWith(
+          'Could not apply Studio replay for broadcast at step verify',
+          'replay row present; state off',
         );
       }
     } finally {
@@ -1065,6 +1135,57 @@ describe('YouTube controller 방송 생성', () => {
     dvr: false,
     scheduleTime: '2026-12-03T09:00:00Z',
   } as const;
+
+  it('keeps a new broadcast usable when Studio cannot verify replay unlisting', async () => {
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi.fn<StudioBrowser['applySettings']>().mockResolvedValue({
+        chat: {status: 'off'},
+        comments: {status: 'on'},
+        replay: {
+          status: 'failed',
+          step: 'replay',
+          detail: 'replay row missing',
+        },
+      }),
+    };
+    const {controller, client} = setup(studio);
+    await controller.initialize();
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    try {
+      const reply = await controller.command({
+        kind: 'create',
+        serviceId: 'service',
+        settings: {...settings, unlistReplay: true},
+      });
+      expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
+        'broadcast',
+        {
+          comments: true,
+          unlistReplay: true,
+        },
+      );
+      expect(reply).toMatchObject({
+        ok: true,
+        state: {
+          broadcastId: 'broadcast',
+          link: 'https://youtu.be/broadcast',
+          studioChat: {status: 'off'},
+          studioReplay: {status: 'failed', step: 'replay'},
+        },
+      });
+    } finally {
+      controller.dispose();
+    }
+  });
 
   it.each([undefined, 'creativeCommon'] as const)(
     'sets license %s on a bound broadcast even when other options fail',
