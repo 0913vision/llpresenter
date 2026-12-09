@@ -64,7 +64,7 @@
   min-width: 0;
 }
 
-.editField > :first-child:not([role='switch']) {
+.editField > :first-child {
   flex: 0 0 100%;
   min-width: 0;
 }

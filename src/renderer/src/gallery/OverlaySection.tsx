@@ -7,7 +7,8 @@ import {useState, type JSX, type MouseEvent} from 'react';
 import {SONG_IMPORT_LIMITS} from '@core/schema/songs/songImport';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {Button} from '@renderer/ui/buttons/Button';
-import {CheckRow, Checkbox} from '@renderer/ui/choices/Checkbox';
+import {CheckRow} from '@renderer/ui/choices/Checkbox';
+import {PropertyCheckRow} from '@renderer/ui/panels/PropertyRow';
 import {Dialog, DialogBox, DialogField} from '@renderer/ui/popups/Dialog';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {ListGroup, ListRow} from '@renderer/ui/lists/ListRow';
@@ -307,9 +308,7 @@ function ImportTextDialog({
               onChange={ignore}
             />
           </DialogField>
-          <DialogField label="이름표 인식">
-            <Checkbox checked onChange={ignore} />
-          </DialogField>
+          <PropertyCheckRow label="이름표 인식" checked onChange={ignore} />
         </>
       }
     >

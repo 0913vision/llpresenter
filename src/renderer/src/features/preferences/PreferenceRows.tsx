@@ -1,11 +1,14 @@
 import type {JSX} from 'react';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {Button} from '@renderer/ui/buttons/Button';
-import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyCheckRow,
+  PropertyRow,
+  PropertyValue,
+} from '@renderer/ui/panels/PropertyRow';
 import styles from './PreferenceRows.module.css';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {SelectMenu, type SelectOption} from '@renderer/ui/choices/SelectMenu';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {
   SegmentedControl,
   type SegmentOption,
@@ -30,17 +33,13 @@ export function CheckboxRow({
   readonly onChange: (checked: boolean) => void;
 }): JSX.Element {
   return (
-    <PropertyRow label={label}>
-      {({controlId}) => (
-        <Checkbox
-          id={controlId}
-          checked={checked}
-          disabled={disabled}
-          title={title}
-          onChange={onChange}
-        />
-      )}
-    </PropertyRow>
+    <PropertyCheckRow
+      label={label}
+      checked={checked}
+      disabled={disabled}
+      title={title}
+      onChange={onChange}
+    />
   );
 }
 

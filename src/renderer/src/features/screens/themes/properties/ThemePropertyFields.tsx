@@ -1,10 +1,9 @@
 import {useEffect, useRef, useState, type JSX} from 'react';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import type {PictureFit} from '@core/schema/media/picturePlace';
 import {THEME_FILE_LIMITS} from '@core/schema/screens/theme';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {PICTURE_FIT_OPTIONS} from '@renderer/ui/choices/mediaChoices';
-import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {PropertyCheckRow, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -157,18 +156,13 @@ export function ThemeCheck({
   readonly change: (value: boolean) => void;
 }): JSX.Element {
   return (
-    <PropertyRow label={label}>
-      {({controlId, labelId}) => (
-        <Checkbox
-          id={controlId}
-          aria-labelledby={labelId}
-          checked={checked}
-          disabled={reason !== undefined}
-          title={reason}
-          onChange={change}
-        />
-      )}
-    </PropertyRow>
+    <PropertyCheckRow
+      label={label}
+      checked={checked}
+      disabled={reason !== undefined}
+      title={reason}
+      onChange={change}
+    />
   );
 }
 
@@ -193,34 +187,28 @@ export function ThemeOptionalNumber({
   readonly change: (value: number | undefined) => void;
 }): JSX.Element {
   return (
-    <PropertyRow label={label}>
-      {({controlId}) => (
-        <>
-          <Checkbox
-            id={controlId}
-            aria-label={label}
-            checked={value !== undefined}
-            disabled={reason !== undefined}
-            title={reason}
-            onChange={on => change(on ? first : undefined)}
-          />
-          {value === undefined ? null : (
-            <NumberField
-              aria-label={label}
-              value={value}
-              min={min}
-              max={max}
-              step={step}
-              unit={UNITS[label]}
-              updateOn="commit"
-              readOnly={reason !== undefined}
-              title={reason}
-              onChange={change}
-            />
-          )}
-        </>
+    <PropertyCheckRow
+      label={label}
+      checked={value !== undefined}
+      disabled={reason !== undefined}
+      title={reason}
+      onChange={on => change(on ? first : undefined)}
+    >
+      {value === undefined ? null : (
+        <NumberField
+          aria-label={label}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          unit={UNITS[label]}
+          updateOn="commit"
+          readOnly={reason !== undefined}
+          title={reason}
+          onChange={change}
+        />
       )}
-    </PropertyRow>
+    </PropertyCheckRow>
   );
 }
 

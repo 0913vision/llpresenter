@@ -8,6 +8,7 @@ import {
   PanelTabs,
 } from '@renderer/ui/panels/Panel';
 import {
+  PropertyCheckRow,
   Properties,
   PropertyGroup,
   PropertyRow,
@@ -18,7 +19,6 @@ import {MEDIA_END_OPTIONS} from '@renderer/ui/choices/mediaChoices';
 import {PicturePlaceRows} from '@renderer/ui/choices/PicturePlace';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {Slider} from '@renderer/ui/choices/Slider';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
@@ -188,16 +188,12 @@ function SoundGroup({
   return (
     <PropertyGroup title="소리">
       {!isAudio && (
-        <PropertyRow label="소리 켜기">
-          {({controlId}) => (
-            <Checkbox
-              id={controlId}
-              checked={shown.audio}
-              disabled={disabled}
-              onChange={audio => change({audio})}
-            />
-          )}
-        </PropertyRow>
+        <PropertyCheckRow
+          label="소리 켜기"
+          checked={shown.audio}
+          disabled={disabled}
+          onChange={audio => change({audio})}
+        />
       )}
       <PropertyRow label="음량">
         {() => (

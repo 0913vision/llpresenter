@@ -1,7 +1,7 @@
 import type {Dispatch, JSX, SetStateAction} from 'react';
 import type {Preferences} from '@core/schema/app/preferences';
 import type {TextImportOptions} from '@core/schema/songs/textImport';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
+import {PropertyCheckRow} from '@renderer/ui/panels/PropertyRow';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {DialogField} from '@renderer/ui/popups/Dialog';
@@ -98,20 +98,18 @@ export function TextImportChoices({
           }
         />
       </DialogField>
-      <DialogField label="이름표 인식">
-        <Checkbox
-          aria-label="이름표 인식"
-          checked={options.labels === 'bracketLine'}
-          onChange={checked => {
-            if (checked) onLabelsOn();
-            onRemember?.({labels: checked ? 'bracketLine' : 'off'});
-            setOptions(current => ({
-              ...current,
-              labels: checked ? 'bracketLine' : 'off',
-            }));
-          }}
-        />
-      </DialogField>
+      <PropertyCheckRow
+        label="이름표 인식"
+        checked={options.labels === 'bracketLine'}
+        onChange={checked => {
+          if (checked) onLabelsOn();
+          onRemember?.({labels: checked ? 'bracketLine' : 'off'});
+          setOptions(current => ({
+            ...current,
+            labels: checked ? 'bracketLine' : 'off',
+          }));
+        }}
+      />
       {fromClipboard ? (
         <DialogField label="첫 줄">
           <SelectMenu

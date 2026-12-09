@@ -1,15 +1,15 @@
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState, type JSX} from 'react';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {
   Properties,
+  PropertyCheckRow,
   PropertyGroup,
   PropertyRow,
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {resetTooltips} from '@fixtures/renderer/ui/tooltipTesting';
 
@@ -22,11 +22,7 @@ function ScreenSettings(): JSX.Element {
   return (
     <Properties>
       <PropertyGroup title="안정성">
-        <PropertyRow label="항상 위">
-          {({controlId}) => (
-            <Checkbox id={controlId} checked={onTop} onChange={setOnTop} />
-          )}
-        </PropertyRow>
+        <PropertyCheckRow label="항상 위" checked={onTop} onChange={setOnTop} />
         <PropertyRow label="이름">
           {({controlId}) => (
             <TextField id={controlId} value={name} onChange={setName} />
@@ -52,17 +48,39 @@ function ScreenSettings(): JSX.Element {
   );
 }
 
-describe('PropertyRow', () => {
-  it('toggles a switch from a press on the name', async () => {
+describe('PropertyCheckRow', () => {
+  it('uses the visible name as its accessible name and toggles from its label and Space', async () => {
     render(<ScreenSettings />);
+    const checkbox = screen.getByRole('checkbox', {name: '항상 위'});
+    expect(checkbox.getAttribute('aria-checked')).toBe('false');
     await userEvent.click(screen.getByText('항상 위'));
-    expect(
-      screen
-        .getByRole('checkbox', {name: '항상 위'})
-        .getAttribute('aria-checked'),
-    ).toBe('true');
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
+    checkbox.focus();
+    await userEvent.keyboard(' ');
+    expect(checkbox.getAttribute('aria-checked')).toBe('false');
   });
 
+  it('leaves a disabled checkbox unchanged from its label and Space', async () => {
+    const change = vi.fn();
+    render(
+      <PropertyCheckRow
+        label="항상 위"
+        checked="mixed"
+        disabled
+        onChange={change}
+      />,
+    );
+    const checkbox = screen.getByRole('checkbox', {name: '항상 위'});
+    expect(checkbox.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(screen.getByText('항상 위'));
+    checkbox.focus();
+    await userEvent.keyboard(' ');
+    expect(checkbox.getAttribute('aria-checked')).toBe('mixed');
+    expect(change).not.toHaveBeenCalled();
+  });
+});
+
+describe('PropertyRow', () => {
   it('focuses a text field from a press on the name', async () => {
     render(<ScreenSettings />);
     await userEvent.click(screen.getByText('이름'));

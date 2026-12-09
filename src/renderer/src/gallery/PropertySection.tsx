@@ -3,13 +3,13 @@ import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Panel, PanelBody} from '@renderer/ui/panels/Panel';
 import {
   Properties,
+  PropertyCheckRow,
   PropertyGroup,
   PropertyRow,
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {Section, SpecGroup, SpecItem, Stateful} from './Spec';
 
@@ -61,32 +61,15 @@ function ScreenProperties(): JSX.Element {
         <PropertyValue label="주사율" value="60Hz" />
       </PropertyGroup>
       <PropertyGroup title="안정성">
-        <PropertyRow label="항상 위">
-          {({controlId}) => (
-            <Stateful<boolean> initial>
-              {(checked, setChecked) => (
-                <Checkbox
-                  id={controlId}
-                  checked={checked}
-                  onChange={setChecked}
-                />
-              )}
-            </Stateful>
+        <Stateful<boolean> initial>
+          {(checked, setChecked) => (
+            <PropertyCheckRow
+              label="항상 위"
+              checked={checked}
+              onChange={setChecked}
+            />
           )}
-        </PropertyRow>
-        <PropertyRow label="절전 막기">
-          {({controlId}) => (
-            <Stateful<boolean> initial={false}>
-              {(checked, setChecked) => (
-                <Checkbox
-                  id={controlId}
-                  checked={checked}
-                  onChange={setChecked}
-                />
-              )}
-            </Stateful>
-          )}
-        </PropertyRow>
+        </Stateful>
       </PropertyGroup>
       <PropertyGroup title="메모" icon="note">
         <Stateful<string> initial="">
@@ -140,19 +123,15 @@ export function PropertySection(): JSX.Element {
             <PanelBody>
               <Properties placement="window">
                 <PropertyGroup title="보고">
-                  <PropertyRow label="오류 보고 보내기">
-                    {({controlId}) => (
-                      <Stateful<boolean> initial>
-                        {(checked, setChecked) => (
-                          <Checkbox
-                            id={controlId}
-                            checked={checked}
-                            onChange={setChecked}
-                          />
-                        )}
-                      </Stateful>
+                  <Stateful<boolean> initial>
+                    {(checked, setChecked) => (
+                      <PropertyCheckRow
+                        label="오류 보고 보내기"
+                        checked={checked}
+                        onChange={setChecked}
+                      />
                     )}
-                  </PropertyRow>
+                  </Stateful>
                   <PropertyValue label="현재 버전" value="1.0.0" />
                   <PropertyValue label="마지막 백업" value="오늘 07:58" />
                 </PropertyGroup>

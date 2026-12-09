@@ -42,12 +42,3 @@
   flex: 1 1 0;
   min-width: 0;
 }
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-height: var(--size-control-md);
-  color: var(--text-2);
-  font: var(--type-label);
-}

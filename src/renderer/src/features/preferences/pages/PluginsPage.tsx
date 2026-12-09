@@ -1,16 +1,15 @@
 import {useState, type JSX} from 'react';
 import type {PluginCommand, PluginEntry} from '@core/schema/plugins/state';
 import {Button} from '@renderer/ui/buttons/Button';
-import {PluginSwitch} from '@renderer/features/plugins/PluginSwitch';
 import {
   PLUGIN_STARTING,
   runPlugin,
   usePlugins,
 } from '@renderer/features/plugins/usePlugins';
 import {
+  PropertyCheckRow,
   PropertyControl,
   PropertyGroup,
-  PropertyRow,
 } from '@renderer/ui/panels/PropertyRow';
 import styles from './PluginsPage.module.css';
 
@@ -40,54 +39,46 @@ export function PluginsPage(): JSX.Element {
   return (
     <PropertyGroup>
       {entries.map(entry => (
-        <PropertyRow key={entry.key} label={entry.name} alignTop>
-          {({controlId}) => (
-            <div className={styles.entry}>
-              <div className={styles.details}>
-                {entry.version === undefined ? null : (
-                  <span>{entry.version}</span>
-                )}
-                <span
-                  className={
-                    entry.status === 'problem' ? styles.problem : undefined
-                  }
-                  title={
-                    entry.reason ??
-                    (entry.status === 'starting' ? PLUGIN_STARTING : undefined)
-                  }
-                >
-                  {LABELS[entry.status]}
-                </span>
-                {entry.reason === undefined ? null : (
-                  <span>{entry.reason}</span>
-                )}
-                {entry.description === undefined ? null : (
-                  <span>{entry.description}</span>
-                )}
-              </div>
-              <PluginSwitch
-                id={controlId}
-                checked={entry.enabled}
-                disabled={busy || !entry.available}
-                title={entry.reason}
-                onChange={enabled =>
-                  run({kind: 'enable', key: entry.key, enabled})
+        <PropertyCheckRow
+          key={entry.key}
+          label={entry.name}
+          checked={entry.enabled}
+          disabled={busy || !entry.available}
+          title={entry.reason}
+          onChange={enabled => run({kind: 'enable', key: entry.key, enabled})}
+        >
+          <div className={styles.entry}>
+            <div className={styles.details}>
+              {entry.version === undefined ? null : (
+                <span>{entry.version}</span>
+              )}
+              <span
+                className={
+                  entry.status === 'problem' ? styles.problem : undefined
                 }
-              />
-              {entry.status === 'problem' &&
-              entry.enabled &&
-              entry.available ? (
-                <Button
-                  size="md"
-                  disabled={busy}
-                  onClick={() => run({kind: 'restart', key: entry.key})}
-                >
-                  다시 시작
-                </Button>
-              ) : null}
+                title={
+                  entry.reason ??
+                  (entry.status === 'starting' ? PLUGIN_STARTING : undefined)
+                }
+              >
+                {LABELS[entry.status]}
+              </span>
+              {entry.reason === undefined ? null : <span>{entry.reason}</span>}
+              {entry.description === undefined ? null : (
+                <span>{entry.description}</span>
+              )}
             </div>
-          )}
-        </PropertyRow>
+            {entry.status === 'problem' && entry.enabled && entry.available ? (
+              <Button
+                size="md"
+                disabled={busy}
+                onClick={() => run({kind: 'restart', key: entry.key})}
+              >
+                다시 시작
+              </Button>
+            ) : null}
+          </div>
+        </PropertyCheckRow>
       ))}
       <PropertyControl>
         <div className={styles.actions}>

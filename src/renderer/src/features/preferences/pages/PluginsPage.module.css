@@ -6,7 +6,9 @@
 }
 
 .entry {
-  flex: 1;
+  flex: 0 0 100%;
+  padding-inline-start: calc(var(--size-checkbox) + var(--space-10));
+  padding-block-end: var(--space-8);
 }
 
 .details {

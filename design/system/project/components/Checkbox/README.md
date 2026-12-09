@@ -6,8 +6,7 @@ A 16px checkbox for picking several things, and a check row that toggles when yo
 
 - 다른 예배에서 가져오기, and the 예배 순서 (service order) of a new service: picking groups (예배 전, 찬양) and items
 - 출력 상태 복구: the states to restore (화면 출력, 마지막 슬라이드, 표시 중이던 항목)
-- 테마 editor: the on and off properties of an element (그림자, 외곽선)
-- On and off settings that apply the moment you click: the rows in 환경설정 (오류 보고 보내기, 켤 때 화면 출력, 출력 중 절전 막기, 하드웨어 가속, 자동 백업, 절 번호), 화면 설정 (항상 위, 절전 막기, 알파 채널), property panels (미디어 소리 켜기, 오디오 반복), and the settings row of text import (이름표 인식). Put a lone checkbox at the left end of the control cell of a `PropertyRow`; a press on the name toggles it (`label for`).
+- On and off properties use `PropertyCheckRow` in Preferences (including YouTube), screen settings, the theme editor, and property panels. The value column holds the box and its name together. In a horizontal dialog bar, such as text import, the pair sits inline with the other fields.
 
 ## Where not to use
 
@@ -24,6 +23,7 @@ A 16px checkbox for picking several things, and a check row that toggles when yo
   - Type icon `ll-check-row__icon`: 16px `text-2`, 10px from the text.
   - Extra info on the right `ll-check-row__meta`: `caption` (14/20) `text-3` (for example, the 구성 (arrangement) name 주일용).
   - Row with a value (출력 상태 복구): fix the name with `ll-check-row__text--fixed` (168px), and put the value `ll-check-row__value` (`label` 14/20, `text-3`, truncated with an ellipsis) after it.
+- Property check label `ll-prop-check`: checkbox followed by its name at `space-10`, in `label` (14/20) and `text`. The name is the checkbox’s accessible label. When it wraps, center the box on the first line. Disabled text uses `text-off`.
 - Row in a list `ll-check-row--list`: horizontal padding `space-14`, hover `bg-raised`. Same rules as a list row.
 - Group header row `ll-check-row--group`: text `caption-strong` (16/22/600) `text-3`. When only some items of the group are picked, the box shows the mixed state.
 - Rows in a dialog (출력 상태 복구) have no horizontal padding and no hover, and follow the padding of the dialog body.
@@ -65,6 +65,7 @@ A 16px checkbox for picking several things, and a check row that toggles when yo
 
 ## Implementation notes
 
+- `<PropertyCheckRow label="항상 위" checked={onTop} onChange={setOnTop} />`
 - `<Checkbox checked={true | false | 'mixed'} onChange />`
 - `<CheckRow checked label="주일 광고" icon="notice" meta="주일용" variant="list" />`, `<CheckRow group label="예배 전" checked="mixed" />`
 - Markup: `label.ll-check-row[.ll-check-row--list][.ll-check-row--group] > button.ll-check[role=checkbox][aria-checked] > span.ll-i.ll-i-check` + `[span.ll-i.ll-check-row__icon]` + `span.ll-check-row__text` + `[span.ll-check-row__value | span.ll-check-row__meta]`

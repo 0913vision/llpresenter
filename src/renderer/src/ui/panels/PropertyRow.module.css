@@ -3,6 +3,9 @@
   --property-row-height: var(--size-prop-row);
   --property-gap: var(--space-12);
   --property-control-max: none;
+  --property-control-start: calc(
+    var(--property-label-width) + var(--property-gap)
+  );
   --field-fill: var(--bg-control);
   --field-grow: 1;
   --property-group-padding: var(--space-16);
@@ -100,6 +103,32 @@
   gap: var(--space-8);
   min-width: 0;
   max-width: var(--property-control-max);
+}
+
+.checkControl {
+  flex-wrap: wrap;
+  margin-inline-start: var(--property-control-start);
+}
+
+.checkLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-10);
+  min-width: 0;
+  padding-block: var(--space-4);
+  color: var(--text);
+  font: var(--type-label);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.checkLabel > button {
+  line-height: inherit;
+  margin-block-start: calc((1lh - var(--size-checkbox)) / 2);
+}
+
+.checkLabel:has(> button[aria-disabled='true']) {
+  color: var(--text-off);
 }
 
 .value {

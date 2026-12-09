@@ -1,6 +1,7 @@
 import {useId, type JSX, type MouseEvent, type ReactNode} from 'react';
 import {classNames} from '../classNames';
 import {Icon} from '../Icon';
+import {Checkbox, type CheckboxProps} from '../choices/Checkbox';
 import {TruncatedText} from '../text/TruncatedText';
 import styles from './PropertyRow.module.css';
 
@@ -112,7 +113,7 @@ export function PropertyControl({
 export interface PropertyControlIds {
   /**
    * The id of the control. The name's `for` points at it, so a click on the
-   * name focuses or toggles a field, a switch, or a button.
+   * name focuses or presses a field or button.
    */
   readonly controlId: string;
   /**
@@ -161,6 +162,35 @@ export function PropertyRow({
         {label}
       </label>
       <span className={styles.control}>{children({controlId, labelId})}</span>
+    </div>
+  );
+}
+
+export interface PropertyCheckRowProps extends Pick<
+  CheckboxProps,
+  'checked' | 'disabled' | 'onChange'
+> {
+  readonly label: string;
+  readonly title?: string | undefined;
+  readonly children?: ReactNode;
+}
+
+/** A checkbox and its name start together in the value column. */
+export function PropertyCheckRow({
+  label,
+  children,
+  ...checkbox
+}: PropertyCheckRowProps): JSX.Element {
+  const labelId = useId();
+  return (
+    <div className={styles.row}>
+      <div className={classNames(styles.control, styles.checkControl)}>
+        <label className={styles.checkLabel}>
+          <Checkbox {...checkbox} aria-labelledby={labelId} />
+          <span id={labelId}>{label}</span>
+        </label>
+        {children}
+      </div>
     </div>
   );
 }

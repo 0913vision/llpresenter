@@ -5,10 +5,12 @@ import {
   type CheckRowProps,
   type CheckState,
 } from '@renderer/ui/choices/Checkbox';
+import {Properties, PropertyCheckRow} from '@renderer/ui/panels/PropertyRow';
 import {Section, SpecGroup, SpecItem, Stateful} from './Spec';
 
 const LIST_WIDTH = 440;
 const DIALOG_WIDTH = 412;
+const PROPERTY_WIDTH = 300;
 
 function Box({
   label,
@@ -71,6 +73,31 @@ export function CheckboxSection(): JSX.Element {
           initial="mixed"
           disabled
         />
+      </SpecGroup>
+      <SpecGroup title="Property rows" surface="panel">
+        <SpecItem label="Wrapping and disabled names" width={PROPERTY_WIDTH}>
+          <Properties>
+            <Stateful<boolean> initial={false}>
+              {(checked, setChecked) => (
+                <PropertyCheckRow
+                  label="라이브 스트림 종료 후 다시보기 일부 공개"
+                  checked={checked}
+                  onChange={setChecked}
+                />
+              )}
+            </Stateful>
+            <Stateful<boolean> initial>
+              {(checked, setChecked) => (
+                <PropertyCheckRow
+                  label="자동 시작 사용"
+                  checked={checked}
+                  onChange={setChecked}
+                  disabled
+                />
+              )}
+            </Stateful>
+          </Properties>
+        </SpecItem>
       </SpecGroup>
       <SpecGroup title="List rows, 다른 예배에서 가져오기" surface="inset">
         <SpecItem

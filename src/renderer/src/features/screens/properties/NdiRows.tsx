@@ -7,8 +7,11 @@ import {
   type Screen,
 } from '@core/schema/screens/screens';
 import {useState, type JSX} from 'react';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
-import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyCheckRow,
+  PropertyRow,
+  PropertyValue,
+} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -77,22 +80,17 @@ export function NdiRows({
           />
         )}
       </PropertyRow>
-      <PropertyRow label="하드웨어 가속">
-        {({controlId}) => (
-          <Checkbox
-            id={controlId}
-            checked={
-              screen.ndi?.hardwareAcceleration ??
-              NDI_DEFAULT_HARDWARE_ACCELERATION
-            }
-            disabled={reason !== undefined}
-            title={reason}
-            onChange={hardwareAcceleration =>
-              change({ndi: {...screen.ndi, hardwareAcceleration}})
-            }
-          />
-        )}
-      </PropertyRow>
+      <PropertyCheckRow
+        label="하드웨어 가속"
+        checked={
+          screen.ndi?.hardwareAcceleration ?? NDI_DEFAULT_HARDWARE_ACCELERATION
+        }
+        disabled={reason !== undefined}
+        title={reason}
+        onChange={hardwareAcceleration =>
+          change({ndi: {...screen.ndi, hardwareAcceleration}})
+        }
+      />
       {status?.placement === 'ndi' ? (
         <PropertyValue label="가속 상태" value={ndiAccelerationLabel(status)} />
       ) : null}

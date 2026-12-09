@@ -6,7 +6,11 @@ import {editorTask} from '@renderer/platform/editorTask';
 import {Button} from '@renderer/ui/buttons/Button';
 import {Checkbox} from '@renderer/ui/choices/Checkbox';
 import {Icon} from '@renderer/ui/Icon';
-import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyCheckRow,
+  Properties,
+  PropertyRow,
+} from '@renderer/ui/panels/PropertyRow';
 import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {placeFloating} from '@renderer/ui/popups/floating';
 import {Popover} from '@renderer/ui/popups/Popover';
@@ -175,26 +179,22 @@ export function OverlayPopover({
                   />
                 )}
               </PropertyRow>
-              <PropertyRow label="소리">
-                {({controlId}) => (
-                  <Checkbox
-                    id={controlId}
-                    checked={mediaContent.sound}
-                    disabled={reason !== undefined}
-                    title={reason}
-                    onChange={sound =>
-                      update({
-                        content: {
-                          ...mediaContent,
-                          media: file.id,
-                          loop: mediaContent.loop,
-                          sound,
-                        },
-                      })
-                    }
-                  />
-                )}
-              </PropertyRow>
+              <PropertyCheckRow
+                label="소리"
+                checked={mediaContent.sound}
+                disabled={reason !== undefined}
+                title={reason}
+                onChange={sound =>
+                  update({
+                    content: {
+                      ...mediaContent,
+                      media: file.id,
+                      loop: mediaContent.loop,
+                      sound,
+                    },
+                  })
+                }
+              />
             </>
           ) : null}
         </Properties>

@@ -11,15 +11,15 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {logFailure} from '@renderer/platform/logFailure';
 import {Button} from '@renderer/ui/buttons/Button';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
-import {Switch} from '@renderer/ui/choices/Switch';
 import {
+  PropertyCheckRow,
   PropertyGroup,
   PropertyValue,
   type PropertyControlIds,
 } from '@renderer/ui/panels/PropertyRow';
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import type {useYoutube} from './useYoutube';
-import {YoutubeEditRow, YoutubeSaveRow} from './YoutubeEditRow';
+import {YoutubeChanged, YoutubeEditRow, YoutubeSaveRow} from './YoutubeEditRow';
 import {readYoutubeThumbnail, YoutubeThumbnail} from './YoutubeThumbnail';
 import styles from './YoutubePage.module.css';
 
@@ -41,7 +41,7 @@ const COMMENTS = [
   {value: 'on', label: '켜짐'},
   {value: 'off', label: '꺼짐'},
 ] as const;
-const SWITCHES = [
+const CHECK_OPTIONS = [
   ['madeForKids', '아동용 영상인가요?'],
   ['autoStart', '자동 시작 사용'],
   ['autoStop', '자동 중단 사용'],
@@ -55,7 +55,7 @@ const OPTION_KEYS = [
   'captions',
   'comments',
   'license',
-  ...SWITCHES.map(([key]) => key),
+  ...CHECK_OPTIONS.map(([key]) => key),
 ] as const;
 
 type Connection = ReturnType<typeof useYoutube>;
@@ -203,21 +203,16 @@ function BroadcastOptions({
           />
         )}
       </YoutubeEditRow>
-      {SWITCHES.map(([key, label]) => (
-        <YoutubeEditRow
+      {CHECK_OPTIONS.map(([key, label]) => (
+        <PropertyCheckRow
           key={key}
           label={label}
-          changed={changes[key] !== undefined}
+          checked={values[key] ?? false}
+          disabled={disabled}
+          onChange={checked => change({[key]: checked})}
         >
-          {({controlId}) => (
-            <Switch
-              id={controlId}
-              checked={values[key] ?? false}
-              disabled={disabled}
-              onChange={checked => change({[key]: checked})}
-            />
-          )}
-        </YoutubeEditRow>
+          {changes[key] === undefined ? null : <YoutubeChanged />}
+        </PropertyCheckRow>
       ))}
       <YoutubeEditRow label="댓글" changed={changes.comments !== undefined}>
         {({controlId, labelId}) => (

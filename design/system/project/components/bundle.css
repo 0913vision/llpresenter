@@ -576,29 +576,6 @@
 @media (prefers-reduced-motion: reduce) { .ll-check-row { transition: none; } }
 
 /* ---- 23-switch.css ---- */
-/* 23 Switch: 30×18 on/off switch (ll-switch) and a row with a name (ll-switch-row) */
-.ll-switch, :is(.ll-root, .ll-preview) .ll-switch {
-  box-sizing: border-box; flex: none; position: relative; display: inline-block;
-  width: 30px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full);
-  background: var(--line-strong); vertical-align: middle; transition: background-color 100ms ease-out;
-}
-.ll-switch::after {
-  content: ""; position: absolute; top: var(--space-2); left: var(--space-2); width: 14px; height: 14px;
-  border-radius: var(--radius-full); background: var(--text); transition: transform 100ms ease-out;
-}
-.ll-switch[aria-checked="true"] { background: var(--accent-fill); }
-.ll-switch[aria-checked="true"]::after { transform: translateX(12px); }
-.ll-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ll-switch:disabled { background: var(--bg-control); }
-.ll-switch:disabled::after { background: var(--text-off); }
-
-/* Name + switch (text import settings row). A click on the name also toggles it */
-.ll-switch-row { display: inline-flex; align-items: center; gap: var(--space-10); font: var(--type-label); color: var(--text-2); }
-.ll-switch-row:has(> .ll-switch:disabled) { color: var(--text-off); }
-
-@media (prefers-reduced-motion: reduce) { .ll-switch, .ll-switch::after { transition: none; } }
-
-/* ---- 24-slider.css ---- */
 /* 24 Slider: native range redrawn (ll-slider). --ll-value (0%~100%) sets the filled part */
 .ll-slider {
   --ll-value: 50%; --ll-slider-fill: var(--text); --ll-slider-knob: var(--text); --ll-slider-cut: var(--bg-panel);
@@ -691,6 +668,11 @@
 .ll-prop__label { flex: 0 0 var(--size-prop-label); min-width: 0; font: var(--type-label); color: var(--text-2); }
 .ll-prop:has(> .ll-prop__control :disabled) > .ll-prop__label { color: var(--text-off); }
 .ll-prop__control { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-8); }
+.ll-prop__control--check { flex-wrap: wrap; margin-inline-start: calc(var(--size-prop-label) + var(--space-12)); }
+.ll-props--window .ll-prop__control--check { margin-inline-start: calc(var(--size-prop-label-wide) + var(--space-16)); }
+.ll-prop-check { display: flex; align-items: flex-start; gap: var(--space-10); min-width: 0; padding-block: var(--space-4); font: var(--type-label); color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.ll-prop-check > .ll-check { line-height: inherit; margin-block-start: calc((1lh - var(--size-checkbox)) / 2); }
+.ll-prop-check:has(> .ll-check:disabled) { color: var(--text-off); }
 .ll-prop__value { min-width: 0; display: inline-flex; align-items: center; gap: var(--space-8); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--type-body); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .ll-prop__value .ll-i { flex: none; width: var(--size-icon-14); height: var(--size-icon-14); color: var(--text-3); }
 .ll-prop__value--primary { color: var(--text); }

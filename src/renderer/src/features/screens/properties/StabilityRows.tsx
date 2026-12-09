@@ -1,8 +1,11 @@
 import type {Screen} from '@core/schema/screens/screens';
 import type {JSX} from 'react';
 import {alwaysOnTopOf, onDisconnectOf} from '@core/screens';
-import {Checkbox} from '@renderer/ui/choices/Checkbox';
-import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyCheckRow,
+  PropertyGroup,
+  PropertyRow,
+} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import type {OnScreenChange} from './screenPropertyParts';
 
@@ -39,17 +42,13 @@ export function StabilityRows({
           )}
         </PropertyRow>
       )}
-      <PropertyRow label="항상 위">
-        {({controlId}) => (
-          <Checkbox
-            id={controlId}
-            disabled={reason !== undefined}
-            title={reason}
-            checked={alwaysOnTopOf(screen)}
-            onChange={alwaysOnTop => change({alwaysOnTop})}
-          />
-        )}
-      </PropertyRow>
+      <PropertyCheckRow
+        label="항상 위"
+        disabled={reason !== undefined}
+        title={reason}
+        checked={alwaysOnTopOf(screen)}
+        onChange={alwaysOnTop => change({alwaysOnTop})}
+      />
     </PropertyGroup>
   );
 }

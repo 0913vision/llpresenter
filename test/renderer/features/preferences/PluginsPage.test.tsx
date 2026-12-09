@@ -60,11 +60,11 @@ it('shows all states with the version, description, and available actions', asyn
   expect(screen.getByText('시작 중')).toBeDefined();
   expect(screen.getAllByText('문제')).toHaveLength(2);
   expect(screen.getByText('Bad manifest')).toBeDefined();
-  const invalid = screen.getByRole('switch', {name: 'Invalid'});
+  const invalid = screen.getByRole('checkbox', {name: 'Invalid'});
   expect(invalid.getAttribute('aria-disabled')).toBe('true');
   await user.click(invalid);
   expect(command).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('switch', {name: 'Off'}));
+  await user.click(screen.getByText('Off', {exact: true}));
   expect(command).toHaveBeenLastCalledWith({
     kind: 'enable',
     key: 1,

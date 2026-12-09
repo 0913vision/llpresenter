@@ -360,13 +360,13 @@ it('saves the edited broadcast settings and thumbnail together for the named bro
   const settings = within(screen.getByRole('group', {name: '방송 설정'}));
   const save = settings.getByRole('button', {name: '저장'});
   expect(save.getAttribute('aria-disabled')).toBe('true');
-  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+  await userEvent.click(settings.getByRole('checkbox', {name: 'DVR 사용'}));
   expect(settings.getByText('변경됨')).toBeDefined();
   await userEvent.click(settings.getByRole('button', {name: '되돌리기'}));
   expect(settings.queryByText('변경됨')).toBeNull();
   expect(
     settings
-      .getByRole('switch', {name: 'DVR 사용'})
+      .getByRole('checkbox', {name: 'DVR 사용'})
       .getAttribute('aria-checked'),
   ).toBe('true');
 
@@ -376,7 +376,7 @@ it('saves the edited broadcast settings and thumbnail together for the named bro
   );
   await userEvent.click(settings.getByRole('button', {name: '지연 시간'}));
   await userEvent.click(screen.getByRole('menuitemradio', {name: '매우 짧음'}));
-  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+  await userEvent.click(settings.getByRole('checkbox', {name: 'DVR 사용'}));
 
   const fileInput =
     container.querySelector<HTMLInputElement>('input[type=file]');
@@ -426,7 +426,7 @@ it('marks and reverts comments, replay and license edits, then saves them for th
   await screen.findByText('‘방송 A’ 및 새 방송 기본값');
   const settings = within(screen.getByRole('group', {name: '방송 설정'}));
   const comments = settings.getByRole('button', {name: '댓글'});
-  const replay = settings.getByRole('switch', {
+  const replay = settings.getByRole('checkbox', {
     name: '라이브 스트림 종료 후 다시보기 일부 공개',
   });
   const license = settings.getByRole('button', {name: '라이선스'});
@@ -476,9 +476,9 @@ it('keeps refused options editable after a partial save', async () => {
   );
   await screen.findByText('‘방송 A’ 및 새 방송 기본값');
   const settings = within(screen.getByRole('group', {name: '방송 설정'}));
-  await userEvent.click(settings.getByRole('switch', {name: 'DVR 사용'}));
+  await userEvent.click(settings.getByRole('checkbox', {name: 'DVR 사용'}));
   await userEvent.click(
-    settings.getByRole('switch', {name: '아동용 영상인가요?'}),
+    settings.getByRole('checkbox', {name: '아동용 영상인가요?'}),
   );
   command.mockResolvedValueOnce({
     ok: false,
@@ -532,7 +532,9 @@ it.each([
     } else expect(command).not.toHaveBeenCalled();
     await userEvent.click(category);
     expect(screen.queryByRole('menu', {name: '카테고리'})).toBeNull();
-    await userEvent.click(screen.getByRole('switch', {name: '자동 시작 사용'}));
+    await userEvent.click(
+      screen.getByRole('checkbox', {name: '자동 시작 사용'}),
+    );
     await userEvent.click(screen.getByRole('button', {name: '저장'}));
     expect(command).toHaveBeenCalledWith({
       kind: 'saveBroadcastOptions',
