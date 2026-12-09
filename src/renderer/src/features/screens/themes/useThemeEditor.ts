@@ -171,6 +171,11 @@ export function useThemeEditor(
       setScreenId(id);
       select(null);
     },
+    findElement: (id: ScreenId, elementId: string) => {
+      if (theme === undefined) return;
+      setScreenId(id);
+      selection.selectInScope(`${theme.id}:${id}`, elementId);
+    },
     /** Changes the theme itself: its boxes, background and next text. */
     themeChange: (change: (theme: ThemeFile) => ThemeFile | undefined) =>
       theme === undefined ? false : edit(theme.id, change),

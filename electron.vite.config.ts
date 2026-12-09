@@ -75,6 +75,11 @@ export default defineConfig({
     build: {externalizeDeps: false},
   },
   renderer: {
+    define: {
+      'import.meta.env.LLP_DRAFT_THEME_WARNING': JSON.stringify(
+        process.env['LLP_DRAFT_THEME_WARNING'] ?? '',
+      ),
+    },
     resolve: {
       alias: {...shared, '@renderer': resolve('src/renderer/src')},
     },

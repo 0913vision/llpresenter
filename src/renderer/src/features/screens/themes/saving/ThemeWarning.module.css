@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--size-row);
+  font: var(--type-body);
+}
+.value {
+  flex: 1;
+  color: var(--text-3);
+}
+
+.row > span:first-child {
+  flex: 0 0 var(--size-check-row-name);
+}

@@ -40,6 +40,7 @@ export interface AlertDialogProps {
   readonly onCancel?: (() => void) | undefined;
   readonly cancelLabel?: string | undefined;
   readonly initialFocus?: 'primary' | 'cancel' | undefined;
+  readonly tone?: 'warning' | 'error' | undefined;
   /** Where focus returns once the confirmation closes. */
   readonly restoreFocus?: (() => void) | undefined;
   /** The buttons on the right, the primary one last. */
@@ -139,6 +140,7 @@ export function AlertDialog({
   onCancel,
   cancelLabel = CANCEL_LABEL,
   initialFocus = 'primary',
+  tone,
   restoreFocus,
   actions,
   list,
@@ -168,6 +170,7 @@ export function AlertDialog({
         className={classNames(
           styles.alert,
           list !== undefined && styles.withList,
+          tone === 'error' && styles.error,
         )}
         onKeyDown={onKeyDown}
       >
@@ -178,7 +181,13 @@ export function AlertDialog({
           role={scrollable ? 'region' : undefined}
           aria-label={scrollable ? '내용 확인' : undefined}
         >
-          <span className={styles.icon}>
+          <span
+            className={classNames(
+              styles.icon,
+              tone === 'warning' && styles.warningIcon,
+              tone === 'error' && styles.errorIcon,
+            )}
+          >
             <Icon name={icon} size={ICON_SIZE} />
           </span>
           <div ref={headingText} className={styles.text}>

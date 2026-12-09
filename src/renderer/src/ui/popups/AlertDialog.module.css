@@ -16,6 +16,10 @@
   width: var(--dialog-m);
 }
 
+.error {
+  box-shadow: inset 3px 0 0 var(--live);
+}
+
 .head {
   display: flex;
   flex: 0 1 auto;
@@ -41,6 +45,16 @@
   border-radius: var(--radius-lg);
   background: var(--bg-panel);
   color: var(--text-2);
+}
+
+.warningIcon {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.errorIcon {
+  background: var(--live-tint);
+  color: var(--live);
 }
 
 .text {

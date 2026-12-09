@@ -94,6 +94,12 @@ export function useThemeSelection(
     tab,
     setTab,
     select,
+    selectInScope: (nextScope: string, id: string) => {
+      setFocusRequest(null);
+      selectionEpoch.current++;
+      setSelected({scope: nextScope, ids: [id]});
+      setTab('element');
+    },
     guardSelection,
     guardInteraction,
     selectAll: () => {
