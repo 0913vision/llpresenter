@@ -1,6 +1,9 @@
 import type {JSX} from 'react';
-import {THEME_FILE_LIMITS} from '@core/schema/screens/theme';
-import {copiedThemeName} from '@core/theme';
+import {subjectParticle} from '@core/common/korean';
+import {SCREEN_KIND_ORDER} from '@core/schema/screens/screens';
+import {THEME_FILE_LIMITS, type ThemeFile} from '@core/schema/screens/theme';
+import {KIND_NAMES} from '@core/screens';
+import {copiedThemeName, lostThemeBoxes} from '@core/theme';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {
   USAGE_LOADING,
@@ -16,6 +19,26 @@ function usageMeta(usage: ThemeUsage): readonly string[] {
   if (usage === 'loading') return [USAGE_LOADING];
   if (usage === 'failed') return [USAGE_UNAVAILABLE];
   return usageLine(usage, '예배 순서 항목');
+}
+
+function lostBoxLines(model: ThemeModel, theme: ThemeFile): readonly string[] {
+  const saved = model.document?.value.themes.find(
+    entry => entry.id === theme.id,
+  );
+  if (saved === undefined) return [];
+  const {screens} = model;
+  return [...lostThemeBoxes(saved, theme, screens)].flatMap(([key, names]) => {
+    const kind = SCREEN_KIND_ORDER.find(entry => entry === key);
+    const name =
+      kind === undefined
+        ? screens.find(screen => screen.id === key)?.name
+        : KIND_NAMES[kind];
+    const last = names.at(-1);
+    if (name === undefined || last === undefined) return [];
+    const label = name.endsWith(' 화면') ? name : `${name} 화면`;
+    const boxes = names.map(box => `‘${box}’`).join(', ');
+    return [`${label}에 ${boxes}${subjectParticle(last)} 나오지 않게 됩니다.`];
+  });
 }
 
 /** The questions of 저장, 다른 이름으로 저장…, and leaving with unsaved edits. */
@@ -48,11 +71,13 @@ export function ThemeSaveDialogs({
       />
     );
   }
+  const warnings = lostBoxLines(model, theme);
   if (dialog.kind === 'overwrite') {
     return (
       <AlertDialog
         icon="layers"
         title={`‘${theme.name}’ 테마를 덮어쓰시겠습니까?`}
+        metaLines={warnings}
         meta={usageMeta(usage)}
         onCancel={model.closeDialog}
         actions={[
@@ -70,6 +95,7 @@ export function ThemeSaveDialogs({
     <AlertDialog
       icon="layers"
       title={`‘${theme.name}’ 테마의 변경을 저장하시겠습니까?`}
+      metaLines={warnings}
       onCancel={model.closeDialog}
       actions={[
         {

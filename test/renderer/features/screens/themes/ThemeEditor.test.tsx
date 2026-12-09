@@ -346,6 +346,38 @@ describe('a shape', () => {
 });
 
 describe('a theme and its screens', () => {
+  it.each([
+    {
+      id: BUILT_IN_THEME_IDS.creed,
+      warning: '청중 화면에 ‘본문’이 나오지 않게 됩니다.',
+    },
+    {
+      id: BUILT_IN_THEME_IDS.lyrics,
+      warning: '청중 화면에 ‘가사’가 나오지 않게 됩니다.',
+    },
+  ])(
+    'warns before overwriting or leaving with a lost box ($id)',
+    async ({id, warning}) => {
+      const {user, saved, leaveGuard} = await setup();
+      await user.click(themeRow(id));
+      await openTab(user, '화면');
+      await user.click(properties().getByRole('radio', {name: '비움'}));
+      await user.click(save());
+      const dialog = within(await screen.findByRole('alertdialog'));
+      expect(dialog.getByText(warning)).toBeTruthy();
+      await user.click(dialog.getByRole('button', {name: '취소'}));
+      expect(saved(id)?.screens.audience.mode).toBe('own');
+
+      const proceed = vi.fn();
+      act(() => leaveGuard.leave(proceed));
+      const leave = within(await screen.findByRole('alertdialog'));
+      expect(leave.getByText(warning)).toBeTruthy();
+      await user.click(leave.getByRole('button', {name: '저장'}));
+      await waitFor(() => expect(proceed).toHaveBeenCalledOnce());
+      expect(saved(id)?.screens.audience.mode).toBe('empty');
+    },
+  );
+
   it('makes a screen show what another one shows, and nothing', async () => {
     const {user, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));

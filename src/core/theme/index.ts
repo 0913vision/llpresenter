@@ -7,6 +7,7 @@ export {
   removeBox,
   themeValues,
 } from './boxes';
+export {lostThemeBoxes, shownThemeBoxes} from './boxUsage';
 export {BUILT_IN_THEME_IDS, SONG_THEME_IDS} from './builtIn/ids';
 export {BUILT_IN_THEMES} from './builtIn/index';
 export {contentValues, nextPhraseOf, nextTextOf} from './content';

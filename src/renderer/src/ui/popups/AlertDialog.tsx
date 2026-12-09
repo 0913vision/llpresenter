@@ -34,6 +34,8 @@ export interface AlertDialogProps {
   readonly title: string;
   /** The facts needed to decide, such as 라이브러리 곡 슬라이드 4개, 10월 20일 수정. */
   readonly meta?: readonly string[] | undefined;
+  /** Facts shown one per row, above the other metadata. */
+  readonly metaLines?: readonly string[] | undefined;
   /** [취소] at the left end; Esc presses it. */
   readonly onCancel?: (() => void) | undefined;
   readonly cancelLabel?: string | undefined;
@@ -133,6 +135,7 @@ export function AlertDialog({
   icon,
   title,
   meta = [],
+  metaLines = [],
   onCancel,
   cancelLabel = CANCEL_LABEL,
   initialFocus = 'primary',
@@ -142,6 +145,7 @@ export function AlertDialog({
 }: AlertDialogProps): JSX.Element {
   const titleId = useId();
   const metaId = useId();
+  const hasMeta = meta.length > 0 || metaLines.length > 0;
   const heading = useRef<HTMLDivElement>(null);
   const headingText = useRef<HTMLDivElement>(null);
   const scrollable = useHeadScroll(heading, headingText);
@@ -160,7 +164,7 @@ export function AlertDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={meta.length > 0 ? metaId : undefined}
+        aria-describedby={hasMeta ? metaId : undefined}
         className={classNames(
           styles.alert,
           list !== undefined && styles.withList,
@@ -181,13 +185,18 @@ export function AlertDialog({
             <h2 id={titleId} className={styles.title}>
               {title}
             </h2>
-            {meta.length === 0 ? null : (
+            {hasMeta ? (
               <p id={metaId} className={styles.meta}>
+                {metaLines.map(fact => (
+                  <span key={fact} className={styles.metaLine}>
+                    {fact}
+                  </span>
+                ))}
                 {meta.map(fact => (
                   <span key={fact}>{fact}</span>
                 ))}
               </p>
-            )}
+            ) : null}
           </div>
         </div>
         {list === undefined ? null : (

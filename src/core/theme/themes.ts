@@ -1,8 +1,9 @@
-import type {ThemeId} from '@core/schema/common/ids';
+import type {ScreenId, ThemeId} from '@core/schema/common/ids';
 import type {Slide} from '@core/schema/slides/slide';
 import type {Screen} from '@core/schema/screens/screens';
 import type {
   OwnThemeScreen,
+  ScreenKind,
   SlidePurpose,
   ThemeFile,
 } from '@core/schema/screens/theme';
@@ -12,6 +13,9 @@ import {BUILT_IN_THEME_IDS} from './builtIn/ids';
 import {sameJson} from '@core/common/sameJson';
 
 type ThemeList = Pick<Themes, 'themes' | 'defaults'>;
+type ThemeScreenTarget =
+  | {readonly kind: ScreenKind; readonly id?: ScreenId}
+  | {readonly id: ScreenId; readonly kind?: ScreenKind};
 
 const builtIns = new Map(BUILT_IN_THEMES.map(theme => [theme.id, theme]));
 
@@ -81,17 +85,17 @@ export function themeScreenOf(
 /** Resolves a screen and records whether its link chain includes 청중. */
 export function resolveThemeScreen(
   theme: ThemeFile,
-  screen: Pick<Screen, 'id' | 'kind'>,
+  {id, kind}: ThemeScreenTarget,
 ): {
   readonly layout: OwnThemeScreen;
   readonly usesAudience: boolean;
   readonly source: Screen['id'] | Screen['kind'];
 } | null {
-  const custom = theme.others?.[screen.id];
-  let layout = custom ?? theme.screens[screen.kind];
-  let source: Screen['id'] | Screen['kind'] =
-    custom === undefined ? screen.kind : screen.id;
-  const seen = new Set<string>([screen.kind]);
+  const custom = id === undefined ? undefined : theme.others?.[id];
+  let layout = custom ?? (kind === undefined ? undefined : theme.screens[kind]);
+  let source = custom === undefined ? kind : id;
+  if (layout === undefined || source === undefined) return null;
+  const seen = new Set(kind === undefined ? [] : [kind]);
   while (layout.mode === 'same') {
     if (seen.has(layout.as)) return null;
     seen.add(layout.as);
