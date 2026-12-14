@@ -206,6 +206,21 @@ describe('four-field Bible reference validation', () => {
     );
   });
 
+  it('starts a different book with empty numbers and keeps them when completing the same name', () => {
+    expect(
+      changeReferenceField(fields, {part: 'book', value: '마태복음'}),
+    ).toEqual({
+      ...EMPTY_REFERENCE,
+      book: '마태복음',
+    });
+    expect(
+      changeReferenceField(fields, {part: 'book', value: '요한복음'}),
+    ).toEqual({
+      ...fields,
+      book: '요한복음',
+    });
+  });
+
   it('clears the end only when the start changes', () => {
     const range = {...fields, end: '18'};
     expect(changeReferenceField(range, {part: 'start', value: '17'}).end).toBe(

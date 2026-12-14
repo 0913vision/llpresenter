@@ -326,6 +326,15 @@ describe('shared Bible reference form', () => {
     expect(view.book.value).toBe('베');
   });
 
+  it('advances from a completed book after its suggestions close', async () => {
+    const view = setup();
+    await view.user.type(view.book, 'ckd');
+    await view.user.keyboard('{Escape}{Enter}');
+    expect(view.book.value).toBe('창세기');
+    expect(document.activeElement).toBe(view.chapter);
+    expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
   it.each(['Enter', 'Tab'])(
     'accepts the highlighted book with %s',
     async key => {
@@ -581,15 +590,24 @@ describe('shared Bible reference form', () => {
     await waitFor(() => expect(document.activeElement).toBe(view.book));
   });
 
-  it('requires an arrow choice for ambiguous Tab even after pointer hover', async () => {
+  it('keeps pointer hover out of the keyboard choice and explains an ambiguous Enter', async () => {
     const view = setup();
     await view.user.type(view.book, '베');
-    fireEvent.mouseMove(screen.getAllByRole('option')[0] ?? view.book);
-    await view.user.tab();
+    const [, second] = screen.getAllByRole('option');
+    if (!second) throw new Error('Missing second book suggestion');
+    fireEvent.mouseMove(second);
+    await view.user.keyboard('{Enter}');
     expect(document.activeElement).toBe(view.book);
     expect(view.book.value).toBe('베');
+    expect(view.book.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(view.book.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      document.getElementById(view.book.getAttribute('aria-describedby') ?? '')
+        ?.textContent,
+    ).toBe('책 이름을 더 입력하거나 목록에서 책을 선택하십시오.');
+    expect(view.onSubmit).not.toHaveBeenCalled();
     await view.user.keyboard('{ArrowDown}{Tab}');
-    expect(view.book.value).toBe('베드로후서');
+    expect(view.book.value).toBe('베드로전서');
     expect(document.activeElement).toBe(view.chapter);
   });
 
@@ -652,7 +670,7 @@ describe('shared Bible reference form', () => {
     await view.user.tab();
     expect(document.activeElement).toBe(view.book);
     expect(view.book.value).toBe('베');
-    expect(view.book.getAttribute('aria-invalid')).toBeNull();
+    expect(view.book.getAttribute('aria-invalid')).toBe('true');
     await view.user.keyboard('{ArrowDown}{Tab}');
     expect(view.book.value).toBe('베드로전서');
     expect(document.activeElement).toBe(view.chapter);

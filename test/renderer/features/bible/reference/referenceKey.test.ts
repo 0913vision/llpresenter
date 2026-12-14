@@ -39,23 +39,26 @@ function state(more: Partial<ReferenceKeyState> = {}): ReferenceKeyState {
 }
 
 describe('a key in the reference form', () => {
-  it('moves on to 장 on Enter while the book list is open and 장 is empty', () => {
-    const fields = {...EMPTY_REFERENCE, book: '시편'};
-    expect(
-      referenceKey(
-        'book',
-        key('Enter', {value: '시편'}),
-        state({expanded: true, suggestions: 1, fields}),
-      ),
-    ).toEqual({kind: 'advance-book'});
-    expect(
-      referenceKey(
-        'book',
-        key('Enter', {value: '시편'}),
-        state({expanded: false, fields}),
-      ),
-    ).toEqual({kind: 'submit'});
-  });
+  it.each([false, true])(
+    'moves on to 장 on Enter when the book list is open: %s',
+    expanded => {
+      const fields = {...EMPTY_REFERENCE, book: '시편'};
+      expect(
+        referenceKey(
+          'book',
+          key('Enter', {value: '시편'}),
+          state({expanded, fields}),
+        ),
+      ).toEqual({kind: 'advance-book'});
+      expect(
+        referenceKey(
+          'book',
+          key('Enter', {value: '시편'}),
+          state({expanded, fields: {...fields, chapter: '23'}}),
+        ),
+      ).toEqual({kind: 'submit'});
+    },
+  );
 
   it('holds Tab while Korean composes in the book field', () => {
     expect(
@@ -65,6 +68,13 @@ describe('a key in the reference form', () => {
         state(),
       ),
     ).toEqual({kind: 'tab-after-composition'});
+    expect(
+      referenceKey(
+        'book',
+        key('Enter', {composing: true, value: '시편'}),
+        state(),
+      ),
+    ).toEqual({kind: 'pass'});
   });
 
   it('empties the dialog with Esc, then closes it', () => {

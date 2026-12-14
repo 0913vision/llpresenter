@@ -1,39 +1,28 @@
 import {useState} from 'react';
 
 /**
- * The list of books and recent passages under the 책 field: whether it is
- * open, the row it points at, and whether the keyboard pointed there (only
- * a row pointed by the keyboard decides the book whose chapters are read).
+ * Whether the list under the 책 field is open and which row the keyboard
+ * points at.
  */
 export function useBookSuggestions() {
   const [open, setOpen] = useState(false);
-  const [pointed, setPointed] = useState(-1);
-  const [keyboardPointed, setKeyboardPointed] = useState<number | null>(null);
+  const [keyboardPointed, setKeyboardPointed] = useState(-1);
   return {
     open,
-    pointed,
     keyboardPointed,
     show: (): void => setOpen(true),
-    hide: (): void => setOpen(false),
+    hide: (): void => {
+      setKeyboardPointed(-1);
+      setOpen(false);
+    },
     /** Opens the list again for a changed book, with no row pointed. */
     restart: (): void => {
-      setPointed(-1);
-      setKeyboardPointed(null);
+      setKeyboardPointed(-1);
       setOpen(true);
-    },
-    /** Closes the list after a recent passage was chosen. */
-    dismiss: (): void => {
-      setPointed(-1);
-      setOpen(false);
     },
     pointByKey: (index: number): void => {
       setOpen(true);
-      setPointed(index);
       setKeyboardPointed(index);
-    },
-    pointByPointer: (index: number): void => {
-      setPointed(index);
-      setKeyboardPointed(null);
     },
   };
 }

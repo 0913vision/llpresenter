@@ -198,10 +198,14 @@ export function fieldReason(
   },
 ): string | undefined {
   if (part === 'book') {
-    return fields.book.trim() !== '' &&
-      !bookFound &&
-      !parseReference(fields.book).ok
-      ? '성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.'
+    if (fields.book.trim() === '' || parseReference(fields.book).ok) {
+      return undefined;
+    }
+    if (!bookFound) {
+      return '성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.';
+    }
+    return blocked === 'book' && errors.book !== undefined
+      ? '책 이름을 더 입력하거나 목록에서 책을 선택하십시오.'
       : undefined;
   }
   if (part === 'start' && lookup !== undefined) {

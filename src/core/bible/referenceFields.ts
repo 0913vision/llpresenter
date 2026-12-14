@@ -214,6 +214,13 @@ export function changeReferenceField(
   }
   if (part !== 'book' && !/^\d*$/u.test(value)) return fields;
   if (fields[part] === value) return fields;
+  if (
+    part === 'book' &&
+    fields.chapter !== '' &&
+    selectedBook(fields.book)?.id !== selectedBook(value)?.id
+  ) {
+    return {...EMPTY_REFERENCE, book: value};
+  }
   return reconcileReferenceFields(
     {
       ...fields,

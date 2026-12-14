@@ -1,11 +1,17 @@
 .field {
+  display: grid;
+  gap: var(--space-8);
   padding: var(--space-8) calc(var(--panel-inset) - var(--space-8));
+}
+
+.field > :not(.form) {
+  justify-self: start;
 }
 
 .form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .book {
@@ -61,6 +67,10 @@
   color: var(--text);
   font: var(--type-body);
   text-align: left;
+}
+
+.option:hover {
+  background: var(--bg-control-hover);
 }
 
 .option[aria-selected='true'] {
