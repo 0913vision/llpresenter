@@ -12,6 +12,7 @@ import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import type {SlideBox} from '../texts/SlideTextArea';
 import {replayFromFields, useSlideText} from '../texts/useSlideText';
 import {
+  movePictureCaret,
   pictureBoxNode,
   placePictureField,
   type PictureBox,
@@ -100,6 +101,18 @@ export function PictureTextField({
       defaultValue={initial}
       maxLength={SLIDE_LIMITS.text}
       spellCheck={false}
+      onMouseDown={event => {
+        if (event.button !== 0 || event.detail < 2 || host.current === null) {
+          return;
+        }
+        const node = pictureBoxNode(host.current, element.id);
+        if (node === undefined) return;
+        event.preventDefault();
+        movePictureCaret(event.currentTarget, node, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+      }}
       onBlur={() => onClose(false)}
       onChange={event => write(event.currentTarget.value)}
       onKeyDown={keyDown}

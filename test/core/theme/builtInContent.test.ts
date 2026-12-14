@@ -4,7 +4,10 @@ import {
   contentValues,
   fillTemplates,
   nextPhraseOf,
+  SONG_THEME_IDS,
+  templateTokens,
 } from '@core/theme';
+import {SCREEN_KIND_ORDER, THEME_CANVAS} from '@core/schema/screens/screens';
 import type {OwnThemeScreen} from '@core/schema/screens/theme';
 import {builtIn} from '@fixtures/core/themeOutput';
 
@@ -64,3 +67,32 @@ it('keeps short title tracking without text-specific overrides', () => {
   const [title] = textElements(audience);
   expect(title?.style.short).toEqual({letters: 2, tracking: 152});
 });
+
+it.each(Object.values(SONG_THEME_IDS))(
+  'spans each screen with the built-in song text',
+  ({title, hymnTitle, lyrics}) => {
+    for (const id of [title, hymnTitle, lyrics]) {
+      const theme = builtIn(id);
+      for (const role of SCREEN_KIND_ORDER) {
+        const screen = theme.screens[role];
+        if (screen.mode !== 'own') throw new Error(`Missing ${role} layout`);
+        const elements = textElements(screen);
+        const songText = elements.filter(({content}) => {
+          const names = templateTokens(content);
+          return ['가사', '제목', '부제'].some(name => names.has(name));
+        });
+        expect(songText).toHaveLength(
+          id === title && role === 'audience' ? 2 : 1,
+        );
+        for (const {frame} of songText) {
+          expect(frame).toMatchObject({x: 0, w: THEME_CANVAS.width});
+        }
+        for (const {frame} of elements.filter(
+          element => !songText.includes(element),
+        )) {
+          expect(frame.w).toBeLessThan(THEME_CANVAS.width);
+        }
+      }
+    }
+  },
+);

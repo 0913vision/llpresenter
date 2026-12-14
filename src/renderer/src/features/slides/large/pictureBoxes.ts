@@ -10,6 +10,11 @@ export interface PictureBox {
 
 const BOX_NODE = '[data-theme-element][data-kind="text"]';
 
+interface PicturePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** The rendered elements that can receive text, including empty ones. */
 export function markPictureBoxes(
   host: HTMLElement,
@@ -38,14 +43,16 @@ export function markPictureBoxes(
 /** The raw text offset at a point on a row of the drawn text. */
 export function caretAt(
   node: HTMLElement,
-  point: {readonly x: number; readonly y: number},
+  point: PicturePoint,
   text: string,
 ): number {
+  const typed = text.replace(/\r\n?/gu, '\n');
+  if (node.hidden) return typed.length;
+  const document = node.ownerDocument;
   const hit = Reflect.has(document, 'caretPositionFromPoint')
     ? document.caretPositionFromPoint(point.x, point.y)
     : null;
-  const typed = text.replace(/\r\n?/gu, '\n');
-  if (hit === null || node.hidden) return typed.length;
+  if (hit === null) return typed.length;
   const rows = [...node.children];
   const index = rows.findIndex(row => row.contains(hit.offsetNode));
   const row = rows[index];
@@ -69,6 +76,22 @@ export function caretAt(
     .slice(0, index)
     .reduce((sum, line) => sum + line.length + 1, 0);
   return before + preceding + Math.min(offset, lines[index]?.length ?? 0);
+}
+
+/** Places the editing caret at a point on the text under the field. */
+export function movePictureCaret(
+  field: HTMLTextAreaElement,
+  node: HTMLElement,
+  point: PicturePoint,
+): void {
+  const pointerEvents = field.style.pointerEvents;
+  field.style.pointerEvents = 'none';
+  try {
+    const at = caretAt(node, point, field.value);
+    field.setSelectionRange(at, at);
+  } finally {
+    field.style.pointerEvents = pointerEvents;
+  }
 }
 
 const TEXT_STYLES = [
@@ -117,6 +140,16 @@ export function placePictureField(
     field.style.setProperty(property, computed.getPropertyValue(property));
   }
   const {style} = field;
+  const paragraph = [...node.children].find(
+    row => row.textContent.trim() !== '',
+  );
+  const indent =
+    node.hidden || paragraph === undefined
+      ? ''
+      : getComputedStyle(paragraph).paddingLeft;
+  if (indent !== '' && indent !== '0px') {
+    style.paddingLeft = `calc(${computed.paddingLeft} + ${indent})`;
+  }
   style.left = `${rect.left - root.left}px`;
   style.top = `${rect.top - root.top}px`;
   style.width = `${rect.width / scale || element.frame.w}px`;
