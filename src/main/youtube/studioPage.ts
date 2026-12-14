@@ -20,6 +20,7 @@ export type StudioAction =
   | 'account'
   | 'ready'
   | 'open'
+  | 'dialog'
   | 'details'
   | 'readComments'
   | 'closeComments'
@@ -316,9 +317,11 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
           continue;
         }
         const save = find(actions, labels.save, panel);
-        return save && onPage(save) ? click(save) : result('done');
+        return save && onPage(save)
+          ? click(save)
+          : result(state ? 'on' : 'off');
       }
-      return result('done');
+      return result(state ? 'on' : 'off');
     }
     if (state === (request.action === 'enableReplay')) return result('done');
     if (control.matches('[disabled], [aria-disabled="true"]')) {
@@ -398,6 +401,7 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
       inside(customize, element),
   );
   if (!dialog) return result('waiting');
+  if (request.action === 'dialog') return result('done');
 
   function clickComments(
     element: HTMLElement | undefined,

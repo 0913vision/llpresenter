@@ -142,6 +142,8 @@ it.each([
     expect(clicks).toBe(2);
     expect(settle('saveReplay')).toBe('done');
     expect(saves).toBe(1);
+    studio.querySelector('section > button')?.remove();
+    expect(settle('saveReplay')).toBe('off');
     expect(outsideSaves).toBe(0);
     expect(panel.querySelector('[aria-checked="true"]')).toBeTruthy();
   },

@@ -177,12 +177,18 @@ const studioChatStep = v.picklist([
   'reload',
   'verify',
 ]);
+const studioPending = payloadObject({
+  status: v.literal('pending'),
+  step: v.exactOptional(studioChatStep),
+});
 const studioChat = v.union([
-  payloadObject({status: v.picklist(['pending', 'off', 'signed-out'])}),
+  studioPending,
+  payloadObject({status: v.picklist(['off', 'signed-out'])}),
   payloadObject({status: v.literal('failed'), step: studioChatStep}),
 ]);
 const studioComments = v.union([
-  payloadObject({status: v.picklist(['pending', 'on', 'off', 'signed-out'])}),
+  studioPending,
+  payloadObject({status: v.picklist(['on', 'off', 'signed-out'])}),
   payloadObject({status: v.literal('failed'), step: studioChatStep}),
 ]);
 export type StudioAccount = v.InferOutput<typeof studioAccount>;

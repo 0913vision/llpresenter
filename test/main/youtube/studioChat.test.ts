@@ -6,16 +6,15 @@ import {
 } from '@main/youtube/studioChat';
 
 function page() {
+  let chat: 'on' | 'off' = 'on';
   const act = vi.fn<StudioPage['act']>(
-    async (action, _signal, previousDocument) => ({
-      state:
-        action === 'read'
-          ? previousDocument === undefined
-            ? 'on'
-            : 'off'
-          : 'done',
-      document: previousDocument === undefined ? 1 : 2,
-    }),
+    async (action, _signal, previousDocument) => {
+      if (action === 'disable') chat = 'off';
+      return {
+        state: action === 'read' ? chat : 'done',
+        document: previousDocument === undefined ? 1 : 2,
+      };
+    },
   );
   return {
     act,
@@ -48,16 +47,17 @@ it.each([true, false])(
     const studio = page();
     const expected = comments ? 'on' : 'off';
     const initial = comments ? 'off' : 'on';
+    let commentsValue: 'on' | 'off' = initial;
     const simulate = studio.act.getMockImplementation();
     if (!simulate) throw new Error('Missing Studio fixture');
-    studio.act.mockImplementation(async (action, signal, previousDocument) =>
-      action === 'readComments'
-        ? {
-            state: previousDocument === undefined ? initial : expected,
-            document: previousDocument === undefined ? 1 : 2,
-          }
-        : simulate(action, signal, previousDocument),
-    );
+    studio.act.mockImplementation(async (action, signal, previousDocument) => {
+      if (action === (comments ? 'enableComments' : 'disableComments')) {
+        commentsValue = expected;
+      }
+      return action === 'readComments'
+        ? {state: commentsValue, document: 1}
+        : simulate(action, signal, previousDocument);
+    });
     expect(
       await applyDialogSettings(studio, new AbortController().signal, {
         comments,
@@ -74,6 +74,7 @@ it.each([true, false])(
     expect(actions).toEqual([
       ['ready', undefined],
       ['open', undefined],
+      ['dialog', undefined],
       ['details', undefined],
       ['readComments', undefined],
       [comments ? 'enableComments' : 'disableComments', undefined],
@@ -82,27 +83,25 @@ it.each([true, false])(
       ['disable', undefined],
       ['save', undefined],
       ['saved', undefined],
-      ['ready', 1],
-      ['open', 1],
-      ['customize', 1],
-      ['read', 1],
-      ['details', 1],
-      ['readComments', 1],
-      ['closeComments', 1],
+      ['open', undefined],
+      ['dialog', undefined],
+      ['customize', undefined],
+      ['read', undefined],
+      ['details', undefined],
+      ['readComments', undefined],
+      ['closeComments', undefined],
     ]);
     expect(studio.navigate).toHaveBeenCalledOnce();
-    expect(studio.reload).toHaveBeenCalledOnce();
+    expect(studio.reload).not.toHaveBeenCalled();
     const saved =
       studio.act.mock.invocationCallOrder[
         actions.findIndex(([action]) => action === 'saved')
       ] ?? Infinity;
-    const reload = studio.reload.mock.invocationCallOrder[0] ?? 0;
     const readBack =
       studio.act.mock.invocationCallOrder[
         actions.findLastIndex(([action]) => action === 'readComments')
       ] ?? 0;
-    expect(saved).toBeLessThan(reload);
-    expect(reload).toBeLessThan(readBack);
+    expect(saved).toBeLessThan(readBack);
   },
 );
 
@@ -111,7 +110,12 @@ it.each([1, 2])(
   async document => {
     const studio = page();
     studio.act.mockImplementation(async (action, _signal, prior) => ({
-      state: action === 'read' || action === 'readComments' ? 'on' : 'done',
+      state:
+        action === 'saved'
+          ? 'waiting'
+          : action === 'read' || action === 'readComments'
+            ? 'on'
+            : 'done',
       document: prior === undefined ? 1 : document,
     }));
     expect(
@@ -145,20 +149,83 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
   expect(actions).toEqual([
     'ready',
     'open',
+    'dialog',
     'details',
     'readComments',
     'closeComments',
     'customize',
     'read',
-    'ready',
-    'open',
-    'customize',
-    'read',
-    'details',
-    'readComments',
-    'closeComments',
   ]);
-  expect(studio.reload).toHaveBeenCalledOnce();
+  expect(studio.reload).not.toHaveBeenCalled();
+});
+
+it('records page readiness, setting changes, save, toast and shared read-back timings', async () => {
+  const studio = page();
+  let milliseconds = 0;
+  let document = 1;
+  const clock = vi
+    .spyOn(performance, 'now')
+    .mockImplementation(() => milliseconds);
+  studio.navigate.mockImplementation(async () => {
+    milliseconds += 1000;
+  });
+  studio.reload.mockImplementation(async () => {
+    milliseconds += 2000;
+    document += 1;
+  });
+  studio.act.mockImplementation(async action => {
+    milliseconds +=
+      action === 'dialog' && document === 1
+        ? 2500
+        : action === 'saved'
+          ? 3000
+          : 100;
+    const state =
+      action === 'read' || action === 'readComments'
+        ? document === 1
+          ? 'on'
+          : 'off'
+        : action === 'readReplay' || action === 'saveReplay'
+          ? document === 1 && action === 'readReplay'
+            ? 'off'
+            : 'on'
+          : 'done';
+    return {state, document};
+  });
+  const timing = vi.fn<(step: string, elapsed: number) => void>();
+  try {
+    expect(
+      await applyStudioSettings(studio, new AbortController().signal, {
+        comments: false,
+        unlistReplay: true,
+        timing,
+      }),
+    ).toEqual({
+      chat: {status: 'off'},
+      comments: {status: 'off'},
+      replay: {status: 'on'},
+    });
+    expect(Object.fromEntries(timing.mock.calls)).toMatchObject({
+      navigate: 1000,
+      dialog: 2500,
+      enableReplay: 100,
+      disableComments: 100,
+      disable: 100,
+      save: 100,
+      dialogToast: 3000,
+      reload: 2000,
+      'readBack.readReplay': 100,
+      'readBack.readComments': 100,
+      'readBack.read': 100,
+    });
+    expect(milliseconds).toBeLessThan(15_000);
+    expect(studio.reload).toHaveBeenCalledOnce();
+    expect(
+      studio.act.mock.calls.filter(([action]) => action === 'save'),
+    ).toHaveLength(1);
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it('reports the step that times out with what the page showed, and leaves the following steps untouched', async () => {
@@ -230,16 +297,18 @@ it('reports a signed-out page without clicking anything', async () => {
 it('waits for the saved toast before reloading, and still reads back when it never shows', async () => {
   const studio = page();
   let toast = false;
+  let saved = false;
   studio.act.mockImplementation(async (action, _signal, prior) => {
+    if (action === 'save') saved = true;
     if (action === 'saved') {
       return {state: toast ? 'done' : 'waiting', document: 1};
     }
     return {
       state:
         action === 'read'
-          ? prior === undefined
-            ? 'on'
-            : 'off'
+          ? prior !== undefined || (saved && toast)
+            ? 'off'
+            : 'on'
           : action === 'readComments'
             ? 'on'
             : 'done',
@@ -264,6 +333,7 @@ it('waits for the saved toast before reloading, and still reads back when it nev
   studio.act.mockClear();
   studio.reload.mockClear();
   toast = true;
+  saved = false;
   expect(
     (
       await applyDialogSettings(studio, new AbortController().signal, {
@@ -299,17 +369,13 @@ it('keeps the confirmed chat result when comments do not match the requested set
 
 it('still turns off chat when Studio does not expose the comments control', async () => {
   const studio = page();
-  studio.act.mockImplementation(async (action, _signal, previousDocument) => ({
-    state:
-      action === 'readComments'
-        ? 'waiting'
-        : action === 'read'
-          ? previousDocument === undefined
-            ? 'on'
-            : 'off'
-          : 'done',
-    document: previousDocument === undefined ? 1 : 2,
-  }));
+  const simulate = studio.act.getMockImplementation();
+  if (!simulate) throw new Error('Missing Studio fixture');
+  studio.act.mockImplementation(async (action, signal, previousDocument) =>
+    action === 'readComments'
+      ? {state: 'waiting', document: 1}
+      : simulate(action, signal, previousDocument),
+  );
   expect(
     await applyDialogSettings(studio, new AbortController().signal, {
       comments: false,
@@ -417,7 +483,7 @@ it.each([
       expect(actions).not.toContain('saveReplay');
       if (status !== 'failed') {
         expect(actions.filter(action => action === 'readReplay')).toHaveLength(
-          2,
+          1,
         );
       }
     }

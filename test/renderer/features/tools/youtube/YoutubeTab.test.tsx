@@ -56,6 +56,9 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
     .fn<(request: YoutubeCommand) => Promise<YoutubeReply>>()
     .mockResolvedValue(result);
   const openPreferences = vi.fn();
+  const subscribe = vi.fn<
+    (listener: (snapshot: YoutubeState) => void) => () => void
+  >(() => () => undefined);
   const openTemplateHelp = vi.fn();
   const edit = vi
     .fn<(request: ContentEdit) => Promise<EditResult>>()
@@ -64,7 +67,7 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
       value: {id: SERVICE_ID, revision: 2},
     });
   window.llp = mockLlpApi({
-    youtube: {openTemplateHelp, state: async () => state, command},
+    youtube: {openTemplateHelp, state: async () => state, command, subscribe},
     window: {openPreferences},
     services: {
       get: async () => ({revision: 1, access: 'editable', service: SERVICE}),
@@ -73,7 +76,7 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
   });
   useOpenService.setState({service: SERVICE});
   render(<YoutubeTab />);
-  return {command, edit, openPreferences, openTemplateHelp};
+  return {command, edit, openPreferences, openTemplateHelp, subscribe};
 }
 
 afterEach(() => {
@@ -484,6 +487,28 @@ it('preserves the ended state until the operator starts a new setup', async () =
   await userEvent.click(screen.getByRole('button', {name: '새 방송'}));
   expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
   expect(command).not.toHaveBeenCalled();
+});
+
+it('shows each Studio step and offers a new broadcast as soon as completion is pushed', async () => {
+  const live = {...CREATED, lifecycle: 'live'} as const;
+  const {subscribe} = mount({
+    ...live,
+    studioChat: {status: 'pending', step: 'customize'},
+    studioComments: {status: 'pending', step: 'details'},
+    studioReplay: {status: 'pending', step: 'verify'},
+  });
+  await screen.findByText('맞춤설정 열기');
+  expect(screen.getByText('세부정보 열기')).toBeDefined();
+  expect(screen.getByText('저장 결과 확인')).toBeDefined();
+  expect(screen.queryByRole('button', {name: '새 방송'})).toBeNull();
+  const publish = subscribe.mock.calls[0]?.[0];
+  if (!publish) throw new Error('Missing YouTube subscription');
+  act(() => publish({...live, lifecycle: 'complete'}));
+  const next = screen.getByRole('button', {name: '새 방송'});
+  expect(next.getAttribute('aria-disabled')).not.toBe('true');
+  await userEvent.click(next);
+  const create = await screen.findByRole('button', {name: '방송 생성'});
+  expect(create.getAttribute('aria-disabled')).not.toBe('true');
 });
 
 it('marks the broadcast button busy until start is accepted and shows the new state', async () => {
