@@ -56,12 +56,11 @@ export function TextImportFlow({
   const labels = useLabels();
   const library = useSongDraft(view => view.library);
   const edit = (draft: TextImportDraft): void =>
-    requestLeaveSong(() => {
+    openInLibrary(() => {
       const title = openImportedSong(draft);
-      openInLibrary();
       onProblem(songImportNotice(title, 'song'));
       onDone();
-    });
+    }, requestLeaveSong);
   const preferences = usePreferenceEdits(onProblem);
   const remember = (choice: TextImportChoice): void =>
     preferences.change(stored => ({

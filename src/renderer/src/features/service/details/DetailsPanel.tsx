@@ -14,6 +14,7 @@ import {
   useServiceItem,
 } from '@renderer/session/service/openService';
 import {outputSlideOf} from '@renderer/session/show/show';
+import {usePrepTarget} from '@renderer/session/prepTarget';
 import {Button} from '@renderer/ui/buttons/Button';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import {Spinner} from '@renderer/ui/tiles/Spinner';
@@ -97,7 +98,7 @@ export function DetailsPanel({
       : target.kind === 'item'
         ? `item:${target.itemId}`
         : `song:${target.songId}`;
-  const [selection, setSelection] = useState({key, index: 0});
+  const selection = usePrepTarget(view => view.preview);
   const slidesItem = item !== undefined && hasSlides(item) ? item : undefined;
   const tiles = useMemo(
     () =>
@@ -127,10 +128,13 @@ export function DetailsPanel({
     );
   }
   const count = tiles.length;
-  const selected = Math.min(
-    Math.max(0, count - 1),
-    selection.key === key ? selection.index : 0,
-  );
+  const selected =
+    selection?.scope === key
+      ? Math.max(
+          0,
+          tiles.findIndex(entry => entry.slide.id === selection.slideId),
+        )
+      : 0;
   const nextAtEnd =
     slidesItem === undefined
       ? null
@@ -183,7 +187,12 @@ export function DetailsPanel({
         scale={scale}
         onMeasure={setGrid}
         selected={selected}
-        onSelect={index => setSelection({key, index})}
+        onSelect={index => {
+          const slideId = tiles[index]?.slide.id;
+          if (slideId !== undefined) {
+            usePrepTarget.setState({preview: {scope: key, slideId}});
+          }
+        }}
         onEdit={edit}
         labelAt={index => tiles[index]?.caption ?? undefined}
         colorAt={index => tiles[index]?.labelColor ?? 'none'}

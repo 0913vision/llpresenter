@@ -147,8 +147,11 @@ function ControlApp({
     shownFrame,
     savedPrepItem,
     themeLeave,
+    backTarget,
+    back,
+    dialog: backDialog,
     switchTo: onWorkspace,
-  } = useWorkspaceSwitch();
+  } = useWorkspaceSwitch(session.api);
   const shownWorkspace = shownFrame.workspace;
   const [focusSearch, setFocusSearch] = useState(false);
   const searchFocused = useCallback(() => setFocusSearch(false), []);
@@ -243,6 +246,8 @@ function ControlApp({
           sizeClass={sizeClass}
           workspace={tabs.tab}
           onWorkspace={tabs.onTab}
+          backTarget={backTarget}
+          onBack={back}
           onProblem={session.report}
           onOpenPrepSong={prepActions.openSong}
         />
@@ -299,6 +304,7 @@ function ControlApp({
         />
       </PanelBoundary>
       {prepActions.surface}
+      {backDialog}
       <PluginDialog />
       <RecoveryPrompt recovery={recovery} />
       <NotificationStack

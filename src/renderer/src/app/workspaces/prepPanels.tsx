@@ -68,12 +68,13 @@ export interface PrepBinding {
 
 /** Opens an item in the editor of 준비, at a slide. */
 export function editItemInPrep(itemId: string, position?: number): void {
-  const item = serviceItem(itemId);
-  if (item !== undefined && 'slides' in item && position !== undefined) {
-    openDeckAt(item.id, item.slides[position]?.id);
-  }
-  openItem(itemId);
-  openInPrep({kind: 'item', itemId});
+  openInPrep({kind: 'item', itemId}, () => {
+    const item = serviceItem(itemId);
+    if (item !== undefined && 'slides' in item && position !== undefined) {
+      openDeckAt(item.id, item.slides[position]?.id);
+    }
+    openItem(itemId);
+  });
 }
 
 function Library({
@@ -137,12 +138,15 @@ function Library({
           onSelectSong={selectSong}
           beforeOpen={open => requestLeaveSong(open)}
           onOpenSong={({document, position, focusTitle}) => {
-            openSongDraft(document, {focusTitle});
-            openDeckAt(
-              document.song.id,
-              songSlidesOf(document.song)[position ?? 0]?.id,
-            );
-            openInLibrary();
+            const apply = (): void => {
+              openSongDraft(document, {focusTitle});
+              openDeckAt(
+                document.song.id,
+                songSlidesOf(document.song)[position ?? 0]?.id,
+              );
+            };
+            if (navigating) apply();
+            else openInLibrary(apply);
           }}
         />
       }

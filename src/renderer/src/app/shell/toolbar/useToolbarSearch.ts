@@ -6,6 +6,7 @@ import {openLibrarySong} from '@renderer/session/show/showLibrary';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {useShow} from '@renderer/session/show/showStore';
 import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
+import {workspaceJump} from '@renderer/session/navigationHistory';
 import {
   SONG_LOAD_FAILED,
   SONG_NOT_FOUND,
@@ -146,7 +147,7 @@ function useResultChooser(
       if (song === null) {
         onProblem(problem(SONG_NOT_FOUND, match.title));
       } else {
-        openLibrarySong(song);
+        workspaceJump('show', () => openLibrarySong(song));
       }
     } catch (cause) {
       logFailure(

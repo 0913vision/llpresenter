@@ -41,6 +41,16 @@ export function useThemeEditor(
   const theme =
     list?.themes.find(entry => entry.id === themeId) ?? list?.themes[0];
   const screen = screens.find(entry => entry.id === screenId) ?? screens[0];
+  const currentTheme = theme?.id;
+  const currentScreen = screen?.id;
+  useLayoutEffect(() => {
+    useThemeRequest.setState({
+      current:
+        currentTheme === undefined
+          ? null
+          : {themeId: currentTheme, screenId: currentScreen},
+    });
+  }, [currentTheme, currentScreen]);
   const target = useMemo(
     () =>
       theme === undefined || screen === undefined
@@ -130,9 +140,13 @@ export function useThemeEditor(
     setThemeId(id);
     select(null);
   };
-  const chooseTheme = (id: ThemeId): void => {
-    if (writes.dirtyThemeId === null || writes.dirtyThemeId === id) choose(id);
-    else flow.askLeave(() => choose(id));
+  const chooseTheme = (id: ThemeId, screen?: ScreenId): void => {
+    const apply = (): void => {
+      choose(id);
+      if (screen !== undefined) setScreenId(screen);
+    };
+    if (writes.dirtyThemeId === null || writes.dirtyThemeId === id) apply();
+    else flow.askLeave(apply);
   };
   const requested = useThemeRequest(view => view.theme);
   const answer = useRef(chooseTheme);
@@ -142,7 +156,7 @@ export function useThemeEditor(
   useEffect(() => {
     if (!active || list === null || requested === null) return;
     const id = takeThemeRequest();
-    if (id !== null) answer.current(id);
+    if (id !== null) answer.current(id.themeId, id.screenId);
   }, [active, list, requested]);
   return {
     ...resources,
