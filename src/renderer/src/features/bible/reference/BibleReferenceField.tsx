@@ -1,4 +1,4 @@
-import type {JSX, ReactNode} from 'react';
+import type {ComponentPropsWithRef, JSX, ReactNode} from 'react';
 import type {RecentPassage} from '@core/schema/bible/bible';
 import {
   BibleReferenceForm,
@@ -6,10 +6,13 @@ import {
 } from './BibleReferenceForm';
 import styles from './BibleReference.module.css';
 
-export interface BibleReferenceFieldProps extends Omit<
-  BibleReferenceFormProps,
-  'onSubmit'
-> {
+export interface BibleReferenceFieldProps
+  extends
+    Omit<BibleReferenceFormProps, 'onSubmit'>,
+    Pick<
+      ComponentPropsWithRef<'div'>,
+      'ref' | 'onBlurCapture' | 'onKeyDownCapture'
+    > {
   readonly recents: readonly RecentPassage[];
   readonly onShow: BibleReferenceFormProps['onSubmit'];
   readonly translationPicker?: ReactNode;
@@ -19,10 +22,18 @@ export interface BibleReferenceFieldProps extends Omit<
 export function BibleReferenceField({
   onShow,
   translationPicker,
+  ref,
+  onBlurCapture,
+  onKeyDownCapture,
   ...props
 }: BibleReferenceFieldProps): JSX.Element {
   return (
-    <div className={styles.field}>
+    <div
+      className={styles.field}
+      ref={ref}
+      onBlurCapture={onBlurCapture}
+      onKeyDownCapture={onKeyDownCapture}
+    >
       <BibleReferenceForm {...props} onSubmit={onShow} />
       {translationPicker}
     </div>

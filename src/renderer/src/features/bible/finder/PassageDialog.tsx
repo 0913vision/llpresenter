@@ -18,7 +18,10 @@ import {keepFocusInModal} from '@renderer/ui/popups/Dialog';
 import {KeyCombo} from '@renderer/ui/keys/KeyCap';
 import {layerContainer} from '@renderer/ui/popups/layers';
 import {useModal} from '@renderer/ui/popups/useModal';
-import {BibleReferenceForm} from '../reference/BibleReferenceForm';
+import {
+  BibleReferenceForm,
+  type BibleReferenceFormProps,
+} from '../reference/BibleReferenceForm';
 import {BibleTranslationMenu} from '../reference/BibleTranslationMenu';
 import {recentListTakes} from './passageDialogKeys';
 import {RecentPassages} from './RecentPassages';
@@ -131,7 +134,7 @@ export function PassageDialog({
   readonly onAhead?: ((passage: BibleLookupPassage) => void) | undefined;
   readonly onTranslationChange?: ((id: TranslationId) => void) | undefined;
   readonly onClose: () => void;
-  readonly onSubmit: (passage: BibleLookupPassage) => void;
+  readonly onSubmit: BibleReferenceFormProps['onSubmit'];
   readonly onPick: (recent: RecentPassage) => void;
   readonly onIntent?: (() => void) | undefined;
   readonly onKeyDownCapture?:
@@ -253,6 +256,8 @@ export function PassageDialog({
             submissionDisabled={preparation && disabled}
             key={resetKey}
             dialogMode
+            keepInputOnSubmit={!preparation}
+            includeSubmitBounds={!preparation}
             autoFocus={children === undefined}
             api={api}
             initialRef={resetKey === 0 ? initialRef : undefined}
@@ -267,9 +272,9 @@ export function PassageDialog({
             onSearching={setSearching}
             onAhead={onAhead}
             onSubmitCandidate={setSubmitCandidate}
-            onSubmit={passage => {
+            onSubmit={(...submission) => {
               if (!disabled && submissionVersion.current === formVersion) {
-                onSubmit(passage);
+                onSubmit(...submission);
               }
             }}
           />

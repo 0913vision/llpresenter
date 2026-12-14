@@ -5,6 +5,11 @@ import {
 } from '@renderer/session/show/quickReturn';
 import {SlideGrid} from '@renderer/features/presentation/grid/SlideGrid';
 import {handleShowKey} from '@renderer/features/presentation/keyboard/showKeys';
+import {
+  handleNumberJump,
+  useNumberJump,
+} from '@renderer/features/presentation/keyboard/numberJump';
+import userEvent from '@testing-library/user-event';
 import {lastLiveCommand} from '@fixtures/renderer/session/liveCommands';
 import {
   act,
@@ -83,6 +88,8 @@ afterEach(() => {
   cleanup();
   commandBindingStore.set({});
   window.removeEventListener('keydown', handleShowKey);
+  window.removeEventListener('keydown', handleNumberJump, true);
+  useNumberJump.setState({value: ''});
   delete window.llp;
 });
 
@@ -678,16 +685,15 @@ describe('BibleQuickField', () => {
           slide: {title: expected?.replace('-', '~'), position: 0},
         }),
       );
-      expect(document.activeElement).toBe(
-        screen.getByRole('listbox', {name: '슬라이드'}),
-      );
+      expect(document.activeElement).toBe(target);
     },
   );
 
-  it('focuses the slide grid after Enter and ArrowRight outputs the next part', async () => {
+  it('keeps editing the submitted field while navigation steps the live passage', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
-    window.addEventListener('keydown', handleShowKey);
+    window.addEventListener('keydown', handleNumberJump, true);
+    const user = userEvent.setup();
     render(
       <>
         <BibleQuickField api={fixture.api} />
@@ -710,11 +716,10 @@ describe('BibleQuickField', () => {
       name: '끝절',
     });
     end.focus();
-    fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
-    const grid = screen.getByRole('listbox', {
-      name: '슬라이드',
-    });
-    expect(document.activeElement).toBe(grid);
+    end.setSelectionRange(1, 2);
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(end);
+    expect([end.selectionStart, end.selectionEnd]).toEqual([1, 2]);
     expect(end.value).toBe('18');
     const shown = lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]);
     if (shown?.type !== 'slide.show') throw Error('Expected Bible output');
@@ -726,11 +731,159 @@ describe('BibleQuickField', () => {
         },
       }),
     );
-    fireEvent.keyDown(grid, {key: 'ArrowRight', code: 'ArrowRight'});
-    expect(lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0])).toMatchObject({
-      type: 'slide.show',
-      slide: {position: 1},
+    await user.keyboard('9');
+    expect(end.value).toBe('19');
+    expect(useNumberJump.getState().value).toBe('');
+    await waitFor(() => expect(currentRef()).toBe('요한복음 3:16-19'));
+    for (const key of ['ArrowRight', 'ArrowDown', ' ', 'PageDown']) {
+      const before = fixture.send.mock.calls.length;
+      await user.keyboard(key === ' ' ? key : `{${key}}`);
+      expect(fixture.send.mock.calls).toHaveLength(before + 1);
+      expect(
+        lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+      ).toMatchObject({
+        type: 'slide.show',
+        slide: {itemId: shown.slide.itemId, position: 1},
+      });
+      expect(document.activeElement).toBe(end);
+      expect(end.value).toBe('19');
+    }
+    const next = lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]);
+    if (next?.type !== 'slide.show') throw Error('Expected the next verse');
+    act(() => {
+      const state = emptyLiveState();
+      useLive.setState({
+        state: {...state, layers: {...state.layers, slide: next.slide}},
+      });
     });
+    for (const key of ['ArrowLeft', 'ArrowUp', 'PageUp']) {
+      const before = fixture.send.mock.calls.length;
+      await user.keyboard(`{${key}}`);
+      expect(fixture.send.mock.calls).toHaveLength(before + 1);
+      expect(
+        lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+      ).toMatchObject({
+        type: 'slide.show',
+        slide: {itemId: shown.slide.itemId, position: 0},
+      });
+    }
+    await user.keyboard('{Backspace}7{Enter}');
+    expect(end.value).toBe('17');
+    await waitFor(() =>
+      expect(
+        lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+      ).toMatchObject({
+        type: 'slide.show',
+        slide: {title: '요한복음 3:16~17', position: 0},
+      }),
+    );
+
+    await user.click(screen.getByRole('option', {name: /요3:16/}));
+    await user.keyboard('3');
+    expect(useNumberJump.getState().value).toBe('3');
+    await user.keyboard('{Backspace}');
+    expect(useNumberJump.getState().value).toBe('');
+  });
+
+  it.each(['inline', 'finder'])(
+    'preserves a whole reference and Korean composition in the %s book field',
+    async mode => {
+      const fixture = panelApi();
+      window.llp = fixture.api;
+      const user = userEvent.setup();
+      render(<BibleQuickField api={fixture.api} />);
+      await book();
+      if (mode === 'finder') {
+        fireEvent.keyDown(document.body, {
+          key: 'b',
+          code: 'KeyB',
+          ctrlKey: true,
+        });
+        await screen.findByRole('dialog');
+      }
+      const original = await book();
+      original.focus();
+      fireEvent.change(original, {target: {value: '요한복음 3:16'}});
+      original.setSelectionRange(8, 9);
+      await user.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(
+          lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+        ).toMatchObject({
+          type: 'slide.show',
+          slide: {title: '요한복음 3:16'},
+        });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('combobox'));
+      });
+      const input = await book();
+      expect([input.selectionStart, input.selectionEnd]).toEqual([8, 9]);
+      const live = lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]);
+      if (live?.type !== 'slide.show') throw Error('Expected Bible output');
+      act(() => {
+        const state = emptyLiveState();
+        useLive.setState({
+          state: {...state, layers: {...state.layers, slide: live.slide}},
+        });
+      });
+      await user.keyboard('7x{Backspace}');
+      expect(input.value).toBe('요한복음 3:17');
+      await user.keyboard(' ');
+      expect(input.value).toBe('요한복음 3:17 ');
+      await user.keyboard('{Backspace}');
+      expect(fireEvent.keyDown(input, {key: 'Process', code: 'KeyR'})).toBe(
+        true,
+      );
+      fireEvent.compositionStart(input);
+      expect(
+        fireEvent.keyDown(input, {
+          key: 'ArrowRight',
+          code: 'ArrowRight',
+          isComposing: true,
+        }),
+      ).toBe(true);
+      fireEvent.change(input, {target: {value: '요한복음 3:17가'}});
+      fireEvent.compositionEnd(input);
+      expect(input.value).toBe('요한복음 3:17가');
+      expect(document.activeElement).toBe(input);
+    },
+  );
+
+  it('transfers the finder end verse and its selection to the inline field', async () => {
+    const fixture = panelApi();
+    window.llp = fixture.api;
+    const user = userEvent.setup();
+    render(<BibleQuickField api={fixture.api} />);
+    await book();
+    fireEvent.keyDown(document.body, {key: 'b', code: 'KeyB', ctrlKey: true});
+    await screen.findByRole('dialog');
+    fireEvent.change(await book(), {target: {value: '요한복음'}});
+    for (const [label, value] of [
+      ['장', '3'],
+      ['시작절', '16'],
+      ['끝절', '18'],
+    ] as const) {
+      fireEvent.change(screen.getByRole('textbox', {name: label}), {
+        target: {value},
+      });
+    }
+    const end = screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
+    await waitFor(() => expect(end.disabled).toBe(false));
+    end.focus();
+    end.setSelectionRange(1, 2);
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const inline = screen.getByRole<HTMLInputElement>('textbox', {
+      name: '끝절',
+    });
+    expect(document.activeElement).toBe(inline);
+    expect([inline.value, inline.selectionStart, inline.selectionEnd]).toEqual([
+      '18',
+      1,
+      2,
+    ]);
+    await user.keyboard('{Delete}9');
+    expect(inline.value).toBe('19');
   });
 
   it('keeps focus in an invalid reference field', async () => {

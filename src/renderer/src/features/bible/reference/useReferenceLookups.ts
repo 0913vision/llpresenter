@@ -6,6 +6,7 @@ import {
   reconcileReferenceFields,
   referenceFieldsState,
   selectedBook,
+  type ReferenceBounds,
 } from '@core/bible';
 import type {BibleLookupApi} from '@contracts/ipc/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
@@ -31,12 +32,14 @@ function ignorePreview(): void {
 export function useReferenceLookups({
   api,
   entry,
+  initialBounds,
   keyboardPointed,
   onPreview,
   onAhead,
 }: {
   readonly api: BibleLookupApi;
   readonly entry: ReferenceEntry;
+  readonly initialBounds?: ReferenceBounds | undefined;
   /** The suggestion row the keyboard points at, whose book is read ahead. */
   readonly keyboardPointed: number;
   readonly onPreview: (passage: BibleLookupPassage) => void;
@@ -61,15 +64,20 @@ export function useReferenceLookups({
   const counts = metadata?.bounds;
   const chapterLimit =
     metadataBook && editionChapterCount(translation ?? '', metadataBook.id);
+  const transferredBounds =
+    metadata === null && initialBounds?.bookId === metadataBook?.id
+      ? initialBounds
+      : undefined;
   const bounds = counts
     ? {...counts, chapterLimit: counts.chapterVerses.length}
-    : metadataBook && chapterLimit !== undefined
-      ? {
-          bookId: metadataBook.id,
-          chapterVerses: [],
-          ...(metadata ? {} : {chapterLimit}),
-        }
-      : undefined;
+    : (transferredBounds ??
+      (metadataBook && chapterLimit !== undefined
+        ? {
+            bookId: metadataBook.id,
+            chapterVerses: [],
+            ...(metadata ? {} : {chapterLimit}),
+          }
+        : undefined));
   const reconciled = reconcileReferenceFields(fields, bounds);
   if (reconciled !== fields) setFields(reconciled);
   const state = referenceFieldsState(reconciled, bounds);

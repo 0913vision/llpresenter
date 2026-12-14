@@ -2,11 +2,20 @@ import {
   defaultTranslationOf,
   QUICK_BIBLE_TRANSITION,
   showsTranslationName,
+  type ReferenceBounds,
+  type ReferenceFields,
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {DEFAULT_BIBLE_ID, type TranslationId} from '@core/schema/common/ids';
-import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import type {BibleDisplay} from '@renderer/session/show/bibleSource';
@@ -39,6 +48,7 @@ import {useBibleDisplayDefaults} from './useBibleDisplayDefaults';
 import {focusSlideGrid} from '../presentation/focusSlideGrid';
 import {firstVerseOf, followQuickEdit, quickDisplay} from './quickPassage';
 import {usePassageFinder} from './usePassageFinder';
+import {useQuickPassageInput} from './useQuickPassageInput';
 import {useShow} from '@renderer/session/show/showStore';
 
 /**
@@ -72,13 +82,20 @@ function useGridFocusAfterShow(recheck: boolean) {
  * Starts the quick field over, empty, when the operator opens another item
  * than a passage; leaving a passage preview open keeps what was typed.
  */
-function useFieldSession() {
+function useFieldSession(ownsInput: () => boolean) {
   const [session, setSession] = useState(0);
   const [range, setRange] = useState<BibleLookupPassage | null>(null);
+  const [draft, setDraft] = useState<{
+    readonly fields: ReferenceFields;
+    readonly bounds: ReferenceBounds | undefined;
+    readonly translation: TranslationId;
+  }>();
   const latestRange = useRef<BibleLookupPassage | null>(null);
+  const keepsDraft = useEffectEvent(ownsInput);
   const restart = (): void => {
     latestRange.current = null;
     setRange(null);
+    setDraft(undefined);
     setSession(value => value + 1);
   };
   useEffect(
@@ -88,10 +105,12 @@ function useFieldSession() {
         const before = bibleSourceFor(previous, previous.openItemId);
         if (
           open?.quickKeyboardRef !== undefined &&
-          open.quickKeyboardRef !== before?.quickKeyboardRef
+          open.quickKeyboardRef !== before?.quickKeyboardRef &&
+          !keepsDraft()
         ) {
           latestRange.current = open.passage;
           setRange(open.passage);
+          setDraft(undefined);
         }
         const cancelledPreview =
           next.openItemId === null &&
@@ -109,6 +128,11 @@ function useFieldSession() {
   return {
     session,
     range,
+    draft,
+    receiveDraft: (received: NonNullable<typeof draft>): void => {
+      restart();
+      setDraft(received);
+    },
     restart,
     isCurrentRange: () => latestRange.current === range,
   };
@@ -186,13 +210,18 @@ export function BibleQuickField({
           ),
         };
   const [finderOpen, setFinderOpen] = useState(false);
+  const inputRoot = useRef<HTMLDivElement>(null);
+  const input = useQuickPassageInput(finderOpen, inputRoot);
+  const field = useFieldSession(input.owns);
   const gridFocus = useGridFocusAfterShow(finderOpen);
   const finder = usePassageFinder({
     open: finderOpen,
     setOpen: setFinderOpen,
-    onClose: gridFocus.cancel,
+    onClose: () => {
+      gridFocus.cancel();
+      if (field.draft !== undefined) field.restart();
+    },
   });
-  const field = useFieldSession();
   const keyboardRange = field.range;
   const prepareAhead = usePrepareAhead(displayFor);
 
@@ -207,9 +236,23 @@ export function BibleQuickField({
    * Puts a passage out. A passage that the open preview already shows is put
    * out as it is cut there, starting at the verse the operator asked for.
    */
-  const show = (passage: BibleLookupPassage, reusePreview = true): void => {
+  const show = (
+    passage: BibleLookupPassage,
+    {
+      reusePreview = true,
+      bounds,
+    }: {
+      readonly reusePreview?: boolean;
+      readonly bounds?: ReferenceBounds | undefined;
+    } = {},
+  ): void => {
     const own = displayFor(passage);
     if (own === null) return;
+    const keepsInput =
+      reusePreview &&
+      input.afterSubmit(fields =>
+        field.receiveDraft({fields, bounds, translation: passage.translation}),
+      );
     const view = useShow.getState();
     const prepared = bibleSourceFor(view, view.openItemId);
     const expanded =
@@ -233,7 +276,7 @@ export function BibleQuickField({
     );
     setFinderOpen(false);
     finishQuickPassage();
-    gridFocus.after(useShow.getState().openItemId);
+    if (!keepsInput) gridFocus.after(useShow.getState().openItemId);
   };
 
   /** Puts a recent passage out, unless something newer came first. */
@@ -254,7 +297,9 @@ export function BibleQuickField({
         mounted.current &&
         (!fromFinder || finder.generation() === finderAtStart) &&
         isOutputRequestCurrent(request, version);
-      if (stillWanted && reply.result.ok) show(reply.result.value, false);
+      if (stillWanted && reply.result.ok) {
+        show(reply.result.value, {reusePreview: false});
+      }
     } catch (error) {
       console.error('Could not read recent Bible passage', error);
     }
@@ -269,7 +314,7 @@ export function BibleQuickField({
         recents={document?.value.recents ?? []}
         action="띄우기"
         onClose={finder.close}
-        onSubmit={passage => show(passage)}
+        onSubmit={(passage, bounds) => show(passage, {bounds})}
         onAhead={prepareAhead}
         onPick={recent => {
           pick(recent).catch((error: unknown) => console.error(error));
@@ -284,6 +329,16 @@ export function BibleQuickField({
     selected ?? keyboardRange?.translation ?? currentTranslation;
   return (
     <BibleReferenceField
+      ref={inputRoot}
+      keepInputOnSubmit
+      initialFields={field.draft?.fields}
+      initialBounds={
+        field.draft?.translation === inlineTranslation
+          ? field.draft?.bounds
+          : undefined
+      }
+      onBlurCapture={input.onBlurCapture}
+      onKeyDownCapture={input.onKeyDownCapture}
       key={`${selectionVersion}:${field.session}:${keyboardRange?.ref ?? ''}`}
       api={api.bible}
       initialRef={keyboardRange?.ref}
@@ -321,7 +376,17 @@ export function BibleQuickField({
           return;
         }
         const shown = displayFor(passage);
-        if (shown !== null) openBiblePassage(passage, quickDisplay(shown));
+        if (shown === null) return;
+        const liveId = useLive.getState().state?.layers.slide?.itemId;
+        const previewBesideLive =
+          input.owns() &&
+          source !== null &&
+          source.id === liveId &&
+          (source.passage.ref !== passage.ref ||
+            source.passage.translation !== passage.translation);
+        openBiblePassage(passage, quickDisplay(shown), {
+          before: previewBesideLive ? null : undefined,
+        });
       }}
       onShow={passage => show(passage)}
     />

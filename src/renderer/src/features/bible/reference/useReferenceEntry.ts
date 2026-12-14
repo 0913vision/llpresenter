@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import type {ReferencePart} from '@core/bible';
+import type {ReferenceFields, ReferencePart} from '@core/bible';
 import type {TranslationId} from '@core/schema/common/ids';
 import {fieldsOfReference} from './referenceForm';
 import {useChosenRecent} from './useChosenRecent';
@@ -10,10 +10,12 @@ import {useChosenRecent} from './useChosenRecent';
  * submit marks.
  */
 export function useReferenceEntry(
-  initialRef: string | undefined,
+  initial: string | ReferenceFields | undefined,
   provided: TranslationId | undefined,
 ) {
-  const [fields, setFields] = useState(() => fieldsOfReference(initialRef));
+  const [fields, setFields] = useState(() =>
+    typeof initial === 'object' ? initial : fieldsOfReference(initial),
+  );
   const [blocked, setBlocked] = useState<ReferencePart | null>(null);
   const chosen = useChosenRecent(provided);
   return {

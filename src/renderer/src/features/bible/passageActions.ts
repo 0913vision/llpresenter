@@ -117,14 +117,15 @@ export function openBiblePassage(
     before,
     keepsVerse = false,
   }: {
-    /** The passage it grows from, instead of the one that is open. */
-    readonly before?: BibleSource | undefined;
+    /** The passage it grows from. Null opens an independent preview. */
+    readonly before?: BibleSource | null | undefined;
     /** Stays at the selected verse although the passage is another one. */
     readonly keepsVerse?: boolean;
   } = {},
 ): BibleSource {
   const view = useShow.getState();
-  const opened = before ?? bibleSourceFor(view, view.openItemId);
+  const opened =
+    before === undefined ? bibleSourceFor(view, view.openItemId) : before;
   const source = sourceOf(passage, display, opened);
   const stays =
     opened !== null && (keepsVerse || samePassage(opened.passage, passage));

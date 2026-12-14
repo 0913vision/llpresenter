@@ -1,4 +1,9 @@
-import {LOADING_CHAPTER, type ReferencePart} from '@core/bible';
+import {
+  LOADING_CHAPTER,
+  type ReferenceBounds,
+  type ReferenceFields,
+  type ReferencePart,
+} from '@core/bible';
 import {
   useEffect,
   useId,
@@ -42,12 +47,21 @@ export interface BibleReferenceFormProps {
   readonly submitRef?: Ref<{submit: () => void}> | undefined;
   readonly submissionDisabled?: boolean | undefined;
   readonly initialRef?: string | undefined;
+  readonly initialFields?: ReferenceFields | undefined;
+  readonly initialBounds?: ReferenceBounds | undefined;
+  /** Keeps a complete reference in the book field when Enter submits it. */
+  readonly keepInputOnSubmit?: boolean | undefined;
+  /** Sends chapter bounds with the passage when a finder transfers the draft. */
+  readonly includeSubmitBounds?: boolean | undefined;
   readonly dialogMode?: boolean;
   readonly overlayLabels?: boolean;
   readonly api: BibleLookupApi;
   readonly translation: TranslationId | undefined;
   readonly onPreview: (passage: BibleLookupPassage) => void;
-  readonly onSubmit: (passage: BibleLookupPassage) => void;
+  readonly onSubmit: (
+    passage: BibleLookupPassage,
+    bounds?: ReferenceBounds,
+  ) => void;
   readonly onIntent?: (() => void) | undefined;
   readonly onEdit?:
     ((equivalent: BibleLookupPassage | null) => void) | undefined;
@@ -158,11 +172,15 @@ export function BibleReferenceForm(
     }
   }, [props.autoFocus, props.translation]);
 
-  const entry = useReferenceEntry(props.initialRef, props.translation);
+  const entry = useReferenceEntry(
+    props.initialFields ?? props.initialRef,
+    props.translation,
+  );
   const suggestions = useBookSuggestions();
   const lookups = useReferenceLookups({
     api: props.api,
     entry,
+    initialBounds: props.initialBounds,
     keyboardPointed: suggestions.keyboardPointed,
     onPreview: props.onPreview,
     onAhead: props.onAhead,
@@ -175,8 +193,12 @@ export function BibleReferenceForm(
     suggestions,
     hasTranslation: props.translation !== undefined,
     submissionDisabled: props.submissionDisabled === true,
+    keepInputOnSubmit: props.keepInputOnSubmit === true,
     submitRef: props.submitRef,
-    onSubmit: props.onSubmit,
+    onSubmit: passage => {
+      if (props.includeSubmitBounds) props.onSubmit(passage, lookups.bounds);
+      else props.onSubmit(passage);
+    },
     onIntent: props.onIntent,
     onEdit: props.onEdit,
   });
@@ -218,8 +240,18 @@ export function BibleReferenceForm(
     },
   });
   const {fields} = entry;
-  const reason = (part: ReferencePart): string | undefined =>
-    fieldReason(part, {
+  const reason = (part: ReferencePart): string | undefined => {
+    const result = lookups.reply?.result;
+    if (
+      part === 'book' &&
+      props.keepInputOnSubmit &&
+      entry.blocked === 'book' &&
+      lookups.fullReference !== null &&
+      result?.ok === false
+    ) {
+      return result.error.message;
+    }
+    return fieldReason(part, {
       fields,
       bookFound: lookups.books.length > 0,
       lookup:
@@ -229,6 +261,7 @@ export function BibleReferenceForm(
       blocked: entry.blocked,
       errors: lookups.state.errors,
     });
+  };
 
   return (
     <div
@@ -242,6 +275,7 @@ export function BibleReferenceForm(
       aria-label="성경 구절"
       onBlur={event => {
         if (
+          props.keepInputOnSubmit ||
           !(event.relatedTarget instanceof Node) ||
           !event.currentTarget.contains(event.relatedTarget)
         ) {

@@ -38,6 +38,7 @@ export function useReferenceSubmit({
   suggestions,
   hasTranslation,
   submissionDisabled,
+  keepInputOnSubmit,
   submitRef,
   onSubmit,
   onIntent,
@@ -51,6 +52,7 @@ export function useReferenceSubmit({
   readonly hasTranslation: boolean;
   /** Whether the form's owner sends nothing now. */
   readonly submissionDisabled: boolean;
+  readonly keepInputOnSubmit: boolean;
   readonly submitRef: Ref<{submit: () => void}> | undefined;
   readonly onSubmit: (passage: BibleLookupPassage) => void;
   readonly onIntent: (() => void) | undefined;
@@ -148,10 +150,28 @@ export function useReferenceSubmit({
     if (candidate === null) return false;
     forget();
     const {reference, next, parsedState, input, invalidPart} = candidate;
-    const waitForBounds =
-      submitNow && loadingBounds && reference.verse !== null;
     onIntent?.();
     onEdit?.(null);
+    if (submitNow && keepInputOnSubmit && input && translation !== undefined) {
+      suggestions.hide();
+      setBlocked(null);
+      const pending = {
+        input,
+        translation,
+        clampedEnd: undefined,
+        part: 'book' as const,
+      };
+      setRecent({ref: input, translation});
+      const {ahead} = lookups;
+      if (ahead?.input === input && ahead.translation === translation) {
+        settle(pending, ahead.result);
+      } else {
+        pendingSubmit.wait(pending);
+      }
+      return true;
+    }
+    const waitForBounds =
+      submitNow && loadingBounds && reference.verse !== null;
     setRecent(
       (reference.verse === null ||
         (submitNow && !waitForBounds && !parsedState.input)) &&
