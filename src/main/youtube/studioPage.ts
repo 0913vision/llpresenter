@@ -8,6 +8,9 @@ import type {StudioCdp} from './studioCdp';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
 const STUDIO_ORIGIN = new URL(STUDIO_HOME).origin;
+const MUTATION_WAIT_MS = 1500;
+const SHADOW_ROOT_CHECK_MS = 250;
+const MUTATION_BATCH_MS = 25;
 
 export function studioBroadcastUrl(id: string): string {
   if (!/^[A-Za-z0-9_-]{1,256}$/u.test(id)) {
@@ -32,6 +35,7 @@ export type StudioAction =
   | 'save'
   | 'saved'
   | 'readReplay'
+  | 'verifyReplay'
   | 'enableReplay'
   | 'disableReplay'
   | 'saveReplay'
@@ -66,7 +70,10 @@ export interface PageRequest {
 
 // NOTE(0913vision): DevTools runs this function in the page with no module scope.
 /** Reads or clicks one Studio control in the page; exported only for page tests. */
-export function inspectStudio(request: PageRequest): StudioPageResult {
+export function inspectStudio(
+  request: PageRequest,
+  watch?: (root: Document | ShadowRoot) => void,
+): StudioPageResult {
   function result(state: StudioPageResult['state']): StudioPageResult {
     return {state, document: performance.timeOrigin};
   }
@@ -106,11 +113,40 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     );
   }
 
-  function scan(root: Document | Element | ShadowRoot): Element[] {
-    const elements = [...root.querySelectorAll('*')];
-    return elements.flatMap(element =>
-      element.shadowRoot ? [element, ...scan(element.shadowRoot)] : [element],
-    );
+  const page: Document & {
+    llpReplay?: {path: string; control: HTMLElement};
+    llpEarlierToasts?: Set<HTMLElement>;
+  } = document;
+
+  function replayChecked(element: HTMLElement): boolean | undefined {
+    if ('checked' in element && typeof element.checked === 'boolean') {
+      return element.checked;
+    }
+    const value =
+      element.getAttribute('aria-checked') ??
+      element.getAttribute('aria-pressed');
+    if (value === 'true' || value === 'false') return value === 'true';
+    return undefined;
+  }
+
+  if (request.action === 'verifyReplay') {
+    const cached = page.llpReplay;
+    const state =
+      cached?.path === location.pathname &&
+      cached.control.isConnected &&
+      visible(cached.control)
+        ? replayChecked(cached.control)
+        : undefined;
+    return result(state === undefined ? 'waiting' : state ? 'on' : 'off');
+  }
+
+  const elements: Element[] = [];
+  function scan(root: Document | ShadowRoot): void {
+    watch?.(root);
+    for (const element of root.querySelectorAll('*')) {
+      elements.push(element);
+      if (element.shadowRoot) scan(element.shadowRoot);
+    }
   }
 
   function parent(element: Element): Element | null {
@@ -127,7 +163,7 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     return false;
   }
 
-  const elements = scan(document);
+  scan(document);
   function ariaLabelledBy(element: HTMLElement): string {
     const root = element.getRootNode();
     if (!(root instanceof Document || root instanceof ShadowRoot)) return '';
@@ -144,21 +180,16 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     scope?: Element,
   ): HTMLElement[] {
     const matches = elements.filter((element): element is HTMLElement => {
-      if (
-        !element.matches(selector) ||
-        !visible(element) ||
-        (scope && !inside(element, scope))
-      ) {
+      if (!element.matches(selector) || (scope && !inside(element, scope))) {
         return false;
       }
       return (
-        label === undefined ||
-        [
-          element.getAttribute('aria-label'),
-          ariaLabelledBy(element),
-          element.innerText,
-          element.textContent,
-        ].some(text => text !== null && label.includes(text.trim()))
+        visible(element) &&
+        (label === undefined ||
+          label.includes(element.getAttribute('aria-label')?.trim() ?? '') ||
+          label.includes(ariaLabelledBy(element).trim()) ||
+          label.includes(element.textContent.trim()) ||
+          label.includes(element.innerText.trim()))
       );
     });
     return matches.filter(
@@ -177,7 +208,10 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     return outer.length === 1 ? outer[0] : undefined;
   }
 
-  function click(element: HTMLElement | undefined): StudioPageResult {
+  function click(
+    element: HTMLElement | undefined,
+    beforeClick?: () => void,
+  ): StudioPageResult {
     if (!element) return result('waiting');
     const target = find('button, input', undefined, element) ?? element;
     if (
@@ -186,6 +220,7 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     ) {
       return result('waiting');
     }
+    beforeClick?.();
     target.click();
     return result('done');
   }
@@ -208,7 +243,13 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     paused: 'COMMENTS_ENABLEMENT_STATE_PAUSED',
   };
   const toasts =
-    'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *';
+    'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *, [aria-live], [aria-live] *';
+
+  function clickSave(element: HTMLElement | undefined): StudioPageResult {
+    return click(element, () => {
+      page.llpEarlierToasts = new Set(outermost(toasts, labels.saved));
+    });
+  }
 
   function inspectReplay(): StudioPageResult {
     if (
@@ -227,10 +268,10 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     const namedToggles = outermost(toggles, labels.replay).filter(onPage);
     const textLabels = elements.filter(
       element =>
-        onPage(element) &&
-        visible(element) &&
         hasLabel(element.textContent) &&
-        ![...element.children].some(child => hasLabel(child.textContent)),
+        ![...element.children].some(child => hasLabel(child.textContent)) &&
+        onPage(element) &&
+        visible(element),
     );
     const [label] = textLabels;
     function findReplayRow(label: Element) {
@@ -265,30 +306,18 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
         ? findReplayRow(label)
         : {};
 
-    function checked(element: HTMLElement): boolean | undefined {
-      if ('checked' in element && typeof element.checked === 'boolean') {
-        return element.checked;
-      }
-      const value =
-        element.getAttribute('aria-checked') ??
-        element.getAttribute('aria-pressed');
-      if (value === 'true' || value === 'false') return value === 'true';
-      return undefined;
-    }
-
-    const descendant =
-      control &&
-      elements.find(
-        (element): element is HTMLElement =>
-          element !== control &&
-          element.matches(toggles) &&
-          visible(element) &&
-          inside(element, control) &&
-          checked(element) !== undefined,
-      );
     const stateHolder =
-      control && (checked(control) !== undefined ? control : descendant);
-    const state = stateHolder && checked(stateHolder);
+      control && replayChecked(control) === undefined
+        ? elements.find(
+            (element): element is HTMLElement =>
+              element !== control &&
+              element.matches(toggles) &&
+              inside(element, control) &&
+              visible(element) &&
+              replayChecked(element) !== undefined,
+          )
+        : control;
+    const state = stateHolder && replayChecked(stateHolder);
     if (request.action === 'describeReplay') {
       const shape = row
         ? `row present; controls ${String(outermost(toggles, undefined, row).length)}`
@@ -306,7 +335,10 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
       }
       return result('waiting');
     }
-    if (request.action === 'readReplay') return result(state ? 'on' : 'off');
+    if (request.action === 'readReplay' && stateHolder) {
+      page.llpReplay = {path: location.pathname, control: stateHolder};
+      return result(state ? 'on' : 'off');
+    }
     if (request.action === 'saveReplay') {
       for (
         let panel = parent(control);
@@ -318,7 +350,7 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
         }
         const save = find(actions, labels.save, panel);
         return save && onPage(save)
-          ? click(save)
+          ? clickSave(save)
           : result(state ? 'on' : 'off');
       }
       return result(state ? 'on' : 'off');
@@ -389,7 +421,10 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     return customize ? result('done') : click(find(actions, labels.edit));
   }
   if (request.action === 'saved') {
-    return !customize && outermost(toasts, labels.saved).length > 0
+    return !customize &&
+      outermost(toasts, labels.saved).some(
+        toast => !page.llpEarlierToasts?.has(toast),
+      )
       ? result('done')
       : result('waiting');
   }
@@ -500,8 +535,63 @@ export function inspectStudio(request: PageRequest): StudioPageResult {
     return checked === 'true' ? click(control ?? checkbox) : result('done');
   }
   return checked === 'false'
-    ? click(find(actions, labels.save, dialog))
+    ? clickSave(find(actions, labels.save, dialog))
     : result('waiting');
+}
+
+// NOTE(0913vision): DevTools serializes this function and the inspection callback together.
+export function observeStudio(
+  inspect: typeof inspectStudio,
+  request: PageRequest,
+  timing: {wait: number; shadowCheck: number; batch: number},
+): Promise<StudioPageResult> {
+  return new Promise((resolve, reject) => {
+    const roots = new WeakSet<Document | ShadowRoot>();
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const observer = new MutationObserver(() => {
+      pending ??= setTimeout(check, timing.batch);
+    });
+
+    function watch(root: Document | ShadowRoot): void {
+      if (roots.has(root)) return;
+      roots.add(root);
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+      });
+    }
+
+    function cleanup(): void {
+      observer.disconnect();
+      clearTimeout(pending);
+      clearInterval(shadowCheck);
+      clearTimeout(timeout);
+    }
+
+    function check(): void {
+      clearTimeout(pending);
+      pending = undefined;
+      try {
+        const reply = inspect(request, watch);
+        if (reply.state === 'waiting') return;
+        cleanup();
+        resolve(reply);
+      } catch (error) {
+        cleanup();
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    }
+
+    // NOTE(0913vision): Attaching a shadow root and changing a checkbox property can leave no mutation record.
+    const shadowCheck = setInterval(check, timing.shadowCheck);
+    const timeout = setTimeout(() => {
+      cleanup();
+      resolve({state: 'waiting', document: performance.timeOrigin});
+    }, timing.wait);
+    check();
+  });
 }
 
 export function studioPage(cdp: StudioCdp, url: string) {
@@ -522,7 +612,17 @@ export function studioPage(cdp: StudioCdp, url: string) {
         path,
         previousDocument,
       };
-      const expression = `(${inspectStudio.toString()})(${JSON.stringify(request)})`;
+      const inspect = inspectStudio.toString();
+      const input = JSON.stringify(request);
+      const timings = JSON.stringify({
+        wait: MUTATION_WAIT_MS,
+        shadowCheck: SHADOW_ROOT_CHECK_MS,
+        batch: MUTATION_BATCH_MS,
+      });
+      const expression =
+        action === 'readReplay' || action === 'saved'
+          ? `(${observeStudio.toString()})(${inspect},${input},${timings})`
+          : `(${inspect})(${input})`;
       const reply = await cdp.evaluate(expression, signal);
       return reply === undefined
         ? {state: 'waiting', document: 0}

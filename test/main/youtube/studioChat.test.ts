@@ -159,74 +159,76 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
   expect(studio.reload).not.toHaveBeenCalled();
 });
 
-it('records page readiness, setting changes, save, toast and shared read-back timings', async () => {
-  const studio = page();
-  let milliseconds = 0;
-  let document = 1;
-  const clock = vi
-    .spyOn(performance, 'now')
-    .mockImplementation(() => milliseconds);
-  studio.navigate.mockImplementation(async () => {
-    milliseconds += 1000;
-  });
-  studio.reload.mockImplementation(async () => {
-    milliseconds += 2000;
-    document += 1;
-  });
-  studio.act.mockImplementation(async action => {
-    milliseconds +=
-      action === 'dialog' && document === 1
-        ? 2500
-        : action === 'saved'
-          ? 3000
-          : 100;
-    const state =
-      action === 'read' || action === 'readComments'
-        ? document === 1
-          ? 'on'
-          : 'off'
-        : action === 'readReplay' || action === 'saveReplay'
-          ? document === 1 && action === 'readReplay'
+it.each([false, true])(
+  'records late replay and toast timings when replay changes: %s',
+  async replayChanged => {
+    const studio = page();
+    let milliseconds = 0;
+    let dialogSaved = false;
+    const clock = vi
+      .spyOn(performance, 'now')
+      .mockImplementation(() => milliseconds);
+    studio.navigate.mockImplementation(async () => {
+      milliseconds += 1000;
+    });
+    studio.act.mockImplementation(async action => {
+      milliseconds +=
+        action === 'readReplay' ? 3900 : action === 'saved' ? 3000 : 100;
+      if (action === 'save') dialogSaved = true;
+      const state =
+        action === 'read' || action === 'readComments'
+          ? dialogSaved
             ? 'off'
             : 'on'
-          : 'done';
-    return {state, document};
-  });
-  const timing = vi.fn<(step: string, elapsed: number) => void>();
-  try {
-    expect(
-      await applyStudioSettings(studio, new AbortController().signal, {
-        comments: false,
-        unlistReplay: true,
-        timing,
-      }),
-    ).toEqual({
-      chat: {status: 'off'},
-      comments: {status: 'off'},
-      replay: {status: 'on'},
+          : action === 'readReplay'
+            ? replayChanged
+              ? 'off'
+              : 'on'
+            : action === 'verifyReplay'
+              ? 'on'
+              : 'done';
+      return {state, document: 1};
     });
-    expect(Object.fromEntries(timing.mock.calls)).toMatchObject({
-      navigate: 1000,
-      dialog: 2500,
-      enableReplay: 100,
-      disableComments: 100,
-      disable: 100,
-      save: 100,
-      dialogToast: 3000,
-      reload: 2000,
-      'readBack.readReplay': 100,
-      'readBack.readComments': 100,
-      'readBack.read': 100,
-    });
-    expect(milliseconds).toBeLessThan(15_000);
-    expect(studio.reload).toHaveBeenCalledOnce();
-    expect(
-      studio.act.mock.calls.filter(([action]) => action === 'save'),
-    ).toHaveLength(1);
-  } finally {
-    clock.mockRestore();
-  }
-});
+    const timing = vi.fn<(step: string, elapsed: number) => void>();
+    try {
+      expect(
+        await applyStudioSettings(studio, new AbortController().signal, {
+          comments: false,
+          unlistReplay: true,
+          timing,
+        }),
+      ).toEqual({
+        chat: {status: 'off'},
+        comments: {status: 'off'},
+        replay: {status: 'on'},
+      });
+      expect(Object.fromEntries(timing.mock.calls)).toMatchObject({
+        navigate: 1000,
+        readReplay: 3900,
+        dialog: 100,
+        disableComments: 100,
+        disable: 100,
+        save: 100,
+        dialogToast: 3000,
+        'readBack.readComments': 100,
+        'readBack.read': 100,
+      });
+      expect(milliseconds).toBeLessThan(15_000);
+      expect(studio.reload).not.toHaveBeenCalled();
+      expect(
+        studio.act.mock.calls.filter(([action]) => action === 'readReplay'),
+      ).toHaveLength(1);
+      expect(
+        studio.act.mock.calls.filter(([action]) => action === 'verifyReplay'),
+      ).toHaveLength(replayChanged ? 1 : 0);
+      expect(
+        studio.act.mock.calls.filter(([action]) => action === 'save'),
+      ).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
 
 it('reports the step that times out with what the page showed, and leaves the following steps untouched', async () => {
   const studio = page();
@@ -416,6 +418,7 @@ it.each([
     after: 'off',
     action: 'enableReplay',
     status: 'failed',
+    autoSave: true,
   },
   {
     before: 'waiting',
@@ -426,7 +429,8 @@ it.each([
   },
 ] as const)(
   'applies replay $desired from $before and reports $status after reading $after',
-  async ({before, desired, after, action: change, status}) => {
+  async ({before, desired, after, action: change, status, ...fixture}) => {
+    const autoSave = 'autoSave' in fixture;
     const studio = page();
     let document = 1;
     studio.reload.mockImplementation(async () => {
@@ -439,11 +443,14 @@ it.each([
           ? prior === undefined
             ? before
             : after
-          : action === 'read'
-            ? 'off'
-            : action === 'readComments'
-              ? 'on'
-              : 'done',
+          : action === 'verifyReplay'
+            ? 'waiting'
+            : action === 'read'
+              ? 'off'
+              : action === 'readComments' ||
+                  (action === 'saveReplay' && autoSave)
+                ? 'on'
+                : 'done',
       document,
       ...(action === 'describeReplay' ? {detail} : {}),
     }));
@@ -471,9 +478,15 @@ it.each([
     ).toEqual(change ? [change] : []);
     if (change) {
       expect(actions).toContain('saveReplay');
-      expect(actions.indexOf('saved')).toBeLessThan(
-        actions.lastIndexOf('readReplay'),
-      );
+      if (autoSave) {
+        expect(actions).not.toContain('saved');
+        expect(actions).not.toContain('verifyReplay');
+      } else {
+        expect(actions.indexOf('saved')).toBeLessThan(
+          actions.indexOf('verifyReplay'),
+        );
+      }
+      expect(studio.reload).toHaveBeenCalledOnce();
       expect(studio.act).toHaveBeenCalledWith(
         'readReplay',
         expect.any(AbortSignal),

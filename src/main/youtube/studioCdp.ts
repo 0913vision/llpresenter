@@ -194,7 +194,7 @@ export class StudioCdp implements Disposable {
     const response = await this.send(
       {
         method: 'Runtime.evaluate',
-        params: {expression, returnByValue: true},
+        params: {expression, returnByValue: true, awaitPromise: true},
         sessionId: this.sessionId,
       },
       signal,

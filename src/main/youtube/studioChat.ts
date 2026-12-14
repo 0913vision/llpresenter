@@ -59,6 +59,10 @@ interface EditResult {
   readonly failure?: StudioFailure;
 }
 
+interface ReplayEdit extends EditResult {
+  readonly saveConfirmed?: boolean;
+}
+
 class StudioSignedOut extends Error {}
 
 async function waitForPage(
@@ -146,8 +150,10 @@ class SettingsRun {
   private async toast(name: 'dialogToast' | 'replayToast'): Promise<boolean> {
     return this.time(name, async () => {
       try {
-        await waitForPage(this.page, 'saved', {signal: this.deadline()});
-        return true;
+        return (
+          (await waitForPage(this.page, 'saved', {signal: this.deadline()}))
+            .state === 'done'
+        );
       } catch (error) {
         if (error instanceof StudioSignedOut) throw error;
         this.signal.throwIfAborted();
@@ -156,7 +162,7 @@ class SettingsRun {
     });
   }
 
-  private async editReplay(): Promise<EditResult> {
+  private async editReplay(): Promise<ReplayEdit> {
     this.report('replay', 'studioReplay');
     try {
       const {state} = await this.wait('readReplay');
@@ -167,8 +173,11 @@ class SettingsRun {
       await this.wait(this.replay === 'on' ? 'enableReplay' : 'disableReplay');
       this.report('save', 'studioReplay');
       const saved = await this.wait('saveReplay');
-      if (saved.state === 'done') await this.toast('replayToast');
-      return {changed: true};
+      return {
+        changed: true,
+        saveConfirmed:
+          saved.state === 'done' && (await this.toast('replayToast')),
+      };
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
       return {changed: false, failure: await this.failure('describeReplay')};
@@ -241,6 +250,21 @@ class SettingsRun {
     return this.failure('describeReplay');
   }
 
+  private async verifyReplayInPlace(document: number): Promise<boolean> {
+    this.report('verify', 'studioReplay');
+    try {
+      const reply = await this.time('readBack.verifyReplay', () =>
+        this.page.act('verifyReplay', this.deadline()),
+      );
+      if (reply.state === 'signed-out') throw new StudioSignedOut();
+      return reply.document === document && reply.state === this.replay;
+    } catch (error) {
+      if (error instanceof StudioSignedOut) throw error;
+      this.signal.throwIfAborted();
+      return false;
+    }
+  }
+
   private async reload(document: number): Promise<void> {
     this.report('reload', 'studioChat', 'studioComments', 'studioReplay');
     this.readingBack = true;
@@ -269,6 +293,7 @@ class SettingsRun {
     }
     this.report('save', 'studioChat', 'studioComments');
     await this.wait('save');
+    // NOTE(0913vision): Studio can close the dialog before the write reaches YouTube.
     return {chatChanged, comments, saved: await this.toast('dialogToast')};
   }
 
@@ -285,9 +310,17 @@ class SettingsRun {
         return {failure: await this.failure()};
       });
 
-      // NOTE(0913vision): The saved toast confirms the edit dialog write. The
-      // control room replay toggle can update optimistically without a toast.
-      if (replayEdit.changed || ('saved' in dialog && !dialog.saved)) {
+      // NOTE(0913vision): The replay switch can update optimistically. An
+      // explicit save acknowledgment is needed to trust the in-place value.
+      const dialogNeedsReload = 'saved' in dialog && !dialog.saved;
+      if (
+        !dialogNeedsReload &&
+        replayEdit.saveConfirmed &&
+        (await this.verifyReplayInPlace(document))
+      ) {
+        replay = {status: this.replay};
+      }
+      if (dialogNeedsReload || (replayEdit.changed && !replay)) {
         await this.reload(document);
       }
       this.readingBack = true;

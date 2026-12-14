@@ -1,8 +1,9 @@
 // NOTE(0913vision): the page code needs a DOM, so this file runs under @vitest-environment jsdom.
-import {beforeAll, beforeEach, expect, it} from 'vitest';
+import {beforeAll, beforeEach, expect, it, vi} from 'vitest';
 import {STUDIO_DETAIL_LIMIT} from '@core/schema/youtube/studioProtocol';
 import {
   inspectStudio,
+  observeStudio,
   type PageRequest,
   STUDIO_LABELS,
   studioBroadcastUrl,
@@ -134,6 +135,7 @@ it.each([
     expect(settle('disableReplay')).toBe('done');
     expect(clicks).toBe(0);
     expect(settle('enableReplay')).toBe('done');
+    expect(settle('verifyReplay')).toBe('on');
     expect(settle('readReplay')).toBe('on');
     expect(settle('enableReplay')).toBe('done');
     expect(clicks).toBe(1);
@@ -146,6 +148,8 @@ it.each([
     expect(settle('saveReplay')).toBe('off');
     expect(outsideSaves).toBe(0);
     expect(panel.querySelector('[aria-checked="true"]')).toBeTruthy();
+    toggle.remove();
+    expect(settle('verifyReplay')).toBe('waiting');
   },
 );
 
@@ -169,6 +173,29 @@ it('diagnoses a missing replay control without using switches in neighboring row
   expect(inspectStudio(request('describeReplay')).detail).toBe(
     'replay row present; controls 0; label matches 1; state unknown',
   );
+});
+
+it('reads a late replay switch from an observed shadow root before the fallback scan', async () => {
+  vi.useFakeTimers();
+  try {
+    const panel = document.body
+      .appendChild(document.createElement('div'))
+      .attachShadow({mode: 'open'});
+    const reply = observeStudio(inspectStudio, request('readReplay'), {
+      wait: 1000,
+      shadowCheck: 250,
+      batch: 0,
+    });
+    setTimeout(() => {
+      panel.innerHTML =
+        '<button role="switch" aria-checked="false" aria-label="Unlist live replay once stream ends"></button>';
+    }, 80);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(vi.getTimerCount()).toBe(0);
+    await expect(reply).resolves.toMatchObject({state: 'off'});
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 /**
@@ -283,7 +310,7 @@ it.each([
   },
 ])(
   'turns off only the live chat checkbox in the $customize section and waits for "$saved"',
-  names => {
+  async names => {
     const {byId, saved, toast} = editDialog(names);
     expect(settle('ready')).toBe('done');
     expect(settle('open')).toBe('done');
@@ -293,11 +320,24 @@ it.each([
     expect(settle('save')).toBe('waiting');
     expect(settle('disable')).toBe('done');
     expect(settle('read')).toBe('off');
+    toast();
     expect(settle('save')).toBe('done');
     expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
     expect(settle('saved')).toBe('waiting');
-    toast();
-    expect(settle('saved')).toBe('done');
+    vi.useFakeTimers();
+    try {
+      const timing = {wait: 150, shadowCheck: 250, batch: 0};
+      const stale = observeStudio(inspectStudio, request('saved'), timing);
+      await vi.advanceTimersByTimeAsync(150);
+      await expect(stale).resolves.toMatchObject({state: 'waiting'});
+      const fresh = observeStudio(inspectStudio, request('saved'), timing);
+      setTimeout(toast, 60);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(vi.getTimerCount()).toBe(0);
+      await expect(fresh).resolves.toMatchObject({state: 'done'});
+    } finally {
+      vi.useRealTimers();
+    }
     expect(saved).toEqual(['chat=false']);
     expect(byId('replay').getAttribute('aria-checked')).toBe('false');
   },
