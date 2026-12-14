@@ -49,22 +49,20 @@ export function isTitleText(text: string, title: string): boolean {
  * slides before the first lyrics count, so a title inside a medley stays a
  * slide of the song. Among those: the first title slide; else the first slide
  * with no text and its own background, as a hymn's picture of its title from
- * PowerPoint is; else a first slide whose lyrics are only the song's title.
+ * PowerPoint is.
  */
 export function songTitleIndex(
   slides: readonly TitleLike[],
-  title: string,
-): number {
+  title?: string,
+): number;
+export function songTitleIndex(slides: readonly TitleLike[]): number {
   const lyrics = slides.findIndex(slide => lyricsOf(slide) !== '');
   const leading = lyrics === -1 ? slides : slides.slice(0, lyrics);
   const titled = leading.findIndex(isTitleSlide);
   if (titled !== -1) return titled;
-  const picture = leading.findIndex(
+  return leading.findIndex(
     slide => hasNoText(slide) && slide.background !== undefined,
   );
-  if (picture !== -1) return picture;
-  const first = slides[0];
-  return first !== undefined && isTitleText(lyricsOf(first), title) ? 0 : -1;
 }
 
 /** A song's own title slide, apart from its other slides. */
@@ -74,7 +72,7 @@ export interface SongParts<TSlide extends {readonly label?: string}> {
 }
 
 /**
- * Splits the slides of the song `title` into its title slide and the rest:
+ * Splits the slides of a song into its title slide and the rest:
  * the slide that opens the song
  * with its title is the song's title, without its label, because the 예배
  * 순서 gives the titles their 이름표; a last slide that shows that same title
@@ -84,8 +82,11 @@ export interface SongParts<TSlide extends {readonly label?: string}> {
  */
 export function splitSongTitle<
   TSlide extends TitleLike & {readonly label?: string},
->(slides: readonly TSlide[], title: string): SongParts<TSlide> {
-  const first = songTitleIndex(slides, title);
+>(slides: readonly TSlide[], title?: string): SongParts<TSlide>;
+export function splitSongTitle<
+  TSlide extends TitleLike & {readonly label?: string},
+>(slides: readonly TSlide[]): SongParts<TSlide> {
+  const first = songTitleIndex(slides);
   const found = slides[first];
   if (found === undefined) return {titleSlide: undefined, slides};
   const keepsTitleInOrder =
@@ -127,8 +128,7 @@ function isRawSlide(value: unknown): value is RawSlide {
 export function songFileWithTitleSlide(file: UnknownRecord): UnknownRecord {
   const slides = file['slides'];
   if (!Array.isArray(slides) || !slides.every(isRawSlide)) return file;
-  const title = typeof file['title'] === 'string' ? file['title'] : '';
-  const parts = splitSongTitle(slides, title);
+  const parts = splitSongTitle(slides);
   return {
     ...file,
     ...(parts.titleSlide === undefined ? {} : {titleSlide: parts.titleSlide}),

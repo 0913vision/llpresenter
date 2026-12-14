@@ -2,7 +2,6 @@ import type {TextImportDraft} from '@core/schema/songs/textImport';
 import {singleLineName} from '@core/common/singleLineName';
 import type {Hymn} from '@core/schema/songs/hymn';
 import type {Slide} from '@core/schema/slides/slide';
-import {isTitleText} from '@core/schema/songs/songTitle';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import {SONG_THEME_IDS} from '@core/theme';
 import {hymnAt, hymnTitle, isTitleOf} from '@core/hymns';
@@ -115,14 +114,7 @@ export function withSongTitle(
       index === shown ? {...slide, texts: {...slide.texts, 제목: to}} : slide,
     );
   }
-  // NOTE(0913vision): A song can show its title as the only 가사 of its first
-  // slide (PowerPoint songs); that slide is its title too and follows it.
-  const [first, ...rest] = slides;
-  return first !== undefined &&
-    first.texts['제목'] === undefined &&
-    isTitleText(first.texts['가사'] ?? '', from)
-    ? [{...first, texts: {...first.texts, 가사: to}}, ...rest]
-    : slides;
+  return slides;
 }
 
 /** The slides a new song starts with. */

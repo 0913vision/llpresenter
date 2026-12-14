@@ -35,6 +35,14 @@ export function hymnAt(row: string): NamedHymn | null {
   return {hymn, rest: rest.trim().replace(/^\((.*)\)$/u, '$1')};
 }
 
+/** The hymn number in an imported song name or its final parenthesis. */
+export function hymnInTitle(title: string): Hymn | undefined {
+  const leading = hymnAt(title);
+  if (leading !== null) return leading.hymn;
+  const suffix = /\(([^()]*)\)\s*$/u.exec(title)?.[1];
+  return suffix === undefined ? undefined : hymnAt(suffix)?.hymn;
+}
+
 function lettersOf(text: string): string {
   return text.replace(/[^\p{L}\p{N}]/gu, '');
 }

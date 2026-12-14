@@ -47,7 +47,7 @@ describe('splitSongTitle', () => {
     });
   });
 
-  it('drops the 후주 copy of a picture title and of a title in 가사 when an item is saved back, and keeps a last lyric that sings the title', () => {
+  it('drops the 후주 copy of a picture title and keeps a last lyric that sings the title', () => {
     const picture = slideOf(1, 'lyrics', {
       texts: {},
       background: {kind: 'color', color: '#112233'},
@@ -65,16 +65,10 @@ describe('splitSongTitle', () => {
       ).slides,
     ).toEqual([verse]);
 
-    const sung = lyricsSlide(1, '빛의 길');
-    const sungClosing = {...lyricsSlide(3, '빛의 길'), label: '후주'};
+    const refrain = lyricsSlide(3, '빛의 길', {label: '후주'});
     expect(
-      splitSongTitle([sung, verse, sungClosing], '빛의 길').slides,
-    ).toEqual([verse]);
-    const refrain = lyricsSlide(3, '빛의 길');
-    expect(splitSongTitle([sung, verse, refrain], '빛의 길').slides).toEqual([
-      verse,
-      refrain,
-    ]);
+      splitSongTitle([title(1), verse, refrain], '빛의 길').slides,
+    ).toEqual([verse, refrain]);
   });
 
   it('keeps a title in the middle where it is', () => {
@@ -119,13 +113,13 @@ describe('splitSongTitle', () => {
     });
   });
 
-  it('takes a first slide whose lyrics are only the song title', () => {
-    const opening = lyricsSlide(1, ' 빛의  길 ');
+  it('keeps the label and order of first lyrics that repeat the song title', () => {
+    const opening = lyricsSlide(1, ' 빛의  길 ', {label: '1절'});
     const verse = lyricsSlide(2, '첫 줄');
 
     expect(splitSongTitle([opening, verse], '빛의 길')).toEqual({
-      titleSlide: opening,
-      slides: [verse],
+      titleSlide: undefined,
+      slides: [opening, verse],
     });
     expect(splitSongTitle([verse, opening], '빛의 길').titleSlide).toBe(
       undefined,

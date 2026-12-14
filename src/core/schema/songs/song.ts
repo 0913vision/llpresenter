@@ -15,8 +15,18 @@ import {
   positiveInteger,
   timestamp,
 } from '../common/primitives';
-import {slideSchema, slidesSchema, type Slide} from '../slides/slide';
-import {songFileWithTitleSlide, splitSongTitle} from './songTitle';
+import {
+  SLIDE_LIMITS,
+  slideSchema,
+  slidesSchema,
+  type Slide,
+} from '../slides/slide';
+import {
+  isTitleSlide,
+  isTitleText,
+  songFileWithTitleSlide,
+  splitSongTitle,
+} from './songTitle';
 
 /** The longest song title, in characters. */
 export const SONG_NAME_MAX_LENGTH = 512;
@@ -80,7 +90,29 @@ export function parseSong(
   text: string,
   file: string,
 ): Result<LoadedFile<Song>, FileError> {
-  return parseFile(songFormat, text, file);
+  const loaded = parseFile(songFormat, text, file);
+  if (!loaded.ok || loaded.value.access !== 'editable') return loaded;
+  const {data} = loaded.value;
+  const {titleSlide} = data;
+  // NOTE(0913vision): Older writers split a first lyric equal to the song
+  // title. Moving the slide back preserves its fields, including any label
+  // present in the file.
+  if (
+    titleSlide === undefined ||
+    isTitleSlide(titleSlide) ||
+    !isTitleText(titleSlide.texts['가사'] ?? '', data.title) ||
+    data.slides.length >= SLIDE_LIMITS.slides
+  ) {
+    return loaded;
+  }
+  const {titleSlide: _titleSlide, ...song} = data;
+  return {
+    ok: true,
+    value: {
+      ...loaded.value,
+      data: {...song, slides: [titleSlide, ...song.slides]},
+    },
+  };
 }
 
 /** Writes a song as the text of its file. `file` names it in errors. */

@@ -33,3 +33,10 @@ it('reads a service opening title but does not use a title inside a medley', () 
     }),
   ).toBeUndefined();
 });
+
+it('does not take a hymn from a later title when the first lyrics repeat the song name', () => {
+  const first = lyricsSlide(2, '곡', {label: '1절'});
+  const song = {kind: 'song', name: '곡'} as const;
+  expect(hymnOf({...song, slides: [first, titleSlide]})).toBeUndefined();
+  expect(hymnOf({...song, slides: [titleSlide, first]})).toEqual(hymn);
+});
