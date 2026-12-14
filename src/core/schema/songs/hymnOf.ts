@@ -16,7 +16,7 @@ export function hymnOf(
 ): Hymn | undefined {
   if ('format' in source) return source.titleSlide?.hymn;
   if (source.kind !== 'song' || !('slides' in source)) return undefined;
-  const {slides} = source;
+  const {slides, name} = source;
   const opening = slides[0];
   if (
     opening?.label === SONG_TITLE_LABELS.opening &&
@@ -24,5 +24,5 @@ export function hymnOf(
   ) {
     return opening.hymn;
   }
-  return slides[songTitleIndex(slides)]?.hymn;
+  return slides[songTitleIndex(slides, name)]?.hymn;
 }
