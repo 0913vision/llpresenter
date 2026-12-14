@@ -121,7 +121,7 @@ export function ExistingBroadcast({
   return (
     <>
       {compact ? (
-        <PropertyValue label="?? ??" value={state.title ?? ''} />
+        <PropertyValue label="방송 제목" value={state.title ?? ''} />
       ) : (
         <BroadcastMetadataForm
           broadcastId={broadcastId}
@@ -130,40 +130,42 @@ export function ExistingBroadcast({
           request={connection.requestWithFeedback}
         />
       )}
-      <PropertyValue
-        label="방송 링크"
-        value={link ?? ''}
-        action={
-          <span className={styles.actions}>
-            <BroadcastButton
-              label="링크 복사"
-              pending={pending === 'copyLink'}
-              copyState={copied === 'copyLink' ? 'copied' : 'idle'}
-              disabled={busy || !link}
-              onClick={() => {
-                if (link) copy('copyLink', link);
-              }}
-            />
-            <BroadcastButton
-              label="카톡 공지 복사"
-              pending={pending === 'copyKakao'}
-              copyState={copied === 'copyKakao' ? 'copied' : 'idle'}
-              disabled={busy || !link}
-              onClick={() => {
-                if (!link) return;
-                const snapshot = worshipSnapshot(service, new Date());
-                copy(
-                  'copyKakao',
-                  fillShareTemplate(service.youtube?.kakaoMessage ?? '', {
-                    ...snapshot,
-                    broadcastLink: link,
-                  }),
-                );
-              }}
-            />
-          </span>
-        }
-      />
+      {!compact ? (
+        <PropertyValue
+          label="방송 링크"
+          value={link ?? ''}
+          action={
+            <span className={styles.actions}>
+              <BroadcastButton
+                label="링크 복사"
+                pending={pending === 'copyLink'}
+                copyState={copied === 'copyLink' ? 'copied' : 'idle'}
+                disabled={busy || !link}
+                onClick={() => {
+                  if (link) copy('copyLink', link);
+                }}
+              />
+              <BroadcastButton
+                label="카톡 공지 복사"
+                pending={pending === 'copyKakao'}
+                copyState={copied === 'copyKakao' ? 'copied' : 'idle'}
+                disabled={busy || !link}
+                onClick={() => {
+                  if (!link) return;
+                  const snapshot = worshipSnapshot(service, new Date());
+                  copy(
+                    'copyKakao',
+                    fillShareTemplate(service.youtube?.kakaoMessage ?? '', {
+                      ...snapshot,
+                      broadcastLink: link,
+                    }),
+                  );
+                }}
+              />
+            </span>
+          }
+        />
+      ) : null}
       {!ended ? (
         <PropertyValue
           label="실시간 채팅"
@@ -250,10 +252,12 @@ export function ExistingBroadcast({
           )
         }
       />
-      <PropertyValue
-        label="스트림 상태"
-        value={streamHealthLabels[state.health]}
-      />
+      {!compact ? (
+        <PropertyValue
+          label="스트림 상태"
+          value={streamHealthLabels[state.health]}
+        />
+      ) : null}
       <PropertyRow label="방송">
         {({controlId}) =>
           ended && pending !== 'stop' ? (

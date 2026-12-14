@@ -14,6 +14,7 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Button} from '@renderer/ui/buttons/Button';
+import {PanelTabs} from '@renderer/ui/panels/Panel';
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {useBroadcastActions} from './useBroadcastActions';
@@ -26,21 +27,24 @@ export const attachDraft =
 const broadcasts = [
   {
     id: 'draft-one',
-    title: '방송 1',
+    title: '주일 예배 (예시)',
+    description: '주일 예배 방송 설명 (예시)',
     time: '12월 20일 오전 10:00',
     privacy: 'public',
     lifecycle: 'ready',
   },
   {
     id: 'draft-two',
-    title: '방송 2',
+    title: '수요 예배 (예시)',
+    description: '수요 예배 방송 설명 (예시)',
     time: '12월 21일 오후 2:00',
     privacy: 'unlisted',
     lifecycle: 'ready',
   },
   {
     id: 'draft-three',
-    title: '방송 3',
+    title: '새벽 기도 (예시)',
+    description: '새벽 기도 방송 설명 (예시)',
     time: '12월 22일 오후 7:00',
     privacy: 'private',
     lifecycle: 'live',
@@ -129,7 +133,7 @@ function useFakeYoutube(onCreate: () => void) {
       serviceId,
       broadcastId: broadcast.id,
       title: broadcast.title,
-      description: '',
+      description: broadcast.description,
       privacy: broadcast.privacy,
       lifecycle: broadcast.lifecycle,
       link: `https://www.youtube.com/watch?v=${broadcast.id}`,
@@ -152,11 +156,11 @@ function useFakeYoutube(onCreate: () => void) {
 function broadcastLabel(broadcast: DraftBroadcast): string {
   const privacy =
     broadcast.privacy === 'public'
-      ? '??'
+      ? '공개'
       : broadcast.privacy === 'private'
-        ? '???'
-        : '?? ??';
-  return `${broadcast.title}  ${broadcast.time}  ${privacy}  ${broadcast.lifecycle === 'live' ? '???' : '??'}`;
+        ? '비공개'
+        : '일부 공개';
+  return `${broadcast.title}  ${broadcast.time}  ${privacy}  ${broadcast.lifecycle === 'live' ? '라이브' : '예정'}`;
 }
 
 export function DraftYoutubeTab(): JSX.Element {
@@ -174,7 +178,7 @@ export function DraftYoutubeTab(): JSX.Element {
   if (!service) {
     return (
       <Properties>
-        <PropertyControl>??? ?? ????.</PropertyControl>
+        <PropertyControl>예배를 먼저 여십시오.</PropertyControl>
       </Properties>
     );
   }
@@ -203,29 +207,32 @@ export function DraftYoutubeTab(): JSX.Element {
       broadcastId={current}
       actions={actions}
       onNew={() => setChoice('new')}
+      compact={attachDraft === 'b'}
     />
   ) : null;
   const selected = broadcasts.find(broadcast => broadcast.id === choice);
   return (
     <Properties className={styles.tab}>
-      <PropertyGroup title="?? ??">
+      <PropertyGroup title="방송 정보">
         {attachDraft === 'a' ? (
           <>
-            <PropertyRow label="??">
+            <PropertyRow label="방송">
               {({controlId}) => (
                 <div className={styles.draftChooser}>
                   <Button id={controlId} onClick={() => setOpen(!open)}>
                     {selected
                       ? selected.title
-                      : choice === 'new'
-                        ? '? ?? ???'
-                        : '?? ??'}
+                      : choice === 'draft-created'
+                        ? (connection.state.title ?? '방송')
+                        : choice === 'new'
+                          ? '새 방송 만들기'
+                          : '방송 선택'}
                   </Button>
                   {open ? (
                     <div
                       className={styles.draftOptions}
                       role="listbox"
-                      aria-label="??"
+                      aria-label="방송"
                     >
                       <button
                         type="button"
@@ -236,7 +243,7 @@ export function DraftYoutubeTab(): JSX.Element {
                           setOpen(false);
                         }}
                       >
-                        ? ?? ???
+                        새 방송 만들기
                       </button>
                       {broadcasts.map(broadcast => (
                         <button
@@ -259,39 +266,51 @@ export function DraftYoutubeTab(): JSX.Element {
         ) : (
           <>
             <PropertyControl>
-              <Button onClick={() => setDialog(true)}>?? ??</Button>
+              <Button onClick={() => setDialog(true)}>방송 설정</Button>
             </PropertyControl>
-            {current ? existing : <PropertyValue label="??" value="?? ??" />}
+            {current ? (
+              existing
+            ) : (
+              <PropertyValue label="상태" value="방송 없음" />
+            )}
           </>
         )}
       </PropertyGroup>
       {attachDraft === 'b' && dialog ? (
         <Dialog
-          title="?? ??"
+          title="방송 설정"
           size="l"
           onCancel={() => setDialog(false)}
           primary={
             tab === 'existing'
               ? {
-                  label: '????',
+                  label: '불러오기',
                   disabled: !selected,
                   onSelect: () => {
                     if (selected) select(selected);
                   },
                 }
-              : {label: '??', onSelect: () => setDialog(false)}
+              : {label: '닫기', onSelect: () => setDialog(false)}
           }
           topBar={
-            <>
-              <Button onClick={() => setTab('new')}>? ??</Button>
-              <Button onClick={() => setTab('existing')}>?? ??</Button>
-            </>
+            <PanelTabs
+              tabs={[
+                {value: 'new', label: '새 방송'},
+                {value: 'existing', label: '기존 방송'},
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
           }
         >
           {tab === 'new' ? (
             <Properties placement="window">{createForm}</Properties>
           ) : (
-            <div role="listbox" aria-label="?? ??" className={styles.draftList}>
+            <div
+              role="listbox"
+              aria-label="기존 방송"
+              className={styles.draftList}
+            >
               {broadcasts.map(broadcast => (
                 <button
                   type="button"
