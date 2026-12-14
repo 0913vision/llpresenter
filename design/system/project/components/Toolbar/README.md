@@ -15,7 +15,7 @@ The 56px row under the menu bar. It holds the workspace tabs and media on the le
 ## Anatomy
 
 - Row: height `size-toolbar` (56px), background `bg-app`, horizontal padding `space-4`, gap between items `space-6`. Buttons are ToolbarButton (48), vertically centered.
-- Left: workspace tabs (진행, 준비, 화면 설정), divider, the separate horizontal
+- Left: Back, workspace tabs (진행, 준비, 라이브러리, 테마), divider, the separate horizontal
   30px media-bin toggle. The toggle keeps its label and outlined on/off states.
 - Center: the search field, centered in a cell that takes the remaining width. The search field is TextField md (`ll-field ll-field--ring`, `size-control-md` 30, `bg-well`, magnifier 16 `text-3`, gap `space-8`), width 420, and it shrinks when space runs short. Placeholder "곡, 가사, 초성".
 - Right: 테마 (the live 테마 name, such as 찬양), divider, the three screen output buttons (청중 화면 (audience screen), 무대 화면 (stage), 방송 화면 (broadcast screen)).
@@ -45,7 +45,13 @@ The toolbar itself has no states. Each button follows ToolbarButton, and the sea
 
 ## Behavior
 
-- Focus order: workspace tabs (the one selected tab) → media → search field → 테마 → 청중 화면 → 무대 → 방송 화면.
+- Back is an md [IconButton](../IconButton/README.md) with a 16px left-arrow
+  icon, at the far left in both sizes. It keeps its slot when disabled, using
+  the standard `text-off` icon state, so the workspace tabs stay in place.
+- When enabled, its accessible name and tooltip name the destination. The
+  tooltip also shows `Alt+←`, as in "예배 순서로 돌아가기 (Alt+←)".
+  The shortcut leaves focused text boxes in control of their keys.
+- Focus order: Back → workspace tabs (the one selected tab) → media → search field → 테마 → 청중 화면 → 무대 → 방송 화면.
 - Search field: the clear-text button and the Esc behavior follow TextField. This component doesn't decide where results appear.
 - Don't use `role="toolbar"` on the toolbar. It mixes a tab group (`tablist`) and an output group (`group`), so each group follows its own keyboard rules.
 - When the window gets narrower, the search field shrinks first (no minimum width). Don't shorten button names. If space still runs short, switch to the narrow window form.
@@ -59,6 +65,7 @@ The toolbar itself has no states. Each button follows ToolbarButton, and the sea
 
 ```jsx
 <Toolbar compact={narrow}>
+  <IconButton size="md" icon="arrow-left" label="예배 순서로 돌아가기" shortcut="Alt+←" />
   <Toolbar.Group role="tablist" aria-label="작업 공간">…ToolbarTab×3</Toolbar.Group>
   <Toolbar.Divider />
   <ToolbarButton icon="film" label="미디어" pressed={binOpen} />

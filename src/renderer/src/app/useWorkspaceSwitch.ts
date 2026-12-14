@@ -1,9 +1,18 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useLayoutEffect, useMemo, useRef, useState} from 'react';
+import type {LlpApi} from '@contracts/ipc/api';
 import {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
 import {usePrepTarget} from '@renderer/session/prepTarget';
 import {WorkspaceSelections} from '@renderer/session/show/workspaceSelections';
 import type {Workspace as WorkspaceId} from '@renderer/platform/WorkspaceNavigation';
 import {useShow} from '@renderer/session/show/showStore';
+import {
+  attachWorkspaceNavigation,
+  pushPlace,
+  workspaceJump,
+  type NavigationPlace,
+} from '@renderer/session/navigationHistory';
+import {capturePlace} from './navigationPlaces';
+import {useNavigationBack} from './useNavigationBack';
 
 /**
  * Which workspace the window shows, and the switch between them. Every
@@ -12,8 +21,10 @@ import {useShow} from '@renderer/session/show/showStore';
  * item open in 준비 does. Only a theme changed in 테마 is asked about first. A
  * request to open something in 준비 or 라이브러리 moves there.
  */
-export function useWorkspaceSwitch() {
+export function useWorkspaceSwitch(api: LlpApi | undefined) {
   const [workspace, setWorkspace] = useState<WorkspaceId>('show');
+  const active = useRef<WorkspaceId>('show');
+  const [history, setHistory] = useState<readonly NavigationPlace[]>([]);
   const requestedItem = useShow(view => view.openItemId);
   const prepTarget = usePrepTarget(view => view.target);
   const shownFrame = useMemo(
@@ -24,26 +35,49 @@ export function useWorkspaceSwitch() {
   const [workspaceSelections] = useState(() => new WorkspaceSelections());
   const [themeLeave] = useState(() => new ThemeLeaveGuard());
 
-  const switchTo = (next: WorkspaceId): void => {
-    const go = (): void => {
-      if (shownFrame.workspace === 'prep' && next !== 'prep') {
-        setSavedPrepItem(shownFrame.item);
-      }
-      workspaceSelections.activate(next);
-      setWorkspace(next);
-    };
-    if (workspace === 'screens' && next !== 'screens') {
-      themeLeave.leave(go);
-    } else go();
+  const activate = (next: WorkspaceId): void => {
+    if (active.current === 'prep' && next !== 'prep') {
+      setSavedPrepItem(useShow.getState().openItemId);
+    }
+    workspaceSelections.activate(next);
+    active.current = next;
+    setWorkspace(next);
+  };
+  const beforeLeave = (next: WorkspaceId, proceed: () => void): void => {
+    if (active.current === 'screens' && next !== 'screens') {
+      themeLeave.leave(proceed);
+    } else proceed();
   };
 
-  const prepRequest = usePrepTarget(view => view.request);
-  const requested = usePrepTarget(view => view.requested);
-  const answered = useRef(prepRequest);
-  useEffect(() => {
-    if (answered.current === prepRequest) return;
-    answered.current = prepRequest;
-    if (workspace !== requested) switchTo(requested);
+  useLayoutEffect(() =>
+    attachWorkspaceNavigation((next, apply, guard) => {
+      const origin = capturePlace(active.current);
+      const commit = (): void => {
+        activate(next);
+        apply();
+        const destination = capturePlace(next);
+        setHistory(previous => pushPlace(previous, origin, destination));
+      };
+      beforeLeave(next, () => {
+        if (guard === undefined) commit();
+        else guard(commit);
+      });
+    }),
+  );
+
+  const back = useNavigationBack({
+    api,
+    history,
+    beforeLeave: (next, proceed) => {
+      if (active.current === 'screens' && next === 'screens') {
+        themeLeave.leave(proceed);
+      } else beforeLeave(next, proceed);
+    },
+    consume: setHistory,
+    restore: (place, apply) => {
+      activate(place.workspace);
+      apply();
+    },
   });
 
   return {
@@ -54,6 +88,7 @@ export function useWorkspaceSwitch() {
     /** The item 준비 had open when it was left, to show again. */
     savedPrepItem,
     themeLeave,
-    switchTo,
+    switchTo: (next: WorkspaceId) => workspaceJump(next, () => undefined),
+    ...back,
   };
 }

@@ -44,7 +44,6 @@ export function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
           onClick={() => {
             if (first === undefined) return;
             openTheme(first.id);
-            navigate?.('screens');
           }}
         >
           테마 편집

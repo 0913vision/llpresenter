@@ -67,24 +67,26 @@ export function usePrepActions(
     report(warningNotice('prep:song-open', SONG_OPEN_FAILED));
   };
   const showSong = (document: SongDocument, position = 0): void => {
-    openSongDraft(document);
-    openDeckAt(document.song.id, songSlidesOf(document.song)[position]?.id);
-    openInLibrary();
+    openInLibrary(() => {
+      openSongDraft(document);
+      openDeckAt(document.song.id, songSlidesOf(document.song)[position]?.id);
+    }, requestLeaveSong);
   };
   const openSong = (songId: SongId, position = 0): void => {
-    revealRequest.current++;
-    requestLeaveSong(() => {
-      api?.songs.get(songId).then(
-        document => {
-          if (document === null) {
-            failed(songId, new Error('The song is not in the library'));
-            return;
-          }
-          showSong(document, position);
-        },
-        (cause: unknown) => failed(songId, cause),
-      );
-    });
+    const request = ++revealRequest.current;
+    api?.songs.get(songId).then(
+      document => {
+        if (request !== revealRequest.current) return;
+        if (document === null) {
+          failed(songId, new Error('The song is not in the library'));
+          return;
+        }
+        showSong(document, position);
+      },
+      (cause: unknown) => {
+        if (request === revealRequest.current) failed(songId, cause);
+      },
+    );
   };
   const revealSong = async (songId: SongId): Promise<void> => {
     const request = ++revealRequest.current;
@@ -92,25 +94,21 @@ export function usePrepActions(
     if (request !== revealRequest.current || document?.song.id !== songId) {
       return;
     }
-    requestLeaveSong(() => showSong(document));
+    showSong(document);
   };
   const newSong = (): void => {
     revealRequest.current++;
-    requestLeaveSong(() => {
-      openNewSong();
-      openInLibrary();
-    });
+    openInLibrary(openNewSong, requestLeaveSong);
   };
   const newHymn = (): void => setHymnDialog(true);
   const createHymn = (hymn: Hymn): void => {
     setHymnDialog(false);
     revealRequest.current++;
-    requestLeaveSong(() => {
+    openInLibrary(() => {
       const song = openNewHymn(hymn);
       if (song === null) return;
       openDeckAt(song.id, song.slides[0]?.id);
-      openInLibrary();
-    });
+    }, requestLeaveSong);
   };
   const onOpenPrep = (itemId: string, position?: number): void => {
     const view = useShow.getState();

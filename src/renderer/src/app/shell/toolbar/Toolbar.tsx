@@ -2,6 +2,7 @@ import type {JSX} from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import {sendLive, useOutputs} from '@renderer/session/live';
 import {OutputToggle} from '@renderer/ui/buttons/OutputToggle';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {ToolbarTabs, type ToolbarTab} from '@renderer/ui/buttons/ToolbarTabs';
 import {useScreenSummaries} from '@renderer/platform/screens/ScreenSummaries';
 import {OutputOverflow} from './OutputOverflow';
@@ -31,10 +32,19 @@ const workspaceTabs: ReadonlyArray<ToolbarTab<WorkspaceTab>> = [
 
 const INLINE_OUTPUT_LIMIT = 3;
 
+const backLabels: Readonly<Record<WorkspaceTab, string>> = {
+  show: '진행으로 돌아가기',
+  prep: '예배 순서로 돌아가기',
+  library: '라이브러리로 돌아가기',
+  screens: '테마로 돌아가기',
+};
+
 export interface ToolbarProps {
   readonly sizeClass: SizeClass;
   readonly workspace: WorkspaceTab;
   readonly onWorkspace: (workspace: WorkspaceTab) => void;
+  readonly backTarget?: WorkspaceTab | null | undefined;
+  readonly onBack?: (() => void) | undefined;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
   readonly onOpenPrepSong?: ((songId: SongId) => void) | undefined;
   readonly focusSearch?: boolean | undefined;
@@ -85,6 +95,8 @@ export function Toolbar({
   sizeClass,
   workspace,
   onWorkspace,
+  backTarget = null,
+  onBack,
   onProblem,
   onOpenPrepSong,
   focusSearch,
@@ -97,6 +109,18 @@ export function Toolbar({
 
   return (
     <header className={barClass} data-workspace-toolbar>
+      <IconButton
+        icon="arrow-left"
+        label={backTarget === null ? '뒤로 가기' : backLabels[backTarget]}
+        shortcut="Alt+←"
+        size="md"
+        disabled={backTarget === null}
+        onMouseDown={event => {
+          if (event.button === 0) event.preventDefault();
+        }}
+        onClick={onBack}
+        aria-keyshortcuts="Alt+ArrowLeft"
+      />
       <ToolbarTabs
         tabs={workspaceTabs}
         value={workspace}
