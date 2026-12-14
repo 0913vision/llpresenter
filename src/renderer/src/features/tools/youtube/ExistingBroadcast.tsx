@@ -77,6 +77,7 @@ export function ExistingBroadcast({
   broadcastId,
   actions,
   onNew,
+  compact = false,
 }: {
   readonly service: Service;
   readonly state: YoutubeState;
@@ -84,6 +85,7 @@ export function ExistingBroadcast({
   readonly broadcastId: string;
   readonly actions: BroadcastActions;
   readonly onNew: () => void;
+  readonly compact?: boolean;
 }): JSX.Element {
   const {request} = connection;
   const {pending, perform, copied} = actions;
@@ -118,12 +120,16 @@ export function ExistingBroadcast({
 
   return (
     <>
-      <BroadcastMetadataForm
-        broadcastId={broadcastId}
-        state={state}
-        disabled={busy}
-        request={connection.requestWithFeedback}
-      />
+      {compact ? (
+        <PropertyValue label="?? ??" value={state.title ?? ''} />
+      ) : (
+        <BroadcastMetadataForm
+          broadcastId={broadcastId}
+          state={state}
+          disabled={busy}
+          request={connection.requestWithFeedback}
+        />
+      )}
       <PropertyValue
         label="방송 링크"
         value={link ?? ''}

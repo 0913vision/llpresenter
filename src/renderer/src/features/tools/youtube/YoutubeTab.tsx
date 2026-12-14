@@ -17,6 +17,7 @@ import {ExistingBroadcast} from './ExistingBroadcast';
 import {BroadcastMenu} from './BroadcastMenu';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './YoutubeTab.module.css';
+import {DraftYoutubeTab, attachDraft} from './DraftYoutubeTab';
 
 type Connection = ReturnType<typeof useYoutube>;
 
@@ -49,6 +50,11 @@ function unavailable(
 
 /** Broadcast controls for the open service. */
 export function YoutubeTab(): JSX.Element {
+  if (attachDraft === 'a' || attachDraft === 'b') return <DraftYoutubeTab />;
+  return <ConnectedYoutubeTab />;
+}
+
+function ConnectedYoutubeTab(): JSX.Element {
   const connection = useYoutube();
   const {state, reason} = connection;
   const service = useOpenService(view => view.service);

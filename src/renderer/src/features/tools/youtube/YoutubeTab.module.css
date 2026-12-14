@@ -54,3 +54,34 @@
 .buttonMeasure {
   visibility: hidden;
 }
+
+.draftChooser {
+  position: relative;
+}
+.draftOptions,
+.draftList {
+  display: grid;
+  background: var(--bg-raised);
+}
+.draftOptions {
+  position: absolute;
+  z-index: 2;
+  min-width: var(--size-menu-max);
+  box-shadow: var(--shadow-popover);
+}
+.draftOptions button,
+.draftList button {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  padding: var(--space-8);
+  text-align: left;
+  font: var(--type-label);
+}
+.draftOptions button:hover,
+.draftList button:hover {
+  background: var(--bg-control-hover);
+}
+.draftList button[aria-selected='true'] {
+  background: var(--selection);
+}
