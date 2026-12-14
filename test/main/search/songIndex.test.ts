@@ -49,6 +49,7 @@ describe('SongSearchIndex', () => {
     expect(ids('91')).toEqual([current.id, unified.id]);
     expect(ids('91장')).toEqual([current.id, unified.id]);
     expect(ids('새찬송가 91')).toEqual([current.id]);
+    expect(ids('새91')).toEqual([current.id]);
     expect(ids('통일찬송가 91장')).toEqual([unified.id]);
     expect(ids('Hymn 1')).toEqual([current.id]);
     expect(ids('새찬송가 9')).toEqual([]);
@@ -61,6 +62,70 @@ describe('SongSearchIndex', () => {
     expect(index.search({query: 'Hymn 1'}).matches[0]).not.toHaveProperty(
       'hymn',
     );
+  });
+
+  it('finds hymns by their bundled title with a custom or empty song title', async () => {
+    const titleSlide = slideOf(2, 'songTitle', {
+      hymn: {hymnal: 'new', number: 1},
+    });
+    const custom = {...song(1, '예배 시작'), titleSlide};
+    const untitled = {...song(2, ''), titleSlide};
+    const index = await buildSongSearchIndex([
+      custom,
+      untitled,
+      song(3, '다른 곡'),
+    ]);
+
+    for (const query of [
+      '만복의 근원 하나님',
+      'ㅁㅂㅇㄱㅇㅎㄴㄴ',
+      '1',
+      '1장',
+      '새찬송가 1',
+      '새1',
+    ]) {
+      expect(index.search({query}).matches).toMatchObject([
+        {songId: untitled.id, match: {kind: 'title'}},
+        {songId: custom.id, match: {kind: 'title'}},
+      ]);
+    }
+    expect(index.search({query: '통일찬송가 1'}).matches).toEqual([]);
+  });
+
+  it('indexes imported hymn references and prefers stored metadata', async () => {
+    const annotated = song(1, '예배 찬양 (새찬송가 1장)');
+    const numberOnly = song(2, '새찬송가 1장');
+    const other = song(3, '새찬송가 11장');
+    const invalid = song(4, '제목 (새찬송가 999장)');
+    const override = {
+      ...song(5, '처음 제목 (새찬송가 1장)'),
+      titleSlide: slideOf(2, 'songTitle', {
+        hymn: {hymnal: 'unified', number: 6},
+      }),
+    };
+    const slideText = {
+      ...song(6, '다른 제목'),
+      titleSlide: slideOf(2, 'songTitle', {
+        texts: {제목: '만복의 근원 하나님 (새찬송가 1장)'},
+      }),
+    };
+    const index = await buildSongSearchIndex([
+      annotated,
+      numberOnly,
+      other,
+      invalid,
+      override,
+      slideText,
+    ]);
+    for (const query of ['1장', '새1', '만복의 근원 하나님']) {
+      const {matches} = index.search({query});
+      expect(matches.map(match => match.songId).sort()).toEqual(
+        [annotated.id, numberOnly.id, slideText.id].sort(),
+      );
+      expect(matches.every(match => match.hymn?.number === 1)).toBe(true);
+    }
+    expect(index.search({query: '통일6'}).matches[0]?.songId).toBe(override.id);
+    expect(index.search({query: '999장'}).matches[0]?.hymn).toBeUndefined();
   });
   it('finds title and lyric initials with the required hymn example', async () => {
     const title = song(1, '만복의 근원 하나님');

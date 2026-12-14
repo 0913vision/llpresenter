@@ -6,7 +6,8 @@ import {
   type LibrarySearchRequest,
   type LibrarySearchResult,
 } from '@core/schema/songs/librarySearch';
-import {HYMNAL_NAMES, type Hymn} from '@core/schema/songs/hymn';
+import {hymnAt, hymnInTitle, hymnTitle} from '@core/hymns';
+import type {Hymn, Hymnal} from '@core/schema/songs/hymn';
 import {hymnOf} from '@core/schema/songs/hymnOf';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {isInitialQuery, normalizeSearch, searchInitials} from '@core/search';
@@ -28,6 +29,7 @@ interface IndexedSong {
   readonly songId: Song['id'];
   readonly title: SearchText;
   readonly hymn: Hymn | undefined;
+  readonly hymnalTitle: SearchText | undefined;
   readonly slideCount: number;
   readonly lines: readonly SearchText[];
 }
@@ -41,12 +43,35 @@ function matches(text: SearchText, query: string, initials: boolean): boolean {
   return (initials ? text.initials : text.normalized).includes(query);
 }
 
-function matchesHymn(hymn: Hymn | undefined, numberQuery: string): boolean {
-  if (hymn === undefined) return false;
-  const number = String(hymn.number);
+interface HymnQuery {
+  readonly number: number;
+  readonly hymnal?: Hymnal;
+}
+
+function hymnQueryOf(query: string): HymnQuery | undefined {
+  const reference = query.endsWith('장') ? query : `${query}장`;
+  const named = hymnAt(reference);
+  if (named === null) return undefined;
+  const {hymnal, number} = named.hymn;
+  return /^\d+장$/u.test(reference) ? {number} : {hymnal, number};
+}
+
+function matchesTitle(
+  song: IndexedSong,
+  query: string,
+  initials: boolean,
+): boolean {
   return (
-    numberQuery === number ||
-    numberQuery === `${HYMNAL_NAMES[hymn.hymnal]}${number}`
+    matches(song.title, query, initials) ||
+    (song.hymnalTitle !== undefined &&
+      matches(song.hymnalTitle, query, initials))
+  );
+}
+
+function matchesHymn(hymn: Hymn, query: HymnQuery): boolean {
+  return (
+    hymn.number === query.number &&
+    (query.hymnal === undefined || hymn.hymnal === query.hymnal)
   );
 }
 
@@ -69,10 +94,15 @@ export class SongSearchIndex {
   upsert(song: Song): void {
     this.remove(song.id);
     const slides = songSlidesOf(song);
+    const hymn =
+      hymnOf(song) ??
+      hymnInTitle(song.title) ??
+      hymnInTitle(song.titleSlide?.texts['제목'] ?? '');
     const entry = {
       songId: song.id,
       title: searchable(song.title),
-      hymn: hymnOf(song),
+      hymn,
+      hymnalTitle: hymn === undefined ? undefined : searchable(hymnTitle(hymn)),
       slideCount: slides.length,
       lines: slides.flatMap(slide =>
         Object.values(slide.texts).flatMap(text =>
@@ -111,10 +141,12 @@ export class SongSearchIndex {
     if (query !== '' && normalized === '') return {query, matches: []};
     const maximum = Math.min(limit, LIBRARY_SEARCH_LIMITS.max);
     const initials = isInitialQuery(normalized);
-    const hymnQuery = normalized.replace(/장$/u, '');
+    const hymnQuery = hymnQueryOf(normalized);
     const results: LibrarySearchMatch[] = [];
     let skipped = 0;
     for (const song of this.ordered) {
+      const hymnNumber = hymnQuery !== undefined && song.hymn !== undefined;
+      if (hymnNumber && !matchesHymn(song.hymn, hymnQuery)) continue;
       const summary = {
         songId: song.songId,
         title: song.title.original,
@@ -122,10 +154,7 @@ export class SongSearchIndex {
         ...(song.hymn === undefined ? {} : {hymn: song.hymn}),
       };
       let match: LibrarySearchMatch['match'] | undefined;
-      if (
-        matches(song.title, normalized, initials) ||
-        matchesHymn(song.hymn, hymnQuery)
-      ) {
+      if (hymnNumber || matchesTitle(song, normalized, initials)) {
         match = {kind: 'title'};
       } else {
         const line = song.lines.find(line =>

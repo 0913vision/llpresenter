@@ -25,7 +25,7 @@ export const SONG_SCHEMA_VERSION = 2;
 
 /**
  * A song as its file holds it (`Songs/<id>.llsong`): its own title slide,
- * without an 이름표, apart from its other slides (version 2). It has a title
+ * with its 이름표, apart from its other slides (version 2). It has a title
  * slide or at least one other slide.
  */
 export const songSchema = v.pipe(
@@ -105,8 +105,8 @@ export function songSlidesOf(
 
 /**
  * The song with these slides, read title first, kept as its file keeps them:
- * the slide that opens it with its title is the song's title, without its
- * 이름표, and a title at the very end goes, because the 예배 순서 adds the
+ * the slide that opens it with its title keeps its 이름표, and a title at
+ * the very end goes, because the 예배 순서 adds the
  * closing title ({@link splitSongTitle}).
  */
 export function withSongSlides(song: Song, slides: readonly Slide[]): Song {

@@ -162,10 +162,12 @@ describe('withSongTitle', () => {
   });
 
   it('renames a first slide whose 가사 is only the title, and leaves lyrics alone otherwise', () => {
-    const sung = [lyricsSlide(1, '빛의 길'), lyricsSlide(2, '첫 줄')];
-    expect(
-      withSongTitle(sung, '빛의 길', '빛의 길 (2)').map(s => s.texts),
-    ).toEqual([{가사: '빛의 길 (2)'}, {가사: '첫 줄'}]);
+    const first = lyricsSlide(1, '빛의 길', {label: '제목'});
+    const verse = lyricsSlide(2, '첫 줄', {label: '1절'});
+    expect(withSongTitle([first, verse], '빛의 길', '빛의 길 (2)')).toEqual([
+      {...first, texts: {가사: '빛의 길 (2)'}},
+      verse,
+    ]);
     const lyrics = [lyricsSlide(1, '첫 줄'), lyricsSlide(2, '빛의 길')];
     expect(withSongTitle(lyrics, '빛의 길', '새 제목')).toBe(lyrics);
   });

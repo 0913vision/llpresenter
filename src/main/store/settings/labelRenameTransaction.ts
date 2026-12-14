@@ -13,7 +13,7 @@ import {
 import type {SettingsStore} from './settingsStore';
 import type {ContentCommandContext, Written} from '../content/contentCommands';
 import type {DocumentCollection} from '../files/documents';
-import type {Song} from '@core/schema/songs/song';
+import {songSlidesOf, type Song} from '@core/schema/songs/song';
 
 /** The songs, 예배 and 템플릿 that have a slide with a label. */
 interface LabelUsers {
@@ -118,7 +118,9 @@ function labelUsers(context: ContentCommandContext, label: string): LabelUsers {
   return {
     songs: context.songs
       .all()
-      .filter(song => song.data.slides.some(slide => slide.label === label))
+      .filter(song =>
+        songSlidesOf(song.data).some(slide => slide.label === label),
+      )
       .sort((a, b) => a.data.id.localeCompare(b.data.id)),
     services: context.services
       .all()
@@ -145,6 +147,9 @@ function relabel(
   const songs = users.songs.map(song =>
     context.songs.replace(song, {
       ...song.data,
+      ...(song.data.titleSlide === undefined
+        ? {}
+        : {titleSlide: renamed(song.data.titleSlide)}),
       slides: song.data.slides.map(renamed),
     }),
   );
