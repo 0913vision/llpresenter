@@ -34,17 +34,28 @@ describe('YouTube polling cadence', () => {
     },
   );
 
-  it.each<YoutubeState['lifecycle']>([
-    'testStarting',
-    'testing',
-    'liveStarting',
-    'live',
-  ])('reads status and health every five seconds during %s', lifecycle => {
-    expect(youtubePolling({...idle, lifecycle})).toEqual({
-      interval: 5000,
-      readHealth: true,
-    });
-  });
+  it.each<YoutubeState['lifecycle']>(['testStarting', 'liveStarting'])(
+    'reads status and health every five seconds during %s',
+    lifecycle => {
+      expect(youtubePolling({...idle, lifecycle})).toEqual({
+        interval: 5000,
+        readHealth: true,
+      });
+    },
+  );
+
+  it.each<YoutubeState['lifecycle']>(['testing', 'live'])(
+    'reads status and health every 15 seconds during steady %s',
+    lifecycle => {
+      expect(youtubePolling({...idle, lifecycle})).toEqual({
+        interval: 15_000,
+        readHealth: true,
+      });
+      expect(
+        youtubePolling({...idle, lifecycle, transitionPending: true}),
+      ).toEqual({interval: 5000, readHealth: true});
+    },
+  );
 
   it('checks a pending transition at the fast cadence even without signal data', () => {
     expect(youtubePolling({...idle, transitionPending: true})).toEqual({
@@ -56,14 +67,23 @@ describe('YouTube polling cadence', () => {
     ).toEqual({interval: 5000, readHealth: false});
   });
 
-  it('checks health around creation and when a ready broadcast has a signal', () => {
+  it('reads status and health every five seconds while waiting for a new broadcast to be ready', () => {
     expect(
       youtubePolling({...idle, lifecycle: 'created', waitingForReady: true}),
     ).toEqual({interval: 5000, readHealth: true});
-    expect(youtubePolling({...idle, health: 'bad'})).toEqual({
-      interval: 5000,
-      readHealth: true,
-    });
+  });
+
+  it.each<YoutubeState['health']>(['good', 'ok', 'bad'])(
+    'reads status and health every 15 seconds for a ready broadcast with %s signal',
+    health => {
+      expect(youtubePolling({...idle, health})).toEqual({
+        interval: 15_000,
+        readHealth: true,
+      });
+    },
+  );
+
+  it('does not read health for a completed broadcast even with a previous signal', () => {
     expect(
       youtubePolling({...idle, lifecycle: 'complete', health: 'good'}),
     ).toEqual({interval: 300_000, readHealth: false});
@@ -114,7 +134,7 @@ describe('YouTube polling cadence', () => {
       readHealth: false,
     });
     expect(youtubePolling({...visible, health: 'good'})).toEqual({
-      interval: 5000,
+      interval: 15_000,
       readHealth: true,
     });
   });

@@ -1,7 +1,7 @@
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 const FAST_INTERVAL = 5000;
-const PREFLIGHT_INTERVAL = 15_000;
+const REGULAR_INTERVAL = 15_000;
 const IDLE_INTERVAL = 5 * 60 * 1000;
 const MAX_BACKOFF_EXPONENT = Math.ceil(
   Math.log2(IDLE_INTERVAL / FAST_INTERVAL),
@@ -34,17 +34,18 @@ export function youtubePolling({
   scheduledStartAt,
   tabVisibleSince,
 }: PollingState) {
-  const checkingSignal =
+  const starting = lifecycle === 'testStarting' || lifecycle === 'liveStarting';
+  const readHealth =
     lifecycle !== 'complete' &&
-    (lifecycle === 'testing' ||
-      lifecycle === 'testStarting' ||
+    (starting ||
+      lifecycle === 'testing' ||
       lifecycle === 'live' ||
-      lifecycle === 'liveStarting' ||
       health !== 'noData' ||
       waitingForReady);
-  if (transitionPending || checkingSignal) {
-    return {interval: FAST_INTERVAL, readHealth: checkingSignal};
+  if (transitionPending || starting || (waitingForReady && readHealth)) {
+    return {interval: FAST_INTERVAL, readHealth};
   }
+  if (readHealth) return {interval: REGULAR_INTERVAL, readHealth};
   if (
     tabVisibleSince === undefined ||
     (lifecycle !== 'created' && lifecycle !== 'ready')
@@ -59,7 +60,7 @@ export function youtubePolling({
     return {interval: Math.min(IDLE_INTERVAL, untilWindow), readHealth: false};
   }
   return now <= (scheduledStartAt ?? tabVisibleSince) + PREFLIGHT_WINDOW
-    ? {interval: PREFLIGHT_INTERVAL, readHealth: true}
+    ? {interval: REGULAR_INTERVAL, readHealth: true}
     : {interval: IDLE_INTERVAL, readHealth: false};
 }
 

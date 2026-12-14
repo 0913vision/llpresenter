@@ -242,7 +242,9 @@ it('finds a new signal while the tab stays open and returns to idle when the tab
     expect(stream).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(controller.get().health).toBe('good');
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(stream).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
     expect(controller.get().health).toBe('noData');
     controller.setBroadcastTabVisible(false);
     await vi.advanceTimersByTimeAsync(299_999);
@@ -1344,7 +1346,10 @@ describe('YouTube controller 방송 시작', () => {
         lifecycle: 'complete',
         work: {broadcastStop: {phase: 'running'}},
       });
-      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(broadcast).toHaveBeenCalledTimes(2);
+      expect(controller.get().work?.broadcastStop?.phase).toBe('running');
+      await vi.advanceTimersByTimeAsync(1);
       expect(controller.get().work?.broadcastStop?.phase).toBe('done');
       await vi.advanceTimersByTimeAsync(20_000);
       expect(broadcast).toHaveBeenCalledTimes(3);
@@ -1370,6 +1375,72 @@ describe('YouTube controller 방송 생성', () => {
     dvr: false,
     scheduleTime: '2026-12-03T09:00:00Z',
   } as const;
+
+  it('uses fewer than 5,000 status and stream reads for ten hours across three broadcasts in one quota day', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-13T08:00:00Z'));
+    const quotaDayEndsAt = Date.parse('2026-12-14T08:00:00Z');
+    const hour = 60 * 60 * 1000;
+    const {controller, client} = setup();
+    const create = vi.spyOn(client, 'create');
+    vi.spyOn(client, 'bind').mockImplementation(async id => ({id}));
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    let lifecycle = 'created';
+    const broadcast = vi
+      .spyOn(client, 'broadcast')
+      .mockImplementation(async id => ({
+        id,
+        status: {lifeCycleStatus: lifecycle},
+      }));
+    const stream = vi.spyOn(client, 'stream').mockResolvedValue({
+      id: 'stream',
+      status: {streamStatus: 'active', healthStatus: {status: 'good'}},
+    });
+    try {
+      await controller.initialize();
+      for (const [broadcastId, liveHours] of [
+        ['first', 2],
+        ['second', 2],
+        ['third', 3],
+      ] as const) {
+        lifecycle = 'created';
+        create.mockResolvedValueOnce({id: broadcastId});
+        expect(
+          await controller.command({
+            kind: 'create',
+            serviceId: 'service',
+            settings,
+          }),
+        ).toMatchObject({ok: true, state: {broadcastId}});
+        await vi.advanceTimersByTimeAsync(5000);
+        lifecycle = 'ready';
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(controller.get()).toMatchObject({
+          lifecycle: 'ready',
+          health: 'good',
+        });
+        await vi.advanceTimersByTimeAsync(hour);
+        lifecycle = 'live';
+        await vi.advanceTimersByTimeAsync(liveHours * hour);
+        expect(controller.get()).toMatchObject({
+          lifecycle: 'live',
+          health: 'good',
+        });
+        lifecycle = 'complete';
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(controller.get().lifecycle).toBe('complete');
+      }
+      await vi.advanceTimersByTimeAsync(quotaDayEndsAt - Date.now());
+      expect(broadcast.mock.calls.length).toBeGreaterThanOrEqual(2400);
+      expect(stream.mock.calls.length).toBeGreaterThanOrEqual(2400);
+      expect(
+        broadcast.mock.calls.length + stream.mock.calls.length,
+      ).toBeLessThan(5000);
+    } finally {
+      controller.dispose();
+    }
+  });
 
   it('ignores empty polls during creation grace and cancels Studio if the broadcast disappears', async () => {
     vi.useFakeTimers();
