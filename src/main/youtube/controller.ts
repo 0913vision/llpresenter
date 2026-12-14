@@ -41,11 +41,13 @@ import type {youtubePreferencesFile} from './preferences';
 import {applyBroadcastOptions} from './broadcastOptions';
 import type {StudioBrowser} from './studioBrowser';
 import type {
+  StudioResult,
   StudioSettingResult,
   StudioSettings,
   StudioSettingsResult,
 } from './studioChat';
 import {studioBroadcastUrl} from './studioPage';
+import {StudioTimeline} from './studioTimeline';
 
 type OperatorCommand = Exclude<
   YoutubeCommand,
@@ -244,6 +246,7 @@ export class YoutubeController {
 
   /** Runs one operator action and returns its result. */
   async command(command: YoutubeCommand): Promise<YoutubeReply> {
+    const started = performance.now();
     if (this.disposed) return {ok: false, state: this.get()};
     if (command.kind === 'listCategories') {
       this.categoryRequest ??= this.loadCategories().finally(() => {
@@ -307,7 +310,7 @@ export class YoutubeController {
         this.startWork(work);
         this.emit();
       }
-      await this.dispatch(command);
+      await this.dispatch(command, started);
       if (work === 'broadcastSetup' && !this.studioSetup) {
         this.finishWork(work, this.setupFailed() ? 'failed' : 'done');
       } else if (work === 'signIn') {
@@ -419,7 +422,10 @@ export class YoutubeController {
     );
   }
 
-  private async dispatch(command: OperatorCommand): Promise<void> {
+  private async dispatch(
+    command: OperatorCommand,
+    started: number,
+  ): Promise<void> {
     switch (command.kind) {
       case 'signIn':
         return this.signIn(command);
@@ -438,9 +444,9 @@ export class YoutubeController {
       case 'copyStream':
         return this.copyStream(command.field);
       case 'create':
-        return this.create(command);
+        return this.create(command, new StudioTimeline(started));
       case 'attachBroadcast':
-        return this.attachBroadcast(command);
+        return this.attachBroadcast(command, new StudioTimeline(started));
       case 'updateBroadcast':
       case 'update':
         return this.update(command);
@@ -532,7 +538,16 @@ export class YoutubeController {
     {
       currentId,
       signal,
-    }: {currentId: () => string | undefined; signal?: AbortSignal},
+      timeline,
+      apiSetupDone,
+      tracked,
+    }: {
+      currentId: () => string | undefined;
+      signal?: AbortSignal;
+      timeline?: StudioTimeline;
+      apiSetupDone?: Promise<void>;
+      tracked?: Promise<boolean>;
+    },
   ): Promise<StudioSettingsResult | undefined> {
     const failed = {status: 'failed', step: 'browser'} as const;
     return this.options.studio
@@ -552,15 +567,69 @@ export class YoutubeController {
             },
         {
           signal,
+          timeline,
+          apiSetupDone,
           progress: (setting, step) => {
             const id = currentId();
-            if (!id || signal?.aborted || !this.isEditableBroadcast(id)) return;
+            if (
+              !id ||
+              this.disposed ||
+              signal?.aborted ||
+              !this.isEditableBroadcast(id) ||
+              this.state[setting]?.status !== 'pending'
+            ) {
+              return;
+            }
             this.state[setting] = {status: 'pending', step};
             this.emit();
+          },
+          result: (...args) => {
+            const id = currentId();
+            if (!id || signal?.aborted) return;
+            if (this.isEditableBroadcast(id) || !tracked) {
+              this.settleStudioRow(id, ...args);
+              return;
+            }
+            void tracked
+              .then(saved => {
+                if (saved && !signal?.aborted) {
+                  this.settleStudioRow(id, ...args);
+                }
+              })
+              .catch((error: unknown) =>
+                this.options.log.warn(
+                  'Could not publish Studio row',
+                  describeYoutubeFailure(error),
+                ),
+              );
           },
         },
       )
       .catch(() => ({chat: failed, comments: failed, replay: failed}));
+  }
+
+  private settleStudioRow(
+    broadcastId: string,
+    ...[setting, result]: Parameters<StudioResult>
+  ): void {
+    if (
+      this.disposed ||
+      !this.isEditableBroadcast(broadcastId) ||
+      this.state[setting]?.status !== 'pending'
+    ) {
+      return;
+    }
+    if (setting === 'studioComments') {
+      this.state.studioComments = studioStatus(result);
+    } else {
+      this.state[setting] = studioStatus(result);
+    }
+    if (result.status === 'signed-out') {
+      this.state.studioAccount = 'signed-out';
+    } else if (result.status !== 'failed') {
+      this.state.studioAccount = 'signed-in';
+    }
+    this.emit();
   }
 
   private reportStudioResult(
@@ -573,23 +642,9 @@ export class YoutubeController {
     this.logStudioSetting(broadcastId, 'live chat', result.chat);
     this.logStudioSetting(broadcastId, 'comments', result.comments);
     this.logStudioSetting(broadcastId, 'replay', result.replay);
-    if (
-      result.chat.status === 'off' ||
-      result.chat.status === 'on' ||
-      result.comments.status === 'on' ||
-      result.comments.status === 'off' ||
-      result.comments.status === 'paused' ||
-      result.replay.status === 'on' ||
-      result.replay.status === 'off'
-    ) {
-      this.state.studioAccount = 'signed-in';
-    }
-    if (result.chat.status === 'signed-out') {
-      this.state.studioAccount = 'signed-out';
-    }
-    this.state.studioChat = studioStatus(result.chat);
-    this.state.studioComments = studioStatus(result.comments);
-    this.state.studioReplay = studioStatus(result.replay);
+    this.settleStudioRow(broadcastId, 'studioReplay', result.replay);
+    this.settleStudioRow(broadcastId, 'studioChat', result.chat);
+    this.settleStudioRow(broadcastId, 'studioComments', result.comments);
     return result;
   }
 
@@ -609,18 +664,26 @@ export class YoutubeController {
     this.finishWork('broadcastSetup', 'done');
   }
 
-  private prepareStudioSetup(settings: Partial<StudioSettings> | 'read') {
+  private prepareStudioSetup(
+    settings: Partial<StudioSettings> | 'read',
+    timeline: StudioTimeline,
+  ) {
     if (!this.options.studio) return undefined;
     const setup = new AbortController();
     this.studioSetup = setup;
     const target = Promise.withResolvers<string | undefined>();
+    const apiSetupDone = Promise.withResolvers<undefined>();
+    const tracked = Promise.withResolvers<boolean>();
     let id: string | undefined;
     let apiFailed = false;
     const result = this.runStudioSettings(target.promise, settings, {
       currentId: () => id,
       signal: setup.signal,
+      timeline,
+      apiSetupDone: apiSetupDone.promise,
+      tracked: tracked.promise,
     });
-    void Promise.all([target.promise, result])
+    void Promise.all([target.promise, result, apiSetupDone.promise])
       .then(([id, result]) => {
         if (this.studioSetup !== setup) return;
         this.studioSetup = undefined;
@@ -638,11 +701,24 @@ export class YoutubeController {
           describeYoutubeFailure(error),
         ),
       );
-    return (broadcastId: string | undefined) => {
-      id = broadcastId;
-      apiFailed = this.state.reason !== undefined;
-      if (!id) setup.abort();
-      target.resolve(broadcastId);
+    return {
+      broadcastExists: (broadcastId: string) => {
+        timeline.mark('broadcast exists');
+        id = broadcastId;
+        target.resolve(broadcastId);
+      },
+      broadcastTracked: () => tracked.resolve(true),
+      finishApiSetup: () => {
+        apiFailed = this.state.reason !== undefined;
+        if (id) {
+          timeline.mark('API setup done');
+        } else {
+          setup.abort();
+          target.resolve(undefined);
+        }
+        tracked.resolve(false);
+        apiSetupDone.resolve(undefined);
+      },
     };
   }
 
@@ -832,11 +908,10 @@ export class YoutubeController {
   }
 
   /** Creates the broadcast and sets up its stream, category and thumbnail. */
-  private async create({
-    settings,
-    serviceId,
-    directStart,
-  }: Action<'create'>): Promise<void> {
+  private async create(
+    {settings, serviceId, directStart}: Action<'create'>,
+    timeline: StudioTimeline,
+  ): Promise<void> {
     const streamId = this.state.streamId;
     if (!streamId) {
       throw new YoutubeError('방송에 사용할 스트림을 선택하십시오.');
@@ -846,7 +921,9 @@ export class YoutubeController {
         '새 방송을 만들지 못했습니다. 진행 중인 방송을 먼저 종료하십시오.',
       );
     }
-    if (!(await this.client.stream(streamId))) {
+    if (
+      !(await timeline.time('readStream', () => this.client.stream(streamId)))
+    ) {
       await this.clearStream();
       throw new YoutubeError(
         '스트림을 찾지 못했습니다. 스트림을 다시 선택하십시오.',
@@ -854,20 +931,21 @@ export class YoutubeController {
     }
     let startStudio = this.studioSetup
       ? undefined
-      : this.prepareStudioSetup(settings);
-    let broadcastId: string | undefined;
+      : this.prepareStudioSetup(settings, timeline);
     try {
-      const broadcast = await this.client.create(settings, directStart);
-      broadcastId = broadcast.id;
+      const broadcast = await timeline.time('insert', () =>
+        this.client.create(settings, directStart),
+      );
       const createdAt = Date.now();
       if (!startStudio && this.options.studio) {
         this.cancelStudioSetup();
         this.startWork('broadcastSetup');
-        startStudio = this.prepareStudioSetup(settings);
+        startStudio = this.prepareStudioSetup(settings, timeline);
       }
+      startStudio?.broadcastExists(broadcast.id);
       await this.trackBroadcast(
         {
-          broadcastId,
+          broadcastId: broadcast.id,
           serviceId,
           streamId,
           bound: false,
@@ -880,14 +958,16 @@ export class YoutubeController {
           privacy: settings.privacy,
           lifecycle: 'created',
         },
+        timeline,
       );
       if (this.studioSetup) this.showStudioPending();
       else this.emit();
+      startStudio?.broadcastTracked();
       this.schedule();
-      await this.bind();
-      await this.finishSetup(broadcast.id, settings);
+      await this.bind(timeline);
+      await this.finishSetup(broadcast.id, settings, timeline);
     } finally {
-      startStudio?.(broadcastId);
+      startStudio?.finishApiSetup();
     }
   }
 
@@ -906,10 +986,10 @@ export class YoutubeController {
     }
   }
 
-  private async attachBroadcast({
-    broadcastId,
-    serviceId,
-  }: Action<'attachBroadcast'>): Promise<void> {
+  private async attachBroadcast(
+    {broadcastId, serviceId}: Action<'attachBroadcast'>,
+    timeline: StudioTimeline,
+  ): Promise<void> {
     const {signedIn, streamId} = this.state;
     if (!signedIn || !streamId) {
       throw new YoutubeError('방송에 사용할 스트림을 선택하십시오.');
@@ -935,6 +1015,7 @@ export class YoutubeController {
     await this.trackBroadcast(
       {broadcastId, serviceId, streamId, bound: true},
       fields,
+      timeline,
     );
     this.cancelStudioSetup();
     if (this.options.studio) {
@@ -942,7 +1023,10 @@ export class YoutubeController {
         this.startWork('broadcastSetup');
       }
       this.showStudioPending();
-      this.prepareStudioSetup('read')?.(broadcastId);
+      const studio = this.prepareStudioSetup('read', timeline);
+      studio?.broadcastExists(broadcastId);
+      studio?.broadcastTracked();
+      studio?.finishApiSetup();
     }
     this.refreshPending = true;
   }
@@ -956,12 +1040,17 @@ export class YoutubeController {
       lifecycle,
       scheduledStart,
     }: ReturnType<typeof broadcastState>,
+    timeline: StudioTimeline,
   ): Promise<void> {
     const {broadcastId, serviceId} = saved;
     const previous = this.saved;
     const previousName = this.state.serviceName;
-    const name = await this.readServiceName(serviceId);
-    await this.options.persistence.writeBroadcast(saved);
+    const name = await timeline.time('readServiceName', () =>
+      this.readServiceName(serviceId),
+    );
+    await timeline.time('writeBroadcast', () =>
+      this.options.persistence.writeBroadcast(saved),
+    );
     this.saved = saved;
     for (const kind of this.transitionChecks.keys()) {
       this.settleTransition(kind, 'done');
@@ -1021,10 +1110,13 @@ export class YoutubeController {
   private async finishSetup(
     id: string,
     settings: Action<'create'>['settings'],
+    timeline: StudioTimeline,
   ): Promise<void> {
     const missed: string[] = [];
     try {
-      await this.client.setCategory(id, settings);
+      await timeline.time('setCategory', () =>
+        this.client.setCategory(id, settings),
+      );
     } catch (error) {
       this.options.log.warn(
         'Could not set the YouTube category',
@@ -1033,9 +1125,13 @@ export class YoutubeController {
       missed.push('카테고리');
     }
     try {
-      await this.client.updateLicense(
-        id,
-        settings.license ?? this.preferences.license ?? DEFAULT_YOUTUBE_LICENSE,
+      await timeline.time('updateLicense', () =>
+        this.client.updateLicense(
+          id,
+          settings.license ??
+            this.preferences.license ??
+            DEFAULT_YOUTUBE_LICENSE,
+        ),
       );
     } catch (error) {
       this.options.log.warn(
@@ -1047,7 +1143,9 @@ export class YoutubeController {
     const thumbnail = this.preferences.thumbnail;
     if (thumbnail) {
       try {
-        await this.client.setThumbnail(id, thumbnail);
+        await timeline.time('setThumbnail', () =>
+          this.client.setThumbnail(id, thumbnail),
+        );
       } catch (error) {
         this.options.log.warn(
           'Could not set the YouTube thumbnail',
@@ -1464,13 +1562,16 @@ export class YoutubeController {
     }
     return this.state.broadcastId;
   }
-  private async bind(): Promise<void> {
+  private async bind(timeline = new StudioTimeline()): Promise<void> {
     if (!this.saved) {
       throw new YoutubeError('방송을 찾지 못했습니다. 방송을 먼저 만드십시오.');
     }
-    await this.bindStream(this.saved);
+    const saved = this.saved;
+    await timeline.time('bind', () => this.bindStream(saved));
     this.saved = {...this.saved, bound: true};
-    await this.options.persistence.writeBroadcast(this.saved);
+    await timeline.time('writeBroadcast', () =>
+      this.options.persistence.writeBroadcast(this.saved),
+    );
   }
 
   private async bindStream({

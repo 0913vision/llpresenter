@@ -73,15 +73,11 @@ export function registerYoutube(
     options.windowMode === 'normal'
       ? new StudioBrowser(
           join(app.getPath('userData'), 'studio-browser'),
-          broadcastId =>
-            log.info(
-              broadcastId
-                ? `Relaunching Studio for ${broadcastId}`
-                : 'Relaunching Studio browser',
-            ),
           (broadcastId, milliseconds) =>
             log.info(
-              `Studio settings timings for ${broadcastId} (ms)`,
+              broadcastId
+                ? `Studio settings timings for ${broadcastId} (ms)`
+                : 'Studio settings timings (ms)',
               milliseconds,
             ),
         )

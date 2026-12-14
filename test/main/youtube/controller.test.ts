@@ -4,7 +4,11 @@ import {YoutubeController} from '@main/youtube/controller';
 import {OAuth} from '@main/youtube/oauth';
 import {YoutubeError} from '@main/youtube/failure';
 import type {StudioBrowser} from '@main/youtube/studioBrowser';
-import type {StudioSettingsResult} from '@main/youtube/studioChat';
+import {
+  applyStudioSettings,
+  type StudioPage,
+  type StudioSettingsResult,
+} from '@main/youtube/studioChat';
 
 const ACCESS_TOKEN = 'test-access-token';
 const REFRESH_TOKEN = 'test-refresh-token';
@@ -153,17 +157,27 @@ it.each(['stream', 'old-stream'])(
   'attaches a Studio broadcast bound to %s with only the necessary stream write',
   async boundStreamId => {
     vi.useFakeTimers();
+    const read = {
+      chat: {status: 'on'},
+      comments: {status: 'paused'},
+      replay: {status: 'off'},
+    } as const;
     const studio = {
       checkAccount: vi.fn().mockResolvedValue('signed-in'),
       signIn: vi.fn(),
       signOut: vi.fn(),
-      applySettings: vi.fn().mockResolvedValue({
-        chat: {status: 'on'},
-        comments: {status: 'paused'},
-        replay: {status: 'off'},
-      }),
+      applySettings: vi.fn<StudioBrowser['applySettings']>(
+        async (target, _mode, run) => {
+          await target;
+          run?.result?.('studioReplay', read.replay);
+          run?.result?.('studioComments', read.comments);
+          run?.result?.('studioChat', read.chat);
+          return read;
+        },
+      ),
     };
-    const {controller, client, persistence, log, fetch} = setup(studio);
+    const {controller, client, persistence, log, fetch, changed} =
+      setup(studio);
     persistence.readBroadcast.mockResolvedValue(TRACKED);
     vi.spyOn(client, 'broadcast').mockImplementation(async id =>
       id === STUDIO_BROADCAST.id
@@ -207,6 +221,20 @@ it.each(['stream', 'old-stream'])(
         expect.any(Object),
       );
       await vi.advanceTimersByTimeAsync(0);
+      expect(changed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          studioReplay: read.replay,
+          studioComments: {status: 'pending', step: 'browser'},
+          studioChat: {status: 'pending', step: 'browser'},
+        }),
+      );
+      expect(changed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          studioReplay: read.replay,
+          studioComments: read.comments,
+          studioChat: {status: 'pending', step: 'browser'},
+        }),
+      );
       expect(controller.get()).toMatchObject({
         studioChat: {status: 'on'},
         studioComments: {status: 'paused'},
@@ -1593,6 +1621,194 @@ describe('YouTube controller 방송 생성', () => {
         broadcast.mock.calls.length + stream.mock.calls.length,
       ).toBeLessThan(5000);
     } finally {
+      controller.dispose();
+    }
+  });
+
+  it('publishes each verified Studio row while the browser is still closing', async () => {
+    const closing = Promise.withResolvers<StudioSettingsResult>();
+    const completed = {
+      chat: {status: 'off'},
+      comments: {status: 'failed', step: 'comments'},
+      replay: {status: 'off'},
+    } as const;
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi
+        .fn<StudioBrowser['applySettings']>()
+        .mockReturnValue(closing.promise),
+    };
+    const {controller, client, preferences, changed} = setup(studio);
+    preferences.read.mockResolvedValue({
+      ...settings,
+      thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
+    });
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    vi.spyOn(client, 'setThumbnail').mockResolvedValue();
+    try {
+      await controller.initialize();
+      expect(
+        await controller.command({
+          kind: 'create',
+          serviceId: 'service',
+          settings,
+        }),
+      ).toMatchObject({ok: true});
+      const [target, , run] = studio.applySettings.mock.calls[0] ?? [];
+      if (!run?.result || !run.progress || !run.timeline) {
+        throw new Error('Missing Studio run callbacks or timeline');
+      }
+      expect(await target).toBe('new');
+      expect(run.timeline.snapshot().steps.map(([step]) => step)).toEqual([
+        'readStream',
+        'insert',
+        'broadcast exists',
+        'readServiceName',
+        'writeBroadcast',
+        'bind',
+        'writeBroadcast',
+        'setCategory',
+        'updateLicense',
+        'setThumbnail',
+        'API setup done',
+      ]);
+
+      run.result('studioReplay', completed.replay);
+      expect(changed).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          studioReplay: completed.replay,
+          studioChat: {status: 'pending', step: 'browser'},
+          studioComments: {status: 'pending', step: 'browser'},
+        }),
+      );
+      changed.mockClear();
+      run.progress('studioReplay', 'reload');
+      expect(changed).not.toHaveBeenCalled();
+
+      run.result('studioChat', completed.chat);
+      expect(changed).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          studioReplay: completed.replay,
+          studioChat: completed.chat,
+          studioComments: {status: 'pending', step: 'browser'},
+        }),
+      );
+      run.result('studioComments', completed.comments);
+      expect(changed).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          studioReplay: completed.replay,
+          studioChat: completed.chat,
+          studioComments: completed.comments,
+        }),
+      );
+    } finally {
+      controller.dispose();
+      closing.resolve(completed);
+    }
+  });
+
+  it('verifies replay during a slow thumbnail upload and opens the dialog after setup', async () => {
+    vi.useFakeTimers();
+    const thumbnailUploadMs = 5000;
+    let document = 1;
+    const page = {
+      navigate: vi.fn<StudioPage['navigate']>().mockResolvedValue(undefined),
+      reload: vi.fn<StudioPage['reload']>(async () => {
+        document += 1;
+      }),
+      act: vi.fn<StudioPage['act']>(async action => ({
+        document,
+        state:
+          action === 'readReplay'
+            ? document === 1
+              ? 'off'
+              : 'on'
+            : action === 'saveReplay' || action === 'readComments'
+              ? 'on'
+              : action === 'read'
+                ? 'off'
+                : 'done',
+      })),
+    };
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi.fn<StudioBrowser['applySettings']>(
+        async (target, settings, run) => {
+          if (settings === 'read' || !run?.apiSetupDone || !run.signal) {
+            throw new Error('Missing Studio setup gates');
+          }
+          expect(await target).toBe('new');
+          const {apiSetupDone, signal} = run;
+          return applyStudioSettings(page, signal, {
+            ...settings,
+            result: run.result,
+            waitForApiSetup: () => apiSetupDone,
+            timeline: run.timeline,
+          });
+        },
+      ),
+    };
+    const {controller, client, preferences, persistence} = setup(studio);
+    const trackingWrite = Promise.withResolvers<undefined>();
+    persistence.writeBroadcast.mockReturnValueOnce(trackingWrite.promise);
+    preferences.read.mockResolvedValue({
+      thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
+    });
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    const setThumbnail = vi
+      .spyOn(client, 'setThumbnail')
+      .mockImplementation(
+        () => new Promise(resolve => setTimeout(resolve, thumbnailUploadMs)),
+      );
+    try {
+      await controller.initialize();
+      const create = controller.command({
+        kind: 'create',
+        serviceId: 'service',
+        settings: {...settings, unlistReplay: true},
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(page.reload).toHaveBeenCalledOnce();
+      expect(controller.get().broadcastId).toBeUndefined();
+      trackingWrite.resolve(undefined);
+      await vi.advanceTimersByTimeAsync(thumbnailUploadMs - 1);
+      expect(setThumbnail).toHaveBeenCalledOnce();
+      expect(controller.get()).toMatchObject({
+        studioReplay: {status: 'on'},
+        studioChat: {status: 'pending'},
+        studioComments: {status: 'pending'},
+      });
+      expect(page.act.mock.calls.map(([action]) => action)).not.toContain(
+        'open',
+      );
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await create).toMatchObject({ok: true});
+      expect(page.act).toHaveBeenCalledWith('open', expect.any(AbortSignal), 1);
+      expect(page.reload).toHaveBeenCalledOnce();
+      expect(controller.get()).toMatchObject({
+        studioReplay: {status: 'on'},
+        studioChat: {status: 'off'},
+        studioComments: {status: 'on'},
+      });
+    } finally {
+      trackingWrite.resolve(undefined);
       controller.dispose();
     }
   });

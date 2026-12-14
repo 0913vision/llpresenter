@@ -4,7 +4,9 @@ import {
   probeStudioAccount,
   readStudioSettings,
   type StudioPage,
+  type StudioResult,
 } from '@main/youtube/studioChat';
+import {StudioTimeline} from '@main/youtube/studioTimeline';
 
 function page() {
   let chat: 'on' | 'off' = 'on';
@@ -26,22 +28,38 @@ function page() {
 
 it('reads chat, paused comments and replay in one Studio pass without saving', async () => {
   const studio = page();
-  studio.act.mockImplementation(async action => ({
-    state:
-      action === 'read' || action === 'readReplay'
-        ? 'on'
-        : action === 'readComments'
-          ? 'paused'
-          : 'done',
-    document: 1,
-  }));
+  const result = vi.fn<StudioResult>();
+  studio.act.mockImplementation(async action => {
+    if (action === 'open') {
+      expect(result.mock.calls).toEqual([['studioReplay', {status: 'on'}]]);
+    } else if (action === 'closeComments') {
+      expect(result.mock.lastCall).toEqual([
+        'studioComments',
+        {status: 'paused'},
+      ]);
+    }
+    return {
+      state:
+        action === 'read' || action === 'readReplay'
+          ? 'on'
+          : action === 'readComments'
+            ? 'paused'
+            : 'done',
+      document: 1,
+    };
+  });
   expect(
-    await readStudioSettings(studio, new AbortController().signal, {}),
+    await readStudioSettings(studio, new AbortController().signal, {result}),
   ).toEqual({
     chat: {status: 'on'},
     comments: {status: 'paused'},
     replay: {status: 'on'},
   });
+  expect(result.mock.calls).toEqual([
+    ['studioReplay', {status: 'on'}],
+    ['studioComments', {status: 'paused'}],
+    ['studioChat', {status: 'on'}],
+  ]);
   expect(studio.navigate).toHaveBeenCalledOnce();
   expect(studio.reload).not.toHaveBeenCalled();
   expect(studio.act.mock.calls.map(([action]) => action)).toEqual([
@@ -59,21 +77,55 @@ it('reads chat, paused comments and replay in one Studio pass without saving', a
 
 it('reports a Studio sign-out without opening the edit dialog', async () => {
   const studio = page();
+  const result = vi.fn<StudioResult>();
   studio.act.mockResolvedValue({state: 'signed-out', document: 1});
   expect(
-    await readStudioSettings(studio, new AbortController().signal, {}),
+    await readStudioSettings(studio, new AbortController().signal, {result}),
   ).toEqual({
     chat: {status: 'signed-out'},
     comments: {status: 'signed-out'},
     replay: {status: 'signed-out'},
   });
+  expect(result.mock.calls).toEqual([
+    ['studioChat', {status: 'signed-out'}],
+    ['studioComments', {status: 'signed-out'}],
+    ['studioReplay', {status: 'signed-out'}],
+  ]);
   expect(studio.act.mock.calls.map(([action]) => action)).toEqual(['ready']);
+});
+
+it('keeps read-only row results when Studio signs out before the last read', async () => {
+  const studio = page();
+  const result = vi.fn<StudioResult>();
+  studio.act.mockImplementation(async action => ({
+    state:
+      action === 'readReplay'
+        ? 'on'
+        : action === 'readComments'
+          ? 'paused'
+          : action === 'read'
+            ? 'signed-out'
+            : 'done',
+    document: 1,
+  }));
+  expect(
+    await readStudioSettings(studio, new AbortController().signal, {result}),
+  ).toEqual({
+    replay: {status: 'on'},
+    comments: {status: 'paused'},
+    chat: {status: 'signed-out'},
+  });
+  expect(result.mock.calls).toEqual([
+    ['studioReplay', {status: 'on'}],
+    ['studioComments', {status: 'paused'}],
+    ['studioChat', {status: 'signed-out'}],
+  ]);
 });
 
 function applyDialogSettings(
   studio: StudioPage,
   signal: AbortSignal,
-  settings: {comments: boolean; timeout?: number},
+  settings: {comments: boolean; timeout?: number; result?: StudioResult},
 ) {
   return applyStudioSettings(
     {
@@ -178,6 +230,7 @@ it.each([1, 2])(
 
 it('verifies unchanged chat and comments without writing to Studio', async () => {
   const studio = page();
+  const result = vi.fn<StudioResult>();
   studio.act.mockImplementation(async (action, _signal, prior) => ({
     state:
       action === 'read' ? 'off' : action === 'readComments' ? 'on' : 'done',
@@ -186,6 +239,7 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
   expect(
     await applyDialogSettings(studio, new AbortController().signal, {
       comments: true,
+      result,
     }),
   ).toEqual({
     chat: {status: 'off'},
@@ -204,6 +258,14 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
     'read',
   ]);
   expect(studio.reload).not.toHaveBeenCalled();
+  expect(result.mock.calls).toEqual([
+    ['studioReplay', {status: 'off'}],
+    ['studioComments', {status: 'on'}],
+    ['studioChat', {status: 'off'}],
+  ]);
+  expect(result.mock.invocationCallOrder[1]).toBeLessThan(
+    studio.act.mock.invocationCallOrder.at(-1) ?? 0,
+  );
 });
 
 it.each([false, true])(
@@ -236,30 +298,62 @@ it.each([false, true])(
               : 'done';
       return {state, document: 1};
     });
-    const timing = vi.fn<(step: string, elapsed: number) => void>();
+    const timeline = new StudioTimeline();
+    const result = vi.fn<StudioResult>();
     try {
       expect(
         await applyStudioSettings(studio, new AbortController().signal, {
           comments: false,
           unlistReplay: true,
-          timing,
+          timeline,
+          result,
         }),
       ).toEqual({
         chat: {status: 'off'},
         comments: {status: 'off'},
         replay: {status: 'on'},
       });
-      expect(Object.fromEntries(timing.mock.calls)).toMatchObject({
-        navigate: 1000,
-        readReplay: 3900,
-        dialog: 100,
-        disableComments: 100,
-        disable: 100,
-        save: 100,
-        dialogToast: 3000,
-        'readBack.readComments': 100,
-        'readBack.read': 100,
+      expect(Object.fromEntries(timeline.snapshot().steps)).toMatchObject({
+        navigate: [0, 1000],
+        ready: [1000, 100],
+        readReplay: [1100, 3900],
+        dialog: [expect.any(Number), 100],
+        disableComments: [expect.any(Number), 100],
+        disable: [expect.any(Number), 100],
+        save: [expect.any(Number), 100],
+        dialogToast: [expect.any(Number), 3000],
+        'readBack.readComments': [expect.any(Number), 100],
+        'readBack.read': [expect.any(Number), 100],
       });
+      expect(result.mock.calls).toEqual([
+        ['studioReplay', {status: 'on'}],
+        ['studioChat', {status: 'off'}],
+        ['studioComments', {status: 'off'}],
+      ]);
+      const actions = studio.act.mock.calls.map(([action]) => action);
+      const actionOrder = (index: number) => {
+        const order = studio.act.mock.invocationCallOrder[index];
+        if (order === undefined) throw new Error('Missing Studio action');
+        return order;
+      };
+      const [replay, chat, comments] = result.mock.invocationCallOrder;
+      if (replayChanged) {
+        expect(replay).toBeGreaterThan(
+          actionOrder(actions.indexOf('verifyReplay')),
+        );
+      } else {
+        expect(replay).toBeGreaterThan(
+          actionOrder(actions.indexOf('readReplay')),
+        );
+      }
+      expect(replay).toBeLessThan(actionOrder(actions.indexOf('open')));
+      expect(chat).toBeGreaterThan(actionOrder(actions.lastIndexOf('read')));
+      expect(chat).toBeLessThan(
+        actionOrder(actions.lastIndexOf('readComments')),
+      );
+      expect(comments).toBeGreaterThan(
+        actionOrder(actions.lastIndexOf('closeComments')),
+      );
       expect(milliseconds).toBeLessThan(15_000);
       expect(studio.reload).not.toHaveBeenCalled();
       expect(
@@ -321,11 +415,13 @@ it('still reports the failed step when the page cannot be described', async () =
 
 it('reports a signed-out page without clicking anything', async () => {
   const studio = page();
+  const result = vi.fn<StudioResult>();
   studio.act.mockResolvedValue({state: 'signed-out', document: 1});
   expect(
     await applyStudioSettings(studio, new AbortController().signal, {
       comments: true,
       unlistReplay: false,
+      result,
     }),
   ).toEqual({
     chat: {status: 'signed-out'},
@@ -338,10 +434,54 @@ it('reports a signed-out page without clicking anything', async () => {
     undefined,
   );
   expect(studio.reload).not.toHaveBeenCalled();
+  expect(result.mock.calls).toEqual([
+    ['studioChat', {status: 'signed-out'}],
+    ['studioComments', {status: 'signed-out'}],
+    ['studioReplay', {status: 'signed-out'}],
+  ]);
   expect(await probeStudioAccount(studio, new AbortController().signal)).toBe(
     false,
   );
 });
+
+it.each(['signed-out', 'on'] as const)(
+  'preserves verified rows when the comments read-back returns %s',
+  async state => {
+    const studio = page();
+    let saved = false;
+    studio.act.mockImplementation(async action => {
+      if (action === 'save') saved = true;
+      return {
+        state:
+          action === 'readReplay' || action === 'read'
+            ? 'off'
+            : action === 'readComments'
+              ? saved
+                ? state
+                : 'on'
+              : 'done',
+        document: 1,
+      };
+    });
+    const result = vi.fn<StudioResult>();
+    const comments =
+      state === 'signed-out'
+        ? {status: 'signed-out'}
+        : {status: 'failed', step: 'comments', detail: undefined};
+    expect(
+      await applyStudioSettings(studio, new AbortController().signal, {
+        comments: false,
+        unlistReplay: false,
+        result,
+      }),
+    ).toEqual({chat: {status: 'off'}, comments, replay: {status: 'off'}});
+    expect(result.mock.calls).toEqual([
+      ['studioReplay', {status: 'off'}],
+      ['studioChat', {status: 'off'}],
+      ['studioComments', comments],
+    ]);
+  },
+);
 
 it('waits for the saved toast before reloading, and still reads back when it never shows', async () => {
   const studio = page();
@@ -395,6 +535,63 @@ it('waits for the saved toast before reloading, and still reads back when it nev
     studio.act.mock.calls.filter(([action]) => action === 'saved'),
   ).toHaveLength(1);
 });
+
+it.each([true, false])(
+  'reloads a second time only when the dialog toast is missing (toast: %s)',
+  async toast => {
+    const studio = page();
+    let document = 1;
+    let dialogSaved = false;
+    studio.reload.mockImplementation(async () => {
+      document += 1;
+    });
+    studio.act.mockImplementation(async action => {
+      if (action === 'save') dialogSaved = true;
+      const verified = dialogSaved && (toast || document === 3);
+      return {
+        document,
+        state:
+          action === 'readReplay'
+            ? document === 1
+              ? 'off'
+              : 'on'
+            : action === 'saveReplay'
+              ? 'on'
+              : action === 'saved' && !toast
+                ? 'waiting'
+                : action === 'read' || action === 'readComments'
+                  ? verified
+                    ? 'off'
+                    : 'on'
+                  : 'done',
+      };
+    });
+    const result = vi.fn<StudioResult>();
+    expect(
+      await applyStudioSettings(studio, new AbortController().signal, {
+        comments: false,
+        unlistReplay: true,
+        timeout: 30,
+        result,
+      }),
+    ).toEqual({
+      chat: {status: 'off'},
+      comments: {status: 'off'},
+      replay: {status: 'on'},
+    });
+    expect(studio.reload).toHaveBeenCalledTimes(toast ? 1 : 2);
+    expect(
+      studio.act.mock.calls
+        .filter(([action]) => action === 'open')
+        .map(([, , prior]) => prior),
+    ).toEqual([1, toast ? 1 : 2]);
+    expect(result.mock.calls).toEqual([
+      ['studioReplay', {status: 'on'}],
+      ['studioChat', {status: 'off'}],
+      ['studioComments', {status: 'off'}],
+    ]);
+  },
+);
 
 it('keeps the confirmed chat result when comments do not match the requested setting after reload', async () => {
   const studio = page();
@@ -501,6 +698,7 @@ it.each([
       document,
       ...(action === 'describeReplay' ? {detail} : {}),
     }));
+    const settled = vi.fn<StudioResult>();
     const result = await applyStudioSettings(
       studio,
       new AbortController().signal,
@@ -508,6 +706,7 @@ it.each([
         comments: true,
         unlistReplay: desired,
         timeout: 30,
+        result: settled,
       },
     );
     expect(result.chat).toEqual({status: 'off'});
@@ -517,6 +716,14 @@ it.each([
         ? {status, step: before === 'waiting' ? 'replay' : 'verify', detail}
         : {status},
     );
+    expect(settled.mock.calls).toHaveLength(3);
+    const replayIndex = settled.mock.calls.findIndex(
+      ([setting]) => setting === 'studioReplay',
+    );
+    expect(settled.mock.calls[replayIndex]).toEqual([
+      'studioReplay',
+      result.replay,
+    ]);
     const actions = studio.act.mock.calls.map(([action]) => action);
     expect(
       actions.filter(
@@ -538,6 +745,14 @@ it.each([
         'readReplay',
         expect.any(AbortSignal),
         1,
+      );
+      expect(settled.mock.invocationCallOrder[replayIndex]).toBeGreaterThan(
+        studio.act.mock.invocationCallOrder[
+          actions.lastIndexOf('readReplay')
+        ] ?? Infinity,
+      );
+      expect(settled.mock.invocationCallOrder[replayIndex]).toBeLessThan(
+        studio.act.mock.invocationCallOrder[actions.indexOf('open')] ?? 0,
       );
     } else {
       expect(actions).not.toContain('saveReplay');

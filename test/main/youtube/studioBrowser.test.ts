@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {makeTempDir} from '@fixtures/tempDir';
 import {retryStudioLaunch, StudioBrowser} from '@main/youtube/studioBrowser';
+import {StudioTimeline} from '@main/youtube/studioTimeline';
 
 it('relaunches Studio once and returns the second result', async () => {
   const launch = vi
@@ -50,6 +51,37 @@ it('does not relaunch Studio when the app is shutting down', async () => {
   ).rejects.toMatchObject({name: 'AbortError'});
   expect(launch).toHaveBeenCalledOnce();
   expect(relaunching).not.toHaveBeenCalled();
+});
+
+it('waits for API timings after a canceled run without holding the next browser turn', async () => {
+  const report =
+    vi.fn<NonNullable<ConstructorParameters<typeof StudioBrowser>[1]>>();
+  const browser = new StudioBrowser(await makeTempDir(), report);
+  const api = Promise.withResolvers<undefined>();
+  const signal = AbortSignal.abort();
+  const settings = {comments: false, unlistReplay: false};
+  const timeline = new StudioTimeline();
+  const first = browser.applySettings('first', settings, {
+    signal,
+    apiSetupDone: api.promise,
+    timeline,
+  });
+  try {
+    await expect(
+      browser.applySettings('next', settings, {signal}),
+    ).resolves.toBeUndefined();
+    expect(report.mock.calls.map(([id]) => id)).toEqual(['next']);
+    timeline.mark('API setup done');
+    api.resolve(undefined);
+    await expect(first).resolves.toBeUndefined();
+    const [id, timing] = report.mock.lastCall ?? [];
+    expect(id).toBe('first');
+    const marker = timing?.steps.find(([step]) => step === 'API setup done');
+    expect(marker?.[1][1]).toBe(0);
+  } finally {
+    api.resolve(undefined);
+    await browser.dispose();
+  }
 });
 
 type Exec = (

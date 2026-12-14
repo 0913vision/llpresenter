@@ -15,8 +15,10 @@ import {
   type StudioSettings,
   type StudioSettingsResult,
   type StudioProgress,
+  type StudioResult,
 } from './studioChat';
 import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
+import {StudioTimeline} from './studioTimeline';
 
 const CLOSE_TIMEOUT_MS = 1500;
 /** Studio's desktop layout; headless Edge otherwise opens at about 756x488. */
@@ -119,11 +121,18 @@ class HeadlessSession implements AsyncDisposable {
   cdp: StudioCdp | undefined;
   private closing: Promise<void> | undefined;
 
-  constructor(private readonly child: ChildProcess) {}
+  constructor(
+    private readonly child: ChildProcess,
+    private readonly timeline: StudioTimeline,
+  ) {}
 
   [Symbol.asyncDispose](): Promise<void> {
-    this.closing ??= closeHeadless(this.child, this.cdp).finally(() => {
-      this.cdp?.[Symbol.dispose]();
+    this.closing ??= this.timeline.time('browser.close', async () => {
+      try {
+        await closeHeadless(this.child, this.cdp);
+      } finally {
+        this.cdp?.[Symbol.dispose]();
+      }
     });
     return this.closing;
   }
@@ -172,12 +181,15 @@ interface BrowserProfile {
 interface StudioRun {
   readonly signal?: AbortSignal | undefined;
   readonly progress?: StudioProgress | undefined;
+  readonly result?: StudioResult | undefined;
+  readonly timeline?: StudioTimeline | undefined;
+  readonly apiSetupDone?: Promise<void> | undefined;
 }
 
-async function studioTarget(
-  target: string | Promise<string | undefined>,
+async function waitForStudioGate<T>(
+  target: T | Promise<T>,
   signal: AbortSignal,
-): Promise<string | undefined> {
+): Promise<T | undefined> {
   signal.throwIfAborted();
   const aborted = Promise.withResolvers<undefined>();
   const listener = addAbortListener(signal, () => aborted.resolve(undefined));
@@ -216,10 +228,9 @@ export class StudioBrowser {
 
   constructor(
     private readonly profileRoot: string,
-    private readonly reportRelaunch?: (broadcastId: string | undefined) => void,
     private readonly reportTimings?: (
-      broadcastId: string,
-      milliseconds: Readonly<Record<string, number>>,
+      broadcastId: string | undefined,
+      milliseconds: ReturnType<StudioTimeline['snapshot']>,
     ) => void,
   ) {}
 
@@ -249,37 +260,44 @@ export class StudioBrowser {
 
   private async headless<T>(
     profile: BrowserProfile,
-    signal: AbortSignal,
+    {
+      signal,
+      timeline = new StudioTimeline(),
+    }: {signal: AbortSignal; timeline?: StudioTimeline},
     visit: (cdp: StudioCdp, signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
-    await mkdir(profile.directory, {recursive: true});
-    signal.throwIfAborted();
-    const child = spawn(
-      profile.exe,
-      [
-        `--user-data-dir=${profile.directory}`,
-        '--no-first-run',
-        '--no-startup-window',
-        '--no-error-dialogs',
-        '--disable-background-mode',
-        '--headless=new',
-        `--window-size=${HEADLESS_WINDOW_SIZE}`,
-        '--remote-debugging-address=127.0.0.1',
-        '--remote-debugging-port=0',
-      ],
-      {windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']},
-    );
+    const child = await timeline.time('browser.spawn', async () => {
+      await mkdir(profile.directory, {recursive: true});
+      signal.throwIfAborted();
+      return spawn(
+        profile.exe,
+        [
+          `--user-data-dir=${profile.directory}`,
+          '--no-first-run',
+          '--no-startup-window',
+          '--no-error-dialogs',
+          '--disable-background-mode',
+          '--headless=new',
+          `--window-size=${HEADLESS_WINDOW_SIZE}`,
+          '--remote-debugging-address=127.0.0.1',
+          '--remote-debugging-port=0',
+        ],
+        {windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']},
+      );
+    });
+    const session = new HeadlessSession(child, timeline);
     const startup = AbortSignal.any([
       signal,
       AbortSignal.timeout(STUDIO_STEP_TIMEOUT_MS),
     ]);
-    const session = new HeadlessSession(child);
     this.session = session;
     try {
       await using resource = session;
       child.stderr.resume();
-      const port = await readDebugPort(child, startup);
-      const cdp = await StudioCdp.connect(port, startup);
+      const cdp = await timeline.time('browser.connect', async () => {
+        const port = await readDebugPort(child, startup);
+        return StudioCdp.connect(port, startup);
+      });
       resource.cdp = cdp;
       signal.throwIfAborted();
       return await visit(cdp, signal);
@@ -370,7 +388,7 @@ export class StudioBrowser {
     signal: AbortSignal,
   ): Promise<StudioAccount> {
     try {
-      const signedIn = await this.headless(profile, signal, (cdp, signal) =>
+      const signedIn = await this.headless(profile, {signal}, (cdp, signal) =>
         probeStudioAccount(studioPage(cdp, STUDIO_HOME), signal),
       );
       return signedIn ? 'signed-in' : 'signed-out';
@@ -406,15 +424,26 @@ export class StudioBrowser {
     settings: StudioSettings | 'read',
     run: StudioRun = {},
   ): Promise<StudioSettingsResult | undefined> {
-    return this.settingsTurns.run(() =>
-      this.applyInTurn(target, settings, run),
-    );
+    const timeline = run.timeline ?? new StudioTimeline();
+    const queued = timeline.start('browser.queue');
+    return this.settingsTurns
+      .run(() => {
+        queued();
+        return this.applyInTurn(target, settings, {...run, timeline});
+      })
+      .finally(async () => {
+        const [id] = await Promise.all([
+          Promise.resolve(target).catch(() => undefined),
+          run.apiSetupDone,
+        ]);
+        this.reportTimings?.(id, timeline.snapshot());
+      });
   }
 
   private async applyInTurn(
     target: string | Promise<string | undefined>,
     settings: StudioSettings | 'read',
-    run: StudioRun,
+    run: StudioRun & {readonly timeline: StudioTimeline},
   ): Promise<StudioSettingsResult | undefined> {
     const failed = {status: 'failed', step: 'browser'} as const;
     if (run.signal?.aborted) return undefined;
@@ -423,37 +452,39 @@ export class StudioBrowser {
     const signal = run.signal
       ? AbortSignal.any([operation.signal, run.signal])
       : operation.signal;
-    const started = performance.now();
-    const timings: Record<string, number> = {};
-    let broadcastId: string | undefined;
+    const {timeline} = run;
     try {
-      const profile = await this.profile();
+      const profile = await timeline.time('browser.profile', () =>
+        this.profile(),
+      );
       return await retryStudioLaunch(
         () =>
-          this.headless(profile, signal, async cdp => {
-            timings['browser'] = Math.round(performance.now() - started);
-            broadcastId = await studioTarget(target, signal);
+          this.headless(profile, {signal, timeline}, async cdp => {
+            const broadcastId = await timeline.time('studioTarget', () =>
+              waitForStudioGate(target, signal),
+            );
             if (!broadcastId || signal.aborted) return undefined;
             const page = studioPage(cdp, studioBroadcastUrl(broadcastId));
             const runSettings = {
               progress: run.progress,
-              timing: (step: string, elapsed: number) => {
-                timings[step] = Math.round(elapsed);
-              },
+              result: run.result,
+              timeline,
             };
             return settings === 'read'
               ? readStudioSettings(page, signal, runSettings)
               : applyStudioSettings(page, signal, {
                   ...settings,
                   ...runSettings,
+                  waitForApiSetup: run.apiSetupDone
+                    ? async () => {
+                        await waitForStudioGate(run.apiSetupDone, signal);
+                      }
+                    : undefined,
                 });
           }),
         {
           signal,
-          relaunching: () =>
-            this.reportRelaunch?.(
-              typeof target === 'string' ? target : broadcastId,
-            ),
+          relaunching: () => timeline.mark('Relaunching'),
         },
       );
     } catch (error) {
@@ -464,10 +495,6 @@ export class StudioBrowser {
       return {chat: result, comments: result, replay: failed};
     } finally {
       this.operation = undefined;
-      timings['total'] = Math.round(performance.now() - started);
-      const id =
-        broadcastId ?? (await Promise.resolve(target).catch(() => undefined));
-      if (id) this.reportTimings?.(id, timings);
     }
   }
 
