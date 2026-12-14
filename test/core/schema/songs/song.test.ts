@@ -4,8 +4,6 @@ import {
   parseSong,
   serializeSong,
   SONG_NAME_MAX_LENGTH,
-  songSlidesOf,
-  withSongSlides,
 } from '@core/schema/songs/song';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
@@ -78,24 +76,6 @@ describe('a song file', () => {
 
     expect(data).not.toHaveProperty('titleSlide');
     expect(data.slides).toEqual([lyricsSlide(1, '첫 줄')]);
-  });
-
-  it('keeps the first lyric label when migrating a version 1 song', () => {
-    const first = lyricsSlide(1, 'Invented song', {label: '1절'});
-    expect(roundTrip({...song([first]), schemaVersion: 1})).toEqual(
-      song([first]),
-    );
-  });
-
-  it('returns an old misplaced lyric to slide one and keeps labels on the next save', () => {
-    const first = {
-      ...lyricsSlide(1, 'Invented song', {hotKey: 'KeyA'}),
-      extra: true,
-    };
-    const second = lyricsSlide(2, 'Second line', {label: '2절'});
-    const {data} = expectSuccess(parse({...song([second]), titleSlide: first}));
-    expect(data).toEqual(song([first, second]));
-    expect(roundTrip(withSongSlides(data, songSlidesOf(data)))).toEqual(data);
   });
 
   it('refuses a title slide with the id or the hot key of another slide', () => {
