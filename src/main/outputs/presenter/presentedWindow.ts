@@ -7,6 +7,7 @@ import type {PlaybackProblemBoard} from '../health/playbackProblems';
 import {createPresenterPart, type PresenterPart} from './presenterPart';
 
 const DEFAULT_SIZE: Size = THEME_CANVAS;
+const PRESENTER_RETRY_MS = 10_000;
 
 /**
  * What a presented window uses: the log, the optional playback problem board,
@@ -22,9 +23,8 @@ export interface PresentedWindowOptions {
 /**
  * The output of one screen. In full screen it is drawn by a presenter at the
  * monitor's refresh; in window and capture placements, or when the presenter
- * cannot run, it is the ordinary Electron output window. After a fallback the
- * presenter is asked again once the output has left full screen: turned off,
- * in a window, or its monitor gone and back.
+ * cannot run, it is the ordinary Electron output window. A full screen
+ * fallback stays visible during one timed retry.
  */
 export function createPresentedOutputWindow(
   screen: OutputScreen,
@@ -35,6 +35,8 @@ export function createPresentedOutputWindow(
   let window: OutputWindowHandle | null = null;
   let presenter: PresenterPart | null = null;
   let failed = false;
+  let retried = false;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let lastFullScreen: {bounds: Rect; onTop: boolean} | null = null;
   const closePresenter = (): void => {
     presenter?.destroy();
@@ -51,39 +53,67 @@ export function createPresentedOutputWindow(
     return window;
   };
   const fallBack = (reason: unknown): void => {
-    if (failed) return;
+    const alreadyShowingFallback = failed;
     failed = true;
     options.log.warn('output presenter unavailable; using the output window', {
       screen: current.id,
       reason: String(reason),
     });
     closePresenter();
-    if (lastFullScreen === null) return;
+    if (lastFullScreen === null || alreadyShowingFallback) return;
     const handle = ensureWindow();
     handle.prepare(lastFullScreen.bounds, 'fullscreen');
     handle.showFullScreen(lastFullScreen.bounds, lastFullScreen.onTop);
+    scheduleRetry();
   };
   const ensurePresenter = (): PresenterPart => {
     if (presenter !== null) return presenter;
-    closeWindow();
-    const part = createPresenterPart(current, events, {
-      log: options.log,
-      playbackProblems: options.playbackProblems,
-      fail: fallBack,
-    });
+    if (!failed) closeWindow();
+    const part = createPresenterPart(
+      current,
+      {
+        ...events,
+        onRendererGone: details => {
+          if (failed) fallBack(details.reason);
+          else events.onRendererGone(details);
+        },
+      },
+      {
+        log: options.log,
+        playbackProblems: options.playbackProblems,
+        fail: fallBack,
+        picture: () => {
+          if (!failed) return;
+          failed = false;
+          closeWindow();
+        },
+      },
+    );
     presenter = part;
     return part;
   };
-  // NOTE(0913vision): A fallback lasts only while the output stays in full
-  // screen. Once it leaves (turned off, a window, or its monitor gone in a TV
-  // dropout), the next full screen asks the presenter again, so a TV that
-  // comes back gets the presenter at once.
+  function scheduleRetry(): void {
+    if (retried || retryTimer !== null) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      if (lastFullScreen === null) return;
+      retried = true;
+      try {
+        ensurePresenter().show(lastFullScreen.bounds, lastFullScreen.onTop);
+      } catch (error) {
+        fallBack(error);
+      }
+    }, PRESENTER_RETRY_MS);
+  }
   const leaveFullScreen = (): void => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
     lastFullScreen = null;
     failed = false;
+    retried = false;
   };
   const active = (): OutputWindowHandle | PresenterPart | null =>
-    presenter ?? window;
+    window ?? presenter;
   return {
     previewContents: () => active()?.previewContents?.() ?? null,
     configure: next => {
@@ -103,8 +133,9 @@ export function createPresentedOutputWindow(
     contentSize: () =>
       active()?.contentSize() ?? current.resolution ?? DEFAULT_SIZE,
     setAlwaysOnTop: onTop => {
-      if (presenter !== null) presenter.setOnTop(onTop);
-      else window?.setAlwaysOnTop(onTop);
+      if (lastFullScreen !== null) lastFullScreen.onTop = onTop;
+      presenter?.setOnTop(onTop);
+      window?.setAlwaysOnTop(onTop);
     },
     showFullScreen: (bounds, onTop) => {
       lastFullScreen = {bounds, onTop};
@@ -113,6 +144,15 @@ export function createPresentedOutputWindow(
         return;
       }
       ensureWindow().showFullScreen(bounds, onTop);
+      presenter?.show(bounds, onTop);
+      scheduleRetry();
+    },
+    refreshFullScreen: () => {
+      try {
+        presenter?.refresh();
+      } catch (error) {
+        fallBack(error);
+      }
     },
     showWindowed: (bounds, onTop) => {
       leaveFullScreen();
@@ -125,7 +165,8 @@ export function createPresentedOutputWindow(
       ensureWindow().showCapture(bounds, onTop);
     },
     prepareForMonitorRemoval: () => {
-      failed = false;
+      leaveFullScreen();
+      closePresenter();
       window?.prepareForMonitorRemoval();
     },
     bringToFront: () => {
@@ -135,6 +176,7 @@ export function createPresentedOutputWindow(
     },
     bounds: () => active()?.bounds() ?? null,
     hide: () => {
+      if (failed) closePresenter();
       leaveFullScreen();
       presenter?.hide();
       window?.hide();
@@ -143,6 +185,7 @@ export function createPresentedOutputWindow(
     crashRenderer: () => active()?.crashRenderer(),
     ping: () => active()?.ping() ?? Promise.resolve(),
     destroy: () => {
+      leaveFullScreen();
       closePresenter();
       closeWindow();
     },

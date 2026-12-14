@@ -1,6 +1,6 @@
 import {screen as displays, type WebContents} from 'electron';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
-import {sameRect, type Rect, type Size} from '../../displays/rect';
+import type {Rect, Size} from '../../displays/rect';
 import type {Logger} from '../../base/log';
 import type {OutputWindowEvents} from '../outputWindow';
 import type {OutputScreen} from '../screens';
@@ -15,7 +15,7 @@ import {PresenterPage} from './presenterPage';
 import {PresenterProcess, type PresenterMessage} from './presenterProcess';
 
 const UTILITY_TIMEOUT_MS = 5000;
-const FIRST_TEXTURE_TIMEOUT_MS = 5000;
+const FIRST_PICTURE_TIMEOUT_MS = 5000;
 const DEFAULT_REFRESH_HZ = 60;
 
 // NOTE(0913vision): Chromium paces every window by the primary display's
@@ -41,6 +41,7 @@ export interface PresenterPart {
   previewContents(): WebContents | null;
   prepare(bounds: Rect): void;
   show(bounds: Rect, onTop: boolean): void;
+  refresh(): void;
   setOnTop(onTop: boolean): void;
   hide(): void;
   contentSize(): Size;
@@ -58,6 +59,8 @@ export interface PresenterPartOptions {
   readonly playbackProblems: PlaybackProblemBoard | undefined;
   /** It cannot go on; the screen falls back to its output window. */
   readonly fail: (reason: unknown) => void;
+  /** The first fresh frame of the current show has reached the swap chain. */
+  readonly picture: () => void;
 }
 
 /**
@@ -103,6 +106,9 @@ class Presenter implements PresenterPart {
   private ready = false;
   /** The monitor place and refresh the presenter was opened for. */
   private openKey = '';
+  private openId = 0;
+  private showId = 0;
+  private pageSize: Size | null = null;
   private shown: Rect | null = null;
   private onTop = true;
   private readonly page: PresenterPage;
@@ -127,7 +133,12 @@ class Presenter implements PresenterPart {
     this.screenId = screen.id;
     this.current = screen;
     this.page = new PresenterPage(screen, {
-      events,
+      events: {
+        ...events,
+        onRendererGone: details => {
+          if (!this.closed) events.onRendererGone(details);
+        },
+      },
       playbackProblems: options.playbackProblems,
       name: () => this.current.name,
     });
@@ -137,14 +148,12 @@ class Presenter implements PresenterPart {
       message => this.post(message),
     );
     this.frames = new PresenterFrames({
-      post: message => this.post({...message}),
+      post: message => this.post({...message, showId: this.showId}),
       failed: reason => this.failWith(reason),
       stalled: () => {
-        options.log.warn('output presenter stopped taking frames', {
-          screen: this.current.id,
-          waitedMs: PRESENTER_STALL_MS,
-        });
-        this.failWith('presenter stalled');
+        this.failWith(
+          `presenter stopped taking frames (${PRESENTER_STALL_MS} ms)`,
+        );
       },
     });
     this.process = new PresenterProcess({
@@ -155,7 +164,7 @@ class Presenter implements PresenterPart {
         this.failWith(`presenter exited ${code}`);
       },
     });
-    this.page.onPaint(texture => this.painted(texture));
+    this.page.onPaint((texture, size) => this.painted(texture, size));
     transitionTargets.set(this.screenId, this.transition);
     this.page.load(error => this.failWith(error));
   }
@@ -170,10 +179,13 @@ class Presenter implements PresenterPart {
 
   show(bounds: Rect, onTop: boolean): void {
     this.onTop = onTop;
-    if (this.shown === null || !sameRect(this.shown, bounds)) this.open(bounds);
+    this.open(bounds);
     this.shown = bounds;
-    this.post({type: 'show', topmost: onTop});
-    if (this.ready) this.awaitFirstPicture();
+    this.reveal();
+  }
+
+  refresh(): void {
+    if (this.shown !== null && this.open(this.shown)) this.reveal();
   }
 
   setOnTop(onTop: boolean): void {
@@ -185,6 +197,7 @@ class Presenter implements PresenterPart {
     this.shown = null;
     this.mirror.stop();
     this.deadline.stop();
+    this.frames.discardWaiting();
     this.post({type: 'hide'});
   }
 
@@ -238,38 +251,61 @@ class Presenter implements PresenterPart {
    * A frame of the page. A still page paints once, so its latest frame waits
    * until the presenter is ready instead of being dropped.
    */
-  private painted(texture: PageTexture): void {
-    if (this.closed) {
+  private painted(texture: PageTexture, size: Size): void {
+    const expected = this.pageSize;
+    if (
+      this.closed ||
+      this.shown === null ||
+      size.width !== expected?.width ||
+      size.height !== expected.height
+    ) {
       texture.release();
       return;
     }
-    if (this.shown !== null && this.ready) this.deadline.stop();
     this.frames.take(texture, this.process.running && this.ready);
   }
 
-  /** A shown screen whose presenter gets no picture in time falls back. */
-  private awaitFirstPicture(): void {
-    if (this.shown === null || this.deadline.running) return;
-    this.deadline.start(FIRST_TEXTURE_TIMEOUT_MS, 'no shared texture paint');
+  private reveal(): void {
+    if (this.closed) return;
+    this.frames.discardWaiting();
+    this.showId += 1;
+    this.deadline.start(FIRST_PICTURE_TIMEOUT_MS, 'no new presenter picture');
+    this.post({type: 'show', showId: this.showId, topmost: this.onTop});
+    if (this.ready) this.page.repaint();
   }
 
   /** Opens the presenter on the monitor of `bounds`, at its refresh. */
-  private open(bounds: Rect): void {
+  private open(bounds: Rect): boolean {
     const display = displays.getDisplayMatching(bounds);
     const pixels = displays.dipToScreenRect(null, bounds);
     const hz = Math.round(display.displayFrequency) || DEFAULT_REFRESH_HZ;
-    const key = `${JSON.stringify(pixels)}@${hz}`;
-    if (key === this.openKey) return;
+    const key = JSON.stringify([
+      display.id,
+      display.scaleFactor,
+      bounds,
+      pixels,
+      hz,
+    ]);
+    if (key === this.openKey) return false;
     this.openKey = key;
-    this.page.fit(bounds, hz);
-    this.start();
     this.ready = false;
-    this.post({type: 'open', bounds: pixels, hz, topmost: this.onTop});
+    this.openId += 1;
+    this.pageSize = this.page.fit(bounds, hz);
+    this.start();
+    if (this.closed) return false;
+    this.post({
+      type: 'open',
+      openId: this.openId,
+      bounds: pixels,
+      hz,
+      topmost: this.onTop,
+    });
     this.options.log.info('output presenter opened', {
       screen: this.current.id,
       ...pixels,
       hz,
     });
+    return true;
   }
 
   private start(): void {
@@ -283,17 +319,28 @@ class Presenter implements PresenterPart {
     const {log} = this.options;
     switch (message.type) {
       case 'ready':
+        if (message.openId !== this.openId || this.ready) break;
         this.ready = true;
-        this.deadline.stop();
-        if (!this.frames.sendWaiting()) this.page.repaint();
-        this.awaitFirstPicture();
+        if (this.shown === null) this.deadline.stop();
+        else {
+          this.frames.sendWaiting();
+          if (!this.closed) this.page.repaint();
+        }
         break;
       case 'copied':
-        this.frames.copied(message.id);
+        this.frames.copied(message.id, this.ready && this.shown !== null);
         break;
       case 'shown':
+        if (
+          this.shown === null ||
+          message.showId !== this.showId ||
+          !this.deadline.running
+        ) {
+          break;
+        }
         this.deadline.stop();
-        if (this.shown !== null) this.mirror.start();
+        this.options.picture();
+        this.mirror.start();
         break;
       case 'mirror-frame':
         this.mirror.frame(message.frame);
@@ -303,14 +350,11 @@ class Presenter implements PresenterPart {
         this.mirror.stop();
         break;
       case 'reopened':
+        if (message.openId !== this.openId) break;
         log.warn('output presenter window was gone; opened again', {
           screen: this.current.id,
         });
-        // NOTE(0913vision): The new window shows once it has a frame; the
-        // page paints one for it, and a window that never gets one falls
-        // back like a presenter that never paints.
-        if (this.frames.idle) this.page.repaint();
-        this.awaitFirstPicture();
+        if (this.shown !== null) this.reveal();
         break;
       case 'replaced':
         log.warn('output presenter window was moved or hidden; put back', {

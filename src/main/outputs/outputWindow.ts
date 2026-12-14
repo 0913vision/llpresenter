@@ -28,6 +28,8 @@ export interface OutputWindowHandle {
   setAlwaysOnTop(onTop: boolean): void;
   /** Shows the window without taking focus, full screen on the monitor with these bounds. */
   showFullScreen(monitorBounds: Rect, alwaysOnTop: boolean): void;
+  /** Rechecks display metrics when a full screen placement keeps its bounds. */
+  refreshFullScreen?(): void;
   /** Shows the window without taking focus as a normal window, moved to the bounds when given. */
   showWindowed(bounds: Rect | null, alwaysOnTop?: boolean): void;
   /** Shows fixed-resolution capture content without minimizing or taking focus. */
@@ -199,6 +201,13 @@ export class OutputWindow {
     }
     this.applied = null;
     this.handle?.prepareForMonitorRemoval();
+  }
+
+  /** Rechecks display metrics after the monitor list has settled. */
+  refreshFullScreen(): void {
+    if (this.visible && this.applied?.kind === 'fullscreen') {
+      this.handle?.refreshFullScreen?.();
+    }
   }
 
   /** Raises a shown output after an operator click or 창 보기. */

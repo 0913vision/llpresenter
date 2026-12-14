@@ -19,9 +19,11 @@ let reopenedAt = [];
 // went away. A frame that comes while one is copied waits; a newer one
 // replaces it. So a window opened again never gets two frames at once (church,
 // Nov 25: "a page frame is still being copied").
-let copyingId = null;
+let copying = null;
 let queuedFrame = null;
-let wantShown = false;
+let openId = null;
+let showId = null;
+let picture = 'waiting';
 let onTop = true;
 let timer = null;
 let mirrorEnabled = false;
@@ -96,17 +98,17 @@ function release(id) {
 
 function submitFrame(frame) {
   presenter.submit(frame.pid, frame.handle);
-  copyingId = frame.id;
+  copying = frame;
   mirrorDirty = true;
 }
 
 /** Copies a page frame now, or keeps it waiting while another is copied. */
 function takeFrame(frame) {
-  if (presenter === null) {
+  if (presenter === null || showId === null || frame.showId !== showId) {
     release(frame.id);
     return;
   }
-  if (copyingId === null) {
+  if (copying === null) {
     submitFrame(frame);
     return;
   }
@@ -116,10 +118,25 @@ function takeFrame(frame) {
 
 /** Gives back the frames a closed presenter held. */
 function dropFrames() {
-  if (copyingId !== null) release(copyingId);
+  if (copying !== null) release(copying.id);
   if (queuedFrame !== null) release(queuedFrame.id);
-  copyingId = null;
+  copying = null;
   queuedFrame = null;
+}
+
+function finishCopy() {
+  const frame = copying;
+  copying = null;
+  if (frame !== null) {
+    release(frame.id);
+    if (frame.showId === showId && picture === 'waiting') {
+      presenter.transition({kind: 'cut'});
+      if (presenter.visible || presenter.show(onTop)) picture = 'copied';
+    }
+  }
+  const next = queuedFrame;
+  queuedFrame = null;
+  if (next !== null) takeFrame(next);
 }
 
 function tick() {
@@ -127,17 +144,13 @@ function tick() {
   if (presenter === null) return;
   try {
     const wasBusy = presenter.busy;
-    presenter.frame();
+    if (presenter.frame() && picture === 'copied') {
+      picture = 'shown';
+      post({type: 'shown', showId});
+    }
     if (wasBusy || presenter.busy) mirrorDirty = true;
     captureMirror();
-    if (presenter.copied()) {
-      if (copyingId !== null) release(copyingId);
-      copyingId = null;
-      show();
-      const next = queuedFrame;
-      queuedFrame = null;
-      if (next !== null) submitFrame(next);
-    }
+    if (presenter.copied()) finishCopy();
     const ended = presenter.takeEnded();
     if (ended !== null) post({type: 'transitioned', ...ended});
     const placed = presenter.keepPlaced(performance.now());
@@ -145,8 +158,10 @@ function tick() {
       // NOTE(0913vision): The window went away under the presenter (the 무대
       // window at the hourly 청중 TV dropout, church Nov 25). A new one opens
       // at the same place, and the main process paints the page for it.
+      showId = null;
+      picture = 'waiting';
       reopen();
-      post({type: 'reopened'});
+      post({type: 'reopened', openId});
     } else if (placed !== null) {
       post({type: 'replaced', was: placed.was});
     }
@@ -187,8 +202,8 @@ function moved(bounds) {
 }
 
 /**
- * Opens the window again where it was, keeping whether it should show; a
- * window that keeps going away (REOPEN_LIMIT times a minute) is an error, and
+ * Opens the window again where it was. A window that keeps going away
+ * (REOPEN_LIMIT times a minute) is an error, and
  * the main process shows the screen in its output window instead.
  */
 function reopen() {
@@ -198,11 +213,6 @@ function reopen() {
     throw Error('the presenter window keeps going away');
   }
   if (opened !== null) open(opened);
-}
-
-function show() {
-  if (presenter === null || !wantShown || presenter.visible) return;
-  if (presenter.show(onTop)) post({type: 'shown'});
 }
 
 function close() {
@@ -217,23 +227,23 @@ process.parentPort.on('message', event => {
     switch (message.type) {
       case 'open': {
         onTop = message.topmost !== false;
+        openId = message.openId;
+        showId = null;
+        picture = 'waiting';
         const bounds = {...message.bounds, hz: message.hz};
-        if (!moved(bounds)) {
-          open(bounds);
-          wantShown = false;
-        }
-        post({type: 'ready'});
+        if (!moved(bounds)) open(bounds);
+        post({type: 'ready', openId});
         schedule();
         break;
       }
       case 'frame':
-        takeFrame({pid: message.pid, handle: message.handle, id: message.id});
+        takeFrame(message);
         break;
       case 'show':
         onTop = message.topmost !== false;
-        wantShown = true;
+        showId = message.showId;
+        picture = 'waiting';
         if (presenter?.visible) presenter.setOnTop(onTop);
-        show();
         mirrorDirty = true;
         break;
       case 'top':
@@ -241,7 +251,8 @@ process.parentPort.on('message', event => {
         presenter?.setOnTop(onTop);
         break;
       case 'hide':
-        wantShown = false;
+        showId = null;
+        picture = 'waiting';
         presenter?.hide();
         break;
       case 'transition':
@@ -268,7 +279,7 @@ process.parentPort.on('message', event => {
     }
   } catch (error) {
     fail(error);
-    if (message.type === 'frame' && copyingId !== message.id) {
+    if (message.type === 'frame' && copying?.id !== message.id) {
       release(message.id);
     }
   }

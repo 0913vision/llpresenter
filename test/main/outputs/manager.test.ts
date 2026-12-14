@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => {
     readonly frameReported = vi.fn();
     readonly retry = vi.fn();
     readonly prepareForMonitorRemoval = vi.fn();
+    readonly refreshFullScreen = vi.fn();
     readonly bringToFront = vi.fn();
     readonly captureArea = vi.fn<() => Rect | null>(() => null);
     readonly shownPlacement = vi.fn<() => ShownPlacement | null>(() => null);
@@ -367,6 +368,18 @@ describe('OutputManager placement', () => {
 
     expect(outputOf('main').update).toHaveBeenLastCalledWith(FALLBACK, renamed);
     expect(outputOf('main').preload).toHaveBeenLastCalledWith(FALLBACK);
+  });
+
+  it('rechecks full screen display metrics when the monitor list settles', () => {
+    const {displays, store} = setUp([screenOn(PROJECTOR)]);
+    store.dispatch(turn(true));
+    const output = outputOf('main');
+
+    displays.remove(PROJECTOR.id);
+    expect(output.refreshFullScreen).not.toHaveBeenCalled();
+
+    displays.change();
+    expect(output.refreshFullScreen).toHaveBeenCalledOnce();
   });
 
   it('places every output over the control window while no monitor is known', () => {
