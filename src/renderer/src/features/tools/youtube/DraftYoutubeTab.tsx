@@ -15,6 +15,7 @@ import {
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Button} from '@renderer/ui/buttons/Button';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
+import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {useBroadcastActions} from './useBroadcastActions';
@@ -27,24 +28,24 @@ export const attachDraft =
 const broadcasts = [
   {
     id: 'draft-one',
-    title: '주일 예배 (예시)',
-    description: '주일 예배 방송 설명 (예시)',
+    title: '방송 1',
+    description: '방송 설명 1',
     time: '12월 20일 오전 10:00',
     privacy: 'public',
     lifecycle: 'ready',
   },
   {
     id: 'draft-two',
-    title: '수요 예배 (예시)',
-    description: '수요 예배 방송 설명 (예시)',
+    title: '방송 2',
+    description: '방송 설명 2',
     time: '12월 21일 오후 2:00',
     privacy: 'unlisted',
     lifecycle: 'ready',
   },
   {
     id: 'draft-three',
-    title: '새벽 기도 (예시)',
-    description: '새벽 기도 방송 설명 (예시)',
+    title: '방송 3',
+    description: '방송 설명 3',
     time: '12월 22일 오후 7:00',
     privacy: 'private',
     lifecycle: 'live',
@@ -168,8 +169,7 @@ export function DraftYoutubeTab(): JSX.Element {
   const readOnly = useOpenService(view => view.readOnly);
   const [dialog, setDialog] = useState(false);
   const [tab, setTab] = useState<'new' | 'existing'>('new');
-  const [choice, setChoice] = useState('');
-  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState('new');
   const connection = useFakeYoutube(() => {
     setChoice('draft-created');
     setDialog(false);
@@ -186,7 +186,6 @@ export function DraftYoutubeTab(): JSX.Element {
     connection.attach(broadcast, service.id);
     setChoice(broadcast.id);
     setDialog(false);
-    setOpen(false);
   };
   const createForm = (
     <NewBroadcast
@@ -218,47 +217,36 @@ export function DraftYoutubeTab(): JSX.Element {
           <>
             <PropertyRow label="방송">
               {({controlId}) => (
-                <div className={styles.draftChooser}>
-                  <Button id={controlId} onClick={() => setOpen(!open)}>
-                    {selected
-                      ? selected.title
-                      : choice === 'draft-created'
-                        ? (connection.state.title ?? '방송')
-                        : choice === 'new'
-                          ? '새 방송 만들기'
-                          : '방송 선택'}
-                  </Button>
-                  {open ? (
-                    <div
-                      className={styles.draftOptions}
-                      role="listbox"
-                      aria-label="방송"
-                    >
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={choice === 'new'}
-                        onClick={() => {
-                          setChoice('new');
-                          setOpen(false);
-                        }}
-                      >
-                        새 방송 만들기
-                      </button>
-                      {broadcasts.map(broadcast => (
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={choice === broadcast.id}
-                          key={broadcast.id}
-                          onClick={() => select(broadcast)}
-                        >
-                          {broadcastLabel(broadcast)}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
+                <SelectMenu
+                  id={controlId}
+                  aria-label="방송"
+                  menuLabel="방송"
+                  size="sm"
+                  block
+                  value={choice}
+                  valueText={
+                    selected?.title ??
+                    (choice === 'draft-created'
+                      ? connection.state.title
+                      : '새 방송 만들기')
+                  }
+                  options={[
+                    {value: 'new', label: '새 방송 만들기'},
+                    ...broadcasts.map(broadcast => ({
+                      value: broadcast.id,
+                      label: broadcastLabel(broadcast),
+                    })),
+                  ]}
+                  onChange={value => {
+                    if (value === 'new') setChoice(value);
+                    else {
+                      const broadcast = broadcasts.find(
+                        item => item.id === value,
+                      );
+                      if (broadcast) select(broadcast);
+                    }
+                  }}
+                />
               )}
             </PropertyRow>
             {choice === 'new' ? createForm : existing}
@@ -276,22 +264,46 @@ export function DraftYoutubeTab(): JSX.Element {
           </>
         )}
       </PropertyGroup>
-      {attachDraft === 'b' && dialog ? (
+      {attachDraft === 'b' && dialog && tab === 'new' ? (
+        <NewBroadcast
+          service={service}
+          state={connection.state}
+          connection={connection}
+          readOnly={readOnly}
+          actions={actions}
+          renderDialog={(content, create) => (
+            <Dialog
+              title="방송 설정"
+              size="l"
+              onCancel={() => setDialog(false)}
+              primary={create}
+              topBar={
+                <PanelTabs
+                  tabs={[
+                    {value: 'new', label: '새 방송'},
+                    {value: 'existing', label: '기존 방송'},
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+              }
+            >
+              <Properties placement="window">{content}</Properties>
+            </Dialog>
+          )}
+        />
+      ) : attachDraft === 'b' && dialog ? (
         <Dialog
           title="방송 설정"
           size="l"
           onCancel={() => setDialog(false)}
-          primary={
-            tab === 'existing'
-              ? {
-                  label: '불러오기',
-                  disabled: !selected,
-                  onSelect: () => {
-                    if (selected) select(selected);
-                  },
-                }
-              : {label: '닫기', onSelect: () => setDialog(false)}
-          }
+          primary={{
+            label: '불러오기',
+            disabled: !selected,
+            onSelect: () => {
+              if (selected) select(selected);
+            },
+          }}
           topBar={
             <PanelTabs
               tabs={[
@@ -303,27 +315,23 @@ export function DraftYoutubeTab(): JSX.Element {
             />
           }
         >
-          {tab === 'new' ? (
-            <Properties placement="window">{createForm}</Properties>
-          ) : (
-            <div
-              role="listbox"
-              aria-label="기존 방송"
-              className={styles.draftList}
-            >
-              {broadcasts.map(broadcast => (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={choice === broadcast.id}
-                  key={broadcast.id}
-                  onClick={() => setChoice(broadcast.id)}
-                >
-                  {broadcastLabel(broadcast)}
-                </button>
-              ))}
-            </div>
-          )}
+          <div
+            role="listbox"
+            aria-label="기존 방송"
+            className={styles.draftList}
+          >
+            {broadcasts.map(broadcast => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={choice === broadcast.id}
+                key={broadcast.id}
+                onClick={() => setChoice(broadcast.id)}
+              >
+                {broadcastLabel(broadcast)}
+              </button>
+            ))}
+          </div>
         </Dialog>
       ) : null}
     </Properties>

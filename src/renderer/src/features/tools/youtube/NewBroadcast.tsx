@@ -1,4 +1,4 @@
-import {useState, type JSX} from 'react';
+import {useState, type JSX, type ReactNode} from 'react';
 import type {Service} from '@core/schema/services/service';
 import {
   DEFAULT_BROADCAST_DETAILS,
@@ -18,6 +18,7 @@ import type {BroadcastActions} from './useBroadcastActions';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {broadcastMetadataReason, invalidMetadata} from './broadcastMetadata';
 import styles from './YoutubeTab.module.css';
+import type {DialogAction} from '@renderer/ui/popups/Dialog';
 
 const SAVE_FAILED = '방송 템플릿을 저장하지 못했습니다.';
 
@@ -27,6 +28,8 @@ interface NewBroadcastProps {
   readonly connection: ReturnType<typeof useYoutube>;
   readonly readOnly: boolean;
   readonly actions: BroadcastActions;
+  readonly renderDialog?:
+    ((content: ReactNode, create: DialogAction) => JSX.Element) | undefined;
 }
 
 export function NewBroadcast({
@@ -35,6 +38,7 @@ export function NewBroadcast({
   connection,
   readOnly,
   actions,
+  renderDialog,
 }: NewBroadcastProps): JSX.Element {
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
   const themes = useThemes(state => state.themes);
@@ -90,7 +94,13 @@ export function NewBroadcast({
     );
   }
 
-  return (
+  const createAction: DialogAction = {
+    label: '방송 생성',
+    disabled: busy || metadataReason !== undefined || (readOnly && dirty),
+    title: metadataReason,
+    onSelect: create,
+  };
+  const content = (
     <>
       <YoutubeTemplateFields
         template={template}
@@ -123,19 +133,22 @@ export function NewBroadcast({
                 );
               }}
             />
-            <BroadcastButton
-              label="방송 생성"
-              variant="primary"
-              pending={pending === 'create'}
-              disabled={
-                busy || metadataReason !== undefined || (readOnly && dirty)
-              }
-              title={metadataReason}
-              onClick={create}
-            />
+            {renderDialog ? null : (
+              <BroadcastButton
+                label="방송 생성"
+                variant="primary"
+                pending={pending === 'create'}
+                disabled={
+                  busy || metadataReason !== undefined || (readOnly && dirty)
+                }
+                title={metadataReason}
+                onClick={create}
+              />
+            )}
           </div>
         )}
       </PropertyRow>
     </>
   );
+  return renderDialog ? renderDialog(content, createAction) : content;
 }
