@@ -27,7 +27,8 @@ interface ChildRecord {
 const mocks = vi.hoisted(() => {
   const windows: PageRecord[] = [];
   const children: ChildRecord[] = [];
-  return {windows, children};
+  const display = {id: 1, displayFrequency: 60, scaleFactor: 1};
+  return {windows, children, display};
 });
 
 vi.mock('electron', async () => {
@@ -71,8 +72,15 @@ vi.mock('electron', async () => {
   return {
     BrowserWindow: MockBrowserWindow,
     screen: {
-      getDisplayMatching: () => ({displayFrequency: 60}),
-      dipToScreenRect: (_window: unknown, rect: unknown) => rect,
+      getDisplayMatching: () => mocks.display,
+      dipToScreenRect: (
+        _window: unknown,
+        rect: {x: number; y: number; width: number; height: number},
+      ) => ({
+        ...rect,
+        width: Math.round(rect.width * mocks.display.scaleFactor),
+        height: Math.round(rect.height * mocks.display.scaleFactor),
+      }),
     },
     utilityProcess: {
       fork: () => {
@@ -170,11 +178,11 @@ function setup() {
   return {handle, fallbacks, log};
 }
 
-function texture() {
+function texture(size = {width: 1920, height: 1080}) {
   const handle = Buffer.alloc(8);
   handle.writeBigUInt64LE(0x1234n);
   return {
-    textureInfo: {handle: {ntHandle: handle}},
+    textureInfo: {handle: {ntHandle: handle}, visibleRect: size},
     release: vi.fn(),
   };
 }
@@ -186,9 +194,21 @@ function spawned() {
   return child;
 }
 
+function ready(child: ChildRecord): void {
+  const open = child.posted.findLast(message => message['type'] === 'open');
+  child.emitter.emit('message', {type: 'ready', openId: open?.['openId']});
+}
+
+function picture(child: ChildRecord): void {
+  const show = child.posted.findLast(message => message['type'] === 'show');
+  child.emitter.emit('message', {type: 'shown', showId: show?.['showId']});
+}
+
 afterEach(() => {
   mocks.windows.length = 0;
   mocks.children.length = 0;
+  mocks.display.scaleFactor = 1;
+  mocks.display.displayFrequency = 60;
   vi.useRealTimers();
 });
 
@@ -206,6 +226,7 @@ describe('a full screen output drawn by a presenter', () => {
     const child = spawned();
     expect(child.posted[0]).toEqual({
       type: 'open',
+      openId: 1,
       bounds: monitor,
       hz: 60,
       topmost: true,
@@ -222,12 +243,13 @@ describe('a full screen output drawn by a presenter', () => {
     expect(child.posted.some(message => message['type'] === 'frame')).toBe(
       false,
     );
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     expect(child.posted.at(-1)).toEqual({
       type: 'frame',
       pid: process.pid,
       handle: '1234',
       id: 1,
+      showId: 1,
     });
     expect(first.release).not.toHaveBeenCalled();
     child.emitter.emit('message', {type: 'copied', id: 2});
@@ -311,7 +333,7 @@ describe('a full screen output drawn by a presenter', () => {
     const {handle, fallbacks, log} = setup();
     handle.showFullScreen(monitor, true);
     const child = spawned();
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     mocks.windows[0]?.contents.emit('paint', {texture: texture()}, {});
     child.emitter.emit('message', {type: 'copied', id: 1});
     mocks.windows[0]?.contents.emit('paint', {texture: texture()}, {});
@@ -321,8 +343,8 @@ describe('a full screen output drawn by a presenter', () => {
     vi.advanceTimersByTime(1);
 
     expect(log.warn).toHaveBeenCalledWith(
-      'output presenter stopped taking frames',
-      expect.objectContaining({screen: 'main'}),
+      'output presenter unavailable; using the output window',
+      {screen: 'main', reason: 'presenter stopped taking frames (3000 ms)'},
     );
     expect(fallbacks[0]?.calls).toContain('showFullScreen');
     expect(child.killed || child.posted.at(-1)?.['type'] === 'stop').toBe(true);
@@ -333,12 +355,12 @@ describe('a full screen output drawn by a presenter', () => {
     const {handle} = setup();
     handle.showFullScreen(monitor, true);
     const child = spawned();
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     const dropped = texture();
     mocks.windows[0]?.contents.emit('paint', {texture: dropped}, {});
     const next = texture();
     mocks.windows[0]?.contents.emit('paint', {texture: next}, {});
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     expect(
       child.posted.filter(message => message['type'] === 'frame'),
     ).toHaveLength(1);
@@ -355,13 +377,13 @@ describe('a full screen output drawn by a presenter', () => {
     const {handle, log} = setup();
     handle.showFullScreen(monitor, true);
     const child = spawned();
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     mocks.windows[0]?.contents.emit('paint', {texture: texture()}, {});
     child.emitter.emit('message', {type: 'copied', id: 1});
     const painting = mocks.windows[0]?.contents.startPainting;
     const before = painting?.mock.calls.length ?? 0;
 
-    child.emitter.emit('message', {type: 'reopened'});
+    child.emitter.emit('message', {type: 'reopened', openId: 1});
 
     expect(log.warn).toHaveBeenCalledWith(
       'output presenter window was gone; opened again',
@@ -388,6 +410,148 @@ describe('a full screen output drawn by a presenter', () => {
 });
 
 describe('when a full screen presenter can not go on', () => {
+  it('falls back after six monitor flaps when the last presenter has no fresh picture', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks, log} = setup();
+    handle.showFullScreen(monitor, true);
+    spawned();
+    const start = Date.now();
+    for (const [index, atSeconds] of [0, 4, 9, 14, 20, 28].entries()) {
+      handle.prepareForMonitorRemoval();
+      handle.showWindowed(null, false);
+      vi.advanceTimersByTime(start + atSeconds * 1000 - Date.now());
+      mocks.display.scaleFactor = index === 2 ? 1.5 : 1;
+      const bounds =
+        index === 2 ? {...monitor, width: 853, height: 480} : monitor;
+      handle.showFullScreen(bounds, true);
+      const child = spawned();
+      ready(child);
+      child.emitter.emit('message', {type: 'shown'});
+      if (index === 2) {
+        expect(child.posted[0]?.['bounds']).toMatchObject({
+          width: 1280,
+          height: 720,
+        });
+      }
+      if (index < 5) vi.advanceTimersByTime(100);
+    }
+
+    vi.advanceTimersByTime(5000);
+
+    expect(fallbacks.at(-1)?.calls).toContain('showFullScreen');
+    expect(log.warn).toHaveBeenCalledOnce();
+    handle.destroy();
+  });
+
+  it('uses a new frame on a clean replug and rejects a late paint at the old size', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks, log} = setup();
+    handle.showFullScreen(monitor, true);
+    const old = spawned();
+    ready(old);
+    handle.prepareForMonitorRemoval();
+    handle.showWindowed(null, false);
+    vi.advanceTimersByTime(300);
+    handle.showFullScreen(monitor, true);
+    const current = spawned();
+    ready(current);
+    const stale = texture({width: 853, height: 480});
+    const page = mocks.windows.at(-1)?.contents;
+    page?.emit('paint', {texture: stale});
+    expect(stale.release).toHaveBeenCalledOnce();
+    expect(current.posted.some(message => message['type'] === 'frame')).toBe(
+      false,
+    );
+
+    const fresh = texture();
+    page?.emit('paint', {texture: fresh});
+    expect(current.posted.at(-1)).toMatchObject({type: 'frame', id: 1});
+    old.emitter.emit('message', {type: 'shown', showId: 1});
+    current.emitter.emit('message', {type: 'copied', id: 1});
+    picture(current);
+    vi.advanceTimersByTime(5000);
+
+    expect(fresh.release).toHaveBeenCalledOnce();
+    expect(log.warn).not.toHaveBeenCalled();
+    expect(fallbacks.at(-1)?.calls.at(-1)).toBe('destroy');
+    handle.destroy();
+  });
+
+  it('ignores the previous show and a dropped frame when the refresh rate changes at the same bounds', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks} = setup();
+    handle.showFullScreen(monitor, true);
+    const child = spawned();
+    ready(child);
+    const page = mocks.windows.at(-1)?.contents;
+    page?.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 1});
+    picture(child);
+
+    mocks.display.displayFrequency = 30;
+    handle.refreshFullScreen?.();
+    expect(child.posted).toContainEqual(
+      expect.objectContaining({type: 'open', openId: 2, hz: 30}),
+    );
+    child.emitter.emit('message', {type: 'ready', openId: 1});
+    page?.emit('paint', {texture: texture()});
+    expect(child.posted.at(-1)).toMatchObject({type: 'show', showId: 2});
+    ready(child);
+    expect(child.posted.at(-1)).toMatchObject({type: 'frame', showId: 2});
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    child.emitter.emit('message', {type: 'shown', showId: 1});
+    vi.advanceTimersByTime(5000);
+
+    expect(fallbacks[0]?.calls).toContain('showFullScreen');
+    handle.destroy();
+  });
+
+  it('keeps the fallback visible during one timed retry and returns to a working presenter', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks, log} = setup();
+    handle.showFullScreen(monitor, true);
+    ready(spawned());
+    vi.advanceTimersByTime(5000);
+    const fallback = fallbacks[0];
+    expect(fallback?.calls.at(-1)).toBe('showFullScreen');
+
+    vi.advanceTimersByTime(10000);
+    expect(mocks.children).toHaveLength(2);
+    const retry = spawned();
+    ready(retry);
+    mocks.windows.at(-1)?.contents.emit('paint', {texture: texture()});
+    retry.emitter.emit('message', {type: 'copied', id: 1});
+    expect(fallback?.calls.at(-1)).toBe('showFullScreen');
+    picture(retry);
+    vi.advanceTimersByTime(15000);
+
+    expect(fallback?.calls.at(-1)).toBe('destroy');
+    expect(mocks.children).toHaveLength(2);
+    expect(log.warn).toHaveBeenCalledOnce();
+    handle.destroy();
+  });
+
+  it('keeps the fallback after a failed retry and cancels a pending retry when the output is hidden', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks} = setup();
+    handle.showFullScreen(monitor, true);
+    spawned().emitter.emit('message', {type: 'error', message: 'no device'});
+    vi.advanceTimersByTime(10000);
+    spawned().emitter.emit('message', {type: 'error', message: 'no device'});
+    vi.advanceTimersByTime(10000);
+    expect(mocks.children).toHaveLength(2);
+    expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
+
+    handle.hide();
+    handle.showFullScreen(monitor, true);
+    spawned().emitter.emit('message', {type: 'error', message: 'no device'});
+    handle.hide();
+    vi.advanceTimersByTime(10000);
+    expect(mocks.children).toHaveLength(3);
+    expect(fallbacks.at(-1)?.calls.at(-1)).toBe('hide');
+    handle.destroy();
+  });
+
   it('falls back when the presenter does not start in time', () => {
     vi.useFakeTimers();
     const {handle, fallbacks} = setup();
@@ -404,7 +568,7 @@ describe('when a full screen presenter can not go on', () => {
     vi.useFakeTimers();
     const silent = setup();
     silent.handle.showFullScreen(monitor, true);
-    spawned().emitter.emit('message', {type: 'ready'});
+    ready(spawned());
     vi.advanceTimersByTime(5000);
     expect(silent.fallbacks[0]?.calls).toContain('showFullScreen');
     silent.handle.destroy();
@@ -412,9 +576,10 @@ describe('when a full screen presenter can not go on', () => {
     const painting = setup();
     painting.handle.showFullScreen(monitor, true);
     const child = spawned();
-    child.emitter.emit('message', {type: 'ready'});
+    ready(child);
     mocks.windows.at(-1)?.contents.emit('paint', {texture: texture()}, {});
     child.emitter.emit('message', {type: 'copied', id: 1});
+    picture(child);
     vi.advanceTimersByTime(5000);
     expect(painting.fallbacks).toHaveLength(0);
     painting.handle.destroy();
@@ -465,7 +630,7 @@ describe('a full screen presenter on and off the top, and its preview', () => {
     const {handle, log} = setup();
     handle.showFullScreen(monitor, true);
     const child = spawned();
-    child.emitter.emit('message', {type: 'shown'});
+    picture(child);
     expect(available.at(-1)).toBe(true);
     expect(child.posted.at(-1)).toEqual({type: 'mirror', enabled: true});
 

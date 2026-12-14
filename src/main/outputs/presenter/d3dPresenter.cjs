@@ -772,6 +772,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
     CloseHandle(copying.handle);
     CloseHandle(copying.proc);
     copying = null;
+    hasFrame = true;
     return true;
   }
 
@@ -974,7 +975,6 @@ function createPresenter({x, y, width, height, hz, topmost}) {
         frameCalls.copy(live.texture, shared);
         frameCalls.end(query[0]);
         copying = {shared, handle: handle[0], proc};
-        hasFrame = true;
         begin();
       } catch (error) {
         release(shared);
@@ -1040,13 +1040,14 @@ function createPresenter({x, y, width, height, hz, topmost}) {
           mirrorFailure = error;
         }
       }
-      check(frameCalls.present(1, 0), 'Present');
+      const result = frameCalls.present(1, 0);
+      check(result, 'Present');
       clock.presented(performance.now());
       if (waiting === null && blend !== cut && blend.progress >= 1) {
         blend = cut;
         ended = clock.finish();
       }
-      return true;
+      return result === 0;
     },
     show(onTop) {
       if (!hasFrame) return false;

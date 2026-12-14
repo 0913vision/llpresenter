@@ -18,6 +18,8 @@ it('mirrors changed presenter frames at most ten times per second', () => {
   const presenter = {
     visible: true,
     busy: false,
+    setOnTop: vi.fn(),
+    transition: vi.fn(),
     frame: vi.fn(),
     copied: () => {
       const done = copying;
@@ -69,6 +71,7 @@ it('mirrors changed presenter frames at most ten times per second', () => {
     next();
   };
   message({type: 'open', bounds: {x: 0, y: 0, width: 1920, height: 1080}});
+  message({type: 'show', showId: 1});
   message({type: 'mirror', enabled: true});
   tick();
   tick();
@@ -81,12 +84,12 @@ it('mirrors changed presenter frames at most ten times per second', () => {
   tick();
   expect(requestMirror).toHaveBeenCalledTimes(1);
   expect(presenter.takeMirror).toHaveBeenCalledTimes(1);
-  message({type: 'frame', pid: 1, handle: 'fixture'});
+  message({type: 'frame', pid: 1, handle: 'fixture', id: 1, showId: 1});
   tick();
   tick();
   expect(requestMirror).toHaveBeenCalledTimes(2);
   message({type: 'mirror-ack'});
-  message({type: 'frame', pid: 1, handle: 'fixture'});
+  message({type: 'frame', pid: 1, handle: 'fixture', id: 2, showId: 1});
   now = 1050;
   tick();
   expect(requestMirror).toHaveBeenCalledTimes(2);
@@ -134,6 +137,7 @@ function runUtility(presenter: object, onCreate: () => void = () => undefined) {
   };
   message({
     type: 'open',
+    openId: 1,
     bounds: {x: 1920, y: 0, width: 1920, height: 1080},
   });
   return {postMessage, ticks, message};
@@ -235,14 +239,16 @@ it('gives back the frame it was copying when its window goes away, and keeps one
     takeEnded: () => null,
     keepPlaced: () => (lost ? {lost: true} : null),
     submit: vi.fn(),
+    setOnTop: vi.fn(),
     close: vi.fn(),
     startMirror: vi.fn(),
     stopMirror: vi.fn(),
   };
   const {postMessage, ticks, message} = runUtility(presenter);
-  message({type: 'frame', pid: 1, handle: 'a', id: 1});
-  message({type: 'frame', pid: 1, handle: 'b', id: 2});
-  message({type: 'frame', pid: 1, handle: 'c', id: 3});
+  message({type: 'show', showId: 1});
+  message({type: 'frame', pid: 1, handle: 'a', id: 1, showId: 1});
+  message({type: 'frame', pid: 1, handle: 'b', id: 2, showId: 1});
+  message({type: 'frame', pid: 1, handle: 'c', id: 3, showId: 1});
   expect(presenter.submit).toHaveBeenCalledOnce();
   expect(postMessage).toHaveBeenCalledWith({type: 'copied', id: 2});
 
@@ -257,7 +263,51 @@ it('gives back the frame it was copying when its window goes away, and keeps one
     {type: 'copied', id: 1},
     {type: 'copied', id: 3},
   ]);
-  expect(postMessage).toHaveBeenLastCalledWith({type: 'reopened'});
+  expect(postMessage).toHaveBeenLastCalledWith({type: 'reopened', openId: 1});
+});
+
+it('confirms a show only after a current frame is copied and successfully presented', () => {
+  let copyDone = false;
+  let present = false;
+  const presenter = {
+    visible: false,
+    frame: () => presenter.visible && present,
+    copied: () => {
+      const done = copyDone;
+      copyDone = false;
+      return done;
+    },
+    takeEnded: () => null,
+    keepPlaced: () => null,
+    show: vi.fn(() => {
+      presenter.visible = true;
+      return true;
+    }),
+    hide: vi.fn(),
+    transition: vi.fn(),
+    submit: vi.fn(),
+  };
+  const {postMessage, ticks, message} = runUtility(presenter);
+  message({type: 'show', showId: 1});
+  message({type: 'frame', pid: 1, handle: 'old', id: 1, showId: 1});
+  message({type: 'hide'});
+  message({type: 'show', showId: 2});
+  copyDone = true;
+  ticks.shift()?.();
+  expect(postMessage).toHaveBeenLastCalledWith({type: 'copied', id: 1});
+  expect(presenter.show).not.toHaveBeenCalled();
+  message({type: 'frame', pid: 1, handle: 'new', id: 2, showId: 2});
+  copyDone = true;
+  ticks.shift()?.();
+  ticks.shift()?.();
+  expect(postMessage).toHaveBeenLastCalledWith({type: 'copied', id: 2});
+  expect(presenter.show).toHaveBeenCalledOnce();
+  present = true;
+  ticks.shift()?.();
+  ticks.shift()?.();
+  expect(
+    postMessage.mock.calls.filter(([value]) => value.type === 'shown'),
+  ).toEqual([[{type: 'shown', showId: 2}]]);
 });
 
 it('moves its window when Windows shifts the monitor and the size stays, and makes it anew only for a new size or refresh (church Nov 26 17:10)', () => {

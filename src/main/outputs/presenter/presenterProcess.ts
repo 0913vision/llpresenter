@@ -11,6 +11,8 @@ export interface PresenterMessage {
   readonly frame?: unknown;
   readonly was?: unknown;
   readonly id?: unknown;
+  readonly openId?: unknown;
+  readonly showId?: unknown;
 }
 
 /** What the presenter process tells its owner. */

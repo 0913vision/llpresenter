@@ -137,6 +137,7 @@ export class OutputManager {
       displays.subscribe(() => {
         this.unsettledRemovals.clear();
         this.sync(true);
+        for (const output of this.windows.values()) output.refreshFullScreen();
       }),
       displays.subscribeRemoved(id => this.monitorRemoved(id)),
       ...(this.options.screens.subscribe

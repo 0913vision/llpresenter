@@ -55,12 +55,19 @@ export class PresenterFrames {
     return this.sent === null && this.waiting === null;
   }
 
+  /** Discards a paint that belongs to an earlier placement or reveal. */
+  discardWaiting(): void {
+    this.waiting?.release();
+    this.waiting = null;
+  }
+
   /**
    * A frame the page painted: it goes now when `canSend` and no other frame
    * is with the presenter, else it waits.
    */
   take(texture: PageTexture, canSend: boolean): void {
     if (canSend && this.sent === null) {
+      this.discardWaiting();
       this.send(texture);
       return;
     }
@@ -83,22 +90,21 @@ export class PresenterFrames {
   }
 
   /** The presenter is done with frame `id`; the waiting one goes next. */
-  copied(id: unknown): void {
+  copied(id: unknown, canSend = true): void {
     const {sent} = this;
     if (sent === null || sent.id !== id) return;
     this.stopStall();
     sent.texture.release();
     this.sent = null;
-    this.sendWaiting();
+    if (canSend) this.sendWaiting();
   }
 
   /** Frees every frame; the presenter is gone. */
   close(): void {
     this.stopStall();
     this.sent?.texture.release();
-    this.waiting?.release();
+    this.discardWaiting();
     this.sent = null;
-    this.waiting = null;
   }
 
   private send(texture: PageTexture): void {
@@ -110,16 +116,16 @@ export class PresenterFrames {
     }
     this.lastId += 1;
     this.sent = {id: this.lastId, texture};
+    this.stall = setTimeout(() => {
+      this.stall = null;
+      this.options.stalled();
+    }, PRESENTER_STALL_MS);
     this.options.post({
       type: 'frame',
       pid: process.pid,
       handle: handle.readBigUInt64LE(0).toString(16),
       id: this.lastId,
     });
-    this.stall ??= setTimeout(() => {
-      this.stall = null;
-      this.options.stalled();
-    }, PRESENTER_STALL_MS);
   }
 
   private stopStall(): void {

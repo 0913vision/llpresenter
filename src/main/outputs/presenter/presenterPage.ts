@@ -54,7 +54,7 @@ export class PresenterPage {
       webPreferences: {
         ...APP_PAGE,
         backgroundThrottling: false,
-        offscreen: {useSharedTexture: true},
+        offscreen: {useSharedTexture: true, deviceScaleFactor: 1},
       },
     });
     this.request = {
@@ -77,9 +77,10 @@ export class PresenterPage {
   }
 
   /** Hands each frame the page paints to `paint`. */
-  onPaint(paint: (texture: PageTexture) => void): void {
+  onPaint(paint: (texture: PageTexture, size: Size) => void): void {
     this.win.webContents.on('paint', event => {
-      if (event.texture) paint(event.texture);
+      const texture = event.texture;
+      if (texture) paint(texture, texture.textureInfo.visibleRect);
     });
   }
 
@@ -104,11 +105,12 @@ export class PresenterPage {
   }
 
   /** Draws the page at the size of `bounds`, `hz` frames a second. */
-  fit(bounds: Rect, hz: number): void {
+  fit(bounds: Rect, hz: number): Size {
     this.win.setContentSize(bounds.width, bounds.height);
     this.win.webContents.setFrameRate(
       Math.min(MAX_FRAME_RATE, Math.max(1, hz)),
     );
+    return this.contentSize();
   }
 
   contents(): WebContents | null {
