@@ -3,6 +3,9 @@ import {OUTPUT_REVEAL_DEADLINE_MS} from '@core/output/revealDeadline';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
 import {CUT, SlideSwitch} from '@renderer/output/slideSwitch';
 import {OutputRenderer} from '@renderer/rendering/outputRenderer';
+import {startTransitionLog} from '@renderer/output/transitionLog';
+import {MAIN_SCREEN} from '@fixtures/core/screenIds';
+import type {RendererLogEntry} from '@core/schema/app/ipcPayloads';
 
 const DISSOLVE: SlideTransition = {kind: 'dissolve', sec: 1};
 const cancels: Array<() => void> = [];
@@ -38,6 +41,7 @@ function setup(present?: (effect: SlideTransition) => void) {
   }> = [];
   const onLate = vi.fn();
   const onError = vi.fn();
+  const write = vi.fn<(entry: RendererLogEntry) => void>();
   const slides = new SlideSwitch({
     create: () => {
       const renderer = new OutputRenderer(parent, {
@@ -53,6 +57,7 @@ function setup(present?: (effect: SlideTransition) => void) {
       return renderer;
     },
     present,
+    transitionStarted: effect => startTransitionLog(write, MAIN_SCREEN, effect),
     onLate,
     onError,
   });
@@ -64,8 +69,45 @@ function setup(present?: (effect: SlideTransition) => void) {
     slides.change(effect, {draw: () => undefined, complete: () => state.ready});
     return state;
   };
-  return {slides, pages, change, onLate, onError};
+  return {slides, pages, change, onLate, onError, write};
 }
+
+it('logs exactly one pair for each animation that starts, including an interrupted one', async () => {
+  const {slides, change, write} = setup();
+  change(DISSOLVE, false);
+  expect(write).not.toHaveBeenCalled();
+  change(CUT);
+  expect(write).not.toHaveBeenCalled();
+  change(DISSOLVE);
+  expect(write).toHaveBeenCalledExactlyOnceWith({
+    level: 'info',
+    message: 'output window transition',
+    transition: {
+      screen: MAIN_SCREEN,
+      type: 'transitioning',
+      kind: 'dissolve',
+      set: 1000,
+    },
+  });
+  slides.end();
+  finish.forEach(done => done());
+  await vi.advanceTimersByTimeAsync(0);
+  expect(write).toHaveBeenCalledTimes(2);
+  expect(write.mock.lastCall?.[0]).toMatchObject({
+    level: 'info',
+    message: 'output window transition',
+    transition: {
+      screen: MAIN_SCREEN,
+      type: 'transitioned',
+      kind: 'dissolve',
+      set: 1000,
+    },
+  });
+  const end = write.mock.lastCall?.[0]?.transition;
+  expect(end?.type === 'transitioned' && end.taken).toBeGreaterThanOrEqual(0);
+  slides.dispose();
+  expect(write).toHaveBeenCalledTimes(2);
+});
 
 it('shows the next slide with its transition over the one that shows', async () => {
   const {slides, pages, change} = setup();
@@ -140,13 +182,28 @@ it('shows the slide whole when its transition is ended', () => {
 
 it('leaves the transition to the presenter when there is one', () => {
   const present = vi.fn<(effect: SlideTransition) => void>();
-  const {slides, pages, change} = setup(present);
+  const {slides, pages, change, write} = setup(present);
   slides.renderer();
   change(DISSOLVE);
   expect(present.mock.calls.map(([effect]) => effect)).toEqual([CUT, DISSOLVE]);
   expect(cancels).toEqual([]);
   expect(pages[0]?.dispose).toHaveBeenCalledOnce();
   expect(slides.changing).toBe(false);
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('runs the animation even if reporting its start fails', () => {
+  const {slides, change, write} = setup();
+  using error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  write.mockImplementationOnce(() => {
+    throw new Error('log unavailable');
+  });
+  change(DISSOLVE);
+  expect(error).toHaveBeenCalledOnce();
+  expect(slides.changing).toBe(true);
+  slides.end();
+  expect(slides.changing).toBe(false);
+  expect(write).toHaveBeenCalledTimes(2);
 });
 
 it('shows the slide when its transition fails', () => {

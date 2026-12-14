@@ -121,7 +121,7 @@ it.each([
         new KeyboardEvent('keydown', {key: code, code, bubbles: true}),
       );
     });
-    expect(send).toHaveBeenCalledExactlyOnceWith(command);
+    expect(send).toHaveBeenCalledExactlyOnceWith({...command, input: 'key'});
     expect(dialog()).not.toBeNull();
   },
 );

@@ -2,7 +2,7 @@ import {logFailure} from '@renderer/platform/logFailure';
 import type {VerseDirection} from '@core/bible';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
-import {useLive} from '@renderer/session/live';
+import {currentLiveInput, useLive, withLiveInput} from '@renderer/session/live';
 import {outputTile} from '@renderer/session/show/show';
 import {quickIsLive} from '@renderer/session/show/quickReturn';
 import {
@@ -117,6 +117,7 @@ async function extendLivePassage(
   direction: VerseDirection,
   action: Extension,
 ): Promise<void> {
+  const input = currentLiveInput();
   const api = window.llp;
   const initial = useShow.getState();
   const {openItemId: itemId} = initial;
@@ -149,6 +150,7 @@ async function extendLivePassage(
     });
     if (!current() || expanded === null) return;
     const display: BibleDisplay = {
+      source: source.source,
       verseNumbers: source.verseNumbers,
       translationName: source.translationName,
       transition: source.transition,
@@ -164,10 +166,12 @@ async function extendLivePassage(
       keepsVerse: action === 'quick-attach',
     });
     if (action === 'quick-attach') return;
-    outputTile({
-      itemId: opened.id,
-      index: Math.max(0, edgeIndex(opened, expanded, direction)),
-    });
+    withLiveInput(input, () =>
+      outputTile({
+        itemId: opened.id,
+        index: Math.max(0, edgeIndex(opened, expanded, direction)),
+      }),
+    );
   } catch (cause) {
     if (current()) {
       logFailure(api, 'Could not output an adjacent Bible verse', cause);

@@ -26,8 +26,9 @@ import {clearLayer} from '@renderer/session/show/clear';
 import {canReturnFromQuickPassage} from '@renderer/session/show/quickReturn';
 import {useNumberJumpKeys} from './numberJump';
 import {returnFocus} from '@renderer/ui/keys/returnFocus';
+import {withLiveInput} from '@renderer/session/live';
 
-const commands: readonly WindowShortcut[] = [
+const showCommands: readonly WindowShortcut[] = [
   {
     id: 'show.quickReturn',
     fixedBindings: [{code: 'Escape', mods: []}],
@@ -66,6 +67,11 @@ const commands: readonly WindowShortcut[] = [
     },
   })),
 ];
+const commands = showCommands.map(command => ({
+  ...command,
+  run: (event: KeyboardEvent) =>
+    withLiveInput(event.code ? 'key' : undefined, () => command.run(event)),
+}));
 const SPACE_CODE = 'Space';
 const PRIMARY_BUTTON = 0;
 

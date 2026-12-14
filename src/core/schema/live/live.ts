@@ -71,8 +71,16 @@ export interface LiveSlideMove {
   readonly origin: (typeof liveSlideOrigins)[number];
 }
 
+/** Where a slide opened outside the service order came from. */
+export const externalSlideSources = [
+  'library',
+  'quick-bible',
+  'quick-bible-finder',
+] as const;
+
 /** The slide on output: what it shows, and where it is in its item. */
 export interface SlideLayer extends LiveSlidePosition {
+  readonly source?: (typeof externalSlideSources)[number];
   readonly sequenceLength?: number;
   /** What the item is, for an item outside the open 예배 순서. */
   readonly kind?: LiveItemKind;

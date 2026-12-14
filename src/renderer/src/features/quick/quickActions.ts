@@ -1,7 +1,6 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {LiveState} from '@core/schema/live/live';
-import {QUICK_BIBLE_TRANSITION} from '@core/bible';
 import {
   isKnownQuickItem,
   type KnownQuickItem,
@@ -23,6 +22,7 @@ import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {openBiblePassage, showBiblePassage} from '../bible/passageActions';
 import {useShow} from '@renderer/session/show/showStore';
 import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
+import {quickDisplay} from './quickPassage';
 
 /** Why a quick item can't be used, or undefined when it can. */
 export function quickItemUnavailable(item: QuickItem): string | undefined {
@@ -104,12 +104,10 @@ export function quickRunner(api: LlpApi, onProblem: (notice: Notice) => void) {
           );
           if (!current()) return;
           if (!reply.result.ok) throw new Error(reply.result.error.message);
-          const display = {
+          const display = quickDisplay({
             verseNumbers: item.ref.verseNumbers,
             translationName: item.ref.translationName,
-            review: false,
-            transition: QUICK_BIBLE_TRANSITION,
-          };
+          });
           beginQuickPassage();
           openBiblePassage(reply.result.value, display);
           selectTile(0);

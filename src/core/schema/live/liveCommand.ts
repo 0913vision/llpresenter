@@ -98,6 +98,11 @@ export type SingleLiveCommand =
    */
   | {readonly type: 'audio.toggle'; readonly source?: AudioSource};
 
+const liveInputSchema = v.picklist(['key', 'click', 'remote']);
+
+/** The operator input known when sending a live transaction. */
+export type LiveInput = v.InferOutput<typeof liveInputSchema>;
+
 /** A bounded, flat transaction. Nested batches are not supported. */
 export interface LiveBatch {
   readonly type: 'live.batch';
@@ -105,7 +110,9 @@ export interface LiveBatch {
 }
 
 /** One live command, or a batch of them that main applies as one change. */
-export type LiveCommand = SingleLiveCommand | LiveBatch;
+export type LiveCommand = (SingleLiveCommand | LiveBatch) & {
+  readonly input?: LiveInput;
+};
 
 /** The `type` of any live command. */
 export type LiveCommandType = LiveCommand['type'];
@@ -165,20 +172,24 @@ const singleCommandSchema = v.pipe(
 
 const batchEnvelopeSchema = payloadObject({
   type: v.literal('live.batch'),
+  input: v.exactOptional(liveInputSchema),
   commands: v.pipe(v.array(v.unknown()), v.maxLength(MAX_LIVE_BATCH_COMMANDS)),
 });
 
 const liveCommandSchema = v.pipe(
   plainObject,
-  v.variant('type', [
-    ...singleCommandOptions,
-    v.object({
-      type: v.literal('live.batch'),
-      commands: v.pipe(
-        v.array(singleCommandSchema),
-        v.maxLength(MAX_LIVE_BATCH_COMMANDS),
-      ),
-    }),
+  v.intersect([
+    v.object({input: v.exactOptional(liveInputSchema)}),
+    v.variant('type', [
+      ...singleCommandOptions,
+      v.object({
+        type: v.literal('live.batch'),
+        commands: v.pipe(
+          v.array(singleCommandSchema),
+          v.maxLength(MAX_LIVE_BATCH_COMMANDS),
+        ),
+      }),
+    ]),
   ]),
 );
 
@@ -231,5 +242,5 @@ export function parseLiveCommandRequest(
       });
     }
   }
-  return {ok: true, value: {command: {type: 'live.batch', commands}, rejected}};
+  return {ok: true, value: {command: {...batch.value, commands}, rejected}};
 }

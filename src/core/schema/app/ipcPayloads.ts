@@ -3,9 +3,16 @@ import type {Result} from '@core/common/result';
 import {
   parsePayload,
   payloadObject,
+  plainObject,
   type PayloadError,
 } from '../common/payload';
-import {slideTransitionSchema} from '../slides/slideTransition';
+import {
+  SLIDE_TRANSITION_LIMITS,
+  slideTransitionSchema,
+  transitionDirectionSchema,
+} from '../slides/slideTransition';
+import {screenIdSchema} from '../common/ids';
+import {nonNegativeInteger} from '../common/primitives';
 
 /** The highest frame rate a window may report. */
 export const FRAME_RATE_MAX = 240;
@@ -16,6 +23,17 @@ export const RENDERER_LOG_LIMITS = {message: 500, detail: 4000} as const;
 /** The severities a renderer log entry may have, from least to most serious. */
 export const logLevels = ['info', 'warn', 'error'] as const;
 
+const transitionTiming = {
+  screen: screenIdSchema,
+  kind: v.picklist(['dissolve', 'push', 'wipe']),
+  dir: v.exactOptional(transitionDirectionSchema),
+  set: v.pipe(
+    nonNegativeInteger,
+    v.minValue(SLIDE_TRANSITION_LIMITS.min * 1000),
+    v.maxValue(SLIDE_TRANSITION_LIMITS.max * 1000),
+  ),
+};
+
 const rendererLogEntrySchema = payloadObject({
   level: v.picklist(logLevels),
   message: v.pipe(
@@ -25,6 +43,24 @@ const rendererLogEntrySchema = payloadObject({
   ),
   detail: v.exactOptional(
     v.pipe(v.string(), v.maxLength(RENDERER_LOG_LIMITS.detail)),
+  ),
+  transition: v.exactOptional(
+    v.pipe(
+      plainObject,
+      v.variant('type', [
+        v.object({...transitionTiming, type: v.literal('transitioning')}),
+        v.object({
+          ...transitionTiming,
+          type: v.literal('transitioned'),
+          taken: v.pipe(
+            nonNegativeInteger,
+            v.maxValue(Number.MAX_SAFE_INTEGER),
+          ),
+          frames: v.null_(),
+          late: v.null_(),
+        }),
+      ]),
+    ),
   ),
 });
 

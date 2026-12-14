@@ -1,6 +1,6 @@
 import type {RemoteApi} from '@contracts/ipc/remote';
 import {remoteCommands} from '@core/remote';
-import {useLive} from '@renderer/session/live';
+import {useLive, withLiveInput} from '@renderer/session/live';
 import {outputTile} from '@renderer/session/show/show';
 import {useShow} from '@renderer/session/show/showStore';
 import {probeCommand, runCommandAt} from '@renderer/ui/keys/commandProbe';
@@ -41,7 +41,7 @@ export function startRemoteControl(api: RemoteApi): () => void {
         });
         return;
       }
-      outputTile({itemId: id, index});
+      withLiveInput('remote', () => outputTile({itemId: id, index}));
       api.reply({requestId, result: 'ran'});
       return;
     }
@@ -79,7 +79,9 @@ export function startRemoteControl(api: RemoteApi): () => void {
     }
     api.reply({
       requestId,
-      result: runCommandAt(id, place) ? 'ran' : 'unavailable',
+      result: withLiveInput('remote', () => runCommandAt(id, place))
+        ? 'ran'
+        : 'unavailable',
     });
   });
   api.ready();

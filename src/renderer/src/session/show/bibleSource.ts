@@ -2,11 +2,13 @@ import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {TranslationId} from '@core/schema/common/ids';
 import type {Slide} from '@core/schema/slides/slide';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
+import type {SlideLayer} from '@core/schema/live/live';
 import type {SlideTile} from '@core/presentation';
 import {slideTiles} from '@core/slides';
 
 /** How a passage opened by itself is made into slides. */
 export interface BibleDisplay {
+  readonly source?: Exclude<SlideLayer['source'], 'library'>;
   readonly verseNumbers: boolean;
   readonly translationName?: boolean | undefined;
   readonly transition?: SlideTransition | undefined;
