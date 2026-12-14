@@ -19,6 +19,7 @@ import {
   useSongDraft,
 } from './draftStore';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
+import {noteReturnSave} from '@renderer/session/prepTarget';
 
 async function send(edit: ContentEdit): Promise<EditResult | null> {
   const api = songDraftApi();
@@ -97,7 +98,9 @@ export function overwriteSong(): Promise<boolean> {
     if (result?.ok === false) {
       problem('곡 파일을 저장하지 못했습니다.', why(result));
     }
-    return reopen(id, draft.song);
+    const opened = await reopen(id, draft.song);
+    if (result?.ok && opened) noteReturnSave(id);
+    return opened;
   });
 }
 

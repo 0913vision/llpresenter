@@ -2,6 +2,7 @@ import {songSlidesOf} from '@core/schema/songs/song';
 import {
   useEffect,
   useEffectEvent,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -28,6 +29,9 @@ import {
   closePrepEditor,
   openInLibrary,
   openInPrep,
+  returnDraft,
+  takeReturnOrigin,
+  useReturnOrigin,
   type PrepTarget,
 } from '@renderer/session/prepTarget';
 import {openItem} from '@renderer/session/show/show';
@@ -35,7 +39,10 @@ import {
   isLibrarySource,
   openLibrarySong,
 } from '@renderer/session/show/showLibrary';
-import {serviceItem} from '@renderer/session/service/openService';
+import {
+  serviceItem,
+  useOpenService,
+} from '@renderer/session/service/openService';
 import {SearchResultsPanel} from '@renderer/app/shell/toolbar/SearchResultsPanel';
 import {useShownSearch} from '@renderer/app/shell/toolbar/searchResults';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -53,6 +60,7 @@ import {
   type NotesPaneSettings,
 } from '../slideNotes/PrepNotesLayout';
 import {editorTask} from '@renderer/platform/editorTask';
+import {Button} from '@renderer/ui/buttons/Button';
 
 const COLUMNS = [['라이브러리'], [SERVICE_ORDER], ['세부정보']] as const;
 const ITEM_COLUMNS = [[SERVICE_ORDER], ['편집'], ['슬라이드 속성']] as const;
@@ -315,6 +323,39 @@ export function useLibraryPanels({
   notesPane,
 }: Pick<PanelsInput, 'prep' | 'onProblem' | 'notesPane'>): WorkspacePanels {
   const report = onProblem ?? logPanelProblem;
+  const origin = useReturnOrigin(view => view.origin);
+  const saved = useReturnOrigin(view => view.saved);
+  const service = useOpenService(view => view.service);
+  const draftSongId = useSongDraft(view => view.draft?.song.id);
+  const canReturn =
+    origin !== null &&
+    origin.songId === draftSongId &&
+    service?.id === origin.serviceId &&
+    service.order.some(item => item.id === origin.itemId);
+  const goBack = useCallback(() => {
+    if (!canReturn) return;
+    requestLeaveSong(() => {
+      takeReturnOrigin();
+      openItem(origin.itemId);
+      openInPrep({kind: 'item', itemId: origin.itemId});
+    });
+  }, [canReturn, origin]);
+  const previousSave = useRef(saved);
+  useEffect(() => {
+    if (returnDraft === 'a' && saved !== previousSave.current) goBack();
+    previousSave.current = saved;
+  }, [saved, goBack]);
+  useEffect(() => {
+    if (returnDraft !== 'c' || !canReturn) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.altKey && event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goBack();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canReturn, goBack]);
   const song = useSongEditor({
     report,
     onBack: () => requestLeaveSong(closeSongDraft),
@@ -337,9 +378,19 @@ export function useLibraryPanels({
         return {
           embedded:
             song === null ? undefined : (
-              <PrepNotesLayout {...notesPane} notes={song.notes}>
-                {song.editor}
-              </PrepNotesLayout>
+              <>
+                {canReturn && (returnDraft === 'b' || returnDraft === 'c') ? (
+                  <div>
+                    {returnDraft === 'b'
+                      ? `예배 순서: ${service.name} > ${origin.title} `
+                      : null}
+                    <Button onClick={goBack}>돌아가기</Button>
+                  </div>
+                ) : null}
+                <PrepNotesLayout {...notesPane} notes={song.notes}>
+                  {song.editor}
+                </PrepNotesLayout>
+              </>
             ),
         };
       case '슬라이드 속성':

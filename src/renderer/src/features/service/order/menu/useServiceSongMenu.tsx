@@ -13,7 +13,10 @@ import {
 } from '@renderer/platform/documents/themes';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useShow} from '@renderer/session/show/showStore';
-import {openInLibrary} from '@renderer/session/prepTarget';
+import {
+  openInLibrary,
+  rememberReturnOrigin,
+} from '@renderer/session/prepTarget';
 import {
   openSongDraftWithItem,
   requestLeaveSong,
@@ -90,6 +93,12 @@ async function openItemInSongEditor(
     // and never to the 예배 순서 the menu was opened on (church, Nov 25).
     const first = useSongDraft.getState().draft?.song.slides[0];
     openDeckAt(latest.document.song.id, first?.id);
+    rememberReturnOrigin({
+      serviceId: latest.target.serviceId ?? '',
+      itemId: latest.item.id,
+      songId: latest.document.song.id,
+      title: latest.document.song.title,
+    });
     openInLibrary();
     requestAnimationFrame(() => requestAnimationFrame(focusSlides));
   });

@@ -1,5 +1,38 @@
 import {create} from 'zustand';
 
+declare const LLP_DRAFT_RETURN: string;
+
+export const returnDraft =
+  typeof LLP_DRAFT_RETURN === 'undefined' ? '' : LLP_DRAFT_RETURN;
+
+interface ReturnOrigin {
+  readonly serviceId: string;
+  readonly itemId: string;
+  readonly songId: string;
+  readonly title: string;
+}
+
+export const useReturnOrigin = create<{
+  origin: ReturnOrigin | null;
+  saved: number;
+}>(() => ({origin: null, saved: 0}));
+
+export function rememberReturnOrigin(origin: ReturnOrigin): void {
+  useReturnOrigin.setState({origin});
+}
+
+export function takeReturnOrigin(): ReturnOrigin | null {
+  const {origin} = useReturnOrigin.getState();
+  useReturnOrigin.setState({origin: null});
+  return origin;
+}
+
+export function noteReturnSave(songId: string): void {
+  useReturnOrigin.setState(({origin, saved}) =>
+    origin?.songId === songId ? {saved: saved + 1} : {},
+  );
+}
+
 /** What 준비 edits: an item of the open service. */
 export interface PrepTarget {
   readonly kind: 'item';
