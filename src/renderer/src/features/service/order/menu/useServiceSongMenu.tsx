@@ -3,9 +3,14 @@ import {useEffect, useRef, useState} from 'react';
 import type {SongDocument} from '@core/schema/services/contentDocuments';
 import {isItemOfKind, type ServiceItemOf} from '@core/schema/services/service';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
-import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
+import {
+  noticeTime,
+  type Notice,
+  warningNotice,
+} from '@renderer/ui/popups/notices';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
-import {songItemSlides} from '@core/slides';
+import {songItemBody, songItemSlides} from '@core/slides';
+import {withSongSlides} from '@core/schema/songs/song';
 import {editItem} from '@renderer/session/service/openService';
 import {
   slideMaking,
@@ -16,6 +21,7 @@ import {useShow} from '@renderer/session/show/showStore';
 import {
   openInLibrary,
   rememberReturnOrigin,
+  returnDraft,
 } from '@renderer/session/prepTarget';
 import {
   openSongDraftWithItem,
@@ -117,6 +123,7 @@ export function useServiceSongMenu(
     revision: number | null;
   } | null>(null);
   const [question, setQuestion] = useState<SongMenuData | null>(null);
+  const [saveQuestion, setSaveQuestion] = useState<SongMenuData | null>(null);
   const writing = useRef(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -189,6 +196,10 @@ export function useServiceSongMenu(
     locked: current?.readOnly === true || busy,
     save: () => {
       if (current === null || api === undefined) return;
+      if (returnDraft === 'a') {
+        setSaveQuestion(current);
+        return;
+      }
       openItemInSongEditor(api, current, onProblem).catch((error: unknown) =>
         logFailure(api, 'Could not open the song item in the editor', error),
       );
@@ -197,7 +208,54 @@ export function useServiceSongMenu(
       if (current !== null) setQuestion(current);
     },
     dialog:
-      question === null ? null : (
+      saveQuestion !== null ? (
+        <AlertDialog
+          icon="song"
+          title="라이브러리에 덮어쓰시겠습니까?"
+          onCancel={() => setSaveQuestion(null)}
+          actions={[
+            {
+              label: '덮어쓰기',
+              primary: true,
+              onSelect: () => {
+                const captured = saveQuestion;
+                setSaveQuestion(null);
+                if (!api) return;
+                const original = captured.document.song;
+                const slides = [
+                  ...(original.titleSlide ? [original.titleSlide] : []),
+                  ...songItemBody(captured.item.slides, original),
+                ];
+                api.content
+                  .edit({
+                    type: 'song.update',
+                    song: withSongSlides(original, slides),
+                    baseRevision: captured.document.revision,
+                  })
+                  .then(result => {
+                    onProblem(
+                      result.ok
+                        ? {
+                            key: 'song-transfer',
+                            kind: 'info',
+                            icon: 'song',
+                            title: '라이브러리에 저장했습니다',
+                            time: noticeTime(),
+                          }
+                        : warningNotice(
+                            'song-transfer',
+                            '곡을 저장하지 못했습니다.',
+                          ),
+                    );
+                  })
+                  .catch((error: unknown) =>
+                    logFailure(api, 'Could not save the song item', error),
+                  );
+              },
+            },
+          ]}
+        />
+      ) : question === null ? null : (
         <AlertDialog
           icon="song"
           title="라이브러리에서 다시 불러오시겠습니까?"

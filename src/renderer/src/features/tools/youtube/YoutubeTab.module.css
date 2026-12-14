@@ -2,6 +2,16 @@
   padding-inline: var(--space-12);
 }
 
+.draftList {
+  width: 100%;
+}
+
+.draftListActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

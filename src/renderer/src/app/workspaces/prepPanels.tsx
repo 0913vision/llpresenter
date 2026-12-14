@@ -61,6 +61,7 @@ import {
 } from '../slideNotes/PrepNotesLayout';
 import {editorTask} from '@renderer/platform/editorTask';
 import {Button} from '@renderer/ui/buttons/Button';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 
 const COLUMNS = [['라이브러리'], [SERVICE_ORDER], ['세부정보']] as const;
 const ITEM_COLUMNS = [[SERVICE_ORDER], ['편집'], ['슬라이드 속성']] as const;
@@ -324,7 +325,6 @@ export function useLibraryPanels({
 }: Pick<PanelsInput, 'prep' | 'onProblem' | 'notesPane'>): WorkspacePanels {
   const report = onProblem ?? logPanelProblem;
   const origin = useReturnOrigin(view => view.origin);
-  const saved = useReturnOrigin(view => view.saved);
   const service = useOpenService(view => view.service);
   const draftSongId = useSongDraft(view => view.draft?.song.id);
   const canReturn =
@@ -340,13 +340,8 @@ export function useLibraryPanels({
       openInPrep({kind: 'item', itemId: origin.itemId});
     });
   }, [canReturn, origin]);
-  const previousSave = useRef(saved);
   useEffect(() => {
-    if (returnDraft === 'a' && saved !== previousSave.current) goBack();
-    previousSave.current = saved;
-  }, [saved, goBack]);
-  useEffect(() => {
-    if (returnDraft !== 'c' || !canReturn) return undefined;
+    if (returnDraft !== 'b' || !canReturn) return undefined;
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey && event.key === 'ArrowLeft') {
         event.preventDefault();
@@ -360,6 +355,24 @@ export function useLibraryPanels({
     report,
     onBack: () => requestLeaveSong(closeSongDraft),
     ui: prep?.api.ui,
+    returnControl:
+      canReturn && returnDraft === 'b' ? (
+        <IconButton
+          icon="arrow"
+          style={{transform: 'rotate(180deg)'}}
+          label="예배 순서로 돌아가기"
+          shortcut="Alt+←"
+          onClick={goBack}
+        />
+      ) : canReturn && returnDraft === 'c' ? (
+        <>
+          <span>예배 순서 &gt; </span>
+          <Button variant="ghost" onClick={goBack}>
+            {service.name}
+          </Button>
+          <span> &gt; {origin.title}</span>
+        </>
+      ) : undefined,
   });
   const songId = useSongDraft(view => view.draft?.song.id ?? null);
   useReturnFocus('library', songId);
@@ -378,19 +391,9 @@ export function useLibraryPanels({
         return {
           embedded:
             song === null ? undefined : (
-              <>
-                {canReturn && (returnDraft === 'b' || returnDraft === 'c') ? (
-                  <div>
-                    {returnDraft === 'b'
-                      ? `예배 순서: ${service.name} > ${origin.title} `
-                      : null}
-                    <Button onClick={goBack}>돌아가기</Button>
-                  </div>
-                ) : null}
-                <PrepNotesLayout {...notesPane} notes={song.notes}>
-                  {song.editor}
-                </PrepNotesLayout>
-              </>
+              <PrepNotesLayout {...notesPane} notes={song.notes}>
+                {song.editor}
+              </PrepNotesLayout>
             ),
         };
       case '슬라이드 속성':

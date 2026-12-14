@@ -83,9 +83,11 @@ function save(): void {
 function SongHeader({
   back,
   returnTo,
+  returnControl,
 }: {
   readonly back: () => void;
   readonly returnTo: SlideSurfaceMode | undefined;
+  readonly returnControl?: ReactNode;
 }): JSX.Element | null {
   const {draft, library, libraryStatus, pictures, saving, titleFocus} =
     useSongDraft();
@@ -107,6 +109,7 @@ function SongHeader({
   const usage = songUsage(library, libraryStatus, draft.song.id);
   return (
     <header className={styles.header}>
+      {returnControl}
       {returnTo === undefined ? (
         <Button disabled={saving} onClick={back}>
           {draft.document === null ? '취소' : '닫기'}
@@ -193,10 +196,12 @@ export function useSongEditor({
   report,
   onBack,
   ui,
+  returnControl,
 }: {
   readonly report: Report;
   readonly onBack: () => void;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
+  readonly returnControl?: ReactNode;
 }): {
   readonly editor: ReactNode;
   readonly inspector: ReactNode;
@@ -250,7 +255,11 @@ export function useSongEditor({
           tiles={tiles}
           escapeFromSlideSurface
           header={(back, returnTo) => (
-            <SongHeader back={back} returnTo={returnTo} />
+            <SongHeader
+              back={back}
+              returnTo={returnTo}
+              returnControl={returnControl}
+            />
           )}
           extraMenu={() => [
             {

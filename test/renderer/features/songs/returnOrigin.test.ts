@@ -1,6 +1,5 @@
 import {afterEach, expect, it} from 'vitest';
 import {
-  noteReturnSave,
   rememberReturnOrigin,
   takeReturnOrigin,
   useReturnOrigin,
@@ -13,18 +12,14 @@ const origin = {
   title: 'Song',
 };
 
-afterEach(() => useReturnOrigin.setState({origin: null, saved: 0}));
+afterEach(() => useReturnOrigin.setState({origin: null}));
 
-it('records a save of the transferred song and returns its origin once', () => {
+it('returns the remembered origin once', () => {
   rememberReturnOrigin(origin);
-  noteReturnSave('song');
-  expect(useReturnOrigin.getState().saved).toBe(1);
   expect(takeReturnOrigin()).toEqual(origin);
   expect(takeReturnOrigin()).toBeNull();
 });
 
-it('ignores a save of another song', () => {
-  rememberReturnOrigin(origin);
-  noteReturnSave('another');
-  expect(useReturnOrigin.getState().saved).toBe(0);
+it('has no origin when no item was transferred', () => {
+  expect(takeReturnOrigin()).toBeNull();
 });

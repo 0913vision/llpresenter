@@ -14,8 +14,7 @@ interface ReturnOrigin {
 
 export const useReturnOrigin = create<{
   origin: ReturnOrigin | null;
-  saved: number;
-}>(() => ({origin: null, saved: 0}));
+}>(() => ({origin: null}));
 
 export function rememberReturnOrigin(origin: ReturnOrigin): void {
   useReturnOrigin.setState({origin});
@@ -25,12 +24,6 @@ export function takeReturnOrigin(): ReturnOrigin | null {
   const {origin} = useReturnOrigin.getState();
   useReturnOrigin.setState({origin: null});
   return origin;
-}
-
-export function noteReturnSave(songId: string): void {
-  useReturnOrigin.setState(({origin, saved}) =>
-    origin?.songId === songId ? {saved: saved + 1} : {},
-  );
 }
 
 /** What 준비 edits: an item of the open service. */

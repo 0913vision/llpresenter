@@ -12,6 +12,9 @@ import {
 } from '@renderer/ui/panels/PropertyRow';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {Button} from '@renderer/ui/buttons/Button';
+import {PanelTabs} from '@renderer/ui/panels/Panel';
+import {ListBox} from '@renderer/ui/lists/ListBox';
+import {ListRow} from '@renderer/ui/lists/ListRow';
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {useBroadcastActions} from './useBroadcastActions';
@@ -24,21 +27,24 @@ export const attachDraft =
 const broadcasts = [
   {
     id: 'draft-one',
-    title: '방송 1',
+    title: '주일 예배 (예시)',
+    description: '주일 예배 방송 설명 (예시)',
     time: '12월 20일 오전 10:00',
     privacy: 'public',
     lifecycle: 'ready',
   },
   {
     id: 'draft-two',
-    title: '방송 2',
+    title: '수요 예배 (예시)',
+    description: '수요 예배 방송 설명 (예시)',
     time: '12월 21일 오후 2:00',
     privacy: 'unlisted',
     lifecycle: 'ready',
   },
   {
     id: 'draft-three',
-    title: '방송 3',
+    title: '새벽 기도 (예시)',
+    description: '새벽 기도 방송 설명 (예시)',
     time: '12월 22일 오후 7:00',
     privacy: 'private',
     lifecycle: 'ready',
@@ -126,7 +132,7 @@ function useFakeYoutube() {
       serviceId,
       broadcastId: broadcast.id,
       title: broadcast.title,
-      description: '',
+      description: broadcast.description,
       privacy: broadcast.privacy,
       lifecycle: broadcast.lifecycle,
       studioChat: {status: 'off'},
@@ -146,25 +152,31 @@ function useFakeYoutube() {
 }
 
 function BroadcastList({
+  selected,
   onSelect,
 }: {
-  readonly onSelect: (broadcast: DraftBroadcast) => void;
+  readonly selected: string | undefined;
+  readonly onSelect: (id: string) => void;
 }): JSX.Element {
   return (
-    <div>
+    <ListBox label="기존 방송" selected={selected} onSelect={onSelect} inset>
       {broadcasts.map(broadcast => (
-        <div key={broadcast.id}>
-          <Button onClick={() => onSelect(broadcast)}>{broadcast.title}</Button>{' '}
-          {broadcast.time}{' '}
-          {broadcast.privacy === 'public'
-            ? '공개'
-            : broadcast.privacy === 'private'
-              ? '비공개'
-              : '일부 공개'}{' '}
-          예정
-        </div>
+        <ListRow
+          key={broadcast.id}
+          value={broadcast.id}
+          title={broadcast.title}
+          sub={[
+            broadcast.time,
+            broadcast.privacy === 'public'
+              ? '공개'
+              : broadcast.privacy === 'private'
+                ? '비공개'
+                : '일부 공개',
+            '예정',
+          ]}
+        />
       ))}
-    </div>
+    </ListBox>
   );
 }
 
@@ -175,6 +187,8 @@ export function DraftYoutubeTab(): JSX.Element {
   const actions = useBroadcastActions();
   const [dialog, setDialog] = useState(false);
   const [tab, setTab] = useState<'new' | 'existing'>('new');
+  const [selected, setSelected] = useState<string>();
+  const [showNew, setShowNew] = useState(false);
   if (!service) {
     return (
       <Properties>
@@ -182,7 +196,9 @@ export function DraftYoutubeTab(): JSX.Element {
       </Properties>
     );
   }
-  const select = (broadcast: DraftBroadcast): void => {
+  const select = (): void => {
+    const broadcast = broadcasts.find(entry => entry.id === selected);
+    if (!broadcast) return;
     connection.attach(broadcast, service.id);
     setDialog(false);
   };
@@ -213,9 +229,9 @@ export function DraftYoutubeTab(): JSX.Element {
               <PropertyControl>
                 <Button onClick={() => setDialog(true)}>방송 선택</Button>
               </PropertyControl>
-            ) : (
+            ) : attachDraft === 'a' ? (
               createForm
-            )}
+            ) : null}
             {attachDraft === 'a' ? (
               <PropertyControl>
                 <Button onClick={() => setDialog(true)}>
@@ -225,30 +241,54 @@ export function DraftYoutubeTab(): JSX.Element {
             ) : null}
             {attachDraft === 'c' ? (
               <PropertyControl>
-                <BroadcastList onSelect={select} />
+                <div className={styles.draftList}>
+                  <BroadcastList selected={selected} onSelect={setSelected} />
+                  <div className={styles.draftListActions}>
+                    <Button onClick={() => setShowNew(!showNew)}>
+                      새 방송
+                    </Button>
+                    <Button onClick={() => setSelected(undefined)}>취소</Button>
+                    <Button
+                      disabled={selected === undefined}
+                      variant="primary"
+                      onClick={select}
+                    >
+                      불러오기
+                    </Button>
+                  </div>
+                </div>
               </PropertyControl>
             ) : null}
+            {attachDraft === 'c' && showNew ? createForm : null}
             {dialog ? (
               <Dialog
                 title="방송 선택"
                 size="l"
                 onCancel={() => setDialog(false)}
-                primary={{label: '닫기', onSelect: () => setDialog(false)}}
+                primary={{
+                  label: '불러오기',
+                  disabled:
+                    selected === undefined ||
+                    (attachDraft === 'b' && tab === 'new'),
+                  onSelect: select,
+                }}
                 topBar={
                   attachDraft === 'b' ? (
-                    <>
-                      <Button onClick={() => setTab('new')}>새 방송</Button>
-                      <Button onClick={() => setTab('existing')}>
-                        기존 방송
-                      </Button>
-                    </>
+                    <PanelTabs
+                      tabs={[
+                        {value: 'new', label: '새 방송'},
+                        {value: 'existing', label: '기존 방송'},
+                      ]}
+                      value={tab}
+                      onChange={setTab}
+                    />
                   ) : undefined
                 }
               >
                 {attachDraft === 'b' && tab === 'new' ? (
                   createForm
                 ) : (
-                  <BroadcastList onSelect={select} />
+                  <BroadcastList selected={selected} onSelect={setSelected} />
                 )}
               </Dialog>
             ) : null}
