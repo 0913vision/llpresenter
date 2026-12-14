@@ -10,6 +10,7 @@ import {
   parseSavedYoutubeBroadcast,
   parseYoutubeCommand,
   parseYoutubePreferences,
+  parseYoutubeReply,
   parseYoutubeState,
 } from '@core/schema/youtube/youtubeIpc';
 import {parseYoutubeResponse} from '@core/schema/youtube/youtubeResponse';
@@ -30,6 +31,56 @@ const SETTINGS = {
   dvr: true,
   scheduleTime: '2026-11-29T01:00:00Z',
 };
+
+it('validates attach commands and bounded broadcast choices with Studio readings', () => {
+  const attach = {
+    kind: 'attachBroadcast',
+    broadcastId: 'broadcast',
+    serviceId: 'service',
+  };
+  expect(parseYoutubeCommand(attach)).toEqual({ok: true, value: attach});
+  expect(parseYoutubeCommand({...attach, broadcastId: '../broadcast'}).ok).toBe(
+    false,
+  );
+  expect(parseYoutubeCommand({...attach, serviceId: ''}).ok).toBe(false);
+  const list = {kind: 'listBroadcasts'};
+  expect(parseYoutubeCommand(list)).toEqual({ok: true, value: list});
+  const choice = {
+    id: 'broadcast',
+    title: 'Broadcast',
+    privacy: 'private',
+    status: 'active',
+    scheduledStart: '2026-12-20T10:00:00Z',
+  };
+  const state = {
+    signedIn: true,
+    streams: [],
+    health: 'noData',
+    studioChat: {status: 'on'},
+    studioComments: {status: 'paused'},
+  };
+  const reply = {ok: true, state, broadcasts: [choice]};
+  expect(parseYoutubeReply(reply)).toEqual({ok: true, value: reply});
+  expect(
+    parseYoutubeReply({...reply, broadcasts: [{...choice, status: 'complete'}]})
+      .ok,
+  ).toBe(false);
+  expect(
+    parseYoutubeReply({
+      ...reply,
+      broadcasts: [{...choice, scheduledStart: 'soon'}],
+    }).ok,
+  ).toBe(false);
+  expect(
+    parseYoutubeReply({
+      ...reply,
+      broadcasts: Array.from({length: 1001}, () => choice),
+    }).ok,
+  ).toBe(false);
+  expect(parseYoutubeState({...state, studioChat: {status: 'paused'}}).ok).toBe(
+    false,
+  );
+});
 
 it('accepts a bounded YouTube work snapshot and rejects invalid job states', () => {
   const state = {signedIn: false, streams: [], health: 'noData'};

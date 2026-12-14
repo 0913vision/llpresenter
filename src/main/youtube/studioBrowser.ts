@@ -9,6 +9,7 @@ import {studioBrowserPath} from './studioBrowserPath';
 import {StudioCdp} from './studioCdp';
 import {
   applyStudioSettings,
+  readStudioSettings,
   probeStudioAccount,
   STUDIO_STEP_TIMEOUT_MS,
   type StudioSettings,
@@ -402,7 +403,7 @@ export class StudioBrowser {
 
   applySettings(
     target: string | Promise<string | undefined>,
-    settings: StudioSettings,
+    settings: StudioSettings | 'read',
     run: StudioRun = {},
   ): Promise<StudioSettingsResult | undefined> {
     return this.settingsTurns.run(() =>
@@ -412,7 +413,7 @@ export class StudioBrowser {
 
   private async applyInTurn(
     target: string | Promise<string | undefined>,
-    settings: StudioSettings,
+    settings: StudioSettings | 'read',
     run: StudioRun,
   ): Promise<StudioSettingsResult | undefined> {
     const failed = {status: 'failed', step: 'browser'} as const;
@@ -434,13 +435,18 @@ export class StudioBrowser {
             broadcastId = await studioTarget(target, signal);
             if (!broadcastId || signal.aborted) return undefined;
             const page = studioPage(cdp, studioBroadcastUrl(broadcastId));
-            return applyStudioSettings(page, signal, {
-              ...settings,
+            const runSettings = {
               progress: run.progress,
-              timing: (step, elapsed) => {
+              timing: (step: string, elapsed: number) => {
                 timings[step] = Math.round(elapsed);
               },
-            });
+            };
+            return settings === 'read'
+              ? readStudioSettings(page, signal, runSettings)
+              : applyStudioSettings(page, signal, {
+                  ...settings,
+                  ...runSettings,
+                });
           }),
         {
           signal,

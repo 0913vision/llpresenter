@@ -17,7 +17,7 @@ export interface StudioPage {
   ): Promise<StudioPageResult>;
 }
 
-export type StudioSettingResult<Verified extends 'on' | 'off'> =
+export type StudioSettingResult<Verified extends 'on' | 'off' | 'paused'> =
   | {readonly status: Verified}
   | {readonly status: 'signed-out'}
   | {
@@ -27,8 +27,8 @@ export type StudioSettingResult<Verified extends 'on' | 'off'> =
     };
 
 export interface StudioSettingsResult {
-  readonly chat: StudioSettingResult<'off'>;
-  readonly comments: StudioSettingResult<'on' | 'off'>;
+  readonly chat: StudioSettingResult<'on' | 'off'>;
+  readonly comments: StudioSettingResult<'on' | 'off' | 'paused'>;
   readonly replay: StudioSettingResult<'on' | 'off'>;
 }
 
@@ -43,7 +43,7 @@ export type StudioProgress = (
   step: StudioChatStep,
 ) => void;
 
-interface StudioRun extends StudioSettings {
+interface StudioRun {
   readonly timeout?: number;
   readonly progress?: StudioProgress | undefined;
   readonly timing?: ((step: string, elapsed: number) => void) | undefined;
@@ -98,11 +98,11 @@ class SettingsRun {
   constructor(
     private readonly page: StudioPage,
     private readonly signal: AbortSignal,
-    private readonly run: StudioRun,
+    private readonly run: StudioRun & {settings?: StudioSettings},
   ) {
     this.timeout = run.timeout ?? STUDIO_STEP_TIMEOUT_MS;
-    this.comments = run.comments ? 'on' : 'off';
-    this.replay = run.unlistReplay ? 'on' : 'off';
+    this.comments = run.settings?.comments ? 'on' : 'off';
+    this.replay = run.settings?.unlistReplay ? 'on' : 'off';
   }
 
   private deadline(timeout = this.timeout): AbortSignal {
@@ -218,6 +218,61 @@ class SettingsRun {
     return (await this.wait('read')).state;
   }
 
+  private async readSetting<Status extends SwitchValue | 'paused'>(
+    read: () => Promise<string>,
+    valid: (value: string) => value is Status,
+    describe?: 'describeReplay',
+  ): Promise<StudioSettingResult<Status>> {
+    try {
+      const status = await read();
+      if (valid(status)) return {status};
+    } catch (error) {
+      if (error instanceof StudioSignedOut) throw error;
+    }
+    return this.failure(describe);
+  }
+
+  async read(): Promise<StudioSettingsResult> {
+    let replay: StudioSettingsResult['replay'] | undefined;
+    try {
+      await this.openRoom();
+      this.report('replay', 'studioReplay');
+      replay = await this.readSetting(
+        async () => (await this.wait('readReplay')).state,
+        isSwitchValue,
+        'describeReplay',
+      );
+      this.report('edit', 'studioChat', 'studioComments');
+      await this.wait('open');
+      await this.wait('dialog');
+      const comments = await this.readSetting(
+        async () => {
+          const status = await this.readComments();
+          await this.wait('closeComments');
+          return status;
+        },
+        value => isSwitchValue(value) || value === 'paused',
+      );
+      const chat = await this.readSetting(() => this.readChat(), isSwitchValue);
+      return {chat, comments, replay};
+    } catch (error) {
+      const outcome = await this.readFailure(error);
+      return {chat: outcome, comments: outcome, replay: replay ?? outcome};
+    }
+  }
+
+  private async openRoom() {
+    this.report('load', 'studioChat', 'studioComments', 'studioReplay');
+    await this.time('navigate', () => this.page.navigate(this.deadline()));
+    return this.wait('ready');
+  }
+
+  private async readFailure(error: unknown) {
+    return error instanceof StudioSignedOut
+      ? ({status: 'signed-out'} as const)
+      : this.failure();
+  }
+
   private async verifyComments(
     edit: EditResult,
   ): Promise<StudioSettingsResult['comments']> {
@@ -300,9 +355,7 @@ class SettingsRun {
   async apply(): Promise<StudioSettingsResult> {
     let replay: StudioSettingsResult['replay'] | undefined;
     try {
-      this.report('load', 'studioChat', 'studioComments', 'studioReplay');
-      await this.time('navigate', () => this.page.navigate(this.deadline()));
-      const {document} = await this.wait('ready');
+      const {document} = await this.openRoom();
       const replayEdit = await this.editReplay();
       if (!replayEdit.changed) replay = await this.verifyReplay(replayEdit);
       const dialog = await this.dialog().catch(async (error: unknown) => {
@@ -343,22 +396,32 @@ class SettingsRun {
         replay,
       };
     } catch (error) {
-      const outcome =
-        error instanceof StudioSignedOut
-          ? ({status: 'signed-out'} as const)
-          : await this.failure();
+      const outcome = await this.readFailure(error);
       return {chat: outcome, comments: outcome, replay: replay ?? outcome};
     }
   }
+}
+
+function isSwitchValue(value: string): value is SwitchValue {
+  return value === 'on' || value === 'off';
 }
 
 /** Applies the control room replay switch and saves chat and comments together. */
 export function applyStudioSettings(
   page: StudioPage,
   signal: AbortSignal,
+  run: StudioRun & StudioSettings,
+): Promise<StudioSettingsResult> {
+  return new SettingsRun(page, signal, {...run, settings: run}).apply();
+}
+
+/** Reads the three switches in one visit to the control room. */
+export function readStudioSettings(
+  page: StudioPage,
+  signal: AbortSignal,
   run: StudioRun,
 ): Promise<StudioSettingsResult> {
-  return new SettingsRun(page, signal, run).apply();
+  return new SettingsRun(page, signal, run).read();
 }
 
 export async function probeStudioAccount(

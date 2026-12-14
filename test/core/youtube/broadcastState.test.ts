@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import {
+  broadcastBlocksCreation,
   broadcastBlocksService,
   broadcastDeleteReason,
   broadcastState,
@@ -53,6 +54,19 @@ describe('broadcast ownership', () => {
       ).toBe(false);
     },
   );
+
+  it('lets the same service create immediately after YouTube accepts a stop', () => {
+    const stopped = {
+      ...state,
+      lifecycle: 'complete',
+      work: {broadcastStop: {id: 1, phase: 'running'}},
+    } as const;
+    expect(broadcastBlocksCreation(stopped, 'owner')).toBe(false);
+    expect(broadcastBlocksCreation(stopped, 'other')).toBe(true);
+    expect(
+      broadcastBlocksCreation({...stopped, lifecycle: 'live'}, 'owner'),
+    ).toBe(true);
+  });
 });
 
 describe('broadcast deletion', () => {

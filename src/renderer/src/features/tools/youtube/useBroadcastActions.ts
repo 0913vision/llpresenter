@@ -8,6 +8,7 @@ type CopyAction = 'copyLink' | 'copyKakao';
 type BroadcastAction =
   | CopyAction
   | 'create'
+  | 'attach'
   | 'saveTemplate'
   | 'delete'
   | 'start'

@@ -6,7 +6,7 @@ import {
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
-import {fillTemplate} from '@core/youtube';
+import {broadcastBlocksCreation, fillTemplate} from '@core/youtube';
 import type {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {YoutubePrivacy} from '@renderer/features/preferences/pages/YoutubePrivacy';
 import {YoutubeTemplateFields} from '@renderer/features/preferences/pages/YoutubeTemplateFields';
@@ -53,7 +53,9 @@ export function NewBroadcast({
   const {pending, perform} = actions;
   const busy = connection.busy || pending !== undefined;
   const locked = busy || readOnly;
-  const metadataReason = broadcastMetadataReason(title, description);
+  const createReason = broadcastBlocksCreation(state, service.id)
+    ? '진행 중인 방송을 먼저 종료하십시오.'
+    : broadcastMetadataReason(title, description);
 
   async function save(): Promise<boolean> {
     const api = window.llp;
@@ -104,7 +106,7 @@ export function NewBroadcast({
         disabled={locked}
         size="sm"
       />
-      <PropertyRow label="방송">
+      <PropertyRow label="동작">
         {({controlId}) => (
           <div id={controlId} className={styles.actions}>
             <BroadcastButton label="카톡 공지 복사" copyState="idle" disabled />
@@ -128,9 +130,9 @@ export function NewBroadcast({
               variant="primary"
               pending={pending === 'create'}
               disabled={
-                busy || metadataReason !== undefined || (readOnly && dirty)
+                busy || createReason !== undefined || (readOnly && dirty)
               }
-              title={metadataReason}
+              title={createReason}
               onClick={create}
             />
           </div>

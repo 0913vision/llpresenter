@@ -15,6 +15,7 @@ import {
 import {NewBroadcast} from './NewBroadcast';
 import {ExistingBroadcast} from './ExistingBroadcast';
 import {BroadcastMenu} from './BroadcastMenu';
+import {BroadcastPicker} from './BroadcastPicker';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './YoutubeTab.module.css';
 
@@ -126,6 +127,29 @@ function BroadcastRows(props: RowsProps): JSX.Element {
     state.serviceId === service.id ? state.broadcastId : undefined;
   const broadcastId = current !== nextBroadcast ? current : undefined;
   const busy = props.connection.busy || actions.pending !== undefined;
+
+  function selectBroadcast(id: string | undefined): void {
+    if (id === undefined) {
+      setNextBroadcast(current);
+    } else if (id === current) {
+      setNextBroadcast(undefined);
+    } else {
+      actions.perform(
+        'attach',
+        async () => {
+          const attached = await props.connection.request({
+            kind: 'attachBroadcast',
+            serviceId: service.id,
+            broadcastId: id,
+          });
+          if (attached) setNextBroadcast(undefined);
+          return attached;
+        },
+        {},
+      );
+    }
+  }
+
   return (
     <PropertyGroup
       title="방송 정보"
@@ -157,6 +181,12 @@ function BroadcastRows(props: RowsProps): JSX.Element {
         </span>
       }
     >
+      <BroadcastPicker
+        broadcastId={broadcastId}
+        title={state.title}
+        disabled={busy}
+        onSelect={selectBroadcast}
+      />
       {broadcastId ? (
         <ExistingBroadcast
           key={broadcastId}
@@ -165,7 +195,6 @@ function BroadcastRows(props: RowsProps): JSX.Element {
           connection={props.connection}
           broadcastId={broadcastId}
           actions={actions}
-          onNew={() => setNextBroadcast(broadcastId)}
         />
       ) : (
         <NewBroadcast {...props} actions={actions} />

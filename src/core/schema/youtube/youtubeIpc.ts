@@ -15,6 +15,8 @@ export const THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
 export const YOUTUBE_MINE_STREAM_LIMIT = 500;
 export const YOUTUBE_RECENT_STREAM_LIMIT = 10;
 export const YOUTUBE_STREAM_TITLE_LIMIT = 256;
+export const YOUTUBE_BROADCAST_PAGE_LIMIT = 10;
+export const YOUTUBE_BROADCAST_PAGE_SIZE = 50;
 export const youtubeStreamNameSchema = v.pipe(
   v.string(),
   v.minLength(1),
@@ -64,6 +66,17 @@ const title = v.pipe(
   v.minLength(1),
   v.maxLength(YOUTUBE_TITLE_MAX),
 );
+const broadcastChoice = payloadObject({
+  id: studioId,
+  title: v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_MAX)),
+  privacy: youtubePrivacySchema,
+  scheduledStart: v.exactOptional(timestamp),
+  status: v.picklist(['upcoming', 'active']),
+});
+export type YoutubeBroadcastChoice = v.InferOutput<typeof broadcastChoice>;
+export function parseYoutubeBroadcastChoice(value: unknown) {
+  return parsePayload(broadcastChoice, value);
+}
 const detailChanges = v.pipe(
   payloadObject({
     category: v.exactOptional(broadcastDetailFields.category),
@@ -91,6 +104,12 @@ const command = v.union([
     refresh: v.optional(v.boolean()),
   }),
   payloadObject({kind: v.literal('listCategories')}),
+  payloadObject({kind: v.literal('listBroadcasts')}),
+  payloadObject({
+    kind: v.literal('attachBroadcast'),
+    broadcastId: studioId,
+    serviceId: id,
+  }),
   payloadObject({kind: v.literal('pickStream'), streamId: id}),
   payloadObject({
     kind: v.literal('copyStream'),
@@ -185,12 +204,17 @@ const studioPending = payloadObject({
 });
 const studioChat = v.union([
   studioPending,
-  payloadObject({status: v.picklist(['off', 'signed-out'])}),
+  payloadObject({status: v.picklist(['on', 'off', 'signed-out'])}),
   payloadObject({status: v.literal('failed'), step: studioChatStep}),
 ]);
 const studioComments = v.union([
   studioPending,
   payloadObject({status: v.picklist(['on', 'off', 'signed-out'])}),
+  payloadObject({status: v.literal('failed'), step: studioChatStep}),
+]);
+const studioCommentState = v.union([
+  studioPending,
+  payloadObject({status: v.picklist(['on', 'off', 'paused', 'signed-out'])}),
   payloadObject({status: v.literal('failed'), step: studioChatStep}),
 ]);
 export type StudioAccount = v.InferOutput<typeof studioAccount>;
@@ -212,7 +236,7 @@ const state = payloadObject({
   signedIn: v.boolean(),
   studioAccount: v.optional(studioAccount),
   studioChat: v.optional(studioChat),
-  studioComments: v.optional(studioComments),
+  studioComments: v.optional(studioCommentState),
   studioReplay: v.optional(studioComments),
   work: v.exactOptional(youtubeJobs),
   channel: v.optional(v.pipe(v.string(), v.maxLength(256))),
@@ -230,6 +254,7 @@ const state = payloadObject({
   privacy: v.optional(youtubePrivacySchema),
   link: v.optional(v.pipe(v.string(), v.maxLength(512))),
   lifecycle: v.optional(youtubeLifecycleSchema),
+  scheduledStart: v.optional(timestamp),
   health: youtubeHealthSchema,
   quotaResetAt: v.exactOptional(
     v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e15)),
@@ -256,6 +281,14 @@ const reply = payloadObject({
   state,
   reason: v.optional(v.pipe(v.string(), v.maxLength(240))),
   thumbnailSaved: v.optional(v.literal(true)),
+  broadcasts: v.exactOptional(
+    v.pipe(
+      v.array(broadcastChoice),
+      v.maxLength(
+        2 * YOUTUBE_BROADCAST_PAGE_LIMIT * YOUTUBE_BROADCAST_PAGE_SIZE,
+      ),
+    ),
+  ),
 });
 
 export type YoutubeCommand = v.InferOutput<typeof command>;

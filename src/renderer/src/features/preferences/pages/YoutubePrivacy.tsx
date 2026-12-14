@@ -12,6 +12,10 @@ const PRIVACY_OPTIONS = [
   {value: 'private', label: '비공개'},
 ] as const;
 
+export function youtubePrivacyLabel(privacy: Privacy): string {
+  return PRIVACY_OPTIONS.find(option => option.value === privacy)?.label ?? '';
+}
+
 export function YoutubePrivacy({
   value,
   onChange,

@@ -2,6 +2,7 @@ import {expect, it, vi} from 'vitest';
 import {
   applyStudioSettings,
   probeStudioAccount,
+  readStudioSettings,
   type StudioPage,
 } from '@main/youtube/studioChat';
 
@@ -22,6 +23,52 @@ function page() {
     reload: vi.fn<StudioPage['reload']>().mockResolvedValue(undefined),
   };
 }
+
+it('reads chat, paused comments and replay in one Studio pass without saving', async () => {
+  const studio = page();
+  studio.act.mockImplementation(async action => ({
+    state:
+      action === 'read' || action === 'readReplay'
+        ? 'on'
+        : action === 'readComments'
+          ? 'paused'
+          : 'done',
+    document: 1,
+  }));
+  expect(
+    await readStudioSettings(studio, new AbortController().signal, {}),
+  ).toEqual({
+    chat: {status: 'on'},
+    comments: {status: 'paused'},
+    replay: {status: 'on'},
+  });
+  expect(studio.navigate).toHaveBeenCalledOnce();
+  expect(studio.reload).not.toHaveBeenCalled();
+  expect(studio.act.mock.calls.map(([action]) => action)).toEqual([
+    'ready',
+    'readReplay',
+    'open',
+    'dialog',
+    'details',
+    'readComments',
+    'closeComments',
+    'customize',
+    'read',
+  ]);
+});
+
+it('reports a Studio sign-out without opening the edit dialog', async () => {
+  const studio = page();
+  studio.act.mockResolvedValue({state: 'signed-out', document: 1});
+  expect(
+    await readStudioSettings(studio, new AbortController().signal, {}),
+  ).toEqual({
+    chat: {status: 'signed-out'},
+    comments: {status: 'signed-out'},
+    replay: {status: 'signed-out'},
+  });
+  expect(studio.act.mock.calls.map(([action]) => action)).toEqual(['ready']);
+});
 
 function applyDialogSettings(
   studio: StudioPage,

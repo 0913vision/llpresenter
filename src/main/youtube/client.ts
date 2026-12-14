@@ -12,8 +12,15 @@ import {
 import type {OAuth} from './oauth';
 import {YoutubeError, YoutubeQuotaError} from './failure';
 import {thumbnailBytes} from './preferences';
-import {recentStreamDates, recentStreamTitle} from '@core/youtube';
 import {
+  broadcastChoices,
+  recentStreamDates,
+  recentStreamTitle,
+} from '@core/youtube';
+import {
+  YOUTUBE_BROADCAST_PAGE_LIMIT,
+  YOUTUBE_BROADCAST_PAGE_SIZE,
+  type YoutubeBroadcastChoice,
   YOUTUBE_MINE_STREAM_LIMIT,
   YOUTUBE_RECENT_STREAM_LIMIT,
   type YoutubeState,
@@ -74,8 +81,6 @@ interface CallLog {
 }
 
 const MISSING_ITEM_ID = 'YouTube response did not contain an ID';
-const YOUTUBE_RECENT_BROADCAST_PAGES = 10;
-const YOUTUBE_BROADCAST_PAGE_SIZE = 50;
 const BIND_ERROR_REASONS = new Set([
   'internalError',
   'liveBroadcastBindingNotAllowed',
@@ -161,16 +166,33 @@ export class YoutubeClient {
     return {streams, missing: dates.length - streams.length};
   }
 
-  private async recentBroadcasts(): Promise<YoutubeItem[]> {
+  private recentBroadcasts(): Promise<YoutubeItem[]> {
+    return this.broadcastPages({mine: 'true', broadcastType: 'all'});
+  }
+
+  async selectableBroadcasts(): Promise<YoutubeBroadcastChoice[]> {
+    const statuses = ['upcoming', 'active'] as const;
+    return broadcastChoices(
+      await Promise.all(
+        statuses.map(async status => ({
+          status,
+          items: await this.broadcastPages({broadcastStatus: status}),
+        })),
+      ),
+    );
+  }
+
+  private async broadcastPages(
+    filters: Record<string, string>,
+  ): Promise<YoutubeItem[]> {
     const items: YoutubeItem[] = [];
     let pageToken: string | undefined;
-    for (let page = 0; page < YOUTUBE_RECENT_BROADCAST_PAGES; page += 1) {
+    for (let page = 0; page < YOUTUBE_BROADCAST_PAGE_LIMIT; page += 1) {
       const result = await this.call('liveBroadcasts', 'GET', {
         read: readResponse,
         query: {
           part: 'snippet,contentDetails,status',
-          mine: 'true',
-          broadcastType: 'all',
+          ...filters,
           maxResults: String(YOUTUBE_BROADCAST_PAGE_SIZE),
           ...(pageToken ? {pageToken} : {}),
         },

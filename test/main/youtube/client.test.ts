@@ -23,6 +23,62 @@ function setup(...responses: Response[]) {
   };
 }
 
+it('queries upcoming and active broadcasts separately, omits stale results and sorts by scheduled start', async () => {
+  const older = {
+    id: 'older',
+    snippet: {title: 'Older', scheduledStartTime: '2026-12-18T10:00:00Z'},
+    status: {lifeCycleStatus: 'ready', privacyStatus: 'public'},
+  };
+  const current = {
+    id: 'current',
+    snippet: {title: 'Current', scheduledStartTime: '2026-12-19T10:00:00Z'},
+    status: {lifeCycleStatus: 'live', privacyStatus: 'unlisted'},
+  };
+  const complete = {
+    ...older,
+    id: 'ended',
+    status: {...older.status, lifeCycleStatus: 'complete'},
+  };
+  const {client, fetch, onRequest} = setup(
+    Response.json({
+      items: [
+        older,
+        {...current, status: {...current.status, lifeCycleStatus: 'ready'}},
+        complete,
+      ],
+    }),
+    Response.json({items: [current]}),
+  );
+  expect(await client.selectableBroadcasts()).toEqual([
+    {
+      id: 'current',
+      title: 'Current',
+      status: 'active',
+      privacy: 'unlisted',
+      scheduledStart: '2026-12-19T10:00:00.000Z',
+    },
+    {
+      id: 'older',
+      title: 'Older',
+      status: 'upcoming',
+      privacy: 'public',
+      scheduledStart: '2026-12-18T10:00:00.000Z',
+    },
+  ]);
+  expect(
+    fetch.mock.calls.map(([url]) => {
+      const params = new URL(url instanceof Request ? url.url : url)
+        .searchParams;
+      expect(params.has('mine')).toBe(false);
+      return params.get('broadcastStatus');
+    }),
+  ).toEqual(['upcoming', 'active']);
+  expect(onRequest.mock.calls).toEqual([
+    ['liveBroadcasts.list'],
+    ['liveBroadcasts.list'],
+  ]);
+});
+
 it.each(['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'])(
   'recognizes HTTP 403 quota reason %s even after a different reason',
   async reason => {

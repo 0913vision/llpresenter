@@ -357,7 +357,7 @@ it('shows the complete chat failure and a verified comments value', async () => 
   });
   const chat = await screen.findByRole('group', {name: '실시간 채팅'});
   const failed = within(chat).getByText(
-    '채팅을 끄지 못했습니다. (저장 결과 확인)',
+    '채팅 설정을 확인하지 못했습니다. (저장 결과 확인)',
   );
   expect(failed.getAttribute('title')).toBeNull();
   expect(within(chat).queryByRole('status')).toBeNull();
@@ -590,9 +590,12 @@ it('preserves the ended state until the operator starts a new setup', async () =
   const {command} = mount({...CREATED, lifecycle: 'complete'});
   await screen.findByText('종료');
   expect(screen.queryByRole('button', {name: '방송 시작'})).toBeNull();
-  await userEvent.click(screen.getByRole('button', {name: '새 방송'}));
+  await userEvent.click(screen.getByRole('button', {name: '방송'}));
+  await userEvent.click(
+    screen.getByRole('menuitemradio', {name: '새 방송 만들기'}),
+  );
   expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
-  expect(command).not.toHaveBeenCalled();
+  expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'listBroadcasts'});
 });
 
 it('shows each Studio step and offers a new broadcast as soon as completion is pushed', async () => {
@@ -606,15 +609,111 @@ it('shows each Studio step and offers a new broadcast as soon as completion is p
   await screen.findByText('맞춤설정 열기');
   expect(screen.getByText('세부정보 열기')).toBeDefined();
   expect(screen.getByText('저장 결과 확인')).toBeDefined();
-  expect(screen.queryByRole('button', {name: '새 방송'})).toBeNull();
+  expect(screen.queryByRole('button', {name: '방송 생성'})).toBeNull();
   const publish = subscribe.mock.calls[0]?.[0];
   if (!publish) throw new Error('Missing YouTube subscription');
   act(() => publish({...live, lifecycle: 'complete'}));
-  const next = screen.getByRole('button', {name: '새 방송'});
+  const next = screen.getByRole('button', {name: '방송'});
   expect(next.getAttribute('aria-disabled')).not.toBe('true');
   await userEvent.click(next);
+  await userEvent.click(
+    screen.getByRole('menuitemradio', {name: '새 방송 만들기'}),
+  );
   const create = await screen.findByRole('button', {name: '방송 생성'});
   expect(create.getAttribute('aria-disabled')).not.toBe('true');
+});
+
+it('reads choices on open, fills the selected broadcast and returns to the create form', async () => {
+  const {command} = mount(READY);
+  const attached: YoutubeState = {
+    ...CREATED,
+    description: '스튜디오 방송 설명',
+    scheduledStart: '2026-12-20T10:00:00Z',
+    studioChat: {status: 'on'},
+    studioComments: {status: 'paused'},
+    studioReplay: {status: 'off'},
+  };
+  command
+    .mockResolvedValueOnce({
+      ok: true,
+      state: READY,
+      broadcasts: [
+        {
+          id: 'broadcast',
+          title: '방송 A',
+          scheduledStart: '2026-12-20T10:00:00Z',
+          privacy: 'unlisted',
+          status: 'upcoming',
+        },
+      ],
+    })
+    .mockResolvedValueOnce({ok: true, state: attached});
+  const picker = await screen.findByRole('button', {name: '방송'});
+  expect(command).not.toHaveBeenCalled();
+  await userEvent.click(picker);
+  const option = await screen.findByRole('menuitemradio', {name: /방송 A/});
+  expect(
+    within(screen.getByRole('menu', {name: '방송'})).getAllByRole(
+      'menuitemradio',
+    ),
+  ).toEqual([
+    screen.getByRole('menuitemradio', {name: '새 방송 만들기'}),
+    option,
+  ]);
+  expect(option.textContent).toContain('일부 공개');
+  expect(option.textContent).toContain('예정');
+  expect(option.textContent).toContain('12월 20일');
+  await userEvent.click(option);
+  expect(command).toHaveBeenNthCalledWith(2, {
+    kind: 'attachBroadcast',
+    broadcastId: 'broadcast',
+    serviceId: SERVICE_ID,
+  });
+  expect(await screen.findByDisplayValue('방송 A')).toBeDefined();
+  expect(screen.getByDisplayValue('스튜디오 방송 설명')).toBeDefined();
+  expect(screen.getByRole('group', {name: '예약 시간'}).textContent).toContain(
+    '12월 20일',
+  );
+  expect(screen.getByText('켜짐 확인')).toBeDefined();
+  expect(screen.getByText('일시중지')).toBeDefined();
+  expect(screen.getByText('꺼짐 확인')).toBeDefined();
+  expect(screen.getByRole('button', {name: '공개 범위'}).textContent).toBe(
+    '일부 공개',
+  );
+  command.mockResolvedValueOnce({ok: true, state: attached, broadcasts: []});
+  await userEvent.click(picker);
+  expect(screen.getAllByRole('menuitemradio')).toHaveLength(1);
+  await userEvent.click(
+    screen.getByRole('menuitemradio', {name: '새 방송 만들기'}),
+  );
+  expect(await screen.findByRole('button', {name: '방송 생성'})).toBeDefined();
+  expect(screen.getByDisplayValue(SERVICE.youtube?.title ?? '')).toBeDefined();
+  expect(command).toHaveBeenCalledTimes(3);
+});
+
+it('leaves the create form in place if the chosen broadcast can no longer be attached', async () => {
+  const {command} = mount(READY);
+  command
+    .mockResolvedValueOnce({
+      ok: true,
+      state: READY,
+      broadcasts: [
+        {id: 'broadcast', title: '방송 A', privacy: 'public', status: 'active'},
+      ],
+    })
+    .mockResolvedValueOnce({
+      ok: false,
+      state: READY,
+      reason: '방송을 불러오지 못했습니다.',
+    });
+  await userEvent.click(await screen.findByRole('button', {name: '방송'}));
+  await userEvent.click(
+    await screen.findByRole('menuitemradio', {name: /방송 A/}),
+  );
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    '방송을 불러오지 못했습니다.',
+  );
+  expect(screen.getByRole('button', {name: '방송 생성'})).toBeDefined();
 });
 
 it('marks the broadcast button busy until start is accepted and shows the new state', async () => {

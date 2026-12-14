@@ -17,6 +17,7 @@ import {PropertyRow, PropertyValue} from '@renderer/ui/panels/PropertyRow';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {BroadcastMetadataForm} from './BroadcastMetadataForm';
+import {broadcastTimeLabel} from './BroadcastPicker';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import styles from './YoutubeTab.module.css';
 
@@ -35,7 +36,7 @@ const STUDIO_STEPS: Readonly<Record<StudioChatStep, string>> = {
 };
 
 const STUDIO_FAILURES = {
-  chat: '채팅을 끄지 못했습니다.',
+  chat: '채팅 설정을 확인하지 못했습니다.',
   comments: '댓글을 확인하지 못했습니다.',
   replay: '다시보기 설정을 확인하지 못했습니다.',
 };
@@ -63,6 +64,8 @@ function studioSettingValue(
       return '켜짐 확인';
     case 'off':
       return '꺼짐 확인';
+    case 'paused':
+      return '일시중지';
     case 'signed-out':
       return '스튜디오 로그인이 필요합니다.';
     case 'failed':
@@ -76,14 +79,12 @@ export function ExistingBroadcast({
   connection,
   broadcastId,
   actions,
-  onNew,
 }: {
   readonly service: Service;
   readonly state: YoutubeState;
   readonly connection: ReturnType<typeof useYoutube>;
   readonly broadcastId: string;
   readonly actions: BroadcastActions;
-  readonly onNew: () => void;
 }): JSX.Element {
   const {request} = connection;
   const {pending, perform, copied} = actions;
@@ -124,6 +125,12 @@ export function ExistingBroadcast({
         disabled={busy}
         request={connection.requestWithFeedback}
       />
+      {state.scheduledStart ? (
+        <PropertyValue
+          label="예약 시간"
+          value={broadcastTimeLabel(state.scheduledStart)}
+        />
+      ) : null}
       <PropertyValue
         label="방송 링크"
         value={link ?? ''}
@@ -244,16 +251,9 @@ export function ExistingBroadcast({
         label="스트림 상태"
         value={streamHealthLabels[state.health]}
       />
-      <PropertyRow label="방송">
-        {({controlId}) =>
-          ended && pending !== 'stop' ? (
-            <BroadcastButton
-              id={controlId}
-              label="새 방송"
-              disabled={busy}
-              onClick={onNew}
-            />
-          ) : (
+      {!ended || pending === 'stop' ? (
+        <PropertyRow label="동작">
+          {({controlId}) => (
             <div id={controlId} className={styles.actions}>
               <BroadcastButton
                 label="방송 시작"
@@ -277,9 +277,9 @@ export function ExistingBroadcast({
                 onClick={() => setConfirm(true)}
               />
             </div>
-          )
-        }
-      </PropertyRow>
+          )}
+        </PropertyRow>
+      ) : null}
       {confirm && !ended ? (
         <AlertDialog
           icon="warning"
