@@ -137,7 +137,6 @@ function useFakeYoutube(onCreate: () => void) {
       description: broadcast.description,
       privacy: broadcast.privacy,
       lifecycle: broadcast.lifecycle,
-      link: `https://www.youtube.com/watch?v=${broadcast.id}`,
       studioChat: {status: 'off'},
       studioComments: {status: 'on'},
       studioReplay: {status: 'off'},

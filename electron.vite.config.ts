@@ -16,7 +16,7 @@ const shared = {
 // docs/WORKFLOW.md). strictPort makes a clash fail instead of silently moving.
 const devPort = Number(process.env['LLP_DEV_PORT'] ?? DEFAULT_DEV_PORT);
 
-export default defineConfig(({mode}) => ({
+export default defineConfig({
   main: {
     resolve: {alias: shared},
     build: {
@@ -75,15 +75,24 @@ export default defineConfig(({mode}) => ({
     build: {externalizeDeps: false},
   },
   renderer: {
-    define: {
-      LLP_DRAFT_ATTACH: JSON.stringify(
-        mode === 'development' ? (process.env['LLP_DRAFT_ATTACH'] ?? '') : '',
-      ),
-    },
     resolve: {
       alias: {...shared, '@renderer': resolve('src/renderer/src')},
     },
     plugins: [
+      {
+        name: 'draft-attach-switch',
+        config(_config, {mode}) {
+          return {
+            define: {
+              LLP_DRAFT_ATTACH: JSON.stringify(
+                mode === 'development'
+                  ? (process.env['LLP_DRAFT_ATTACH'] ?? '')
+                  : '',
+              ),
+            },
+          };
+        },
+      },
       react(),
       {
         // NOTE(0913vision): A page that loads another page's entry runs that
@@ -114,4 +123,4 @@ export default defineConfig(({mode}) => ({
       },
     },
   },
-}));
+});
