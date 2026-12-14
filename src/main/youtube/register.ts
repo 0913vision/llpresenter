@@ -39,6 +39,7 @@ export function registerYoutube(
   options: {
     settings: Parameters<typeof youtubePersistence>[1];
     apply: Parameters<typeof youtubePersistence>[2];
+    serviceName: (id: string) => Promise<string | undefined>;
     settingsContents: () => Electron.WebContents | undefined;
     windowMode: WindowMode;
   },
@@ -87,6 +88,7 @@ export function registerYoutube(
       : undefined;
   const controller = new YoutubeController(oauth, client, {
     log,
+    serviceName: options.serviceName,
     writeClipboard: text => clipboard.writeText(text),
     openBrowser: url => shell.openExternal(url),
     ...(studio ? {studio} : {}),

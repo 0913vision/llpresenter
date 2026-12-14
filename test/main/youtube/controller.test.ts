@@ -65,6 +65,8 @@ function setup(
     log,
     writeClipboard,
     openBrowser,
+    serviceName: async id =>
+      id === 'service' ? 'Service A' : id === 'other' ? 'Service B' : undefined,
     ...(studio ? {studio} : {}),
   });
   return {
@@ -781,9 +783,9 @@ it('reconciles a deleted broadcast after a temporary persistence failure', async
   }
 });
 
-it('keeps a tracked broadcast when a status poll omits it', async () => {
+it('forgets a saved broadcast after two consecutive empty status polls', async () => {
   vi.useFakeTimers();
-  const {controller, client, persistence} = setup();
+  const {controller, client, persistence, log} = setup();
   persistence.readBroadcast.mockResolvedValue(TRACKED);
   const read = vi.spyOn(client, 'broadcast').mockResolvedValue(undefined);
   vi.spyOn(client, 'stream').mockResolvedValue(undefined);
@@ -803,6 +805,79 @@ it('keeps a tracked broadcast when a status poll omits it', async () => {
       state: {broadcastId: 'broadcast', privacy: 'private'},
     });
     expect(update).toHaveBeenCalledWith('broadcast', 'private');
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(persistence.writeBroadcast).toHaveBeenCalledExactlyOnceWith(null);
+    expect(controller.get().broadcastId).toBeUndefined();
+    expect(controller.get().serviceId).toBeUndefined();
+    expect(controller.get().serviceName).toBeUndefined();
+    expect(controller.get().link).toBeUndefined();
+    expect(log.info).toHaveBeenCalledExactlyOnceWith(
+      'Saved broadcast no longer on YouTube',
+      {
+        broadcastId: 'broadcast',
+        serviceId: 'service',
+        serviceName: 'Service A',
+      },
+    );
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
+it.each(['partial broadcast', 'failed request'] as const)(
+  'restarts the missing broadcast check after a %s',
+  async response => {
+    vi.useFakeTimers();
+    const {controller, client, persistence} = setup();
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    const read = vi.spyOn(client, 'broadcast').mockResolvedValueOnce(undefined);
+    if (response === 'partial broadcast') {
+      read.mockResolvedValueOnce({
+        id: TRACKED.broadcastId,
+        snippet: {title: 'Known title'},
+      });
+    } else {
+      read.mockRejectedValueOnce(failure());
+    }
+    read.mockResolvedValue(undefined);
+    try {
+      await controller.initialize();
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      if (response === 'partial broadcast') {
+        expect(controller.get()).toMatchObject({title: 'Known title'});
+        expect(controller.get().lifecycle).toBeUndefined();
+      }
+      await vi.advanceTimersByTimeAsync(
+        response === 'failed request' ? 5000 : 5 * 60 * 1000,
+      );
+      expect(controller.get().broadcastId).toBe(TRACKED.broadcastId);
+      expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      expect(controller.get().broadcastId).toBeUndefined();
+    } finally {
+      controller.dispose();
+      vi.useRealTimers();
+    }
+  },
+);
+
+it('honors the remaining creation grace period after restarting', async () => {
+  vi.useFakeTimers();
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue({
+    ...TRACKED,
+    createdAt: new Date(Date.now() - 30_000).toISOString(),
+  });
+  vi.spyOn(client, 'broadcast').mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(controller.get().broadcastId).toBe(TRACKED.broadcastId);
+    expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(persistence.writeBroadcast).toHaveBeenCalledExactlyOnceWith(null);
   } finally {
     controller.dispose();
     vi.useRealTimers();
@@ -1296,6 +1371,260 @@ describe('YouTube controller 방송 생성', () => {
     scheduleTime: '2026-12-03T09:00:00Z',
   } as const;
 
+  it('ignores empty polls during creation grace and cancels Studio if the broadcast disappears', async () => {
+    vi.useFakeTimers();
+    const pendingStudio = Promise.withResolvers<StudioSettingsResult>();
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue('signed-in'),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi
+        .fn<StudioBrowser['applySettings']>()
+        .mockReturnValue(pendingStudio.promise),
+    };
+    const {controller, client, persistence} = setup(studio);
+    const read = vi.spyOn(client, 'broadcast').mockResolvedValue(undefined);
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'new'});
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    try {
+      await controller.initialize();
+      const createdAt = new Date().toISOString();
+      expect(
+        await controller.command({
+          kind: 'create',
+          serviceId: 'service',
+          settings,
+        }),
+      ).toMatchObject({ok: true});
+      const signal = studio.applySettings.mock.calls[0]?.[2]?.signal;
+      expect(signal?.aborted).toBe(false);
+      expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
+        ...TRACKED,
+        broadcastId: 'new',
+        createdAt,
+      });
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(read).toHaveBeenCalledTimes(11);
+      expect(controller.get().broadcastId).toBe('new');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(controller.get().broadcastId).toBe('new');
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      expect(persistence.writeBroadcast).toHaveBeenLastCalledWith(null);
+      expect(controller.get().broadcastId).toBeUndefined();
+      expect(controller.get().studioChat).toBeUndefined();
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      controller.dispose();
+      pendingStudio.resolve({
+        chat: {status: 'off'},
+        comments: {status: 'on'},
+        replay: {status: 'off'},
+      });
+    }
+  });
+
+  it.each(['created', 'ready', undefined, 'complete'] as const)(
+    'replaces the tracked broadcast of another service with lifecycle %s',
+    async lifecycle => {
+      vi.useFakeTimers();
+      const {controller, client, persistence, log} = setup();
+      persistence.readBroadcast.mockResolvedValue(TRACKED);
+      const broadcast = vi.spyOn(client, 'broadcast').mockResolvedValue({
+        id: TRACKED.broadcastId,
+        ...(lifecycle === undefined
+          ? {}
+          : {status: {lifeCycleStatus: lifecycle}}),
+      });
+      vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+      vi.spyOn(client, 'create').mockResolvedValue({id: 'replacement'});
+      vi.spyOn(client, 'bind').mockResolvedValue({id: 'replacement'});
+      vi.spyOn(client, 'setCategory').mockResolvedValue();
+      vi.spyOn(client, 'updateLicense').mockResolvedValue();
+      const transition = vi.spyOn(client, 'transition');
+      const remove = vi.spyOn(client, 'deleteBroadcast');
+      try {
+        await controller.initialize();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(controller.get()).toMatchObject({serviceName: 'Service A'});
+        const createdAt = new Date().toISOString();
+        expect(
+          await controller.command({
+            kind: 'create',
+            serviceId: 'other',
+            settings,
+          }),
+        ).toMatchObject({
+          ok: true,
+          state: {
+            broadcastId: 'replacement',
+            serviceId: 'other',
+            serviceName: 'Service B',
+          },
+        });
+        expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
+          broadcastId: 'replacement',
+          serviceId: 'other',
+          streamId: 'stream',
+          bound: true,
+          createdAt,
+        });
+        if (lifecycle !== 'complete') {
+          expect(log.info).toHaveBeenCalledExactlyOnceWith(
+            'Replaced the tracked YouTube broadcast',
+            {
+              previous: {
+                broadcastId: 'broadcast',
+                serviceId: 'service',
+                serviceName: 'Service A',
+              },
+              current: {
+                broadcastId: 'replacement',
+                serviceId: 'other',
+                serviceName: 'Service B',
+              },
+            },
+          );
+        }
+        expect(broadcast).toHaveBeenCalledExactlyOnceWith(TRACKED.broadcastId);
+        expect(transition).not.toHaveBeenCalled();
+        expect(remove).not.toHaveBeenCalled();
+      } finally {
+        controller.dispose();
+      }
+    },
+  );
+
+  it.each(['testStarting', 'testing', 'liveStarting', 'live'] as const)(
+    'refuses to replace the broadcast of another service with lifecycle %s',
+    async lifecycle => {
+      vi.useFakeTimers();
+      const {controller, client, persistence} = setup();
+      persistence.readBroadcast.mockResolvedValue(TRACKED);
+      vi.spyOn(client, 'broadcast').mockResolvedValue({
+        id: TRACKED.broadcastId,
+        status: {lifeCycleStatus: lifecycle},
+      });
+      vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+      const create = vi.spyOn(client, 'create');
+      try {
+        await controller.initialize();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(
+          await controller.command({
+            kind: 'create',
+            serviceId: 'other',
+            settings,
+          }),
+        ).toMatchObject({
+          ok: false,
+          state: {broadcastId: TRACKED.broadcastId, serviceName: 'Service A'},
+        });
+        expect(create).not.toHaveBeenCalled();
+        expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+      } finally {
+        controller.dispose();
+      }
+    },
+  );
+
+  it.each(['start', 'stop'] as const)(
+    'refuses to replace another service broadcast while %s confirmation is pending',
+    async action => {
+      vi.useFakeTimers();
+      const {controller, client, persistence} = setup();
+      persistence.readBroadcast.mockResolvedValue(TRACKED);
+      const status = (lifeCycleStatus: string) => ({
+        id: TRACKED.broadcastId,
+        status: {lifeCycleStatus},
+      });
+      const broadcast = vi
+        .spyOn(client, 'broadcast')
+        .mockResolvedValue(status(action === 'start' ? 'ready' : 'live'));
+      vi.spyOn(client, 'stream').mockResolvedValue({
+        id: 'stream',
+        status: {streamStatus: 'active'},
+      });
+      const transition = vi
+        .spyOn(client, 'transition')
+        .mockResolvedValue(
+          status(action === 'start' ? 'liveStarting' : 'complete'),
+        );
+      const create = vi.spyOn(client, 'create');
+      try {
+        await controller.initialize();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(
+          await controller.command({
+            kind: 'transitionBroadcast',
+            broadcastId: TRACKED.broadcastId,
+            action,
+          }),
+        ).toMatchObject({ok: true});
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(broadcast).toHaveBeenCalled();
+        expect(controller.get().lifecycle).toBe(
+          action === 'start' ? 'ready' : 'complete',
+        );
+        expect(
+          await controller.command({
+            kind: 'transitionBroadcast',
+            broadcastId: 'outdated',
+            action,
+          }),
+        ).toMatchObject({ok: false});
+        expect(
+          await controller.command({
+            kind: 'create',
+            serviceId: 'other',
+            settings,
+          }),
+        ).toMatchObject({
+          ok: false,
+          state: {broadcastId: TRACKED.broadcastId, serviceName: 'Service A'},
+        });
+        expect(create).not.toHaveBeenCalled();
+        expect(transition).toHaveBeenCalledTimes(1);
+      } finally {
+        controller.dispose();
+      }
+    },
+  );
+
+  it('keeps the previous service broadcast if insertion fails', async () => {
+    vi.useFakeTimers();
+    const {controller, client, persistence, log} = setup();
+    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockRejectedValue(failure());
+    try {
+      await controller.initialize();
+      expect(
+        await controller.command({
+          kind: 'create',
+          serviceId: 'other',
+          settings,
+        }),
+      ).toMatchObject({
+        ok: false,
+        state: {
+          broadcastId: TRACKED.broadcastId,
+          serviceId: TRACKED.serviceId,
+          serviceName: 'Service A',
+        },
+      });
+      expect(persistence.writeBroadcast).not.toHaveBeenCalled();
+      expect(log.info).not.toHaveBeenCalled();
+    } finally {
+      controller.dispose();
+    }
+  });
+
   it.each([
     ['app stop', false],
     ['app stop', true],
@@ -1390,6 +1719,7 @@ describe('YouTube controller 방송 생성', () => {
         expect(studio.applySettings.mock.calls[0]?.[2]?.signal?.aborted).toBe(
           !settled,
         );
+        const createdAt = new Date().toISOString();
         expect(await controller.command(create)).toMatchObject({
           ok: true,
           state: {broadcastId: 'second'},
@@ -1403,6 +1733,7 @@ describe('YouTube controller 방송 생성', () => {
         expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
           ...TRACKED,
           broadcastId: 'second',
+          createdAt,
         });
         expect(controller.get()).toMatchObject({
           broadcastId: 'second',

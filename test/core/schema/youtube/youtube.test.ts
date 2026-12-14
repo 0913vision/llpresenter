@@ -7,6 +7,7 @@ import {
 } from '@core/schema/youtube/youtube';
 import {serviceSchema, templateSchema} from '@core/schema/services/service';
 import {
+  parseSavedYoutubeBroadcast,
   parseYoutubeCommand,
   parseYoutubePreferences,
   parseYoutubeState,
@@ -57,6 +58,34 @@ it('accepts a valid quota reset timestamp and rejects invalid dates', () => {
   for (const quotaResetAt of [-1, 0.5, 8.64e15 + 1, 'tomorrow']) {
     expect(parseYoutubeState({...state, quotaResetAt}).ok).toBe(false);
   }
+});
+
+it('accepts an optional broadcast service name within the service name limit', () => {
+  const state = {signedIn: true, streams: [], health: 'noData'};
+  expect(parseYoutubeState(state).ok).toBe(true);
+  const named = {...state, serviceName: '수요예배'};
+  expect(parseYoutubeState(named)).toEqual({ok: true, value: named});
+  expect(parseYoutubeState({...state, serviceName: 'x'.repeat(257)}).ok).toBe(
+    false,
+  );
+});
+
+it('loads older saved broadcasts and validates the optional creation time', () => {
+  const saved = {
+    broadcastId: 'broadcast',
+    serviceId: 'service',
+    streamId: 'stream',
+    bound: true,
+  };
+  expect(parseSavedYoutubeBroadcast(saved)).toEqual({ok: true, value: saved});
+  const created = {...saved, createdAt: '2026-12-14T09:00:00.000Z'};
+  expect(parseSavedYoutubeBroadcast(created)).toEqual({
+    ok: true,
+    value: created,
+  });
+  expect(parseSavedYoutubeBroadcast({...saved, createdAt: 'recently'}).ok).toBe(
+    false,
+  );
 });
 
 describe('broadcast settings', () => {

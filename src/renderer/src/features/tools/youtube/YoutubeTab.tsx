@@ -1,7 +1,7 @@
 import {useEffect, useState, type JSX} from 'react';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {Service} from '@core/schema/services/service';
-import {broadcastDeleteReason} from '@core/youtube';
+import {broadcastBlocksService, broadcastDeleteReason} from '@core/youtube';
 import {useYoutube} from '@renderer/features/preferences/pages/useYoutube';
 import {useOpenService} from '@renderer/session/service/openService';
 import {BroadcastButton} from './BroadcastButton';
@@ -44,12 +44,16 @@ function unavailable(
   if (!state.signedIn) return 'Google에 로그인하십시오.';
   if (!state.streamId) return '스트림을 선택하십시오.';
   if (!service) return '예배를 먼저 여십시오.';
-  if (
-    state.broadcastId &&
-    state.lifecycle !== 'complete' &&
-    state.serviceId !== service.id
-  ) {
-    return '다른 예배의 방송이 진행 중입니다. 해당 예배를 여십시오.';
+  if (broadcastBlocksService(state, service.id)) {
+    const name = state.serviceName;
+    const title =
+      state.title === ''
+        ? state.broadcastId
+        : (state.title ?? state.broadcastId);
+    const broadcast = title ? `‘${title}’ 방송` : '방송';
+    return name
+      ? `다른 예배의 방송이 진행 중입니다. ‘${name}’의 ${broadcast}을 확인하십시오.`
+      : `다른 예배의 방송이 진행 중입니다. 해당 예배의 ${broadcast}을 확인하십시오.`;
   }
   return undefined;
 }
@@ -77,6 +81,7 @@ export function YoutubeTab(): JSX.Element {
         <PropertyValue
           label="상태"
           value={message ?? ''}
+          wrap
           action={<DetailsButton />}
         />
       ) : (

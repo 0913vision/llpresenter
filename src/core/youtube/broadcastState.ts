@@ -12,6 +12,22 @@ type PolledBroadcast = Pick<
   'title' | 'description' | 'privacy' | 'lifecycle'
 >;
 
+/** Whether the tracked broadcast prevents a different service from creating one. */
+export function broadcastBlocksService(
+  state: YoutubeState,
+  serviceId: string,
+): boolean {
+  if (!state.broadcastId || state.serviceId === serviceId) return false;
+  return (
+    state.work?.broadcastStart?.phase === 'running' ||
+    state.work?.broadcastStop?.phase === 'running' ||
+    state.lifecycle === 'testStarting' ||
+    state.lifecycle === 'testing' ||
+    state.lifecycle === 'liveStarting' ||
+    state.lifecycle === 'live'
+  );
+}
+
 /** Returns why the tracked broadcast cannot be deleted. */
 export function broadcastDeleteReason(
   lifecycle: YoutubeState['lifecycle'],

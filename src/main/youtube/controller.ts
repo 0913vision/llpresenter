@@ -19,6 +19,7 @@ import type {
   YoutubeWorkKind,
 } from '@core/schema/youtube/youtubeIpc';
 import {
+  broadcastBlocksService,
   broadcastDeleteReason,
   broadcastState,
   streamTitle,
@@ -82,9 +83,10 @@ function commandWork(command: OperatorCommand): YoutubeWorkKind | undefined {
   if (command.kind === 'create' || command.kind === 'disableStudioChat') {
     return 'broadcastSetup';
   }
-  if (command.kind === 'transitionBroadcast') {
-    return transitionWork(command.action);
+  if (command.kind === 'start' || command.kind === 'test') {
+    return 'broadcastStart';
   }
+  if (command.kind === 'stop') return 'broadcastStop';
   if (command.kind === 'signIn') return 'signIn';
   if (command.kind === 'signInStudio') return 'studioSignIn';
   return undefined;
@@ -142,6 +144,7 @@ export class YoutubeController {
   private scheduledStartAt: number | undefined;
   private tabVisibleSince: number | undefined;
   private pollFailures = 0;
+  private missedSavedBroadcast = false;
   private pollDue = false;
   private refreshPending = false;
   private lastQuotaResetLogged = 0;
@@ -168,6 +171,7 @@ export class YoutubeController {
     private readonly options: {
       changed: (state: YoutubeState) => void;
       persistence: YoutubePersistence;
+      serviceName?: (id: string) => Promise<string | undefined>;
       preferences?: ReturnType<typeof youtubePreferencesFile>;
       writeClipboard: (text: string) => Promise<void>;
       openBrowser: (url: string) => Promise<void>;
@@ -196,6 +200,8 @@ export class YoutubeController {
       if (this.saved) {
         this.state.broadcastId = this.saved.broadcastId;
         this.state.serviceId = this.saved.serviceId;
+        const name = await this.readServiceName(this.saved.serviceId);
+        if (name) this.state.serviceName = name;
         this.state.streamId = this.saved.streamId;
         this.state.link = watchLink(this.saved.broadcastId);
       }
@@ -267,18 +273,16 @@ export class YoutubeController {
       };
     }
     this.busy = true;
-    const work =
-      command.kind === 'create' && this.studioSetup
+    let work =
+      command.kind === 'transitionBroadcast' ||
+      (command.kind === 'create' && this.studioSetup)
         ? undefined
         : commandWork(command);
-    if (command.kind === 'transitionBroadcast') {
-      this.clearTransitionCheck(transitionWork(command.action));
-    }
     if (work !== undefined) {
-      this.state.work = {
-        ...this.state.work,
-        [work]: {id: ++this.workId, phase: 'running'},
-      };
+      if (work === 'broadcastStart' || work === 'broadcastStop') {
+        this.clearTransitionCheck(work);
+      }
+      this.startWork(work);
       this.emit();
     }
     try {
@@ -293,6 +297,12 @@ export class YoutubeController {
       }
       delete this.state.reason;
       this.checkCurrentBroadcast(command);
+      if (command.kind === 'transitionBroadcast') {
+        work = transitionWork(command.action);
+        this.clearTransitionCheck(work);
+        this.startWork(work);
+        this.emit();
+      }
       await this.dispatch(command);
       if (work === 'broadcastSetup' && !this.studioSetup) {
         this.finishWork(work, this.setupFailed() ? 'failed' : 'done');
@@ -300,6 +310,8 @@ export class YoutubeController {
         this.finishWork(work, this.state.signedIn ? 'done' : 'failed');
       } else if (command.kind === 'transitionBroadcast') {
         this.watchTransition(command);
+      } else if (work === 'broadcastStart' || work === 'broadcastStop') {
+        this.finishWork(work, 'done');
       }
       if (command.kind !== 'listStreams') this.emit();
       return {ok: true, state: this.get()};
@@ -351,6 +363,13 @@ export class YoutubeController {
           setting?.status === 'failed' || setting?.status === 'signed-out',
       )
     );
+  }
+
+  private startWork(kind: YoutubeWorkKind): void {
+    this.state.work = {
+      ...this.state.work,
+      [kind]: {id: ++this.workId, phase: 'running'},
+    };
   }
 
   private finishWork(
@@ -701,6 +720,7 @@ export class YoutubeController {
     this.state.streams = [];
     this.state.health = 'noData';
     this.pollFailures = 0;
+    this.missedSavedBroadcast = false;
     this.pollDue = false;
     this.refreshPending = false;
     delete this.state.quotaResetAt;
@@ -830,7 +850,11 @@ export class YoutubeController {
     if (!streamId) {
       throw new YoutubeError('방송에 사용할 스트림을 선택하십시오.');
     }
-    if (this.hasActiveBroadcast()) {
+    const sameService = this.state.serviceId === serviceId;
+    if (
+      broadcastBlocksService(this.state, serviceId) ||
+      (sameService && this.hasActiveBroadcast())
+    ) {
       throw new YoutubeError(
         '새 방송을 만들지 못했습니다. 진행 중인 방송을 먼저 종료하십시오.',
       );
@@ -841,24 +865,38 @@ export class YoutubeController {
         '스트림을 찾지 못했습니다. 스트림을 다시 선택하십시오.',
       );
     }
-    const startStudio = this.prepareStudioSetup(settings);
+    const previous = sameService ? null : this.saved;
+    const previousName = this.state.serviceName;
+    let startStudio = this.studioSetup
+      ? undefined
+      : this.prepareStudioSetup(settings);
     let broadcastId: string | undefined;
     try {
       const broadcast = await this.client.create(settings, directStart);
       broadcastId = broadcast.id;
+      const createdAt = Date.now();
+      if (!startStudio && this.options.studio) {
+        this.cancelStudioSetup();
+        this.startWork('broadcastSetup');
+        startStudio = this.prepareStudioSetup(settings);
+      }
+      const name = await this.readServiceName(serviceId);
       for (const kind of this.transitionChecks.keys()) {
         this.settleTransition(kind, 'done');
       }
       this.state.broadcastId = broadcast.id;
       this.scheduledStartAt = broadcastScheduledStart(broadcast);
       this.state.serviceId = serviceId;
+      if (name) this.state.serviceName = name;
+      else delete this.state.serviceName;
       this.state.title = settings.title;
       this.state.description = settings.description;
       this.state.privacy = settings.privacy;
       this.state.link = watchLink(broadcast.id);
       this.state.lifecycle = 'created';
       this.state.health = 'noData';
-      this.createdCheckUntil = Date.now() + CREATED_CHECK_WINDOW;
+      this.createdCheckUntil = createdAt + CREATED_CHECK_WINDOW;
+      this.missedSavedBroadcast = false;
       delete this.state.studioChat;
       delete this.state.studioComments;
       delete this.state.studioReplay;
@@ -867,15 +905,40 @@ export class YoutubeController {
         serviceId,
         streamId,
         bound: false,
+        createdAt: new Date(createdAt).toISOString(),
       };
       if (this.studioSetup) this.showStudioPending();
       else this.emit();
       this.schedule();
       await this.options.persistence.writeBroadcast(this.saved);
+      if (previous) {
+        this.options.log.info('Replaced the tracked YouTube broadcast', {
+          previous: {
+            broadcastId: previous.broadcastId,
+            serviceId: previous.serviceId,
+            serviceName: previousName,
+          },
+          current: {broadcastId, serviceId, serviceName: name},
+        });
+      }
       await this.bind();
       await this.finishSetup(broadcast.id, settings);
     } finally {
       startStudio?.(broadcastId);
+    }
+  }
+
+  private async readServiceName(
+    serviceId: string,
+  ): Promise<string | undefined> {
+    try {
+      return await this.options.serviceName?.(serviceId);
+    } catch (error) {
+      this.options.log.warn(
+        'Could not read the YouTube broadcast service name',
+        describeYoutubeFailure(error),
+      );
+      return undefined;
     }
   }
 
@@ -1174,6 +1237,9 @@ export class YoutubeController {
   private async forgetBroadcast(): Promise<void> {
     this.cancelStudioSetup();
     if (this.saved) await this.clearSavedBroadcast();
+    for (const kind of this.transitionChecks.keys()) {
+      this.settleTransition(kind, 'failed');
+    }
     this.deletedBroadcastId = undefined;
     this.cancelTimer();
     delete this.state.broadcastId;
@@ -1182,6 +1248,7 @@ export class YoutubeController {
     delete this.state.studioComments;
     delete this.state.studioReplay;
     delete this.state.serviceId;
+    delete this.state.serviceName;
     delete this.state.lifecycle;
     delete this.state.link;
     delete this.state.title;
@@ -1469,8 +1536,18 @@ export class YoutubeController {
         this.pollFailures = 0;
         return;
       }
-      const broadcast = await this.client.broadcast(id);
+      const polledAt = Date.now();
+      const broadcast = await this.client
+        .broadcast(id)
+        .catch((error: unknown) => {
+          this.missedSavedBroadcast = false;
+          throw error;
+        });
       if (!this.isCurrent(id)) return;
+      if (await this.forgetMissingBroadcast(id, broadcast, polledAt)) {
+        this.pollFailures = 0;
+        return;
+      }
       if (broadcast) this.scheduledStartAt = broadcastScheduledStart(broadcast);
       const fields = broadcastState(broadcast);
       const {lifecycle} = fields;
@@ -1478,6 +1555,8 @@ export class YoutubeController {
       // older response during confirmation must not reopen them.
       if (checkingStop) {
         delete fields.lifecycle;
+      } else if (broadcast && lifecycle === undefined) {
+        delete this.state.lifecycle;
       }
       Object.assign(this.state, fields);
       this.observeTransitions(id, lifecycle);
@@ -1505,6 +1584,35 @@ export class YoutubeController {
     }
   }
 
+  private async forgetMissingBroadcast(
+    broadcastId: string,
+    broadcast: YoutubeItem | undefined,
+    polledAt: number,
+  ): Promise<boolean> {
+    const saved = this.saved;
+    if (
+      broadcast ||
+      !saved ||
+      (saved.createdAt !== undefined &&
+        polledAt < Date.parse(saved.createdAt) + CREATED_CHECK_WINDOW)
+    ) {
+      this.missedSavedBroadcast = false;
+      return false;
+    }
+    if (!this.missedSavedBroadcast) {
+      this.missedSavedBroadcast = true;
+      return false;
+    }
+    const {serviceName} = this.state;
+    await this.forgetBroadcast();
+    this.options.log.info('Saved broadcast no longer on YouTube', {
+      broadcastId,
+      serviceId: saved.serviceId,
+      serviceName,
+    });
+    return true;
+  }
+
   private async readHealth(): Promise<YoutubeState['health']> {
     if (!this.state.streamId) return 'noData';
     const stream = await this.client.stream(this.state.streamId);
@@ -1515,6 +1623,7 @@ export class YoutubeController {
   private async clearSavedBroadcast(): Promise<void> {
     await this.options.persistence.writeBroadcast(null);
     this.saved = null;
+    this.missedSavedBroadcast = false;
   }
 
   private isCurrent(id: string): boolean {

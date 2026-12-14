@@ -89,7 +89,7 @@ export function ExistingBroadcast({
   const {pending, perform, copied} = actions;
   const busy = connection.busy || pending !== undefined;
   const [confirm, setConfirm] = useState(false);
-  const lifecycle = state.lifecycle ?? 'created';
+  const {lifecycle} = state;
   const ended = lifecycle === 'complete';
   const link = state.link;
   const transition = (action: 'start' | 'stop'): void => {
@@ -237,11 +237,7 @@ export function ExistingBroadcast({
       <PropertyValue
         label="상태"
         value={
-          state.lifecycle ? (
-            broadcastLabels[lifecycle]
-          ) : (
-            <DelayedBusyMark label="방송 상태를 불러오는 중입니다." />
-          )
+          lifecycle === undefined ? '알 수 없음' : broadcastLabels[lifecycle]
         }
       />
       <PropertyValue
@@ -265,7 +261,7 @@ export function ExistingBroadcast({
                 pending={pending === 'start'}
                 disabled={
                   busy ||
-                  !state.lifecycle ||
+                  lifecycle === undefined ||
                   lifecycle === 'live' ||
                   lifecycle === 'liveStarting' ||
                   lifecycle === 'testStarting'

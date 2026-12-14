@@ -122,6 +122,7 @@ export function startControlFeatures(
   const stopYoutube = registerYoutube(control, log, {
     settings: data.settings,
     apply: data.applySettingsEdit,
+    serviceName: async id => (await data.content)?.service(id)?.service.name,
     settingsContents: () => settingsWindow.webContents,
     windowMode,
   });

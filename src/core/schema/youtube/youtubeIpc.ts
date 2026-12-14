@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import {parsePayload, payloadObject} from '../common/payload';
+import {NAME_LIMIT, timestamp} from '../common/primitives';
 import {
   broadcastDetailFields,
   broadcastSettingsSchema,
@@ -49,6 +50,7 @@ const savedBroadcast = payloadObject({
   serviceId: id,
   streamId: id,
   bound: v.boolean(),
+  createdAt: v.exactOptional(timestamp),
 });
 /** The durable identity of an active broadcast and its bound stream. */
 export type SavedYoutubeBroadcast = v.InferOutput<typeof savedBroadcast>;
@@ -221,6 +223,7 @@ const state = payloadObject({
   streamId: v.optional(id),
   streamName: v.optional(youtubeStreamNameSchema),
   serviceId: v.optional(id),
+  serviceName: v.exactOptional(v.pipe(v.string(), v.maxLength(NAME_LIMIT))),
   broadcastId: v.optional(id),
   title: v.optional(v.pipe(v.string(), v.maxLength(YOUTUBE_TITLE_MAX))),
   description: v.optional(text),

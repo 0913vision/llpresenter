@@ -1,5 +1,59 @@
 import {describe, expect, it} from 'vitest';
-import {broadcastDeleteReason, broadcastState} from '@core/youtube';
+import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
+import {
+  broadcastBlocksService,
+  broadcastDeleteReason,
+  broadcastState,
+} from '@core/youtube';
+
+describe('broadcast ownership', () => {
+  const state: YoutubeState = {
+    signedIn: true,
+    streams: [],
+    health: 'noData',
+    broadcastId: 'broadcast',
+    serviceId: 'owner',
+  };
+
+  it.each([
+    ['created', false],
+    ['ready', false],
+    ['testStarting', true],
+    ['testing', true],
+    ['liveStarting', true],
+    ['live', true],
+    ['complete', false],
+    [undefined, false],
+  ] as const)(
+    'checks lifecycle %s only for a different service',
+    (lifecycle, blocked) => {
+      expect(broadcastBlocksService({...state, lifecycle}, 'other')).toBe(
+        blocked,
+      );
+      expect(broadcastBlocksService({...state, lifecycle}, 'owner')).toBe(
+        false,
+      );
+    },
+  );
+
+  it.each(['broadcastStart', 'broadcastStop'] as const)(
+    'blocks during running %s work until it settles',
+    kind => {
+      expect(
+        broadcastBlocksService(
+          {...state, work: {[kind]: {id: 1, phase: 'running'}}},
+          'other',
+        ),
+      ).toBe(true);
+      expect(
+        broadcastBlocksService(
+          {...state, work: {[kind]: {id: 1, phase: 'failed'}}},
+          'other',
+        ),
+      ).toBe(false);
+    },
+  );
+});
 
 describe('broadcast deletion', () => {
   it.each(['created', 'ready', 'complete'] as const)(

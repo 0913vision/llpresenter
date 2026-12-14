@@ -50,6 +50,17 @@ const CREATED: YoutubeState = {
   privacy: 'unlisted',
   link: 'https://youtu.be/broadcast',
 };
+const OTHER_SERVICE: Service = {
+  ...SERVICE,
+  id: createServiceId('83085a8b-0116-4cea-b446-89daa79f6755'),
+  name: '예배 B',
+};
+const OTHER_BROADCAST: YoutubeState = {
+  ...CREATED,
+  serviceId: OTHER_SERVICE.id,
+  serviceName: OTHER_SERVICE.name,
+  title: '방송 B',
+};
 
 function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
   const command = vi
@@ -103,6 +114,53 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it.each(['created', 'ready', undefined, 'complete'] as const)(
+  'offers a new broadcast when another service has lifecycle %s',
+  async lifecycle => {
+    const {command} = mount(
+      {...OTHER_BROADCAST, lifecycle},
+      {
+        ok: true,
+        state: CREATED,
+      },
+    );
+    await userEvent.click(
+      await screen.findByRole('button', {name: '방송 생성'}),
+    );
+    expect(command).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({kind: 'create', serviceId: SERVICE_ID}),
+    );
+    await screen.findByRole('button', {name: '링크 복사'});
+    act(() => useOpenService.setState({service: OTHER_SERVICE}));
+    expect(
+      await screen.findByRole('button', {name: '방송 생성'}),
+    ).toBeDefined();
+    expect(screen.queryByRole('button', {name: '링크 복사'})).toBeNull();
+  },
+);
+
+it.each([
+  {...OTHER_BROADCAST, lifecycle: 'testing'},
+  {...OTHER_BROADCAST, lifecycle: 'testStarting'},
+  {...OTHER_BROADCAST, lifecycle: 'live'},
+  {...OTHER_BROADCAST, lifecycle: 'liveStarting'},
+  {...OTHER_BROADCAST, work: {broadcastStart: {id: 1, phase: 'running'}}},
+  {
+    ...OTHER_BROADCAST,
+    lifecycle: 'complete',
+    work: {broadcastStop: {id: 1, phase: 'running'}},
+  },
+] satisfies YoutubeState[])(
+  'names the other service and its broadcast while on air or transitioning (%#)',
+  async state => {
+    mount(state);
+    await screen.findByText(
+      '다른 예배의 방송이 진행 중입니다. ‘예배 B’의 ‘방송 B’ 방송을 확인하십시오.',
+    );
+    expect(screen.queryByRole('button', {name: '방송 생성'})).toBeNull();
+  },
+);
+
 it('reports when the tab opens or closes and shows one quota pause message', async () => {
   const {refreshBroadcast, hideBroadcast} = mount({
     ...CREATED,
@@ -117,6 +175,22 @@ it('reports when the tab opens or closes and shows one quota pause message', asy
   cleanup();
   expect(hideBroadcast).toHaveBeenCalledTimes(1);
 });
+
+it.each(['알려진 제목', undefined])(
+  'shows unknown status and available metadata for a partial broadcast (%s)',
+  async title => {
+    const {subscribe} = mount({...CREATED, title, lifecycle: undefined});
+    await screen.findByText('알 수 없음');
+    const titleField = screen.getByRole('textbox', {name: '방송 제목'});
+    expect(titleField).toHaveProperty('value', title ?? '');
+    expect(screen.queryByText('방송 상태를 불러오는 중입니다.')).toBeNull();
+    expect(screen.getByRole('button', {name: '링크 복사'})).toBeDefined();
+    const publish = subscribe.mock.calls[0]?.[0];
+    expect(publish).toBeDefined();
+    act(() => publish?.(READY));
+    await screen.findByRole('button', {name: '방송 생성'});
+  },
+);
 
 it.each([
   [{...READY, signedIn: false}, 'Google에 로그인하십시오.'],
