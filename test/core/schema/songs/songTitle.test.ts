@@ -21,15 +21,12 @@ describe('splitSongTitle', () => {
       ...(label === undefined ? {} : {label}),
     });
 
-  it('takes the first title out without its label and drops a title at the very end', () => {
+  it('keeps the first title and its label and drops a title at the very end', () => {
+    const opening = title(1, '전주');
     const verse = lyricsSlide(2, '첫 줄');
 
-    const parts = splitSongTitle(
-      [title(1, '전주'), verse, title(3, '후주')],
-      '빛의 길',
-    );
+    const parts = splitSongTitle([opening, verse, title(3, '후주')], '빛의 길');
 
-    const {label: _label, ...opening} = title(1, '전주');
     expect(parts).toEqual({titleSlide: opening, slides: [verse]});
   });
 
@@ -106,9 +103,8 @@ describe('splitSongTitle', () => {
       background: {kind: 'color', color: '#112233'},
     });
     const verse = lyricsSlide(2, '첫 줄');
-    const {label: _label, ...opening} = picture;
     expect(splitSongTitle([picture, verse], '새찬송가 301장')).toEqual({
-      titleSlide: opening,
+      titleSlide: picture,
       slides: [verse],
     });
 
@@ -120,16 +116,17 @@ describe('splitSongTitle', () => {
   });
 
   it('takes a first slide whose lyrics are only the song title', () => {
-    const opening = lyricsSlide(1, ' 빛의  길 ');
-    const verse = lyricsSlide(2, '첫 줄');
+    const opening = lyricsSlide(1, ' 빛의  길 ', {label: '제목'});
+    const verse = lyricsSlide(2, '첫 줄', {label: '1절'});
 
     expect(splitSongTitle([opening, verse], '빛의 길')).toEqual({
       titleSlide: opening,
       slides: [verse],
     });
-    expect(splitSongTitle([verse, opening], '빛의 길').titleSlide).toBe(
-      undefined,
-    );
+    expect(splitSongTitle([verse, opening], '빛의 길')).toEqual({
+      titleSlide: undefined,
+      slides: [verse, opening],
+    });
   });
 
   it('keeps a song of one title, and a song without one, as they are', () => {

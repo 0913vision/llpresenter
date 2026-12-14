@@ -1,7 +1,11 @@
 import {describe, expect, it} from 'vitest';
 import {defaultSlideTransitions} from '@core/schema/app/preferences';
 import {createSongId} from '@core/schema/common/ids';
-import {SONG_SCHEMA_VERSION, type Song} from '@core/schema/songs/song';
+import {
+  parseSong,
+  SONG_SCHEMA_VERSION,
+  type Song,
+} from '@core/schema/songs/song';
 import {
   CLOSING_TITLE_NEXT,
   SONG_TITLE_LABELS,
@@ -10,6 +14,7 @@ import {
   songItemSlides,
 } from '@core/slides';
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
+import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 
 const making = {themes: null, transitions: defaultSlideTransitions};
 const titleSlide = slideOf(1, 'songTitle', {
@@ -33,6 +38,38 @@ function song(withTitle = true): Song {
 }
 
 describe('songItemSlides', () => {
+  it.each([
+    ['picture', {...titleSlide, texts: {}, label: '전주'}],
+    ['title in 가사', lyricsSlide(1, '빛의 길', {label: '제목'})],
+  ])(
+    'uses the %s from a version 1 song for both title copies',
+    (_shape, opening) => {
+      const input = {
+        ...song(false),
+        schemaVersion: 1,
+        slides: [opening, ...lyrics],
+      };
+      const {data} = expectSuccess(
+        parseSong(JSON.stringify(input), 'song.llsong'),
+      );
+      const slides = songItemSlides(data, making, {closingTitle: true});
+      const {id: _id, ...content} = opening;
+
+      expect(slides).toHaveLength(4);
+      expect(slides[0]).toMatchObject({
+        ...content,
+        label: '전주',
+        transition: defaultSlideTransitions.songTitle,
+      });
+      expect(slides.at(-1)).toMatchObject({
+        ...content,
+        label: '후주',
+        next: CLOSING_TITLE_NEXT,
+      });
+      expect(data.titleSlide).toEqual(opening);
+    },
+  );
+
   it('puts the title with 전주 first and again with 후주 last, both with the 곡 제목 transition', () => {
     const slides = songItemSlides(song(), making, {closingTitle: true});
 

@@ -68,16 +68,15 @@ export function songTitleIndex(
 }
 
 /** A song's own title slide, apart from its other slides. */
-export interface SongParts<TSlide extends {readonly label?: string}> {
-  readonly titleSlide: Omit<TSlide, 'label'> | undefined;
+export interface SongParts<TSlide> {
+  readonly titleSlide: TSlide | undefined;
   readonly slides: readonly TSlide[];
 }
 
 /**
  * Splits the slides of the song `title` into its title slide and the rest:
- * the slide that opens the song
- * with its title is the song's title, without its label, because the 예배
- * 순서 gives the titles their 이름표; a last slide that shows that same title
+ * the slide that opens the song with its title keeps its own label as the
+ * song's title slide. A last slide that shows that same title
  * again, as a title slide or as a 후주 copy, goes, because the 예배 순서 adds
  * the closing title; every other slide stays where it is, another title at the
  * end and a last lyric that sings the title too.
@@ -90,7 +89,6 @@ export function splitSongTitle<
   if (found === undefined) return {titleSlide: undefined, slides};
   const keepsTitleInOrder =
     first > 0 && slides[0]?.label === SONG_TITLE_LABELS.opening;
-  const {label: _label, ...titleSlide} = found;
   const last = slides.length - 1;
   const closing = slides[last];
   const dropsClosing =
@@ -103,7 +101,7 @@ export function splitSongTitle<
       (keepsTitleInOrder || index !== first) &&
       !(dropsClosing && index === last),
   );
-  return {titleSlide: keepsTitleInOrder ? undefined : titleSlide, slides: rest};
+  return {titleSlide: keepsTitleInOrder ? undefined : found, slides: rest};
 }
 
 interface RawSlide {

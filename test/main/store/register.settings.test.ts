@@ -51,6 +51,22 @@ describe('registerStore', () => {
         ],
       });
     }
+    const titledId = itemId(3);
+    const title = 'Invented title';
+    const titledFile = join(root, 'Songs', `${titledId}.llsong`);
+    const titleSlide = {
+      ...lyricsSlide(1, title, {label: 'Before'}),
+      future: 'kept',
+    };
+    const untouched = lyricsSlide(2, 'Invented line', {label: 'Other'});
+    await writeJson(titledFile, {
+      format: 'llsong',
+      schemaVersion: 2,
+      id: titledId,
+      title,
+      titleSlide,
+      slides: [untouched],
+    });
     const first = await register(mockLog(), context, () => true);
     await ask(settingsEndpoints.get.channel, {name: 'labels'});
     const rename = {
@@ -72,7 +88,7 @@ describe('registerStore', () => {
       settingsEndpoints.changed.channel,
       expect.objectContaining({name: 'labels', revision: 2}),
     );
-    for (const id of ids) {
+    for (const id of [...ids, titledId]) {
       expect(electron.send).toHaveBeenCalledWith(
         contentEndpoints.songs.changed.channel,
         {
@@ -113,6 +129,18 @@ describe('registerStore', () => {
         JSON.parse(await readFile(join(root, 'Songs', `${id}.llsong`), 'utf8')),
       ).toMatchObject({slides: [{label: 'After'}]});
     }
+    const renamedTitle = {
+      titleSlide: {...titleSlide, label: 'After'},
+      slides: [untouched],
+    };
+    expect(JSON.parse(await readFile(titledFile, 'utf8'))).toMatchObject(
+      renamedTitle,
+    );
+    expect(
+      await ask(contentEndpoints.songs.get.channel, titledId),
+    ).toMatchObject({
+      song: renamedTitle,
+    });
   });
 
   it('pushes a settings edit before the disk answer and retains current extensions across restart', async () => {

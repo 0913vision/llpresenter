@@ -31,25 +31,29 @@ afterEach(() => {
   closeSongDraft();
 });
 
-it('opens the song with its own title and the item’s lyrics, unsaved, and undo shows the library song', () => {
-  const itemLyrics = [lyricsSlide(12, '항목에서 고친 가사')];
+it('opens the song for saving with its labeled title in 가사 and the item’s lyrics', () => {
+  const title = lyricsSlide(1, '빛의 길', {label: '제목'});
+  const itemLyrics = [lyricsSlide(12, '항목에서 고친 가사', {label: '1절'})];
   const opening = {
-    ...slideOf(11, 'songTitle', {texts: {제목: '빛의 길'}}),
+    ...lyricsSlide(11, '빛의 길'),
     label: '전주',
   };
   const closing = {
-    ...slideOf(13, 'songTitle', {texts: {제목: '빛의 길'}}),
+    ...lyricsSlide(13, '빛의 길'),
     label: '후주',
   };
 
-  openSongDraftWithItem(document, [opening, ...itemLyrics, closing]);
+  openSongDraftWithItem(
+    {...document, song: {...document.song, titleSlide: title}},
+    [opening, ...itemLyrics, closing],
+  );
 
   const {draft} = useSongDraft.getState();
-  expect(draft?.song.slides).toEqual([titleSlide, ...itemLyrics]);
+  expect(draft?.song.slides).toEqual([title, ...itemLyrics]);
   expect(draft !== null && isUnsaved(draft)).toBe(true);
   replaySong('undo');
   expect(useSongDraft.getState().draft?.song.slides).toEqual([
-    titleSlide,
+    title,
     ...libraryLyrics,
   ]);
 });

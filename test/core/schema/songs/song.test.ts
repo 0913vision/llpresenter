@@ -4,6 +4,8 @@ import {
   parseSong,
   serializeSong,
   SONG_NAME_MAX_LENGTH,
+  songSlidesOf,
+  withSongSlides,
 } from '@core/schema/songs/song';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
@@ -47,7 +49,7 @@ describe('a song file', () => {
     expect(roundTrip(input)).toEqual(input);
   });
 
-  it('reads a version 1 file with its title slide apart, without its label, and without a closing title', () => {
+  it('reads a version 1 file with its labeled title slide apart and drops the closing title', () => {
     const opening = slideOf(1, 'songTitle', {
       texts: {제목: '빛의 길'},
       label: '전주',
@@ -63,10 +65,22 @@ describe('a song file', () => {
       parse({...song([opening, ...lyrics, closing]), schemaVersion: 1}),
     );
 
-    const {label: _label, ...titleSlide} = opening;
     expect(data.schemaVersion).toBe(2);
-    expect(data.titleSlide).toEqual(titleSlide);
+    expect(data.titleSlide).toEqual(opening);
     expect(data.slides).toEqual(lyrics);
+  });
+
+  it('saves and reopens a labeled title in 가사 as the first library slide', () => {
+    const title = '빛의 길';
+    const opening = lyricsSlide(1, title, {label: '제목'});
+    const slides = [lyricsSlide(2, '첫 줄', {label: '1절'})];
+    const {data} = expectSuccess(parse({...song(slides), title}));
+    const saved = withSongSlides(data, [opening, ...slides]);
+    const {data: reopened} = expectSuccess(parse(roundTrip(saved)));
+
+    expect(reopened.titleSlide).toEqual(opening);
+    expect(reopened.slides).toEqual(slides);
+    expect(songSlidesOf(reopened)).toEqual([opening, ...slides]);
   });
 
   it('reads a version 1 file without a title slide as it is', () => {
