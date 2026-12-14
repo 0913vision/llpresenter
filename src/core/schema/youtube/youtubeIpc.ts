@@ -228,6 +228,9 @@ const state = payloadObject({
   link: v.optional(v.pipe(v.string(), v.maxLength(512))),
   lifecycle: v.optional(youtubeLifecycleSchema),
   health: youtubeHealthSchema,
+  quotaResetAt: v.exactOptional(
+    v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e15)),
+  ),
   reason: v.optional(v.pipe(v.string(), v.maxLength(240))),
   details: v.optional(payloadObject(broadcastDetailFields)),
   categoryName: v.optional(categoryName),

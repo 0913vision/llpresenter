@@ -50,6 +50,15 @@ it('accepts a bounded YouTube work snapshot and rejects invalid job states', () 
   }
 });
 
+it('accepts a valid quota reset timestamp and rejects invalid dates', () => {
+  const state = {signedIn: true, streams: [], health: 'noData'};
+  const paused = {...state, quotaResetAt: Date.parse('2026-12-14T08:00:00Z')};
+  expect(parseYoutubeState(paused)).toEqual({ok: true, value: paused});
+  for (const quotaResetAt of [-1, 0.5, 8.64e15 + 1, 'tomorrow']) {
+    expect(parseYoutubeState({...state, quotaResetAt}).ok).toBe(false);
+  }
+});
+
 describe('broadcast settings', () => {
   it('validates replay status and its failure step', () => {
     const state = {signedIn: true, streams: [], health: 'noData'};

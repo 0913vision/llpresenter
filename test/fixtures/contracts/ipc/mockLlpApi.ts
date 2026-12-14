@@ -63,6 +63,8 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
     },
     youtube: {
       openTemplateHelp: () => undefined,
+      refreshBroadcast: () => undefined,
+      hideBroadcast: () => undefined,
       state: () =>
         Promise.resolve({signedIn: false, streams: [], health: 'noData'}),
       command: () =>

@@ -10,7 +10,7 @@ import {
   type YoutubeItem,
 } from '@core/schema/youtube/youtubeResponse';
 import type {OAuth} from './oauth';
-import {YoutubeError} from './failure';
+import {YoutubeError, YoutubeQuotaError} from './failure';
 import {thumbnailBytes} from './preferences';
 import {recentStreamDates, recentStreamTitle} from '@core/youtube';
 import {
@@ -49,7 +49,22 @@ interface ClientOptions {
   fetch: typeof fetch;
   oauth: Pick<OAuth, 'token'>;
   log: (entry: CallLog) => void;
+  onRequest?: (kind: string) => void;
+  onQuotaExceeded?: () => void;
 }
+
+const API_ACTION = {
+  GET: 'list',
+  POST: 'insert',
+  PUT: 'update',
+  DELETE: 'delete',
+} as const;
+type ApiMethod = keyof typeof API_ACTION;
+const QUOTA_REASONS = new Set([
+  'quotaExceeded',
+  'dailyLimitExceeded',
+  'rateLimitExceeded',
+]);
 
 interface CallLog {
   operation: string;
@@ -475,7 +490,7 @@ export class YoutubeClient {
 
   private async call<Value>(
     operation: string,
-    method: string,
+    method: ApiMethod,
     {query, body, broadcastId, media, read, reply}: CallOptions<Value>,
   ): Promise<Value> {
     const entry: CallLog = {operation, broadcastId, outcome: 'failed'};
@@ -487,8 +502,9 @@ export class YoutubeClient {
         : body === undefined
           ? undefined
           : JSON.stringify(body);
-      const send = async (token: string): Promise<Response> =>
-        this.options.fetch(url, {
+      const send = (token: string): Promise<Response> => {
+        this.options.onRequest?.(apiKind(operation, method));
+        return this.options.fetch(url, {
           method,
           headers: {
             authorization: `Bearer ${token}`,
@@ -499,6 +515,7 @@ export class YoutubeClient {
           ...(content === undefined ? {} : {body: content}),
           signal: AbortSignal.timeout(15000),
         });
+      };
       let response = await send(await this.options.oauth.token());
       if (response.status === 401) {
         response = await send(await this.options.oauth.token(true));
@@ -506,9 +523,17 @@ export class YoutubeClient {
       const input: unknown = await response.json().catch(() => null);
       const parsed = parseYoutubeResponse(input);
       if (!response.ok) {
-        const reason = parsed.ok
-          ? parsed.value.error?.errors?.[0]?.reason
-          : undefined;
+        const errors = parsed.ok ? parsed.value.error?.errors : undefined;
+        const reason = errors?.[0]?.reason;
+        const quota =
+          response.status === 403 &&
+          errors?.some(
+            ({reason}) => reason !== undefined && QUOTA_REASONS.has(reason),
+          );
+        if (quota) {
+          this.options.onQuotaExceeded?.();
+          throw new YoutubeQuotaError(koreanReason('quotaExceeded'));
+        }
         const detail =
           operation === 'liveBroadcasts/bind' &&
           reason &&
@@ -535,6 +560,13 @@ export class YoutubeClient {
       this.options.log(entry);
     }
   }
+}
+
+function apiKind(operation: string, method: ApiMethod): string {
+  const [action, resource] = operation.split('/').reverse();
+  return resource === undefined
+    ? `${operation}.${API_ACTION[method]}`
+    : `${resource}.${action}`;
 }
 
 function readResponse(value: YoutubeResponse): ReadResult<YoutubeResponse> {

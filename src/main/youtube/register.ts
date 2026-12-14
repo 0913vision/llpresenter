@@ -13,6 +13,8 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {WindowMode} from '../base/renderers/windowMode';
 import {registerTemplateHelp} from './openTemplateHelp';
 import {StudioBrowser} from './studioBrowser';
+import {YoutubeCallCounter} from './callCounter';
+import {describeYoutubeFailure} from './failure';
 
 /** Sends a state update only when the current control window is available. */
 export function pushYoutubeState(
@@ -50,11 +52,16 @@ export function registerYoutube(
     tokenUrl: 'https://oauth2.googleapis.com/token',
     fetch,
   });
+  const calls = new YoutubeCallCounter(counts =>
+    log.info('YouTube API calls in the last hour', counts),
+  );
   const client = new YoutubeClient({
     baseUrl: 'https://www.googleapis.com/youtube/v3/',
     fetch,
     oauth,
-    log: entry => log.info('YouTube call', entry),
+    log: entry => log.debug?.('YouTube call', entry),
+    onRequest: kind => calls.record(kind),
+    onQuotaExceeded: (): void => controller.pauseForQuota(),
   });
   const persistence = youtubePersistence(
     join(app.getPath('userData'), 'youtube-broadcast.json'),
@@ -104,6 +111,24 @@ export function registerYoutube(
     mode: options.windowMode,
     log,
   });
+  for (const [endpoint, visible] of [
+    [youtubeEndpoints.refreshBroadcast, true],
+    [youtubeEndpoints.hideBroadcast, false],
+  ] as const) {
+    ipc.signal(endpoint, caller => {
+      if (!caller.isMainFrame || caller.contents !== control.webContents) {
+        return;
+      }
+      void ready
+        .then(() => controller.setBroadcastTabVisible(visible))
+        .catch((error: unknown) => {
+          log.warn(
+            'Could not update YouTube tab visibility',
+            describeYoutubeFailure(error),
+          );
+        });
+    });
+  }
   ipc.query(youtubeEndpoints.state, async caller => {
     if (!allowed(caller)) {
       throw new Error('This window cannot read YouTube state');
@@ -120,6 +145,7 @@ export function registerYoutube(
   });
   return async () => {
     controller.dispose();
+    calls.dispose();
     closeHelp();
     ipc.close();
     await studio?.dispose();

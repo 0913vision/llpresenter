@@ -1,4 +1,4 @@
-import {useState, type JSX} from 'react';
+import {useEffect, useState, type JSX} from 'react';
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {Service} from '@core/schema/services/service';
 import {broadcastDeleteReason} from '@core/youtube';
@@ -19,6 +19,13 @@ import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './YoutubeTab.module.css';
 
 type Connection = ReturnType<typeof useYoutube>;
+
+const quotaResetTime = new Intl.DateTimeFormat('ko-KR', {
+  month: 'long',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
 function DetailsButton(): JSX.Element {
   return (
@@ -54,6 +61,12 @@ export function YoutubeTab(): JSX.Element {
   const service = useOpenService(view => view.service);
   const readOnly = useOpenService(view => view.readOnly);
   const message = unavailable(state, service);
+  const resetAt = state?.quotaResetAt;
+  useEffect(() => {
+    const youtube = window.llp?.youtube;
+    youtube?.refreshBroadcast();
+    return () => youtube?.hideBroadcast();
+  }, []);
   return (
     <Properties className={styles.tab}>
       {!state && !reason ? (
@@ -79,6 +92,13 @@ export function YoutubeTab(): JSX.Element {
         <PropertyControl>
           <span role="alert" className={styles.error}>
             {reason}
+          </span>
+        </PropertyControl>
+      ) : null}
+      {resetAt !== undefined ? (
+        <PropertyControl>
+          <span role="alert" className={styles.error}>
+            {`YouTube 일일 요청 한도에 도달하여 ${quotaResetTime.format(resetAt)}까지 방송 상태 자동 확인을 멈춥니다.`}
           </span>
         </PropertyControl>
       ) : null}

@@ -16,6 +16,9 @@ const MAX_CAUSE_DEPTH = 5;
 /** A failure with a fixed message defined by the app. */
 export class YoutubeError extends Error {}
 
+/** YouTube rejected a Data API request due to a quota limit. */
+export class YoutubeQuotaError extends YoutubeError {}
+
 /** Describes an error without copying external messages, stacks or request data. */
 export function describeYoutubeFailure(error: unknown): string {
   const details: string[] = [];

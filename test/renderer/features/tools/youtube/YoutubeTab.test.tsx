@@ -60,6 +60,8 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
     (listener: (snapshot: YoutubeState) => void) => () => void
   >(() => () => undefined);
   const openTemplateHelp = vi.fn();
+  const refreshBroadcast = vi.fn();
+  const hideBroadcast = vi.fn();
   const edit = vi
     .fn<(request: ContentEdit) => Promise<EditResult>>()
     .mockResolvedValue({
@@ -67,7 +69,14 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
       value: {id: SERVICE_ID, revision: 2},
     });
   window.llp = mockLlpApi({
-    youtube: {openTemplateHelp, state: async () => state, command, subscribe},
+    youtube: {
+      openTemplateHelp,
+      refreshBroadcast,
+      hideBroadcast,
+      state: async () => state,
+      command,
+      subscribe,
+    },
     window: {openPreferences},
     services: {
       get: async () => ({revision: 1, access: 'editable', service: SERVICE}),
@@ -76,7 +85,15 @@ function mount(state: YoutubeState, result: YoutubeReply = {ok: true, state}) {
   });
   useOpenService.setState({service: SERVICE});
   render(<YoutubeTab />);
-  return {command, edit, openPreferences, openTemplateHelp, subscribe};
+  return {
+    command,
+    edit,
+    openPreferences,
+    openTemplateHelp,
+    refreshBroadcast,
+    hideBroadcast,
+    subscribe,
+  };
 }
 
 afterEach(() => {
@@ -84,6 +101,21 @@ afterEach(() => {
   useOpenService.setState({service: null});
   delete window.llp;
   vi.restoreAllMocks();
+});
+
+it('reports when the tab opens or closes and shows one quota pause message', async () => {
+  const {refreshBroadcast, hideBroadcast} = mount({
+    ...CREATED,
+    quotaResetAt: Date.parse('2026-12-14T08:00:00Z'),
+  });
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toMatch(
+    /YouTube 일일 요청 한도에 도달하여 .+까지 방송 상태 자동 확인을 멈춥니다\./,
+  );
+  expect(refreshBroadcast).toHaveBeenCalledTimes(1);
+  expect(hideBroadcast).not.toHaveBeenCalled();
+  cleanup();
+  expect(hideBroadcast).toHaveBeenCalledTimes(1);
 });
 
 it.each([

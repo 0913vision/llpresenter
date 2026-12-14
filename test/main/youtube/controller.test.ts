@@ -42,6 +42,7 @@ function setup(
     fetch,
     oauth,
     log: callLog,
+    onQuotaExceeded: (): void => controller.pauseForQuota(),
   });
   vi.spyOn(client, 'channel').mockResolvedValue(undefined);
   const persistence = {
@@ -101,6 +102,157 @@ const TRACKED = {
   serviceId: 'service',
   bound: true,
 };
+
+it('keeps a ready broadcast within its idle call budget for 24 hours', async () => {
+  vi.useFakeTimers();
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const broadcast = vi.spyOn(client, 'broadcast').mockResolvedValue({
+    id: TRACKED.broadcastId,
+    status: {lifeCycleStatus: 'ready'},
+  });
+  const stream = vi.spyOn(client, 'stream').mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(controller.get().lifecycle).toBe('ready');
+    expect(broadcast).toHaveBeenCalledTimes(289);
+    expect(stream).not.toHaveBeenCalled();
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('pauses polling on a YouTube quota response until midnight Pacific', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-14T07:00:00Z'));
+  const resetAt = Date.parse('2026-12-14T08:00:00Z');
+  const {controller, persistence, oauth, fetch, log} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  vi.spyOn(oauth, 'token').mockResolvedValue(ACCESS_TOKEN);
+  fetch
+    .mockResolvedValueOnce(
+      Response.json(
+        {error: {errors: [{reason: 'quotaExceeded'}]}},
+        {status: 403},
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        items: [{id: TRACKED.broadcastId, status: {lifeCycleStatus: 'ready'}}],
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({items: []}));
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.get().quotaResetAt).toBe(resetAt);
+    controller.setBroadcastTabVisible(true);
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000 - 1);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(controller.get().quotaResetAt).toBeUndefined();
+    expect(controller.get().lifecycle).toBe('ready');
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('lets the operator start during a quota pause and resumes status checks after success', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-14T07:00:00Z'));
+  const {controller, persistence, oauth, fetch, log} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  vi.spyOn(oauth, 'token').mockResolvedValue(ACCESS_TOKEN);
+  const ready = {id: TRACKED.broadcastId, status: {lifeCycleStatus: 'ready'}};
+  const live = {...ready, status: {lifeCycleStatus: 'live'}};
+  const activeStream = {
+    id: TRACKED.streamId,
+    status: {streamStatus: 'active', healthStatus: {status: 'good'}},
+  };
+  fetch
+    .mockResolvedValueOnce(
+      Response.json(
+        {error: {errors: [{reason: 'dailyLimitExceeded'}]}},
+        {status: 403},
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
+        {error: {errors: [{reason: 'rateLimitExceeded'}]}},
+        {status: 403},
+      ),
+    )
+    .mockResolvedValueOnce(Response.json({items: [activeStream]}))
+    .mockResolvedValueOnce(Response.json({items: [ready]}))
+    .mockResolvedValueOnce(Response.json(live))
+    .mockResolvedValueOnce(Response.json({items: [live]}))
+    .mockResolvedValueOnce(Response.json({items: [activeStream]}));
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await controller.command({kind: 'start'})).ok).toBe(false);
+    expect(controller.get().quotaResetAt).toBe(
+      Date.parse('2026-12-14T08:00:00Z'),
+    );
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect((await controller.command({kind: 'start'})).ok).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledTimes(7);
+    expect(controller.get()).toMatchObject({lifecycle: 'live', health: 'good'});
+    expect(controller.get().quotaResetAt).toBeUndefined();
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
+it('finds a new signal while the tab stays open and returns to idle when the tab closes', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-14T07:00:00Z'));
+  const {controller, client, persistence} = setup();
+  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  const broadcast = vi.spyOn(client, 'broadcast').mockResolvedValue({
+    id: TRACKED.broadcastId,
+    snippet: {scheduledStartTime: '2026-12-14T08:00:00Z'},
+    status: {lifeCycleStatus: 'ready'},
+  });
+  const stream = vi
+    .spyOn(client, 'stream')
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce({
+      id: 'stream',
+      status: {healthStatus: {status: 'good'}},
+    })
+    .mockResolvedValue(undefined);
+  try {
+    await controller.initialize();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stream).not.toHaveBeenCalled();
+    controller.setBroadcastTabVisible(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.get().health).toBe('noData');
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(stream).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(controller.get().health).toBe('good');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(controller.get().health).toBe('noData');
+    controller.setBroadcastTabVisible(false);
+    await vi.advanceTimersByTimeAsync(299_999);
+    expect(broadcast).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(broadcast).toHaveBeenCalledTimes(5);
+    expect(stream).toHaveBeenCalledTimes(3);
+  } finally {
+    controller.dispose();
+    vi.useRealTimers();
+  }
+});
 
 it('reports Studio sign-in separately from a successful broadcast edit', async () => {
   const studio = {
@@ -1475,7 +1627,7 @@ describe('YouTube controller failure logging', () => {
     }
   });
 
-  it('clears a completed broadcast from disk and reads its last stream health', async () => {
+  it('clears a completed broadcast from disk without another stream health read', async () => {
     vi.useFakeTimers();
     const {controller, client, persistence, log} = setup();
     persistence.readBroadcast.mockResolvedValue({
@@ -1488,19 +1640,17 @@ describe('YouTube controller failure logging', () => {
       id: 'broadcast',
       status: {lifeCycleStatus: 'complete'},
     });
-    vi.spyOn(client, 'stream').mockResolvedValue({
-      id: 'stream',
-      status: {healthStatus: {status: 'good'}},
-    });
+    const stream = vi.spyOn(client, 'stream').mockResolvedValue(undefined);
     await controller.initialize();
     try {
       await vi.advanceTimersByTimeAsync(5000);
       expect(controller.get()).toMatchObject({
         lifecycle: 'complete',
-        health: 'good',
+        health: 'noData',
       });
       expect(persistence.writeBroadcast.mock.calls).toEqual([[null]]);
       expect(broadcast).toHaveBeenCalledTimes(1);
+      expect(stream).not.toHaveBeenCalled();
       expect(log.warn).not.toHaveBeenCalled();
     } finally {
       controller.dispose();

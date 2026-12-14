@@ -6,6 +6,7 @@ export {
   type WorshipSnapshot,
 } from './templates';
 export {broadcastDeleteReason, broadcastState} from './broadcastState';
+export {youtubePolling, youtubePollBackoff, youtubeQuotaReset} from './polling';
 export {TEMPLATE_ITEM_KINDS, worshipSections} from './worshipSections';
 export {
   recentStreamDates,

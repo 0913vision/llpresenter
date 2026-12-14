@@ -1,20 +1,72 @@
 import {expect, it, vi} from 'vitest';
 import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
 import {YoutubeClient} from '@main/youtube/client';
+import {YoutubeQuotaError} from '@main/youtube/failure';
 
 function setup(...responses: Response[]) {
   const fetch = vi.fn<typeof globalThis.fetch>();
+  const onRequest = vi.fn();
+  const onQuotaExceeded = vi.fn();
   for (const response of responses) fetch.mockResolvedValueOnce(response);
   return {
     fetch,
+    onRequest,
+    onQuotaExceeded,
     client: new YoutubeClient({
       baseUrl: 'https://example.test/',
       fetch,
       oauth: {token: vi.fn().mockResolvedValue('fixture')},
       log: vi.fn(),
+      onRequest,
+      onQuotaExceeded,
     }),
   };
 }
+
+it.each(['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'])(
+  'recognizes HTTP 403 quota reason %s even after a different reason',
+  async reason => {
+    const {client, onQuotaExceeded} = setup(
+      Response.json(
+        {error: {errors: [{reason: 'forbidden'}, {reason}]}},
+        {status: 403},
+      ),
+    );
+    await expect(client.broadcast('broadcast')).rejects.toBeInstanceOf(
+      YoutubeQuotaError,
+    );
+    expect(onQuotaExceeded).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([
+  [403, 'forbidden'],
+  [429, 'rateLimitExceeded'],
+] as const)(
+  'leaves HTTP %s with %s to ordinary failure handling',
+  async (status, reason) => {
+    const {client, onQuotaExceeded} = setup(
+      Response.json({error: {errors: [{reason}]}}, {status}),
+    );
+    await expect(client.broadcast('broadcast')).rejects.toThrow();
+    expect(onQuotaExceeded).not.toHaveBeenCalled();
+  },
+);
+
+it('counts actual Data API attempts, including a retry after a 401', async () => {
+  const {client, onRequest} = setup(
+    Response.json({}, {status: 401}),
+    Response.json({items: []}),
+    Response.json({id: 'broadcast'}),
+  );
+  await client.broadcast('broadcast');
+  await client.bind('broadcast', 'stream');
+  expect(onRequest.mock.calls).toEqual([
+    ['liveBroadcasts.list'],
+    ['liveBroadcasts.list'],
+    ['liveBroadcasts.bind'],
+  ]);
+});
 
 it('leaves recording to YouTube when creating a broadcast', async () => {
   const {client, fetch} = setup(Response.json({id: 'broadcast'}));
