@@ -15,7 +15,6 @@ it('relaunches Studio once and returns the second result', async () => {
     retryStudioLaunch(launch, {
       signal: new AbortController().signal,
       relaunching,
-      waitMs: 0,
     }),
   ).resolves.toBe('applied');
   expect(launch).toHaveBeenCalledTimes(2);
@@ -31,7 +30,6 @@ it('reports the second launch failure without trying a third time', async () => 
     retryStudioLaunch(launch, {
       signal: new AbortController().signal,
       relaunching: vi.fn(),
-      waitMs: 0,
     }),
   ).rejects.toThrow('second launch failed');
   expect(launch).toHaveBeenCalledTimes(2);
@@ -48,7 +46,6 @@ it('does not relaunch Studio when the app is shutting down', async () => {
     retryStudioLaunch(launch, {
       signal: operation.signal,
       relaunching,
-      waitMs: 0,
     }),
   ).rejects.toMatchObject({name: 'AbortError'});
   expect(launch).toHaveBeenCalledOnce();

@@ -224,6 +224,20 @@ describe('broadcast settings', () => {
     ).toBe(false);
   });
 
+  it('carries progress for each Studio setting and rejects unknown progress steps', () => {
+    const state = {signedIn: true, streams: [], health: 'noData'};
+    for (const setting of ['studioChat', 'studioComments', 'studioReplay']) {
+      const progress = {...state, [setting]: {status: 'pending', step: 'load'}};
+      expect(parseYoutubeState(progress)).toEqual({ok: true, value: progress});
+      expect(
+        parseYoutubeState({
+          ...state,
+          [setting]: {status: 'pending', step: 'unknown'},
+        }).ok,
+      ).toBe(false);
+    }
+  });
+
   it('accepts optional ingestion fields and rejects invalid values', () => {
     const response = (ingestionAddress: unknown) => ({
       items: [{id: 'stream', cdn: {ingestionInfo: {ingestionAddress}}}],

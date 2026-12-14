@@ -4,6 +4,7 @@ import {YoutubeController} from '@main/youtube/controller';
 import {OAuth} from '@main/youtube/oauth';
 import {YoutubeError} from '@main/youtube/failure';
 import type {StudioBrowser} from '@main/youtube/studioBrowser';
+import type {StudioSettingsResult} from '@main/youtube/studioChat';
 
 const ACCESS_TOKEN = 'test-access-token';
 const REFRESH_TOKEN = 'test-refresh-token';
@@ -140,6 +141,7 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
       TRACKED.broadcastId,
       {comments: true, unlistReplay: false},
+      expect.anything(),
     );
     expect(update.mock.invocationCallOrder[0] ?? Infinity).toBeLessThan(
       studio.applySettings.mock.invocationCallOrder[0] ?? 0,
@@ -404,12 +406,13 @@ it.each(['off', 'failed'] as const)(
       expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
         TRACKED.broadcastId,
         {comments: false, unlistReplay: false},
+        expect.anything(),
       );
       expect(content).not.toHaveBeenCalled();
       expect(changed).toHaveBeenCalledWith(
         expect.objectContaining({
-          studioChat: {status: 'pending'},
-          studioComments: {status: 'pending'},
+          studioChat: {status: 'pending', step: 'browser'},
+          studioComments: {status: 'pending', step: 'browser'},
         }),
       );
       if (status === 'off') {
@@ -472,10 +475,13 @@ it.each([true, false])(
       expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
         TRACKED.broadcastId,
         {comments: true, unlistReplay: true},
+        expect.anything(),
       );
       expect(content).not.toHaveBeenCalled();
       expect(changed).toHaveBeenCalledWith(
-        expect.objectContaining({studioReplay: {status: 'pending'}}),
+        expect.objectContaining({
+          studioReplay: {status: 'pending', step: 'browser'},
+        }),
       );
       expect(reply.state.broadcastId).toBe(TRACKED.broadcastId);
       expect(reply.ok).toBe(verified);
@@ -1123,6 +1129,8 @@ describe('YouTube controller 방송 시작', () => {
 });
 
 describe('YouTube controller 방송 생성', () => {
+  afterEach(() => vi.useRealTimers());
+
   const settings = {
     title: '예배',
     description: '',
@@ -1135,6 +1143,126 @@ describe('YouTube controller 방송 생성', () => {
     dvr: false,
     scheduleTime: '2026-12-03T09:00:00Z',
   } as const;
+
+  it.each([
+    ['app stop', false],
+    ['app stop', true],
+    ['Studio or encoder stop', false],
+    ['Studio or encoder stop', true],
+  ] as const)(
+    'creates another broadcast after %s with Studio settled: %s',
+    async (stop, settled) => {
+      vi.useFakeTimers();
+      const completed = {
+        chat: {status: 'off'},
+        comments: {status: 'on'},
+        replay: {status: 'off'},
+      } as const;
+      const firstStudio = Promise.withResolvers<StudioSettingsResult>();
+      const studio = {
+        checkAccount: vi
+          .fn<StudioBrowser['checkAccount']>()
+          .mockResolvedValue('signed-in'),
+        signIn: vi.fn<StudioBrowser['signIn']>(),
+        signOut: vi.fn<StudioBrowser['signOut']>(),
+        applySettings: vi
+          .fn<StudioBrowser['applySettings']>()
+          .mockReturnValueOnce(firstStudio.promise)
+          .mockResolvedValue(completed),
+      };
+      const {controller, client, persistence} = setup(studio);
+      const create = {kind: 'create', serviceId: 'service', settings} as const;
+      vi.spyOn(client, 'stream').mockResolvedValue({
+        id: 'stream',
+        status: {streamStatus: 'active'},
+      });
+      const insert = vi
+        .spyOn(client, 'create')
+        .mockResolvedValueOnce({id: 'first'})
+        .mockResolvedValueOnce({id: 'second'});
+      const bind = vi
+        .spyOn(client, 'bind')
+        .mockImplementation(async id => ({id}));
+      vi.spyOn(client, 'setCategory').mockResolvedValue();
+      vi.spyOn(client, 'updateLicense').mockResolvedValue();
+      vi.spyOn(client, 'transition').mockImplementation(async (id, status) => ({
+        id,
+        status: {lifeCycleStatus: status},
+      }));
+      const read = vi
+        .spyOn(client, 'broadcast')
+        .mockResolvedValue({id: 'first', status: {lifeCycleStatus: 'ready'}});
+      await controller.initialize();
+      try {
+        const first = controller.command(create);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(
+          studio.applySettings.mock.invocationCallOrder[0] ?? Infinity,
+        ).toBeLessThan(insert.mock.invocationCallOrder[0] ?? 0);
+        expect(controller.get().studioChat).toEqual({
+          status: 'pending',
+          step: 'browser',
+        });
+        if (settled) {
+          firstStudio.resolve(completed);
+          await vi.advanceTimersByTimeAsync(0);
+          expect(controller.get().studioChat).toEqual({status: 'off'});
+        }
+        const start = controller.command({
+          kind: 'transitionBroadcast',
+          broadcastId: 'first',
+          action: 'start',
+        });
+        expect(await start).toMatchObject({
+          ok: true,
+          state: {lifecycle: 'live'},
+        });
+        expect(await first).toMatchObject({ok: true});
+        expect(await controller.command(create)).toMatchObject({ok: false});
+        if (stop === 'app stop') {
+          expect(
+            await controller.command({
+              kind: 'transitionBroadcast',
+              broadcastId: 'first',
+              action: 'stop',
+            }),
+          ).toMatchObject({ok: true});
+        } else {
+          read.mockResolvedValue({
+            id: 'first',
+            status: {lifeCycleStatus: 'complete'},
+          });
+          await vi.advanceTimersByTimeAsync(5000);
+        }
+        expect(controller.get().lifecycle).toBe('complete');
+        expect(studio.applySettings.mock.calls[0]?.[2]?.signal?.aborted).toBe(
+          !settled,
+        );
+        expect(await controller.command(create)).toMatchObject({
+          ok: true,
+          state: {broadcastId: 'second'},
+        });
+        firstStudio.resolve({...completed, chat: {status: 'signed-out'}});
+        await vi.advanceTimersByTimeAsync(0);
+        expect(bind.mock.calls).toEqual([
+          ['first', 'stream'],
+          ['second', 'stream'],
+        ]);
+        expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
+          ...TRACKED,
+          broadcastId: 'second',
+        });
+        expect(controller.get()).toMatchObject({
+          broadcastId: 'second',
+          lifecycle: 'created',
+          studioChat: {status: 'off'},
+        });
+      } finally {
+        firstStudio.resolve(completed);
+        controller.dispose();
+      }
+    },
+  );
 
   it('keeps a new broadcast usable when Studio cannot verify replay unlisting', async () => {
     const studio = {
@@ -1167,21 +1295,26 @@ describe('YouTube controller 방송 생성', () => {
         settings: {...settings, unlistReplay: true},
       });
       expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
-        'broadcast',
+        expect.any(Promise),
         {
           comments: true,
           unlistReplay: true,
         },
+        expect.anything(),
       );
       expect(reply).toMatchObject({
         ok: true,
         state: {
           broadcastId: 'broadcast',
           link: 'https://youtu.be/broadcast',
-          studioChat: {status: 'off'},
-          studioReplay: {status: 'failed', step: 'replay'},
         },
       });
+      await vi.waitFor(() =>
+        expect(controller.get()).toMatchObject({
+          studioChat: {status: 'off'},
+          studioReplay: {status: 'failed', step: 'replay'},
+        }),
+      );
     } finally {
       controller.dispose();
     }

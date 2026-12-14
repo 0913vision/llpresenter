@@ -1,9 +1,9 @@
 import {execFile, spawn, type ChildProcess} from 'node:child_process';
-import {once} from 'node:events';
+import {addAbortListener, once} from 'node:events';
 import {mkdir, rm, stat} from 'node:fs/promises';
 import {join, win32} from 'node:path';
-import {setTimeout as delay} from 'node:timers/promises';
 import type {StudioAccount} from '@core/schema/youtube/youtubeIpc';
+import {InTurn} from '@core/common/inTurn';
 import {YoutubeError} from './failure';
 import {studioBrowserPath} from './studioBrowserPath';
 import {StudioCdp} from './studioCdp';
@@ -13,12 +13,11 @@ import {
   STUDIO_STEP_TIMEOUT_MS,
   type StudioSettings,
   type StudioSettingsResult,
-  type StudioPage,
+  type StudioProgress,
 } from './studioChat';
 import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
 
 const CLOSE_TIMEOUT_MS = 1500;
-const RELAUNCH_DELAY_MS = 2000;
 /** Studio's desktop layout; headless Edge otherwise opens at about 756x488. */
 const HEADLESS_WINDOW_SIZE = '1920,1080';
 const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾지 못했습니다.';
@@ -169,23 +168,39 @@ interface BrowserProfile {
   readonly directory: string;
 }
 
+interface StudioRun {
+  readonly signal?: AbortSignal | undefined;
+  readonly progress?: StudioProgress | undefined;
+}
+
+async function studioTarget(
+  target: string | Promise<string | undefined>,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  signal.throwIfAborted();
+  const aborted = Promise.withResolvers<undefined>();
+  const listener = addAbortListener(signal, () => aborted.resolve(undefined));
+  try {
+    return await Promise.race([target, aborted.promise]);
+  } finally {
+    listener[Symbol.dispose]();
+  }
+}
+
 export async function retryStudioLaunch<T>(
   launch: () => Promise<T>,
   {
     signal,
     relaunching,
-    waitMs = RELAUNCH_DELAY_MS,
   }: {
     readonly signal: AbortSignal;
     readonly relaunching: () => void;
-    readonly waitMs?: number;
   },
 ): Promise<T> {
   signal.throwIfAborted();
   try {
     return await launch();
   } catch {
-    await delay(waitMs, undefined, {signal});
     signal.throwIfAborted();
     relaunching();
     return launch();
@@ -196,10 +211,15 @@ export async function retryStudioLaunch<T>(
 export class StudioBrowser {
   private operation: AbortController | undefined;
   private session: HeadlessSession | undefined;
+  private readonly settingsTurns = new InTurn();
 
   constructor(
     private readonly profileRoot: string,
-    private readonly reportRelaunch?: (broadcastId: string) => void,
+    private readonly reportRelaunch?: (broadcastId: string | undefined) => void,
+    private readonly reportTimings?: (
+      broadcastId: string,
+      milliseconds: Readonly<Record<string, number>>,
+    ) => void,
   ) {}
 
   private async profile(): Promise<BrowserProfile> {
@@ -227,9 +247,9 @@ export class StudioBrowser {
   }
 
   private async headless<T>(
-    {profile, url}: {readonly profile: BrowserProfile; readonly url: string},
+    profile: BrowserProfile,
     signal: AbortSignal,
-    visit: (page: StudioPage, signal: AbortSignal) => Promise<T>,
+    visit: (cdp: StudioCdp, signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
     await mkdir(profile.directory, {recursive: true});
     signal.throwIfAborted();
@@ -261,7 +281,7 @@ export class StudioBrowser {
       const cdp = await StudioCdp.connect(port, startup);
       resource.cdp = cdp;
       signal.throwIfAborted();
-      return await visit(studioPage(cdp, url), signal);
+      return await visit(cdp, signal);
     } finally {
       this.session = undefined;
     }
@@ -349,10 +369,8 @@ export class StudioBrowser {
     signal: AbortSignal,
   ): Promise<StudioAccount> {
     try {
-      const signedIn = await this.headless(
-        {profile, url: STUDIO_HOME},
-        signal,
-        probeStudioAccount,
+      const signedIn = await this.headless(profile, signal, (cdp, signal) =>
+        probeStudioAccount(studioPage(cdp, STUDIO_HOME), signal),
       );
       return signedIn ? 'signed-in' : 'signed-out';
     } catch {
@@ -382,24 +400,54 @@ export class StudioBrowser {
     }
   }
 
-  async applySettings(
-    broadcastId: string,
+  applySettings(
+    target: string | Promise<string | undefined>,
     settings: StudioSettings,
-  ): Promise<StudioSettingsResult> {
+    run: StudioRun = {},
+  ): Promise<StudioSettingsResult | undefined> {
+    return this.settingsTurns.run(() =>
+      this.applyInTurn(target, settings, run),
+    );
+  }
+
+  private async applyInTurn(
+    target: string | Promise<string | undefined>,
+    settings: StudioSettings,
+    run: StudioRun,
+  ): Promise<StudioSettingsResult | undefined> {
     const failed = {status: 'failed', step: 'browser'} as const;
+    if (run.signal?.aborted) return undefined;
     if (this.operation) return {chat: failed, comments: failed, replay: failed};
     const operation = this.reserve();
+    const signal = run.signal
+      ? AbortSignal.any([operation.signal, run.signal])
+      : operation.signal;
+    const started = performance.now();
+    const timings: Record<string, number> = {};
+    let broadcastId: string | undefined;
     try {
       const profile = await this.profile();
-      const url = studioBroadcastUrl(broadcastId);
       return await retryStudioLaunch(
         () =>
-          this.headless({profile, url}, operation.signal, (page, signal) =>
-            applyStudioSettings(page, signal, settings),
-          ),
+          this.headless(profile, signal, async cdp => {
+            timings['browser'] = Math.round(performance.now() - started);
+            broadcastId = await studioTarget(target, signal);
+            if (!broadcastId || signal.aborted) return undefined;
+            const page = studioPage(cdp, studioBroadcastUrl(broadcastId));
+            return applyStudioSettings(page, signal, {
+              ...settings,
+              progress: run.progress,
+              timing: (step, elapsed) => {
+                timings[step] = Math.round(elapsed);
+              },
+            });
+          }),
         {
-          signal: operation.signal,
-          relaunching: () => this.reportRelaunch?.(broadcastId),
+          signal,
+          relaunching: () =>
+            this.reportRelaunch?.(
+              typeof target === 'string' ? target : broadcastId,
+            ),
         },
       );
     } catch (error) {
@@ -410,6 +458,10 @@ export class StudioBrowser {
       return {chat: result, comments: result, replay: failed};
     } finally {
       this.operation = undefined;
+      timings['total'] = Math.round(performance.now() - started);
+      const id =
+        broadcastId ?? (await Promise.resolve(target).catch(() => undefined));
+      if (id) this.reportTimings?.(id, timings);
     }
   }
 

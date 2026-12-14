@@ -49,7 +49,15 @@ function studioSettingValue(
       return kind === 'chat' ? '꺼짐 여부 미확인' : '미확인';
     case 'pending':
       return (
-        <DelayedBusyMark label={kind === 'replay' ? '확인 중' : '끄는 중'} />
+        <DelayedBusyMark
+          label={
+            setting.step
+              ? STUDIO_STEPS[setting.step]
+              : kind === 'replay'
+                ? '확인 중'
+                : '끄는 중'
+          }
+        />
       );
     case 'on':
       return '켜짐 확인';
