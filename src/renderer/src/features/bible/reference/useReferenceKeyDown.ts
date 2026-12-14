@@ -50,7 +50,7 @@ export function useReferenceKeyDown({
   /** Notes a Tab pressed while Korean input still composes the book. */
   readonly onTabWhileComposing: () => void;
 }): (part: ReferencePart, event: KeyboardEvent<HTMLInputElement>) => void {
-  const highlighted = items[suggestions.keyboardPointed ?? -1];
+  const highlighted = items[suggestions.keyboardPointed];
   const handlers = {
     tabAfterComposition: onTabWhileComposing,
     focus: (part: ReferencePart) => focusPart(root.current, part),
@@ -92,7 +92,7 @@ export function useReferenceKeyDown({
         submissionDisabled,
         highlightedBook: highlighted?.bookId !== undefined,
         highlighted: highlighted !== undefined,
-        pointed: suggestions.pointed,
+        pointed: suggestions.keyboardPointed,
         suggestions: items.length,
         fields: entry.fields,
         enabled: lookups.state.enabled,

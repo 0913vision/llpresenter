@@ -130,6 +130,19 @@ describe('Show Bible reference mount', () => {
     );
   });
 
+  it('keeps a hovered recent out of Enter after the book query changes', async () => {
+    const view = setup();
+    await view.user.type(view.field, '베');
+    const recent = screen.getByRole('option', {name: '요한복음 3:16'});
+    await view.user.hover(recent);
+    fireEvent.change(view.field, {target: {value: 'unknown'}});
+    await view.user.keyboard('{Enter}');
+    expect(view.field.getAttribute('aria-invalid')).toBe('true');
+    expect(view.field.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(view.onPreview).not.toHaveBeenCalled();
+    expect(view.onShow).not.toHaveBeenCalled();
+  });
+
   it.each(['요한복음 3:16', '요한복음 3', '요한복음 3:35-4:2'])(
     'previews a recent %s in its original range before Enter outputs it',
     async ref => {

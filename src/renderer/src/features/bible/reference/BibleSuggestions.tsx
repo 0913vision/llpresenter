@@ -17,14 +17,13 @@ import type {BibleSuggestion} from './bibleSuggestion';
 
 /**
  * The list of books and recent passages under the 주소 field, in a popover below
- * `anchor`; `pointed` is the row the pointer or the arrow keys are on.
+ * `anchor`; `pointed` is the row selected by the arrow keys.
  */
 export function BibleSuggestions({
   id,
   anchor,
   items,
   pointed,
-  onPoint,
   onChoose,
   onClose,
 }: {
@@ -32,7 +31,6 @@ export function BibleSuggestions({
   readonly anchor: RefObject<HTMLElement | null>;
   readonly items: readonly BibleSuggestion[];
   readonly pointed: number;
-  readonly onPoint: (index: number) => void;
   readonly onChoose: (item: BibleSuggestion) => void;
   readonly onClose: () => void;
 }): JSX.Element {
@@ -104,7 +102,6 @@ export function BibleSuggestions({
               aria-selected={pointed === index}
               className={styles.option}
               onMouseDown={event => event.preventDefault()}
-              onMouseMove={() => onPoint(index)}
               onClick={() => onChoose(item)}
             >
               <TruncatedText

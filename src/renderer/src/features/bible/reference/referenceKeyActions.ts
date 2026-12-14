@@ -61,7 +61,7 @@ export function runReferenceKey(
       handlers.point(action.index);
       return;
     case 'advance-book':
-      event.preventDefault();
+      take();
       handlers.advanceBook();
       return;
     case 'refuse':

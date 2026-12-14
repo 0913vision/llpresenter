@@ -2,9 +2,7 @@
   height: 100%;
 }
 .bibleField {
-  min-height: calc(
-    2 * var(--size-control-sm) + var(--space-6) + 2 * var(--space-8)
-  );
+  min-height: calc(2 * var(--size-control-sm) + 3 * var(--space-8));
 }
 .list {
   position: relative;

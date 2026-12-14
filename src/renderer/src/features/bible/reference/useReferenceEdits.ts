@@ -84,7 +84,7 @@ export function useReferenceEdits({
     setFields(EMPTY_REFERENCE);
     setBlocked(null);
     setRecent({ref: item.ref, translation: item.translation});
-    suggestions.dismiss();
+    suggestions.hide();
   };
 
   /** Completes the book typed so far and moves on to 장. */

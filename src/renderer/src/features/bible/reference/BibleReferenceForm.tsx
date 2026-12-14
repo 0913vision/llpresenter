@@ -52,7 +52,7 @@ export interface BibleReferenceFormProps {
   readonly onEdit?:
     ((equivalent: BibleLookupPassage | null) => void) | undefined;
   readonly autoFocus?: boolean;
-  /** Submit from any field in quick run instead of advancing on Enter. */
+  /** Recent passages offered below the matching books. */
   readonly recents?: readonly RecentPassage[];
   readonly onSearching?: ((searching: boolean) => void) | undefined;
   readonly onReady?: (passage: BibleLookupPassage | null) => void;
@@ -270,8 +270,8 @@ export function BibleReferenceForm(
           aria-expanded={expanded}
           aria-controls={expanded ? listId : undefined}
           aria-activedescendant={
-            expanded && suggestions.pointed >= 0
-              ? `${listId}-${suggestions.pointed}`
+            expanded && items[suggestions.keyboardPointed] !== undefined
+              ? `${listId}-${suggestions.keyboardPointed}`
               : undefined
           }
           maxLength={BIBLE_LOOKUP_LIMITS.input}
@@ -291,6 +291,7 @@ export function BibleReferenceForm(
           disabled={props.translation === undefined}
           invalid={reason('book') !== undefined}
           invalidReason={reason('book')}
+          reasonBubble={entry.blocked === 'book'}
         />
       </div>
       {NUMBER_PARTS.map(part => (
@@ -322,8 +323,7 @@ export function BibleReferenceForm(
           id={listId}
           anchor={bookAnchor}
           items={items}
-          pointed={suggestions.pointed}
-          onPoint={suggestions.pointByPointer}
+          pointed={suggestions.keyboardPointed}
           onChoose={edits.chooseSuggestion}
           onClose={suggestions.hide}
         />

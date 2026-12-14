@@ -38,7 +38,7 @@ export function useReferenceLookups({
   readonly api: BibleLookupApi;
   readonly entry: ReferenceEntry;
   /** The suggestion row the keyboard points at, whose book is read ahead. */
-  readonly keyboardPointed: number | null;
+  readonly keyboardPointed: number;
   readonly onPreview: (passage: BibleLookupPassage) => void;
   readonly onAhead: ((passage: BibleLookupPassage) => void) | undefined;
 }) {
@@ -48,9 +48,7 @@ export function useReferenceLookups({
   const parsedBook = parseReference(fields.book);
   const metadataBook =
     exactBibleBook(fields.book) ??
-    (parsedBook.ok
-      ? parsedBook.value.book
-      : (books[keyboardPointed ?? -1] ?? book));
+    (parsedBook.ok ? parsedBook.value.book : (books[keyboardPointed] ?? book));
   const metadata = useBibleLookup({
     api,
     translation,
