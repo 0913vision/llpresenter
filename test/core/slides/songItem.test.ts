@@ -81,9 +81,12 @@ describe('songItemSlides', () => {
   });
 
   it('makes a title from the song title for a song without a title slide', () => {
-    const slides = songItemSlides(song(false), making, {closingTitle: true});
+    const first = lyricsSlide(2, '빛의 길', {label: '1절'});
+    const source = {...song(false), slides: [first]};
+    const slides = songItemSlides(source, making, {closingTitle: true});
 
     expect(slides[0]).toMatchObject({texts: {제목: '빛의 길'}, label: '전주'});
+    expect(slides[1]).toMatchObject({texts: first.texts, label: '1절'});
     expect(slides.at(-1)).toMatchObject({
       texts: {제목: '빛의 길'},
       label: '후주',
@@ -112,7 +115,7 @@ describe('songItemBody', () => {
     );
   });
 
-  it('takes out the 전주 and 후주 copies of a picture title and of a title in 가사, and keeps a lyric that sings the title', () => {
+  it('removes picture copies and a generated 후주 that has moved into the middle', () => {
     const picture = slideOf(1, 'lyrics', {
       texts: {},
       background: {kind: 'color', color: '#112233'},
@@ -121,7 +124,10 @@ describe('songItemBody', () => {
     const slides = [
       {...picture, label: '전주'},
       ...lyrics,
-      {...lyricsSlide(5, '빛의 길'), label: '후주'},
+      lyricsSlide(5, '빛의 길', {
+        label: '후주',
+        next: CLOSING_TITLE_NEXT,
+      }),
       sung,
       {...picture, id: slideOf(6, 'lyrics').id, label: '후주'},
     ];
@@ -142,9 +148,16 @@ describe('songItemBody', () => {
   });
 
   it('keeps a lyric with the 이름표 전주 or 후주 away from the ends', () => {
-    const verse = {...lyricsSlide(4, '다른 가사'), label: '후주'};
+    const verse = lyricsSlide(4, '빛의 길', {label: '후주'});
     const slides = [...lyrics.slice(0, 1), verse, ...lyrics.slice(1)];
 
     expect(songItemBody(slides, song())).toEqual(slides);
+  });
+
+  it('keeps a final lyric labeled 후주 when there is no generated closing title', () => {
+    const verse = lyricsSlide(4, '빛의 길', {label: '후주'});
+    const source = {...song(), slides: [verse]};
+    const slides = songItemSlides(source, making, {closingTitle: false});
+    expect(songItemBody(slides, source)).toEqual([slides.at(-1)]);
   });
 });

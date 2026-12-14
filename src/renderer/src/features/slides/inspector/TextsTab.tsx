@@ -50,8 +50,7 @@ export function TextsTab({
     place !== null &&
     deck.source.kind === 'song' &&
     (place.theme.purpose === 'songTitle' ||
-      deck.slides[songTitleIndex(deck.slides, deck.source.title)]?.id ===
-        place.tile.slide.id);
+      deck.slides[songTitleIndex(deck.slides)]?.id === place.tile.slide.id);
   return (
     <>
       {place === null ||

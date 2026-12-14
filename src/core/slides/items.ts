@@ -4,11 +4,7 @@ import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {ServiceItemOf, SlidesItem} from '@core/schema/services/service';
 import type {Slide} from '@core/schema/slides/slide';
 import {songPartsOf, type Song} from '@core/schema/songs/song';
-import {
-  isTitleSlide,
-  isTitleText,
-  SONG_TITLE_LABELS,
-} from '@core/schema/songs/songTitle';
+import {isTitleSlide, SONG_TITLE_LABELS} from '@core/schema/songs/songTitle';
 import {withText} from './edits';
 import {LITURGY_SLIDES} from './liturgySlides';
 import {copySlide, makeSlide, transitionFor, type SlideMaking} from './make';
@@ -93,17 +89,22 @@ export function songItemSlides(
   ];
 }
 
-/** Whether a slide of a song item is a title: a title slide, or a 전주 or 후주 copy of a title that shows as a picture or as 가사. */
-function isTitleCopy(slide: Slide, title: string): boolean {
+/** Whether a slide is a title, a generated 후주, or a labeled picture copy. */
+function isTitleCopy(slide: Slide): boolean {
   if (isTitleSlide(slide)) return true;
+  if (
+    slide.label === SONG_TITLE_LABELS.closing &&
+    slide.next === CLOSING_TITLE_NEXT
+  ) {
+    return true;
+  }
   if (
     slide.label !== SONG_TITLE_LABELS.opening &&
     slide.label !== SONG_TITLE_LABELS.closing
   ) {
     return false;
   }
-  const texts = Object.values(slide.texts).filter(text => text.trim() !== '');
-  return texts.length === 0 || isTitleText(slide.texts['가사'] ?? '', title);
+  return Object.values(slide.texts).every(text => text.trim() === '');
 }
 
 /**
@@ -120,7 +121,8 @@ function isItemTitle(
     (index === 0 && slide.label === SONG_TITLE_LABELS.opening) ||
     (index > 0 &&
       index === slides.length - 1 &&
-      slide.label === SONG_TITLE_LABELS.closing)
+      slide.label === SONG_TITLE_LABELS.closing &&
+      !slide.texts['가사']?.trim())
   );
 }
 
@@ -141,8 +143,7 @@ export function songItemBody(
       : slides;
   }
   return slides.filter(
-    (slide, index) =>
-      !isItemTitle(slide, index, slides) && !isTitleCopy(slide, song.title),
+    (slide, index) => !isItemTitle(slide, index, slides) && !isTitleCopy(slide),
   );
 }
 
