@@ -61,6 +61,41 @@ describe('parseLiveCommand', () => {
 });
 
 describe('parseLiveCommandRequest', () => {
+  it('preserves a known input and rejects an unsupported input or slide source', () => {
+    const command = {
+      type: 'live.batch',
+      input: 'key',
+      commands: [
+        {
+          type: 'slide.show',
+          slide: {
+            itemId: 'item',
+            position: 0,
+            ...shownText('Slide'),
+            source: 'quick-bible-finder',
+          },
+        },
+      ],
+    };
+    expect(parseLiveCommandRequest(command)).toEqual({
+      ok: true,
+      value: {command, rejected: []},
+    });
+    expect(parseLiveCommandRequest({...command, input: 'wheel'}).ok).toBe(
+      false,
+    );
+    expect(
+      parseLiveCommand({
+        type: 'slide.show',
+        slide: {
+          itemId: 'item',
+          position: 0,
+          ...shownText('Slide'),
+          source: 'unknown',
+        },
+      }).ok,
+    ).toBe(false);
+  });
   it('keeps the valid children of a batch and names each skipped one', () => {
     const child = {type: 'audio.pause'};
     const parsed = parseLiveCommandRequest({

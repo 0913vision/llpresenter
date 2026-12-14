@@ -13,6 +13,9 @@ interface SlideSwitchOptions {
   readonly create: () => OutputRenderer;
   /** Blends transitions at the monitor's own refresh; absent animates here. */
   readonly present?: ((effect: SlideTransition) => void) | undefined;
+  readonly transitionStarted?: (
+    effect: SlideTransition,
+  ) => (() => void) | undefined;
   /** Called when the next slide is shown although it isn't completely drawn. */
   readonly onLate: (renderer: OutputRenderer) => void;
   readonly onError: (message: string, error: unknown) => void;
@@ -28,6 +31,7 @@ export class SlideSwitch {
   private current: OutputRenderer | null = null;
   private outgoing: OutputRenderer | null = null;
   private animation: SlideAnimation | null = null;
+  private transitionEnded: (() => void) | null = null;
   private cancelReady: (() => void) | null = null;
 
   constructor(private readonly options: SlideSwitchOptions) {}
@@ -96,8 +100,7 @@ export class SlideSwitch {
 
   dispose(): void {
     this.stopWaiting();
-    this.animation?.cancel();
-    this.outgoing?.dispose();
+    this.settle();
     this.current?.dispose();
     this.outgoing = null;
     this.current = null;
@@ -119,6 +122,9 @@ export class SlideSwitch {
       this.animation = animation;
       animation.play(outgoing.transitionSurface(), surface, effect);
       surface.style.visibility = '';
+      if (effect.kind !== 'none') {
+        this.transitionEnded = this.options.transitionStarted?.(effect) ?? null;
+      }
       const done = (): void => {
         if (this.animation === animation) this.settle();
       };
@@ -140,6 +146,9 @@ export class SlideSwitch {
     }
     this.outgoing?.dispose();
     this.outgoing = null;
+    const ended = this.transitionEnded;
+    this.transitionEnded = null;
+    ended?.();
   }
 
   private stopWaiting(): void {

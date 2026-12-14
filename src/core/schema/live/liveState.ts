@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import {slideTransitionSchema} from '../slides/slideTransition';
 import {
+  externalSlideSources,
   layerKinds,
   liveSlideOrigins,
   type LayerKind,
@@ -106,6 +107,7 @@ export const layerSchemas = {
       ),
     ),
     kind: v.exactOptional(v.picklist(liveItemKinds)),
+    source: v.exactOptional(v.picklist(externalSlideSources)),
     title: v.exactOptional(liveTextSchema),
     theme: themeIdSchema,
     texts: slideTextsSchema,

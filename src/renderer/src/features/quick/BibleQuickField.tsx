@@ -226,7 +226,10 @@ export function BibleQuickField({
     if (prepared !== null) selectTile(firstVerseOf(prepared, passage));
     showBiblePassage(
       expanded ? prepared.passage : passage,
-      quickDisplay(expanded || samePassage ? prepared : own),
+      quickDisplay({
+        ...(expanded || samePassage ? prepared : own),
+        source: finderOpen ? 'quick-bible-finder' : 'quick-bible',
+      }),
     );
     setFinderOpen(false);
     finishQuickPassage();

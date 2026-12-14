@@ -10,7 +10,12 @@ import {useShow} from '@renderer/session/show/showStore';
 
 /** How quick run opens a passage: at once, with its own transition. */
 export function quickDisplay(display: BibleDisplay): BibleDisplay {
-  return {...display, review: false, transition: QUICK_BIBLE_TRANSITION};
+  return {
+    ...display,
+    source: display.source ?? 'quick-bible',
+    review: false,
+    transition: QUICK_BIBLE_TRANSITION,
+  };
 }
 
 /** The tile of a source that the entered passage starts with. */

@@ -8,6 +8,7 @@ import {focusSlideGrid} from '../focusSlideGrid';
 import {serviceSlideAt} from '../serviceSlideNumbers';
 import {isColumnDragActive} from '@renderer/ui/panels/columnDrag';
 import {useShow} from '@renderer/session/show/showStore';
+import {withLiveInput} from '@renderer/session/live';
 
 /** The digits typed so far for a slide number, empty when none. */
 export const useNumberJump = create<{value: string}>(() => ({value: ''}));
@@ -123,15 +124,17 @@ export function handleNumberJump(event: KeyboardEvent): void {
       clear();
       return;
     case 'next-slide':
-      if (!event.repeat && !extendQuickBible('next', 'quick-step')) {
-        outputNext();
-      }
+      withLiveInput('key', () => {
+        if (!event.repeat && !extendQuickBible('next', 'quick-step')) {
+          outputNext();
+        }
+      });
       return;
     case 'go': {
       const cursor = serviceSlideAt(useShow.getState(), step.number);
       clear();
       if (cursor !== null) {
-        outputTile(cursor);
+        withLiveInput('key', () => outputTile(cursor));
         focusSlideGrid();
       }
       return;

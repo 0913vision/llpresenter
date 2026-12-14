@@ -1,6 +1,7 @@
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {hasSlideHotKey, outputHotKey} from '@renderer/session/show/show';
 import {type WindowShortcut} from '@renderer/ui/keys/commandDispatcher';
+import {withLiveInput} from '@renderer/session/live';
 
 const codes = [
   ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => `Key${letter}`),
@@ -9,7 +10,8 @@ const codes = [
 const commands = codes.map<WindowShortcut>(code => ({
   id: `slide.${code}`,
   when: () => hasSlideHotKey(code),
-  run: () => outputHotKey(code),
+  run: event =>
+    withLiveInput(event.code ? 'key' : undefined, () => outputHotKey(code)),
 }));
 
 /**

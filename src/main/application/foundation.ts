@@ -58,6 +58,7 @@ export async function openFoundation({
     log,
   });
   const store = new LiveStore();
+  store.connectChangeLog(log);
   const launchIdle = new LaunchIdle();
   launchIdle.ready
     .then(ready => {

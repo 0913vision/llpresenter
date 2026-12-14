@@ -88,8 +88,8 @@ describe('presenter clear all', () => {
       expect(press('Period').defaultPrevented).toBe(true);
       expect(press('Period').defaultPrevented).toBe(true);
       expect(send.mock.calls.map(([command]) => command)).toEqual([
-        {type: 'layer.clear.toggle', target: 'all'},
-        {type: 'layer.clear.toggle', target: 'all'},
+        {type: 'layer.clear.toggle', target: 'all', input: 'key'},
+        {type: 'layer.clear.toggle', target: 'all', input: 'key'},
       ]);
     } finally {
       delete window.llp;

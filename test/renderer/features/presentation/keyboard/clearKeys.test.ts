@@ -67,8 +67,8 @@ describe('useClearKeys F1 to F7', () => {
     expect(press('F1', {repeat: true}, field).defaultPrevented).toBe(true);
     expect(press('F1', {}, field).defaultPrevented).toBe(true);
     expect(send.mock.calls).toEqual([
-      [{type: 'item.toggle'}],
-      [{type: 'item.toggle'}],
+      [{type: 'item.toggle', input: 'key'}],
+      [{type: 'item.toggle', input: 'key'}],
     ]);
     expect(clearState.clearLayer).not.toHaveBeenCalled();
   });

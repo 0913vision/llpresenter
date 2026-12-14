@@ -179,13 +179,17 @@ function startServiceItem(itemId: ItemId): SingleLiveCommand | undefined {
 function outsideItem(
   view: ShowView,
   itemId: ItemId,
-): Pick<SlideLayer, 'kind' | 'title'> {
+): Pick<SlideLayer, 'kind' | 'title' | 'source'> {
   const source = bibleSourceFor(view, itemId);
   if (source !== null) {
-    return {kind: 'bible', title: source.passage.displayRef};
+    return {
+      kind: 'bible',
+      title: source.passage.displayRef,
+      ...(source.source === undefined ? {} : {source: source.source}),
+    };
   }
   return isLibrarySource(view, itemId)
-    ? {kind: 'song', title: view.librarySong.title}
+    ? {kind: 'song', title: view.librarySong.title, source: 'library'}
     : {};
 }
 

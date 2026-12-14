@@ -1,7 +1,7 @@
 import {create} from 'zustand';
 import {useShallow} from 'zustand/react/shallow';
 import {interruptsSongOutput} from '@core/live';
-import type {LiveCommand} from '@core/schema/live/liveCommand';
+import type {LiveCommand, LiveInput} from '@core/schema/live/liveCommand';
 import type {LiveState} from '@core/schema/live/live';
 
 interface LiveView {
@@ -16,6 +16,26 @@ interface LiveView {
 }
 
 const noOutputs: Readonly<Record<string, boolean>> = {};
+let liveInput: LiveInput | undefined;
+
+/** Captures the input before a live action starts asynchronous work. */
+export function currentLiveInput(): LiveInput | undefined {
+  return liveInput;
+}
+
+/** Carries the operator input through synchronous commands from one action. */
+export function withLiveInput<T>(
+  input: LiveInput | undefined,
+  run: () => T,
+): T {
+  const previous = liveInput;
+  liveInput ??= input;
+  try {
+    return run();
+  } finally {
+    liveInput = previous;
+  }
+}
 /** This window's copy of the live state, as the main process last sent it. */
 export const useLive = create<LiveView>(() => ({
   state: null,
@@ -62,9 +82,9 @@ export function startLiveSync(): () => void {
  * Sends a live command to the main process and notes, at once, the item it
  * starts.
  */
-export function sendLive(command: LiveCommand): void {
+export function sendLive(command: LiveCommand, input = liveInput): void {
   const commands = command.type === 'live.batch' ? command.commands : [command];
-  window.llp?.live.send(command);
+  window.llp?.live.send(input === undefined ? command : {...command, input});
   useLive.setState(view => {
     let {lastStartedItemId} = view;
     for (const child of commands) {

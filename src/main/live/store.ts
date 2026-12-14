@@ -1,6 +1,7 @@
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import {
   type LiveCommand,
+  type LiveInput,
   type SingleLiveCommand,
   MAX_LIVE_BATCH_COMMANDS,
 } from '@core/schema/live/liveCommand';
@@ -25,6 +26,7 @@ import type {
 } from './slice';
 import {initialHistory, type LiveHistory} from './history';
 import {liveSlices} from './registry/slices';
+import {logLiveChange} from './changeLog';
 
 /** Hears each new live state. */
 export type LiveListener = (state: LiveState) => void;
@@ -58,6 +60,7 @@ export class LiveStore {
   private isMissingMedia: ((mediaId: MediaId) => boolean) | undefined;
   private readonly readClock: () => Pick<SliceInputs, 'now' | 'timerNow'>;
   private persistOutputs: PersistOutputs | undefined;
+  private changeLog: Pick<Logger, 'info' | 'error'> | undefined;
   private committing: Promise<void> | null = null;
   private readonly waiting: Array<() => void> = [];
 
@@ -84,6 +87,11 @@ export class LiveStore {
 
   get state(): LiveState {
     return this.history.state;
+  }
+
+  /** Records changes from the time they are committed to the live state. */
+  connectChangeLog(log: Pick<Logger, 'info' | 'error'>): void {
+    this.changeLog = log;
   }
 
   /** Keeps output switches unpublished until their recovery state is durable. */
@@ -229,6 +237,7 @@ export class LiveStore {
       this.sliceInputs(executed => commands.push(executed)),
     );
     const changed = next !== this.history;
+    const {input} = command;
     for (const problem of skipped) {
       try {
         onSkipped?.(problem);
@@ -245,10 +254,11 @@ export class LiveStore {
       return this.commitOutputSwitch(this.persistOutputs, {
         next,
         commands,
+        input,
         onListenerError,
       });
     }
-    this.publish(next, commands, onListenerError);
+    this.publish({next, commands, input, onListenerError});
     return changed;
   }
 
@@ -317,24 +327,16 @@ export class LiveStore {
    */
   private commitOutputSwitch(
     persist: PersistOutputs,
-    {
-      next,
-      commands,
-      onListenerError,
-    }: {
-      readonly next: LiveHistory;
-      readonly commands: readonly SingleLiveCommand[];
-      readonly onListenerError: ((error: unknown) => void) | undefined;
-    },
+    publication: LivePublication,
   ): Promise<boolean> {
-    const result = persist(next.state)
+    const result = persist(publication.next.state)
       .then(saved => {
         if (!saved) throw new Error('Could not save the output switch');
-        this.publish(next, commands, onListenerError);
+        this.publish(publication);
         return true;
       })
       .catch((error: unknown) => {
-        onListenerError?.(error);
+        publication.onListenerError?.(error);
         throw error;
       });
     this.committing = result
@@ -355,13 +357,28 @@ export class LiveStore {
     }
   }
 
-  private publish(
-    next: LiveHistory,
-    commands: readonly SingleLiveCommand[],
-    onListenerError?: (error: unknown) => void,
-  ): void {
+  private publish({
+    next,
+    commands,
+    input,
+    onListenerError,
+  }: LivePublication): void {
     const changed = next !== this.history;
+    const before = this.state;
     this.history = next;
+    if (changed && this.changeLog !== undefined && before !== next.state) {
+      try {
+        logLiveChange(this.changeLog, {
+          before,
+          after: next.state,
+          commands,
+          input,
+          settings: this.settings,
+        });
+      } catch (error) {
+        this.changeLog.error('could not log the live change', error);
+      }
+    }
     if (changed) this.notify(next.state, onListenerError);
     for (const listener of this.commandListeners) {
       try {
@@ -432,6 +449,13 @@ export class LiveStore {
       }
     }
   }
+}
+
+interface LivePublication {
+  readonly next: LiveHistory;
+  readonly commands: readonly SingleLiveCommand[];
+  readonly input: LiveInput | undefined;
+  readonly onListenerError: ((error: unknown) => void) | undefined;
 }
 
 function outputsChanged(before: LiveState, after: LiveState): boolean {

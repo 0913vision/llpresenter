@@ -14,6 +14,7 @@ import {followLiveState} from './liveFeed';
 import {followPlaybackProblems} from '@renderer/rendering/media/playbackProblem';
 import {previewMediaOf} from '@renderer/rendering/media/previewMedia';
 import {RevealReadiness} from './revealReadiness';
+import {startTransitionLog} from './transitionLog';
 
 /** What an output window runs on. */
 export interface OutputContext {
@@ -100,6 +101,12 @@ export function startOutput({
         onError: report,
       }),
     present: presentTransition,
+    ...(!ndi && presentTransition === undefined
+      ? {
+          transitionStarted: effect =>
+            startTransitionLog(api.log.write, screenId, effect),
+        }
+      : {}),
     onLate: incoming => {
       api.log.write({
         level: 'warn',

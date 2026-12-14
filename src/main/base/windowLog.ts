@@ -80,10 +80,16 @@ export class WindowLogLimiter {
 export function registerWindowLog(log: Logger): () => void {
   const limiter = new WindowLogLimiter(log);
   const ipc = new IpcHost(log);
-  ipc.message(outputEndpoints.log, ({level, message, detail}, {contents}) => {
-    if (limiter.admit(contents.id)) {
-      log[level](`window ${pageForLog(contents)}: ${message}`, detail);
-    }
-  });
+  ipc.message(
+    outputEndpoints.log,
+    ({level, message, detail, transition}, {contents}) => {
+      if (limiter.admit(contents.id)) {
+        log[level](
+          `window ${pageForLog(contents)}: ${message}`,
+          transition ?? detail,
+        );
+      }
+    },
+  );
   return () => ipc.close();
 }

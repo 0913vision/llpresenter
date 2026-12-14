@@ -70,6 +70,35 @@ describe('frame readiness', () => {
 });
 
 describe('parseRendererLogEntry', () => {
+  it('preserves bounded transition timing and rejects an invalid end', () => {
+    const entry = {
+      level: 'info',
+      message: 'output window transition',
+      transition: {
+        screen: MAIN_SCREEN,
+        kind: 'wipe',
+        dir: 'left',
+        type: 'transitioned',
+        set: 700,
+        taken: 708,
+        frames: null,
+        late: null,
+      },
+    };
+    expect(parseRendererLogEntry(entry)).toEqual({ok: true, value: entry});
+    expect(
+      parseRendererLogEntry({
+        ...entry,
+        transition: {...entry.transition, taken: -1},
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseRendererLogEntry({
+        ...entry,
+        transition: {...entry.transition, set: 1},
+      }).ok,
+    ).toBe(false);
+  });
   it('accepts an entry with and without a detail', () => {
     const entry = {level: 'error', message: 'render failed', detail: 'stack'};
 

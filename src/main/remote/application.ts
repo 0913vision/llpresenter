@@ -278,7 +278,7 @@ export class RemoteApplication implements RemoteServerPort {
     const outcome = {skipped: false};
     try {
       await this.options.store.dispatchCommitted(
-        parsed.value,
+        {...parsed.value, input: 'remote'},
         error => this.options.log.error('remote live listener failed', error),
         () => {
           outcome.skipped = true;
