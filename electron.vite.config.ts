@@ -16,7 +16,7 @@ const shared = {
 // docs/WORKFLOW.md). strictPort makes a clash fail instead of silently moving.
 const devPort = Number(process.env['LLP_DEV_PORT'] ?? DEFAULT_DEV_PORT);
 
-export default defineConfig(({mode}) => ({
+export default defineConfig({
   main: {
     resolve: {alias: shared},
     build: {
@@ -75,19 +75,30 @@ export default defineConfig(({mode}) => ({
     build: {externalizeDeps: false},
   },
   renderer: {
-    define: {
-      LLP_DRAFT_RETURN: JSON.stringify(
-        mode !== 'development' ? '' : (process.env['LLP_DRAFT_RETURN'] ?? ''),
-      ),
-      LLP_DRAFT_ATTACH: JSON.stringify(
-        mode !== 'development' ? '' : (process.env['LLP_DRAFT_ATTACH'] ?? ''),
-      ),
-    },
     resolve: {
       alias: {...shared, '@renderer': resolve('src/renderer/src')},
     },
     plugins: [
       react(),
+      {
+        name: 'draft-switches',
+        config(_config, {mode}) {
+          return {
+            define: {
+              LLP_DRAFT_RETURN: JSON.stringify(
+                mode === 'development'
+                  ? (process.env['LLP_DRAFT_RETURN'] ?? '')
+                  : '',
+              ),
+              LLP_DRAFT_ATTACH: JSON.stringify(
+                mode === 'development'
+                  ? (process.env['LLP_DRAFT_ATTACH'] ?? '')
+                  : '',
+              ),
+            },
+          };
+        },
+      },
       {
         // NOTE(0913vision): A page that loads another page's entry runs that
         // page too: an output window would show the control window.
@@ -117,4 +128,4 @@ export default defineConfig(({mode}) => ({
       },
     },
   },
-}));
+});
