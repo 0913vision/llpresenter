@@ -62,6 +62,7 @@ export function registerYoutube(
     fetch,
     oauth,
     log: entry => log.debug?.('YouTube call', entry),
+    logInfo: (message, fields) => log.info(message, fields),
     onRequest: kind => calls.record(kind),
     onQuotaExceeded: (): void => controller.pauseForQuota(),
   });

@@ -56,6 +56,7 @@ interface ClientOptions {
   fetch: typeof fetch;
   oauth: Pick<OAuth, 'token'>;
   log: (entry: CallLog) => void;
+  logInfo?: (message: string, fields: string) => void;
   onRequest?: (kind: string) => void;
   onQuotaExceeded?: () => void;
 }
@@ -406,6 +407,21 @@ export class YoutubeClient {
     const status = video.status;
     if (!status) {
       throw new YoutubeError('현재 방송의 영상 상태를 불러오지 못했습니다.');
+    }
+    const {license, selfDeclaredMadeForKids} = changes;
+    if (
+      (license === undefined || license === status.license) &&
+      (selfDeclaredMadeForKids === undefined ||
+        selfDeclaredMadeForKids === status.selfDeclaredMadeForKids)
+    ) {
+      const fields = Object.keys(changes).map(field =>
+        field === 'license' ? `license=${license}` : field,
+      );
+      this.options.logInfo?.(
+        'YouTube video status already as requested',
+        fields.join(', '),
+      );
+      return;
     }
     await this.call('videos', 'PUT', {
       read: readItem,

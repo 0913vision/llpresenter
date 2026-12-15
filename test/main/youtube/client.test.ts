@@ -8,17 +8,20 @@ function setup(...responses: Response[]) {
   const onRequest = vi.fn();
   const onQuotaExceeded = vi.fn();
   const log = vi.fn();
+  const logInfo = vi.fn();
   for (const response of responses) fetch.mockResolvedValueOnce(response);
   return {
     fetch,
     onRequest,
     onQuotaExceeded,
     log,
+    logInfo,
     client: new YoutubeClient({
       baseUrl: 'https://example.test/',
       fetch,
       oauth: {token: vi.fn().mockResolvedValue('fixture')},
       log,
+      logInfo,
       onRequest,
       onQuotaExceeded,
     }),
@@ -317,20 +320,63 @@ it('updates the category with the current title, description, tags and languages
 });
 
 it.each([
+  {status: {license: 'youtube'}, field: 'license=youtube'} as const,
+  {
+    status: {selfDeclaredMadeForKids: false},
+    field: 'selfDeclaredMadeForKids',
+  } as const,
+])(
+  'skips the video status write when $field already matches',
+  async ({status, field}) => {
+    const {client, fetch, logInfo, onRequest} = setup(
+      Response.json({items: [{id: 'broadcast', status}]}),
+    );
+    const update =
+      'license' in status
+        ? client.updateLicense('broadcast', status.license)
+        : client.updateMadeForKids('broadcast', status.selfDeclaredMadeForKids);
+
+    await expect(update).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[0]).toHaveProperty(
+      'search',
+      '?part=status&id=broadcast',
+    );
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({method: 'GET'});
+    expect(onRequest.mock.calls).toEqual([['videos.list']]);
+    expect(logInfo).toHaveBeenCalledExactlyOnceWith(
+      'YouTube video status already as requested',
+      field,
+    );
+  },
+);
+
+it('propagates a video status read failure without attempting an update', async () => {
+  const {client, fetch, logInfo} = setup(
+    Response.json({error: {errors: [{reason: 'forbidden'}]}}, {status: 403}),
+  );
+  await expect(client.updateLicense('broadcast', 'youtube')).rejects.toThrow(
+    '거부했습니다',
+  );
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(logInfo).not.toHaveBeenCalled();
+});
+
+it.each([
   {change: {selfDeclaredMadeForKids: true}} as const,
-  {change: {license: 'youtube'}} as const,
+  {change: {license: 'creativeCommon'}} as const,
 ])(
   'updates $change with the existing writable video status',
   async ({change}) => {
     const status = {
       privacyStatus: 'private',
-      license: 'creativeCommon',
+      license: 'youtube',
       publishAt: '2026-12-08T12:00:00Z',
       embeddable: true,
       publicStatsViewable: true,
       selfDeclaredMadeForKids: false,
     };
-    const {client, fetch} = setup(
+    const {client, fetch, logInfo} = setup(
       Response.json({
         items: [{id: 'broadcast', status: {...status, madeForKids: false}}],
       }),
@@ -352,6 +398,7 @@ it.each([
         status: {...status, ...change},
       }),
     });
+    expect(logInfo).not.toHaveBeenCalled();
   },
 );
 

@@ -2326,6 +2326,44 @@ describe('YouTube controller 방송 생성', () => {
     }
   });
 
+  it('creates a broadcast without a warning when its video already has the default license', async () => {
+    const {controller, client, fetch, log, oauth, preferences} = setup();
+    preferences.read.mockResolvedValue({});
+    vi.spyOn(oauth, 'token').mockResolvedValue(ACCESS_TOKEN);
+    await controller.initialize();
+    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+    vi.spyOn(client, 'create').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'bind').mockResolvedValue({id: 'broadcast'});
+    vi.spyOn(client, 'setCategory').mockResolvedValue();
+    fetch
+      .mockResolvedValueOnce(
+        Response.json({
+          items: [{id: 'broadcast', status: {license: 'youtube'}}],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {error: {errors: [{reason: 'forbidden'}]}},
+          {status: 403},
+        ),
+      );
+    try {
+      const reply = await controller.command({
+        kind: 'create',
+        serviceId: 'service',
+        settings,
+      });
+      expect(reply).toMatchObject({
+        ok: true,
+        state: {broadcastId: 'broadcast'},
+      });
+      expect(reply.state.reason).toBeUndefined();
+      expect(log.warn).not.toHaveBeenCalled();
+    } finally {
+      controller.dispose();
+    }
+  });
+
   it.each([undefined, 'creativeCommon'] as const)(
     'sets license %s on a bound broadcast even when other options fail',
     async license => {
