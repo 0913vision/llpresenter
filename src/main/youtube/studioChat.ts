@@ -211,7 +211,7 @@ class SettingsRun {
     });
   }
 
-  private async changeReplay(mode: 'observe' | 'retry'): Promise<boolean> {
+  private async changeReplay(): Promise<boolean> {
     this.report('replay', 'studioReplay');
     using save = await this.watchReplaySave();
     let click: StudioPageResult;
@@ -240,10 +240,7 @@ class SettingsRun {
         this.signal.throwIfAborted();
       }
     }
-    await save.wait(clickedAt, this.signal, {
-      mode,
-      timeline: this.run.timeline,
-    });
+    await save.wait(clickedAt, this.signal, this.run.timeline);
     return true;
   }
 
@@ -257,10 +254,8 @@ class SettingsRun {
     }
   }
 
-  private async reloadReplay(
-    mode: 'observe' | 'retry',
-  ): Promise<StudioPageResult['state'] | undefined> {
-    if (!(await this.changeReplay(mode))) return undefined;
+  private async reloadReplay(): Promise<StudioPageResult['state'] | undefined> {
+    if (!(await this.changeReplay())) return undefined;
     await this.reload('studioReplay');
     this.report('verify', 'studioReplay');
     try {
@@ -288,11 +283,11 @@ class SettingsRun {
     if (!isSwitchValue(before.status) || before.status === this.replay) {
       return before;
     }
-    const after = await this.reloadReplay('observe');
+    const after = await this.reloadReplay();
     if (after === this.replay) return {status: this.replay};
     if (isSwitchValue(after ?? '')) {
       this.run.timeline?.mark('replay retry');
-      if ((await this.reloadReplay('retry')) === this.replay) {
+      if ((await this.reloadReplay()) === this.replay) {
         return {status: this.replay};
       }
     }

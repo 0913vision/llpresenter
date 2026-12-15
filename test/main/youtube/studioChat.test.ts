@@ -492,7 +492,7 @@ function sendNetwork(
   save.receive(event);
 }
 
-function replayRequest(save: StudioReplaySave, duration: number): void {
+function replayRequest(save: StudioReplaySave, duration: number | null): void {
   sendNetwork(save, 'Network.requestWillBeSent', {
     requestId: 'save',
     type: 'Fetch',
@@ -503,6 +503,7 @@ function replayRequest(save: StudioReplaySave, duration: number): void {
       url: 'https://studio.youtube.com/api/save?secret=1#fragment',
     },
   });
+  if (duration === null) return;
   setTimeout(() => {
     sendNetwork(save, 'Network.loadingFinished', {
       requestId: 'save',
@@ -528,30 +529,27 @@ it('keeps waiting for an XHR started during the quiet period and ignores traffic
       wallTime: -1,
       request: {url: 'https://studio.youtube.com/earlier'},
     });
-    replayRequest(save, 1200);
+    replayRequest(save, 9000);
     const reload = vi.fn();
     const waiting = save
-      .wait(0, new AbortController().signal, {
-        mode: 'observe',
-        timeline,
-      })
+      .wait(0, new AbortController().signal, timeline)
       .then(reload);
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(9300);
     sendNetwork(save, 'Network.requestWillBeSent', {
       requestId: 'later',
       type: 'XHR',
-      timestamp: 1.5,
-      wallTime: 1.5,
+      timestamp: 9.3,
+      wallTime: 9.3,
       request: {url: 'https://studio.youtube.com/later'},
     });
-    await vi.advanceTimersByTimeAsync(6499);
+    await vi.advanceTimersByTimeAsync(2699);
     expect(reload).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     await waiting;
     expect(timeline.snapshot().steps).toEqual([
-      ['POST /api/save', [0, 1200]],
-      ['/later', [1500, 6500]],
-      ['replay save: cap', [8000, 0]],
+      ['POST /api/save', [0, 9000]],
+      ['/later', [9300, 2700]],
+      ['replay save: cap', [12000, 0]],
     ]);
   } finally {
     vi.unstubAllGlobals();
@@ -560,14 +558,57 @@ it('keeps waiting for an XHR started during the quiet period and ignores traffic
 });
 
 it.each([
-  {dialogToast: true, request: true, retry: false, replay: 'on'},
-  {dialogToast: true, request: false, retry: false, replay: 'on'},
-  {dialogToast: false, request: true, retry: false, replay: 'on'},
-  {dialogToast: true, request: true, retry: true, replay: 'on'},
-  {dialogToast: true, request: true, retry: true, replay: 'failed'},
+  {
+    dialogToast: true,
+    duration: 1200,
+    delay: 8000,
+    reason: '8 s',
+    retry: null,
+    replay: 'on',
+  },
+  {
+    dialogToast: true,
+    duration: undefined,
+    delay: 8000,
+    reason: '8 s',
+    retry: null,
+    replay: 'on',
+  },
+  {
+    dialogToast: false,
+    duration: 1200,
+    delay: 8000,
+    reason: '8 s',
+    retry: null,
+    replay: 'on',
+  },
+  {
+    dialogToast: true,
+    duration: 9000,
+    delay: 9500,
+    reason: 'requests',
+    retry: 9000,
+    replay: 'on',
+  },
+  {
+    dialogToast: true,
+    duration: null,
+    delay: 12000,
+    reason: 'cap',
+    retry: null,
+    replay: 'on',
+  },
+  {
+    dialogToast: true,
+    duration: 1200,
+    delay: 8000,
+    reason: '8 s',
+    retry: 1200,
+    replay: 'failed',
+  },
 ] as const)(
-  'verifies the dialog first and reports replay $replay (toast $dialogToast, request $request, retry $retry)',
-  async ({dialogToast, request, retry, replay}) => {
+  'verifies the dialog first and reports replay $replay (toast $dialogToast, request duration $duration, retry duration $retry)',
+  async ({dialogToast, duration, delay, reason, retry, replay}) => {
     vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
     const started = Date.now();
     vi.stubGlobal('performance', {
@@ -620,7 +661,10 @@ it.each([
           }
           if (action === 'enableReplay') {
             replayWrites += 1;
-            if (request) replayRequest(watcher, 1200);
+            const requestDuration = replayWrites === 1 ? duration : retry;
+            if (requestDuration !== undefined) {
+              replayRequest(watcher, requestDuration);
+            }
           }
           return {
             document,
@@ -645,15 +689,15 @@ it.each([
         timeline,
         result,
       });
-      await vi.advanceTimersByTimeAsync(request ? 1699 : 7999);
+      await vi.advanceTimersByTimeAsync(delay - 1);
       expect(reloads).toEqual([]);
       await vi.advanceTimersByTimeAsync(1);
-      expect(reloads).toEqual([request ? 1700 : 8000]);
+      expect(reloads).toEqual([delay]);
       if (retry) {
-        await vi.advanceTimersByTimeAsync(7999);
-        expect(reloads).toEqual([1700]);
+        await vi.advanceTimersByTimeAsync(delay - 1);
+        expect(reloads).toEqual([delay]);
         await vi.advanceTimersByTimeAsync(1);
-        expect(reloads).toEqual([1700, 9700]);
+        expect(reloads).toEqual([delay, delay * 2]);
       }
       expect(await run).toEqual({
         chat: {status: 'off'},
@@ -695,15 +739,17 @@ it.each([
           .map(([step]) => step)
           .filter(step => step.startsWith('replay save:')),
       ).toEqual([
-        request ? 'replay save: requests' : 'replay save: cap',
-        ...(retry ? ['replay save: cap'] : []),
+        `replay save: ${reason}`,
+        ...(retry ? [`replay save: ${reason}`] : []),
       ]);
-      expect(steps.some(([step]) => step === 'replay retry')).toBe(retry);
+      expect(steps.some(([step]) => step === 'replay retry')).toBe(
+        retry !== null,
+      );
       expect(steps.filter(([step]) => step.startsWith('POST'))).toEqual(
-        request
+        duration !== undefined
           ? [
-              ['POST /api/save', [0, 1200]],
-              ...(retry ? [['POST /api/save', [1700, 1200]]] : []),
+              ['POST /api/save', [0, duration ?? delay]],
+              ...(retry ? [['POST /api/save', [delay, retry]]] : []),
             ]
           : [],
       );

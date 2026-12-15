@@ -75,6 +75,62 @@ it('describes another Studio page without naming it', () => {
 });
 
 it.each([
+  {header: '', settings: 'absent', dialogs: 1},
+  {
+    header: '<button aria-expanded="false">추가 설정</button>',
+    settings: 'on page; aria-expanded false',
+    dialogs: 1,
+  },
+  {
+    header:
+      '<div role="dialog"><button aria-expanded="true">Additional settings</button></div>',
+    settings: 'inside a dialog; aria-expanded true',
+    dialogs: 2,
+  },
+  {
+    header: '<h2 aria-expanded="private">Additional settings</h2>',
+    settings: 'on page; aria-expanded unknown',
+    dialogs: 1,
+  },
+])(
+  'describes a missing replay row with the settings header $settings',
+  ({header, settings, dialogs}) => {
+    document.body.innerHTML = `
+    <div role="tab">Stream settings</div>
+    <div role="tab" data-hidden>Hidden tab</div>
+    <h1>Private broadcast title</h1>
+    <input value="Private description">
+    <button role="switch" aria-checked="true" aria-label="Private toggle"></button>
+    <button role="switch" data-hidden></button>
+    <div role="dialog"><button role="switch"></button></div>
+    ${header}`;
+    const click = vi.fn();
+    document.body.addEventListener('click', click, {once: true});
+    const action = request('describeReplay');
+    const detail = `replay row missing; label matches 0; state unknown; page broadcast ${document.readyState}; sections Stream settings; dialogs ${dialogs}; additional settings ${settings}; toggles 1`;
+    expect(inspectStudio(action).detail).toBe(detail);
+    expect(inspectStudio({...action, detailLimit: 80}).detail).toBe(
+      detail.slice(0, 80),
+    );
+    expect(click).not.toHaveBeenCalled();
+  },
+);
+
+it('describes a missing replay row away from the broadcast without logging its path', () => {
+  history.replaceState(null, '', '/channel/private/videos');
+  const action = request('describeReplay');
+  expect(inspectStudio(action).detail).toContain(
+    `page other Studio page ${document.readyState};`,
+  );
+  const detail = inspectStudio({
+    ...action,
+    studioOrigin: 'https://studio.youtube.com',
+  }).detail;
+  expect(detail).toContain(`page ${location.hostname} ${document.readyState};`);
+  expect(detail).not.toContain('/channel/private');
+});
+
+it.each([
   {
     label: '라이브 스트림 종료 후 다시보기 일부 공개',
     panelLabel: '추가 설정',

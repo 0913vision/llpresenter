@@ -250,18 +250,77 @@ export function inspectStudio(
     });
   }
 
+  function name(element: HTMLElement): string {
+    return (
+      element.getAttribute('aria-label') ??
+      find('[aria-label]', undefined, element)?.getAttribute('aria-label') ??
+      element.innerText
+    )
+      .trim()
+      .replace(/\s+/gu, ' ')
+      .slice(0, 24);
+  }
+
+  function pageLocation(): string {
+    if (location.origin !== request.studioOrigin) return location.hostname;
+    return location.pathname === request.path
+      ? 'broadcast'
+      : 'other Studio page';
+  }
+
+  function describeSections(): string {
+    return `sections ${outermost(sections).map(name).join('/')}`;
+  }
+
   function inspectReplay(): StudioPageResult {
-    if (
-      location.origin !== request.studioOrigin ||
-      location.pathname !== request.path
-    ) {
-      return result('waiting');
-    }
     const toggles =
       '[role="switch"], [aria-checked], [aria-pressed], input[type="checkbox"], tp-yt-paper-toggle-button, ytcp-toggle-button';
     const pageDialogs = outermost(dialogs);
     const onPage = (element: Element) =>
       !pageDialogs.some(dialog => inside(element, dialog));
+
+    function describeReplay(detail: string): StudioPageResult {
+      return {...result('done'), detail: detail.slice(0, request.detailLimit)};
+    }
+
+    function describeMissingReplay(detail: string): StudioPageResult {
+      const headers = outermost(
+        `[aria-expanded], ${actions}, [role="heading"], h1, h2, h3, h4, h5, h6`,
+        labels.additionalSettings,
+      );
+      const header = headers.find(onPage) ?? headers[0];
+      const expanded = header?.getAttribute('aria-expanded');
+      const headerLocation = header
+        ? onPage(header)
+          ? 'on page'
+          : 'inside a dialog'
+        : 'absent';
+      return describeReplay(
+        [
+          detail,
+          `page ${pageLocation()} ${document.readyState}`,
+          describeSections(),
+          `dialogs ${String(pageDialogs.length)}`,
+          `additional settings ${headerLocation}`,
+          ...(header
+            ? [
+                `aria-expanded ${expanded === 'true' || expanded === 'false' ? expanded : 'unknown'}`,
+              ]
+            : []),
+          `toggles ${String(outermost(toggles).filter(onPage).length)}`,
+        ].join('; '),
+      );
+    }
+
+    if (
+      describing &&
+      (location.origin !== request.studioOrigin ||
+        location.pathname !== request.path)
+    ) {
+      return describeMissingReplay(
+        'replay row missing; label matches 0; state unknown',
+      );
+    }
     const hasLabel = (text: string | null | undefined) =>
       labels.replay.some(label => label === text?.trim().replace(/\s+/gu, ' '));
     const namedToggles = outermost(toggles, labels.replay).filter(onPage);
@@ -322,7 +381,7 @@ export function inspectStudio(
         ? `row present; controls ${String(outermost(toggles, undefined, row).length)}`
         : 'row missing';
       const detail = `replay ${shape}; label matches ${String(textLabels.length)}; state ${state === undefined ? 'unknown' : state ? 'on' : 'off'}`;
-      return {...result('done'), detail: detail.slice(0, request.detailLimit)};
+      return row ? describeReplay(detail) : describeMissingReplay(detail);
     }
     if (!control || state === undefined) {
       const header = find('[aria-expanded]', labels.additionalSettings);
@@ -377,21 +436,6 @@ export function inspectStudio(
   }
 
   if (describing) {
-    const name = (element: HTMLElement): string =>
-      (
-        element.getAttribute('aria-label') ??
-        find('[aria-label]', undefined, element)?.getAttribute('aria-label') ??
-        element.innerText
-      )
-        .trim()
-        .replace(/\s+/gu, ' ')
-        .slice(0, 24);
-    const where =
-      location.origin !== request.studioOrigin
-        ? location.hostname
-        : location.pathname === request.path
-          ? 'broadcast'
-          : 'other Studio page';
     const commentControls = outermost(commentsSelect);
     const [commentControl] = commentControls;
     const commentValue =
@@ -399,10 +443,10 @@ export function inspectStudio(
         ? find('span.dropdown-trigger-text', undefined, commentControl)
         : undefined;
     const detail = [
-      `page ${where} ${document.readyState} ${document.visibilityState} ${String(innerWidth)}x${String(innerHeight)}`,
+      `page ${pageLocation()} ${document.readyState} ${document.visibilityState} ${String(innerWidth)}x${String(innerHeight)}`,
       `elements ${String(elements.filter(visible).length)}/${String(elements.length)}`,
       `edit ${String(outermost(actions, labels.edit).length)}`,
-      `sections ${outermost(sections).map(name).join('/')}`,
+      describeSections(),
       `dialogs ${String(outermost(dialogs).length)}`,
       ...(commentControls.length > 0
         ? [

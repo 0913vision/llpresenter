@@ -2,6 +2,7 @@ import type {StudioNetworkEvent} from '@core/schema/youtube/studioProtocol';
 import type {StudioTimeline} from './studioTimeline';
 
 export const REPLAY_SAVE_LIMIT_MS = 8000;
+const REPLAY_SAVE_CAP_MS = 12000;
 const REQUEST_QUIET_MS = 500;
 const REQUEST_LIMIT = 2048;
 
@@ -11,7 +12,6 @@ interface ReplayRequest {
   readonly start: number;
   readonly timestamp: number;
   end?: number;
-  finished?: boolean;
 }
 
 export class StudioReplaySave implements Disposable {
@@ -26,7 +26,6 @@ export class StudioReplaySave implements Disposable {
     const prior = this.active.get(event.requestId);
     if (prior) {
       prior.end = prior.start + (event.timestamp - prior.timestamp) * 1000;
-      prior.finished = event.kind === 'end' && event.finished;
       this.active.delete(event.requestId);
     }
     if (event.kind === 'start') {
@@ -49,11 +48,12 @@ export class StudioReplaySave implements Disposable {
   async wait(
     clickedAt: number,
     signal: AbortSignal,
-    options: {mode: 'observe' | 'retry'; timeline?: StudioTimeline | undefined},
+    timeline?: StudioTimeline,
   ): Promise<void> {
     signal.throwIfAborted();
-    const deadline = clickedAt + REPLAY_SAVE_LIMIT_MS;
-    const settled = Promise.withResolvers<'cap' | 'requests'>();
+    const earliest = clickedAt + REPLAY_SAVE_LIMIT_MS;
+    const deadline = clickedAt + REPLAY_SAVE_CAP_MS;
+    const settled = Promise.withResolvers<'8 s' | 'cap' | 'requests'>();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const abort = () => settled.reject(signal.reason);
     signal.addEventListener('abort', abort, {once: true});
@@ -61,21 +61,20 @@ export class StudioReplaySave implements Disposable {
     this.check = () => {
       clearTimeout(timer);
       const now = performance.now();
-      if (now >= deadline) {
-        settled.resolve('cap');
-        return;
-      }
+      const lastActivity = this.lastActivity(clickedAt);
       const idleAt =
-        options.mode === 'observe' && !this.overflow
-          ? this.idleAt(clickedAt)
-          : Infinity;
-      if (now >= idleAt) {
-        settled.resolve('requests');
-      } else {
-        timer = setTimeout(
-          () => this.check?.(),
-          Math.ceil(Math.min(deadline, idleAt) - now),
+        lastActivity <= earliest ? earliest : lastActivity + REQUEST_QUIET_MS;
+      const reloadAt = Math.min(deadline, idleAt);
+      if (now >= reloadAt) {
+        settled.resolve(
+          reloadAt === earliest
+            ? '8 s'
+            : reloadAt === deadline
+              ? 'cap'
+              : 'requests',
         );
+      } else {
+        timer = setTimeout(() => this.check?.(), Math.ceil(reloadAt - now));
       }
     };
     try {
@@ -84,14 +83,14 @@ export class StudioReplaySave implements Disposable {
       const reloadAt = performance.now();
       for (const {path, method, start, end} of this.requests) {
         if (start < clickedAt || start > reloadAt) continue;
-        options.timeline?.record(
+        timeline?.record(
           method ? `${method} ${path}` : path,
           start,
           Math.min(end ?? reloadAt, reloadAt),
         );
       }
-      if (this.overflow) options.timeline?.mark('replay request log limit');
-      options.timeline?.mark(`replay save: ${reason}`);
+      if (this.overflow) timeline?.mark('replay request log limit');
+      timeline?.mark(`replay save: ${reason}`);
     } finally {
       delete this.check;
       clearTimeout(timer);
@@ -99,16 +98,15 @@ export class StudioReplaySave implements Disposable {
     }
   }
 
-  private idleAt(clickedAt: number): number {
+  private lastActivity(clickedAt: number): number {
+    if (this.overflow) return Infinity;
     let lastActivity = clickedAt;
-    let finished = false;
     for (const request of this.requests) {
       if (request.start < clickedAt) continue;
       if (request.end === undefined) return Infinity;
       lastActivity = Math.max(lastActivity, request.start, request.end);
-      finished ||= request.finished === true;
     }
-    return finished ? lastActivity + REQUEST_QUIET_MS : Infinity;
+    return lastActivity;
   }
 
   [Symbol.dispose](): void {
