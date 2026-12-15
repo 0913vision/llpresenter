@@ -3,38 +3,45 @@ import type {StudioNetworkEvent} from '@core/schema/youtube/studioProtocol';
 import type {StudioTimeline} from './studioTimeline';
 
 export const REPLAY_SAVE_WAIT_MS = 8000;
-const REPLAY_SAVE_SETTLE_MS = 1000;
+const SAVE_SETTLE_MS = 1000;
 const REQUEST_CHECK_MS = 100;
-const REQUEST_LIMIT = 16;
-const REPLAY_SAVE_PATH = '/video_manager/metadata_update';
+const REQUEST_LIMIT = 256;
+const SAVE_PATH = '/video_manager/metadata_update';
 
 interface SaveRequest {
   readonly id: string;
   readonly path: string;
   readonly start: number;
   readonly timestamp: number;
+  status?: number;
   result?: {readonly end: number; readonly finished: boolean};
 }
 
-export class StudioReplaySave implements Disposable {
+export class StudioSaveWatch implements Disposable {
   private readonly listeners = new AbortController();
   readonly signal = this.listeners.signal;
   private readonly requests: SaveRequest[] = [];
+
+  constructor(private readonly scope: 'dialog' | 'replay') {}
 
   receive(event: StudioNetworkEvent): void {
     const prior = this.requests.findLast(
       request => request.id === event.requestId,
     );
     if (prior && !prior.result && event.timestamp >= prior.timestamp) {
-      prior.result = {
-        end: prior.start + (event.timestamp - prior.timestamp) * 1000,
-        finished: event.kind === 'end' && event.finished,
-      };
+      if (event.kind === 'response') prior.status = event.status;
+      else {
+        prior.result = {
+          end: prior.start + (event.timestamp - prior.timestamp) * 1000,
+          finished: event.kind === 'end' && event.finished,
+        };
+      }
     }
     if (
       event.kind === 'start' &&
       event.method === 'POST' &&
-      event.path.endsWith(REPLAY_SAVE_PATH) &&
+      event.path.startsWith('/youtubei/') &&
+      (this.scope === 'dialog' || event.path.endsWith(SAVE_PATH)) &&
       this.requests.length < REQUEST_LIMIT
     ) {
       this.requests.push({
@@ -52,17 +59,17 @@ export class StudioReplaySave implements Disposable {
     timeline?: StudioTimeline,
   ): Promise<boolean> {
     const deadline = clickedAt + REPLAY_SAVE_WAIT_MS;
-    let request = this.requestAfter(clickedAt, deadline);
+    let request = this.replayRequest(clickedAt, deadline);
     while (!request?.result && performance.now() < deadline) {
       await waitUntil(
         Math.min(deadline, performance.now() + REQUEST_CHECK_MS),
         signal,
       );
-      request ??= this.requestAfter(clickedAt, deadline);
+      request ??= this.replayRequest(clickedAt, deadline);
     }
     const result = request?.result;
     const finished = result?.finished === true && result.end <= deadline;
-    const reloadAt = finished ? result.end + REPLAY_SAVE_SETTLE_MS : deadline;
+    const reloadAt = finished ? result.end + SAVE_SETTLE_MS : deadline;
     await waitUntil(reloadAt, signal);
     if (request) {
       timeline?.record(
@@ -75,7 +82,46 @@ export class StudioReplaySave implements Disposable {
     return reloadAt < deadline;
   }
 
-  private requestAfter(
+  async waitForDialogRequest(
+    clickedAt: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    for (;;) {
+      signal.throwIfAborted();
+      let finishedAt = Infinity;
+      for (const {start, path, result, status} of this.requests) {
+        if (
+          start >= clickedAt &&
+          path.endsWith(SAVE_PATH) &&
+          status !== undefined &&
+          status >= 200 &&
+          status < 300 &&
+          result?.finished
+        ) {
+          finishedAt = Math.min(finishedAt, result.end);
+        }
+      }
+      if (Number.isFinite(finishedAt)) {
+        await waitUntil(finishedAt + SAVE_SETTLE_MS, signal);
+        return;
+      }
+      await delay(REQUEST_CHECK_MS, undefined, {signal});
+    }
+  }
+
+  recordDialog(clickedAt: number, timeline: StudioTimeline): void {
+    const stoppedAt = performance.now();
+    for (const {path, start, result} of this.requests) {
+      if (start < clickedAt || start > stoppedAt) continue;
+      timeline.record(
+        `POST ${path}`,
+        start,
+        Math.min(result?.end ?? stoppedAt, stoppedAt),
+      );
+    }
+  }
+
+  private replayRequest(
     clickedAt: number,
     deadline: number,
   ): SaveRequest | undefined {

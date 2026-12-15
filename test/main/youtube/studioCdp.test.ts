@@ -94,11 +94,14 @@ function mockDevTools(
   return command;
 }
 
-it.each(['change replay', 'keep replay', 'take over'] as const)(
-  'limits DevTools networking to the replay write when asked to %s',
+it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
+  'limits DevTools networking to each save when asked to %s',
   async operation => {
     let document = 1;
     let replayReads = 0;
+    let chatSaved = false;
+    const changesReplay = operation === 'change both';
+    const changesDialog = changesReplay || operation === 'change dialog';
     const command = mockDevTools(({method, params}) => {
       if (method === 'Target.createTarget') return {targetId: 'target'};
       if (method === 'Target.attachToTarget') return {sessionId: 'studio'};
@@ -118,9 +121,12 @@ it.each(['change replay', 'keep replay', 'take over'] as const)(
             return {result: {value: {state: 'off', document: 1}}};
           }
           state = replayReads < 3 ? 'waiting' : document === 1 ? 'off' : 'on';
-        } else if (/"action":"(?:read|readComments)"/u.test(expression)) {
+        } else if (expression.includes('"action":"read"')) {
+          state = changesDialog && !chatSaved ? 'on' : 'off';
+        } else if (expression.includes('"action":"readComments"')) {
           state = 'off';
         }
+        if (expression.includes('"action":"save"')) chatSaved = true;
         const clickedAt = expression.includes('"action":"enableReplay"')
           ? performance.timeOrigin + performance.now() - 8000
           : undefined;
@@ -135,7 +141,6 @@ it.each(['change replay', 'keep replay', 'take over'] as const)(
         cdp,
         'https://studio.youtube.com/video/video/livestreaming',
       );
-      const changesReplay = operation === 'change replay';
       const result =
         operation === 'take over'
           ? await readStudioSettings(page, signal, {})
@@ -155,27 +160,48 @@ it.each(['change replay', 'keep replay', 'take over'] as const)(
       const network = requests.filter(({method}) =>
         method.startsWith('Network.'),
       );
-      if (!changesReplay) {
-        expect(network).toEqual([]);
-        expect(methods).not.toContain('Page.reload');
-        return;
-      }
-      expect(methods).toContain('Page.reload');
-      expect(network).toEqual([
+      const watch: unknown[] = [
         expect.objectContaining({
           method: 'Network.enable',
           sessionId: 'studio',
           params: {maxPostDataSize: 0},
         }),
+        expect.objectContaining({
+          method: 'Network.disable',
+          sessionId: 'studio',
+        }),
+      ];
+      expect(network).toEqual([
+        ...(changesDialog ? watch : []),
+        ...(changesReplay ? watch : []),
       ]);
+      if (changesDialog) {
+        const saveClick = requests.findIndex(({params}) =>
+          params.expression?.includes('"action":"save"'),
+        );
+        expect(methods[saveClick - 1]).toBe('Network.enable');
+        expect(requests[saveClick + 1]?.params.expression).toContain(
+          '"action":"saved"',
+        );
+        expect(methods[saveClick + 2]).toBe('Network.disable');
+        expect(requests[saveClick + 3]?.params.expression).toContain(
+          '"action":"open"',
+        );
+      }
+      if (!changesReplay) {
+        expect(methods).not.toContain('Page.reload');
+        return;
+      }
       const replayClick = requests.findIndex(({params}) =>
         params.expression?.includes('"action":"enableReplay"'),
       );
-      const enableNetwork = methods.indexOf('Network.enable');
+      const enableNetwork = methods.lastIndexOf('Network.enable');
       expect(enableNetwork).toBe(replayClick - 1);
       expect(requests[enableNetwork - 1]?.params.expression).toContain(
         '"action":"closeDialog"',
       );
+      const reload = methods.indexOf('Page.reload');
+      expect(methods[reload - 1]).toBe('Network.disable');
     } finally {
       vi.unstubAllGlobals();
     }

@@ -205,6 +205,18 @@ export class StudioCdp implements Disposable {
     );
   }
 
+  async disableNetwork(signal: AbortSignal): Promise<void> {
+    try {
+      await this.send(
+        {method: 'Network.disable', params: {}, sessionId: this.sessionId},
+        signal,
+      );
+    } catch (error) {
+      this.socket.close();
+      throw error;
+    }
+  }
+
   onNetworkEvent(
     receive: (event: StudioNetworkEvent) => void,
     signal: AbortSignal,

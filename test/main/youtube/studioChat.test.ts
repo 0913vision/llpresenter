@@ -586,6 +586,197 @@ it.each(['on', 'off'] as const)(
 
 const SAVE_PATH = '/youtubei/v1/video_manager/metadata_update';
 
+it.each([
+  ['finished', 2100, ['off', 'off', 'off']],
+  ['finished', 2800, ['off', 'off', 'off', 2800]],
+  ['finished', 5700, ['off', 'off', 'off', 5700]],
+  ['missing', 5500, ['off', 'off', 'off']],
+  ['failed', 5500, ['off', 'off', 'off']],
+  ['http error', 5500, ['off', 'off', 'off']],
+  ['finished', 2100, ['on', 'off', 'off']],
+  ['finished', 2100, ['off', 'paused', 'on']],
+] as const)(
+  'verifies a %s dialog save at %i ms with row values %j',
+  async (
+    request,
+    verifyAt,
+    [earlyChat, earlyComments, finalValue, closesAt = 0],
+  ) => {
+    vi.useFakeTimers({now: 100_000});
+    try {
+      const studio = page();
+      const timeline = new StudioTimeline();
+      const result = vi.fn<StudioResult>();
+      const captureFailure = vi.fn(async () => 'failure.jpeg');
+      const opened: number[] = [];
+      const closed: number[] = [];
+      const readBack: number[] = [];
+      let verifying = false;
+      let receive: ((event: StudioNetworkEvent) => void) | undefined;
+      let savedAt: number | undefined;
+      const network = {
+        enableNetwork: vi.fn(async () => {}),
+        disableNetwork: vi.fn(async () => {}),
+        onNetworkEvent: vi.fn<
+          NonNullable<StudioPage['network']>['onNetworkEvent']
+        >(listener => {
+          receive = listener;
+        }),
+      };
+      studio.act.mockImplementation(async action => {
+        const now = performance.now();
+        const sinceSave = savedAt === undefined ? undefined : now - savedAt;
+        if (action === 'open') {
+          opened.push(now);
+          verifying = savedAt !== undefined;
+        }
+        if (action === 'closeDialog') {
+          closed.push(now);
+          verifying = false;
+        }
+        if (action === 'save') {
+          savedAt = now;
+          const clickedAt = performance.timeOrigin + now;
+          function start(
+            request: {requestId: string; path: string; method: string},
+            after: number,
+          ): void {
+            setTimeout(
+              () =>
+                receive?.({
+                  kind: 'start',
+                  ...request,
+                  timestamp: 1 + after / 1000,
+                  wallTime: (clickedAt + after) / 1000,
+                }),
+              after,
+            );
+          }
+          if (request !== 'missing') {
+            start({requestId: 'save', path: SAVE_PATH, method: 'POST'}, 100);
+            setTimeout(
+              () =>
+                receive?.({
+                  kind: 'response',
+                  requestId: 'save',
+                  timestamp: 2,
+                  status: request === 'http error' ? 403 : 200,
+                }),
+              1000,
+            );
+            setTimeout(
+              () =>
+                receive?.({
+                  kind: 'end',
+                  requestId: 'save',
+                  timestamp: 2.1,
+                  finished: request !== 'failed',
+                }),
+              1100,
+            );
+          }
+          start({requestId: 'get', path: SAVE_PATH, method: 'GET'}, 120);
+          start({requestId: 'outside', path: '/other', method: 'POST'}, 130);
+          start(
+            {requestId: 'status', path: '/youtubei/v1/status', method: 'POST'},
+            150,
+          );
+          return {state: 'done', document: 1, clickedAt};
+        }
+        if (action === 'dialogClosedBeforeToast') {
+          return {
+            state:
+              sinceSave !== undefined &&
+              sinceSave >= closesAt &&
+              sinceSave < 5500
+                ? 'done'
+                : 'waiting',
+            document: 1,
+          };
+        }
+        if (action === 'saved') {
+          return {
+            state:
+              !verifying && (sinceSave ?? 0) >= Math.max(5500, closesAt)
+                ? 'done'
+                : 'waiting',
+            document: 1,
+          };
+        }
+        if (action === 'read' || action === 'readComments') {
+          if (sinceSave !== undefined) readBack.push(now);
+          const earlyValue = action === 'read' ? earlyChat : earlyComments;
+          const state =
+            sinceSave === undefined
+              ? 'on'
+              : sinceSave < 5500
+                ? earlyValue
+                : earlyValue === 'off'
+                  ? 'off'
+                  : finalValue;
+          return {state, document: 1};
+        }
+        return {state: action === 'readReplay' ? 'off' : 'done', document: 1};
+      });
+      const run = applyStudioSettings(
+        {...studio, network},
+        new AbortController().signal,
+        {
+          comments: false,
+          unlistReplay: false,
+          timeline,
+          captureFailure,
+          result,
+        },
+      );
+      await vi.advanceTimersByTimeAsync(verifyAt - 1);
+      expect(opened).toEqual([0]);
+      expect(readBack).toEqual([]);
+      expect(closed).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(opened).toEqual([0, verifyAt]);
+      const retry = earlyChat !== 'off' || earlyComments !== 'off';
+      if (retry) {
+        expect(closed).toEqual([verifyAt]);
+        expect(result.mock.calls.map(([row]) => row)).toEqual([
+          'studioReplay',
+          earlyChat === 'off' ? 'studioChat' : 'studioComments',
+        ]);
+        expect(captureFailure).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(5500 - verifyAt);
+        expect(opened).toEqual([0, verifyAt, 5500]);
+      }
+      expect(await run).toEqual({
+        chat: {status: 'off'},
+        comments:
+          finalValue === 'off'
+            ? {status: 'off'}
+            : {
+                status: 'failed',
+                step: 'comments',
+                detail: undefined,
+                screenshot: 'failure.jpeg',
+              },
+        replay: {status: 'off'},
+      });
+      expect(studio.reload).not.toHaveBeenCalled();
+      expect(network.disableNetwork).toHaveBeenCalledOnce();
+      const steps = timeline.snapshot().steps;
+      expect(steps).toContainEqual([
+        `dialog save: ${verifyAt < 5500 ? 'request' : 'toast'}`,
+        [verifyAt, 0],
+      ]);
+      expect(steps.some(([step]) => step === 'dialog retry')).toBe(retry);
+      expect(steps.filter(([step]) => step.startsWith('POST '))).toEqual([
+        ...(request === 'missing' ? [] : [[`POST ${SAVE_PATH}`, [100, 1000]]]),
+        ['POST /youtubei/v1/status', [150, verifyAt - 150]],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
 function networkReplay(options: {
   request: 'finished' | 'failed' | 'pending' | 'missing';
   afterReload: ReadonlyArray<'on' | 'off'>;
@@ -593,6 +784,7 @@ function networkReplay(options: {
   const studio = page();
   let receive: ((event: StudioNetworkEvent) => void) | undefined;
   const network = {
+    disableNetwork: vi.fn(async () => {}),
     enableNetwork: vi.fn(async () => {
       receive?.({
         kind: 'start',

@@ -61,6 +61,12 @@ const NETWORK_START = v.object({
     method: v.optional(v.string()),
   }),
 });
+const NETWORK_RESPONSE = v.object({
+  ...NETWORK_END.entries,
+  response: v.object({
+    status: v.pipe(v.number(), v.integer(), v.minValue(100), v.maxValue(599)),
+  }),
+});
 
 export type StudioReplayMark = v.InferOutput<typeof PAGE_MARK>;
 export type StudioNetworkEvent = NonNullable<
@@ -119,6 +125,16 @@ export function parseStudioNetworkEvent(message: string, sessionId: string) {
   const envelope = v.safeParse(NETWORK_ENVELOPE, input);
   if (!envelope.success || envelope.output.sessionId !== sessionId) return;
   const {method, params} = envelope.output;
+  if (method === 'Network.responseReceived') {
+    const response = v.safeParse(NETWORK_RESPONSE, params);
+    if (!response.success) return;
+    const {
+      requestId,
+      timestamp,
+      response: {status},
+    } = response.output;
+    return {kind: 'response' as const, requestId, timestamp, status};
+  }
   if (method === 'Network.requestWillBeSent') {
     const start = v.safeParse(NETWORK_START, params);
     if (!start.success) return;

@@ -60,6 +60,7 @@ it.each(['readReplay', 'saved'] as const)(
       reload: vi.fn(),
       evaluate,
       enableNetwork: vi.fn(),
+      disableNetwork: vi.fn(),
       onNetworkEvent: vi.fn(),
     };
     const studio = studioPage(mockCdp, studioBroadcastUrl('broadcast1'));
@@ -423,8 +424,15 @@ it.each([
     expect(settle('disable')).toBe('done');
     expect(settle('read')).toBe('off');
     toast();
-    expect(settle('save')).toBe('done');
+    const save = inspectStudio(request('save'));
+    expect(save.state).toBe('done');
+    expect(typeof save.clickedAt).toBe('number');
     expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
+    byId('dialog').removeAttribute('data-hidden');
+    expect(settle('dialogClosedBeforeToast')).toBe('waiting');
+    expect(byId('dialog').hasAttribute('data-hidden')).toBe(false);
+    byId('dialog').setAttribute('data-hidden', '');
+    expect(settle('dialogClosedBeforeToast')).toBe('done');
     expect(settle('saved')).toBe('waiting');
     vi.useFakeTimers();
     try {
@@ -432,9 +440,14 @@ it.each([
       const stale = observeStudio(inspectStudio, request('saved'), timing);
       await vi.advanceTimersByTimeAsync(150);
       await expect(stale).resolves.toMatchObject({state: 'waiting'});
+      expect(settle('open')).toBe('done');
       const fresh = observeStudio(inspectStudio, request('saved'), timing);
       setTimeout(toast, 60);
       await vi.advanceTimersByTimeAsync(100);
+      expect(settle('saved')).toBe('waiting');
+      expect(settle('closeDialog')).toBe('done');
+      expect(settle('dialogClosedBeforeToast')).toBe('waiting');
+      await vi.advanceTimersByTimeAsync(50);
       expect(vi.getTimerCount()).toBe(0);
       await expect(fresh).resolves.toMatchObject({state: 'done'});
     } finally {

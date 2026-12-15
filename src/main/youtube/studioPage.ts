@@ -24,6 +24,7 @@ export type StudioAction =
   | 'ready'
   | 'open'
   | 'dialog'
+  | 'dialogClosedBeforeToast'
   | 'closeDialog'
   | 'details'
   | 'readComments'
@@ -239,10 +240,22 @@ export function inspectStudio(
   const toasts =
     'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *, [aria-live], [aria-live] *';
 
-  function clickSave(element: HTMLElement | undefined): StudioPageResult {
-    return click(element, () => {
-      page.llpEarlierToasts = new Set(outermost(toasts, labels.saved));
+  function hasSaveToast(): boolean {
+    return outermost(toasts, labels.saved).some(
+      toast => !page.llpEarlierToasts?.has(toast),
+    );
+  }
+
+  function timedClick(
+    element: HTMLElement | undefined,
+    beforeClick?: () => void,
+  ): StudioPageResult {
+    let clickedAt: number | undefined;
+    const reply = click(element, () => {
+      beforeClick?.();
+      clickedAt = performance.timeOrigin + performance.now();
     });
+    return {...reply, clickedAt};
   }
 
   function name(element: HTMLElement): string {
@@ -411,11 +424,7 @@ export function inspectStudio(
     if (control.matches('[disabled], [aria-disabled="true"]')) {
       return result('waiting');
     }
-    let clickedAt: number | undefined;
-    const reply = click(stateHolder, () => {
-      clickedAt = performance.timeOrigin + performance.now();
-    });
-    return {...reply, clickedAt};
+    return timedClick(stateHolder);
   }
 
   if (request.action.endsWith('Replay')) return inspectReplay();
@@ -461,13 +470,11 @@ export function inspectStudio(
   if (request.action === 'open') {
     return customize ? result('done') : click(find(actions, labels.edit));
   }
+  if (request.action === 'dialogClosedBeforeToast') {
+    return result(!customize && !hasSaveToast() ? 'done' : 'waiting');
+  }
   if (request.action === 'saved') {
-    return !customize &&
-      outermost(toasts, labels.saved).some(
-        toast => !page.llpEarlierToasts?.has(toast),
-      )
-      ? result('done')
-      : result('waiting');
+    return result(!customize && hasSaveToast() ? 'done' : 'waiting');
   }
   if (!customize) {
     return result(request.action === 'closeDialog' ? 'done' : 'waiting');
@@ -585,7 +592,9 @@ export function inspectStudio(
     return checked === 'true' ? click(control ?? checkbox) : result('done');
   }
   return checked === 'false'
-    ? clickSave(find(actions, labels.save, dialog))
+    ? timedClick(find(actions, labels.save, dialog), () => {
+        page.llpEarlierToasts = new Set(outermost(toasts, labels.saved));
+      })
     : result('waiting');
 }
 
@@ -647,7 +656,12 @@ export function observeStudio(
 export function studioPage(
   cdp: Pick<
     StudioCdp,
-    'navigate' | 'reload' | 'evaluate' | 'enableNetwork' | 'onNetworkEvent'
+    | 'navigate'
+    | 'reload'
+    | 'evaluate'
+    | 'enableNetwork'
+    | 'disableNetwork'
+    | 'onNetworkEvent'
   >,
   url: string,
 ) {

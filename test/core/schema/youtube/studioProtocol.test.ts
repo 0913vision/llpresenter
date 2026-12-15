@@ -56,3 +56,23 @@ it('ignores network events from another session or without request timing', () =
     parseStudioNetworkEvent(JSON.stringify(malformed), 'studio'),
   ).toBeUndefined();
 });
+
+it.each([200, 403, '200', 0])(
+  'validates HTTP response status %s from DevTools',
+  status => {
+    const event = {
+      sessionId: 'studio',
+      method: 'Network.responseReceived',
+      params: {
+        requestId: 'save',
+        timestamp: 2,
+        response: {status, headers: {Cookie: 'private'}},
+      },
+    };
+    expect(parseStudioNetworkEvent(JSON.stringify(event), 'studio')).toEqual(
+      status === 200 || status === 403
+        ? {kind: 'response', requestId: 'save', timestamp: 2, status}
+        : undefined,
+    );
+  },
+);
