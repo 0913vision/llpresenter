@@ -93,15 +93,26 @@ function mockDevTools(
 
 it('applies Studio settings without enabling DevTools networking', async () => {
   let document = 1;
+  let replayReads = 0;
   const command = mockDevTools(({method, params}) => {
     if (method === 'Target.createTarget') return {targetId: 'target'};
     if (method === 'Target.attachToTarget') return {sessionId: 'studio'};
-    if (method === 'Page.reload') document += 1;
+    if (method === 'Page.reload') {
+      document += 1;
+      replayReads = 0;
+    }
     if (method === 'Runtime.evaluate') {
       const expression = params.expression ?? '';
       let state = 'done';
       if (expression.includes('"action":"readReplay"')) {
-        state = document === 1 ? 'off' : 'on';
+        expect(expression).toMatch(
+          /,\{"wait":1500,"shadowCheck":250,"batch":25\}\)$/u,
+        );
+        replayReads += 1;
+        if (replayReads === 2 && document === 2) {
+          return {result: {value: {state: 'off', document: 1}}};
+        }
+        state = replayReads < 3 ? 'waiting' : document === 1 ? 'off' : 'on';
       } else if (/"action":"(?:read|readComments)"/u.test(expression)) {
         state = 'off';
       }
@@ -132,6 +143,7 @@ it('applies Studio settings without enabling DevTools networking', async () => {
     const methods = command.mock.calls.map(([request]) => request.method);
     expect(methods).toContain('Page.navigate');
     expect(methods).toContain('Page.reload');
+    expect(replayReads).toBe(3);
     expect(methods.filter(method => method.startsWith('Network.'))).toEqual([]);
   } finally {
     vi.unstubAllGlobals();

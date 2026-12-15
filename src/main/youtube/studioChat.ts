@@ -94,7 +94,10 @@ async function waitForPage(
     signal.throwIfAborted();
     const reply = await page.act(action, signal, {previousDocument});
     if (reply.state === 'signed-out') throw new StudioSignedOut();
-    if (reply.state !== 'waiting' && reply.document !== previousDocument) {
+    if (
+      reply.state !== 'waiting' &&
+      (previousDocument === undefined || reply.document !== previousDocument)
+    ) {
       return reply;
     }
     await delay(CHECK_INTERVAL_MS, undefined, {signal});
@@ -140,22 +143,6 @@ class SettingsRun {
         previousDocument: this.previousDocument,
       }),
     );
-  }
-
-  private async readReplay(): Promise<StudioPageResult['state']> {
-    const name = this.readingBack ? 'readBack.readReplay' : 'readReplay';
-    const reply = await this.time(name, () =>
-      this.page.act(
-        'readReplay',
-        this.deadline(this.timeout + CHECK_INTERVAL_MS),
-        {previousDocument: this.previousDocument, replayReadMs: this.timeout},
-      ),
-    );
-    if (reply.state === 'signed-out') throw new StudioSignedOut();
-    for (const [step, at] of reply.replayMarks ?? []) {
-      this.run.timeline?.record(`${name}.${step}`, at - performance.timeOrigin);
-    }
-    return reply.document === this.document ? reply.state : 'waiting';
   }
 
   private report(step: StudioChatStep, ...settings: StudioSetting[]): void {
@@ -227,7 +214,7 @@ class SettingsRun {
   private async readReplayBeforeDialog(): Promise<void> {
     this.report('replay', 'studioReplay');
     const before = await this.readSetting(
-      () => this.readReplay(),
+      async () => (await this.wait('readReplay')).state,
       isSwitchValue,
       'describeReplay',
     );
@@ -272,7 +259,7 @@ class SettingsRun {
       );
       await this.reload('studioReplay');
       this.report('verify', 'studioReplay');
-      if ((await this.readReplay()) === this.replay) {
+      if ((await this.wait('readReplay')).state === this.replay) {
         return {status: this.replay};
       }
     } catch (error) {
@@ -334,7 +321,7 @@ class SettingsRun {
       await this.openRoom();
       this.report('replay', 'studioReplay');
       const replay = await this.readSetting(
-        () => this.readReplay(),
+        async () => (await this.wait('readReplay')).state,
         isSwitchValue,
         'describeReplay',
       );

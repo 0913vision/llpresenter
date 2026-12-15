@@ -499,7 +499,6 @@ it.each(['on', 'off'] as const)(
       const result = vi.fn<StudioResult>((...[row]) => {
         events.push(row);
       });
-      const mark = performance.timeOrigin + performance.now();
       studio.act.mockImplementation(async action => {
         events.push(action);
         if (action === 'save') saved = true;
@@ -507,7 +506,6 @@ it.each(['on', 'off'] as const)(
           return {
             document,
             state: document === 1 ? 'off' : verified,
-            replayMarks: [['switch found', mark]],
           };
         }
         return {
@@ -577,10 +575,7 @@ it.each(['on', 'off'] as const)(
         'studioReplay',
       ]);
       expect(timeline.snapshot().steps.map(([step]) => step)).toEqual(
-        expect.arrayContaining([
-          'readReplay.switch found',
-          'readBack.readReplay.switch found',
-        ]),
+        expect.arrayContaining(['readReplay', 'readBack.readReplay']),
       );
     } finally {
       vi.useRealTimers();
@@ -708,8 +703,8 @@ it.each([
 );
 
 it.each([
-  {mode: 'create', screenshot: 'studio-video-replay.jpg'},
-  {mode: 'take-over', screenshot: 'studio-video-replay.jpg'},
+  {mode: 'create', screenshot: 'studio-video-replay-120001.jpg'},
+  {mode: 'take-over', screenshot: 'studio-video-replay-120025.jpg'},
   {mode: 'create', screenshot: undefined},
 ])(
   'captures the missing replay row once during $mode (picture $screenshot)',
@@ -731,7 +726,12 @@ it.each([
       };
     });
     const {signal} = new AbortController();
-    const options = {captureFailure, comments: false, unlistReplay: true};
+    const options = {
+      captureFailure,
+      comments: false,
+      unlistReplay: true,
+      timeout: 30,
+    };
     const result = await (mode === 'create'
       ? applyStudioSettings(studio, signal, options)
       : readStudioSettings(studio, signal, options));
@@ -751,3 +751,65 @@ it.each([
     });
   },
 );
+
+it('retries missing replay in the same step and aborts its last read at 20 seconds', async () => {
+  vi.useFakeTimers();
+  const deadline = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+  });
+  try {
+    const studio = page();
+    const captureFailure = vi.fn().mockResolvedValue(undefined);
+    const attempts: number[] = [];
+    const start = Date.now();
+    studio.act.mockImplementation(async (action, signal) => {
+      if (action !== 'readReplay') {
+        return {
+          state:
+            action === 'read' || action === 'readComments' ? 'off' : 'done',
+          document: 1,
+        };
+      }
+      attempts.push(Date.now() - start);
+      await new Promise<void>((resolve, reject) => {
+        const listeners = new AbortController();
+        const timer = setTimeout(() => {
+          listeners.abort();
+          resolve();
+        }, 1500);
+        signal.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timer);
+            reject(new Error('Replay read timed out'));
+          },
+          {once: true, signal: listeners.signal},
+        );
+      });
+      return {state: 'waiting', document: 1};
+    });
+    const run = readStudioSettings(studio, new AbortController().signal, {
+      captureFailure,
+    });
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(attempts).toEqual(
+      Array.from({length: 13}, (_, index) => 1600 * index),
+    );
+    expect(captureFailure).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await run).toMatchObject({
+      chat: {status: 'off'},
+      comments: {status: 'off'},
+      replay: {status: 'failed', step: 'replay'},
+    });
+    expect(captureFailure).toHaveBeenCalledExactlyOnceWith(
+      'replay',
+      expect.any(AbortSignal),
+    );
+  } finally {
+    deadline.mockRestore();
+    vi.useRealTimers();
+  }
+});

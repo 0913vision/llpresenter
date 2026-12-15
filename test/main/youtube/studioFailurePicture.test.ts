@@ -7,7 +7,11 @@ import {makeTempDir} from '../../fixtures/tempDir';
 it('saves one JPEG and keeps the five newest Studio pictures', async () => {
   const directory = await makeTempDir();
   for (const index of [4, 0, 1, 5, 3, 2]) {
-    const file = join(directory, `studio-test-${String(index)}-verify.jpg`);
+    const suffix = index % 2 === 0 ? '-000000' : '';
+    const file = join(
+      directory,
+      `studio-test-${String(index)}-verify${suffix}.jpg`,
+    );
     await writeFile(file, '');
     await utimes(file, index + 1, index + 1);
   }
@@ -19,24 +23,32 @@ it('saves one JPEG and keeps the five newest Studio pictures', async () => {
   const pictures = new StudioFailurePictures(directory, log);
   const {signal} = new AbortController();
 
-  const name = await pictures.capture(
-    {captureScreenshot},
-    {videoId: 'video_1-2', step: 'replay'},
-    signal,
-  );
-  expect(name).toBe('studio-video_1-2-replay.jpg');
-  expect(captureScreenshot).toHaveBeenCalledExactlyOnceWith(signal);
-  expect(
-    await readFile(join(directory, 'studio-video_1-2-replay.jpg')),
-  ).toEqual(bytes);
+  const failure = {videoId: 'video_1-2', step: 'replay'} as const;
+  try {
+    for (const [seconds, time] of [
+      [3, '010203'],
+      [27, '010227'],
+    ] as const) {
+      vi.setSystemTime(new Date(2026, 11, 15, 1, 2, seconds));
+      expect(await pictures.capture({captureScreenshot}, failure, signal)).toBe(
+        `studio-video_1-2-replay-${time}.jpg`,
+      );
+      expect(
+        await readFile(join(directory, `studio-video_1-2-replay-${time}.jpg`)),
+      ).toEqual(bytes);
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(captureScreenshot.mock.calls).toEqual([[signal], [signal]]);
   expect((await readdir(directory)).sort()).toEqual([
     'main.log',
     'studio-folder-replay.jpg',
-    'studio-test-2-verify.jpg',
     'studio-test-3-verify.jpg',
-    'studio-test-4-verify.jpg',
+    'studio-test-4-verify-000000.jpg',
     'studio-test-5-verify.jpg',
-    'studio-video_1-2-replay.jpg',
+    'studio-video_1-2-replay-010203.jpg',
+    'studio-video_1-2-replay-010227.jpg',
   ]);
   expect(log.warn).not.toHaveBeenCalled();
 });

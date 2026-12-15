@@ -2,15 +2,13 @@ import {
   parseStudioPage,
   STUDIO_DETAIL_LIMIT,
   type StudioPageResult,
-  type StudioReplayMark,
 } from '@core/schema/youtube/studioProtocol';
 import {UNLIST_REPLAY_LABEL} from '@core/schema/youtube/youtube';
 import type {StudioCdp} from './studioCdp';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
 const STUDIO_ORIGIN = new URL(STUDIO_HOME).origin;
-const TOAST_OBSERVATION_MS = 1500;
-const REPLAY_SHADOW_CHECK_MS = 50;
+const MUTATION_WAIT_MS = 1500;
 const SHADOW_ROOT_CHECK_MS = 250;
 const MUTATION_BATCH_MS = 25;
 
@@ -74,7 +72,6 @@ export interface PageRequest {
 
 export interface StudioPageContext {
   readonly previousDocument?: number | undefined;
-  readonly replayReadMs?: number | undefined;
 }
 
 // NOTE(0913vision): DevTools runs this function in the page with no module scope.
@@ -82,7 +79,6 @@ export interface StudioPageContext {
 export function inspectStudio(
   request: PageRequest,
   watch?: (root: Document | ShadowRoot) => void,
-  mark?: (step: StudioReplayMark) => void,
 ): StudioPageResult {
   function result(state: StudioPageResult['state']): StudioPageResult {
     return {state, document: performance.timeOrigin};
@@ -383,20 +379,16 @@ export function inspectStudio(
       return row ? describeReplay(detail) : describeMissingReplay(detail);
     }
     if (!control || state === undefined) {
-      const header = find('[aria-expanded]', labels.additionalSettings);
-      if (header && onPage(header)) mark?.('header found');
       const collapsed = find(
         '[aria-expanded="false"]',
         labels.additionalSettings,
       );
       if (collapsed && onPage(collapsed) && request.action !== 'saveReplay') {
-        const expanded = click(collapsed);
-        if (expanded.state === 'done') mark?.('expand clicked');
+        click(collapsed);
       }
       return result('waiting');
     }
     if (request.action === 'readReplay') {
-      mark?.('switch found');
       return result(state ? 'on' : 'off');
     }
     if (request.action === 'saveReplay') {
@@ -605,11 +597,9 @@ export function observeStudio(
 ): Promise<StudioPageResult> {
   return new Promise((resolve, reject) => {
     const roots = new WeakSet<Document | ShadowRoot>();
-    const marks = new Map<StudioReplayMark, number>();
     let pending: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
-      if (timing.batch === 0) check();
-      else pending ??= setTimeout(check, timing.batch);
+      pending ??= setTimeout(check, timing.batch);
     });
 
     function watch(root: Document | ShadowRoot): void {
@@ -634,29 +624,21 @@ export function observeStudio(
       clearTimeout(pending);
       pending = undefined;
       try {
-        const reply = inspect(request, watch, step => {
-          if (!marks.has(step)) {
-            marks.set(step, performance.timeOrigin + performance.now());
-          }
-        });
+        const reply = inspect(request, watch);
         if (reply.state === 'waiting') return;
         cleanup();
-        complete(reply);
+        resolve(reply);
       } catch (error) {
         cleanup();
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     }
 
-    function complete(reply: StudioPageResult): void {
-      resolve(marks.size ? {...reply, replayMarks: [...marks]} : reply);
-    }
-
     // NOTE(0913vision): Attaching a shadow root and changing a checkbox property can leave no mutation record.
     const shadowCheck = setInterval(check, timing.shadowCheck);
     const timeout = setTimeout(() => {
       cleanup();
-      complete({state: 'waiting', document: performance.timeOrigin});
+      resolve({state: 'waiting', document: performance.timeOrigin});
     }, timing.wait);
     check();
   });
@@ -670,7 +652,7 @@ export function studioPage(cdp: StudioCdp, url: string) {
     async act(
       action: StudioAction,
       signal: AbortSignal,
-      {previousDocument, replayReadMs}: StudioPageContext = {},
+      {previousDocument}: StudioPageContext = {},
     ): Promise<StudioPageResult> {
       const request = {
         action,
@@ -683,12 +665,9 @@ export function studioPage(cdp: StudioCdp, url: string) {
       const inspect = inspectStudio.toString();
       const input = JSON.stringify(request);
       const timings = JSON.stringify({
-        wait: replayReadMs ?? TOAST_OBSERVATION_MS,
-        shadowCheck:
-          action === 'readReplay'
-            ? REPLAY_SHADOW_CHECK_MS
-            : SHADOW_ROOT_CHECK_MS,
-        batch: action === 'readReplay' ? 0 : MUTATION_BATCH_MS,
+        wait: MUTATION_WAIT_MS,
+        shadowCheck: SHADOW_ROOT_CHECK_MS,
+        batch: MUTATION_BATCH_MS,
       });
       const expression =
         action === 'readReplay' || action === 'saved'

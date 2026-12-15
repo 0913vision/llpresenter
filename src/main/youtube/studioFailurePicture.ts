@@ -8,7 +8,13 @@ import type {StudioCdp} from './studioCdp';
 const KEEP_PICTURES = 5;
 const VIDEO_ID = /^[A-Za-z0-9_-]+$/u;
 const PICTURE_NAME =
-  /^studio-[A-Za-z0-9_-]+-(?:browser|load|edit|customize|chat|details|comments|replay|save|reload|verify)\.jpg$/u;
+  /^studio-[A-Za-z0-9_-]+-(?:browser|load|edit|customize|chat|details|comments|replay|save|reload|verify)(?:-[0-9]{6})?\.jpg$/u;
+
+function localTime(date: Date): string {
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map(part => String(part).padStart(2, '0'))
+    .join('');
+}
 
 async function prunePictures(directory: string, newest: string): Promise<void> {
   const pictures = [];
@@ -40,7 +46,7 @@ export class StudioFailurePictures {
     {videoId, step}: {videoId: string; step: StudioChatStep},
     signal: AbortSignal,
   ): Promise<string | undefined> {
-    const name = `studio-${videoId}-${step}.jpg`;
+    const name = `studio-${videoId}-${step}-${localTime(new Date())}.jpg`;
     try {
       if (!VIDEO_ID.test(videoId)) throw new Error('Invalid video ID');
       const jpeg = await cdp.captureScreenshot(signal);
