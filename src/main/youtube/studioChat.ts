@@ -196,6 +196,7 @@ class SettingsRun {
 
   private async editReplay(): Promise<ReplayEdit> {
     this.report('replay', 'studioReplay');
+    let changed = false;
     try {
       const {state} = await this.wait('readReplay');
       if (state === this.replay) return {changed: false};
@@ -206,6 +207,7 @@ class SettingsRun {
         await this.wait(
           this.replay === 'on' ? 'enableReplay' : 'disableReplay',
         );
+        changed = true;
       } finally {
         this.replayReloadAfter = performance.now() + REPLAY_SAVE_GRACE_MS;
       }
@@ -218,6 +220,8 @@ class SettingsRun {
       };
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
+      this.signal.throwIfAborted();
+      if (changed) return {changed};
       return {changed: false, failure: await this.failure('describeReplay')};
     }
   }
@@ -358,7 +362,7 @@ class SettingsRun {
   private async reload(
     document: number,
     ...settings: StudioSetting[]
-  ): Promise<number> {
+  ): Promise<void> {
     this.report('reload', ...settings);
     const remaining = Math.ceil(this.replayReloadAfter - performance.now());
     if (remaining > 0) {
@@ -369,7 +373,7 @@ class SettingsRun {
     this.readingBack = true;
     this.previousDocument = document;
     await this.time('reload', () => this.page.reload(this.deadline()));
-    return (await this.wait('ready')).document;
+    await this.wait('ready');
   }
 
   private async dialog(): Promise<{
@@ -403,16 +407,21 @@ class SettingsRun {
     return {chatChanged, comments, saved: await this.toast('dialogToast')};
   }
 
-  private async applyDialog(document: number): Promise<{
-    document: number;
+  private async applyDialog(
+    document: number,
+    replayNeedsReload: boolean,
+  ): Promise<{
     chat: StudioSettingsResult['chat'];
     comments: StudioSettingsResult['comments'];
-    signedOut?: true;
+    replayFailure?: StudioSettingsResult['replay'];
   }> {
     try {
       const dialog = await this.dialog();
-      if (!dialog.saved) {
-        document = await this.reload(document, 'studioChat', 'studioComments');
+      const dialogSettings = ['studioChat', 'studioComments'] as const;
+      if (replayNeedsReload) {
+        await this.reload(document, ...dialogSettings, 'studioReplay');
+      } else if (!dialog.saved) {
+        await this.reload(document, ...dialogSettings);
       }
       this.readingBack = true;
       if (dialog.chatChanged || dialog.comments.changed) {
@@ -429,16 +438,17 @@ class SettingsRun {
       const comments =
         this.outcomes.studioComments ?? (await this.verifyComments());
       this.settle('studioComments', comments);
-      return {document, chat, comments};
+      return {chat, comments};
     } catch (error) {
       const outcome = await this.failedOutcome(error);
       this.settle('studioChat', outcome);
       this.settle('studioComments', outcome);
       return {
-        document,
         chat: this.outcomes.studioChat ?? outcome,
         comments: this.outcomes.studioComments ?? outcome,
-        ...(outcome.status === 'signed-out' && {signedOut: true}),
+        ...((outcome.status === 'signed-out' || this.step === 'reload') && {
+          replayFailure: outcome,
+        }),
       };
     }
   }
@@ -457,15 +467,14 @@ class SettingsRun {
       // NOTE(0913vision): Studio can show an optimistic value without saving it.
       const confirmed =
         edit.saveConfirmed && (await this.verifyReplayInPlace(document));
-      const dialog = await this.applyDialog(document);
+      const replayNeedsReload = edit.changed && !confirmed;
+      const dialog = await this.applyDialog(document, replayNeedsReload);
       let replay = this.outcomes.studioReplay ?? {status: this.replay};
-      if (edit.changed && !confirmed) {
-        if (dialog.signedOut) {
-          replay = {status: 'signed-out'};
-        } else {
-          await this.reload(dialog.document, 'studioReplay');
-          replay = await this.verifyReplay();
+      if (replayNeedsReload) {
+        if (!dialog.replayFailure && this.previousDocument === undefined) {
+          await this.reload(document, 'studioReplay');
         }
+        replay = dialog.replayFailure ?? (await this.verifyReplay());
       }
       return this.finish({
         chat: dialog.chat,
