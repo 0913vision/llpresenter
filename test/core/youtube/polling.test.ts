@@ -7,135 +7,77 @@ import {
 import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 const NOW = Date.parse('2026-12-14T08:00:00Z');
-const THREE_HOURS = 3 * 60 * 60 * 1000;
-const idle = {
+const hidden = {
   lifecycle: 'ready',
   health: 'noData',
   transitionPending: false,
   waitingForReady: false,
-  now: NOW,
-  scheduledStartAt: undefined,
   tabVisibleSince: undefined,
 } as const;
+const visible = {...hidden, tabVisibleSince: NOW};
 
 describe('YouTube polling cadence', () => {
   it.each<YoutubeState['lifecycle']>([
     'created',
     'ready',
-    'complete',
+    'testing',
+    'live',
+    'testStarting',
+    'liveStarting',
     undefined,
   ])(
-    'only schedules slow status reads for %s without other activity',
+    'suspends hidden polling for %s without an operator transition',
     lifecycle => {
-      expect(youtubePolling({...idle, lifecycle})).toEqual({
-        interval: 300_000,
+      expect(youtubePolling({...hidden, lifecycle, health: 'good'})).toEqual({
+        interval: undefined,
         readHealth: false,
       });
     },
   );
 
-  it.each<YoutubeState['lifecycle']>(['testStarting', 'liveStarting'])(
-    'reads status and health every five seconds during %s',
+  it.each<YoutubeState['lifecycle']>(['created', 'ready', 'live', undefined])(
+    'reads status and health every 15 seconds for visible %s',
     lifecycle => {
-      expect(youtubePolling({...idle, lifecycle})).toEqual({
-        interval: 5000,
-        readHealth: true,
-      });
-    },
-  );
-
-  it.each<YoutubeState['lifecycle']>(['testing', 'live'])(
-    'reads status and health every 15 seconds during steady %s',
-    lifecycle => {
-      expect(youtubePolling({...idle, lifecycle})).toEqual({
-        interval: 15_000,
-        readHealth: true,
-      });
-      expect(
-        youtubePolling({...idle, lifecycle, transitionPending: true}),
-      ).toEqual({interval: 5000, readHealth: true});
-    },
-  );
-
-  it('checks a pending transition at the fast cadence even without signal data', () => {
-    expect(youtubePolling({...idle, transitionPending: true})).toEqual({
-      interval: 5000,
-      readHealth: false,
-    });
-    expect(
-      youtubePolling({...idle, lifecycle: 'complete', transitionPending: true}),
-    ).toEqual({interval: 5000, readHealth: false});
-  });
-
-  it('reads status and health every five seconds while waiting for a new broadcast to be ready', () => {
-    expect(
-      youtubePolling({...idle, lifecycle: 'created', waitingForReady: true}),
-    ).toEqual({interval: 5000, readHealth: true});
-  });
-
-  it.each<YoutubeState['health']>(['good', 'ok', 'bad'])(
-    'reads status and health every 15 seconds for a ready broadcast with %s signal',
-    health => {
-      expect(youtubePolling({...idle, health})).toEqual({
+      expect(youtubePolling({...visible, lifecycle})).toEqual({
         interval: 15_000,
         readHealth: true,
       });
     },
   );
 
-  it('does not read health for a completed broadcast even with a previous signal', () => {
-    expect(
-      youtubePolling({...idle, lifecycle: 'complete', health: 'good'}),
-    ).toEqual({interval: 300_000, readHealth: false});
-  });
-
-  it.each([-THREE_HOURS, 0, THREE_HOURS])(
-    'reads status and health every 15 seconds for a visible tab with a start offset of %s ms',
-    offset => {
+  it.each([hidden, visible])(
+    'checks operator start and stop confirmations every five seconds',
+    tab => {
       expect(
         youtubePolling({
-          ...idle,
-          tabVisibleSince: NOW,
-          scheduledStartAt: NOW + offset,
+          ...tab,
+          lifecycle: 'liveStarting',
+          transitionPending: true,
         }),
-      ).toEqual({interval: 15_000, readHealth: true});
+      ).toEqual({interval: 5000, readHealth: true});
+      expect(
+        youtubePolling({
+          ...tab,
+          lifecycle: 'complete',
+          transitionPending: true,
+        }),
+      ).toEqual({interval: 5000, readHealth: false});
     },
   );
 
-  it('uses the idle cadence when hidden or outside the scheduled window', () => {
-    expect(youtubePolling({...idle, scheduledStartAt: NOW})).toEqual({
-      interval: 300_000,
-      readHealth: false,
-    });
+  it('checks for readiness after creation only while the tab is visible', () => {
     expect(
-      youtubePolling({
-        ...idle,
-        tabVisibleSince: NOW,
-        scheduledStartAt: NOW - THREE_HOURS - 1,
-      }),
-    ).toEqual({interval: 300_000, readHealth: false});
+      youtubePolling({...visible, lifecycle: 'created', waitingForReady: true}),
+    ).toEqual({interval: 5000, readHealth: true});
     expect(
-      youtubePolling({
-        ...idle,
-        tabVisibleSince: NOW,
-        scheduledStartAt: NOW + THREE_HOURS + 1000,
-      }),
-    ).toEqual({interval: 1000, readHealth: false});
+      youtubePolling({...hidden, lifecycle: 'created', waitingForReady: true}),
+    ).toEqual({interval: undefined, readHealth: false});
   });
 
-  it('limits unscheduled broadcasts to three hours after the tab opens', () => {
-    const visible = {...idle, tabVisibleSince: NOW};
-    expect(youtubePolling({...visible, now: NOW + THREE_HOURS})).toEqual({
-      interval: 15_000,
-      readHealth: true,
-    });
-    expect(youtubePolling({...visible, now: NOW + THREE_HOURS + 1})).toEqual({
-      interval: 300_000,
+  it('suspends polling after completion even with the tab visible', () => {
+    expect(youtubePolling({...visible, lifecycle: 'complete'})).toEqual({
+      interval: undefined,
       readHealth: false,
-    });
-    expect(youtubePolling({...visible, health: 'good'})).toEqual({
-      interval: 15_000,
-      readHealth: true,
     });
   });
 });

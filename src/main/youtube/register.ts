@@ -1,4 +1,4 @@
-import {app, clipboard, shell} from 'electron';
+import {app, BrowserWindow, clipboard, shell} from 'electron';
 import {join} from 'node:path';
 import {youtubeEndpoints} from '@contracts/ipc/youtube';
 import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
@@ -15,6 +15,7 @@ import {registerTemplateHelp} from './openTemplateHelp';
 import {StudioBrowser} from './studioBrowser';
 import {YoutubeCallCounter} from './callCounter';
 import {describeYoutubeFailure} from './failure';
+import {watchBroadcastVisibility} from './broadcastVisibility';
 
 /** Sends a state update only when the current control window is available. */
 export function pushYoutubeState(
@@ -109,6 +110,7 @@ export function registerYoutube(
     mode: options.windowMode,
     log,
   });
+  let stopWatchingTab: (() => void) | undefined;
   for (const [endpoint, visible] of [
     [youtubeEndpoints.refreshBroadcast, true],
     [youtubeEndpoints.hideBroadcast, false],
@@ -118,7 +120,21 @@ export function registerYoutube(
         return;
       }
       void ready
-        .then(() => controller.setBroadcastTabVisible(visible))
+        .then(() => {
+          const {contents} = caller;
+          if (contents !== control.webContents || contents.isDestroyed()) {
+            return;
+          }
+          stopWatchingTab?.();
+          const window = visible
+            ? BrowserWindow.fromWebContents(contents)
+            : null;
+          stopWatchingTab = window
+            ? watchBroadcastVisibility(window, contents, shown =>
+                controller.setBroadcastTabVisible(shown),
+              )
+            : undefined;
+        })
         .catch((error: unknown) => {
           log.warn(
             'Could not update YouTube tab visibility',
@@ -143,6 +159,7 @@ export function registerYoutube(
   });
   return async () => {
     controller.dispose();
+    stopWatchingTab?.();
     calls.dispose();
     closeHelp();
     ipc.close();

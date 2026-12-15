@@ -147,7 +147,9 @@ export class YoutubeController {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private createdCheckUntil = 0;
   private tabVisibleSince: number | undefined;
+  private tabRefreshPending = false;
   private pollFailures = 0;
+  private pollRetryAt = 0;
   private missedSavedBroadcast = false;
   private pollDue = false;
   private refreshPending = false;
@@ -299,7 +301,8 @@ export class YoutubeController {
         (command.kind !== 'listStreams' || command.refresh)
       ) {
         delete this.state.quotaResetAt;
-        this.refreshPending = true;
+        this.tabRefreshPending ||=
+          this.tabVisibleSince !== undefined && this.canPoll();
         this.cancelTimer();
       }
       delete this.state.reason;
@@ -355,7 +358,11 @@ export class YoutubeController {
       };
     } finally {
       this.busy = false;
-      if (this.timer === undefined || this.refreshPending) {
+      if (
+        this.timer === undefined ||
+        this.refreshPending ||
+        this.tabRefreshPending
+      ) {
         this.schedule(this.pollDue ? 0 : undefined);
       }
     }
@@ -790,6 +797,7 @@ export class YoutubeController {
     this.missedSavedBroadcast = false;
     this.pollDue = false;
     this.refreshPending = false;
+    this.tabRefreshPending = false;
     delete this.state.quotaResetAt;
     delete this.state.channel;
     delete this.state.clientId;
@@ -1515,8 +1523,8 @@ export class YoutubeController {
       broadcastId,
       timer: setTimeout(() => {
         this.settleTransition(kind, 'failed');
-        if (kind === 'broadcastStop' && this.state.lifecycle === 'complete') {
-          this.schedule();
+        if (!this.polling && this.nextPollInterval() === undefined) {
+          this.cancelTimer();
         }
         this.emit();
       }, TRANSITION_CHECK_WINDOW),
@@ -1601,17 +1609,22 @@ export class YoutubeController {
 
   /** Tracks the tab and requests one fresh status and health reading on opening. */
   setBroadcastTabVisible(visible: boolean): void {
-    if (this.disposed) return;
-    if (visible) {
-      if (this.tabVisibleSince !== undefined) return;
-      this.tabVisibleSince = Date.now();
-      if (!this.canPoll() || this.state.quotaResetAt !== undefined) return;
-      this.refreshPending = true;
-    } else {
-      if (this.tabVisibleSince === undefined) return;
-      this.tabVisibleSince = undefined;
+    if (this.disposed || visible === (this.tabVisibleSince !== undefined)) {
+      return;
     }
-    if (!this.polling && this.pollFailures === 0) this.schedule();
+    this.tabVisibleSince = visible ? Date.now() : undefined;
+    this.tabRefreshPending = visible && this.canPoll();
+    if (
+      this.nextPollInterval() === undefined &&
+      this.state.quotaResetAt === undefined
+    ) {
+      this.cancelTimer();
+    } else if (
+      !this.polling &&
+      (this.timer === undefined || this.pollFailures === 0)
+    ) {
+      this.schedule();
+    }
   }
 
   /** Pauses automatic status requests after a quota response from the Data API. */
@@ -1650,16 +1663,24 @@ export class YoutubeController {
     return youtubePolling({
       lifecycle,
       health,
-      now,
-      scheduledStartAt: this.state.scheduledStart
-        ? Date.parse(this.state.scheduledStart)
-        : undefined,
       tabVisibleSince: this.tabVisibleSince,
       transitionPending: this.transitionChecks.size > 0,
       waitingForReady:
         now < this.createdCheckUntil &&
         (this.saved?.bound === false || lifecycle === 'created'),
     });
+  }
+
+  private nextPollInterval(): number | undefined {
+    if (!this.canPoll()) return undefined;
+    if (
+      this.refreshPending ||
+      this.tabRefreshPending ||
+      this.deletedBroadcastId !== undefined
+    ) {
+      return 0;
+    }
+    return this.pollingPlan().interval;
   }
 
   private schedule(delay?: number): void {
@@ -1671,15 +1692,17 @@ export class YoutubeController {
         () => this.resumeAtReset(resetAt),
         resetAt - Date.now(),
       );
-    } else if (this.canPoll()) {
-      const interval =
-        this.pollFailures > 0
-          ? youtubePollBackoff(this.pollFailures)
-          : this.refreshPending
-            ? 0
-            : (delay ?? this.pollingPlan().interval);
-      this.timer = setTimeout(() => this.runPoll(), interval);
+      return;
     }
+    const interval = this.nextPollInterval();
+    if (interval === undefined) return;
+    const wait =
+      this.pollFailures > 0
+        ? Math.max(0, this.pollRetryAt - Date.now())
+        : interval === 0
+          ? 0
+          : (delay ?? interval);
+    this.timer = setTimeout(() => this.runPoll(), wait);
   }
 
   private resumeAtReset(resetAt: number): void {
@@ -1694,11 +1717,12 @@ export class YoutubeController {
 
   private runPoll(): void {
     this.timer = undefined;
-    if (this.polling || !this.canPoll()) return;
+    if (this.polling || this.nextPollInterval() === undefined) return;
     this.pollDue = this.busy;
     if (this.busy) return;
     const refresh = this.refreshPending;
     this.refreshPending = false;
+    this.tabRefreshPending = false;
     this.polling = this.poll(refresh).finally(() => {
       this.polling = undefined;
       this.emit();
@@ -1740,11 +1764,13 @@ export class YoutubeController {
         delete this.state.lifecycle;
       }
       Object.assign(this.state, fields);
+      const readHealth =
+        !checkingStop && (refresh || this.pollingPlan().readHealth);
       this.observeTransitions(id, lifecycle);
       if (lifecycle === 'complete') {
         this.cancelStudioSetup();
         if (this.saved !== null) await this.clearSavedBroadcast();
-      } else if (!checkingStop && (refresh || this.pollingPlan().readHealth)) {
+      } else if (readHealth) {
         const health = await this.readHealth();
         if (!this.isCurrent(id)) return;
         this.state.health = health;
@@ -1757,6 +1783,7 @@ export class YoutubeController {
         return;
       }
       this.pollFailures += 1;
+      this.pollRetryAt = Date.now() + youtubePollBackoff(this.pollFailures);
       this.options.log.warn(
         'Could not poll the YouTube broadcast',
         describeYoutubeFailure(error),
