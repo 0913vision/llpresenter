@@ -1715,27 +1715,23 @@ describe('YouTube controller 방송 생성', () => {
     }
   });
 
-  it('verifies replay during a slow thumbnail upload and opens the dialog after setup', async () => {
+  it('starts Studio navigation after a slow thumbnail upload resolves', async () => {
     vi.useFakeTimers();
     const thumbnailUploadMs = 5000;
-    let document = 1;
+    let thumbnailUploaded = false;
     const page = {
-      navigate: vi.fn<StudioPage['navigate']>().mockResolvedValue(undefined),
-      reload: vi.fn<StudioPage['reload']>(async () => {
-        document += 1;
+      navigate: vi.fn<StudioPage['navigate']>(async () => {
+        expect(thumbnailUploaded).toBe(true);
       }),
+      reload: vi.fn<StudioPage['reload']>(),
       act: vi.fn<StudioPage['act']>(async action => ({
-        document,
+        document: 1,
         state:
-          action === 'readReplay'
-            ? document === 1
+          action === 'readReplay' || action === 'readComments'
+            ? 'on'
+            : action === 'read'
               ? 'off'
-              : 'on'
-            : action === 'saveReplay' || action === 'readComments'
-              ? 'on'
-              : action === 'read'
-                ? 'off'
-                : 'done',
+              : 'done',
       })),
     };
     const studio = {
@@ -1773,9 +1769,10 @@ describe('YouTube controller 방송 생성', () => {
     vi.spyOn(client, 'updateLicense').mockResolvedValue();
     const setThumbnail = vi
       .spyOn(client, 'setThumbnail')
-      .mockImplementation(
-        () => new Promise(resolve => setTimeout(resolve, thumbnailUploadMs)),
-      );
+      .mockImplementation(async () => {
+        await new Promise(resolve => setTimeout(resolve, thumbnailUploadMs));
+        thumbnailUploaded = true;
+      });
     try {
       await controller.initialize();
       const create = controller.command({
@@ -1784,24 +1781,27 @@ describe('YouTube controller 방송 생성', () => {
         settings: {...settings, unlistReplay: true},
       });
       await vi.advanceTimersByTimeAsync(0);
-      expect(page.reload).toHaveBeenCalledOnce();
+      expect(page.navigate).not.toHaveBeenCalled();
       expect(controller.get().broadcastId).toBeUndefined();
       trackingWrite.resolve(undefined);
       await vi.advanceTimersByTimeAsync(thumbnailUploadMs - 1);
       expect(setThumbnail).toHaveBeenCalledOnce();
       expect(controller.get()).toMatchObject({
-        studioReplay: {status: 'on'},
+        studioReplay: {status: 'pending'},
         studioChat: {status: 'pending'},
         studioComments: {status: 'pending'},
       });
-      expect(page.act.mock.calls.map(([action]) => action)).not.toContain(
-        'open',
-      );
+      expect(page.act).not.toHaveBeenCalled();
 
       await vi.advanceTimersByTimeAsync(1);
       expect(await create).toMatchObject({ok: true});
-      expect(page.act).toHaveBeenCalledWith('open', expect.any(AbortSignal), 1);
-      expect(page.reload).toHaveBeenCalledOnce();
+      expect(page.navigate).toHaveBeenCalledOnce();
+      expect(page.act).toHaveBeenCalledWith(
+        'open',
+        expect.any(AbortSignal),
+        undefined,
+      );
+      expect(page.reload).not.toHaveBeenCalled();
       expect(controller.get()).toMatchObject({
         studioReplay: {status: 'on'},
         studioChat: {status: 'off'},
