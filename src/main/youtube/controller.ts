@@ -715,8 +715,8 @@ export class YoutubeController {
         target.resolve(broadcastId);
       },
       broadcastTracked: () => tracked.resolve(true),
-      finishApiSetup: () => {
-        apiFailed = this.state.reason !== undefined;
+      finishApiSetup: (failed = false) => {
+        apiFailed = failed || this.state.reason !== undefined;
         if (id) {
           timeline.mark('API setup done');
         } else {
@@ -940,6 +940,7 @@ export class YoutubeController {
     let startStudio = this.studioSetup
       ? undefined
       : this.prepareStudioSetup(settings, timeline);
+    let apiFailed = true;
     try {
       const broadcast = await timeline.time('insert', () =>
         this.client.create(settings, directStart),
@@ -972,10 +973,10 @@ export class YoutubeController {
       else this.emit();
       startStudio?.broadcastTracked();
       this.schedule();
-      await this.bind(timeline);
       await this.finishSetup(broadcast.id, settings, timeline);
+      apiFailed = false;
     } finally {
-      startStudio?.finishApiSetup();
+      startStudio?.finishApiSetup(apiFailed);
     }
   }
 
@@ -1110,16 +1111,31 @@ export class YoutubeController {
     }
   }
 
-  /**
-   * Sets video options and the thumbnail of a broadcast that exists and is
-   * bound. A failure here leaves a usable broadcast, so it is reported as what
-   * did not happen instead of failing 방송 생성.
-   */
   private async finishSetup(
     id: string,
     settings: Action<'create'>['settings'],
     timeline: StudioTimeline,
   ): Promise<void> {
+    const [bound, video, thumbnail] = await Promise.allSettled([
+      this.bind(timeline),
+      this.setVideoOptions(id, settings, timeline),
+      this.setSetupThumbnail(id, timeline),
+    ]);
+    if (bound.status === 'rejected') throw bound.reason;
+    if (video.status === 'rejected') throw video.reason;
+    if (thumbnail.status === 'rejected') throw thumbnail.reason;
+    const missed = video.value;
+    if (!thumbnail.value) missed.push('미리보기 이미지');
+    if (missed.length > 0) {
+      this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣지 못했습니다.`;
+    }
+  }
+
+  private async setVideoOptions(
+    id: string,
+    settings: Action<'create'>['settings'],
+    timeline: StudioTimeline,
+  ): Promise<string[]> {
     const missed: string[] = [];
     try {
       await timeline.time('setCategory', () =>
@@ -1148,22 +1164,26 @@ export class YoutubeController {
       );
       missed.push('라이선스');
     }
+    return missed;
+  }
+
+  private async setSetupThumbnail(
+    id: string,
+    timeline: StudioTimeline,
+  ): Promise<boolean> {
     const thumbnail = this.preferences.thumbnail;
-    if (thumbnail) {
-      try {
-        await timeline.time('setThumbnail', () =>
-          this.client.setThumbnail(id, thumbnail),
-        );
-      } catch (error) {
-        this.options.log.warn(
-          'Could not set the YouTube thumbnail',
-          describeYoutubeFailure(error),
-        );
-        missed.push('미리보기 이미지');
-      }
-    }
-    if (missed.length > 0) {
-      this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣지 못했습니다.`;
+    if (!thumbnail) return true;
+    try {
+      await timeline.time('setThumbnail', () =>
+        this.client.setThumbnail(id, thumbnail),
+      );
+      return true;
+    } catch (error) {
+      this.options.log.warn(
+        'Could not set the YouTube thumbnail',
+        describeYoutubeFailure(error),
+      );
+      return false;
     }
   }
 

@@ -24,6 +24,7 @@ export type StudioAction =
   | 'ready'
   | 'open'
   | 'dialog'
+  | 'closeDialog'
   | 'details'
   | 'readComments'
   | 'closeComments'
@@ -35,7 +36,7 @@ export type StudioAction =
   | 'save'
   | 'saved'
   | 'readReplay'
-  | 'verifyReplay'
+  | 'replayToast'
   | 'enableReplay'
   | 'disableReplay'
   | 'saveReplay'
@@ -55,6 +56,8 @@ export const STUDIO_LABELS = {
   additionalSettings: ['추가 설정', 'Additional settings'],
   replay: [UNLIST_REPLAY_LABEL, 'Unlist live replay once stream ends'],
   save: ['저장', 'Save'],
+  cancel: ['취소', 'Cancel'],
+  close: ['닫기', 'Close'],
   /** The toast Studio shows once a save has reached YouTube, about 3 s after the dialog closes. */
   saved: ['변경사항이 저장됨', 'Changes saved'],
 } as const satisfies Record<string, readonly string[]>;
@@ -114,7 +117,7 @@ export function inspectStudio(
   }
 
   const page: Document & {
-    llpReplay?: {path: string; control: HTMLElement};
+    llpEarlierReplayToasts?: Map<HTMLElement, string>;
     llpEarlierToasts?: Set<HTMLElement>;
   } = document;
 
@@ -127,17 +130,6 @@ export function inspectStudio(
       element.getAttribute('aria-pressed');
     if (value === 'true' || value === 'false') return value === 'true';
     return undefined;
-  }
-
-  if (request.action === 'verifyReplay') {
-    const cached = page.llpReplay;
-    const state =
-      cached?.path === location.pathname &&
-      cached.control.isConnected &&
-      visible(cached.control)
-        ? replayChecked(cached.control)
-        : undefined;
-    return result(state === undefined ? 'waiting' : state ? 'on' : 'off');
   }
 
   const elements: Element[] = [];
@@ -245,6 +237,35 @@ export function inspectStudio(
   const toasts =
     'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *, [aria-live], [aria-live] *';
 
+  function replayToasts(): Map<HTMLElement, string> {
+    const visibleToasts = new Map<HTMLElement, string>();
+    for (const toast of outermost(toasts)) {
+      const text = (
+        toast.innerText ||
+        toast.textContent ||
+        (toast.getAttribute('aria-label') ?? '')
+      )
+        .trim()
+        .replace(/\s+/gu, ' ')
+        .slice(0, request.detailLimit);
+      if (text) visibleToasts.set(toast, text);
+    }
+    return visibleToasts;
+  }
+
+  if (request.action === 'replayToast') {
+    const earlier = page.llpEarlierReplayToasts;
+    if (!earlier) return result('waiting');
+    const visibleToasts = replayToasts();
+    for (const toast of earlier.keys()) {
+      if (!visibleToasts.has(toast)) earlier.delete(toast);
+    }
+    for (const [toast, detail] of visibleToasts) {
+      if (earlier.get(toast) !== detail) return {...result('done'), detail};
+    }
+    return result('waiting');
+  }
+
   function clickSave(element: HTMLElement | undefined): StudioPageResult {
     return click(element, () => {
       page.llpEarlierToasts = new Set(outermost(toasts, labels.saved));
@@ -330,13 +351,12 @@ export function inspectStudio(
         '[aria-expanded="false"]',
         labels.additionalSettings,
       );
-      if (collapsed && onPage(collapsed) && request.action === 'readReplay') {
+      if (collapsed && onPage(collapsed) && request.action !== 'saveReplay') {
         click(collapsed);
       }
       return result('waiting');
     }
-    if (request.action === 'readReplay' && stateHolder) {
-      page.llpReplay = {path: location.pathname, control: stateHolder};
+    if (request.action === 'readReplay') {
       return result(state ? 'on' : 'off');
     }
     if (request.action === 'saveReplay') {
@@ -350,7 +370,7 @@ export function inspectStudio(
         }
         const save = find(actions, labels.save, panel);
         return save && onPage(save)
-          ? clickSave(save)
+          ? click(save)
           : result(state ? 'on' : 'off');
       }
       return result(state ? 'on' : 'off');
@@ -359,7 +379,9 @@ export function inspectStudio(
     if (control.matches('[disabled], [aria-disabled="true"]')) {
       return result('waiting');
     }
-    return click(stateHolder);
+    return click(stateHolder, () => {
+      page.llpEarlierReplayToasts = replayToasts();
+    });
   }
 
   if (request.action.endsWith('Replay')) return inspectReplay();
@@ -428,7 +450,9 @@ export function inspectStudio(
       ? result('done')
       : result('waiting');
   }
-  if (!customize) return result('waiting');
+  if (!customize) {
+    return result(request.action === 'closeDialog' ? 'done' : 'waiting');
+  }
   const dialog = elements.find(
     element =>
       element.matches(dialogs) &&
@@ -437,6 +461,13 @@ export function inspectStudio(
   );
   if (!dialog) return result('waiting');
   if (request.action === 'dialog') return result('done');
+  if (request.action === 'closeDialog') {
+    click(
+      find(actions, labels.cancel, dialog) ??
+        find(actions, labels.close, dialog),
+    );
+    return result('waiting');
+  }
 
   function clickComments(
     element: HTMLElement | undefined,
@@ -620,7 +651,9 @@ export function studioPage(cdp: StudioCdp, url: string) {
         batch: MUTATION_BATCH_MS,
       });
       const expression =
-        action === 'readReplay' || action === 'saved'
+        action === 'readReplay' ||
+        action === 'saved' ||
+        action === 'replayToast'
           ? `(${observeStudio.toString()})(${inspect},${input},${timings})`
           : `(${inspect})(${input})`;
       const reply = await cdp.evaluate(expression, signal);

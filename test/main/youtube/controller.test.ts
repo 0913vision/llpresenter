@@ -1672,19 +1672,20 @@ describe('YouTube controller 방송 생성', () => {
         throw new Error('Missing Studio run callbacks or timeline');
       }
       expect(await target).toBe('new');
-      expect(run.timeline.snapshot().steps.map(([step]) => step)).toEqual([
-        'readStream',
-        'insert',
-        'broadcast exists',
-        'readServiceName',
-        'writeBroadcast',
-        'bind',
-        'writeBroadcast',
-        'setCategory',
-        'updateLicense',
-        'setThumbnail',
-        'API setup done',
-      ]);
+      expect(run.timeline.snapshot().steps.map(([step]) => step)).toEqual(
+        expect.arrayContaining([
+          'readStream',
+          'insert',
+          'broadcast exists',
+          'readServiceName',
+          'writeBroadcast',
+          'bind',
+          'setCategory',
+          'updateLicense',
+          'setThumbnail',
+          'API setup done',
+        ]),
+      );
 
       run.result('studioReplay', completed.replay);
       expect(changed).toHaveBeenLastCalledWith(
@@ -1720,103 +1721,161 @@ describe('YouTube controller 방송 생성', () => {
     }
   });
 
-  it('starts Studio navigation after a slow thumbnail upload resolves', async () => {
-    vi.useFakeTimers();
-    const thumbnailUploadMs = 5000;
-    let thumbnailUploaded = false;
-    const page = {
-      navigate: vi.fn<StudioPage['navigate']>(async () => {
-        expect(thumbnailUploaded).toBe(true);
-      }),
-      reload: vi.fn<StudioPage['reload']>(),
-      act: vi.fn<StudioPage['act']>(async action => ({
-        document: 1,
-        state:
-          action === 'readReplay' || action === 'readComments'
-            ? 'on'
-            : action === 'read'
-              ? 'off'
-              : 'done',
-      })),
-    };
-    const studio = {
-      checkAccount: vi
-        .fn<StudioBrowser['checkAccount']>()
-        .mockResolvedValue('signed-in'),
-      signIn: vi.fn<StudioBrowser['signIn']>(),
-      signOut: vi.fn<StudioBrowser['signOut']>(),
-      applySettings: vi.fn<StudioBrowser['applySettings']>(
-        async (target, settings, run) => {
-          if (settings === 'read' || !run?.apiSetupDone || !run.signal) {
-            throw new Error('Missing Studio setup gates');
-          }
-          expect(await target).toBe('new');
-          const {apiSetupDone, signal} = run;
-          return applyStudioSettings(page, signal, {
-            ...settings,
-            result: run.result,
-            waitForApiSetup: () => apiSetupDone,
-            timeline: run.timeline,
-          });
-        },
-      ),
-    };
-    const {controller, client, preferences, persistence} = setup(studio);
-    const trackingWrite = Promise.withResolvers<undefined>();
-    persistence.writeBroadcast.mockReturnValueOnce(trackingWrite.promise);
-    preferences.read.mockResolvedValue({
-      thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
-    });
-    vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
-    vi.spyOn(client, 'create').mockResolvedValue({id: 'new'});
-    vi.spyOn(client, 'bind').mockResolvedValue({id: 'new'});
-    vi.spyOn(client, 'setCategory').mockResolvedValue();
-    vi.spyOn(client, 'updateLicense').mockResolvedValue();
-    const setThumbnail = vi
-      .spyOn(client, 'setThumbnail')
-      .mockImplementation(async () => {
-        await new Promise(resolve => setTimeout(resolve, thumbnailUploadMs));
-        thumbnailUploaded = true;
+  it.each(['category', 'bind'] as const)(
+    'starts independent writes together and opens Studio after the slowest settles when %s fails',
+    async failed => {
+      vi.useFakeTimers();
+      const thumbnailUploadMs = 5000;
+      const wait = (ms: number) =>
+        new Promise(resolve => setTimeout(resolve, ms));
+      const events: string[] = [];
+      const page = {
+        navigate: vi.fn<StudioPage['navigate']>(async () => {
+          events.push('navigate');
+        }),
+        reload: vi.fn<StudioPage['reload']>(),
+        act: vi.fn<StudioPage['act']>(async action => ({
+          document: 1,
+          state:
+            action === 'readReplay' || action === 'readComments'
+              ? 'on'
+              : action === 'read'
+                ? 'off'
+                : 'done',
+        })),
+      };
+      const studio = {
+        checkAccount: vi
+          .fn<StudioBrowser['checkAccount']>()
+          .mockResolvedValue('signed-in'),
+        signIn: vi.fn<StudioBrowser['signIn']>(),
+        signOut: vi.fn<StudioBrowser['signOut']>(),
+        applySettings: vi.fn<StudioBrowser['applySettings']>(
+          async (target, settings, run) => {
+            if (settings === 'read' || !run?.apiSetupDone || !run.signal) {
+              throw new Error('Missing Studio setup gates');
+            }
+            expect(await target).toBe('new');
+            const {apiSetupDone, signal} = run;
+            return applyStudioSettings(page, signal, {
+              ...settings,
+              result: run.result,
+              waitForApiSetup: () => apiSetupDone,
+              timeline: run.timeline,
+            });
+          },
+        ),
+      };
+      const {controller, client, preferences, persistence} = setup(studio);
+      const trackingWrite = Promise.withResolvers<undefined>();
+      const insert = Promise.withResolvers<{id: string}>();
+      persistence.writeBroadcast.mockReturnValueOnce(trackingWrite.promise);
+      preferences.read.mockResolvedValue({
+        thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
       });
-    try {
-      await controller.initialize();
-      const create = controller.command({
-        kind: 'create',
-        serviceId: 'service',
-        settings: {...settings, unlistReplay: true},
+      vi.spyOn(client, 'stream').mockResolvedValue({id: 'stream'});
+      vi.spyOn(client, 'create').mockReturnValue(insert.promise);
+      vi.spyOn(client, 'bind').mockImplementation(async () => {
+        events.push('bind');
+        await wait(1000);
+        events.push('bind settled');
+        if (failed === 'bind') throw failure();
+        return {id: 'new'};
       });
-      await vi.advanceTimersByTimeAsync(0);
-      expect(page.navigate).not.toHaveBeenCalled();
-      expect(controller.get().broadcastId).toBeUndefined();
-      trackingWrite.resolve(undefined);
-      await vi.advanceTimersByTimeAsync(thumbnailUploadMs - 1);
-      expect(setThumbnail).toHaveBeenCalledOnce();
-      expect(controller.get()).toMatchObject({
-        studioReplay: {status: 'pending'},
-        studioChat: {status: 'pending'},
-        studioComments: {status: 'pending'},
+      vi.spyOn(client, 'setCategory').mockImplementation(async () => {
+        events.push('category');
+        await wait(2000);
+        events.push('category settled');
+        if (failed === 'category') throw failure();
       });
-      expect(page.act).not.toHaveBeenCalled();
+      vi.spyOn(client, 'updateLicense').mockImplementation(async () => {
+        events.push('license');
+        await wait(1000);
+        events.push('license updated');
+      });
+      vi.spyOn(client, 'setThumbnail').mockImplementation(async () => {
+        events.push('thumbnail');
+        await wait(thumbnailUploadMs);
+        events.push('thumbnail uploaded');
+      });
+      try {
+        await controller.initialize();
+        const create = controller.command({
+          kind: 'create',
+          serviceId: 'service',
+          settings: {...settings, unlistReplay: true},
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(events).toEqual([]);
+        expect(page.navigate).not.toHaveBeenCalled();
+        expect(controller.get().broadcastId).toBeUndefined();
+        insert.resolve({id: 'new'});
+        await vi.advanceTimersByTimeAsync(0);
+        expect(page.navigate).not.toHaveBeenCalled();
+        expect(controller.get().broadcastId).toBeUndefined();
+        trackingWrite.resolve(undefined);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(events).toEqual(['bind', 'category', 'thumbnail']);
+        await vi.advanceTimersByTimeAsync(thumbnailUploadMs - 1);
+        expect(events.slice(3)).toEqual([
+          'bind settled',
+          'category settled',
+          'license',
+          'license updated',
+        ]);
+        const timeline = studio.applySettings.mock.lastCall?.[2]?.timeline;
+        if (!timeline) throw new Error('Missing Studio timeline');
+        expect(timeline.snapshot().steps.map(([step]) => step)).not.toContain(
+          'API setup done',
+        );
+        expect(controller.get()).toMatchObject({
+          studioReplay: {status: 'pending'},
+          studioChat: {status: 'pending'},
+          studioComments: {status: 'pending'},
+        });
+        expect(page.act).not.toHaveBeenCalled();
 
-      await vi.advanceTimersByTimeAsync(1);
-      expect(await create).toMatchObject({ok: true});
-      expect(page.navigate).toHaveBeenCalledOnce();
-      expect(page.act).toHaveBeenCalledWith(
-        'open',
-        expect.any(AbortSignal),
-        undefined,
-      );
-      expect(page.reload).not.toHaveBeenCalled();
-      expect(controller.get()).toMatchObject({
-        studioReplay: {status: 'on'},
-        studioChat: {status: 'off'},
-        studioComments: {status: 'on'},
-      });
-    } finally {
-      trackingWrite.resolve(undefined);
-      controller.dispose();
-    }
-  });
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await create).toMatchObject(
+          failed === 'bind'
+            ? {
+                ok: false,
+                reason:
+                  '스트림 키를 방송에 연결하지 못했습니다. YouTube에서 연결을 확인하지 못했습니다.',
+              }
+            : {
+                ok: true,
+                state: {
+                  reason:
+                    '방송은 만들었지만 카테고리를 YouTube에 넣지 못했습니다.',
+                },
+              },
+        );
+        expect(events.slice(-2)).toEqual(['thumbnail uploaded', 'navigate']);
+        const steps = timeline.snapshot().steps.map(([step]) => step);
+        expect(steps).toContain('API setup done');
+        expect(steps.indexOf('API setup done')).toBeLessThan(
+          steps.indexOf('navigate'),
+        );
+        expect(page.navigate).toHaveBeenCalledOnce();
+        expect(page.act).toHaveBeenCalledWith(
+          'open',
+          expect.any(AbortSignal),
+          undefined,
+        );
+        expect(page.reload).not.toHaveBeenCalled();
+        expect(controller.get()).toMatchObject({
+          studioReplay: {status: 'on'},
+          studioChat: {status: 'off'},
+          studioComments: {status: 'on'},
+        });
+      } finally {
+        insert.resolve({id: 'new'});
+        trackingWrite.resolve(undefined);
+        controller.dispose();
+      }
+    },
+  );
 
   it('ignores empty polls during creation grace and cancels Studio if the broadcast disappears', async () => {
     vi.useFakeTimers();

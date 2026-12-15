@@ -135,7 +135,6 @@ it.each([
     expect(settle('disableReplay')).toBe('done');
     expect(clicks).toBe(0);
     expect(settle('enableReplay')).toBe('done');
-    expect(settle('verifyReplay')).toBe('on');
     expect(settle('readReplay')).toBe('on');
     expect(settle('enableReplay')).toBe('done');
     expect(clicks).toBe(1);
@@ -149,9 +148,27 @@ it.each([
     expect(outsideSaves).toBe(0);
     expect(panel.querySelector('[aria-checked="true"]')).toBeTruthy();
     toggle.remove();
-    expect(settle('verifyReplay')).toBe('waiting');
+    expect(settle('readReplay')).toBe('waiting');
   },
 );
+
+it('observes the new replay toast text and ignores the toast already on screen', () => {
+  document.body.innerHTML = `
+    <div><span>Unlist live replay once stream ends</span>
+      <button role="switch" aria-checked="false"></button></div>
+    <ytcp-toast role="status">Changes saved</ytcp-toast>
+  `;
+  const toast = document.querySelector('ytcp-toast');
+  if (!toast) throw new Error('Missing Studio toast');
+
+  expect(settle('enableReplay')).toBe('done');
+  expect(settle('replayToast')).toBe('waiting');
+  toast.textContent = ' Replay visibility updated ';
+  expect(inspectStudio(request('replayToast'))).toMatchObject({
+    state: 'done',
+    detail: 'Replay visibility updated',
+  });
+});
 
 it('diagnoses a missing replay control without using switches in neighboring rows or dialogs', () => {
   document.body.innerHTML = `
@@ -229,7 +246,7 @@ function editDialog(names: {
         <ytcp-checkbox-lit><div role="checkbox" id="chat" aria-checked="true" aria-label="${names.chat}"></div>${names.chat}</ytcp-checkbox-lit>
         <ytcp-checkbox-lit><div role="checkbox" id="replay" aria-checked="false" aria-label="${names.replay}"></div>${names.replay}</ytcp-checkbox-lit>
       </section>
-      <ytcp-button><button aria-label="${names.cancel}">${names.cancel}</button></ytcp-button>
+      <ytcp-button id="cancel"><button aria-label="${names.cancel}">${names.cancel}</button></ytcp-button>
       <ytcp-button id="save" disabled><button aria-label="${names.save}" disabled>${names.save}</button></ytcp-button>
     </tp-yt-paper-dialog>`;
   const byId = (id: string) => {
@@ -240,6 +257,9 @@ function editDialog(names: {
   const saved: string[] = [];
   byId('edit').addEventListener('click', () => {
     byId('dialog').removeAttribute('data-hidden');
+  });
+  byId('cancel').addEventListener('click', () => {
+    byId('dialog').setAttribute('data-hidden', '');
   });
   byId('customize').addEventListener('click', () => {
     byId('details-page').classList.remove('iron-selected');
@@ -340,6 +360,10 @@ it.each([
     }
     expect(saved).toEqual(['chat=false']);
     expect(byId('replay').getAttribute('aria-checked')).toBe('false');
+    expect(settle('open')).toBe('done');
+    expect(settle('closeDialog')).toBe('done');
+    expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
+    expect(saved).toEqual(['chat=false']);
   },
 );
 
