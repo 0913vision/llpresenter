@@ -71,3 +71,49 @@ it('reports a capture error once and returns without a picture', async () => {
   );
   expect(await readdir(directory)).toEqual([]);
 });
+
+it('keeps both tab pictures when the same step fails in the same second', async () => {
+  const directory = await makeTempDir();
+  const log = {warn: vi.fn()};
+  const pictures = new StudioFailurePictures(directory, log);
+  const {signal} = new AbortController();
+  const dialog = Buffer.from([0xff, 0xd8, 1, 0xff, 0xd9]);
+  const replay = Buffer.from([0xff, 0xd8, 2, 0xff, 0xd9]);
+  vi.setSystemTime(new Date(2026, 11, 15, 1, 2, 3));
+  try {
+    await expect(
+      Promise.all([
+        pictures.capture(
+          {captureScreenshot: vi.fn().mockResolvedValue(dialog)},
+          {
+            videoId: 'video',
+            tab: 'dialog',
+            step: 'load',
+          },
+          signal,
+        ),
+        pictures.capture(
+          {captureScreenshot: vi.fn().mockResolvedValue(replay)},
+          {
+            videoId: 'video',
+            tab: 'replay',
+            step: 'load',
+          },
+          signal,
+        ),
+      ]),
+    ).resolves.toEqual([
+      'studio-video-dialog-load-010203.jpg',
+      'studio-video-replay-load-010203.jpg',
+    ]);
+    expect(
+      await readFile(join(directory, 'studio-video-dialog-load-010203.jpg')),
+    ).toEqual(dialog);
+    expect(
+      await readFile(join(directory, 'studio-video-replay-load-010203.jpg')),
+    ).toEqual(replay);
+    expect(log.warn).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

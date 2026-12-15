@@ -2,7 +2,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import type {StudioAction, StudioPageContext} from './studioPage';
 import type {StudioPageResult} from '@core/schema/youtube/studioProtocol';
 import type {StudioChatStep} from '@core/schema/youtube/youtubeIpc';
-import type {StudioTimeline} from './studioTimeline';
+import type {StudioTimeline, StudioTiming} from './studioTimeline';
 import type {StudioCdp} from './studioCdp';
 import {
   REPLAY_SAVE_WAIT_MS,
@@ -67,15 +67,27 @@ interface StudioRun {
   readonly timeout?: number;
   readonly progress?: StudioProgress | undefined;
   readonly result?: StudioResult | undefined;
-  readonly timeline?: StudioTimeline | undefined;
-  readonly waitForApiSetup?: (() => Promise<void>) | undefined;
-  readonly captureFailure?:
-    | ((
-        step: StudioChatStep,
-        signal: AbortSignal,
-      ) => Promise<string | undefined>)
-    | undefined;
+  readonly timeline?: StudioTiming | undefined;
+  readonly captureFailure?: StudioFailureCapture | undefined;
 }
+
+type StudioFailureCapture = (
+  step: StudioChatStep,
+  signal: AbortSignal,
+) => Promise<string | undefined>;
+
+interface StudioApplyTab {
+  readonly page: StudioPage;
+  readonly captureFailure?: StudioFailureCapture | undefined;
+  close(): Promise<void>;
+}
+
+interface StudioApplyTabs {
+  readonly dialog: StudioApplyTab;
+  readonly replay: StudioApplyTab;
+}
+
+type DialogSettingsResult = Pick<StudioSettingsResult, 'chat' | 'comments'>;
 
 type SwitchValue = 'on' | 'off';
 type StudioFailure = Exclude<
@@ -87,7 +99,6 @@ interface EditResult {
   readonly failure?: StudioFailure;
 }
 
-type DialogSave = 'toast' | 'request' | 'missing';
 interface DialogEdit {
   readonly chatChanged: boolean;
   readonly comments: EditResult;
@@ -109,6 +120,7 @@ async function waitForPage(
   for (;;) {
     signal.throwIfAborted();
     const reply = await page.act(action, signal, {previousDocument});
+    signal.throwIfAborted();
     if (reply.state === 'signed-out') throw new StudioSignedOut();
     if (
       reply.state !== 'waiting' &&
@@ -125,6 +137,7 @@ class SettingsRun {
   private previousDocument: number | undefined;
   private readingBack = false;
   private document = 0;
+  private replayNetworkDisabled = true;
   private readonly timeout: number;
   private readonly comments: SwitchValue;
   private readonly replay: SwitchValue;
@@ -201,10 +214,13 @@ class SettingsRun {
       step,
       ...(screenshot && {screenshot}),
     };
+    this.signal.throwIfAborted();
+    if (!this.replayNetworkDisabled) return result;
     try {
       const {detail} = await this.time(describe, () =>
         this.page.act(describe, this.deadline(DESCRIBE_TIMEOUT_MS)),
       );
+      this.signal.throwIfAborted();
       return {...result, detail};
     } catch {
       this.signal.throwIfAborted();
@@ -227,18 +243,6 @@ class SettingsRun {
     });
   }
 
-  private async readReplayBeforeDialog(): Promise<void> {
-    this.report('replay', 'studioReplay');
-    const before = await this.readSetting(
-      async () => (await this.wait('readReplay')).state,
-      isSwitchValue,
-      'describeReplay',
-    );
-    if (!isSwitchValue(before.status) || before.status === this.replay) {
-      this.settle('studioReplay', before);
-    }
-  }
-
   private async saveReplay(clickedAt: number): Promise<void> {
     this.report('save', 'studioReplay');
     const remaining = Math.max(
@@ -256,32 +260,35 @@ class SettingsRun {
     }
   }
 
-  private async withSaveWatch<T>(
-    scope: 'dialog' | 'replay',
-    work: (save?: StudioSaveWatch) => Promise<T>,
-  ): Promise<T> {
+  private async writeReplayWithWatch(): Promise<boolean> {
     const {network} = this.page;
-    if (!network) return work();
-    using save = new StudioSaveWatch(scope);
+    if (!network) return this.writeReplay();
+    using save = new StudioSaveWatch();
     network.onNetworkEvent(event => save.receive(event), save.signal);
-    let enabled = false;
+    const disable = async () => {
+      try {
+        await network.disableNetwork(
+          AbortSignal.timeout(NETWORK_ENABLE_TIMEOUT_MS),
+        );
+        return true;
+      } catch {
+        this.run.timeline?.mark('replay network disable failed');
+        return false;
+      }
+    };
+    this.replayNetworkDisabled = false;
     try {
       await network.enableNetwork(this.deadline(NETWORK_ENABLE_TIMEOUT_MS));
-      enabled = true;
     } catch {
-      await network.disableNetwork(
-        AbortSignal.timeout(NETWORK_ENABLE_TIMEOUT_MS),
-      );
+      this.replayNetworkDisabled = await disable();
       this.signal.throwIfAborted();
-      this.run.timeline?.mark(`${scope} network unavailable`);
+      this.run.timeline?.mark('replay network unavailable');
+      return this.replayNetworkDisabled ? await this.writeReplay() : false;
     }
-    if (!enabled) return await work();
     try {
-      return await work(save);
+      return await this.writeReplay(save);
     } finally {
-      await network.disableNetwork(
-        AbortSignal.timeout(NETWORK_ENABLE_TIMEOUT_MS),
-      );
+      this.replayNetworkDisabled = await disable();
     }
   }
 
@@ -312,26 +319,40 @@ class SettingsRun {
     return (await this.wait('readReplay')).state;
   }
 
-  private async applyReplay(): Promise<StudioSettingsResult['replay']> {
-    this.report('replay', 'studioReplay');
+  private async changeReplay(): Promise<boolean> {
+    const early = await this.writeReplayWithWatch();
+    if (!this.replayNetworkDisabled) return false;
+    const state = await this.readReplayAfterReload();
+    if (state === this.replay) return true;
+    if (!early || !isSwitchValue(state)) return false;
+    this.run.timeline?.mark('replay retry');
+    await this.writeReplay();
+    return (await this.readReplayAfterReload()) === this.replay;
+  }
+
+  async applyReplay(): Promise<StudioSettingsResult['replay']> {
+    let verified = false;
     try {
-      await this.wait('closeDialog');
-      const early = await this.withSaveWatch('replay', save =>
-        this.writeReplay(save),
-      );
-      const state = await this.readReplayAfterReload();
-      if (state === this.replay) return {status: this.replay};
-      if (early && isSwitchValue(state)) {
-        this.run.timeline?.mark('replay retry');
-        await this.writeReplay();
-        if ((await this.readReplayAfterReload()) === this.replay) {
-          return {status: this.replay};
-        }
-      }
+      await this.openRoom('studioReplay');
+      this.report('replay', 'studioReplay');
+      const {state} = await this.wait('readReplay');
+      verified =
+        state === this.replay ||
+        (isSwitchValue(state) && (await this.changeReplay()));
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
     }
-    return this.failure('describeReplay');
+    const replay = verified
+      ? {status: this.replay}
+      : await this.failure('describeReplay');
+    this.settle('studioReplay', replay);
+    return replay;
+  }
+
+  signedOutReplay(): StudioSettingsResult['replay'] {
+    const replay = {status: 'signed-out'} as const;
+    this.settle('studioReplay', replay);
+    return this.outcomes.studioReplay ?? replay;
   }
 
   private async readComments() {
@@ -384,7 +405,7 @@ class SettingsRun {
 
   async read(): Promise<StudioSettingsResult> {
     try {
-      await this.openRoom();
+      await this.openRoom('studioChat', 'studioComments', 'studioReplay');
       this.report('replay', 'studioReplay');
       const replay = await this.readSetting(
         async () => (await this.wait('readReplay')).state,
@@ -411,8 +432,8 @@ class SettingsRun {
     }
   }
 
-  private async openRoom() {
-    this.report('load', 'studioChat', 'studioComments', 'studioReplay');
+  private async openRoom(...settings: StudioSetting[]) {
+    this.report('load', ...settings);
     await this.time('navigate', () => this.page.navigate(this.deadline()));
     this.document = (await this.wait('ready')).document;
   }
@@ -428,14 +449,11 @@ class SettingsRun {
     return this.finish({chat: outcome, comments: outcome, replay: outcome});
   }
 
-  private async verifyComments(
-    source: DialogSave,
-  ): Promise<StudioSettingsResult['comments'] | undefined> {
+  private async verifyComments(): Promise<StudioSettingsResult['comments']> {
     try {
       const after = await this.readComments();
       await this.wait('closeComments');
       if (after === this.comments) return {status: this.comments};
-      if (source === 'request' && isCommentValue(after)) return undefined;
       return await this.failure();
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
@@ -465,41 +483,6 @@ class SettingsRun {
     return {chatChanged, comments};
   }
 
-  private async waitForDialogSave(signal: AbortSignal) {
-    this.report('save', 'studioChat', 'studioComments');
-    return this.withSaveWatch('dialog', async save => {
-      const {clickedAt} = await this.wait('save');
-      const toast = this.dialogToast(
-        AbortSignal.any([this.deadline(), signal]),
-      );
-      if (!save || clickedAt === undefined) {
-        return {source: await toast, toast};
-      }
-      const started = clickedAt - performance.timeOrigin;
-      const requestWait = new AbortController();
-      try {
-        const source = await Promise.race([
-          toast,
-          this.waitForDialogClose(save, started, requestWait.signal),
-        ]);
-        if (this.run.timeline) save.recordDialog(started, this.run.timeline);
-        return {source, toast};
-      } finally {
-        requestWait.abort();
-      }
-    });
-  }
-
-  private async waitForDialogClose(
-    save: StudioSaveWatch,
-    started: number,
-    signal: AbortSignal,
-  ): Promise<'request'> {
-    await save.waitForDialogRequest(started, signal);
-    await this.wait('dialogClosedBeforeToast', signal);
-    return 'request';
-  }
-
   private settleUnchanged(dialog: DialogEdit): void {
     if (!dialog.comments.changed) {
       this.settle(
@@ -510,7 +493,7 @@ class SettingsRun {
     if (!dialog.chatChanged) this.settle('studioChat', {status: 'off'});
   }
 
-  private async verifyDialog(source: DialogSave): Promise<void> {
+  private async verifyDialog(): Promise<void> {
     this.readingBack = true;
     this.report('verify', 'studioChat', 'studioComments');
     await this.wait('open');
@@ -518,57 +501,49 @@ class SettingsRun {
     if (!this.outcomes.studioChat) {
       const after = await this.readChat();
       if (after === 'off') this.settle('studioChat', {status: 'off'});
-      else if (source !== 'request' || after !== 'on') {
-        this.settle('studioChat', await this.failure());
-      }
+      else this.settle('studioChat', await this.failure());
     }
     if (!this.outcomes.studioComments) {
-      const comments = await this.verifyComments(source);
-      if (comments) this.settle('studioComments', comments);
+      this.settle('studioComments', await this.verifyComments());
     }
   }
 
   private async saveAndVerifyDialog(dialog: DialogEdit): Promise<void> {
-    const listeners = new AbortController();
-    try {
-      const {source, toast} = await this.waitForDialogSave(listeners.signal);
-      if (source === 'missing') {
-        await this.reload('studioChat', 'studioComments');
-      } else {
-        this.run.timeline?.mark(`dialog save: ${source}`);
-        this.settleUnchanged(dialog);
-      }
-      await this.verifyDialog(source);
-      if (
-        source !== 'request' ||
-        (this.outcomes.studioChat && this.outcomes.studioComments)
-      ) {
-        return;
-      }
-      await this.wait('closeDialog');
-      const confirmed = await toast;
-      this.run.timeline?.mark('dialog retry');
-      if (confirmed === 'missing') {
-        await this.reload('studioChat', 'studioComments');
-      }
-      await this.verifyDialog(confirmed);
-    } finally {
-      listeners.abort();
+    this.report('save', 'studioChat', 'studioComments');
+    await this.wait('save');
+    const source = await this.dialogToast(this.deadline());
+    if (source === 'missing') {
+      await this.reload('studioChat', 'studioComments');
+    } else {
+      this.run.timeline?.mark('dialog save: toast');
+      this.settleUnchanged(dialog);
     }
+    await this.verifyDialog();
   }
 
-  private async applyDialog(): Promise<{
-    chat: StudioSettingsResult['chat'];
-    comments: StudioSettingsResult['comments'];
-    replayFailure?: StudioSettingsResult['replay'];
-  }> {
+  private finishDialog(
+    outcome: StudioFailure | {status: 'signed-out'},
+  ): DialogSettingsResult {
+    this.settle('studioChat', outcome);
+    this.settle('studioComments', outcome);
+    return {
+      chat: this.outcomes.studioChat ?? outcome,
+      comments: this.outcomes.studioComments ?? outcome,
+    };
+  }
+
+  signedOutDialog(): DialogSettingsResult {
+    return this.finishDialog({status: 'signed-out'});
+  }
+
+  async applyDialog(): Promise<DialogSettingsResult> {
     try {
+      await this.openRoom('studioChat', 'studioComments');
       const dialog = await this.editDialog();
       if (dialog.chatChanged || dialog.comments.changed) {
         await this.saveAndVerifyDialog(dialog);
       } else {
         this.settleUnchanged(dialog);
-        this.readingBack = true;
       }
       const {studioChat: chat, studioComments: comments} = this.outcomes;
       if (!chat || !comments) {
@@ -576,40 +551,8 @@ class SettingsRun {
       }
       return {chat, comments};
     } catch (error) {
-      const outcome = await this.failedOutcome(error);
-      this.settle('studioChat', outcome);
-      this.settle('studioComments', outcome);
-      return {
-        chat: this.outcomes.studioChat ?? outcome,
-        comments: this.outcomes.studioComments ?? outcome,
-        ...((outcome.status === 'signed-out' || this.step === 'reload') && {
-          replayFailure: outcome,
-        }),
-      };
-    }
-  }
-
-  async apply(): Promise<StudioSettingsResult> {
-    try {
-      if (this.run.waitForApiSetup) {
-        await this.time('waitForApiSetup', this.run.waitForApiSetup);
-      }
-      this.signal.throwIfAborted();
-      await this.openRoom();
-      await this.readReplayBeforeDialog();
-      const dialog = await this.applyDialog();
-      this.readingBack = false;
-      const replay =
-        this.outcomes.studioReplay ??
-        dialog.replayFailure ??
-        (await this.applyReplay());
-      return this.finish({
-        chat: dialog.chat,
-        comments: dialog.comments,
-        replay,
-      });
-    } catch (error) {
-      return this.finishFailure(error);
+      if (error instanceof StudioSignedOut) throw error;
+      return this.finishDialog(await this.failure());
     }
   }
 }
@@ -622,13 +565,73 @@ function isCommentValue(value: string): value is SwitchValue | 'paused' {
   return isSwitchValue(value) || value === 'paused';
 }
 
-/** Applies the control room replay switch and saves chat and comments together. */
-export function applyStudioSettings(
-  page: StudioPage,
+async function runTab<T>(
+  tab: StudioApplyTab,
+  {stop, signal}: {stop: AbortController; signal: AbortSignal},
+  work: {apply: () => Promise<T>; signedOut: () => T},
+): Promise<T> {
+  try {
+    return await work.apply();
+  } catch (error) {
+    if (
+      error instanceof StudioSignedOut ||
+      signal.reason instanceof StudioSignedOut
+    ) {
+      stop.abort(new StudioSignedOut());
+      return work.signedOut();
+    }
+    stop.abort(error);
+    throw error;
+  } finally {
+    await tab.close();
+  }
+}
+
+/** Applies chat and comments on one tab and the replay switch on another. */
+export async function applyStudioSettings(
+  tabs: StudioApplyTabs,
   signal: AbortSignal,
-  run: StudioRun & StudioSettings,
+  {
+    timeline,
+    ...run
+  }: Omit<StudioRun, 'captureFailure' | 'timeline'> &
+    StudioSettings & {timeline?: StudioTimeline | undefined},
 ): Promise<StudioSettingsResult> {
-  return new SettingsRun(page, signal, {...run, settings: run}).apply();
+  const stop = new AbortController();
+  const shared = AbortSignal.any([signal, stop.signal]);
+  const dialog = new SettingsRun(tabs.dialog.page, shared, {
+    ...run,
+    settings: run,
+    timeline: timeline?.scoped('dialog'),
+    captureFailure: tabs.dialog.captureFailure,
+  });
+  const replay = new SettingsRun(tabs.replay.page, shared, {
+    ...run,
+    settings: run,
+    timeline: timeline?.scoped('replay'),
+    captureFailure: tabs.replay.captureFailure,
+  });
+  const [dialogResult, replayResult] = await Promise.allSettled([
+    runTab(
+      tabs.dialog,
+      {stop, signal: shared},
+      {
+        apply: () => dialog.applyDialog(),
+        signedOut: () => dialog.signedOutDialog(),
+      },
+    ),
+    runTab(
+      tabs.replay,
+      {stop, signal: shared},
+      {
+        apply: () => replay.applyReplay(),
+        signedOut: () => replay.signedOutReplay(),
+      },
+    ),
+  ]);
+  if (dialogResult.status === 'rejected') throw dialogResult.reason;
+  if (replayResult.status === 'rejected') throw replayResult.reason;
+  return {...dialogResult.value, replay: replayResult.value};
 }
 
 /** Reads the three switches in one visit to the control room. */

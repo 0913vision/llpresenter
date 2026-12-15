@@ -1,5 +1,6 @@
 import {readdir, rm, stat} from 'node:fs/promises';
 import {join} from 'node:path';
+import {InTurn} from '@core/common/inTurn';
 import type {StudioChatStep} from '@core/schema/youtube/youtubeIpc';
 import {writeFileAtomically} from '../base/files/atomicWrite';
 import type {Logger} from '../base/log';
@@ -34,8 +35,10 @@ async function prunePictures(directory: string, newest: string): Promise<void> {
   }
 }
 
-/** Saves pictures in the order of the Studio browser's settings runs. */
+/** Captures each tab independently and serializes writes and pruning. */
 export class StudioFailurePictures {
+  private readonly writes = new InTurn();
+
   constructor(
     private readonly directory: string,
     private readonly log: Pick<Logger, 'warn'>,
@@ -43,23 +46,37 @@ export class StudioFailurePictures {
 
   async capture(
     cdp: Pick<StudioCdp, 'captureScreenshot'>,
-    {videoId, step}: {videoId: string; step: StudioChatStep},
+    {
+      videoId,
+      step,
+      tab,
+    }: {
+      videoId: string;
+      step: StudioChatStep;
+      tab?: 'dialog' | 'replay' | undefined;
+    },
     signal: AbortSignal,
   ): Promise<string | undefined> {
-    const name = `studio-${videoId}-${step}-${localTime(new Date())}.jpg`;
+    const subject = tab ? `${videoId}-${tab}` : videoId;
+    const name = `studio-${subject}-${step}-${localTime(new Date())}.jpg`;
     try {
       if (!VIDEO_ID.test(videoId)) throw new Error('Invalid video ID');
       const jpeg = await cdp.captureScreenshot(signal);
-      const saved = await writeFileAtomically(join(this.directory, name), jpeg);
-      if (!saved.ok) throw new Error('Could not write screenshot');
+      await this.writes.run(async () => {
+        const saved = await writeFileAtomically(
+          join(this.directory, name),
+          jpeg,
+        );
+        if (!saved.ok) throw new Error('Could not write screenshot');
+        try {
+          await prunePictures(this.directory, name);
+        } catch {
+          this.log.warn('Could not remove old Studio failure screenshots');
+        }
+      });
     } catch {
       this.log.warn(`Could not save Studio failure screenshot at step ${step}`);
       return undefined;
-    }
-    try {
-      await prunePictures(this.directory, name);
-    } catch {
-      this.log.warn('Could not remove old Studio failure screenshots');
     }
     return name;
   }

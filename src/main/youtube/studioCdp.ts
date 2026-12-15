@@ -78,11 +78,23 @@ function socketReply<T>(
   });
 }
 
-export class StudioCdp implements Disposable {
-  private nextId = 0;
-  private sessionId: string | undefined;
+type StudioCdpTab = Pick<
+  StudioCdp,
+  | 'closeTab'
+  | 'navigate'
+  | 'reload'
+  | 'enableNetwork'
+  | 'disableNetwork'
+  | 'onNetworkEvent'
+  | 'captureScreenshot'
+  | 'evaluate'
+>;
 
-  private constructor(private readonly socket: WebSocket) {}
+export class StudioCdp implements Disposable {
+  private constructor(
+    private readonly connection: {socket: WebSocket; nextId: number},
+    private readonly tab?: {targetId: string; sessionId: string},
+  ) {}
 
   static async connect(port: number, signal: AbortSignal): Promise<StudioCdp> {
     const response = await fetchStudioVersion(port, signal);
@@ -106,25 +118,35 @@ export class StudioCdp implements Disposable {
           signal: listeners,
         }),
       );
-      const cdp = new StudioCdp(socket);
-      const {targetId} = parseStudioNewTarget(
-        await cdp.send(
-          {method: 'Target.createTarget', params: {url: 'about:blank'}},
-          signal,
-        ),
-      );
-      const {sessionId} = parseStudioSession(
-        await cdp.send(
-          {method: 'Target.attachToTarget', params: {targetId, flatten: true}},
-          signal,
-        ),
-      );
-      cdp.sessionId = sessionId;
-      return cdp;
+      return new StudioCdp({socket, nextId: 0});
     } catch (error) {
       socket.close();
       throw error;
     }
+  }
+
+  async openTab(signal: AbortSignal): Promise<StudioCdpTab> {
+    const {targetId} = parseStudioNewTarget(
+      await this.send(
+        {method: 'Target.createTarget', params: {url: 'about:blank'}},
+        signal,
+      ),
+    );
+    const {sessionId} = parseStudioSession(
+      await this.send(
+        {method: 'Target.attachToTarget', params: {targetId, flatten: true}},
+        signal,
+      ),
+    );
+    return new StudioCdp(this.connection, {targetId, sessionId});
+  }
+
+  async closeTab(signal: AbortSignal): Promise<void> {
+    if (!this.tab) return;
+    await this.send(
+      {method: 'Target.closeTarget', params: {targetId: this.tab.targetId}},
+      signal,
+    );
   }
 
   private send(
@@ -139,15 +161,16 @@ export class StudioCdp implements Disposable {
     },
     signal: AbortSignal,
   ): Promise<unknown> {
-    const id = ++this.nextId;
-    if (this.socket.readyState !== WebSocket.OPEN) {
+    const {socket} = this.connection;
+    const id = ++this.connection.nextId;
+    if (socket.readyState !== WebSocket.OPEN) {
       throw new Error('Studio DevTools socket is closed');
     }
     return socketReply<StudioCdpResponse>(
-      this.socket,
+      socket,
       signal,
       (finish, listeners) => {
-        this.socket.addEventListener(
+        socket.addEventListener(
           'message',
           event => {
             if (typeof event.data !== 'string') return;
@@ -156,7 +179,7 @@ export class StudioCdp implements Disposable {
           },
           {signal: listeners},
         );
-        this.socket.send(JSON.stringify({id, method, params, sessionId}));
+        socket.send(JSON.stringify({id, method, params, sessionId}));
       },
     ).then(response => {
       if (response.error) {
@@ -176,7 +199,11 @@ export class StudioCdp implements Disposable {
   async navigate(url: string, signal: AbortSignal): Promise<void> {
     const result = parseStudioNavigation(
       await this.send(
-        {method: 'Page.navigate', params: {url}, sessionId: this.sessionId},
+        {
+          method: 'Page.navigate',
+          params: {url},
+          sessionId: this.tab?.sessionId,
+        },
         signal,
       ),
     );
@@ -188,7 +215,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Page.reload',
         params: {ignoreCache: true},
-        sessionId: this.sessionId,
+        sessionId: this.tab?.sessionId,
       },
       signal,
     );
@@ -199,31 +226,30 @@ export class StudioCdp implements Disposable {
       {
         method: 'Network.enable',
         params: {maxPostDataSize: 0},
-        sessionId: this.sessionId,
+        sessionId: this.tab?.sessionId,
       },
       signal,
     );
   }
 
   async disableNetwork(signal: AbortSignal): Promise<void> {
-    try {
-      await this.send(
-        {method: 'Network.disable', params: {}, sessionId: this.sessionId},
-        signal,
-      );
-    } catch (error) {
-      this.socket.close();
-      throw error;
-    }
+    await this.send(
+      {
+        method: 'Network.disable',
+        params: {},
+        sessionId: this.tab?.sessionId,
+      },
+      signal,
+    );
   }
 
   onNetworkEvent(
     receive: (event: StudioNetworkEvent) => void,
     signal: AbortSignal,
   ): void {
-    const sessionId = this.sessionId;
+    const sessionId = this.tab?.sessionId;
     if (!sessionId) return;
-    this.socket.addEventListener(
+    this.connection.socket.addEventListener(
       'message',
       event => {
         if (typeof event.data !== 'string') return;
@@ -244,7 +270,7 @@ export class StudioCdp implements Disposable {
             quality: SCREENSHOT_QUALITY,
             captureBeyondViewport: false,
           },
-          sessionId: this.sessionId,
+          sessionId: this.tab?.sessionId,
         },
         signal,
       ),
@@ -257,7 +283,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Runtime.evaluate',
         params: {expression, returnByValue: true, awaitPromise: true},
-        sessionId: this.sessionId,
+        sessionId: this.tab?.sessionId,
       },
       signal,
     );
@@ -274,6 +300,6 @@ export class StudioCdp implements Disposable {
   }
 
   [Symbol.dispose](): void {
-    this.socket.close();
+    this.connection.socket.close();
   }
 }

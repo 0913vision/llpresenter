@@ -1730,7 +1730,7 @@ describe('YouTube controller 방송 생성', () => {
       const wait = (ms: number) =>
         new Promise(resolve => setTimeout(resolve, ms));
       const events: string[] = [];
-      const page = {
+      const dialog = {
         navigate: vi.fn<StudioPage['navigate']>(async () => {
           events.push('navigate');
         }),
@@ -1738,11 +1738,21 @@ describe('YouTube controller 방송 생성', () => {
         act: vi.fn<StudioPage['act']>(async action => ({
           document: 1,
           state:
-            action === 'readReplay' || action === 'readComments'
+            action === 'readComments'
               ? 'on'
               : action === 'read'
                 ? 'off'
                 : 'done',
+        })),
+      };
+      const replay = {
+        navigate: vi.fn<StudioPage['navigate']>(async () => {
+          events.push('navigate replay');
+        }),
+        reload: vi.fn<StudioPage['reload']>(),
+        act: vi.fn<StudioPage['act']>(async action => ({
+          document: 1,
+          state: action === 'readReplay' ? 'on' : 'done',
         })),
       };
       const studio = {
@@ -1758,12 +1768,22 @@ describe('YouTube controller 방송 생성', () => {
             }
             expect(await target).toBe('new');
             const {apiSetupDone, signal} = run;
-            return applyStudioSettings(page, signal, {
-              ...settings,
-              result: run.result,
-              waitForApiSetup: () => apiSetupDone,
-              timeline: run.timeline,
-            });
+            await apiSetupDone;
+            const close = vi
+              .fn<() => Promise<void>>()
+              .mockResolvedValue(undefined);
+            return applyStudioSettings(
+              {
+                dialog: {page: dialog, close},
+                replay: {page: replay, close},
+              },
+              signal,
+              {
+                ...settings,
+                result: run.result,
+                timeline: run.timeline,
+              },
+            );
           },
         ),
       };
@@ -1808,11 +1828,13 @@ describe('YouTube controller 방송 생성', () => {
         });
         await vi.advanceTimersByTimeAsync(0);
         expect(events).toEqual([]);
-        expect(page.navigate).not.toHaveBeenCalled();
+        expect(dialog.navigate).not.toHaveBeenCalled();
+        expect(replay.navigate).not.toHaveBeenCalled();
         expect(controller.get().broadcastId).toBeUndefined();
         insert.resolve({id: 'new'});
         await vi.advanceTimersByTimeAsync(0);
-        expect(page.navigate).not.toHaveBeenCalled();
+        expect(dialog.navigate).not.toHaveBeenCalled();
+        expect(replay.navigate).not.toHaveBeenCalled();
         expect(controller.get().broadcastId).toBeUndefined();
         trackingWrite.resolve(undefined);
         await vi.advanceTimersByTimeAsync(0);
@@ -1834,7 +1856,8 @@ describe('YouTube controller 방송 생성', () => {
           studioChat: {status: 'pending'},
           studioComments: {status: 'pending'},
         });
-        expect(page.act).not.toHaveBeenCalled();
+        expect(dialog.act).not.toHaveBeenCalled();
+        expect(replay.act).not.toHaveBeenCalled();
 
         await vi.advanceTimersByTimeAsync(1);
         expect(await create).toMatchObject(
@@ -1852,18 +1875,30 @@ describe('YouTube controller 방송 생성', () => {
                 },
               },
         );
-        expect(events.slice(-2)).toEqual(['thumbnail uploaded', 'navigate']);
+        expect(events.slice(-3)).toEqual([
+          'thumbnail uploaded',
+          'navigate',
+          'navigate replay',
+        ]);
         const steps = timeline.snapshot().steps.map(([step]) => step);
         expect(steps).toContain('API setup done');
         expect(steps.indexOf('API setup done')).toBeLessThan(
-          steps.indexOf('navigate'),
+          steps.indexOf('dialog.navigate'),
         );
-        expect(page.navigate).toHaveBeenCalledOnce();
-        expect(page.act).toHaveBeenCalledWith('open', expect.any(AbortSignal), {
-          previousDocument: undefined,
-          replayReadMs: undefined,
-        });
-        expect(page.reload).not.toHaveBeenCalled();
+        expect(steps.indexOf('API setup done')).toBeLessThan(
+          steps.indexOf('replay.navigate'),
+        );
+        expect(dialog.navigate).toHaveBeenCalledOnce();
+        expect(replay.navigate).toHaveBeenCalledOnce();
+        expect(dialog.act).toHaveBeenCalledWith(
+          'open',
+          expect.any(AbortSignal),
+          {
+            previousDocument: undefined,
+          },
+        );
+        expect(dialog.reload).not.toHaveBeenCalled();
+        expect(replay.reload).not.toHaveBeenCalled();
         expect(controller.get()).toMatchObject({
           studioReplay: {status: 'on'},
           studioChat: {status: 'off'},

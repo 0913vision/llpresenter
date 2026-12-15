@@ -1,6 +1,6 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import type {StudioNetworkEvent} from '@core/schema/youtube/studioProtocol';
-import type {StudioTimeline} from './studioTimeline';
+import type {StudioTiming} from './studioTimeline';
 
 export const REPLAY_SAVE_WAIT_MS = 8000;
 const SAVE_SETTLE_MS = 1000;
@@ -13,7 +13,6 @@ interface SaveRequest {
   readonly path: string;
   readonly start: number;
   readonly timestamp: number;
-  status?: number;
   result?: {readonly end: number; readonly finished: boolean};
 }
 
@@ -22,26 +21,26 @@ export class StudioSaveWatch implements Disposable {
   readonly signal = this.listeners.signal;
   private readonly requests: SaveRequest[] = [];
 
-  constructor(private readonly scope: 'dialog' | 'replay') {}
-
   receive(event: StudioNetworkEvent): void {
     const prior = this.requests.findLast(
       request => request.id === event.requestId,
     );
-    if (prior && !prior.result && event.timestamp >= prior.timestamp) {
-      if (event.kind === 'response') prior.status = event.status;
-      else {
-        prior.result = {
-          end: prior.start + (event.timestamp - prior.timestamp) * 1000,
-          finished: event.kind === 'end' && event.finished,
-        };
-      }
+    if (
+      event.kind === 'end' &&
+      prior &&
+      !prior.result &&
+      event.timestamp >= prior.timestamp
+    ) {
+      prior.result = {
+        end: prior.start + (event.timestamp - prior.timestamp) * 1000,
+        finished: event.finished,
+      };
     }
     if (
       event.kind === 'start' &&
       event.method === 'POST' &&
       event.path.startsWith('/youtubei/') &&
-      (this.scope === 'dialog' || event.path.endsWith(SAVE_PATH)) &&
+      event.path.endsWith(SAVE_PATH) &&
       this.requests.length < REQUEST_LIMIT
     ) {
       this.requests.push({
@@ -56,7 +55,7 @@ export class StudioSaveWatch implements Disposable {
   async wait(
     clickedAt: number,
     signal: AbortSignal,
-    timeline?: StudioTimeline,
+    timeline?: StudioTiming,
   ): Promise<boolean> {
     const deadline = clickedAt + REPLAY_SAVE_WAIT_MS;
     let request = this.replayRequest(clickedAt, deadline);
@@ -80,45 +79,6 @@ export class StudioSaveWatch implements Disposable {
     }
     timeline?.mark(finished ? 'replay save: request' : 'replay save: 8 s');
     return reloadAt < deadline;
-  }
-
-  async waitForDialogRequest(
-    clickedAt: number,
-    signal: AbortSignal,
-  ): Promise<void> {
-    for (;;) {
-      signal.throwIfAborted();
-      let finishedAt = Infinity;
-      for (const {start, path, result, status} of this.requests) {
-        if (
-          start >= clickedAt &&
-          path.endsWith(SAVE_PATH) &&
-          status !== undefined &&
-          status >= 200 &&
-          status < 300 &&
-          result?.finished
-        ) {
-          finishedAt = Math.min(finishedAt, result.end);
-        }
-      }
-      if (Number.isFinite(finishedAt)) {
-        await waitUntil(finishedAt + SAVE_SETTLE_MS, signal);
-        return;
-      }
-      await delay(REQUEST_CHECK_MS, undefined, {signal});
-    }
-  }
-
-  recordDialog(clickedAt: number, timeline: StudioTimeline): void {
-    const stoppedAt = performance.now();
-    for (const {path, start, result} of this.requests) {
-      if (start < clickedAt || start > stoppedAt) continue;
-      timeline.record(
-        `POST ${path}`,
-        start,
-        Math.min(result?.end ?? stoppedAt, stoppedAt),
-      );
-    }
   }
 
   private replayRequest(

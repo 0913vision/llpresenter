@@ -33,6 +33,15 @@ export class StudioTimeline {
     }
   }
 
+  scoped(prefix: string): StudioTiming {
+    return {
+      time: (step, work) => this.time(`${prefix}.${step}`, work),
+      record: (step, start, end) =>
+        this.record(`${prefix}.${step}`, start, end),
+      mark: step => this.mark(`${prefix}.${step}`),
+    };
+  }
+
   snapshot() {
     return {
       steps: this.steps.toSorted((a, b) => a[1][0] - b[1][0]),
@@ -40,3 +49,5 @@ export class StudioTimeline {
     };
   }
 }
+
+export type StudioTiming = Pick<StudioTimeline, 'time' | 'record' | 'mark'>;

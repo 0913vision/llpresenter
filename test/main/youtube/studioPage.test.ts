@@ -429,10 +429,9 @@ it.each([
     expect(typeof save.clickedAt).toBe('number');
     expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
     byId('dialog').removeAttribute('data-hidden');
-    expect(settle('dialogClosedBeforeToast')).toBe('waiting');
+    expect(settle('saved')).toBe('waiting');
     expect(byId('dialog').hasAttribute('data-hidden')).toBe(false);
     byId('dialog').setAttribute('data-hidden', '');
-    expect(settle('dialogClosedBeforeToast')).toBe('done');
     expect(settle('saved')).toBe('waiting');
     vi.useFakeTimers();
     try {
@@ -441,24 +440,26 @@ it.each([
       await vi.advanceTimersByTimeAsync(150);
       await expect(stale).resolves.toMatchObject({state: 'waiting'});
       expect(settle('open')).toBe('done');
-      const fresh = observeStudio(inspectStudio, request('saved'), timing);
+      const savedAfterClose = observeStudio(
+        inspectStudio,
+        request('saved'),
+        timing,
+      );
       setTimeout(toast, 60);
       await vi.advanceTimersByTimeAsync(100);
+      expect(settle('dialog')).toBe('done');
       expect(settle('saved')).toBe('waiting');
-      expect(settle('closeDialog')).toBe('done');
-      expect(settle('dialogClosedBeforeToast')).toBe('waiting');
-      await vi.advanceTimersByTimeAsync(50);
+      byId('dialog').setAttribute('data-hidden', '');
+      expect(settle('dialog')).toBe('waiting');
+      expect(settle('saved')).toBe('done');
+      await vi.advanceTimersByTimeAsync(49);
       expect(vi.getTimerCount()).toBe(0);
-      await expect(fresh).resolves.toMatchObject({state: 'done'});
+      await expect(savedAfterClose).resolves.toMatchObject({state: 'done'});
     } finally {
       vi.useRealTimers();
     }
     expect(saved).toEqual(['chat=false']);
     expect(byId('replay').getAttribute('aria-checked')).toBe('false');
-    expect(settle('open')).toBe('done');
-    expect(settle('closeDialog')).toBe('done');
-    expect(byId('dialog').hasAttribute('data-hidden')).toBe(true);
-    expect(saved).toEqual(['chat=false']);
   },
 );
 

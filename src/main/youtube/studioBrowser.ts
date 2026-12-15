@@ -393,8 +393,18 @@ export class StudioBrowser {
     signal: AbortSignal,
   ): Promise<StudioAccount> {
     try {
-      const signedIn = await this.headless(profile, {signal}, (cdp, signal) =>
-        probeStudioAccount(studioPage(cdp, STUDIO_HOME), signal),
+      const signedIn = await this.headless(
+        profile,
+        {signal},
+        async (cdp, signal) => {
+          const page = await cdp.openTab(
+            AbortSignal.any([
+              signal,
+              AbortSignal.timeout(STUDIO_STEP_TIMEOUT_MS),
+            ]),
+          );
+          return probeStudioAccount(studioPage(page, STUDIO_HOME), signal);
+        },
       );
       return signedIn ? 'signed-in' : 'signed-out';
     } catch {
@@ -469,28 +479,12 @@ export class StudioBrowser {
               waitForStudioGate(target, signal),
             );
             if (!broadcastId || signal.aborted) return undefined;
-            const page = studioPage(cdp, studioBroadcastUrl(broadcastId));
-            const pictures = this.failurePictures;
-            const runSettings = {
-              progress: run.progress,
-              result: run.result,
-              timeline,
-              captureFailure: pictures
-                ? (step: StudioChatStep, signal: AbortSignal) =>
-                    pictures.capture(cdp, {videoId: broadcastId, step}, signal)
-                : undefined,
-            };
-            return settings === 'read'
-              ? readStudioSettings(page, signal, runSettings)
-              : applyStudioSettings(page, signal, {
-                  ...settings,
-                  ...runSettings,
-                  waitForApiSetup: run.apiSetupDone
-                    ? async () => {
-                        await waitForStudioGate(run.apiSetupDone, signal);
-                      }
-                    : undefined,
-                });
+            return this.visitSettings(cdp, {
+              broadcastId,
+              settings,
+              run,
+              signal,
+            });
           }),
         {
           signal,
@@ -506,6 +500,74 @@ export class StudioBrowser {
     } finally {
       this.operation = undefined;
     }
+  }
+
+  private async visitSettings(
+    cdp: StudioCdp,
+    {
+      broadcastId,
+      settings,
+      run,
+      signal,
+    }: {
+      broadcastId: string;
+      settings: StudioSettings | 'read';
+      run: StudioRun & {readonly timeline: StudioTimeline};
+      signal: AbortSignal;
+    },
+  ): Promise<StudioSettingsResult> {
+    const {timeline, progress, result, apiSetupDone} = run;
+    const pictures = this.failurePictures;
+    const url = studioBroadcastUrl(broadcastId);
+    const openTab = async (role?: 'dialog' | 'replay') => {
+      const timing = `${role ?? 'browser'}.tab`;
+      const tab = await timeline.time(timing, () =>
+        cdp.openTab(
+          AbortSignal.any([
+            signal,
+            AbortSignal.timeout(STUDIO_STEP_TIMEOUT_MS),
+          ]),
+        ),
+      );
+      return {
+        page: studioPage(tab, url),
+        captureFailure: pictures
+          ? (step: StudioChatStep, signal: AbortSignal) =>
+              pictures.capture(
+                tab,
+                {videoId: broadcastId, step, tab: role},
+                signal,
+              )
+          : undefined,
+        close: () =>
+          tab.closeTab(AbortSignal.timeout(CLOSE_TIMEOUT_MS)).catch(() => {
+            timeline.mark(`${role ?? 'browser'}.closeTab failed`);
+          }),
+      };
+    };
+    if (settings === 'read') {
+      const {page, captureFailure} = await openTab();
+      return readStudioSettings(page, signal, {
+        progress,
+        result,
+        timeline,
+        captureFailure,
+      });
+    }
+    if (apiSetupDone) {
+      await timeline.time('waitForApiSetup', () =>
+        waitForStudioGate(apiSetupDone, signal),
+      );
+    }
+    signal.throwIfAborted();
+    const dialog = await openTab('dialog');
+    const replay = await openTab('replay');
+    return applyStudioSettings({dialog, replay}, signal, {
+      ...settings,
+      progress,
+      result,
+      timeline,
+    });
   }
 
   async dispose(): Promise<void> {

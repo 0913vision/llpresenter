@@ -1,14 +1,31 @@
+import {ChildProcess, spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
+import {PassThrough} from 'node:stream';
 import {setTimeout as delay} from 'node:timers/promises';
 import * as v from 'valibot';
 import {expect, it, vi} from 'vitest';
+import {makeTempDir} from '@fixtures/tempDir';
+import {StudioBrowser} from '@main/youtube/studioBrowser';
 import {StudioCdp} from '@main/youtube/studioCdp';
 import {
   applyStudioSettings,
   readStudioSettings,
 } from '@main/youtube/studioChat';
 import {studioPage} from '@main/youtube/studioPage';
+import {StudioTimeline} from '@main/youtube/studioTimeline';
+
+vi.mock('node:child_process', async importOriginal => ({
+  ...(await importOriginal<typeof import('node:child_process')>()),
+  spawn: vi.fn(),
+  execFile: vi.fn(() => {
+    throw new Error('Unexpected Studio process cleanup');
+  }),
+}));
+
+vi.mock('@main/youtube/studioBrowserPath', () => ({
+  studioBrowserPath: vi.fn().mockResolvedValue('C:\\fake\\msedge.exe'),
+}));
 
 const LOOPBACK = '127.0.0.1';
 
@@ -98,13 +115,16 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
   'limits DevTools networking to each save when asked to %s',
   async operation => {
     let document = 1;
+    let tabs = 0;
     let replayReads = 0;
     let chatSaved = false;
     const changesReplay = operation === 'change both';
     const changesDialog = changesReplay || operation === 'change dialog';
     const command = mockDevTools(({method, params}) => {
-      if (method === 'Target.createTarget') return {targetId: 'target'};
-      if (method === 'Target.attachToTarget') return {sessionId: 'studio'};
+      if (method === 'Target.createTarget') return {targetId: String(++tabs)};
+      if (method === 'Target.attachToTarget') {
+        return {sessionId: params.targetId};
+      }
       if (method === 'Page.reload') {
         document += 1;
         replayReads = 0;
@@ -137,71 +157,107 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
     try {
       const {signal} = new AbortController();
       using cdp = await StudioCdp.connect(1234, signal);
-      const page = studioPage(
-        cdp,
-        'https://studio.youtube.com/video/video/livestreaming',
-      );
+      const url = 'https://studio.youtube.com/video/video/livestreaming';
+      const dialogTab = await cdp.openTab(signal);
+      const dialog = studioPage(dialogTab, url);
       const result =
         operation === 'take over'
-          ? await readStudioSettings(page, signal, {})
-          : await applyStudioSettings(page, signal, {
-              comments: false,
-              unlistReplay: changesReplay,
-            });
+          ? await readStudioSettings(dialog, signal, {})
+          : await applyStudioSettings(
+              {
+                dialog: {page: dialog, close: () => dialogTab.closeTab(signal)},
+                replay: await cdp.openTab(signal).then(tab => ({
+                  page: studioPage(tab, url),
+                  close: () => tab.closeTab(signal),
+                })),
+              },
+              signal,
+              {comments: false, unlistReplay: changesReplay},
+            );
       expect(result).toEqual({
         chat: {status: 'off'},
         comments: {status: 'off'},
         replay: {status: changesReplay ? 'on' : 'off'},
       });
       const requests = command.mock.calls.map(([request]) => request);
-      const methods = requests.map(({method}) => method);
-      expect(methods).toContain('Page.navigate');
+      expect(new Set(requests.map(({id}) => id)).size).toBe(requests.length);
+      expect(tabs).toBe(operation === 'take over' ? 1 : 2);
       expect(replayReads).toBe(3);
       const network = requests.filter(({method}) =>
         method.startsWith('Network.'),
       );
-      const watch: unknown[] = [
-        expect.objectContaining({
-          method: 'Network.enable',
-          sessionId: 'studio',
-          params: {maxPostDataSize: 0},
-        }),
-        expect.objectContaining({
-          method: 'Network.disable',
-          sessionId: 'studio',
-        }),
-      ];
-      expect(network).toEqual([
-        ...(changesDialog ? watch : []),
-        ...(changesReplay ? watch : []),
-      ]);
+      expect(network).toEqual(
+        changesReplay
+          ? [
+              expect.objectContaining({
+                method: 'Network.enable',
+                sessionId: '2',
+                params: {maxPostDataSize: 0},
+              }),
+              expect.objectContaining({
+                method: 'Network.disable',
+                sessionId: '2',
+              }),
+            ]
+          : [],
+      );
+      const dialogRequests = requests.filter(
+        ({sessionId}) => sessionId === '1',
+      );
+      const replayRequests = requests.filter(
+        ({sessionId}) => sessionId === '2',
+      );
+      if (operation !== 'take over') {
+        expect(
+          dialogRequests.some(({params}) =>
+            params.expression?.includes('"action":"readReplay"'),
+          ),
+        ).toBe(false);
+        expect(
+          requests
+            .filter(({method}) => method === 'Target.closeTarget')
+            .map(({params}) => params.targetId)
+            .sort(),
+        ).toEqual(['1', '2']);
+      }
       if (changesDialog) {
-        const saveClick = requests.findIndex(({params}) =>
+        const saveClick = dialogRequests.findIndex(({params}) =>
           params.expression?.includes('"action":"save"'),
         );
-        expect(methods[saveClick - 1]).toBe('Network.enable');
-        expect(requests[saveClick + 1]?.params.expression).toContain(
+        expect(dialogRequests[saveClick + 1]?.params.expression).toContain(
           '"action":"saved"',
         );
-        expect(methods[saveClick + 2]).toBe('Network.disable');
-        expect(requests[saveClick + 3]?.params.expression).toContain(
+        expect(dialogRequests[saveClick + 2]?.params.expression).toContain(
           '"action":"open"',
         );
       }
       if (!changesReplay) {
-        expect(methods).not.toContain('Page.reload');
+        expect(requests.some(({method}) => method === 'Page.reload')).toBe(
+          false,
+        );
+        expect(
+          replayRequests.some(({params}) =>
+            /"action":"(?:disableReplay|saveReplay)"/u.test(
+              params.expression ?? '',
+            ),
+          ),
+        ).toBe(false);
         return;
       }
-      const replayClick = requests.findIndex(({params}) =>
+      const replayClick = replayRequests.findIndex(({params}) =>
         params.expression?.includes('"action":"enableReplay"'),
       );
-      const enableNetwork = methods.lastIndexOf('Network.enable');
-      expect(enableNetwork).toBe(replayClick - 1);
-      expect(requests[enableNetwork - 1]?.params.expression).toContain(
-        '"action":"closeDialog"',
+      const enableNetwork = replayRequests.findIndex(
+        ({method}) => method === 'Network.enable',
       );
-      const reload = methods.indexOf('Page.reload');
-      expect(methods[reload - 1]).toBe('Network.disable');
+      expect(enableNetwork).toBe(replayClick - 1);
+      expect(replayRequests[enableNetwork - 1]?.params.expression).toContain(
+        '"action":"readReplay"',
+      );
+      const reload = replayRequests.findIndex(
+        ({method}) => method === 'Page.reload',
+      );
+      expect(replayRequests[reload - 1]?.method).toBe('Network.disable');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -218,7 +274,8 @@ it('captures the page viewport as a quality-70 JPEG', async () => {
   try {
     const {signal} = new AbortController();
     using cdp = await StudioCdp.connect(1234, signal);
-    expect(await cdp.captureScreenshot(signal)).toEqual(image);
+    const tab = await cdp.openTab(signal);
+    expect(await tab.captureScreenshot(signal)).toEqual(image);
     expect(command).toHaveBeenLastCalledWith({
       id: 3,
       method: 'Page.captureScreenshot',
@@ -229,3 +286,109 @@ it('captures the page viewport as a quality-70 JPEG', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it.runIf(process.platform === 'win32')(
+  'opens two tabs after API setup and closes unchanged replay before the dialog toast',
+  async () => {
+    const browser = new StudioBrowser(await makeTempDir());
+    const startup = Promise.withResolvers<undefined>();
+    const apiSetup = Promise.withResolvers<undefined>();
+    const replayClosed = Promise.withResolvers<undefined>();
+    const dialogWaiting = Promise.withResolvers<undefined>();
+    const stderr = new PassThrough();
+    const child = Object.assign(new ChildProcess(), {stderr, pid: 1234});
+    vi.mocked(spawn).mockImplementation(() => {
+      stderr.write(
+        'DevTools listening on ws://127.0.0.1:1234/devtools/browser/1234',
+      );
+      return child;
+    });
+    const timeline = new StudioTimeline();
+    let targets = 0;
+    let toast = false;
+    const command = mockDevTools(({method, params}) => {
+      if (method === 'Target.createTarget') {
+        return {targetId: String(++targets)};
+      }
+      if (method === 'Target.attachToTarget') {
+        return {sessionId: params.targetId};
+      }
+      if (method === 'Target.closeTarget' && params.targetId === '2') {
+        replayClosed.resolve(undefined);
+      }
+      if (method === 'Browser.close') {
+        queueMicrotask(() => {
+          Object.assign(child, {exitCode: 0});
+          child.emit('exit', 0, null);
+        });
+      }
+      if (method === 'Runtime.evaluate') {
+        const action = params.expression ?? '';
+        let state = 'done';
+        if (action.includes('"action":"read"')) state = toast ? 'off' : 'on';
+        if (/"action":"read(?:Comments|Replay)"/u.test(action)) state = 'off';
+        if (action.includes('"action":"saved"')) {
+          if (!toast) dialogWaiting.resolve(undefined);
+          state = toast ? 'done' : 'waiting';
+        }
+        return {result: {value: {state, document: 1}}};
+      }
+      return {};
+    });
+    const recording = timeline.record.bind(timeline);
+    const observeTimeline = vi
+      .spyOn(timeline, 'record')
+      .mockImplementation((step, start, end) => {
+        recording(step, start, end);
+        if (step === 'studioTarget') startup.resolve(undefined);
+      });
+    const run = browser.applySettings(
+      'video',
+      {comments: false, unlistReplay: false},
+      {
+        apiSetupDone: apiSetup.promise,
+        timeline,
+      },
+    );
+    try {
+      await startup.promise;
+      expect(command).not.toHaveBeenCalled();
+      expect(spawn).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.arrayContaining(['--headless=new', '--no-startup-window']),
+        expect.objectContaining({windowsHide: true}),
+      );
+      apiSetup.resolve(undefined);
+      await Promise.all([replayClosed.promise, dialogWaiting.promise]);
+      const methods = command.mock.calls.map(([request]) => request.method);
+      expect(
+        methods.filter(method => method === 'Target.closeTarget'),
+      ).toHaveLength(1);
+      expect(methods).not.toContain('Browser.close');
+      expect(methods).not.toContain('Network.enable');
+    } finally {
+      toast = true;
+      apiSetup.resolve(undefined);
+      try {
+        await expect(run).resolves.toEqual({
+          chat: {status: 'off'},
+          comments: {status: 'off'},
+          replay: {status: 'off'},
+        });
+        expect(
+          command.mock.calls
+            .slice(-2)
+            .map(([{method, params}]) => [method, params.targetId]),
+        ).toEqual([
+          ['Target.closeTarget', '1'],
+          ['Browser.close', undefined],
+        ]);
+      } finally {
+        await browser.dispose();
+        observeTimeline.mockRestore();
+        vi.mocked(spawn).mockReset();
+        vi.unstubAllGlobals();
+      }
+    }
+  },
+);
