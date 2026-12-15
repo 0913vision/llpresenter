@@ -51,6 +51,26 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
+it.each(['Cancel', '닫기'] as const)(
+  'closes a verified Studio dialog using %s without saving again',
+  label => {
+    document.body.innerHTML = `
+      <button>Save</button>
+      <tp-yt-paper-dialog>
+        <div role="tab">Customization</div>
+        <button>${label}</button>
+      </tp-yt-paper-dialog>`;
+    const dialog = document.querySelector('tp-yt-paper-dialog');
+    const close = dialog?.querySelector('button');
+    close?.addEventListener('click', () => dialog?.remove());
+    const save = vi.fn();
+    document.querySelector('button')?.addEventListener('click', save);
+    expect(inspectStudio(request('closeDialog')).state).toBe('waiting');
+    expect(inspectStudio(request('closeDialog')).state).toBe('done');
+    expect(save).not.toHaveBeenCalled();
+  },
+);
+
 it.each(['readReplay', 'saved'] as const)(
   'keeps the observer timing for %s when evaluating in Studio',
   async action => {

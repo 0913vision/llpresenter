@@ -125,7 +125,7 @@ function mockDevTools(
 }
 
 it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
-  'limits DevTools networking to each save when asked to %s',
+  'uses one Studio tab and watches only the replay save when asked to %s',
   async operation => {
     let document = 1;
     let tabs = 0;
@@ -171,22 +171,14 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       const {signal} = new AbortController();
       using cdp = await StudioCdp.connect(1234, signal);
       const url = 'https://studio.youtube.com/video/video/livestreaming';
-      const dialogTab = await cdp.openTab(signal);
-      const dialog = studioPage(dialogTab, url);
+      const page = studioPage(await cdp.openTab(signal), url);
       const result =
         operation === 'take over'
-          ? await readStudioSettings(dialog, signal, {})
-          : await applyStudioSettings(
-              {
-                dialog: {page: dialog, close: () => dialogTab.closeTab(signal)},
-                replay: await cdp.openTab(signal).then(tab => ({
-                  page: studioPage(tab, url),
-                  close: () => tab.closeTab(signal),
-                })),
-              },
-              signal,
-              {comments: false, unlistReplay: changesReplay},
-            );
+          ? await readStudioSettings(page, signal, {})
+          : await applyStudioSettings(page, signal, {
+              comments: false,
+              unlistReplay: changesReplay,
+            });
       expect(result).toEqual({
         chat: {status: 'off'},
         comments: {status: 'off'},
@@ -194,7 +186,7 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       });
       const requests = command.mock.calls.map(([request]) => request);
       expect(new Set(requests.map(({id}) => id)).size).toBe(requests.length);
-      expect(tabs).toBe(operation === 'take over' ? 1 : 2);
+      expect(tabs).toBe(1);
       expect(
         requests
           .filter(({method}) => method === 'Target.createTarget')
@@ -216,43 +208,30 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
           ? [
               expect.objectContaining({
                 method: 'Network.enable',
-                sessionId: '2',
+                sessionId: '1',
                 params: {maxPostDataSize: 0},
               }),
               expect.objectContaining({
                 method: 'Network.disable',
-                sessionId: '2',
+                sessionId: '1',
               }),
             ]
           : [],
       );
-      const dialogRequests = requests.filter(
-        ({sessionId}) => sessionId === '1',
-      );
-      const replayRequests = requests.filter(
-        ({sessionId}) => sessionId === '2',
-      );
-      if (operation !== 'take over') {
-        expect(
-          dialogRequests.some(({params}) =>
-            params.expression?.includes('"action":"readReplay"'),
-          ),
-        ).toBe(false);
-        expect(
-          requests
-            .filter(({method}) => method === 'Target.closeTarget')
-            .map(({params}) => params.targetId)
-            .sort(),
-        ).toEqual(['1', '2']);
-      }
+      const pageRequests = requests.filter(({sessionId}) => sessionId === '1');
+      const actionIndex = (action: string) =>
+        pageRequests.findIndex(({params}) =>
+          params.expression?.includes(JSON.stringify({action}).slice(1, -1)),
+        );
+      expect(actionIndex('readReplay')).toBeLessThan(actionIndex('open'));
       if (changesDialog) {
-        const saveClick = dialogRequests.findIndex(({params}) =>
+        const saveClick = pageRequests.findIndex(({params}) =>
           params.expression?.includes('"action":"save"'),
         );
-        expect(dialogRequests[saveClick + 1]?.params.expression).toContain(
+        expect(pageRequests[saveClick + 1]?.params.expression).toContain(
           '"action":"saved"',
         );
-        expect(dialogRequests[saveClick + 2]?.params.expression).toContain(
+        expect(pageRequests[saveClick + 2]?.params.expression).toContain(
           '"action":"open"',
         );
       }
@@ -261,7 +240,7 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
           false,
         );
         expect(
-          replayRequests.some(({params}) =>
+          pageRequests.some(({params}) =>
             /"action":"(?:disableReplay|saveReplay)"/u.test(
               params.expression ?? '',
             ),
@@ -269,20 +248,27 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
         ).toBe(false);
         return;
       }
-      const replayClick = replayRequests.findIndex(({params}) =>
+      const replayClick = pageRequests.findIndex(({params}) =>
         params.expression?.includes('"action":"enableReplay"'),
       );
-      const enableNetwork = replayRequests.findIndex(
+      const enableNetwork = pageRequests.findIndex(
         ({method}) => method === 'Network.enable',
       );
       expect(enableNetwork).toBe(replayClick - 1);
-      expect(replayRequests[enableNetwork - 1]?.params.expression).toContain(
-        '"action":"readReplay"',
+      expect(pageRequests[enableNetwork - 1]?.params.expression).toContain(
+        '"action":"closeDialog"',
       );
-      const reload = replayRequests.findIndex(
+      const verified = pageRequests.findLastIndex(
+        ({params}, index) =>
+          index < enableNetwork &&
+          params.expression?.includes('"action":"read"'),
+      );
+      expect(verified).toBeGreaterThan(actionIndex('saved'));
+      expect(verified).toBeLessThan(enableNetwork);
+      const reload = pageRequests.findIndex(
         ({method}) => method === 'Page.reload',
       );
-      expect(replayRequests[reload - 1]?.method).toBe('Network.disable');
+      expect(pageRequests[reload - 1]?.method).toBe('Network.disable');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -313,15 +299,14 @@ it('captures the page viewport as a quality-70 JPEG', async () => {
 });
 
 it.runIf(process.platform === 'win32').each([
-  {shutdown: 'graceful', replayVisibility: 'hidden'},
-  {shutdown: 'fallback', replayVisibility: 'visibility unknown'},
+  {shutdown: 'graceful', visibility: 'visible'},
+  {shutdown: 'fallback', visibility: 'visibility unknown'},
 ])(
-  'applies both tabs after API setup with $shutdown browser shutdown',
-  async ({shutdown, replayVisibility}) => {
+  'applies settings in one tab after API writes with $shutdown browser shutdown',
+  async ({shutdown, visibility}) => {
     const browser = new StudioBrowser(await makeTempDir());
     const startup = Promise.withResolvers<undefined>();
     const apiSetup = Promise.withResolvers<undefined>();
-    const replayClosed = Promise.withResolvers<undefined>();
     const dialogWaiting = Promise.withResolvers<undefined>();
     const stderr = new PassThrough();
     const child = Object.assign(new ChildProcess(), {stderr, pid: 1234});
@@ -344,15 +329,12 @@ it.runIf(process.platform === 'win32').each([
     const timeline = new StudioTimeline();
     let targets = 0;
     let toast = false;
-    const command = mockDevTools(({method, params, sessionId}) => {
+    const command = mockDevTools(({method, params}) => {
       if (method === 'Target.createTarget') {
         return {targetId: String(++targets)};
       }
       if (method === 'Target.attachToTarget') {
         return {sessionId: params.targetId};
-      }
-      if (method === 'Target.closeTarget' && params.targetId === '2') {
-        replayClosed.resolve(undefined);
       }
       if (method === 'Browser.close' && shutdown === 'graceful') {
         queueMicrotask(exit);
@@ -360,9 +342,8 @@ it.runIf(process.platform === 'win32').each([
       if (method === 'Runtime.evaluate') {
         const action = params.expression ?? '';
         if (action === 'document.visibilityState') {
-          if (sessionId === '1') return {result: {value: 'visible'}};
-          return replayVisibility === 'hidden'
-            ? {result: {value: replayVisibility}}
+          return visibility === 'visible'
+            ? {result: {value: visibility}}
             : {result: {}, exceptionDetails: {}};
         }
         let state = 'done';
@@ -410,45 +391,25 @@ it.runIf(process.platform === 'win32').each([
         {windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']},
       );
       apiSetup.resolve(undefined);
-      await Promise.all([replayClosed.promise, dialogWaiting.promise]);
-      const methods = command.mock.calls.map(([request]) => request.method);
-      expect(
-        methods.filter(method => method === 'Target.closeTarget'),
-      ).toHaveLength(1);
+      await dialogWaiting.promise;
+      const requests = command.mock.calls.map(([request]) => request);
+      const methods = requests.map(request => request.method);
+      expect(targets).toBe(1);
       expect(methods).not.toContain('Browser.close');
       expect(methods).not.toContain('Network.enable');
-      const requests = command.mock.calls.map(([request]) => request);
-      for (const sessionId of ['1', '2']) {
-        const tabRequests = requests.filter(
-          request => request.sessionId === sessionId,
-        );
-        expect(
-          tabRequests.filter(
-            ({params}) => params.expression === 'document.visibilityState',
-          ),
-        ).toHaveLength(1);
-        expect(tabRequests[0]?.method).toBe('Page.navigate');
-        expect(tabRequests[1]).toMatchObject({
-          method: 'Runtime.evaluate',
-          params: {
-            expression: 'document.visibilityState',
-            returnByValue: true,
-            awaitPromise: true,
-          },
-        });
-      }
-      expect(
-        timeline
-          .snapshot()
-          .steps.filter(([step]) =>
-            /^(?:dialog|replay)\.(?:visible|hidden|visibility unknown)$/u.test(
-              step,
-            ),
-          )
-          .map(([step, [, duration]]) => [step, duration]),
-      ).toEqual([
-        ['dialog.visible', 0],
-        [`replay.${replayVisibility}`, 0],
+      const tabRequests = requests.filter(request => request.sessionId === '1');
+      expect(tabRequests[0]?.method).toBe('Page.navigate');
+      expect(tabRequests[1]).toMatchObject({
+        method: 'Runtime.evaluate',
+        params: {
+          expression: 'document.visibilityState',
+          returnByValue: true,
+          awaitPromise: true,
+        },
+      });
+      expect(timeline.snapshot().steps).toContainEqual([
+        visibility,
+        [expect.any(Number), 0],
       ]);
     } finally {
       toast = true;
@@ -459,14 +420,7 @@ it.runIf(process.platform === 'win32').each([
           comments: {status: 'off'},
           replay: {status: 'off'},
         });
-        expect(
-          command.mock.calls
-            .slice(-2)
-            .map(([{method, params}]) => [method, params.targetId]),
-        ).toEqual([
-          ['Target.closeTarget', '1'],
-          ['Browser.close', undefined],
-        ]);
+        expect(command.mock.lastCall?.[0].method).toBe('Browser.close');
         if (shutdown === 'fallback') {
           expect(mockTaskkill).toHaveBeenCalledExactlyOnceWith(
             'taskkill.exe',

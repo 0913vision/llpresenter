@@ -162,7 +162,8 @@ export class YoutubeController {
   private readonly preferenceWrites = new InTurn();
   private polling: Promise<void> | undefined;
   private saved: SavedYoutubeBroadcast | null = null;
-  private studioSetup: AbortController | undefined;
+  private studioSetup:
+    {cancel: (thumbnail: 'upload' | 'skip') => void} | undefined;
   private deletedBroadcastId: string | undefined;
   private preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
   private workId = 0;
@@ -340,7 +341,10 @@ export class YoutubeController {
           ? error.message.slice(0, 240)
           : 'YouTube 요청을 처리하지 못했습니다.';
       this.state.reason = reason;
-      if (work !== undefined) {
+      if (
+        work !== undefined &&
+        !(work === 'broadcastSetup' && this.studioSetup)
+      ) {
         this.finishWork(
           work,
           work === 'signIn' && this.state.signedIn ? 'done' : 'failed',
@@ -399,7 +403,7 @@ export class YoutubeController {
   /** Releases the polling timer. */
   dispose(): void {
     this.disposed = true;
-    this.cancelStudioSetup();
+    this.cancelStudioSetup('skip');
     this.recentStreamCache = undefined;
     this.cancelTimer();
     for (const kind of this.transitionChecks.keys()) {
@@ -547,12 +551,16 @@ export class YoutubeController {
       signal,
       timeline,
       apiSetupDone,
+      savesDone,
+      thumbnailDone,
       tracked,
     }: {
       currentId: () => string | undefined;
       signal?: AbortSignal;
       timeline?: StudioTimeline;
       apiSetupDone?: Promise<void>;
+      savesDone?: () => void;
+      thumbnailDone?: Promise<boolean>;
       tracked?: Promise<boolean>;
     },
   ): Promise<StudioSettingsResult | undefined> {
@@ -576,6 +584,8 @@ export class YoutubeController {
           signal,
           timeline,
           apiSetupDone,
+          savesDone,
+          thumbnailDone,
           progress: (setting, step) => {
             const id = currentId();
             if (
@@ -655,10 +665,11 @@ export class YoutubeController {
     return result;
   }
 
-  private cancelStudioSetup(): void {
-    if (!this.studioSetup) return;
-    this.studioSetup.abort();
+  private cancelStudioSetup(thumbnail: 'upload' | 'skip' = 'upload'): void {
+    const setup = this.studioSetup;
+    if (!setup) return;
     this.studioSetup = undefined;
+    setup.cancel(thumbnail);
     if (this.state.studioChat?.status === 'pending') {
       delete this.state.studioChat;
     }
@@ -675,30 +686,56 @@ export class YoutubeController {
     settings: Partial<StudioSettings> | 'read',
     timeline: StudioTimeline,
   ) {
-    if (!this.options.studio) return undefined;
+    if (!this.options.studio || this.disposed) return undefined;
     const setup = new AbortController();
-    this.studioSetup = setup;
+    let uploadThumbnail = settings !== 'read';
+    const activeSetup = {
+      cancel: (thumbnail: 'upload' | 'skip') => {
+        if (thumbnail === 'skip') uploadThumbnail = false;
+        setup.abort();
+      },
+    };
+    this.studioSetup = activeSetup;
     const target = Promise.withResolvers<string | undefined>();
     const apiSetupDone = Promise.withResolvers<undefined>();
     const tracked = Promise.withResolvers<boolean>();
+    const saves = Promise.withResolvers<undefined>();
+    const savesDone = () => saves.resolve(undefined);
+    const thumbnail = this.preferences.thumbnail;
+    const thumbnailDone = Promise.all([
+      target.promise,
+      tracked.promise,
+      saves.promise,
+    ]).then(([broadcastId, saved]) =>
+      uploadThumbnail && broadcastId && saved && this.state.signedIn
+        ? this.setSetupThumbnail(broadcastId, timeline, thumbnail)
+        : true,
+    );
     let id: string | undefined;
-    let apiFailed = false;
+    let writesFinished = false;
+    let missed: string[] | undefined;
     const result = this.runStudioSettings(target.promise, settings, {
       currentId: () => id,
       signal: setup.signal,
       timeline,
       apiSetupDone: apiSetupDone.promise,
+      savesDone,
+      thumbnailDone,
       tracked: tracked.promise,
-    });
-    void Promise.all([target.promise, result, apiSetupDone.promise])
-      .then(([id, result]) => {
-        if (this.studioSetup !== setup) return;
+    }).finally(savesDone);
+    void Promise.all([result, apiSetupDone.promise, thumbnailDone])
+      .then(([result, , thumbnailOk]) => {
+        if (this.studioSetup !== activeSetup) return;
         this.studioSetup = undefined;
-        if (!id) return;
-        this.reportStudioResult(id, result);
+        if (id && !setup.signal.aborted) this.reportStudioResult(id, result);
+        if (missed && !thumbnailOk && this.state.broadcastId === id) {
+          this.reportMissedSetup([...missed, '미리보기 이미지']);
+        }
         this.finishWork(
           'broadcastSetup',
-          this.setupFailed(apiFailed) ? 'failed' : 'done',
+          this.setupFailed(!missed || missed.length > 0 || !thumbnailOk)
+            ? 'failed'
+            : 'done',
         );
         this.emit();
       })
@@ -715,10 +752,12 @@ export class YoutubeController {
         target.resolve(broadcastId);
       },
       broadcastTracked: () => tracked.resolve(true),
-      finishApiSetup: (failed = false) => {
-        apiFailed = failed || this.state.reason !== undefined;
-        if (id) {
-          timeline.mark('API setup done');
+      finishApiSetup: (writes?: {missed?: string[]}) => {
+        if (writesFinished) return;
+        writesFinished = true;
+        missed = writes?.missed;
+        if (writes) {
+          timeline.mark('API writes done');
         } else {
           setup.abort();
           target.resolve(undefined);
@@ -786,9 +825,9 @@ export class YoutubeController {
 
   /** Forgets the account and clears its transient state. */
   private async signOut(): Promise<void> {
+    this.cancelStudioSetup('skip');
     await Promise.all([this.categoryRequest, this.recentStreamRequest]);
     await this.oauth.signOut();
-    this.cancelStudioSetup();
     this.recentStreamCache = undefined;
     this.cancelTimer();
     this.state.signedIn = false;
@@ -941,13 +980,12 @@ export class YoutubeController {
     let startStudio = this.studioSetup
       ? undefined
       : this.prepareStudioSetup(settings, timeline);
-    let apiFailed = true;
     try {
       const broadcast = await timeline.time('insert', () =>
         this.client.create(settings, directStart),
       );
       const createdAt = Date.now();
-      if (!startStudio && this.options.studio) {
+      if (!startStudio && this.options.studio && !this.disposed) {
         this.cancelStudioSetup();
         this.startWork('broadcastSetup');
         startStudio = this.prepareStudioSetup(settings, timeline);
@@ -974,10 +1012,12 @@ export class YoutubeController {
       else this.emit();
       startStudio?.broadcastTracked();
       this.schedule();
-      await this.finishSetup(broadcast.id, settings, timeline);
-      apiFailed = false;
+      await this.finishSetup(broadcast.id, settings, {
+        timeline,
+        finishApiSetup: startStudio?.finishApiSetup,
+      });
     } finally {
-      startStudio?.finishApiSetup(apiFailed);
+      startStudio?.finishApiSetup();
     }
   }
 
@@ -1028,7 +1068,7 @@ export class YoutubeController {
       timeline,
     );
     this.cancelStudioSetup();
-    if (this.options.studio) {
+    if (this.options.studio && !this.disposed) {
       if (this.state.work?.broadcastSetup?.phase !== 'running') {
         this.startWork('broadcastSetup');
       }
@@ -1036,7 +1076,7 @@ export class YoutubeController {
       const studio = this.prepareStudioSetup('read', timeline);
       studio?.broadcastExists(broadcastId);
       studio?.broadcastTracked();
-      studio?.finishApiSetup();
+      studio?.finishApiSetup({missed: []});
     }
     this.refreshPending = true;
   }
@@ -1115,18 +1155,35 @@ export class YoutubeController {
   private async finishSetup(
     id: string,
     settings: Action<'create'>['settings'],
-    timeline: StudioTimeline,
+    {
+      timeline,
+      finishApiSetup,
+    }: {
+      timeline: StudioTimeline;
+      finishApiSetup: ((writes: {missed?: string[]}) => void) | undefined;
+    },
   ): Promise<void> {
     const [bound, video, thumbnail] = await Promise.allSettled([
       this.bind(timeline),
       this.setVideoOptions(id, settings, timeline),
-      this.setSetupThumbnail(id, timeline),
+      finishApiSetup
+        ? undefined
+        : this.setSetupThumbnail(id, timeline, this.preferences.thumbnail),
     ]);
+    finishApiSetup?.(
+      bound.status === 'fulfilled' && video.status === 'fulfilled'
+        ? {missed: video.value}
+        : {},
+    );
     if (bound.status === 'rejected') throw bound.reason;
     if (video.status === 'rejected') throw video.reason;
     if (thumbnail.status === 'rejected') throw thumbnail.reason;
     const missed = video.value;
-    if (!thumbnail.value) missed.push('미리보기 이미지');
+    if (thumbnail.value === false) missed.push('미리보기 이미지');
+    this.reportMissedSetup(missed);
+  }
+
+  private reportMissedSetup(missed: string[]): void {
     if (missed.length > 0) {
       this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣지 못했습니다.`;
     }
@@ -1171,9 +1228,9 @@ export class YoutubeController {
   private async setSetupThumbnail(
     id: string,
     timeline: StudioTimeline,
+    thumbnail: YoutubePreferences['thumbnail'],
   ): Promise<boolean> {
-    const thumbnail = this.preferences.thumbnail;
-    if (!thumbnail) return true;
+    if (!thumbnail || this.disposed) return true;
     try {
       await timeline.time('setThumbnail', () =>
         this.client.setThumbnail(id, thumbnail),
@@ -1433,7 +1490,7 @@ export class YoutubeController {
   }
 
   private async forgetBroadcast(): Promise<void> {
-    this.cancelStudioSetup();
+    this.cancelStudioSetup('skip');
     if (this.saved) await this.clearSavedBroadcast();
     for (const kind of this.transitionChecks.keys()) {
       this.settleTransition(kind, 'failed');

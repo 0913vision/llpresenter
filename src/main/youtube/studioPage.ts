@@ -26,6 +26,7 @@ export type StudioAction =
   | 'ready'
   | 'open'
   | 'dialog'
+  | 'closeDialog'
   | 'details'
   | 'readComments'
   | 'closeComments'
@@ -56,6 +57,8 @@ export const STUDIO_LABELS = {
   additionalSettings: ['추가 설정', 'Additional settings'],
   replay: [UNLIST_REPLAY_LABEL, 'Unlist live replay once stream ends'],
   save: ['저장', 'Save'],
+  cancel: ['취소', 'Cancel'],
+  close: ['닫기', 'Close'],
   /** The toast Studio shows once a save has reached YouTube, about 3 s after the dialog closes. */
   saved: ['변경사항이 저장됨', 'Changes saved'],
 } as const satisfies Record<string, readonly string[]>;
@@ -472,7 +475,7 @@ export function inspectStudio(
     return result(!customize && hasSaveToast() ? 'done' : 'waiting');
   }
   if (!customize) {
-    return result('waiting');
+    return result(request.action === 'closeDialog' ? 'done' : 'waiting');
   }
   const dialog = elements.find(
     element =>
@@ -482,6 +485,13 @@ export function inspectStudio(
   );
   if (!dialog) return result('waiting');
   if (request.action === 'dialog') return result('done');
+  if (request.action === 'closeDialog') {
+    click(
+      find(actions, labels.cancel, dialog) ??
+        find(actions, labels.close, dialog),
+    );
+    return result('waiting');
+  }
   function clickComments(
     element: HTMLElement | undefined,
     state: 'waiting' | 'done',

@@ -186,6 +186,8 @@ interface StudioRun {
   readonly result?: StudioResult | undefined;
   readonly timeline?: StudioTimeline | undefined;
   readonly apiSetupDone?: Promise<void> | undefined;
+  readonly savesDone?: (() => void) | undefined;
+  readonly thumbnailDone?: Promise<unknown> | undefined;
 }
 
 async function waitForStudioGate<T>(
@@ -445,9 +447,11 @@ export class StudioBrowser {
         return this.applyInTurn(target, settings, {...run, timeline});
       })
       .finally(async () => {
+        run.savesDone?.();
         const [id] = await Promise.all([
           Promise.resolve(target).catch(() => undefined),
           run.apiSetupDone,
+          run.thumbnailDone,
         ]);
         this.reportTimings?.(id, timeline.snapshot());
       });
@@ -514,58 +518,45 @@ export class StudioBrowser {
       signal: AbortSignal;
     },
   ): Promise<StudioSettingsResult> {
-    const {timeline, progress, result, apiSetupDone} = run;
+    const {timeline, progress, result, apiSetupDone, savesDone} = run;
     const pictures = this.failurePictures;
     const url = studioBroadcastUrl(broadcastId);
-    const openTab = async (role?: 'dialog' | 'replay') => {
-      const timing = `${role ?? 'browser'}.tab`;
-      const tab = await timeline.time(timing, () =>
-        cdp.openTab(
-          AbortSignal.any([
-            signal,
-            AbortSignal.timeout(STUDIO_STEP_TIMEOUT_MS),
-          ]),
-        ),
-      );
-      return {
-        page: studioPage(tab, url, role ? timeline.scoped(role) : undefined),
-        captureFailure: pictures
-          ? (step: StudioChatStep, signal: AbortSignal) =>
-              pictures.capture(
-                tab,
-                {videoId: broadcastId, step, tab: role},
-                signal,
-              )
-          : undefined,
-        close: () =>
-          tab.closeTab(AbortSignal.timeout(CLOSE_TIMEOUT_MS)).catch(() => {
-            timeline.mark(`${role ?? 'browser'}.closeTab failed`);
-          }),
-      };
-    };
-    if (settings === 'read') {
-      const {page, captureFailure} = await openTab();
-      return readStudioSettings(page, signal, {
-        progress,
-        result,
-        timeline,
-        captureFailure,
-      });
-    }
-    if (apiSetupDone) {
+    if (settings !== 'read' && apiSetupDone) {
       await timeline.time('waitForApiSetup', () =>
         waitForStudioGate(apiSetupDone, signal),
       );
     }
     signal.throwIfAborted();
-    const dialog = await openTab('dialog');
-    const replay = await openTab('replay');
-    return applyStudioSettings({dialog, replay}, signal, {
-      ...settings,
+    const tab = await timeline.time('browser.tab', () =>
+      cdp.openTab(
+        AbortSignal.any([signal, AbortSignal.timeout(STUDIO_STEP_TIMEOUT_MS)]),
+      ),
+    );
+    const page = studioPage(
+      tab,
+      url,
+      settings === 'read' ? undefined : timeline,
+    );
+    const options = {
       progress,
       result,
       timeline,
-    });
+      captureFailure: pictures
+        ? (
+            step: StudioChatStep,
+            signal: AbortSignal,
+            role?: 'dialog' | 'replay',
+          ) =>
+            pictures.capture(
+              tab,
+              {videoId: broadcastId, step, tab: role},
+              signal,
+            )
+        : undefined,
+    };
+    return settings === 'read'
+      ? readStudioSettings(page, signal, options)
+      : applyStudioSettings(page, signal, {...options, ...settings, savesDone});
   }
 
   async dispose(): Promise<void> {

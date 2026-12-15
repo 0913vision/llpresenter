@@ -53,17 +53,21 @@ it('does not relaunch Studio when the app is shutting down', async () => {
   expect(relaunching).not.toHaveBeenCalled();
 });
 
-it('waits for API timings after a canceled run without holding the next browser turn', async () => {
+it('collects API and thumbnail timings after cancellation without holding the next browser turn', async () => {
   const report =
     vi.fn<NonNullable<ConstructorParameters<typeof StudioBrowser>[1]>>();
   const browser = new StudioBrowser(await makeTempDir(), report);
   const api = Promise.withResolvers<undefined>();
+  const thumbnail = Promise.withResolvers<undefined>();
+  const savesDone = vi.fn();
   const signal = AbortSignal.abort();
   const settings = {comments: false, unlistReplay: false};
   const timeline = new StudioTimeline();
   const first = browser.applySettings('first', settings, {
     signal,
     apiSetupDone: api.promise,
+    thumbnailDone: thumbnail.promise,
+    savesDone,
     timeline,
   });
   try {
@@ -71,15 +75,20 @@ it('waits for API timings after a canceled run without holding the next browser 
       browser.applySettings('next', settings, {signal}),
     ).resolves.toBeUndefined();
     expect(report.mock.calls.map(([id]) => id)).toEqual(['next']);
-    timeline.mark('API setup done');
+    expect(savesDone).toHaveBeenCalledOnce();
+    timeline.mark('API writes done');
     api.resolve(undefined);
+    timeline.mark('setThumbnail');
+    thumbnail.resolve(undefined);
     await expect(first).resolves.toBeUndefined();
     const [id, timing] = report.mock.lastCall ?? [];
     expect(id).toBe('first');
-    const marker = timing?.steps.find(([step]) => step === 'API setup done');
+    const marker = timing?.steps.find(([step]) => step === 'API writes done');
     expect(marker?.[1][1]).toBe(0);
+    expect(timing?.steps.map(([step]) => step)).toContain('setThumbnail');
   } finally {
     api.resolve(undefined);
+    thumbnail.resolve(undefined);
     await browser.dispose();
   }
 });

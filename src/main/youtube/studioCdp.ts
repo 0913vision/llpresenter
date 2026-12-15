@@ -82,7 +82,6 @@ function socketReply<T>(
 
 type StudioCdpTab = Pick<
   StudioCdp,
-  | 'closeTab'
   | 'navigate'
   | 'reload'
   | 'enableNetwork'
@@ -95,7 +94,7 @@ type StudioCdpTab = Pick<
 export class StudioCdp implements Disposable {
   private constructor(
     private readonly connection: {socket: WebSocket; nextId: number},
-    private readonly tab?: {targetId: string; sessionId: string},
+    private readonly sessionId?: string,
   ) {}
 
   static async connect(port: number, signal: AbortSignal): Promise<StudioCdp> {
@@ -147,15 +146,7 @@ export class StudioCdp implements Disposable {
         signal,
       ),
     );
-    return new StudioCdp(this.connection, {targetId, sessionId});
-  }
-
-  async closeTab(signal: AbortSignal): Promise<void> {
-    if (!this.tab) return;
-    await this.send(
-      {method: 'Target.closeTarget', params: {targetId: this.tab.targetId}},
-      signal,
-    );
+    return new StudioCdp(this.connection, sessionId);
   }
 
   private send(
@@ -211,7 +202,7 @@ export class StudioCdp implements Disposable {
         {
           method: 'Page.navigate',
           params: {url},
-          sessionId: this.tab?.sessionId,
+          sessionId: this.sessionId,
         },
         signal,
       ),
@@ -224,7 +215,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Page.reload',
         params: {ignoreCache: true},
-        sessionId: this.tab?.sessionId,
+        sessionId: this.sessionId,
       },
       signal,
     );
@@ -235,7 +226,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Network.enable',
         params: {maxPostDataSize: 0},
-        sessionId: this.tab?.sessionId,
+        sessionId: this.sessionId,
       },
       signal,
     );
@@ -246,7 +237,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Network.disable',
         params: {},
-        sessionId: this.tab?.sessionId,
+        sessionId: this.sessionId,
       },
       signal,
     );
@@ -256,7 +247,7 @@ export class StudioCdp implements Disposable {
     receive: (event: StudioNetworkEvent) => void,
     signal: AbortSignal,
   ): void {
-    const sessionId = this.tab?.sessionId;
+    const sessionId = this.sessionId;
     if (!sessionId) return;
     this.connection.socket.addEventListener(
       'message',
@@ -279,7 +270,7 @@ export class StudioCdp implements Disposable {
             quality: SCREENSHOT_QUALITY,
             captureBeyondViewport: false,
           },
-          sessionId: this.tab?.sessionId,
+          sessionId: this.sessionId,
         },
         signal,
       ),
@@ -292,7 +283,7 @@ export class StudioCdp implements Disposable {
       {
         method: 'Runtime.evaluate',
         params: {expression, returnByValue: true, awaitPromise: true},
-        sessionId: this.tab?.sessionId,
+        sessionId: this.sessionId,
       },
       signal,
     );
