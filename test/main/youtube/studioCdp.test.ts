@@ -15,12 +15,25 @@ import {
 import {studioPage} from '@main/youtube/studioPage';
 import {StudioTimeline} from '@main/youtube/studioTimeline';
 
+const mockTaskkill = vi.hoisted(() =>
+  vi.fn<
+    (
+      ...args: [
+        program: string,
+        args: readonly string[],
+        options: {windowsHide: boolean; timeout: number},
+        done: (error: Error | null) => void,
+      ]
+    ) => void
+  >(() => {
+    throw new Error('Unexpected Studio process cleanup');
+  }),
+);
+
 vi.mock('node:child_process', async importOriginal => ({
   ...(await importOriginal<typeof import('node:child_process')>()),
   spawn: vi.fn(),
-  execFile: vi.fn(() => {
-    throw new Error('Unexpected Studio process cleanup');
-  }),
+  execFile: mockTaskkill,
 }));
 
 vi.mock('@main/youtube/studioBrowserPath', () => ({
@@ -182,6 +195,18 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       const requests = command.mock.calls.map(([request]) => request);
       expect(new Set(requests.map(({id}) => id)).size).toBe(requests.length);
       expect(tabs).toBe(operation === 'take over' ? 1 : 2);
+      expect(
+        requests
+          .filter(({method}) => method === 'Target.createTarget')
+          .map(({params}) => params),
+      ).toEqual(
+        Array.from({length: tabs}, () => ({
+          url: 'about:blank',
+          newWindow: true,
+          width: 1920,
+          height: 1080,
+        })),
+      );
       expect(replayReads).toBe(3);
       const network = requests.filter(({method}) =>
         method.startsWith('Network.'),
@@ -287,9 +312,12 @@ it('captures the page viewport as a quality-70 JPEG', async () => {
   }
 });
 
-it.runIf(process.platform === 'win32')(
-  'opens two tabs after API setup and closes unchanged replay before the dialog toast',
-  async () => {
+it.runIf(process.platform === 'win32').each([
+  {shutdown: 'graceful', replayVisibility: 'hidden'},
+  {shutdown: 'fallback', replayVisibility: 'visibility unknown'},
+])(
+  'applies both tabs after API setup with $shutdown browser shutdown',
+  async ({shutdown, replayVisibility}) => {
     const browser = new StudioBrowser(await makeTempDir());
     const startup = Promise.withResolvers<undefined>();
     const apiSetup = Promise.withResolvers<undefined>();
@@ -297,6 +325,16 @@ it.runIf(process.platform === 'win32')(
     const dialogWaiting = Promise.withResolvers<undefined>();
     const stderr = new PassThrough();
     const child = Object.assign(new ChildProcess(), {stderr, pid: 1234});
+    const exit = () => {
+      Object.assign(child, {exitCode: 0});
+      child.emit('exit', 0, null);
+    };
+    if (shutdown === 'fallback') {
+      mockTaskkill.mockImplementationOnce((...[, , , done]) => {
+        exit();
+        done(null);
+      });
+    }
     vi.mocked(spawn).mockImplementation(() => {
       stderr.write(
         'DevTools listening on ws://127.0.0.1:1234/devtools/browser/1234',
@@ -306,7 +344,7 @@ it.runIf(process.platform === 'win32')(
     const timeline = new StudioTimeline();
     let targets = 0;
     let toast = false;
-    const command = mockDevTools(({method, params}) => {
+    const command = mockDevTools(({method, params, sessionId}) => {
       if (method === 'Target.createTarget') {
         return {targetId: String(++targets)};
       }
@@ -316,14 +354,17 @@ it.runIf(process.platform === 'win32')(
       if (method === 'Target.closeTarget' && params.targetId === '2') {
         replayClosed.resolve(undefined);
       }
-      if (method === 'Browser.close') {
-        queueMicrotask(() => {
-          Object.assign(child, {exitCode: 0});
-          child.emit('exit', 0, null);
-        });
+      if (method === 'Browser.close' && shutdown === 'graceful') {
+        queueMicrotask(exit);
       }
       if (method === 'Runtime.evaluate') {
         const action = params.expression ?? '';
+        if (action === 'document.visibilityState') {
+          if (sessionId === '1') return {result: {value: 'visible'}};
+          return replayVisibility === 'hidden'
+            ? {result: {value: replayVisibility}}
+            : {result: {}, exceptionDetails: {}};
+        }
         let state = 'done';
         if (action.includes('"action":"read"')) state = toast ? 'off' : 'on';
         if (/"action":"read(?:Comments|Replay)"/u.test(action)) state = 'off';
@@ -355,8 +396,18 @@ it.runIf(process.platform === 'win32')(
       expect(command).not.toHaveBeenCalled();
       expect(spawn).toHaveBeenCalledWith(
         expect.any(String),
-        expect.arrayContaining(['--headless=new', '--no-startup-window']),
-        expect.objectContaining({windowsHide: true}),
+        [
+          expect.stringMatching(/^--user-data-dir=.*[\\/]msedge$/u),
+          '--no-first-run',
+          '--no-startup-window',
+          '--no-error-dialogs',
+          '--disable-background-mode',
+          '--headless=new',
+          '--window-size=1920,1080',
+          '--remote-debugging-address=127.0.0.1',
+          '--remote-debugging-port=0',
+        ],
+        {windowsHide: true, stdio: ['ignore', 'ignore', 'pipe']},
       );
       apiSetup.resolve(undefined);
       await Promise.all([replayClosed.promise, dialogWaiting.promise]);
@@ -366,6 +417,39 @@ it.runIf(process.platform === 'win32')(
       ).toHaveLength(1);
       expect(methods).not.toContain('Browser.close');
       expect(methods).not.toContain('Network.enable');
+      const requests = command.mock.calls.map(([request]) => request);
+      for (const sessionId of ['1', '2']) {
+        const tabRequests = requests.filter(
+          request => request.sessionId === sessionId,
+        );
+        expect(
+          tabRequests.filter(
+            ({params}) => params.expression === 'document.visibilityState',
+          ),
+        ).toHaveLength(1);
+        expect(tabRequests[0]?.method).toBe('Page.navigate');
+        expect(tabRequests[1]).toMatchObject({
+          method: 'Runtime.evaluate',
+          params: {
+            expression: 'document.visibilityState',
+            returnByValue: true,
+            awaitPromise: true,
+          },
+        });
+      }
+      expect(
+        timeline
+          .snapshot()
+          .steps.filter(([step]) =>
+            /^(?:dialog|replay)\.(?:visible|hidden|visibility unknown)$/u.test(
+              step,
+            ),
+          )
+          .map(([step, [, duration]]) => [step, duration]),
+      ).toEqual([
+        ['dialog.visible', 0],
+        [`replay.${replayVisibility}`, 0],
+      ]);
     } finally {
       toast = true;
       apiSetup.resolve(undefined);
@@ -383,10 +467,21 @@ it.runIf(process.platform === 'win32')(
           ['Target.closeTarget', '1'],
           ['Browser.close', undefined],
         ]);
+        if (shutdown === 'fallback') {
+          expect(mockTaskkill).toHaveBeenCalledExactlyOnceWith(
+            'taskkill.exe',
+            ['/pid', '1234', '/t', '/f'],
+            {windowsHide: true, timeout: 1500},
+            expect.any(Function),
+          );
+        } else {
+          expect(mockTaskkill).not.toHaveBeenCalled();
+        }
       } finally {
         await browser.dispose();
         observeTimeline.mockRestore();
         vi.mocked(spawn).mockReset();
+        mockTaskkill.mockReset();
         vi.unstubAllGlobals();
       }
     }

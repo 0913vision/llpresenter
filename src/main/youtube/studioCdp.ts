@@ -14,6 +14,8 @@ import {
 
 const DEVTOOLS_CHECK_INTERVAL_MS = 250;
 const SCREENSHOT_QUALITY = 70;
+/** The window bounds for Studio's desktop layout. */
+export const HEADLESS_WINDOW_SIZE = {width: 1920, height: 1080} as const;
 
 async function fetchStudioVersion(
   port: number,
@@ -128,7 +130,14 @@ export class StudioCdp implements Disposable {
   async openTab(signal: AbortSignal): Promise<StudioCdpTab> {
     const {targetId} = parseStudioNewTarget(
       await this.send(
-        {method: 'Target.createTarget', params: {url: 'about:blank'}},
+        {
+          method: 'Target.createTarget',
+          params: {
+            url: 'about:blank',
+            newWindow: true,
+            ...HEADLESS_WINDOW_SIZE,
+          },
+        },
         signal,
       ),
     );

@@ -5,12 +5,14 @@ import {
 } from '@core/schema/youtube/studioProtocol';
 import {UNLIST_REPLAY_LABEL} from '@core/schema/youtube/youtube';
 import type {StudioCdp} from './studioCdp';
+import type {StudioTiming} from './studioTimeline';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
 const STUDIO_ORIGIN = new URL(STUDIO_HOME).origin;
 const MUTATION_WAIT_MS = 1500;
 const SHADOW_ROOT_CHECK_MS = 250;
 const MUTATION_BATCH_MS = 25;
+const VISIBILITY_TIMEOUT_MS = 250;
 
 export function studioBroadcastUrl(id: string): string {
   if (!/^[A-Za-z0-9_-]{1,256}$/u.test(id)) {
@@ -649,11 +651,26 @@ export function studioPage(
     | 'onNetworkEvent'
   >,
   url: string,
+  timing?: Pick<StudioTiming, 'mark'>,
 ) {
   const path = new URL(url).pathname;
   return {
     network: cdp,
-    navigate: (signal: AbortSignal) => cdp.navigate(url, signal),
+    async navigate(signal: AbortSignal): Promise<void> {
+      await cdp.navigate(url, signal);
+      if (!timing) return;
+      const visibility = await cdp
+        .evaluate(
+          'document.visibilityState',
+          AbortSignal.any([signal, AbortSignal.timeout(VISIBILITY_TIMEOUT_MS)]),
+        )
+        .catch(() => undefined);
+      timing.mark(
+        visibility === 'visible' || visibility === 'hidden'
+          ? visibility
+          : 'visibility unknown',
+      );
+    },
     reload: (signal: AbortSignal) => cdp.reload(signal),
     async act(
       action: StudioAction,
