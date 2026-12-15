@@ -55,7 +55,6 @@ const NETWORK_END = v.object({
 });
 const NETWORK_START = v.object({
   ...NETWORK_END.entries,
-  type: v.picklist(['Fetch', 'XHR']),
   wallTime: v.pipe(v.number(), v.finite()),
   request: v.object({
     url: v.string(),

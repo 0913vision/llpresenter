@@ -7,6 +7,7 @@ import {
   type PageRequest,
   STUDIO_LABELS,
   studioBroadcastUrl,
+  studioPage,
 } from '@main/youtube/studioPage';
 
 const PATH = new URL(studioBroadcastUrl('broadcast1')).pathname;
@@ -49,6 +50,31 @@ beforeEach(() => {
   history.replaceState(null, '', `${PATH}?hl=ko`);
   document.body.innerHTML = '';
 });
+
+it.each(['readReplay', 'saved'] as const)(
+  'keeps the observer timing for %s when evaluating in Studio',
+  async action => {
+    const evaluate = vi.fn().mockResolvedValue({state: 'done', document: 1});
+    const mockCdp = {
+      navigate: vi.fn(),
+      reload: vi.fn(),
+      evaluate,
+      enableNetwork: vi.fn(),
+      onNetworkEvent: vi.fn(),
+    };
+    const studio = studioPage(mockCdp, studioBroadcastUrl('broadcast1'));
+    const signal = new AbortController().signal;
+
+    await studio.act(action, signal);
+
+    expect(evaluate).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /,\{"wait":1500,"shadowCheck":250,"batch":25\}\)$/u,
+      ),
+      signal,
+    );
+  },
+);
 
 it('describes the controls a failed run saw, with Studio labels and no other text', () => {
   document.body.innerHTML = `

@@ -644,9 +644,16 @@ export function observeStudio(
   });
 }
 
-export function studioPage(cdp: StudioCdp, url: string) {
+export function studioPage(
+  cdp: Pick<
+    StudioCdp,
+    'navigate' | 'reload' | 'evaluate' | 'enableNetwork' | 'onNetworkEvent'
+  >,
+  url: string,
+) {
   const path = new URL(url).pathname;
   return {
+    network: cdp,
     navigate: (signal: AbortSignal) => cdp.navigate(url, signal),
     reload: (signal: AbortSignal) => cdp.reload(signal),
     async act(

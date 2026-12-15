@@ -1,4 +1,5 @@
 import {expect, it, vi} from 'vitest';
+import type {StudioNetworkEvent} from '@core/schema/youtube/studioProtocol';
 import {
   applyStudioSettings,
   probeStudioAccount,
@@ -576,6 +577,206 @@ it.each(['on', 'off'] as const)(
       ]);
       expect(timeline.snapshot().steps.map(([step]) => step)).toEqual(
         expect.arrayContaining(['readReplay', 'readBack.readReplay']),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
+const SAVE_PATH = '/youtubei/v1/video_manager/metadata_update';
+
+function networkReplay(options: {
+  request: 'finished' | 'failed' | 'pending' | 'missing';
+  afterReload: ReadonlyArray<'on' | 'off'>;
+}) {
+  const studio = page();
+  let receive: ((event: StudioNetworkEvent) => void) | undefined;
+  const network = {
+    enableNetwork: vi.fn(async () => {
+      receive?.({
+        kind: 'start',
+        requestId: 'before-click',
+        method: 'POST',
+        path: SAVE_PATH,
+        timestamp: 0.9,
+        wallTime: (performance.timeOrigin - 100) / 1000,
+      });
+    }),
+    onNetworkEvent: vi.fn<NonNullable<StudioPage['network']>['onNetworkEvent']>(
+      (listener, signal) => {
+        receive = listener;
+        signal.addEventListener(
+          'abort',
+          () => {
+            receive = undefined;
+          },
+          {once: true},
+        );
+      },
+    ),
+  };
+  let document = 1;
+  let clicks = 0;
+  studio.reload.mockImplementation(async () => {
+    document += 1;
+  });
+  studio.act.mockImplementation(async action => {
+    if (action === 'readReplay') {
+      return {document, state: options.afterReload[document - 2] ?? 'off'};
+    }
+    if (action === 'read' || action === 'readComments') {
+      return {document, state: 'off'};
+    }
+    if (action === 'enableReplay') {
+      const clickedAt = performance.timeOrigin + performance.now();
+      clicks += 1;
+      if (clicks === 1) {
+        const start = (
+          request: {id: string; path: string; method?: string},
+          after: number,
+        ) => {
+          setTimeout(
+            () =>
+              receive?.({
+                kind: 'start',
+                requestId: request.id,
+                path: request.path,
+                method: request.method ?? 'POST',
+                timestamp: 1 + after / 1000,
+                wallTime: (clickedAt + after) / 1000,
+              }),
+            after,
+          );
+        };
+        const end = (requestId: string, after: number, finished = true) => {
+          setTimeout(
+            () =>
+              receive?.({
+                kind: 'end',
+                requestId,
+                timestamp: 1 + after / 1000,
+                finished,
+              }),
+            after,
+          );
+        };
+        end('before-click', 100);
+        start({id: 'get', path: SAVE_PATH, method: 'GET'}, 100);
+        end('get', 200);
+        for (let after = 1000; after < 8000; after += 1000) {
+          start(
+            {
+              id: `status-${after}`,
+              path: '/youtubei/v1/video_manager/get_broadcast_status',
+            },
+            after,
+          );
+          end(`status-${after}`, after + 100);
+        }
+        if (options.request !== 'missing') {
+          start({id: 'save', path: SAVE_PATH}, 100);
+        }
+        if (options.request === 'finished' || options.request === 'failed') {
+          end('save', 1200, options.request === 'finished');
+        }
+      }
+      return {document, state: 'done', clickedAt};
+    }
+    return {document, state: 'done'};
+  });
+  return {...studio, network};
+}
+
+it.each([
+  ['finished', 2200, 'replay save: request'],
+  ['missing', 8000, 'replay save: 8 s'],
+  ['failed', 8000, 'replay save: 8 s'],
+  ['pending', 8000, 'replay save: 8 s'],
+] as const)(
+  'handles a %s Studio save request by reloading at %i ms amid status traffic',
+  async (request, reloadAt, mark) => {
+    vi.useFakeTimers({now: 100_000});
+    try {
+      const studio = networkReplay({request, afterReload: ['on']});
+      const timeline = new StudioTimeline();
+      const run = applyStudioSettings(studio, new AbortController().signal, {
+        comments: false,
+        unlistReplay: true,
+        timeline,
+      });
+
+      await vi.advanceTimersByTimeAsync(reloadAt - 1);
+      expect(studio.reload).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect((await run).replay).toEqual({status: 'on'});
+      expect(studio.reload).toHaveBeenCalledOnce();
+      const steps = timeline.snapshot().steps;
+      expect(steps).toContainEqual([mark, [reloadAt, 0]]);
+      expect(steps.filter(([step]) => step.startsWith('POST '))).toEqual(
+        request === 'missing'
+          ? []
+          : [[`POST ${SAVE_PATH}`, [100, request === 'pending' ? 7900 : 1100]]],
+      );
+      expect(studio.network.onNetworkEvent.mock.calls[0]?.[1].aborted).toBe(
+        true,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
+it.each(['on', 'off'] as const)(
+  'retries once with the full wait when the early reload reads the old value and the final read is %s',
+  async verified => {
+    vi.useFakeTimers({now: 100_000});
+    try {
+      const studio = networkReplay({
+        request: 'finished',
+        afterReload: ['off', verified],
+      });
+      const timeline = new StudioTimeline();
+      const captureFailure = vi.fn().mockResolvedValue('picture.jpg');
+      const run = applyStudioSettings(studio, new AbortController().signal, {
+        comments: false,
+        unlistReplay: true,
+        timeline,
+        captureFailure,
+      });
+
+      await vi.advanceTimersByTimeAsync(2200);
+      expect(studio.reload).toHaveBeenCalledOnce();
+      expect(captureFailure).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(studio.reload).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect((await run).replay).toEqual(
+        verified === 'on'
+          ? {status: 'on'}
+          : {
+              status: 'failed',
+              step: 'verify',
+              screenshot: 'picture.jpg',
+              detail: undefined,
+            },
+      );
+      expect(studio.reload).toHaveBeenCalledTimes(2);
+      expect(
+        studio.act.mock.calls
+          .filter(
+            ([action]) => action === 'enableReplay' || action === 'saveReplay',
+          )
+          .map(([action]) => action),
+      ).toEqual(['enableReplay', 'saveReplay', 'enableReplay', 'saveReplay']);
+      expect(captureFailure).toHaveBeenCalledTimes(verified === 'on' ? 0 : 1);
+      expect(timeline.snapshot().steps).toEqual(
+        expect.arrayContaining([
+          ['replay retry', [2200, 0]],
+          ['replay save: 8 s', [10200, 0]],
+        ]),
       );
     } finally {
       vi.useRealTimers();

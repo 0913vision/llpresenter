@@ -4,7 +4,10 @@ import {setTimeout as delay} from 'node:timers/promises';
 import * as v from 'valibot';
 import {expect, it, vi} from 'vitest';
 import {StudioCdp} from '@main/youtube/studioCdp';
-import {applyStudioSettings} from '@main/youtube/studioChat';
+import {
+  applyStudioSettings,
+  readStudioSettings,
+} from '@main/youtube/studioChat';
 import {studioPage} from '@main/youtube/studioPage';
 
 const LOOPBACK = '127.0.0.1';
@@ -91,64 +94,93 @@ function mockDevTools(
   return command;
 }
 
-it('applies Studio settings without enabling DevTools networking', async () => {
-  let document = 1;
-  let replayReads = 0;
-  const command = mockDevTools(({method, params}) => {
-    if (method === 'Target.createTarget') return {targetId: 'target'};
-    if (method === 'Target.attachToTarget') return {sessionId: 'studio'};
-    if (method === 'Page.reload') {
-      document += 1;
-      replayReads = 0;
-    }
-    if (method === 'Runtime.evaluate') {
-      const expression = params.expression ?? '';
-      let state = 'done';
-      if (expression.includes('"action":"readReplay"')) {
-        expect(expression).toMatch(
-          /,\{"wait":1500,"shadowCheck":250,"batch":25\}\)$/u,
-        );
-        replayReads += 1;
-        if (replayReads === 2 && document === 2) {
-          return {result: {value: {state: 'off', document: 1}}};
-        }
-        state = replayReads < 3 ? 'waiting' : document === 1 ? 'off' : 'on';
-      } else if (/"action":"(?:read|readComments)"/u.test(expression)) {
-        state = 'off';
+it.each(['change replay', 'keep replay', 'take over'] as const)(
+  'limits DevTools networking to the replay write when asked to %s',
+  async operation => {
+    let document = 1;
+    let replayReads = 0;
+    const command = mockDevTools(({method, params}) => {
+      if (method === 'Target.createTarget') return {targetId: 'target'};
+      if (method === 'Target.attachToTarget') return {sessionId: 'studio'};
+      if (method === 'Page.reload') {
+        document += 1;
+        replayReads = 0;
       }
-      const clickedAt = expression.includes('"action":"enableReplay"')
-        ? performance.timeOrigin + performance.now() - 8000
-        : undefined;
-      return {result: {value: {state, document, clickedAt}}};
-    }
-    return {};
-  });
-  try {
-    const {signal} = new AbortController();
-    using cdp = await StudioCdp.connect(1234, signal);
-    const page = studioPage(
-      cdp,
-      'https://studio.youtube.com/video/video/livestreaming',
-    );
-    expect(
-      await applyStudioSettings(page, signal, {
-        comments: false,
-        unlistReplay: true,
-      }),
-    ).toEqual({
-      chat: {status: 'off'},
-      comments: {status: 'off'},
-      replay: {status: 'on'},
+      if (method === 'Runtime.evaluate') {
+        const expression = params.expression ?? '';
+        let state = 'done';
+        if (expression.includes('"action":"readReplay"')) {
+          expect(expression).toMatch(
+            /,\{"wait":1500,"shadowCheck":250,"batch":25\}\)$/u,
+          );
+          replayReads += 1;
+          if (replayReads === 2 && document === 2) {
+            return {result: {value: {state: 'off', document: 1}}};
+          }
+          state = replayReads < 3 ? 'waiting' : document === 1 ? 'off' : 'on';
+        } else if (/"action":"(?:read|readComments)"/u.test(expression)) {
+          state = 'off';
+        }
+        const clickedAt = expression.includes('"action":"enableReplay"')
+          ? performance.timeOrigin + performance.now() - 8000
+          : undefined;
+        return {result: {value: {state, document, clickedAt}}};
+      }
+      return {};
     });
-    const methods = command.mock.calls.map(([request]) => request.method);
-    expect(methods).toContain('Page.navigate');
-    expect(methods).toContain('Page.reload');
-    expect(replayReads).toBe(3);
-    expect(methods.filter(method => method.startsWith('Network.'))).toEqual([]);
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
+    try {
+      const {signal} = new AbortController();
+      using cdp = await StudioCdp.connect(1234, signal);
+      const page = studioPage(
+        cdp,
+        'https://studio.youtube.com/video/video/livestreaming',
+      );
+      const changesReplay = operation === 'change replay';
+      const result =
+        operation === 'take over'
+          ? await readStudioSettings(page, signal, {})
+          : await applyStudioSettings(page, signal, {
+              comments: false,
+              unlistReplay: changesReplay,
+            });
+      expect(result).toEqual({
+        chat: {status: 'off'},
+        comments: {status: 'off'},
+        replay: {status: changesReplay ? 'on' : 'off'},
+      });
+      const requests = command.mock.calls.map(([request]) => request);
+      const methods = requests.map(({method}) => method);
+      expect(methods).toContain('Page.navigate');
+      expect(replayReads).toBe(3);
+      const network = requests.filter(({method}) =>
+        method.startsWith('Network.'),
+      );
+      if (!changesReplay) {
+        expect(network).toEqual([]);
+        expect(methods).not.toContain('Page.reload');
+        return;
+      }
+      expect(methods).toContain('Page.reload');
+      expect(network).toEqual([
+        expect.objectContaining({
+          method: 'Network.enable',
+          sessionId: 'studio',
+          params: {maxPostDataSize: 0},
+        }),
+      ]);
+      const replayClick = requests.findIndex(({params}) =>
+        params.expression?.includes('"action":"enableReplay"'),
+      );
+      const enableNetwork = methods.indexOf('Network.enable');
+      expect(enableNetwork).toBe(replayClick - 1);
+      expect(requests[enableNetwork - 1]?.params.expression).toContain(
+        '"action":"closeDialog"',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 it('captures the page viewport as a quality-70 JPEG', async () => {
   const image = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);

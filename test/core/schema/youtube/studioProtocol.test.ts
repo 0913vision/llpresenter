@@ -1,5 +1,8 @@
 import {expect, it} from 'vitest';
-import {parseStudioScreenshot} from '@core/schema/youtube/studioProtocol';
+import {
+  parseStudioNetworkEvent,
+  parseStudioScreenshot,
+} from '@core/schema/youtube/studioProtocol';
 
 it('accepts a base64 screenshot in a DevTools response', () => {
   expect(parseStudioScreenshot({data: '/9j/2Q=='})).toEqual({data: '/9j/2Q=='});
@@ -11,3 +14,45 @@ it.each([{}, {data: ''}, {data: 'not base64!'}])(
     expect(() => parseStudioScreenshot(response)).toThrow();
   },
 );
+
+const saveRequest = {
+  sessionId: 'studio',
+  method: 'Network.requestWillBeSent',
+  params: {
+    requestId: 'save',
+    timestamp: 1,
+    wallTime: 2,
+    request: {
+      method: 'POST',
+      url: 'https://studio.youtube.test/youtubei/v1/video_manager/metadata_update?private=value#fragment',
+      headers: {Cookie: 'private'},
+      postData: 'private',
+    },
+  },
+};
+
+it('extracts the request path and timing without private request data', () => {
+  expect(
+    parseStudioNetworkEvent(JSON.stringify(saveRequest), 'studio'),
+  ).toEqual({
+    kind: 'start',
+    requestId: 'save',
+    timestamp: 1,
+    wallTime: 2,
+    method: 'POST',
+    path: '/youtubei/v1/video_manager/metadata_update',
+  });
+});
+
+it('ignores network events from another session or without request timing', () => {
+  expect(
+    parseStudioNetworkEvent(JSON.stringify(saveRequest), 'other'),
+  ).toBeUndefined();
+  const malformed = {
+    ...saveRequest,
+    params: {...saveRequest.params, wallTime: null},
+  };
+  expect(
+    parseStudioNetworkEvent(JSON.stringify(malformed), 'studio'),
+  ).toBeUndefined();
+});

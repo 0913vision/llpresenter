@@ -3,13 +3,20 @@ import type {StudioAction, StudioPageContext} from './studioPage';
 import type {StudioPageResult} from '@core/schema/youtube/studioProtocol';
 import type {StudioChatStep} from '@core/schema/youtube/youtubeIpc';
 import type {StudioTimeline} from './studioTimeline';
+import type {StudioCdp} from './studioCdp';
+import {
+  REPLAY_SAVE_WAIT_MS,
+  StudioReplaySave,
+  waitUntil,
+} from './studioReplaySave';
 
 export const STUDIO_STEP_TIMEOUT_MS = 20_000;
 const CHECK_INTERVAL_MS = 100;
 const DESCRIBE_TIMEOUT_MS = 3000;
-const REPLAY_SAVE_WAIT_MS = 8000;
+const NETWORK_ENABLE_TIMEOUT_MS = 1000;
 
 export interface StudioPage {
+  readonly network?: Pick<StudioCdp, 'enableNetwork' | 'onNetworkEvent'>;
   navigate(signal: AbortSignal): Promise<void>;
   reload(signal: AbortSignal): Promise<void>;
   act(
@@ -223,44 +230,83 @@ class SettingsRun {
     }
   }
 
-  private async waitForReplaySave(clickedAt: number): Promise<void> {
+  private async saveReplay(clickedAt: number): Promise<void> {
     this.report('save', 'studioReplay');
-    const reloadAt = clickedAt + REPLAY_SAVE_WAIT_MS;
-    const remaining = () =>
-      Math.max(0, Math.ceil(reloadAt - performance.now()));
+    const remaining = Math.max(
+      0,
+      Math.ceil(clickedAt + REPLAY_SAVE_WAIT_MS - performance.now()),
+    );
     try {
       const reply = await this.time('saveReplay', () =>
-        this.page.act('saveReplay', this.deadline(remaining())),
+        this.page.act('saveReplay', this.deadline(remaining)),
       );
       if (reply.state === 'signed-out') throw new StudioSignedOut();
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
       this.signal.throwIfAborted();
     }
-    const wait = remaining();
-    if (wait > 0) {
-      await this.time('replaySaveGrace', () =>
-        delay(wait, undefined, {signal: this.signal}),
-      );
+  }
+
+  private async watchReplaySave(): Promise<StudioReplaySave | undefined> {
+    const {network} = this.page;
+    if (!network) return;
+    const save = new StudioReplaySave();
+    try {
+      network.onNetworkEvent(event => save.receive(event), save.signal);
+      await network.enableNetwork(this.deadline(NETWORK_ENABLE_TIMEOUT_MS));
+      return save;
+    } catch {
+      save[Symbol.dispose]();
+      this.signal.throwIfAborted();
+      this.run.timeline?.mark('replay network unavailable');
+      return undefined;
     }
+  }
+
+  private async writeReplay(save?: StudioReplaySave): Promise<boolean> {
+    this.readingBack = false;
+    this.report('replay', 'studioReplay');
+    const {clickedAt} = await this.wait(
+      this.replay === 'on' ? 'enableReplay' : 'disableReplay',
+    );
+    const started =
+      clickedAt === undefined
+        ? performance.now()
+        : clickedAt - performance.timeOrigin;
+    await this.saveReplay(started);
+    return this.time('replaySaveGrace', async () => {
+      if (save && clickedAt !== undefined) {
+        return save.wait(started, this.signal, this.run.timeline);
+      }
+      await waitUntil(started + REPLAY_SAVE_WAIT_MS, this.signal);
+      this.run.timeline?.mark('replay save: 8 s');
+      return false;
+    });
+  }
+
+  private async readReplayAfterReload() {
+    await this.reload('studioReplay');
+    this.report('verify', 'studioReplay');
+    return (await this.wait('readReplay')).state;
   }
 
   private async applyReplay(): Promise<StudioSettingsResult['replay']> {
     this.report('replay', 'studioReplay');
     try {
       await this.wait('closeDialog');
-      const {clickedAt} = await this.wait(
-        this.replay === 'on' ? 'enableReplay' : 'disableReplay',
-      );
-      await this.waitForReplaySave(
-        clickedAt === undefined
-          ? performance.now()
-          : clickedAt - performance.timeOrigin,
-      );
-      await this.reload('studioReplay');
-      this.report('verify', 'studioReplay');
-      if ((await this.wait('readReplay')).state === this.replay) {
-        return {status: this.replay};
+      let early: boolean;
+      {
+        using save = await this.watchReplaySave();
+        early = await this.writeReplay(save);
+      }
+      const state = await this.readReplayAfterReload();
+      if (state === this.replay) return {status: this.replay};
+      if (early && isSwitchValue(state)) {
+        this.run.timeline?.mark('replay retry');
+        await this.writeReplay();
+        if ((await this.readReplayAfterReload()) === this.replay) {
+          return {status: this.replay};
+        }
       }
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
