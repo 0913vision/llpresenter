@@ -2,13 +2,16 @@ import {
   parseStudioPage,
   STUDIO_DETAIL_LIMIT,
   type StudioPageResult,
+  type StudioReplayMark,
 } from '@core/schema/youtube/studioProtocol';
 import {UNLIST_REPLAY_LABEL} from '@core/schema/youtube/youtube';
 import type {StudioCdp} from './studioCdp';
+import {StudioReplaySave} from './studioReplaySave';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
 const STUDIO_ORIGIN = new URL(STUDIO_HOME).origin;
-const MUTATION_WAIT_MS = 1500;
+const TOAST_OBSERVATION_MS = 1500;
+const REPLAY_SHADOW_CHECK_MS = 50;
 const SHADOW_ROOT_CHECK_MS = 250;
 const MUTATION_BATCH_MS = 25;
 
@@ -36,7 +39,6 @@ export type StudioAction =
   | 'save'
   | 'saved'
   | 'readReplay'
-  | 'replayToast'
   | 'enableReplay'
   | 'disableReplay'
   | 'saveReplay'
@@ -71,11 +73,17 @@ export interface PageRequest {
   readonly previousDocument?: number | undefined;
 }
 
+export interface StudioPageContext {
+  readonly previousDocument?: number | undefined;
+  readonly replayReadMs?: number | undefined;
+}
+
 // NOTE(0913vision): DevTools runs this function in the page with no module scope.
 /** Reads or clicks one Studio control in the page; exported only for page tests. */
 export function inspectStudio(
   request: PageRequest,
   watch?: (root: Document | ShadowRoot) => void,
+  mark?: (step: StudioReplayMark) => void,
 ): StudioPageResult {
   function result(state: StudioPageResult['state']): StudioPageResult {
     return {state, document: performance.timeOrigin};
@@ -117,7 +125,6 @@ export function inspectStudio(
   }
 
   const page: Document & {
-    llpEarlierReplayToasts?: Map<HTMLElement, string>;
     llpEarlierToasts?: Set<HTMLElement>;
   } = document;
 
@@ -237,35 +244,6 @@ export function inspectStudio(
   const toasts =
     'ytcp-toast-manager *, tp-yt-paper-toast, tp-yt-paper-toast *, ytcp-toast, ytcp-toast *, [role="alert"], [role="alert"] *, [role="status"], [role="status"] *, [aria-live], [aria-live] *';
 
-  function replayToasts(): Map<HTMLElement, string> {
-    const visibleToasts = new Map<HTMLElement, string>();
-    for (const toast of outermost(toasts)) {
-      const text = (
-        toast.innerText ||
-        toast.textContent ||
-        (toast.getAttribute('aria-label') ?? '')
-      )
-        .trim()
-        .replace(/\s+/gu, ' ')
-        .slice(0, request.detailLimit);
-      if (text) visibleToasts.set(toast, text);
-    }
-    return visibleToasts;
-  }
-
-  if (request.action === 'replayToast') {
-    const earlier = page.llpEarlierReplayToasts;
-    if (!earlier) return result('waiting');
-    const visibleToasts = replayToasts();
-    for (const toast of earlier.keys()) {
-      if (!visibleToasts.has(toast)) earlier.delete(toast);
-    }
-    for (const [toast, detail] of visibleToasts) {
-      if (earlier.get(toast) !== detail) return {...result('done'), detail};
-    }
-    return result('waiting');
-  }
-
   function clickSave(element: HTMLElement | undefined): StudioPageResult {
     return click(element, () => {
       page.llpEarlierToasts = new Set(outermost(toasts, labels.saved));
@@ -347,16 +325,20 @@ export function inspectStudio(
       return {...result('done'), detail: detail.slice(0, request.detailLimit)};
     }
     if (!control || state === undefined) {
+      const header = find('[aria-expanded]', labels.additionalSettings);
+      if (header && onPage(header)) mark?.('header found');
       const collapsed = find(
         '[aria-expanded="false"]',
         labels.additionalSettings,
       );
       if (collapsed && onPage(collapsed) && request.action !== 'saveReplay') {
-        click(collapsed);
+        const expanded = click(collapsed);
+        if (expanded.state === 'done') mark?.('expand clicked');
       }
       return result('waiting');
     }
     if (request.action === 'readReplay') {
+      mark?.('switch found');
       return result(state ? 'on' : 'off');
     }
     if (request.action === 'saveReplay') {
@@ -379,9 +361,11 @@ export function inspectStudio(
     if (control.matches('[disabled], [aria-disabled="true"]')) {
       return result('waiting');
     }
-    return click(stateHolder, () => {
-      page.llpEarlierReplayToasts = replayToasts();
+    let clickedAt: number | undefined;
+    const reply = click(stateHolder, () => {
+      clickedAt = performance.timeOrigin + performance.now();
     });
+    return {...reply, clickedAt};
   }
 
   if (request.action.endsWith('Replay')) return inspectReplay();
@@ -578,9 +562,11 @@ export function observeStudio(
 ): Promise<StudioPageResult> {
   return new Promise((resolve, reject) => {
     const roots = new WeakSet<Document | ShadowRoot>();
+    const marks = new Map<StudioReplayMark, number>();
     let pending: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
-      pending ??= setTimeout(check, timing.batch);
+      if (timing.batch === 0) check();
+      else pending ??= setTimeout(check, timing.batch);
     });
 
     function watch(root: Document | ShadowRoot): void {
@@ -605,21 +591,29 @@ export function observeStudio(
       clearTimeout(pending);
       pending = undefined;
       try {
-        const reply = inspect(request, watch);
+        const reply = inspect(request, watch, step => {
+          if (!marks.has(step)) {
+            marks.set(step, performance.timeOrigin + performance.now());
+          }
+        });
         if (reply.state === 'waiting') return;
         cleanup();
-        resolve(reply);
+        complete(reply);
       } catch (error) {
         cleanup();
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     }
 
+    function complete(reply: StudioPageResult): void {
+      resolve(marks.size ? {...reply, replayMarks: [...marks]} : reply);
+    }
+
     // NOTE(0913vision): Attaching a shadow root and changing a checkbox property can leave no mutation record.
     const shadowCheck = setInterval(check, timing.shadowCheck);
     const timeout = setTimeout(() => {
       cleanup();
-      resolve({state: 'waiting', document: performance.timeOrigin});
+      complete({state: 'waiting', document: performance.timeOrigin});
     }, timing.wait);
     check();
   });
@@ -630,10 +624,16 @@ export function studioPage(cdp: StudioCdp, url: string) {
   return {
     navigate: (signal: AbortSignal) => cdp.navigate(url, signal),
     reload: (signal: AbortSignal) => cdp.reload(signal),
+    async watchReplaySave(signal: AbortSignal): Promise<StudioReplaySave> {
+      await cdp.enableNetwork(signal);
+      const save = new StudioReplaySave();
+      cdp.onNetworkEvent(event => save.receive(event), save.signal);
+      return save;
+    },
     async act(
       action: StudioAction,
       signal: AbortSignal,
-      previousDocument?: number,
+      {previousDocument, replayReadMs}: StudioPageContext = {},
     ): Promise<StudioPageResult> {
       const request = {
         action,
@@ -646,14 +646,15 @@ export function studioPage(cdp: StudioCdp, url: string) {
       const inspect = inspectStudio.toString();
       const input = JSON.stringify(request);
       const timings = JSON.stringify({
-        wait: MUTATION_WAIT_MS,
-        shadowCheck: SHADOW_ROOT_CHECK_MS,
-        batch: MUTATION_BATCH_MS,
+        wait: replayReadMs ?? TOAST_OBSERVATION_MS,
+        shadowCheck:
+          action === 'readReplay'
+            ? REPLAY_SHADOW_CHECK_MS
+            : SHADOW_ROOT_CHECK_MS,
+        batch: action === 'readReplay' ? 0 : MUTATION_BATCH_MS,
       });
       const expression =
-        action === 'readReplay' ||
-        action === 'saved' ||
-        action === 'replayToast'
+        action === 'readReplay' || action === 'saved'
           ? `(${observeStudio.toString()})(${inspect},${input},${timings})`
           : `(${inspect})(${input})`;
       const reply = await cdp.evaluate(expression, signal);

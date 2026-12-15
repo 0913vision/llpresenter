@@ -152,22 +152,15 @@ it.each([
   },
 );
 
-it('observes the new replay toast text and ignores the toast already on screen', () => {
+it('reports the replay click time only when the switch is clicked', () => {
   document.body.innerHTML = `
     <div><span>Unlist live replay once stream ends</span>
       <button role="switch" aria-checked="false"></button></div>
-    <ytcp-toast role="status">Changes saved</ytcp-toast>
   `;
-  const toast = document.querySelector('ytcp-toast');
-  if (!toast) throw new Error('Missing Studio toast');
-
-  expect(settle('enableReplay')).toBe('done');
-  expect(settle('replayToast')).toBe('waiting');
-  toast.textContent = ' Replay visibility updated ';
-  expect(inspectStudio(request('replayToast'))).toMatchObject({
-    state: 'done',
-    detail: 'Replay visibility updated',
-  });
+  expect(inspectStudio(request('disableReplay')).clickedAt).toBeUndefined();
+  const click = inspectStudio(request('enableReplay'));
+  expect(click.state).toBe('done');
+  expect(typeof click.clickedAt).toBe('number');
 });
 
 it('diagnoses a missing replay control without using switches in neighboring rows or dialogs', () => {
@@ -198,6 +191,13 @@ it('reads a late replay switch from an observed shadow root before the fallback 
     const panel = document.body
       .appendChild(document.createElement('div'))
       .attachShadow({mode: 'open'});
+    panel.innerHTML =
+      '<button aria-expanded="false">Additional settings</button>';
+    panel.querySelector('button')?.addEventListener('click', event => {
+      if (event.target instanceof HTMLElement) {
+        event.target.setAttribute('aria-expanded', 'true');
+      }
+    });
     const reply = observeStudio(inspectStudio, request('readReplay'), {
       wait: 1000,
       shadowCheck: 250,
@@ -209,7 +209,14 @@ it('reads a late replay switch from an observed shadow root before the fallback 
     }, 80);
     await vi.advanceTimersByTimeAsync(100);
     expect(vi.getTimerCount()).toBe(0);
-    await expect(reply).resolves.toMatchObject({state: 'off'});
+    await expect(reply).resolves.toMatchObject({
+      state: 'off',
+      replayMarks: [
+        ['header found', expect.any(Number)],
+        ['expand clicked', expect.any(Number)],
+        ['switch found', expect.any(Number)],
+      ],
+    });
   } finally {
     vi.useRealTimers();
   }

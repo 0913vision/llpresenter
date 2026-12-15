@@ -1734,6 +1734,7 @@ describe('YouTube controller 방송 생성', () => {
           events.push('navigate');
         }),
         reload: vi.fn<StudioPage['reload']>(),
+        watchReplaySave: vi.fn<StudioPage['watchReplaySave']>(),
         act: vi.fn<StudioPage['act']>(async action => ({
           document: 1,
           state:
@@ -1858,11 +1859,10 @@ describe('YouTube controller 방송 생성', () => {
           steps.indexOf('navigate'),
         );
         expect(page.navigate).toHaveBeenCalledOnce();
-        expect(page.act).toHaveBeenCalledWith(
-          'open',
-          expect.any(AbortSignal),
-          undefined,
-        );
+        expect(page.act).toHaveBeenCalledWith('open', expect.any(AbortSignal), {
+          previousDocument: undefined,
+          replayReadMs: undefined,
+        });
         expect(page.reload).not.toHaveBeenCalled();
         expect(controller.get()).toMatchObject({
           studioReplay: {status: 'on'},

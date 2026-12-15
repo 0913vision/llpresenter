@@ -1,5 +1,5 @@
 import {expect, it, vi} from 'vitest';
-import {setTimeout as delay} from 'node:timers/promises';
+import {parseStudioNetworkEvent} from '@core/schema/youtube/studioProtocol';
 import {
   applyStudioSettings,
   probeStudioAccount,
@@ -9,12 +9,12 @@ import {
 } from '@main/youtube/studioChat';
 import {StudioTimeline} from '@main/youtube/studioTimeline';
 
-vi.mock('node:timers/promises', {spy: true});
+import {StudioReplaySave} from '@main/youtube/studioReplaySave';
 
 function page() {
   let chat: 'on' | 'off' = 'on';
   const act = vi.fn<StudioPage['act']>(
-    async (action, _signal, previousDocument) => {
+    async (action, _signal, {previousDocument} = {}) => {
       if (action === 'disable') chat = 'off';
       return {
         state: action === 'read' ? chat : 'done',
@@ -26,6 +26,9 @@ function page() {
     act,
     navigate: vi.fn<StudioPage['navigate']>().mockResolvedValue(undefined),
     reload: vi.fn<StudioPage['reload']>().mockResolvedValue(undefined),
+    watchReplaySave: vi.fn<StudioPage['watchReplaySave']>(
+      async () => new StudioReplaySave(),
+    ),
   };
 }
 
@@ -133,10 +136,13 @@ function applyDialogSettings(
   return applyStudioSettings(
     {
       ...studio,
-      act: (action, signal, previousDocument) =>
+      act: (action, signal, context) =>
         action === 'readReplay'
-          ? Promise.resolve({state: 'off', document: 1})
-          : studio.act(action, signal, previousDocument),
+          ? Promise.resolve({
+              state: 'off',
+              document: (context?.previousDocument ?? 0) + 1,
+            })
+          : studio.act(action, signal, context),
     },
     signal,
     {...settings, unlistReplay: false},
@@ -152,13 +158,13 @@ it.each([true, false])(
     let commentsValue: 'on' | 'off' = initial;
     const simulate = studio.act.getMockImplementation();
     if (!simulate) throw new Error('Missing Studio fixture');
-    studio.act.mockImplementation(async (action, signal, previousDocument) => {
+    studio.act.mockImplementation(async (action, signal, context) => {
       if (action === (comments ? 'enableComments' : 'disableComments')) {
         commentsValue = expected;
       }
       return action === 'readComments'
         ? {state: commentsValue, document: 1}
-        : simulate(action, signal, previousDocument);
+        : simulate(action, signal, context);
     });
     expect(
       await applyDialogSettings(studio, new AbortController().signal, {
@@ -169,9 +175,9 @@ it.each([true, false])(
       comments: {status: expected},
       replay: {status: 'off'},
     });
-    const actions = studio.act.mock.calls.map(([action, , document]) => [
+    const actions = studio.act.mock.calls.map(([action, , context]) => [
       action,
-      document,
+      context?.previousDocument,
     ]);
     expect(actions).toEqual([
       ['ready', undefined],
@@ -192,6 +198,7 @@ it.each([true, false])(
       ['details', undefined],
       ['readComments', undefined],
       ['closeComments', undefined],
+      ['closeDialog', undefined],
     ]);
     expect(studio.navigate).toHaveBeenCalledOnce();
     expect(studio.reload).not.toHaveBeenCalled();
@@ -211,15 +218,17 @@ it.each([1, 2])(
   'does not confirm chat off after a failed read-back in document %s',
   async document => {
     const studio = page();
-    studio.act.mockImplementation(async (action, _signal, prior) => ({
-      state:
-        action === 'saved'
-          ? 'waiting'
-          : action === 'read' || action === 'readComments'
-            ? 'on'
-            : 'done',
-      document: prior === undefined ? 1 : document,
-    }));
+    studio.act.mockImplementation(
+      async (action, _signal, {previousDocument: prior} = {}) => ({
+        state:
+          action === 'saved'
+            ? 'waiting'
+            : action === 'read' || action === 'readComments'
+              ? 'on'
+              : 'done',
+        document: prior === undefined ? 1 : document,
+      }),
+    );
     expect(
       (
         await applyDialogSettings(studio, new AbortController().signal, {
@@ -234,11 +243,13 @@ it.each([1, 2])(
 it('verifies unchanged chat and comments without writing to Studio', async () => {
   const studio = page();
   const result = vi.fn<StudioResult>();
-  studio.act.mockImplementation(async (action, _signal, prior) => ({
-    state:
-      action === 'read' ? 'off' : action === 'readComments' ? 'on' : 'done',
-    document: prior === undefined ? 1 : 2,
-  }));
+  studio.act.mockImplementation(
+    async (action, _signal, {previousDocument: prior} = {}) => ({
+      state:
+        action === 'read' ? 'off' : action === 'readComments' ? 'on' : 'done',
+      document: prior === undefined ? 1 : 2,
+    }),
+  );
   expect(
     await applyDialogSettings(studio, new AbortController().signal, {
       comments: true,
@@ -259,12 +270,13 @@ it('verifies unchanged chat and comments without writing to Studio', async () =>
     'closeComments',
     'customize',
     'read',
+    'closeDialog',
   ]);
   expect(studio.reload).not.toHaveBeenCalled();
   expect(result.mock.calls).toEqual([
-    ['studioReplay', {status: 'off'}],
     ['studioComments', {status: 'on'}],
     ['studioChat', {status: 'off'}],
+    ['studioReplay', {status: 'off'}],
   ]);
   expect(result.mock.invocationCallOrder[1]).toBeLessThan(
     studio.act.mock.invocationCallOrder.at(-1) ?? 0,
@@ -291,7 +303,7 @@ it('waits for API setup before navigating to the control room', async () => {
   expect(studio.navigate).toHaveBeenCalledOnce();
 });
 
-it('reports the step that times out with what the page showed, and leaves the following steps untouched', async () => {
+it('reports the dialog step that times out with what the page showed', async () => {
   const studio = page();
   const detail = 'page broadcast complete 1920x1080; 수정 0';
   studio.act.mockImplementation(async action => ({
@@ -309,12 +321,8 @@ it('reports the step that times out with what the page showed, and leaves the fo
   ).toStrictEqual({status: 'failed', step: 'edit', detail});
   expect(studio.reload).not.toHaveBeenCalled();
   const actions = studio.act.mock.calls.map(([action]) => action);
-  expect(actions.at(-1)).toBe('describe');
-  expect(
-    actions
-      .slice(0, -1)
-      .every(action => action === 'ready' || action === 'open'),
-  ).toBe(true);
+  expect(actions).toContain('describe');
+  expect(actions).not.toContain('save');
 });
 
 it('still reports the failed step when the page cannot be described', async () => {
@@ -351,7 +359,7 @@ it('reports a signed-out page without clicking anything', async () => {
   expect(studio.act).toHaveBeenCalledExactlyOnceWith(
     'ready',
     expect.any(AbortSignal),
-    undefined,
+    {previousDocument: undefined, replayReadMs: undefined},
   );
   expect(studio.reload).not.toHaveBeenCalled();
   expect(result.mock.calls).toEqual([
@@ -388,17 +396,18 @@ it.each(['signed-out', 'on'] as const)(
       state === 'signed-out'
         ? {status: 'signed-out'}
         : {status: 'failed', step: 'comments', detail: undefined};
+    const replay = {status: state === 'signed-out' ? 'signed-out' : 'off'};
     expect(
       await applyStudioSettings(studio, new AbortController().signal, {
         comments: false,
         unlistReplay: false,
         result,
       }),
-    ).toEqual({chat: {status: 'off'}, comments, replay: {status: 'off'}});
+    ).toEqual({chat: {status: 'off'}, comments, replay});
     expect(result.mock.calls).toEqual([
-      ['studioReplay', {status: 'off'}],
       ['studioChat', {status: 'off'}],
       ['studioComments', comments],
+      ['studioReplay', replay],
     ]);
   },
 );
@@ -407,23 +416,25 @@ it('waits for the saved toast before reloading, and still reads back when it nev
   const studio = page();
   let toast = false;
   let saved = false;
-  studio.act.mockImplementation(async (action, _signal, prior) => {
-    if (action === 'save') saved = true;
-    if (action === 'saved') {
-      return {state: toast ? 'done' : 'waiting', document: 1};
-    }
-    return {
-      state:
-        action === 'read'
-          ? prior !== undefined || (saved && toast)
-            ? 'off'
-            : 'on'
-          : action === 'readComments'
-            ? 'on'
-            : 'done',
-      document: prior === undefined ? 1 : 2,
-    };
-  });
+  studio.act.mockImplementation(
+    async (action, _signal, {previousDocument: prior} = {}) => {
+      if (action === 'save') saved = true;
+      if (action === 'saved') {
+        return {state: toast ? 'done' : 'waiting', document: 1};
+      }
+      return {
+        state:
+          action === 'read'
+            ? prior !== undefined || (saved && toast)
+              ? 'off'
+              : 'on'
+            : action === 'readComments'
+              ? 'on'
+              : 'done',
+        document: prior === undefined ? 1 : 2,
+      };
+    },
+  );
   expect(
     (
       await applyDialogSettings(studio, new AbortController().signal, {
@@ -438,6 +449,17 @@ it('waits for the saved toast before reloading, and still reads back when it nev
     studio.act.mock.invocationCallOrder[calls.lastIndexOf('saved')] ?? Infinity;
   expect(calls).toContain('saved');
   expect(lastSaved).toBeLessThan(reload);
+  expect(calls.slice(calls.indexOf('saved') + 1)).toEqual([
+    'ready',
+    'open',
+    'dialog',
+    'customize',
+    'read',
+    'details',
+    'readComments',
+    'closeComments',
+    'closeDialog',
+  ]);
 
   studio.act.mockClear();
   studio.reload.mockClear();
@@ -457,154 +479,247 @@ it('waits for the saved toast before reloading, and still reads back when it nev
   expect(studio.reload).not.toHaveBeenCalled();
 });
 
-it.each([
-  {dialogToast: true, replayToast: 'Replay changed'},
-  {dialogToast: false, replayToast: undefined},
-])(
-  'verifies dialog rows before changing replay (dialog toast $dialogToast, replay toast $replayToast)',
-  async ({dialogToast, replayToast}) => {
-    using clock = vi.spyOn(performance, 'now');
-    using deadline = vi.spyOn(AbortSignal, 'timeout');
-    let milliseconds = 0;
-    clock.mockImplementation(() => milliseconds);
-    const studio = page();
-    const timeline = new StudioTimeline();
-    const events: string[] = [];
-    let document = 1;
-    let editOpen = false;
-    let dialogSaved = false;
-    let replayChanged = false;
-    let clickedAt = 0;
-    const {signal} = new AbortController();
+function sendNetwork(
+  save: StudioReplaySave,
+  method: string,
+  params: object,
+): void {
+  const event = parseStudioNetworkEvent(
+    JSON.stringify({sessionId: 'studio', method, params}),
+    'studio',
+  );
+  if (!event) throw new Error('Invalid Studio network fixture');
+  save.receive(event);
+}
 
-    studio.reload.mockImplementation(async () => {
-      if (replayChanged) {
-        expect(milliseconds - clickedAt).toBeGreaterThanOrEqual(5000);
-      }
-      events.push('reload');
-      document += 1;
-      editOpen = false;
+function replayRequest(save: StudioReplaySave, duration: number): void {
+  sendNetwork(save, 'Network.requestWillBeSent', {
+    requestId: 'save',
+    type: 'Fetch',
+    timestamp: performance.now() / 1000,
+    wallTime: (performance.timeOrigin + performance.now()) / 1000,
+    request: {
+      method: 'POST',
+      url: 'https://studio.youtube.com/api/save?secret=1#fragment',
+    },
+  });
+  setTimeout(() => {
+    sendNetwork(save, 'Network.loadingFinished', {
+      requestId: 'save',
+      timestamp: performance.now() / 1000,
     });
-    studio.act.mockImplementation(async (action, _, prior) => {
-      events.push(action);
-      if (prior !== undefined) expect(document).toBe(prior + 1);
-      if (action === 'open') editOpen = true;
-      if (action === 'closeDialog') editOpen = false;
-      if (action === 'save') {
-        dialogSaved = true;
+  }, duration);
+}
+
+it('keeps waiting for an XHR started during the quiet period and ignores traffic from before the click', async () => {
+  vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
+  const started = Date.now();
+  vi.stubGlobal('performance', {
+    timeOrigin: 0,
+    now: () => Date.now() - started,
+  });
+  try {
+    using save = new StudioReplaySave();
+    const timeline = new StudioTimeline();
+    sendNetwork(save, 'Network.requestWillBeSent', {
+      requestId: 'earlier',
+      type: 'XHR',
+      timestamp: -1,
+      wallTime: -1,
+      request: {url: 'https://studio.youtube.com/earlier'},
+    });
+    replayRequest(save, 1200);
+    const reload = vi.fn();
+    const waiting = save
+      .wait(0, new AbortController().signal, {
+        mode: 'observe',
+        timeline,
+      })
+      .then(reload);
+    await vi.advanceTimersByTimeAsync(1500);
+    sendNetwork(save, 'Network.requestWillBeSent', {
+      requestId: 'later',
+      type: 'XHR',
+      timestamp: 1.5,
+      wallTime: 1.5,
+      request: {url: 'https://studio.youtube.com/later'},
+    });
+    await vi.advanceTimersByTimeAsync(6499);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await waiting;
+    expect(timeline.snapshot().steps).toEqual([
+      ['POST /api/save', [0, 1200]],
+      ['/later', [1500, 6500]],
+      ['replay save: cap', [8000, 0]],
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+it.each([
+  {dialogToast: true, request: true, retry: false, replay: 'on'},
+  {dialogToast: true, request: false, retry: false, replay: 'on'},
+  {dialogToast: false, request: true, retry: false, replay: 'on'},
+  {dialogToast: true, request: true, retry: true, replay: 'on'},
+  {dialogToast: true, request: true, retry: true, replay: 'failed'},
+] as const)(
+  'verifies the dialog first and reports replay $replay (toast $dialogToast, request $request, retry $retry)',
+  async ({dialogToast, request, retry, replay}) => {
+    vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
+    const started = Date.now();
+    vi.stubGlobal('performance', {
+      timeOrigin: 0,
+      now: () => Date.now() - started,
+    });
+    try {
+      const studio = page();
+      const timeline = new StudioTimeline();
+      const events: string[] = [];
+      const reloads: number[] = [];
+      let document = 1;
+      let editOpen = false;
+      let dialogSaved = false;
+      let replayWrites = 0;
+      let watcher = new StudioReplaySave();
+      const result = vi.fn<StudioResult>((...[row]) => {
+        events.push(row);
+      });
+
+      studio.watchReplaySave.mockImplementation(async () => {
+        watcher = new StudioReplaySave();
+        return watcher;
+      });
+      studio.reload.mockImplementation(async () => {
+        events.push('reload');
+        if (replayWrites) reloads.push(performance.now());
+        document += 1;
         editOpen = false;
-      }
-      if (action === 'enableReplay') {
-        expect(editOpen).toBe(false);
-        expect(result.mock.calls.map(([row]) => row)).toEqual([
-          'studioChat',
-          'studioComments',
-        ]);
-        clickedAt = milliseconds;
-        replayChanged = true;
-      }
-      if (action === 'replayToast') {
-        milliseconds += replayToast ? 1200 : 8000;
-        if (!replayToast) throw new Error('Replay toast timed out');
-        vi.mocked(delay).mockImplementationOnce(async (ms, value) => {
-          expect(ms).toBe(3800);
-          expect(studio.reload).toHaveBeenCalledTimes(0);
-          milliseconds += Number(ms);
-          return value;
-        });
-        return {state: 'done', document, detail: replayToast};
-      }
-      return {
-        document,
-        state:
-          action === 'readReplay'
-            ? replayChanged
-              ? 'on'
-              : 'off'
-            : action === 'saveReplay'
-              ? 'on'
-              : action === 'saved' && !dialogToast
-                ? 'waiting'
+      });
+      studio.act.mockImplementation(
+        async (action, _, {previousDocument: prior} = {}) => {
+          events.push(action);
+          if (prior !== undefined) expect(document).toBe(prior + 1);
+          if (action === 'open') editOpen = true;
+          if (action === 'closeDialog') editOpen = false;
+          if (action === 'save') {
+            dialogSaved = true;
+            editOpen = false;
+          }
+          if (action === 'saved' && !dialogToast) {
+            throw new Error('Toast unavailable');
+          }
+          if (action === 'readReplay') {
+            expect(result.mock.calls.map(([row]) => row)).toEqual([
+              'studioChat',
+              'studioComments',
+            ]);
+            expect(editOpen).toBe(false);
+          }
+          if (action === 'enableReplay') {
+            replayWrites += 1;
+            if (request) replayRequest(watcher, 1200);
+          }
+          return {
+            document,
+            state:
+              action === 'readReplay'
+                ? replay === 'on' && reloads.length >= (retry ? 2 : 1)
+                  ? 'on'
+                  : 'off'
                 : action === 'read' || action === 'readComments'
                   ? dialogSaved && (dialogToast || document > 1)
                     ? 'off'
                     : 'on'
                   : 'done',
-      };
-    });
-    const result = vi.fn<StudioResult>((...[row]) => {
-      events.push(row);
-    });
+          };
+        },
+      );
 
-    expect(
-      await applyStudioSettings(studio, signal, {
+      const run = applyStudioSettings(studio, new AbortController().signal, {
         comments: false,
         unlistReplay: true,
         timeout: 30,
         timeline,
         result,
-      }),
-    ).toEqual({
-      chat: {status: 'off'},
-      comments: {status: 'off'},
-      replay: {status: 'on'},
-    });
-    expect(result.mock.calls).toEqual([
-      ['studioChat', {status: 'off'}],
-      ['studioComments', {status: 'off'}],
-      ['studioReplay', {status: 'on'}],
-    ]);
-    expect(
-      events.slice(events.indexOf('save'), events.indexOf('enableReplay')),
-    ).toEqual([
-      'save',
-      'saved',
-      ...(dialogToast ? [] : ['reload', 'ready']),
-      'open',
-      'dialog',
-      'customize',
-      'read',
-      'studioChat',
-      'details',
-      'readComments',
-      'closeComments',
-      'studioComments',
-      'closeDialog',
-    ]);
-    expect(events.slice(events.indexOf('enableReplay'))).toEqual([
-      'enableReplay',
-      'saveReplay',
-      'replayToast',
-      'reload',
-      'ready',
-      'readReplay',
-      'studioReplay',
-    ]);
-    expect(studio.reload).toHaveBeenCalledTimes(dialogToast ? 1 : 2);
-    expect(deadline).toHaveBeenCalledWith(8000);
-    expect(timeline.snapshot().steps.map(([step]) => step)).toEqual(
-      expect.arrayContaining([
-        'dialogToast',
-        'readBack.dialog',
-        'replayToast',
-        replayToast
-          ? 'replay toast: seen: Replay changed'
-          : 'replay toast: not seen',
-        'readBack.readReplay',
-      ]),
-    );
+      });
+      await vi.advanceTimersByTimeAsync(request ? 1699 : 7999);
+      expect(reloads).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(reloads).toEqual([request ? 1700 : 8000]);
+      if (retry) {
+        await vi.advanceTimersByTimeAsync(7999);
+        expect(reloads).toEqual([1700]);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(reloads).toEqual([1700, 9700]);
+      }
+      expect(await run).toEqual({
+        chat: {status: 'off'},
+        comments: {status: 'off'},
+        replay:
+          replay === 'on'
+            ? {status: 'on'}
+            : {status: 'failed', step: 'verify', detail: undefined},
+      });
+      expect(result.mock.calls).toHaveLength(3);
+      expect(
+        events.slice(events.indexOf('save'), events.indexOf('enableReplay')),
+      ).toEqual([
+        'save',
+        'saved',
+        ...(dialogToast ? [] : ['reload', 'ready']),
+        'open',
+        'dialog',
+        'customize',
+        'read',
+        'studioChat',
+        'details',
+        'readComments',
+        'closeComments',
+        'studioComments',
+        'closeDialog',
+        'readReplay',
+      ]);
+      expect(studio.reload).toHaveBeenCalledTimes(
+        reloads.length + (dialogToast ? 0 : 1),
+      );
+      expect(events.filter(event => event === 'readReplay')).toHaveLength(
+        reloads.length + 1,
+      );
+      expect(replayWrites).toBe(retry ? 2 : 1);
+      const steps = timeline.snapshot().steps;
+      expect(
+        steps
+          .map(([step]) => step)
+          .filter(step => step.startsWith('replay save:')),
+      ).toEqual([
+        request ? 'replay save: requests' : 'replay save: cap',
+        ...(retry ? ['replay save: cap'] : []),
+      ]);
+      expect(steps.some(([step]) => step === 'replay retry')).toBe(retry);
+      expect(steps.filter(([step]) => step.startsWith('POST'))).toEqual(
+        request
+          ? [
+              ['POST /api/save', [0, 1200]],
+              ...(retry ? [['POST /api/save', [1700, 1200]]] : []),
+            ]
+          : [],
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   },
 );
 
 it('keeps verified dialog rows when the reload after changing replay fails', async () => {
-  using clock = vi.spyOn(performance, 'now');
-  let milliseconds = 0;
-  clock.mockImplementation(() => milliseconds);
-  const studio = page();
-  studio.reload.mockRejectedValue(new Error('Reload failed'));
-  studio.act.mockImplementation(async action => {
-    if (action === 'replayToast') milliseconds = 8000;
-    return {
+  vi.useFakeTimers();
+  try {
+    const studio = page();
+    studio.reload.mockRejectedValue(new Error('Reload failed'));
+    studio.act.mockImplementation(async action => ({
       document: 1,
       state:
         action === 'readReplay' ||
@@ -612,33 +727,37 @@ it('keeps verified dialog rows when the reload after changing replay fails', asy
         action === 'readComments'
           ? 'off'
           : 'done',
-    };
-  });
-  expect(
-    await applyStudioSettings(studio, new AbortController().signal, {
+    }));
+    const run = applyStudioSettings(studio, new AbortController().signal, {
       comments: false,
       unlistReplay: true,
-    }),
-  ).toEqual({
-    chat: {status: 'off'},
-    comments: {status: 'off'},
-    replay: {status: 'failed', step: 'reload', detail: undefined},
-  });
-  expect(studio.reload).toHaveBeenCalledOnce();
-  expect(
-    studio.act.mock.calls.filter(([action]) => action === 'readReplay'),
-  ).toHaveLength(1);
+    });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await run).toEqual({
+      chat: {status: 'off'},
+      comments: {status: 'off'},
+      replay: {status: 'failed', step: 'reload', detail: undefined},
+    });
+    expect(studio.reload).toHaveBeenCalledOnce();
+    expect(
+      studio.act.mock.calls.filter(([action]) => action === 'readReplay'),
+    ).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('keeps the confirmed chat result when comments do not match the requested setting after reload', async () => {
   const studio = page();
   const detail = 'page broadcast complete; comments on';
-  studio.act.mockImplementation(async (action, _signal, previousDocument) => ({
-    state:
-      action === 'readComments' ? 'on' : action === 'read' ? 'off' : 'done',
-    document: previousDocument === undefined ? 1 : 2,
-    ...(action === 'describe' ? {detail} : {}),
-  }));
+  studio.act.mockImplementation(
+    async (action, _signal, {previousDocument} = {}) => ({
+      state:
+        action === 'readComments' ? 'on' : action === 'read' ? 'off' : 'done',
+      document: previousDocument === undefined ? 1 : 2,
+      ...(action === 'describe' ? {detail} : {}),
+    }),
+  );
   expect(
     await applyDialogSettings(studio, new AbortController().signal, {
       comments: false,
@@ -654,10 +773,10 @@ it('still turns off chat when Studio does not expose the comments control', asyn
   const studio = page();
   const simulate = studio.act.getMockImplementation();
   if (!simulate) throw new Error('Missing Studio fixture');
-  studio.act.mockImplementation(async (action, signal, previousDocument) =>
+  studio.act.mockImplementation(async (action, signal, context) =>
     action === 'readComments'
       ? {state: 'waiting', document: 1}
-      : simulate(action, signal, previousDocument),
+      : simulate(action, signal, context),
   );
   expect(
     await applyDialogSettings(studio, new AbortController().signal, {
@@ -672,130 +791,45 @@ it('still turns off chat when Studio does not expose the comments control', asyn
 });
 
 it.each([
-  {
-    before: 'off',
-    desired: true,
-    after: 'on',
-    action: 'enableReplay',
-    status: 'on',
-  },
-  {
-    before: 'on',
-    desired: false,
-    after: 'off',
-    action: 'disableReplay',
-    status: 'off',
-  },
-  {
-    before: 'off',
-    desired: false,
-    after: 'off',
-    action: undefined,
-    status: 'off',
-  },
-  {
-    before: 'off',
-    desired: true,
-    after: 'off',
-    action: 'enableReplay',
-    status: 'failed',
-  },
-  {
-    before: 'waiting',
-    desired: false,
-    after: 'waiting',
-    action: undefined,
-    status: 'failed',
-  },
+  {state: 'off', status: 'off'},
+  {state: 'waiting', status: 'failed'},
 ] as const)(
-  'applies replay $desired from $before and reports $status after reading $after',
-  async ({before, desired, after, action: change, status}) => {
-    using clock = vi.spyOn(performance, 'now');
-    let milliseconds = 0;
-    clock.mockImplementation(() => milliseconds);
+  'does not write or reload for replay $state',
+  async ({state, status}) => {
     const studio = page();
-    let document = 1;
-    studio.reload.mockImplementation(async () => {
-      document += 1;
-    });
+    const result = vi.fn<StudioResult>();
     const detail = 'replay row present; controls 0';
-    studio.act.mockImplementation(async (action, _signal, prior) => {
-      if (action === 'replayToast') milliseconds = 8000;
-      return {
-        state:
-          action === 'readReplay'
-            ? prior === undefined
-              ? before
-              : after
-            : action === 'read'
-              ? 'off'
-              : action === 'readComments' || action === 'saveReplay'
-                ? 'on'
-                : 'done',
-        document,
-        ...(action === 'describeReplay' ? {detail} : {}),
-      };
-    });
-    const settled = vi.fn<StudioResult>();
-    const result = await applyStudioSettings(
+    studio.act.mockImplementation(async action => ({
+      state:
+        action === 'readReplay'
+          ? state
+          : action === 'read' || action === 'readComments'
+            ? 'off'
+            : 'done',
+      document: 1,
+      ...(action === 'describeReplay' ? {detail} : {}),
+    }));
+    const settings = await applyStudioSettings(
       studio,
       new AbortController().signal,
       {
-        comments: true,
-        unlistReplay: desired,
+        comments: false,
+        unlistReplay: false,
+        result,
         timeout: 30,
-        result: settled,
       },
     );
-    expect(result.chat).toEqual({status: 'off'});
-    expect(result.comments).toEqual({status: 'on'});
-    expect(result.replay).toEqual(
-      status === 'failed'
-        ? {status, step: before === 'waiting' ? 'replay' : 'verify', detail}
-        : {status},
+    expect(settings.replay).toEqual(
+      status === 'off' ? {status} : {status, step: 'replay', detail},
     );
-    expect(settled.mock.calls).toHaveLength(3);
-    const replayIndex = settled.mock.calls.findIndex(
-      ([setting]) => setting === 'studioReplay',
+    expect(studio.reload).not.toHaveBeenCalled();
+    expect(studio.watchReplaySave).not.toHaveBeenCalled();
+    expect(studio.act.mock.calls.map(([action]) => action)).not.toContain(
+      'disableReplay',
     );
-    expect(settled.mock.calls[replayIndex]).toEqual([
-      'studioReplay',
-      result.replay,
-    ]);
-    const actions = studio.act.mock.calls.map(([action]) => action);
-    expect(
-      actions.filter(
-        action => action === 'enableReplay' || action === 'disableReplay',
-      ),
-    ).toEqual(change ? [change] : []);
-    if (change) {
-      expect(actions).toContain('saveReplay');
-      expect(actions.indexOf(change)).toBeLessThan(
-        actions.indexOf('replayToast'),
-      );
-      expect(studio.reload).toHaveBeenCalledOnce();
-      expect(studio.act).toHaveBeenCalledWith(
-        'readReplay',
-        expect.any(AbortSignal),
-        1,
-      );
-      expect(settled.mock.invocationCallOrder[replayIndex]).toBeGreaterThan(
-        studio.act.mock.invocationCallOrder[
-          actions.lastIndexOf('readReplay')
-        ] ?? Infinity,
-      );
-      expect(replayIndex).toBe(2);
-    } else {
-      expect(actions).not.toContain('saveReplay');
-      if (status !== 'failed') {
-        expect(actions.filter(action => action === 'readReplay')).toHaveLength(
-          1,
-        );
-        expect(studio.reload).not.toHaveBeenCalled();
-        expect(settled.mock.invocationCallOrder[replayIndex]).toBeLessThan(
-          studio.act.mock.invocationCallOrder[actions.indexOf('open')] ?? 0,
-        );
-      }
-    }
+    expect(studio.act.mock.calls.map(([action]) => action)).not.toContain(
+      'saveReplay',
+    );
+    expect(result.mock.calls.map(([row]) => row).at(-1)).toBe('studioReplay');
   },
 );

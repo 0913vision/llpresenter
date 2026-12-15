@@ -10,17 +10,18 @@ export class StudioTimeline {
 
   start(step: string): () => void {
     const start = performance.now();
-    return () => {
-      const end = performance.now();
-      this.steps.push([
-        step,
-        [Math.round(start - this.started), Math.round(end - start)],
-      ]);
-    };
+    return () => this.record(step, start, performance.now());
+  }
+
+  record(step: string, start: number, end = start): void {
+    this.steps.push([
+      step,
+      [Math.round(start - this.started), Math.round(Math.max(0, end - start))],
+    ]);
   }
 
   mark(step: string): void {
-    this.steps.push([step, [Math.round(performance.now() - this.started), 0]]);
+    this.record(step, performance.now());
   }
 
   async time<T>(step: string, work: () => Promise<T>): Promise<T> {
