@@ -81,19 +81,7 @@ interface CallLog {
 }
 
 const MISSING_ITEM_ID = 'YouTube response did not contain an ID';
-const BIND_ERROR_REASONS = new Set([
-  'internalError',
-  'liveBroadcastBindingNotAllowed',
-  'insufficientLivePermissions',
-  'liveStreamingNotEnabled',
-  'liveBroadcastNotFound',
-  'liveStreamNotFound',
-  'userRequestsExceedRateLimit',
-  'idRequired',
-  'forbidden',
-  'insufficientPermissions',
-  'quotaExceeded',
-]);
+const MAX_ERROR_CODE_LENGTH = 64;
 
 class MissingItemIdError extends YoutubeError {
   constructor() {
@@ -552,19 +540,13 @@ export class YoutubeClient {
           errors?.some(
             ({reason}) => reason !== undefined && QUOTA_REASONS.has(reason),
           );
+        const cause = httpFailureCause(response.status, errors);
+        entry.reason = cause.message;
         if (quota) {
           this.options.onQuotaExceeded?.();
-          throw new YoutubeQuotaError(koreanReason('quotaExceeded'));
+          throw new YoutubeQuotaError(koreanReason('quotaExceeded'), {cause});
         }
-        const detail =
-          operation === 'liveBroadcasts/bind' &&
-          reason &&
-          BIND_ERROR_REASONS.has(reason)
-            ? ` (${reason})`
-            : '';
-        throw new YoutubeError(koreanReason(reason), {
-          cause: new YoutubeError(`HTTP ${response.status}${detail}`),
-        });
+        throw new YoutubeError(koreanReason(reason), {cause});
       }
       if (!parsed.ok && reply !== 'ignored') {
         throw new YoutubeError(
@@ -582,6 +564,27 @@ export class YoutubeClient {
       this.options.log(entry);
     }
   }
+}
+
+function httpFailureCause(
+  status: number,
+  errors: NonNullable<YoutubeResponse['error']>['errors'],
+): YoutubeError {
+  const codes: string[] = [];
+  for (const {reason, domain} of errors ?? []) {
+    const reasonCode = logErrorCode(reason);
+    if (!reasonCode) continue;
+    const domainCode = logErrorCode(domain);
+    codes.push(domainCode ? `${domainCode}: ${reasonCode}` : reasonCode);
+  }
+  const suffix = codes.length ? ` (${codes.join(', ')})` : '';
+  return new YoutubeError(`HTTP ${status}${suffix}`);
+}
+
+function logErrorCode(value: string | undefined): string {
+  return (value ?? '')
+    .replace(/[^A-Za-z0-9_.]/g, '')
+    .slice(0, MAX_ERROR_CODE_LENGTH);
 }
 
 function apiKind(operation: string, method: ApiMethod): string {

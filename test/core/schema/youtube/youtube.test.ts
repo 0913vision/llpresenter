@@ -338,6 +338,20 @@ describe('broadcast settings', () => {
     }
   });
 
+  it('preserves string error domains and ignores other domain values', () => {
+    const errors = [
+      {reason: 'forbidden', domain: 'youtube.thumbnail'},
+      {reason: 'quotaExceeded', domain: 42},
+      {reason: 'insufficientPermissions'},
+    ];
+    expect(parseYoutubeResponse({error: {errors}})).toEqual({
+      ok: true,
+      value: {
+        error: {errors: [errors[0], {reason: 'quotaExceeded'}, errors[2]]},
+      },
+    });
+  });
+
   it('accepts optional stream refresh and rejects non-boolean values', () => {
     expect(parseYoutubeCommand({kind: 'listStreams'})).toEqual({
       ok: true,

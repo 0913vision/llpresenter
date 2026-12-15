@@ -1,22 +1,24 @@
 import {expect, it, vi} from 'vitest';
 import {DEFAULT_BROADCAST_DETAILS} from '@core/schema/youtube/youtube';
 import {YoutubeClient} from '@main/youtube/client';
-import {YoutubeQuotaError} from '@main/youtube/failure';
+import {describeYoutubeFailure, YoutubeQuotaError} from '@main/youtube/failure';
 
 function setup(...responses: Response[]) {
   const fetch = vi.fn<typeof globalThis.fetch>();
   const onRequest = vi.fn();
   const onQuotaExceeded = vi.fn();
+  const log = vi.fn();
   for (const response of responses) fetch.mockResolvedValueOnce(response);
   return {
     fetch,
     onRequest,
     onQuotaExceeded,
+    log,
     client: new YoutubeClient({
       baseUrl: 'https://example.test/',
       fetch,
       oauth: {token: vi.fn().mockResolvedValue('fixture')},
-      log: vi.fn(),
+      log,
       onRequest,
       onQuotaExceeded,
     }),
@@ -88,9 +90,11 @@ it.each(['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'])(
         {status: 403},
       ),
     );
-    await expect(client.broadcast('broadcast')).rejects.toBeInstanceOf(
-      YoutubeQuotaError,
-    );
+    const failure = client.broadcast('broadcast');
+    await expect(failure).rejects.toBeInstanceOf(YoutubeQuotaError);
+    await expect(failure).rejects.toMatchObject({
+      cause: {message: `HTTP 403 (forbidden, ${reason})`},
+    });
     expect(onQuotaExceeded).toHaveBeenCalledTimes(1);
   },
 );
@@ -108,6 +112,87 @@ it.each([
     expect(onQuotaExceeded).not.toHaveBeenCalled();
   },
 );
+
+it('includes thumbnail refusal codes and domains in the log description', async () => {
+  const {client, log} = setup(
+    Response.json(
+      {
+        error: {
+          message: 'Private response text',
+          errors: [
+            {
+              domain: 'youtube.thumbnail',
+              reason: 'forbidden',
+              message: 'Private error detail',
+            },
+            {reason: 'insufficientPermissions'},
+          ],
+        },
+      },
+      {status: 403, headers: {'x-private': 'Private response header'}},
+    ),
+  );
+  const failure = client.setThumbnail('broadcast', {
+    name: 'thumbnail.png',
+    mime: 'image/png',
+    data: 'iVBORw0KGgo=',
+  });
+  const reason =
+    'HTTP 403 (youtube.thumbnail: forbidden, insufficientPermissions)';
+  await expect(failure.catch(describeYoutubeFailure)).resolves.toBe(
+    'YouTube 요청을 처리하지 못했습니다. YouTube에서 이 요청을 거부했습니다.' +
+      ` caused by ${reason}`,
+  );
+  expect(log).toHaveBeenCalledExactlyOnceWith({
+    operation: '/upload/youtube/v3/thumbnails/set',
+    broadcastId: 'broadcast',
+    outcome: 'failed',
+    reason,
+  });
+});
+
+it('limits both reason codes and domains to 64 allowed ASCII characters', async () => {
+  const {client} = setup(
+    Response.json(
+      {
+        error: {
+          errors: [
+            {domain: 'you\ntube.한thumbnail', reason: 'bad-_R8\r\n!'},
+            {domain: 'd'.repeat(500), reason: 'r'.repeat(500)},
+          ],
+        },
+      },
+      {status: 403},
+    ),
+  );
+  await expect(client.broadcast('broadcast')).rejects.toMatchObject({
+    cause: {
+      message: `HTTP 403 (youtube.thumbnail: bad_R8, ${'d'.repeat(64)}: ${'r'.repeat(64)})`,
+    },
+  });
+});
+
+it.each([
+  {message: 'Private response text'},
+  {errors: [{domain: 'youtube.thumbnail'}, {reason: '\r\n!한'}]},
+])('uses only the HTTP status when there is no usable reason', async error => {
+  const {client} = setup(Response.json({error}, {status: 403}));
+  await expect(client.broadcast('broadcast')).rejects.toMatchObject({
+    cause: {message: 'HTTP 403'},
+  });
+});
+
+it('includes the reason in a bind refusal', async () => {
+  const {client} = setup(
+    Response.json(
+      {error: {errors: [{reason: 'liveBroadcastBindingNotAllowed'}]}},
+      {status: 403},
+    ),
+  );
+  await expect(client.bind('broadcast', 'stream')).rejects.toMatchObject({
+    cause: {message: 'HTTP 403 (liveBroadcastBindingNotAllowed)'},
+  });
+});
 
 it('counts actual Data API attempts, including a retry after a 401', async () => {
   const {client, onRequest} = setup(

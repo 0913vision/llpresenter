@@ -77,7 +77,14 @@ const response = v.object({
   contentDetails: v.optional(v.record(v.string(), v.unknown())),
   error: v.optional(
     v.object({
-      errors: v.optional(v.array(v.object({reason: v.optional(v.string())}))),
+      errors: v.optional(
+        v.array(
+          v.object({
+            reason: v.optional(v.string()),
+            domain: v.fallback(v.optional(v.string()), undefined),
+          }),
+        ),
+      ),
     }),
   ),
 });
