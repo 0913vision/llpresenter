@@ -736,8 +736,9 @@ export class YoutubeController {
   ): void {
     const {log} = this.options;
     if (result.status === 'failed') {
+      const picture = result.screenshot ? ` (${result.screenshot})` : '';
       log.warn(
-        `Could not verify Studio ${setting} for ${broadcastId} at step ${result.step}`,
+        `Could not verify Studio ${setting} for ${broadcastId} at step ${result.step}${picture}`,
         result.detail ?? 'no page description',
       );
     } else if (result.status === 'signed-out') {

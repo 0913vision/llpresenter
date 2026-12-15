@@ -2,11 +2,15 @@ import {execFile, spawn, type ChildProcess} from 'node:child_process';
 import {addAbortListener, once} from 'node:events';
 import {mkdir, rm, stat} from 'node:fs/promises';
 import {join, win32} from 'node:path';
-import type {StudioAccount} from '@core/schema/youtube/youtubeIpc';
+import type {
+  StudioAccount,
+  StudioChatStep,
+} from '@core/schema/youtube/youtubeIpc';
 import {InTurn} from '@core/common/inTurn';
 import {YoutubeError} from './failure';
 import {studioBrowserPath} from './studioBrowserPath';
 import {StudioCdp} from './studioCdp';
+import type {StudioFailurePictures} from './studioFailurePicture';
 import {
   applyStudioSettings,
   readStudioSettings,
@@ -232,6 +236,7 @@ export class StudioBrowser {
       broadcastId: string | undefined,
       milliseconds: ReturnType<StudioTimeline['snapshot']>,
     ) => void,
+    private readonly failurePictures?: StudioFailurePictures,
   ) {}
 
   private async profile(): Promise<BrowserProfile> {
@@ -465,10 +470,15 @@ export class StudioBrowser {
             );
             if (!broadcastId || signal.aborted) return undefined;
             const page = studioPage(cdp, studioBroadcastUrl(broadcastId));
+            const pictures = this.failurePictures;
             const runSettings = {
               progress: run.progress,
               result: run.result,
               timeline,
+              captureFailure: pictures
+                ? (step: StudioChatStep, signal: AbortSignal) =>
+                    pictures.capture(cdp, {videoId: broadcastId, step}, signal)
+                : undefined,
             };
             return settings === 'read'
               ? readStudioSettings(page, signal, runSettings)

@@ -787,6 +787,7 @@ it.each([true, false])(
           status: 'failed',
           step: 'verify',
           detail: 'replay row present; state off',
+          screenshot: 'studio-broadcast-verify.jpg',
         } as const);
     const studio = {
       checkAccount: vi
@@ -837,7 +838,7 @@ it.each([true, false])(
         });
         expect(preferences.write).not.toHaveBeenCalled();
         expect(log.warn).toHaveBeenCalledWith(
-          'Could not verify Studio replay for broadcast at step verify',
+          'Could not verify Studio replay for broadcast at step verify (studio-broadcast-verify.jpg)',
           'replay row present; state off',
         );
       }
@@ -1734,7 +1735,6 @@ describe('YouTube controller 방송 생성', () => {
           events.push('navigate');
         }),
         reload: vi.fn<StudioPage['reload']>(),
-        watchReplaySave: vi.fn<StudioPage['watchReplaySave']>(),
         act: vi.fn<StudioPage['act']>(async action => ({
           document: 1,
           state:

@@ -16,6 +16,15 @@ const EVALUATION = v.object({
   exceptionDetails: v.optional(v.unknown()),
 });
 const NAVIGATION = v.object({errorText: v.optional(v.string())});
+const SCREENSHOT_DATA_LIMIT = 16 * 1024 * 1024;
+const SCREENSHOT = v.object({
+  data: v.pipe(
+    v.string(),
+    v.nonEmpty(),
+    v.maxLength(SCREENSHOT_DATA_LIMIT),
+    v.base64(),
+  ),
+});
 const PAGE_MARK = v.picklist([
   'header found',
   'expand clicked',
@@ -87,6 +96,10 @@ export function parseStudioResponse(
 
 export function parseStudioNavigation(input: unknown) {
   return v.parse(NAVIGATION, input);
+}
+
+export function parseStudioScreenshot(input: unknown) {
+  return v.parse(SCREENSHOT, input);
 }
 
 export function parseStudioEvaluation(input: unknown) {

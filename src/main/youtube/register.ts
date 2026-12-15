@@ -13,6 +13,7 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 import type {WindowMode} from '../base/renderers/windowMode';
 import {registerTemplateHelp} from './openTemplateHelp';
 import {StudioBrowser} from './studioBrowser';
+import {StudioFailurePictures} from './studioFailurePicture';
 import {YoutubeCallCounter} from './callCounter';
 import {describeYoutubeFailure} from './failure';
 import {watchBroadcastVisibility} from './broadcastVisibility';
@@ -82,6 +83,7 @@ export function registerYoutube(
                 : 'Studio settings timings (ms)',
               milliseconds,
             ),
+          new StudioFailurePictures(join(app.getPath('userData'), 'logs'), log),
         )
       : undefined;
   const controller = new YoutubeController(oauth, client, {

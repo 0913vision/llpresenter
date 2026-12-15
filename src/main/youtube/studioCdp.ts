@@ -2,16 +2,16 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {
   parseStudioEvaluation,
   parseStudioNavigation,
-  parseStudioNetworkEvent,
   parseStudioNewTarget,
   parseStudioResponse,
+  parseStudioScreenshot,
   parseStudioSession,
   parseStudioTarget,
   type StudioCdpResponse,
-  type StudioNetworkEvent,
 } from '@core/schema/youtube/studioProtocol';
 
 const DEVTOOLS_CHECK_INTERVAL_MS = 250;
+const SCREENSHOT_QUALITY = 70;
 
 async function fetchStudioVersion(
   port: number,
@@ -79,7 +79,6 @@ function socketReply<T>(
 export class StudioCdp implements Disposable {
   private nextId = 0;
   private sessionId: string | undefined;
-  private networkEnabled = false;
 
   private constructor(private readonly socket: WebSocket) {}
 
@@ -193,34 +192,22 @@ export class StudioCdp implements Disposable {
     );
   }
 
-  async enableNetwork(signal: AbortSignal): Promise<void> {
-    if (this.networkEnabled) return;
-    await this.send(
-      {
-        method: 'Network.enable',
-        params: {maxPostDataSize: 0},
-        sessionId: this.sessionId,
-      },
-      signal,
+  async captureScreenshot(signal: AbortSignal): Promise<Uint8Array> {
+    const {data} = parseStudioScreenshot(
+      await this.send(
+        {
+          method: 'Page.captureScreenshot',
+          params: {
+            format: 'jpeg',
+            quality: SCREENSHOT_QUALITY,
+            captureBeyondViewport: false,
+          },
+          sessionId: this.sessionId,
+        },
+        signal,
+      ),
     );
-    this.networkEnabled = true;
-  }
-
-  onNetworkEvent(
-    receive: (event: StudioNetworkEvent) => void,
-    signal: AbortSignal,
-  ): void {
-    const sessionId = this.sessionId;
-    if (!sessionId) return;
-    this.socket.addEventListener(
-      'message',
-      event => {
-        if (typeof event.data !== 'string') return;
-        const network = parseStudioNetworkEvent(event.data, sessionId);
-        if (network) receive(network);
-      },
-      {signal},
-    );
+    return Buffer.from(data, 'base64');
   }
 
   async evaluate(expression: string, signal: AbortSignal): Promise<unknown> {

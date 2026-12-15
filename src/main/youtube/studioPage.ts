@@ -6,7 +6,6 @@ import {
 } from '@core/schema/youtube/studioProtocol';
 import {UNLIST_REPLAY_LABEL} from '@core/schema/youtube/youtube';
 import type {StudioCdp} from './studioCdp';
-import {StudioReplaySave} from './studioReplaySave';
 
 export const STUDIO_HOME = 'https://studio.youtube.com/?hl=ko';
 const STUDIO_ORIGIN = new URL(STUDIO_HOME).origin;
@@ -668,12 +667,6 @@ export function studioPage(cdp: StudioCdp, url: string) {
   return {
     navigate: (signal: AbortSignal) => cdp.navigate(url, signal),
     reload: (signal: AbortSignal) => cdp.reload(signal),
-    async watchReplaySave(signal: AbortSignal): Promise<StudioReplaySave> {
-      await cdp.enableNetwork(signal);
-      const save = new StudioReplaySave();
-      cdp.onNetworkEvent(event => save.receive(event), save.signal);
-      return save;
-    },
     async act(
       action: StudioAction,
       signal: AbortSignal,
