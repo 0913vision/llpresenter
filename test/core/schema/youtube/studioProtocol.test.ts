@@ -1,6 +1,7 @@
 import {expect, it} from 'vitest';
 import {
   parseStudioNetworkEvent,
+  parseStudioRequestKeys,
   parseStudioScreenshot,
 } from '@core/schema/youtube/studioProtocol';
 
@@ -26,12 +27,13 @@ const saveRequest = {
       method: 'POST',
       url: 'https://studio.youtube.test/youtubei/v1/video_manager/metadata_update?private=value#fragment',
       headers: {Cookie: 'private'},
-      postData: 'private',
+      postData:
+        '{"title":"private title","context":{"token":"private"},"encryptedVideoId":"private id"}',
     },
   },
 };
 
-it('extracts the request path and timing without private request data', () => {
+it('extracts the request path, timing, and sorted body keys without private request values', () => {
   expect(
     parseStudioNetworkEvent(JSON.stringify(saveRequest), 'studio'),
   ).toEqual({
@@ -41,7 +43,32 @@ it('extracts the request path and timing without private request data', () => {
     wallTime: 2,
     method: 'POST',
     path: '/youtubei/v1/video_manager/metadata_update',
+    saveKeys: 'context,encryptedVideoId,title',
   });
+});
+
+it.each(['GET', 'HEAD'])('omits body keys for %s requests', method => {
+  const {params} = saveRequest;
+  const event = {
+    ...saveRequest,
+    params: {...params, request: {...params.request, method}},
+  };
+  expect(
+    parseStudioNetworkEvent(JSON.stringify(event), 'studio'),
+  ).not.toHaveProperty('saveKeys');
+});
+
+it.each([undefined, 'private', '[]', 'null', '"private"'])(
+  'returns unknown keys for an unreadable request body',
+  postData => {
+    expect(parseStudioRequestKeys({postData})).toBeNull();
+  },
+);
+
+it('extracts only top-level keys from the fetched request body', () => {
+  expect(
+    parseStudioRequestKeys({postData: '{"z":42,"a":{"nested":true}}'}),
+  ).toBe('a,z');
 });
 
 it('ignores network events from another session or without request timing', () => {

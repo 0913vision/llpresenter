@@ -4,6 +4,7 @@ import {
   parseStudioNavigation,
   parseStudioNetworkEvent,
   parseStudioNewTarget,
+  parseStudioRequestKeys,
   parseStudioResponse,
   parseStudioScreenshot,
   parseStudioSession,
@@ -87,6 +88,7 @@ type StudioCdpTab = Pick<
   | 'enableNetwork'
   | 'disableNetwork'
   | 'onNetworkEvent'
+  | 'getRequestKeys'
   | 'captureScreenshot'
   | 'evaluate'
 >;
@@ -240,6 +242,22 @@ export class StudioCdp implements Disposable {
         sessionId: this.sessionId,
       },
       signal,
+    );
+  }
+
+  async getRequestKeys(
+    requestId: string,
+    signal: AbortSignal,
+  ): Promise<string | null> {
+    return parseStudioRequestKeys(
+      await this.send(
+        {
+          method: 'Network.getRequestPostData',
+          params: {requestId},
+          sessionId: this.sessionId,
+        },
+        signal,
+      ),
     );
   }
 

@@ -82,6 +82,7 @@ it.each(['readReplay', 'saved'] as const)(
       enableNetwork: vi.fn(),
       disableNetwork: vi.fn(),
       onNetworkEvent: vi.fn(),
+      getRequestKeys: vi.fn(),
     };
     const studio = studioPage(mockCdp, studioBroadcastUrl('broadcast1'));
     const signal = new AbortController().signal;

@@ -59,7 +59,6 @@ it('collects API and thumbnail timings after cancellation without holding the ne
   const browser = new StudioBrowser(await makeTempDir(), report);
   const api = Promise.withResolvers<undefined>();
   const thumbnail = Promise.withResolvers<undefined>();
-  const savesDone = vi.fn();
   const signal = AbortSignal.abort();
   const settings = {comments: false, unlistReplay: false};
   const timeline = new StudioTimeline();
@@ -67,7 +66,6 @@ it('collects API and thumbnail timings after cancellation without holding the ne
     signal,
     apiSetupDone: api.promise,
     thumbnailDone: thumbnail.promise,
-    savesDone,
     timeline,
   });
   try {
@@ -75,7 +73,6 @@ it('collects API and thumbnail timings after cancellation without holding the ne
       browser.applySettings('next', settings, {signal}),
     ).resolves.toBeUndefined();
     expect(report.mock.calls.map(([id]) => id)).toEqual(['next']);
-    expect(savesDone).toHaveBeenCalledOnce();
     timeline.mark('API writes done');
     api.resolve(undefined);
     timeline.mark('setThumbnail');

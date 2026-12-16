@@ -339,13 +339,11 @@ it.each(['ready', 'readReplay', 'open'] as const)(
     }));
     const {signal} = new AbortController();
     const result = vi.fn<StudioResult>();
-    const savesDone = vi.fn();
     await expect(
       applyStudioSettings(studio, signal, {
         comments: true,
         unlistReplay: false,
         result,
-        savesDone,
       }),
     ).resolves.toEqual({
       chat: {status: 'signed-out'},
@@ -354,7 +352,6 @@ it.each(['ready', 'readReplay', 'open'] as const)(
     });
     expect(studio.act.mock.lastCall?.[0]).toBe(signedOutAt);
     expect(result).toHaveBeenCalledTimes(3);
-    expect(savesDone).toHaveBeenCalledOnce();
     studio.act.mockResolvedValue({state: 'signed-out', document: 1});
     expect(await probeStudioAccount(studio, signal)).toBe(false);
   },
@@ -367,7 +364,7 @@ function waitForAbort(signal: AbortSignal): Promise<void> {
   });
 }
 
-it('releases the save gate when the single tab is aborted', async () => {
+it('stops the single-tab run when it is aborted', async () => {
   const abort = new AbortController();
   const studio = page();
   const started = Promise.withResolvers<AbortSignal>();
@@ -377,21 +374,17 @@ it('releases the save gate when the single tab is aborted', async () => {
     return {state: 'done', document: 1};
   });
   const result = vi.fn<StudioResult>();
-  const savesDone = vi.fn();
   const run = applyStudioSettings(studio, abort.signal, {
     comments: true,
     unlistReplay: false,
     result,
-    savesDone,
   });
   const rejected = expect(run).rejects.toMatchObject({name: 'AbortError'});
   const signal = await started.promise;
-  expect(savesDone).not.toHaveBeenCalled();
   abort.abort();
   await rejected;
   expect(signal.aborted).toBe(true);
   expect(result).not.toHaveBeenCalled();
-  expect(savesDone).toHaveBeenCalledOnce();
 });
 
 it.each(['signed-out', 'on'] as const)(
@@ -506,9 +499,14 @@ const SAVE_PATH = '/youtubei/v1/video_manager/metadata_update';
 it('waits for the dialog toast and verifies in place before clicking replay', async () => {
   vi.useFakeTimers();
   try {
-    const studio = page();
+    const network = {
+      enableNetwork: vi.fn(async () => {}),
+      disableNetwork: vi.fn(async () => {}),
+      onNetworkEvent: vi.fn(),
+      getRequestKeys: vi.fn(),
+    };
+    const studio = {...page(), network};
     const result = vi.fn<StudioResult>();
-    const savesDone = vi.fn();
     let saved = false;
     let document = 1;
     studio.act.mockImplementation(async action => {
@@ -545,12 +543,15 @@ it('waits for the dialog toast and verifies in place before clicking replay', as
       comments: false,
       unlistReplay: true,
       result,
-      savesDone,
     });
     const actions = () => studio.act.mock.calls.map(([action]) => action);
-    await vi.advanceTimersByTimeAsync(8499);
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(network.enableNetwork).toHaveBeenCalledOnce();
+    expect(network.disableNetwork).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(network.disableNetwork).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(499);
     expect(actions()).not.toContain('enableReplay');
-    expect(savesDone).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(actions().indexOf('readReplay')).toBeLessThan(
       actions().indexOf('open'),
@@ -569,14 +570,14 @@ it('waits for the dialog toast and verifies in place before clicking replay', as
       ['studioChat', {status: 'off'}],
       ['studioComments', {status: 'off'}],
     ]);
-    expect(savesDone).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(8000);
     expect(await run).toEqual({
       chat: {status: 'off'},
       comments: {status: 'off'},
       replay: {status: 'on'},
     });
-    expect(savesDone).toHaveBeenCalledOnce();
+    expect(network.enableNetwork).toHaveBeenCalledTimes(2);
+    expect(network.disableNetwork).toHaveBeenCalledTimes(2);
     expect(studio.navigate).toHaveBeenCalledOnce();
     expect(studio.reload).toHaveBeenCalledOnce();
   } finally {
@@ -618,20 +619,17 @@ it('finishes without saving replay if the switch already matches after dialog ve
     state: action.startsWith('read') ? 'off' : 'done',
     document: 1,
   }));
-  const savesDone = vi.fn();
   const result = await applyStudioSettings(
     studio,
     new AbortController().signal,
     {
       comments: false,
       unlistReplay: true,
-      savesDone,
     },
   );
   expect(result.replay).toEqual({status: 'on'});
   expect(studio.act.mock.lastCall?.[0]).toBe('enableReplay');
   expect(studio.reload).not.toHaveBeenCalled();
-  expect(savesDone).toHaveBeenCalledOnce();
 });
 
 function networkReplay(options: {
@@ -642,6 +640,9 @@ function networkReplay(options: {
   let receive: ((event: StudioNetworkEvent) => void) | undefined;
   const network = {
     disableNetwork: vi.fn(async () => {}),
+    getRequestKeys: vi
+      .fn<NonNullable<StudioPage['network']>['getRequestKeys']>()
+      .mockResolvedValue(null),
     enableNetwork: vi.fn(async () => {
       receive?.({
         kind: 'start',
@@ -831,22 +832,18 @@ it.each(['on', 'off'] as const)(
       });
       const timeline = new StudioTimeline();
       const captureFailure = vi.fn().mockResolvedValue('picture.jpg');
-      const savesDone = vi.fn();
       const run = applyStudioSettings(studio, new AbortController().signal, {
         comments: false,
         unlistReplay: true,
         timeline,
         captureFailure,
-        savesDone,
       });
 
       await vi.advanceTimersByTimeAsync(2200);
       expect(studio.reload).toHaveBeenCalledOnce();
       expect(captureFailure).not.toHaveBeenCalled();
-      expect(savesDone).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(7999);
       expect(studio.reload).toHaveBeenCalledOnce();
-      expect(savesDone).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
 
       expect((await run).replay).toEqual(
@@ -860,7 +857,6 @@ it.each(['on', 'off'] as const)(
             },
       );
       expect(studio.reload).toHaveBeenCalledTimes(2);
-      expect(savesDone).toHaveBeenCalledOnce();
       expect(
         studio.act.mock.calls
           .filter(

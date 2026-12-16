@@ -186,7 +186,6 @@ interface StudioRun {
   readonly result?: StudioResult | undefined;
   readonly timeline?: StudioTimeline | undefined;
   readonly apiSetupDone?: Promise<void> | undefined;
-  readonly savesDone?: (() => void) | undefined;
   readonly thumbnailDone?: Promise<unknown> | undefined;
 }
 
@@ -447,7 +446,6 @@ export class StudioBrowser {
         return this.applyInTurn(target, settings, {...run, timeline});
       })
       .finally(async () => {
-        run.savesDone?.();
         const [id] = await Promise.all([
           Promise.resolve(target).catch(() => undefined),
           run.apiSetupDone,
@@ -518,7 +516,7 @@ export class StudioBrowser {
       signal: AbortSignal;
     },
   ): Promise<StudioSettingsResult> {
-    const {timeline, progress, result, apiSetupDone, savesDone} = run;
+    const {timeline, progress, result, apiSetupDone} = run;
     const pictures = this.failurePictures;
     const url = studioBroadcastUrl(broadcastId);
     if (settings !== 'read' && apiSetupDone) {
@@ -556,7 +554,7 @@ export class StudioBrowser {
     };
     return settings === 'read'
       ? readStudioSettings(page, signal, options)
-      : applyStudioSettings(page, signal, {...options, ...settings, savesDone});
+      : applyStudioSettings(page, signal, {...options, ...settings});
   }
 
   async dispose(): Promise<void> {

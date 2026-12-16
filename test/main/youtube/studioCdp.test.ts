@@ -87,7 +87,10 @@ const COMMAND = v.object({
 });
 
 function mockDevTools(
-  result: (command: v.InferOutput<typeof COMMAND>) => unknown,
+  result: (
+    command: v.InferOutput<typeof COMMAND>,
+    emit: (message: object) => void,
+  ) => unknown,
 ) {
   const command = vi.fn(result);
   class MockSocket extends EventTarget {
@@ -101,11 +104,11 @@ function mockDevTools(
 
     send(message: string): void {
       const request = v.parse(COMMAND, JSON.parse(message));
-      this.dispatchEvent(
-        new MessageEvent('message', {
-          data: JSON.stringify({id: request.id, result: command(request)}),
-        }),
-      );
+      const emit = (data: object) =>
+        this.dispatchEvent(
+          new MessageEvent('message', {data: JSON.stringify(data)}),
+        );
+      emit({id: request.id, result: command(request, emit)});
     }
 
     close(): void {
@@ -125,7 +128,7 @@ function mockDevTools(
 }
 
 it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
-  'uses one Studio tab and watches only the replay save when asked to %s',
+  'uses one Studio tab and watches each save when asked to %s',
   async operation => {
     let document = 1;
     let tabs = 0;
@@ -133,7 +136,8 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
     let chatSaved = false;
     const changesReplay = operation === 'change both';
     const changesDialog = changesReplay || operation === 'change dialog';
-    const command = mockDevTools(({method, params}) => {
+    const timeline = new StudioTimeline();
+    const command = mockDevTools(({method, params}, emit) => {
       if (method === 'Target.createTarget') return {targetId: String(++tabs)};
       if (method === 'Target.attachToTarget') {
         return {sessionId: params.targetId};
@@ -141,6 +145,13 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       if (method === 'Page.reload') {
         document += 1;
         replayReads = 0;
+      }
+      if (method === 'Network.getRequestPostData') {
+        expect(params.requestId).toBe('dialog');
+        return {
+          postData:
+            '{"encryptedVideoId":"private id","commentOptions":{"private":true},"context":"private token"}',
+        };
       }
       if (method === 'Runtime.evaluate') {
         const expression = params.expression ?? '';
@@ -159,7 +170,37 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
         } else if (expression.includes('"action":"readComments"')) {
           state = 'off';
         }
-        if (expression.includes('"action":"save"')) chatSaved = true;
+        if (
+          expression.includes('"action":"save"') ||
+          expression.includes('"action":"enableReplay"')
+        ) {
+          const dialog = expression.includes('"action":"save"');
+          const requestId = dialog ? 'dialog' : 'replay';
+          const event = {
+            sessionId: '1',
+            method: 'Network.requestWillBeSent',
+            params: {
+              requestId,
+              timestamp: 10,
+              wallTime: (performance.timeOrigin + performance.now()) / 1000,
+              request: {
+                method: 'POST',
+                url: 'https://studio.youtube.com/youtubei/v1/video_manager/metadata_update?private=token',
+                ...(dialog ? {} : {postData: 'unreadable private body'}),
+              },
+            },
+          };
+          emit(event);
+          emit(event);
+          if (dialog) chatSaved = true;
+        }
+        if (expression.includes('"action":"saved"')) {
+          emit({
+            sessionId: '1',
+            method: 'Network.loadingFinished',
+            params: {requestId: 'dialog', timestamp: 11},
+          });
+        }
         const clickedAt = expression.includes('"action":"enableReplay"')
           ? performance.timeOrigin + performance.now() - 8000
           : undefined;
@@ -178,6 +219,7 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
           : await applyStudioSettings(page, signal, {
               comments: false,
               unlistReplay: changesReplay,
+              timeline,
             });
       expect(result).toEqual({
         chat: {status: 'off'},
@@ -203,21 +245,24 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       const network = requests.filter(({method}) =>
         method.startsWith('Network.'),
       );
-      expect(network).toEqual(
-        changesReplay
-          ? [
-              expect.objectContaining({
-                method: 'Network.enable',
-                sessionId: '1',
-                params: {maxPostDataSize: 0},
-              }),
-              expect.objectContaining({
-                method: 'Network.disable',
-                sessionId: '1',
-              }),
-            ]
-          : [],
-      );
+      expect(network.map(({method}) => method)).toEqual([
+        ...(changesDialog
+          ? ['Network.enable', 'Network.getRequestPostData', 'Network.disable']
+          : []),
+        ...(changesReplay ? ['Network.enable', 'Network.disable'] : []),
+      ]);
+      expect(network.every(({sessionId}) => sessionId === '1')).toBe(true);
+      expect(
+        timeline
+          .snapshot()
+          .steps.map(([step]) => step)
+          .filter(step => step.includes('.save keys:')),
+      ).toEqual([
+        ...(changesDialog
+          ? ['dialog.save keys: commentOptions,context,encryptedVideoId']
+          : []),
+        ...(changesReplay ? ['replay.save keys: unknown'] : []),
+      ]);
       const pageRequests = requests.filter(({sessionId}) => sessionId === '1');
       const actionIndex = (action: string) =>
         pageRequests.findIndex(({params}) =>
@@ -228,10 +273,11 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
         const saveClick = pageRequests.findIndex(({params}) =>
           params.expression?.includes('"action":"save"'),
         );
-        expect(pageRequests[saveClick + 1]?.params.expression).toContain(
-          '"action":"saved"',
-        );
-        expect(pageRequests[saveClick + 2]?.params.expression).toContain(
+        expect(pageRequests[saveClick - 1]?.method).toBe('Network.enable');
+        const savedToast = actionIndex('saved');
+        expect(savedToast).toBeGreaterThan(saveClick);
+        expect(pageRequests[savedToast + 1]?.method).toBe('Network.disable');
+        expect(pageRequests[savedToast + 2]?.params.expression).toContain(
           '"action":"open"',
         );
       }
@@ -251,7 +297,7 @@ it.each(['change both', 'change dialog', 'keep both', 'take over'] as const)(
       const replayClick = pageRequests.findIndex(({params}) =>
         params.expression?.includes('"action":"enableReplay"'),
       );
-      const enableNetwork = pageRequests.findIndex(
+      const enableNetwork = pageRequests.findLastIndex(
         ({method}) => method === 'Network.enable',
       );
       expect(enableNetwork).toBe(replayClick - 1);
@@ -287,7 +333,7 @@ it('captures the page viewport as a quality-70 JPEG', async () => {
     using cdp = await StudioCdp.connect(1234, signal);
     const tab = await cdp.openTab(signal);
     expect(await tab.captureScreenshot(signal)).toEqual(image);
-    expect(command).toHaveBeenLastCalledWith({
+    expect(command.mock.lastCall?.[0]).toEqual({
       id: 3,
       method: 'Page.captureScreenshot',
       params: {format: 'jpeg', quality: 70, captureBeyondViewport: false},
@@ -396,8 +442,14 @@ it.runIf(process.platform === 'win32').each([
       const methods = requests.map(request => request.method);
       expect(targets).toBe(1);
       expect(methods).not.toContain('Browser.close');
-      expect(methods).not.toContain('Network.enable');
+      expect(methods.filter(method => method.startsWith('Network.'))).toEqual([
+        'Network.enable',
+      ]);
       const tabRequests = requests.filter(request => request.sessionId === '1');
+      const saveClick = tabRequests.findIndex(({params}) =>
+        params.expression?.includes('"action":"save"'),
+      );
+      expect(tabRequests[saveClick - 1]?.method).toBe('Network.enable');
       expect(tabRequests[0]?.method).toBe('Page.navigate');
       expect(tabRequests[1]).toMatchObject({
         method: 'Runtime.evaluate',
@@ -420,7 +472,11 @@ it.runIf(process.platform === 'win32').each([
           comments: {status: 'off'},
           replay: {status: 'off'},
         });
-        expect(command.mock.lastCall?.[0].method).toBe('Browser.close');
+        const methods = command.mock.calls.map(([request]) => request.method);
+        expect(methods.filter(method => method.startsWith('Network.'))).toEqual(
+          ['Network.enable', 'Network.disable'],
+        );
+        expect(methods.slice(-2)).toEqual(['Network.disable', 'Browser.close']);
         if (shutdown === 'fallback') {
           expect(mockTaskkill).toHaveBeenCalledExactlyOnceWith(
             'taskkill.exe',

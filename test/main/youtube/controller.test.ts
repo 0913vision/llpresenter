@@ -1722,7 +1722,7 @@ describe('YouTube controller 방송 생성', () => {
   });
 
   it.each(['none', 'category', 'bind', 'license', 'thumbnail'] as const)(
-    'starts Studio after its API writes settle with %s failure',
+    'starts Studio and the thumbnail after the API writes settle with %s failure',
     async failed => {
       vi.useFakeTimers();
       const events: string[] = [];
@@ -1795,7 +1795,6 @@ describe('YouTube controller 방송 생성', () => {
               ...settings,
               result: run.result,
               timeline: run.timeline,
-              savesDone: run.savesDone,
             });
             await closing.promise;
             return result;
@@ -1856,8 +1855,15 @@ describe('YouTube controller 방송 생성', () => {
         else license.resolve(undefined);
         expect(await create).toMatchObject({ok: failed !== 'bind'});
         await vi.advanceTimersByTimeAsync(0);
-        expect(events.slice(-2)).toEqual(['navigate', 'dialog click']);
-        expect(setThumbnail).not.toHaveBeenCalled();
+        expect(events.slice(-3).sort()).toEqual([
+          'dialog click',
+          'navigate',
+          'thumbnail',
+        ]);
+        expect(events.indexOf('thumbnail')).toBeLessThan(
+          events.indexOf('dialog click'),
+        );
+        expect(setThumbnail).toHaveBeenCalledOnce();
         expectRunning();
         const timeline = studio.applySettings.mock.lastCall?.[2]?.timeline;
         if (!timeline) throw new Error('Missing Studio timeline');
@@ -1877,17 +1883,15 @@ describe('YouTube controller 방송 생성', () => {
             'replay click',
             'replay save',
           ]);
-          expect(setThumbnail).not.toHaveBeenCalled();
           expect(page.reload).not.toHaveBeenCalled();
           replaySave.resolve(undefined);
           await vi.advanceTimersByTimeAsync(0);
           expect(events.at(-1)).toBe('reload');
-          expect(setThumbnail).not.toHaveBeenCalled();
           replayRead.resolve(undefined);
           await vi.advanceTimersByTimeAsync(0);
-          expect(events.slice(-2)).toEqual(['replay verified', 'thumbnail']);
+          expect(events.at(-1)).toBe('replay verified');
         } else {
-          expect(events.slice(-2)).toEqual(['dialog verified', 'thumbnail']);
+          expect(events.at(-1)).toBe('dialog verified');
           expect(page.reload).not.toHaveBeenCalled();
         }
         expectRunning();
@@ -1914,6 +1918,14 @@ describe('YouTube controller 방송 생성', () => {
         expect(controller.get().work?.broadcastSetup?.phase).toBe(
           failed === 'none' ? 'done' : 'failed',
         );
+        expect(controller.get()).toMatchObject({
+          studioChat: {status: 'off'},
+          studioComments: {status: 'on'},
+          studioReplay: {status: changesReplay ? 'on' : 'off'},
+        });
+        expect(timeline.snapshot().steps.map(([step]) => step)).toContain(
+          'setThumbnail',
+        );
       } finally {
         trackingWrite.resolve(undefined);
         bind.resolve({id: 'new'});
@@ -1929,8 +1941,8 @@ describe('YouTube controller 방송 생성', () => {
     },
   );
 
-  it.each(['failure', 'signed-out'] as const)(
-    'uploads the thumbnail when Studio ends with %s before saving',
+  it.each(['failure', 'abort', 'signed-out'] as const)(
+    'finishes the thumbnail when Studio ends with %s before saving',
     async outcome => {
       vi.useFakeTimers();
       const result = Promise.withResolvers<StudioSettingsResult>();
@@ -1978,9 +1990,11 @@ describe('YouTube controller 방송 생성', () => {
             settings,
           }),
         ).toMatchObject({ok: true});
-        expect(setThumbnail).not.toHaveBeenCalled();
+        expect(setThumbnail).toHaveBeenCalledExactlyOnceWith('new', thumbnail);
         if (outcome === 'failure') {
           result.reject(failure());
+        } else if (outcome === 'abort') {
+          result.reject(new DOMException('Studio aborted', 'AbortError'));
         } else {
           result.resolve({
             chat: signedOut,
@@ -2041,7 +2055,7 @@ describe('YouTube controller 방송 생성', () => {
   });
 
   it.each(['delete', 'sign out', 'dispose'] as const)(
-    'ends setup immediately and skips the pending thumbnail on %s',
+    'ends setup immediately while the thumbnail is uploading on %s',
     async action => {
       vi.useFakeTimers();
       const studioResult = Promise.withResolvers<StudioSettingsResult>();
@@ -2070,7 +2084,10 @@ describe('YouTube controller 방송 생성', () => {
         status: {lifeCycleStatus: 'ready'},
       });
       vi.spyOn(client, 'deleteBroadcast').mockResolvedValue();
-      const setThumbnail = vi.spyOn(client, 'setThumbnail').mockResolvedValue();
+      const thumbnail = Promise.withResolvers<undefined>();
+      const setThumbnail = vi
+        .spyOn(client, 'setThumbnail')
+        .mockReturnValue(thumbnail.promise);
       const finishCancellation = Promise.withResolvers<undefined>();
       const failed = {status: 'failed', step: 'save'} as const;
       const result = {chat: failed, comments: failed, replay: failed};
@@ -2086,6 +2103,7 @@ describe('YouTube controller 방송 생성', () => {
           ok: true,
           state: {work: {broadcastSetup: {phase: 'running'}}},
         });
+        expect(setThumbnail).toHaveBeenCalledOnce();
         persistence.writeBroadcast.mockReturnValueOnce(
           finishCancellation.promise,
         );
@@ -2107,8 +2125,9 @@ describe('YouTube controller 방송 생성', () => {
         );
         expect(controller.get().work?.broadcastSetup?.phase).toBe('done');
         studioResult.resolve(result);
+        thumbnail.resolve(undefined);
         await vi.advanceTimersByTimeAsync(0);
-        expect(setThumbnail).not.toHaveBeenCalled();
+        expect(setThumbnail).toHaveBeenCalledOnce();
         expect(controller.get().work?.broadcastSetup?.phase).toBe('done');
         expect(controller.get().reason).toBeUndefined();
         expect(controller.get().studioChat).toBeUndefined();
@@ -2117,6 +2136,7 @@ describe('YouTube controller 방송 생성', () => {
         if (cancel) await expect(cancel).resolves.toMatchObject({ok: true});
       } finally {
         finishCancellation.resolve(undefined);
+        thumbnail.resolve(undefined);
         studioResult.resolve(result);
         controller.dispose();
       }
@@ -2154,9 +2174,10 @@ describe('YouTube controller 방송 생성', () => {
       .mockResolvedValueOnce()
       .mockRejectedValueOnce(failure());
     vi.spyOn(client, 'updateLicense').mockResolvedValue();
+    const firstUpload = Promise.withResolvers<undefined>();
     const setThumbnail = vi
       .spyOn(client, 'setThumbnail')
-      .mockRejectedValueOnce(failure())
+      .mockReturnValueOnce(firstUpload.promise)
       .mockResolvedValueOnce();
     const completed = {
       chat: {status: 'off'},
@@ -2170,6 +2191,7 @@ describe('YouTube controller 방송 생성', () => {
         ok: true,
         state: {broadcastId: 'first'},
       });
+      expect(setThumbnail).toHaveBeenCalledExactlyOnceWith('first', thumbnail);
       const firstWork = controller.get().work?.broadcastSetup;
       expect(await controller.command(create)).toMatchObject({
         ok: true,
@@ -2181,10 +2203,13 @@ describe('YouTube controller 방송 생성', () => {
       );
       expect(nextWork).toMatchObject({phase: 'running'});
       expect(nextWork?.id).not.toBe(firstWork?.id);
-      expect(setThumbnail).not.toHaveBeenCalled();
+      expect(setThumbnail.mock.calls).toEqual([
+        ['first', thumbnail],
+        ['next', thumbnail],
+      ]);
       firstStudio.resolve(completed);
+      firstUpload.reject(failure());
       await vi.advanceTimersByTimeAsync(0);
-      expect(setThumbnail).toHaveBeenCalledExactlyOnceWith('first', thumbnail);
       expect(log.warn).toHaveBeenCalledWith(
         'Could not set the YouTube thumbnail',
         expect.anything(),
@@ -2202,6 +2227,7 @@ describe('YouTube controller 방송 생성', () => {
         phase: 'failed',
       });
     } finally {
+      firstUpload.resolve(undefined);
       firstStudio.resolve(completed);
       nextStudio.resolve(completed);
       controller.dispose();

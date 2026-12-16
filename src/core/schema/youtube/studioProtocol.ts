@@ -59,8 +59,12 @@ const NETWORK_START = v.object({
   request: v.object({
     url: v.string(),
     method: v.optional(v.string()),
+    postData: v.optional(v.unknown()),
   }),
 });
+const POST_DATA = v.object({postData: v.string()});
+const SAVE_BODY_LIMIT = 64 * 1024;
+export const STUDIO_SAVE_PATH = '/youtubei/v1/video_manager/metadata_update';
 const NETWORK_RESPONSE = v.object({
   ...NETWORK_END.entries,
   response: v.object({
@@ -115,6 +119,26 @@ export function parseStudioPage(input: unknown): StudioPageResult {
   return v.parse(PAGE, input);
 }
 
+export function studioSaveKeys(postData: unknown): string | null {
+  if (typeof postData !== 'string' || postData.length > SAVE_BODY_LIMIT) {
+    return null;
+  }
+  try {
+    const body: unknown = JSON.parse(postData);
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      return null;
+    }
+    return Object.keys(body).sort().join(',');
+  } catch {
+    return null;
+  }
+}
+
+export function parseStudioRequestKeys(input: unknown): string | null {
+  const parsed = v.safeParse(POST_DATA, input);
+  return parsed.success ? studioSaveKeys(parsed.output.postData) : null;
+}
+
 export function parseStudioNetworkEvent(message: string, sessionId: string) {
   let input: unknown;
   try {
@@ -151,6 +175,11 @@ export function parseStudioNetworkEvent(message: string, sessionId: string) {
         request.method && /^[A-Za-z-]{1,24}$/u.test(request.method)
           ? request.method
           : undefined,
+      ...(request.method === 'POST' &&
+        url.pathname === STUDIO_SAVE_PATH &&
+        request.postData !== undefined && {
+          saveKeys: studioSaveKeys(request.postData),
+        }),
     };
   }
   if (

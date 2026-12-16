@@ -3,23 +3,21 @@ import type {StudioAction, StudioPageContext} from './studioPage';
 import type {StudioPageResult} from '@core/schema/youtube/studioProtocol';
 import type {StudioChatStep} from '@core/schema/youtube/youtubeIpc';
 import type {StudioTimeline} from './studioTimeline';
-import type {StudioCdp} from './studioCdp';
 import {
+  NETWORK_TIMEOUT_MS,
   REPLAY_SAVE_WAIT_MS,
   StudioSaveWatch,
+  type StudioNetwork,
+  watchDialogSave,
   waitUntil,
 } from './studioSaveWatch';
 
 export const STUDIO_STEP_TIMEOUT_MS = 20_000;
 const CHECK_INTERVAL_MS = 100;
 const DESCRIBE_TIMEOUT_MS = 3000;
-const NETWORK_ENABLE_TIMEOUT_MS = 1000;
 
 export interface StudioPage {
-  readonly network?: Pick<
-    StudioCdp,
-    'enableNetwork' | 'disableNetwork' | 'onNetworkEvent'
-  >;
+  readonly network?: StudioNetwork;
   navigate(signal: AbortSignal): Promise<void>;
   reload(signal: AbortSignal): Promise<void>;
   act(
@@ -69,7 +67,6 @@ interface StudioRun {
   readonly result?: StudioResult | undefined;
   readonly timeline?: StudioTimeline | undefined;
   readonly captureFailure?: StudioFailureCapture | undefined;
-  readonly savesDone?: (() => void) | undefined;
 }
 
 type StudioFailureCapture = (
@@ -130,8 +127,8 @@ class SettingsRun {
   private readingBack = false;
   private document = 0;
   private replayNetworkDisabled = true;
+  private dialogSaveWatch?: Disposable | undefined;
   private tab: 'dialog' | 'replay' | undefined;
-  private savesDone: (() => void) | undefined;
   private readonly timeout: number;
   private readonly comments: SwitchValue;
   private readonly replay: SwitchValue;
@@ -149,7 +146,6 @@ class SettingsRun {
     this.timeout = run.timeout ?? STUDIO_STEP_TIMEOUT_MS;
     this.comments = run.settings?.comments ? 'on' : 'off';
     this.replay = run.settings?.unlistReplay ? 'on' : 'off';
-    this.savesDone = run.savesDone;
   }
 
   private deadline(timeout = this.timeout): AbortSignal {
@@ -163,12 +159,6 @@ class SettingsRun {
 
   private time<T>(name: string, work: () => Promise<T>): Promise<T> {
     return this.timing?.time(name, work) ?? work();
-  }
-
-  private finishSaves(): void {
-    const done = this.savesDone;
-    this.savesDone = undefined;
-    done?.();
   }
 
   private wait(action: StudioAction, signal = this.deadline()) {
@@ -270,13 +260,12 @@ class SettingsRun {
   private async writeReplayWithWatch(): Promise<ReplayWrite> {
     const {network} = this.page;
     if (!network) return this.writeReplay();
-    using save = new StudioSaveWatch();
+    this.stopDialogSaveWatch();
+    using save = new StudioSaveWatch(network, this.timing);
     network.onNetworkEvent(event => save.receive(event), save.signal);
     const disable = async () => {
       try {
-        await network.disableNetwork(
-          AbortSignal.timeout(NETWORK_ENABLE_TIMEOUT_MS),
-        );
+        await network.disableNetwork(AbortSignal.timeout(NETWORK_TIMEOUT_MS));
         return true;
       } catch {
         this.timing?.mark('replay network disable failed');
@@ -285,7 +274,7 @@ class SettingsRun {
     };
     this.replayNetworkDisabled = false;
     try {
-      await network.enableNetwork(this.deadline(NETWORK_ENABLE_TIMEOUT_MS));
+      await network.enableNetwork(this.deadline(NETWORK_TIMEOUT_MS));
     } catch {
       this.replayNetworkDisabled = await disable();
       this.signal.throwIfAborted();
@@ -330,7 +319,6 @@ class SettingsRun {
     const write = await this.writeReplayWithWatch();
     if (!this.replayNetworkDisabled) return false;
     if (write === 'unchanged') return true;
-    // NOTE(0913vision): The early read can trigger another save, so keep the thumbnail waiting.
     const state = await this.readReplayAfterReload();
     if (state === this.replay) return true;
     if (write !== 'early' || !isSwitchValue(state)) return false;
@@ -349,7 +337,6 @@ class SettingsRun {
     } catch (error) {
       if (error instanceof StudioSignedOut) throw error;
     }
-    this.finishSaves();
     return verified
       ? {status: this.replay}
       : await this.failure('describeReplay');
@@ -522,6 +509,10 @@ class SettingsRun {
 
   private async saveAndVerifyDialog(dialog: DialogEdit): Promise<void> {
     this.report('save', 'studioChat', 'studioComments');
+    const {network} = this.page;
+    if (network) {
+      this.dialogSaveWatch = watchDialogSave(network, this.signal, this.timing);
+    }
     await this.wait('save');
     const source = await this.dialogToast(this.deadline());
     if (source === 'missing') {
@@ -531,6 +522,11 @@ class SettingsRun {
       this.settleUnchanged(dialog);
     }
     await this.verifyDialog();
+  }
+
+  private stopDialogSaveWatch(): void {
+    this.dialogSaveWatch?.[Symbol.dispose]();
+    this.dialogSaveWatch = undefined;
   }
 
   private finishDialog(
@@ -579,7 +575,7 @@ class SettingsRun {
     } catch (error) {
       return await this.finishFailure(error);
     } finally {
-      this.finishSaves();
+      this.stopDialogSaveWatch();
     }
   }
 }

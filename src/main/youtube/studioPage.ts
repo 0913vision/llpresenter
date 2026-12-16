@@ -659,6 +659,7 @@ export function studioPage(
     | 'enableNetwork'
     | 'disableNetwork'
     | 'onNetworkEvent'
+    | 'getRequestKeys'
   >,
   url: string,
   timing?: Pick<StudioTiming, 'mark'>,

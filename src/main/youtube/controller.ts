@@ -551,7 +551,6 @@ export class YoutubeController {
       signal,
       timeline,
       apiSetupDone,
-      savesDone,
       thumbnailDone,
       tracked,
     }: {
@@ -559,7 +558,6 @@ export class YoutubeController {
       signal?: AbortSignal;
       timeline?: StudioTimeline;
       apiSetupDone?: Promise<void>;
-      savesDone?: () => void;
       thumbnailDone?: Promise<boolean>;
       tracked?: Promise<boolean>;
     },
@@ -584,7 +582,6 @@ export class YoutubeController {
           signal,
           timeline,
           apiSetupDone,
-          savesDone,
           thumbnailDone,
           progress: (setting, step) => {
             const id = currentId();
@@ -699,13 +696,11 @@ export class YoutubeController {
     const target = Promise.withResolvers<string | undefined>();
     const apiSetupDone = Promise.withResolvers<undefined>();
     const tracked = Promise.withResolvers<boolean>();
-    const saves = Promise.withResolvers<undefined>();
-    const savesDone = () => saves.resolve(undefined);
     const thumbnail = this.preferences.thumbnail;
     const thumbnailDone = Promise.all([
       target.promise,
       tracked.promise,
-      saves.promise,
+      apiSetupDone.promise,
     ]).then(([broadcastId, saved]) =>
       uploadThumbnail && broadcastId && saved && this.state.signedIn
         ? this.setSetupThumbnail(broadcastId, timeline, thumbnail)
@@ -719,10 +714,9 @@ export class YoutubeController {
       signal: setup.signal,
       timeline,
       apiSetupDone: apiSetupDone.promise,
-      savesDone,
       thumbnailDone,
       tracked: tracked.promise,
-    }).finally(savesDone);
+    });
     void Promise.all([result, apiSetupDone.promise, thumbnailDone])
       .then(([result, , thumbnailOk]) => {
         if (this.studioSetup !== activeSetup) return;
@@ -759,6 +753,7 @@ export class YoutubeController {
         if (writes) {
           timeline.mark('API writes done');
         } else {
+          uploadThumbnail = false;
           setup.abort();
           target.resolve(undefined);
         }
