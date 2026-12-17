@@ -662,7 +662,7 @@ it('cannot choose a stale match while a changed song is being searched', async (
   act(() => closeSearchResults());
 });
 
-it('does not reuse an old result when the query returns before a fresh reply', async () => {
+it('keeps the last list while new text is searched and ignores a late reply', async () => {
   const {search, mount} = setup();
   mount();
   const field = screen.getByRole('combobox', {name: '검색'});
@@ -687,14 +687,36 @@ it('does not reuse an old result when the query returns before a fresh reply', a
   await waitFor(() => expect(finishFirst).toBeDefined());
   fireEvent.change(field, {target: {value: '새벽'}});
   await waitFor(() => expect(finishSecond).toBeDefined());
-  expect(screen.queryByRole('option', {name: /새벽빛/})).toBeNull();
-  expect(screen.getByRole('status').textContent).toBe('검색 중');
+  expect(screen.getByRole('option', {name: /새벽빛/})).toBeDefined();
+  expect(screen.queryByRole('status')).toBeNull();
   await act(async () =>
     finishSecond?.({query: '새벽', matches: matches.slice(1)}),
   );
   await act(async () => finishFirst?.({query: '다른', matches}));
   expect(screen.queryByRole('option', {name: /새벽빛/})).toBeNull();
   expect(screen.getByRole('option', {name: /아침길/})).toBeDefined();
+});
+
+it('does not open a song from the last list with Alt Enter while new text is searched', async () => {
+  const {search, showSong, mount} = setup();
+  mount();
+  const field = screen.getByRole('combobox', {name: '검색'});
+  fireEvent.change(field, {target: {value: '새벽'}});
+  await screen.findByRole('option', {name: /새벽빛/});
+  let finish: ((result: LibrarySearchResult) => void) | undefined;
+  search.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+  );
+  fireEvent.change(field, {target: {value: '다른'}});
+  await waitFor(() => expect(finish).toBeDefined());
+  expect(screen.getByRole('option', {name: /새벽빛/})).toBeDefined();
+  fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', altKey: true});
+  expect(showSong).not.toHaveBeenCalled();
+  await act(async () => finish?.({query: '다른', matches: matches.slice(1)}));
+  expect(screen.queryByRole('option', {name: /새벽빛/})).toBeNull();
 });
 
 describe('Enter with no result chosen', () => {

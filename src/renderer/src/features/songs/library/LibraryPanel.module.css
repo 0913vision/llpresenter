@@ -15,10 +15,14 @@
 }
 
 .searching {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-4);
+  right: var(--panel-inset);
   display: flex;
   align-items: center;
   min-height: var(--size-row);
-  padding-inline: var(--panel-inset);
+  pointer-events: none;
 }
 
 .viewport {

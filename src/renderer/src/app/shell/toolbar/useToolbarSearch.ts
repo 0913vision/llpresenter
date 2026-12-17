@@ -53,7 +53,7 @@ export function useSearchReply({
   readonly query: string;
   readonly limit: number;
   readonly onProblem: (notice: Notice) => void;
-}): {reply: SearchReply; invalidate: () => void} {
+}): SearchReply {
   const [reply, setReply] = useState(noReply);
   const report = useEffectEvent(onProblem);
 
@@ -82,22 +82,29 @@ export function useSearchReply({
         report(problem('검색 실패'));
       }
     };
-    const refresh = (): void => {
+    // NOTE(0913vision): For new text the last answer stays on screen until
+    // this one comes, so each typed key does not empty the list and refill
+    // it. A changed song can make old matches wrong, so they go.
+    const refresh = (songChanged: boolean): void => {
       if (!active) return;
-      setReply({query, matches: noMatches, failed: false, loading: true});
+      setReply(last =>
+        songChanged
+          ? {query, matches: noMatches, failed: false, loading: true}
+          : {...last, failed: false, loading: true},
+      );
       search().catch((cause: unknown) =>
         console.error('Toolbar search callback failed:', cause),
       );
     };
-    const stop = api.songs.subscribe(refresh);
-    refresh();
+    const stop = api.songs.subscribe(() => refresh(true));
+    refresh(false);
     return () => {
       active = false;
       version++;
       stop();
     };
   }, [enabled, query, limit]);
-  return {reply, invalidate: () => setReply(noReply)};
+  return reply;
 }
 
 /**
@@ -175,7 +182,7 @@ export function useToolbarSearch(
   onOpenPrepSong?: (songId: SongId) => void,
 ) {
   const [query, setQuery] = useState('');
-  const {reply, invalidate} = useSearchReply({
+  const reply = useSearchReply({
     enabled,
     query,
     limit: TOOLBAR_SEARCH_LIMIT,
@@ -191,16 +198,17 @@ export function useToolbarSearch(
     supersede();
     onOpenPrepSong(match.songId);
   };
-  const answered = reply.query === query;
+  const answered = reply.query === query && !reply.loading;
+  const typed = query.trim() !== '';
   return {
     query,
     setQuery: (value: string): void => {
       supersede();
-      if (value !== query) invalidate();
       setQuery(value);
     },
-    matches: answered ? reply.matches : noMatches,
-    loading: query.trim() !== '' && (!answered || reply.loading),
+    /** The last answered matches, kept while the next search runs. */
+    matches: typed ? reply.matches : noMatches,
+    loading: typed && !answered,
     failed: answered && reply.failed,
     choose,
   };

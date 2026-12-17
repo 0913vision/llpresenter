@@ -2,8 +2,10 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import type {LibrarySong} from '@core/schema/services/contentDocuments';
 import type {LibrarySearchResult} from '@core/schema/songs/librarySearch';
 import type {NoticeAction} from '@renderer/ui/popups/notices';
-import {libraryRows, searchAllPages} from './librarySearch';
+import {libraryRows, searchAllPages, type LibraryRow} from './librarySearch';
 import type {LibraryApi} from './useLibrary';
+
+const noRows: readonly LibraryRow[] = [];
 
 /**
  * The search box of the 라이브러리: the rows the typed text leaves, searched
@@ -60,10 +62,20 @@ export function useLibrarySearch({
     };
   }, [api, query, songs, version, report, isActive]);
   const search = searching ? null : (settled?.result ?? null);
-  const visible = useMemo(
-    () => libraryRows(songs, query, search),
-    [songs, query, search],
+  const answered = useMemo(
+    () => (searching ? null : libraryRows(songs, query, search)),
+    [searching, songs, query, search],
   );
+  // NOTE(0913vision): While the typed text changes, the rows shown last stay
+  // until the new search answers, so each key does not empty the list and
+  // draw it again. A changed song can make old matches wrong, so they go.
+  const [held, setHeld] = useState<readonly LibraryRow[]>(answered ?? []);
+  if (answered !== null && answered !== held) setHeld(answered);
+  const songsChanged =
+    settled !== null &&
+    settled.query === query &&
+    (settled.songs !== songs || settled.version !== version);
+  const visible = answered ?? (songsChanged ? noRows : held);
   return {
     query,
     visible,

@@ -227,6 +227,12 @@ export function ToolbarSearch({
     const altOnly =
       event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey;
     if (event.code === 'Enter' && altOnly && expanded && first) {
+      // NOTE(0913vision): The list may still show the last answer; only a
+      // finished search opens its first song.
+      if (search.loading) {
+        event.preventDefault();
+        return;
+      }
       event.preventDefault();
       choose(first);
       return;
