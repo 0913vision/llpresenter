@@ -2,6 +2,7 @@ import {OUTPUT_REVEAL_DEADLINE_MS} from '@core/output';
 import {sameRect, type Rect, type Size} from '../displays/rect';
 import type {FrameReadyReport} from '@core/schema/app/ipcPayloads';
 import type {Logger} from '../base/log';
+import {setPinnedOutputBounds} from '../base/renderers/pinnedOutputs';
 import type {ShownPlacement} from './placement';
 import {ANSWER_LIMIT_MS, FRAME_SILENCE_MS, HangWatch} from './health/hangWatch';
 import {
@@ -68,6 +69,7 @@ export interface OutputWindowEvents {
   /** The operator clicked the close button of a window-mode output. */
   readonly onCloseRequested: () => void;
   readonly onSizeChanged?: () => void;
+  readonly onBoundsChanged?: (bounds: Rect) => void;
 }
 
 /** Makes the window handle of an output screen. */
@@ -201,6 +203,7 @@ export class OutputWindow {
     }
     this.applied = null;
     this.handle?.prepareForMonitorRemoval();
+    setPinnedOutputBounds(this, null);
   }
 
   /** Rechecks display metrics after the monitor list has settled. */
@@ -248,6 +251,7 @@ export class OutputWindow {
     this.cancelReveal();
     this.handle?.destroy();
     this.handle = null;
+    setPinnedOutputBounds(this, null);
   }
 
   private show(placement: ShownPlacement): void {
@@ -269,9 +273,11 @@ export class OutputWindow {
     } else if (this.changes(placement)) {
       this.place(handle, placement);
     } else if (!!this.applied?.alwaysOnTop !== !!placement.alwaysOnTop) {
+      if (placement.alwaysOnTop) this.protectPinnedOutput(placement);
       handle.setAlwaysOnTop(placement.alwaysOnTop ?? false);
     }
     this.applied = placement;
+    this.protectPinnedOutput(placement);
   }
 
   private prepare(placement: ShownPlacement): void {
@@ -291,6 +297,7 @@ export class OutputWindow {
     this.place(this.ensureHandle(), placement);
     this.applied = placement;
     this.visible = true;
+    this.protectPinnedOutput(placement);
     this.options.onSizeChanged?.();
     this.watchIfRunning();
   }
@@ -354,6 +361,9 @@ export class OutputWindow {
   }
 
   private place(handle: OutputWindowHandle, placement: ShownPlacement): void {
+    if (placement.alwaysOnTop) {
+      this.protectPinnedOutput(placement, placement.bounds);
+    }
     if (placement.kind === 'capture') {
       handle.showCapture(placement.bounds, placement.alwaysOnTop ?? false);
       return;
@@ -387,6 +397,7 @@ export class OutputWindow {
     if (!this.visible || this.handle === null) return;
     this.handle.hide();
     this.visible = false;
+    setPinnedOutputBounds(this, null);
     this.options.onSizeChanged?.();
     this.hangWatch.stop();
   }
@@ -406,9 +417,24 @@ export class OutputWindow {
       },
       onCloseRequested: this.options.onCloseRequested,
       onSizeChanged: () => this.options.onSizeChanged?.(),
+      onBoundsChanged: bounds => {
+        if (this.visible && this.applied !== null) {
+          this.protectPinnedOutput(this.applied, bounds);
+        }
+      },
     });
     this.handle = handle;
     return handle;
+  }
+
+  private protectPinnedOutput(placement: ShownPlacement, bounds?: Rect): void {
+    if (process.platform !== 'win32') return;
+    setPinnedOutputBounds(
+      this,
+      placement.alwaysOnTop
+        ? (bounds ?? this.handle?.bounds() ?? placement.bounds)
+        : null,
+    );
   }
 
   private reportSilence(): void {

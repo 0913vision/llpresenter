@@ -5,15 +5,6 @@
   background: var(--bg-app);
 }
 
-.dragTitle {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-self: stretch;
-  align-items: center;
-  -webkit-app-region: drag;
-}
-
 .body {
   flex: 1;
   min-height: 0;

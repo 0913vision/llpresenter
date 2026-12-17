@@ -1,8 +1,7 @@
 import {useEffect, useState, type JSX} from 'react';
 import {followLatest} from '@core/common/followLatest';
 import type {NotesSnapshot} from '@core/schema/app/slideNotes';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
-import {PanelActions, PanelHeader, PanelTitle} from '@renderer/ui/panels/Panel';
+import {ToolWindowHeader} from '@renderer/platform/ToolWindowHeader';
 import {afterNotesPaint, useNotesTitleDrag} from './notesTitleDrag';
 import {logFailure} from '@renderer/platform/logFailure';
 import {SlideNotesCues} from './SlideNotesCues';
@@ -34,18 +33,12 @@ export function SlideNotesWindow(): JSX.Element {
   }, []);
   return (
     <div className={styles.windowFrame}>
-      <PanelHeader>
-        <div
-          className={styles.dragTitle}
-          data-notes-drag-title="detached"
-          {...titleDrag}
-        >
-          <PanelTitle title="슬라이드 노트" />
-        </div>
-        <PanelActions>
-          <IconButton icon="x" label="노트 창 닫기" onClick={dock} />
-        </PanelActions>
-      </PanelHeader>
+      <ToolWindowHeader
+        title="슬라이드 노트"
+        closeLabel="노트 창 닫기"
+        onClose={dock}
+        {...titleDrag}
+      />
       <main className={styles.window} aria-label="슬라이드 노트">
         {notes === null ? null : <SlideNotesCues {...notes} />}
       </main>

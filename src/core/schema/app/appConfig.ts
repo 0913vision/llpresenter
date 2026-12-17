@@ -64,9 +64,16 @@ const windowPlacementEntries = {
 
 const windowPlacementSchema = jsonObject(windowPlacementEntries);
 
+const toolWindowPlacementEntries = {
+  ...windowPlacementEntries,
+  alwaysOnTop: v.exactOptional(v.boolean()),
+};
+
+const notesWindowPlacementSchema = jsonObject(toolWindowPlacementEntries);
+
 const pluginWindowPlacementSchema = jsonObject({
   id: pluginId,
-  ...windowPlacementEntries,
+  ...toolWindowPlacementEntries,
 });
 const pluginWindowsSchema = v.pipe(
   v.array(pluginWindowPlacementSchema),
@@ -144,7 +151,7 @@ const appConfigSchema = jsonObject({
   ),
   screensWindow: v.exactOptional(windowPlacementSchema),
   preferencesWindow: v.exactOptional(windowPlacementSchema),
-  notesWindow: v.exactOptional(windowPlacementSchema),
+  notesWindow: v.exactOptional(notesWindowPlacementSchema),
   pluginWindows: v.exactOptional(pluginWindowsSchema),
   preferencesPage: v.exactOptional(v.picklist(PREFERENCE_PAGE_IDS)),
   ...rememberedViewEntries,

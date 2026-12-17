@@ -29,14 +29,12 @@ export function SlideNotesPanel({
   );
   return (
     <Panel label="노트">
-      <PanelHeader>
-        <div
-          className={styles.dragTitle}
-          data-notes-drag-title="docked"
-          onPointerDown={onPointerDown}
-        >
-          <PanelTitle title="노트" />
-        </div>
+      <PanelHeader
+        className={styles.dragHeader}
+        data-notes-drag-title="docked"
+        onPointerDown={onPointerDown}
+      >
+        <PanelTitle title="노트" />
         <PanelActions>
           <IconButton
             icon={expanded ? 'up' : 'down'}

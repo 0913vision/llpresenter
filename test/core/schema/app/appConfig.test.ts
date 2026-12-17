@@ -47,8 +47,8 @@ const pluginWindow = {
 
 it('round trips independent plugin placements and their future fields', () => {
   const pluginWindows = [
-    {...pluginWindow, futureField: true},
-    {...pluginWindow, id: 'timer', x: 500},
+    {...pluginWindow, alwaysOnTop: true, futureField: true},
+    {...pluginWindow, id: 'timer', x: 500, alwaysOnTop: false},
   ];
   const loaded = expectSuccess(parse({...fullConfig(), pluginWindows}));
   const saved = expectSuccess(serializeAppConfig(loaded.data, FILE));
@@ -61,6 +61,7 @@ it.each(
   [
     [{...pluginWindow, id: 'host'}],
     [{...pluginWindow, width: 0}],
+    [{...pluginWindow, alwaysOnTop: 'true'}],
     [pluginWindow, pluginWindow],
     Array.from({length: MAX_PLUGINS + 1}, (_, index) => ({
       ...pluginWindow,
@@ -102,12 +103,16 @@ describe('parseAppConfig', () => {
       width: 480,
       height: 360,
       maximized: false,
+      alwaysOnTop: true,
     };
     const loaded = expectSuccess(parse({...fullConfig(), notesWindow}));
     const serialized = expectSuccess(serializeAppConfig(loaded.data, FILE));
     expect(
       expectSuccess(parseAppConfig(serialized, FILE)).data.notesWindow,
     ).toEqual(notesWindow);
+    expectFailure(
+      parse({...fullConfig(), notesWindow: {...notesWindow, alwaysOnTop: 1}}),
+    );
   });
 
   it('round trips the notes pane height and collapse state', () => {

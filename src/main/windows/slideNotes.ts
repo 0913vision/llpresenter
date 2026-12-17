@@ -66,6 +66,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
   let painted = false;
   let tearOff: TearOffDrag | null = null;
   let savePlacement = false;
+  let rememberPlacement: (() => void) | undefined;
   let dockTimer: ReturnType<typeof setTimeout> | undefined;
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   const position = (point: NotesPoint): NotesPoint =>
@@ -127,29 +128,33 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       return;
     }
     savePlacement = tearOff === null;
-    const {win: created} = createToolWindow(control.getBounds(), {
-      title: '슬라이드 노트',
-      mode,
-      saved: options.config.notesWindow,
-      initialSize: {width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT},
-      minimumSize: {width: MIN_WIDTH, height: MIN_HEIGHT},
-      anchor:
-        release === undefined
-          ? undefined
-          : {
-              displayPoint: release,
-              origin: {
-                x: release.x - RELEASE_INSET,
-                y: release.y - RELEASE_INSET,
+    const {win: created, rememberPlacement: remember} = createToolWindow(
+      control.getBounds(),
+      {
+        title: '슬라이드 노트',
+        mode,
+        saved: options.config.notesWindow,
+        initialSize: {width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT},
+        minimumSize: {width: MIN_WIDTH, height: MIN_HEIGHT},
+        anchor:
+          release === undefined
+            ? undefined
+            : {
+                displayPoint: release,
+                origin: {
+                  x: release.x - RELEASE_INSET,
+                  y: release.y - RELEASE_INSET,
+                },
               },
-            },
-      remember: bounds => {
-        if (savePlacement) {
-          options.config.setNotesWindow({...bounds, maximized: false});
-        }
+        remember: bounds => {
+          if (savePlacement) {
+            options.config.setNotesWindow({...bounds, maximized: false});
+          }
+        },
       },
-    });
+    );
     win = created;
+    rememberPlacement = remember;
     owner = control;
     openTimer = setTimeout(() => {
       log.warn('The slide notes window did not finish painting');
@@ -168,6 +173,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       clearTimeout(dockTimer);
       dockTimer = undefined;
       win = null;
+      rememberPlacement = undefined;
       painted = false;
       tearOff = null;
       drag.clear();
@@ -208,10 +214,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     tearOff = null;
     if (active.started) {
       savePlacement = true;
-      options.config.setNotesWindow({
-        ...win.getNormalBounds(),
-        maximized: false,
-      });
+      rememberPlacement?.();
     } else {
       win.destroy();
     }

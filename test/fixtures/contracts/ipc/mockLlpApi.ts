@@ -190,6 +190,8 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       diagnostics: () => Promise.resolve('diagnostics'),
       setVerboseLogging: () => undefined,
       verboseLogging: () => Promise.resolve(false),
+      toolAlwaysOnTop: () => Promise.resolve(false),
+      setToolAlwaysOnTop: () => undefined,
       appInfo: () => Promise.resolve({name: 'LoveLight', version: '0.0.0'}),
       ...overrides.window,
     },

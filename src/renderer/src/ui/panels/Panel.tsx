@@ -3,6 +3,7 @@ import {
   useContext,
   useId,
   useState,
+  type ComponentPropsWithoutRef,
   type JSX,
   type KeyboardEvent,
   type ReactNode,
@@ -83,11 +84,15 @@ export function Panel({
 
 /** The 34px header row. */
 export function PanelHeader({
+  className,
   children,
-}: {
-  readonly children: ReactNode;
-}): JSX.Element {
-  return <div className={styles.header}>{children}</div>;
+  ...props
+}: ComponentPropsWithoutRef<'div'>): JSX.Element {
+  return (
+    <div {...props} className={classNames(styles.header, className)}>
+      {children}
+    </div>
+  );
 }
 
 /** A tab of a panel header, which may be turned off with a reason. */

@@ -125,10 +125,17 @@ function listen(
   win.on('page-title-updated', event => event.preventDefault());
   const onResize = (): void => events.onSizeChanged?.();
   win.on('resize', onResize);
+  const reportBounds = (): void => events.onBoundsChanged?.(win.getBounds());
+  win.on('move', reportBounds);
+  win.on('resize', reportBounds);
   win.webContents.on('render-process-gone', (_event, {reason, exitCode}) =>
     events.onRendererGone({reason, exitCode}),
   );
-  return () => win.removeListener('resize', onResize);
+  return () => {
+    win.removeListener('resize', onResize);
+    win.removeListener('move', reportBounds);
+    win.removeListener('resize', reportBounds);
+  };
 }
 
 type OutputPresentation = Pick<

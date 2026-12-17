@@ -4,9 +4,8 @@ import {
   parsePluginUiMessage,
   pluginPageUrl,
 } from '@core/schema/plugins/uiMessage';
-import {IconButton} from '@renderer/ui/buttons/IconButton';
-import {PanelActions, PanelHeader, PanelTitle} from '@renderer/ui/panels/Panel';
 import {PanelBoundary} from '@renderer/ui/panels/PanelBoundary';
+import {ToolWindowHeader} from '@renderer/platform/ToolWindowHeader';
 import {
   PLUGIN_STARTING,
   PLUGIN_UNAVAILABLE,
@@ -34,14 +33,7 @@ export function PluginWindow(): JSX.Element | null {
       : `문제 ${entry.reason ?? PLUGIN_UNAVAILABLE}`;
   return (
     <div className={styles.window}>
-      <PanelHeader>
-        <div className={styles.dragTitle}>
-          <PanelTitle title={entry.name} />
-        </div>
-        <PanelActions>
-          <IconButton icon="x" label="닫기" onClick={close} />
-        </PanelActions>
-      </PanelHeader>
+      <ToolWindowHeader title={entry.name} closeLabel="닫기" onClose={close} />
       <main className={styles.body} aria-label={entry.name}>
         <PanelBoundary label={entry.name}>
           {entry.status === 'on' ? (

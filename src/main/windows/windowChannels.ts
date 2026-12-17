@@ -2,6 +2,7 @@ import {BrowserWindow, shell} from 'electron';
 import {windowEndpoints, type WindowAction} from '@contracts/ipc/window';
 import {IpcHost} from '../base/ipcHost';
 import type {Logger} from '../base/log';
+import {registerToolWindowChannels} from '../base/renderers/toolWindow';
 import {
   allowsWindowAction,
   type WindowMode,
@@ -60,6 +61,7 @@ export function registerWindowChannels(
   {windowMode, app, isControlWindow}: WindowChannelOptions,
 ): () => void {
   const ipc = new IpcHost(log);
+  registerToolWindowChannels(ipc);
   ipc.query(
     windowEndpoints.fullScreen,
     ({contents}) =>

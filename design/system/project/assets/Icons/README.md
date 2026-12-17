@@ -18,6 +18,7 @@ Each file is drawn in one ink (`currentColor`). Shown with `<img>`, an icon appe
 | search.svg | magnifying-glass | Search |
 | gear.svg | gear-six | Settings |
 | plus.svg | plus | Add |
+| push-pin.svg | push-pin | Keep a tool window above other windows |
 | down.svg | caret-down | Dropdown |
 | right.svg | caret-right | Submenu, expand |
 | loop.svg | repeat | Loop playback |

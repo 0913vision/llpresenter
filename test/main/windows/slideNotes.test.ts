@@ -1,7 +1,10 @@
 import type {BrowserWindowConstructorOptions} from 'electron';
 import {beforeEach, expect, it, vi} from 'vitest';
 import {slideNotesEndpoints as endpoints} from '@contracts/ipc/slideNotes';
+import {windowEndpoints} from '@contracts/ipc/window';
 import type {WindowMode} from '@main/base/renderers/windowMode';
+import {IpcHost} from '@main/base/ipcHost';
+import {registerToolWindowChannels} from '@main/base/renderers/toolWindow';
 import type {AppConfig} from '@core/schema/app/appConfig';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {registerSlideNotes} from '@main/windows/slideNotes';
@@ -48,6 +51,7 @@ const {area, opened, NotesWindow} = await vi.hoisted(async () => {
       this.options.y ?? 0,
     ];
     readonly setPosition = vi.fn();
+    readonly setAlwaysOnTop = vi.fn();
     readonly getNormalBounds = vi.fn(this.getBounds);
     readonly isDestroyed = () => this.destroyed;
 
@@ -302,7 +306,19 @@ it('moves a tear-off at its grab offset while held and restores the dock on canc
 });
 
 it('keeps the last drag position and waits for the first ready frame on a quick drop', async () => {
-  const {setNotesWindow, stop} = setup(undefined, 'offscreen');
+  const pinHost = new IpcHost(recordingLogger());
+  registerToolWindowChannels(pinHost);
+  const {setNotesWindow, stop} = setup(
+    {
+      x: -650,
+      y: 30,
+      width: 480,
+      height: 360,
+      maximized: false,
+      alwaysOnTop: true,
+    },
+    'offscreen',
+  );
   const source = control.webContents;
   ipc.send(
     endpoints.dockZone,
@@ -326,8 +342,30 @@ it('keeps the last drag position and waits for the first ready frame on a quick 
     ipc.send(endpoints.ready, undefined, notes.webContents);
     expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(true);
     expect(notes.isDestroyed()).toBe(false);
-    expect(setNotesWindow).toHaveBeenCalledOnce();
+    expect(setNotesWindow).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({alwaysOnTop: true}),
+    );
+    expect(
+      ipc.answer(windowEndpoints.toolAlwaysOnTop, undefined, notes.webContents),
+    ).toBe(true);
+    expect(notes.setAlwaysOnTop).not.toHaveBeenCalled();
+
+    ipc.send(endpoints.dock, undefined, notes.webContents);
+    ipc.send(endpoints.dockedReady, undefined, source);
+    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
+    const reopened = opened[3];
+    if (reopened === undefined) {
+      throw new Error('Notes window was not reopened');
+    }
+    expect(
+      ipc.answer(
+        windowEndpoints.toolAlwaysOnTop,
+        undefined,
+        reopened.webContents,
+      ),
+    ).toBe(true);
   } finally {
     stop();
+    pinHost.close();
   }
 });

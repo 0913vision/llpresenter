@@ -4,8 +4,7 @@ import type {NotesDrag, NotesPoint} from '@core/schema/app/slideNotes';
 
 interface TitleDragOptions {
   readonly update: (drag: NotesDrag) => void;
-  readonly begin?: (title: HTMLDivElement, event: ReactPointerEvent) => void;
-  readonly carryCapture?: boolean;
+  readonly tearOff?: (offset: NotesPoint) => void;
 }
 
 function screenPoint(
@@ -15,20 +14,29 @@ function screenPoint(
 }
 
 /** Captures the title gesture without taking over child controls. */
-export function useNotesTitleDrag({
-  update,
-  begin,
-  carryCapture,
-}: TitleDragOptions) {
+export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
   const active = useRef<(() => void) | null>(null);
   useEffect(() => () => active.current?.(), []);
   return {
     onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0 || active.current !== null) return;
+      if (
+        event.button !== 0 ||
+        active.current !== null ||
+        (event.target instanceof Element &&
+          event.target.closest('button') !== null)
+      ) {
+        return;
+      }
       const {pointerId, currentTarget: title} = event;
       const start = screenPoint(event);
+      const bounds = title.getBoundingClientRect();
+      const offset = {
+        x: Math.round(event.clientX - bounds.x),
+        y: Math.round(event.clientY - bounds.y),
+      };
       let capture: HTMLElement = title;
       let lastPoint = start;
+      let started = tearOff === undefined;
       const listeners = new AbortController();
       const options = {capture: true, signal: listeners.signal};
       const finish = (phase: 'drop' | 'cancel', point: NotesPoint): void => {
@@ -37,7 +45,7 @@ export function useNotesTitleDrag({
         if (capture.hasPointerCapture(pointerId)) {
           capture.releasePointerCapture(pointerId);
         }
-        update({phase, point});
+        if (started) update({phase, point});
       };
       const cancel = (): void => finish('cancel', lastPoint);
       capture.setPointerCapture(pointerId);
@@ -51,14 +59,16 @@ export function useNotesTitleDrag({
             cancel();
             return;
           }
-          if (
-            carryCapture === true &&
-            capture === title &&
-            isNotesDrag(start, lastPoint)
-          ) {
-            // NOTE(0913vision): The title unmounts when the floating window takes over.
-            capture = document.body;
-            capture.setPointerCapture(pointerId);
+          if (!started) {
+            if (!isNotesDrag(start, lastPoint)) return;
+            started = true;
+            if (tearOff !== undefined) {
+              // NOTE(0913vision): The header unmounts during the handoff.
+              capture = document.body;
+              capture.setPointerCapture(pointerId);
+              tearOff(offset);
+            }
+            update({phase: 'start', point: start});
           }
           update({phase: 'move', point: lastPoint});
         },
@@ -94,15 +104,14 @@ export function useNotesTitleDrag({
       window.addEventListener(
         'keydown',
         key => {
-          if (key.key !== 'Escape') return;
+          if (key.key !== 'Escape' || !started) return;
           key.preventDefault();
           key.stopImmediatePropagation();
           cancel();
         },
         options,
       );
-      begin?.(title, event);
-      update({phase: 'start', point: start});
+      if (started) update({phase: 'start', point: start});
     },
   };
 }
@@ -110,15 +119,7 @@ export function useNotesTitleDrag({
 /** Keeps the original control window in charge of an undocking gesture. */
 export function useDockedNotesTitleDrag() {
   return useNotesTitleDrag({
-    carryCapture: true,
-    begin: (title, event) => {
-      const bounds = title.parentElement?.getBoundingClientRect();
-      if (bounds === undefined) return;
-      window.llp?.window.beginSlideNotesTearOff({
-        x: Math.round(event.clientX - bounds.x),
-        y: Math.round(event.clientY - bounds.y),
-      });
-    },
+    tearOff: offset => window.llp?.window.beginSlideNotesTearOff(offset),
     update: drag => window.llp?.window.dragSlideNotes(drag),
   });
 }

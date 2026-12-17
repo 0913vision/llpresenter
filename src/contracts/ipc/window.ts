@@ -213,6 +213,8 @@ export const windowEndpoints = {
   verboseLogging: message<boolean>('window:verbose-logging:set', parseOnOff),
   verboseLoggingState: query<boolean>('window:verbose-logging:get', parseOnOff),
   control: message<WindowAction>('window:control', parseWindowAction),
+  toolAlwaysOnTop: query('window:tool-always-on-top:get', parseOnOff),
+  setToolAlwaysOnTop: message('window:tool-always-on-top:set', parseOnOff),
   fullScreen: query<boolean>('window:full-screen:get', parseOnOff),
   fullScreenChanged: push<boolean>('window:full-screen:changed', parseOnOff),
   minimized: query<boolean>('window:minimized:get', parseOnOff),
@@ -265,6 +267,8 @@ export function windowApi(port: IpcPort) {
     appInfo: port.query(windowEndpoints.appInfo),
     /** Minimizes, maximizes or restores, or closes the calling window. */
     control: port.message(windowEndpoints.control),
+    toolAlwaysOnTop: port.query(windowEndpoints.toolAlwaysOnTop),
+    setToolAlwaysOnTop: port.message(windowEndpoints.setToolAlwaysOnTop),
     /** Whether the calling window is full screen. */
     fullScreen: port.query(windowEndpoints.fullScreen),
     /**
