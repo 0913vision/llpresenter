@@ -1,22 +1,29 @@
-import {useLayoutEffect, useRef, type JSX} from 'react';
+import {useEffect, useLayoutEffect, useRef, type JSX} from 'react';
 import {UiRateLimit} from '@core/plugins';
-import type {PluginState} from '@core/schema/plugins/state';
 import {
   parsePluginUiMessage,
   pluginPageUrl,
 } from '@core/schema/plugins/uiMessage';
-import {Dialog} from '@renderer/ui/popups/Dialog';
-import {PLUGIN_STARTING, PLUGIN_UNAVAILABLE, runPlugin} from './usePlugins';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
+import {PanelActions, PanelHeader, PanelTitle} from '@renderer/ui/panels/Panel';
+import {PanelBoundary} from '@renderer/ui/panels/PanelBoundary';
+import {
+  PLUGIN_STARTING,
+  PLUGIN_UNAVAILABLE,
+  runPlugin,
+  usePlugins,
+} from './usePlugins';
 import styles from './plugins.module.css';
 
-export function PluginPanel({
-  state,
-}: {
-  readonly state: PluginState;
-}): JSX.Element | null {
-  const {panel} = state;
+/** The app page hosting one plugin's sandboxed control frame. */
+export function PluginWindow(): JSX.Element | null {
+  const {entries, panel} = usePlugins();
+  const entry = entries.find(item => item.key === panel?.key);
+  const title = entry?.name;
+  useEffect(() => {
+    if (title !== undefined) document.title = title;
+  }, [title]);
   if (!panel) return null;
-  const entry = state.entries.find(item => item.key === panel.key);
   if (!entry?.ui || !entry.id) return null;
   const close = (): void => {
     runPlugin({kind: 'close', key: panel.key}).catch(() => undefined);
@@ -26,33 +33,34 @@ export function PluginPanel({
       ? PLUGIN_STARTING
       : `문제 ${entry.reason ?? PLUGIN_UNAVAILABLE}`;
   return (
-    <Dialog
-      key={panel.key}
-      size="s"
-      width={entry.ui.width}
-      bodyClassName={styles.controlBody}
-      title={entry.name}
-      initialFocus="surface"
-      onCancel={close}
-      hideClose
-      cancelLabel={null}
-      primary={{label: '닫기', onSelect: close}}
-    >
-      {entry.status === 'on' ? (
-        <PluginFrame
-          key={panel.session}
-          session={panel.session}
-          page={entry.ui.page}
-          pluginId={entry.id}
-          title={entry.name}
-          size={entry.ui}
-        />
-      ) : (
-        <p role="status" className={styles.note}>
-          {reason}
-        </p>
-      )}
-    </Dialog>
+    <div className={styles.window}>
+      <PanelHeader>
+        <div className={styles.dragTitle}>
+          <PanelTitle title={entry.name} />
+        </div>
+        <PanelActions>
+          <IconButton icon="x" label="닫기" onClick={close} />
+        </PanelActions>
+      </PanelHeader>
+      <main className={styles.body} aria-label={entry.name}>
+        <PanelBoundary label={entry.name}>
+          {entry.status === 'on' ? (
+            <PluginFrame
+              key={panel.session}
+              session={panel.session}
+              page={entry.ui.page}
+              pluginId={entry.id}
+              title={entry.name}
+              size={entry.ui}
+            />
+          ) : (
+            <p role="status" className={styles.note}>
+              {reason}
+            </p>
+          )}
+        </PanelBoundary>
+      </main>
+    </div>
   );
 }
 

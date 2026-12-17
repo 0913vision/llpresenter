@@ -14,6 +14,7 @@ import {UiStateStore} from '@main/uiState/uiStateStore';
 import {openAppConfig} from '@main/store/locations/appConfigFile';
 import type {WriteResult} from '@main/store/files/fileWriter';
 import {SUNDAY_ID, writeJson} from '@fixtures/main/store/testFiles';
+import {MAX_PLUGINS} from '@core/schema/plugins/manifest';
 
 const SUNDAY = testId(serviceIdSchema, SUNDAY_ID);
 
@@ -81,6 +82,37 @@ it('persists remembered views and preferences across reopen, including clearing 
   config.dispose();
   reopened.dispose();
   final.dispose();
+});
+
+it('persists plugin placements by ID and keeps the most recently used placements at the cap', async () => {
+  const file = await appJson();
+  const config = await openAppConfig({file, log: mockLog()});
+  onTestFinished(() => config.dispose());
+  const bounds = {x: 100, y: 20, width: 480, height: 343, maximized: false};
+  for (let index = 0; index < MAX_PLUGINS; index++) {
+    config.setPluginWindow({...bounds, id: `plugin-${index}`});
+  }
+  config.setPluginWindow({...bounds, id: 'plugin-0', x: -500});
+  config.setPluginWindow({...bounds, id: 'clock', width: 500});
+  await config.flush();
+
+  const reopened = await openAppConfig({file, log: mockLog()});
+  onTestFinished(() => reopened.dispose());
+  expect(reopened.pluginWindow('plugin-0')).toEqual({
+    ...bounds,
+    id: 'plugin-0',
+    x: -500,
+  });
+  expect(reopened.pluginWindow('plugin-1')).toBeUndefined();
+  expect(reopened.pluginWindow('plugin-2')).toEqual({
+    ...bounds,
+    id: 'plugin-2',
+  });
+  expect(reopened.pluginWindow('clock')).toEqual({
+    ...bounds,
+    id: 'clock',
+    width: 500,
+  });
 });
 
 describe('openAppConfig with a broken app.json (qa C19)', () => {

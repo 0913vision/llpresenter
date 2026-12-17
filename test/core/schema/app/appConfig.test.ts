@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {parseAppConfig, serializeAppConfig} from '@core/schema/app/appConfig';
+import {MAX_PLUGINS} from '@core/schema/plugins/manifest';
 import {expectFailure, expectSuccess} from '@fixtures/core/schema/testHelpers';
 
 const FILE = 'C:\\data\\app.json';
@@ -34,6 +35,44 @@ function fullConfig() {
 function parse(json: unknown) {
   return parseAppConfig(JSON.stringify(json), FILE);
 }
+
+const pluginWindow = {
+  id: 'clock',
+  x: -500,
+  y: 40,
+  width: 480,
+  height: 343,
+  maximized: false,
+};
+
+it('round trips independent plugin placements and their future fields', () => {
+  const pluginWindows = [
+    {...pluginWindow, futureField: true},
+    {...pluginWindow, id: 'timer', x: 500},
+  ];
+  const loaded = expectSuccess(parse({...fullConfig(), pluginWindows}));
+  const saved = expectSuccess(serializeAppConfig(loaded.data, FILE));
+  expect(expectSuccess(parseAppConfig(saved, FILE)).data.pluginWindows).toEqual(
+    pluginWindows,
+  );
+});
+
+it.each(
+  [
+    [{...pluginWindow, id: 'host'}],
+    [{...pluginWindow, width: 0}],
+    [pluginWindow, pluginWindow],
+    Array.from({length: MAX_PLUGINS + 1}, (_, index) => ({
+      ...pluginWindow,
+      id: `plugin-${index}`,
+    })),
+  ].map(pluginWindows => ({pluginWindows})),
+)(
+  'rejects invalid plugin window placement lists ($pluginWindows.length entries)',
+  ({pluginWindows}) => {
+    expectFailure(parse({...fullConfig(), pluginWindows}));
+  },
+);
 
 describe('parseAppConfig', () => {
   it('loads the saved layout of 0.262.0 with retired fit fields', () => {

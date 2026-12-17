@@ -21,6 +21,7 @@ import {launchTimesSchema} from './launch';
 import {PREFERENCE_PAGE_IDS} from './preferencePages';
 import {canvasGridSchema} from './canvasGrid';
 import {slideColumnsSchema} from '../slides/slideColumns';
+import {MAX_PLUGINS, pluginId} from '../plugins/manifest';
 import {
   jsonObject,
   nonNegativeNumber,
@@ -61,6 +62,20 @@ const windowPlacementEntries = {
 };
 
 const windowPlacementSchema = jsonObject(windowPlacementEntries);
+
+const pluginWindowPlacementSchema = jsonObject({
+  id: pluginId,
+  ...windowPlacementEntries,
+});
+const pluginWindowsSchema = v.pipe(
+  v.array(pluginWindowPlacementSchema),
+  v.maxLength(MAX_PLUGINS),
+  v.check(
+    windows =>
+      new Set(windows.map(window => window.id)).size === windows.length,
+    'Duplicate plugin window ID',
+  ),
+);
 
 /** The window size classes of the design system `Layout`. */
 export const sizeClasses = ['narrow', 'normal', 'wide'] as const;
@@ -120,6 +135,7 @@ const appConfigSchema = jsonObject({
   screensWindow: v.exactOptional(windowPlacementSchema),
   preferencesWindow: v.exactOptional(windowPlacementSchema),
   notesWindow: v.exactOptional(windowPlacementSchema),
+  pluginWindows: v.exactOptional(pluginWindowsSchema),
   preferencesPage: v.exactOptional(v.picklist(PREFERENCE_PAGE_IDS)),
   ...rememberedViewEntries,
   mediaImportFolder: v.exactOptional(v.string()),
@@ -144,6 +160,11 @@ const appConfigFormat: FileFormat<typeof appConfigSchema> = {
  * folders.
  */
 export type AppConfig = ReadonlyKnown<v.InferOutput<typeof appConfigSchema>>;
+
+/** A plugin control window's last normal bounds in `app.json`. */
+export type PluginWindowPlacement = NonNullable<
+  AppConfig['pluginWindows']
+>[number];
 
 /**
  * The column layouts of all three size classes, the `layout` field of

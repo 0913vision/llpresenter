@@ -124,6 +124,13 @@ async function start(container: HTMLElement): Promise<void> {
         (await import('./slideNotes/SlideNotesWindow')).SlideNotesWindow,
     });
   }
+  if (view === 'plugin') {
+    return startStandaloneWindow(container, {
+      title: '플러그인',
+      load: async () =>
+        (await import('@renderer/features/plugins/PluginWindow')).PluginWindow,
+    });
+  }
   const page = windowPageOf(window.location.search);
   const stopLogging =
     page === undefined

@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {parsePluginManifest} from '@core/schema/plugins/manifest';
+import {MAX_PLUGINS, parsePluginManifest} from '@core/schema/plugins/manifest';
 import {
   parseHostMessage,
   parsePluginMessage,
@@ -58,6 +58,24 @@ it('checks state, command, and delivery sessions at the renderer boundary', () =
   ).toBe(false);
   expect(parsePluginUiDelivery({session: 1, message}).ok).toBe(true);
   expect(parsePluginUiDelivery({session: '1', message}).ok).toBe(false);
+});
+
+it('checks every open plugin window session and caps the window list', () => {
+  const panel = {key: 1, session: 2};
+  const state = {entries: [], panel};
+  const panels = [panel, {key: 2, session: 3}];
+  expect(parsePluginState({...state, panels})).toEqual({
+    ok: true,
+    value: {...state, panels},
+  });
+  expect(
+    parsePluginState({...state, panels: [panel, {key: 2, session: 0}]}).ok,
+  ).toBe(false);
+  const oversized = Array.from({length: MAX_PLUGINS + 1}, (_, index) => ({
+    key: index + 1,
+    session: index + 1,
+  }));
+  expect(parsePluginState({...state, panels: oversized}).ok).toBe(false);
 });
 
 it('checks secret operations and replies at the utility process boundary', () => {

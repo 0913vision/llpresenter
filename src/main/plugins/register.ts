@@ -1,43 +1,43 @@
 import {
   app,
+  BrowserWindow,
   protocol,
   shell,
   utilityProcess,
-  type Input,
-  type Event,
   type WebContents,
-  type WebContentsWillFrameNavigateEventParams,
 } from 'electron';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pluginEndpoints} from '@contracts/ipc/plugins';
-import {PLUGIN_SCHEME, pluginPageUrl} from '@core/schema/plugins/uiMessage';
+import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
 import {IpcHost, pushToWindow} from '../base/ipcHost';
-import type {Logger} from '../base/log';
 import {pluginTheme, pluginUiBridge} from './hostAssets';
 import type {PluginProcess} from './process';
 import {createPluginHandler} from './protocol';
 import {scanPlugins} from './scan';
 import {pluginData} from './storage';
 import {PluginSupervisor} from './supervisor';
+import {createPluginWindow, type PluginWindowOptions} from './window';
 
-interface Options {
+interface Options extends PluginWindowOptions {
   readonly ready: Promise<boolean>;
   readonly control: () => WebContents | undefined;
   readonly settings: () => WebContents | undefined;
-  readonly log: Logger;
 }
 
-/** Connects the plugin supervisor to the two operator windows. */
+/** Connects the plugin supervisor to the operator and plugin windows. */
 export function registerPlugins({
   ready,
   control,
   settings,
   log,
+  ...placement
 }: Options): () => Promise<void> {
   const root = app.getPath('userData');
   const plugins = join(root, 'plugins');
   const data = join(root, 'plugin-data');
+  const windows = new Map<number, WebContents>();
+  const windowKeys = new WeakMap<WebContents, number>();
   const supervisor = new PluginSupervisor({
     ready,
     scan: () => scanPlugins(plugins),
@@ -52,14 +52,38 @@ export function registerPlugins({
       const preferences = settings();
       if (inventory && preferences) {
         pushToWindow(preferences, pluginEndpoints.changed, {
-          value: {...value, panel: null},
+          value: {entries: value.entries, panel: null},
+          log,
+        });
+      }
+      for (const [key, contents] of windows) {
+        pushToWindow(contents, pluginEndpoints.changed, {
+          value: supervisor.windowState(key),
           log,
         });
       }
     },
-    deliver: value => {
+    deliver: (key, value) => {
+      const contents = windows.get(key);
+      if (contents) pushToWindow(contents, pluginEndpoints.ui, {value, log});
+    },
+    openWindow: ({key, page, closed}) => {
       const operator = control();
-      if (operator) pushToWindow(operator, pluginEndpoints.ui, {value, log});
+      const owner = operator && BrowserWindow.fromWebContents(operator);
+      if (!owner) return undefined;
+      const window = createPluginWindow(owner.getBounds(), page, {
+        ...placement,
+        log,
+      });
+      const {win, contents} = window;
+      windows.set(key, contents);
+      windowKeys.set(contents, key);
+      win.once('closed', () => {
+        if (windows.get(key) === contents) windows.delete(key);
+        windowKeys.delete(contents);
+        closed();
+      });
+      return window;
     },
     async openFolder() {
       await mkdir(plugins, {recursive: true});
@@ -77,53 +101,33 @@ export function registerPlugins({
       bridge: pluginUiBridge,
     }),
   );
-  const operator = control();
-  const guardNavigation = (
-    details: Event<WebContentsWillFrameNavigateEventParams>,
-  ): void => {
-    if (details.isMainFrame) return;
-    const page = supervisor.openPage();
-    if (
-      page === undefined ||
-      details.url !== pluginPageUrl(page.id, page.page)
-    ) {
-      details.preventDefault();
-    }
-  };
-  const onInput = (event: Event, input: Input): void => {
-    if (
-      input.type === 'keyDown' &&
-      input.key === 'Escape' &&
-      !input.isComposing &&
-      !input.control &&
-      !input.alt &&
-      !input.meta &&
-      !input.shift &&
-      operator?.focusedFrame?.parent &&
-      supervisor.closeWindow()
-    ) {
-      event.preventDefault();
-    }
-  };
-  operator?.on('will-frame-navigate', guardNavigation);
-  operator?.on('before-input-event', onInput);
   const ipc = new IpcHost(log);
-  ipc.query(pluginEndpoints.state, ({contents, isMainFrame}) =>
-    isMainFrame && (contents === control() || contents === settings())
-      ? supervisor.state(contents === control())
-      : {entries: [], panel: null},
-  );
+  function keyOf(contents: WebContents): number | undefined {
+    const key = windowKeys.get(contents);
+    return key !== undefined && windows.get(key) === contents ? key : undefined;
+  }
+  ipc.query(pluginEndpoints.state, ({contents, isMainFrame}) => {
+    if (isMainFrame) {
+      if (contents === control()) return supervisor.state(true);
+      if (contents === settings()) return supervisor.state(false);
+      const key = keyOf(contents);
+      if (key !== undefined) return supervisor.windowState(key);
+    }
+    return {entries: [], panel: null};
+  });
   ipc.request(pluginEndpoints.command, (command, {contents, isMainFrame}) => {
-    if (isMainFrame && contents === control()) {
-      return supervisor.command(command);
+    if (isMainFrame) {
+      const key = keyOf(contents);
+      if (key !== undefined) return supervisor.windowCommand(key, command);
     }
     if (
       isMainFrame &&
-      contents === settings() &&
-      command.kind !== 'open' &&
-      command.kind !== 'close' &&
       command.kind !== 'frame-ready' &&
-      command.kind !== 'ui'
+      command.kind !== 'ui' &&
+      (contents === control() ||
+        (contents === settings() &&
+          command.kind !== 'open' &&
+          command.kind !== 'close'))
     ) {
       return supervisor.command(command);
     }
@@ -132,10 +136,6 @@ export function registerPlugins({
   return async () => {
     ipc.close();
     protocol.unhandle(PLUGIN_SCHEME);
-    if (operator && !operator.isDestroyed()) {
-      operator.off('will-frame-navigate', guardNavigation);
-      operator.off('before-input-event', onInput);
-    }
     await supervisor[Symbol.asyncDispose]();
   };
 }

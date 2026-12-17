@@ -29,6 +29,7 @@ const entry = payloadObject({
 const state = payloadObject({
   entries: v.pipe(v.array(entry), v.maxLength(MAX_PLUGINS)),
   panel: v.nullable(panel),
+  panels: v.exactOptional(v.pipe(v.array(panel), v.maxLength(MAX_PLUGINS))),
 });
 
 const uiDelivery = payloadObject({session: key, message: pluginUiMessage});
@@ -46,6 +47,7 @@ const command = v.union([
 
 export type PluginEntry = v.InferOutput<typeof entry>;
 export type PluginState = v.InferOutput<typeof state>;
+export type PluginPanelState = v.InferOutput<typeof panel>;
 export type PluginCommand = v.InferOutput<typeof command>;
 export type PluginUiDelivery = v.InferOutput<typeof uiDelivery>;
 

@@ -94,7 +94,7 @@ function startImport(
         meta: count === undefined ? [fileName] : [fileName, count],
         time: noticeTime(),
         persistent: true,
-        actions: [{icon: 'close', label: '취소', onSelect: cancel}],
+        actions: [{icon: 'x', label: '취소', onSelect: cancel}],
       });
       return;
     }

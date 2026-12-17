@@ -1,29 +1,9 @@
 import type {CSSProperties, JSX} from 'react';
+import {iconUrl} from './iconAssets';
 import styles from './Icon.module.css';
-
-const ICON_PREFIX = './icons/';
-const ICON_SUFFIX = '.svg';
-
-const iconUrls: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(
-    import.meta.glob<string>('./icons/*.svg', {
-      query: '?url',
-      import: 'default',
-      eager: true,
-    }),
-  ).map(([path, url]) => [
-    path.slice(ICON_PREFIX.length, -ICON_SUFFIX.length),
-    url,
-  ]),
-);
 
 /** The icon sizes the design system draws, in CSS pixels. */
 export type IconSize = 12 | 14 | 16 | 18 | 24 | 28;
-
-/** Whether `icons/` has an icon with this file name. */
-export function hasIcon(name: string): boolean {
-  return Object.hasOwn(iconUrls, name);
-}
 
 export interface IconProps {
   /** A file name in `icons/` without the extension (Phosphor Regular). */
@@ -50,7 +30,7 @@ export function Icon({name, size = 16, className}: IconProps): JSX.Element {
     <span
       aria-hidden="true"
       className={classes}
-      style={maskStyle(iconUrls[name], size)}
+      style={maskStyle(iconUrl(name), size)}
     />
   );
 }

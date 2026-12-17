@@ -131,6 +131,9 @@ export function startControlFeatures(
     ready: launchIdle.ready,
     control: () => control.webContents ?? undefined,
     settings: () => settingsWindow.webContents,
+    mode: windowMode,
+    saved: id => appConfig.pluginWindow(id),
+    remember: placement => appConfig.setPluginWindow(placement),
     log,
   });
   let pluginsStopped: Promise<void> | undefined;

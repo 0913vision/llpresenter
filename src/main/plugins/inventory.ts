@@ -67,7 +67,7 @@ export class PluginInventory {
     const manifest = entry?.folder.manifest;
     return entry?.folder.reason || !manifest?.ui
       ? undefined
-      : {id: manifest.id, page: manifest.ui.page};
+      : {id: manifest.id, name: manifest.name, ui: manifest.ui};
   }
 
   /** Scans again after launch, preserving unchanged running or failed instances. */

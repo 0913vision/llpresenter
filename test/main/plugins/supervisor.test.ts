@@ -3,6 +3,7 @@ import type {HostMessage} from '@core/schema/plugins/messages';
 import {PluginSupervisor} from '@main/plugins/supervisor';
 import type {PluginProcess} from '@main/plugins/process';
 import type {PluginFolder} from '@main/plugins/scan';
+import type {OpenPluginWindow} from '@main/plugins/controlWindow';
 
 const clock: PluginFolder = {
   name: 'clock',
@@ -18,6 +19,20 @@ const clock: PluginFolder = {
   },
 };
 const message = {llp: 2, data: 'echo'} as const;
+const timer: PluginFolder = {
+  ...clock,
+  name: 'timer',
+  folder: 'plugins/timer',
+  main: 'plugins/timer/index.js',
+  manifest: {
+    id: 'timer',
+    name: 'Timer',
+    version: '1',
+    api: 2,
+    main: 'index.js',
+    ui: {page: 'index.html', width: 400, height: 300},
+  },
+};
 
 class Child implements PluginProcess {
   private hooks?: Parameters<PluginProcess['watch']>[0];
@@ -49,6 +64,17 @@ function setup(enabled = true) {
   };
   const deliver = vi.fn();
   const folders = [clock];
+  const focusWindow = vi.fn<(key: number) => void>();
+  const closeWindow = vi.fn<(key: number) => void>();
+  const openWindow = vi.fn(
+    ({key, closed}: Parameters<OpenPluginWindow>[0]) => ({
+      focus: () => focusWindow(key),
+      close: () => {
+        closeWindow(key);
+        closed();
+      },
+    }),
+  );
   const supervisor = new PluginSupervisor({
     ready: launch.promise,
     scan: async () => folders,
@@ -69,6 +95,7 @@ function setup(enabled = true) {
     appVersion: '1',
     changed: vi.fn(),
     deliver,
+    openWindow,
     openFolder: async () => undefined,
     log,
   });
@@ -81,7 +108,19 @@ function setup(enabled = true) {
     children.at(-1)?.message({kind: 'stopped'});
     await quitting;
   }
-  return {supervisor, children, log, folders, secrets, deliver, start, stop};
+  return {
+    supervisor,
+    children,
+    log,
+    folders,
+    secrets,
+    deliver,
+    openWindow,
+    focusWindow,
+    closeWindow,
+    start,
+    stop,
+  };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -119,7 +158,8 @@ it('waits for launch, times out activation and restarts only on request', async 
 });
 
 it('starts new plugins off and closes and deactivates a removed plugin', async () => {
-  const {supervisor, start, folders, children, stop} = setup(false);
+  const {supervisor, start, folders, children, closeWindow, stop} =
+    setup(false);
   await start();
   expect(supervisor.state(true).entries[0]?.status).toBe('off');
   expect(children).toHaveLength(0);
@@ -134,6 +174,7 @@ it('starts new plugins off and closes and deactivates a removed plugin', async (
   folders.length = 0;
   const refreshing = supervisor.command({kind: 'refresh'});
   await vi.advanceTimersByTimeAsync(0);
+  expect(closeWindow).toHaveBeenCalledExactlyOnceWith(1);
   expect(child?.sent.map(value => value.kind)).toEqual([
     'start',
     'open',
@@ -173,7 +214,7 @@ it('relays both ways only for the current frame and rate-limits the relay', asyn
     child?.message({kind: 'ui', message});
   }
   expect(deliver).toHaveBeenCalledTimes(50);
-  expect(deliver).toHaveBeenLastCalledWith({session: 1, message});
+  expect(deliver).toHaveBeenLastCalledWith(1, {session: 1, message});
   expect(log.warn).toHaveBeenCalledWith('Dropped plugin message', {
     id: 'clock',
     reason: 'UI message rate exceeded',
@@ -182,6 +223,69 @@ it('relays both ways only for the current frame and rate-limits the relay', asyn
     id: 'clock',
     reason: 'invalid message shape',
   });
+  await stop();
+});
+
+it('focuses an existing window, rejects another window session, and closes every open window on quit', async () => {
+  const {
+    supervisor,
+    folders,
+    children,
+    openWindow,
+    focusWindow,
+    closeWindow,
+    start,
+  } = setup();
+  folders.push(timer);
+  await start();
+  for (const child of children) child.message({kind: 'ready'});
+  await supervisor.command({kind: 'open', key: 1});
+  await supervisor.command({kind: 'open', key: 2});
+  await supervisor.command({kind: 'open', key: 1});
+  expect(openWindow).toHaveBeenCalledTimes(2);
+  expect(focusWindow).toHaveBeenCalledExactlyOnceWith(1);
+  expect(supervisor.state(true).panels).toEqual([
+    {key: 2, session: 2},
+    {key: 1, session: 1},
+  ]);
+  expect(supervisor.windowState(1).entries.map(entry => entry.id)).toEqual([
+    'clock',
+  ]);
+  expect(
+    (await supervisor.windowCommand(1, {kind: 'frame-ready', session: 2}))
+      .error,
+  ).toBeDefined();
+  expect(
+    await supervisor.windowCommand(2, {kind: 'frame-ready', session: 2}),
+  ).toEqual({});
+  expect(
+    (await supervisor.windowCommand(1, {kind: 'close', key: 2})).error,
+  ).toBeDefined();
+  const quitting = supervisor[Symbol.asyncDispose]();
+  expect(closeWindow.mock.calls).toEqual([[1], [2]]);
+  expect(supervisor.state(true).panels).toBeUndefined();
+  for (const child of children) child.message({kind: 'stopped'});
+  await quitting;
+});
+
+it('closes a disabled plugin window and removes a window closed by its owner', async () => {
+  const {supervisor, children, openWindow, closeWindow, start, stop} = setup();
+  await start();
+  children[0]?.message({kind: 'ready'});
+  await supervisor.command({kind: 'open', key: 1});
+  openWindow.mock.calls[0]?.[0].closed();
+  expect(supervisor.state(true).panel).toBeNull();
+  await supervisor.command({kind: 'open', key: 1});
+  const disabling = supervisor.command({
+    kind: 'enable',
+    key: 1,
+    enabled: false,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(closeWindow).toHaveBeenCalledExactlyOnceWith(1);
+  children[0]?.message({kind: 'stopped'});
+  await disabling;
+  expect(supervisor.state(true).panel).toBeNull();
   await stop();
 });
 
@@ -267,6 +371,7 @@ it('logs the cause when the plugin folder cannot be scanned', async () => {
     appVersion: '1',
     changed: vi.fn(),
     deliver: vi.fn(),
+    openWindow: () => undefined,
     openFolder: async () => undefined,
     log,
   });

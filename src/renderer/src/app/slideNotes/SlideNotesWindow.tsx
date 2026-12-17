@@ -43,7 +43,7 @@ export function SlideNotesWindow(): JSX.Element {
           <PanelTitle title="슬라이드 노트" />
         </div>
         <PanelActions>
-          <IconButton icon="close" label="노트 창 닫기" onClick={dock} />
+          <IconButton icon="x" label="노트 창 닫기" onClick={dock} />
         </PanelActions>
       </PanelHeader>
       <main className={styles.window} aria-label="슬라이드 노트">

@@ -11,14 +11,8 @@ import {inNotesZone, pastNotesZone} from '@core/app';
 import {NotesWindowDrag} from './slideNotesDrag';
 import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
 import type {Logger} from '../base/log';
-import {appIconPath} from '../base/renderers/appIcon';
-import {blockNavigation, startLoading} from '../base/renderers/page';
-import {APP_PAGE} from '../base/renderers/pagePreferences';
-import {
-  discardTestFrames,
-  windowTestOptions,
-  type WindowMode,
-} from '../base/renderers/windowMode';
+import {createToolWindow, loadToolWindow} from '../base/renderers/toolWindow';
+import type {WindowMode} from '../base/renderers/windowMode';
 import type {AppConfigFile} from '../store/locations/appConfigFile';
 
 const DEFAULT_WIDTH = 480;
@@ -41,91 +35,6 @@ interface NotesWindowOptions {
 interface TearOffDrag {
   readonly offset: NotesPoint;
   started: boolean;
-}
-
-function windowBounds(
-  control: BrowserWindow,
-  saved: NotesWindowOptions['config']['notesWindow'],
-  release: NotesPoint | undefined,
-) {
-  const controlBounds = control.getBounds();
-  const area = (
-    release === undefined
-      ? screen.getDisplayMatching(saved ?? controlBounds)
-      : screen.getDisplayNearestPoint(release)
-  ).workArea;
-  const anchor =
-    release === undefined
-      ? {
-          x: saved?.x ?? controlBounds.x + controlBounds.width,
-          y: saved?.y ?? controlBounds.y,
-        }
-      : {x: release.x - RELEASE_INSET, y: release.y - RELEASE_INSET};
-  const minWidth = Math.min(MIN_WIDTH, area.width);
-  const minHeight = Math.min(MIN_HEIGHT, area.height);
-  const width = Math.min(
-    area.width,
-    Math.max(minWidth, saved?.width ?? DEFAULT_WIDTH),
-  );
-  const height = Math.min(
-    area.height,
-    Math.max(minHeight, saved?.height ?? DEFAULT_HEIGHT),
-  );
-  return {
-    width,
-    height,
-    minWidth,
-    minHeight,
-    x: Math.max(area.x, Math.min(anchor.x, area.x + area.width - width)),
-    y: Math.max(area.y, Math.min(anchor.y, area.y + area.height - height)),
-  };
-}
-
-function createNotesWindow(
-  control: BrowserWindow,
-  {config, mode, log}: NotesWindowOptions,
-  placement: {
-    readonly release: NotesPoint | undefined;
-    readonly canRemember: () => boolean;
-  },
-): BrowserWindow {
-  const {webPreferences, ...testOptions} = windowTestOptions(mode);
-  const win = new BrowserWindow({
-    ...windowBounds(control, config.notesWindow, placement.release),
-    frame: false,
-    show: false,
-    title: '슬라이드 노트',
-    icon: appIconPath,
-    backgroundColor: '#0e0e0e',
-    ...testOptions,
-    webPreferences: {
-      ...APP_PAGE,
-      ...webPreferences,
-      backgroundThrottling: false,
-    },
-  });
-  win.removeMenu();
-  blockNavigation(win);
-  discardTestFrames(win.webContents, mode);
-  const remember = (): void => {
-    if (placement.canRemember()) rememberNotesWindow(config, win);
-  };
-  win.on('moved', remember);
-  win.on('resized', remember);
-  win.on('close', remember);
-  startLoading(win, PAGE).catch((error: unknown) => {
-    if (win.isDestroyed()) return;
-    log.error('Could not load the slide notes window', error);
-    win.destroy();
-  });
-  return win;
-}
-
-function rememberNotesWindow(
-  config: NotesWindowOptions['config'],
-  win: BrowserWindow,
-): void {
-  config.setNotesWindow({...win.getNormalBounds(), maximized: false});
 }
 
 function screenZone(
@@ -218,9 +127,27 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       return;
     }
     savePlacement = tearOff === null;
-    const created = createNotesWindow(control, options, {
-      release,
-      canRemember: () => savePlacement,
+    const {win: created} = createToolWindow(control.getBounds(), {
+      title: '슬라이드 노트',
+      mode,
+      saved: options.config.notesWindow,
+      initialSize: {width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT},
+      minimumSize: {width: MIN_WIDTH, height: MIN_HEIGHT},
+      anchor:
+        release === undefined
+          ? undefined
+          : {
+              displayPoint: release,
+              origin: {
+                x: release.x - RELEASE_INSET,
+                y: release.y - RELEASE_INSET,
+              },
+            },
+      remember: bounds => {
+        if (savePlacement) {
+          options.config.setNotesWindow({...bounds, maximized: false});
+        }
+      },
     });
     win = created;
     owner = control;
@@ -247,6 +174,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       setDetached(false);
       owner = null;
     });
+    loadToolWindow(created, PAGE, {log, description: 'slide notes'});
   };
   const beginTearOff = (control: BrowserWindow, offset: NotesPoint): void => {
     if (win !== null || screenZone(control, zone) === null) return;
@@ -280,7 +208,10 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     tearOff = null;
     if (active.started) {
       savePlacement = true;
-      rememberNotesWindow(options.config, win);
+      options.config.setNotesWindow({
+        ...win.getNormalBounds(),
+        maximized: false,
+      });
     } else {
       win.destroy();
     }

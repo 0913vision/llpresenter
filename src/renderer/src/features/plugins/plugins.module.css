@@ -1,20 +1,36 @@
+.window {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: var(--bg-app);
+}
+
+.dragTitle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  align-items: center;
+  -webkit-app-region: drag;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .note {
   margin: 0;
-  padding-block: var(--space-4);
+  padding: var(--space-4) var(--panel-inset);
+  color: var(--text-2);
   font: var(--type-caption);
   overflow-wrap: anywhere;
 }
 
-.note {
-  color: var(--text-2);
-}
-
-.controlBody.controlBody {
-  padding: 0;
-  scrollbar-gutter: auto;
-}
-
 .frame {
   display: block;
+  min-width: 100%;
+  min-height: 100%;
   border: 0;
 }

@@ -223,7 +223,7 @@ function startImport(
       notice(title, {
         persistent: true,
         ...(canCancel
-          ? {actions: [{icon: 'close', label: '취소', onSelect: cancel}]}
+          ? {actions: [{icon: 'x', label: '취소', onSelect: cancel}]}
           : {}),
       });
       return;

@@ -1,4 +1,9 @@
-import {serializeAppConfig, type AppConfig} from '@core/schema/app/appConfig';
+import {
+  serializeAppConfig,
+  type AppConfig,
+  type PluginWindowPlacement,
+} from '@core/schema/app/appConfig';
+import {MAX_PLUGINS} from '@core/schema/plugins/manifest';
 import type {FileError} from '@core/schema/common/fileFormat';
 import type {ServiceId} from '@core/schema/common/ids';
 import {UI_ZOOM} from '@core/schema/app/uiZoom';
@@ -163,6 +168,24 @@ export class AppConfigFile implements UiStateFields {
 
   setNotesWindow(placement: NonNullable<AppConfig['notesWindow']>): void {
     this.config = {...this.config, notesWindow: placement};
+    this.scheduleSave();
+  }
+
+  pluginWindow(id: string): PluginWindowPlacement | undefined {
+    return this.config.pluginWindows?.find(window => window.id === id);
+  }
+
+  setPluginWindow(placement: PluginWindowPlacement): void {
+    const others =
+      this.config.pluginWindows?.filter(window => window.id !== placement.id) ??
+      [];
+    this.config = {
+      ...this.config,
+      pluginWindows: [
+        ...others.slice(-(MAX_PLUGINS - 1)),
+        {...this.pluginWindow(placement.id), ...placement},
+      ],
+    };
     this.scheduleSave();
   }
 

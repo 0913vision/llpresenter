@@ -4,7 +4,7 @@ import type {
   PluginState,
   PluginUiDelivery,
 } from '@core/schema/plugins/state';
-import {PluginControlWindow} from './controlWindow';
+import {PluginControlWindows, type OpenPluginWindow} from './controlWindow';
 import {PluginInventory, type PluginInventoryOptions} from './inventory';
 
 const UNAVAILABLE = {error: '플러그인을 사용할 수 없습니다.'};
@@ -17,30 +17,32 @@ interface Options extends Pick<
   readonly ready: Promise<boolean>;
   readonly start: PluginInventoryOptions['launch'];
   readonly changed: (state: PluginState, inventory: boolean) => void;
-  readonly deliver: (value: PluginUiDelivery) => void;
+  readonly deliver: (key: number, value: PluginUiDelivery) => void;
+  readonly openWindow: OpenPluginWindow;
   readonly openFolder: () => Promise<void>;
 }
 
-/** Routes plugin IPC, coordinates startup, and publishes inventory and panel state. */
+/** Routes plugin IPC, coordinates startup, and publishes inventory and window state. */
 export class PluginSupervisor {
   private readonly inventory: PluginInventory;
-  private readonly panel: PluginControlWindow;
+  private readonly windows: PluginControlWindows;
   private closing: Promise<void> | undefined;
 
   constructor(private readonly options: Options) {
-    this.panel = new PluginControlWindow(
+    this.windows = new PluginControlWindows(
       key => this.inventory.instance(key),
+      options.openWindow,
       () => this.changed(false),
     );
     this.inventory = new PluginInventory({
       ...options,
       launch: options.start,
       changed: () => this.changed(true),
-      removing: key => this.panel.remove(key),
-      starting: key => this.panel.starting(key),
+      removing: key => this.windows.close(key),
+      starting: key => this.windows.starting(key),
       deliver: (key, message) => {
-        const output = this.panel.output(key, message);
-        if (output) options.deliver(output);
+        const output = this.windows.output(key, message);
+        if (output) options.deliver(key, output);
       },
     });
     options.ready
@@ -56,24 +58,35 @@ export class PluginSupervisor {
     return this.inventory.folderFor(id);
   }
 
-  openPage() {
-    const panel = this.panel.state();
-    return panel ? this.inventory.pageFor(panel.key) : undefined;
-  }
-
-  closeWindow(): boolean {
-    const panel = this.panel.state();
-    if (!panel) return false;
-    this.panel.close(panel.key);
-    return true;
-  }
-
-  /** Includes panel state only for the control window. */
+  /** Gives the control window the full list and keeps its last selected panel. */
   state(showPanel: boolean): PluginState {
+    const panels = showPanel ? this.windows.list() : [];
     return {
       entries: this.inventory.list(),
-      panel: showPanel ? this.panel.state() : null,
+      panel: panels.at(-1) ?? null,
+      ...(panels.length > 0 ? {panels} : {}),
     };
+  }
+
+  /** Gives the detached renderer only its own entry and page session. */
+  windowState(key: number): PluginState {
+    return {
+      entries: this.inventory.list().filter(entry => entry.key === key),
+      panel: this.windows.state(key),
+    };
+  }
+
+  windowCommand(key: number, command: PluginCommand): Promise<CommandReply> {
+    if (command.kind === 'close' && command.key === key) {
+      return this.command(command);
+    }
+    if (
+      (command.kind === 'ui' || command.kind === 'frame-ready') &&
+      this.windows.state(key)?.session === command.session
+    ) {
+      return this.command(command);
+    }
+    return Promise.resolve(UNAVAILABLE);
   }
 
   /** Routes validated renderer requests and reports failures without logging inputs. */
@@ -82,16 +95,17 @@ export class PluginSupervisor {
     try {
       switch (command.kind) {
         case 'ui':
-          return this.panel.input(command) ? {} : UNAVAILABLE;
+          return this.windows.input(command) ? {} : UNAVAILABLE;
         case 'frame-ready':
-          return this.panel.frameReady(command.session) ? {} : UNAVAILABLE;
-        case 'open':
-          return this.inventory.pageFor(command.key) &&
-            this.panel.open(command.key)
+          return this.windows.frameReady(command.session) ? {} : UNAVAILABLE;
+        case 'open': {
+          const page = this.inventory.pageFor(command.key);
+          return page && this.windows.open(command.key, page)
             ? {}
             : UNAVAILABLE;
+        }
         case 'close':
-          this.panel.close(command.key);
+          this.windows.close(command.key);
           return {};
         case 'enable':
           return (await this.inventory.setEnabled(command.key, command.enabled))
@@ -112,7 +126,7 @@ export class PluginSupervisor {
     }
   }
 
-  /** Begins closing each panel and utility process once. */
+  /** Begins closing each window and utility process once. */
   [Symbol.asyncDispose](): Promise<void> {
     this.closing ??= this.inventory.stopAll();
     return this.closing;
