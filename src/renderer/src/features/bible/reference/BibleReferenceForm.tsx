@@ -34,7 +34,7 @@ import {
   referenceSuggestions,
 } from './referenceForm';
 import {focusBook, useReferenceKeyDown} from './useReferenceKeyDown';
-import {useBookSuggestions} from './useBookSuggestions';
+import {useBookSuggestionHold, useBookSuggestions} from './useBookSuggestions';
 import {useReferenceEntry} from './useReferenceEntry';
 import {
   useReferenceLookups,
@@ -86,6 +86,7 @@ function NumberPartField({
   value,
   disabled,
   reason,
+  showReason,
   onChange,
   onKeyDown,
 }: {
@@ -96,7 +97,8 @@ function NumberPartField({
   readonly value: string;
   readonly disabled: boolean;
   readonly reason: string | undefined;
-  readonly onChange: (value: string) => void;
+  readonly showReason: boolean;
+  readonly onChange: (value: string, inputType?: string) => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }): JSX.Element {
   return (
@@ -116,7 +118,7 @@ function NumberPartField({
         disabled={disabled}
         invalid={reason !== undefined}
         invalidReason={reason}
-        reasonBubble={reason !== LOADING_CHAPTER}
+        reasonBubble={showReason && reason !== LOADING_CHAPTER}
       />
     </span>
   );
@@ -177,15 +179,21 @@ export function BibleReferenceForm(
     props.translation,
   );
   const suggestions = useBookSuggestions();
+  const suggestionHold = useBookSuggestionHold();
   const [composingBook, setComposingBook] = useState<string | null>(null);
-  const replacingEnd = useRef(false);
+  const [deletingPart, setDeletingPart] = useState<ReferencePart | null>(null);
+  const previewEdit = useRef({deleting: false, replacingRange: false});
+  const holdsPreview = (passage: BibleLookupPassage): boolean =>
+    previewEdit.current.deleting ||
+    (previewEdit.current.replacingRange && passage.verses.length === 1);
   const lookups = useReferenceLookups({
     api: props.api,
     entry,
     initialBounds: props.initialBounds,
     keyboardPointed: suggestions.keyboardPointed,
     onPreview: passage => {
-      if (composingBook === null && !replacingEnd.current) {
+      if (composingBook === null && !holdsPreview(passage)) {
+        previewEdit.current.replacingRange = false;
         props.onPreview(passage);
       }
     },
@@ -202,6 +210,8 @@ export function BibleReferenceForm(
     keepInputOnSubmit: props.keepInputOnSubmit === true,
     submitRef: props.submitRef,
     onSubmit: passage => {
+      previewEdit.current = {deleting: false, replacingRange: false};
+      setDeletingPart(null);
       if (props.includeSubmitBounds) props.onSubmit(passage, lookups.bounds);
       else props.onSubmit(passage);
     },
@@ -216,7 +226,10 @@ export function BibleReferenceForm(
     moveToChapter,
     forgetSubmit: submitting.forget,
     onIntent: props.onIntent,
-    onEdit: props.onEdit,
+    onEdit: equivalent =>
+      props.onEdit?.(
+        equivalent !== null && holdsPreview(equivalent) ? null : equivalent,
+      ),
   });
 
   const items = referenceSuggestions(
@@ -226,6 +239,11 @@ export function BibleReferenceForm(
   );
   const expanded =
     props.translation !== undefined && suggestions.open && items.length > 0;
+  const visibleItems = suggestionHold.held ?? items;
+  const visibleExpanded =
+    props.translation !== undefined &&
+    suggestions.open &&
+    visibleItems.length > 0;
   // NOTE(0913vision): Korean input still composes "합" when Tab is pressed, so
   // the book is completed after the IME commits, as with a plain Tab.
   const tabAfterComposition = useRef(false);
@@ -246,6 +264,24 @@ export function BibleReferenceForm(
     },
   });
   const {fields} = entry;
+  const change = (
+    part: ReferencePart,
+    value: string,
+    inputType: string | undefined,
+  ): void => {
+    const deleting =
+      props.keepInputOnSubmit === true &&
+      (inputType?.startsWith('delete') === true ||
+        (value === '' && fields[part] !== ''));
+    previewEdit.current = {
+      deleting,
+      replacingRange:
+        part !== 'book' &&
+        (previewEdit.current.replacingRange || (deleting && fields.end !== '')),
+    };
+    setDeletingPart(deleting ? part : null);
+    edits.change(part, value, deleting ? 'delete' : 'insert');
+  };
   const reason = (part: ReferencePart): string | undefined => {
     const result = lookups.reply?.result;
     if (
@@ -307,25 +343,36 @@ export function BibleReferenceForm(
           placeholder={overlayLabels ? '' : '책'}
           role="combobox"
           aria-autocomplete="list"
-          aria-expanded={expanded}
-          aria-controls={expanded ? listId : undefined}
+          aria-expanded={visibleExpanded}
+          aria-controls={visibleExpanded ? listId : undefined}
           aria-activedescendant={
-            expanded && items[suggestions.keyboardPointed] !== undefined
+            visibleExpanded &&
+            visibleItems[suggestions.keyboardPointed] !== undefined
               ? `${listId}-${suggestions.keyboardPointed}`
               : undefined
           }
           maxLength={BIBLE_LOOKUP_LIMITS.input}
           value={composingBook ?? fields.book}
-          onChange={value => {
-            replacingEnd.current = false;
-            if (composingBook === null) edits.change('book', value);
-            else setComposingBook(value);
+          onChange={(value, inputType) => {
+            if (composingBook !== null) {
+              setComposingBook(value);
+              return;
+            }
+            suggestionHold.release();
+            change('book', value, inputType);
           }}
-          onKeyDown={event => onKeyDown('book', event)}
+          onKeyDown={event => {
+            suggestionHold.release();
+            onKeyDown('book', event);
+          }}
           onFocus={suggestions.show}
-          onBlur={suggestions.hide}
+          onBlur={() => {
+            suggestionHold.release();
+            suggestions.hide();
+          }}
           onCompositionStart={event => {
             tabAfterComposition.current = false;
+            suggestionHold.release();
             setComposingBook(event.currentTarget.value);
             submitting.forget();
             props.onIntent?.();
@@ -334,7 +381,10 @@ export function BibleReferenceForm(
             const value = event.currentTarget.value;
             setComposingBook(null);
             if (tabAfterComposition.current) edits.advanceBook(value);
-            else if (value !== fields.book) edits.change('book', value);
+            else if (value !== fields.book) {
+              suggestionHold.hold(visibleExpanded ? visibleItems : []);
+              change('book', value, undefined);
+            }
             tabAfterComposition.current = false;
           }}
           disabled={props.translation === undefined}
@@ -363,22 +413,16 @@ export function BibleReferenceForm(
             props.translation === undefined || !lookups.state.enabled[part]
           }
           reason={reason(part)}
-          onChange={value => {
-            replacingEnd.current =
-              props.keepInputOnSubmit === true &&
-              part === 'end' &&
-              value === '' &&
-              fields.end !== '';
-            edits.change(part, value);
-          }}
+          showReason={deletingPart !== part || entry.blocked === part}
+          onChange={(value, inputType) => change(part, value, inputType)}
           onKeyDown={event => onKeyDown(part, event)}
         />
       ))}
-      {expanded ? (
+      {visibleExpanded ? (
         <BibleSuggestions
           id={listId}
           anchor={bookAnchor}
-          items={items}
+          items={visibleItems}
           pointed={suggestions.keyboardPointed}
           onChoose={edits.chooseSuggestion}
           onClose={suggestions.hide}

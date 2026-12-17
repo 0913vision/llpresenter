@@ -91,6 +91,69 @@ describe('shared Bible reference form', () => {
     expect(view.onSubmit).not.toHaveBeenCalled();
   });
 
+  it('keeps the quick range while deleting and waits for the replacement range', async () => {
+    const view = setup();
+    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
+    const editEnd = (value: string, inputType: string) =>
+      fireEvent.input(view.end, {target: {value}, inputType});
+    await enterPassage(view);
+    fireEvent.change(view.start, {target: {value: '2'}});
+    editEnd('28', 'insertText');
+    await waitFor(() =>
+      expect(view.onPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ref: '요한복음 3:2-28'}),
+      ),
+    );
+    view.onPreview.mockClear();
+    await act(async () => editEnd('2', 'deleteContentBackward'));
+    await act(async () => editEnd('', 'deleteContentBackward'));
+    await act(async () => editEnd('2', 'insertText'));
+    expect(view.onPreview).not.toHaveBeenCalled();
+    editEnd('25', 'insertText');
+    await waitFor(() =>
+      expect(view.onPreview).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ref: '요한복음 3:2-25'}),
+      ),
+    );
+    expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('submits one verse explicitly while replacing the end of a range', async () => {
+    const view = setup();
+    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
+    await enterPassage(view, '18');
+    await waitFor(() => expect(view.onPreview).toHaveBeenCalled());
+    view.onPreview.mockClear();
+    await act(async () => {
+      fireEvent.input(view.end, {
+        target: {value: ''},
+        inputType: 'deleteContentBackward',
+      });
+    });
+    expect(view.onPreview).not.toHaveBeenCalled();
+    fireEvent.keyDown(view.end, {key: 'Enter', code: 'Enter'});
+    await waitFor(() =>
+      expect(view.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ref: '요한복음 3:16'}),
+      ),
+    );
+  });
+
+  it('shows the end range reason when Tab refuses a value left by deletion', async () => {
+    const view = setup();
+    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
+    await enterPassage(view, '18');
+    await view.user.click(view.end);
+    fireEvent.input(view.end, {
+      target: {value: '1'},
+      inputType: 'deleteContentBackward',
+    });
+    expect(view.end.getAttribute('aria-invalid')).toBe('true');
+    expect(bubble()).toBeUndefined();
+    expect(fireEvent.keyDown(view.end, {key: 'Tab', code: 'Tab'})).toBe(false);
+    expect(bubble()).toBe('16~36 중에서 입력하십시오.');
+  });
+
   it.each([true, false])(
     'waits for file bounds before submitting a typed range (cancelled: %s)',
     async cancelled => {
@@ -742,7 +805,8 @@ describe('shared Bible reference form', () => {
     }
     fireEvent.change(view.book, {target: {value: '마태'}});
     fireEvent.compositionEnd(view.book);
-    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(list.textContent).toBe(before);
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     expect(screen.getByRole('option', {name: '마태복음'})).toBeTruthy();
     expect(view.onSubmit).not.toHaveBeenCalled();
   });
@@ -764,6 +828,64 @@ describe('shared Bible reference form', () => {
     expect(view.book.value).toBe('하박국');
     expect(document.activeElement).toBe(view.chapter);
     expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['창', '창세기'],
+    ['마', '마태복음'],
+    ['요', '요한복음'],
+    ['시', '시편'],
+  ])(
+    'completes %s on an immediate Tab after composition ends without opening suggestions',
+    async (value, book) => {
+      const view = setup();
+      await view.user.click(view.book);
+      fireEvent.compositionStart(view.book);
+      fireEvent.change(view.book, {target: {value}});
+      fireEvent.compositionEnd(view.book);
+      expect(screen.queryByRole('listbox')).toBeNull();
+      fireEvent.keyDown(view.book, {key: 'Tab', code: 'Tab'});
+      expect(view.book.value).toBe(book);
+      expect(document.activeElement).toBe(view.chapter);
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(view.onPreview).not.toHaveBeenCalled();
+      expect(view.onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows fresh choices when an immediate Tab cannot complete the IME commit', async () => {
+    const view = setup();
+    await view.user.click(view.book);
+    fireEvent.compositionStart(view.book);
+    fireEvent.change(view.book, {target: {value: '서'}});
+    fireEvent.compositionEnd(view.book);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    fireEvent.keyDown(view.book, {key: 'Tab', code: 'Tab'});
+    expect(view.book.value).toBe('서');
+    expect(document.activeElement).toBe(view.book);
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
+    expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps quick book suggestions closed while erasing a whole address', async () => {
+    const view = setup();
+    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
+    await view.user.click(view.book);
+    fireEvent.change(view.book, {target: {value: '창세기 1'}});
+    expect(screen.queryByRole('listbox')).toBeNull();
+    for (const value of ['창세기 ', '창세기', '창세', '창', '']) {
+      fireEvent.input(view.book, {
+        target: {value},
+        inputType: 'deleteContentBackward',
+      });
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(document.activeElement).toBe(view.book);
+    }
+    fireEvent.input(view.book, {
+      target: {value: '창'},
+      inputType: 'insertText',
+    });
+    expect(screen.getByRole('option', {name: '창세기'})).toBeTruthy();
   });
 
   it('keeps all matches beyond eight and lets a click complete a book and move to 장 without output', async () => {
