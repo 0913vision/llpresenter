@@ -80,6 +80,15 @@ A field for typing text directly. Use it for search, Bible verses in 빠른 실�
 - `<TextField variant="number" value={10} unit="개" />`, `<TextField variant="title" invalid={dup} invalidReason="라이브러리에 같은 제목의 곡이 있습니다." />`
 - `<NumberField value={0.2} min={0.1} max={2} step={0.1} largeStep={1} unit="초" onChange={setSeconds} />`; line-spacing and speed fields use step 0.05, default large step 0.5. Callers own ranges; these gallery examples do not decide settings defaults.
 - `<TextField multiline minRows={3} maxRows={8} />` draws `textarea.ll-textarea`.
+- React `TextArea` can take `resize={{height, label, onChange}}` for vertical sizing.
+  The caller supplies the preferred height in CSS pixels and stores changes.
+  The full bottom edge is an 8px drag strip over the bottom padding. The strip
+  shows a row-resize cursor, and its centered mark changes from `text-3` to
+  `text` on hover. The displayed height stays between 72px and the scroll
+  viewport height, with 72px taking precedence in shorter viewports. A drag
+  commits on release. Double-clicking the strip restores 72px. With the grip
+  focused, Up reduces the height and Down increases it. Disabling the field
+  leaves the grip available.
 - Markup: `span.ll-field[.ll-field--sm|--num|--title|--ring|--block] > [span.ll-i.ll-field__icon] + input.ll-field__input + [button.ll-field__clear]`. Set an error with `aria-invalid="true"` on the input, and disabled with `disabled` on the input (the outer field follows through `:has()`).
 - Classes: `ll-field`, `ll-field--sm`, `ll-field--num`, `ll-field--title`, `ll-field--ring`, `ll-field--block`, `ll-field__input`, `ll-field__icon`, `ll-field__clear`, `ll-field__affix`, `ll-field-unit`, `ll-textarea`.
 

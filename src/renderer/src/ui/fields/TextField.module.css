@@ -195,6 +195,53 @@
   color: var(--text-2);
 }
 
+.resizeFrame {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.resizable {
+  max-height: none;
+  field-sizing: fixed;
+}
+
+.resizeGrip {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.resizeGrip::after {
+  width: var(--space-16);
+  height: var(--size-hairline);
+  border-radius: var(--radius-sm);
+  background: currentColor;
+  content: '';
+}
+
+.resizeGrip:hover,
+.resizeGrip:active {
+  color: var(--text);
+}
+
+.resizeGrip:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-field-focus);
+}
+
 .description {
   position: absolute;
   width: var(--size-hairline);

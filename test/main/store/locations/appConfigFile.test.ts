@@ -53,6 +53,7 @@ it('persists remembered views and preferences across reopen, including clearing 
       '00000000-0000-4000-8000-000000000002',
     ),
     showToolTab: 'timer',
+    broadcastDescriptionHeight: 215,
   });
   config.setPreferencesPage('media');
   config.setPreferencesWindow({
@@ -64,6 +65,7 @@ it('persists remembered views and preferences across reopen, including clearing 
   });
   await config.flush();
   const reopened = await openAppConfig({file, log: mockLog()});
+  expect(new UiStateStore(reopened).state.broadcastDescriptionHeight).toBe(215);
   expect(reopened.read()).toMatchObject({
     macroView: 'list',
     showToolTab: 'timer',

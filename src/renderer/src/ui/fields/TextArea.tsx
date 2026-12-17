@@ -8,6 +8,7 @@ import {classNames} from '../classNames';
 import {useFieldReason} from './fieldFrame';
 import {useTypedValue} from './typedValue';
 import {titleTooltip, useTooltip, withTooltipProps} from '../popups/Tooltip';
+import {useTextAreaResize, type TextAreaResize} from './useTextAreaResize';
 import styles from './TextField.module.css';
 
 export interface TextAreaProps extends Omit<
@@ -18,6 +19,8 @@ export interface TextAreaProps extends Omit<
   readonly onChange: (value: string) => void;
   readonly invalid?: boolean | undefined;
   readonly invalidReason?: string | undefined;
+  /** Adds a vertical sizing grip with a caller-owned height. */
+  readonly resize?: TextAreaResize | undefined;
   /** Tooltip text, such as the reason the field is disabled. */
   readonly title?: string | undefined;
 }
@@ -34,6 +37,8 @@ export function TextArea({
   invalidReason,
   title,
   className,
+  resize,
+  style,
   'aria-describedby': describedBy,
   ...rest
 }: TextAreaProps): JSX.Element {
@@ -51,23 +56,43 @@ export function TextArea({
     [],
   );
   const shown = useTypedValue(box, value);
+  const sizing = useTextAreaResize(box, resize);
+  const field = (
+    <textarea
+      {...rest}
+      {...withTooltipProps(
+        {...rest, 'aria-describedby': reason.describedBy},
+        targetProps,
+      )}
+      ref={box}
+      defaultValue={shown.initial}
+      aria-invalid={invalid ? true : undefined}
+      className={classNames(
+        styles.textarea,
+        sizing !== undefined && styles.resizable,
+        className,
+      )}
+      style={sizing === undefined ? style : {...style, height: sizing.height}}
+      onChange={event => {
+        onChange(event.target.value);
+        shown.typed(event.target.value);
+      }}
+    />
+  );
   return (
     <>
-      <textarea
-        {...rest}
-        {...withTooltipProps(
-          {...rest, 'aria-describedby': reason.describedBy},
-          targetProps,
-        )}
-        ref={box}
-        defaultValue={shown.initial}
-        aria-invalid={invalid ? true : undefined}
-        className={classNames(styles.textarea, className)}
-        onChange={event => {
-          onChange(event.target.value);
-          shown.typed(event.target.value);
-        }}
-      />
+      {sizing === undefined ? (
+        field
+      ) : (
+        <span className={styles.resizeFrame}>
+          {field}
+          <button
+            type="button"
+            className={styles.resizeGrip}
+            {...sizing.grip}
+          />
+        </span>
+      )}
       {reason.element}
       {tooltip}
     </>

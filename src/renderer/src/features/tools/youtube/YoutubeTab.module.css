@@ -12,11 +12,6 @@
   color: var(--warning);
 }
 
-.broadcastDescription {
-  height: var(--size-textarea-min);
-  field-sizing: fixed;
-}
-
 .saveFeedback {
   flex: 1 1 auto;
   min-width: 0;

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type {Result} from '@core/common/result';
+import {TEXT_AREA_HEIGHT} from '@core/common/textAreaHeight';
 import {
   parseFile,
   serializeFile,
@@ -99,6 +100,12 @@ export const SHOW_TOOL_TABS = [
 /** How the 매크로 panel shows its macros. */
 export const MACRO_VIEWS = ['grid', 'list'] as const;
 
+export const broadcastDescriptionHeightSchema = v.pipe(
+  positiveInteger,
+  v.minValue(TEXT_AREA_HEIGHT.min),
+  v.maxValue(TEXT_AREA_HEIGHT.max),
+);
+
 /**
  * The views the windows remember, as `app.json` keeps them and `ui:get`
  * gives them to the control window.
@@ -113,6 +120,9 @@ export const rememberedViewEntries = {
   // the first tab instead of making the whole file fail its check.
   showToolTab: v.exactOptional(
     v.fallback(v.picklist(SHOW_TOOL_TABS), SHOW_TOOL_TABS[0]),
+  ),
+  broadcastDescriptionHeight: v.exactOptional(
+    v.fallback(broadcastDescriptionHeightSchema, TEXT_AREA_HEIGHT.min),
   ),
   slideColumns: v.exactOptional(slideColumnsSchema),
   canvasGrid: v.exactOptional(canvasGridSchema),

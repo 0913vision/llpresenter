@@ -15,6 +15,7 @@ import {logFailure} from '@renderer/platform/logFailure';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
+import {useShowToolTab} from '../showToolTab';
 import {BroadcastButton} from './BroadcastButton';
 import {broadcastMetadataReason} from './broadcastMetadata';
 import styles from './YoutubeTab.module.css';
@@ -35,6 +36,10 @@ export function BroadcastMetadataForm({
   const [edits, setEdits] = useState<Partial<Metadata>>({});
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{error?: string}>();
+  const height = useShowToolTab(state => state.broadcastDescriptionHeight);
+  const setHeight = useShowToolTab(
+    state => state.setBroadcastDescriptionHeight,
+  );
   const title = edits.title ?? state.title ?? '';
   const description = edits.description ?? state.description ?? '';
   const privacy = edits.privacy ?? state.privacy;
@@ -112,8 +117,7 @@ export function BroadcastMetadataForm({
         {({controlId}) => (
           <TextArea
             id={controlId}
-            className={styles.broadcastDescription}
-            rows={2}
+            resize={{height, label: '방송 설명 높이 조절', onChange: setHeight}}
             value={description}
             onChange={description => edit({description})}
             maxLength={YOUTUBE_DESCRIPTION_MAX}

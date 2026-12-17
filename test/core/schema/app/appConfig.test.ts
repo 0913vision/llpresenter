@@ -240,6 +240,13 @@ describe('parseAppConfig', () => {
     expect(expectSuccess(parse(fullConfig())).data).toEqual(fullConfig());
   });
 
+  it('defaults an invalid broadcast description height without losing other settings', () => {
+    const config = expectSuccess(
+      parse({...fullConfig(), broadcastDescriptionHeight: 'large'}),
+    ).data;
+    expect(config).toEqual({...fullConfig(), broadcastDescriptionHeight: 72});
+  });
+
   it('reads a new file with only the header', () => {
     const config = {format: 'llapp', schemaVersion: 1};
 

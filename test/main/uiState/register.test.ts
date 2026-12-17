@@ -49,11 +49,13 @@ describe('registerUiState', () => {
     ipc.send(uiEndpoints.setRememberedView, {mediaStrip: false});
     ipc.send(uiEndpoints.setRememberedView, {mediaBrowser: {columns: 6}});
     ipc.send(uiEndpoints.setRememberedView, {showToolTab: 'timer'});
+    ipc.send(uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 144});
     expect(await ipc.invoke(uiEndpoints.get)).toEqual({
       layout: {narrow: {thumbnailScalePercent: 120}},
       mediaStrip: false,
       mediaBrowser: {columns: 6},
       showToolTab: 'timer',
+      broadcastDescriptionHeight: 144,
     });
   });
 
@@ -63,6 +65,9 @@ describe('registerUiState', () => {
     [uiEndpoints.setRememberedView, {mediaStrip: 'false'}],
     [uiEndpoints.setRememberedView, {mediaBrowser: {columns: 9}}],
     [uiEndpoints.setRememberedView, {showToolTab: 'wrong'}],
+    [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 71}],
+    [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 180.5}],
+    [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 32_769}],
   ])('drops and logs a malformed message %#', (endpoint, value) => {
     const {log, current} = register({mediaStrip: true});
     ipc.send(endpoint, value);

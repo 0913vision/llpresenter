@@ -31,6 +31,7 @@ export type UiFields = Pick<
   | 'previewBigVisible'
   | 'macroView'
   | 'showToolTab'
+  | 'broadcastDescriptionHeight'
   | 'slideColumns'
   | 'canvasGrid'
   | 'mediaStrip'
@@ -227,6 +228,7 @@ export class AppConfigFile implements UiStateFields {
       macroView,
       macroCollection,
       showToolTab,
+      broadcastDescriptionHeight,
       slideColumns,
       canvasGrid,
       notesPaneCollapsed,
@@ -244,6 +246,9 @@ export class AppConfigFile implements UiStateFields {
       ...(macroView === undefined ? {} : {macroView}),
       ...(macroCollection === undefined ? {} : {macroCollection}),
       ...(showToolTab === undefined ? {} : {showToolTab}),
+      ...(broadcastDescriptionHeight === undefined
+        ? {}
+        : {broadcastDescriptionHeight}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
       ...(canvasGrid === undefined ? {} : {canvasGrid}),
       ...(notesPaneCollapsed === undefined ? {} : {notesPaneCollapsed}),

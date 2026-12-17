@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import type {Result} from '@core/common/result';
 import {
+  broadcastDescriptionHeightSchema,
   MACRO_VIEWS,
   rememberedViewEntries,
   SHOW_TOOL_TABS,
@@ -76,6 +77,9 @@ const rememberedViewChangeSchema = v.pipe(
     macroView: v.exactOptional(v.picklist(MACRO_VIEWS)),
     macroCollection: v.exactOptional(v.nullable(macroCollectionIdSchema)),
     showToolTab: v.exactOptional(v.picklist(SHOW_TOOL_TABS)),
+    broadcastDescriptionHeight: v.exactOptional(
+      broadcastDescriptionHeightSchema,
+    ),
     slideColumns: v.exactOptional(slideColumnsSchema),
     canvasGrid: v.exactOptional(canvasGridSchema),
   }),
@@ -111,6 +115,7 @@ export type UiState = Pick<
   | 'macroView'
   | 'macroCollection'
   | 'showToolTab'
+  | 'broadcastDescriptionHeight'
   | 'slideColumns'
   | 'canvasGrid'
 >;

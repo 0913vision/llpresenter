@@ -28,3 +28,17 @@ it('restores and saves the large preview and last tool', () => {
   expect(save).toHaveBeenCalledWith({previewBig: screen});
   expect(save).toHaveBeenCalledWith({showToolTab: 'macro'});
 });
+
+it('restores the broadcast description height and saves a changed height', () => {
+  const save = vi.fn();
+  window.llp = mockLlpApi({ui: {setRememberedView: save}});
+  seedShowToolTab({});
+  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(72);
+  seedShowToolTab({broadcastDescriptionHeight: 190});
+  const state = useShowToolTab.getState();
+  expect(state.broadcastDescriptionHeight).toBe(190);
+  state.setBroadcastDescriptionHeight(190);
+  expect(save).not.toHaveBeenCalled();
+  state.setBroadcastDescriptionHeight(72);
+  expect(save).toHaveBeenCalledWith({broadcastDescriptionHeight: 72});
+});
