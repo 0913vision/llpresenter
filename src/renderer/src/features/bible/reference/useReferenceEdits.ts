@@ -2,6 +2,7 @@ import {
   changeReferenceField,
   EMPTY_REFERENCE,
   referenceFieldsState,
+  selectedBook,
   type ReferencePart,
 } from '@core/bible';
 import type {RefObject} from 'react';
@@ -88,9 +89,11 @@ export function useReferenceEdits({
   };
 
   /** Completes the book typed so far and moves on to 장. */
-  const advanceBook = (): void => {
-    const book = lookups.metadataBook;
+  const advanceBook = (value = fields.book): void => {
+    const book =
+      value === fields.book ? lookups.metadataBook : selectedBook(value);
     if (book === undefined) {
+      if (value !== fields.book) change('book', value);
       setBlocked('book');
       return;
     }

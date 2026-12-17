@@ -30,6 +30,7 @@ import {formLookupReply} from '@fixtures/core/bibleReplies';
 import {shownText} from '@fixtures/core/liveSlide';
 import {seedSampleService} from '@fixtures/renderer/session/sampleService';
 import {openBiblePassage} from '@renderer/features/bible/passageActions';
+import * as previewPictures from '@renderer/features/bible/passagePreviewPictures';
 import {BibleQuickField} from '@renderer/features/quick/BibleQuickField';
 import {BiblePanel} from '@renderer/features/presentation/BiblePanel';
 import {commandBindingStore} from '@renderer/ui/keys/commandBindings';
@@ -94,6 +95,39 @@ afterEach(() => {
 });
 
 describe('BibleQuickField', () => {
+  it.each([false, true])(
+    'keeps the song open until the new Bible preview has its pictures (edited again: %s)',
+    async edited => {
+      const fixture = panelApi();
+      const picture = Promise.withResolvers<undefined>();
+      const pending = vi
+        .spyOn(previewPictures, 'pendingPassagePictures')
+        .mockReturnValue(picture.promise);
+      try {
+        openItem('song-morning');
+        render(<BibleQuickField api={fixture.api} />);
+        fireEvent.change(await book(), {target: {value: '요'}});
+        fireEvent.change(screen.getByRole('textbox', {name: '장'}), {
+          target: {value: '3'},
+        });
+        const start = screen.getByRole<HTMLInputElement>('textbox', {
+          name: '시작절',
+        });
+        await waitFor(() => expect(start.disabled).toBe(false));
+        fireEvent.change(start, {target: {value: '16'}});
+        await waitFor(() => expect(pending).toHaveBeenCalled());
+        expect(useShow.getState().openItemId).toBe('song-morning');
+        if (edited) fireEvent.change(start, {target: {value: ''}});
+        await act(async () => picture.resolve(undefined));
+        if (edited) expect(useShow.getState().openItemId).toBe('song-morning');
+        else expect(currentRef()).toBe('요한복음 3:16');
+        expect(fixture.send).not.toHaveBeenCalled();
+      } finally {
+        pending.mockRestore();
+      }
+    },
+  );
+
   it('offers the readable catalog even when the configured default is missing', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;

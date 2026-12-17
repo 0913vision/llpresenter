@@ -108,6 +108,19 @@ afterEach(() => {
 });
 
 describe('Bible preview display controls', () => {
+  it('paints the passage edition label while the choices are still loading', () => {
+    const fixture = panelApi();
+    vi.spyOn(fixture.api.bible, 'getTranslations').mockImplementation(
+      () => new Promise(() => undefined),
+    );
+    window.llp = fixture.api;
+    openBiblePassage({...panelPassage(), translationLabel: '개역한글'});
+    render(<BiblePanel sizeClass="normal" onProblem={vi.fn()} />);
+    expect(screen.getByRole('button', {name: '역본'}).textContent).toBe(
+      '개역한글',
+    );
+  });
+
   it('toggles the translation label in the preview and preserves it through numbering and output', async () => {
     const fixture = await setup();
     const original = currentSource();

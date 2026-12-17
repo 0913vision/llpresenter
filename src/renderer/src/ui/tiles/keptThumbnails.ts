@@ -6,6 +6,7 @@ const LIMIT = 300;
 // mounts again draws its small pictures in its first frame. Tiles load theirs
 // differently and do not count.
 const kept = new Map<string, HTMLImageElement>();
+const decodes = new WeakMap<HTMLImageElement, Promise<void> | null>();
 
 function load(source: string): HTMLImageElement {
   const image = new Image();
@@ -48,4 +49,28 @@ export function keepThumbnails(
     image.addEventListener('load', settled, {once: true});
     image.addEventListener('error', settled, {once: true});
   }
+}
+
+/** Waits for the images a replacement view needs to paint on its first frame. */
+export function pendingThumbnailDecodes(
+  sources: Iterable<string>,
+): Promise<void> | undefined {
+  const pending: Array<Promise<void>> = [];
+  for (const source of new Set(sources)) {
+    const image = keep(source) ?? kept.get(source);
+    if (image === undefined || typeof image.decode !== 'function') continue;
+    let decoding = decodes.get(image);
+    if (decoding === null) continue;
+    if (decoding === undefined) {
+      const settled = (): void => {
+        decodes.set(image, null);
+      };
+      decoding = image.decode().then(settled, settled);
+      decodes.set(image, decoding);
+    }
+    pending.push(decoding);
+  }
+  return pending.length === 0
+    ? undefined
+    : Promise.all(pending).then(() => undefined);
 }

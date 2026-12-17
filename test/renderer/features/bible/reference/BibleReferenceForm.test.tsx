@@ -70,6 +70,27 @@ async function enterPassage(
 }
 
 describe('shared Bible reference form', () => {
+  it('keeps the quick preview range while its end is empty between edits', async () => {
+    const view = setup();
+    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
+    await enterPassage(view, '18');
+    await waitFor(() =>
+      expect(view.onPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ref: '요한복음 3:16-18'}),
+      ),
+    );
+    view.onPreview.mockClear();
+    await act(async () => fireEvent.change(view.end, {target: {value: ''}}));
+    expect(view.onPreview).not.toHaveBeenCalled();
+    fireEvent.change(view.end, {target: {value: '19'}});
+    await waitFor(() =>
+      expect(view.onPreview).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ref: '요한복음 3:16-19'}),
+      ),
+    );
+    expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])(
     'waits for file bounds before submitting a typed range (cancelled: %s)',
     async cancelled => {
@@ -704,6 +725,45 @@ describe('shared Bible reference form', () => {
     fireEvent.compositionEnd(view.book);
     await waitFor(() => expect(view.book.value).toBe('하박국'));
     await waitFor(() => expect(document.activeElement).toBe(view.chapter));
+  });
+
+  it('keeps the book list on its committed matches until the IME commits', async () => {
+    const view = setup();
+    await view.user.click(view.book);
+    fireEvent.change(view.book, {target: {value: '마'}});
+    const list = screen.getByRole('listbox');
+    const before = list.textContent;
+    fireEvent.compositionStart(view.book);
+    for (const value of ['맡', '마태', '마탭']) {
+      fireEvent.change(view.book, {target: {value}});
+      expect(view.book.value).toBe(value);
+      expect(screen.getByRole('listbox')).toBe(list);
+      expect(list.textContent).toBe(before);
+    }
+    fireEvent.change(view.book, {target: {value: '마태'}});
+    fireEvent.compositionEnd(view.book);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', {name: '마태복음'})).toBeTruthy();
+    expect(view.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('opens no suggestion list for uncommitted jamo and completes a committed Tab', async () => {
+    const view = setup();
+    await view.user.click(view.book);
+    fireEvent.compositionStart(view.book);
+    fireEvent.change(view.book, {target: {value: 'ㅎ'}});
+    expect(view.book.value).toBe('ㅎ');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    fireEvent.change(view.book, {target: {value: '합'}});
+    fireEvent.keyDown(view.book, {
+      key: 'Process',
+      code: 'Tab',
+      isComposing: true,
+    });
+    fireEvent.compositionEnd(view.book);
+    expect(view.book.value).toBe('하박국');
+    expect(document.activeElement).toBe(view.chapter);
+    expect(view.onSubmit).not.toHaveBeenCalled();
   });
 
   it('keeps all matches beyond eight and lets a click complete a book and move to 장 without output', async () => {

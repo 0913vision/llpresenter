@@ -177,12 +177,18 @@ export function BibleReferenceForm(
     props.translation,
   );
   const suggestions = useBookSuggestions();
+  const [composingBook, setComposingBook] = useState<string | null>(null);
+  const replacingEnd = useRef(false);
   const lookups = useReferenceLookups({
     api: props.api,
     entry,
     initialBounds: props.initialBounds,
     keyboardPointed: suggestions.keyboardPointed,
-    onPreview: props.onPreview,
+    onPreview: passage => {
+      if (composingBook === null && !replacingEnd.current) {
+        props.onPreview(passage);
+      }
+    },
     onAhead: props.onAhead,
   });
   useReferenceReports(props, lookups);
@@ -309,18 +315,27 @@ export function BibleReferenceForm(
               : undefined
           }
           maxLength={BIBLE_LOOKUP_LIMITS.input}
-          value={fields.book}
-          onChange={value => edits.change('book', value)}
+          value={composingBook ?? fields.book}
+          onChange={value => {
+            replacingEnd.current = false;
+            if (composingBook === null) edits.change('book', value);
+            else setComposingBook(value);
+          }}
           onKeyDown={event => onKeyDown('book', event)}
           onFocus={suggestions.show}
           onBlur={suggestions.hide}
-          onCompositionStart={() => {
+          onCompositionStart={event => {
             tabAfterComposition.current = false;
+            setComposingBook(event.currentTarget.value);
+            submitting.forget();
+            props.onIntent?.();
           }}
-          onCompositionEnd={() => {
-            if (!tabAfterComposition.current) return;
+          onCompositionEnd={event => {
+            const value = event.currentTarget.value;
+            setComposingBook(null);
+            if (tabAfterComposition.current) edits.advanceBook(value);
+            else if (value !== fields.book) edits.change('book', value);
             tabAfterComposition.current = false;
-            edits.advanceBook();
           }}
           disabled={props.translation === undefined}
           invalid={reason('book') !== undefined}
@@ -348,7 +363,14 @@ export function BibleReferenceForm(
             props.translation === undefined || !lookups.state.enabled[part]
           }
           reason={reason(part)}
-          onChange={value => edits.change(part, value)}
+          onChange={value => {
+            replacingEnd.current =
+              props.keepInputOnSubmit === true &&
+              part === 'end' &&
+              value === '' &&
+              fields.end !== '';
+            edits.change(part, value);
+          }}
           onKeyDown={event => onKeyDown(part, event)}
         />
       ))}

@@ -90,9 +90,7 @@ export function BibleDisplayControls({
   return (
     <div className={styles.options}>
       <div className={styles.translationGroup}>
-        {api && (busy || (translations === null && !readFailed && !failed)) ? (
-          <DelayedBusyMark label="역본 불러오는 중" />
-        ) : null}
+        {api && busy ? <DelayedBusyMark label="역본 불러오는 중" /> : null}
         <SelectMenu
           aria-label="역본"
           size="sm"
@@ -100,7 +98,7 @@ export function BibleDisplayControls({
           value={source.passage.translation}
           valueText={
             translations?.find(item => item.id === source.passage.translation)
-              ?.name ?? source.passage.translation
+              ?.name ?? source.passage.translationLabel
           }
           options={(translations ?? []).map(item => ({
             value: item.id,

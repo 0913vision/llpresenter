@@ -18,6 +18,7 @@ import {
 } from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import {logFailure} from '@renderer/platform/logFailure';
 import type {BibleDisplay} from '@renderer/session/show/bibleSource';
 import {useLive} from '@renderer/session/live';
 import {
@@ -40,6 +41,7 @@ import {
   preparePassage,
   showBiblePassage,
 } from '../bible/passageActions';
+import {pendingPassagePictures} from '../bible/passagePreviewPictures';
 import {BibleReferenceField} from '../bible/reference/BibleReferenceField';
 import {BibleTranslationMenu} from '../bible/reference/BibleTranslationMenu';
 import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
@@ -370,8 +372,9 @@ export function BibleQuickField({
         const view = useShow.getState();
         const source = bibleSourceFor(view, view.openItemId);
         if (
-          source?.quickKeyboardRef === passage.ref &&
-          source.passage.translation === passage.translation
+          source?.passage.translation === passage.translation &&
+          (source.passage.ref === passage.ref ||
+            source.quickKeyboardRef === passage.ref)
         ) {
           return;
         }
@@ -384,9 +387,31 @@ export function BibleQuickField({
           source.id === liveId &&
           (source.passage.ref !== passage.ref ||
             source.passage.translation !== passage.translation);
-        openBiblePassage(passage, quickDisplay(shown), {
-          before: previewBesideLive ? null : undefined,
-        });
+        const open = (): void => {
+          openBiblePassage(passage, quickDisplay(shown), {
+            before: previewBesideLive ? null : undefined,
+          });
+        };
+        const pictures = pendingPassagePictures(api);
+        if (pictures === undefined) {
+          open();
+          return;
+        }
+        const request = beginOutputRequest();
+        const version = useLive.getState().commandVersion;
+        pictures
+          .then(() => {
+            if (
+              mounted.current &&
+              field.isCurrentRange() &&
+              isOutputRequestCurrent(request, version)
+            ) {
+              open();
+            }
+          })
+          .catch((error: unknown) =>
+            logFailure(api, 'Could not open the Bible preview', error),
+          );
       }}
       onShow={passage => show(passage)}
     />

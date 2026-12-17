@@ -76,3 +76,29 @@ it('keeps the 300 newest thumbnails, and lets the oldest go first', async () => 
   keepThumbnails(['0.jpg', 'new.jpg', '1.jpg']);
   expect(sources(made(from))).toEqual(['1.jpg']);
 });
+
+it.each(['ready', 'failed'] as const)(
+  'waits for a requested image to finish decoding (%s)',
+  async outcome => {
+    const {keepThumbnails, pendingThumbnailDecodes} =
+      await import('@renderer/ui/tiles/keptThumbnails');
+    keepThumbnails(['photo.jpg']);
+    const [photo] = made();
+    if (photo === undefined) throw Error('Missing preview image');
+    const decode = Promise.withResolvers<undefined>();
+    const start = vi.fn(() => decode.promise);
+    Object.defineProperty(photo, 'decode', {value: start});
+    const show = vi.fn();
+    const first = pendingThumbnailDecodes(['photo.jpg']);
+    const published = first?.then(show);
+    const next = pendingThumbnailDecodes(['photo.jpg']);
+    expect(first).toBeInstanceOf(Promise);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(show).not.toHaveBeenCalled();
+    if (outcome === 'ready') decode.resolve(undefined);
+    else decode.reject(Error('Invalid preview image'));
+    await Promise.all([published, next]);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(pendingThumbnailDecodes(['photo.jpg'])).toBeUndefined();
+  },
+);
