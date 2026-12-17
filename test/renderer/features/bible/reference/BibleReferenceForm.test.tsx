@@ -70,7 +70,7 @@ async function enterPassage(
 }
 
 describe('shared Bible reference form', () => {
-  it('keeps the quick preview range while its end is empty between edits', async () => {
+  it('previews each valid quick passage while its end is erased and typed again', async () => {
     const view = setup();
     view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
     await enterPassage(view, '18');
@@ -79,79 +79,19 @@ describe('shared Bible reference form', () => {
         expect.objectContaining({ref: '요한복음 3:16-18'}),
       ),
     );
-    view.onPreview.mockClear();
-    await act(async () => fireEvent.change(view.end, {target: {value: ''}}));
-    expect(view.onPreview).not.toHaveBeenCalled();
+    fireEvent.change(view.end, {target: {value: ''}});
+    await waitFor(() =>
+      expect(view.onPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ref: '요한복음 3:16'}),
+      ),
+    );
     fireEvent.change(view.end, {target: {value: '19'}});
     await waitFor(() =>
-      expect(view.onPreview).toHaveBeenCalledExactlyOnceWith(
+      expect(view.onPreview).toHaveBeenLastCalledWith(
         expect.objectContaining({ref: '요한복음 3:16-19'}),
       ),
     );
     expect(view.onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('keeps the quick range while deleting and waits for the replacement range', async () => {
-    const view = setup();
-    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
-    const editEnd = (value: string, inputType: string) =>
-      fireEvent.input(view.end, {target: {value}, inputType});
-    await enterPassage(view);
-    fireEvent.change(view.start, {target: {value: '2'}});
-    editEnd('28', 'insertText');
-    await waitFor(() =>
-      expect(view.onPreview).toHaveBeenLastCalledWith(
-        expect.objectContaining({ref: '요한복음 3:2-28'}),
-      ),
-    );
-    view.onPreview.mockClear();
-    await act(async () => editEnd('2', 'deleteContentBackward'));
-    await act(async () => editEnd('', 'deleteContentBackward'));
-    await act(async () => editEnd('2', 'insertText'));
-    expect(view.onPreview).not.toHaveBeenCalled();
-    editEnd('25', 'insertText');
-    await waitFor(() =>
-      expect(view.onPreview).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ref: '요한복음 3:2-25'}),
-      ),
-    );
-    expect(view.onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('submits one verse explicitly while replacing the end of a range', async () => {
-    const view = setup();
-    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
-    await enterPassage(view, '18');
-    await waitFor(() => expect(view.onPreview).toHaveBeenCalled());
-    view.onPreview.mockClear();
-    await act(async () => {
-      fireEvent.input(view.end, {
-        target: {value: ''},
-        inputType: 'deleteContentBackward',
-      });
-    });
-    expect(view.onPreview).not.toHaveBeenCalled();
-    fireEvent.keyDown(view.end, {key: 'Enter', code: 'Enter'});
-    await waitFor(() =>
-      expect(view.onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ref: '요한복음 3:16'}),
-      ),
-    );
-  });
-
-  it('shows the end range reason when Tab refuses a value left by deletion', async () => {
-    const view = setup();
-    view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
-    await enterPassage(view, '18');
-    await view.user.click(view.end);
-    fireEvent.input(view.end, {
-      target: {value: '1'},
-      inputType: 'deleteContentBackward',
-    });
-    expect(view.end.getAttribute('aria-invalid')).toBe('true');
-    expect(bubble()).toBeUndefined();
-    expect(fireEvent.keyDown(view.end, {key: 'Tab', code: 'Tab'})).toBe(false);
-    expect(bubble()).toBe('16~36 중에서 입력하십시오.');
   });
 
   it.each([true, false])(

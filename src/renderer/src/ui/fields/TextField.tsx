@@ -25,7 +25,7 @@ export interface TextFieldProps extends Omit<
   readonly ref?: Ref<HTMLInputElement> | undefined;
   readonly value: string;
   readonly type?: 'text' | 'password' | undefined;
-  readonly onChange: (value: string, inputType?: string) => void;
+  readonly onChange: (value: string) => void;
   readonly size?: ControlSize | undefined;
   readonly variant?: TextFieldVariant | undefined;
   /** A leading icon, such as `search` or `book`. */
@@ -195,11 +195,7 @@ export function TextField({
         aria-describedby={reason.describedBy}
         className={styles.input}
         onChange={event => {
-          const native = event.nativeEvent;
-          onChange(
-            event.target.value,
-            native instanceof InputEvent ? native.inputType : undefined,
-          );
+          onChange(event.target.value);
           shown.typed(event.target.value);
         }}
         onKeyDown={handleKeyDown}

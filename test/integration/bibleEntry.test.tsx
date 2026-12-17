@@ -393,7 +393,7 @@ it('cancels a pending typed submission when a recent is picked', async () => {
   );
   fireEvent.keyDown(start, {key: 'Enter'});
   await screen.findByText('검색 중');
-  expect(screen.queryByRole('button', {name: /3:17/})).toBeNull();
+  expect(screen.getByRole('button', {name: /3:17/})).toBeTruthy();
   fireEvent.keyDown(start, {key: '1', code: 'Digit1', altKey: true});
   await waitFor(() =>
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(

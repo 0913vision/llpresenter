@@ -51,11 +51,14 @@ function PassageDialogFooter({
   disabled,
   ready,
   submitCandidate,
+  searching,
   onCancel,
   onSubmit,
 }: {
   readonly name: string;
   readonly action: string;
+  /** A lookup is on its way; the mark takes no room of its own. */
+  readonly searching: boolean;
   readonly preparation: boolean;
   readonly disabled: boolean;
   /** A whole passage is looked up and can be acted on. */
@@ -70,6 +73,7 @@ function PassageDialogFooter({
       <span className={styles.title}>
         <Icon name="book" size={16} />
         {name}
+        {searching ? <DelayedBusyMark label="검색 중" /> : null}
       </span>
       {preparation ? (
         <>
@@ -237,6 +241,8 @@ export function PassageDialog({
       pickRecent(highlighted);
     }
   };
+  // NOTE(0913vision): The recent list stays while a lookup runs and the busy
+  // mark sits in the footer, so the dialog keeps its size as keys are typed.
   return createPortal(
     <div className={styles.scrim} onMouseDown={keepFocusInModal}>
       <section
@@ -288,22 +294,15 @@ export function PassageDialog({
             </div>
           ) : null}
         </div>
-        {searching ? (
-          <div className={styles.searching}>
-            <DelayedBusyMark label="검색 중" />
-          </div>
-        ) : null}
-        <div hidden={searching}>
-          <RecentPassages
-            scope="dialog"
-            disabled={disabled}
-            recents={recents}
-            translations={translations}
-            translation={requested}
-            onPick={pickRecent}
-            highlight={highlight}
-          />
-        </div>
+        <RecentPassages
+          scope="dialog"
+          disabled={disabled}
+          recents={recents}
+          translations={translations}
+          translation={requested}
+          onPick={pickRecent}
+          highlight={highlight}
+        />
         <PassageDialogFooter
           name={name}
           action={action}
@@ -311,6 +310,7 @@ export function PassageDialog({
           disabled={disabled}
           ready={ready !== null}
           submitCandidate={submitCandidate}
+          searching={searching}
           onCancel={close}
           onSubmit={() => {
             onSubmitIntent?.();

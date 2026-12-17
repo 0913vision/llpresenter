@@ -106,7 +106,6 @@ function NumberPartField({
   value,
   disabled,
   reason,
-  showReason,
   onChange,
   onKeyDown,
 }: {
@@ -117,8 +116,7 @@ function NumberPartField({
   readonly value: string;
   readonly disabled: boolean;
   readonly reason: string | undefined;
-  readonly showReason: boolean;
-  readonly onChange: (value: string, inputType?: string) => void;
+  readonly onChange: (value: string) => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }): JSX.Element {
   return (
@@ -138,7 +136,7 @@ function NumberPartField({
         disabled={disabled}
         invalid={reason !== undefined}
         invalidReason={reason}
-        reasonBubble={showReason && reason !== LOADING_CHAPTER}
+        reasonBubble={reason !== LOADING_CHAPTER}
       />
     </span>
   );
@@ -200,21 +198,13 @@ export function BibleReferenceForm(
   );
   const suggestions = useBookSuggestions();
   const [composing, setComposing] = useState<ComposingBook | null>(null);
-  const [deletingPart, setDeletingPart] = useState<ReferencePart | null>(null);
-  const previewEdit = useRef({deleting: false, replacingRange: false});
-  const holdsPreview = (passage: BibleLookupPassage): boolean =>
-    previewEdit.current.deleting ||
-    (previewEdit.current.replacingRange && passage.verses.length === 1);
   const lookups = useReferenceLookups({
     api: props.api,
     entry,
     initialBounds: props.initialBounds,
     keyboardPointed: suggestions.keyboardPointed,
     onPreview: passage => {
-      if (composing === null && !holdsPreview(passage)) {
-        previewEdit.current.replacingRange = false;
-        props.onPreview(passage);
-      }
+      if (composing === null) props.onPreview(passage);
     },
     onAhead: props.onAhead,
   });
@@ -229,8 +219,6 @@ export function BibleReferenceForm(
     keepInputOnSubmit: props.keepInputOnSubmit === true,
     submitRef: props.submitRef,
     onSubmit: passage => {
-      previewEdit.current = {deleting: false, replacingRange: false};
-      setDeletingPart(null);
       if (props.includeSubmitBounds) props.onSubmit(passage, lookups.bounds);
       else props.onSubmit(passage);
     },
@@ -245,10 +233,7 @@ export function BibleReferenceForm(
     moveToChapter,
     forgetSubmit: submitting.forget,
     onIntent: props.onIntent,
-    onEdit: equivalent =>
-      props.onEdit?.(
-        equivalent !== null && holdsPreview(equivalent) ? null : equivalent,
-      ),
+    onEdit: props.onEdit,
   });
 
   const items = referenceSuggestions(
@@ -294,24 +279,6 @@ export function BibleReferenceForm(
     referenceKeyDown(part, event);
   };
   const {fields} = entry;
-  const change = (
-    part: ReferencePart,
-    value: string,
-    inputType: string | undefined,
-  ): void => {
-    const deleting =
-      props.keepInputOnSubmit === true &&
-      (inputType?.startsWith('delete') === true ||
-        (value === '' && fields[part] !== ''));
-    previewEdit.current = {
-      deleting,
-      replacingRange:
-        part !== 'book' &&
-        (previewEdit.current.replacingRange || (deleting && fields.end !== '')),
-    };
-    setDeletingPart(deleting ? part : null);
-    edits.change(part, value);
-  };
   const reason = (part: ReferencePart): string | undefined => {
     const result = lookups.reply?.result;
     if (
@@ -387,9 +354,9 @@ export function BibleReferenceForm(
           }
           maxLength={BIBLE_LOOKUP_LIMITS.input}
           value={composing?.text ?? fields.book}
-          onChange={(value, inputType) => {
+          onChange={value => {
             if (composing === null) {
-              change('book', value, inputType);
+              edits.change('book', value);
               return;
             }
             setComposing(composingBook(composing, value));
@@ -415,7 +382,7 @@ export function BibleReferenceForm(
               imeTabPress.current = true;
               edits.advanceBook(value);
             } else if (value !== fields.book) {
-              change('book', value, undefined);
+              edits.change('book', value);
             }
             tabAfterComposition.current = false;
           }}
@@ -445,8 +412,7 @@ export function BibleReferenceForm(
             props.translation === undefined || !lookups.state.enabled[part]
           }
           reason={reason(part)}
-          showReason={deletingPart !== part || entry.blocked === part}
-          onChange={(value, inputType) => change(part, value, inputType)}
+          onChange={value => edits.change(part, value)}
           onKeyDown={event => onKeyDown(part, event)}
         />
       ))}
