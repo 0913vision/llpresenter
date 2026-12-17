@@ -46,6 +46,7 @@ A square ghost button with only an icon. Use it for adding in panel headers, 지
 - Unmodified Enter and Space press the button. Modified activation keys pass to their owner without pressing it. An on/off button toggles `aria-pressed` on each press.
 - The button has no text, so always give it an `aria-label`. The tooltip shows the same name, followed by the shortcut if there is one (닫기 Esc).
 - Keep the name of an on/off button the same in both states (반복). `aria-pressed` reports whether it is on.
+- For 항상 위 in the shared tool window header, pass `push-pin` as `icon` and `push-pin-fill` as `pressedIcon`. When the toggle is on and enabled, `pressedIcon` uses `accent` on the `bg-control-hover` surface, including on hover.
 - Give a button that opens a menu `aria-haspopup="menu"` and `aria-expanded`.
 - When the button is disabled, use `aria-disabled="true"` so that the tooltip still shows.
 - Let Tab reach a button at the end of a list row, but stop event propagation so that it doesn't clash with a click on the row.

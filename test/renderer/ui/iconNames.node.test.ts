@@ -20,7 +20,13 @@ function initializerOf(node: ts.Node): ts.Expression | undefined {
     node.name.text === 'name' &&
     ts.isIdentifier(tagName) &&
     tagName.text === 'Icon';
-  if (node.name.text !== 'icon' && !isIconName) return undefined;
+  if (
+    node.name.text !== 'icon' &&
+    node.name.text !== 'pressedIcon' &&
+    !isIconName
+  ) {
+    return undefined;
+  }
   const {initializer} = node;
   return initializer && ts.isJsxExpression(initializer)
     ? initializer.expression

@@ -46,6 +46,7 @@ export function ToolWindowHeader({
       <PanelActions>
         <IconButton
           icon="push-pin"
+          pressedIcon="push-pin-fill"
           label="항상 위"
           pressed={pinned ?? false}
           disabled={pinned === null}

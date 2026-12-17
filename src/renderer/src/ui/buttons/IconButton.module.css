@@ -43,6 +43,10 @@
     color var(--motion-hover);
 }
 
+.button.withPressedIcon[aria-pressed='true']:not([aria-disabled='true']) {
+  color: var(--accent);
+}
+
 .button[aria-pressed]:not(:active) {
   transition: none;
 }

@@ -1,4 +1,4 @@
-These icons come from Phosphor Icons (phosphoricons.com, MIT license) in the Regular weight. Only two, play and pause, use the Fill weight.
+These icons come from Phosphor Icons (phosphoricons.com, MIT license). They use the Regular weight by default. Play, pause, and the on-state push pin use the Fill weight.
 
 Each file is drawn in one ink (`currentColor`). Shown with `<img>`, an icon appears black and you can't change its color, so in the app, paint it as a mask so that it follows the text color (`<span class="ll-i ll-i-14 ll-i-song"></span>`). For sizes, follow the Icons section of the README.
 
@@ -19,6 +19,7 @@ Each file is drawn in one ink (`currentColor`). Shown with `<img>`, an icon appe
 | gear.svg | gear-six | Settings |
 | plus.svg | plus | Add |
 | push-pin.svg | push-pin | Keep a tool window above other windows |
+| push-pin-fill.svg | push-pin-fill | Always-on-top toggle is on |
 | down.svg | caret-down | Dropdown |
 | right.svg | caret-right | Submenu, expand |
 | loop.svg | repeat | Loop playback |

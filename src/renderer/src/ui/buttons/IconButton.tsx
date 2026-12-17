@@ -21,6 +21,8 @@ export interface IconButtonProps extends Omit<
   'disabled' | 'type' | 'children' | 'aria-label' | 'aria-pressed'
 > {
   readonly icon: string;
+  /** An accent-colored icon shown when the toggle is on and enabled. */
+  readonly pressedIcon?: string | undefined;
   /** The accessible name, also shown in the tooltip. */
   readonly label: string;
   readonly size?: ControlSize | undefined;
@@ -49,6 +51,7 @@ function tooltipContent(
 /** A square ghost button with only an icon. */
 export function IconButton({
   icon,
+  pressedIcon,
   label,
   size = 'sm',
   pressed,
@@ -109,12 +112,16 @@ export function IconButton({
         className={classNames(
           styles.button,
           size === 'md' && styles.md,
+          pressedIcon !== undefined && styles.withPressedIcon,
           className,
         )}
         onClick={handleClick}
         {...pressHandlers}
       >
-        <Icon name={icon} size={ICON_SIZE} />
+        <Icon
+          name={pressed && !disabled ? (pressedIcon ?? icon) : icon}
+          size={ICON_SIZE}
+        />
       </button>
       {tooltip}
     </>

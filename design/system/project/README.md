@@ -213,12 +213,12 @@ replaced by a system font.
 
 ## Icons
 
-- Icons are Phosphor Icons, Regular weight (MIT license). Only play and pause
-  use Fill. `assets/Icons/README.md` lists the 86 icons in use with their
-  original names. A new icon comes from the same Phosphor Regular set.
+- Icons are Phosphor Icons, Regular weight (MIT license). Play, pause, and the
+  on-state push pin use Fill. `assets/Icons/README.md` lists the icons with their
+  original names.
 - Icons are painted with a mask and follow the text color
   (`<span class="ll-i ll-i-14 ll-i-song"></span>`). An icon has no color of its
-  own; only status icons use `warning`.
+  own. Status icons use `warning`, and the on-state push pin uses `accent`.
 - Sizes: 12 (dropdown arrows, check marks), 14 (inside buttons and menus), 16
   (list rows, default), 18 (toolbar, 지우기 buttons), 24 (confirmation dialogs),
   28 (매크로 tiles).
