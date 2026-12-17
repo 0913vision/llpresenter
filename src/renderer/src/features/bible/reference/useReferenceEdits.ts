@@ -48,11 +48,7 @@ export function useReferenceEdits({
     );
   };
 
-  const change = (
-    part: ReferencePart,
-    value: string,
-    edit: 'insert' | 'delete' = 'insert',
-  ): void => {
+  const change = (part: ReferencePart, value: string): void => {
     const next = changeReferenceField(fields, {part, value}, bounds);
     if (next === fields && value !== fields[part]) return;
     forgetSubmit();
@@ -63,10 +59,7 @@ export function useReferenceEdits({
     setRecent(null);
     setFields(next);
     setBlocked(null);
-    if (part === 'book') {
-      if (edit === 'delete') suggestions.hide();
-      else suggestions.restart();
-    }
+    if (part === 'book') suggestions.restart();
   };
 
   const chooseBook = (name: string): void => {
