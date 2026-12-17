@@ -11,6 +11,7 @@ import {
 import type {BibleLookupApi} from '@contracts/ipc/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {fullReferenceCandidate} from './referenceForm';
+import {useBibleIndex} from './useBibleIndex';
 import {useBibleLookup} from './useBibleLookup';
 import type {ReferenceEntry} from './useReferenceEntry';
 
@@ -52,16 +53,25 @@ export function useReferenceLookups({
   const metadataBook =
     exactBibleBook(fields.book) ??
     (parsedBook.ok ? parsedBook.value.book : (books[keyboardPointed] ?? book));
+  const index = useBibleIndex(api, translation);
+  const indexed =
+    metadataBook === undefined ? undefined : index?.get(metadataBook.id);
+  // NOTE(0913vision): A book the kept counts do not have, such as one that
+  // the translation lacks, still asks the file for its bounds.
   const metadata = useBibleLookup({
     api,
     translation,
-    input: metadataBook?.korean ?? '',
+    input: indexed === undefined ? (metadataBook?.korean ?? '') : '',
     onPreview: ignorePreview,
   });
   const chapterNumber = /^\d+$/u.test(fields.chapter)
     ? Number(fields.chapter)
     : 0;
-  const counts = metadata?.bounds;
+  const indexedBounds =
+    indexed === undefined || metadataBook === undefined
+      ? undefined
+      : {bookId: metadataBook.id, chapterVerses: indexed};
+  const counts = indexedBounds ?? metadata?.bounds;
   const chapterLimit =
     metadataBook && editionChapterCount(translation ?? '', metadataBook.id);
   const transferredBounds =
@@ -91,7 +101,8 @@ export function useReferenceLookups({
   const input = recent?.ref ?? state.input;
   const reply = useBibleLookup({api, translation, input, onPreview});
   const passage = reply?.result.ok ? reply.result.value : undefined;
-  const loadingBounds = metadataBook !== undefined && metadata === null;
+  const loadingBounds =
+    metadataBook !== undefined && counts === undefined && metadata === null;
   // NOTE(0913vision): A book and a chapter with no verse ask for the whole
   // chapter.
   const chapterInput =

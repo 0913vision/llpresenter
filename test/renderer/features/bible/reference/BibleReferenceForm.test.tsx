@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import type {BibleLookupApi} from '@contracts/ipc/bible';
 import type {
   BibleLookupPassage,
   BibleLookupReply,
@@ -70,6 +71,41 @@ async function enterPassage(
 }
 
 describe('shared Bible reference form', () => {
+  it('checks a typed book and chapter from the kept verse counts without waiting for a lookup', async () => {
+    const lookup = vi.fn<BibleLookupApi['lookup']>(
+      () => new Promise(() => undefined),
+    );
+    const getIndex = vi.fn<NonNullable<BibleLookupApi['getIndex']>>(
+      async ({translation}) => ({
+        translation,
+        books: [{bookId: 43, chapterVerses: [51, 25, 36, 54]}],
+      }),
+    );
+    render(
+      <BibleReferenceForm
+        api={{lookup, getIndex}}
+        translation={lookupRequest().translation}
+        onPreview={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(getIndex).toHaveBeenCalledOnce());
+    await act(async () => undefined);
+    const book = screen.getByRole<HTMLInputElement>('combobox', {name: '책'});
+    const chapter = screen.getByRole<HTMLInputElement>('textbox', {
+      name: '장',
+    });
+    const start = screen.getByRole<HTMLInputElement>('textbox', {
+      name: '시작절',
+    });
+    fireEvent.change(book, {target: {value: '요한복음'}});
+    fireEvent.change(chapter, {target: {value: '3'}});
+    expect(start.disabled).toBe(false);
+    expect(lookup).not.toHaveBeenCalledWith(
+      expect.objectContaining({input: '요한복음'}),
+    );
+  });
+
   it('previews each valid quick passage while its end is erased and typed again', async () => {
     const view = setup();
     view.rerender(<BibleReferenceForm {...view.props} keepInputOnSubmit />);
