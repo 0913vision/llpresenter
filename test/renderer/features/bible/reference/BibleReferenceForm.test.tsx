@@ -790,6 +790,34 @@ describe('shared Bible reference form', () => {
     await waitFor(() => expect(document.activeElement).toBe(view.chapter));
   });
 
+  it('moves on once when the IME splits one Tab press into a composing and a plain keydown', async () => {
+    const view = setup();
+    await view.user.click(view.book);
+    fireEvent.compositionStart(view.book);
+    fireEvent.change(view.book, {target: {value: '요'}});
+    fireEvent.keyDown(view.book, {
+      key: 'Process',
+      code: 'Tab',
+      isComposing: true,
+    });
+    fireEvent.compositionEnd(view.book);
+    expect(view.book.value).toBe('요한복음');
+    expect(document.activeElement).toBe(view.chapter);
+    await act(async () => undefined);
+    expect(fireEvent.keyDown(view.chapter, {key: 'Tab', code: 'Tab'})).toBe(
+      false,
+    );
+    expect(document.activeElement).toBe(view.chapter);
+    expect(view.chapter.getAttribute('aria-invalid')).toBeNull();
+    expect(bubble()).toBeUndefined();
+    fireEvent.keyUp(view.chapter, {key: 'Tab', code: 'Tab'});
+    expect(fireEvent.keyDown(view.chapter, {key: 'Tab', code: 'Tab'})).toBe(
+      false,
+    );
+    expect(document.activeElement).toBe(view.chapter);
+    expect(bubble()).toBe('1~21 중에서 입력하십시오.');
+  });
+
   it('lists the books of the syllable being composed and keeps them over a half syllable', async () => {
     const view = setup();
     const options = () =>

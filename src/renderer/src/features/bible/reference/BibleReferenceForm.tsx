@@ -261,7 +261,12 @@ export function BibleReferenceForm(
   // NOTE(0913vision): Korean input still composes "합" when Tab is pressed, so
   // the book is completed after the IME commits, as with a plain Tab.
   const tabAfterComposition = useRef(false);
-  const onKeyDown = useReferenceKeyDown({
+  // NOTE(0913vision): The Windows Korean IME splits one Tab press into the
+  // composing keydown that completes the book and a plain Tab keydown that
+  // then reaches 장, which would mark the empty 장 wrong. The press moves on
+  // once; its keyup ends it.
+  const imeTabPress = useRef(false);
+  const referenceKeyDown = useReferenceKeyDown({
     root,
     entry,
     lookups,
@@ -277,6 +282,17 @@ export function BibleReferenceForm(
       tabAfterComposition.current = true;
     },
   });
+  const onKeyDown = (
+    part: ReferencePart,
+    event: KeyboardEvent<HTMLInputElement>,
+  ): void => {
+    if (imeTabPress.current && event.key === 'Tab' && !event.shiftKey) {
+      event.preventDefault();
+      return;
+    }
+    imeTabPress.current = false;
+    referenceKeyDown(part, event);
+  };
   const {fields} = entry;
   const change = (
     part: ReferencePart,
@@ -329,6 +345,11 @@ export function BibleReferenceForm(
       }
       role="group"
       aria-label="성경 구절"
+      onKeyUp={event => {
+        if (event.key === 'Tab' || event.code === 'Tab') {
+          imeTabPress.current = false;
+        }
+      }}
       onBlur={event => {
         if (
           props.keepInputOnSubmit ||
@@ -379,6 +400,7 @@ export function BibleReferenceForm(
           onBlur={suggestions.hide}
           onCompositionStart={event => {
             tabAfterComposition.current = false;
+            imeTabPress.current = false;
             setComposing({
               text: event.currentTarget.value,
               books: lookups.books,
@@ -389,8 +411,12 @@ export function BibleReferenceForm(
           onCompositionEnd={event => {
             const value = event.currentTarget.value;
             setComposing(null);
-            if (tabAfterComposition.current) edits.advanceBook(value);
-            else if (value !== fields.book) change('book', value, undefined);
+            if (tabAfterComposition.current) {
+              imeTabPress.current = true;
+              edits.advanceBook(value);
+            } else if (value !== fields.book) {
+              change('book', value, undefined);
+            }
             tabAfterComposition.current = false;
           }}
           disabled={props.translation === undefined}
