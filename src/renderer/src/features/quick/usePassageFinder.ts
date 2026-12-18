@@ -1,4 +1,9 @@
-import {useRef, useSyncExternalStore, type KeyboardEvent} from 'react';
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from 'react';
 import {commandBindings, editsText, matchesBinding} from '@core/shortcuts';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {beginOutputRequest} from '@renderer/session/show/showOutput';
@@ -9,7 +14,8 @@ import {isInputMethodKey} from '@renderer/ui/keys/commandDispatcher';
  * The passage finder of quick run, the dialog that 성경 구절 찾기 (Ctrl B)
  * opens. Pressed again while it is open, the key puts the focus back in 책 with
  * its text selected, so typing never falls through to 진행; Esc closes it.
- * A closed finder cancels what it was opening.
+ * A closed finder cancels what it was opening and gives the focus back to
+ * where it was when the key opened it.
  */
 export function usePassageFinder({
   open,
@@ -23,6 +29,8 @@ export function usePassageFinder({
 }) {
   /** Counts the closes, so an answer for an earlier finder is dropped. */
   const generation = useRef(0);
+  /** What had the focus when the key opened the finder. */
+  const opener = useRef<HTMLElement | null>(null);
   const bindings = useSyncExternalStore(
     commandBindingStore.subscribe,
     commandBindingStore.get,
@@ -37,10 +45,25 @@ export function usePassageFinder({
     {
       id: 'bible.focus',
       run: () => {
-        if (!open) setOpen(true);
+        if (open) return;
+        const focused = document.activeElement;
+        opener.current = focused instanceof HTMLElement ? focused : null;
+        setOpen(true);
       },
     },
   ]);
+  // NOTE(0913vision): The dialog leaves nothing focused when it goes. The focus
+  // goes back to the opener unless something else took it first, such as the
+  // slide grid of a passage just put out.
+  useEffect(() => {
+    if (open) return;
+    const element = opener.current;
+    opener.current = null;
+    const free =
+      document.activeElement === null ||
+      document.activeElement === document.body;
+    if (element?.isConnected && free) element.focus({preventScroll: true});
+  }, [open]);
   /** Takes the finder's own key inside it: back to 책, text selected. */
   const focusOnOwnKey = (event: KeyboardEvent<HTMLElement>): void => {
     const own =
