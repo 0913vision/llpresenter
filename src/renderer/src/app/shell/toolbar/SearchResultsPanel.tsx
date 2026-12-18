@@ -39,14 +39,15 @@ export function SearchResultsPanel({
   readonly shown: ShownSearch;
   readonly onProblem: (notice: Notice) => void;
 }): JSX.Element {
-  const {reply} = useSearchReply({
+  const reply = useSearchReply({
     enabled: true,
     query: shown.query,
     limit: LIBRARY_SEARCH_LIMITS.max,
     onProblem,
   });
   const answered = reply.query === shown.query && !reply.loading;
-  const matches = answered ? reply.matches : [];
+  // NOTE(0913vision): A new search keeps the last matches until it answers.
+  const matches = reply.matches;
   const [pointed, setPointed] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -82,13 +83,14 @@ export function SearchResultsPanel({
       setPointed(at => Math.min(Math.max(at + step, 0), matches.length - 1));
     }
   };
-  const status = !answered
-    ? '검색 중'
-    : reply.failed
-      ? '검색 실패'
-      : matches.length === 0
-        ? '검색 결과 없음'
-        : null;
+  const status =
+    matches.length > 0
+      ? null
+      : !answered
+        ? '검색 중'
+        : reply.failed
+          ? '검색 실패'
+          : '검색 결과 없음';
   return (
     <Panel label="검색 결과" className={styles.panel}>
       <PanelHeader>

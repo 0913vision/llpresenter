@@ -240,31 +240,29 @@ export function LibraryPanel({
                 text={library.query === '' ? '곡 없음' : '검색 결과 없음'}
               />
             ) : null}
-            {!library.searching ? (
-              <LibraryList
-                rows={library.visible}
-                folders={{...folders, onMenu: openFolderMenu}}
-                searching={library.query !== ''}
-                selected={library.selected}
-                onSelect={id => {
-                  if (navigating) open(id);
-                  else {
-                    library.select(id);
-                    onSelectSong?.(id);
-                  }
-                }}
-                onOpen={open}
-                onNavigate={library.select}
-                onContextMenu={(event, id) => {
-                  event.preventDefault();
+            <LibraryList
+              rows={library.visible}
+              folders={{...folders, onMenu: openFolderMenu}}
+              searching={library.query !== ''}
+              selected={library.selected}
+              onSelect={id => {
+                if (navigating) open(id);
+                else {
                   library.select(id);
-                  setMenu({
-                    id,
-                    anchor: contextMenuAnchor(event),
-                  });
-                }}
-              />
-            ) : null}
+                  onSelectSong?.(id);
+                }
+              }}
+              onOpen={open}
+              onNavigate={library.select}
+              onContextMenu={(event, id) => {
+                event.preventDefault();
+                library.select(id);
+                setMenu({
+                  id,
+                  anchor: contextMenuAnchor(event),
+                });
+              }}
+            />
           </div>
         </PanelBody>
         <PanelFooter count={library.songs.length} />
