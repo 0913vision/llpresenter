@@ -250,5 +250,13 @@ describe('library panel in 라이브러리', () => {
           .getAttribute('aria-selected'),
       ).toBe('true'),
     );
+    act(closeSongDraft);
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('option', {name: '찬송 10'})
+          .getAttribute('aria-selected'),
+      ).toBe('false'),
+    );
   });
 });

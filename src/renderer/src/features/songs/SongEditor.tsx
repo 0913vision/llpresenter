@@ -109,7 +109,7 @@ function SongHeader({
     <header className={styles.header}>
       {returnTo === undefined ? (
         <Button disabled={saving} onClick={back}>
-          {draft.document === null ? '취소' : '닫기'}
+          닫기
         </Button>
       ) : (
         <Button onClick={back}>‹ {viewModeLabel(returnTo)}</Button>

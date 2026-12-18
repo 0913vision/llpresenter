@@ -134,11 +134,11 @@ it('keeps the confirmed new hymn when leaving is cancelled', async () => {
   expect(draft().song.slides[0]?.hymn).toEqual({hymnal: 'new', number: 91});
 });
 
-it('cancels a new song with the cancel button without writing it', async () => {
+it('closes an untouched new song with the close button without writing it', async () => {
   const fixture = await setup();
   back.mockImplementation(() => requestLeaveSong(() => undefined));
   act(openNewSong);
-  await userEvent.click(screen.getByRole('button', {name: '취소'}));
+  await userEvent.click(screen.getByRole('button', {name: '닫기'}));
   expect(useSongDraft.getState().draft).toBeNull();
   expect(fixture.edits).toEqual([]);
 });
@@ -329,9 +329,10 @@ it('discards an untouched new song with one Esc from the body', async () => {
   expect(fixture.edits).toEqual([]);
 });
 
-it('asks before an imported song is left, although nothing was changed', async () => {
+it('asks before closing an imported song, although nothing was changed', async () => {
   await setup();
   const proceed = vi.fn();
+  back.mockImplementation(() => requestLeaveSong(proceed));
   act(() => {
     openImportedSong({
       title: '가져온 노래',
@@ -339,9 +340,13 @@ it('asks before an imported song is left, although nothing was changed', async (
     });
   });
   expect(texts()).toEqual(['가져온 노래', '첫 줄']);
-  act(() => requestLeaveSong(proceed));
+  await userEvent.click(screen.getByRole('button', {name: '닫기'}));
   expect(proceed).not.toHaveBeenCalled();
-  expect(screen.getByRole('alertdialog')).toBeTruthy();
+  const dialog = screen.getByRole('alertdialog');
+  await userEvent.click(
+    within(dialog).getByRole('button', {name: '저장 안 함'}),
+  );
+  expect(useSongDraft.getState().draft).toBeNull();
 });
 
 it('follows a renamed label, and the file while nothing was changed', async () => {

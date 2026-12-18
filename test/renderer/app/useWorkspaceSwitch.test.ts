@@ -11,6 +11,8 @@ import {editorSong} from '@fixtures/renderer/features/songs/editorFixture';
 import {useWorkspaceSwitch} from '@renderer/app/useWorkspaceSwitch';
 import {
   closeSongDraft,
+  editSongTitle,
+  useSongDraft,
   openSongDraft,
   requestLeaveSong,
 } from '@renderer/features/songs/draft';
@@ -97,4 +99,25 @@ it('skips a removed row and leaves Alt+Left to a focused text box', async () => 
   } finally {
     input.remove();
   }
+});
+
+it('opens an empty library on a plain switch after editing a saved song', () => {
+  const {result} = renderHook(() => useWorkspaceSwitch(undefined));
+  act(() => openInLibrary(() => openSongDraft(editorSong(1))));
+  expect(useSongDraft.getState().draft?.song.id).toBe(editorSong(1).song.id);
+  act(() => result.current.switchTo('show'));
+  act(() => result.current.switchTo('library'));
+  expect(result.current.workspace).toBe('library');
+  expect(useSongDraft.getState().draft).toBeNull();
+});
+
+it('retains an unsaved song when returning to the library', () => {
+  const {result} = renderHook(() => useWorkspaceSwitch(undefined));
+  act(() => openInLibrary(() => openSongDraft(editorSong(1))));
+  act(() => editSongTitle('Changed'));
+  const draft = useSongDraft.getState().draft;
+  act(() => result.current.switchTo('prep'));
+  act(() => result.current.switchTo('library'));
+  expect(result.current.workspace).toBe('library');
+  expect(useSongDraft.getState().draft).toBe(draft);
 });

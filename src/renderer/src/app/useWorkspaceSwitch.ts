@@ -11,14 +11,16 @@ import {
   workspaceJump,
   type NavigationPlace,
 } from '@renderer/session/navigationHistory';
+import {closeSongDraft, useSongDraft} from '@renderer/features/songs/draft';
+import {isUnsaved} from '@renderer/features/songs/songDraftModel';
 import {capturePlace} from './navigationPlaces';
 import {useNavigationBack} from './useNavigationBack';
 
 /**
  * Which workspace the window shows, and the switch between them. Every
  * workspace stays built, so a switch only hides one and shows another, in the
- * same frame: a song open in 라이브러리 stays open, as an
- * item open in 준비 does. Only a theme changed in 테마 is asked about first. A
+ * same frame. A plain switch to 라이브러리 closes a saved song, while an
+ * unsaved song and an item open in 준비 stay open. Only a theme changed in 테마 is asked about first. A
  * request to open something in 준비 or 라이브러리 moves there.
  */
 export function useWorkspaceSwitch(api: LlpApi | undefined) {
@@ -88,7 +90,15 @@ export function useWorkspaceSwitch(api: LlpApi | undefined) {
     /** The item 준비 had open when it was left, to show again. */
     savedPrepItem,
     themeLeave,
-    switchTo: (next: WorkspaceId) => workspaceJump(next, () => undefined),
+    switchTo: (next: WorkspaceId) => {
+      if (active.current === next) return;
+      workspaceJump(next, () => {
+        const {draft} = useSongDraft.getState();
+        if (next === 'library' && draft !== null && !isUnsaved(draft)) {
+          closeSongDraft();
+        }
+      });
+    },
     ...back,
   };
 }

@@ -81,6 +81,13 @@ it(
       text: '첫 번째 창작 문장',
     });
     let page = await app.start();
+    await page.getByRole('tab', {name: '라이브러리', exact: true}).click();
+    const frame = page.locator('[data-workspace-frame="library"]');
+    const firstSong = frame.getByRole('option', {name: '점검 알파'});
+    await firstSong.waitFor({timeout: WAIT});
+    expect(await firstSong.getAttribute('aria-selected')).toBe('false');
+    expect(await frame.getByRole('textbox', {name: '곡 제목'}).count()).toBe(0);
+
     await page.getByRole('tab', {name: '준비'}).click();
     // NOTE(0913vision): 준비's own 라이브러리 tab, not the toolbar's.
     await page

@@ -1,4 +1,12 @@
-import {useEffect, useEffectEvent, useRef, useState, type JSX} from 'react';
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type JSX,
+} from 'react';
+import {CommandScope} from '@renderer/ui/keys/commandDispatcher';
 import type {SongId} from '@core/schema/common/ids';
 import {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
@@ -115,16 +123,17 @@ export function LibraryPanel({
     if (chosen?.songId != null) chooseAsked(chosen.songId);
   }, [chosen?.turn, chosen?.songId]);
   const openSongId = useSongDraft(view => view.draft?.song.id ?? null);
-  const chooseOpenSong = useEffectEvent((id: SongId): void => {
+  const scope = use(CommandScope);
+  const chooseOpenSong = useEffectEvent((id: SongId | null): void => {
     if (library.selected === id) return;
-    if (!library.visible.some(row => row.song.id === id)) {
+    if (id !== null && !library.visible.some(row => row.song.id === id)) {
       library.setQuery('');
     }
     library.select(id);
   });
   useEffect(() => {
-    if (navigating && openSongId !== null) chooseOpenSong(openSongId);
-  }, [navigating, openSongId]);
+    if (navigating && scope === 'visible') chooseOpenSong(openSongId);
+  }, [navigating, openSongId, scope]);
   const [menu, setMenu] = useState<{id: SongId; anchor: MenuAnchor} | null>(
     null,
   );

@@ -167,8 +167,6 @@ function ControlApp({
   const tabs = useWorkspaceTabs({
     workspace: shownWorkspace,
     switchTo: onWorkspace,
-    openSong: prepActions.openSong,
-    newSong: prepActions.newSong,
   });
   useShortcutSettings(session.api);
   useWindowShortcuts([
