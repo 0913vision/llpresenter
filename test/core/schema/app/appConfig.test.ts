@@ -249,7 +249,22 @@ describe('parseAppConfig', () => {
     const config = expectSuccess(
       parse({...fullConfig(), broadcastDescriptionHeight: 'large'}),
     ).data;
-    expect(config).toEqual({...fullConfig(), broadcastDescriptionHeight: 72});
+    expect(config).toEqual({...fullConfig(), broadcastDescriptionHeight: 176});
+  });
+
+  it('defaults an invalid Kakao message height without losing the description height', () => {
+    const config = expectSuccess(
+      parse({
+        ...fullConfig(),
+        broadcastDescriptionHeight: 190,
+        kakaoMessageHeight: 'large',
+      }),
+    ).data;
+    expect(config).toEqual({
+      ...fullConfig(),
+      broadcastDescriptionHeight: 190,
+      kakaoMessageHeight: undefined,
+    });
   });
 
   it('reads a new file with only the header', () => {

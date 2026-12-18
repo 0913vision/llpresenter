@@ -236,6 +236,38 @@ describe('TextField', () => {
 });
 
 describe('TextArea', () => {
+  it('starts sizing from the content height when no height was remembered', () => {
+    const viewport = vi
+      .spyOn(document.documentElement, 'clientHeight', 'get')
+      .mockReturnValue(400);
+    try {
+      const onResize = vi.fn();
+      render(
+        <TextArea
+          aria-label="메모"
+          value="첫 줄"
+          onChange={() => {}}
+          resize={{height: undefined, label: '높이 조절', onChange: onResize}}
+        />,
+      );
+      const box = screen.getByRole('textbox', {name: '메모'});
+      vi.spyOn(box, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 300, 156),
+      );
+      const grip = screen.getByRole('button', {name: '높이 조절'});
+      fireEvent.keyDown(grip, {key: 'Enter'});
+      expect(onResize).not.toHaveBeenCalled();
+      fireEvent.keyDown(grip, {key: 'ArrowDown'});
+      expect(onResize).toHaveBeenLastCalledWith(172);
+      fireEvent.keyDown(grip, {key: 'ArrowUp'});
+      expect(onResize).toHaveBeenLastCalledWith(140);
+      fireEvent.doubleClick(grip);
+      expect(onResize).toHaveBeenLastCalledWith(72);
+    } finally {
+      viewport.mockRestore();
+    }
+  });
+
   it('reports typed text, line breaks included', async () => {
     const onChange = vi.fn();
     function Notes(): JSX.Element {

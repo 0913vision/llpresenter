@@ -33,7 +33,7 @@ it('restores the broadcast description height and saves a changed height', () =>
   const save = vi.fn();
   window.llp = mockLlpApi({ui: {setRememberedView: save}});
   seedShowToolTab({});
-  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(72);
+  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(176);
   seedShowToolTab({broadcastDescriptionHeight: 190});
   const state = useShowToolTab.getState();
   expect(state.broadcastDescriptionHeight).toBe(190);
@@ -41,4 +41,19 @@ it('restores the broadcast description height and saves a changed height', () =>
   expect(save).not.toHaveBeenCalled();
   state.setBroadcastDescriptionHeight(72);
   expect(save).toHaveBeenCalledWith({broadcastDescriptionHeight: 72});
+});
+
+it('restores and saves the Kakao message height independently', () => {
+  const save = vi.fn();
+  window.llp = mockLlpApi({ui: {setRememberedView: save}});
+  seedShowToolTab({});
+  expect(useShowToolTab.getState().kakaoMessageHeight).toBeUndefined();
+  seedShowToolTab({broadcastDescriptionHeight: 190, kakaoMessageHeight: 220});
+  const state = useShowToolTab.getState();
+  expect(state.kakaoMessageHeight).toBe(220);
+  state.setKakaoMessageHeight(220);
+  expect(save).not.toHaveBeenCalled();
+  state.setKakaoMessageHeight(72);
+  expect(save).toHaveBeenCalledWith({kakaoMessageHeight: 72});
+  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(190);
 });

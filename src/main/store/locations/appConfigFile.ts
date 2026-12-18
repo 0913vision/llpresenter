@@ -32,6 +32,7 @@ export type UiFields = Pick<
   | 'macroView'
   | 'showToolTab'
   | 'broadcastDescriptionHeight'
+  | 'kakaoMessageHeight'
   | 'slideColumns'
   | 'canvasGrid'
   | 'mediaStrip'
@@ -229,6 +230,7 @@ export class AppConfigFile implements UiStateFields {
       macroCollection,
       showToolTab,
       broadcastDescriptionHeight,
+      kakaoMessageHeight,
       slideColumns,
       canvasGrid,
       notesPaneCollapsed,
@@ -249,6 +251,7 @@ export class AppConfigFile implements UiStateFields {
       ...(broadcastDescriptionHeight === undefined
         ? {}
         : {broadcastDescriptionHeight}),
+      ...(kakaoMessageHeight === undefined ? {} : {kakaoMessageHeight}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
       ...(canvasGrid === undefined ? {} : {canvasGrid}),
       ...(notesPaneCollapsed === undefined ? {} : {notesPaneCollapsed}),

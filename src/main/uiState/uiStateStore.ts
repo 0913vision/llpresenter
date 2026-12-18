@@ -28,6 +28,7 @@ export class UiStateStore {
       macroCollection,
       showToolTab,
       broadcastDescriptionHeight,
+      kakaoMessageHeight,
       slideColumns,
       canvasGrid,
     } = this.fields.read();
@@ -44,6 +45,7 @@ export class UiStateStore {
       ...(broadcastDescriptionHeight === undefined
         ? {}
         : {broadcastDescriptionHeight}),
+      ...(kakaoMessageHeight === undefined ? {} : {kakaoMessageHeight}),
       ...(slideColumns === undefined ? {} : {slideColumns}),
       ...(canvasGrid === undefined ? {} : {canvasGrid}),
     };

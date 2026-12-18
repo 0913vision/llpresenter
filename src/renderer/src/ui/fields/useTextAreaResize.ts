@@ -16,7 +16,7 @@ const KEYBOARD_STEP = 16;
 
 /** A controlled vertical size, in CSS pixels. */
 export interface TextAreaResize {
-  readonly height: number;
+  readonly height: number | undefined;
   readonly label: string;
   readonly onChange: (height: number) => void;
 }
@@ -47,9 +47,14 @@ export function useTextAreaResize(
 
   if (resize === undefined) return undefined;
   const clamp = (height: number) => clampTextAreaHeight(height, viewportHeight);
-  const restingHeight = clamp(resize.height);
-  const change = (height: number) => {
-    if (height !== restingHeight) resize.onChange(height);
+  const restingHeight = () =>
+    clamp(
+      resize.height ??
+        box.current?.getBoundingClientRect().height ??
+        TEXT_AREA_HEIGHT.min,
+    );
+  const change = (height: number, previous: number) => {
+    if (height !== previous) resize.onChange(height);
   };
   const reset = () => resize.onChange(TEXT_AREA_HEIGHT.min);
   const abandon = () => {
@@ -61,8 +66,10 @@ export function useTextAreaResize(
     if (drag.current?.pointerId === event.pointerId) abandon();
   };
 
+  const height = draft ?? resize.height;
   return {
-    height: clamp(draft ?? restingHeight),
+    height: height === undefined ? undefined : clamp(height),
+    maxHeight: clamp(TEXT_AREA_HEIGHT.max),
     grip: {
       'aria-label': resize.label,
       onDoubleClick: reset,
@@ -70,7 +77,8 @@ export function useTextAreaResize(
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         event.preventDefault();
         const step = event.key === 'ArrowDown' ? KEYBOARD_STEP : -KEYBOARD_STEP;
-        change(clamp(restingHeight + step));
+        const height = restingHeight();
+        change(clamp(height + step), height);
       },
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
         if (event.button !== 0 || drag.current !== null) return;
@@ -79,7 +87,7 @@ export function useTextAreaResize(
         drag.current = {
           pointerId: event.pointerId,
           y: event.clientY,
-          height: restingHeight,
+          height: restingHeight(),
         };
       },
       onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
@@ -91,7 +99,7 @@ export function useTextAreaResize(
         const start = drag.current;
         if (start?.pointerId !== event.pointerId) return;
         abandon();
-        change(clamp(start.height + event.clientY - start.y));
+        change(clamp(start.height + event.clientY - start.y), start.height);
       },
       onPointerCancel: cancelDrag,
       onLostPointerCapture: cancelDrag,

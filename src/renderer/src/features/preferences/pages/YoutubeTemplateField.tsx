@@ -1,6 +1,6 @@
 import {useId, type JSX} from 'react';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
-import {TextArea} from '@renderer/ui/fields/TextArea';
+import {TextArea, type TextAreaProps} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './YoutubeTemplateField.module.css';
@@ -13,6 +13,7 @@ interface TemplateFieldProps {
   readonly limit: number;
   readonly disabled: boolean;
   readonly multiline?: boolean;
+  readonly resize?: TextAreaProps['resize'];
   readonly placement?: 'preferences' | 'tools' | undefined;
 }
 
@@ -24,6 +25,7 @@ export function TemplateField({
   limit,
   disabled,
   multiline = false,
+  resize,
   placement = 'tools',
 }: TemplateFieldProps): JSX.Element {
   const preferencesId = useId();
@@ -32,7 +34,8 @@ export function TemplateField({
     return multiline ? (
       <TextArea
         {...props}
-        rows={placement === 'tools' ? 2 : undefined}
+        rows={placement === 'tools' && resize === undefined ? 2 : undefined}
+        resize={placement === 'tools' ? resize : undefined}
         className={placement === 'tools' ? styles.compactText : undefined}
       />
     ) : (

@@ -6,12 +6,15 @@ import {
   type YoutubeTemplate,
 } from '@core/schema/youtube/youtube';
 import {fillTemplate, type WorshipSnapshot} from '@core/youtube';
+import type {TextAreaProps} from '@renderer/ui/fields/TextArea';
 import {TemplateField} from './YoutubeTemplateField';
 
 interface TemplateFieldsProps {
   readonly template: YoutubeTemplate;
   readonly snapshot: WorshipSnapshot;
   readonly disabled: boolean;
+  readonly descriptionResize?: TextAreaProps['resize'];
+  readonly kakaoMessageResize?: TextAreaProps['resize'];
   readonly placement?: 'preferences' | 'tools' | undefined;
   readonly onChange: (change: Partial<YoutubeTemplate>) => void;
 }
@@ -20,6 +23,8 @@ export function YoutubeTemplateFields({
   template,
   snapshot,
   disabled,
+  descriptionResize,
+  kakaoMessageResize,
   placement,
   onChange,
 }: TemplateFieldsProps): JSX.Element {
@@ -41,6 +46,7 @@ export function YoutubeTemplateFields({
         value={template.description}
         preview={fillTemplate(template.description, snapshot)}
         onChange={description => onChange({description})}
+        resize={descriptionResize}
         limit={YOUTUBE_DESCRIPTION_TEMPLATE_MAX}
         disabled={disabled}
         multiline
@@ -51,6 +57,7 @@ export function YoutubeTemplateFields({
         value={kakaoMessage}
         preview={fillTemplate(kakaoMessage, snapshot)}
         onChange={kakaoMessage => onChange({kakaoMessage})}
+        resize={kakaoMessageResize}
         limit={YOUTUBE_SHARE_TEMPLATE_MAX}
         disabled={disabled}
         multiline

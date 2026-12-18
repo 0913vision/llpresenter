@@ -153,14 +153,16 @@
 .textarea {
   --textarea-min-height: var(--size-textarea-min);
   --textarea-max-lines: 8;
+  --textarea-content-max-height: calc(
+    var(--textarea-max-lines) * 1lh + var(--space-8) + var(--space-8)
+  );
 
   display: block;
   width: 100%;
   min-height: var(--textarea-min-height);
-  max-height: calc(
-    var(--textarea-max-lines) * 1lh + var(--space-8) + var(--space-8)
-  );
+  max-height: var(--textarea-content-max-height);
   padding: var(--space-8) var(--space-10);
+  padding-block-end: var(--textarea-grip-height, var(--space-8));
   border: 0;
   outline: none;
   border-radius: var(--radius-md);
@@ -196,6 +198,8 @@
 }
 
 .resizeFrame {
+  --textarea-grip-height: var(--space-8);
+
   position: relative;
   display: block;
   width: 100%;
@@ -213,11 +217,11 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: var(--space-8);
+  height: var(--textarea-grip-height);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--field-fill, var(--bg-well));
   color: var(--text-3);
   cursor: row-resize;
   touch-action: none;
@@ -225,8 +229,8 @@
 }
 
 .resizeGrip::after {
-  width: var(--space-16);
-  height: var(--size-hairline);
+  width: var(--space-24);
+  height: var(--space-2);
   border-radius: var(--radius-sm);
   background: currentColor;
   content: '';

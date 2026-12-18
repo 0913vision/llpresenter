@@ -82,8 +82,10 @@ A field for typing text directly. Use it for search, Bible verses in 빠른 실�
 - `<TextField multiline minRows={3} maxRows={8} />` draws `textarea.ll-textarea`.
 - React `TextArea` can take `resize={{height, label, onChange}}` for vertical sizing.
   The caller supplies the preferred height in CSS pixels and stores changes.
-  The full bottom edge is an 8px drag strip over the bottom padding. The strip
-  shows a row-resize cursor, and its centered mark changes from `text-3` to
+  An undefined height uses the content-sized field until the operator resizes it.
+  The full bottom edge is an opaque 8px drag strip over matching bottom padding
+  so text cannot appear under the mark. The strip shows a row-resize cursor, and
+  its centered 24px by 2px mark changes from `text-3` to
   `text` on hover. The displayed height stays between 72px and the scroll
   viewport height, with 72px taking precedence in shorter viewports. A drag
   commits on release. Double-clicking the strip restores 72px. With the grip

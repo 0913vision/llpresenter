@@ -69,10 +69,19 @@ export function TextArea({
       aria-invalid={invalid ? true : undefined}
       className={classNames(
         styles.textarea,
-        sizing !== undefined && styles.resizable,
+        sizing?.height !== undefined && styles.resizable,
         className,
       )}
-      style={sizing === undefined ? style : {...style, height: sizing.height}}
+      style={
+        sizing === undefined
+          ? style
+          : sizing.height === undefined
+            ? {
+                ...style,
+                maxHeight: `min(var(--textarea-content-max-height), ${sizing.maxHeight}px)`,
+              }
+            : {...style, height: sizing.height}
+      }
       onChange={event => {
         onChange(event.target.value);
         shown.typed(event.target.value);

@@ -50,12 +50,14 @@ describe('registerUiState', () => {
     ipc.send(uiEndpoints.setRememberedView, {mediaBrowser: {columns: 6}});
     ipc.send(uiEndpoints.setRememberedView, {showToolTab: 'timer'});
     ipc.send(uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 144});
+    ipc.send(uiEndpoints.setRememberedView, {kakaoMessageHeight: 200});
     expect(await ipc.invoke(uiEndpoints.get)).toEqual({
       layout: {narrow: {thumbnailScalePercent: 120}},
       mediaStrip: false,
       mediaBrowser: {columns: 6},
       showToolTab: 'timer',
       broadcastDescriptionHeight: 144,
+      kakaoMessageHeight: 200,
     });
   });
 
@@ -68,6 +70,9 @@ describe('registerUiState', () => {
     [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 71}],
     [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 180.5}],
     [uiEndpoints.setRememberedView, {broadcastDescriptionHeight: 32_769}],
+    [uiEndpoints.setRememberedView, {kakaoMessageHeight: 71}],
+    [uiEndpoints.setRememberedView, {kakaoMessageHeight: 180.5}],
+    [uiEndpoints.setRememberedView, {kakaoMessageHeight: 32_769}],
   ])('drops and logs a malformed message %#', (endpoint, value) => {
     const {log, current} = register({mediaStrip: true});
     ipc.send(endpoint, value);

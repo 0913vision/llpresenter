@@ -13,6 +13,7 @@ import {YoutubeTemplateFields} from '@renderer/features/preferences/pages/Youtub
 import {saveBroadcastTemplate} from '@renderer/features/preferences/pages/saveBroadcastTemplate';
 import {worshipSnapshot} from '@renderer/features/preferences/pages/worshipSnapshot';
 import {useThemes} from '@renderer/platform/documents/themes';
+import {useShowToolTab} from '../showToolTab';
 import {BroadcastButton} from './BroadcastButton';
 import type {BroadcastActions} from './useBroadcastActions';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
@@ -37,6 +38,16 @@ export function NewBroadcast({
   actions,
 }: NewBroadcastProps): JSX.Element {
   const [draft, setDraft] = useState<Partial<YoutubeTemplate>>({});
+  const descriptionHeight = useShowToolTab(
+    state => state.broadcastDescriptionHeight,
+  );
+  const setDescriptionHeight = useShowToolTab(
+    state => state.setBroadcastDescriptionHeight,
+  );
+  const kakaoMessageHeight = useShowToolTab(state => state.kakaoMessageHeight);
+  const setKakaoMessageHeight = useShowToolTab(
+    state => state.setKakaoMessageHeight,
+  );
   const themes = useThemes(state => state.themes);
   const saved = service.youtube ?? EMPTY_YOUTUBE_TEMPLATE;
   const template = {...saved, ...draft};
@@ -98,6 +109,16 @@ export function NewBroadcast({
         template={template}
         snapshot={snapshot}
         disabled={locked}
+        descriptionResize={{
+          height: descriptionHeight,
+          label: '방송 설명 높이 조절',
+          onChange: setDescriptionHeight,
+        }}
+        kakaoMessageResize={{
+          height: kakaoMessageHeight,
+          label: '카톡 문구 높이 조절',
+          onChange: setKakaoMessageHeight,
+        }}
         onChange={change => setDraft({...draft, ...change})}
       />
       <YoutubePrivacy

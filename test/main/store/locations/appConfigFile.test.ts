@@ -54,6 +54,7 @@ it('persists remembered views and preferences across reopen, including clearing 
     ),
     showToolTab: 'timer',
     broadcastDescriptionHeight: 215,
+    kakaoMessageHeight: 190,
   });
   config.setPreferencesPage('media');
   config.setPreferencesWindow({
@@ -66,6 +67,7 @@ it('persists remembered views and preferences across reopen, including clearing 
   await config.flush();
   const reopened = await openAppConfig({file, log: mockLog()});
   expect(new UiStateStore(reopened).state.broadcastDescriptionHeight).toBe(215);
+  expect(new UiStateStore(reopened).state.kakaoMessageHeight).toBe(190);
   expect(reopened.read()).toMatchObject({
     macroView: 'list',
     showToolTab: 'timer',

@@ -80,6 +80,7 @@ const rememberedViewChangeSchema = v.pipe(
     broadcastDescriptionHeight: v.exactOptional(
       broadcastDescriptionHeightSchema,
     ),
+    kakaoMessageHeight: v.exactOptional(broadcastDescriptionHeightSchema),
     slideColumns: v.exactOptional(slideColumnsSchema),
     canvasGrid: v.exactOptional(canvasGridSchema),
   }),
@@ -116,6 +117,7 @@ export type UiState = Pick<
   | 'macroCollection'
   | 'showToolTab'
   | 'broadcastDescriptionHeight'
+  | 'kakaoMessageHeight'
   | 'slideColumns'
   | 'canvasGrid'
 >;
