@@ -160,22 +160,22 @@
               {
                 "color": "#000000",
                 "opacity": 0,
-                "position": 8.3333
+                "position": 0
               },
               {
                 "color": "#000000",
                 "opacity": 90,
-                "position": 25
+                "position": 18
               },
               {
                 "color": "#000000",
                 "opacity": 90,
-                "position": 75
+                "position": 82
               },
               {
                 "color": "#000000",
                 "opacity": 0,
-                "position": 91.6667
+                "position": 100
               }
             ]
           }
