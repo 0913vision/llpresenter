@@ -1,4 +1,26 @@
 import type {MessageLayer} from '@core/schema/live/live';
+import type {ScreenId} from '@core/schema/common/ids';
+import {MAX_ACTIVE_MESSAGES} from '@core/schema/live/overlayState';
+
+/** The message routed to a screen, including older single-message layers. */
+export function messageTextForScreen(
+  layer: MessageLayer | null,
+  id: ScreenId | undefined,
+): string | null {
+  if (layer?.items === undefined) return layer?.text ?? null;
+  return (
+    (id === undefined
+      ? undefined
+      : layer.items
+          .slice(0, MAX_ACTIVE_MESSAGES)
+          .findLast(
+            item =>
+              (item.targets === 'all' || item.targets.includes(id)) &&
+              !item.excludedTargets.includes(id),
+          )
+    )?.text ?? null
+  );
+}
 
 /**
  * One message on screen. `expiresAt` is an epoch time in ms, or null when it

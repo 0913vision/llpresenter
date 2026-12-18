@@ -1,13 +1,13 @@
 import {
   type ClearTarget,
   emptyLayers,
-  hasAnyLayer,
   type LayerKind,
   type LiveLayers,
   type MediaLayer,
   type MessageLayer,
   type AudioLayer,
 } from '@core/schema/live/live';
+import {hasSomethingToClear} from '@core/live';
 import {audioPositionSeconds} from '@core/schema/media/audioState';
 import type {MessageId} from '@core/schema/common/ids';
 import {clearOverlay} from '../overlays/clearOverlay';
@@ -26,8 +26,12 @@ function clear(
   target: ClearTarget,
   {now, timerNow = now}: SliceContext,
 ): LiveHistory {
-  const layers = history.state.layers;
+  if (!hasSomethingToClear(history.state, target)) return history;
+  const {layers, stageMessage} = history.state;
+  const clearsStage =
+    (target === 'all' || target === 'message') && stageMessage != null;
   const undo = {
+    ...(clearsStage ? {stageMessage} : {}),
     layers,
     clearedAt: now,
     ...(layers.audio?.playback !== undefined &&
@@ -35,12 +39,14 @@ function clear(
       ? {audioClearedAt: timerNow}
       : {}),
   };
-  if (target === 'all') {
-    if (!hasAnyLayer(layers)) return history;
-    return withLayers(history, emptyLayers(), undo);
-  }
-  if (layers[target] === null) return history;
-  return withLayers(history, {...layers, [target]: null}, undo);
+  const cleared = withLayers(
+    history,
+    target === 'all' ? emptyLayers() : {...layers, [target]: null},
+    undo,
+  );
+  return clearsStage
+    ? {...cleared, state: {...cleared.state, stageMessage: null}}
+    : cleared;
 }
 
 function toggleClear(
@@ -136,7 +142,7 @@ function undoClear(
     null,
   );
   const withStage =
-    undo.stageMessage === undefined
+    undo.stageMessage === undefined || restored.state.stageMessage != null
       ? restored
       : {
           ...restored,

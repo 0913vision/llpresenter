@@ -9,9 +9,19 @@ describe('hasSomethingToClear', () => {
   it('checks one layer, and any layer for all', () => {
     const layers = {...emptyLayers(), slide};
 
-    expect(hasSomethingToClear(layers, 'slide')).toBe(true);
-    expect(hasSomethingToClear(layers, 'media')).toBe(false);
-    expect(hasSomethingToClear(layers, 'all')).toBe(true);
-    expect(hasSomethingToClear(emptyLayers(), 'all')).toBe(false);
+    expect(hasSomethingToClear({layers}, 'slide')).toBe(true);
+    expect(hasSomethingToClear({layers}, 'media')).toBe(false);
+    expect(hasSomethingToClear({layers}, 'all')).toBe(true);
+    expect(hasSomethingToClear({layers: emptyLayers()}, 'all')).toBe(false);
+  });
+
+  it('includes a stage message in message and all clears only', () => {
+    const state = {layers: emptyLayers(), stageMessage: 'Stage cue'};
+    expect(hasSomethingToClear(state, 'message')).toBe(true);
+    expect(hasSomethingToClear(state, 'all')).toBe(true);
+    expect(hasSomethingToClear(state, 'slide')).toBe(false);
+    expect(hasSomethingToClear({...state, stageMessage: null}, 'message')).toBe(
+      false,
+    );
   });
 });

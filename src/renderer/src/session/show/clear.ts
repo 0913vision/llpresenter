@@ -16,7 +16,7 @@ export function useSomethingToClear(target: ClearTarget): boolean {
   return useLive(view =>
     view.state
       ? (target === 'all' && (view.state.testPatterns?.length ?? 0) > 0) ||
-        hasSomethingToClear(view.state.layers, target) ||
+        hasSomethingToClear(view.state, target) ||
         (view.state.clearToggles?.includes(target) ?? false)
       : false,
   );

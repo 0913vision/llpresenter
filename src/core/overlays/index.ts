@@ -6,7 +6,11 @@ export {
   prepareMessage,
   toggleMessageScreen,
 } from './messageDraft';
-export {liveMessages, messageTimeLeft} from './messagePlayback';
+export {
+  liveMessages,
+  messageTimeLeft,
+  messageTextForScreen,
+} from './messagePlayback';
 export {
   MAX_MESSAGE_CHARACTERS,
   fillMessageText,

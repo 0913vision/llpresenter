@@ -99,8 +99,12 @@ it('new stage text invalidates pending key restores', () => {
   store.dispatch({type: 'stage.message.set', text: 'New stage text'});
   expect(store.state.clearToggles).toEqual([]);
   expect(store.dispatch({type: 'layer.clear.toggle', target: 'all'})).toBe(
-    false,
+    true,
   );
+  expect(store.state.stageMessage).toBeNull();
+  store.dispatch({type: 'layer.clear.toggle', target: 'all'});
+  expect(store.state.stageMessage).toBe('New stage text');
+  expect(store.state.layers.slide).toBeNull();
 });
 
 it('drops saved restore flags when recovery has no in-memory clear captures', () => {
@@ -135,4 +139,50 @@ it('removes black when a slide is shown, including the same slide', () => {
   expect(store.state.layers.slide?.transitionStartedAt).toBe(1000);
   expect(store.state.layers.audio).toBe(audio);
   expect(store.state.layers.prop).toBe(props);
+});
+
+it.each<ClearTarget>(['message', 'all'])(
+  'clears and restores a stage-only message with %s',
+  target => {
+    const store = new LiveStore({
+      ...emptyLiveState(),
+      stageMessage: 'Stage cue',
+    });
+    store.dispatch({type: 'layer.clear.toggle', target});
+    expect(store.state.stageMessage).toBeNull();
+    expect(store.state.clearToggles).toEqual([target]);
+    store.dispatch({type: 'layer.clear.toggle', target});
+    expect(store.state.stageMessage).toBe('Stage cue');
+    expect(store.state.clearToggles).toEqual([]);
+    store.dispatch({type: 'layer.clear', target});
+    expect(store.state.stageMessage).toBeNull();
+    expect(store.dispatch({type: 'layer.clear', target})).toBe(false);
+    store.dispatch({type: 'clear.undo'});
+    expect(store.state.stageMessage).toBe('Stage cue');
+  },
+);
+
+it('clears both kinds of messages and restores them together', () => {
+  const store = setup();
+  const layers = store.state.layers;
+  store.dispatch({type: 'stage.message.set', text: 'Stage cue'});
+  store.dispatch({type: 'layer.clear.toggle', target: 'slide'});
+  expect(store.state.stageMessage).toBe('Stage cue');
+  store.dispatch({type: 'layer.clear.toggle', target: 'message'});
+  expect(store.state.stageMessage).toBeNull();
+  expect(store.state.layers.message).toBeNull();
+  store.dispatch({type: 'layer.clear.toggle', target: 'message'});
+  expect(store.state.stageMessage).toBe('Stage cue');
+  expect(store.state.layers.message).toEqual(layers.message);
+  expect(store.state.layers.slide).toBeNull();
+});
+
+it('does not restore a cleared stage message over newly sent text', () => {
+  const store = new LiveStore({...emptyLiveState(), stageMessage: 'Old cue'});
+  store.dispatch({type: 'layer.clear.toggle', target: 'message'});
+  store.dispatch({type: 'stage.message.set', text: 'New cue'});
+  expect(store.state.canUndo).toBe(false);
+  expect(store.state.clearToggles).toEqual([]);
+  store.dispatch({type: 'clear.undo'});
+  expect(store.state.stageMessage).toBe('New cue');
 });

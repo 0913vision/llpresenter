@@ -195,6 +195,31 @@ describe('ClearRow', () => {
     expect(media.hasAttribute('disabled')).toBe(false);
   });
 
+  it('enables message and all clears when only a stage message is live', () => {
+    setLayers({});
+    render(<ClearRow compact={false} />);
+    const keys = ['F2', 'F7'];
+    for (const key of keys) {
+      expect(
+        document
+          .querySelector(`[aria-keyshortcuts="${key}"]`)
+          ?.getAttribute('aria-disabled'),
+      ).toBe('true');
+    }
+    act(() =>
+      useLive.setState({
+        state: {...emptyLiveState(), stageMessage: 'Stage cue'},
+      }),
+    );
+    for (const key of keys) {
+      expect(
+        document
+          .querySelector(`[aria-keyshortcuts="${key}"]`)
+          ?.getAttribute('aria-disabled'),
+      ).toBeNull();
+    }
+  });
+
   it('toggles the layer of a bright button with layer.clear.toggle', () => {
     setLayers({slide});
     render(<ClearRow compact={false} />);

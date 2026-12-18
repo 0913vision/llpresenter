@@ -1,5 +1,6 @@
 import type {LiveSlidePosition, SlideLayer} from '@core/schema/live/live';
 import {sameJson} from '@core/common/sameJson';
+import {messageTextForScreen} from '@core/overlays';
 import {setLayer, withLayers} from '../history';
 import {defineSlice} from '../slice';
 import {
@@ -130,8 +131,22 @@ export const contentSlice = defineSlice({
           showMedia(history, {...command.media, chosen: true}, context.now),
           {type: 'media.properties.refresh'},
         );
-      case 'message.show':
-        return setLayer(history, 'message', command.message);
+      case 'message.show': {
+        const shown = setLayer(history, 'message', command.message);
+        if (shown.state.stageMessage == null) return shown;
+        const document = context.settings?.get('screens');
+        const replacesStage =
+          command.message.items === undefined ||
+          (document?.name === 'screens' &&
+            document.value.screens.some(
+              screen =>
+                screen.kind === 'stage' &&
+                messageTextForScreen(command.message, screen.id) !== null,
+            ));
+        return replacesStage
+          ? {...shown, state: {...shown.state, stageMessage: null}}
+          : shown;
+      }
     }
   },
 });

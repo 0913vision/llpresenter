@@ -31,7 +31,7 @@ function state(layers: object = {}, addition: object = {}) {
 }
 
 describe('clearing overlays', () => {
-  it('keeps a stage message outside all-clears and retains additive metadata in clear undo', () => {
+  it('clears a stage message with all layers and retains additive metadata in clear undo', () => {
     const initial = expectSuccess(
       parseLiveState(
         state(
@@ -45,7 +45,7 @@ describe('clearing overlays', () => {
     );
     const store = new LiveStore(initial, () => NOW);
     store.dispatch({type: 'layer.clear', target: 'all'});
-    expect(store.state.stageMessage).toBe(initial.stageMessage);
+    expect(store.state.stageMessage).toBeNull();
     expect(store.state.layers.message).toBeNull();
     expect(store.state.layers.prop).toBeNull();
     store.dispatch({type: 'clear.undo'});

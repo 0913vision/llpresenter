@@ -1,4 +1,5 @@
 import type {LayerDefinition} from '../layer';
+import {messageTextForScreen} from '@core/overlays';
 
 const SIZE = 56;
 const PADDING_X = 48;
@@ -79,9 +80,13 @@ export const stageMessageLayer: LayerDefinition = {
       band.style.padding = `${PADDING_Y * scale}px ${PADDING_X * scale}px`;
     };
     return {
-      render: (_layers, frame) => {
+      render: (layers, frame) => {
         const message =
-          frame?.screen?.kind === 'stage' ? (frame.stageMessage ?? '') : '';
+          frame?.screen?.kind === 'stage'
+            ? (frame.stageMessage ??
+              messageTextForScreen(layers.message, frame.screen.id) ??
+              '')
+            : '';
         const line = message.trim().replace(/\s*\n\s*/gu, '   ');
         if (text.textContent === line && band.hidden === (line === '')) return;
         text.textContent = line;

@@ -6,7 +6,11 @@ import {
 import type {ScreenId} from '@core/schema/common/ids';
 import {MissingLiveTargetError} from '../commandErrors';
 import {setLayer, withLayers, type LiveHistory} from '../history';
-import {messageLayer} from '../overlays/messageLayer';
+import {
+  messageLayer,
+  routedMessages,
+  withoutMessageTargets,
+} from '../overlays/messageLayer';
 import {defineSlice, type CommandOf, type SliceContext} from '../slice';
 
 function targetsFor(
@@ -15,19 +19,23 @@ function targetsFor(
 ): {
   readonly targets: readonly ScreenId[];
   readonly screens: readonly ScreenId[];
+  readonly stage: readonly ScreenId[];
 } {
   const document = context.settings?.get('screens');
   if (document?.name !== 'screens') {
     throw new Error('Screen settings are unavailable');
   }
   const screens = document.value.screens.map(screen => screen.id);
-  if (command.targets === 'all') return {targets: screens, screens};
+  const stage = document.value.screens
+    .filter(screen => screen.kind === 'stage')
+    .map(screen => screen.id);
+  if (command.targets === 'all') return {targets: screens, screens, stage};
   for (const id of command.targets) {
     if (!screens.includes(id)) {
       throw new MissingLiveTargetError({kind: 'screen', id});
     }
   }
-  return {targets: command.targets, screens};
+  return {targets: command.targets, screens, stage};
 }
 
 function send(
@@ -35,35 +43,19 @@ function send(
   command: CommandOf<'message.send'>,
   context: SliceContext,
 ): LiveHistory {
-  const {targets, screens} = targetsFor(command, context);
+  const {targets, screens, stage} = targetsFor(command, context);
   if (targets.length === 0) return history;
   if (context.nextMessageId === undefined) {
     throw new Error('Message id provider is unavailable');
   }
-  const layer = history.state.layers.message;
-  const previous: readonly ActiveMessage[] =
-    layer?.items ??
-    (layer === null
-      ? []
-      : [
-          {
-            messageId: context.nextMessageId(),
-            text: layer.text,
-            targets: screens,
-            excludedTargets: [],
-            startedAt: context.now,
-            expiresAt: null,
-          },
-        ]);
-  const retained = previous.flatMap(item => {
-    const available = item.targets === 'all' ? screens : item.targets;
-    const remaining = available.filter(
-      id => !targets.includes(id) && !item.excludedTargets.includes(id),
-    );
-    return remaining.length === 0
-      ? []
-      : [{...item, targets: remaining, excludedTargets: []}];
-  });
+  const previous = routedMessages(
+    history.state.layers.message,
+    screens,
+    context,
+  );
+  const retained = previous.flatMap(item =>
+    withoutMessageTargets(item, screens, targets),
+  );
   const message: ActiveMessage = {
     messageId: context.nextMessageId(),
     text: command.text,
@@ -75,7 +67,11 @@ function send(
   };
   const parsed = parseActiveMessages([...retained, message]);
   if (!parsed.ok) return context.reject(parsed.error);
-  return setLayer(history, 'message', messageLayer(parsed.value));
+  const shown = setLayer(history, 'message', messageLayer(parsed.value));
+  return shown.state.stageMessage != null &&
+    stage.some(id => targets.includes(id))
+    ? {...shown, state: {...shown.state, stageMessage: null}}
+    : shown;
 }
 
 function withoutExpired(

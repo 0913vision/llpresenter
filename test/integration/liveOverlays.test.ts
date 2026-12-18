@@ -296,7 +296,7 @@ describe('messages and 그래픽 on the live screens over time', () => {
     expect(store.state.layers.message).toBeNull();
   });
 
-  it('restores props and message time left from one batch clear, keeping stage text', async () => {
+  it('restores props, stage text and remaining message time from one batch clear', async () => {
     const {store, message, send} = await setup();
     send({type: 'prop.set', propId: PROP, on: true});
     send({type: 'prop.set', propId: IMAGE_PROP, on: true});
@@ -314,14 +314,17 @@ describe('messages and 그래픽 on the live screens over time', () => {
       prop: null,
       message: null,
     });
-    expect(store.state.stageMessage).toBe('Stage only');
+    expect(store.state.stageMessage).toBeNull();
     vi.advanceTimersByTime(60_000);
     send({type: 'clear.undo'});
     expect(store.state.layers.prop?.items).toHaveLength(2);
     expect(store.state.layers.message?.items?.[0]?.expiresAt).toBe(
       BASE + 90_000,
     );
+    expect(store.state.stageMessage).toBe('Stage only');
     send({type: 'layer.clear', target: 'all'});
+    expect(store.state.stageMessage).toBeNull();
+    send({type: 'clear.undo'});
     expect(store.state.stageMessage).toBe('Stage only');
     send({type: 'stage.message.set', text: null});
     expect(store.state.stageMessage).toBeNull();

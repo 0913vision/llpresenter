@@ -1,7 +1,7 @@
 import {
   type ClearTarget,
   hasAnyLayer,
-  type LiveLayers,
+  type LiveState,
 } from '@core/schema/live/live';
 
 /** Command IDs of the clear commands, as in `docs/spec/10-shortcuts-and-settings.md`. */
@@ -73,8 +73,11 @@ export function clearName(target: ClearTarget): string {
 
 /** Whether a layer, or any layer for 모두, holds something to clear. */
 export function hasSomethingToClear(
-  layers: LiveLayers,
+  {layers, stageMessage}: Pick<LiveState, 'layers' | 'stageMessage'>,
   target: ClearTarget,
 ): boolean {
-  return target === 'all' ? hasAnyLayer(layers) : layers[target] !== null;
+  return (
+    ((target === 'all' || target === 'message') && stageMessage != null) ||
+    (target === 'all' ? hasAnyLayer(layers) : layers[target] !== null)
+  );
 }

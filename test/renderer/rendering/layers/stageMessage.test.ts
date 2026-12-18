@@ -76,6 +76,21 @@ it('flows a message that is longer than the band, and stops with it', () => {
   expect(band.hidden).toBe(true);
 });
 
+it('draws a saved message in the same stage band as typed text', () => {
+  const {view, band} = message();
+  const layers = {
+    ...emptyLayers(),
+    message: {messageId: 'saved', text: 'Saved message'},
+  };
+  view.render(layers, frame('stage'));
+  expect(band.hidden).toBe(false);
+  expect(band.querySelector('span')?.textContent).toBe('Saved message');
+  view.render(layers, frame('stage', 'Typed message'));
+  expect(band.querySelector('span')?.textContent).toBe('Typed message');
+  view.render(layers, frame('audience'));
+  expect(band.hidden).toBe(true);
+});
+
 it('leaves the page when it is disposed', () => {
   const {view, parent} = message();
   view.dispose();

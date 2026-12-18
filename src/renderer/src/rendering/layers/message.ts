@@ -1,4 +1,4 @@
-import {MAX_ACTIVE_MESSAGES} from '@core/schema/live/overlayState';
+import {messageTextForScreen} from '@core/overlays';
 import {MESSAGE_BAND} from '@core/screens';
 import type {LayerDefinition} from '../layer';
 import {MessageBandView} from './messageBand';
@@ -13,24 +13,10 @@ export const messageLayer: LayerDefinition = {
     const band = new MessageBandView(parent, MESSAGE_BAND);
     return {
       render: (layers, frame) => {
-        const message = layers.message;
-        let shown: string | null;
-        if (message?.items === undefined) {
-          shown = message?.text ?? null;
-        } else {
-          const id = frame?.screen?.id;
-          shown =
-            (id === undefined
-              ? undefined
-              : message.items
-                  .slice(0, MAX_ACTIVE_MESSAGES)
-                  .findLast(
-                    item =>
-                      (item.targets === 'all' || item.targets.includes(id)) &&
-                      !item.excludedTargets.includes(id),
-                  )
-            )?.text ?? null;
-        }
+        const shown =
+          frame?.screen?.kind === 'stage'
+            ? null
+            : messageTextForScreen(layers.message, frame?.screen?.id);
         // NOTE(0913vision): Without a frame or a chosen style a 메시지 is
         // drawn in the 기본 band, as the spec says; a saved style draws as text.
         const asBand =

@@ -4,6 +4,7 @@ import {createMessageId, createMediaId} from '@core/schema/common/ids';
 import {parseLiveCommand} from '@core/schema/live/liveCommand';
 import {parseLiveState} from '@core/schema/live/liveState';
 import {MAX_ACTIVE_MESSAGES} from '@core/schema/live/overlayState';
+import {messageTextForScreen} from '@core/overlays';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {LiveStore} from '@main/live/store';
 import {messageLayer} from '@main/live/overlays/messageLayer';
@@ -227,7 +228,93 @@ it('ends a stage clear undo when new stage text arrives but preserves other clea
   expect(store.state.canUndo).toBe(true);
   send({type: 'clear.undo'});
   expect(store.state.stageMessage).toBe('Independent message');
-  expect(store.state.layers.message?.items).toHaveLength(2);
+  expect(store.state.layers.message?.items).toHaveLength(1);
+});
+
+it('replaces the saved message on stage with typed text, retaining audience and broadcast through clear and restore', () => {
+  const {store, send} = setup({
+    layers: emptyLiveState().layers,
+    stageMessage: null,
+  });
+  send({
+    type: 'message.send',
+    text: 'Saved cue',
+    targets: 'all',
+    duration: null,
+  });
+  expect(messageTextForScreen(store.state.layers.message, STAGE)).toBe(
+    'Saved cue',
+  );
+  send({type: 'stage.message.set', text: 'Typed cue'});
+  expect(store.state.stageMessage).toBe('Typed cue');
+  expect(messageTextForScreen(store.state.layers.message, STAGE)).toBeNull();
+  expect(messageTextForScreen(store.state.layers.message, MAIN)).toBe(
+    'Saved cue',
+  );
+  expect(messageTextForScreen(store.state.layers.message, CAPTIONS)).toBe(
+    'Saved cue',
+  );
+  const saved = store.state.layers.message;
+  send({type: 'layer.clear.toggle', target: 'message'});
+  expect(store.state.stageMessage).toBeNull();
+  expect(store.state.layers.message).toBeNull();
+  send({type: 'layer.clear.toggle', target: 'message'});
+  expect(store.state.stageMessage).toBe('Typed cue');
+  expect(store.state.layers.message).toEqual(saved);
+  send({type: 'stage.message.set', text: null});
+  expect(messageTextForScreen(store.state.layers.message, STAGE)).toBeNull();
+});
+
+it('replaces typed text only when a saved message is sent to stage, without reviving it after expiry', () => {
+  const {store, send, at} = setup({layers: emptyLiveState().layers});
+  send({
+    type: 'message.send',
+    text: 'Audience cue',
+    targets: [MAIN],
+    duration: null,
+  });
+  expect(store.state.stageMessage).toBe('One more chorus');
+  send({
+    type: 'message.send',
+    text: 'Stage cue',
+    targets: [STAGE],
+    duration: 1,
+  });
+  expect(store.state.stageMessage).toBeNull();
+  expect(messageTextForScreen(store.state.layers.message, MAIN)).toBe(
+    'Audience cue',
+  );
+  const stage = store.state.layers.message?.items?.find(
+    item => item.text === 'Stage cue',
+  );
+  expect(stage).toBeDefined();
+  at(BASE + 1000);
+  send({
+    type: 'message.expire',
+    messageId: stage?.messageId,
+    expiresAt: BASE + 1000,
+  });
+  expect(messageTextForScreen(store.state.layers.message, STAGE)).toBeNull();
+  expect(store.state.stageMessage).toBeNull();
+});
+
+it('invalidates undo of a saved stage message when new typed text is sent', () => {
+  const {store, send} = setup({
+    layers: emptyLiveState().layers,
+    stageMessage: null,
+  });
+  send({
+    type: 'message.send',
+    text: 'Old cue',
+    targets: [STAGE],
+    duration: null,
+  });
+  send({type: 'layer.clear.toggle', target: 'message'});
+  send({type: 'stage.message.set', text: 'New cue'});
+  expect(store.state.clearToggles).toEqual([]);
+  expect(store.state.canUndo).toBe(false);
+  expect(send({type: 'clear.undo'})).toBe(false);
+  expect(store.state.stageMessage).toBe('New cue');
 });
 
 it('leaves repeated or missing rows as no-ops without losing the prior clear', () => {

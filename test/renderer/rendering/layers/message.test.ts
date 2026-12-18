@@ -6,6 +6,7 @@ import {MESSAGE_BAND} from '@core/screens/messageStyle';
 import {classes} from '@renderer/rendering/classes';
 import {messageLayer} from '@renderer/rendering/layers/message';
 import type {RenderFrame, RenderLayerOptions} from '@renderer/rendering/layer';
+import {THEME_STAGE} from '@fixtures/core/themeOutput';
 
 const LAYERS: LiveLayers = {
   ...emptyLayers(),
@@ -70,6 +71,17 @@ it('draws a message in the band when there is no frame or no chosen style', () =
   const {layer, band, block} = setUp();
   layer.render(LAYERS);
   expect(band()?.textContent).toBe('Welcome');
+  expect(block()).toBeNull();
+});
+
+it('suppresses both the default band and saved style on a stage screen', () => {
+  const {layer, block, band} = setUp();
+  layer.render(LAYERS);
+  expect(band()?.textContent).toBe('Welcome');
+  const screen = {id: THEME_STAGE, kind: 'stage'} as const;
+  layer.render(LAYERS, {screen});
+  expect(band()).toBeNull();
+  layer.render(LAYERS, {screen, messageStyle: DEFAULT_MESSAGE_STYLE});
   expect(block()).toBeNull();
 });
 
