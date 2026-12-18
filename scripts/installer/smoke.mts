@@ -24,6 +24,14 @@ if (installer === undefined) throw new Error('Missing Windows installer');
 const settingsDir = join(data, 'LoveLight', 'Settings');
 await mkdir(settingsDir, {recursive: true});
 await writeFile(
+  join(settingsDir, 'preferences.json'),
+  JSON.stringify({
+    format: 'llsettings.preferences',
+    schemaVersion: 1,
+    remote: {enabled: false},
+  }),
+);
+await writeFile(
   join(settingsDir, 'screens.json'),
   JSON.stringify({
     format: 'llsettings.screens',

@@ -139,6 +139,14 @@ export async function prepareSoakMedia(
   const settingsFolder = join(dataRoot, SETTINGS_FOLDER);
   await mkdir(mediaFolder, {recursive: true});
   await mkdir(settingsFolder, {recursive: true});
+  await writeFile(
+    join(settingsFolder, 'preferences.json'),
+    JSON.stringify({
+      format: 'llsettings.preferences',
+      schemaVersion: 1,
+      remote: {enabled: false},
+    }),
+  );
   const clip = await makeClip(join(mediaFolder, CLIP_FILE_NAME));
   await writeFile(join(mediaFolder, AUDIO_FILE_NAME), silentSoakAudio());
   const list = `${JSON.stringify(soakMediaList(clip), null, 2)}\n`;

@@ -1,4 +1,4 @@
-import {mkdir, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import type {ChildProcess} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {dirname, join, resolve} from 'node:path';
@@ -54,6 +54,16 @@ export async function offscreenApp(): Promise<{
   readonly electron: () => ElectronApplication;
 }> {
   const data = await makeTempDir();
+  const settings = join(data, 'LoveLight', 'Settings');
+  await mkdir(settings, {recursive: true});
+  await writeFile(
+    join(settings, 'preferences.json'),
+    JSON.stringify({
+      format: 'llsettings.preferences',
+      schemaVersion: 1,
+      remote: {enabled: false},
+    }),
+  );
   const cache = resolve('node_modules/.cache');
   await mkdir(cache, {recursive: true});
   const root = await mkdtemp(join(cache, 'ui-flow-'));

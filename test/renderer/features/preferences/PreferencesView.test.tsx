@@ -501,7 +501,21 @@ describe('PreferencesView', () => {
       screen
         .getByRole('checkbox', {name: '원격 제어'})
         .getAttribute('aria-checked'),
-    ).toBe('false');
+    ).toBe('true');
+  });
+
+  it('shows a saved remote opt-out', async () => {
+    await mount({stored: {...STORED, remote: {enabled: false}}});
+    const row = screen.getByRole('checkbox', {name: '원격 제어'});
+    expect(row.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('saves disabling remote control immediately', async () => {
+    await mount();
+    const row = screen.getByRole('checkbox', {name: '원격 제어'});
+    await userEvent.click(row);
+    await waitFor(() => expect(edit).toHaveBeenCalledOnce());
+    expect(written().remote).toMatchObject({enabled: false});
   });
 
   it('shows Windows 시작할 때 실행 off by default and saves it under general at once', async () => {

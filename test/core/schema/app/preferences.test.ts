@@ -24,11 +24,24 @@ function parse(json: unknown) {
 }
 
 describe('parsePreferences', () => {
-  it('keeps the remote interface off by default and bounds its port', () => {
+  it('defaults the remote interface on and preserves an explicit opt-out', () => {
+    expect(defaultPreferences.remote).toEqual({enabled: true, port: 52301});
     expect(withPreferenceDefaults(parse(HEADER)).remote).toEqual({
+      enabled: true,
+      port: 52301,
+    });
+    expect(
+      withPreferenceDefaults(parse({...HEADER, remote: {port: 53421}})).remote,
+    ).toEqual({enabled: true, port: 53421});
+    const disabled = {...HEADER, remote: {enabled: false}};
+    expectRoundTrip(codec, disabled);
+    expect(withPreferenceDefaults(parse(disabled)).remote).toEqual({
       enabled: false,
       port: 52301,
     });
+  });
+
+  it('validates remote settings and bounds the port', () => {
     expectRoundTrip(codec, {...HEADER, remote: {enabled: true, port: 1024}});
     expectRoundTrip(codec, {...HEADER, remote: {enabled: true, port: 65535}});
     expectInvalidField(

@@ -297,7 +297,7 @@ export const defaultPreferences: Preferences = {
   format: PREFERENCES_FORMAT,
   schemaVersion: 1,
   general: {launchAtLogin: false, startMaximized: true},
-  remote: {enabled: false, port: 52301},
+  remote: {enabled: true, port: 52301},
   backupCopies: 10,
   showOnLaunch: false,
   show: {
