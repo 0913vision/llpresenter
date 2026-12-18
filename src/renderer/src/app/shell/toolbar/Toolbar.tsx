@@ -9,6 +9,7 @@ import {OutputOverflow} from './OutputOverflow';
 import {ToolbarSearch} from './ToolbarSearch';
 import type {Notice} from '@renderer/ui/popups/notices';
 import styles from './Toolbar.module.css';
+import {Clock} from '../Clock';
 
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
 import type {SizeClass} from '@core/schema/app/appConfig';
@@ -41,6 +42,7 @@ const backLabels: Readonly<Record<WorkspaceTab, string>> = {
 
 export interface ToolbarProps {
   readonly sizeClass: SizeClass;
+  readonly showClock?: boolean;
   readonly workspace: WorkspaceTab;
   readonly onWorkspace: (workspace: WorkspaceTab) => void;
   readonly backTarget?: WorkspaceTab | null | undefined;
@@ -93,6 +95,7 @@ function OutputToggles({compact}: {readonly compact: boolean}): JSX.Element {
 /** The toolbar: workspace tabs, search, the theme picker, and output toggles. */
 export function Toolbar({
   sizeClass,
+  showClock = true,
   workspace,
   onWorkspace,
   backTarget = null,
@@ -142,6 +145,7 @@ export function Toolbar({
         onOpenPrepSong={frame === 'prep' ? onOpenPrepSong : undefined}
         onProblem={onProblem}
       />
+      {showClock ? <Clock placement={compact ? 'compact' : 'toolbar'} /> : null}
       <span className={styles.divider} />
       <OutputToggles compact={compact} />
     </header>

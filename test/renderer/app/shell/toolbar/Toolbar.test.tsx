@@ -209,3 +209,19 @@ describe('Toolbar design system parts', () => {
     );
   });
 });
+
+it('shows the clock before the output group only when selected', () => {
+  const view = render(
+    <Toolbar sizeClass="narrow" workspace="show" onWorkspace={vi.fn()} />,
+  );
+  expect(view.container.querySelector('time')).toBeTruthy();
+  view.rerender(
+    <Toolbar
+      sizeClass="narrow"
+      workspace="show"
+      onWorkspace={vi.fn()}
+      showClock={false}
+    />,
+  );
+  expect(view.container.querySelector('time')).toBeNull();
+});

@@ -83,6 +83,7 @@
   --panel-gap: 4px;
   --panel-inset: 20px;
   --dialog-inset: 16px;
+  --space-clock-inset: 7px;
   --space-prop-label-top: 7px;
   --space-focus-outside-ring: 5px;
   --space-focus-outside-live-ring: 4px;
@@ -229,6 +230,10 @@
   --motion-popover: 120ms ease-out;
   --motion-dialog: 160ms ease-out;
   --font-ui: "Pretendard Variable", Pretendard, "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-clock: "Segoe UI", sans-serif;
+  --type-clock-toolbar: 700 32px/1 var(--font-ui);
+  --type-clock-compact: 700 22px/1 var(--font-ui);
+  --type-clock-bottom: 400 12px/1 var(--font-clock);
   --type-heading: 600 22px/30px var(--font-ui);
   --type-title: 600 18px/26px var(--font-ui);
   --type-body: 400 16px/22px var(--font-ui);
@@ -255,5 +260,23 @@
 .toolbar-label { font-family: var(--font-ui); font-size: 14px; line-height: 20px; font-weight: 400; }
 .micro { font-family: var(--font-ui); font-size: 14px; line-height: 20px; font-weight: 400; }
 .menu-text { font-family: var(--font-ui); font-size: 16px; line-height: 22px; font-weight: 400; }
+.clock-toolbar {
+  font-family: var(--font-ui);
+  font-size: 32px;
+  line-height: 1;
+  font-weight: 700;
+}
+.clock-compact {
+  font-family: var(--font-ui);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 700;
+}
+.clock-bottom {
+  font-family: var(--font-clock);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 400;
+}
 .thumb-lyrics { font-family: var(--font-ui); font-size: 4.4cqw; line-height: 1.45; font-weight: 700; }
 @font-face { font-family: "Pretendard Variable"; src: url("fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; font-display: swap; }

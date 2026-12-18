@@ -71,6 +71,8 @@ import {useShow} from '@renderer/session/show/showStore';
 import {SlideNotesProvider} from './slideNotes/SlideNotesProvider';
 import {openTool} from './shell/menubar/showToolCommands';
 import {useRunningWork} from './useRunningWork';
+import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import {defaultPreferences} from '@core/schema/app/preferences';
 
 function noSubscription(): () => void {
   return () => undefined;
@@ -199,6 +201,15 @@ function ControlApp({
   useLaunchReady(session.api, readiness);
   useRunningWork(session.api);
   const saveState = useSaveState(session);
+  const preferences = useApiSettingsDocument({
+    api: session.api,
+    name: 'preferences',
+    title: '환경설정',
+    onProblem: session.report,
+  });
+  const clockPosition =
+    preferences?.value.general?.clockPosition ??
+    defaultPreferences.general.clockPosition;
   const content = (
     <div className={styles.app} data-size={sizeClass}>
       <BiblePassages />
@@ -240,6 +251,7 @@ function ControlApp({
           focusSearch={focusSearch}
           onSearchFocused={searchFocused}
           sizeClass={sizeClass}
+          showClock={clockPosition === 'toolbar'}
           workspace={tabs.tab}
           onWorkspace={tabs.onTab}
           backTarget={backTarget}
@@ -273,6 +285,7 @@ function ControlApp({
       </ShownItemProvider>
       <PanelBoundary label="상태 표시줄">
         <StatusBar
+          showClock={clockPosition === 'bottom'}
           standby={recovery.offer !== null}
           saveState={saveState}
           end={<NoticeHistoryButton session={session} />}

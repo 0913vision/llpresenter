@@ -133,7 +133,7 @@ Don't put a control on a surface of its own color.
 
 The app uses one typeface, Pretendard Variable
 (`fonts/PretendardVariable.woff2`, OFL). It ships with the app and is never
-replaced by a system font.
+replaced by a system font except for the bottom clock, which uses Segoe UI.
 
 | Style            | Size/line height/weight | Where to use                                                        |
 | ---------------- | ----------------------- | ------------------------------------------------------------------- |
@@ -148,10 +148,13 @@ replaced by a system font.
 | `caption-strong` | 16/22/600               | List group headers, 지우기 button names                             |
 | `toolbar-label`  | 14/20/400               | Toolbar button names                                                |
 | `micro`          | 14/20/400               | LIVE badge and other badges                                         |
+| `clock-toolbar`  | 32/32/700               | Clock in the regular toolbar                                        |
+| `clock-compact`  | 22/22/700               | Clock in the compact toolbar                                        |
+| `clock-bottom`   | 12/12/400               | Clock in the status bar (Segoe UI)                                  |
 
-- No other sizes. No UI text is smaller than 14px, including labels, captions,
-  toolbar names, tooltips, and badges. Icons aren't text and keep their own
-  sizes.
+- All UI text is at least 14px, including labels, captions, toolbar names,
+  tooltips, and badges. The sole exception is `clock-bottom`, which uses
+  12px Segoe UI at the Windows taskbar clock size. Icons keep their own sizes.
 - Numbers that must line up (counts, times, 슬라이드 numbers) use
   `font-variant-numeric: tabular-nums`.
 - A name that doesn't fit on one line ends in an ellipsis and shows in full in a

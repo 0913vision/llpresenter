@@ -24,6 +24,24 @@ function parse(json: unknown) {
 }
 
 describe('parsePreferences', () => {
+  it('defaults the clock to the toolbar and validates both positions', () => {
+    expect(withPreferenceDefaults(parse(HEADER)).general.clockPosition).toBe(
+      'toolbar',
+    );
+    for (const clockPosition of ['toolbar', 'bottom'] as const) {
+      const stored = {...HEADER, general: {clockPosition}};
+      expectRoundTrip(codec, stored);
+      expect(withPreferenceDefaults(parse(stored)).general.clockPosition).toBe(
+        clockPosition,
+      );
+    }
+    expectInvalidField(
+      codec,
+      {...HEADER, general: {clockPosition: 'hidden'}},
+      'general.clockPosition',
+    );
+  });
+
   it('defaults the remote interface on and preserves an explicit opt-out', () => {
     expect(defaultPreferences.remote).toEqual({enabled: true, port: 52301});
     expect(withPreferenceDefaults(parse(HEADER)).remote).toEqual({

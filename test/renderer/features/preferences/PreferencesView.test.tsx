@@ -518,6 +518,18 @@ describe('PreferencesView', () => {
     expect(written().remote).toMatchObject({enabled: false});
   });
 
+  it('defaults to the toolbar clock and saves the bottom choice', async () => {
+    await mount();
+    const clock = screen.getByRole('button', {name: '시계'});
+    expect(clock.textContent).toContain('위쪽 도구 줄');
+    await userEvent.click(clock);
+    await userEvent.click(
+      screen.getByRole('menuitemradio', {name: '왼쪽 아래'}),
+    );
+    await waitFor(() => expect(edit).toHaveBeenCalledOnce());
+    expect(written().general).toMatchObject({clockPosition: 'bottom'});
+  });
+
   it('shows Windows 시작할 때 실행 off by default and saves it under general at once', async () => {
     await mount();
     const row = screen.getByRole('checkbox', {name: 'Windows 시작할 때 실행'});

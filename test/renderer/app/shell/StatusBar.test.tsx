@@ -218,3 +218,12 @@ describe('StatusBar', () => {
     }
   });
 });
+
+it('shows the selected clock at the beginning of the status bar', () => {
+  const view = render(<StatusBar />);
+  expect(view.container.querySelector('time')).toBeNull();
+  view.rerender(<StatusBar showClock />);
+  expect(
+    view.container.querySelector('footer')?.firstElementChild?.tagName,
+  ).toBe('TIME');
+});

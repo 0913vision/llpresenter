@@ -9,17 +9,20 @@ import {runningWork, type WorkPlace} from '@renderer/platform/runningWork';
 import {BusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Icon} from '@renderer/ui/Icon';
 import styles from './StatusBar.module.css';
+import {Clock} from './Clock';
 
 const WARNING_ICON_SIZE = 14;
 
 /** The fixed-height status bar shows background work and conditions requiring attention. */
 export function StatusBar({
   standby = false,
+  showClock = false,
   saveState,
   end,
   onOpenWork,
 }: {
   readonly standby?: boolean;
+  readonly showClock?: boolean;
   readonly saveState?: 'saving' | 'failed' | undefined;
   /** What stays at the right end, such as the 알림 bell. */
   readonly end?: ReactNode;
@@ -64,6 +67,7 @@ export function StatusBar({
   });
   return (
     <footer className={styles.bar}>
+      {showClock ? <Clock placement="bottom" /> : null}
       <div className={styles.entries}>
         <div role="status" className={styles.messages}>
           {standby ? <span>대기</span> : null}

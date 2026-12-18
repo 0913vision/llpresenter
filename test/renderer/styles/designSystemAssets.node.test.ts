@@ -49,15 +49,19 @@ const TYPE_SCALE = [
   ['toolbar-label', '14px', '20px', 400],
   ['micro', '14px', '20px', 400],
   ['menu-text', '16px', '22px', 400],
+  ['clock-toolbar', '32px', '1', 700, 'ui'],
+  ['clock-compact', '22px', '1', 700, 'ui'],
+  ['clock-bottom', '12px', '1', 400, 'clock'],
   ['thumb-lyrics', '4.4cqw', '1.45', 700],
 ] as const;
 
 const TYPE_STYLES = TYPE_SCALE.map(
-  ([name, fontSize, lineHeight, fontWeight]) => ({
+  ([name, fontSize, lineHeight, fontWeight, family]) => ({
     name,
     fontSize,
     lineHeight,
     fontWeight,
+    ...(family === undefined ? {} : {family}),
   }),
 );
 
@@ -107,10 +111,10 @@ describe('1920x1080 UI type scale', () => {
 
   it.each(TYPE_STYLES)(
     'ships the chosen $name shorthand and preview class in both CSS copies',
-    ({name, fontSize: size, lineHeight, fontWeight: weight}) => {
+    ({name, fontSize: size, lineHeight, fontWeight: weight, family = 'ui'}) => {
       for (const css of [designCss, appCss]) {
         expect(css).toContain(
-          `--type-${name}: ${weight} ${size}/${lineHeight} var(--font-ui);`,
+          `--type-${name}: ${weight} ${size}/${lineHeight} var(--font-${family});`,
         );
         const rule = new RegExp(`\\.${name}\\s*\\{([^}]+)\\}`).exec(css)?.[1];
         expect(rule).toMatch(new RegExp(`font-size:\\s*${size};`));
@@ -120,14 +124,18 @@ describe('1920x1080 UI type scale', () => {
     },
   );
 
-  it('never ships a UI text token below 14px, including micro', () => {
-    const uiToken = /--type-[\w-]+:\s*\d+\s+(\d+(?:\.\d+)?)px\//g;
+  it('keeps the 14px minimum with only clock-bottom at the 12px Windows taskbar clock size', () => {
+    const uiToken = /--type-([\w-]+):\s*\d+\s+(\d+(?:\.\d+)?)px\//g;
     for (const css of [designCss, appCss]) {
-      const sizes = [...css.matchAll(uiToken)].map(([, size = '0']) =>
-        Number(size),
-      );
+      const sizes = [...css.matchAll(uiToken)].map(([, name, size = '0']) => ({
+        name,
+        size: Number(size),
+      }));
       expect(sizes).toHaveLength(TYPE_SCALE.length - 1);
-      expect(sizes.every(size => size >= 14)).toBe(true);
+      expect(sizes.filter(({size}) => size < 14)).toEqual([
+        {name: 'clock-bottom', size: 12},
+      ]);
+      expect(css).toMatch(/--font-clock:\s*(['"])Segoe UI\1,\s*sans-serif;/);
     }
   });
 

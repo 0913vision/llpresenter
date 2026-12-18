@@ -158,6 +158,7 @@ export const preferencesSchema = jsonObject({
     jsonObject({
       launchAtLogin: optionalBoolean,
       startMaximized: optionalBoolean,
+      clockPosition: v.exactOptional(v.picklist(['toolbar', 'bottom'])),
     }),
   ),
   remote: v.exactOptional(
@@ -299,7 +300,11 @@ export const defaultPreferences: Preferences = {
   clearKeys: {},
   format: PREFERENCES_FORMAT,
   schemaVersion: 1,
-  general: {launchAtLogin: false, startMaximized: true},
+  general: {
+    launchAtLogin: false,
+    startMaximized: true,
+    clockPosition: 'toolbar',
+  },
   remote: {enabled: true, port: 52301},
   backupCopies: 10,
   showOnLaunch: false,

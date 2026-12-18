@@ -308,10 +308,18 @@ Zustand, Pretendard를 사용합니다. 운영자는 어두운 조작실에서 �
 
 출처: `ShowH`, `Toolbar` 읽어보기, `ToolbarButton` 읽어보기, `Media`.
 
+The local PC clock shows 24-hour HH:MM:SS at each whole second, before the
+output-group divider by default. The general preference moves it to the bottom
+left in every control workspace. Output windows have no clock.
+
 ### 상태 표시줄
 
-- 주의가 필요한 문제와 진행 중인 작업이 없으면 알림 버튼만 표시합니다. 도구 모음
-  출력 버튼은 이미 어떤 화면이 켜져 있는지 표시하므로 화면을 나열하지 않습니다.
+- When the clock is placed here, it is vertically centered at the left edge,
+  mirroring the notification bell's right inset.
+
+- 주의가 필요한 문제와 진행 중인 작업이 없으면 알림 버튼과 설정된 시계만
+  표시합니다. 도구 모음 출력 버튼은 이미 어떤 화면이 켜져 있는지 표시하므로
+  화면을 나열하지 않습니다.
 - 출력과 저장의 문제 또는 대기에 텍스트를 표시합니다. 창에 표시되는 화면("무대
   화면 창으로 표시 중"), 출력 창 재시작 또는 재시작 제한, 낮은 프레임 속도,
   느리거나 실패한 저장("저장을 시도하는 중...") 및 출력 상태 복구 대화 상자가

@@ -1,0 +1,23 @@
+﻿.toolbar {
+  font: var(--type-clock-toolbar);
+  color: var(--text);
+}
+
+.compact {
+  font: var(--type-clock-compact);
+  color: var(--text);
+}
+
+.bottom {
+  margin-inline-start: var(--space-clock-inset);
+  font: var(--type-clock-bottom);
+  color: var(--text-on-fill);
+}
+
+.toolbar,
+.compact,
+.bottom {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

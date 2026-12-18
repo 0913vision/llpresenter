@@ -28,6 +28,22 @@ export function GeneralPage({edits}: PageProps): JSX.Element | null {
         value={String(zoom.percent ?? UI_ZOOM.defaultPercent)}
         onChange={percent => zoom.setPercent(Number(percent))}
       />
+      <SelectRow
+        label="시계"
+        disabled={disabled}
+        title={lockedReason}
+        options={[
+          {value: 'toolbar', label: '위쪽 도구 줄'},
+          {value: 'bottom', label: '왼쪽 아래'},
+        ]}
+        value={preferences.general.clockPosition}
+        onChange={clockPosition =>
+          change(stored => ({
+            ...stored,
+            general: {...stored.general, clockPosition},
+          }))
+        }
+      />
       <CheckboxRow
         label="시작할 때 최대화"
         disabled={disabled}
