@@ -73,9 +73,6 @@ export function liveDrawing(
   const {theme: output, screen} = frame;
   if (output === undefined || screen === undefined) return null;
   const {slide, media} = layers;
-  // NOTE(0913vision): With nothing live there is nothing to clear, so 대기 화면
-  // has its own background.
-  const standby = frame.item === null && slide === null && media === null;
   return drawingOn(
     {theme: output.theme, screen, transparent},
     {
@@ -84,7 +81,7 @@ export function liveDrawing(
       elementFrames: slide?.elementFrames,
       next: slide?.next ?? null,
       background: output.background,
-      ...(standby ? {} : {media}),
+      media,
       ...(slide?.peers === undefined ? {} : {peers: slide.peers}),
       ...(frame.standby === undefined ? {} : {standby: frame.standby}),
     },

@@ -8,6 +8,9 @@ import type {PropId} from '@core/schema/common/ids';
 import type {LiveHistory} from './history';
 
 function isCleared(state: LiveState, target: ClearEffect['target']): boolean {
+  if (target.kind === 'theme-pictures') {
+    return state.themePicturesCleared === true;
+  }
   return target.kind === 'layer'
     ? state.layers[target.layer] === null
     : !state.layers.prop?.items?.some(item => item.propId === target.propId) &&
@@ -49,6 +52,12 @@ export function withClearEffects(
             )
             .map(layer => ({kind: 'layer', layer}))
         : [{kind: 'prop', propId}];
+    if (
+      before.state.themePicturesCleared !== true &&
+      after.state.themePicturesCleared === true
+    ) {
+      targets.push({kind: 'theme-pictures'});
+    }
     added.push(...targets.map(target => ({target, ...stamp})));
   }
   const clearedProps =

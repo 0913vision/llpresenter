@@ -47,6 +47,7 @@ function drawnContent(state: LiveState): string {
     state.blackScreen,
     state.stageMessage,
     state.clearEffects,
+    state.themePicturesCleared,
     state.timers,
     state.testPatterns,
     state.stageTimerId,

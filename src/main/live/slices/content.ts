@@ -1,7 +1,13 @@
 import type {LiveSlidePosition, SlideLayer} from '@core/schema/live/live';
 import {sameJson} from '@core/common/sameJson';
 import {messageTextForScreen} from '@core/overlays';
-import {setLayer, withLayers} from '../history';
+import {
+  setLayer,
+  withLayers,
+  withClearSnapshots,
+  type LiveHistory,
+  mediaPictureUndo,
+} from '../history';
 import {defineSlice} from '../slice';
 import {
   showBackground,
@@ -15,6 +21,25 @@ function slidePosition({
   position,
 }: LiveSlidePosition): LiveSlidePosition {
   return {itemId, slideId, position};
+}
+
+function setSlide(history: LiveHistory, slide: SlideLayer): LiveHistory {
+  const shown = setLayer(history, 'slide', slide);
+  if (history.state.themePicturesCleared !== true) return shown;
+  const capture = history.clearSnapshots?.media ?? history.clearSnapshots?.all;
+  const undo =
+    history.undo?.themePicturesCleared === false
+      ? mediaPictureUndo(history.undo, shown.state.layers)
+      : null;
+  const captured =
+    capture?.themePicturesCleared === false
+      ? withClearSnapshots(shown, {
+          media: mediaPictureUndo(capture, shown.state.layers),
+        })
+      : shown;
+  return undo === null
+    ? captured
+    : {...captured, undo, state: {...captured.state, canUndo: true}};
 }
 
 /** Puts content on a layer: a slide, a background, or a message. */
@@ -92,9 +117,8 @@ export const contentSlice = defineSlice({
         const {transitionStartedAt: _start, ...slide} = incoming;
         // NOTE(0913vision): A slide shown again while its transition runs has
         // none any more: it is shown whole at once, as PowerPoint does.
-        let shown = setLayer(
+        let shown = setSlide(
           showBackground(history, incoming, {context}),
-          'slide',
           changed && effect != null && effect.kind !== 'none'
             ? {...slide, transitionStartedAt: context.now}
             : slide,

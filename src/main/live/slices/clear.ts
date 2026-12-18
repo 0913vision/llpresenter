@@ -7,7 +7,7 @@ import {
   type MessageLayer,
   type AudioLayer,
 } from '@core/schema/live/live';
-import {hasSomethingToClear} from '@core/live';
+import {hasSomethingToClear, hasThemePictures} from '@core/live';
 import {audioPositionSeconds} from '@core/schema/media/audioState';
 import type {MessageId} from '@core/schema/common/ids';
 import {clearOverlay} from '../overlays/clearOverlay';
@@ -15,6 +15,8 @@ import {withClearEffects} from '../clearEffects';
 import {nextAudioTrackVersion} from '../media/audioTrackVersion';
 import {
   withLayers,
+  withThemePicturesCleared,
+  mediaPictureUndo,
   withClearSnapshots,
   resetClearToggles,
   type LiveHistory,
@@ -30,7 +32,12 @@ function clear(
   const {layers, stageMessage} = history.state;
   const clearsStage =
     (target === 'all' || target === 'message') && stageMessage != null;
+  const clearsPictures =
+    (target === 'all' || target === 'media') &&
+    history.state.themePicturesCleared !== true &&
+    hasThemePictures(history.state);
   const undo = {
+    ...(clearsPictures ? {themePicturesCleared: false} : {}),
     ...(clearsStage ? {stageMessage} : {}),
     layers,
     clearedAt: now,
@@ -44,9 +51,12 @@ function clear(
     target === 'all' ? emptyLayers() : {...layers, [target]: null},
     undo,
   );
-  return clearsStage
-    ? {...cleared, state: {...cleared.state, stageMessage: null}}
+  const pictures = clearsPictures
+    ? withThemePicturesCleared(cleared, true)
     : cleared;
+  return clearsStage
+    ? {...pictures, state: {...pictures.state, stageMessage: null}}
+    : pictures;
 }
 
 function toggleClear(
@@ -56,6 +66,21 @@ function toggleClear(
 ): LiveHistory {
   const saved = history.clearSnapshots?.[target];
   if (saved === undefined) {
+    if (
+      target === 'media' &&
+      history.state.themePicturesCleared === true &&
+      !hasSomethingToClear(history.state, target)
+    ) {
+      return history.undo?.themePicturesCleared === false
+        ? undoClear(
+            {
+              ...history,
+              undo: mediaPictureUndo(history.undo, history.state.layers),
+            },
+            context,
+          )
+        : withThemePicturesCleared(history, false);
+    }
     const cleared = clear(history, target, context);
     if (cleared === history || cleared.undo === null) return history;
     return withClearSnapshots(cleared, {
@@ -106,18 +131,26 @@ function undoClear(
 ): LiveHistory {
   const {undo} = history;
   if (undo === null) return history;
+  if (undo.themePicturesCleared !== undefined) {
+    history = withThemePicturesCleared(history, undo.themePicturesCleared);
+  }
   // NOTE(0913vision): A background that the clear took down plays again from
   // where it was cleared, so its start time moves by the time it was down
   // (docs/spec/03-output.md, undo).
   const mediaWasCleared =
-    history.state.layers.media === null && undo.layers.media !== null;
+    (history.state.layers.media === null || undo.itemOnly === true) &&
+    undo.layers.media !== null;
   const media = mediaWasCleared
     ? resumedMedia(undo.layers.media, now - undo.clearedAt)
     : history.state.layers.media;
   if (undo.itemOnly) {
     return withLayers(
       history,
-      {...history.state.layers, slide: undo.layers.slide, media},
+      {
+        ...history.state.layers,
+        slide: undo.layers.slide,
+        media: undo.layers.media === null ? null : media,
+      },
       null,
     );
   }

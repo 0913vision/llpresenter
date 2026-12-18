@@ -22,6 +22,12 @@ function groupedUndo(
       ];
   return {
     ...snapshot,
+    ...(next.themePicturesCleared === undefined
+      ? {}
+      : {
+          themePicturesCleared:
+            previous.themePicturesCleared ?? next.themePicturesCleared,
+        }),
     ...(ids.length === 0 ? {} : {clearedMessageIds: ids}),
     ...(next.audioClearedAt === undefined
       ? {}

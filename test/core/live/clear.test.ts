@@ -1,6 +1,7 @@
 import {shownText} from '@fixtures/core/liveSlide';
 import {describe, expect, it} from 'vitest';
 import {hasSomethingToClear} from '@core/live/clear';
+import {themeOutput, themeWithPicture} from '@fixtures/core/themeOutput';
 import {emptyLayers} from '@core/schema/live/live';
 
 const slide = {itemId: 'song', position: 0, ...shownText(['가사'])};
@@ -24,4 +25,16 @@ describe('hasSomethingToClear', () => {
       false,
     );
   });
+});
+
+it('makes theme pictures clearable as media without a populated layer', () => {
+  const state = {
+    layers: emptyLayers(),
+    themeOutput: themeOutput(undefined, {theme: themeWithPicture()}),
+  };
+  expect(hasSomethingToClear(state, 'media')).toBe(true);
+  expect(hasSomethingToClear(state, 'slide')).toBe(false);
+  expect(
+    hasSomethingToClear({...state, themePicturesCleared: true}, 'media'),
+  ).toBe(false);
 });

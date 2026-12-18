@@ -2,7 +2,7 @@ import type {LayerKind, LiveLayers} from '@core/schema/live/live';
 import {liveDrawing} from './theme/drawing';
 import {ThemeView} from './theme/themeView';
 import {classes} from './classes';
-import {ClearFades} from './clearFades';
+import {ClearFades, themePictureOpacity} from './clearFades';
 import type {
   LayerDefinition,
   RenderLayer,
@@ -135,11 +135,14 @@ export class OutputRenderer {
     this.fadeFrame = null;
     const now =
       frame.timers?.now().timer ?? performance.timeOrigin + performance.now();
-    const fading = this.clearFades.resolve(
-      layers,
-      frame.clearEffects ?? [],
+    const effects = frame.clearEffects ?? [];
+    const fading = this.clearFades.resolve(layers, effects, now);
+    const pictures = themePictureOpacity(
+      effects,
       now,
+      frame.themePicturesCleared === true,
     );
+    const picturesFading = frame.themePicturesCleared === true && pictures > 0;
     frame = {
       ...frame,
       clearOpacity: fading.opacity,
@@ -160,10 +163,12 @@ export class OutputRenderer {
       const cleared =
         itemCleared &&
         fading.layers.slide === null &&
-        fading.layers.media === null;
+        fading.layers.media === null &&
+        !picturesFading;
       this.theme.setOpacity({
         slide: fading.opacity.slide ?? 1,
         media: fading.opacity.media ?? 1,
+        pictures,
       });
       if (fading.opacity.media !== undefined) this.theme.hold();
       this.theme.draw(
@@ -185,7 +190,7 @@ export class OutputRenderer {
         layer.view.render(fading.layers, frame),
       );
     }
-    if (fading.active) {
+    if (fading.active || picturesFading) {
       this.fadeFrame = requestAnimationFrame(() => {
         this.fadeFrame = null;
         const latest = this.latest;

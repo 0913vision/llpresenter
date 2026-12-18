@@ -152,6 +152,8 @@ export interface LiveState {
   /** Whether the item button can restore its session-only stopped item. */
   readonly canRestoreItem?: boolean;
   readonly themeOutput?: LiveThemeOutput;
+  /** Whether media clear hides the picture elements of the live theme. */
+  readonly themePicturesCleared?: boolean;
   /** The most recently run macro in this session, if one has run. */
   readonly lastMacroId?: MacroId;
   /** Last allocated audio track version, retained across clears and batches. */

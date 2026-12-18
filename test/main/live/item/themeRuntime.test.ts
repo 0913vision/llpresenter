@@ -21,7 +21,12 @@ import {LiveStore} from '@main/live/store';
 import {ThemeRuntime} from '@main/live/item/themeRuntime';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {shownText} from '@fixtures/core/liveSlide';
-import {THEME_MAIN, themes, themeScreens} from '@fixtures/core/themeOutput';
+import {
+  THEME_MAIN,
+  themes,
+  themeScreens,
+  themeWithPicture,
+} from '@fixtures/core/themeOutput';
 
 const ITEM = createServiceItemId('00000000-0000-4000-8000-000000000201');
 const GONE = createThemeId('00000000-0000-4000-8000-000000000999');
@@ -298,4 +303,197 @@ it('draws media the operator chose with the theme for media', () => {
     media: {mediaId: PICTURE, loop: false, title: '영상'},
   });
   expect(theme()).toBe(BUILT_IN_THEME_IDS.media);
+});
+
+it('clears the theme background, restores it, and keeps it cleared within the item', () => {
+  const {store, slide, dispatch} = setup();
+  slide(0, {theme: BUILT_IN_THEME_IDS.sermonTitle});
+  const media = store.state.layers.media;
+  expect(media).not.toBeNull();
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.layers.media).toBeNull();
+  expect(store.state.layers.slide).not.toBeNull();
+  dispatch({type: 'clear.undo'});
+  expect(store.state.layers.media).toEqual(media);
+  dispatch({type: 'layer.clear', target: 'media'});
+  slide(1, {theme: BUILT_IN_THEME_IDS.sermonTitle});
+  expect(store.state.layers.media).toBeNull();
+  slide(2, {background: {kind: 'media', media: PICTURE}});
+  expect(store.state.layers.media?.mediaId).toBe(PICTURE);
+});
+
+it('clears and restores the standby theme background through the media layer', () => {
+  const {store, dispatch, slide} = setup();
+  dispatch({type: 'themes.refresh'});
+  const standby = store.state.layers.media;
+  expect(standby).not.toBeNull();
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.layers.media).toBeNull();
+  dispatch({type: 'themes.refresh'});
+  expect(store.state.layers.media).toBeNull();
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.layers.media).toEqual(standby);
+  slide(0, {theme: BUILT_IN_THEME_IDS.sermonTitle});
+  const item = store.state.layers.media;
+  dispatch({type: 'layer.clear', target: 'all'});
+  expect(store.state.layers.media).toBeNull();
+  dispatch({type: 'clear.undo'});
+  expect(store.state.layers.media).toEqual(item);
+  dispatch({type: 'item.stop'});
+  expect(store.state.layers.media?.mediaId).toBe(standby?.mediaId);
+  dispatch({type: 'item.restore'});
+  expect(store.state.layers.media?.mediaId).toBe(item?.mediaId);
+});
+
+it('shows the same theme background again on another item or an explicit media choice', () => {
+  const {store, slide, dispatch} = setup();
+  slide(0, {theme: BUILT_IN_THEME_IDS.sermonTitle});
+  const media = store.state.layers.media;
+  if (media === null) throw new Error('Missing theme background');
+  dispatch({type: 'layer.clear', target: 'media'});
+  dispatch({type: 'media.show', media: {mediaId: media.mediaId, loop: true}});
+  expect(store.state.layers.media?.mediaId).toBe(media.mediaId);
+  dispatch({type: 'layer.clear', target: 'all'});
+  slide(1, {theme: BUILT_IN_THEME_IDS.sermonTitle});
+  expect(store.state.layers.media).toBeNull();
+  expect(store.state.layers.slide).not.toBeNull();
+  dispatch({
+    type: 'slide.show',
+    slide: {
+      itemId: 'another-item',
+      position: 0,
+      ...shownText('Another item'),
+      theme: BUILT_IN_THEME_IDS.sermonTitle,
+    },
+  });
+  expect(store.state.layers.media?.mediaId).toBe(media.mediaId);
+});
+
+it('clears an imported picture slide and displays the next picture in the blank item', () => {
+  const {store, slide, dispatch, save} = setup();
+  save({kind: 'blank'});
+  const nextPicture = createMediaId('00000000-0000-4000-8000-000000000602');
+  slide(0, {
+    theme: BUILT_IN_THEME_IDS.picture,
+    texts: {},
+    background: {kind: 'media', media: PICTURE},
+  });
+  expect(store.state.layers.media?.mediaId).toBe(PICTURE);
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.layers.media).toBeNull();
+  expect(store.state.layers.slide?.position).toBe(0);
+  slide(1, {
+    theme: BUILT_IN_THEME_IDS.picture,
+    texts: {},
+    background: {kind: 'media', media: nextPicture},
+  });
+  expect(store.state.layers.media?.mediaId).toBe(nextPicture);
+  expect(store.state.clearToggles).not.toContain('media');
+});
+
+function setupPictureTheme() {
+  const view = setup();
+  const theme = themeWithPicture();
+  view.edit(file => ({
+    ...file,
+    themes: file.themes.map(entry => (entry.id === theme.id ? theme : entry)),
+  }));
+  view.slide(0, {theme: theme.id});
+  return view;
+}
+
+it('clears theme pictures even without background media and restores them from a media toggle', () => {
+  const {store, dispatch, slide} = setupPictureTheme();
+  expect(store.state.layers.media).toBeNull();
+  const first = store.state.layers.slide;
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.themePicturesCleared).toBe(true);
+  expect(store.state.layers.slide).toBe(first);
+  slide(1, {theme: BUILT_IN_THEME_IDS.blank});
+  expect(store.state.themePicturesCleared).toBe(true);
+  expect(store.state.clearToggles).toContain('media');
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  expect(store.state.themePicturesCleared).toBe(false);
+  expect(store.state.layers.slide?.position).toBe(1);
+});
+
+it('keeps theme pictures cleared on a slide and restores them together with background media', () => {
+  const {store, dispatch, slide} = setupPictureTheme();
+  const background = {kind: 'media', media: PICTURE} as const;
+  slide(1, {theme: BUILT_IN_THEME_IDS.blank, background});
+  dispatch({
+    type: 'layer.clear',
+    target: 'media',
+    transition: {fade: true, durationMs: 500},
+  });
+  expect(store.state.layers.media).toBeNull();
+  expect(store.state.themePicturesCleared).toBe(true);
+  expect(store.state.clearEffects?.map(effect => effect.target)).toContainEqual(
+    {kind: 'theme-pictures'},
+  );
+  slide(2, {theme: BUILT_IN_THEME_IDS.blank, background});
+  expect(store.state.themePicturesCleared).toBe(true);
+  dispatch({type: 'clear.undo'});
+  expect(store.state.themePicturesCleared).toBe(false);
+  expect(store.state.layers.media?.mediaId).toBe(PICTURE);
+  expect(store.state.layers.slide?.position).toBe(2);
+  expect(
+    store.state.clearEffects?.some(
+      effect => effect.target.kind === 'theme-pictures',
+    ),
+  ).toBe(false);
+});
+
+it('restores theme pictures on a different background or a different item', () => {
+  const {store, dispatch, slide} = setupPictureTheme();
+  dispatch({type: 'layer.clear', target: 'media'});
+  slide(1, {
+    theme: BUILT_IN_THEME_IDS.blank,
+    background: {kind: 'media', media: PICTURE},
+  });
+  expect(store.state.themePicturesCleared).toBe(false);
+  dispatch({type: 'layer.clear', target: 'media'});
+  dispatch({
+    type: 'slide.show',
+    slide: {
+      itemId: 'new-item',
+      position: 0,
+      ...shownText('New item'),
+      theme: BUILT_IN_THEME_IDS.blank,
+      background: {kind: 'media', media: PICTURE},
+    },
+  });
+  expect(store.state.themePicturesCleared).toBe(false);
+  expect(store.state.layers.media?.mediaId).toBe(PICTURE);
+});
+
+it('restores a picture cleared by all, without restoring one that media already cleared', () => {
+  const {store, dispatch} = setupPictureTheme();
+  dispatch({type: 'layer.clear.toggle', target: 'all'});
+  expect(store.state.themePicturesCleared).toBe(true);
+  dispatch({type: 'layer.clear.toggle', target: 'all'});
+  expect(store.state.themePicturesCleared).toBe(false);
+  dispatch({type: 'layer.clear.toggle', target: 'media'});
+  dispatch({type: 'layer.clear', target: 'all'});
+  dispatch({type: 'clear.undo'});
+  expect(store.state.themePicturesCleared).toBe(true);
+});
+
+it('keeps messages and slide content on media clear and shows pictures when a background is chosen', () => {
+  const {store, dispatch, slide} = setupPictureTheme();
+  dispatch({
+    type: 'message.show',
+    message: {messageId: 'notice', text: 'Live notice'},
+  });
+  const prior = store.state.layers;
+  dispatch({type: 'layer.clear', target: 'media'});
+  expect(store.state.layers.message).toEqual(prior.message);
+  expect(store.state.layers.slide).toEqual(prior.slide);
+  expect(store.state.themePicturesCleared).toBe(true);
+  dispatch({type: 'media.show', media: {mediaId: PICTURE, loop: true}});
+  expect(store.state.themePicturesCleared).toBe(false);
+  expect(store.state.layers.media?.mediaId).toBe(PICTURE);
+  expect(store.state.layers.message).toEqual(prior.message);
+  slide(1, {theme: BUILT_IN_THEME_IDS.blank});
+  expect(store.state.themePicturesCleared).toBe(false);
 });

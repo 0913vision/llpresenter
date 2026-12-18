@@ -190,3 +190,23 @@ it.each([
     }
   },
 );
+
+it('accepts a bounded picture clear flag and fade and rejects malformed values', () => {
+  const state = {
+    ...emptyLiveState(),
+    themePicturesCleared: true,
+    clearEffects: [
+      {target: {kind: 'theme-pictures'}, since: 1000, durationMs: 500},
+    ],
+  };
+  expect(parseLiveState(state)).toEqual({ok: true, value: state});
+  expect(parseLiveState({...state, themePicturesCleared: 'true'}).ok).toBe(
+    false,
+  );
+  expect(
+    parseLiveState({
+      ...state,
+      clearEffects: [{...state.clearEffects[0], durationMs: -1}],
+    }).ok,
+  ).toBe(false);
+});

@@ -1,7 +1,13 @@
 import type {MediaChoice, SlideLayer} from '@core/schema/live/live';
 import {mediaLoops} from '@core/media';
+import {sameJson} from '@core/common/sameJson';
 import type {SlideBackground} from '@core/schema/screens/theme';
-import {setLayer, type LiveHistory} from '../history';
+import {
+  setLayer,
+  withLayers,
+  endThemePictureClear,
+  type LiveHistory,
+} from '../history';
 import type {SliceContext} from '../slice';
 
 /** Puts media on its layer; the same one keeps playing from where it is. */
@@ -10,6 +16,7 @@ export function showMedia(
   choice: MediaChoice,
   now: number,
 ): LiveHistory {
+  if (choice.chosen === true) history = endThemePictureClear(history);
   const current = history.state.layers.media;
   if (current?.mediaId !== choice.mediaId) {
     return setLayer(history, 'media', {...choice, startedAt: now});
@@ -63,22 +70,22 @@ export function showBackground(
     context.themes?.background({theme: slide.theme, texts: slide.texts}) ?? {
       kind: 'none',
     };
+  const previous = history.state.layers.slide;
+  const previousBackground =
+    history.state.themeOutput?.background ?? previous?.background;
+  const sameBackground =
+    (previous?.itemId ?? history.state.slideMove?.to.itemId) === slide.itemId &&
+    (history.state.item == null || history.state.item.id === slide.itemId) &&
+    sameJson(previousBackground, background);
+  if (history.state.layers.media === null && sameBackground) {
+    return history;
+  }
+  if (!sameBackground) history = endThemePictureClear(history);
   const library = context.audioMedia?.();
-  if (
-    background.kind === 'media' &&
-    context.isMissingMedia?.(background.media) !== true
-  ) {
-    const item = library?.items.find(entry => entry.id === background.media);
+  const choice = backgroundChoice(background, context);
+  if (choice !== null) {
     return context.apply(
-      showMedia(
-        history,
-        {
-          mediaId: background.media,
-          loop: background.loop ?? (item === undefined || mediaLoops(item)),
-          itemId: slide.itemId,
-        },
-        context.now,
-      ),
+      showMedia(history, {...choice, itemId: slide.itemId}, context.now),
       {type: 'media.properties.refresh'},
     );
   }
@@ -93,4 +100,37 @@ export function showBackground(
     (library === undefined ||
       library.items.some(item => item.id === current.mediaId));
   return stays ? history : setLayer(history, 'media', null);
+}
+
+function backgroundChoice(
+  background: SlideBackground,
+  context: SliceContext,
+): MediaChoice | null {
+  if (
+    background.kind !== 'media' ||
+    context.isMissingMedia?.(background.media) === true
+  ) {
+    return null;
+  }
+  const item = context
+    .audioMedia?.()
+    .items.find(entry => entry.id === background.media);
+  return {
+    mediaId: background.media,
+    loop: background.loop ?? (item === undefined || mediaLoops(item)),
+  };
+}
+
+/** Puts standby's background on the same layer as a slide's background. */
+export function showStandbyBackground(
+  history: LiveHistory,
+  background: SlideBackground,
+  context: SliceContext,
+): LiveHistory {
+  const choice = backgroundChoice(background, context);
+  const media = choice === null ? null : {...choice, startedAt: context.now};
+  return context.apply(
+    withLayers(history, {...history.state.layers, media}, history.undo),
+    {type: 'media.properties.refresh'},
+  );
 }

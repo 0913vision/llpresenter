@@ -14,6 +14,7 @@ import {
   builtIn,
   THEME_CAPTURE,
   themeOutput,
+  themeWithPicture,
   THEME_MAIN,
   THEME_STAGE,
 } from '@fixtures/core/themeOutput';
@@ -352,12 +353,33 @@ describe('what a screen draws of the live slide', () => {
     expect(drawn).toBeNull();
   });
 
-  it('keeps the media that plays apart from the background of 대기 화면', () => {
+  it('draws only the live media layer, including on standby', () => {
     expect(liveDrawing(emptyLayers(), frame('audience'), false)?.media).toBe(
-      undefined,
+      null,
     );
     expect(
       liveDrawing({...emptyLayers(), slide}, frame('audience'), false)?.media,
     ).toBeNull();
   });
+});
+
+it('hides and restores just the picture elements at the media clear opacity', () => {
+  const {view, nodes} = setup();
+  const theme = themeWithPicture();
+  const shown = drawingOn(
+    {theme, screen: {id: THEME_MAIN, kind: 'audience'}},
+    {content: {texts: {}, auto: {}}, next: null, background: theme.background},
+  );
+  view.draw(shown);
+  const picture = nodes().find(node => node.dataset['kind'] === 'picture');
+  expect(picture).toBeDefined();
+  view.setOpacity({slide: 1, media: 0, pictures: 0});
+  expect(picture?.style.opacity).toBe('0');
+  expect(
+    nodes()
+      .filter(node => node !== picture)
+      .every(node => node.style.opacity === ''),
+  ).toBe(true);
+  view.setOpacity({slide: 1, media: 1, pictures: 1});
+  expect(picture?.style.opacity).toBe('');
 });

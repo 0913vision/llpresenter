@@ -150,6 +150,7 @@ export const liveStateSchema = payloadObject({
   waitingForControl: v.exactOptional(v.literal(true)),
   item: v.exactOptional(v.nullable(liveItemSchema)),
   themeOutput: v.exactOptional(liveThemeOutputSchema),
+  themePicturesCleared: v.exactOptional(v.boolean()),
   lastMacroId: v.exactOptional(macroIdSchema),
   audioTrackVersion: v.exactOptional(
     v.pipe(count, v.maxValue(Number.MAX_SAFE_INTEGER)),

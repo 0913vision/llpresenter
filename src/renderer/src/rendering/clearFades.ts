@@ -30,7 +30,7 @@ export class ClearFades {
       const effect = effects.find(
         item => item.target.kind === 'layer' && item.target.layer === kind,
       );
-      const gain = effect === undefined ? 0 : this.gain(effect, now);
+      const gain = effect === undefined ? 0 : clearGain(effect, now);
       const previous = this.held.get(kind) ?? this.previous?.[kind];
       if (gain <= 0 || layers[kind] !== null || previous == null) {
         this.held.delete(kind);
@@ -49,7 +49,7 @@ export class ClearFades {
       );
       const held = this.props.get(propId)?.item ?? item;
       const value = held === undefined ? undefined : {item: held, index};
-      const gain = this.gain(effect, now);
+      const gain = clearGain(effect, now);
       if (
         value === undefined ||
         gain <= 0 ||
@@ -101,11 +101,19 @@ export class ClearFades {
     this.held.clear();
     this.props.clear();
   }
+}
 
-  private gain(effect: ClearEffect, now: number): number {
-    return Math.max(
-      0,
-      Math.min(1, 1 - (now - effect.since) / effect.durationMs),
-    );
-  }
+function clearGain(effect: ClearEffect, now: number): number {
+  return Math.max(0, Math.min(1, 1 - (now - effect.since) / effect.durationMs));
+}
+
+/** The theme keeps its picture nodes, so only their opacity needs a fade. */
+export function themePictureOpacity(
+  effects: readonly ClearEffect[],
+  now: number,
+  cleared: boolean,
+): number {
+  if (!cleared) return 1;
+  const effect = effects.find(entry => entry.target.kind === 'theme-pictures');
+  return effect === undefined ? 0 : clearGain(effect, now);
 }

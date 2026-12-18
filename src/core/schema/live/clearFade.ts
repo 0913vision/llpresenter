@@ -7,8 +7,8 @@ import {jsonObject} from '../common/primitives';
 
 /** The longest fade of a clear, in milliseconds. */
 export const CLEAR_FADE_LIMIT_MS = 30_000;
-/** How many fades can run at once: one for each active prop and each layer. */
-export const MAX_CLEAR_EFFECTS = MAX_ACTIVE_PROPS + layerKinds.length;
+/** How many fades can run at once: one for each active prop, layer and the theme pictures. */
+export const MAX_CLEAR_EFFECTS = MAX_ACTIVE_PROPS + layerKinds.length + 1;
 /**
  * The clear that is not asked to fade: it cuts at once, and a fade asked for
  * without a duration takes 500 milliseconds.
@@ -41,10 +41,11 @@ const effectTargetSchema = v.pipe(
   v.variant('kind', [
     v.object({kind: v.literal('layer'), layer: v.picklist(layerKinds)}),
     v.object({kind: v.literal('prop'), propId: propIdSchema}),
+    v.object({kind: v.literal('theme-pictures')}),
   ]),
 );
 /**
- * The fades that are running: the layer or prop that fades, when it began on
+ * The fades that are running: the layer, prop or theme pictures, when it began on
  * the main clock, and its length in milliseconds (1 to 30 000).
  */
 export const clearEffectsSchema = v.pipe(
@@ -62,7 +63,7 @@ export const clearEffectsSchema = v.pipe(
   ),
   v.maxLength(MAX_CLEAR_EFFECTS),
 );
-/** One running fade of a cleared layer or prop. */
+/** One running fade of a cleared layer, prop or theme pictures. */
 export type ClearEffect = Readonly<
   v.InferOutput<typeof clearEffectsSchema>[number]
 >;

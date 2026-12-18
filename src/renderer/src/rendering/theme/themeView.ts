@@ -43,6 +43,7 @@ export interface ThemeViewOptions {
 export interface ThemeOpacity {
   readonly slide: number;
   readonly media: number;
+  readonly pictures?: number;
 }
 
 /** The media a background shows: the one that plays, or its first picture. */
@@ -146,7 +147,8 @@ export class ThemeView {
   setOpacity(opacity: ThemeOpacity): void {
     if (
       opacity.slide === this.opacity.slide &&
-      opacity.media === this.opacity.media
+      opacity.media === this.opacity.media &&
+      opacity.pictures === this.opacity.pictures
     ) {
       return;
     }
@@ -295,8 +297,8 @@ export class ThemeView {
   private applyOpacity(): void {
     const {drawing} = this;
     if (drawing === null) return;
-    const {slide, media} = this.opacity;
-    this.backgroundBox.style.opacity = media === 1 ? '' : String(media);
+    const {slide, media, pictures = 1} = this.opacity;
+    this.mediaBox.style.opacity = media === 1 ? '' : String(media);
     for (const element of drawing.screen.elements) {
       const node = this.nodes.get(element.id);
       if (node === undefined) continue;
@@ -305,7 +307,9 @@ export class ThemeView {
         (element.kind === 'text' && templateTokens(element.content).size > 0) ||
         (element.kind === 'shape' &&
           (element.around !== undefined || element.beside !== undefined));
-      node.style.opacity = follows && slide !== 1 ? String(slide) : '';
+      const opacity =
+        element.kind === 'picture' ? pictures : follows ? slide : 1;
+      node.style.opacity = opacity === 1 ? '' : String(opacity);
     }
   }
 }

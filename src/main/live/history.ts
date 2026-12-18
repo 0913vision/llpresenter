@@ -12,6 +12,7 @@ import type {LiveItem} from '@core/schema/live/liveTheme';
 /** What the last clear took down, and when, so it can be undone. */
 export interface UndoEntry {
   readonly itemOnly?: true;
+  readonly themePicturesCleared?: boolean;
   readonly item?: LiveItem | null;
   readonly layers: LiveLayers;
   readonly clearedAt: number;
@@ -70,6 +71,41 @@ export function withLayers(
     state: retainClearEffects({...history.state, version, layers, canUndo}),
     undo,
   };
+}
+
+/** Keeps the media part of a picture clear with the current other layers. */
+export function mediaPictureUndo(
+  saved: UndoEntry,
+  layers: LiveLayers,
+): UndoEntry {
+  return {
+    layers: {...layers, media: saved.layers.media},
+    clearedAt: saved.clearedAt,
+    themePicturesCleared: false,
+  };
+}
+
+/** Changes picture visibility and drops an obsolete outgoing fade. */
+export function withThemePicturesCleared(
+  history: LiveHistory,
+  cleared: boolean,
+): LiveHistory {
+  if ((history.state.themePicturesCleared ?? false) === cleared) return history;
+  return {
+    ...history,
+    state: retainClearEffects({
+      ...history.state,
+      themePicturesCleared: cleared,
+      version: history.state.version + 1,
+    }),
+  };
+}
+
+/** A new background ends the picture clear and its captured undo. */
+export function endThemePictureClear(history: LiveHistory): LiveHistory {
+  if (history.state.themePicturesCleared !== true) return history;
+  const shown = withThemePicturesCleared(history, false);
+  return resetClearToggles(withLayers(shown, shown.state.layers, null));
 }
 
 /** Attaches at most one captured clear per key and publishes its restore state. */

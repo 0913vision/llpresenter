@@ -71,12 +71,37 @@ export function clearName(target: ClearTarget): string {
   return clearButtons.find(button => button.target === target)?.label ?? '';
 }
 
+/** Whether a live theme has pictures on any of its layouts. */
+export function hasThemePictures({
+  themeOutput,
+}: Pick<LiveState, 'themeOutput'>): boolean {
+  const theme = themeOutput?.theme;
+  return (
+    theme !== undefined &&
+    [
+      ...Object.values(theme.screens),
+      ...Object.values(theme.others ?? {}),
+    ].some(
+      screen =>
+        screen.mode === 'own' &&
+        screen.elements.some(element => element.kind === 'picture'),
+    )
+  );
+}
+
 /** Whether a layer, or any layer for 모두, holds something to clear. */
 export function hasSomethingToClear(
-  {layers, stageMessage}: Pick<LiveState, 'layers' | 'stageMessage'>,
+  state: Pick<
+    LiveState,
+    'layers' | 'stageMessage' | 'themeOutput' | 'themePicturesCleared'
+  >,
   target: ClearTarget,
 ): boolean {
+  const {layers, stageMessage} = state;
   return (
+    ((target === 'all' || target === 'media') &&
+      state.themePicturesCleared !== true &&
+      hasThemePictures(state)) ||
     ((target === 'all' || target === 'message') && stageMessage != null) ||
     (target === 'all' ? hasAnyLayer(layers) : layers[target] !== null)
   );

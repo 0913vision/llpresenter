@@ -17,6 +17,7 @@ export function useSomethingToClear(target: ClearTarget): boolean {
     view.state
       ? (target === 'all' && (view.state.testPatterns?.length ?? 0) > 0) ||
         hasSomethingToClear(view.state, target) ||
+        (target === 'media' && view.state.themePicturesCleared === true) ||
         (view.state.clearToggles?.includes(target) ?? false)
       : false,
   );
@@ -24,7 +25,11 @@ export function useSomethingToClear(target: ClearTarget): boolean {
 
 /** Whether pressing this clear key again restores its captured content. */
 export function useClearRestores(target: ClearTarget): boolean {
-  return useLive(view => view.state?.clearToggles?.includes(target) ?? false);
+  return useLive(
+    view =>
+      (view.state?.clearToggles?.includes(target) ?? false) ||
+      (target === 'media' && view.state?.themePicturesCleared === true),
+  );
 }
 
 /**

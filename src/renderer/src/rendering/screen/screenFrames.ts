@@ -107,6 +107,9 @@ export class ScreenFrames {
     );
     return {
       theme,
+      ...(state?.themePicturesCleared === true
+        ? {themePicturesCleared: true}
+        : {}),
       item: state?.item ?? null,
       ...(state?.blackScreen === true && screen.kind !== 'stage'
         ? {blackScreen: true}

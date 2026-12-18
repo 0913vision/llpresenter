@@ -41,6 +41,7 @@ export interface RenderScreen {
 export interface RenderFrame {
   readonly stageTimerId?: TimerId;
   readonly theme?: LiveThemeOutput;
+  readonly themePicturesCleared?: boolean;
   readonly item?: LiveItem | null;
   readonly clearEffects?: readonly ClearEffect[];
   readonly clearOpacity?: Readonly<Partial<Record<LayerKind, number>>>;

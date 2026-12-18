@@ -6,7 +6,7 @@ import {
   createPropId,
   type PropId,
 } from '@core/schema/common/ids';
-import {ClearFades} from '@renderer/rendering/clearFades';
+import {ClearFades, themePictureOpacity} from '@renderer/rendering/clearFades';
 import {shownText} from '@fixtures/core/liveSlide';
 
 const slide = {itemId: 'item', position: 0, ...shownText('가사')};
@@ -94,4 +94,13 @@ it('forgets what it kept when it is disposed', () => {
   expect(fades.resolve(emptyLayers(), [layer('slide')], 1100).active).toBe(
     false,
   );
+});
+
+it('fades theme pictures independently of the media layer and cancels the fade on restore', () => {
+  const effects: ClearEffect[] = [
+    {target: {kind: 'theme-pictures'}, since: 1000, durationMs: 500},
+  ];
+  expect(themePictureOpacity(effects, 1250, true)).toBe(0.5);
+  expect(themePictureOpacity(effects, 1500, true)).toBe(0);
+  expect(themePictureOpacity(effects, 1250, false)).toBe(1);
 });

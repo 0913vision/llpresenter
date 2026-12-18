@@ -6,9 +6,17 @@ import type {Screen} from '@core/schema/screens/screens';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import type {Themes} from '@core/schema/screens/themes';
 import {emptyScreenColor} from '@core/screens';
+import {sameJson} from '@core/common/sameJson';
+import {showBackground, showStandbyBackground} from '../media/mediaLayer';
 import {themeFor, themeOf, themeOfSlide, type ThemedSlide} from '@core/theme';
-import {resetClearToggles, type LiveHistory, type UndoEntry} from '../history';
-import type {ThemeReduction} from '../slice';
+import {
+  resetClearToggles,
+  endThemePictureClear,
+  withThemePicturesCleared,
+  type LiveHistory,
+  type UndoEntry,
+} from '../history';
+import type {SliceContext, ThemeReduction} from '../slice';
 
 const THEME_COMMANDS = [
   'item.start',
@@ -106,7 +114,18 @@ export class ThemeRuntime {
       now: context.now,
       item: after.state.item ?? null,
     });
-    return step === null ? after : this.publish(step.after, step.item);
+    if (step === null) return after;
+    const slide = step.after.state.layers.slide;
+    const refreshed =
+      command.type === 'themes.refresh' &&
+      slide !== null &&
+      !sameJson(
+        step.after.state.themeOutput?.background,
+        slide.background ?? this.background(slide),
+      )
+        ? showBackground(step.after, slide, {context})
+        : step.after;
+    return this.publish(refreshed, step.item, context);
   }
 
   /** What a theme command makes of the live item; null leaves it all as is. */
@@ -142,7 +161,11 @@ export class ThemeRuntime {
     const item = this.options.item(itemId) ?? current.item;
     return {
       ...current,
-      after: resetClearToggles(current.after),
+      after: resetClearToggles(
+        current.item?.id === itemId
+          ? current.after
+          : endThemePictureClear(current.after),
+      ),
       item: item === null ? null : {...item, startedAt: current.now},
     };
   }
@@ -217,7 +240,11 @@ export class ThemeRuntime {
     };
   }
 
-  private publish(history: LiveHistory, item: LiveItem | null): LiveHistory {
+  private publish(
+    history: LiveHistory,
+    item: LiveItem | null,
+    context: SliceContext,
+  ): LiveHistory {
     const {state} = history;
     const cleared =
       item?.contentCleared === true || state.layers.slide === null;
@@ -244,16 +271,31 @@ export class ThemeRuntime {
         this.options.onMissingTheme?.(id);
       }
     }
-    if (state.item === item && state.themeOutput === this.output) {
+    if (
+      item === null &&
+      slide === null &&
+      (state.item != null ||
+        !sameJson(state.themeOutput?.background, this.output.background))
+    ) {
+      history = showStandbyBackground(
+        withThemePicturesCleared(history, false),
+        this.output.background,
+        context,
+      );
+    }
+    if (
+      history.state.item === item &&
+      history.state.themeOutput === this.output
+    ) {
       return history;
     }
     return {
       ...history,
       state: {
-        ...state,
+        ...history.state,
         item,
         themeOutput: this.output,
-        version: state.version + 1,
+        version: history.state.version + 1,
       },
     };
   }
@@ -381,15 +423,17 @@ function stopItem(current: ItemStep): ItemStep | null {
     clearedAt: now,
     item,
     itemOnly: true,
+    themePicturesCleared: after.state.themePicturesCleared === true,
   };
+  const standby = withThemePicturesCleared(after, false);
   return {
     ...current,
     after: {
-      ...after,
+      ...standby,
       undo,
       stoppedItem: undo,
       state: {
-        ...after.state,
+        ...standby.state,
         canUndo: true,
         canRestoreItem: true,
         layers: {...after.state.layers, slide: null, media: null},
