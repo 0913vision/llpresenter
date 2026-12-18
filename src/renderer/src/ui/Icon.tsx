@@ -30,7 +30,7 @@ export function Icon({name, size = 16, className}: IconProps): JSX.Element {
     <span
       aria-hidden="true"
       className={classes}
-      style={maskStyle(iconUrl(name), size)}
+      style={maskStyle(iconUrl(name, size), size)}
     />
   );
 }

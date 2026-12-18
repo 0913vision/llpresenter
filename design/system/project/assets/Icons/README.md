@@ -2,6 +2,13 @@ These icons come from Phosphor Icons (phosphoricons.com, MIT license). They use 
 
 Each file is drawn in one ink (`currentColor`). Shown with `<img>`, an icon appears black and you can't change its color, so in the app, paint it as a mask so that it follows the text color (`<span class="ll-i ll-i-14 ll-i-song"></span>`). For sizes, follow the Icons section of the README.
 
+If an icon's main lines fall on half pixels at a size used by the app, add a
+native drawing in `icons/<name>/<size>.svg` with a viewBox matching that size.
+Align the main lines to whole pixels while retaining the Regular weight and
+shape. The Icon component uses this drawing when available and falls back to
+`icons/<name>.svg` for other sizes. Keep the same files in the upload Icons
+folder. Only the base file defines the icon name.
+
 | File | Phosphor name | Where to use |
 | --- | --- | --- |
 | song.svg | music-notes-simple | Song |

@@ -3,7 +3,7 @@ const ICON_SUFFIX = '.svg';
 
 const iconUrls = new Map(
   Object.entries(
-    import.meta.glob<string>('./icons/*.svg', {
+    import.meta.glob<string>('./icons/**/*.svg', {
       query: '?url',
       import: 'default',
       eager: true,
@@ -14,12 +14,15 @@ const iconUrls = new Map(
   ]),
 );
 
-/** The asset URL for a file name in `icons/` without the extension. */
-export function iconUrl(name: string): string | undefined {
-  return iconUrls.get(name);
+/** The asset URL for an icon, preferring a drawing at its requested size. */
+export function iconUrl(name: string, size?: number): string | undefined {
+  if (name.includes('/')) return undefined;
+  const base = iconUrls.get(name);
+  if (base === undefined || size === undefined) return base;
+  return iconUrls.get(`${name}/${size}`) ?? base;
 }
 
 /** Whether `icons/` has an icon with this file name. */
 export function hasIcon(name: string): boolean {
-  return iconUrls.has(name);
+  return iconUrl(name) !== undefined;
 }
