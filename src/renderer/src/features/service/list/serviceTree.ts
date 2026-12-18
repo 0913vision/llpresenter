@@ -10,7 +10,7 @@ import {
 } from '@core/schema/services/service';
 import {itemTitle} from '@core/slides';
 import type {Hymn} from '@core/schema/songs/hymn';
-import {hymnOf} from '@core/schema/songs/hymnOf';
+import {songListHymn} from '@core/hymns';
 
 /** One row of the 예배 순서 tree in the service dialogs. */
 export interface TreeRow {
@@ -52,7 +52,7 @@ function rowOf(
     item.kind === 'song'
       ? singleLineName(songTitles.get(item.song) ?? item.name)
       : itemTitle(item);
-  const hymn = hymnOf(item);
+  const hymn = songListHymn(item);
   return {
     label: label || UNNAMED[item.kind],
     icon: iconByKind[item.kind],

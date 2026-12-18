@@ -4,6 +4,7 @@ import {describe, expect, it, onTestFinished} from 'vitest';
 import {contentEndpoints} from '@contracts/ipc/content';
 import {libraryEndpoints} from '@contracts/ipc/library';
 import {parseLibrarySearchResult} from '@core/schema/songs/librarySearch';
+import {slideOf} from '@fixtures/core/slides';
 import {DATA_FOLDER_NAME} from '@main/store/locations/locations';
 import {
   ask,
@@ -36,6 +37,42 @@ function listFolders() {
 }
 
 describe('song folders in the store', () => {
+  it('lists folder hymns by number and top-level songs by title', async () => {
+    const context = await developmentContext();
+    const root = join(context.appDataFolder, DATA_FOLDER_NAME, 'Songs');
+    const rows = [
+      {id: itemId(1), title: '지금까지 지내온 것', folder: SOURCE_FOLDER},
+      {id: itemId(2), title: '가상 찬양 10'},
+      {id: itemId(3), title: '가상 찬양 2'},
+      {
+        id: itemId(4),
+        title: '전능왕 오셔서',
+        folder: SOURCE_FOLDER,
+        titleSlide: slideOf(4, 'songTitle', {
+          hymn: {hymnal: 'new', number: 10},
+        }),
+      },
+    ];
+    for (const {folder, ...row} of rows) {
+      await writeJson(join(root, folder ?? '', `${row.id}.llsong`), {
+        ...hymnOne(),
+        ...row,
+        schemaVersion: 2,
+      });
+    }
+    const store = await register(mockLog(), context, () => true);
+    expect(await ask(contentEndpoints.songs.list.channel)).toMatchObject([
+      {id: itemId(4), folder: SOURCE_FOLDER, hymn: {hymnal: 'new', number: 10}},
+      {
+        id: itemId(1),
+        folder: SOURCE_FOLDER,
+        hymn: {hymnal: 'new', number: 301},
+      },
+      {id: itemId(3)},
+      {id: itemId(2)},
+    ]);
+    await store.dispose();
+  });
   it('moves files, reopens the library and service, and searches both folders', async () => {
     const context = await developmentContext();
     const data = join(context.appDataFolder, DATA_FOLDER_NAME);

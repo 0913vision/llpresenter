@@ -6,9 +6,8 @@ import {
   type LibrarySearchRequest,
   type LibrarySearchResult,
 } from '@core/schema/songs/librarySearch';
-import {hymnAt, hymnInTitle, hymnTitle} from '@core/hymns';
+import {compareSongList, hymnAt, hymnTitle, songListHymn} from '@core/hymns';
 import type {Hymn, Hymnal} from '@core/schema/songs/hymn';
-import {hymnOf} from '@core/schema/songs/hymnOf';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {isInitialQuery, normalizeSearch, searchInitials} from '@core/search';
 
@@ -16,8 +15,6 @@ import {isInitialQuery, normalizeSearch, searchInitials} from '@core/search';
  * How many songs the index builds before it lets other main process work run.
  */
 export const INDEX_CHUNK_SIZE = 25;
-
-const TITLES = new Intl.Collator('ko', {numeric: true});
 
 interface SearchText {
   readonly original: string;
@@ -76,9 +73,9 @@ function matchesHymn(hymn: Hymn, query: HymnQuery): boolean {
 }
 
 function compareSongs(a: IndexedSong, b: IndexedSong): number {
-  return (
-    TITLES.compare(a.title.original, b.title.original) ||
-    a.songId.localeCompare(b.songId)
+  return compareSongList(
+    {id: a.songId, title: a.title.original, hymn: a.hymn},
+    {id: b.songId, title: b.title.original, hymn: b.hymn},
   );
 }
 
@@ -94,10 +91,7 @@ export class SongSearchIndex {
   upsert(song: Song): void {
     this.remove(song.id);
     const slides = songSlidesOf(song);
-    const hymn =
-      hymnOf(song) ??
-      hymnInTitle(song.title) ??
-      hymnInTitle(song.titleSlide?.texts['제목'] ?? '');
+    const hymn = songListHymn(song);
     const entry = {
       songId: song.id,
       title: searchable(song.title),

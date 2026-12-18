@@ -12,7 +12,7 @@ import type {
   ShowTile,
 } from '@core/schema/services/showService';
 import type {Song} from '@core/schema/songs/song';
-import {hymnOf} from '@core/schema/songs/hymnOf';
+import {songListHymn} from '@core/hymns';
 import {itemTiles, itemTitle} from '@core/slides';
 
 /** A document's content and whether a newer app version wrote it. */
@@ -65,7 +65,7 @@ function rowOf(item: ServiceItem, sources: ShowServiceSources): ShowRow {
     return {kind: 'unknown', id, title, problem: 'unknown-kind'};
   }
   const song = item.kind === 'song' ? sources.songs.get(item.song) : undefined;
-  const hymn = hymnOf(item);
+  const hymn = songListHymn(item);
   const media = [
     ...new Set(
       item.slides.flatMap(({background}) =>

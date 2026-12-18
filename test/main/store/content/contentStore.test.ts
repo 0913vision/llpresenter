@@ -25,9 +25,11 @@ import {
 } from '@fixtures/main/store/contentStoreFixtures';
 
 describe('ContentStore lists', () => {
-  it('publishes the hymn from the stored title slide and drops it after removal', async () => {
+  it('publishes the stored hymn and restores the inferred hymn after removal', async () => {
     const {store, events, song} = setUp();
-    expect(store.songList()[0]).not.toHaveProperty('hymn');
+    expect(store.songList()[0]).toMatchObject({
+      hymn: {hymnal: 'new', number: 1},
+    });
     const hymn = {hymnal: 'new', number: 91} as const;
     const edited = {
       ...song.data,
@@ -49,7 +51,9 @@ describe('ContentStore lists', () => {
         baseRevision: 2,
       }),
     ).toMatchObject({ok: true});
-    expect(store.songList()[0]).not.toHaveProperty('hymn');
+    expect(store.songList()[0]).toMatchObject({
+      hymn: {hymnal: 'new', number: 1},
+    });
     expect(events.songsListChanged).toHaveBeenLastCalledWith(store.songList());
   });
 

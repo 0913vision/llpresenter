@@ -80,3 +80,27 @@ it('uses the service item opening even if the source song is missing, and omits 
   expect(hymnRow).toMatchObject({hymn, problem: 'missing-song'});
   expect(medleyRow).not.toHaveProperty('hymn');
 });
+
+it('infers a hymn from the item name only for a song without stored hymn metadata', () => {
+  const song = {
+    kind: 'song',
+    id: createServiceItemId(ITEM),
+    name: '지금까지 지내온 것',
+    song: createSongId('70000000-0000-4000-8000-000000000003'),
+    slides: [lyricsSlide(1, 'Invented lyrics')],
+  } satisfies ServiceItem;
+  const [inferred, ordinary, notice] = rowsOf(
+    [
+      song,
+      {...song, id: createServiceItemId(OTHER), name: '가상 곡'},
+      {
+        ...blankItem('70000000-0000-4000-8000-000000000003', []),
+        name: song.name,
+      },
+    ],
+    [],
+  );
+  expect(inferred).toMatchObject({hymn: {hymnal: 'new', number: 301}});
+  expect(ordinary).not.toHaveProperty('hymn');
+  expect(notice).not.toHaveProperty('hymn');
+});

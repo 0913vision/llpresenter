@@ -47,6 +47,21 @@ function lettersOf(text: string): string {
   return text.replace(/[^\p{L}\p{N}]/gu, '');
 }
 
+const NEW_TITLE_NUMBERS = new Map<string, number | undefined>();
+for (const [index, title] of newHymnal.entries()) {
+  const key = lettersOf(title);
+  NEW_TITLE_NUMBERS.set(
+    key,
+    NEW_TITLE_NUMBERS.has(key) ? undefined : index + 1,
+  );
+}
+
+/** The unique new hymnal title matching a song name. */
+export function hymnByTitle(title: string): Hymn | undefined {
+  const number = NEW_TITLE_NUMBERS.get(lettersOf(title));
+  return number === undefined ? undefined : {hymnal: 'new', number};
+}
+
 /** Whether a text is the title of a hymn, however it is spaced. */
 export function isTitleOf(hymn: Hymn, text: string): boolean {
   return lettersOf(hymnTitle(hymn)) === lettersOf(text);

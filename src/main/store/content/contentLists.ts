@@ -13,14 +13,14 @@ import {
   type Template,
 } from '@core/schema/services/service';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
-import {hymnOf} from '@core/schema/songs/hymnOf';
+import {compareSongList, songListHymn} from '@core/hymns';
 import type {StoredDocument} from '../files/documents';
 import {songFolderOf} from './songFolderEdits';
 
 const TITLES = new Intl.Collator('ko', {numeric: true});
 
 /**
- * The 라이브러리 rows by title, each with the 예배 순서 that use the song (05,
+ * The ordered 라이브러리 rows, each with the 예배 순서 that use the song (05,
  * "Header": "예배 2곳" and its tooltip).
  */
 export function librarySongs(
@@ -31,7 +31,7 @@ export function librarySongs(
   return songs
     .map(({data, access, file}) => {
       const folder = songFolderOf(songRoot, file);
-      const hymn = hymnOf(data);
+      const hymn = songListHymn(data);
       return {
         id: data.id,
         title: data.title,
@@ -44,7 +44,7 @@ export function librarySongs(
         ...(hymn === undefined ? {} : {hymn}),
       };
     })
-    .sort((a, b) => TITLES.compare(a.title, b.title));
+    .sort(compareSongList);
 }
 
 // NOTE(0913vision): The documents are in memory already, so a list counts

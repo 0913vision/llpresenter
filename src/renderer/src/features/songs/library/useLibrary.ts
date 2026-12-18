@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {compareSongList} from '@core/hymns';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {
   LibrarySong,
@@ -40,7 +41,6 @@ export interface LibrarySelection {
   readonly position?: number | undefined;
 }
 
-const titles = new Intl.Collator('ko', {numeric: true});
 const problemTitles = {
   load: '라이브러리를 불러오지 못했습니다.',
   search: '라이브러리에서 검색하지 못했습니다.',
@@ -149,9 +149,7 @@ export function useLibrary(
 
   const accept = useCallback((entries: readonly LibrarySong[]) => {
     requests.current.list++;
-    const sorted = [...entries].sort(
-      (a, b) => titles.compare(a.title, b.title) || a.id.localeCompare(b.id),
-    );
+    const sorted = [...entries].sort(compareSongList);
     rows.current = sorted;
     setSongs(sorted);
     setLoading(false);
