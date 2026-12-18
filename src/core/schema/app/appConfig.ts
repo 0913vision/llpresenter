@@ -107,7 +107,7 @@ export const SHOW_TOOL_TABS = [
 /** How the 매크로 panel shows its macros. */
 export const MACRO_VIEWS = ['grid', 'list'] as const;
 
-export const BROADCAST_DESCRIPTION_DEFAULT_HEIGHT = 176;
+export const BROADCAST_DESCRIPTION_DEFAULT_HEIGHT = 260;
 
 export const broadcastDescriptionHeightSchema = v.pipe(
   positiveInteger,

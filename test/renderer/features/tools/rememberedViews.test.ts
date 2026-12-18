@@ -33,7 +33,7 @@ it('restores the broadcast description height and saves a changed height', () =>
   const save = vi.fn();
   window.llp = mockLlpApi({ui: {setRememberedView: save}});
   seedShowToolTab({});
-  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(176);
+  expect(useShowToolTab.getState().broadcastDescriptionHeight).toBe(260);
   seedShowToolTab({broadcastDescriptionHeight: 190});
   const state = useShowToolTab.getState();
   expect(state.broadcastDescriptionHeight).toBe(190);

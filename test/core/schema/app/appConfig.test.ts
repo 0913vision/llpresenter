@@ -249,7 +249,7 @@ describe('parseAppConfig', () => {
     const config = expectSuccess(
       parse({...fullConfig(), broadcastDescriptionHeight: 'large'}),
     ).data;
-    expect(config).toEqual({...fullConfig(), broadcastDescriptionHeight: 176});
+    expect(config).toEqual({...fullConfig(), broadcastDescriptionHeight: 260});
   });
 
   it('defaults an invalid Kakao message height without losing the description height', () => {
