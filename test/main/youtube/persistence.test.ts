@@ -28,6 +28,38 @@ describe('broadcast recovery file', () => {
       expect(await store.readBroadcast()).toEqual(saved);
       await writeFile(file, JSON.stringify({...saved, recordFromStart: false}));
       expect(await store.readBroadcast()).toEqual(saved);
+      const studio = {
+        broadcastId: saved.broadcastId,
+        studioChat: {status: 'off', verifiedAt: '2026-12-18T11:31:00Z'},
+        studioComments: {status: 'paused', verifiedAt: '2026-12-18T11:32:00Z'},
+      } as const;
+      await store.writeBroadcast({...saved, studio});
+      expect(await store.readBroadcast()).toEqual({...saved, studio});
+      await writeFile(
+        file,
+        JSON.stringify({
+          ...saved,
+          studio: {
+            ...studio,
+            studioReplay: {
+              status: 'paused',
+              verifiedAt: studio.studioChat.verifiedAt,
+            },
+          },
+        }),
+      );
+      await expect(store.readBroadcast()).rejects.toThrow();
+      await writeFile(
+        file,
+        JSON.stringify({
+          ...saved,
+          studio: {
+            ...studio,
+            studioChat: {status: 'off', verifiedAt: 'recently'},
+          },
+        }),
+      );
+      await expect(store.readBroadcast()).rejects.toThrow();
       await writeFile(file, '{"broadcastId":""}');
       await expect(store.readBroadcast()).rejects.toThrow();
       await store.writeBroadcast(null);

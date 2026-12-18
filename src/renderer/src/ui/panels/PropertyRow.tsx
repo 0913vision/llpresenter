@@ -201,6 +201,8 @@ export interface PropertyValueProps {
   readonly value: string | JSX.Element | null;
   /** Lets a long value wrap and puts the actions below it when needed. */
   readonly wrap?: boolean | undefined;
+  /** Gives a long label the full row width above the value. */
+  readonly stacked?: boolean | undefined;
   /** A 14px icon before the value, such as `link` for the source song. */
   readonly icon?: string | undefined;
   /** Draws a value that reads like a name in `text`. */
@@ -217,6 +219,7 @@ export function PropertyValue({
   value,
   icon,
   wrap = false,
+  stacked = false,
   primary = false,
   meta,
   action,
@@ -224,7 +227,11 @@ export function PropertyValue({
   const labelId = useId();
   return (
     <div
-      className={classNames(styles.row, wrap && styles.wrappedRow)}
+      className={classNames(
+        styles.row,
+        wrap && styles.wrappedRow,
+        stacked && styles.stackedRow,
+      )}
       role="group"
       aria-labelledby={labelId}
     >

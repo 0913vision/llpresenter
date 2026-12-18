@@ -4,6 +4,7 @@ import {YoutubeController} from '@main/youtube/controller';
 import {OAuth} from '@main/youtube/oauth';
 import {YoutubeError} from '@main/youtube/failure';
 import type {StudioBrowser} from '@main/youtube/studioBrowser';
+import type {YoutubePersistence} from '@main/youtube/persistence';
 import {
   applyStudioSettings,
   type StudioPage,
@@ -52,7 +53,9 @@ function setup(
   const persistence = {
     readBroadcast: vi.fn().mockResolvedValue(null),
     readStream: vi.fn().mockResolvedValue({id: 'stream'}),
-    writeBroadcast: vi.fn(),
+    writeBroadcast: vi
+      .fn<YoutubePersistence['writeBroadcast']>()
+      .mockResolvedValue(undefined),
     writeStream: vi.fn(),
   };
   const preferences = {read: vi.fn(), write: vi.fn()};
@@ -108,6 +111,112 @@ const TRACKED = {
   serviceId: 'service',
   bound: true,
 };
+
+const VERIFIED_AT = '2026-12-18T11:31:00.000Z';
+const VERIFIED_STUDIO = {
+  broadcastId: TRACKED.broadcastId,
+  studioChat: {status: 'off', verifiedAt: VERIFIED_AT},
+  studioComments: {status: 'paused', verifiedAt: VERIFIED_AT},
+  studioReplay: {status: 'on', verifiedAt: VERIFIED_AT},
+} as const;
+const TRACKED_WITH_STUDIO = {...TRACKED, studio: VERIFIED_STUDIO};
+
+it.each(['complete', 'missing', 'partial', 'foreign', 'signed-out'] as const)(
+  'restores Studio results and reads only when needed (%s)',
+  async scenario => {
+    vi.useFakeTimers();
+    const result = {
+      chat: {status: 'off'},
+      comments: {status: 'paused'},
+      replay: {status: 'on'},
+    } as const;
+    const reading = Promise.withResolvers<StudioSettingsResult>();
+    const studio = {
+      checkAccount: vi
+        .fn<StudioBrowser['checkAccount']>()
+        .mockResolvedValue(
+          scenario === 'signed-out' ? 'signed-out' : 'signed-in',
+        ),
+      signIn: vi.fn<StudioBrowser['signIn']>(),
+      signOut: vi.fn<StudioBrowser['signOut']>(),
+      applySettings: vi
+        .fn<StudioBrowser['applySettings']>()
+        .mockReturnValue(reading.promise),
+    };
+    const {controller, persistence, client, changed} = setup(studio);
+    const saved =
+      scenario === 'complete'
+        ? TRACKED_WITH_STUDIO
+        : scenario === 'foreign'
+          ? {...TRACKED, studio: {...VERIFIED_STUDIO, broadcastId: 'other'}}
+          : scenario === 'partial'
+            ? {
+                ...TRACKED,
+                studio: {
+                  broadcastId: TRACKED.broadcastId,
+                  studioChat: VERIFIED_STUDIO.studioChat,
+                },
+              }
+            : TRACKED;
+    persistence.readBroadcast.mockResolvedValue(saved);
+    vi.spyOn(client, 'broadcast').mockResolvedValue({
+      id: TRACKED.broadcastId,
+      status: {lifeCycleStatus: 'live'},
+    });
+    vi.spyOn(client, 'stream').mockResolvedValue(undefined);
+    try {
+      await controller.initialize();
+      if (scenario === 'complete') {
+        expect(controller.get()).toMatchObject({
+          studioChat: result.chat,
+          studioComments: result.comments,
+          studioReplay: result.replay,
+        });
+        expect(studio.applySettings).not.toHaveBeenCalled();
+      } else if (scenario === 'signed-out') {
+        expect(studio.applySettings).not.toHaveBeenCalled();
+        expect(controller.get().studioChat).toBeUndefined();
+      } else {
+        expect(controller.get()).toMatchObject({
+          studioChat: {status: 'pending'},
+          studioComments: {status: 'pending'},
+          studioReplay: {status: 'pending'},
+        });
+        if (scenario === 'foreign') {
+          expect(changed).not.toHaveBeenCalledWith(
+            expect.objectContaining({studioChat: {status: 'off'}}),
+          );
+        }
+        expect(studio.applySettings).toHaveBeenCalledExactlyOnceWith(
+          expect.any(Promise),
+          'read',
+          expect.anything(),
+        );
+        expect(await studio.applySettings.mock.calls[0]?.[0]).toBe(
+          TRACKED.broadcastId,
+        );
+        reading.resolve(result);
+        await vi.advanceTimersByTimeAsync(0);
+        const verifiedAt = new Date().toISOString();
+        expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
+          ...TRACKED,
+          studio: {
+            broadcastId: TRACKED.broadcastId,
+            studioChat: {...result.chat, verifiedAt},
+            studioComments: {...result.comments, verifiedAt},
+            studioReplay: {...result.replay, verifiedAt},
+          },
+        });
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(studio.applySettings).toHaveBeenCalledOnce();
+      }
+    } finally {
+      reading.resolve(result);
+      controller.dispose();
+      vi.useRealTimers();
+    }
+  },
+);
 
 const ATTACH = {
   kind: 'attachBroadcast',
@@ -178,7 +287,7 @@ it.each(['stream', 'old-stream'])(
     };
     const {controller, client, persistence, log, fetch, changed} =
       setup(studio);
-    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    persistence.readBroadcast.mockResolvedValue(TRACKED_WITH_STUDIO);
     vi.spyOn(client, 'broadcast').mockImplementation(async id =>
       id === STUDIO_BROADCAST.id
         ? {...STUDIO_BROADCAST, contentDetails: {boundStreamId}}
@@ -208,7 +317,7 @@ it.each(['stream', 'old-stream'])(
           'stream',
         );
       }
-      expect(persistence.writeBroadcast).toHaveBeenCalledExactlyOnceWith({
+      expect(persistence.writeBroadcast).toHaveBeenNthCalledWith(1, {
         broadcastId: STUDIO_BROADCAST.id,
         serviceId: ATTACH.serviceId,
         streamId: 'stream',
@@ -455,7 +564,7 @@ it('reports Studio sign-in separately from a successful broadcast edit', async (
     }),
   };
   const {controller, client, persistence} = setup(studio);
-  persistence.readBroadcast.mockResolvedValue(TRACKED);
+  persistence.readBroadcast.mockResolvedValue(TRACKED_WITH_STUDIO);
   const update = vi
     .spyOn(client, 'update')
     .mockResolvedValue({id: TRACKED.broadcastId});
@@ -525,7 +634,7 @@ it.each([
       }),
     };
     const {controller, client, persistence, log} = setup(studio);
-    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    persistence.readBroadcast.mockResolvedValue(TRACKED_WITH_STUDIO);
     vi.spyOn(client, 'update').mockResolvedValue({id: TRACKED.broadcastId});
     await controller.initialize();
     try {
@@ -733,7 +842,7 @@ it.each(['off', 'failed'] as const)(
     };
     const {controller, persistence, preferences, client, changed, log} =
       setup(studio);
-    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    persistence.readBroadcast.mockResolvedValue(TRACKED_WITH_STUDIO);
     const content = vi.spyOn(client, 'updateContentDetails');
     await controller.initialize();
     try {
@@ -803,7 +912,7 @@ it.each([true, false])(
     };
     const {controller, persistence, preferences, client, changed, log} =
       setup(studio);
-    persistence.readBroadcast.mockResolvedValue(TRACKED);
+    persistence.readBroadcast.mockResolvedValue(TRACKED_WITH_STUDIO);
     const content = vi.spyOn(client, 'updateContentDetails');
     await controller.initialize();
     try {
@@ -1648,7 +1757,8 @@ describe('YouTube controller 방송 생성', () => {
         .fn<StudioBrowser['applySettings']>()
         .mockReturnValue(closing.promise),
     };
-    const {controller, client, preferences, changed} = setup(studio);
+    const {controller, client, persistence, preferences, changed} =
+      setup(studio);
     preferences.read.mockResolvedValue({
       ...settings,
       thumbnail: {name: 'cover.jpg', mime: 'image/jpeg', data: '/9j/4AAA'},
@@ -1715,6 +1825,16 @@ describe('YouTube controller 방송 생성', () => {
           studioComments: completed.comments,
         }),
       );
+      await controller.flushBroadcastWrites();
+      const persisted = persistence.writeBroadcast.mock.lastCall?.[0]?.studio;
+      expect(persisted).toMatchObject({
+        broadcastId: 'new',
+        studioChat: {status: 'off'},
+        studioReplay: {status: 'off'},
+      });
+      expect(persisted?.studioChat?.verifiedAt).toBeTypeOf('string');
+      expect(persisted?.studioReplay?.verifiedAt).toBeTypeOf('string');
+      expect(persisted?.studioComments).toBeUndefined();
     } finally {
       controller.dispose();
       closing.resolve(completed);
@@ -2610,11 +2730,13 @@ describe('YouTube controller 방송 생성', () => {
           ['first', 'stream'],
           ['second', 'stream'],
         ]);
-        expect(persistence.writeBroadcast).toHaveBeenLastCalledWith({
-          ...TRACKED,
-          broadcastId: 'second',
-          createdAt,
-        });
+        expect(persistence.writeBroadcast).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            ...TRACKED,
+            broadcastId: 'second',
+            createdAt,
+          }),
+        );
         expect(controller.get()).toMatchObject({
           broadcastId: 'second',
           lifecycle: 'created',

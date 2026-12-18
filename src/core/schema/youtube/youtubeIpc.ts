@@ -47,18 +47,41 @@ export function parseYoutubePreferences(value: unknown) {
 
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(256));
 const studioId = v.pipe(id, v.regex(/^[A-Za-z0-9_-]+$/u));
+const verifiedSwitch = payloadObject({
+  status: v.picklist(['on', 'off']),
+  verifiedAt: timestamp,
+});
+const verifiedComments = payloadObject({
+  status: v.picklist(['on', 'off', 'paused']),
+  verifiedAt: timestamp,
+});
+const savedStudio = payloadObject({
+  broadcastId: id,
+  studioChat: v.exactOptional(verifiedSwitch),
+  studioComments: v.exactOptional(verifiedComments),
+  studioReplay: v.exactOptional(verifiedSwitch),
+});
 const savedBroadcast = payloadObject({
   broadcastId: id,
   serviceId: id,
   streamId: id,
   bound: v.boolean(),
   createdAt: v.exactOptional(timestamp),
+  studio: v.exactOptional(savedStudio),
 });
 /** The durable identity of an active broadcast and its bound stream. */
 export type SavedYoutubeBroadcast = v.InferOutput<typeof savedBroadcast>;
 /** Checks an active broadcast restored from disk. */
 export function parseSavedYoutubeBroadcast(value: unknown) {
-  return parsePayload(savedBroadcast, value);
+  const parsed = parsePayload(savedBroadcast, value);
+  if (
+    parsed.ok &&
+    parsed.value.studio &&
+    parsed.value.studio.broadcastId !== parsed.value.broadcastId
+  ) {
+    delete parsed.value.studio;
+  }
+  return parsed;
 }
 const text = v.pipe(v.string(), v.maxLength(YOUTUBE_DESCRIPTION_MAX));
 const title = v.pipe(

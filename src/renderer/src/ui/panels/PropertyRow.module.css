@@ -79,6 +79,16 @@
   padding: var(--space-4) 0;
 }
 
+.stackedRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.stackedRow > .label {
+  flex-basis: auto;
+}
+
 .label {
   flex: 0 0 var(--property-label-width);
   min-width: 0;

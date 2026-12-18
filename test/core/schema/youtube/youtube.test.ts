@@ -137,6 +137,30 @@ it('loads older saved broadcasts and validates the optional creation time', () =
   expect(parseSavedYoutubeBroadcast({...saved, createdAt: 'recently'}).ok).toBe(
     false,
   );
+  const studio = {
+    broadcastId: saved.broadcastId,
+    studioChat: {status: 'off', verifiedAt: created.createdAt},
+    studioComments: {status: 'paused', verifiedAt: created.createdAt},
+  };
+  expect(parseSavedYoutubeBroadcast({...saved, studio})).toEqual({
+    ok: true,
+    value: {...saved, studio},
+  });
+  expect(
+    parseSavedYoutubeBroadcast({
+      ...saved,
+      studio: {...studio, broadcastId: 'other'},
+    }),
+  ).toEqual({ok: true, value: saved});
+  expect(
+    parseSavedYoutubeBroadcast({
+      ...saved,
+      studio: {
+        ...studio,
+        studioChat: {status: 'pending', verifiedAt: created.createdAt},
+      },
+    }).ok,
+  ).toBe(false);
 });
 
 describe('broadcast settings', () => {

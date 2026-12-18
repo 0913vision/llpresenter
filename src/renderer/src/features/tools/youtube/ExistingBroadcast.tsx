@@ -170,6 +170,7 @@ export function ExistingBroadcast({
           label="실시간 채팅"
           value={studioSettingValue(state.studioChat, 'chat')}
           wrap
+          stacked
           action={
             <span className={styles.actions}>
               {state.studioChat?.status === 'signed-out' &&
@@ -232,6 +233,7 @@ export function ExistingBroadcast({
           label="댓글"
           value={studioSettingValue(state.studioComments, 'comments')}
           wrap
+          stacked
         />
       ) : null}
       {!ended ? (
@@ -239,6 +241,7 @@ export function ExistingBroadcast({
           label={UNLIST_REPLAY_LABEL}
           value={studioSettingValue(state.studioReplay, 'replay')}
           wrap
+          stacked
         />
       ) : null}
       <PropertyValue

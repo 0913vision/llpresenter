@@ -166,6 +166,7 @@ export function registerYoutube(
     calls.dispose();
     closeHelp();
     ipc.close();
+    await controller.flushBroadcastWrites();
     await studio?.dispose();
   };
 }
