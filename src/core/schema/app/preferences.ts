@@ -1,3 +1,4 @@
+import {folderSortsSchema} from '../songs/libraryFolders';
 import * as v from 'valibot';
 import {isRecord} from '@core/common/guards';
 import type {Result} from '@core/common/result';
@@ -150,6 +151,7 @@ export const textImportEncodingSchema = v.picklist(['auto', 'utf-8', 'cp949']);
 export const preferencesSchema = jsonObject({
   format: v.literal(PREFERENCES_FORMAT),
   schemaVersion: positiveInteger,
+  libraryFolderSorts: v.exactOptional(folderSortsSchema),
   youtubeStreamId: v.exactOptional(v.pipe(v.string(), v.maxLength(256))),
   youtubeStreamName: v.exactOptional(youtubeStreamNameSchema),
   general: v.exactOptional(
@@ -293,6 +295,7 @@ export const DEFAULT_AUDIO_DEVICE = {id: '', label: ''} as const;
 /** Every 환경설정 default of `docs/spec/02-data.md`, as a complete file. */
 export const defaultPreferences: Preferences = {
   youtubeStreamId: '',
+  libraryFolderSorts: [],
   clearKeys: {},
   format: PREFERENCES_FORMAT,
   schemaVersion: 1,

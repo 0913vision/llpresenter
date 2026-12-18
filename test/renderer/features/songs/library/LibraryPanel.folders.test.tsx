@@ -24,6 +24,7 @@ it('creates a folder inline and retains an invalid Windows name for correction',
     expect(edit).toHaveBeenCalledWith({
       type: 'library.folder.create',
       name: '우리 곡',
+      sort: 'title',
     }),
   );
 });
@@ -116,3 +117,44 @@ it.each(['empty space', 'a root song'])(
     expect(viewport.hasAttribute('data-root-drag-over')).toBe(false);
   },
 );
+
+it('protects the fixed hymn folder in the menu and on Delete', async () => {
+  const fixture = libraryFixture();
+  vi.spyOn(fixture.api.library, 'folders').mockResolvedValue(['hymns']);
+  const edit = vi.spyOn(fixture.api.content, 'edit');
+  const {user} = await setup(fixture);
+  const folder = await screen.findByRole('option', {name: '찬송가 (접힘)'});
+  fireEvent.contextMenu(folder);
+  expect(screen.queryByRole('menuitem', {name: '삭제'})).toBeNull();
+  expect(screen.queryByRole('menuitem', {name: '이름 바꾸기'})).toBeNull();
+  await user.keyboard('{Escape}');
+  await user.click(folder);
+  await user.keyboard('{Delete}');
+  expect(edit).not.toHaveBeenCalled();
+});
+
+it('creates a folder with hymn sort selected', async () => {
+  const fixture = libraryFixture();
+  const edit = vi.spyOn(fixture.api.content, 'edit').mockResolvedValue({
+    ok: true,
+    value: {id: 'Folder', revision: null},
+  });
+  const {user} = await setup(fixture);
+  await user.click(screen.getByRole('button', {name: '추가'}));
+  await user.click(screen.getByRole('menuitem', {name: '새 폴더'}));
+  const name = await screen.findByRole('textbox', {name: '폴더 이름'});
+  fireEvent.change(name, {target: {value: 'Folder'}});
+  await user.selectOptions(
+    screen.getByRole('combobox', {name: '정렬'}),
+    'hymn',
+  );
+  await user.click(name);
+  await user.keyboard('{Enter}');
+  await waitFor(() =>
+    expect(edit).toHaveBeenCalledWith({
+      type: 'library.folder.create',
+      name: 'Folder',
+      sort: 'hymn',
+    }),
+  );
+});

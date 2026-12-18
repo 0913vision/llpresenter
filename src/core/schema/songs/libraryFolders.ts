@@ -29,6 +29,19 @@ export const libraryFolderNameSchema = v.pipe(
   v.check(name => libraryFolderNameFault(name) === undefined),
 );
 
+export const HYMN_FOLDER = 'hymns';
+export function isHymnFolder(name: string): boolean {
+  return name.toLowerCase() === HYMN_FOLDER;
+}
+
+export const folderSortSchema = v.picklist(['title', 'hymn']);
+export type FolderSort = v.InferOutput<typeof folderSortSchema>;
+export const folderSortsSchema = v.pipe(
+  v.array(v.object({folder: libraryFolderNameSchema, sort: folderSortSchema})),
+  v.maxLength(LIBRARY_FOLDER_LIMIT),
+  v.check(rows => new Set(rows.map(row => row.folder)).size === rows.length),
+);
+
 const movedSongsSchema = v.pipe(
   v.array(songIdSchema),
   v.minLength(1),
@@ -40,6 +53,12 @@ export const libraryFolderEditSchemas = [
   v.object({
     type: v.literal('library.folder.create'),
     name: libraryFolderNameSchema,
+    sort: v.exactOptional(folderSortSchema),
+  }),
+  v.object({
+    type: v.literal('library.folder.sort'),
+    folder: libraryFolderNameSchema,
+    sort: folderSortSchema,
   }),
   v.object({
     type: v.literal('library.folder.rename'),

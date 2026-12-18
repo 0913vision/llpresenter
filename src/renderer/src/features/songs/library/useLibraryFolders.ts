@@ -1,4 +1,4 @@
-import {useEffect, useEffectEvent, useRef, useState} from 'react';
+import {useEffect, useEffectEvent, useMemo, useRef, useState} from 'react';
 import {followLatest} from '@core/common/followLatest';
 import {freeName} from '@core/common/freeName';
 import type {SongId} from '@core/schema/common/ids';
@@ -6,11 +6,14 @@ import type {LibrarySong} from '@core/schema/services/contentDocuments';
 import {
   LIBRARY_FOLDER_LIMIT,
   LIBRARY_FOLDER_NAME_LIMIT,
+  isHymnFolder,
+  type FolderSort,
   libraryFolderNameFault,
 } from '@core/schema/songs/libraryFolders';
 import type {ContentEdit} from '@core/schema/services/contentEdit';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
+import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import type {LibraryApi} from './useLibrary';
 
 export const NEW_FOLDER = '새 폴더';
@@ -26,6 +29,7 @@ const nameReasons = {
 interface FolderDraft {
   readonly folder: string | null;
   readonly name: string;
+  readonly sort?: FolderSort;
 }
 
 interface FolderOptions {
@@ -44,6 +48,21 @@ export function useLibraryFolders({
   onProblem,
   clearQuery,
 }: FolderOptions) {
+  const settingsApi = useMemo(
+    () => (api.settings === undefined ? undefined : {settings: api.settings}),
+    [api.settings],
+  );
+  const preferences = useApiSettingsDocument({
+    api: settingsApi,
+    name: 'preferences',
+    title: '환경설정',
+  });
+  const sortOf = (folder: string): FolderSort =>
+    isHymnFolder(folder)
+      ? 'hymn'
+      : (preferences?.value.libraryFolderSorts?.find(
+          row => row.folder === folder,
+        )?.sort ?? 'title');
   const [names, setNames] = useState<readonly string[]>([]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [draft, setDraft] = useState<FolderDraft | null>(null);
@@ -128,7 +147,11 @@ export function useLibraryFolders({
           onClose: () => setDraft(null),
           onCommit: async name => {
             if (draft.folder === null) {
-              return edit({type: 'library.folder.create', name});
+              return edit({
+                type: 'library.folder.create',
+                name,
+                sort: draft.sort ?? 'title',
+              });
             }
             const saved = await edit({
               type: 'library.folder.rename',
@@ -142,6 +165,15 @@ export function useLibraryFolders({
 
   return {
     names,
+    sortOf,
+    setDraftSort: (sort: FolderSort) =>
+      setDraft(current => (current === null ? null : {...current, sort})),
+    setSort: (folder: string, sort: FolderSort) => {
+      edit({type: 'library.folder.sort', folder, sort}).catch(
+        (error: unknown) =>
+          console.error('Could not finish sorting library songs:', error),
+      );
+    },
     expanded,
     draft,
     editor,
@@ -167,10 +199,12 @@ export function useLibraryFolders({
       setDraft({folder: null, name: freeName(NEW_FOLDER, new Set(names))});
     },
     rename: (folder: string) => {
+      if (isHymnFolder(folder)) return;
       clearQuery();
       setDraft({folder, name: folder});
     },
     delete: (folder: string) => {
+      if (isHymnFolder(folder)) return;
       if (songs.some(song => song.folder === folder)) setConfirm(folder);
       else remove(folder, false);
     },

@@ -37,7 +37,58 @@ function listFolders() {
 }
 
 describe('song folders in the store', () => {
-  it('lists folder hymns by number and top-level songs by title', async () => {
+  it('creates the fixed folder once and refuses edits to it', async () => {
+    const context = await developmentContext();
+    const root = join(context.appDataFolder, DATA_FOLDER_NAME, 'Songs');
+    await mkdir(join(root, '찬송가'), {recursive: true});
+    const store = await register(mockLog(), context, () => true);
+    expect(await listFolders()).toEqual(['hymns', '찬송가']);
+    for (const command of [
+      {type: 'library.folder.delete', folder: 'hymns', confirmed: true},
+      {type: 'library.folder.rename', folder: 'hymns', name: 'other'},
+      {type: 'library.folder.sort', folder: 'hymns', sort: 'title'},
+      {type: 'library.folder.create', name: 'HYMNS'},
+    ]) {
+      expect(await edit(command)).toMatchObject({ok: false});
+    }
+    await store.dispose();
+    const reopened = await register(mockLog(), context, () => true);
+    expect(await listFolders()).toEqual(['hymns', '찬송가']);
+    await reopened.dispose();
+  });
+  it('persists folder sort through rename and restart', async () => {
+    const context = await developmentContext();
+    const store = await register(mockLog(), context, () => true);
+    expect(
+      await edit({
+        type: 'library.folder.create',
+        name: SOURCE_FOLDER,
+        sort: 'hymn',
+      }),
+    ).toMatchObject({ok: true});
+    expect(
+      await edit({
+        type: 'library.folder.rename',
+        folder: SOURCE_FOLDER,
+        name: RENAMED_FOLDER,
+      }),
+    ).toMatchObject({ok: true});
+    expect(
+      await edit({
+        type: 'library.folder.create',
+        name: OTHER_FOLDER,
+        sort: 'title',
+      }),
+    ).toMatchObject({ok: true});
+    await store.dispose();
+    const root = join(context.appDataFolder, DATA_FOLDER_NAME, 'Settings');
+    expect(
+      JSON.parse(await readFile(join(root, 'preferences.json'), 'utf8')),
+    ).toMatchObject({
+      libraryFolderSorts: [{folder: RENAMED_FOLDER, sort: 'hymn'}],
+    });
+  });
+  it('lists all songs by title and preserves inferred hymn numbers', async () => {
     const context = await developmentContext();
     const root = join(context.appDataFolder, DATA_FOLDER_NAME, 'Songs');
     const rows = [
@@ -62,14 +113,14 @@ describe('song folders in the store', () => {
     }
     const store = await register(mockLog(), context, () => true);
     expect(await ask(contentEndpoints.songs.list.channel)).toMatchObject([
+      {id: itemId(3)},
+      {id: itemId(2)},
       {id: itemId(4), folder: SOURCE_FOLDER, hymn: {hymnal: 'new', number: 10}},
       {
         id: itemId(1),
         folder: SOURCE_FOLDER,
         hymn: {hymnal: 'new', number: 301},
       },
-      {id: itemId(3)},
-      {id: itemId(2)},
     ]);
     await store.dispose();
   });
@@ -95,7 +146,7 @@ describe('song folders in the store', () => {
     const bytes = await readFile(original);
     const serviceBefore = await readFile(serviceFile);
     const store = await register(mockLog(), context, () => true);
-    expect(await listFolders()).toEqual([OTHER_FOLDER]);
+    expect(await listFolders()).toEqual(['hymns', OTHER_FOLDER]);
     expect(await ask(contentEndpoints.songs.list.channel)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -241,7 +292,7 @@ describe('song folders in the store', () => {
     expect(await readdir(root)).toEqual(
       expect.arrayContaining(['one.llsong', 'two.llsong']),
     );
-    expect(await listFolders()).toEqual([SOURCE_FOLDER]);
+    expect(await listFolders()).toEqual(['hymns', SOURCE_FOLDER]);
     expect(
       await edit({type: 'library.folder.create', name: OTHER_FOLDER}),
     ).toMatchObject({ok: true});
@@ -252,7 +303,7 @@ describe('song folders in the store', () => {
         confirmed: false,
       }),
     ).toMatchObject({ok: true});
-    expect(await listFolders()).toEqual([SOURCE_FOLDER]);
+    expect(await listFolders()).toEqual(['hymns', SOURCE_FOLDER]);
     await store.dispose();
   });
 });

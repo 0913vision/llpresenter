@@ -1,4 +1,5 @@
 import type {JSX} from 'react';
+import {isHymnFolder, type FolderSort} from '@core/schema/songs/libraryFolders';
 import type {SongId} from '@core/schema/common/ids';
 import {Icon} from '@renderer/ui/Icon';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -48,8 +49,8 @@ export function LibraryFolderRow({
       <ListRow
         value={id}
         icon={expanded ? 'folderopen' : 'folder'}
-        title={folder}
-        accessibleName={`${folder} (${expanded ? '펼쳐짐' : '접힘'})`}
+        title={isHymnFolder(folder) ? '찬송가' : folder}
+        accessibleName={`${isHymnFolder(folder) ? '찬송가' : folder} (${expanded ? '펼쳐짐' : '접힘'})`}
         className={styles.folderRow}
       />
       <Icon
@@ -65,9 +66,13 @@ export function LibraryFolderRow({
 export function LibraryFolderName({
   name,
   rename,
+  sort,
+  onSort,
 }: {
   readonly name: string;
   readonly rename: RenameContract;
+  readonly sort?: FolderSort | undefined;
+  readonly onSort: (sort: FolderSort) => void;
 }): JSX.Element {
   const draft = useRenameDraft(name, rename);
   return (
@@ -81,7 +86,42 @@ export function LibraryFolderName({
         reasonBubble
         size="sm"
         onFocus={event => event.currentTarget.select()}
+        onBlur={event => {
+          if (
+            !event.currentTarget
+              .closest('[data-library-non-root]')
+              ?.contains(event.relatedTarget)
+          ) {
+            draft.field.onBlur(event);
+          }
+        }}
       />
+      {sort === undefined ? null : (
+        <select
+          className={styles.folderSort}
+          aria-label="정렬"
+          value={sort}
+          onChange={event =>
+            onSort(event.currentTarget.value === 'hymn' ? 'hymn' : 'title')
+          }
+          onKeyDown={event => {
+            event.stopPropagation();
+            if (event.key === 'Escape') draft.cancel();
+          }}
+          onBlur={event => {
+            if (
+              !event.currentTarget
+                .closest('[data-library-non-root]')
+                ?.contains(event.relatedTarget)
+            ) {
+              draft.commit();
+            }
+          }}
+        >
+          <option value="title">제목순</option>
+          <option value="hymn">장 번호순</option>
+        </select>
+      )}
     </div>
   );
 }

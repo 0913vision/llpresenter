@@ -97,8 +97,10 @@ it(
     const library = page.getByRole('listbox', {name: '라이브러리 곡'});
     await expect
       .poll(() => library.getByRole('option').count(), {timeout: WAIT})
-      .toBe(1);
-    await library.getByRole('option').first().dblclick();
+      .toBe(2);
+    await library
+      .getByRole('option', {name: '점검 알파', exact: true})
+      .dblclick();
 
     const editor = page;
     const title = editor.getByRole('textbox', {name: '곡 제목'});
@@ -141,9 +143,9 @@ it(
       .click();
     const reopened = page
       .getByRole('listbox', {name: '라이브러리 곡'})
-      .getByRole('option');
+      .getByRole('option', {name: '점검 알파 수정', exact: true});
     await expect.poll(() => reopened.count(), {timeout: WAIT}).toBe(1);
-    await reopened.first().dblclick();
+    await reopened.dblclick();
     const reopenedEditor = page;
     await reopenedEditor
       .getByRole('textbox', {name: '곡 제목'})

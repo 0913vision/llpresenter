@@ -47,6 +47,7 @@ import {
   type MenuAnchor,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
+import {isHymnFolder, type FolderSort} from '@core/schema/songs/libraryFolders';
 import {NEW_FOLDER, useLibraryFolders} from './useLibraryFolders';
 
 interface FolderMenu {
@@ -322,6 +323,9 @@ export function LibraryPanel({
               onNewHymn === undefined ? undefined : () => afterMenu(onNewHymn),
             songBusy: library.busy,
             folderBusy: folders.busy,
+            sortOf: folders.sortOf,
+            sort: (folder, sort) =>
+              afterMenu(() => folders.setSort(folder, sort)),
             rename: folder => afterMenu(() => folders.rename(folder)),
             remove: folder => afterMenu(() => folders.delete(folder)),
           })}
@@ -362,6 +366,8 @@ interface FolderMenuActions {
   readonly createHymn: (() => void) | undefined;
   readonly songBusy: boolean;
   readonly folderBusy: boolean;
+  readonly sortOf: (folder: string) => FolderSort;
+  readonly sort: (folder: string, sort: FolderSort) => void;
   readonly rename: (folder: string) => void;
   readonly remove: (folder: string) => void;
 }
@@ -395,12 +401,36 @@ function folderMenuEntries(
     ];
   }
   const {folder} = menu;
-  if (folder === null) return [newFolder];
+  if (folder === null || isHymnFolder(folder)) return [newFolder];
   const availability = menuAvailability(
     actions.folderBusy ? '폴더를 변경하는 중입니다.' : undefined,
   );
   return [
     newFolder,
+    {
+      kind: 'item',
+      id: 'sort-folder',
+      label: '정렬',
+      ...availability,
+      submenu: [
+        {
+          kind: 'item',
+          id: 'sort-title',
+          label: '제목순',
+          check: 'radio',
+          checked: actions.sortOf(folder) === 'title',
+          onSelect: () => actions.sort(folder, 'title'),
+        },
+        {
+          kind: 'item',
+          id: 'sort-hymn',
+          label: '장 번호순',
+          check: 'radio',
+          checked: actions.sortOf(folder) === 'hymn',
+          onSelect: () => actions.sort(folder, 'hymn'),
+        },
+      ],
+    },
     {
       kind: 'item',
       id: 'rename-folder',

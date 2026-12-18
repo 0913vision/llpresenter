@@ -16,9 +16,11 @@ import {
   SONG_DRAG_MIME,
   serializeSongDragPayload,
 } from '@core/schema/songs/songDrag';
+import {compareSongList} from '@core/hymns';
 import {ListRow} from '@renderer/ui/lists/ListRow';
 import {
   LIBRARY_MOVE_LIMIT,
+  isHymnFolder,
   LIBRARY_SONGS_DRAG_MIME,
 } from '@core/schema/songs/libraryFolders';
 import {
@@ -43,7 +45,15 @@ const NO_BATCH: ReadonlySet<SongId> = new Set();
 
 type FolderList = Pick<
   LibraryFolders,
-  'names' | 'expanded' | 'draft' | 'editor' | 'busy' | 'move' | 'toggle'
+  | 'names'
+  | 'expanded'
+  | 'draft'
+  | 'editor'
+  | 'busy'
+  | 'move'
+  | 'toggle'
+  | 'sortOf'
+  | 'setDraftSort'
 > & {
   readonly onMenu: (event: ContextMenuEvent, folder: string | null) => void;
 };
@@ -214,6 +224,12 @@ export function LibraryList({
                 key={item.id}
                 name={item.name}
                 rename={folders.editor}
+                sort={
+                  folders.draft?.folder === null
+                    ? (folders.draft.sort ?? 'title')
+                    : undefined
+                }
+                onSort={folders.setDraftSort}
               />
             );
           }
@@ -283,7 +299,11 @@ export function LibraryList({
                 meta={
                   searching ? (
                     <TruncatedText
-                      text={song.folder ?? '최상위'}
+                      text={
+                        song.folder !== undefined && isHymnFolder(song.folder)
+                          ? '찬송가'
+                          : (song.folder ?? '최상위')
+                      }
                       className={styles.folderLabel}
                     />
                   ) : (
@@ -308,7 +328,7 @@ function treeRows(
   rows: readonly LibraryRow[],
   folders: FolderList | undefined,
 ): readonly TreeRow[] {
-  const children = new Map<string, TreeRow[]>();
+  const children = new Map<string, Array<Extract<TreeRow, {kind: 'song'}>>>();
   const root: TreeRow[] = [];
   const names = new Set(folders?.names);
   for (const row of rows) {
@@ -335,7 +355,11 @@ function treeRows(
         : {kind: 'folder', id, folder},
     );
     if (folders.expanded.has(folder)) {
-      for (const row of children.get(folder) ?? []) tree.push(row);
+      const group = children.get(folder) ?? [];
+      if (folders.sortOf(folder) === 'hymn') {
+        group.sort((a, b) => compareSongList(a.row.song, b.row.song));
+      }
+      tree.push(...group);
     }
   }
   return tree.concat(root);

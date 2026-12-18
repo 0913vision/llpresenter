@@ -2,6 +2,7 @@ import {lstat, mkdir, readdir, rename, rmdir} from 'node:fs/promises';
 import type {Stats} from 'node:fs';
 import {basename, dirname, join, relative} from 'node:path';
 import {
+  isHymnFolder,
   LIBRARY_FOLDER_LIMIT,
   libraryFolderNameFault,
 } from '@core/schema/songs/libraryFolders';
@@ -37,7 +38,11 @@ export class SongFolderEdits {
   }
 
   list(): readonly string[] {
-    return [...this.folders].sort(FOLDER_NAMES.compare);
+    return [...this.folders].sort(
+      (a, b) =>
+        Number(isHymnFolder(b)) - Number(isHymnFolder(a)) ||
+        FOLDER_NAMES.compare(a, b),
+    );
   }
 
   async apply(
@@ -46,6 +51,9 @@ export class SongFolderEdits {
   ): Promise<EditResult> {
     switch (edit.type) {
       case 'library.folder.create':
+        if (isHymnFolder(edit.name)) {
+          return refuse('invalid', 'The hymn folder is fixed');
+        }
         if (this.folders.size >= LIBRARY_FOLDER_LIMIT) {
           return refuse('invalid', 'The song library has too many folders');
         }
@@ -54,9 +62,21 @@ export class SongFolderEdits {
         await mkdir(join(this.root, edit.name));
         this.folders.add(edit.name);
         return done(edit.name);
+      case 'library.folder.sort':
+        if (isHymnFolder(edit.folder)) {
+          return refuse('invalid', 'The hymn folder has a fixed sort');
+        }
+        await this.directory(edit.folder);
+        return done(edit.folder);
       case 'library.folder.rename':
+        if (isHymnFolder(edit.folder) || isHymnFolder(edit.name)) {
+          return refuse('invalid', 'The hymn folder is fixed');
+        }
         return this.renameFolder(edit.folder, edit.name, pending);
       case 'library.folder.delete':
+        if (isHymnFolder(edit.folder)) {
+          return refuse('invalid', 'The hymn folder is fixed');
+        }
         return this.deleteFolder(edit.folder, edit.confirmed, pending);
       case 'library.folder.move': {
         const to =

@@ -82,7 +82,7 @@ describe('loadStore', () => {
     const empty = await loadedStore(context);
     expect(empty.templates.size).toBe(0);
     expect(await readdir(empty.locations.templates)).toEqual([]);
-    expect(await readdir(join(dataRoot(context), 'Songs'))).toEqual([]);
+    expect(await readdir(join(dataRoot(context), 'Songs'))).toEqual(['hymns']);
   });
 
   it('reports an obstructed templates folder and still loads other content', async () => {

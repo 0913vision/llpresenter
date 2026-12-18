@@ -6,7 +6,7 @@ import {
   type LibrarySearchRequest,
   type LibrarySearchResult,
 } from '@core/schema/songs/librarySearch';
-import {compareSongList, hymnAt, hymnTitle, songListHymn} from '@core/hymns';
+import {compareSongTitles, hymnAt, hymnTitle, songListHymn} from '@core/hymns';
 import type {Hymn, Hymnal} from '@core/schema/songs/hymn';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {isInitialQuery, normalizeSearch, searchInitials} from '@core/search';
@@ -73,7 +73,7 @@ function matchesHymn(hymn: Hymn, query: HymnQuery): boolean {
 }
 
 function compareSongs(a: IndexedSong, b: IndexedSong): number {
-  return compareSongList(
+  return compareSongTitles(
     {id: a.songId, title: a.title.original, hymn: a.hymn},
     {id: b.songId, title: b.title.original, hymn: b.hymn},
   );

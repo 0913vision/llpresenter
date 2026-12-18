@@ -93,3 +93,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.folderSort {
+  background: var(--bg-control);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font: var(--type-caption);
+}
+.folderName > :has(input) {
+  min-width: 0;
+  flex: 1;
+}

@@ -290,11 +290,53 @@ export class ContentStore {
       edit.type === 'library.folder.create' ||
       edit.type === 'library.folder.rename' ||
       edit.type === 'library.folder.delete' ||
-      edit.type === 'library.folder.move'
+      edit.type === 'library.folder.move' ||
+      edit.type === 'library.folder.sort'
     ) {
       await this.writes.flushAutosave();
       try {
-        return await this.folders.apply(edit, this.writes.pendingPaths());
+        const result = await this.folders.apply(
+          edit,
+          this.writes.pendingPaths(),
+        );
+        if (!result.ok || edit.type === 'library.folder.move') return result;
+        const settings = this.options.settings;
+        const current = settings?.get('preferences');
+        if (!settings || current?.name !== 'preferences') return result;
+        const sorts = current.value.libraryFolderSorts ?? [];
+        const folder =
+          edit.type === 'library.folder.create' ? edit.name : edit.folder;
+        const oldSort = sorts.find(row => row.folder === folder)?.sort;
+        const sort =
+          edit.type === 'library.folder.create' ||
+          edit.type === 'library.folder.sort'
+            ? edit.sort
+            : oldSort;
+        const next = sorts.filter(
+          row =>
+            row.folder !== folder &&
+            (edit.type !== 'library.folder.rename' || row.folder !== edit.name),
+        );
+        if (edit.type !== 'library.folder.delete' && sort === 'hymn') {
+          next.push({
+            folder: edit.type === 'library.folder.rename' ? edit.name : folder,
+            sort,
+          });
+        }
+        if (
+          next.length === sorts.length &&
+          oldSort === undefined &&
+          sort !== 'hymn'
+        ) {
+          return result;
+        }
+        const saved = await settings.apply({
+          type: 'settings.update',
+          name: 'preferences',
+          baseRevision: current.revision,
+          value: {...current.value, libraryFolderSorts: next},
+        });
+        return saved.ok ? result : saved;
       } finally {
         this.announcements.announceList(
           'songs',

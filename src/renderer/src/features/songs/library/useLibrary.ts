@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {compareSongList} from '@core/hymns';
+import {compareSongTitles} from '@core/hymns';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {
   LibrarySong,
@@ -24,12 +24,13 @@ import {failureReasonLines} from '@renderer/platform/problemReasons';
 import {SONG_OPEN_FAILED} from './readLibrarySong';
 
 /** The parts of the app API that the library uses. */
-export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> & {
-  readonly library: Pick<
-    LlpApi['library'],
-    'search' | 'revealSong' | 'folders' | 'subscribeFolders'
-  >;
-};
+export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> &
+  Partial<Pick<LlpApi, 'settings'>> & {
+    readonly library: Pick<
+      LlpApi['library'],
+      'search' | 'revealSong' | 'folders' | 'subscribeFolders'
+    >;
+  };
 
 /**
  * The song open in the library, with whether its title field takes the focus
@@ -149,7 +150,7 @@ export function useLibrary(
 
   const accept = useCallback((entries: readonly LibrarySong[]) => {
     requests.current.list++;
-    const sorted = [...entries].sort(compareSongList);
+    const sorted = [...entries].sort(compareSongTitles);
     rows.current = sorted;
     setSongs(sorted);
     setLoading(false);

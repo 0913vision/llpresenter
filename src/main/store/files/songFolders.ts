@@ -1,9 +1,11 @@
-import {readdir} from 'node:fs/promises';
+import {mkdir, readdir, lstat} from 'node:fs/promises';
 import {extname, join} from 'node:path';
 import type {Result} from '@core/common/result';
 import {ioFailureDetails} from '@core/common/ioFailure';
 import type {FileError} from '@core/schema/common/fileFormat';
 import {
+  HYMN_FOLDER,
+  isHymnFolder,
   LIBRARY_FOLDER_LIMIT,
   libraryFolderNameFault,
 } from '@core/schema/songs/libraryFolders';
@@ -13,13 +15,29 @@ export const SONG_EXTENSION = '.llsong';
 
 /** Reads the song root followed by its immediate, real subdirectories. */
 export async function listSongFolders(root: string) {
+  const problems: FileError[] = [];
+  try {
+    await mkdir(join(root, HYMN_FOLDER), {recursive: true});
+    if (!(await lstat(join(root, HYMN_FOLDER))).isDirectory()) {
+      throw new Error('The fixed hymn folder is not a real directory');
+    }
+  } catch (error: unknown) {
+    problems.push({
+      kind: 'read' as const,
+      file: join(root, HYMN_FOLDER),
+      field: '',
+      message: error instanceof Error ? error.message : String(error),
+      ...ioFailureDetails(error),
+    });
+  }
   const top = await readDirectory(root);
   const folders: string[] = [];
   const files: string[] = [];
-  const problems: FileError[] = [];
-  if (!top.ok) return {folders, files, problems: [top.error]};
+  if (!top.ok) return {folders, files, problems: [...problems, top.error]};
   files.push(...songFiles(root, top.value));
-  for (const entry of top.value) {
+  for (const entry of [...top.value].sort(
+    (a, b) => Number(isHymnFolder(b.name)) - Number(isHymnFolder(a.name)),
+  )) {
     if (
       !entry.isDirectory() ||
       libraryFolderNameFault(entry.name) !== undefined

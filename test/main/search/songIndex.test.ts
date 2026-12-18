@@ -85,8 +85,8 @@ describe('SongSearchIndex', () => {
       '새1',
     ]) {
       expect(index.search({query}).matches).toMatchObject([
-        {songId: custom.id, match: {kind: 'title'}},
         {songId: untitled.id, match: {kind: 'title'}},
+        {songId: custom.id, match: {kind: 'title'}},
       ]);
     }
     expect(index.search({query: '통일찬송가 1'}).matches).toEqual([]);
@@ -143,7 +143,7 @@ describe('SongSearchIndex', () => {
     expect(parseLibrarySearchResult(result).ok).toBe(true);
   });
 
-  it('finds inferred hymn numbers and returns hymn matches before other songs', async () => {
+  it('finds inferred hymn numbers and returns matches by title', async () => {
     const inferred = song(1, '지금까지 지내온 것', ['가상 검색어']);
     const numbered = song(2, '새찬송가 2장', ['가상 검색어']);
     const ordinary = song(3, '가상 검색어');
@@ -153,7 +153,7 @@ describe('SongSearchIndex', () => {
     ]);
     expect(
       index.search({query: '가상 검색어'}).matches.map(match => match.songId),
-    ).toEqual([numbered.id, inferred.id, ordinary.id]);
+    ).toEqual([ordinary.id, numbered.id, inferred.id]);
   });
 
   it.each([

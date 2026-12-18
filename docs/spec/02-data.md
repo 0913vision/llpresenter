@@ -22,6 +22,10 @@ JSON에서 사용하는 이름입니다. 원본 예시에 나온 이름은 그�
 
 ## 폴더 구조(제안)
 
+`Settings/preferences.json`의 선택 필드 `libraryFolderSorts`는 `{folder, sort}`
+배열입니다. `folder`는 곡 폴더 기준 상대 경로입니다. `sort`는 `title` 또는
+`hymn`이며 기본값은 `title`입니다.
+
 사용자 데이터는 사용자가 찾아서 백업할 수 있는 문서 폴더에 보관합니다. 이
 컴퓨터에서만 의미가 있는 데이터를 앱 데이터 폴더에 보관합니다.
 

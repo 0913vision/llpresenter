@@ -13,7 +13,7 @@ import {
   type Template,
 } from '@core/schema/services/service';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
-import {compareSongList, songListHymn} from '@core/hymns';
+import {compareSongTitles, songListHymn} from '@core/hymns';
 import type {StoredDocument} from '../files/documents';
 import {songFolderOf} from './songFolderEdits';
 
@@ -44,7 +44,7 @@ export function librarySongs(
         ...(hymn === undefined ? {} : {hymn}),
       };
     })
-    .sort(compareSongList);
+    .sort(compareSongTitles);
 }
 
 // NOTE(0913vision): The documents are in memory already, so a list counts

@@ -29,6 +29,10 @@ interface SongListKey {
 
 const TITLES = new Intl.Collator('ko', {numeric: true});
 
+export function compareSongTitles(a: SongListKey, b: SongListKey): number {
+  return TITLES.compare(a.title, b.title) || a.id.localeCompare(b.id);
+}
+
 /** Hymns by hymnal and number, then other songs by Korean numeric title. */
 export function compareSongList(a: SongListKey, b: SongListKey): number {
   if (a.hymn !== undefined && b.hymn !== undefined) {
@@ -40,5 +44,5 @@ export function compareSongList(a: SongListKey, b: SongListKey): number {
   }
   if (a.hymn !== undefined) return -1;
   if (b.hymn !== undefined) return 1;
-  return TITLES.compare(a.title, b.title) || a.id.localeCompare(b.id);
+  return compareSongTitles(a, b);
 }
