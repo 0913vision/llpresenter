@@ -1,10 +1,93 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {request} from 'node:http';
+import {request, ServerResponse} from 'node:http';
 import {RemoteServer} from '@main/remote/server';
 
 const servers: RemoteServer[] = [];
 afterEach(() => {
   for (const server of servers.splice(0)) server.close();
+  vi.useRealTimers();
+});
+
+async function openStatusStream(port: number): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const connection = request(
+      {
+        host: '127.0.0.1',
+        port,
+        path: '/v1/status/updates',
+        headers: {'X-LLP-Client': 'test'},
+      },
+      response => {
+        response.on('error', reject);
+        response.once('data', () => resolve());
+        response.resume();
+      },
+    );
+    connection.on('error', reject);
+    connection.end();
+  });
+}
+
+async function startHeartbeatServer() {
+  vi.useFakeTimers({
+    toFake: [
+      'Date',
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+    ],
+  });
+  let changed: () => void = () => undefined;
+  const server = new RemoteServer({
+    handle: async () => ({ok: true}),
+    status: () => ({}),
+    subscribe: listener => {
+      changed = listener;
+      return () => undefined;
+    },
+    info: vi.fn(),
+    warn: vi.fn(),
+  });
+  servers.push(server);
+  const write = vi.spyOn(ServerResponse.prototype, 'write');
+  const port = await server.listen(0);
+  return {port, write, changed};
+}
+
+it('sends a heartbeat on time after a state write just after a tick', async () => {
+  const {port, write, changed} = await startHeartbeatServer();
+  await openStatusStream(port);
+  vi.advanceTimersByTime(15_001);
+  expect(write).toHaveBeenLastCalledWith(': heartbeat\n\n');
+  changed();
+  vi.advanceTimersByTime(0);
+  expect(write).toHaveBeenCalledTimes(3);
+  expect(write).toHaveBeenLastCalledWith('data: {"ok":true,"data":{}}\n\n');
+
+  vi.advanceTimersByTime(14_999);
+  expect(write).toHaveBeenCalledTimes(3);
+  vi.advanceTimersByTime(1_000);
+  expect(write).toHaveBeenCalledTimes(4);
+  expect(write).toHaveBeenLastCalledWith(': heartbeat\n\n');
+});
+
+it('sends heartbeats independently to streams opened at different times', async () => {
+  const {port, write} = await startHeartbeatServer();
+  await openStatusStream(port);
+  vi.advanceTimersByTime(1);
+  await openStatusStream(port);
+  const [first, second] = write.mock.contexts;
+  expect(first).not.toBe(second);
+
+  vi.advanceTimersByTime(14_999);
+  expect(write).toHaveBeenCalledTimes(3);
+  expect(write).toHaveBeenLastCalledWith(': heartbeat\n\n');
+  expect(write.mock.contexts.at(-1)).toBe(first);
+  vi.advanceTimersByTime(1_000);
+  expect(write).toHaveBeenCalledTimes(4);
+  expect(write).toHaveBeenLastCalledWith(': heartbeat\n\n');
+  expect(write.mock.contexts.at(-1)).toBe(second);
 });
 
 it('binds to loopback and answers a validated request', async () => {

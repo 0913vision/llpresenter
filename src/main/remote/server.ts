@@ -29,11 +29,12 @@ const MAX_BODY = 16 * 1024;
 const MAX_CONNECTIONS = 64;
 const INTERVAL = 100;
 const HEARTBEAT = 15_000;
+const HEARTBEAT_CHECK_INTERVAL = 1_000;
 
 /** An IPv4-loopback server, independent of Electron. */
 export class RemoteServer {
   private readonly sockets = new Set<Socket>();
-  private readonly streams = new Set<ServerResponse>();
+  private readonly streams = new Map<ServerResponse, number>();
   private readonly draining = new Set<ServerResponse>();
   private readonly server = createServer((request, response) => {
     this.request(request, response).catch(() => response.destroy());
@@ -41,7 +42,7 @@ export class RemoteServer {
   private readonly unsubscribe: () => void;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
-  private lastSent = 0;
+  private lastStatusSent = 0;
 
   constructor(
     private readonly port: RemoteServerPort,
@@ -67,17 +68,16 @@ export class RemoteServer {
           reject(new Error('Remote server has no TCP address'));
           return;
         }
-        this.heartbeat = setInterval(() => {
-          if (
-            this.timer !== undefined ||
-            Date.now() - this.lastSent < this.timing.heartbeat
-          ) {
-            return;
-          }
-          for (const stream of this.streams) {
-            if (!stream.writableNeedDrain) stream.write(': heartbeat\n\n');
-          }
-        }, this.timing.heartbeat);
+        this.heartbeat = setInterval(
+          () => this.sendHeartbeats(),
+          Math.max(
+            1,
+            Math.min(
+              HEARTBEAT_CHECK_INTERVAL,
+              (this.timing.heartbeat * HEARTBEAT_CHECK_INTERVAL) / HEARTBEAT,
+            ),
+          ),
+        );
         resolve(address.port);
       });
     });
@@ -143,12 +143,12 @@ export class RemoteServer {
           'Cache-Control': 'no-cache',
           Connection: 'keep-alive',
         });
-        this.streams.add(response);
         response.on('close', () => {
           this.streams.delete(response);
           this.draining.delete(response);
         });
-        this.lastSent = Date.now();
+        this.lastStatusSent = Date.now();
+        this.streams.set(response, this.lastStatusSent);
         this.writeStatus(response);
         return;
       }
@@ -189,13 +189,26 @@ export class RemoteServer {
     if (this.timer !== undefined || this.streams.size === 0) return;
     const delay = Math.max(
       0,
-      this.timing.interval - (Date.now() - this.lastSent),
+      this.timing.interval - (Date.now() - this.lastStatusSent),
     );
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      this.lastSent = Date.now();
-      for (const stream of this.streams) this.writeStatus(stream);
+      this.lastStatusSent = Date.now();
+      for (const stream of this.streams.keys()) this.writeStatus(stream);
     }, delay);
+  }
+
+  private sendHeartbeats(): void {
+    const now = Date.now();
+    for (const [stream, lastWrite] of this.streams) {
+      if (
+        now - lastWrite >= this.timing.heartbeat &&
+        !stream.writableNeedDrain
+      ) {
+        stream.write(': heartbeat\n\n');
+        this.streams.set(stream, now);
+      }
+    }
   }
 
   private writeStatus(stream: ServerResponse): void {
@@ -212,5 +225,6 @@ export class RemoteServer {
     stream.write(
       `data: ${JSON.stringify({ok: true, data: this.port.status()})}\n\n`,
     );
+    this.streams.set(stream, Date.now());
   }
 }
