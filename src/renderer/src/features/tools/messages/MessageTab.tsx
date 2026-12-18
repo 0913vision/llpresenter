@@ -30,6 +30,7 @@ import {ActiveMessages} from './ActiveMessages';
 import {ScreenTargetsRow} from '../ScreenTargetsRow';
 import {DisplayTimeRow} from '../DisplayTimeRow';
 import {ListBox} from '@renderer/ui/lists/ListBox';
+import {MessageDraftList} from './MessageDraftList';
 
 function Sentence({text}: {readonly text: string}): JSX.Element {
   const names = messageBlankNames(text);
@@ -174,6 +175,9 @@ export function MessageTab({
 }: {
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
+  const draft =
+    new URLSearchParams(window.location.search).get('messageDraft') ??
+    localStorage.getItem('messageDraft');
   const messages = useSettingsDocument('messages', '메시지', onProblem);
   const screens = useScreenList(onProblem);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -183,17 +187,18 @@ export function MessageTab({
   return (
     <MessageEditing
       document={messages}
+      draft={draft ?? undefined}
       screens={screens ?? []}
       onProblem={onProblem}
       onSelect={setSelectedId}
       beforeList={
         <>
           <StageMessageSection onProblem={onProblem} />
-          <ActiveMessages />
+          {draft ? null : <ActiveMessages />}
         </>
       }
       afterList={
-        selected === undefined ? null : (
+        draft || selected === undefined ? null : (
           <Composer
             key={JSON.stringify([
               selected.id,
@@ -207,16 +212,26 @@ export function MessageTab({
         )
       }
     >
-      <ListBox
-        label="메시지"
-        workspace="show"
-        selected={selected?.id}
-        onSelect={setSelectedId}
-      >
-        {messages?.value.templates.map(template => (
-          <TemplateRow key={template.id} template={template} />
-        ))}
-      </ListBox>
+      {draft ? (
+        <MessageDraftList
+          templates={messages?.value.templates ?? []}
+          screens={screens ?? []}
+          variant={draft}
+          selected={selected?.id}
+          onSelect={setSelectedId}
+        />
+      ) : (
+        <ListBox
+          label="메시지"
+          workspace="show"
+          selected={selected?.id}
+          onSelect={setSelectedId}
+        >
+          {messages?.value.templates.map(template => (
+            <TemplateRow key={template.id} template={template} />
+          ))}
+        </ListBox>
+      )}
     </MessageEditing>
   );
 }

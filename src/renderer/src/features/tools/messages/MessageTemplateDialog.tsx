@@ -40,12 +40,14 @@ function startFields(editor: MessageEditor): DialogFields {
 /** The 메시지 추가 and 메시지 수정 dialog. */
 export function MessageTemplateDialog({
   editor,
+  draft = false,
   screens,
   locked,
   onCancel,
   onSave,
 }: {
   readonly editor: MessageEditor;
+  readonly draft?: boolean;
   readonly screens: readonly Screen[];
   readonly locked: boolean;
   readonly onCancel: () => void;
@@ -66,7 +68,7 @@ export function MessageTemplateDialog({
       size="s"
       onCancel={onCancel}
       primary={{
-        label: editor.kind === 'add' ? '추가' : '저장',
+        label: editor.kind === 'add' ? '추가' : draft ? '확인' : '저장',
         disabled:
           locked || nameProblem !== undefined || textReason !== undefined,
         title: nameProblem ?? textReason,

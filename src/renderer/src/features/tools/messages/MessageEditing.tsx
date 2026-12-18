@@ -51,6 +51,7 @@ export function MessageEditing({
   beforeList,
   afterList,
   children,
+  draft,
 }: {
   readonly document: NamedDocument<'messages'> | null;
   readonly screens: readonly Screen[];
@@ -59,6 +60,7 @@ export function MessageEditing({
   readonly beforeList?: ReactNode;
   readonly afterList?: ReactNode;
   readonly children: ReactNode;
+  readonly draft?: string | undefined;
 }): JSX.Element {
   const [menu, setMenu] = useState<{
     anchor: MenuAnchor;
@@ -154,6 +156,39 @@ export function MessageEditing({
         {beforeList}
         <div
           ref={root}
+          onDoubleClick={event => {
+            if (
+              !draft ||
+              locked ||
+              (event.target instanceof Element &&
+                event.target.closest('button'))
+            ) {
+              return;
+            }
+            const item = templateAt(event.target);
+            if (item) setEditor({kind: 'edit', item});
+          }}
+          onClickCapture={event => {
+            if (!draft || !(event.target instanceof Element)) return;
+            const button = event.target.closest<HTMLElement>(
+              '[data-message-action]',
+            );
+            if (!button) return;
+            const item = templateAt(button);
+            if (!item) return;
+            event.stopPropagation();
+            if (button.dataset.messageAction === 'edit' && !locked) {
+              setEditor({kind: 'edit', item});
+            }
+            if (button.dataset.messageAction === 'menu') {
+              openMenu(button, {
+                kind: 'element',
+                element: button,
+                target:
+                  button.closest<HTMLElement>('[data-value]') ?? undefined,
+              });
+            }
+          }}
           onContextMenu={event => {
             if (openMenu(event.target, pointerMenuAnchor(event))) {
               event.preventDefault();
@@ -202,7 +237,12 @@ export function MessageEditing({
               deleteAfterMenu(menu.item);
               setMenu(null);
             },
-          })}
+          }).filter(
+            entry =>
+              !draft ||
+              (entry.kind === 'item' &&
+                (entry.id === 'edit' || entry.id === 'delete')),
+          )}
         />
       ) : null}
       {renaming ? (
@@ -225,6 +265,7 @@ export function MessageEditing({
       {editor ? (
         <MessageTemplateDialog
           editor={editor}
+          draft={Boolean(draft)}
           screens={screens}
           locked={locked}
           onCancel={() => setEditor(null)}

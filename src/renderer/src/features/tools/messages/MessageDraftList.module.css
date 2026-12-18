@@ -1,0 +1,11 @@
+.edit {
+  visibility: hidden;
+}
+.row:hover .edit,
+.row:focus-within .edit {
+  visibility: visible;
+}
+
+.row button[aria-pressed='true'] {
+  background: var(--bg-control-hover);
+}
