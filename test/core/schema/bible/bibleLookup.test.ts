@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {
   BIBLE_LOOKUP_LIMITS,
+  parseBibleIndex,
+  parseBibleIndexRequest,
   parseBibleLookupReply,
   parseBibleLookupRequest,
 } from '@core/schema/bible/bibleLookup';
@@ -25,6 +27,59 @@ function parsedRequest() {
   if (!parsed.ok) throw new Error('Invalid request fixture');
   return parsed.value;
 }
+
+describe('Bible verse count index payloads', () => {
+  const indexRequest = (translation: unknown) => {
+    const parsed = parseBibleIndexRequest({translation});
+    if (!parsed.ok) throw new Error('Invalid index request fixture');
+    return parsed.value;
+  };
+
+  it('checks the requested translation', () => {
+    expect(parseBibleIndexRequest({translation: 'sample'}).ok).toBe(true);
+    expect(parseBibleIndexRequest({translation: ''}).ok).toBe(false);
+    expect(parseBibleIndexRequest({}).ok).toBe(false);
+  });
+
+  it('accepts the verse counts of every book and strips unknown fields', () => {
+    expect(
+      parseBibleIndex(indexRequest('sample'), {
+        translation: 'sample',
+        books: [{bookId: 43, chapterVerses: [51, 25], extra: true}],
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        translation: 'sample',
+        books: [{bookId: 43, chapterVerses: [51, 25]}],
+      },
+    });
+  });
+
+  it.each([
+    [{translation: 'other', books: []}],
+    [{translation: 'sample', books: [{bookId: 67, chapterVerses: [1]}]}],
+    [{translation: 'sample', books: [{bookId: 1, chapterVerses: []}]}],
+    [{translation: 'sample', books: [{bookId: 1, chapterVerses: [0]}]}],
+    [
+      {
+        translation: 'sample',
+        books: [{bookId: 1, chapterVerses: Array.from({length: 151}, () => 1)}],
+      },
+    ],
+    [
+      {
+        translation: 'sample',
+        books: Array.from({length: 67}, () => ({
+          bookId: 1,
+          chapterVerses: [1],
+        })),
+      },
+    ],
+  ])('refuses counts of another translation or beyond the caps %#', value => {
+    expect(parseBibleIndex(indexRequest('sample'), value).ok).toBe(false);
+  });
+});
 
 describe('Bible lookup payloads', () => {
   it.each([

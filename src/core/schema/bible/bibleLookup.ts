@@ -32,6 +32,23 @@ const requestSchema = payloadObject({
   translation: translationId,
   input: referenceText,
 });
+/** The verse count of each chapter of one book. */
+const bookBoundsSchema = payloadObject({
+  bookId: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),
+  chapterVerses: v.pipe(
+    v.array(v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses))),
+    v.minLength(1),
+    v.maxLength(BIBLE_LOOKUP_LIMITS.chapters),
+  ),
+});
+const indexRequestSchema = payloadObject({translation: translationId});
+const indexSchema = payloadObject({
+  translation: translationId,
+  books: v.pipe(
+    v.array(bookBoundsSchema),
+    v.maxLength(BIBLE_LOOKUP_LIMITS.books),
+  ),
+});
 
 export const bibleVerseTextSchema = v.pipe(
   v.string(),
@@ -114,18 +131,7 @@ const replySchema = payloadObject({
       verses: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses)),
     }),
   ),
-  bounds: v.exactOptional(
-    payloadObject({
-      bookId: v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.books)),
-      chapterVerses: v.pipe(
-        v.array(
-          v.pipe(positiveInteger, v.maxValue(BIBLE_LOOKUP_LIMITS.verses)),
-        ),
-        v.minLength(1),
-        v.maxLength(BIBLE_LOOKUP_LIMITS.chapters),
-      ),
-    }),
-  ),
+  bounds: v.exactOptional(bookBoundsSchema),
   suggestions: v.pipe(
     v.array(
       payloadObject({
@@ -166,6 +172,37 @@ export type BibleLookupReply = ReadonlyKnown<v.InferOutput<typeof replySchema>>;
 export type BibleLookupPassage = ReadonlyKnown<
   v.InferOutput<typeof bibleLookupPassageSchema>
 >;
+
+/** Asks for the verse counts of every book in one translation. */
+export type BibleIndexRequest = Readonly<
+  v.InferOutput<typeof indexRequestSchema>
+>;
+/**
+ * The verse counts of every book in one translation, small enough for a
+ * window to keep, so checking a typed reference needs no lookup.
+ */
+export type BibleIndex = ReadonlyKnown<v.InferOutput<typeof indexSchema>>;
+
+/** Checks a request for the verse counts of a translation. */
+export function parseBibleIndexRequest(value: unknown) {
+  return parsePayload(indexRequestSchema, value);
+}
+
+/** Rejects verse counts belonging to another translation. */
+export function parseBibleIndex(request: BibleIndexRequest, value: unknown) {
+  const parsed = parsePayload(indexSchema, value);
+  if (!parsed.ok) return parsed;
+  if (parsed.value.translation !== request.translation) {
+    return {
+      ok: false,
+      error: {
+        field: 'translation',
+        message: 'The index names another translation',
+      },
+    } as const;
+  }
+  return parsed;
+}
 
 /** Checks a Bible lookup request. */
 export function parseBibleLookupRequest(value: unknown) {

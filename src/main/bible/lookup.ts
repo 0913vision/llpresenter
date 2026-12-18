@@ -6,6 +6,8 @@ import type {Translation} from '@core/schema/bible/bible';
 import {
   BIBLE_LOOKUP_LIMITS,
   parseBibleLookupReply,
+  type BibleIndex,
+  type BibleIndexRequest,
   type BibleLookupReply,
   type BibleLookupRequest,
 } from '@core/schema/bible/bibleLookup';
@@ -84,6 +86,17 @@ export class BibleLookupSession {
 
   lookup(request: BibleLookupRequest): Promise<BibleLookupReply> {
     return this.enqueue(() => this.resolve(request));
+  }
+
+  /** The verse counts of every book of a translation; none when it is missing. */
+  async index(request: BibleIndexRequest): Promise<BibleIndex> {
+    return this.enqueue(async () => {
+      const {library} = await this.requireCatalog();
+      return {
+        translation: request.translation,
+        books: library.index(request.translation),
+      };
+    });
   }
 
   async availableTranslations(): Promise<readonly Translation[]> {

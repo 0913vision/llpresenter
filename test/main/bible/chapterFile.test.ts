@@ -88,6 +88,13 @@ describe('positioned Bible file reads', () => {
     });
     expect(library.bounds(id, '요엘')?.chapterVerses).toEqual([1, 1, 1, 2]);
     expect(library.bounds(id, '말라기')?.chapterVerses).toEqual([1, 1, 1]);
+    expect(library.index(id)).toEqual(
+      expect.arrayContaining([
+        {bookId: 29, chapterVerses: [1, 1, 1, 2]},
+        {bookId: 39, chapterVerses: [1, 1, 1]},
+      ]),
+    );
+    expect(library.index('missing')).toEqual([]);
     for (const verse of [1, 2]) {
       expect(await library.resolve(id, `요엘 4:${verse}`)).toMatchObject({
         ok: true,

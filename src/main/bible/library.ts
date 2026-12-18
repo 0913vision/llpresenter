@@ -26,6 +26,16 @@ export class BibleLibrary {
     return this.catalog.header(translation) !== undefined;
   }
 
+  /** The verse counts of every book of an edition, from its file index. */
+  index(translation: string) {
+    return (this.catalog.header(translation)?.books ?? [])
+      .filter(entry => entry.chapters.length > 0)
+      .map(entry => ({
+        bookId: entry.id,
+        chapterVerses: entry.chapters.map(chapter => chapter.verses),
+      }));
+  }
+
   /** Verse counts for the selected edition, read from its file index. */
   bounds(translation: string, name: string) {
     const matches = matchBooks(name);

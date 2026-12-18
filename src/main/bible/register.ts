@@ -15,6 +15,7 @@ export function registerBible(options: BibleLookupOptions): () => void {
     session.dispose();
   });
   ipc.query(bibleEndpoints.translations, () => session.availableTranslations());
+  ipc.request(bibleEndpoints.index, request => session.index(request));
   ipc.request(bibleEndpoints.lookup, async request => {
     try {
       return await session.lookup(request);
