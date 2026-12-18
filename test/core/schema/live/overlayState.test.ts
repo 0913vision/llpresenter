@@ -184,3 +184,23 @@ describe('message.expire contract', () => {
     expect(parseLiveCommand(command).ok).toBe(false);
   });
 });
+
+it('accepts optional template identity and rejects invalid identities', () => {
+  const templateId = uuid(44);
+  for (const id of [templateId, 'invalid']) {
+    const valid = id === templateId;
+    expect(
+      parseLiveState(messageState([{...message(), templateId: id}])).ok,
+    ).toBe(valid);
+    expect(
+      parseLiveCommand({
+        type: 'message.send',
+        text: 'Announcement',
+        targets: 'all',
+        duration: null,
+        templateId: id,
+      }).ok,
+    ).toBe(valid);
+  }
+  expect(parseLiveState(messageState([message()])).ok).toBe(true);
+});

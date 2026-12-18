@@ -154,6 +154,7 @@ describe('macro compiler', () => {
       {type: 'prop.set', propId: IDS.prop, on: true},
       {
         type: 'message.send',
+        templateId: IDS.message,
         text: 'Invented value',
         targets: [IDS.main],
         duration: 5,

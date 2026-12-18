@@ -1,6 +1,7 @@
 import {expect, it, vi} from 'vitest';
 import {RemoteApplication} from '@main/remote/application';
-import {emptyLiveState} from '@core/schema/live/live';
+import {emptyLiveState, type LiveState} from '@core/schema/live/live';
+import {parseLiveState} from '@core/schema/live/liveState';
 import {
   parseSettingsDocument,
   type SettingsName,
@@ -11,7 +12,7 @@ import type {RemoteRoute} from '@core/schema/remote/routes';
 
 const id = '00000000-0000-4000-8000-000000000001';
 
-function setup() {
+function setup(state: LiveState = emptyLiveState()) {
   const docs = new Map<SettingsName, SettingsDocument>();
   for (const [name, value] of [
     [
@@ -75,7 +76,7 @@ function setup() {
       subscribe: () => () => undefined,
     },
     store: {
-      state: emptyLiveState(),
+      state,
       subscribe: () => () => undefined,
       timerNow: () => 0,
       dispatchCommitted,
@@ -141,6 +142,14 @@ it('routes live operations and rejects unknown targets', async () => {
     expect((await api.handle(route)).ok).toBe(true);
   }
   expect(dispatchCommitted).toHaveBeenCalled();
+  expect(dispatchCommitted).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'message.send',
+      templateId: id,
+    }),
+    expect.any(Function),
+    expect.any(Function),
+  );
   expect(await api.handle({kind: 'prop', id})).toMatchObject({
     ok: false,
     code: 'unknown',
@@ -149,4 +158,42 @@ it('routes live operations and rejects unknown targets', async () => {
     ok: false,
     code: 'unavailable',
   });
+});
+
+it('clears the originating template even when another message has identical text', async () => {
+  const messageId = '00000000-0000-4000-8000-000000000002';
+  const other = '00000000-0000-4000-8000-000000000003';
+  const item = {
+    messageId,
+    templateId: id,
+    text: 'Notice',
+    targets: 'all',
+    excludedTargets: [],
+    startedAt: 0,
+    expiresAt: null,
+  };
+  const state = emptyLiveState();
+  const parsed = parseLiveState({
+    ...state,
+    layers: {
+      ...state.layers,
+      message: {
+        messageId: other,
+        text: 'Notice',
+        items: [{...item, messageId: other, templateId: other}, item],
+      },
+    },
+  });
+  if (!parsed.ok) throw new Error('Invalid live fixture');
+  const {api, dispatchCommitted} = setup(parsed.value);
+  expect((await api.handle({kind: 'message', id, op: 'clear'})).ok).toBe(true);
+  expect(dispatchCommitted).toHaveBeenCalledExactlyOnceWith(
+    {
+      type: 'overlay.clear',
+      target: {kind: 'message', messageId},
+      input: 'remote',
+    },
+    expect.any(Function),
+    expect.any(Function),
+  );
 });

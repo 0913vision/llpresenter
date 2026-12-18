@@ -3,6 +3,7 @@ import type {ReadonlyKnown} from '../common/fileFormat';
 import {
   audioPlaylistIdSchema,
   macroIdSchema,
+  messageTemplateIdSchema,
   mediaIdSchema,
   propIdSchema,
   serviceItemIdSchema,
@@ -57,6 +58,7 @@ export const liveActionOptions = [
   }),
   v.object({
     type: v.literal('message.send'),
+    templateId: v.exactOptional(messageTemplateIdSchema),
     text: liveNonBlankTextSchema,
     targets: messageTargetsSchema,
     duration: messageDurationSchema,

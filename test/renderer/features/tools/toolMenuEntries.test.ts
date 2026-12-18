@@ -17,7 +17,6 @@ it('keeps locked commands visible with a reason while future rows retain their o
     messageMenuEntries({
       ...copy,
       edit: noop,
-      rename: noop,
       remove: noop,
       reason,
     }),
@@ -39,15 +38,6 @@ it('turns 복제 on, and gives a full list its own reason after the lock reason'
   const copyOf = (entries: ReturnType<typeof messageMenuEntries>) =>
     menuItems(entries).find(item => item.id === 'duplicate');
   const menus = [
-    (duplicateReason: string | undefined, reason?: string) =>
-      messageMenuEntries({
-        edit: noop,
-        rename: noop,
-        duplicate: noop,
-        duplicateReason,
-        remove: noop,
-        reason,
-      }),
     (duplicateReason: string | undefined, reason?: string) =>
       propMenuEntries({
         edit: noop,

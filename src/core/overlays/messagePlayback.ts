@@ -1,5 +1,5 @@
 import type {MessageLayer} from '@core/schema/live/live';
-import type {ScreenId} from '@core/schema/common/ids';
+import type {MessageTemplateId, ScreenId} from '@core/schema/common/ids';
 import {MAX_ACTIVE_MESSAGES} from '@core/schema/live/overlayState';
 
 /** The message routed to a screen, including older single-message layers. */
@@ -28,6 +28,7 @@ export function messageTextForScreen(
  */
 export interface MessagePlaybackItem {
   readonly messageId: string;
+  readonly templateId?: MessageTemplateId;
   readonly text: string;
   readonly expiresAt: number | null;
 }

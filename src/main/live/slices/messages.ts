@@ -58,6 +58,9 @@ function send(
   );
   const message: ActiveMessage = {
     messageId: context.nextMessageId(),
+    ...(command.templateId === undefined
+      ? {}
+      : {templateId: command.templateId}),
     text: command.text,
     targets,
     excludedTargets: [],

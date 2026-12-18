@@ -1,7 +1,6 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
-import {NAME_LIMIT} from '@core/schema/common/primitives';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {ToolAddFooter} from '../ToolAddFooter';
 import {limitReason} from '@core/common/limitReason';
 import {
@@ -49,7 +48,7 @@ export function MessageEditing({
   onProblem,
   onSelect,
   beforeList,
-  afterList,
+
   children,
 }: {
   readonly document: NamedDocument<'messages'> | null;
@@ -57,18 +56,19 @@ export function MessageEditing({
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onSelect: (id: string) => void;
   readonly beforeList?: ReactNode;
-  readonly afterList?: ReactNode;
-  readonly children: ReactNode;
+
+  readonly children: (
+    openMenu: (target: EventTarget, anchor: MenuAnchor) => boolean,
+  ) => ReactNode;
 }): JSX.Element {
   const [menu, setMenu] = useState<{
     anchor: MenuAnchor;
     item: MessageTemplate;
   } | null>(null);
   const [editor, setEditor] = useState<MessageEditor | null>(null);
-  const [renaming, setRenaming] = useState<MessageTemplate | null>(null);
-  const renameAfterMenu = useMenuHandoff<MessageTemplate>(
-    menu !== null,
-    setRenaming,
+  const [deleting, setDeleting] = useState<MessageTemplate | null>(null);
+  const editAfterMenu = useMenuHandoff<MessageTemplate>(menu !== null, item =>
+    setEditor({kind: 'edit', item}),
   );
   const editing = useToolEditing({
     api: window.llp,
@@ -130,18 +130,7 @@ export function MessageEditing({
     });
   const deleteAfterMenu = useMenuHandoff<MessageTemplate>(
     menu !== null,
-    item => {
-      deleteSelection(
-        1,
-        () =>
-          !locked &&
-          document.value.templates.some(value => value.id === item.id),
-        () => {
-          focusHistorySurface(root.current);
-          save({kind: 'delete', id: item.id});
-        },
-      );
-    },
+    setDeleting,
   );
   useDuplicateShortcut({
     itemAt: event => templateAt(event.target),
@@ -158,6 +147,17 @@ export function MessageEditing({
             if (openMenu(event.target, pointerMenuAnchor(event))) {
               event.preventDefault();
             }
+          }}
+          onDoubleClick={event => {
+            if (
+              locked ||
+              (event.target instanceof Element &&
+                event.target.closest('button'))
+            ) {
+              return;
+            }
+            const item = templateAt(event.target);
+            if (item) setEditor({kind: 'edit', item});
           }}
           onKeyDown={event => {
             if (
@@ -176,9 +176,8 @@ export function MessageEditing({
             }
           }}
         >
-          {children}
+          {children(openMenu)}
         </div>
-        {afterList}
       </PanelBody>
       <ToolAddFooter
         label="새 메시지"
@@ -194,10 +193,11 @@ export function MessageEditing({
           onClose={() => setMenu(null)}
           entries={messageMenuEntries({
             reason: toolMenuReason(locked, busy),
-            edit: () => setEditor({kind: 'edit', item: menu.item}),
-            rename: () => renameAfterMenu(menu.item),
-            duplicate: () => duplicate(menu.item),
-            duplicateReason: fullReason,
+            edit: () => {
+              editAfterMenu(menu.item);
+              setMenu(null);
+            },
+
             remove: () => {
               deleteAfterMenu(menu.item);
               setMenu(null);
@@ -205,21 +205,34 @@ export function MessageEditing({
           })}
         />
       ) : null}
-      {renaming ? (
-        <RenameDialog
-          name={renaming.name}
-          title="메시지 이름 바꾸기"
-          locked={locked}
-          rename={{
-            maxLength: NAME_LIMIT,
-            onCommit: name =>
-              run({
-                kind: 'update',
-                id: renaming.id,
-                fields: {...renaming, name: name.trim()},
-              }),
-            onClose: () => setRenaming(null),
-          }}
+      {deleting ? (
+        <AlertDialog
+          icon="warning"
+          title={`‘${deleting.name}’ 메시지를 삭제하시겠습니까?`}
+          onCancel={() => setDeleting(null)}
+          initialFocus="cancel"
+          actions={[
+            {
+              label: '삭제',
+              primary: true,
+              disabled: locked,
+              onSelect: () => {
+                deleteSelection(
+                  1,
+                  () =>
+                    !locked &&
+                    document.value.templates.some(
+                      value => value.id === deleting.id,
+                    ),
+                  () => {
+                    focusHistorySurface(root.current);
+                    save({kind: 'delete', id: deleting.id});
+                  },
+                );
+                setDeleting(null);
+              },
+            },
+          ]}
         />
       ) : null}
       {editor ? (

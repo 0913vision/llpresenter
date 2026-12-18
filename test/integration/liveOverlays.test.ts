@@ -58,6 +58,21 @@ async function setup() {
 }
 
 describe('messages and 그래픽 on the live screens over time', () => {
+  it('retains the originating template in live state and clear undo', async () => {
+    const {store, send} = await setup();
+    const templateId = overlayUuid(55);
+    send({
+      type: 'message.send',
+      templateId,
+      text: 'Fixture message',
+      targets: [MAIN],
+      duration: null,
+    });
+    expect(store.state.layers.message?.items?.[0]?.templateId).toBe(templateId);
+    send({type: 'layer.clear', target: 'message'});
+    send({type: 'clear.undo'});
+    expect(store.state.layers.message?.items?.[0]?.templateId).toBe(templateId);
+  });
   it('classifies both invalid overlay children once and continues the batch without losing undo', async () => {
     const {store, settings, send, message, log} = await setup();
     send({type: 'prop.set', propId: PROP, on: true});

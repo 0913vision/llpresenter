@@ -1,24 +1,3 @@
-.composer {
-  padding: var(--space-8) var(--inset-end) 0 var(--panel-inset);
-}
-.sentence {
-  white-space: nowrap;
-}
-.blank {
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--bg-control);
-  color: var(--text);
-}
-.targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  padding: var(--space-4) 0;
-}
-.targets button[aria-pressed='true'] {
-  box-shadow: var(--ring-field-focus);
-}
 .preview {
   display: block;
   padding: var(--space-12) 0;
@@ -27,19 +6,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* NOTE(0913vision): The actions row is a direct child of the scrolling tab
-   body, so 보내기 stays at the bottom edge however long the lists above are. */
-.actions {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-8) var(--inset-end) var(--space-8) var(--panel-inset);
-  border-top: 1px solid var(--line);
-  background: var(--bg-panel);
-}
-
 .sent {
   border-bottom: var(--radius-hairline) solid var(--line);
   padding: var(--space-4) var(--inset-end) var(--space-4) var(--panel-inset);
@@ -61,4 +27,19 @@
   color: var(--text-2);
   font: var(--type-caption);
   font-variant-numeric: tabular-nums;
+}
+
+.row .menu {
+  opacity: 0;
+}
+.row:hover .menu,
+.row:focus-within .menu,
+.row[data-menu-target] .menu {
+  opacity: 1;
+}
+.row[aria-selected='true']:not([data-state='live']) {
+  background: transparent;
+}
+.row[data-state='live'][aria-selected] {
+  background: var(--selection);
 }

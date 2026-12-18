@@ -185,7 +185,10 @@ describe('recovery plan', () => {
           messageId: overlayUuid(1),
           text: 'Fixture message 1',
           items: [
-            message(1, {expiresAt: SAVED_AT_MS + 2500}),
+            message(1, {
+              expiresAt: SAVED_AT_MS + 2500,
+              templateId: overlayUuid(40),
+            }),
             message(2, {targets: 'all', excludedTargets: [STAGE]}),
             message(3, {targets: [CAPTIONS], expiresAt: SAVED_AT_MS}),
             message(4, {targets: [REMOVED_SCREEN]}),
@@ -208,6 +211,7 @@ describe('recovery plan', () => {
           {type: 'prop.set', propId: PROP, on: true},
           {
             type: 'message.send',
+            templateId: overlayUuid(40),
             text: 'Fixture message 1',
             targets: [MAIN],
             duration: 2.5,

@@ -190,6 +190,7 @@ function messageCommands(
     return [
       {
         type: 'message.send',
+        ...(item.templateId === undefined ? {} : {templateId: item.templateId}),
         text: item.text,
         targets,
         duration:

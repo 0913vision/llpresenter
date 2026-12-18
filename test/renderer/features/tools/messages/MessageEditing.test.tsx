@@ -122,7 +122,7 @@ it.each([false, true])(
     );
     expect(
       renderedToolMenuRows(screen.getByRole('menu', {name: '메시지'})),
-    ).toEqual(['수정…', '|', '이름 바꾸기', '|', '복제', '|', '삭제']);
+    ).toEqual(['수정…', '|', '삭제']);
     if (locked) {
       for (const row of screen.getAllByRole('menuitem')) {
         expect(row.getAttribute('aria-disabled')).toBe('true');
@@ -134,10 +134,12 @@ it.each([false, true])(
   },
 );
 
-it('copies a template from its menu and with Ctrl D, selects the copy, and keeps what the copy has no part in', async () => {
+it('copies a template with Ctrl D', async () => {
   const fixture = setup();
   render(<MessageTab />);
-  await openRow('복제');
+  const original = await screen.findByRole('option', {name: '차량 이동'});
+  original.focus();
+  fireEvent.keyDown(original, {key: 'd', code: 'KeyD', ctrlKey: true});
   await waitFor(() =>
     expect(fixture.current().value.templates).toHaveLength(2),
   );
@@ -146,25 +148,6 @@ it('copies a template from its menu and with Ctrl D, selects the copy, and keeps
     id: newId,
     name: '차량 이동 복사본',
   });
-  expect(
-    screen
-      .getByRole('option', {name: '차량 이동 복사본'})
-      .getAttribute('aria-selected'),
-  ).toBe('true');
-  vi.spyOn(crypto, 'randomUUID').mockReturnValue(
-    '00000000-0000-4000-8000-000000000023',
-  );
-  const original = screen.getByRole('option', {name: '차량 이동'});
-  original.focus();
-  fireEvent.keyDown(original, {key: 'd', code: 'KeyD', ctrlKey: true});
-  await waitFor(() =>
-    expect(fixture.current().value.templates).toHaveLength(3),
-  );
-  expect(fixture.current().value.templates.map(item => item.name)).toEqual([
-    '차량 이동',
-    '차량 이동 복사본 2',
-    '차량 이동 복사본',
-  ]);
 });
 
 it('adds a validated template and selects it without sending', async () => {
@@ -172,15 +155,15 @@ it('adds a validated template and selects it without sending', async () => {
   render(<MessageTab />);
   await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.click(button('새 메시지'));
-  expect(button('추가').getAttribute('aria-disabled')).toBe('true');
+  expect(button('확인').getAttribute('aria-disabled')).toBe('true');
   fill('이름', '  새 안내  ');
   fill('문구', '  ');
   expect(
     screen.getByRole('textbox', {name: '문구'}).getAttribute('aria-invalid'),
   ).toBeNull();
-  expect(button('추가').getAttribute('aria-disabled')).toBe('true');
+  expect(button('확인').getAttribute('aria-disabled')).toBe('true');
   fill('문구', '{이름} 안내석으로 와 주세요');
-  fireEvent.click(button('추가'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(
     screen.getByRole('option', {name: '새 안내'}).getAttribute('aria-selected'),
@@ -202,7 +185,7 @@ it('edits only name and sentence, preserving defaults and unknown fields', async
   await openRow('수정…');
   fill('이름', ' 바뀐 안내 ');
   fill('문구', '{차량} 이동해 주세요');
-  fireEvent.click(button('저장'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fixture.current().value).toEqual(
     expect.objectContaining({future: {root: true}}),
@@ -226,7 +209,7 @@ it('saves message target defaults', async () => {
   const all = targets?.querySelector('button');
   if (!all) throw new Error('Missing target controls');
   fireEvent.click(all);
-  fireEvent.click(button('저장'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fixture.current().value.templates[0]?.targets).toBe('all');
 });
@@ -261,7 +244,7 @@ it('replays a message template deletion in 진행 without touching the sent mess
   const row = await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.keyDown(row, {key: 'F10', shiftKey: true});
   fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', {name: '삭제'}));
   await waitFor(() => expect(fixture.current().value.templates).toEqual([]));
   const list = screen.getByRole('listbox', {name: '메시지'});
   fireEvent.keyDown(list, {key: 'z', code: 'KeyZ', ctrlKey: true});
@@ -296,8 +279,8 @@ it('keeps an applied addition with a disk warning and prevents duplicate clicks'
   fireEvent.click(button('새 메시지'));
   fill('이름', '새 안내');
   fill('문구', '안내석으로 와 주세요');
-  fireEvent.click(button('추가'));
-  fireEvent.click(button('추가'));
+  fireEvent.click(button('확인'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fixture.edit).toHaveBeenCalledOnce();
   expect(fixture.current().value.templates).toHaveLength(2);
@@ -316,7 +299,7 @@ it('keeps a refused edit open and reports its failure', async () => {
   render(<MessageTab onProblem={fixture.problem} />);
   await openRow('수정…');
   fill('이름', '새 이름');
-  fireEvent.click(button('저장'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(fixture.problem).toHaveBeenCalledOnce());
   expect(screen.getByRole('dialog')).toBeTruthy();
   expect(fixture.current().value.templates[0]).toEqual(stored);
@@ -330,7 +313,7 @@ it('finishes an in-flight write after unmount without reporting to the old tab',
   const view = render(<MessageTab onProblem={fixture.problem} />);
   await openRow('수정…');
   fill('이름', '새 이름');
-  fireEvent.click(button('저장'));
+  fireEvent.click(button('확인'));
   await waitFor(() => expect(fixture.edit).toHaveBeenCalledOnce());
   view.unmount();
   await act(async () => {
@@ -461,4 +444,22 @@ it('refuses invalid fields, read-only files, missing targets, and additions at t
     fields: {name: 'x'.repeat(256), text: 'x'.repeat(4000)},
   });
   expect(fixture.edit).toHaveBeenCalledOnce();
+});
+
+it('opens the editor on double click and cancels changes', async () => {
+  const fixture = setup();
+  render(<MessageTab />);
+  fireEvent.doubleClick(await screen.findByRole('option', {name: '차량 이동'}));
+  fill('이름', '새 이름');
+  fireEvent.click(button('취소'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(fixture.edit).not.toHaveBeenCalled();
+});
+
+it('opens the row menu from its button', async () => {
+  setup();
+  render(<MessageTab />);
+  fireEvent.click(await screen.findByRole('button', {name: '메시지 메뉴'}));
+  expect(screen.getByRole('menuitem', {name: '수정…'})).toBeDefined();
+  expect(screen.getByRole('menuitem', {name: '삭제'})).toBeDefined();
 });

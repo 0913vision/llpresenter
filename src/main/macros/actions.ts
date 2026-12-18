@@ -125,6 +125,7 @@ export const macroActionHandlers = [
       }
       return command({
         type: 'message.send',
+        templateId: template.id,
         text: fillMessageText(template, action.values),
         targets: action.targets,
         duration: action.duration,

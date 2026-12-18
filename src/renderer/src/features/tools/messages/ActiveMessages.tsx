@@ -9,11 +9,19 @@ import styles from './MessageTab.module.css';
 const SECOND_MS = 1000;
 
 /** Controls sent messages independently of the template currently being composed. */
-export function ActiveMessages(): JSX.Element | null {
+export function ActiveMessages({
+  templateIds,
+}: {
+  readonly templateIds: readonly string[];
+}): JSX.Element | null {
   const layer = useLive(view => view.state?.layers.message);
   const [tick, setTick] = useState(() => Date.now());
   const now = tick;
-  const messages = liveMessages(layer, now);
+  const messages = liveMessages(layer, now).filter(
+    message =>
+      message.templateId === undefined ||
+      !templateIds.includes(message.templateId),
+  );
   const timed = messages.some(message => message.expiresAt !== null);
   useEffect(() => {
     if (!timed) return;

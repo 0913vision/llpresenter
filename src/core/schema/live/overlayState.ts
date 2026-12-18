@@ -1,6 +1,11 @@
 import * as v from 'valibot';
 import type {ReadonlyKnown} from '../common/fileFormat';
-import {messageIdSchema, propIdSchema, screenIdSchema} from '../common/ids';
+import {
+  messageIdSchema,
+  messageTemplateIdSchema,
+  propIdSchema,
+  screenIdSchema,
+} from '../common/ids';
 import {
   parsePayload,
   payloadObject,
@@ -51,6 +56,7 @@ export const messageTargetsSchema = v.union([
 export const activeMessageSchema = v.pipe(
   payloadObject({
     messageId: messageIdSchema,
+    templateId: v.exactOptional(messageTemplateIdSchema),
     text: liveNonBlankTextSchema,
     targets: messageTargetsSchema,
     excludedTargets: overlayScreenIdsSchema,

@@ -66,7 +66,7 @@ export function MessageTemplateDialog({
       size="s"
       onCancel={onCancel}
       primary={{
-        label: editor.kind === 'add' ? '추가' : '저장',
+        label: '확인',
         disabled:
           locked || nameProblem !== undefined || textReason !== undefined,
         title: nameProblem ?? textReason,

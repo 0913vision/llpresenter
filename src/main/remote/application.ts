@@ -225,6 +225,7 @@ export class RemoteApplication implements RemoteServerPort {
     }
     return this.dispatch({
       type: 'message.send',
+      templateId: template.id,
       text: template.text,
       targets: template.targets ?? 'all',
       duration: template.duration ?? null,
@@ -233,19 +234,23 @@ export class RemoteApplication implements RemoteServerPort {
 
   /** Clears a message currently shown from this template. */
   private async clearMessage(template: MessageTemplate): Promise<RemoteAnswer> {
-    const active = this.options.store.state.layers.message?.items?.find(
-      item => item.text === template.text,
-    );
-    return active === undefined
+    const active =
+      this.options.store.state.layers.message?.items?.filter(
+        item => item.templateId === template.id,
+      ) ?? [];
+    const commands = active.map(item => ({
+      type: 'overlay.clear',
+      target: {kind: 'message', messageId: item.messageId},
+    }));
+    return commands.length === 0
       ? {
           ok: false,
           code: 'unavailable',
           message: '메시지를 지우지 못했습니다. 표시 중인 메시지가 없습니다.',
         }
-      : this.dispatch({
-          type: 'overlay.clear',
-          target: {kind: 'message', messageId: active.messageId},
-        });
+      : this.dispatch(
+          commands.length === 1 ? commands[0] : {type: 'live.batch', commands},
+        );
   }
   /** Turns one known screen on or off. */
   private async screen({

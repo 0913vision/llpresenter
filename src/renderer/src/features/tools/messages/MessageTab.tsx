@@ -14,42 +14,22 @@ import {
   MAX_MESSAGE_CHARACTERS,
   currentMessageTargets,
   prepareMessage,
-  type DraftTargets,
 } from '@core/overlays';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
-import {sendLive} from '@renderer/session/live';
+import {sendLive, useLive} from '@renderer/session/live';
 import {Button} from '@renderer/ui/buttons/Button';
+import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {ListRow} from '@renderer/ui/lists/ListRow';
 import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {TextField} from '@renderer/ui/fields/TextField';
+import {Dialog} from '@renderer/ui/popups/Dialog';
 import type {Notice} from '@renderer/ui/popups/notices';
+import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 import {StageMessageSection} from '../stage/StageControls';
 import styles from './MessageTab.module.css';
 import {MessageEditing} from './MessageEditing';
 import {ActiveMessages} from './ActiveMessages';
-import {ScreenTargetsRow} from '../ScreenTargetsRow';
-import {DisplayTimeRow} from '../DisplayTimeRow';
 import {ListBox} from '@renderer/ui/lists/ListBox';
-
-function Sentence({text}: {readonly text: string}): JSX.Element {
-  const names = messageBlankNames(text);
-  const parts = text.slice(0, MAX_MESSAGE_CHARACTERS).split(/(\{[^{}]+\})/gu);
-  return (
-    <span className={styles.sentence}>
-      {parts.map((part, index) =>
-        part.startsWith('{') &&
-        part.endsWith('}') &&
-        names.includes(part.slice(1, -1)) ? (
-          <span key={index} className={styles.blank}>
-            {part.slice(1, -1)}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </span>
-  );
-}
 
 const BlankField = memo(
   ({
@@ -77,146 +57,203 @@ const BlankField = memo(
   ),
 );
 
-const TemplateRow = memo(
-  ({template}: {readonly template: MessageTemplate}): JSX.Element => (
-    <ListRow
-      value={template.id}
-      title={template.name || '이름 없음'}
-      icon={template.icon}
-      sub={[<Sentence key="sentence" text={template.text} />]}
-    />
-  ),
-);
+function messageDraft(
+  template: MessageTemplate,
+  screens: readonly Screen[],
+  values: ReadonlyMap<string, string>,
+) {
+  const targets = currentMessageTargets(template.targets ?? 'all', screens);
+  return {
+    targets,
+    ...prepareMessage({template, values, targets, screenCount: screens.length}),
+  };
+}
 
-function Composer({
+function sendTemplate(
+  template: MessageTemplate,
+  screens: readonly Screen[],
+  values: ReadonlyMap<string, string>,
+): boolean {
+  const {targets, text, reason} = messageDraft(template, screens, values);
+  if (reason !== undefined) return false;
+  sendLive({
+    type: 'message.send',
+    templateId: template.id,
+    text,
+    targets,
+    duration: template.duration ?? null,
+  });
+  return true;
+}
+
+function TokenPrompt({
   template,
   screens,
+  onClose,
 }: {
   readonly template: MessageTemplate;
   readonly screens: readonly Screen[];
+  readonly onClose: () => void;
 }): JSX.Element {
   const [values, setValues] = useState<ReadonlyMap<string, string>>(new Map());
-  const [selectedTargets, setTargets] = useState<DraftTargets>(
-    template.targets ?? 'all',
-  );
-  const [duration, setDuration] = useState<number | null>(
-    template.duration ?? null,
-  );
-  const targets = currentMessageTargets(selectedTargets, screens);
-  const ready = prepareMessage({
-    template,
-    values,
-    targets,
-    screenCount: screens.length,
-  });
-  const send = (): void => {
-    if (ready.reason === undefined) {
-      sendLive({
-        type: 'message.send',
-        text: ready.text,
-        targets,
-        duration,
-      });
-    }
-  };
-  useWindowShortcuts([{id: 'message.send', run: send}]);
+  const ready = messageDraft(template, screens, values);
   return (
-    <>
-      <div className={styles.composer}>
-        <Properties>
-          {messageBlankNames(template.text).map(name => (
-            <BlankField
-              key={name}
-              name={name}
-              value={values.get(name) ?? ''}
-              setValues={setValues}
-            />
-          ))}
-          <ScreenTargetsRow
-            screens={screens}
-            targets={targets}
-            onChange={setTargets}
+    <Dialog
+      title="메시지 보내기"
+      size="s"
+      onCancel={onClose}
+      primary={{
+        label: '보내기',
+        disabled: ready.reason !== undefined,
+        title: ready.reason,
+        onSelect: () => {
+          if (sendTemplate(template, screens, values)) onClose();
+        },
+      }}
+    >
+      <Properties placement="window">
+        {messageBlankNames(template.text).map(name => (
+          <BlankField
+            key={name}
+            name={name}
+            value={values.get(name) ?? ''}
+            setValues={setValues}
           />
-          <DisplayTimeRow
-            duration={duration}
-            label="메시지 표시 시간"
-            saved={template.duration}
-            onChange={setDuration}
-          />
-        </Properties>
-        <output className={styles.preview} aria-label="메시지 미리보기">
-          {ready.text}
-        </output>
-      </div>
-      <div className={styles.actions}>
-        <Button
-          variant="primary"
-          disabled={ready.reason !== undefined}
-          title={ready.reason}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && event.repeat) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          }}
-          onClick={send}
-        >
-          보내기
-        </Button>
-      </div>
-    </>
+        ))}
+      </Properties>
+      <output className={styles.preview} aria-label="메시지 미리보기">
+        {ready.text}
+      </output>
+    </Dialog>
   );
 }
 
-/** The 메시지 tab of the 진행 tools: the message templates. */
+/** The message tab of the show tools. */
 export function MessageTab({
   onProblem,
 }: {
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
   const messages = useSettingsDocument('messages', '메시지', onProblem);
-  const screens = useScreenList(onProblem);
+  const screens = useScreenList(onProblem) ?? [];
+  const layer = useLive(view => view.state?.layers.message);
+  const active = layer?.items ?? [];
+  const templates = messages?.value.templates ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [promptId, setPromptId] = useState<string | null>(null);
   const selected =
-    messages?.value.templates.find(template => template.id === selectedId) ??
-    messages?.value.templates[0];
+    templates.find(template => template.id === selectedId) ?? templates[0];
+  const prompt = templates.find(template => template.id === promptId);
+  const activate = (template: MessageTemplate): void => {
+    const shown = active.filter(message => message.templateId === template.id);
+    if (shown.length > 0) {
+      const commands = shown.map(
+        message =>
+          ({
+            type: 'overlay.clear',
+            target: {kind: 'message', messageId: message.messageId},
+          }) as const,
+      );
+      const first = commands[0];
+      if (first !== undefined) {
+        sendLive(
+          commands.length === 1 ? first : {type: 'live.batch', commands},
+        );
+      }
+    } else if (messageBlankNames(template.text).length > 0) {
+      setPromptId(template.id);
+    } else {
+      sendTemplate(template, screens, new Map());
+    }
+  };
+  useWindowShortcuts([
+    {
+      id: 'message.send',
+      run: () => {
+        if (selected && !prompt) activate(selected);
+      },
+    },
+  ]);
   return (
-    <MessageEditing
-      document={messages}
-      screens={screens ?? []}
-      onProblem={onProblem}
-      onSelect={setSelectedId}
-      beforeList={
-        <>
-          <StageMessageSection onProblem={onProblem} />
-          <ActiveMessages />
-        </>
-      }
-      afterList={
-        selected === undefined ? null : (
-          <Composer
-            key={JSON.stringify([
-              selected.id,
-              selected.text,
-              selected.targets ?? 'all',
-              selected.duration ?? null,
-            ])}
-            template={selected}
-            screens={screens ?? []}
-          />
-        )
-      }
-    >
-      <ListBox
-        label="메시지"
-        workspace="show"
-        selected={selected?.id}
+    <>
+      <MessageEditing
+        document={messages}
+        screens={screens}
+        onProblem={onProblem}
         onSelect={setSelectedId}
+        beforeList={
+          <>
+            <StageMessageSection onProblem={onProblem} />
+            <ActiveMessages
+              templateIds={templates.map(template => template.id)}
+            />
+          </>
+        }
       >
-        {messages?.value.templates.map(template => (
-          <TemplateRow key={template.id} template={template} />
-        ))}
-      </ListBox>
-    </MessageEditing>
+        {(openMenu: (target: EventTarget, anchor: MenuAnchor) => boolean) => (
+          <ListBox
+            label="메시지"
+            workspace="show"
+            selected={selected?.id}
+            onSelect={setSelectedId}
+          >
+            {templates.map(template => {
+              const shown = active.find(
+                message => message.templateId === template.id,
+              );
+              const hasTokens = messageBlankNames(template.text).length > 0;
+              const reason = hasTokens
+                ? undefined
+                : messageDraft(template, screens, new Map()).reason;
+              return (
+                <ListRow
+                  key={template.id}
+                  value={template.id}
+                  accessibleName={template.name}
+                  title={shown?.text ?? template.text}
+                  live={shown !== undefined}
+                  className={styles.row}
+                  end={
+                    <>
+                      <IconButton
+                        className={styles.menu}
+                        icon="more"
+                        label="메시지 메뉴"
+                        menu
+                        onClick={event => {
+                          openMenu(event.currentTarget, {
+                            kind: 'element',
+                            element: event.currentTarget,
+                            target:
+                              event.currentTarget.closest<HTMLElement>(
+                                '[role="option"]',
+                              ) ?? undefined,
+                          });
+                        }}
+                      />
+                      <Button
+                        disabled={shown === undefined && reason !== undefined}
+                        title={shown === undefined ? reason : undefined}
+                        onClick={() => activate(template)}
+                      >
+                        {shown ? '지우기' : '보내기'}
+                      </Button>
+                    </>
+                  }
+                />
+              );
+            })}
+          </ListBox>
+        )}
+      </MessageEditing>
+      {prompt ? (
+        <TokenPrompt
+          key={JSON.stringify(prompt)}
+          template={prompt}
+          screens={screens}
+          onClose={() => setPromptId(null)}
+        />
+      ) : null}
+    </>
   );
 }

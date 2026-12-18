@@ -104,18 +104,13 @@ export function namedToolMenuEntries(
   ];
 }
 
-/** Message templates retain their edit, clipboard and delete groups. */
+/** Message templates have an editor and a delete action. */
 export function messageMenuEntries(
-  actions: ToolRowActions & {readonly edit: () => void},
+  actions: Pick<ToolRowActions, 'remove' | 'reason'> & {
+    readonly edit: () => void;
+  },
 ): readonly MenuEntry[] {
-  return [
-    editRow(actions.edit, actions.reason),
-    menuSeparator('copy-separator'),
-    duplicateRow(actions),
-    renameRow(actions),
-    menuSeparator('delete-separator'),
-    deleteRow(actions),
-  ];
+  return [editRow(actions.edit, actions.reason), deleteRow(actions)];
 }
 
 /** Props keep their future rows while the existing commands expose lock reasons. */
