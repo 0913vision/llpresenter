@@ -78,20 +78,46 @@ export function caretAt(
   return before + preceding + Math.min(offset, lines[index]?.length ?? 0);
 }
 
+/** The caret at a point on the drawn text, looked up through the field. */
+function caretUnder(
+  field: HTMLTextAreaElement,
+  node: HTMLElement,
+  point: PicturePoint,
+): number {
+  const pointerEvents = field.style.pointerEvents;
+  field.style.pointerEvents = 'none';
+  try {
+    return caretAt(node, point, field.value);
+  } finally {
+    field.style.pointerEvents = pointerEvents;
+  }
+}
+
 /** Places the editing caret at a point on the text under the field. */
 export function movePictureCaret(
   field: HTMLTextAreaElement,
   node: HTMLElement,
   point: PicturePoint,
 ): void {
-  const pointerEvents = field.style.pointerEvents;
-  field.style.pointerEvents = 'none';
-  try {
-    const at = caretAt(node, point, field.value);
-    field.setSelectionRange(at, at);
-  } finally {
-    field.style.pointerEvents = pointerEvents;
-  }
+  const at = caretUnder(field, node, point);
+  field.setSelectionRange(at, at);
+}
+
+/**
+ * Selects the text from `anchor` to the point, for a drag that began on the
+ * drawn text before the field was there to take it.
+ */
+export function selectPictureText(
+  field: HTMLTextAreaElement,
+  node: HTMLElement,
+  {anchor, point}: {readonly anchor: number; readonly point: PicturePoint},
+): void {
+  const at = caretUnder(field, node, point);
+  field.setSelectionRange(
+    Math.min(anchor, at),
+    Math.max(anchor, at),
+    at < anchor ? 'backward' : 'forward',
+  );
 }
 
 const TEXT_STYLES = [

@@ -47,6 +47,7 @@ import {
   caretAt,
   markPictureBoxes,
   pictureBoxNode,
+  selectPictureText,
   type PictureBox,
 } from './pictureBoxes';
 import {useSlideBoxSelection} from './slideBoxSelection';
@@ -124,6 +125,12 @@ function EditablePicture({
 }): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
   const enterField = useRef<((text: string) => void) | null>(null);
+  /** A press on drawn text that selects it while the pointer moves. */
+  const textDrag = useRef<{
+    readonly pointerId: number;
+    readonly anchor: number;
+    readonly elementId: string;
+  } | null>(null);
   const pictureId = useId();
   const nudgeRun = useRef({number: 0, lastAt: -Infinity});
   const screens = useThemes(state => state.screens);
@@ -295,14 +302,48 @@ function EditablePicture({
         ? undefined
         : pictureBoxNode(host.current, chosen.element.id);
     if (node === undefined) return;
-    setCaret(
-      caretAt(
-        node,
-        {x: event.clientX, y: event.clientY},
-        ownText(slide, chosen.name),
-      ),
+    const anchor = caretAt(
+      node,
+      {x: event.clientX, y: event.clientY},
+      ownText(slide, chosen.name),
     );
+    setCaret(anchor);
     setEditing(true);
+    // NOTE(0913vision): The field comes after this press, so the drag that
+    // goes on would select nothing; it selects from the press while it moves.
+    textDrag.current = {
+      pointerId: event.pointerId,
+      anchor,
+      elementId: chosen.element.id,
+    };
+    host.current?.setPointerCapture(event.pointerId);
+  }
+
+  /** Selects drawn text up to the pointer; false when no text drag runs. */
+  function dragText(event: PointerEvent<HTMLDivElement>): boolean {
+    const drag = textDrag.current;
+    if (drag?.pointerId !== event.pointerId) return false;
+    if ((event.buttons & 1) === 0) {
+      textDrag.current = null;
+      return true;
+    }
+    const ground = host.current;
+    const field = ground?.querySelector('textarea');
+    const node =
+      ground === null ? undefined : pictureBoxNode(ground, drag.elementId);
+    if (field != null && node !== undefined) {
+      selectPictureText(field, node, {
+        anchor: drag.anchor,
+        point: {x: event.clientX, y: event.clientY},
+      });
+    }
+    return true;
+  }
+
+  function endTextDrag(event: PointerEvent<HTMLDivElement>): boolean {
+    if (textDrag.current?.pointerId !== event.pointerId) return false;
+    textDrag.current = null;
+    return true;
   }
 
   function pointerDown(event: PointerEvent<HTMLDivElement>): void {
@@ -492,10 +533,20 @@ function EditablePicture({
           typeInSelection(text);
         }}
         onPointerDown={pointerDown}
-        onPointerMove={gesture.move}
-        onPointerUp={gesture.end}
-        onPointerCancel={gesture.cancel}
-        onLostPointerCapture={gesture.cancel}
+        onPointerMove={event => {
+          if (!dragText(event)) gesture.move(event);
+        }}
+        onPointerUp={event => {
+          if (!endTextDrag(event)) gesture.end(event);
+        }}
+        onPointerCancel={event => {
+          endTextDrag(event);
+          gesture.cancel();
+        }}
+        onLostPointerCapture={event => {
+          endTextDrag(event);
+          gesture.cancel();
+        }}
       >
         <PreviewPicture
           tiles={shown}
