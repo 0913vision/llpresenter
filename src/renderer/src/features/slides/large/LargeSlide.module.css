@@ -59,6 +59,15 @@
   -webkit-text-stroke-width: 0;
 }
 
+/* NOTE(0913vision): Selected text keeps the theme's glyphs under a see-through
+   mark. The field would draw the selected glyphs again on its own rounded
+   rows, up to a pixel above the drawn ones. */
+.field::selection {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
 .picture:not([data-box-editing]) .field {
   outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid
     var(--accent);
