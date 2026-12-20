@@ -238,6 +238,11 @@ README의 창 크기 및 배치입니다.
 
 출처: `Reflow`, `PrepService`, `AddSongs`, `ListRow` 읽어보기.
 
+- The media order row context menu offers 테마 after 끝나면 for video and image
+  items. It lists media themes with the current selection checked. One selection
+  changes the selected visual media items in one undo step. Live media keeps its
+  playback position when its theme changes.
+
 ## 준비 요소 팔레트
 
 - 목록 보기에서 왼쪽 패널은 예배 요소 및 라이브러리 탭으로 시작하며, 두 번째

@@ -6,6 +6,8 @@ import hymnTitleLight from './hymn-title-light.json';
 import lyrics from './lyrics.json';
 import lyricsLight from './lyrics-light.json';
 import media from './media.json';
+import mediaBroadcast from './media-broadcast.json';
+import mediaStage from './media-stage.json';
 import notice from './notice.json';
 import picture from './picture.json';
 import preparation from './preparation.json';
@@ -34,4 +36,6 @@ export const BUILT_IN_THEMES: readonly ThemeFile[] = [
   blank,
   picture,
   media,
+  mediaBroadcast,
+  mediaStage,
 ].map(themeOfFile);

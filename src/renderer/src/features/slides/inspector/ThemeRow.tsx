@@ -1,7 +1,7 @@
 import {useContext, type JSX} from 'react';
 import type {ThemeId} from '@core/schema/common/ids';
 import {withTheme} from '@core/slides';
-import {themeOfSlide} from '@core/theme';
+import {themeOfSlide, themesForPurpose} from '@core/theme';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
 import {openTheme} from '@renderer/session/themeRequests';
@@ -20,8 +20,8 @@ export function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
   const purposes = new Set(own.map(theme => theme.purpose));
   const mixed = new Set(chosen.map(slide => slide.theme)).size > 1;
   const options =
-    purposes.size === 1
-      ? (themes?.themes ?? []).filter(theme => purposes.has(theme.purpose))
+    purposes.size === 1 && first !== undefined
+      ? themesForPurpose(themes?.themes ?? [], first.purpose)
       : [];
   return (
     <PropertyControl>

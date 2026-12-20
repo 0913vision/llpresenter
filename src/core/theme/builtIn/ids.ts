@@ -23,6 +23,12 @@ export const BUILT_IN_THEME_IDS = {
   media: id(104),
 } as const satisfies Record<SlidePurpose, unknown>;
 
+export const MEDIA_THEME_IDS = {
+  audienceStage: BUILT_IN_THEME_IDS.media,
+  broadcast: id(399),
+  stage: id(400),
+} as const;
+
 /** The song themes: white texts, and black ones for a bright background. */
 export const SONG_THEME_IDS = {
   dark: {

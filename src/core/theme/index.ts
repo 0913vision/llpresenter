@@ -76,6 +76,7 @@ export {fillTemplates, templateTokens} from './template';
 export {
   type ThemedSlide,
   builtInTheme,
+  themesForPurpose,
   isEditedTheme,
   themeFor,
   themeOf,

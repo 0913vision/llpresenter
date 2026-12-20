@@ -158,6 +158,13 @@
   스택, 4 분할 및 6가 그라디언트에서 중지됩니다.
 - 회전, 마스크 또는 블렌드 모드가 없습니다.
 
+## Built-in media themes
+
+- 영상 (청중, 무대): default, with media on audience and stage.
+- 영상 (방송까지): media on all three screens, with transparent broadcast
+  backdrop.
+- 영상 (무대만): media on stage only.
+
 ## 적용할 테마
 
 - 슬라이드는 이름이 지정된 테마로 그려집니다.

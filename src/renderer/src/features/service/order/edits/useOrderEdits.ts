@@ -3,7 +3,7 @@ import {mediaItem} from '@renderer/platform/documents/media';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useRef, type RefObject} from 'react';
 import {orderedSelection} from '@core/common/selectionOrder';
-import {createServiceItemId} from '@core/schema/common/ids';
+import {createServiceItemId, type ThemeId} from '@core/schema/common/ids';
 import type {ServiceRow} from '@core/presentation';
 import {
   editOpenService,
@@ -13,6 +13,7 @@ import {
   duplicateItems as duplicateOrderItems,
   moveItemsStep,
   removeItems,
+  setMediaThemes,
 } from '@renderer/session/service/serviceOrderEdits';
 import type {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
@@ -205,5 +206,18 @@ export function useOrderEdits({
     );
   };
 
-  return {targets, moveItems, runFocusedEdit, remove, duplicate, setMediaLoop};
+  const setMediaTheme = (ids: readonly string[], theme: ThemeId): void => {
+    if (!mediaEditable) return;
+    editing.run(() => setMediaThemes(ids, theme));
+  };
+
+  return {
+    targets,
+    moveItems,
+    runFocusedEdit,
+    remove,
+    duplicate,
+    setMediaLoop,
+    setMediaTheme,
+  };
 }

@@ -1,4 +1,8 @@
 import {
+  mediaThemeRow,
+  type MediaThemeChoice,
+} from '@renderer/ui/menus/mediaThemeRow';
+import {
   mediaEndRow,
   NO_PLAYBACK_REASON,
   type MediaEnd,
@@ -35,6 +39,7 @@ export interface ServiceOrderMenuInput {
         readonly change: (end: MediaEnd) => void;
       }
     | undefined;
+  readonly mediaTheme?: MediaThemeChoice | undefined;
   /** Opens the item in 준비; undefined outside 진행. */
   readonly openInPrep: (() => void) | undefined;
   readonly rename: () => void;
@@ -213,6 +218,12 @@ export function serviceOrderMenuEntries(
               : orderEditReason(input.mediaEnd.editable ?? input.editable),
           ),
         ]),
+    ...(input.row.kind === 'media' &&
+    input.mediaEnd !== undefined &&
+    input.mediaEnd.kind !== 'audio' &&
+    input.mediaTheme !== undefined
+      ? [mediaThemeRow(input.mediaTheme)]
+      : []),
     ...(open.length > 0 ? [menuSeparator('clipboard-separator')] : []),
     {
       kind: 'item',
@@ -304,6 +315,7 @@ export function serviceOrderMenuEntries(
 /** The commands that act on every chosen row at once. */
 const FOR_MANY_ROWS: ReadonlySet<string> = new Set([
   'end',
+  'media-theme',
   'copy',
   'paste',
   'duplicate',

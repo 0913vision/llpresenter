@@ -7,15 +7,19 @@ import {
   createServiceItemId,
   type ServiceItemId,
   type SongId,
+  type ThemeId,
 } from '@core/schema/common/ids';
 import {
   SERVICE_LIMITS,
+  isItemOfKind,
   type Service,
   type ServiceItem,
 } from '@core/schema/services/service';
 import {sectionInsertIndex, sectionBoundaryIndex} from '@core/services';
-import {songItem} from '@core/slides';
+import {songItem, withTheme} from '@core/slides';
+import {themeOf} from '@core/theme';
 import {
+  useThemes,
   slideMaking,
   songItemOptions,
 } from '@renderer/platform/documents/themes';
@@ -287,4 +291,24 @@ export function insertItemInSection(
     };
   };
   return select ? add(change, () => item.id) : edit(change);
+}
+
+/** Changes the selected visual media items together as one order edit. */
+export function setMediaThemes(
+  ids: readonly string[],
+  theme: ThemeId,
+): Promise<OpenServiceResult> {
+  if (themeOf(useThemes.getState().themes, theme)?.purpose !== 'media') {
+    return Promise.resolve(refuse('invalid', 'Not a media theme'));
+  }
+  return editOpenService(service => ({
+    ok: true,
+    value: service.order.map(item =>
+      isItemOfKind(item, 'media') &&
+      ids.includes(item.id) &&
+      item.slides.length > 0
+        ? {...item, slides: item.slides.map(slide => withTheme(slide, theme))}
+        : item,
+    ),
+  }));
 }

@@ -1,3 +1,6 @@
+import {useThemes} from '@renderer/platform/documents/themes';
+import {BUILT_IN_THEMES} from '@core/theme';
+import {orderEditReason} from '@renderer/session/service/orderReasons';
 import {mediaItem} from '@renderer/platform/documents/media';
 import {useShow} from '@renderer/session/show/showStore';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
@@ -73,10 +76,12 @@ export function orderMenuEntries(
   if (row === undefined) return [];
   const ids = edits.targets(target.id);
   const count = ids.length;
-  const background = useShow
+  const slide = useShow
     .getState()
-    .tiles[row.id]?.find(tile => tile.slide.background?.kind === 'media')
-    ?.slide.background;
+    .tiles[row.id]?.find(
+      tile => tile.slide.background?.kind === 'media',
+    )?.slide;
+  const background = slide?.background;
   const media =
     row.kind === 'media' && background?.kind === 'media'
       ? mediaItem(background.media)
@@ -100,6 +105,18 @@ export function orderMenuEntries(
                   : 'stop',
               change: end => {
                 edits.setMediaLoop(ids, end === 'loop');
+                setMenu(null);
+              },
+            }
+          : undefined,
+      mediaTheme:
+        slide !== undefined
+          ? {
+              current: slide.theme,
+              themes: useThemes.getState().themes?.themes ?? BUILT_IN_THEMES,
+              reason: orderEditReason(mediaEditable),
+              change: theme => {
+                edits.setMediaTheme(ids, theme);
                 setMenu(null);
               },
             }
@@ -161,7 +178,11 @@ export function orderMenuEntries(
     ...(count === 1 ? (table?.menuFor?.(row) ?? []) : []),
   ];
   if (workspace === 'show') {
-    return entries.filter(entry => entry.kind === 'item' && entry.id === 'end');
+    return entries.filter(
+      entry =>
+        entry.kind === 'item' &&
+        (entry.id === 'end' || entry.id === 'media-theme'),
+    );
   }
   return fitOrderMenu(entries, {
     workspace,

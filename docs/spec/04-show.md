@@ -174,6 +174,10 @@
   예배에서는 복사만 허용합니다. 붙여넣기 전체를 실행 취소 및 다시 실행 한 단계로
   기록합니다. 편집 메뉴에서도 같은 명령을 실행할 수 있습니다. 텍스트 필드에는
   기본 클립보드 동작을 적용합니다.
+- The media order row context menu offers 테마 after 끝나면 for video and image
+  items. It lists media themes with the current selection checked. One selection
+  changes the selected visual media items in one undo step. Live media keeps its
+  playback position when its theme changes.
 
 출처는 `ShowH`, `Compact`, `Problems`(경고 아이콘), `ListRow`와 `Panel` README,
 `Main`의 결정 "구성대로 진행"입니다.

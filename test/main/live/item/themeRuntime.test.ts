@@ -16,7 +16,7 @@ import type {LiveItem} from '@core/schema/live/liveTheme';
 import {defaultPreferences} from '@core/schema/app/preferences';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import type {Themes} from '@core/schema/screens/themes';
-import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
+import {BUILT_IN_THEME_IDS, MEDIA_THEME_IDS} from '@core/theme/builtIn/ids';
 import {LiveStore} from '@main/live/store';
 import {ThemeRuntime} from '@main/live/item/themeRuntime';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
@@ -496,4 +496,25 @@ it('keeps messages and slide content on media clear and shows pictures when a ba
   expect(store.state.layers.message).toEqual(prior.message);
   slide(1, {theme: BUILT_IN_THEME_IDS.blank});
   expect(store.state.themePicturesCleared).toBe(false);
+});
+
+it('keeps the live media clock when its screen theme changes', () => {
+  const {store, save, slide, advance, dispatch, theme} = setup();
+  save({kind: 'media'});
+  slide(0, {
+    kind: 'media',
+    theme: MEDIA_THEME_IDS.audienceStage,
+    background: {kind: 'media', media: PICTURE, loop: false},
+  });
+  const original = store.state.layers.media;
+  const shown = store.state.layers.slide;
+  if (shown === null || original === null) {
+    throw new Error('No media on output');
+  }
+  advance(5000);
+  for (const id of [MEDIA_THEME_IDS.broadcast, MEDIA_THEME_IDS.stage]) {
+    dispatch({type: 'slide.update', slide: {...shown, theme: id}});
+    expect(theme()).toBe(id);
+    expect(store.state.layers.media).toEqual(original);
+  }
 });

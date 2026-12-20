@@ -106,3 +106,17 @@ export function resolveThemeScreen(
     ? {layout, usesAudience: seen.has('audience'), source}
     : null;
 }
+
+/** Themes of a purpose, with built-in choices first in their default order. */
+export function themesForPurpose(
+  themes: readonly ThemeFile[],
+  purpose: SlidePurpose,
+): readonly ThemeFile[] {
+  const ordered = [
+    ...BUILT_IN_THEMES.map(
+      theme => themes.find(entry => entry.id === theme.id) ?? theme,
+    ),
+    ...themes.filter(theme => !builtIns.has(theme.id)),
+  ];
+  return ordered.filter(theme => theme.purpose === purpose);
+}

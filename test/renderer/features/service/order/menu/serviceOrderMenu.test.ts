@@ -1,3 +1,5 @@
+import {BUILT_IN_THEMES} from '@core/theme';
+import {MEDIA_THEME_IDS} from '@core/theme/builtIn/ids';
 import {expect, it, vi} from 'vitest';
 import {ORDER_FULL_REASON} from '@renderer/session/service/serviceOrderEdits';
 import {menuItems, type MenuEntry} from '@renderer/ui/menus/menuModel';
@@ -247,12 +249,28 @@ it.each(['video', 'image', 'audio'] as const)(
       duplicate: vi.fn(),
       remove: vi.fn(),
       mediaEnd: {kind, current: 'stop', change},
+      mediaTheme: {
+        current: MEDIA_THEME_IDS.stage,
+        themes: BUILT_IN_THEMES,
+        change,
+      },
     });
     const end = menuItems(entries).find(row => row.id === 'end');
+    const theme = menuItems(entries).find(row => row.id === 'media-theme');
     if (kind === 'audio') {
+      expect(theme).toBeUndefined();
       expect(end).toBeUndefined();
       return;
     }
+    expect(theme?.submenu).toMatchObject([
+      {id: MEDIA_THEME_IDS.audienceStage, checked: false},
+      {id: MEDIA_THEME_IDS.broadcast, checked: false},
+      {id: MEDIA_THEME_IDS.stage, checked: true},
+    ]);
+    const ids = entries.map(entry => entry.id);
+    expect(ids.indexOf('media-theme')).toBe(ids.indexOf('end') + 1);
+    menuItems(theme?.submenu ?? [])[1]?.onSelect?.();
+    expect(change).toHaveBeenCalledWith(MEDIA_THEME_IDS.broadcast);
     expect(end?.disabled).toBe(kind === 'image');
     expect(end?.submenu).toMatchObject([
       {id: 'end-loop', checked: false},
