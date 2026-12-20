@@ -55,6 +55,10 @@ export type SingleLiveCommand =
   /** The live slide was edited; what it shows changes, its output does not. */
   | {readonly type: 'slide.update'; readonly slide: SlideLayer}
   | {readonly type: 'media.show'; readonly media: MediaChoice}
+  | {readonly type: 'media.play'}
+  | {readonly type: 'media.pause'}
+  | {readonly type: 'media.restart'}
+  | {readonly type: 'media.seek'; readonly seconds: number}
   | {readonly type: 'media.properties.refresh'}
   | {readonly type: 'message.show'; readonly message: MessageLayer}
   | {
@@ -132,6 +136,18 @@ const singleCommandOptions = [
   }),
   v.object({type: v.literal('slide.update'), slide: layerSchemas.slide}),
   v.object({type: v.literal('media.show'), media: mediaChoiceSchema}),
+  v.object({type: v.literal('media.play')}),
+  v.object({type: v.literal('media.pause')}),
+  v.object({type: v.literal('media.restart')}),
+  v.object({
+    type: v.literal('media.seek'),
+    seconds: v.pipe(
+      v.number(),
+      v.finite(),
+      v.minValue(0),
+      v.maxValue(Number.MAX_SAFE_INTEGER),
+    ),
+  }),
   v.object({type: v.literal('media.properties.refresh')}),
   v.object({type: v.literal('message.show'), message: layerSchemas.message}),
   v.object({

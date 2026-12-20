@@ -52,7 +52,7 @@ function mockLog() {
 }
 
 describe('startMediaProgress', () => {
-  it('stops publications with every output off and resumes the current position when any output returns', async () => {
+  it('keeps the live preview clock available with every output off', async () => {
     const clock = installMockClock();
     const {store, announce, showMedia} = mockStore();
     const publish = vi.fn();
@@ -60,15 +60,10 @@ describe('startMediaProgress', () => {
     store.mediaProgress.mockReturnValue(reading(1));
     showMedia(DAWN);
     announce({...store.state, outputs: {main: false}});
-    expect(publish).toHaveBeenLastCalledWith(null);
-    expect(vi.getTimerCount()).toBe(0);
-    store.mediaProgress.mockClear();
-    await clock.advance(5000);
-    expect(store.mediaProgress).not.toHaveBeenCalled();
+    expect(publish).toHaveBeenLastCalledWith(reading(1));
     store.mediaProgress.mockReturnValue(reading(2));
-    announce({...store.state, outputs: {main: false, stage: true}});
+    await clock.advance(1000);
     expect(publish).toHaveBeenLastCalledWith(reading(2));
-    expect(vi.getTimerCount()).toBe(1);
     stop();
   });
   it('samples once a second while a background plays, skips repeats and unrelated changes, and cleans up', async () => {

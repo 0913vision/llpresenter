@@ -170,7 +170,12 @@ it('changes the loop of a playing order item at its current position', () => {
   const incoming = {
     ...slide('Video'),
     kind: 'media' as const,
-    background: {kind: 'media' as const, media: video, loop: true},
+    background: {
+      kind: 'media' as const,
+      media: video,
+      loop: true,
+      autoplay: true,
+    },
   };
   store.dispatch({type: 'slide.show', slide: incoming});
   at(12_100);
@@ -191,5 +196,65 @@ it('changes the loop of a playing order item at its current position', () => {
     loop: true,
     positionSeconds: 3,
     startedAt: 13_100,
+  });
+});
+
+it('waits at the start on every activation and controls the shared clock', () => {
+  const {store, at} = setup();
+  store.connectAudioMedia(() => ({
+    format: 'llmedia',
+    schemaVersion: 1,
+    items: [
+      {
+        id: video,
+        name: 'Video',
+        kind: 'video',
+        file: 'video.mp4',
+        size: 1,
+        duration: 60,
+      },
+    ],
+    playlists: [],
+    audioPlaylists: [],
+  }));
+  const incoming = {
+    ...slide('Video'),
+    kind: 'media' as const,
+    background: {kind: 'media' as const, media: video},
+  };
+  for (const type of ['media.play', 'media.pause', 'media.restart'] as const) {
+    expect(store.dispatch({type})).toBe(false);
+  }
+  expect(store.dispatch({type: 'media.seek', seconds: 4})).toBe(false);
+  store.dispatch({type: 'slide.show', slide: incoming});
+  at(5100);
+  expect(store.mediaProgress()?.positionSeconds).toBe(0);
+  store.dispatch({type: 'media.play'});
+  at(17100);
+  store.dispatch({type: 'media.pause'});
+  at(19100);
+  expect(store.mediaProgress()?.positionSeconds).toBe(12);
+  store.dispatch({type: 'media.seek', seconds: 40});
+  expect(store.mediaProgress()?.positionSeconds).toBe(40);
+  store.dispatch({type: 'media.play'});
+  at(20100);
+  expect(store.mediaProgress()?.positionSeconds).toBe(41);
+  store.dispatch({type: 'slide.show', slide: {...incoming, itemId: 'other'}});
+  expect(store.state.layers.media).toMatchObject({
+    paused: true,
+    positionSeconds: 0,
+  });
+  store.dispatch({type: 'media.play'});
+  at(100_000);
+  expect(store.mediaProgress()?.positionSeconds).toBe(60);
+  store.dispatch({type: 'media.play'});
+  expect(store.mediaProgress()?.positionSeconds).toBe(0);
+  store.dispatch({type: 'media.pause'});
+  store.dispatch({type: 'media.seek', seconds: 100});
+  expect(store.mediaProgress()?.positionSeconds).toBe(60);
+  store.dispatch({type: 'media.restart'});
+  expect(store.state.layers.media).toMatchObject({
+    paused: true,
+    positionSeconds: 0,
   });
 });

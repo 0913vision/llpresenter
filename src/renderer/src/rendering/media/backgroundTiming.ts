@@ -27,7 +27,10 @@ export function startOffsetSeconds(
   now: number,
 ): number {
   const offset = playbackOffsetSeconds(media, duration, now);
-  return offset < MIN_SEEK_SECONDS && (media.properties?.in ?? 0) === 0
+  return media.paused !== true &&
+    media.positionSeconds === undefined &&
+    offset < MIN_SEEK_SECONDS &&
+    (media.properties?.in ?? 0) === 0
     ? 0
     : offset;
 }
@@ -43,7 +46,7 @@ export function playbackOffsetSeconds(
   const end = Math.min(media.properties?.out ?? duration, duration);
   const length = Math.max(0, end - start);
   const elapsed = backgroundElapsedSeconds(media, now);
-  return media.loop && length > 0
+  return media.loop && media.paused !== true && length > 0
     ? start + (elapsed % length)
     : Math.min(start + elapsed, end);
 }

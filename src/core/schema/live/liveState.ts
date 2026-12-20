@@ -92,6 +92,7 @@ export const layerSchemas = {
     ...mediaChoiceEntries,
     startedAt: v.pipe(v.number(), v.finite()),
     positionSeconds: v.exactOptional(seconds),
+    paused: v.exactOptional(v.boolean()),
     properties: v.exactOptional(outputMediaPropertiesSchema),
   }),
   slide: payloadObject({

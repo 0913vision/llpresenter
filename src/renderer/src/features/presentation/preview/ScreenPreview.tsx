@@ -19,7 +19,7 @@ function reportDrawingError(message: string, error: unknown): void {
 /**
  * What a screen that is off would show now, drawn by the renderer of the
  * outputs: the slide and every layer over it, such as the clock, 무대
- * message, graphics, and messages, as still pictures.
+ * message, graphics, and messages, with the live video clock.
  */
 export function ScreenPreview({
   screenId,
@@ -38,7 +38,7 @@ export function ScreenPreview({
     const renderer = new OutputRenderer(parent, {
       mediaUrl,
       previewMedia: previewMediaOf(api),
-      mode: 'preview',
+      mode: 'live-preview',
       muted: true,
       onError: reportDrawingError,
     });

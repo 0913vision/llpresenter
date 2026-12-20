@@ -179,6 +179,12 @@
   changes the selected visual media items in one undo step. Live media keeps its
   playback position when its theme changes.
 
+The order media context menu also offers 누르면 (바로 재생 or 멈춘 채 대기). It
+follows the same selection, disabled image, and audio omission rules as the end
+menu. Changes apply on the next activation. The live preview video transport
+offers play/pause, restart, elapsed and remaining time, and a position slider
+that seeks on release.
+
 출처는 `ShowH`, `Compact`, `Problems`(경고 아이콘), `ListRow`와 `Panel` README,
 `Main`의 결정 "구성대로 진행"입니다.
 
@@ -473,15 +479,12 @@ Audience 또는 Stage를 선택하면 해당 화면의 출력을 표시하고 �
 - 미리보기는 설정된 미리보기 속도로 그립니다. 기본값은 30 fps입니다(03).
   디졸브가 출력보다 덜 부드러워 보일 수 있으나 표시하는 내용은 같습니다.
 
-- 배경 영상을 출력하는 동안 미리보기 위에 얇은 진행 선 하나를 그립니다. 캡션
-  서식으로 재생 위치("0:12")와 남은 원본 시간("-0:42")을 표시합니다. 반복 영상은
-  재생 길이 안에서 처음부터 되풀이하고, 반복하지 않는 영상은 끝 프레임을
-  유지합니다. 이미지나 지운 배경에는 선을 표시하지 않습니다. 재생 길이
-  메타데이터를 받기 전에는 진행률을 알 수 없는 선으로 위치를 나타내고 남은
-  시간은 생략합니다. 메인 프로세스는 미디어를 빠르게 바꿀 때도 기존 배경
-  타임라인을 초당 최대 한 번만 읽습니다. 렌더러는 표시할 초가 바뀔 때만 갱신하며
-  별도 시계 없이 받은 값을 보여 줍니다. 구성 요소를 해제하면 구독도 종료합니다.
-  재생 버튼과 재생 위치 이동 기능은 제공하지 않습니다(10월 31일 N2).
+- A live background video displays its transport at the bottom of the large
+  preview. The row shows play or pause, restart, elapsed and remaining time, and
+  a draggable position. The position is previewed during a drag and committed on
+  release. Images and cleared backgrounds have no row. Unknown durations disable
+  seeking and omit the remaining time. Main publishes a progress sample at most
+  once per second and the renderer releases its subscription on disposal.
 
 ### 미리보기에서 지워짐
 

@@ -188,10 +188,12 @@
 .screen {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 
 .overlay {
   position: absolute;
+  z-index: var(--z-slot);
   inset: auto 0 0;
   padding: var(--space-8) var(--space-8) var(--space-6);
   background: linear-gradient(transparent, var(--scrim));

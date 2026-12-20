@@ -109,6 +109,19 @@ export function orderMenuEntries(
               },
             }
           : undefined,
+      mediaStart:
+        media?.kind === 'video' || media?.kind === 'image'
+          ? {
+              kind: media.kind,
+              editable: mediaEditable,
+              autoplay:
+                background?.kind === 'media' && background.autoplay === true,
+              change: autoplay => {
+                edits.setMediaAutoplay(ids, autoplay);
+                setMenu(null);
+              },
+            }
+          : undefined,
       mediaTheme:
         slide !== undefined
           ? {
@@ -181,7 +194,9 @@ export function orderMenuEntries(
     return entries.filter(
       entry =>
         entry.kind === 'item' &&
-        (entry.id === 'end' || entry.id === 'media-theme'),
+        (entry.id === 'end' ||
+          entry.id === 'media-start' ||
+          entry.id === 'media-theme'),
     );
   }
   return fitOrderMenu(entries, {

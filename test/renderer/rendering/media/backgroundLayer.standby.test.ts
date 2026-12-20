@@ -36,3 +36,14 @@ it('starts a new background on stand by without playing it, showing its first pi
   front.dispatchEvent(new Event('seeked'));
   expect(playsOf(front)).toBe(0);
 });
+
+it('holds a live paused video and plays only after resume', () => {
+  const {view, videos} = setUp();
+  const [, front] = videos;
+  view.show({...WARM_LIGHT, paused: true, positionSeconds: 0});
+  front.dispatchEvent(new Event('loadeddata'));
+  expect(playsOf(front)).toBe(0);
+  expect(isShown(front)).toBe(true);
+  view.show({...WARM_LIGHT, paused: false, positionSeconds: 0});
+  expect(playsOf(front)).toBe(1);
+});

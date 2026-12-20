@@ -1,26 +1,13 @@
 .progress {
-  flex: none;
-  color: var(--text-3);
-  font: var(--type-caption);
-}
-.progress progress {
-  display: block;
-  width: 100%;
-  height: var(--space-4);
-  border: none;
-  border-radius: var(--radius-sm);
-  appearance: none;
-  overflow: hidden;
-}
-.progress progress::-webkit-progress-bar {
-  background: var(--bg-sunken);
-}
-.progress progress::-webkit-progress-value {
-  background: var(--accent);
-}
-.times {
+  pointer-events: auto;
   display: flex;
-  justify-content: space-between;
-  padding-top: var(--space-4);
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-1);
+  font: var(--type-caption);
   font-variant-numeric: tabular-nums;
+}
+.slider {
+  flex: 1;
+  min-width: 0;
 }

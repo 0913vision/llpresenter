@@ -39,6 +39,14 @@ export interface ServiceOrderMenuInput {
         readonly change: (end: MediaEnd) => void;
       }
     | undefined;
+  readonly mediaStart?:
+    | {
+        readonly kind: 'video' | 'image';
+        readonly editable: boolean;
+        readonly autoplay: boolean;
+        readonly change: (autoplay: boolean) => void;
+      }
+    | undefined;
   readonly mediaTheme?: MediaThemeChoice | undefined;
   /** Opens the item in 준비; undefined outside 진행. */
   readonly openInPrep: (() => void) | undefined;
@@ -198,6 +206,29 @@ function exportRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
   ];
 }
 
+function mediaStartRow(
+  start: NonNullable<ServiceOrderMenuInput['mediaStart']>,
+): MenuItem {
+  return {
+    kind: 'item',
+    id: 'media-start',
+    label: '누르면',
+    ...menuAvailability(
+      start.kind === 'image'
+        ? NO_PLAYBACK_REASON
+        : orderEditReason(start.editable),
+    ),
+    submenu: [true, false].map(autoplay => ({
+      kind: 'item',
+      id: autoplay ? 'media-start-play' : 'media-start-wait',
+      label: autoplay ? '바로 재생' : '멈춘 채 대기',
+      check: 'radio',
+      checked: start.autoplay === autoplay,
+      onSelect: () => start.change(autoplay),
+    })),
+  };
+}
+
 /** Commands for one 예배 순서 row, grouped by the shared context-menu order. */
 export function serviceOrderMenuEntries(
   input: ServiceOrderMenuInput,
@@ -218,6 +249,9 @@ export function serviceOrderMenuEntries(
               : orderEditReason(input.mediaEnd.editable ?? input.editable),
           ),
         ]),
+    ...(input.row.kind === 'media' && input.mediaStart !== undefined
+      ? [mediaStartRow(input.mediaStart)]
+      : []),
     ...(input.row.kind === 'media' &&
     input.mediaEnd !== undefined &&
     input.mediaEnd.kind !== 'audio' &&
@@ -315,6 +349,7 @@ export function serviceOrderMenuEntries(
 /** The commands that act on every chosen row at once. */
 const FOR_MANY_ROWS: ReadonlySet<string> = new Set([
   'end',
+  'media-start',
   'media-theme',
   'copy',
   'paste',

@@ -12,6 +12,7 @@ import {defineSlice} from '../slice';
 import {
   showBackground,
   showMedia,
+  transportMedia,
   withShownBackground,
 } from '../media/mediaLayer';
 
@@ -48,6 +49,10 @@ export const contentSlice = defineSlice({
     'slide.show',
     'slide.update',
     'media.show',
+    'media.play',
+    'media.pause',
+    'media.seek',
+    'media.restart',
     'message.show',
     'black.toggle',
   ],
@@ -118,7 +123,7 @@ export const contentSlice = defineSlice({
         // NOTE(0913vision): A slide shown again while its transition runs has
         // none any more: it is shown whole at once, as PowerPoint does.
         let shown = setSlide(
-          showBackground(history, incoming, {context}),
+          showBackground(history, incoming, {context, entering: true}),
           changed && effect != null && effect.kind !== 'none'
             ? {...slide, transitionStartedAt: context.now}
             : slide,
@@ -150,6 +155,11 @@ export const contentSlice = defineSlice({
           },
         };
       }
+      case 'media.play':
+      case 'media.pause':
+      case 'media.seek':
+      case 'media.restart':
+        return transportMedia(history, command, context);
       case 'media.show':
         return context.apply(
           showMedia(history, {...command.media, chosen: true}, context.now),

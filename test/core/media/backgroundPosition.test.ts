@@ -42,3 +42,27 @@ it('has no reading for images, audio, missing metadata or a cleared layer', () =
   ).toBeNull();
   expect(backgroundProgress(media, [], 2000)).toBeNull();
 });
+
+it('holds a paused position and resumes on the new clock', () => {
+  const paused = {...media, paused: true, positionSeconds: 12};
+  expect(backgroundProgress(paused, items, 40_000)?.positionSeconds).toBe(12);
+  expect(
+    backgroundProgress(
+      {...paused, paused: false, startedAt: 40_000},
+      items,
+      43_000,
+    )?.positionSeconds,
+  ).toBe(15);
+});
+
+it('holds the last frame when a paused looping video is sought to its end', () => {
+  const paused = {...media, paused: true, positionSeconds: 54};
+  expect(backgroundProgress(paused, items, 40_000)?.positionSeconds).toBe(54);
+  expect(
+    backgroundProgress(
+      {...paused, paused: false, startedAt: 40_000},
+      items,
+      40_000,
+    )?.positionSeconds,
+  ).toBe(0);
+});

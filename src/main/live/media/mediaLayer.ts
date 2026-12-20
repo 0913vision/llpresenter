@@ -9,6 +9,8 @@ import {
   type LiveHistory,
 } from '../history';
 import type {SliceContext} from '../slice';
+import {MissingLiveTargetError} from '../commandErrors';
+import type {SingleLiveCommand} from '@core/schema/live/liveCommand';
 
 /** Puts media on its layer; the same one keeps playing from where it is. */
 export function showMedia(
@@ -27,7 +29,8 @@ export function showMedia(
     current.loop === choice.loop &&
     current.itemId === choice.itemId &&
     current.title === choice.title &&
-    current.chosen === choice.chosen
+    current.chosen === choice.chosen &&
+    !(choice.chosen === true && current.paused === true)
   ) {
     return history;
   }
@@ -37,7 +40,13 @@ export function showMedia(
     chosen: _chosen,
     ...playback
   } = current;
-  return setLayer(history, 'media', {...playback, ...choice});
+  return setLayer(history, 'media', {
+    ...playback,
+    ...choice,
+    ...(choice.chosen === true && current.paused === true
+      ? {paused: false, startedAt: now}
+      : {}),
+  });
 }
 
 /**
@@ -64,7 +73,10 @@ export function withShownBackground(
 export function showBackground(
   history: LiveHistory,
   slide: SlideLayer,
-  {context}: {readonly context: SliceContext},
+  {
+    context,
+    entering = false,
+  }: {readonly context: SliceContext; readonly entering?: boolean},
 ): LiveHistory {
   const background: SlideBackground = slide.background ??
     context.themes?.background({theme: slide.theme, texts: slide.texts}) ?? {
@@ -89,11 +101,43 @@ export function showBackground(
   const choice = backgroundChoice(background, context, orderMedia);
   if (choice !== null) {
     const current = history.state.layers.media;
+    const waits =
+      entering &&
+      orderMedia &&
+      background.kind === 'media' &&
+      background.autoplay !== true &&
+      library?.items.some(
+        item => item.id === choice.mediaId && item.kind === 'video',
+      ) === true;
+    if (waits) {
+      return context.apply(
+        setLayer(history, 'media', {
+          ...choice,
+          itemId: slide.itemId,
+          startedAt: context.now,
+          positionSeconds: 0,
+          paused: true,
+        }),
+        {type: 'media.properties.refresh'},
+      );
+    }
     let shown = showMedia(
       history,
       {...choice, itemId: slide.itemId},
       context.now,
     );
+    if (
+      entering &&
+      (orderMedia || current?.itemId !== slide.itemId) &&
+      current?.paused === true &&
+      shown.state.layers.media !== null
+    ) {
+      shown = setLayer(shown, 'media', {
+        ...shown.state.layers.media,
+        paused: false,
+        startedAt: context.now,
+      });
+    }
     if (
       orderMedia &&
       current?.mediaId === choice.mediaId &&
@@ -161,4 +205,55 @@ export function showStandbyBackground(
     withLayers(history, {...history.state.layers, media}, history.undo),
     {type: 'media.properties.refresh'},
   );
+}
+
+/** Changes the live video's shared playback clock. */
+export function transportMedia(
+  history: LiveHistory,
+  command: Extract<
+    SingleLiveCommand,
+    {type: 'media.play' | 'media.pause' | 'media.seek' | 'media.restart'}
+  >,
+  context: SliceContext,
+): LiveHistory {
+  const media = history.state.layers.media;
+  const reading = backgroundProgress(
+    media,
+    context.audioMedia?.().items ?? [],
+    context.now,
+  );
+  if (media === null || reading === null) {
+    throw new MissingLiveTargetError({kind: 'video', id: media?.mediaId ?? ''});
+  }
+  const start = media.properties?.in ?? 0;
+  const end = Math.min(
+    media.properties?.out ?? Infinity,
+    reading.durationSeconds ?? Infinity,
+  );
+  const ended = !media.loop && reading.positionSeconds >= end;
+  let position = reading.positionSeconds;
+  let paused = media.paused === true || ended;
+  switch (command.type) {
+    case 'media.play':
+      if (!paused) return history;
+      if (ended) position = start;
+      paused = false;
+      break;
+    case 'media.pause':
+      if (media.paused === true) return history;
+      paused = true;
+      break;
+    case 'media.seek':
+      position = Math.max(start, Math.min(end, command.seconds));
+      break;
+    case 'media.restart':
+      position = start;
+      break;
+  }
+  return setLayer(history, 'media', {
+    ...media,
+    paused,
+    positionSeconds: position - start,
+    startedAt: context.now,
+  });
 }

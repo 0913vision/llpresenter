@@ -18,6 +18,10 @@ export function interruptsSongOutput(command: LiveCommand): boolean {
     case 'screen.testPattern.set':
       return command.on;
     case 'message.show':
+    case 'media.play':
+    case 'media.pause':
+    case 'media.seek':
+    case 'media.restart':
     case 'media.properties.refresh':
     case 'output.set':
     case 'output.toggle':

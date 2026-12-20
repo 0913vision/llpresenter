@@ -350,7 +350,7 @@ export function mediaItem(
       ? []
       : [
           makeSlide(making, 'media', {
-            background: {kind: 'media', media, loop: false},
+            background: {kind: 'media', media, loop: false, autoplay: false},
           }),
         ],
   };

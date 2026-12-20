@@ -5,6 +5,7 @@ import {
   MAX_LIVE_BATCH_COMMANDS,
 } from '@core/schema/live/liveCommand';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
+import {createMediaId} from '@core/schema/common/ids';
 import {shownText} from '@fixtures/core/liveSlide';
 
 describe('parseLiveCommand', () => {
@@ -203,4 +204,50 @@ describe('live batch requests', () => {
       'commands.1',
     ]);
   });
+});
+
+it('accepts video transport and rejects invalid seek positions', () => {
+  for (const type of ['media.play', 'media.pause', 'media.restart']) {
+    expect(parseLiveCommand({type}).ok).toBe(true);
+  }
+  expect(parseLiveCommand({type: 'media.seek', seconds: 40}).ok).toBe(true);
+  for (const seconds of [-1, Infinity, NaN, '40']) {
+    expect(parseLiveCommand({type: 'media.seek', seconds}).ok).toBe(false);
+  }
+});
+
+it('accepts optional boolean autoplay on a slide background', () => {
+  const command = {
+    type: 'slide.show',
+    slide: {
+      itemId: 'item',
+      position: 0,
+      ...shownText('Slide'),
+      background: {
+        kind: 'media',
+        media: createMediaId('00000000-0000-4000-8000-000000000123'),
+      },
+    },
+  };
+  expect(parseLiveCommand(command).ok).toBe(true);
+  for (const autoplay of [true, false]) {
+    expect(
+      parseLiveCommand({
+        ...command,
+        slide: {
+          ...command.slide,
+          background: {...command.slide.background, autoplay},
+        },
+      }).ok,
+    ).toBe(true);
+  }
+  expect(
+    parseLiveCommand({
+      ...command,
+      slide: {
+        ...command.slide,
+        background: {...command.slide.background, autoplay: 'false'},
+      },
+    }).ok,
+  ).toBe(false);
 });

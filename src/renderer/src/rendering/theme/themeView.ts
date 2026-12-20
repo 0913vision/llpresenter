@@ -210,7 +210,12 @@ export class ThemeView {
         const image = document.createElement('img');
         image.className = styles.picture ?? '';
         image.alt = '';
-        if (this.options.mode === 'preview') image.decoding = 'sync';
+        if (
+          this.options.mode === 'preview' ||
+          this.options.mode === 'live-preview'
+        ) {
+          image.decoding = 'sync';
+        }
         image.style.objectFit = mediaObjectFit(element.fit);
         image.src = this.options.mediaUrl(element.media);
         this.images.add(image);

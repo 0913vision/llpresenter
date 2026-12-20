@@ -92,7 +92,10 @@ export class PlaybackBackgroundLayerView {
       this.clearAtOnce();
     }
     const unchanged = media?.mediaId === this.current?.mediaId;
-    const restarted = media?.startedAt !== this.current?.startedAt;
+    const restarted =
+      media?.startedAt !== this.current?.startedAt ||
+      media?.positionSeconds !== this.current?.positionSeconds ||
+      media?.paused !== this.current?.paused;
     const beganLooping = media?.loop === true && this.current?.loop === false;
     const player = this.players[this.handover ?? this.front];
     const end = this.current?.properties?.out;
@@ -113,11 +116,13 @@ export class PlaybackBackgroundLayerView {
     if (unchanged) {
       if (suspended) this.pauseForStandby();
       else if (resumed) this.resume();
-      else if (standby && restarted) {
+      else if (restarted && !player.isImage) {
         const target = this.handover ?? this.front;
-        this.players[target].cancelFrame();
         this.seekCurrent(this.players[target].video);
-        this.prepareFrame(target);
+        if (standby || media?.paused === true || this.atEnd()) {
+          player.video.pause();
+          this.prepareFrame(target);
+        } else this.play(player.video);
       } else if (resumeLoop && !standby) {
         this.restart(player.video);
       }
@@ -238,7 +243,8 @@ export class PlaybackBackgroundLayerView {
     this.load(to, media.mediaId);
     this.seekOnceLoaded(video, media);
     this.handover = to;
-    if (!this.standby) this.play(video);
+    if (!this.standby && media.paused !== true) this.play(video);
+    else video.load();
   }
 
   private pauseForStandby(): void {
@@ -254,7 +260,7 @@ export class PlaybackBackgroundLayerView {
   private prepareFrame(index: PlayerIndex): void {
     const player = this.players[index];
     if (
-      (!this.standby && !this.atEnd()) ||
+      (!this.standby && this.current?.paused !== true && !this.atEnd()) ||
       !this.holdsCurrent(index) ||
       player.video.seeking ||
       player.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
@@ -274,7 +280,7 @@ export class PlaybackBackgroundLayerView {
     player.cancelFrame();
     this.handover = target;
     this.seekCurrent(player.video);
-    if (this.atEnd()) {
+    if (this.current.paused === true || this.atEnd()) {
       player.video.pause();
       this.prepareFrame(target);
     } else this.play(player.video);
@@ -369,7 +375,12 @@ export class PlaybackBackgroundLayerView {
       const player = this.players[at];
       const {video} = player;
       const onPlaying = (): void => {
-        if (this.held || this.standby || this.atEnd()) {
+        if (
+          this.held ||
+          this.standby ||
+          this.current?.paused === true ||
+          this.atEnd()
+        ) {
           video.pause();
           this.prepareFrame(at);
           return;
@@ -451,7 +462,7 @@ export class PlaybackBackgroundLayerView {
   }
 
   private handleEnded(index: PlayerIndex): void {
-    if (this.held || this.standby) return;
+    if (this.held || this.standby || this.current?.paused === true) return;
     if (this.players[index].isImage) return;
     // NOTE(0913vision): An outgoing background that ends while the next one
     // starts holds its last frame; only the current background loops.
@@ -489,7 +500,7 @@ export class PlaybackBackgroundLayerView {
   }
 
   private play(video: HTMLVideoElement): void {
-    if (this.standby) return;
+    if (this.standby || this.current?.paused === true) return;
     const src = video.getAttribute('src');
     video.play().catch((error: unknown) => {
       if (video.getAttribute('src') !== src) return;
@@ -524,7 +535,11 @@ export class PlaybackBackgroundLayerView {
     player.cancelFrame();
     this.cancelSeek();
     player.releaseVideo();
-    player.showImage(src, {
+    const picture =
+      this.options.mode === 'live-preview'
+        ? (this.options.previewMedia?.peek(this.current?.mediaId ?? '') ?? src)
+        : src;
+    player.showImage(picture, {
       shown: () => this.handlePlaying(index),
       failed: () => {
         this.fail(index);

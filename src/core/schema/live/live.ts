@@ -38,7 +38,10 @@ export interface MediaChoice {
 /** The background media on output. */
 export interface MediaLayer extends MediaChoice {
   readonly properties?: OutputMediaProperties;
+  /** Elapsed source seconds from the trimmed start at startedAt. */
   readonly positionSeconds?: number;
+  /** Holds the timeline at positionSeconds while true. */
+  readonly paused?: boolean;
   /**
    * When this background started, in milliseconds since the epoch on the main
    * process clock, so a window that opens or reloads later joins it at the

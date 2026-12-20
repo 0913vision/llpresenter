@@ -118,7 +118,7 @@ it('creates a media item that plays once, and leaves sound without a slide', () 
   expect(
     mediaItem(making, media, {name: 'Video', sound: false}).slides[0]
       ?.background,
-  ).toEqual({kind: 'media', media, loop: false});
+  ).toEqual({kind: 'media', media, loop: false, autoplay: false});
   expect(mediaItem(making, media, {name: 'Sound', sound: true}).slides).toEqual(
     [],
   );

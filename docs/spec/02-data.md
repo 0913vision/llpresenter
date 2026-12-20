@@ -107,6 +107,10 @@ safeStorage로 암호화된 비밀번호 필드를 보관합니다. 플러그인
 저장합니다. 새 항목과 이 필드가 없는 기존 항목은 `false`(정지)로 재생합니다. 곡
 등 다른 슬라이드의 생략된 값은 미디어 파일의 설정을 따릅니다.
 
+Order video slide backgrounds may store optional `autoplay`. False or absent
+waits paused at the media start; true plays immediately. Other slide backgrounds
+ignore this field.
+
 `boxOverrides`의 항목은 `frame`(참조 픽셀의 유한 `x` 및 `y`, 양의 유한 `w` 및
 `h` 참조 픽셀), `bold`(부울), `color`(6자리 16진수), `size`(12~400 참조)를
 포함할 수 있습니다. 픽셀) 및 `align`(`left`, `center` 또는 `right`). 상자 이름은

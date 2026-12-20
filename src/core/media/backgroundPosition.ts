@@ -9,7 +9,8 @@ export function backgroundElapsedSeconds(
 ): number {
   return (
     (media.positionSeconds ?? 0) +
-    (Math.max(0, now - media.startedAt) / 1000) * (media.properties?.speed ?? 1)
+    (media.paused === true ? 0 : Math.max(0, now - media.startedAt) / 1000) *
+      (media.properties?.speed ?? 1)
   );
 }
 
@@ -33,7 +34,7 @@ export function backgroundProgress(
   const elapsed = backgroundElapsedSeconds(media, now);
   const positionSeconds = !Number.isFinite(length)
     ? start + elapsed
-    : media.loop && length > 0
+    : media.loop && media.paused !== true && length > 0
       ? start + (elapsed % length)
       : Math.min(start + elapsed, end);
   return {

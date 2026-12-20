@@ -297,6 +297,13 @@ README(작성된 줄 바꿈), 디자인 시스템 README(상태 및 동작).
 
 ## 배경 미디어
 
+The main live media clock holds its position while paused. Play, pause, seek and
+restart update the shared clock for every output and live preview. Order videos
+default to waiting at their start, even after the same video; autoplay order
+videos and other backgrounds play immediately. Restart retains the paused state,
+and playing a completed nonlooping video starts it again. Theme changes preserve
+playback.
+
 ### 배경 출력 방법
 
 | 웨이                                               | 결과                                                                    | 출처                                        |
@@ -671,21 +678,16 @@ README, `PreviewFrame` README, `Screens` (연결이 끊기면: 창으로 바꾸�
 
 ## 미리보기 및 프레임 속도
 
-- 조작 창 미리보기, 화면 타일, 준비 미리보기, 슬라이드 썸네일, 테마 편집기
-  캔버스 및 곡 배경 컨트롤은 요소의 맞춤을 사용하여 비디오를 캐시된 미디어
-  보관함 썸네일로 표시합니다. 이 키는 비디오 요소를 생성하거나 비디오를
-  디코딩하지 않습니다. 테마 레이아웃, 텍스트 및 실시간 위치 표시기는 여전히 출력
-  상태를 따릅니다.
-- 실제 출력만 자동으로 비디오를 재생합니다. 미디어 속성 플레이어는 운영자가 재생
-  버튼을 누를 때까지 캐시된 썸네일을 표시합니다. 그런 다음에만 파일을 로컬로
-  로드하고 재생합니다.
-- 이미지 미디어는 원본 파일을 미리보기에 유지하여 세로 콘텐츠와 투명도를
-  유지합니다. 캐시된 비디오 축소판은 이미지를 대체하지 않습니다. 라이브
-  미리보기의 테마 비디오 카운트다운은 디코더나 별도의 재생 시계 없이 메인의
-  미디어 진행 상황을 읽습니다.
-- 모든 출력이 꺼진 동안 운영자의 비디오 진행률 행을 숨기고 진행률 게시를
-  중지합니다. 출력이 켜지면 메인의 현재 위치로 재개됩니다. 저장된 라이브
-  미디어나 해당 재생 시계는 변경되지 않습니다.
+- Live monitoring previews follow the live video clock even while output is off.
+  Preparation previews, slide thumbnails, theme editor canvases, and song
+  background controls continue to use cached still pictures without decoding
+  video.
+- The media properties player shows its cached thumbnail until the operator
+  presses play. Image media uses original pixels in all previews.
+- The live video transport reads the main process's shared progress samples even
+  when all outputs are off. It remains available while a video is live and
+  disappears when the video is cleared or replaced by an image.
+
 - 출력 창은 60 fps를 목표로 합니다. 이동하는 동안 매초마다 실제 프레임 속도를
   측정하여 이를 메인 프로세스에 보고합니다. 대신 정적 사진은 측정된 FPS 없이
   상태 보고서를 보냅니다. 상태 표시줄에는 속도가 측정되는 동안에만 속도가

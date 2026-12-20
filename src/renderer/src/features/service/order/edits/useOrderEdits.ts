@@ -183,7 +183,10 @@ export function useOrderEdits({
       );
   };
 
-  const setMediaLoop = (ids: readonly string[], loop: boolean): void => {
+  const setMediaPlayback = (
+    ids: readonly string[],
+    setting: {loop: boolean} | {autoplay: boolean},
+  ): void => {
     if (!mediaEditable) return;
     editing.run(() =>
       editOpenService(service => ({
@@ -196,7 +199,7 @@ export function useOrderEdits({
                 ...item,
                 slides: item.slides.map(slide =>
                   slide.background?.kind === 'media'
-                    ? {...slide, background: {...slide.background, loop}}
+                    ? {...slide, background: {...slide.background, ...setting}}
                     : slide,
                 ),
               }
@@ -217,7 +220,10 @@ export function useOrderEdits({
     runFocusedEdit,
     remove,
     duplicate,
-    setMediaLoop,
+    setMediaLoop: (ids: readonly string[], loop: boolean) =>
+      setMediaPlayback(ids, {loop}),
+    setMediaAutoplay: (ids: readonly string[], autoplay: boolean) =>
+      setMediaPlayback(ids, {autoplay}),
     setMediaTheme,
   };
 }

@@ -285,3 +285,28 @@ it.each(['video', 'image', 'audio'] as const)(
     }
   },
 );
+
+it.each(['video', 'image', 'audio'] as const)(
+  'shows start behavior for %s when applicable',
+  kind => {
+    const change = vi.fn();
+    const entries = serviceOrderMenuEntries({
+      row: {kind: 'media', id: 'row', title: 'Video'},
+      editable: true,
+      openInPrep: undefined,
+      rename: vi.fn(),
+      duplicate: vi.fn(),
+      remove: vi.fn(),
+      mediaStart:
+        kind === 'audio'
+          ? undefined
+          : {kind, editable: true, autoplay: false, change},
+    });
+    const start = menuItems(entries).find(item => item.id === 'media-start');
+    if (kind === 'audio') expect(start).toBeUndefined();
+    else if (kind === 'image') expect(start?.disabled).toBe(true);
+    else {
+      expect(start?.submenu).toMatchObject([{checked: false}, {checked: true}]);
+    }
+  },
+);

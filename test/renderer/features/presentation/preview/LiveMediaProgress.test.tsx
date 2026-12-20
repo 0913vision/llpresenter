@@ -24,18 +24,11 @@ const reading: MediaProgress = {
   durationSeconds: 54,
 };
 
-it('unsubscribes and hides while every output is off, ignoring late samples and resuming a fresh query', async () => {
-  let push: (value: MediaProgress | null) => void = () => undefined;
-  const unsubscribe = vi.fn();
+it('keeps the transport available with every output off', async () => {
   const query = vi.fn(() => Promise.resolve(reading));
+  const unsubscribe = vi.fn();
   window.llp = mockLlpApi({
-    live: {
-      mediaProgress: query,
-      subscribeMediaProgress: listener => {
-        push = listener;
-        return unsubscribe;
-      },
-    },
+    live: {mediaProgress: query, subscribeMediaProgress: () => unsubscribe},
   });
   const empty = emptyLiveState();
   const state = {
@@ -48,17 +41,10 @@ it('unsubscribes and hides while every output is off, ignoring late samples and 
   };
   useLive.setState({state});
   render(<LiveMediaProgress />);
-  await screen.findByRole('progressbar');
+  await screen.findByRole('slider');
   act(() => useLive.setState({state: {...state, outputs: {main: false}}}));
-  expect(unsubscribe).toHaveBeenCalledOnce();
-  act(() => push({...reading, positionSeconds: 30}));
-  expect(screen.queryByRole('progressbar')).toBeNull();
-  query.mockResolvedValue({...reading, positionSeconds: 40});
-  act(() =>
-    useLive.setState({state: {...state, outputs: {main: false, stage: true}}}),
-  );
-  await screen.findByText('0:40');
-  expect(query).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('slider')).toBeDefined();
+  expect(unsubscribe).not.toHaveBeenCalled();
 });
 
 it('shows the main-owned position below the preview and releases its subscription', async () => {
@@ -89,7 +75,7 @@ it('shows the main-owned position below the preview and releases its subscriptio
       <PreviewPanel />
     </TestScreenSummaries>,
   );
-  const line = await screen.findByRole('progressbar', {
+  const line = await screen.findByRole('slider', {
     name: '배경 영상 재생 위치',
   });
   expect(line.getAttribute('value')).toBe('12');
@@ -112,7 +98,7 @@ it('shows the main-owned position below the preview and releases its subscriptio
   act(() => push({...reading, positionSeconds: 47.2}));
   expect(screen.getByText('-0:07')).toBeDefined();
   act(() => push(null));
-  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByRole('slider')).toBeNull();
   view.unmount();
   expect(stop).toHaveBeenCalledOnce();
 });
@@ -152,5 +138,5 @@ it('keeps a pushed reading newer than the initial query and hides cleared or rep
   await act(async () => finish(reading));
   expect(screen.getByText('0:20')).toBeDefined();
   act(() => useLive.setState({state}));
-  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('slider')).toBeNull());
 });
