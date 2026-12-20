@@ -101,7 +101,8 @@ class OpenServiceEditor {
     ) {
       return;
     }
-    if (document?.service.id !== this.base?.service.id) {
+    const sameService = document?.service.id === this.base?.service.id;
+    if (!sameService) {
       for (const {done} of this.waiting.splice(0)) {
         for (const answer of done) {
           answer(refuse('not-found', 'Another service opened'));
@@ -111,6 +112,11 @@ class OpenServiceEditor {
       undoTimeline.forget(serviceHistory);
     }
     this.base = document;
+    // NOTE(0913vision): Main sends its new document before it answers the
+    // change on its way, so the document may already hold that change: shown
+    // with the change applied again, an added slide would be in twice. The
+    // answer shows the document.
+    if (sameService && this.sending) return;
     this.show();
   }
 

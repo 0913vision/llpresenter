@@ -54,6 +54,21 @@ it('shows an edit at once and sends it', async () => {
   });
 });
 
+it('shows an added slide once while main answers', async () => {
+  openServiceFixture([song(1)]);
+  const seen: Array<Array<string | undefined>> = [];
+  const stop = useOpenService.subscribe(() => seen.push(shown() ?? []));
+  const saved = editItemSlides(itemId(1), slides => [
+    ...slides,
+    lyricsSlide(2, '새 가사'),
+  ]);
+  expect(shown()).toEqual(['가사', '새 가사']);
+  expect(await saved).toEqual({ok: true, value: true});
+  stop();
+  expect(shown()).toEqual(['가사', '새 가사']);
+  expect(seen.filter(texts => texts.length > 2)).toEqual([]);
+});
+
 it('sends nothing when nothing changes', async () => {
   const service = openServiceFixture([song(1)]);
   expect(await type(1, '가사')).toEqual({ok: true, value: false});
