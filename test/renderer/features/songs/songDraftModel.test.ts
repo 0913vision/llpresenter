@@ -3,7 +3,9 @@ import {
   UNDO_HISTORY_LIMIT,
   UNDO_TYPING_PAUSE_MS,
 } from '@core/common/undoHistory';
-import {createSongId} from '@core/schema/common/ids';
+import {defaultSlideTransitions} from '@core/schema/app/preferences';
+import {attachScore} from '@core/slides/scoreSlides';
+import {createMediaId, createSongId} from '@core/schema/common/ids';
 import type {
   LibrarySong,
   SongDocument,
@@ -144,4 +146,22 @@ describe('a draft against its file and the library', () => {
       undefined,
     );
   });
+});
+
+it('undoes an entire score attachment in one step', () => {
+  const draft = freshDraft(song(), null);
+  const media = createMediaId('00000000-0000-4000-8000-000000000001');
+  const paired = attachScore(
+    {themes: null, transitions: defaultSlideTransitions},
+    draft.song.slides,
+    [media],
+  );
+  if (paired === null) throw new Error('Expected score');
+  const after = editedDraft(
+    draft,
+    {...draft.song, slides: paired.slides},
+    {time: 0},
+  );
+  expect(after.past).toHaveLength(1);
+  expect(replayedDraft(after, 'undo')?.song).toEqual(draft.song);
 });

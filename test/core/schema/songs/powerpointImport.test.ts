@@ -4,6 +4,7 @@ import {
   parsePowerPointBackgroundsRequest,
   parsePowerPointBackgroundsResult,
   parsePowerPointImageExportResult,
+  parsePowerPointOwnedImagesRequest,
   parsePowerPointReadResult,
   parsePowerPointReleaseRequest,
 } from '@core/schema/songs/powerpointImport';
@@ -120,4 +121,18 @@ it('lets a failed image export say which PowerPoint failure it was', () => {
     parsePowerPointImageExportResult({ok: false, message: 'x', failure: 'hung'})
       .ok,
   ).toBe(false);
+});
+
+it('accepts named score pictures and refuses a score without a title', () => {
+  const paths = ['one.png'];
+  expect(
+    parsePowerPointOwnedImagesRequest({paths, title: '곡', score: true}).ok,
+  ).toBe(true);
+  expect(parsePowerPointOwnedImagesRequest({paths, score: true}).ok).toBe(
+    false,
+  );
+  expect(
+    parsePowerPointOwnedImagesRequest({paths, title: ' ', score: true}).ok,
+  ).toBe(false);
+  expect(parsePowerPointOwnedImagesRequest({paths}).ok).toBe(true);
 });

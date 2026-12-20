@@ -26,6 +26,7 @@ export function libraryMenuEntries({
   appendDisabledReason,
   busy,
   open,
+  attachScore,
   append,
   duplicate,
   remove,
@@ -36,6 +37,7 @@ export function libraryMenuEntries({
   readonly appendDisabledReason: string | undefined;
   readonly busy: boolean;
   readonly open: () => void;
+  readonly attachScore?: (() => void) | undefined;
   readonly append: () => void;
   readonly duplicate: () => void;
   readonly remove: () => void;
@@ -63,6 +65,17 @@ export function libraryMenuEntries({
       ...menuAvailability(busy ? '작업 중' : undefined),
       onSelect: open,
     },
+    ...(attachScore === undefined
+      ? []
+      : [
+          {
+            kind: 'item' as const,
+            id: 'attach-score',
+            label: '악보 붙이기…',
+            ...menuAvailability(songChangeReason(song, busy)),
+            onSelect: attachScore,
+          },
+        ]),
     menuSeparator('clipboard-separator'),
     laterRow('copy', '복사', {icon: 'copy'}),
     laterRow('paste', '붙여넣기', {icon: 'paste'}),

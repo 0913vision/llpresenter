@@ -56,7 +56,7 @@ export function usePrepActions(
   workspace: Workspace,
 ): PrepActions {
   const {api, report} = session;
-  const [source, setSource] = useState<ImportSource | null>(null);
+  const [source, setSource] = useState<ImportSource | 'score' | null>(null);
   const [hymnDialog, setHymnDialog] = useState(false);
   const revealRequest = useRef(0);
   const done = useCallback(() => setSource(null), []);
@@ -66,13 +66,18 @@ export function usePrepActions(
     logFailure(api, `Could not open song ${songId} in 준비`, cause);
     report(warningNotice('prep:song-open', SONG_OPEN_FAILED));
   };
-  const showSong = (document: SongDocument, position = 0): void => {
+  const showSong = (
+    document: SongDocument,
+    position = 0,
+    attach?: true,
+  ): void => {
     openInLibrary(() => {
       openSongDraft(document);
       openDeckAt(document.song.id, songSlidesOf(document.song)[position]?.id);
+      if (attach) setSource('score');
     }, requestLeaveSong);
   };
-  const openSong = (songId: SongId, position = 0): void => {
+  const openSong = (songId: SongId, position = 0, attach?: true): void => {
     const request = ++revealRequest.current;
     api?.songs.get(songId).then(
       document => {
@@ -81,7 +86,7 @@ export function usePrepActions(
           failed(songId, new Error('The song is not in the library'));
           return;
         }
-        showSong(document, position);
+        showSong(document, position, attach);
       },
       (cause: unknown) => {
         if (request === revealRequest.current) failed(songId, cause);
@@ -121,7 +126,24 @@ export function usePrepActions(
     prep:
       api === undefined
         ? undefined
-        : {api, onNewSong: newSong, onNewHymn: newHymn, openSong},
+        : {
+            api,
+            onNewSong: newSong,
+            onNewHymn: newHymn,
+            openSong,
+            attachScore: source === null ? () => setSource('score') : undefined,
+            attachSongScore:
+              source === null
+                ? id => {
+                    if (
+                      useSongDraft.getState().draft?.song.id === id &&
+                      songOpen
+                    ) {
+                      setSource('score');
+                    } else openSong(id, 0, true);
+                  }
+                : undefined,
+          },
     imported,
     editingSong: songOpen && draft !== null,
     canImport: api !== undefined && source === null,
@@ -143,8 +165,14 @@ export function usePrepActions(
               onCreate={createHymn}
             />
           ) : null}
-          {source === 'powerpoint-images' ? (
-            <PowerPointImagesFlow api={api} onDone={done} onProblem={report} />
+          {source === 'powerpoint-images' || source === 'score' ? (
+            <PowerPointImagesFlow
+              api={api}
+              onDone={done}
+              onProblem={report}
+              score={source === 'score'}
+              onDismiss={session.dismiss}
+            />
           ) : source === 'powerpoint' ? (
             <PowerPointImportFlow
               api={api}

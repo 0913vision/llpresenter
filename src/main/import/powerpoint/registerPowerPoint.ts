@@ -18,6 +18,7 @@ import {PowerPointTurns} from './powerpointTurns';
 import {
   storeBackgrounds,
   storeSlidePictures,
+  storeScorePictures,
   type PictureStore,
 } from '../slidePictures/storePictures';
 import {TemporaryPictures} from '../slidePictures/temporaryPictures';
@@ -52,15 +53,18 @@ const NOT_STORED: PowerPointOwnedImagesResult = {
 };
 
 async function storePictures(
-  {paths, title}: PowerPointOwnedImagesRequest,
+  {paths, title, score}: PowerPointOwnedImagesRequest,
   media: PictureStore,
   log: Logger,
 ): Promise<PowerPointOwnedImagesResult> {
   try {
+    if (score && title === undefined) return NOT_STORED;
     const ids =
-      title === undefined
-        ? await storeSlidePictures(media, paths)
-        : await storeBackgrounds(media, paths, title);
+      score && title !== undefined
+        ? await storeScorePictures(media, paths, title)
+        : title === undefined
+          ? await storeSlidePictures(media, paths)
+          : await storeBackgrounds(media, paths, title);
     return {ok: true, value: [...ids]};
   } catch (error) {
     log.warn('could not store PowerPoint pictures', error);

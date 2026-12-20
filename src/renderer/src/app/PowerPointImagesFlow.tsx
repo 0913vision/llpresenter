@@ -1,4 +1,6 @@
 import {useEffect, useState} from 'react';
+import {editSong, useSongDraft} from '@renderer/features/songs/draft';
+import type {Song} from '@core/schema/songs/song';
 import type {LlpApi} from '@contracts/ipc/api';
 import {createServiceItemId, type MediaId} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
@@ -6,7 +8,12 @@ import type {
   PowerPointImageExportProgress,
   PowerPointImageExportResult,
 } from '@core/schema/songs/powerpointImport';
-import {blankItem, pictureSlide} from '@core/slides';
+import {
+  attachScore,
+  blankItem,
+  pictureSlide,
+  scoreCountNotice,
+} from '@core/slides';
 import {powerPointFailureCard} from '@renderer/features/songs/import/powerPointFailure';
 import {slideMaking} from '@renderer/platform/documents/themes';
 import {logFailure} from '@renderer/platform/logFailure';
@@ -79,6 +86,7 @@ const NOTICE_KEY = 'powerpoint:images';
 
 interface Outcome {
   readonly title: string;
+  readonly silent?: boolean;
   readonly meta?: string | undefined;
   readonly warning?: boolean | undefined;
   readonly added?: {readonly id: string; readonly count: number} | undefined;
@@ -86,7 +94,8 @@ interface Outcome {
 
 interface ImportJob {
   readonly api: LlpApi;
-  readonly serviceId: string;
+  readonly serviceId: string | null;
+  readonly score?: Song | undefined;
   readonly selected: string | null;
   readonly read: () => Promise<PowerPointImageExportResult>;
   readonly stopped: () => boolean;
@@ -94,8 +103,30 @@ interface ImportJob {
   readonly inserting: () => void;
 }
 
+function applyScore(
+  score: Song,
+  media: readonly MediaId[],
+  inserting: () => void,
+): Outcome {
+  const {draft, saving} = useSongDraft.getState();
+  if (
+    draft?.song !== score ||
+    saving ||
+    draft.document?.access === 'readOnly'
+  ) {
+    throw new Error('Song changed');
+  }
+  const paired = attachScore(slideMaking(), score.slides, media);
+  if (paired === null) throw new Error('Slide limit exceeded');
+  inserting();
+  editSong(song => ({...song, slides: paired.slides}));
+  const title = scoreCountNotice(media.length, paired.lyrics);
+  return title === undefined ? {title: '', silent: true} : {title};
+}
+
 async function importImages(job: ImportJob): Promise<Outcome> {
-  const {api, serviceId, selected, read, stopped, saving, inserting} = job;
+  const {api, serviceId, selected, read, stopped, saving, inserting, score} =
+    job;
   let step: string | undefined;
   try {
     const result = await read();
@@ -114,9 +145,17 @@ async function importImages(job: ImportJob): Promise<Outcome> {
       step = STORE_FAILED;
       const stored = await api.powerpoint.storeImages({
         paths: slides.map(slide => slide.path),
+        ...(score === undefined
+          ? {}
+          : {title: score.title, score: true as const}),
       });
       if (!stored.ok) throw new Error(stored.message);
       if (stopped()) return CANCELLED;
+      if (score !== undefined) {
+        step = '가사 슬라이드에 악보를 붙이지 못했습니다.';
+        return applyScore(score, stored.value, inserting);
+      }
+      if (serviceId === null) throw new Error('Service closed');
       step = SERVICE_CHANGED;
       if (useShow.getState().serviceId !== serviceId) {
         throw new Error('Service changed');
@@ -152,13 +191,15 @@ async function importImages(job: ImportJob): Promise<Outcome> {
 interface FlowProps {
   readonly api: LlpApi;
   readonly onDone: () => void;
+  readonly score?: boolean | undefined;
+  readonly onDismiss?: ((key: string) => void) | undefined;
   readonly onProblem: (notice: Notice) => void;
 }
 
 type ShowDialog = (state: ImportProgressDialogState | null) => void;
 
 function startImport(
-  {api, onDone, onProblem}: FlowProps,
+  {api, onDone, onProblem, score, onDismiss}: FlowProps,
   showDialog: ShowDialog,
 ): (() => void) | undefined {
   const {serviceId, readOnly, openItemId} = useShow.getState();
@@ -175,7 +216,8 @@ function startImport(
       time: noticeTime(),
       ...options,
     });
-  if (serviceId === null || readOnly) {
+  const song = score ? useSongDraft.getState().draft?.song : undefined;
+  if (score ? song === undefined : serviceId === null || readOnly) {
     notice(
       '슬라이드 그림을 가져오지 못했습니다.',
       {meta: ['편집할 수 있는 예배를 연 뒤 다시 가져오십시오.']},
@@ -260,6 +302,7 @@ function startImport(
   void importImages({
     api,
     serviceId,
+    score: song,
     selected: openItemId,
     stopped,
     read: async () => {
@@ -282,9 +325,16 @@ function startImport(
     .then(outcome => {
       running = false;
       if (disposed) return;
-      const {title, meta, warning, added} = cancelled ? CANCELLED : outcome;
+      const {title, meta, warning, added, silent} = cancelled
+        ? CANCELLED
+        : outcome;
       if (warning) job?.fail();
       else job?.done();
+      if (silent) {
+        onDismiss?.(NOTICE_KEY);
+        onDone();
+        return;
+      }
       if (inBackground || (fileName === undefined && !warning)) {
         const detail =
           added === undefined ? meta : `PowerPoint 이미지 ${added.count}장`;
@@ -331,19 +381,31 @@ function startImport(
 }
 
 /** Imports a complete deck before modifying the service. */
-export function PowerPointImagesFlow({api, onDone, onProblem}: FlowProps) {
+export function PowerPointImagesFlow({
+  api,
+  onDone,
+  onProblem,
+  score,
+  onDismiss,
+}: FlowProps) {
   const [dialog, showDialog] = useState<ImportProgressDialogState | null>(null);
   useEffect(() => {
     let dispose: (() => void) | undefined;
     const timer = setTimeout(() => {
-      dispose = startImport({api, onDone, onProblem}, showDialog);
+      dispose = startImport(
+        {api, onDone, onProblem, score, onDismiss},
+        showDialog,
+      );
     }, 0);
     return () => {
       clearTimeout(timer);
       dispose?.();
     };
-  }, [api, onDone, onProblem]);
+  }, [api, onDone, onProblem, score, onDismiss]);
   return dialog === null ? null : (
-    <ImportProgressDialog title="PowerPoint 이미지로 가져오기" state={dialog} />
+    <ImportProgressDialog
+      title={score ? '악보 붙이기' : 'PowerPoint 이미지로 가져오기'}
+      state={dialog}
+    />
   );
 }

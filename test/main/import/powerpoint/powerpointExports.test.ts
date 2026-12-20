@@ -123,6 +123,18 @@ async function presentation(name = 'song.pptx'): Promise<string> {
 }
 
 describe('slides', () => {
+  it('exports complete slides with text kept, without requesting decorations', async () => {
+    const {exports, listener} = setup({
+      chosen: await presentation(),
+      draw: async (folder, progress) => {
+        expect(progress.decorationSlides).toBeUndefined();
+        return drawing(1)(folder, progress);
+      },
+    });
+    const result = await exports.slides(listener, vi.fn());
+    expect(result.ok).toBe(true);
+  });
+
   it('draws every slide of the chosen file from a copy and keeps the pictures for the window', async () => {
     const path = await presentation();
     const {exports, options, reports, listener} = setup({

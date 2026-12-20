@@ -4,6 +4,7 @@ import {constants} from 'node:fs';
 import {copyFile, readFile, rm, stat} from 'node:fs/promises';
 import {extname, join} from 'node:path';
 import {APP_PICTURE_PREFIX, powerpointBackgroundName} from '@core/media';
+import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {createMediaId, type MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import type {MediaStore} from '../../store/media/mediaStore';
@@ -156,4 +157,20 @@ export async function storeBackgrounds(
     if (path !== undefined) ids.set(path, id);
   }
   return paths.flatMap(path => ids.get(same.get(path) ?? path) ?? []);
+}
+
+/** Keeps each finished score slide as a named media library picture. */
+export async function storeScorePictures(
+  media: PictureStore,
+  paths: readonly string[],
+  title: string,
+): Promise<readonly MediaId[]> {
+  const pictures = await Promise.all(
+    paths.map(async (path, index) => {
+      const suffix = ` 악보 ${index + 1}`;
+      const name = title.slice(0, NAME_LIMIT - suffix.length) + suffix;
+      return {path, item: {name, ...(await pixelsOf(path))}};
+    }),
+  );
+  return addPictures(media, pictures);
 }

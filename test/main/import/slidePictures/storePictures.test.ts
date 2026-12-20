@@ -7,6 +7,7 @@ import type {MediaItemsCommit} from '@main/store/media/mediaStore';
 import {
   storeBackgrounds,
   storeSlidePictures,
+  storeScorePictures,
   type PictureStore,
 } from '@main/import/slidePictures/storePictures';
 import {makeTempDir} from '@fixtures/tempDir';
@@ -185,5 +186,30 @@ describe('storeSlidePictures', () => {
       ['', true],
     ]);
     expect(existsSync(join(media.folder, `llp-ppt-${ids[1]}.png`))).toBe(true);
+  });
+});
+
+describe('storeScorePictures', () => {
+  it('keeps every score picture in order with its own name', async () => {
+    const {media, write, names, commits} = await setup();
+    const paths = [
+      await write('a.png', png(1920, 1080)),
+      await write('b.png', png(1920, 1080)),
+    ];
+    const ids = await storeScorePictures(media, paths, '노래');
+    expect(names()).toEqual(['노래 악보 1', '노래 악보 2']);
+    expect(new Set(ids).size).toBe(2);
+    expect(commits).toHaveLength(1);
+  });
+
+  it('refuses an unreadable picture without adding any media', async () => {
+    const {media, write, files, commits} = await setup();
+    const paths = [
+      await write('a.png', png(1920, 1080)),
+      await write('bad.png', Buffer.from('bad')),
+    ];
+    await expect(storeScorePictures(media, paths, '노래')).rejects.toThrow();
+    expect(commits).toHaveLength(0);
+    expect(await files()).toEqual([]);
   });
 });

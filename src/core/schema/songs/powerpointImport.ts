@@ -143,15 +143,23 @@ const imageExportProgress = payloadObject({
     }),
   ),
 });
-const ownedImagesRequest = payloadObject({
-  paths: v.pipe(
-    v.array(v.string()),
-    v.minLength(1),
-    v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+const ownedImagesRequest = v.pipe(
+  payloadObject({
+    paths: v.pipe(
+      v.array(v.string()),
+      v.minLength(1),
+      v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+    ),
+    /** The song the pictures are backgrounds of, or slides of their own. */
+    title: v.exactOptional(v.pipe(v.string(), v.maxLength(1000))),
+    score: v.exactOptional(v.literal(true)),
+  }),
+  v.check(
+    request =>
+      request.score !== true ||
+      (request.title !== undefined && request.title.trim() !== ''),
   ),
-  /** The song the pictures are backgrounds of, or slides of their own. */
-  title: v.exactOptional(v.pipe(v.string(), v.maxLength(1000))),
-});
+);
 const ownedImagesResult = v.variant('ok', [
   v.object({
     ok: v.literal(true),

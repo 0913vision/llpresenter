@@ -117,3 +117,4 @@ export {
 } from './tiles';
 export {namedTitleSlide} from './titles';
 export {SONG_TITLE_LABELS} from '@core/schema/songs/songTitle';
+export {attachScore, scoreCountNotice} from './scoreSlides';

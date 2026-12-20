@@ -83,9 +83,11 @@ function save(): void {
 function SongHeader({
   back,
   returnTo,
+  onAttachScore,
 }: {
   readonly back: () => void;
   readonly returnTo: SlideSurfaceMode | undefined;
+  readonly onAttachScore?: (() => void) | undefined;
 }): JSX.Element | null {
   const {draft, library, libraryStatus, pictures, saving, titleFocus} =
     useSongDraft();
@@ -167,6 +169,11 @@ function SongHeader({
         </Tooltip>
       )}
       <div className={styles.commands}>
+        {onAttachScore === undefined ? null : (
+          <Button disabled={saving || readOnly} onClick={onAttachScore}>
+            악보 붙이기…
+          </Button>
+        )}
         {draft.document === null ? null : (
           <Button
             disabled={saving || readOnly}
@@ -192,10 +199,12 @@ function SongHeader({
 export function useSongEditor({
   report,
   onBack,
+  onAttachScore,
   ui,
 }: {
   readonly report: Report;
   readonly onBack: () => void;
+  readonly onAttachScore?: (() => void) | undefined;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
 }): {
   readonly editor: ReactNode;
@@ -250,7 +259,11 @@ export function useSongEditor({
           tiles={tiles}
           escapeFromSlideSurface
           header={(back, returnTo) => (
-            <SongHeader back={back} returnTo={returnTo} />
+            <SongHeader
+              back={back}
+              returnTo={returnTo}
+              onAttachScore={onAttachScore}
+            />
           )}
           extraMenu={() => [
             {

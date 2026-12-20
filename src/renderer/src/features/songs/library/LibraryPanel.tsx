@@ -75,6 +75,7 @@ export interface LibraryPanelProps {
   readonly onSelectSong?: ((songId: SongId) => void) | undefined;
   readonly onNewSong?: (() => void) | undefined;
   readonly onNewHymn?: (() => void) | undefined;
+  readonly onAttachScore?: ((id: SongId) => void) | undefined;
   readonly beforeOpen?: ((open: () => void) => void) | undefined;
   /** The workspace host merges problems into its one notification list. */
   readonly onProblem: (notice: Notice) => void;
@@ -90,6 +91,7 @@ export function LibraryPanel({
   onSelectSong,
   onNewSong,
   onNewHymn,
+  onAttachScore,
   beforeOpen,
   onProblem,
 }: LibraryPanelProps): JSX.Element {
@@ -291,6 +293,10 @@ export function LibraryPanel({
               open: () => {
                 open(menuSong.id);
               },
+              attachScore:
+                onAttachScore === undefined
+                  ? undefined
+                  : () => afterMenu(() => onAttachScore(menuSong.id)),
               append: () => {
                 serviceMenu
                   .append(menuSong.id)

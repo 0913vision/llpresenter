@@ -64,6 +64,8 @@ export interface PrepBinding {
   readonly onNewSong: () => void;
   readonly onNewHymn: () => void;
   readonly openSong: (songId: SongId, position?: number) => void;
+  readonly attachScore?: (() => void) | undefined;
+  readonly attachSongScore?: ((id: SongId) => void) | undefined;
 }
 
 /** Opens an item in the editor of 준비, at a slide. */
@@ -135,6 +137,7 @@ function Library({
           onProblem={report}
           onNewSong={prep.onNewSong}
           onNewHymn={prep.onNewHymn}
+          onAttachScore={prep.attachSongScore}
           onSelectSong={selectSong}
           beforeOpen={open => requestLeaveSong(open)}
           onOpenSong={({document, position, focusTitle}) => {
@@ -322,6 +325,7 @@ export function useLibraryPanels({
   const song = useSongEditor({
     report,
     onBack: () => requestLeaveSong(closeSongDraft),
+    onAttachScore: prep?.attachScore,
     ui: prep?.api.ui,
   });
   const songId = useSongDraft(view => view.draft?.song.id ?? null);
