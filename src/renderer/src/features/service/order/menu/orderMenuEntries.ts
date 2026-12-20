@@ -1,3 +1,5 @@
+import {mediaItem} from '@renderer/platform/documents/media';
+import {useShow} from '@renderer/session/show/showStore';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import type {ServiceRow} from '@core/presentation';
 import {orderedSelection} from '@core/common/selectionOrder';
@@ -31,6 +33,7 @@ export function orderMenuEntries(
     rows,
     workspace,
     editable,
+    mediaEditable = editable,
     full,
     serviceId,
     edits,
@@ -47,6 +50,7 @@ export function orderMenuEntries(
     readonly rows: readonly ServiceRow[];
     readonly workspace: ListWorkspace;
     readonly editable: boolean;
+    readonly mediaEditable?: boolean;
     readonly full: boolean;
     readonly serviceId: string | null;
     readonly edits: ReturnType<typeof useOrderEdits>;
@@ -69,6 +73,14 @@ export function orderMenuEntries(
   if (row === undefined) return [];
   const ids = edits.targets(target.id);
   const count = ids.length;
+  const background = useShow
+    .getState()
+    .tiles[row.id]?.find(tile => tile.slide.background?.kind === 'media')
+    ?.slide.background;
+  const media =
+    row.kind === 'media' && background?.kind === 'media'
+      ? mediaItem(background.media)
+      : undefined;
   const closing = (run: () => void) => (): void => {
     run();
     setMenu(null);
@@ -77,6 +89,21 @@ export function orderMenuEntries(
     ...serviceOrderMenuEntries({
       row,
       editable,
+      mediaEnd:
+        media?.kind === 'video' || media?.kind === 'image'
+          ? {
+              kind: media.kind,
+              editable: mediaEditable,
+              current:
+                background?.kind === 'media' && background.loop === true
+                  ? 'loop'
+                  : 'stop',
+              change: end => {
+                edits.setMediaLoop(ids, end === 'loop');
+                setMenu(null);
+              },
+            }
+          : undefined,
       editSong:
         workspace === 'prep'
           ? {
@@ -133,6 +160,9 @@ export function orderMenuEntries(
     }),
     ...(count === 1 ? (table?.menuFor?.(row) ?? []) : []),
   ];
+  if (workspace === 'show') {
+    return entries.filter(entry => entry.kind === 'item' && entry.id === 'end');
+  }
   return fitOrderMenu(entries, {
     workspace,
     count,

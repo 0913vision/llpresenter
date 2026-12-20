@@ -234,3 +234,36 @@ it('fits the menu to 진행, to several rows, and names how many rows a command 
     '3개 삭제',
   ]);
 });
+
+it.each(['video', 'image', 'audio'] as const)(
+  'offers end behavior for %s media',
+  kind => {
+    const change = vi.fn();
+    const entries = serviceOrderMenuEntries({
+      row: {kind: 'media', id: 'media', title: 'Media'},
+      editable: true,
+      openInPrep: undefined,
+      rename: vi.fn(),
+      duplicate: vi.fn(),
+      remove: vi.fn(),
+      mediaEnd: {kind, current: 'stop', change},
+    });
+    const end = menuItems(entries).find(row => row.id === 'end');
+    if (kind === 'audio') {
+      expect(end).toBeUndefined();
+      return;
+    }
+    expect(end?.disabled).toBe(kind === 'image');
+    expect(end?.submenu).toMatchObject([
+      {id: 'end-loop', checked: false},
+      {id: 'end-stop', checked: true},
+    ]);
+    if (kind === 'video') {
+      const loop = menuItems(end?.submenu ?? []).find(
+        row => row.id === 'end-loop',
+      );
+      loop?.onSelect?.();
+      expect(change).toHaveBeenCalledWith('loop');
+    }
+  },
+);

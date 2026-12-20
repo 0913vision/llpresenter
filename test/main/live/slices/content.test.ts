@@ -1,4 +1,5 @@
 import {expect, it} from 'vitest';
+import {createMediaId} from '@core/schema/common/ids';
 import type {SlideLayer} from '@core/schema/live/live';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {shownText} from '@fixtures/core/liveSlide';
@@ -118,5 +119,77 @@ it('records only a move to a different slide and keeps its dispatch origin', () 
     origin: 'navigation',
     from: {itemId: first.itemId, slideId: first.slideId, position: 0},
     to: {itemId: second.itemId, slideId: second.slideId, position: 1},
+  });
+});
+
+const video = createMediaId('00000000-0000-4000-8000-000000000123');
+
+it.each([
+  ['media', undefined, false],
+  ['media', true, true],
+  ['media', false, false],
+  ['song', undefined, true],
+] as const)(
+  'uses the end behavior of %s with loop %s',
+  (kind, loop, expected) => {
+    const {store} = setup();
+    store.dispatch({
+      type: 'slide.show',
+      slide: {
+        ...slide('Video'),
+        kind,
+        background: {
+          kind: 'media',
+          media: video,
+          ...(loop === undefined ? {} : {loop}),
+        },
+      },
+    });
+    expect(store.state.layers.media?.loop).toBe(expected);
+  },
+);
+
+it('changes the loop of a playing order item at its current position', () => {
+  const {store, at} = setup();
+  store.connectAudioMedia(() => ({
+    format: 'llmedia',
+    schemaVersion: 1,
+    items: [
+      {
+        id: video,
+        name: 'Video',
+        kind: 'video',
+        file: 'video.mp4',
+        size: 1,
+        duration: 10,
+      },
+    ],
+    playlists: [],
+    audioPlaylists: [],
+  }));
+  const incoming = {
+    ...slide('Video'),
+    kind: 'media' as const,
+    background: {kind: 'media' as const, media: video, loop: true},
+  };
+  store.dispatch({type: 'slide.show', slide: incoming});
+  at(12_100);
+  store.dispatch({
+    type: 'slide.update',
+    slide: {...incoming, background: {...incoming.background, loop: false}},
+  });
+  expect(store.state.layers.media).toMatchObject({
+    mediaId: video,
+    loop: false,
+    positionSeconds: 2,
+    startedAt: 12_100,
+  });
+  at(13_100);
+  store.dispatch({type: 'slide.update', slide: incoming});
+  expect(store.state.layers.media).toMatchObject({
+    mediaId: video,
+    loop: true,
+    positionSeconds: 3,
+    startedAt: 13_100,
   });
 });

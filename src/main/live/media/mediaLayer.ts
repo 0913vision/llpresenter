@@ -1,5 +1,5 @@
 import type {MediaChoice, SlideLayer} from '@core/schema/live/live';
-import {mediaLoops} from '@core/media';
+import {backgroundProgress, mediaLoops} from '@core/media';
 import {sameJson} from '@core/common/sameJson';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import {
@@ -82,12 +82,37 @@ export function showBackground(
   }
   if (!sameBackground) history = endThemePictureClear(history);
   const library = context.audioMedia?.();
-  const choice = backgroundChoice(background, context);
+  const orderMedia =
+    slide.kind === 'media' ||
+    (history.state.item?.id === slide.itemId &&
+      history.state.item.kind === 'media');
+  const choice = backgroundChoice(background, context, orderMedia);
   if (choice !== null) {
-    return context.apply(
-      showMedia(history, {...choice, itemId: slide.itemId}, context.now),
-      {type: 'media.properties.refresh'},
+    const current = history.state.layers.media;
+    let shown = showMedia(
+      history,
+      {...choice, itemId: slide.itemId},
+      context.now,
     );
+    if (
+      orderMedia &&
+      current?.mediaId === choice.mediaId &&
+      current.loop !== choice.loop &&
+      library !== undefined
+    ) {
+      const progress = backgroundProgress(current, library.items, context.now);
+      if (progress !== null && shown.state.layers.media !== null) {
+        shown = setLayer(shown, 'media', {
+          ...shown.state.layers.media,
+          startedAt: context.now,
+          positionSeconds: Math.max(
+            0,
+            progress.positionSeconds - (current.properties?.in ?? 0),
+          ),
+        });
+      }
+    }
+    return context.apply(shown, {type: 'media.properties.refresh'});
   }
   const current = history.state.layers.media;
   if (current === null) return history;
@@ -105,6 +130,7 @@ export function showBackground(
 function backgroundChoice(
   background: SlideBackground,
   context: SliceContext,
+  orderMedia = false,
 ): MediaChoice | null {
   if (
     background.kind !== 'media' ||
@@ -117,7 +143,9 @@ function backgroundChoice(
     .items.find(entry => entry.id === background.media);
   return {
     mediaId: background.media,
-    loop: background.loop ?? (item === undefined || mediaLoops(item)),
+    loop:
+      background.loop ??
+      (!orderMedia && (item === undefined || mediaLoops(item))),
   };
 }
 

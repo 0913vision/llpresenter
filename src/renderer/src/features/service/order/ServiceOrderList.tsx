@@ -87,10 +87,10 @@ export function ServiceOrderList({
     workspace === 'prep' && rows.some(row => row.kind === 'media'),
     onProblem,
   );
-  // NOTE(0913vision): 진행 doesn't change the 예배 순서; its rows only choose
-  // what goes out.
-  const editable =
-    workspace === 'prep' && !readOnly && window.llp !== undefined;
+  // NOTE(0913vision): Show allows the media end setting while the order's
+  // structural edits stay in prep.
+  const mediaEditable = !readOnly && window.llp !== undefined;
+  const editable = workspace === 'prep' && mediaEditable;
   const full = useOrderFull();
   const besidePalette = table !== undefined && !navigator;
 
@@ -153,6 +153,7 @@ export function ServiceOrderList({
     cursor: openItemId,
     workspace,
     editable,
+    mediaEditable,
     editing,
     selection,
   });
@@ -190,7 +191,15 @@ export function ServiceOrderList({
     workspace,
     selection,
     clickCapture: drop.dragProps.onClickCapture,
-    openMenu: menu.open,
+    openMenu: (id, list, anchor) => {
+      const row = rows.find(row => row.id === id);
+      if (
+        workspace === 'prep' ||
+        (row?.kind === 'media' && row.media?.length)
+      ) {
+        menu.open(id, list, anchor);
+      }
+    },
     openOrderEditor,
     // NOTE(0913vision): In 진행 a double click opens the item in 준비 only
     // when 환경설정 says so.
@@ -284,6 +293,7 @@ export function ServiceOrderList({
             rows,
             workspace,
             editable,
+            mediaEditable,
             full,
             serviceId,
             edits,

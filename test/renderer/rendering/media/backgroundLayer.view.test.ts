@@ -201,6 +201,7 @@ describe('BackgroundLayerView', () => {
     expect(playsOf(front)).toBe(1);
     view.show({...WARM_LIGHT, loop: true});
     expect(front.loop).toBe(true);
+    expect(playsOf(front)).toBe(1);
     view.dispose();
     expect(videos.every(video => !video.loop)).toBe(true);
   });
@@ -224,6 +225,55 @@ describe('BackgroundLayerView', () => {
     expect(playsOf(spare)).toBe(0);
     expect(playsOf(front)).toBe(1);
     expect(isShown(front)).toBe(true);
+  });
+
+  it('resumes a held end when the background starts looping', () => {
+    const {view, videos} = setUp();
+    const [, front] = videos;
+    view.show({...WARM_LIGHT, loop: false});
+    front.dispatchEvent(new Event('playing'));
+    Object.defineProperty(front, 'ended', {get: () => !front.loop});
+    view.show(WARM_LIGHT);
+    expect(playsOf(front)).toBe(2);
+    expect(front.loop).toBe(true);
+    expect(front.ended).toBe(false);
+    view.dispose();
+  });
+
+  it('resumes a held range at its in point when the background starts looping', () => {
+    const {view, videos} = setUp();
+    const [, front] = videos;
+    const properties = {
+      in: 5,
+      out: 10,
+      speed: 1,
+      fit: 'fill' as const,
+      volume: 100,
+      audio: false,
+    };
+    const stopped = {
+      ...WARM_LIGHT,
+      startedAt: Date.now(),
+      properties,
+      loop: false,
+    };
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLMediaElement.prototype,
+      'currentTime',
+    )?.set;
+    if (setter === undefined) throw new Error('Missing currentTime setter');
+    vi.mocked(setter).mockRestore();
+    Object.defineProperty(front, 'duration', {value: 30});
+    view.show(stopped);
+    front.dispatchEvent(new Event('playing'));
+    front.currentTime = 10;
+    front.dispatchEvent(new Event('timeupdate'));
+    expect(front.currentTime).toBe(10);
+    expect(vi.mocked(front.pause)).toHaveBeenCalled();
+    view.show({...stopped, loop: true});
+    expect(playsOf(front)).toBe(2);
+    expect(front.currentTime).toBe(5);
+    view.dispose();
   });
 
   it('keeps playing when the same background is shown again', () => {

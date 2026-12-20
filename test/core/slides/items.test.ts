@@ -1,9 +1,11 @@
 import {expect, it} from 'vitest';
+import {createMediaId} from '@core/schema/common/ids';
 import {defaultSlideTransitions} from '@core/schema/app/preferences';
 import type {SavedTitle} from '@core/schema/screens/themes';
 import type {ServiceItemOf} from '@core/schema/services/service';
 import {withText} from '@core/slides/edits';
 import {
+  mediaItem,
   openedLiturgy,
   openedNotices,
   SERMON_TITLE_BOX,
@@ -109,4 +111,15 @@ it('keeps the sermon title on two lines in the slide and on one in the order', (
   expect(tile?.caption).toBe('빛의 길');
   expect(tile?.slide.texts[SERMON_TITLE_BOX]).toBe(title);
   expect(tile?.auto[AUTO_TOKENS.item]).toBe(title);
+});
+
+it('creates a media item that plays once, and leaves sound without a slide', () => {
+  const media = createMediaId('00000000-0000-4000-8000-000000000123');
+  expect(
+    mediaItem(making, media, {name: 'Video', sound: false}).slides[0]
+      ?.background,
+  ).toEqual({kind: 'media', media, loop: false});
+  expect(mediaItem(making, media, {name: 'Sound', sound: true}).slides).toEqual(
+    [],
+  );
 });

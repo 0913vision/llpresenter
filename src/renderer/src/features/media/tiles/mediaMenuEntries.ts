@@ -2,10 +2,10 @@ import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
+import {mediaEndRow, NO_PLAYBACK_REASON} from '@renderer/ui/menus/mediaEndRow';
 import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {
   choicePairs,
-  MEDIA_END_OPTIONS,
   PICTURE_FIT_OPTIONS,
 } from '@renderer/ui/choices/mediaChoices';
 import type {MediaEntry} from '../mediaEntries';
@@ -90,8 +90,6 @@ function renameRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
   };
 }
 
-const NO_PLAYBACK_REASON = '이미지는 재생할 수 없습니다.';
-
 /** A submenu of one choice out of several, checked on the current one. */
 function choiceRow<T extends string>(
   item: MediaItem,
@@ -135,14 +133,15 @@ function fitRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
 
 /** Selects the stored end behavior. */
 function endRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
-  return choiceRow(item, actions, {
-    id: 'end',
-    label: '끝나면',
-    current: shownProps(item).end,
-    choices: choicePairs(MEDIA_END_OPTIONS),
-    change: end => ({end}),
-    reason: item.kind === 'image' ? NO_PLAYBACK_REASON : undefined,
-  });
+  return mediaEndRow(
+    shownProps(item).end,
+    end => actions.setProps(item.id, {end}),
+    item.kind === 'image'
+      ? NO_PLAYBACK_REASON
+      : actions.editable
+        ? undefined
+        : NEWER_FILE_REASON,
+  );
 }
 
 function audioRows(

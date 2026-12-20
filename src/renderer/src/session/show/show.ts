@@ -200,7 +200,13 @@ export function outputSlideOf(cursor: TileCursor): SlideLayer | null {
   const slide = slideLayerOf(cursor, tilesOf, {theme: themeOfTile, following});
   return slide === null
     ? null
-    : {...slide, ...outsideItem(view, cursor.itemId)};
+    : {
+        ...slide,
+        ...(view.rows.find(row => row.id === cursor.itemId)?.kind === 'media'
+          ? {kind: 'media' as const}
+          : {}),
+        ...outsideItem(view, cursor.itemId),
+      };
 }
 
 /** The next tile when following a live slide and the show sequence setting. */

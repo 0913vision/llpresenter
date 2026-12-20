@@ -1,4 +1,7 @@
+import {Icon} from '@renderer/ui/Icon';
 import type {JSX} from 'react';
+import type {ShowTile} from '@core/schema/services/showService';
+import type {MediaItem} from '@core/schema/media/mediaList';
 import type {RowProblem, ServiceRow} from '@core/presentation';
 import {hymnListLabel} from '@core/schema/songs/hymn';
 import {
@@ -55,6 +58,22 @@ export interface RowContext {
   readonly rename: (row: ServiceRow) => RenameContract | undefined;
 }
 
+function loops(
+  tiles: readonly ShowTile[] | undefined,
+  media: readonly MediaItem[],
+): boolean {
+  return (
+    tiles?.some(
+      ({slide: {background}}) =>
+        background?.kind === 'media' &&
+        background.loop === true &&
+        media.some(
+          item => item.id === background.media && item.kind === 'video',
+        ),
+    ) === true
+  );
+}
+
 /** The items of one group of the list. */
 export function ItemRows({
   items,
@@ -78,6 +97,7 @@ export function ItemRows({
 }): JSX.Element {
   const tiles = useShow(view => view.tiles);
   const missing = useMedia(view => view.missing);
+  const media = useMedia(view => view.items);
   const countOf = (row: ServiceRow): number => tiles[row.id]?.length ?? 0;
   return (
     <>
@@ -104,6 +124,11 @@ export function ItemRows({
               lead={numbers.get(row.id)}
               className={table?.rowClass}
               icon={serviceRowIcon(row, tiles[row.id])}
+              mark={
+                row.kind === 'media' && loops(tiles[row.id], media) ? (
+                  <Icon name="loop" size={12} />
+                ) : undefined
+              }
               live={row.id === liveItemId}
               done={done.has(row.id)}
               meta={

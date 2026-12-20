@@ -60,7 +60,7 @@ export function useOrderListEvents({
     },
     onContextMenu: (event: MouseEvent<HTMLDivElement>): void => {
       const id = serviceOrderRowId(event.target);
-      if (id === null || workspace === 'show') return;
+      if (id === null) return;
       event.preventDefault();
       openMenu(id, event.currentTarget, targets => ({
         ...pointerMenuAnchor(event),

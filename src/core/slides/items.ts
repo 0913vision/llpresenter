@@ -348,7 +348,11 @@ export function mediaItem(
     media,
     slides: sound
       ? []
-      : [makeSlide(making, 'media', {background: {kind: 'media', media}})],
+      : [
+          makeSlide(making, 'media', {
+            background: {kind: 'media', media, loop: false},
+          }),
+        ],
   };
 }
 

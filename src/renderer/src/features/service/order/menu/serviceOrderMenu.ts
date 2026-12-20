@@ -1,3 +1,8 @@
+import {
+  mediaEndRow,
+  NO_PLAYBACK_REASON,
+  type MediaEnd,
+} from '@renderer/ui/menus/mediaEndRow';
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
 import {
   ORDER_LOCKED_REASON,
@@ -22,6 +27,14 @@ import {EMPTY_CLIPBOARD} from '../edits/useServiceItemClipboard';
 export interface ServiceOrderMenuInput {
   readonly row: ServiceRow;
   readonly editable: boolean;
+  readonly mediaEnd?:
+    | {
+        readonly kind: 'video' | 'image' | 'audio';
+        readonly editable?: boolean;
+        readonly current: MediaEnd;
+        readonly change: (end: MediaEnd) => void;
+      }
+    | undefined;
   /** Opens the item in 준비; undefined outside 진행. */
   readonly openInPrep: (() => void) | undefined;
   readonly rename: () => void;
@@ -187,6 +200,19 @@ export function serviceOrderMenuEntries(
   const open = openRows(input);
   return [
     ...open,
+    ...(input.row.kind !== 'media' ||
+    input.mediaEnd === undefined ||
+    input.mediaEnd.kind === 'audio'
+      ? []
+      : [
+          mediaEndRow(
+            input.mediaEnd.current,
+            input.mediaEnd.change,
+            input.mediaEnd.kind === 'image'
+              ? NO_PLAYBACK_REASON
+              : orderEditReason(input.mediaEnd.editable ?? input.editable),
+          ),
+        ]),
     ...(open.length > 0 ? [menuSeparator('clipboard-separator')] : []),
     {
       kind: 'item',
@@ -277,6 +303,7 @@ export function serviceOrderMenuEntries(
 
 /** The commands that act on every chosen row at once. */
 const FOR_MANY_ROWS: ReadonlySet<string> = new Set([
+  'end',
   'copy',
   'paste',
   'duplicate',

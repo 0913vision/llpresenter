@@ -46,6 +46,8 @@ export interface ListRowProps {
   readonly icon?: string | undefined;
   /** Extra information at the right end, such as 슬라이드 9개 or 5:00. */
   readonly meta?: ReactNode;
+  /** A status mark next to the name. */
+  readonly mark?: ReactNode;
   /** The second line of a two-line item, such as a date and a count. */
   readonly sub?: readonly ReactNode[] | undefined;
   /** On the screens now: a LIVE badge replaces the extra information. */
@@ -198,6 +200,7 @@ function RowContent({
       {props.modified === true && rename === undefined ? (
         <ModifiedMark />
       ) : null}
+      {props.mark}
       {warning === undefined ? null : <WarningMark reason={warning} />}
       {live ? <LiveBadge /> : null}
     </>

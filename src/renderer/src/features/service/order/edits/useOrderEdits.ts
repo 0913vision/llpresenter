@@ -1,9 +1,14 @@
+import {isItemOfKind} from '@core/schema/services/service';
+import {mediaItem} from '@renderer/platform/documents/media';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useRef, type RefObject} from 'react';
 import {orderedSelection} from '@core/common/selectionOrder';
 import {createServiceItemId} from '@core/schema/common/ids';
 import type {ServiceRow} from '@core/presentation';
-import type {OpenServiceResult} from '@renderer/session/service/openService';
+import {
+  editOpenService,
+  type OpenServiceResult,
+} from '@renderer/session/service/openService';
 import {
   duplicateItems as duplicateOrderItems,
   moveItemsStep,
@@ -35,6 +40,7 @@ export function useOrderEdits({
   cursor,
   workspace,
   editable,
+  mediaEditable = editable,
   editing,
   selection,
 }: {
@@ -45,6 +51,7 @@ export function useOrderEdits({
   readonly cursor: string | null;
   readonly workspace: ListWorkspace;
   readonly editable: boolean;
+  readonly mediaEditable?: boolean;
   readonly editing: ReturnType<typeof useServiceOrderEditing>;
   readonly selection: ChosenRows;
 }) {
@@ -175,5 +182,28 @@ export function useOrderEdits({
       );
   };
 
-  return {targets, moveItems, runFocusedEdit, remove, duplicate};
+  const setMediaLoop = (ids: readonly string[], loop: boolean): void => {
+    if (!mediaEditable) return;
+    editing.run(() =>
+      editOpenService(service => ({
+        ok: true,
+        value: service.order.map(item =>
+          isItemOfKind(item, 'media') &&
+          ids.includes(item.id) &&
+          mediaItem(item.media)?.kind === 'video'
+            ? {
+                ...item,
+                slides: item.slides.map(slide =>
+                  slide.background?.kind === 'media'
+                    ? {...slide, background: {...slide.background, loop}}
+                    : slide,
+                ),
+              }
+            : item,
+        ),
+      })),
+    );
+  };
+
+  return {targets, moveItems, runFocusedEdit, remove, duplicate, setMediaLoop};
 }

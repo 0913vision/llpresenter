@@ -93,6 +93,17 @@ export class PlaybackBackgroundLayerView {
     }
     const unchanged = media?.mediaId === this.current?.mediaId;
     const restarted = media?.startedAt !== this.current?.startedAt;
+    const beganLooping = media?.loop === true && this.current?.loop === false;
+    const player = this.players[this.handover ?? this.front];
+    const end = this.current?.properties?.out;
+    // NOTE(0913vision): Setting the loop attribute resets the native ended
+    // flag, so read it before applying the new playback properties.
+    const resumeLoop =
+      beganLooping &&
+      !player.isImage &&
+      player.video.paused &&
+      (player.video.ended ||
+        (end !== undefined && player.video.currentTime >= end));
     this.current = media;
     for (const index of PLAYER_INDEXES) {
       if (this.holdsCurrent(index)) {
@@ -107,6 +118,8 @@ export class PlaybackBackgroundLayerView {
         this.players[target].cancelFrame();
         this.seekCurrent(this.players[target].video);
         this.prepareFrame(target);
+      } else if (resumeLoop && !standby) {
+        this.restart(player.video);
       }
       return;
     }

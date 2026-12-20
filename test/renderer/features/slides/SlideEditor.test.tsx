@@ -281,6 +281,11 @@ it('shows pictures alone in the grid', () => {
 });
 
 describe('the large slide', () => {
+  beforeEach(() => {
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    HTMLElement.prototype.hasPointerCapture = () => false;
+  });
+
   const large = () => screen.getByRole('group', {name: '슬라이드 편집'});
   function drawn(text: string): HTMLElement {
     const picture = large().querySelector<HTMLElement>('[data-theme-view]');
