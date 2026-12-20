@@ -29,6 +29,12 @@ export const MEDIA_THEME_IDS = {
   stage: id(400),
 } as const;
 
+/** Score themes that show the picture on audience and optionally on stage. */
+export const SCORE_THEME_IDS = {
+  audienceStage: id(401),
+  audience: id(402),
+} as const;
+
 /** The song themes: white texts, and black ones for a bright background. */
 export const SONG_THEME_IDS = {
   dark: {

@@ -1,0 +1,94 @@
+{
+  "format": "lltheme",
+  "schemaVersion": 1,
+  "id": "00000000-0000-4000-8000-000000000401",
+  "name": "악보 (청중, 무대)",
+  "purpose": "lyrics",
+  "boxes": [
+    {
+      "name": "가사",
+      "rows": "many"
+    }
+  ],
+  "next": {
+    "content": ["{(새 이름표)} {가사}", "{(이름표)}", "(없음)"]
+  },
+  "background": {
+    "kind": "none"
+  },
+  "screens": {
+    "audience": {
+      "mode": "own",
+      "elements": [
+        {
+          "id": "00000000-0000-4000-9000-000000000001",
+          "kind": "background",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 1080
+          },
+          "fit": "fit"
+        }
+      ],
+      "backdrop": "#FFFFFF"
+    },
+    "broadcast": {
+      "mode": "own",
+      "elements": [
+        {
+          "id": "00000000-0000-4000-9000-000000000001",
+          "kind": "shape",
+          "frame": {
+            "x": 0,
+            "y": 780,
+            "w": 1920,
+            "h": 260
+          },
+          "fill": {
+            "color": "#000000",
+            "opacity": 90
+          },
+          "around": {
+            "texts": ["00000000-0000-4000-9000-000000000002"],
+            "padding": {
+              "top": 40,
+              "bottom": 40
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-9000-000000000002",
+          "kind": "text",
+          "frame": {
+            "x": 0,
+            "y": 820,
+            "w": 1920,
+            "h": 180
+          },
+          "content": ["{가사}", "{곡 제목} {(찬송가 장)}"],
+          "style": {
+            "font": "Pretendard Variable",
+            "weight": 700,
+            "size": 72,
+            "color": "#FFFFFF",
+            "lineHeight": 1.25,
+            "tracking": 0,
+            "align": "center",
+            "vAlign": "middle"
+          },
+          "fit": {
+            "rows": 2
+          },
+          "height": 180,
+          "joinRows": 2
+        }
+      ]
+    },
+    "stage": {
+      "mode": "same",
+      "as": "audience"
+    }
+  }
+}

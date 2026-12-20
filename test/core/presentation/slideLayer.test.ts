@@ -4,7 +4,8 @@ import type {ItemId, SlideTile} from '@core/presentation/model';
 import {slideLayerOf} from '@core/presentation';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import {BUILT_IN_THEMES} from '@core/theme/builtIn';
-import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
+import {BUILT_IN_THEME_IDS, SCORE_THEME_IDS} from '@core/theme/builtIn/ids';
+import {builtIn} from '@fixtures/core/themeOutput';
 
 const lyricsTheme = BUILT_IN_THEMES.find(
   theme => theme.id === BUILT_IN_THEME_IDS.lyrics,
@@ -59,6 +60,24 @@ describe('slideLayerOf', () => {
     });
     expect(layer?.next).toContain('둘째 줄');
   });
+
+  it.each(Object.values(SCORE_THEME_IDS))(
+    'shows the lyrics of the following score theme %s',
+    id => {
+      const scoreTiles = [
+        tile(1, 'First line'),
+        {
+          ...tile(2, 'Second line', {theme: id}),
+          auto: {'새 이름표': 'Verse 2'},
+        },
+      ];
+      const layer = slideLayerOf({itemId: 'song', index: 0}, () => scoreTiles, {
+        theme: entry => builtIn(entry.slide.theme),
+        following: {itemId: 'song', index: 1},
+      });
+      expect(layer?.next).toBe('(Verse 2) Second line');
+    },
+  );
 
   it('takes the next line from the item the next key goes to', () => {
     const layer = slideLayerOf({itemId: 'song', index: 3}, tilesOf, {

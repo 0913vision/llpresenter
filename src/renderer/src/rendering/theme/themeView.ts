@@ -135,6 +135,12 @@ export class ThemeView {
       this.options.transparent === true
         ? 'transparent'
         : (drawing.screen.backdrop ?? drawing.emptyColor);
+    this.mediaBox.style.setProperty(
+      '--output-background',
+      drawing.screen.backdrop !== undefined && this.options.transparent !== true
+        ? 'transparent'
+        : '',
+    );
     this.drawBackground(drawing, retainStill);
     this.layout(drawing);
   }

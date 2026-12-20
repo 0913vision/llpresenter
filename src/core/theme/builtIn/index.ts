@@ -12,6 +12,8 @@ import notice from './notice.json';
 import picture from './picture.json';
 import preparation from './preparation.json';
 import scripture from './scripture.json';
+import scoreAudienceStage from './score-audience-stage.json';
+import scoreAudience from './score-audience.json';
 import sermonTitle from './sermon-title.json';
 import songTitle from './song-title.json';
 import songTitleLight from './song-title-light.json';
@@ -26,6 +28,8 @@ export const BUILT_IN_THEMES: readonly ThemeFile[] = [
   songTitleLight,
   hymnTitleLight,
   lyricsLight,
+  scoreAudienceStage,
+  scoreAudience,
   sermonTitle,
   scripture,
   notice,

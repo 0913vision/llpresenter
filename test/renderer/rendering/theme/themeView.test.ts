@@ -119,6 +119,22 @@ describe('drawing a slide', () => {
     ).toBe('transparent');
   });
 
+  it('lets a theme backdrop show around a fitted background image and clears it on switching themes', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const {parent, view} = setup();
+    const background = {kind: 'media' as const, media: PICTURE};
+    const picture = drawing(BUILT_IN_THEME_IDS.picture, {background});
+    view.draw({...picture, screen: {...picture.screen, backdrop: '#FFFFFF'}});
+    const media = parent.querySelector<HTMLElement>(
+      '[data-theme-background] > div + div',
+    );
+    expect(media?.style.getPropertyValue('--output-background')).toBe(
+      'transparent',
+    );
+    view.draw({...lyrics('First line'), background});
+    expect(media?.style.getPropertyValue('--output-background')).toBe('');
+  });
+
   it('puts the place and the size of a background picture on it', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     const {parent, view} = setup();

@@ -16,6 +16,7 @@ import {
   withTransition,
 } from '@core/slides/edits';
 import {createMediaId} from '@core/schema/common/ids';
+import {SCORE_THEME_IDS} from '@core/theme/builtIn/ids';
 import {withHideNext} from '@core/slides/nextText';
 import {continues, withContinued} from '@core/slides/continued';
 import type {Slide} from '@core/schema/slides/slide';
@@ -96,6 +97,16 @@ describe('slide fields', () => {
     const timed = withTransition(slide, transition);
     expect(withTransition(timed, {...transition})).toBe(timed);
   });
+
+  it.each(Object.values(SCORE_THEME_IDS))(
+    'keeps slide content when switching to score theme %s and back',
+    theme => {
+      const original = withBackground(withLabel(slide, 'Verse 1'), background);
+      const score = withTheme(original, theme);
+      expect(score).toEqual({...original, theme});
+      expect(withTheme(score, original.theme)).toEqual(original);
+    },
+  );
 
   it('sets a trimmed label, a background and a transition, and takes them away', () => {
     const labelled = withLabel(slide, ' 1절 ');
