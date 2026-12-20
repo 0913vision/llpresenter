@@ -109,6 +109,11 @@ class Presenter implements PresenterPart {
   private openId = 0;
   private showId = 0;
   private pageSize: Size | null = null;
+  /** Paints dropped because their size was not the page's. */
+  private wrongSize: {count: number; last: Size | null} = {
+    count: 0,
+    last: null,
+  };
   private shown: Rect | null = null;
   private onTop = true;
   private readonly page: PresenterPage;
@@ -142,7 +147,9 @@ class Presenter implements PresenterPart {
       playbackProblems: options.playbackProblems,
       name: () => this.current.name,
     });
-    this.deadline = new Deadline(reason => this.failWith(reason));
+    this.deadline = new Deadline(reason => {
+      this.failWith(`${reason} ${JSON.stringify(this.diagnosis())}`);
+    });
     this.mirror = new PresenterMirror(
       () => this.current.id,
       message => this.post(message),
@@ -243,6 +250,22 @@ class Presenter implements PresenterPart {
     if (!this.closed) this.options.fail(reason);
   }
 
+  /**
+   * Where the frames of the page stand, for the log when the presenter gets
+   * no new picture: painted with or without a texture, dropped, sent, copied.
+   */
+  private diagnosis(): Record<string, unknown> {
+    return {
+      showId: this.showId,
+      ready: this.ready,
+      running: this.process.running,
+      pageSize: this.pageSize,
+      wrongSize: this.wrongSize,
+      paints: this.page.paints(),
+      frames: this.frames.counts(),
+    };
+  }
+
   private post(message: Record<string, unknown>): void {
     this.process.post(message);
   }
@@ -259,6 +282,12 @@ class Presenter implements PresenterPart {
       size.width !== expected?.width ||
       size.height !== expected.height
     ) {
+      if (!this.closed && this.shown !== null) {
+        this.wrongSize = {
+          count: this.wrongSize.count + 1,
+          last: {width: size.width, height: size.height},
+        };
+      }
       texture.release();
       return;
     }
@@ -366,6 +395,20 @@ class Presenter implements PresenterPart {
         log.info('output presenter transition', {
           screen: this.current.id,
           ...message,
+        });
+        break;
+      case 'frameless':
+        log.warn('output presenter transition began without a new frame', {
+          screen: this.current.id,
+          presenter: message,
+          ...this.diagnosis(),
+        });
+        break;
+      case 'present-status':
+        log.warn('output presenter present status changed', {
+          screen: this.current.id,
+          code: message.code,
+          was: message.was,
         });
         break;
       case 'error':

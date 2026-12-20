@@ -27,6 +27,8 @@ it('mirrors changed presenter frames at most ten times per second', () => {
       return done;
     },
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced: () => null,
     submit: vi.fn(() => {
       copying = true;
@@ -151,6 +153,8 @@ it('opens its window again when it is gone, and gives up after three times a min
     frame: vi.fn(),
     copied: () => false,
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced: () => ({lost: true}),
     close: vi.fn(),
     startMirror: vi.fn(),
@@ -188,6 +192,8 @@ it('tells the main process when it put a moved or hidden window back', () => {
     frame: vi.fn(),
     copied: () => false,
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced,
     submit: vi.fn(),
     startMirror: vi.fn(),
@@ -237,6 +243,8 @@ it('gives back the frame it was copying when its window goes away, and keeps one
     frame: vi.fn(),
     copied: () => false,
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced: () => (lost ? {lost: true} : null),
     submit: vi.fn(),
     setOnTop: vi.fn(),
@@ -278,6 +286,8 @@ it('confirms a show only after a current frame is copied and successfully presen
       return done;
     },
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced: () => null,
     show: vi.fn(() => {
       presenter.visible = true;
@@ -322,6 +332,8 @@ it('moves its window when Windows shifts the monitor and the size stays, and mak
     frame: vi.fn(),
     copied: () => false,
     takeEnded: () => null,
+    takeFrameless: () => false,
+    lastPresent: 0,
     keepPlaced: () => null,
     close: vi.fn(),
     moveTo,
@@ -355,4 +367,61 @@ it('moves its window when Windows shifts the monitor and the size stays, and mak
     bounds: {x: 1922, y: 0, width: 1280, height: 720},
   });
   expect(made).toBe(3);
+});
+
+it('tells the main process when a transition began without its frame and when Present stops showing, with where the frames stand', () => {
+  let frameless = false;
+  let copyDone = false;
+  const presenter = {
+    visible: true,
+    busy: false,
+    lastPresent: 0,
+    frame: () => true,
+    copied: () => {
+      const done = copyDone;
+      copyDone = false;
+      return done;
+    },
+    takeEnded: () => null,
+    takeFrameless: () => {
+      const value = frameless;
+      frameless = false;
+      return value;
+    },
+    keepPlaced: () => null,
+    setOnTop: vi.fn(),
+    transition: vi.fn(),
+    submit: vi.fn(),
+  };
+  const {postMessage, ticks, message} = runUtility(presenter);
+  const posted = (type: string): unknown[] =>
+    postMessage.mock.calls
+      .map(([value]) => value)
+      .filter(value => value.type === type);
+  message({type: 'frame', pid: 1, handle: 'early', id: 1, showId: 1});
+  message({type: 'show', showId: 2});
+  message({type: 'frame', pid: 1, handle: 'old', id: 2, showId: 1});
+  message({type: 'frame', pid: 1, handle: 'new', id: 3, showId: 2});
+  copyDone = true;
+  ticks.shift()?.();
+  frameless = true;
+  presenter.lastPresent = 0x087a0001;
+  ticks.shift()?.();
+  ticks.shift()?.();
+
+  expect(posted('frameless')).toEqual([
+    {
+      type: 'frameless',
+      showId: 2,
+      picture: 'shown',
+      copying: null,
+      queued: null,
+      copiedFrames: 1,
+      droppedFrames: {noWindow: 0, notShown: 1, oldShow: 1},
+      presentStatus: 0x087a0001,
+    },
+  ]);
+  expect(posted('present-status')).toEqual([
+    {type: 'present-status', code: 0x087a0001, was: 0},
+  ]);
 });

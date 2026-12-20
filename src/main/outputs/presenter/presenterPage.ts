@@ -21,6 +21,16 @@ const PING_SCRIPT = '0';
 /** The most frames a second Chromium paints a page. */
 const MAX_FRAME_RATE = 240;
 
+/** How the page has painted, for the log when its presenter gets no picture. */
+export interface PagePaints {
+  /** Paints with a shared texture, the only ones a presenter can show. */
+  readonly textured: number;
+  /** Paints without a texture, which the presenter never gets. */
+  readonly bare: number;
+  /** Milliseconds since the last paint with a texture, or null before one. */
+  readonly sinceTextured: number | null;
+}
+
 /** What the page of a presenter tells and reads from outside. */
 export interface PresenterPageOptions {
   readonly events: OutputWindowEvents;
@@ -37,6 +47,9 @@ export class PresenterPage {
   private readonly win: BrowserWindow;
   private readonly request: PageRequest;
   private readonly releaseProblems: (() => void) | undefined;
+  private textured = 0;
+  private bare = 0;
+  private lastTexturedAt: number | null = null;
 
   constructor(
     screen: OutputScreen,
@@ -80,8 +93,25 @@ export class PresenterPage {
   onPaint(paint: (texture: PageTexture, size: Size) => void): void {
     this.win.webContents.on('paint', event => {
       const texture = event.texture;
-      if (texture) paint(texture, texture.textureInfo.visibleRect);
+      if (!texture) {
+        this.bare += 1;
+        return;
+      }
+      this.textured += 1;
+      this.lastTexturedAt = performance.now();
+      paint(texture, texture.textureInfo.visibleRect);
     });
+  }
+
+  paints(): PagePaints {
+    return {
+      textured: this.textured,
+      bare: this.bare,
+      sinceTextured:
+        this.lastTexturedAt === null
+          ? null
+          : Math.round(performance.now() - this.lastTexturedAt),
+    };
   }
 
   /** Loads the page; `failed` is told when it cannot. */

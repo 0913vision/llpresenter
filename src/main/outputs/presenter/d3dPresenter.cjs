@@ -646,6 +646,12 @@ function createPresenter({x, y, width, height, hz, topmost}) {
   let blend = cut;
   let waiting = null;
   let ended = null;
+  /** The running transition began without the new slide's frame. */
+  let frameless = false;
+  /** A transition began without its frame since the last takeFrameless(). */
+  let framelessStarted = false;
+  /** What the last Present returned: 0, or a status such as occluded. */
+  let lastPresent = 0;
   let visible = false;
   let hasFrame = false;
   let closed = false;
@@ -992,6 +998,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       const mode = MODES[kind] ?? MODES.cut;
       clock.stop();
       waiting = null;
+      frameless = false;
       blend = cut;
       if (mode === MODES.cut) return;
       // NOTE(0913vision): The page is about to paint the new slide. Until that
@@ -1009,6 +1016,8 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       if (!visible || closed) return false;
       const started = performance.now();
       if (waiting !== null && started - waiting.since > FIRST_FRAME_WAIT_MS) {
+        frameless = true;
+        framelessStarted = true;
         begin();
       }
       if (blend !== cut && waiting === null) {
@@ -1042,10 +1051,12 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       }
       const result = frameCalls.present(1, 0);
       check(result, 'Present');
+      lastPresent = result;
       clock.presented(performance.now());
       if (waiting === null && blend !== cut && blend.progress >= 1) {
         blend = cut;
-        ended = clock.finish();
+        const finished = clock.finish();
+        ended = finished === null ? null : {...finished, frameless};
       }
       return result === 0;
     },
@@ -1149,6 +1160,19 @@ function createPresenter({x, y, width, height, hz, topmost}) {
     },
     get visible() {
       return visible;
+    },
+    /**
+     * Whether a transition began without the new slide's frame since the last
+     * call: the page sent none within FIRST_FRAME_WAIT_MS.
+     */
+    takeFrameless() {
+      const value = framelessStarted;
+      framelessStarted = false;
+      return value;
+    },
+    /** What the last Present returned: 0, or a status such as occluded. */
+    get lastPresent() {
+      return lastPresent;
     },
     /** The transition that ended since the last call, or null. */
     takeEnded() {

@@ -23,6 +23,18 @@ export interface FrameMessage {
   readonly id: number;
 }
 
+/** How many frames went to the presenter, for the log when no picture comes. */
+export interface FrameCounts {
+  readonly sent: number;
+  readonly copied: number;
+  /** Waiting frames a newer one replaced, or a placement or reveal dropped. */
+  readonly discarded: number;
+  /** A frame is with the presenter now. */
+  readonly withPresenter: boolean;
+  /** A frame waits for the presenter now. */
+  readonly waiting: boolean;
+}
+
 /** Where the frames go, and what is told when they cannot. */
 export interface PresenterFramesOptions {
   readonly post: (message: FrameMessage) => void;
@@ -47,6 +59,9 @@ export class PresenterFrames {
   } | null = null;
   private waiting: PageTexture | null = null;
   private stall: ReturnType<typeof setTimeout> | null = null;
+  private sentCount = 0;
+  private copiedCount = 0;
+  private discardedCount = 0;
 
   constructor(private readonly options: PresenterFramesOptions) {}
 
@@ -55,9 +70,21 @@ export class PresenterFrames {
     return this.sent === null && this.waiting === null;
   }
 
+  counts(): FrameCounts {
+    return {
+      sent: this.sentCount,
+      copied: this.copiedCount,
+      discarded: this.discardedCount,
+      withPresenter: this.sent !== null,
+      waiting: this.waiting !== null,
+    };
+  }
+
   /** Discards a paint that belongs to an earlier placement or reveal. */
   discardWaiting(): void {
-    this.waiting?.release();
+    if (this.waiting === null) return;
+    this.discardedCount += 1;
+    this.waiting.release();
     this.waiting = null;
   }
 
@@ -71,7 +98,7 @@ export class PresenterFrames {
       this.send(texture);
       return;
     }
-    this.waiting?.release();
+    this.discardWaiting();
     this.waiting = texture;
   }
 
@@ -96,6 +123,7 @@ export class PresenterFrames {
     this.stopStall();
     sent.texture.release();
     this.sent = null;
+    this.copiedCount += 1;
     if (canSend) this.sendWaiting();
   }
 
@@ -115,6 +143,7 @@ export class PresenterFrames {
       return;
     }
     this.lastId += 1;
+    this.sentCount += 1;
     this.sent = {id: this.lastId, texture};
     this.stall = setTimeout(() => {
       this.stall = null;

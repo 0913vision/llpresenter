@@ -31,6 +31,12 @@ let mirrorInFlight = false;
 let mirrorDue = 0;
 let mirrorDirty = false;
 let mirrorPending = false;
+// NOTE(0913vision): Counts for the log when a screen gets no new picture: the
+// frames copied, the frames given back without a copy and why, and what the
+// last Present returned.
+let copiedFrames = 0;
+const droppedFrames = {noWindow: 0, notShown: 0, oldShow: 0};
+let presentStatus = 0;
 
 function post(message) {
   process.parentPort.postMessage(message);
@@ -91,6 +97,26 @@ function captureMirror() {
   }
 }
 
+/** Where the frames stand now, for the log. */
+function frameState() {
+  return {
+    showId,
+    picture,
+    copying: copying === null ? null : copying.id,
+    queued: queuedFrame === null ? null : queuedFrame.id,
+    copiedFrames,
+    droppedFrames: {...droppedFrames},
+    presentStatus,
+  };
+}
+
+/** Counts a frame given back without a copy, under the reason it was. */
+function countDropped(frame) {
+  if (presenter === null) droppedFrames.noWindow += 1;
+  else if (showId === null) droppedFrames.notShown += 1;
+  else if (frame.showId !== showId) droppedFrames.oldShow += 1;
+}
+
 /** Tells the main process it may free page frame `id`. */
 function release(id) {
   post({type: 'copied', id});
@@ -105,6 +131,7 @@ function submitFrame(frame) {
 /** Copies a page frame now, or keeps it waiting while another is copied. */
 function takeFrame(frame) {
   if (presenter === null || showId === null || frame.showId !== showId) {
+    countDropped(frame);
     release(frame.id);
     return;
   }
@@ -128,6 +155,7 @@ function finishCopy() {
   const frame = copying;
   copying = null;
   if (frame !== null) {
+    copiedFrames += 1;
     release(frame.id);
     if (frame.showId === showId && picture === 'waiting') {
       presenter.transition({kind: 'cut'});
@@ -148,11 +176,22 @@ function tick() {
       picture = 'shown';
       post({type: 'shown', showId});
     }
+    if (presenter.lastPresent !== presentStatus) {
+      post({
+        type: 'present-status',
+        code: presenter.lastPresent,
+        was: presentStatus,
+      });
+      presentStatus = presenter.lastPresent;
+    }
+    if (presenter.takeFrameless()) post({type: 'frameless', ...frameState()});
     if (wasBusy || presenter.busy) mirrorDirty = true;
     captureMirror();
     if (presenter.copied()) finishCopy();
     const ended = presenter.takeEnded();
-    if (ended !== null) post({type: 'transitioned', ...ended});
+    if (ended !== null) {
+      post({type: 'transitioned', ...ended, ...frameState()});
+    }
     const placed = presenter.keepPlaced(performance.now());
     if (placed?.lost === true) {
       // NOTE(0913vision): The window went away under the presenter (the 무대
