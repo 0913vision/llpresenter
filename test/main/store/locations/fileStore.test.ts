@@ -290,3 +290,22 @@ describe('loadStore', () => {
     expect(store.problems).toEqual([]);
   });
 });
+
+it('loads score files separately from song folders', async () => {
+  const context = await developmentContext();
+  const root = dataRoot(context);
+  const original = hymnOne();
+  await writeJson(join(root, 'Songs', 'song.llsong'), original);
+  const id = '00000000-0000-4000-8000-000000000901';
+  const {titleSlide: _titleSlide, ...source} = original;
+  await writeJson(join(root, 'Scores', 'score.llsong'), {
+    ...source,
+    id,
+    schemaVersion: 2,
+    score: true,
+  });
+  const store = await loadedStore(context);
+  expect(store.songs.get(id)?.data.score).toBe(true);
+  expect(store.songs.get(HYMN_ONE_ID)?.data.score).toBeUndefined();
+  expect(store.songFolders).not.toContain('Scores');
+});

@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {
   POWERPOINT_PICTURE_LIMITS,
+  SCORE_IMPORT_FILE_LIMIT,
+  parseScoreFileCount,
   parsePowerPointBackgroundsRequest,
   parsePowerPointBackgroundsResult,
   parsePowerPointImageExportResult,
@@ -120,4 +122,11 @@ it('lets a failed image export say which PowerPoint failure it was', () => {
     parsePowerPointImageExportResult({ok: false, message: 'x', failure: 'hung'})
       .ok,
   ).toBe(false);
+});
+
+it('validates the number of selected score files', () => {
+  expect(parseScoreFileCount(0).ok).toBe(true);
+  expect(parseScoreFileCount(SCORE_IMPORT_FILE_LIMIT).ok).toBe(true);
+  expect(parseScoreFileCount(SCORE_IMPORT_FILE_LIMIT + 1).ok).toBe(false);
+  expect(parseScoreFileCount(-1).ok).toBe(false);
 });

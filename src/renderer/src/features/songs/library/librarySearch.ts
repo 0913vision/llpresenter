@@ -20,10 +20,12 @@ export async function searchAllPages(
   {
     query,
     total,
+    score,
     stale,
   }: {
     readonly query: string;
     readonly total: number;
+    readonly score?: true | undefined;
     readonly stale: () => boolean;
   },
 ): Promise<LibrarySearchResult | null> {
@@ -31,6 +33,7 @@ export async function searchAllPages(
   for (let offset = 0; offset < total; offset += LIBRARY_SEARCH_LIMITS.max) {
     const result = await search({
       query,
+      ...(score ? {score} : {}),
       limit: LIBRARY_SEARCH_LIMITS.max,
       ...(offset === 0 ? {} : {offset}),
     });

@@ -6,7 +6,13 @@ import {
   type LibrarySearchRequest,
   type LibrarySearchResult,
 } from '@core/schema/songs/librarySearch';
-import {compareSongTitles, hymnAt, hymnTitle, songListHymn} from '@core/hymns';
+import {
+  compareSongTitles,
+  compareSongList,
+  hymnAt,
+  hymnTitle,
+  songListHymn,
+} from '@core/hymns';
 import type {Hymn, Hymnal} from '@core/schema/songs/hymn';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {isInitialQuery, normalizeSearch, searchInitials} from '@core/search';
@@ -24,6 +30,7 @@ interface SearchText {
 
 interface IndexedSong {
   readonly songId: Song['id'];
+  readonly score: true | undefined;
   readonly title: SearchText;
   readonly hymn: Hymn | undefined;
   readonly hymnalTitle: SearchText | undefined;
@@ -73,7 +80,9 @@ function matchesHymn(hymn: Hymn, query: HymnQuery): boolean {
 }
 
 function compareSongs(a: IndexedSong, b: IndexedSong): number {
-  return compareSongTitles(
+  if (a.score !== b.score) return a.score ? 1 : -1;
+  const compare = a.score ? compareSongList : compareSongTitles;
+  return compare(
     {id: a.songId, title: a.title.original, hymn: a.hymn},
     {id: b.songId, title: b.title.original, hymn: b.hymn},
   );
@@ -94,6 +103,7 @@ export class SongSearchIndex {
     const hymn = songListHymn(song);
     const entry = {
       songId: song.id,
+      score: song.score,
       title: searchable(song.title),
       hymn,
       hymnalTitle: hymn === undefined ? undefined : searchable(hymnTitle(hymn)),
@@ -128,6 +138,7 @@ export class SongSearchIndex {
 
   search({
     query,
+    score,
     offset = 0,
     limit = LIBRARY_SEARCH_LIMITS.default,
   }: LibrarySearchRequest): LibrarySearchResult {
@@ -139,6 +150,7 @@ export class SongSearchIndex {
     const results: LibrarySearchMatch[] = [];
     let skipped = 0;
     for (const song of this.ordered) {
+      if (song.score !== score) continue;
       const hymnNumber = hymnQuery !== undefined && song.hymn !== undefined;
       if (hymnNumber && !matchesHymn(song.hymn, hymnQuery)) continue;
       const summary = {

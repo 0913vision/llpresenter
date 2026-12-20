@@ -7,6 +7,7 @@ import {
   type PowerPointFailure,
   type PowerPointImageExportProgress,
   type PowerPointImageExportResult,
+  type ScoreOcrResult,
 } from '@core/schema/songs/powerpointImport';
 import type {Logger} from '../../base/log';
 import {
@@ -48,6 +49,14 @@ export interface PowerPointExportsOptions {
   readonly turns: PowerPointTurns;
   readonly pictures: TemporaryPictures;
   readonly log: Logger;
+  readonly recognizeScore?:
+    | ((request: {
+        readonly path: string;
+        readonly folder: string;
+        readonly numbers: readonly number[];
+        readonly signal: AbortSignal;
+      }) => Promise<ScoreOcrResult>)
+    | undefined;
 }
 
 /** Told the place of a slide, and the picture of its background. */
@@ -70,6 +79,7 @@ function exportedPicture(folder: string, done: number): string {
 /** Has PowerPoint draw slides, or what is behind their texts. */
 export class PowerPointExports {
   private cancelled = false;
+  private ocrAbort: AbortController | undefined;
   private disposed = false;
 
   constructor(private readonly options: PowerPointExportsOptions) {}
@@ -78,6 +88,7 @@ export class PowerPointExports {
   async slides(
     listener: ExportListener,
     onFile: (fileName: string) => void,
+    chosenPath?: string,
   ): Promise<PowerPointImageExportResult> {
     const {choose, log} = this.options;
     if (this.disposed) return BUSY;
@@ -85,10 +96,13 @@ export class PowerPointExports {
     if (scope === null) return BUSY;
     this.cancelled = false;
     try {
-      const path = await choose();
+      const path = chosenPath ?? (await choose());
       if (path === null || this.isStopped()) return NOTHING;
       onFile(basename(path));
-      return await this.drawSlides(path, await scope.folder(), listener);
+      return await this.drawSlides(path, await scope.folder(), {
+        listener,
+        score: chosenPath !== undefined,
+      });
     } catch (error) {
       if (this.isStopped()) return NOTHING;
       log.warn('could not export PowerPoint images', error);
@@ -176,6 +190,7 @@ export class PowerPointExports {
   private readonly isStopped = (): boolean => this.cancelled || this.disposed;
 
   private stopJobs(): void {
+    this.ocrAbort?.abort();
     this.options.images.cancel();
     this.options.converter.cancel();
   }
@@ -198,7 +213,10 @@ export class PowerPointExports {
   private async drawSlides(
     path: string,
     folder: string,
-    listener: ExportListener,
+    {
+      listener,
+      score,
+    }: {readonly listener: ExportListener; readonly score: boolean},
   ): Promise<PowerPointImageExportResult> {
     const {jobs, images, pictures} = this.options;
     const copy = await this.copyOf(path, folder);
@@ -223,15 +241,64 @@ export class PowerPointExports {
       slides.push({path: exportedPicture(folder, done), number});
       listener.report({done, total});
     });
-    await rm(copy, {force: true});
     if (result === 'cancelled' || this.isStopped()) return NOTHING;
     if (result !== 'ok') throw new PowerPointError('export', result);
     if (slides.length === 0 || slides.length !== expected) {
       throw new PowerPointError('export', 'file');
     }
     await Promise.all(slides.map(slide => stat(slide.path)));
+    if (this.isStopped()) return NOTHING;
+    if (score) {
+      listener.report({
+        done: slides.length,
+        total: slides.length,
+        readingLyrics: true,
+      });
+    }
+    const ocr = score
+      ? await this.readScore(
+          copy,
+          folder,
+          slides.map(slide => slide.number),
+        )
+      : undefined;
+    await rm(copy, {force: true});
+    if (this.isStopped()) return NOTHING;
     for (const slide of slides) pictures.add(slide.path);
-    return {ok: true, value: {fileName: basename(path), slides}};
+    return {
+      ok: true,
+      value: {
+        fileName: basename(path),
+        slides,
+        ...(ocr === undefined ? {} : {ocr}),
+      },
+    };
+  }
+
+  private async readScore(
+    path: string,
+    folder: string,
+    numbers: readonly number[],
+  ): Promise<ScoreOcrResult> {
+    const controller = new AbortController();
+    this.ocrAbort = controller;
+    try {
+      return (
+        (await this.options.recognizeScore?.({
+          path,
+          folder,
+          numbers,
+          signal: controller.signal,
+        })) ?? {available: false, lyrics: []}
+      );
+    } catch (error) {
+      if (!this.isStopped()) {
+        this.options.log.warn('could not recognize score lyrics', error);
+      }
+      return {available: true, lyrics: []};
+    } finally {
+      this.ocrAbort = undefined;
+    }
   }
 
   /** Copies the pictures in the file that all of a background is. */

@@ -153,3 +153,18 @@ describe('a song file', () => {
     expect(parse(many(SLIDE_LIMITS.slides + 1)).ok).toBe(false);
   });
 });
+
+it('keeps score metadata and an empty-lyrics picture as an ordinary slide', () => {
+  const input = {
+    ...song([
+      slideOf(1, 'lyrics', {background: {kind: 'color', color: '#ffffff'}}),
+    ]),
+    score: true,
+    hymn: {hymnal: 'new', number: 288},
+  };
+  const parsed = expectSuccess(parse(input)).data;
+  expect(roundTrip(input)).toEqual(input);
+  expect(withSongSlides(parsed, parsed.slides)).toEqual(parsed);
+  expect(parse({...input, score: false}).ok).toBe(false);
+  expect(parse({...input, titleSlide: slideOf(2, 'songTitle')}).ok).toBe(false);
+});

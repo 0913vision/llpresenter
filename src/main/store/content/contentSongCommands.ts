@@ -52,13 +52,16 @@ class SongContentCommands {
     if (target.kind === 'overwrite') {
       const checked = this.context.checkEditable(current);
       if (!checked.ok) return checked.error;
+      if (checked.value.data.score !== draft.score) {
+        return this.context.refuse('invalid', 'The library item kind differs');
+      }
       if (checked.value.revision !== target.baseRevision) {
         return this.context.refuse('stale', 'The song changed before import');
       }
     }
     const id = current?.data.id ?? createSongId(this.context.newId());
     const title = normalizeSongTitle(draft.title);
-    const refused = this.titleRefusal(title, id);
+    const refused = this.titleRefusal(title, id, draft.score);
     if (refused !== null) return refused;
     const checked = checkPart(
       songSchema,
@@ -67,7 +70,13 @@ class SongContentCommands {
         schemaVersion: SONG_SCHEMA_VERSION,
         id,
         title,
-        ...songPartsOf(draft.slides, title),
+        ...(draft.score
+          ? {
+              score: true,
+              slides: draft.slides,
+              ...(draft.hymn === undefined ? {} : {hymn: draft.hymn}),
+            }
+          : songPartsOf(draft.slides, title)),
         updatedAt: this.context.now(),
       }),
     );
@@ -76,7 +85,12 @@ class SongContentCommands {
     }
     const file =
       current?.file ??
-      join(this.context.locations.songs, `${id}${SONG_EXTENSION}`);
+      join(
+        draft.score
+          ? this.context.locations.scores
+          : this.context.locations.songs,
+        `${id}${SONG_EXTENSION}`,
+      );
     const full = this.context.savesFull([file]);
     if (full !== null) return full;
     const stored =
@@ -92,7 +106,10 @@ class SongContentCommands {
   private async createSong(): Promise<EditResult> {
     const id = createSongId(this.context.newId());
     const titles = new Set(
-      this.context.songs.all().map(({data}) => normalizeSongTitle(data.title)),
+      this.context.songs
+        .all()
+        .filter(({data}) => !data.score)
+        .map(({data}) => normalizeSongTitle(data.title)),
     );
     // NOTE(0913vision): docs/spec/05-prep.md, "New song".
     const title = freeName(NEW_SONG_TITLE, titles);
@@ -117,7 +134,7 @@ class SongContentCommands {
 
   private async saveSongAs(input: Song): Promise<EditResult> {
     const title = normalizeSongTitle(input.title);
-    const refused = this.titleRefusal(title, '');
+    const refused = this.titleRefusal(title, '', input.score);
     if (refused !== null) return refused;
     const id = createSongId(this.context.newId());
     const checked = checkPart(songSchema, {
@@ -129,7 +146,12 @@ class SongContentCommands {
     if (!checked.ok) {
       return this.context.refuse('invalid', checked.error.message);
     }
-    const file = join(this.context.locations.songs, `${id}${SONG_EXTENSION}`);
+    const file = join(
+      input.score
+        ? this.context.locations.scores
+        : this.context.locations.songs,
+      `${id}${SONG_EXTENSION}`,
+    );
     const full = this.context.savesFull([file]);
     if (full !== null) return full;
     const stored = this.context.songs.add(checked.value, file);
@@ -147,8 +169,11 @@ class SongContentCommands {
     if (!checked.ok) {
       return checked.error;
     }
+    if (input.score !== checked.value.data.score) {
+      return this.context.refuse('invalid', 'The library item kind differs');
+    }
     const title = normalizeSongTitle(input.title);
-    const refused = this.titleRefusal(title, input.id);
+    const refused = this.titleRefusal(title, input.id, input.score);
     if (refused !== null) return refused;
     const validated = checkPart(
       songSchema,
@@ -216,8 +241,15 @@ class SongContentCommands {
    * The refusal of `title` for song `songId` by the one song title rule, or
    * null when the song may have it.
    */
-  private titleRefusal(title: string, songId: string): EditResult | null {
-    const songs = this.context.songs.all().map(({data}) => data);
+  private titleRefusal(
+    title: string,
+    songId: string,
+    score?: true,
+  ): EditResult | null {
+    const songs = this.context.songs
+      .all()
+      .map(({data}) => data)
+      .filter(song => song.score === score);
     switch (songTitleFault(title, songId, songs)) {
       case 'blank':
         return this.context.refuse(

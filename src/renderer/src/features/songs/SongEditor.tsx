@@ -125,9 +125,10 @@ function SongHeader({
       ) : (
         <span className={styles.unsaved} data-empty aria-hidden="true" />
       )}
+      {draft.song.score ? <span>악보</span> : null}
       <div ref={frame} className={styles.title}>
         <TextField
-          aria-label="곡 제목"
+          aria-label={draft.song.score ? '악보 제목' : '곡 제목'}
           variant="title"
           block
           value={lineBreaksAsSpaces(draft.song.title)}

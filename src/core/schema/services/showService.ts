@@ -38,6 +38,7 @@ const showRowSchema = v.pipe(
       title: v.string(),
       problem: v.exactOptional(v.picklist(showRowProblems)),
       song: v.exactOptional(songIdSchema),
+      score: v.exactOptional(v.literal(true)),
       hymn: v.exactOptional(hymnSchema),
       passage: v.exactOptional(biblePassageSchema),
       /**

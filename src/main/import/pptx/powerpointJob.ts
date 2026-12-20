@@ -10,6 +10,11 @@ export type PowerPointJob =
   | {readonly kind: 'read'; readonly path: string}
   | {readonly kind: 'size'; readonly path: string}
   | {
+      readonly kind: 'scorePictures';
+      readonly path: string;
+      readonly folder: string;
+    }
+  | {
       readonly kind: 'pictures';
       readonly path: string;
       readonly digest: string;

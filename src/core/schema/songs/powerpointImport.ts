@@ -1,9 +1,25 @@
 import * as v from 'valibot';
 import {checkPart} from '../common/fileFormat';
 import {payloadObject, plainObject} from '../common/payload';
+import {SLIDE_LIMITS} from '../slides/slide';
 import {nonNegativeInteger} from '../common/primitives';
 import {mediaIdSchema} from '../common/ids';
 import {POWERPOINT_IMPORT_LIMITS, TEXT_IMPORT_LIMITS} from './textImportLimits';
+
+/** The most files chosen for a score import. */
+export const SCORE_IMPORT_FILE_LIMIT = 50;
+
+export function parseScoreFileCount(value: unknown) {
+  return checkPart(
+    v.pipe(
+      v.number(),
+      v.integer(),
+      v.minValue(0),
+      v.maxValue(SCORE_IMPORT_FILE_LIMIT),
+    ),
+    value,
+  );
+}
 
 /** Limits of the pictures of slides: how many, and how large one is. */
 export const POWERPOINT_PICTURE_LIMITS = {
@@ -135,6 +151,7 @@ const releaseRequest = payloadObject({
 const imageExportProgress = payloadObject({
   done: nonNegativeInteger,
   total: nonNegativeInteger,
+  readingLyrics: v.exactOptional(v.literal(true)),
   /** The background of a slide that was just exported. */
   picture: v.exactOptional(
     payloadObject({
@@ -186,12 +203,23 @@ export function parsePowerPointOwnedImagesRequest(value: unknown) {
 export function parsePowerPointOwnedImagesResult(value: unknown) {
   return checkPart(ownedImagesResult, value);
 }
+const scoreOcrSchema = v.object({
+  available: v.boolean(),
+  lyrics: v.pipe(
+    v.array(v.pipe(v.string(), v.maxLength(SLIDE_LIMITS.text))),
+    v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+  ),
+});
+
+export type ScoreOcrResult = v.InferOutput<typeof scoreOcrSchema>;
+
 const imageExportResult = v.variant('ok', [
   v.object({
     ok: v.literal(true),
     value: v.nullable(
       payloadObject({
         fileName: v.string(),
+        ocr: v.exactOptional(scoreOcrSchema),
         slides: v.pipe(
           v.array(
             payloadObject({path: v.string(), number: positiveSlideNumber()}),

@@ -46,7 +46,7 @@ export function SongPicker({
         subscribe: listener => api.songs.subscribeList(listener),
       },
       {
-        apply: setSongs,
+        apply: entries => setSongs(entries.filter(song => !song.score)),
         failed: error => console.error('Could not read song list', error),
       },
     );

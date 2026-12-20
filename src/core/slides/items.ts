@@ -64,6 +64,9 @@ export function songItemSlides(
   making: SlideMaking,
   {closingTitle}: SongItemOptions,
 ): readonly Slide[] {
+  if (song.score) {
+    return song.slides.map(slide => withHotKeyOf(slide, copySlide(slide)));
+  }
   const writtenIntro = hasWrittenIntro(song);
   const title =
     song.titleSlide ??
@@ -131,8 +134,9 @@ function isItemTitle(
  */
 export function songItemBody(
   slides: readonly Slide[],
-  song: Pick<Song, 'title' | 'titleSlide' | 'slides'>,
+  song: Pick<Song, 'title' | 'titleSlide' | 'slides' | 'score'>,
 ): readonly Slide[] {
+  if (song.score) return slides;
   if (hasWrittenIntro(song)) {
     const last = slides.at(-1);
     return last?.label === SONG_TITLE_LABELS.closing &&
@@ -157,6 +161,7 @@ export function songItem(
     kind: 'song',
     name: song.title,
     song: song.id,
+    ...(song.score ? {score: true as const} : {}),
     slides: songItemSlides(song, making, options),
   };
 }

@@ -308,3 +308,22 @@ describe('SongSearchIndex', () => {
     }
   });
 });
+
+it('searches scores and songs independently, including after an update', async () => {
+  const first = song(1, 'Shared title', ['Shared lyrics']);
+  const score: Song = {
+    ...song(2, 'Shared title', ['Shared lyrics']),
+    score: true,
+  };
+  const index = await buildSongSearchIndex([first, score]);
+  for (const query of ['', 'Shared title', 'Shared lyrics']) {
+    expect(index.search({query}).matches.map(match => match.songId)).toEqual([
+      first.id,
+    ]);
+    expect(
+      index.search({query, score: true}).matches.map(match => match.songId),
+    ).toEqual([score.id]);
+  }
+  index.remove(score.id);
+  expect(index.search({query: 'Shared', score: true}).matches).toEqual([]);
+});

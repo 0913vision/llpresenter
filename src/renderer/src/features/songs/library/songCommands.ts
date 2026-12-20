@@ -57,11 +57,9 @@ export async function duplicateSong(
       song: {
         ...copied,
         title,
-        slides: withSongTitle(
-          songSlidesOf(source.song),
-          source.song.title,
-          title,
-        ),
+        slides: source.song.score
+          ? source.song.slides
+          : withSongTitle(songSlidesOf(source.song), source.song.title, title),
       },
     }),
   );

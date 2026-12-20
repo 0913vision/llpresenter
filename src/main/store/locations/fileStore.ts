@@ -136,22 +136,52 @@ async function readData(
   scanned: (result: LibraryScanResult) => void,
 ): Promise<DataRead> {
   const counter = new PartCounter(onProgress);
-  const [songFiles, serviceFiles, templateFiles] = await Promise.all([
-    listSongFolders(locations.songs),
-    listFiles(locations.services, SERVICE_EXTENSION),
-    listTemplates(locations.templates),
-  ]);
+  const [songFiles, serviceFiles, templateFiles, scoreFiles] =
+    await Promise.all([
+      listSongFolders(locations.songs),
+      listFiles(locations.services, SERVICE_EXTENSION),
+      listTemplates(locations.templates),
+      listFiles(locations.scores, '.llsong'),
+    ]);
+  const scorePaths = new Set(scoreFiles.ok ? scoreFiles.value : []);
   counter.expect(
     songFiles.files.length +
+      (scoreFiles.ok ? scoreFiles.value.length : 0) +
       (serviceFiles.ok ? serviceFiles.value.length : 0) +
       (templateFiles.ok ? templateFiles.value.length : 0),
   );
   const [songs, services, templates, media] = await Promise.all([
     loadFiles(
-      {ok: true, value: songFiles.files},
-      {parse: parseSong, counter},
+      {
+        ok: true,
+        value: [...songFiles.files, ...(scoreFiles.ok ? scoreFiles.value : [])],
+      },
+      {
+        parse: (text, file) => {
+          const parsed = parseSong(text, file);
+          if (
+            !parsed.ok ||
+            Boolean(parsed.value.data.score) === scorePaths.has(file)
+          ) {
+            return parsed;
+          }
+          return {
+            ok: false,
+            error: {
+              kind: 'invalid',
+              reasonKind: 'invalid-content',
+              file,
+              field: 'score',
+              message: 'The score marker does not match the library folder',
+            },
+          };
+        },
+        counter,
+      },
     ).then(loaded => {
-      scanned(songFiles.problems.length === 0 ? 'done' : 'failed');
+      scanned(
+        songFiles.problems.length === 0 && scoreFiles.ok ? 'done' : 'failed',
+      );
       return loaded;
     }),
     loadFiles(serviceFiles, {parse: parseService, counter}),
@@ -166,6 +196,7 @@ async function readData(
     media: media.library,
     problems: [
       ...songFiles.problems,
+      ...(scoreFiles.ok ? [] : [scoreFiles.error]),
       ...songs.problems,
       ...services.problems,
       ...templates.problems,

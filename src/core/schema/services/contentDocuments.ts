@@ -46,6 +46,7 @@ const templateDocumentSchema = payloadObject({
 const librarySongSchema = payloadObject({
   id: songIdSchema,
   title: v.string(),
+  score: v.exactOptional(v.literal(true)),
   slideCount: nonNegativeInteger,
   access: accessSchema,
   usedBy: v.array(payloadObject({id: serviceIdSchema, name: v.string()})),

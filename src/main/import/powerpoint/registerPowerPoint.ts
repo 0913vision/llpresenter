@@ -6,12 +6,17 @@ import type {
 import {IpcHost, pushToWindow, type Caller} from '../../base/ipcHost';
 import type {Logger} from '../../base/log';
 import {PowerPointExports, type ExportListener} from './powerpointExports';
-import {choosePowerPointFile, type FileChooserOptions} from './powerpointFile';
+import {
+  choosePowerPointFile,
+  chooseScoreFiles,
+  type FileChooserOptions,
+} from './powerpointFile';
 import {
   PowerPointImagesJob,
   type PowerPointImagesJobOptions,
 } from './powerpointImages';
 import {fileStartedPowerPoint} from './powerpointProcess';
+import {recognizeScorePictures} from './recognizeScorePictures';
 import {PowerPointJobs} from '../pptx/powerpointJob';
 import {PowerPointReader} from './powerpointReader';
 import {PowerPointTurns} from './powerpointTurns';
@@ -91,6 +96,17 @@ export function registerPowerPointImport(
     images,
     converter:
       images.converter ?? new PowerPointImagesJob(imagesJobOptions(context)),
+    recognizeScore: async (
+      request: Parameters<typeof recognizeScorePictures>[1],
+    ) => {
+      const cancel = (): void => jobs.cancel?.('scorePictures');
+      request.signal.addEventListener('abort', cancel, {once: true});
+      try {
+        return await recognizeScorePictures(jobs, request);
+      } finally {
+        request.signal.removeEventListener('abort', cancel);
+      }
+    },
     turns: new PowerPointTurns(),
     pictures,
     log,
@@ -118,7 +134,21 @@ export function registerPowerPointImport(
   ipc.query(powerpointEndpoints.images, caller =>
     exports.slides(listenerOf(caller), reportFile(caller)),
   );
-  ipc.query(powerpointEndpoints.cancelImages, () => exports.cancel());
+  let scores: string[] = [];
+  ipc.query(powerpointEndpoints.pickScores, async () => {
+    scores = [...(await chooseScoreFiles(context))];
+    return scores.length;
+  });
+  ipc.query(powerpointEndpoints.nextScore, caller => {
+    const path = scores.shift();
+    return path === undefined
+      ? {ok: true as const, value: null}
+      : exports.slides(listenerOf(caller), reportFile(caller), path);
+  });
+  ipc.query(powerpointEndpoints.cancelImages, () => {
+    scores = [];
+    return exports.cancel();
+  });
   ipc.request(powerpointEndpoints.backgrounds, ({indices}, caller) =>
     exports.backgrounds(() => reader.current, indices, listenerOf(caller)),
   );

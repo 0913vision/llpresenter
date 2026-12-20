@@ -28,6 +28,7 @@ describe('resolveLocations', () => {
     expect(locations).toEqual({
       dataRoot: root,
       songs: join(root, 'Songs'),
+      scores: join(root, 'Scores'),
       media: join(root, 'Media'),
       services: join(root, 'Services'),
       templates: join(root, 'Templates'),
@@ -49,6 +50,7 @@ describe('resolveLocations', () => {
     const folders = [
       locations.dataRoot,
       locations.songs,
+      locations.scores,
       locations.media,
       locations.services,
       locations.templates,

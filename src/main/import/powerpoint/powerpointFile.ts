@@ -8,7 +8,10 @@ import {pickerFolder, rememberPickerFile} from '../../uiState/pickerFolder';
 import type {PowerPointImagesJob} from './powerpointImages';
 import type {PowerPointImagesResult} from './powerpointRun';
 import {isPowerPointFourThree} from '../pptx/powerpointSize';
-import type {PowerPointFailure} from '@core/schema/songs/powerpointImport';
+import {
+  SCORE_IMPORT_FILE_LIMIT,
+  type PowerPointFailure,
+} from '@core/schema/songs/powerpointImport';
 import {TEST_IMPORT_FILE_VARIABLE} from '../testImportFile';
 
 const EXTENSIONS = ['pptx', 'pptm', 'ppt'];
@@ -49,6 +52,32 @@ export async function choosePowerPointFile({
   const path = checkedFile(chosen.filePaths[0]);
   rememberPickerFile(uiState, 'powerpointImportFolder', path);
   return path;
+}
+
+/** Asks for the score decks to export, in chooser order. */
+export async function chooseScoreFiles({
+  control,
+  windowMode,
+  uiState,
+}: FileChooserOptions): Promise<readonly string[]> {
+  if (windowMode === 'offscreen') {
+    return [checkedFile(process.env[TEST_IMPORT_FILE_VARIABLE])];
+  }
+  const chosen = await dialog.showOpenDialog(control, {
+    defaultPath: await pickerFolder(uiState, 'powerpointImportFolder'),
+    properties: ['openFile', 'multiSelections'],
+    filters: [{name: 'PowerPoint', extensions: EXTENSIONS}],
+  });
+  if (chosen.canceled) return [];
+  if (chosen.filePaths.length > SCORE_IMPORT_FILE_LIMIT) {
+    throw new Error('Too many PowerPoint files');
+  }
+  const paths = chosen.filePaths.map(checkedFile);
+  const first = paths[0];
+  if (first !== undefined) {
+    rememberPickerFile(uiState, 'powerpointImportFolder', first);
+  }
+  return paths;
 }
 
 function checkedFile(path: string | undefined): string {

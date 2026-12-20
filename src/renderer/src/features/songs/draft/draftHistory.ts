@@ -62,7 +62,9 @@ export function editSongTitle(title: string): void {
     song => ({
       ...song,
       title,
-      slides: withSongTitle(song.slides, song.title, title),
+      slides: song.score
+        ? song.slides
+        : withSongTitle(song.slides, song.title, title),
     }),
     'title',
   );

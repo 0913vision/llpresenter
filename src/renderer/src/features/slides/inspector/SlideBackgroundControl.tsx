@@ -100,7 +100,7 @@ export function SlideBackgroundControl({
   const gone =
     shown !== undefined &&
     lent === undefined &&
-    !pictures.some(item => item.id === shown) &&
+    !media.some(item => item.id === shown && item.kind !== 'audio') &&
     backgroundPicture(shown) === undefined;
   const fileMissing = shown !== undefined && missingFiles?.has(shown) === true;
   const reason = gone

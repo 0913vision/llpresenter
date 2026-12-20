@@ -1,5 +1,6 @@
 import {query, request, push, type IpcPort} from './endpoint';
 import {
+  parseScoreFileCount,
   parsePowerPointBackgroundsRequest,
   parsePowerPointBackgroundsResult,
   type PowerPointBackgroundsRequest,
@@ -38,6 +39,14 @@ export const powerpointEndpoints = {
       message: 'PowerPoint 이미지를 가져오지 못했습니다.',
     }),
   }),
+  pickScores: query<number>(
+    'import:powerpoint:scores:pick',
+    parseScoreFileCount,
+  ),
+  nextScore: query<PowerPointImageExportResult>(
+    'import:powerpoint:scores:next',
+    parsePowerPointImageExportResult,
+  ),
   images: query<PowerPointImageExportResult>(
     'import:powerpoint:images',
     parsePowerPointImageExportResult,
@@ -92,6 +101,8 @@ export const powerpointEndpoints = {
 export function powerpointApi(port: IpcPort) {
   return {
     storeImages: port.request(powerpointEndpoints.storeImages),
+    pickScores: port.query(powerpointEndpoints.pickScores),
+    nextScore: port.query(powerpointEndpoints.nextScore),
     images: port.query(powerpointEndpoints.images),
     cancelImages: port.query(powerpointEndpoints.cancelImages),
     subscribeImageProgress: port.subscribe(powerpointEndpoints.imageProgress),

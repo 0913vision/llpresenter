@@ -15,6 +15,7 @@ import {
   type ContextMenuEvent,
 } from '@renderer/ui/menus/contextMenu';
 import {useReflow} from '@renderer/ui/panels/useReflow';
+import {Button} from '@renderer/ui/buttons/Button';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -25,6 +26,7 @@ import {
   PanelHeader,
   PanelFooter,
   PanelTabs,
+  PanelTitle,
   PanelTools,
 } from '@renderer/ui/panels/Panel';
 import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
@@ -74,6 +76,7 @@ export interface LibraryPanelProps {
   readonly onOpenSong: (selection: LibrarySelection) => void;
   readonly onSelectSong?: ((songId: SongId) => void) | undefined;
   readonly onNewSong?: (() => void) | undefined;
+  readonly onImportScore?: (() => void) | undefined;
   readonly onNewHymn?: (() => void) | undefined;
   readonly beforeOpen?: ((open: () => void) => void) | undefined;
   /** The workspace host merges problems into its one notification list. */
@@ -90,10 +93,12 @@ export function LibraryPanel({
   onSelectSong,
   onNewSong,
   onNewHymn,
+  onImportScore,
   beforeOpen,
   onProblem,
 }: LibraryPanelProps): JSX.Element {
-  const library = useLibrary(api, onOpenSong, onProblem);
+  const [score, setScore] = useState<true | undefined>(undefined);
+  const library = useLibrary(api, onOpenSong, {onProblem, score});
   const folders = useLibraryFolders({
     api,
     songs: library.songs,
@@ -124,6 +129,12 @@ export function LibraryPanel({
     if (chosen?.songId != null) chooseAsked(chosen.songId);
   }, [chosen?.turn, chosen?.songId]);
   const openSongId = useSongDraft(view => view.draft?.song.id ?? null);
+  const openScore = useSongDraft(view => view.draft?.song.score);
+  const [lastOpen, setLastOpen] = useState<SongId | null>(null);
+  if (navigating && openSongId !== lastOpen) {
+    setLastOpen(openSongId);
+    if (openSongId !== null) setScore(openScore);
+  }
   const scope = use(CommandScope);
   const chooseOpenSong = useEffectEvent((id: SongId | null): void => {
     if (library.selected === id) return;
@@ -205,17 +216,31 @@ export function LibraryPanel({
     <>
       <Panel label="라이브러리" className={styles.panel}>
         {embedded ? (
-          <PanelAction>{addButton}</PanelAction>
+          <PanelAction>{score ? null : addButton}</PanelAction>
         ) : (
           <PanelHeader>
-            <PanelTabs
-              tabs={[{value: 'library', label: '라이브러리'}]}
-              value="library"
-              onChange={() => undefined}
-            />
-            <PanelActions>{addButton}</PanelActions>
+            <PanelTitle title="라이브러리" />
+            <PanelActions>{score ? null : addButton}</PanelActions>
           </PanelHeader>
         )}
+        <PanelTools>
+          <PanelTabs
+            tabs={[
+              {value: 'songs', label: '곡'},
+              {value: 'scores', label: '악보'},
+            ]}
+            value={score ? 'scores' : 'songs'}
+            onChange={value => {
+              library.setQuery('');
+              setScore(value === 'scores' ? true : undefined);
+            }}
+          />
+          {score && onImportScore ? (
+            <Button icon="plus" onClick={onImportScore}>
+              악보 가져오기…
+            </Button>
+          ) : null}
+        </PanelTools>
         <PanelTools>
           <TextField
             icon="search"
@@ -227,13 +252,19 @@ export function LibraryPanel({
             onChange={library.setQuery}
           />
         </PanelTools>
-        <PanelBody tab="library" variant="flush" className={styles.body}>
+        <PanelBody
+          tab={score ? 'scores' : 'songs'}
+          variant="flush"
+          className={styles.body}
+        >
           <div
             className={styles.list}
             aria-busy={library.loading || library.searching}
             ref={listArea}
             onContextMenu={event => {
-              if (!event.defaultPrevented) openFolderMenu(event, null);
+              if (!score && !event.defaultPrevented) {
+                openFolderMenu(event, null);
+              }
             }}
           >
             {library.searching ? (
@@ -244,15 +275,25 @@ export function LibraryPanel({
             {!library.searching &&
             library.visible.length === 0 &&
             (library.query !== '' ||
+              score ||
               (folders.names.length === 0 && folders.draft === null)) &&
             (library.query === '' ? library.listed : library.searched) ? (
               <EmptyState
-                text={library.query === '' ? '곡 없음' : '검색 결과 없음'}
+                text={
+                  library.query === '' && score
+                    ? '악보 없음'
+                    : library.query === ''
+                      ? '곡 없음'
+                      : '검색 결과 없음'
+                }
               />
             ) : null}
             <LibraryList
               rows={library.visible}
-              folders={{...folders, onMenu: openFolderMenu}}
+              score={score}
+              {...(score
+                ? {}
+                : {folders: {...folders, onMenu: openFolderMenu}})}
               searching={library.query !== ''}
               selected={library.selected}
               onSelect={id => {
@@ -280,7 +321,7 @@ export function LibraryPanel({
       {menu && menuSong ? (
         <Menu
           context
-          label="곡 메뉴"
+          label={score ? '악보 메뉴' : '곡 메뉴'}
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
           entries={[
@@ -307,7 +348,7 @@ export function LibraryPanel({
               rename: () => renameAfterMenu(menuSong.id),
               reveal: () => api.library.revealSong(menuSong.id),
             }),
-            newFolder,
+            ...(score ? [] : [newFolder]),
           ]}
         />
       ) : null}
@@ -345,8 +386,8 @@ export function LibraryPanel({
       )}
       {renamed ? (
         <RenameDialog
-          title="곡 이름 바꾸기"
-          label="곡 제목"
+          title={score ? '악보 이름 바꾸기' : '곡 이름 바꾸기'}
+          label={score ? '악보 제목' : '곡 제목'}
           name={renamed.title}
           rename={{
             maxLength: SONG_TITLE_LIMIT,

@@ -143,3 +143,40 @@ describe('runPowerPointJob', () => {
     ).rejects.toThrow('PowerPoint picture is unavailable');
   });
 });
+
+it('extracts placed score pictures in order, skipping unused relationships and hidden slides', async () => {
+  const one = '<p:pic><p:blipFill><a:blip r:embed="r2"/></p:blipFill></p:pic>';
+  const two = '<p:pic><p:blipFill><a:blip r:embed="r1"/></p:blipFill></p:pic>';
+  const path = await saved(
+    archive({
+      'ppt/presentation.xml': `<p:presentation ${ns}><p:sldIdLst><p:sldId r:id="a"/><p:sldId r:id="b"/></p:sldIdLst></p:presentation>`,
+      'ppt/_rels/presentation.xml.rels': rels(
+        rel('a', 'slides/slide1.xml', 'slide') +
+          rel('b', 'slides/slide2.xml', 'slide'),
+      ),
+      'ppt/slides/slide1.xml': slide(one + two),
+      'ppt/slides/slide2.xml': slide(two, '', 'show="0"'),
+      'ppt/slides/_rels/slide1.xml.rels': rels(
+        rel('r1', '../media/one.png') +
+          rel('r2', '../media/two.png') +
+          rel('r3', '../media/unused.png'),
+      ),
+      'ppt/media/one.png': 'one',
+      'ppt/media/two.png': 'two',
+      'ppt/media/unused.png': 'unused',
+    }),
+  );
+  const folder = await makeTempDir();
+  expect(await runPowerPointJob({kind: 'scorePictures', path, folder})).toEqual(
+    [{number: 1, pictures: ['picture-0', 'picture-1']}],
+  );
+  expect(await readFile(join(folder, 'picture-0'), 'utf8')).toBe('two');
+  expect(await readFile(join(folder, 'picture-1'), 'utf8')).toBe('one');
+  await expect(readFile(join(folder, 'picture-2'))).rejects.toThrow();
+  expect(parseJob({kind: 'scorePictures', path, folder})).toEqual({
+    kind: 'scorePictures',
+    path,
+    folder,
+  });
+  expect(() => parseJob({kind: 'scorePictures', path})).toThrow();
+});

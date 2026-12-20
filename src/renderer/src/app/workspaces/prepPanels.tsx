@@ -62,6 +62,7 @@ const SONG_COLUMNS = [['라이브러리'], ['편집'], ['슬라이드 속성']] 
 export interface PrepBinding {
   readonly api: LlpApi;
   readonly onNewSong: () => void;
+  readonly onImportScore?: (() => void) | undefined;
   readonly onNewHymn: () => void;
   readonly openSong: (songId: SongId, position?: number) => void;
 }
@@ -135,6 +136,7 @@ function Library({
           onProblem={report}
           onNewSong={prep.onNewSong}
           onNewHymn={prep.onNewHymn}
+          onImportScore={prep.onImportScore}
           onSelectSong={selectSong}
           beforeOpen={open => requestLeaveSong(open)}
           onOpenSong={({document, position, focusTitle}) => {

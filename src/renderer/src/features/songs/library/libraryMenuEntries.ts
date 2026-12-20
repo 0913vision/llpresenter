@@ -59,7 +59,7 @@ export function libraryMenuEntries({
       kind: 'item',
       id: 'lyrics',
       contextGroup: 'default',
-      label: windowCommandLabels.editSong,
+      label: song.score ? '악보 편집' : windowCommandLabels.editSong,
       ...menuAvailability(busy ? '작업 중' : undefined),
       onSelect: open,
     },

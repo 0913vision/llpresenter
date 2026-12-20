@@ -53,7 +53,11 @@ function TakenDialog({
   );
   const other = unusedTitle(
     title,
-    new Set(library.map(entry => normalizeSongTitle(entry.title))),
+    new Set(
+      library
+        .filter(entry => entry.score === document.song.score)
+        .map(entry => normalizeSongTitle(entry.title)),
+    ),
   );
   const close = (): void => ask(null);
   const readOnly = document.access === 'readOnly';
@@ -128,7 +132,12 @@ export function SongDraftDialogs(): JSX.Element | null {
             commitsUnchanged: true,
             // NOTE(0913vision): 다른 이름으로 저장 makes a new song, so the
             // title of the song it comes from is taken too.
-            validate: name => songTitleReason(name, '', library),
+            validate: name =>
+              songTitleReason(
+                name,
+                '',
+                library.filter(entry => entry.score === draft.song.score),
+              ),
             onCommit: saveSongAs,
             onClose: close,
           }}

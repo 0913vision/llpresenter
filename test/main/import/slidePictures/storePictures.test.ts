@@ -187,3 +187,14 @@ describe('storeSlidePictures', () => {
     expect(existsSync(join(media.folder, `llp-ppt-${ids[1]}.png`))).toBe(true);
   });
 });
+
+it('creates the media folder when importing the first slide pictures', async () => {
+  const {media, write, commits} = await setup();
+  const folder = join(media.folder, 'new-media');
+  const ids = await storeSlidePictures({...media, folder}, [
+    await write('score.png', png(1920, 1080)),
+  ]);
+  expect(ids).toHaveLength(1);
+  expect(commits).toHaveLength(1);
+  expect(await readdir(folder)).toEqual([`llp-ppt-${ids[0]}.png`]);
+});

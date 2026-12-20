@@ -113,7 +113,11 @@ export function ItemRows({
               selected={selected.has(row.id)}
               value={row.id}
               title={row.title}
-              titleSuffix={hymnListLabel(row.hymn)}
+              titleSuffix={
+                row.score && row.title === hymnListLabel(row.hymn)?.text
+                  ? undefined
+                  : hymnListLabel(row.hymn)
+              }
               accessibleName={
                 row.title.trim() === ''
                   ? serviceRowLabel(row, numbers.get(row.id) ?? 1)

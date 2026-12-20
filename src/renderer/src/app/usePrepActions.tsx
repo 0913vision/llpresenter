@@ -28,7 +28,7 @@ import {SONG_OPEN_FAILED} from '@renderer/features/songs/library/readLibrarySong
 
 /** Where 준비 imports songs from. */
 export type ImportSource =
-  'file' | 'clipboard' | 'powerpoint' | 'powerpoint-images';
+  'file' | 'clipboard' | 'powerpoint' | 'powerpoint-images' | 'score';
 
 /** What the window can open in 준비, and the surfaces that belong to it. */
 export interface PrepActions {
@@ -121,7 +121,14 @@ export function usePrepActions(
     prep:
       api === undefined
         ? undefined
-        : {api, onNewSong: newSong, onNewHymn: newHymn, openSong},
+        : {
+            api,
+            onNewSong: newSong,
+            onNewHymn: newHymn,
+            onImportScore:
+              source === null ? () => setSource('score') : undefined,
+            openSong,
+          },
     imported,
     editingSong: songOpen && draft !== null,
     canImport: api !== undefined && source === null,
@@ -143,8 +150,14 @@ export function usePrepActions(
               onCreate={createHymn}
             />
           ) : null}
-          {source === 'powerpoint-images' ? (
-            <PowerPointImagesFlow api={api} onDone={done} onProblem={report} />
+          {source === 'powerpoint-images' || source === 'score' ? (
+            <PowerPointImagesFlow
+              api={api}
+              onDone={done}
+              onProblem={report}
+              score={source === 'score'}
+              onDismiss={session.dismiss}
+            />
           ) : source === 'powerpoint' ? (
             <PowerPointImportFlow
               api={api}

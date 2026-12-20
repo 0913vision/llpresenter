@@ -61,7 +61,11 @@ const SHOW_MENU = '진행';
 const NOT_YET_READ = '환경설정 불러오는 중';
 
 type ImportText = (
-  source: TextImportReadRequest['source'] | 'powerpoint' | 'powerpoint-images',
+  source:
+    | TextImportReadRequest['source']
+    | 'powerpoint'
+    | 'powerpoint-images'
+    | 'score',
 ) => void;
 type MenuName =
   | typeof FILE_MENU

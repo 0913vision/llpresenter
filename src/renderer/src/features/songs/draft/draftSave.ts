@@ -120,7 +120,12 @@ export function saveNewSong(
     const result = await send({
       type: 'song.import',
       target,
-      draft: {title, slides},
+      draft: {
+        title,
+        slides,
+        ...(song.score ? {score: true as const} : {}),
+        ...(song.hymn === undefined ? {} : {hymn: song.hymn}),
+      },
     });
     const id = savedId(result);
     if (id === undefined) {
@@ -145,7 +150,9 @@ export function saveSongAs(title: string): Promise<boolean> {
       song: {
         ...song,
         title,
-        slides: withSongTitle(song.slides, song.title, title),
+        slides: song.score
+          ? song.slides
+          : withSongTitle(song.slides, song.title, title),
       },
     });
     const id = savedId(result);
@@ -170,7 +177,9 @@ export async function requestSave(): Promise<boolean> {
   if (libraryStatus !== 'ready') return false;
   const title = normalizeSongTitle(draft.song.title);
   const taken = library.find(
-    entry => normalizeSongTitle(entry.title) === title,
+    entry =>
+      entry.score === draft.song.score &&
+      normalizeSongTitle(entry.title) === title,
   );
   const document =
     taken === undefined
@@ -186,6 +195,8 @@ export function suggestedCopyTitle(): string {
   const {draft, library} = view();
   return copyTitle(
     draft?.song.title ?? '',
-    library.map(entry => entry.title),
+    library
+      .filter(entry => entry.score === draft?.song.score)
+      .map(entry => entry.title),
   );
 }

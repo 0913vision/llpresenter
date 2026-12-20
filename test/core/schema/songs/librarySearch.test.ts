@@ -134,3 +134,12 @@ describe('library search results', () => {
     }
   });
 });
+
+it('accepts only the score marker for score searches', () => {
+  expect(
+    expectSuccess(parseLibrarySearchRequest({query: '288', score: true})),
+  ).toMatchObject({score: true});
+  expect(parseLibrarySearchRequest({query: '288', score: false}).ok).toBe(
+    false,
+  );
+});

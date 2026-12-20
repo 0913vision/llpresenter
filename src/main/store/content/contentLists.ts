@@ -30,11 +30,12 @@ export function librarySongs(
 ): readonly LibrarySong[] {
   return songs
     .map(({data, access, file}) => {
-      const folder = songFolderOf(songRoot, file);
+      const folder = data.score ? undefined : songFolderOf(songRoot, file);
       const hymn = songListHymn(data);
       return {
         id: data.id,
         title: data.title,
+        ...(data.score ? {score: true as const} : {}),
         slideCount: songSlidesOf(data).length,
         access,
         usedBy: services

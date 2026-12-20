@@ -8,6 +8,7 @@ import {
   type LoadedFile,
   type ReadonlyKnown,
 } from '../common/fileFormat';
+import {hymnSchema} from './hymn';
 import {songIdSchema} from '../common/ids';
 import {
   jsonObject,
@@ -34,10 +35,16 @@ export const songSchema = v.pipe(
     schemaVersion: positiveInteger,
     id: songIdSchema,
     title: v.pipe(nonBlankText, v.maxLength(SONG_NAME_MAX_LENGTH)),
+    score: v.exactOptional(v.literal(true)),
+    hymn: v.exactOptional(hymnSchema),
     titleSlide: v.exactOptional(slideSchema),
     slides: slidesSchema,
     updatedAt: v.exactOptional(timestamp),
   }),
+  v.check(
+    song => !song.score || song.titleSlide === undefined,
+    'Scores have no separate title slide',
+  ),
   v.check(
     song => song.titleSlide !== undefined || song.slides.length > 0,
     'Expected a title slide or another slide',
@@ -110,6 +117,7 @@ export function songSlidesOf(
  * closing title ({@link splitSongTitle}).
  */
 export function withSongSlides(song: Song, slides: readonly Slide[]): Song {
+  if (song.score) return {...song, slides};
   const {titleSlide: _old, ...rest} = song;
   return {...rest, ...songPartsOf(slides, song.title)};
 }

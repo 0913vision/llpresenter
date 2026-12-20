@@ -74,6 +74,7 @@ type TreeRow =
 
 interface LibraryListProps {
   readonly rows: readonly LibraryRow[];
+  readonly score?: true | undefined;
   readonly selected: SongId | null;
   readonly onSelect: (id: SongId) => void;
   readonly onOpen: (id: SongId) => void;
@@ -86,6 +87,7 @@ interface LibraryListProps {
 /** Keeps the full library scrollable while mounting only the visible rows. */
 export function LibraryList({
   rows,
+  score,
   selected,
   onSelect,
   onOpen,
@@ -186,7 +188,7 @@ export function LibraryList({
       onKeyDownCapture={navigate}
     >
       <ListBox
-        label="라이브러리 곡"
+        label={score ? '라이브러리 악보' : '라이브러리 곡'}
         selected={selected ?? undefined}
         multiple={batch.size > 0}
         onSelect={id => {
@@ -287,14 +289,18 @@ export function LibraryList({
             >
               <ListRow
                 value={song.id}
-                icon="song"
+                icon={song.score ? 'score' : 'song'}
                 className={classNames(
                   styles.songRow,
                   canMove && styles.alignedRow,
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
-                titleSuffix={hymnListLabel(song.hymn)}
+                titleSuffix={
+                  song.score && song.title === hymnListLabel(song.hymn)?.text
+                    ? undefined
+                    : hymnListLabel(song.hymn)
+                }
                 selected={batch.size === 0 ? undefined : batch.has(song.id)}
                 meta={
                   searching ? (

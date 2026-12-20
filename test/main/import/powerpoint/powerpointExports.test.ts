@@ -9,6 +9,7 @@ import {PowerPointExportScope} from '@main/import/powerpoint/powerpointExportSco
 import {
   PowerPointExports,
   type ExportListener,
+  type PowerPointExportsOptions,
 } from '@main/import/powerpoint/powerpointExports';
 import type {ReadDeck} from '@main/import/powerpoint/powerpointReader';
 import type {PowerPointImagesResult} from '@main/import/powerpoint/powerpointRun';
@@ -63,10 +64,12 @@ function setup({
   chosen = null,
   draw = drawing(0),
   size = {widescreen: true},
+  recognizeScore,
 }: {
   readonly chosen?: string | null;
   readonly draw?: Drawing;
   readonly size?: unknown;
+  readonly recognizeScore?: PowerPointExportsOptions['recognizeScore'];
 } = {}) {
   const log = recordingLogger();
   const pictures = new TemporaryPictures(log);
@@ -95,6 +98,7 @@ function setup({
   const converter = {run: vi.fn(), cancel: vi.fn()};
   const options = {
     choose: vi.fn(async () => chosen),
+    recognizeScore,
     jobs,
     images,
     converter,
@@ -123,6 +127,18 @@ async function presentation(name = 'song.pptx'): Promise<string> {
 }
 
 describe('slides', () => {
+  it('exports complete slides with text kept, without requesting decorations', async () => {
+    const {exports, listener} = setup({
+      chosen: await presentation(),
+      draw: async (folder, progress) => {
+        expect(progress.decorationSlides).toBeUndefined();
+        return drawing(1)(folder, progress);
+      },
+    });
+    const result = await exports.slides(listener, vi.fn());
+    expect(result.ok).toBe(true);
+  });
+
   it('draws every slide of the chosen file from a copy and keeps the pictures for the window', async () => {
     const path = await presentation();
     const {exports, options, reports, listener} = setup({
@@ -317,4 +333,55 @@ describe('backgrounds', () => {
       await changed.exports.backgrounds(() => current, [1], changed.listener),
     ).toBeNull();
   });
+});
+
+it('returns recognized score lyrics in slide order and keeps pictures on OCR failure', async () => {
+  const path = await presentation();
+  const recognizeScore = vi.fn(async () => ({
+    available: true,
+    lyrics: ['First', 'Second'],
+  }));
+  const {exports, listener} = setup({draw: drawing(2), recognizeScore});
+  const result = await exports.slides(listener, vi.fn(), path);
+  expect(result).toMatchObject({
+    ok: true,
+    value: {ocr: {available: true, lyrics: ['First', 'Second']}},
+  });
+  expect(recognizeScore).toHaveBeenCalledWith(
+    expect.objectContaining({numbers: [1, 2]}),
+  );
+  const failing = setup({
+    draw: drawing(2),
+    recognizeScore: async () => {
+      throw new Error('OCR failed');
+    },
+  });
+  const failed = await failing.exports.slides(failing.listener, vi.fn(), path);
+  expect(failed).toMatchObject({
+    ok: true,
+    value: {ocr: {available: true, lyrics: []}},
+  });
+  expect(failed.ok && failed.value?.slides.map(slide => slide.number)).toEqual([
+    1, 2,
+  ]);
+});
+
+it('cancels the active score OCR signal and returns no pictures', async () => {
+  const path = await presentation();
+  const recognizeScore = vi.fn<
+    NonNullable<PowerPointExportsOptions['recognizeScore']>
+  >(
+    ({signal}) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')), {
+          once: true,
+        });
+      }),
+  );
+  const {exports, listener} = setup({draw: drawing(2), recognizeScore});
+  const result = exports.slides(listener, vi.fn(), path);
+  await vi.waitFor(() => expect(recognizeScore).toHaveBeenCalledOnce());
+  expect(exports.cancel()).toBe(true);
+  expect(recognizeScore.mock.calls[0]?.[0].signal.aborted).toBe(true);
+  expect(await result).toEqual({ok: true, value: null});
 });

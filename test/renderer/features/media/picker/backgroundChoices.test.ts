@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {APP_PICTURE_IDS} from '@core/theme/pictures';
 import {
   backgroundName,
+  backgroundMedia,
   missingBackgroundTip,
 } from '@renderer/features/media/picker/backgroundChoices';
 import {mediaName} from '@renderer/features/media/mediaEntries';
@@ -26,4 +27,12 @@ describe('background names', () => {
     if (first === undefined) throw new Error('No media');
     expect(mediaName({...first, name: ''})).toBe('이름 없는 미디어');
   });
+});
+
+it('names an existing internal slide picture while keeping it out of the picker', () => {
+  const first = items.find(item => item.kind === 'image');
+  if (first === undefined) throw new Error('Missing fixture image');
+  const picture = {...first, internal: true as const, name: ''};
+  expect(backgroundName([picture], picture.id)).toBe('슬라이드 그림');
+  expect(backgroundMedia([picture])).toEqual([]);
 });

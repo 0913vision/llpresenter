@@ -20,9 +20,12 @@ export function backgroundName(
 ): string {
   if (id === undefined) return '없음';
   const item =
-    backgroundMedia(items).find(item => item.id === id) ??
+    items.find(item => item.id === id && item.kind !== 'audio') ??
     backgroundPicture(id);
-  return item === undefined ? '배경 파일 없음' : mediaName(item);
+  if (item === undefined) return '배경 파일 없음';
+  return 'internal' in item && item.internal === true
+    ? '슬라이드 그림'
+    : mediaName(item);
 }
 
 /**

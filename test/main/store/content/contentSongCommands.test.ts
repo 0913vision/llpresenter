@@ -206,3 +206,27 @@ describe('song edits the file refuses', () => {
     expect(files.removed).toEqual([]);
   });
 });
+
+it('imports a score alongside a song of the same title, refusing cross-kind overwrite', async () => {
+  const {store, files} = twoSongs();
+  const draft = {title: OTHER_TITLE, score: true as const, slides: verses};
+  const result = await store.apply({
+    type: 'song.import',
+    draft,
+    target: {kind: 'new'},
+  });
+  expect(result.ok).toBe(true);
+  expect(store.songList().filter(row => row.score)).toMatchObject([
+    {title: OTHER_TITLE, score: true},
+  ]);
+  expect(store.songList().filter(row => !row.score)).toHaveLength(2);
+  expect(files.written).toHaveLength(1);
+  expect(files.written[0]).toContain(locations.scores);
+  expect(
+    await store.apply({
+      type: 'song.import',
+      draft,
+      target: {kind: 'overwrite', songId: OTHER, baseRevision: 1},
+    }),
+  ).toMatchObject({ok: false, error: {reason: 'invalid'}});
+});

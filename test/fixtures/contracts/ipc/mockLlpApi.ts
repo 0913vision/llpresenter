@@ -77,6 +77,8 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
     },
     powerpoint: {
       storeImages: () => Promise.resolve({ok: false, message: 'not available'}),
+      pickScores: () => Promise.resolve(0),
+      nextScore: () => Promise.resolve({ok: true, value: null}),
       images: () => Promise.resolve({ok: true, value: null}),
       cancelImages: () => Promise.resolve(false),
       subscribeImageProgress: () => () => undefined,

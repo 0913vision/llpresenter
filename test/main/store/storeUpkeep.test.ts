@@ -114,6 +114,7 @@ describe('upkeepAtLaunch', () => {
 
     expect(backups.order).toEqual([
       locations.songs,
+      locations.scores,
       locations.services,
       locations.templates,
       locations.settings,
@@ -134,7 +135,7 @@ describe('upkeepAtLaunch', () => {
     });
 
     expect(backups.order.slice(-2)).toEqual([
-      `sweep ${[locations.songs, locations.services, locations.templates, locations.settings, locations.media].join(',')}`,
+      `sweep ${[locations.songs, locations.scores, locations.services, locations.templates, locations.settings, locations.media].join(',')}`,
       'backup',
     ]);
   });

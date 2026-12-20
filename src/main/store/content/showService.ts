@@ -65,7 +65,10 @@ function rowOf(item: ServiceItem, sources: ShowServiceSources): ShowRow {
     return {kind: 'unknown', id, title, problem: 'unknown-kind'};
   }
   const song = item.kind === 'song' ? sources.songs.get(item.song) : undefined;
-  const hymn = songListHymn(item);
+  const hymn =
+    item.kind === 'song' && item.score && song !== undefined
+      ? songListHymn(song.data)
+      : songListHymn(item);
   const media = [
     ...new Set(
       item.slides.flatMap(({background}) =>
@@ -87,7 +90,9 @@ function rowOf(item: ServiceItem, sources: ShowServiceSources): ShowRow {
     id,
     title,
     ...(problem === undefined ? {} : {problem}),
-    ...(item.kind === 'song' ? {song: item.song} : {}),
+    ...(item.kind === 'song'
+      ? {song: item.song, ...(item.score ? {score: true as const} : {})}
+      : {}),
     ...(hymn === undefined ? {} : {hymn}),
     ...('passage' in item ? {passage: item.passage} : {}),
     ...(media.length === 0 ? {} : {media}),

@@ -74,6 +74,7 @@ const itemSchemas = {
     ...slidesFields,
     kind: v.literal('song'),
     song: songIdSchema,
+    score: v.exactOptional(v.literal(true)),
   }),
   bible: jsonObject({
     ...slidesFields,

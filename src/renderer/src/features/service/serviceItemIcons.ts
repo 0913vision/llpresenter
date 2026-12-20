@@ -19,6 +19,7 @@ export function serviceRowIcon(
   row: ItemRow,
   tiles: readonly SlideTile[] | undefined,
 ): string {
+  if (row.score) return 'score';
   if (row.kind !== 'blank' && row.kind !== 'notice') {
     return iconByKind[row.kind];
   }

@@ -176,7 +176,7 @@ export function TextImportFlow({
         source={input.source}
         defaults={input.defaults}
         labels={labels}
-        library={library}
+        library={library.filter(song => !song.score)}
         onProblem={onProblem}
         onRemember={remember}
         onEncoding={encode}

@@ -85,6 +85,9 @@ export class SongFolderEdits {
         if (songs.some(song => song === undefined)) {
           return refuse('not-found', 'A song to move is missing');
         }
+        if (songs.some(song => song?.data.score)) {
+          return refuse('invalid', 'Scores cannot move to song folders');
+        }
         await this.moveSongs(
           songs.filter(song => song !== undefined),
           to,

@@ -28,6 +28,7 @@ export const BACKUP_FOLDER_NAME = 'LoveLightBackups';
 /** The folders inside the data folder. A backup keeps the same names. */
 export const FOLDER_NAMES = {
   songs: 'Songs',
+  scores: 'Scores',
   media: 'Media',
   services: 'Services',
   templates: 'Templates',
@@ -57,6 +58,7 @@ export type LocationFields = Readonly<Partial<Record<LocationField, string>>>;
 export interface DataLocations {
   readonly dataRoot: string;
   readonly songs: string;
+  readonly scores: string;
   readonly media: string;
   readonly services: string;
   readonly templates: string;
@@ -68,6 +70,7 @@ export interface DataLocations {
 /** The folders of the data files the app writes, and backs up. */
 export const dataFileFolders = [
   'songs',
+  'scores',
   'services',
   'templates',
   'settings',
@@ -76,6 +79,7 @@ export const dataFileFolders = [
 const dataLocationNames = [
   'dataRoot',
   'songs',
+  'scores',
   'media',
   'services',
   'templates',
@@ -142,6 +146,7 @@ export function resolveLocations(
     locations: {
       dataRoot,
       songs: pick('songsPath', join(dataRoot, FOLDER_NAMES.songs)),
+      scores: join(dataRoot, FOLDER_NAMES.scores),
       media: pick('mediaPath', join(dataRoot, FOLDER_NAMES.media)),
       services: join(dataRoot, FOLDER_NAMES.services),
       templates: join(dataRoot, FOLDER_NAMES.templates),

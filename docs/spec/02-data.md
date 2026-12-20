@@ -32,6 +32,7 @@ JSON에서 사용하는 이름입니다. 원본 예시에 나온 이름은 그�
 ```
 Documents\LoveLight\                 데이터 폴더(기본값)
   Songs\<song ID>.llsong              위치 변경: 환경설정 > 저장 > 폴더 > 곡
+  Scores\<score ID>.llsong            악보
   Songs\<folder name>\<song ID>.llsong 라이브러리에서 만든 폴더의 곡
   Media\                              가져온 미디어 파일. 위치 변경: 환경설정 > 저장 > 폴더 > 미디어
   Services\<service ID>.llservice
@@ -79,6 +80,15 @@ Documents\LoveLight\                 데이터 폴더(기본값)
 `values.json`의 동일한 폴더에 유지합니다. `secrets.dat`는 현재 사용자의
 safeStorage로 암호화된 비밀번호 필드를 보관합니다. 플러그인 폴더를 제거하면 다시
 설치될 경우 동일한 플러그인 ID에 대해 이러한 파일이 보존됩니다.
+
+## 악보
+
+악보는 곡과 같은 `.llsong` 파일을 사용하며 `score: true`를 기록합니다. 선택 필드
+`hymn`에 찬송가 장 번호를 기록합니다. 악보는 별도 제목 슬라이드 없이 `slides`에
+모든 슬라이드를 보관합니다. 가사는 악보 그림에서 인식한 문자를 편집한 값으로
+저장하며 다른 곡의 데이터를 참조하지 않습니다. 예배 순서에서도 곡 항목에
+`score: true`를 기록하며 원본 악보의 ID를 참조합니다. 자동 백업에 `Scores`
+폴더를 포함합니다.
 
 ## 슬라이드
 

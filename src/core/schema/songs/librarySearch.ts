@@ -13,6 +13,7 @@ export const LIBRARY_SEARCH_LIMITS = {default: 50, max: 200} as const;
 
 const librarySearchRequestSchema = payloadObject({
   query: v.string(),
+  score: v.exactOptional(v.literal(true)),
   offset: v.exactOptional(
     v.pipe(nonNegativeInteger, v.maxValue(Number.MAX_SAFE_INTEGER)),
   ),

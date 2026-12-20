@@ -71,7 +71,11 @@ export function songTitleProblem(
   library: readonly LibrarySong[],
 ): string | undefined {
   if (draft.document !== null) {
-    return songTitleReason(draft.song.title, draft.song.id, library);
+    return songTitleReason(
+      draft.song.title,
+      draft.song.id,
+      library.filter(entry => entry.score === draft.song.score),
+    );
   }
   const title = normalizeSongTitle(draft.song.title);
   if (title === '') return EMPTY_TITLE_REASON;

@@ -9,7 +9,11 @@ import {
 } from '@renderer/ui/menus/menuModel';
 
 type ImportText = (
-  source: TextImportReadRequest['source'] | 'powerpoint' | 'powerpoint-images',
+  source:
+    | TextImportReadRequest['source']
+    | 'powerpoint'
+    | 'powerpoint-images'
+    | 'score',
 ) => void;
 
 interface FileMenuInput {
@@ -126,6 +130,15 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
             input.onImportText === undefined ? NOT_YET : undefined,
           ),
           onSelect: () => input.onImportText?.('powerpoint-images'),
+        },
+        {
+          kind: 'item',
+          id: 'score',
+          label: '악보 가져오기…',
+          ...menuAvailability(
+            input.onImportText === undefined ? NOT_YET : undefined,
+          ),
+          onSelect: () => input.onImportText?.('score'),
         },
       ],
     },

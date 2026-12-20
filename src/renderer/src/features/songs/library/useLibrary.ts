@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {compareSongTitles} from '@core/hymns';
+import {compareSongTitles, compareSongList} from '@core/hymns';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {
   LibrarySong,
@@ -127,7 +127,13 @@ function useEditLock(
 export function useLibrary(
   api: LibraryApi,
   onOpenSong: (selection: LibrarySelection) => void,
-  onProblem: (notice: Notice) => void,
+  {
+    onProblem,
+    score,
+  }: {
+    readonly onProblem: (notice: Notice) => void;
+    readonly score?: true | undefined;
+  },
 ) {
   const [songs, setSongs] = useState<readonly LibrarySong[]>([]);
   const [selected, setSelected] = useState<SongId | null>(null);
@@ -144,28 +150,34 @@ export function useLibrary(
   const {again: searchAgain, ...search} = useLibrarySearch({
     api,
     songs,
+    score,
     report,
     isActive,
   });
 
-  const accept = useCallback((entries: readonly LibrarySong[]) => {
-    requests.current.list++;
-    const sorted = [...entries].sort(compareSongTitles);
-    rows.current = sorted;
-    setSongs(sorted);
-    setLoading(false);
-    setListed(true);
-    setSelected(current =>
-      sorted.some(song => song.id === current) ? current : null,
-    );
-    if (
-      opening.current !== null &&
-      !sorted.some(song => song.id === opening.current)
-    ) {
-      requests.current.open++;
-      opening.current = null;
-    }
-  }, []);
+  const accept = useCallback(
+    (entries: readonly LibrarySong[]) => {
+      requests.current.list++;
+      const sorted = entries
+        .filter(entry => entry.score === score)
+        .sort(score ? compareSongList : compareSongTitles);
+      rows.current = sorted;
+      setSongs(sorted);
+      setLoading(false);
+      setListed(true);
+      setSelected(current =>
+        sorted.some(song => song.id === current) ? current : null,
+      );
+      if (
+        opening.current !== null &&
+        !sorted.some(song => song.id === opening.current)
+      ) {
+        requests.current.open++;
+        opening.current = null;
+      }
+    },
+    [score],
+  );
 
   const readList = useCallback(async () => {
     const version = ++requests.current.list;
@@ -301,8 +313,8 @@ export function useLibrary(
     runEdit('change', false, () => renameSong(commands, id, title));
 
   return {
-    songs,
-    visible: search.visible,
+    songs: songs.filter(song => song.score === score),
+    visible: search.visible.filter(row => row.song.score === score),
     query: search.query,
     setQuery: search.change,
     selected,

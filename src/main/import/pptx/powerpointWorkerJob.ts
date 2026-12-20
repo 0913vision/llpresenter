@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {open, writeFile} from 'node:fs/promises';
 import {POWERPOINT_IMPORT_LIMITS} from '@core/schema/songs/textImportLimits';
 import {readPowerPoint, readPowerPointSize} from './powerpointDeck';
+import {extractScorePictures} from './scorePictureParts';
 import {PowerPointZip} from './powerpointZip';
 import type {PowerPointJob} from './powerpointJob';
 
@@ -17,6 +18,13 @@ export function parseJob(value: unknown): PowerPointJob {
     throw new Error('Invalid PowerPoint worker request');
   }
   if (value.kind === 'read') return {kind: 'read', path: value.path};
+  if (
+    value.kind === 'scorePictures' &&
+    'folder' in value &&
+    typeof value.folder === 'string'
+  ) {
+    return {kind: 'scorePictures', path: value.path, folder: value.folder};
+  }
   if (value.kind === 'size') return {kind: 'size', path: value.path};
   if (
     value.kind === 'pictures' &&
@@ -86,6 +94,9 @@ export async function readBounded(path: string): Promise<Buffer> {
  */
 export async function runPowerPointJob(job: PowerPointJob): Promise<unknown> {
   const bytes = await readBounded(job.path);
+  if (job.kind === 'scorePictures') {
+    return extractScorePictures(bytes, job.folder);
+  }
   if (job.kind === 'size') return readPowerPointSize(bytes);
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (job.kind !== 'read' && digest !== job.digest) {

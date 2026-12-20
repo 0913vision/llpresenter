@@ -1,12 +1,23 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
+import type {SongDocument} from '@core/schema/services/contentDocuments';
+import type {ContentEdit} from '@core/schema/services/contentEdit';
 import type {LlpApi} from '@contracts/ipc/api';
 import {createServiceItemId, type MediaId} from '@core/schema/common/ids';
 import type {ServiceItem} from '@core/schema/services/service';
 import type {
   PowerPointImageExportProgress,
   PowerPointImageExportResult,
+  ScoreOcrResult,
 } from '@core/schema/songs/powerpointImport';
-import {blankItem, pictureSlide} from '@core/slides';
+import {scoreHymn} from '@core/hymns';
+import {copyTitle, normalizeSongTitle} from '@core/songs';
+import {
+  blankItem,
+  pictureSlide,
+  scoreSlides,
+  scoreImportNotice,
+} from '@core/slides';
 import {powerPointFailureCard} from '@renderer/features/songs/import/powerPointFailure';
 import {slideMaking} from '@renderer/platform/documents/themes';
 import {logFailure} from '@renderer/platform/logFailure';
@@ -80,13 +91,16 @@ const NOTICE_KEY = 'powerpoint:images';
 interface Outcome {
   readonly title: string;
   readonly meta?: string | undefined;
+  readonly detail?: string | undefined;
   readonly warning?: boolean | undefined;
   readonly added?: {readonly id: string; readonly count: number} | undefined;
 }
 
 interface ImportJob {
   readonly api: LlpApi;
-  readonly serviceId: string;
+  readonly serviceId: string | null;
+  readonly score?: boolean | undefined;
+  readonly chooseDuplicate: ChooseDuplicate;
   readonly selected: string | null;
   readonly read: () => Promise<PowerPointImageExportResult>;
   readonly stopped: () => boolean;
@@ -95,7 +109,8 @@ interface ImportJob {
 }
 
 async function importImages(job: ImportJob): Promise<Outcome> {
-  const {api, serviceId, selected, read, stopped, saving, inserting} = job;
+  const {api, serviceId, selected, read, stopped, saving, inserting, score} =
+    job;
   let step: string | undefined;
   try {
     const result = await read();
@@ -111,12 +126,20 @@ async function importImages(job: ImportJob): Promise<Outcome> {
     try {
       if (stopped()) return CANCELLED;
       saving(fileName);
+      if (score) {
+        step = '악보를 저장하지 못했습니다.';
+        return await importScore(job, fileName, {
+          paths: slides.map(slide => slide.path),
+          ocr: result.value.ocr,
+        });
+      }
       step = STORE_FAILED;
       const stored = await api.powerpoint.storeImages({
         paths: slides.map(slide => slide.path),
       });
       if (!stored.ok) throw new Error(stored.message);
       if (stopped()) return CANCELLED;
+      if (serviceId === null) throw new Error('Service closed');
       step = SERVICE_CHANGED;
       if (useShow.getState().serviceId !== serviceId) {
         throw new Error('Service changed');
@@ -149,17 +172,82 @@ async function importImages(job: ImportJob): Promise<Outcome> {
   }
 }
 
+type DuplicateChoice = 'replace' | 'copy' | 'cancel';
+type ChooseDuplicate = (document: SongDocument) => Promise<DuplicateChoice>;
+
+async function importScore(
+  {api, chooseDuplicate, stopped, inserting}: ImportJob,
+  fileName: string,
+  {
+    paths,
+    ocr,
+  }: {readonly paths: string[]; readonly ocr: ScoreOcrResult | undefined},
+): Promise<Outcome> {
+  const name = normalizeSongTitle(fileName.replace(/\.[^.]+$/u, ''));
+  const hymn = scoreHymn(name);
+  const library = await api.songs.list();
+  const scores = library.filter(song => song.score);
+  let title = name;
+  let target: Extract<ContentEdit, {type: 'song.import'}>['target'] = {
+    kind: 'new',
+  };
+  const duplicate = scores.find(
+    song => normalizeSongTitle(song.title) === name,
+  );
+  if (duplicate !== undefined) {
+    const existing = await api.songs.get(duplicate.id);
+    if (existing === null) throw new Error('Score changed');
+    if (stopped()) return CANCELLED;
+    const choice = await chooseDuplicate(existing);
+    if (choice === 'cancel') return CANCELLED;
+    if (choice === 'replace') {
+      target = {
+        kind: 'overwrite',
+        songId: existing.song.id,
+        baseRevision: existing.revision,
+      };
+    } else {
+      title = copyTitle(
+        name,
+        scores.map(song => song.title),
+      );
+    }
+  }
+  if (stopped()) return CANCELLED;
+  inserting();
+  const stored = await api.powerpoint.storeImages({paths});
+  if (!stored.ok) throw new Error(stored.message);
+  if (stopped()) return CANCELLED;
+  const media = stored.value;
+  const scoreDraft = scoreSlides(slideMaking(), media, ocr);
+  const saved = await api.content.edit({
+    type: 'song.import',
+    target,
+    draft: {
+      title,
+      score: true,
+      slides: scoreDraft,
+      ...(hymn === undefined ? {} : {hymn}),
+    },
+  });
+  if (!saved.ok) throw new Error(saved.error.message);
+  return scoreImportNotice(title, scoreDraft, ocr);
+}
+
 interface FlowProps {
   readonly api: LlpApi;
+  readonly score?: boolean | undefined;
   readonly onDone: () => void;
+  readonly onDismiss?: ((key: string) => void) | undefined;
   readonly onProblem: (notice: Notice) => void;
 }
 
 type ShowDialog = (state: ImportProgressDialogState | null) => void;
 
 function startImport(
-  {api, onDone, onProblem}: FlowProps,
+  {api, onDone, onProblem, score, onDismiss}: FlowProps,
   showDialog: ShowDialog,
+  chooseDuplicate: ChooseDuplicate,
 ): (() => void) | undefined {
   const {serviceId, readOnly, openItemId} = useShow.getState();
   const notice = (
@@ -175,7 +263,7 @@ function startImport(
       time: noticeTime(),
       ...options,
     });
-  if (serviceId === null || readOnly) {
+  if (!score && (serviceId === null || readOnly)) {
     notice(
       '슬라이드 그림을 가져오지 못했습니다.',
       {meta: ['편집할 수 있는 예배를 연 뒤 다시 가져오십시오.']},
@@ -214,12 +302,15 @@ function startImport(
       progress === undefined
         ? undefined
         : `${progress.done} / ${progress.total}`;
+    const readingLyrics = progress?.readingLyrics === true && !savingImages;
     if (inBackground) {
-      const title = savingImages
-        ? 'PowerPoint 이미지를 추가하고 있습니다.'
-        : count === undefined
-          ? 'PowerPoint 이미지를 가져오고 있습니다.'
-          : `PowerPoint 이미지를 가져오고 있습니다. (${count})`;
+      const title = readingLyrics
+        ? '가사를 인식하고 있습니다.'
+        : savingImages
+          ? 'PowerPoint 이미지를 추가하고 있습니다.'
+          : count === undefined
+            ? 'PowerPoint 이미지를 가져오고 있습니다.'
+            : `PowerPoint 이미지를 가져오고 있습니다. (${count})`;
       notice(title, {
         persistent: true,
         ...(canCancel
@@ -231,9 +322,13 @@ function startImport(
     showDialog({
       kind: 'progress',
       fileName,
-      label: count === undefined ? '준비 중' : `${count}장`,
+      label: readingLyrics
+        ? '가사 인식 중'
+        : count === undefined
+          ? '준비 중'
+          : `${count}장`,
       value:
-        progress === undefined || progress.total === 0
+        readingLyrics || progress === undefined || progress.total === 0
           ? null
           : (100 * progress.done) / progress.total,
       cancel: canCancel ? cancel : undefined,
@@ -257,34 +352,73 @@ function startImport(
     stopProgress();
   };
 
-  void importImages({
-    api,
-    serviceId,
-    selected: openItemId,
-    stopped,
-    read: async () => {
-      try {
-        return await api.powerpoint.images();
-      } finally {
-        stopListening();
+  const importOne = (): Promise<Outcome> =>
+    importImages({
+      api,
+      serviceId,
+      score,
+      chooseDuplicate,
+      selected: openItemId,
+      stopped,
+      read: async () => {
+        try {
+          return await (score
+            ? api.powerpoint.nextScore()
+            : api.powerpoint.images());
+        } finally {
+          if (!score) stopListening();
+        }
+      },
+      saving: name => {
+        fileName = name;
+        savingImages = true;
+        showProgress();
+      },
+      inserting: () => {
+        canCancel = false;
+        showProgress();
+      },
+    });
+  const run = async (): Promise<Outcome> => {
+    if (!score) return importOne();
+    try {
+      const count = await api.powerpoint.pickScores();
+      let outcome = CANCELLED;
+      for (let index = 0; index < count && !stopped(); index++) {
+        savingImages = false;
+        progress = undefined;
+        canCancel = true;
+        outcome = await importOne();
+        if (outcome !== CANCELLED && !disposed) {
+          onProblem({
+            key: `score:import:${crypto.randomUUID()}`,
+            kind: outcome.warning ? 'warning' : 'info',
+            icon: 'image',
+            title: outcome.title,
+            detail: outcome.detail,
+            ...(outcome.meta === undefined ? {} : {meta: [outcome.meta]}),
+            time: noticeTime(),
+          });
+        }
       }
-    },
-    saving: name => {
-      fileName = name;
-      savingImages = true;
-      showProgress();
-    },
-    inserting: () => {
-      canCancel = false;
-      showProgress();
-    },
-  })
+      return outcome;
+    } finally {
+      stopListening();
+      await api.powerpoint.cancelImages();
+    }
+  };
+  void run()
     .then(outcome => {
       running = false;
       if (disposed) return;
       const {title, meta, warning, added} = cancelled ? CANCELLED : outcome;
       if (warning) job?.fail();
       else job?.done();
+      if (score && !cancelled && fileName !== undefined) {
+        onDismiss?.(NOTICE_KEY);
+        onDone();
+        return;
+      }
       if (inBackground || (fileName === undefined && !warning)) {
         const detail =
           added === undefined ? meta : `PowerPoint 이미지 ${added.count}장`;
@@ -317,7 +451,10 @@ function startImport(
         'Could not present the PowerPoint image import result',
         error,
       );
-      if (!disposed) onDone();
+      if (!disposed) {
+        notice(IMPORT_FAILED, {}, 'warning');
+        onDone();
+      }
     });
 
   return () => {
@@ -331,19 +468,65 @@ function startImport(
 }
 
 /** Imports a complete deck before modifying the service. */
-export function PowerPointImagesFlow({api, onDone, onProblem}: FlowProps) {
+export function PowerPointImagesFlow({
+  api,
+  onDone,
+  onProblem,
+  score,
+  onDismiss,
+}: FlowProps) {
   const [dialog, showDialog] = useState<ImportProgressDialogState | null>(null);
+  const [duplicate, setDuplicate] = useState<SongDocument | null>(null);
+  const pendingChoice = useRef<((choice: DuplicateChoice) => void) | null>(
+    null,
+  );
+  const settle = (choice: DuplicateChoice): void => {
+    pendingChoice.current?.(choice);
+    pendingChoice.current = null;
+    setDuplicate(null);
+  };
   useEffect(() => {
     let dispose: (() => void) | undefined;
     const timer = setTimeout(() => {
-      dispose = startImport({api, onDone, onProblem}, showDialog);
+      dispose = startImport(
+        {api, onDone, onProblem, score, onDismiss},
+        showDialog,
+        document =>
+          new Promise(resolve => {
+            pendingChoice.current = resolve;
+            setDuplicate(document);
+          }),
+      );
     }, 0);
     return () => {
       clearTimeout(timer);
+      pendingChoice.current?.('cancel');
+      pendingChoice.current = null;
       dispose?.();
     };
-  }, [api, onDone, onProblem]);
+  }, [api, onDone, onProblem, score, onDismiss]);
+  if (duplicate !== null) {
+    return (
+      <AlertDialog
+        icon="image"
+        title={`‘${duplicate.song.title}’ 악보가 이미 있습니다. 덮어쓰시겠습니까?`}
+        onCancel={() => settle('cancel')}
+        actions={[
+          {label: '새 악보로 저장', onSelect: () => settle('copy')},
+          {
+            label: '덮어쓰기',
+            primary: true,
+            disabled: duplicate.access === 'readOnly',
+            onSelect: () => settle('replace'),
+          },
+        ]}
+      />
+    );
+  }
   return dialog === null ? null : (
-    <ImportProgressDialog title="PowerPoint 이미지로 가져오기" state={dialog} />
+    <ImportProgressDialog
+      title={score ? '악보 가져오기' : 'PowerPoint 이미지로 가져오기'}
+      state={dialog}
+    />
   );
 }

@@ -85,7 +85,7 @@ it('reports a failed song creation after the library panel is gone', async () =>
   );
   const onProblem = vi.fn();
   const {result, unmount} = renderHook(() =>
-    useLibrary(api, vi.fn(), onProblem),
+    useLibrary(api, vi.fn(), {onProblem}),
   );
 
   let creating: Promise<void> = Promise.resolve();

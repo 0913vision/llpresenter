@@ -14,11 +14,13 @@ const noRows: readonly LibraryRow[] = [];
 export function useLibrarySearch({
   api,
   songs,
+  score,
   report,
   isActive,
 }: {
   readonly api: LibraryApi;
   readonly songs: readonly LibrarySong[];
+  readonly score?: true | undefined;
   readonly report: (cause: 'search', action: NoticeAction) => void;
   readonly isActive: () => boolean;
 }) {
@@ -44,6 +46,7 @@ export function useLibrarySearch({
     void searchAllPages(api.library.search, {
       query,
       total: songs.length,
+      score,
       stale: () => !current,
     }).then(settle, () => {
       if (current) {
@@ -60,7 +63,7 @@ export function useLibrarySearch({
     return () => {
       current = false;
     };
-  }, [api, query, songs, version, report, isActive]);
+  }, [api, query, songs, score, version, report, isActive]);
   const search = searching ? null : (settled?.result ?? null);
   const answered = useMemo(
     () => (searching ? null : libraryRows(songs, query, search)),

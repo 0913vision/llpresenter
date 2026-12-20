@@ -1,7 +1,7 @@
 import {THEME_CANVAS} from '@core/schema/screens/screens';
 import {randomUUID} from 'node:crypto';
 import {constants} from 'node:fs';
-import {copyFile, readFile, rm, stat} from 'node:fs/promises';
+import {copyFile, mkdir, readFile, rm, stat} from 'node:fs/promises';
 import {extname, join} from 'node:path';
 import {APP_PICTURE_PREFIX, powerpointBackgroundName} from '@core/media';
 import {createMediaId, type MediaId} from '@core/schema/common/ids';
@@ -52,6 +52,7 @@ async function addPictures(
   }>,
 ): Promise<readonly MediaId[]> {
   if (pictures.length === 0) return [];
+  await mkdir(media.folder, {recursive: true});
   const created: string[] = [];
   let applied = false;
   try {

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import {revisionSchema} from '../services/contentDocuments';
+import {hymnSchema} from './hymn';
 import {songIdSchema} from '../common/ids';
 import {payloadObject, plainObject} from '../common/payload';
 import {nonBlankText} from '../common/primitives';
@@ -22,6 +23,8 @@ export const SONG_IMPORT_LIMITS = {
  */
 export const songImportDraftSchema = v.pipe(
   payloadObject({
+    score: v.exactOptional(v.literal(true)),
+    hymn: v.exactOptional(hymnSchema),
     title: v.pipe(nonBlankText, v.maxLength(SONG_IMPORT_LIMITS.name)),
     slides: v.pipe(
       slidesSchema,
