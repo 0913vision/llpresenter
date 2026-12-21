@@ -119,3 +119,22 @@ export {namedTitleSlide} from './titles';
 export {SONG_TITLE_LABELS} from '@core/schema/songs/songTitle';
 
 export {scoreSlides, scoreImportNotice} from './scoreSlides';
+
+export {
+  scoreLyricMarks,
+  alignLyricLine,
+  settleScoreLyricMark,
+  propagateScoreLyrics,
+} from './scoreLyricMarks';
+
+export {
+  scoreBands,
+  scoreInk,
+  findStaves,
+  removeScoreMarks,
+  squeezeScoreGaps,
+  type InkPicture,
+  type ScoreBand,
+} from './scoreBands';
+
+export {mapScoreBandRect, scoreBandRectOf} from './scoreBandRect';

@@ -3,7 +3,7 @@ import {
   type UndoOwner,
 } from '@renderer/platform/undo/undoTimeline';
 import type {Song} from '@core/schema/songs/song';
-import {withSongTitle} from '@core/slides';
+import {withSongTitle, propagateScoreLyrics} from '@core/slides';
 import {amendedDraft, editedDraft, replayedDraft} from '../songDraftModel';
 import {draftView as view, useSongDraft} from './draftStore';
 
@@ -42,8 +42,15 @@ export function amend(change: (song: Song) => Song): void {
 export function editSong(change: (song: Song) => Song, key?: string): void {
   const {draft} = view();
   if (draft === null || draft.document?.access === 'readOnly') return;
-  const after = change(draft.song);
-  if (after === draft.song) return;
+  const edited = change(draft.song);
+  if (edited === draft.song) return;
+  const after =
+    edited.score && edited.slides !== draft.song.slides
+      ? {
+          ...edited,
+          slides: propagateScoreLyrics(draft.song.slides, edited.slides),
+        }
+      : edited;
   const next = editedDraft(draft, after, {key, time: Date.now()});
   useSongDraft.setState({draft: next});
   // NOTE(0913vision): Typing that goes on in one field stays one step, so

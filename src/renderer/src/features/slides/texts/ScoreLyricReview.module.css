@@ -1,0 +1,54 @@
+.marked {
+  white-space: pre-wrap;
+  font: var(--type-body);
+}
+.mark {
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline wavy var(--warning);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.picture {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  margin-bottom: var(--space-16);
+}
+.edit {
+  box-sizing: border-box;
+}
+.field {
+  position: relative;
+  min-width: 0;
+}
+.field > textarea {
+  max-height: var(--textarea-content-max-height);
+  overflow: auto;
+}
+.field[data-alone] {
+  width: fit-content;
+  min-width: min(100%, var(--size-field-title));
+  max-width: 100%;
+}
+.overlay {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+}
+.overlay .marked {
+  color: transparent;
+  font: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
+}
+.overlay .mark {
+  color: transparent;
+  pointer-events: auto;
+}

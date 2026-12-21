@@ -180,3 +180,38 @@ it('extracts placed score pictures in order, skipping unused relationships and h
   });
   expect(() => parseJob({kind: 'scorePictures', path})).toThrow();
 });
+
+it('extracts cropped picture placement through a scaled and offset group', async () => {
+  const picture =
+    '<p:pic><p:blipFill><a:blip r:embed="r1"/><a:srcRect l="10000" b="20000"/></p:blipFill><p:spPr><a:xfrm><a:off x="20" y="30"/><a:ext cx="100" cy="50"/></a:xfrm></p:spPr></p:pic>';
+  const grouped = `<p:grpSp><p:grpSpPr><a:xfrm><a:off x="100" y="200"/><a:ext cx="400" cy="400"/><a:chOff x="10" y="20"/><a:chExt cx="200" cy="200"/></a:xfrm></p:grpSpPr>${picture}</p:grpSp>`;
+  const path = await saved(
+    archive({
+      'ppt/presentation.xml': `<p:presentation ${ns}><p:sldIdLst><p:sldId r:id="a"/></p:sldIdLst><p:sldSz cx="1000" cy="800"/></p:presentation>`,
+      'ppt/_rels/presentation.xml.rels': rels(
+        rel('a', 'slides/slide1.xml', 'slide'),
+      ),
+      'ppt/slides/slide1.xml': slide(
+        grouped + picture.replace('<a:xfrm>', '<a:xfrm rot="5400000">'),
+      ),
+      'ppt/slides/_rels/slide1.xml.rels': rels(rel('r1', '../media/one.png')),
+      'ppt/media/one.png': 'one',
+    }),
+  );
+  const folder = await makeTempDir();
+  expect(await runPowerPointJob({kind: 'scorePictures', path, folder})).toEqual(
+    [
+      {
+        number: 1,
+        pictures: ['picture-0', 'picture-0'],
+        placements: [
+          {
+            frame: {x: 0.12, y: 0.275, width: 0.2, height: 0.125},
+            crop: {x: 0.1, y: 0, width: 0.9, height: 0.8},
+          },
+          null,
+        ],
+      },
+    ],
+  );
+});

@@ -7,7 +7,12 @@ import type {LabelColor} from '@core/labels';
 import {hasSlides, type SlidesItem} from '@core/schema/services/service';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
-import {slideSourceOf, slideTiles, type SlideSource} from '@core/slides';
+import {
+  slideSourceOf,
+  slideTiles,
+  propagateScoreLyrics,
+  type SlideSource,
+} from '@core/slides';
 import {
   editItemSlides,
   useOpenService,
@@ -60,7 +65,9 @@ export function useItemDeck(
         runEdit(
           editItemSlides(
             item.id,
-            change,
+            item.kind === 'song' && item.score
+              ? slides => propagateScoreLyrics(slides, change(slides))
+              : change,
             key === undefined ? {} : {key: `${item.id}:${key}`},
           ),
           report,

@@ -98,3 +98,19 @@ it('copies a score into the service and back with no synthetic title slides', ()
   expect(songItemBody(item.slides, score)).toEqual(item.slides);
   expect(songItem(song, making, {closingTitle: true}).score).toBeUndefined();
 });
+
+it('retains per-slide comparison text and reports doubtful characters', () => {
+  const ocr = {
+    available: true,
+    lyrics: ['가나', '다라'],
+    readings: ['가다', '다라'],
+    bandRects: [[{x: 0.1, y: 0.2, width: 0.5, height: 0.1}], [null]],
+  };
+  const slides = scoreSlides(making, pictures(2), ocr);
+  expect(slides.map(slide => slide.scoreReading)).toEqual([
+    {text: '가다', checked: false},
+    {text: '다라', checked: false},
+  ]);
+  expect(slides.map(slide => slide.scoreBandRects)).toEqual(ocr.bandRects);
+  expect(scoreImportNotice('Example', slides, ocr).meta).toContain('1개');
+});

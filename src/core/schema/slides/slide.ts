@@ -5,6 +5,7 @@ import {
   hasOrderedVerseRange,
   joinedVerseEndSchema,
 } from '../bible/bibleLookup';
+import {scoreBandRectsSchema} from '../songs/scoreBandRect';
 import {hymnSchema} from '../songs/hymn';
 import {
   screenIdSchema,
@@ -161,6 +162,17 @@ export const slideSchema = jsonObject({
   hymn: v.exactOptional(hymnSchema),
   /** The text goes on on the next slide. */
   continued: v.exactOptional(v.literal(true)),
+  /** Fingerprint of the original score pictures, in drawing order. */
+  scorePicture: v.exactOptional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/u))),
+  /** Original lyric band rectangles, in lyric line order. */
+  scoreBandRects: v.exactOptional(scoreBandRectsSchema),
+  /** Independent OCR text and the operator verification flag. */
+  scoreReading: v.exactOptional(
+    jsonObject({
+      text: liveTextSchema,
+      checked: v.boolean(),
+    }),
+  ),
 });
 
 /**

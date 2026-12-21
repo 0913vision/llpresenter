@@ -1,8 +1,9 @@
 import * as v from 'valibot';
+import {SCORE_BAND_RECT_LIMIT} from './scoreBandRect';
 import {POWERPOINT_PICTURE_LIMITS} from './powerpointImport';
 
 export const SCORE_PICTURE_LIMIT = 1600;
-export const OCR_BAND_LIMIT = 1000;
+export const OCR_BAND_LIMIT = SCORE_BAND_RECT_LIMIT;
 const OCR_TEXT_LIMIT = 4000;
 
 const replySchema = v.object({
@@ -38,10 +39,42 @@ export function parseScoreOcrReply(
   return checked.output;
 }
 
+const placementCoordinate = v.pipe(
+  v.number(),
+  v.finite(),
+  v.minValue(-100),
+  v.maxValue(100),
+);
+const placementSize = v.pipe(
+  v.number(),
+  v.finite(),
+  v.minValue(Number.EPSILON),
+  v.maxValue(100),
+);
+const placementRect = v.object({
+  x: placementCoordinate,
+  y: placementCoordinate,
+  width: placementSize,
+  height: placementSize,
+});
+const picturePlacementSchema = v.object({
+  frame: placementRect,
+  crop: placementRect,
+});
+export type ScorePicturePlacement = Readonly<
+  v.InferOutput<typeof picturePlacementSchema>
+>;
+
 const groupsSchema = v.pipe(
   v.array(
     v.object({
       number: v.pipe(v.number(), v.integer(), v.minValue(1)),
+      placements: v.exactOptional(
+        v.pipe(
+          v.array(v.nullable(picturePlacementSchema)),
+          v.maxLength(SCORE_PICTURE_LIMIT),
+        ),
+      ),
       pictures: v.pipe(
         v.array(v.pipe(v.string(), v.regex(/^picture-\d+$/u))),
         v.maxLength(SCORE_PICTURE_LIMIT),
@@ -53,7 +86,12 @@ const groupsSchema = v.pipe(
     groups =>
       new Set(groups.map(group => group.number)).size === groups.length &&
       groups.reduce((total, group) => total + group.pictures.length, 0) <=
-        SCORE_PICTURE_LIMIT,
+        SCORE_PICTURE_LIMIT &&
+      groups.every(
+        group =>
+          group.placements === undefined ||
+          group.placements.length === group.pictures.length,
+      ),
   ),
 );
 

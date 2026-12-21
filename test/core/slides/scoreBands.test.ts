@@ -5,7 +5,7 @@ import {
   squeezeScoreGaps,
   removeScoreMarks,
   type InkPicture,
-} from '@main/import/powerpoint/scoreBands';
+} from '@core/slides';
 
 function draw(
   width: number,
@@ -40,6 +40,13 @@ it('finds two staves, misses the title and notes below the staff, and cuts the d
   });
   const bands = scoreBands(scoreInk(100, 150, pixels), false);
   expect(bands).toHaveLength(2);
+  expect(bands[0]?.rect).toEqual({
+    x: 0.1,
+    y: 56 / 150,
+    width: 0.38,
+    height: 17 / 150,
+  });
+  expect(bands[1]?.rect.y).toBeCloseTo(121 / 150);
   expect(
     bands.map(band => band.ink.reduce((sum, value) => sum + value, 0)),
   ).toEqual([144, 144]);

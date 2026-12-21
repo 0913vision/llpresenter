@@ -4,6 +4,7 @@ import {Icon} from '@renderer/ui/Icon';
 import {OwnTextButton} from './OwnTextButton';
 import {SlideTextArea, type SlideBox} from './SlideTextArea';
 import {useOwnText} from './useOwnText';
+import {ScoreLyricMarks} from './ScoreLyricReview';
 import styles from './SlideTextField.module.css';
 
 /** A box of a slide with its name above its text. */
@@ -36,19 +37,27 @@ export function SlideTextField({
           ) : null}
         </span>
       )}
-      <SlideTextArea
-        {...place}
-        id={id}
-        label={alone && !filled ? box : undefined}
-        inList={inList}
-        locked={
-          !canTypeInBox(theme, box, {
-            slide: place.tile.slide,
-            readOnly: place.deck.readOnly,
-            unlocked: own.unlocked,
-          })
-        }
-      />
+      <ScoreLyricMarks
+        deck={place.deck}
+        slide={place.tile.slide}
+        box={box}
+        alone={alone && inList && !filled}
+      >
+        <SlideTextArea
+          {...place}
+          id={id}
+          label={alone && !filled ? box : undefined}
+          inList={inList}
+          locked={
+            !canTypeInBox(theme, box, {
+              slide: place.tile.slide,
+              readOnly: place.deck.readOnly,
+              unlocked: own.unlocked,
+            })
+          }
+        />
+      </ScoreLyricMarks>
+
       {note === undefined ? null : (
         <span className={styles.note}>
           <Icon name="warning" size={14} />

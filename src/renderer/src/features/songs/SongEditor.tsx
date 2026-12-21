@@ -27,6 +27,7 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {Tooltip} from '@renderer/ui/popups/Tooltip';
 import {BackgroundDrop} from '../slides/BackgroundDrop';
 import {addReason, addSlides} from '../slides/deckCommands';
+import {ScoreReviewButton} from '../slides/texts/ScoreLyricReview';
 import {SlideEditor} from '../slides/SlideEditor';
 import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
 import type {SlideSurfaceMode} from '../slides/rows/useSlideRowWindow';
@@ -83,8 +84,10 @@ function save(): void {
 function SongHeader({
   back,
   returnTo,
+  deck,
 }: {
   readonly back: () => void;
+  readonly deck: SlideDeck;
   readonly returnTo: SlideSurfaceMode | undefined;
 }): JSX.Element | null {
   const {draft, library, libraryStatus, pictures, saving, titleFocus} =
@@ -168,6 +171,7 @@ function SongHeader({
         </Tooltip>
       )}
       <div className={styles.commands}>
+        {draft.song.score ? <ScoreReviewButton deck={deck} /> : null}
         {draft.document === null ? null : (
           <Button
             disabled={saving || readOnly}
@@ -251,7 +255,7 @@ export function useSongEditor({
           tiles={tiles}
           escapeFromSlideSurface
           header={(back, returnTo) => (
-            <SongHeader back={back} returnTo={returnTo} />
+            <SongHeader back={back} returnTo={returnTo} deck={deck} />
           )}
           extraMenu={() => [
             {

@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import {checkPart} from '../common/fileFormat';
 import {payloadObject, plainObject} from '../common/payload';
+import {scoreBandRectsSchema} from './scoreBandRect';
 import {SLIDE_LIMITS} from '../slides/slide';
 import {nonNegativeInteger} from '../common/primitives';
 import {mediaIdSchema} from '../common/ids';
@@ -203,13 +204,45 @@ export function parsePowerPointOwnedImagesRequest(value: unknown) {
 export function parsePowerPointOwnedImagesResult(value: unknown) {
   return checkPart(ownedImagesResult, value);
 }
-const scoreOcrSchema = v.object({
-  available: v.boolean(),
-  lyrics: v.pipe(
-    v.array(v.pipe(v.string(), v.maxLength(SLIDE_LIMITS.text))),
-    v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+const scoreOcrSchema = v.pipe(
+  v.object({
+    bandRects: v.exactOptional(
+      v.pipe(
+        v.array(scoreBandRectsSchema),
+        v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+      ),
+    ),
+    pictures: v.exactOptional(
+      v.pipe(
+        v.array(v.nullable(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/u)))),
+        v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+      ),
+    ),
+    readings: v.exactOptional(
+      v.pipe(
+        v.array(v.pipe(v.string(), v.maxLength(SLIDE_LIMITS.text))),
+        v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+      ),
+    ),
+    available: v.boolean(),
+    lyrics: v.pipe(
+      v.array(v.pipe(v.string(), v.maxLength(SLIDE_LIMITS.text))),
+      v.maxLength(POWERPOINT_PICTURE_LIMITS.count),
+    ),
+  }),
+  v.check(
+    value =>
+      value.readings === undefined ||
+      (value.available && value.readings.length === value.lyrics.length),
+    'Expected one reading per recognized slide',
   ),
-});
+  v.check(
+    value =>
+      value.bandRects === undefined ||
+      (value.available && value.bandRects.length === value.lyrics.length),
+    'Expected band rectangles per recognized slide',
+  ),
+);
 
 export type ScoreOcrResult = v.InferOutput<typeof scoreOcrSchema>;
 

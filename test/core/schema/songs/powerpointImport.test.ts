@@ -130,3 +130,39 @@ it('validates the number of selected score files', () => {
   expect(parseScoreFileCount(SCORE_IMPORT_FILE_LIMIT + 1).ok).toBe(false);
   expect(parseScoreFileCount(-1).ok).toBe(false);
 });
+
+it('validates independent score readings and picture fingerprints', () => {
+  const value = {
+    fileName: 'example.pptx',
+    slides: [{path: 'one.png', number: 1}],
+  };
+  const valid = {
+    available: true,
+    lyrics: ['가나'],
+    readings: ['가다'],
+    pictures: ['a'.repeat(64)],
+    bandRects: [[{x: 0.1, y: 0.2, width: 0.5, height: 0.1}]],
+  };
+  expect(
+    parsePowerPointImageExportResult({ok: true, value: {...value, ocr: valid}})
+      .ok,
+  ).toBe(true);
+  for (const ocr of [
+    {...valid, readings: ['x'.repeat(4001)]},
+    {...valid, readings: []},
+    {...valid, bandRects: []},
+    {...valid, bandRects: [[{x: 0.9, y: 0.2, width: 0.5, height: 0.1}]]},
+    {...valid, pictures: ['invalid']},
+    {
+      ...valid,
+      readings: Array.from(
+        {length: POWERPOINT_PICTURE_LIMITS.count + 1},
+        () => '',
+      ),
+    },
+  ]) {
+    expect(
+      parsePowerPointImageExportResult({ok: true, value: {...value, ocr}}).ok,
+    ).toBe(false);
+  }
+});

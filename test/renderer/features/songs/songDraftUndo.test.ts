@@ -4,6 +4,7 @@ import type {SongDocument} from '@core/schema/services/contentDocuments';
 import {SONG_SCHEMA_VERSION} from '@core/schema/songs/song';
 import {
   closeSongDraft,
+  editSong,
   openSongDraftWithItem,
   useSongDraft,
 } from '@renderer/features/songs/draft';
@@ -77,4 +78,29 @@ it('forgets the song steps once the song is closed', () => {
   closeSongDraft();
 
   expect(undoTimeline.get().undo).toBe(0);
+});
+
+it('changes repeated score lyrics in one undo step', async () => {
+  undoTimeline.showTab('library');
+  const picture = 'a'.repeat(64);
+  const scoreSlides = [
+    lyricsSlide(1, '가나', {scorePicture: picture}),
+    lyricsSlide(2, '가나', {scorePicture: picture}),
+  ];
+  const score = {
+    ...document,
+    song: {...document.song, score: true as const, slides: scoreSlides},
+  };
+  openSongDraftWithItem(score, scoreSlides);
+  const before = undoTimeline.get().undo;
+  editSong(song => ({
+    ...song,
+    slides: song.slides.map((slide, index) =>
+      index === 0 ? {...slide, texts: {가사: '가다'}} : slide,
+    ),
+  }));
+  expect(slides()?.map(slide => slide.texts['가사'])).toEqual(['가다', '가다']);
+  expect(undoTimeline.get().undo).toBe(before + 1);
+  await undoTimeline.replay('undo', vi.fn());
+  expect(slides()).toEqual(scoreSlides);
 });

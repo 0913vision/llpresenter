@@ -1,8 +1,15 @@
+import type {ScoreBandRect} from '@core/schema/songs/scoreBandRect';
+
 /** A binary image with one byte per pixel, 1 for ink. */
 export interface InkPicture {
   readonly width: number;
   readonly height: number;
   readonly ink: Uint8Array;
+}
+
+/** A squeezed lyric band with its unsqueezed bounds in the original picture. */
+export interface ScoreBand extends InkPicture {
+  readonly rect: ScoreBandRect;
 }
 
 interface Span {
@@ -275,7 +282,7 @@ function cutBand(
   picture: InkPicture,
   rows: readonly number[],
   {limit, removeMarks}: {readonly limit: Span; readonly removeMarks: boolean},
-): InkPicture | undefined {
+): ScoreBand | undefined {
   const lyric = lyricSpan(picture, rows, limit);
   if (!lyric) return undefined;
   const textHeight = lyric.end - lyric.start + 1;
@@ -287,18 +294,32 @@ function cutBand(
     if (rows[y]) ink.fill(0, (y - top) * width, (y - top + 1) * width);
   }
   const band = {width, height: bottom - top + 1, ink};
+  const cleaned = removeMarks ? removeScoreMarks(band, textHeight) : band;
+  const columns = columnInk(cleaned);
+  const left = columns.findIndex(value => value > 0);
+  const right = columns.findLastIndex(value => value > 0);
   const squeezed = squeezeScoreGaps(
-    removeMarks ? removeScoreMarks(band, textHeight) : band,
+    cleaned,
     Math.max(3, Math.floor(textHeight / 2)),
   );
-  return squeezed.width > 0 ? squeezed : undefined;
+  return squeezed.width > 0
+    ? {
+        ...squeezed,
+        rect: {
+          x: left / width,
+          y: top / picture.height,
+          width: (right - left + 1) / width,
+          height: (bottom - top + 1) / picture.height,
+        },
+      }
+    : undefined;
 }
 
 /** Cuts each staff's lyric line in top-to-bottom order. */
 export function scoreBands(
   picture: InkPicture,
   removeMarks = true,
-): InkPicture[] {
+): ScoreBand[] {
   const rows = staffRows(picture);
   const staves = findStaves(rows);
   return staves.flatMap((staff, index) => {

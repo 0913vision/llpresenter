@@ -30,3 +30,19 @@ it('validates extracted picture names and slide numbers', () => {
     parseScorePictureGroups([{number: 1, pictures: ['../score.png']}]),
   ).toThrow();
 });
+
+it('validates one optional placement per placed picture', () => {
+  const rect = {x: 0.1, y: 0.2, width: 0.5, height: 0.6};
+  const group = {
+    number: 1,
+    pictures: ['picture-0', 'picture-1'],
+    placements: [{frame: rect, crop: rect}, null],
+  };
+  expect(parseScorePictureGroups([group])).toEqual([group]);
+  expect(() => parseScorePictureGroups([{...group, placements: []}])).toThrow();
+  expect(() =>
+    parseScorePictureGroups([
+      {...group, placements: [{frame: {...rect, width: 0}, crop: rect}, null]},
+    ]),
+  ).toThrow();
+});
