@@ -25,9 +25,11 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 export function SongPicker({
   onChoose,
   onClose,
+  score = false,
 }: {
   readonly onChoose: (song: SongId) => void;
   readonly onClose: () => void;
+  readonly score?: boolean;
 }): JSX.Element {
   const [songs, setSongs] = useState<readonly LibrarySong[]>([]);
   const [query, setQuery] = useState('');
@@ -46,7 +48,7 @@ export function SongPicker({
         subscribe: listener => api.songs.subscribeList(listener),
       },
       {
-        apply: entries => setSongs(entries.filter(song => !song.score)),
+        apply: setSongs,
         failed: error => console.error('Could not read song list', error),
       },
     );
@@ -85,10 +87,11 @@ export function SongPicker({
   const matchingIds = new Set(
     matches?.query === query.trim() ? matches.ids : [],
   );
-  const shown =
-    query.trim() === ''
-      ? songs
-      : songs.filter(song => matchingIds.has(song.id));
+  const shown = songs.filter(
+    song =>
+      Boolean(song.score) === score &&
+      (query.trim() === '' || matchingIds.has(song.id)),
+  );
   const listRoot = useRef<HTMLDivElement>(null);
   useReflow(listRoot, {
     ids: shown.map(song => song.id),
@@ -125,13 +128,18 @@ export function SongPicker({
   };
   return (
     <Dialog
-      title="곡 추가"
+      title={score ? '악보 추가' : '곡 추가'}
       size="m"
       onCancel={onClose}
       primary={{
         label: '추가',
         disabled: choice === undefined,
-        title: choice === undefined ? '선택할 곡이 없습니다.' : undefined,
+        title:
+          choice === undefined
+            ? score
+              ? '선택할 악보가 없습니다.'
+              : '선택할 곡이 없습니다.'
+            : undefined,
         onSelect: () => {
           if (choice !== undefined) onChoose(choice.id);
         },
@@ -139,7 +147,7 @@ export function SongPicker({
     >
       <div ref={listRoot} className={styles.content}>
         <TextField
-          aria-label="곡 검색"
+          aria-label={score ? '악보 검색' : '곡 검색'}
           role="combobox"
           aria-expanded={choice !== undefined}
           aria-controls={listId}
@@ -183,7 +191,7 @@ export function SongPicker({
         >
           <ListBox
             id={listId}
-            label="라이브러리 곡 선택"
+            label={score ? '라이브러리 악보 선택' : '라이브러리 곡 선택'}
             selected={choice?.id}
             onSelect={setSelected}
           >
@@ -194,7 +202,7 @@ export function SongPicker({
                 value={song.id}
                 title={song.title}
                 titleSuffix={hymnListLabel(song.hymn)}
-                icon="song"
+                icon={score ? 'score' : 'song'}
               />
             ))}
           </ListBox>

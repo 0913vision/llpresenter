@@ -2,7 +2,13 @@ import {ChildProcess, spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {LlmServer, MODEL_NAME, resolvePaths} from '@main/bible/llm/server';
+import {
+  LlmServer,
+  MODEL_NAME,
+  MMPROJ_NAME,
+  resolvePaths,
+  serverArgs,
+} from '@main/bible/llm/server';
 import {startMockLlm} from '@fixtures/main/llmHttp';
 
 vi.mock('node:fs', () => ({existsSync: vi.fn(() => false)}));
@@ -34,6 +40,42 @@ describe('local LLM server', () => {
     const copible = join('C:', 'data', 'copible', 'llm');
     vi.mocked(existsSync).mockReturnValue(true);
     expect(resolvePaths().home).toBe(light);
+    expect(serverArgs(resolvePaths(), 8080)).toEqual([
+      '-m',
+      resolvePaths().modelPath,
+      '--mmproj',
+      join(light, 'models', MMPROJ_NAME),
+      '--no-mmproj-offload',
+      '-ngl',
+      '99',
+      '-lm',
+      'none',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '8080',
+      '-c',
+      '2048',
+      '-b',
+      '512',
+      '-ub',
+      '64',
+      '-t',
+      '6',
+      '-tb',
+      '6',
+      '--parallel',
+      '1',
+      '--cache-type-k',
+      'q8_0',
+      '--cache-type-v',
+      'q8_0',
+      '--no-webui',
+    ]);
+    vi.mocked(existsSync).mockImplementation(
+      path => !String(path).endsWith(MMPROJ_NAME),
+    );
+    expect(resolvePaths().home).toBe(copible);
     vi.mocked(existsSync).mockImplementation(path =>
       String(path).startsWith(copible),
     );
@@ -47,8 +89,11 @@ describe('local LLM server', () => {
 
   it('reuses a healthy HTTP server even without files and never kills it', async () => {
     const {port} = await startMockLlm((request, response) => {
-      expect(request.url).toBe('/health');
-      response.end('{"status":"ok"}');
+      response.end(
+        request.url === '/props'
+          ? '{"modalities":{"vision":true}}'
+          : '{"status":"ok"}',
+      );
     });
     const server = new LlmServer({home: 'unused', port});
     try {
@@ -58,6 +103,9 @@ describe('local LLM server', () => {
         reason: '',
       });
       expect(spawn).not.toHaveBeenCalled();
+      expect(await server.supportsVision(new AbortController().signal)).toBe(
+        true,
+      );
     } finally {
       server.stop();
     }
@@ -95,7 +143,9 @@ describe('local LLM server', () => {
   );
 
   it('spawns once with Copible arguments, hides the window and stops its own child', async () => {
-    vi.mocked(existsSync).mockReturnValue(true);
+    vi.mocked(existsSync).mockImplementation(
+      path => !String(path).endsWith(MMPROJ_NAME),
+    );
     const {child, kill} = mockChild();
     let healthy = false;
     vi.mocked(spawn).mockImplementation(() => {
@@ -163,7 +213,9 @@ describe('local LLM server', () => {
 
   it('polls every 500 ms and fails at 180 seconds while retaining its child for quit', async () => {
     vi.useFakeTimers();
-    vi.mocked(existsSync).mockReturnValue(true);
+    vi.mocked(existsSync).mockImplementation(
+      path => !String(path).endsWith(MMPROJ_NAME),
+    );
     const {kill} = mockChild();
     const fetchMock = vi.fn(async () => new Response('{"status":"loading"}'));
     vi.stubGlobal('fetch', fetchMock);
@@ -192,7 +244,9 @@ describe('local LLM server', () => {
   it.each(['throw', 'error', 'exit'])(
     'handles a spawn %s without an uncaught failure',
     async failure => {
-      vi.mocked(existsSync).mockReturnValue(true);
+      vi.mocked(existsSync).mockImplementation(
+        path => !String(path).endsWith(MMPROJ_NAME),
+      );
       const {child} = mockChild();
       vi.mocked(spawn).mockImplementation(() => {
         if (failure === 'throw') throw new Error('spawn failed');
@@ -234,6 +288,48 @@ describe('local LLM server', () => {
     server.stop();
     expect(await start).toMatchObject({status: 'stopped', available: false});
     expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('falls back from an early vision exit and retries after a later exit', async () => {
+    vi.mocked(existsSync).mockReturnValue(true);
+    const first = mockChild().child;
+    const second = mockChild().child;
+    const third = mockChild().child;
+    let healthy = false;
+    vi.mocked(spawn)
+      .mockImplementationOnce(() => {
+        queueMicrotask(() => first.emit('exit', 1));
+        return first;
+      })
+      .mockImplementationOnce(() => {
+        healthy = true;
+        return second;
+      })
+      .mockImplementationOnce(() => {
+        healthy = true;
+        return third;
+      });
+    const {port} = await startMockLlm((request, response) => {
+      response.end(
+        request.url === '/props'
+          ? '{"modalities":{"vision":false}}'
+          : JSON.stringify({status: healthy ? 'ok' : 'loading'}),
+      );
+    });
+    const server = new LlmServer({home: 'unused', port});
+    try {
+      expect((await server.start()).available).toBe(true);
+      expect(spawn).toHaveBeenCalledTimes(2);
+      expect(await server.supportsVision(new AbortController().signal)).toBe(
+        false,
+      );
+      healthy = false;
+      second.emit('exit', 1);
+      expect((await server.start()).available).toBe(true);
+      expect(spawn).toHaveBeenCalledTimes(3);
+    } finally {
+      server.stop();
+    }
   });
 
   it('aborts health polling on quit without a later timeout failure', async () => {

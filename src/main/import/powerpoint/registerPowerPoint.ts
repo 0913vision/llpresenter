@@ -16,7 +16,10 @@ import {
   type PowerPointImagesJobOptions,
 } from './powerpointImages';
 import {fileStartedPowerPoint} from './powerpointProcess';
-import {recognizeScorePictures} from './recognizeScorePictures';
+import {
+  recognizeScorePictures,
+  type ScoreVision,
+} from './recognizeScorePictures';
 import {PowerPointJobs} from '../pptx/powerpointJob';
 import {PowerPointReader} from './powerpointReader';
 import {PowerPointTurns} from './powerpointTurns';
@@ -32,6 +35,7 @@ import {TemporaryPictures} from '../slidePictures/temporaryPictures';
  * media store where pictures go (or `null` while there is none), and the log.
  */
 export interface PowerPointImportRegistration extends FileChooserOptions {
+  readonly vision?: ScoreVision;
   readonly media?: Promise<PictureStore | null>;
   readonly log: Logger;
   /**
@@ -102,7 +106,7 @@ export function registerPowerPointImport(
       const cancel = (): void => jobs.cancel?.('scorePictures');
       request.signal.addEventListener('abort', cancel, {once: true});
       try {
-        return await recognizeScorePictures(jobs, request);
+        return await recognizeScorePictures(jobs, request, context.vision);
       } finally {
         request.signal.removeEventListener('abort', cancel);
       }

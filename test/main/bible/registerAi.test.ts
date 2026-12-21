@@ -80,7 +80,7 @@ function setup() {
     error: vi.fn(),
     flush: async () => undefined,
   };
-  const stop = registerBibleAi({log});
+  const {stop} = registerBibleAi({log});
   const sender = new MockSender();
   const call = (endpoint: {readonly channel: string}, value?: unknown) =>
     ipc.invoke(endpoint, value, sender);

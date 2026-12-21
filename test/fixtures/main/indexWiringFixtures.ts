@@ -212,7 +212,7 @@ vi.mock('@main/bible/register', () => ({
   },
 }));
 vi.mock('@main/bible/registerAi', () => ({
-  registerBibleAi: () => mocks.bibleAiStop,
+  registerBibleAi: () => ({stop: mocks.bibleAiStop, vision: undefined}),
 }));
 vi.mock('@main/fonts/register', () => ({
   registerFonts: (control: unknown, log: unknown, ready?: Promise<boolean>) => {

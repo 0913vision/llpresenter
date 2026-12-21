@@ -18,6 +18,37 @@ afterEach(() => {
   delete window.llp;
 });
 
+it.each([true, false])(
+  'shows only the selected library kind (score: %s)',
+  async score => {
+    window.llp = mockLlpApi({
+      songs: {
+        list: async () => [
+          {id, title: '곡', slideCount: 1, access: 'editable', usedBy: []},
+          {
+            id: secondId,
+            title: '악보',
+            score: true,
+            slideCount: 1,
+            access: 'editable',
+            usedBy: [],
+          },
+        ],
+      },
+    });
+    const choose = vi.fn();
+    render(<SongPicker score={score} onChoose={choose} onClose={vi.fn()} />);
+    const row = await screen.findByRole('option', {
+      name: score ? '악보' : '곡',
+    });
+    expect(
+      screen.queryByRole('option', {name: score ? '곡' : '악보'}),
+    ).toBeNull();
+    await userEvent.setup().dblClick(row);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(score ? secondId : id);
+  },
+);
+
 it.each(['ArrowDown', 'ArrowUp'])(
   'does not select on open; %s selects the first song',
   async key => {

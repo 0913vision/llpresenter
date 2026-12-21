@@ -18,13 +18,16 @@ const MARGIN = 20;
 const DECODED_SIDE = 2048;
 const OCR_SIDE = 4096;
 
-function bandPng({width, height, ink}: InkPicture): Buffer {
+function bandPng(
+  {width, height, ink}: InkPicture,
+  requestedScale = SCALE,
+): Buffer {
   const pixels = Buffer.alloc(width * height * 4, 255);
   for (const [index, value] of ink.entries()) {
     if (value) pixels.fill(0, index * 4, index * 4 + 3);
   }
   const scale = Math.min(
-    SCALE,
+    requestedScale,
     (OCR_SIDE - MARGIN * 2) / Math.max(width, height),
   );
   const scaled = nativeImage.createFromBitmap(pixels, {width, height}).resize({
@@ -75,19 +78,17 @@ async function bandsOf(
 }
 
 async function writeBands({
-  path,
+  printBands,
   working,
   bands,
-  removeMarks,
 }: {
-  readonly path: string;
+  readonly printBands: readonly InkPicture[];
   readonly working: string;
   readonly bands: string[];
-  readonly removeMarks: boolean;
 }): Promise<readonly number[]> {
   const indices: number[] = [];
   if (bands.length >= OCR_BAND_LIMIT) return indices;
-  for (const band of await bandsOf(path, removeMarks)) {
+  for (const band of printBands) {
     if (bands.length >= OCR_BAND_LIMIT) break;
     const target = join(working, `band-${bands.length}.png`);
     await writeFile(target, bandPng(band));
@@ -103,14 +104,89 @@ interface RecognitionRequest {
   readonly numbers: readonly number[];
   readonly signal: AbortSignal;
   readonly removeMarks?: boolean;
+  readonly onSlide?: (done: number) => void;
+}
+
+export interface ScoreVision {
+  readonly available: (signal: AbortSignal) => Promise<boolean>;
+  readonly band: (image: Buffer, signal: AbortSignal) => Promise<string>;
+  readonly picture: (
+    image: Buffer,
+    count: number,
+    signal: AbortSignal,
+  ) => Promise<string[]>;
+}
+
+async function recognizePicture({
+  picturePath,
+  printBands,
+  indices,
+  recognized,
+  vision,
+  signal,
+}: {
+  readonly picturePath: string;
+  readonly printBands: readonly InkPicture[];
+  readonly indices: readonly number[];
+  readonly recognized: Map<number, string>;
+  readonly vision: ScoreVision;
+  readonly signal: AbortSignal;
+}): Promise<boolean> {
+  try {
+    let whole: string[] | undefined;
+    for (const [index, bandIndex] of indices.entries()) {
+      signal.throwIfAborted();
+      const band = printBands[index];
+      if (!band) continue;
+      let lyric = await vision.band(bandPng(band, 1), signal);
+      if (!lyric) {
+        whole ??= await recognizeWhole(picturePath, indices.length, {
+          vision,
+          signal,
+        });
+        lyric = whole[index] ?? '';
+      }
+      recognized.set(bandIndex, lyric);
+    }
+    return true;
+  } catch (error) {
+    signal.throwIfAborted();
+    console.warn('Score vision reading failed', error);
+    return false;
+  }
+}
+
+async function recognizeWhole(
+  path: string,
+  count: number,
+  {
+    vision,
+    signal,
+  }: {readonly vision: ScoreVision; readonly signal: AbortSignal},
+): Promise<string[]> {
+  const bytes = await readBoundedPicture(path);
+  if (bytes === null) return [];
+  const picture = nativeImage.createFromBuffer(bytes);
+  return picture.isEmpty()
+    ? []
+    : vision.picture(picture.toPNG(), count, signal);
 }
 
 /** Reads only the original placed score pictures and returns lyrics in export order. */
 export async function recognizeScorePictures(
   jobs: Pick<PowerPointJobs, 'run'>,
-  {path, folder, numbers, signal, removeMarks = true}: RecognitionRequest,
+  {
+    path,
+    folder,
+    numbers,
+    signal,
+    removeMarks = true,
+    onSlide,
+  }: RecognitionRequest,
+  vision?: ScoreVision,
 ): Promise<ScoreOcrResult> {
-  if (windowsPowerShell(currentWindows()) === null) {
+  let useVision = (await vision?.available(signal)) ?? false;
+  if (!useVision && windowsPowerShell(currentWindows()) === null) {
     return {available: false, lyrics: []};
   }
   signal.throwIfAborted();
@@ -122,32 +198,64 @@ export async function recognizeScorePictures(
   const bands: string[] = [];
   const byPicture = new Map<string, readonly number[]>();
   const bySlide = new Map<number, number[]>();
+  const recognized = new Map<number, string>();
+  let completed = 0;
   for (const group of groups) {
     const indices: number[] = [];
     for (const name of group.pictures) {
       signal.throwIfAborted();
-      let cached = byPicture.get(name);
-      if (cached === undefined) {
-        cached = await writeBands({
-          path: join(working, name),
-          working,
-          bands,
-          removeMarks,
+      const previous = byPicture.get(name);
+      if (previous !== undefined) {
+        indices.push(...previous);
+        continue;
+      }
+      const picturePath = join(working, name);
+      const printBands = await bandsOf(picturePath, removeMarks);
+      const cached = await writeBands({
+        printBands,
+        working,
+        bands,
+      });
+      byPicture.set(name, cached);
+      if (useVision && vision) {
+        useVision = await recognizePicture({
+          picturePath,
+          printBands,
+          indices: cached,
+          recognized,
+          vision,
+          signal,
         });
-        byPicture.set(name, cached);
       }
       indices.push(...cached);
     }
     bySlide.set(group.number, indices);
+    if (useVision) onSlide?.(++completed);
   }
-  const reply = await readWindowsScoreOcr(
-    {folder: working, paths: bands},
-    signal,
+  const remaining = bands.flatMap((path, index) =>
+    recognized.has(index) ? [] : [{path, index}],
   );
-  if (!reply.available) return {available: false, lyrics: []};
+  if (remaining.length > 0 || !useVision) {
+    const reply = await readWindowsScoreOcr(
+      {folder: working, paths: remaining.map(band => band.path)},
+      signal,
+    ).catch((error: unknown) => {
+      signal.throwIfAborted();
+      if (recognized.size === 0) throw error;
+      console.warn('Fallback score OCR failed', error);
+      return {available: false, bands: []};
+    });
+    if (!reply.available && recognized.size === 0) {
+      return {available: false, lyrics: []};
+    }
+    for (const [index, band] of remaining.entries()) {
+      recognized.set(band.index, bandLyric(reply.bands[index] ?? []));
+    }
+  }
+  while (completed < numbers.length) onSlide?.(++completed);
   const lyrics = numbers.map(number =>
     (bySlide.get(number) ?? [])
-      .map(index => bandLyric(reply.bands[index] ?? []))
+      .map(index => recognized.get(index) ?? '')
       .filter(Boolean)
       .join('\n')
       .slice(0, SLIDE_LIMITS.text),

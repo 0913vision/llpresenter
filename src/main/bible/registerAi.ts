@@ -1,24 +1,29 @@
 import {bibleEndpoints} from '@contracts/ipc/bible';
 import {IpcHost} from '../base/ipcHost';
 import type {Logger} from '../base/log';
-import {createChooser} from './llm/chooser';
 import {ChooserQueue} from './llm/queue';
 import {LlmServer} from './llm/server';
+import {createLlmRequests} from './llm/requests';
 
 /** Owns the optional local server and each window's cancellable chooser work. */
-export function registerBibleAi({log}: {readonly log: Logger}): () => void {
+export function registerBibleAi({log}: {readonly log: Logger}) {
   const ipc = new IpcHost(log);
   const server = new LlmServer({
     onStatusChange: state => log.info('local LLM status changed', state),
   });
-  const queue = new ChooserQueue((request, signal) =>
-    createChooser({endpoint: server.endpoint, signal})(
-      request.fullText,
-      request.remaining,
-      request.candidates,
-    ),
-  );
-  ipc.query(bibleEndpoints.llmStatus, () => server.getState());
+  const requests = createLlmRequests(server.endpoint);
+  const queue = new ChooserQueue(requests.choose);
+  ipc.query(bibleEndpoints.llmStatus, () => {
+    const state = server.getState();
+    if (state.status === 'failed' || state.status === 'missing') {
+      server
+        .start()
+        .catch((error: unknown) =>
+          log.warn('could not restart local LLM', error),
+        );
+    }
+    return state;
+  });
   ipc.request(
     bibleEndpoints.chooseBoundary,
     async (request, {contents: sender}) => {
@@ -42,9 +47,17 @@ export function registerBibleAi({log}: {readonly log: Logger}): () => void {
   server
     .start()
     .catch((error: unknown) => log.error('could not start local LLM', error));
-  return () => {
+  const stop = (): void => {
     queue.stop();
     server.stop();
     ipc.close();
+  };
+  return {
+    stop,
+    vision: {
+      available: (signal: AbortSignal) => server.supportsVision(signal),
+      band: requests.band,
+      picture: requests.picture,
+    },
   };
 }

@@ -23,7 +23,9 @@ export function useQuickAdd(report: Report): {
   const media = useMedia();
   const titles = useThemes(view => view.themes?.titles);
   const palette = usePaletteInsert(report);
-  const [choosingSong, setChoosingSong] = useState(false);
+  const [choosingSong, setChoosingSong] = useState<'song' | 'score' | null>(
+    null,
+  );
   return {
     reason,
     entries: quickAddEntries({
@@ -33,18 +35,20 @@ export function useQuickAdd(report: Report): {
       failed: media.failed,
       onElement: palette.insert,
       onMedia: item => insertNewItem(item, rowAfterSelected(), {report}),
-      onSong: () => setChoosingSong(true),
+      onSong: () => setChoosingSong('song'),
+      onScore: () => setChoosingSong('score'),
     }),
     dialogs: (
       <>
         {palette.dialog}
         {choosingSong && reason === undefined ? (
           <SongPicker
+            score={choosingSong === 'score'}
             onChoose={song => {
-              setChoosingSong(false);
+              setChoosingSong(null);
               insertLibrarySong(song, rowAfterSelected(), report);
             }}
-            onClose={() => setChoosingSong(false)}
+            onClose={() => setChoosingSong(null)}
           />
         ) : null}
       </>

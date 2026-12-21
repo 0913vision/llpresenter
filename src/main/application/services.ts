@@ -87,7 +87,8 @@ export function startServices(
     settings: data.settings,
     log,
   });
-  shutdown.add({name: 'stop local Bible AI', run: registerBibleAi({log})});
+  const ai = registerBibleAi({log});
+  shutdown.add({name: 'stop local Bible AI', run: ai.stop});
   // NOTE(0913vision): Register the reader owner before the output source;
   // their settings promise callbacks run in registration order.
   const stopOverlays = startOverlays({store, settings: data.settings, log});
@@ -115,6 +116,7 @@ export function startServices(
     log,
   });
   return {
+    vision: ai.vision,
     record,
     analysis,
     stopLaunchAtLogin,

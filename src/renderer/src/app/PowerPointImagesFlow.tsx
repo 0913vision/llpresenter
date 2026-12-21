@@ -305,7 +305,7 @@ function startImport(
     const readingLyrics = progress?.readingLyrics === true && !savingImages;
     if (inBackground) {
       const title = readingLyrics
-        ? '가사를 인식하고 있습니다.'
+        ? `가사를 인식하고 있습니다. (${count})`
         : savingImages
           ? 'PowerPoint 이미지를 추가하고 있습니다.'
           : count === undefined
@@ -323,12 +323,12 @@ function startImport(
       kind: 'progress',
       fileName,
       label: readingLyrics
-        ? '가사 인식 중'
+        ? `가사 인식 중 (${count})`
         : count === undefined
           ? '준비 중'
           : `${count}장`,
       value:
-        readingLyrics || progress === undefined || progress.total === 0
+        progress === undefined || progress.total === 0
           ? null
           : (100 * progress.done) / progress.total,
       cancel: canCancel ? cancel : undefined,

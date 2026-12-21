@@ -13,6 +13,7 @@ export async function fetchJson({
   readonly timeoutMs: number;
   readonly signal: AbortSignal | undefined;
 }): Promise<unknown> {
+  signal?.throwIfAborted();
   const target = new URL(url);
   if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1') {
     throw new Error('Local LLM requests require IPv4 loopback HTTP');

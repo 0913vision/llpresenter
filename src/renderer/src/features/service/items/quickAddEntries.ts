@@ -24,6 +24,7 @@ export interface QuickAddChoices {
   readonly onElement: (key: string, options?: InsertOptions) => void;
   readonly onMedia: (item: ServiceItem) => void;
   readonly onSong: () => void;
+  readonly onScore: () => void;
 }
 
 /** Elements that open in the editor to be filled in at once. */
@@ -75,7 +76,7 @@ function mediaEntries({
 export function quickAddEntries(
   choices: QuickAddChoices,
 ): readonly MenuEntry[] {
-  const {onElement, onSong, titles} = choices;
+  const {onElement, onSong, onScore, titles} = choices;
   const elements = ORDER_ELEMENTS.map((element): MenuEntry => {
     const {id, label, icon} = element;
     if (id === 'creed' || id === 'prayer') {
@@ -119,6 +120,13 @@ export function quickAddEntries(
       label: '곡…',
       icon: iconByKind.song,
       onSelect: onSong,
+    },
+    {
+      kind: 'item',
+      id: 'other:score',
+      label: '악보…',
+      icon: 'score',
+      onSelect: onScore,
     },
     menuSeparator('other:elements'),
     ...elements,

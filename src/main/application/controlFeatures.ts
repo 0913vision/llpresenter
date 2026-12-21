@@ -92,7 +92,7 @@ function startUpdates(foundation: Foundation, control: ControlOwner): void {
 /** Starts what works for the control window that `control` has. */
 export function startControlFeatures(
   foundation: Foundation,
-  {analysis}: Services,
+  {analysis, vision}: Services,
   control: ControlOwner,
 ) {
   const {data, appConfig, zoom, launchIdle, windowMode, log, shutdown} =
@@ -173,6 +173,7 @@ export function startControlFeatures(
     log,
   });
   const stopPowerPointImport = registerPowerPointImport({
+    vision,
     uiState: appConfig,
     get control() {
       return control.window;

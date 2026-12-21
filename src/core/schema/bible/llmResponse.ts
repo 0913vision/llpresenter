@@ -19,6 +19,31 @@ const completionSchema = payloadObject({
   ),
 });
 const healthSchema = payloadObject({status: v.string()});
+const chatSchema = payloadObject({
+  choices: v.pipe(
+    v.array(
+      payloadObject({
+        finish_reason: v.string(),
+        message: payloadObject({
+          content: v.pipe(v.string(), v.maxLength(4000)),
+        }),
+      }),
+    ),
+    v.length(1),
+  ),
+});
+
+const propsSchema = payloadObject({
+  modalities: payloadObject({vision: v.boolean()}),
+});
+
+export function parseLlmProps(value: unknown) {
+  return parsePayload(propsSchema, value);
+}
+
+export function parseLlmChat(value: unknown) {
+  return parsePayload(chatSchema, value);
+}
 
 /**
  * Checks an answer of the local AI server's completion call: its text, and for

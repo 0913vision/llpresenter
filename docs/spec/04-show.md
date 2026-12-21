@@ -1152,12 +1152,19 @@ Enter 또는 Space는 넘쳐나는 결과를 흔듭니다. 바닥글의 왼쪽�
 로드되는 동안 시작이 계속됩니다.
 
 `http://127.0.0.1:8080`의 기존 정상 서버가 재사용됩니다. 그렇지 않으면 기본은
-`%LOCALAPPDATA%/LoveLight/llm`에서 `llama/llama-server.exe` 및
-`models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`를 찾은 다음
-`%LOCALAPPDATA%/copible/llm`를 찾습니다. `LLP_LLM_HOME`는 두 경로를 모두
-재정의합니다. 찾을 수 없는 파일은 `missing`를 생성합니다. Main은 창 없이 엔진을
-시작하고, 최대 180 s에 대해 500 ms마다 상태를 폴링하고, 앱이 종료되면 자체
-자식만 중지합니다.
+`%LOCALAPPDATA%/LoveLight/llm`에서 Qwen3-VL을 지원하는 `llama/llama-server.exe`,
+`models/Qwen3VL-4B-Instruct-Q4_K_M.gguf`,
+`models/mmproj-Qwen3VL-4B-Instruct-F16.gguf`를 찾습니다. 이 모델은 성경 경계
+선택과 악보 가사 인식에 함께 사용합니다. 실행 인수는
+`-m <model> --mmproj <mmproj> --no-mmproj-offload -ngl 99 -lm none --host 127.0.0.1 --port <port> -c 2048 -b 512 -ub 64 -t 6 -tb 6 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --no-webui`입니다.
+파일이 없거나 준비 전에 서버가 종료되면 `%LOCALAPPDATA%/copible/llm`의
+`models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`를 기존 인수로 실행합니다.
+`LLP_LLM_HOME`는 두 경로를 모두 재정의합니다. 찾을 수 없는 파일은 `missing`를
+생성합니다. Main은 창 없이 엔진을 시작하고 최대 180 s에 대해 500 ms마다 상태를
+폴링합니다. 실패 후 다음 사용 시 재시작할 수 있으며 앱이 종료되면 자체 자식만
+중지합니다. 서버의 `/props`에서 `modalities.vision`을 확인하여 악보 가사 인식을
+허용합니다. 성경 비교와 악보 읽기는 하나의 서버에서 순차 실행하며 악보 가사 줄
+사이에 대기 중인 성경 비교를 실행합니다.
 
 선택기는 조회 ID, 전체 정규화된 절 텍스트, 나머지 텍스트 및 규칙 순서에 따라
 최대 3개의 후보 텍스트를 받아들이고 0부터 시작하는 색인을 반환합니다. 텍스트에는
