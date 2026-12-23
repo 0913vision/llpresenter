@@ -64,19 +64,46 @@ it('makes blank lyrics when recognition is unavailable', () => {
 it.each([
   {
     ocr: {available: true, lyrics: ['One', 'Two']},
-    expected: '가사 2장을 채웠습니다.',
+    expected: {meta: '가사 확인이 필요합니다.'},
   },
   {
     ocr: {available: true, lyrics: ['One', '']},
-    expected: '1장은 읽지 못해 비워 두었습니다.',
+    expected: {
+      meta: '가사 확인이 필요합니다.',
+      detail: '1장은 가사를 읽지 못했습니다.',
+    },
   },
-  {ocr: {available: false, lyrics: []}, expected: '한국어 글자 인식이 없어'},
+  {
+    ocr: {available: false, lyrics: []},
+    expected: {meta: '이 PC에서는 가사를 읽을 수 없어 비워 두었습니다.'},
+  },
+  {
+    ocr: undefined,
+    expected: {meta: '이 PC에서는 가사를 읽을 수 없어 비워 두었습니다.'},
+  },
+  {
+    ocr: {
+      available: true,
+      lyrics: ['가나', '다라'],
+      readings: ['가나', '다라'],
+    },
+    expected: {},
+  },
+  {
+    ocr: {available: true, lyrics: ['가나', ''], readings: ['가나', '']},
+    expected: {detail: '1장은 가사를 읽지 못했습니다.'},
+  },
+  {
+    ocr: {available: true, lyrics: ['가나', ''], readings: ['다라', '']},
+    expected: {
+      meta: '글자 확인이 2곳 필요합니다.',
+      detail: '1장은 가사를 읽지 못했습니다.',
+    },
+  },
 ])('summarizes OCR recognition', ({ocr, expected}) => {
   expect(
-    Object.values(
-      scoreImportNotice('Example', scoreSlides(making, pictures(2), ocr), ocr),
-    ).join(' '),
-  ).toContain(expected);
+    scoreImportNotice('Example', scoreSlides(making, pictures(2), ocr), ocr),
+  ).toStrictEqual({title: 'Example 악보를 가져왔습니다.', ...expected});
 });
 
 it('copies a score into the service and back with no synthetic title slides', () => {
@@ -112,5 +139,8 @@ it('retains per-slide comparison text and reports doubtful characters', () => {
     {text: '다라', checked: false},
   ]);
   expect(slides.map(slide => slide.scoreBandRects)).toEqual(ocr.bandRects);
-  expect(scoreImportNotice('Example', slides, ocr).meta).toContain('1개');
+  expect(scoreImportNotice('Example', slides, ocr)).toStrictEqual({
+    title: 'Example 악보를 가져왔습니다.',
+    meta: '글자 확인이 1곳 필요합니다.',
+  });
 });

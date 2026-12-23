@@ -33,11 +33,12 @@ export function scoreImportNotice(
   title: string,
   slides: readonly Slide[],
   ocr: ScoreOcrResult | undefined,
-): {readonly title: string; readonly meta: string; readonly detail?: string} {
+): {readonly title: string; readonly meta?: string; readonly detail?: string} {
+  const imported = `${title} 악보를 가져왔습니다.`;
   if (ocr?.available !== true) {
     return {
-      title: `${title}: 한국어 글자 인식 없음`,
-      meta: '이 PC에는 한국어 글자 인식이 없어 가사를 비워 두었습니다.',
+      title: imported,
+      meta: '이 PC에서는 가사를 읽을 수 없어 비워 두었습니다.',
     };
   }
   const read = slides.filter(
@@ -49,11 +50,12 @@ export function scoreImportNotice(
     0,
   );
   return {
-    title: `${title}: 글자 인식으로 가사 ${read}장을 채웠습니다.`,
-    ...(empty === 0 ? {} : {detail: `${empty}장은 읽지 못해 비워 두었습니다.`}),
-    meta:
-      ocr.readings !== undefined
-        ? `확인할 글자 ${doubtful}개`
-        : '틀린 글자가 있을 수 있으니 확인하십시오.',
+    title: imported,
+    ...(empty === 0 ? {} : {detail: `${empty}장은 가사를 읽지 못했습니다.`}),
+    ...(ocr.readings === undefined
+      ? {meta: '가사 확인이 필요합니다.'}
+      : doubtful === 0
+        ? {}
+        : {meta: `글자 확인이 ${doubtful}곳 필요합니다.`}),
   };
 }
