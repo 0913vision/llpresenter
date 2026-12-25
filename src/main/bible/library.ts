@@ -1,4 +1,10 @@
+import type {NumberedBibleChapter} from '@core/schema/bible/numberedBibleChapter';
 import {
+  BIBLE_BOOKS,
+  indexVerse,
+  findVerses,
+  verseQuery,
+  type IndexedVerse,
   exactBibleBook,
   matchBooks,
   parseReference,
@@ -6,6 +12,10 @@ import {
   type ReferenceProblem,
   type ResolvedPassage,
 } from '@core/bible';
+import type {
+  BibleSearchReply,
+  BibleSearchRequest,
+} from '@core/schema/bible/bibleSearch';
 import {BIBLE_LOOKUP_LIMITS} from '@core/schema/bible/bibleLookup';
 import type {Result} from '@core/common/result';
 import {
@@ -103,7 +113,70 @@ export class BibleLibrary {
       : result;
   }
 
+  private searchVersion = 0;
+  private reading:
+    | {
+        translation: string;
+        index: Promise<IndexedVerse[]>;
+        controller: AbortController;
+      }
+    | undefined;
+
+  async search(request: BibleSearchRequest): Promise<BibleSearchReply> {
+    const {translation, input, limit} = request;
+    const empty = {translation, input, count: 0, hits: []};
+    const version = ++this.searchVersion;
+    if (this.reading?.translation !== translation) {
+      this.reading?.controller.abort();
+      this.reading = undefined;
+    }
+    if (!this.hasTranslation(translation)) return empty;
+    const {words, reference} = verseQuery(input);
+    if (reference) {
+      const result = await this.resolve(translation, reference);
+      if (version !== this.searchVersion || !result.ok) return empty;
+      return {
+        ...empty,
+        count: 1,
+        hits: [
+          {ref: result.value.ref, text: result.value.verses[0]?.text ?? ''},
+        ],
+      };
+    }
+    if (!words.length && !request.warm) return empty;
+    // NOTE(0913vision): Typing shares the first read. Only the latest query scans the finished index.
+    if (!this.reading) {
+      const controller = new AbortController();
+      this.reading = {
+        translation,
+        controller,
+        index: this.readVerses(translation, controller.signal),
+      };
+    }
+    const index = await this.reading.index;
+    if (version !== this.searchVersion || !words.length) return empty;
+    return {translation, input, ...findVerses(index, words, limit)};
+  }
+
+  private async readVerses(translation: string, signal: AbortSignal) {
+    const index: IndexedVerse[] = [];
+    const books = this.index(translation).sort((a, b) => a.bookId - b.bookId);
+    for (const {bookId, chapterVerses} of books) {
+      const book = BIBLE_BOOKS.find(entry => entry.id === bookId);
+      if (!book) continue;
+      for (let chapter = 1; chapter <= chapterVerses.length; chapter++) {
+        const lines = await this.catalog.chapter(translation, bookId, chapter);
+        if (!lines || signal.aborted) return [];
+        appendChapter(index, `${book.korean} ${chapter}`, lines);
+      }
+    }
+    return index;
+  }
+
   clear(): void {
+    this.searchVersion++;
+    this.reading?.controller.abort();
+    this.reading = undefined;
     this.catalog.clear();
   }
 }
@@ -113,4 +186,20 @@ export async function loadBibleLibrary(
   options: BibleChapterLibraryOptions,
 ): Promise<BibleLibrary> {
   return new BibleLibrary(await loadBibleChapterLibrary(options));
+}
+
+function appendChapter(
+  index: IndexedVerse[],
+  chapterRef: string,
+  lines: NumberedBibleChapter,
+): void {
+  for (const [offset, slot] of lines.entries()) {
+    if (slot === '') continue;
+    index.push(
+      indexVerse(
+        `${chapterRef}:${offset + 1}`,
+        typeof slot === 'string' ? slot : slot.text,
+      ),
+    );
+  }
 }

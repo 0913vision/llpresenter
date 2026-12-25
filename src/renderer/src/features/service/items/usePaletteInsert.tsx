@@ -1,3 +1,4 @@
+import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {useState, type JSX} from 'react';
 import type {LiturgyTranslation} from '@core/slides';
 import {createServiceItemId, type ServiceItemId} from '@core/schema/common/ids';
@@ -21,10 +22,13 @@ export interface InsertOptions {
   readonly before?: string | null | undefined;
   readonly translation?: LiturgyTranslation | undefined;
   /** Opens the new item in the editor to be filled in. */
+  readonly initial?:
+    Pick<BibleLookupPassage, 'ref' | 'translation'> | undefined;
   readonly edit?: boolean | undefined;
 }
 
 interface Asking {
+  readonly initial?: InsertOptions['initial'];
   readonly kind: 'bible' | 'sermon';
   readonly before: ServiceItemId | null;
   readonly serviceId: string;
@@ -43,7 +47,7 @@ export function usePaletteInsert(report: Report): {
   const disabled = serviceId === null || readOnly || full;
   const insert = (
     key: string,
-    {before, translation, edit = false}: InsertOptions = {},
+    {before, translation, initial, edit = false}: InsertOptions = {},
   ): void => {
     if (serviceId === null || disabled) return;
     const target =
@@ -53,7 +57,7 @@ export function usePaletteInsert(report: Report): {
           ? null
           : createServiceItemId(before);
     if (key === 'bible' || key === 'sermon') {
-      setAsking({kind: key, before: target, serviceId});
+      setAsking({kind: key, before: target, serviceId, initial});
       return;
     }
     const item = newPaletteItem(key, translation);
@@ -91,6 +95,7 @@ export function usePaletteInsert(report: Report): {
       />
     ) : (
       <BibleQuickAdd
+        initial={asking.initial}
         onClose={close}
         onInsert={(passage, defaults) => add(newBibleItem(passage, defaults))}
       />

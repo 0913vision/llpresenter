@@ -1,3 +1,4 @@
+import type {BibleSearchRequest} from '@core/schema/bible/bibleSearch';
 import {BibleChapterCache} from './chapterCache';
 import {InTurn} from '@core/common/inTurn';
 import {BOOK_SUGGESTION_LIMIT, findBibleBooks} from '@core/bible';
@@ -84,6 +85,13 @@ export class BibleLookupSession {
       );
   }
 
+  async search(request: BibleSearchRequest) {
+    const {library} = await this.enqueue(() =>
+      this.requireCatalog(request.translation),
+    );
+    return library.search(request);
+  }
+
   lookup(request: BibleLookupRequest): Promise<BibleLookupReply> {
     return this.enqueue(() => this.resolve(request));
   }
@@ -145,13 +153,17 @@ export class BibleLookupSession {
     return true;
   }
 
-  private async requireCatalog(): Promise<BibleCatalog> {
-    const catalog = await this.refresh();
+  private async requireCatalog(
+    searchTranslation?: string,
+  ): Promise<BibleCatalog> {
+    const catalog = await this.refresh(searchTranslation);
     if (!catalog) throw new Error('Bible settings are unavailable');
     return catalog;
   }
 
-  private async refresh(): Promise<BibleCatalog | null> {
+  private async refresh(
+    searchTranslation?: string,
+  ): Promise<BibleCatalog | null> {
     this.ensureOpen();
     const settings = await this.options.settings;
     this.ensureOpen();
@@ -162,7 +174,13 @@ export class BibleLookupSession {
     const {translations} = document.value;
     const key = JSON.stringify(translations.map(({id, file}) => ({id, file})));
     let library = this.library;
-    if (!library || key !== this.translationsKey || this.needsRefresh) {
+    // NOTE(0913vision): A missing file for another edition must not evict
+    // the selected edition between keystrokes. Ordinary lookups still retry.
+    const retry =
+      this.needsRefresh &&
+      (searchTranslation === undefined ||
+        !library?.hasTranslation(searchTranslation));
+    if (!library || key !== this.translationsKey || retry) {
       this.needsRefresh = false;
       const loaded = await loadBibleLibrary({
         folder: this.options.folder,

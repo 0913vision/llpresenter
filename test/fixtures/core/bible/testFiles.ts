@@ -86,14 +86,14 @@ export function passageSource(value = translationFile()): BiblePassageSource {
 
 export const FULL_TRANSLATION_VERSES = 31_102;
 
-export function fullTranslationText(): string {
+export function fullTranslationFile() {
   const chapterCount = BIBLE_BOOKS.reduce(
     (total, book) => total + book.chapters,
     0,
   );
   const versesPerChapter = Math.floor(FULL_TRANSLATION_VERSES / chapterCount);
   let remainingExtras = FULL_TRANSLATION_VERSES % chapterCount;
-  return JSON.stringify({
+  return {
     ...translationFile([]),
     books: BIBLE_BOOKS.map(book => ({
       id: book.id,
@@ -107,5 +107,9 @@ export function fullTranslationText(): string {
         );
       }),
     })),
-  });
+  };
+}
+
+export function fullTranslationText(): string {
+  return JSON.stringify(fullTranslationFile());
 }

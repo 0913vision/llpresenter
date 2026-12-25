@@ -1,3 +1,4 @@
+import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
 import {create} from 'zustand';
 import type {LibrarySearchMatch} from '@core/schema/songs/librarySearch';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
@@ -12,6 +13,7 @@ export interface ShownSearch {
   /** The tab whose center column shows the results. */
   readonly tab: WorkspaceTab;
   /** Opens a result as the search field opens it in that tab. */
+  readonly openVerse?: (request: BibleLookupRequest, add: boolean) => void;
   readonly open: (match: LibrarySearchMatch) => void;
   /** Whether Ctrl Enter adds a result to the 예배 순서 there. */
   readonly addsToOrder: boolean;

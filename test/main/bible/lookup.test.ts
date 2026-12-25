@@ -14,7 +14,11 @@ import * as library from '@main/bible/library';
 import * as chapterFile from '@main/bible/chapterFile';
 import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
 import {createTranslationId} from '@core/schema/common/ids';
-import {translationFile} from '@fixtures/core/bible/testFiles';
+import {
+  translationFile,
+  fullTranslationFile,
+  FULL_TRANSLATION_VERSES,
+} from '@fixtures/core/bible/testFiles';
 
 vi.mock('@main/bible/chapterFile', async () => ({
   ...(await import('@fixtures/main/bible/mockBibleFolder')),
@@ -463,4 +467,40 @@ describe('Bible lookup session', () => {
     finish(['Invented late sentence.']);
     await rejected;
   });
+});
+
+it('keeps the preloaded edition across a missing file and counts all 31,102 verses within 50 ms', async () => {
+  const {folder, session, get} = await setup();
+  const sample = document();
+  const [edition] = sample.value.translations;
+  if (!edition) throw new Error('Missing sample');
+  get.mockReturnValue({
+    ...sample,
+    value: {
+      ...sample.value,
+      translations: [
+        edition,
+        {
+          ...edition,
+          id: createTranslationId('missing'),
+          file: 'missing.llbible',
+          default: false,
+        },
+      ],
+    },
+  });
+  bibleFolder.put(join(folder, 'sample.llbible'), fullTranslationFile());
+  const query = {translation: edition.id, input: '', limit: 20};
+  expect((await session.search({...query, warm: true})).count).toBe(0);
+  const read = vi.spyOn(chapterFile, 'readBibleChapter');
+  onTestFinished(() => {
+    read.mockRestore();
+  });
+  const start = performance.now();
+  const result = await session.search({...query, input: 'Invented'});
+  const elapsed = performance.now() - start;
+  expect(result.count).toBe(FULL_TRANSLATION_VERSES);
+  expect(result.hits).toHaveLength(20);
+  expect(read).not.toHaveBeenCalled();
+  expect(elapsed).toBeLessThan(50);
 });

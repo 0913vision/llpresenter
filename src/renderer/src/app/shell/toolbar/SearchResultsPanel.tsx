@@ -1,3 +1,10 @@
+import {
+  BIBLE_SEARCH_LIMIT,
+  type BibleSearchHit,
+} from '@core/schema/bible/bibleSearch';
+import {useVerseSearch} from './useVerseSearch';
+import {VerseResults} from './VerseResults';
+import {useOrderAddReason} from '@renderer/session/service/orderReasons';
 import {useEffect, useRef, useState, type JSX, type KeyboardEvent} from 'react';
 import {LIBRARY_SEARCH_LIMITS} from '@core/schema/songs/librarySearch';
 import {hymnListLabel} from '@core/schema/songs/hymn';
@@ -48,12 +55,28 @@ export function SearchResultsPanel({
   const answered = reply.query === shown.query && !reply.loading;
   // NOTE(0913vision): A new search keeps the last matches until it answers.
   const matches = reply.matches;
+  const verses = useVerseSearch(shown.query, BIBLE_SEARCH_LIMIT);
+  const count = matches.length + verses.hits.length;
+  const addReason = useOrderAddReason();
+  const verseId = (hit: BibleSearchHit) =>
+    `search-verse-${hit.ref.replaceAll(' ', '-')}`;
   const [pointed, setPointed] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current?.focus({preventScroll: true});
   }, [shown]);
+  const verse = verses.hits[pointed - matches.length];
+  const chooseVerse = (hit: BibleSearchHit, add = false): void => {
+    if (add && addReason !== undefined) return;
+    closeSearchResults();
+    shown.openVerse?.({input: hit.ref, translation: verses.translation}, add);
+  };
   const open = (index: number): void => {
+    const hit = verses.hits[index - matches.length];
+    if (hit) {
+      chooseVerse(hit);
+      return;
+    }
     const match = matches[index];
     if (match === undefined) return;
     closeSearchResults();
@@ -63,6 +86,22 @@ export function SearchResultsPanel({
     if (event.key === 'Escape') {
       event.preventDefault();
       closeSearchResults();
+      return;
+    }
+    if (
+      event.key === 'Enter' &&
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.metaKey
+    ) {
+      event.preventDefault();
+      if (answered && matches[0]) open(0);
+      return;
+    }
+    if (event.key === 'Enter' && event.ctrlKey && verse) {
+      event.preventDefault();
+      chooseVerse(verse, true);
       return;
     }
     if (event.key === 'Enter' && event.ctrlKey && shown.addsToOrder) {
@@ -82,15 +121,15 @@ export function SearchResultsPanel({
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setPointed(at => Math.min(Math.max(at + step, 0), matches.length - 1));
+      setPointed(at => Math.min(Math.max(at + step, 0), count - 1));
     }
   };
   const status =
-    matches.length > 0
+    verses.pending || count > 0
       ? null
       : !answered
         ? '검색 중'
-        : reply.failed
+        : reply.failed || verses.failed
           ? '검색 실패'
           : '검색 결과 없음';
   return (
@@ -118,9 +157,11 @@ export function SearchResultsPanel({
           tabIndex={0}
           className={styles.list}
           aria-activedescendant={
-            matches[pointed] === undefined
-              ? undefined
-              : `search-result-${matches[pointed].songId}`
+            verse
+              ? verseId(verse)
+              : matches[pointed] === undefined
+                ? undefined
+                : `search-result-${matches[pointed].songId}`
           }
           onKeyDown={keys}
         >
@@ -154,6 +195,21 @@ export function SearchResultsPanel({
               <span className={styles.meta}>슬라이드 {match.slideCount}개</span>
             </div>
           ))}
+          {verses.busy ? (
+            <div role="status" className={styles.meta}>
+              검색 중
+            </div>
+          ) : null}
+          <VerseResults
+            query={shown.query}
+            hits={verses.hits}
+            count={verses.count}
+            selected={verse?.ref}
+            id={verseId}
+            point={hit => setPointed(matches.length + verses.hits.indexOf(hit))}
+            choose={chooseVerse}
+            row={styles.verse}
+          />
         </div>
       </PanelBody>
     </Panel>

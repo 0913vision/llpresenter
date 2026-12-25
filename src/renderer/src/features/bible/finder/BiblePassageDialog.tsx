@@ -20,6 +20,7 @@ export function BiblePassageDialog({
   limit,
   onChoose,
   onClose,
+  focusEnd,
   initialRef,
   children,
   name,
@@ -32,6 +33,7 @@ export function BiblePassageDialog({
   readonly limit?: number | undefined;
   readonly onChoose: (passage: BibleLookupPassage) => void;
   readonly onClose: () => void;
+  readonly focusEnd?: boolean | undefined;
   readonly initialRef?: string | undefined;
   readonly children?: ReactNode;
   readonly name?: string;
@@ -92,6 +94,7 @@ export function BiblePassageDialog({
       recents={document?.value.recents ?? []}
       action={action}
       {...(name === undefined ? {} : {name})}
+      focusEnd={focusEnd}
       initialRef={initialRef}
       disabled={disabled}
       onClose={() => {

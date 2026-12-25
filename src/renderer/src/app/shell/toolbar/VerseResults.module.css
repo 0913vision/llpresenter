@@ -1,0 +1,20 @@
+.heading {
+  padding: var(--space-8) var(--space-10);
+  color: var(--text-3);
+  font: var(--type-label);
+}
+.ref {
+  flex: none;
+  font: var(--type-body-strong);
+}
+.line {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.line mark {
+  background: none;
+  color: var(--text-match);
+  font-weight: 700;
+}

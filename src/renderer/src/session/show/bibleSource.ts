@@ -15,6 +15,7 @@ export interface BibleDisplay {
   readonly review?: boolean | undefined;
   readonly enteredRef?: string | undefined;
   readonly enteredTranslation?: TranslationId | undefined;
+  readonly focusQuickEnd?: boolean;
   readonly quickKeyboardRef?: string | undefined;
 }
 

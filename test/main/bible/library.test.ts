@@ -1,3 +1,4 @@
+import {createTranslationId} from '@core/schema/common/ids';
 import {join} from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 import type {Translation} from '@core/schema/bible/bible';
@@ -165,4 +166,32 @@ describe('indexed Bible passage library', () => {
     expect(library.translations).toEqual([]);
     expect(onProblem).toHaveBeenCalledOnce();
   });
+});
+
+it('shares a first read, cancels the older query and releases the index on a translation change', async () => {
+  const {library} = await setup(translationFile([57]));
+  const request = {
+    translation: createTranslationId('sample'),
+    input: 'Invented',
+    limit: 2,
+  };
+  const older = library.search(request);
+  const newer = library.search({...request, input: 'verse8'});
+  expect((await older).count).toBe(0);
+  expect(await newer).toMatchObject({count: 1, hits: [{ref: '빌레몬서 1:8'}]});
+  expect((await library.search(request)).count).toBe(8);
+  expect(await library.search({...request, input: '몬 1'})).toMatchObject({
+    count: 1,
+    hits: [{ref: '빌레몬서 1'}],
+  });
+  expect(
+    (
+      await library.search({
+        ...request,
+        translation: createTranslationId('missing'),
+      })
+    ).count,
+  ).toBe(0);
+  expect((await library.search(request)).count).toBe(8);
+  library.clear();
 });

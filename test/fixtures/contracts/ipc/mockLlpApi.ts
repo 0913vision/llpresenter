@@ -109,6 +109,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
         const document = await overrides.settings?.get?.({name: 'bible'});
         return document?.name === 'bible' ? document.value.translations : [];
       },
+      search: request => Promise.resolve({...request, count: 0, hits: []}),
       getIndex: request =>
         Promise.resolve({translation: request.translation, books: []}),
       lookup: request =>

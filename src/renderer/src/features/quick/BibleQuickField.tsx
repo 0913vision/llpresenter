@@ -40,6 +40,7 @@ import {
   showBiblePassage,
 } from '../bible/passageActions';
 import {pendingPassagePictures} from '../bible/passagePreviewPictures';
+import {focusPart} from '../bible/reference/referenceForm';
 import {BibleReferenceField} from '../bible/reference/BibleReferenceField';
 import {BibleTranslationMenu} from '../bible/reference/BibleTranslationMenu';
 import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
@@ -48,6 +49,7 @@ import {useBibleDisplayDefaults} from './useBibleDisplayDefaults';
 import {focusSlideGrid} from '../presentation/focusSlideGrid';
 import {firstVerseOf, followQuickEdit, quickDisplay} from './quickPassage';
 import {usePassageFinder} from './usePassageFinder';
+import {useQuickTranslation} from './quickTranslation';
 import {useQuickPassageInput} from './useQuickPassageInput';
 import {useShow} from '@renderer/session/show/showStore';
 
@@ -86,8 +88,10 @@ function useFieldSession(ownsInput: () => boolean) {
   const [session, setSession] = useState(0);
   const [range, setRange] = useState<BibleLookupPassage | null>(null);
   const latestRange = useRef<BibleLookupPassage | null>(null);
+  const pendingEndFocus = useRef<BibleLookupPassage | null>(null);
   const keepsDraft = useEffectEvent(ownsInput);
   const restart = (): void => {
+    pendingEndFocus.current = null;
     latestRange.current = null;
     setRange(null);
     setSession(value => value + 1);
@@ -99,9 +103,11 @@ function useFieldSession(ownsInput: () => boolean) {
         const before = bibleSourceFor(previous, previous.openItemId);
         if (
           open?.quickKeyboardRef !== undefined &&
-          open.quickKeyboardRef !== before?.quickKeyboardRef &&
+          (open.quickKeyboardRef !== before?.quickKeyboardRef ||
+            (open.focusQuickEnd && open.id !== before.id)) &&
           !keepsDraft()
         ) {
+          pendingEndFocus.current = open.focusQuickEnd ? open.passage : null;
           latestRange.current = open.passage;
           setRange(open.passage);
         }
@@ -120,6 +126,14 @@ function useFieldSession(ownsInput: () => boolean) {
   );
   return {
     session,
+    takeEndFocus: (): boolean => {
+      if (!range || pendingEndFocus.current !== range) return false;
+      pendingEndFocus.current = null;
+      return true;
+    },
+    cancelEndFocus: (): void => {
+      pendingEndFocus.current = null;
+    },
     range,
     restart,
     isCurrentRange: () => latestRange.current === range,
@@ -280,6 +294,13 @@ export function BibleQuickField({
     }
   };
 
+  const inlineTranslation =
+    selected ?? keyboardRange?.translation ?? currentTranslation;
+  useLayoutEffect(() => {
+    useQuickTranslation.setState({
+      selected: finderOpen ? currentTranslation : inlineTranslation,
+    });
+  }, [finderOpen, currentTranslation, inlineTranslation]);
   if (finderOpen) {
     return (
       <PassageDialog
@@ -300,8 +321,7 @@ export function BibleQuickField({
       />
     );
   }
-  const inlineTranslation =
-    selected ?? keyboardRange?.translation ?? currentTranslation;
+
   return (
     <BibleReferenceField
       ref={inputRoot}
@@ -326,7 +346,15 @@ export function BibleQuickField({
         ) : null
       }
       recents={[]}
-      onIntent={intent}
+      onReady={passage => {
+        if (passage && field.takeEndFocus()) {
+          focusPart(inputRoot.current, 'end');
+        }
+      }}
+      onIntent={() => {
+        field.cancelEndFocus();
+        intent();
+      }}
       onEdit={equivalent =>
         followQuickEdit(
           equivalent,

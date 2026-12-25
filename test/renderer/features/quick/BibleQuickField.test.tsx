@@ -1183,3 +1183,21 @@ describe('BibleQuickField', () => {
     expect(fixture.listenerCount()).toBe(0);
   });
 });
+
+it('focuses the end verse once when a toolbar preview fills the quick field', async () => {
+  const fixture = panelApi();
+  window.llp = fixture.api;
+  const preview = await passage('요한복음 1:1');
+  render(<BibleQuickField api={fixture.api} />);
+  await book();
+  act(() => {
+    openBiblePassage(
+      preview,
+      {verseNumbers: true, quickKeyboardRef: preview.ref, focusQuickEnd: true},
+      {before: null},
+    );
+  });
+  const end = screen.getByRole('textbox', {name: '끝절'});
+  await waitFor(() => expect(document.activeElement).toBe(end));
+  expect(fixture.send).not.toHaveBeenCalled();
+});

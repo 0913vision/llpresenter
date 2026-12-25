@@ -11,6 +11,10 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import {useVerseSearch} from './useVerseSearch';
+import {VerseResults} from './VerseResults';
+import type {BibleSearchHit} from '@core/schema/bible/bibleSearch';
+import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
 import type {SongId} from '@core/schema/common/ids';
 import type {LibrarySearchMatch} from '@core/schema/songs/librarySearch';
 import {hymnListLabel} from '@core/schema/songs/hymn';
@@ -21,7 +25,7 @@ import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {MatchedText} from '@renderer/ui/text/MatchedText';
-import {useToolbarSearch} from './useToolbarSearch';
+import {useToolbarSearch, TOOLBAR_SEARCH_LIMIT} from './useToolbarSearch';
 import styles from './ToolbarSearch.module.css';
 import {showSearchResults} from './searchResults';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
@@ -174,10 +178,31 @@ export function ToolbarSearch({
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const [pointedId, setPointedId] = useState<SongId | null>(null);
+  const [pointedId, setPointedId] = useState<string | null>(null);
   const expanded = enabled && open && search.query.trim() !== '';
   const pointed = search.matches.findIndex(match => match.songId === pointedId);
+  const verses = useVerseSearch(
+    enabled ? search.query : '',
+    TOOLBAR_SEARCH_LIMIT,
+    enabled && open,
+  );
   const selected = search.matches[pointed];
+  const verseIndex = verses.hits.findIndex(hit => hit.ref === pointedId);
+  const verse = verses.hits[verseIndex];
+  const count = search.matches.length + verses.hits.length;
+  const verseId = (hit: BibleSearchHit) =>
+    `${listId}-verse-${hit.ref.replaceAll(' ', '-')}`;
+  const activeId = verse
+    ? verseId(verse)
+    : selected
+      ? optionIdOf(listId, selected)
+      : undefined;
+  const openVerse = (request: BibleLookupRequest, add: boolean): void => {
+    setOpen(false);
+    search.openVerse(request, add);
+  };
+  const chooseVerse = (hit: BibleSearchHit, add = false): void =>
+    openVerse({translation: verses.translation, input: hit.ref}, add);
   useEffect(() => {
     if (!focusSearch || !enabled) return;
     const input = root.current?.querySelector('input');
@@ -187,11 +212,9 @@ export function ToolbarSearch({
     onSearchFocused?.();
   }, [focusSearch, enabled, onSearchFocused]);
   useEffect(() => {
-    if (!expanded || !selected) return;
-    document
-      .getElementById(optionIdOf(listId, selected))
-      ?.scrollIntoView({block: 'nearest'});
-  }, [expanded, selected, listId]);
+    if (!expanded || !activeId) return;
+    document.getElementById(activeId)?.scrollIntoView({block: 'nearest'});
+  }, [expanded, activeId]);
   useCloseOnOutsidePointer(open, root, () => setOpen(false));
 
   const choose = (match: LibrarySearchMatch): void => {
@@ -212,13 +235,18 @@ export function ToolbarSearch({
       id: 'search.addToService',
       context: 'search',
       when: event =>
-        addsToOrder &&
+        (addsToOrder || verse !== undefined) &&
         expanded &&
-        selected !== undefined &&
+        (selected !== undefined || verse !== undefined) &&
         event.target instanceof HTMLInputElement &&
         root.current?.contains(event.target) === true,
       run: () => {
-        if (!selected || addReason !== undefined) return;
+        if (addReason !== undefined) return;
+        if (verse) {
+          chooseVerse(verse, true);
+          return;
+        }
+        if (!selected) return;
         insertLibrarySong(selected.songId, rowAfterSelected(), {
           report: onProblem,
         });
@@ -243,12 +271,13 @@ export function ToolbarSearch({
       return;
     }
     if (hasModifier(event)) return;
-    if (event.code === 'Enter' && expanded && !selected) {
+    if (event.code === 'Enter' && expanded && !selected && !verse) {
       event.preventDefault();
       setOpen(false);
       showSearchResults({
         query: search.query.trim(),
         tab,
+        openVerse,
         open: match => {
           choose(match);
         },
@@ -256,15 +285,23 @@ export function ToolbarSearch({
       });
       return;
     }
-    if (search.matches.length === 0) return;
+    if (count === 0) return;
     if (isResultKey(event.code)) {
       event.preventDefault();
       if (!expanded) {
         setOpen(true);
         return;
       }
-      const next = nextPointed(pointed, event.code, search.matches.length);
-      setPointedId(search.matches[next]?.songId ?? null);
+      const current = verse ? search.matches.length + verseIndex : pointed;
+      const next = nextPointed(current, event.code, count);
+      setPointedId(
+        search.matches[next]?.songId ??
+          verses.hits[next - search.matches.length]?.ref ??
+          null,
+      );
+    } else if (event.code === 'Enter' && expanded && verse) {
+      event.preventDefault();
+      chooseVerse(verse);
     } else if (event.code === 'Enter' && expanded && selected) {
       event.preventDefault();
       choose(selected);
@@ -272,6 +309,7 @@ export function ToolbarSearch({
   };
   return (
     <div className={styles.center}>
+      {search.dialog}
       <div
         ref={root}
         className={styles.search}
@@ -289,7 +327,7 @@ export function ToolbarSearch({
           clearable
           icon="search"
           block
-          placeholder="곡, 가사, 초성"
+          placeholder="곡, 가사, 초성, 말씀"
           aria-label="검색"
           aria-keyshortcuts={
             searchShortcut === undefined
@@ -303,9 +341,7 @@ export function ToolbarSearch({
           aria-haspopup="listbox"
           aria-expanded={expanded}
           aria-controls={expanded ? listId : undefined}
-          aria-activedescendant={
-            expanded && selected ? optionIdOf(listId, selected) : undefined
-          }
+          aria-activedescendant={expanded ? activeId : undefined}
           value={search.query}
           onChange={value => {
             search.setQuery(value);
@@ -322,7 +358,7 @@ export function ToolbarSearch({
               id={listId}
               className={styles.list}
               aria-label="곡 검색 결과"
-              aria-busy={search.loading}
+              aria-busy={search.loading || verses.busy}
             >
               {search.matches.map(match => (
                 <ResultRow
@@ -335,12 +371,26 @@ export function ToolbarSearch({
                   onChoose={() => choose(match)}
                 />
               ))}
+              <VerseResults
+                query={search.query}
+                hits={verses.hits}
+                count={verses.count}
+                selected={verse?.ref}
+                id={verseId}
+                point={hit => setPointedId(hit.ref)}
+                choose={chooseVerse}
+                row={styles.row}
+              />
+              {verses.busy ||
+              (count === 0 && (search.loading || !verses.pending)) ? (
+                <div role="status" className={styles.status}>
+                  {statusLabel({
+                    failed: search.failed || verses.failed,
+                    loading: search.loading || verses.busy,
+                  })}
+                </div>
+              ) : null}
             </div>
-            {search.matches.length === 0 ? (
-              <div role="status" className={styles.status}>
-                {statusLabel(search)}
-              </div>
-            ) : null}
             <div className={styles.footer}>
               <span>Enter 검색 결과</span>
               <span>Alt Enter 첫 곡 열기</span>

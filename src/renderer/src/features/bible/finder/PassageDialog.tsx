@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type JSX,
@@ -22,6 +23,7 @@ import {
   BibleReferenceForm,
   type BibleReferenceFormProps,
 } from '../reference/BibleReferenceForm';
+import {focusPart} from '../reference/referenceForm';
 import {BibleTranslationMenu} from '../reference/BibleTranslationMenu';
 import {recentListTakes} from './passageDialogKeys';
 import {RecentPassages} from './RecentPassages';
@@ -114,6 +116,7 @@ export function PassageDialog({
   onPick,
   onIntent,
   onKeyDownCapture,
+  focusEnd,
   initialRef,
   children,
   name = '성경 구절',
@@ -128,6 +131,7 @@ export function PassageDialog({
   readonly translations: readonly Translation[];
   readonly recents: readonly RecentPassage[];
   readonly action: string;
+  readonly focusEnd?: boolean | undefined;
   readonly initialRef?: string | undefined;
   readonly children?: ReactNode;
   readonly name?: string;
@@ -145,6 +149,7 @@ export function PassageDialog({
     ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
 }): JSX.Element {
   const surface = useRef<HTMLElement>(null);
+  const pendingEndFocus = useRef(focusEnd === true);
   const form = useRef<{submit: () => void}>(null);
   const submissionVersion = useRef(0);
   const formVersion = submissionVersion.current;
@@ -176,6 +181,13 @@ export function PassageDialog({
     onEnter: undefined,
     initialFocus: 'text-field',
   });
+  // NOTE(0913vision): The modal focuses its first text field on mount. Move
+  // to the end verse after that focus and once the passage enables it.
+  useEffect(() => {
+    if (!pendingEndFocus.current || resetKey !== 0 || ready === null) return;
+    pendingEndFocus.current = false;
+    focusPart(surface.current, 'end');
+  }, [resetKey, ready]);
   const entries = recentPassages(recents);
   const changeTranslation = (id: TranslationId): void => {
     if (id === requested) return;
@@ -264,11 +276,12 @@ export function PassageDialog({
             dialogMode
             keepInputOnSubmit={!preparation}
             includeSubmitBounds={!preparation}
-            autoFocus={children === undefined}
+            autoFocus={children === undefined && !focusEnd}
             api={api}
             initialRef={resetKey === 0 ? initialRef : undefined}
             translation={requested}
             onIntent={() => {
+              pendingEndFocus.current = false;
               setHighlight(-1);
               onIntent?.();
             }}

@@ -73,3 +73,10 @@ export {
   splitVerseParts,
   versesToReview,
 } from './split/splitVerses';
+export {
+  findVerses,
+  indexVerse,
+  verseQuery,
+  verseSnippet,
+  type IndexedVerse,
+} from './verseSearch';

@@ -1,3 +1,5 @@
+import {DEFAULT_BIBLE} from '@core/bible';
+import {formLookupReply} from '@fixtures/core/bibleReplies';
 import {startOpenServiceSync} from '@renderer/session/service/openService';
 import {lyricsSlide} from '@fixtures/core/slides';
 import {
@@ -40,7 +42,10 @@ import {themes as sampleThemes} from '@fixtures/core/themeOutput';
 import {sampleService} from '@fixtures/renderer/session/sampleService';
 import {useLive} from '@renderer/session/live';
 import {applyService, openItem} from '@renderer/session/show/show';
-import {librarySourceId} from '@renderer/session/show/showLibrary';
+import {
+  bibleSourceFor,
+  librarySourceId,
+} from '@renderer/session/show/showLibrary';
 import {
   nextPointed,
   ToolbarSearch,
@@ -816,4 +821,102 @@ describe('Enter with no result chosen', () => {
 
     expect(renderHook(() => useShownSearch('show')).result.current).toBeNull();
   });
+});
+
+it.each(['show', 'prep'] as const)(
+  'opens the verse in %s without sending output',
+  async tab => {
+    const {api, send} = setup();
+    const get = api.settings.get;
+    vi.spyOn(api.settings, 'get').mockImplementation(request =>
+      request.name === 'bible'
+        ? Promise.resolve(
+            settingsDocument('bible', {
+              translations: [DEFAULT_BIBLE],
+              recents: [],
+            }),
+          )
+        : get(request),
+    );
+    vi.spyOn(api.bible, 'lookup').mockImplementation(request =>
+      formLookupReply(request),
+    );
+    vi.spyOn(api.bible, 'search').mockImplementation(async request => ({
+      ...request,
+      count: 1,
+      hits: [
+        {ref: '요한복음 1:1', text: 'Invented book 43, chapter 1, verse 1'},
+      ],
+    }));
+    render(
+      <ToolbarSearch
+        enabled
+        tab={tab}
+        addsToOrder={tab === 'prep'}
+        onOpenPrepSong={tab === 'prep' ? vi.fn() : undefined}
+      />,
+    );
+    const field = screen.getByRole('combobox', {name: '검색'});
+    fireEvent.change(field, {target: {value: 'Invented'}});
+    await screen.findByText('말씀 1');
+    const verse = screen.getByRole('option', {name: /요한복음/});
+    expect(verse.querySelector('mark')?.textContent).toBe('Invented');
+    if (tab === 'show') {
+      fireEvent.keyDown(field, {code: 'ArrowUp', key: 'ArrowUp'});
+      fireEvent.keyDown(field, {code: 'Enter', key: 'Enter'});
+      await waitFor(() => {
+        const state = useShow.getState();
+        expect(bibleSourceFor(state, state.openItemId)?.quickKeyboardRef).toBe(
+          '요한복음 1:1',
+        );
+      });
+    } else {
+      fireEvent.click(verse);
+      const end = await screen.findByRole('textbox', {name: '끝절'});
+      await waitFor(() => expect(document.activeElement).toBe(end));
+    }
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
+it('preloads on focus and shows the busy row inside the list after 300 ms of typing', async () => {
+  const {api, mount, search: songs} = setup();
+  songs.mockImplementation(async ({query}) => ({query, matches: []}));
+  const finish = new Map<string, () => void>();
+  const search = vi
+    .spyOn(api.bible, 'search')
+    .mockImplementation(async request => {
+      if (request.warm) return {...request, count: 0, hits: []};
+      return new Promise(resolve => {
+        finish.set(request.input, () =>
+          resolve({...request, count: 0, hits: []}),
+        );
+      });
+    });
+  vi.useFakeTimers();
+  try {
+    mount();
+    const field = screen.getByRole('combobox', {name: '검색'});
+    fireEvent.focus(field);
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({input: '', warm: true}),
+    );
+    fireEvent.change(field, {target: {value: '본문'}});
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(screen.queryByText('검색 결과 없음')).toBeNull();
+    fireEvent.change(field, {target: {value: '본문 검색'}});
+    await act(async () => finish.get('본문')?.());
+    expect(screen.queryByText('검색 결과 없음')).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    const list = screen.getByRole('listbox', {name: '곡 검색 결과'});
+    expect(within(list).getByRole('status').textContent).toBe('검색 중');
+    await act(async () => finish.get('본문 검색')?.());
+    expect(within(list).getByRole('status').textContent).toBe('검색 결과 없음');
+  } finally {
+    vi.useRealTimers();
+  }
 });

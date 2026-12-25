@@ -6,6 +6,19 @@ import {openLibrarySong} from '@renderer/session/show/showLibrary';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {useShow} from '@renderer/session/show/showStore';
 import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
+import {openBiblePassage} from '@renderer/features/bible/passageActions';
+import {quickDisplay} from '@renderer/features/quick/quickPassage';
+import {useBibleDefaults} from '@renderer/features/service/items/useBibleDefaults';
+import {usePaletteInsert} from '@renderer/features/service/items/usePaletteInsert';
+import {
+  passageSettingsOf,
+  newBibleItem,
+} from '@renderer/features/service/items/passageItems';
+import {
+  insertNewItem,
+  rowAfterSelected,
+} from '@renderer/session/service/insertIntoOrder';
+import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
 import {workspaceJump} from '@renderer/session/navigationHistory';
 import {
   SONG_LOAD_FAILED,
@@ -115,10 +128,9 @@ export function useSearchReply({
 function useResultChooser(
   enabled: boolean,
   onProblem: (notice: Notice) => void,
-): {
-  readonly choose: (match: LibrarySearchMatch) => Promise<void>;
-  readonly supersede: () => void;
-} {
+) {
+  const defaults = useBibleDefaults();
+  const palette = usePaletteInsert(onProblem);
   const alive = useRef(false);
   const selection = useRef({version: 0});
 
@@ -168,7 +180,45 @@ function useResultChooser(
   const supersede = (): void => {
     selection.current.version++;
   };
-  return {choose, supersede};
+  const chooseVerse = async (
+    request: BibleLookupRequest,
+    add: boolean,
+  ): Promise<void> => {
+    const api = window.llp;
+    if (!api || !enabled) return;
+    const version = ++selection.current.version;
+    const serviceId = useShow.getState().serviceId;
+    const before = rowAfterSelected();
+    const current = () =>
+      alive.current && version === selection.current.version;
+    try {
+      const reply = await withinLookupTimeout(() => api.bible.lookup(request));
+      if (!current() || !reply.result.ok || defaults === null) return;
+      const passage = reply.result.value;
+      if (add) {
+        const item = await newBibleItem(passage, defaults);
+        if (item && current() && serviceId === useShow.getState().serviceId) {
+          insertNewItem(item, before, {report: onProblem});
+        }
+      } else {
+        const display = passageSettingsOf(passage, defaults);
+        workspaceJump('show', () =>
+          openBiblePassage(
+            passage,
+            quickDisplay({
+              ...display,
+              quickKeyboardRef: passage.ref,
+              focusQuickEnd: true,
+            }),
+            {before: null},
+          ),
+        );
+      }
+    } catch (error) {
+      logFailure(api, 'Could not open a Bible search result', error);
+    }
+  };
+  return {choose, supersede, chooseVerse, palette};
 }
 
 /**
@@ -188,7 +238,12 @@ export function useToolbarSearch(
     limit: TOOLBAR_SEARCH_LIMIT,
     onProblem,
   });
-  const {choose: openSource, supersede} = useResultChooser(enabled, onProblem);
+  const {
+    choose: openSource,
+    supersede,
+    chooseVerse,
+    palette,
+  } = useResultChooser(enabled, onProblem);
   const choose = async (match: LibrarySearchMatch): Promise<void> => {
     if (!enabled) return;
     if (onOpenPrepSong === undefined) {
@@ -211,5 +266,16 @@ export function useToolbarSearch(
     loading: typed && !answered,
     failed: answered && reply.failed,
     choose,
+    dialog: palette.dialog,
+    openVerse: (request: BibleLookupRequest, add: boolean): void => {
+      if (onOpenPrepSong !== undefined && !add) {
+        supersede();
+        palette.insert('bible', {
+          initial: {ref: request.input, translation: request.translation},
+        });
+        return;
+      }
+      chooseVerse(request, add).catch((error: unknown) => console.error(error));
+    },
   };
 }

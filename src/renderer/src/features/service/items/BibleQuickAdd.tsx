@@ -6,9 +6,12 @@ import {useBibleDefaults} from './useBibleDefaults';
 
 /** Asks for a passage, with the settings of a new one. */
 export function BibleQuickAdd({
+  initial,
   onInsert,
   onClose,
 }: {
+  readonly initial?:
+    Pick<BibleLookupPassage, 'ref' | 'translation'> | undefined;
   readonly onInsert: (
     passage: BibleLookupPassage,
     defaults: PassageDefaults,
@@ -19,7 +22,9 @@ export function BibleQuickAdd({
   return window.llp === undefined ? null : (
     <BiblePassageDialog
       api={window.llp.bible}
-      translation={defaults?.translation}
+      initialRef={initial?.ref}
+      focusEnd={initial !== undefined}
+      translation={initial?.translation ?? defaults?.translation}
       onChoose={passage => {
         if (defaults === null) return;
         onInsert(passage, defaults);
