@@ -8,7 +8,9 @@ import {
 import {afterEach, expect, it, vi} from 'vitest';
 import {ScreenGroupActions} from '@renderer/features/screens/list/ScreenGroupActions';
 import {wideMonitorArrangement} from '@fixtures/renderer/features/screens/monitorArrangement';
+import {installMenuTestHooks} from '@fixtures/renderer/ui/menuTesting';
 
+installMenuTestHooks();
 afterEach(cleanup);
 
 it('lets modified navigation reach window shortcuts without selecting a row', () => {
@@ -103,6 +105,55 @@ it.each(['audience', 'stage'] as const)(
     fireEvent.click(projector);
     expect(add).toHaveBeenCalledExactlyOnceWith(
       kind,
+      'fullscreen',
+      wideMonitorArrangement[1],
+    );
+  },
+);
+
+it.each(['Enter', ' '] as const)(
+  'navigates enabled screen choices and selects with %s',
+  key => {
+    const add = vi.fn();
+    render(
+      <ScreenGroupActions
+        kind="audience"
+        label="Audience"
+        reason={undefined}
+        outputReason={undefined}
+        on={false}
+        monitors={wideMonitorArrangement}
+        add={add}
+        toggle={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole('button', {
+      name: /Audience/,
+      expanded: false,
+    });
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu');
+    const rows = within(menu).getAllByRole('menuitem');
+    const active = (): string | null =>
+      menu.getAttribute('aria-activedescendant');
+    expect(document.activeElement).toBe(menu);
+    expect(rows[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(active()).toBe(rows[1]?.id);
+    fireEvent.keyDown(menu, {key: 'ArrowUp'});
+    expect(active()).toBe(rows[3]?.id);
+    fireEvent.keyDown(menu, {key: 'Home'});
+    expect(active()).toBe(rows[1]?.id);
+    fireEvent.keyDown(menu, {key: 'ArrowDown'});
+    expect(active()).toBe(rows[2]?.id);
+    fireEvent.keyDown(menu, {key: 'End'});
+    expect(active()).toBe(rows[3]?.id);
+    fireEvent.keyDown(menu, {key: 'Escape'});
+    expect(document.activeElement).toBe(trigger);
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('menu'), {key});
+    expect(add).toHaveBeenCalledExactlyOnceWith(
+      'audience',
       'fullscreen',
       wideMonitorArrangement[1],
     );

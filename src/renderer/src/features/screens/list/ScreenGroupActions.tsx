@@ -80,6 +80,8 @@ export function ScreenGroupActions({
       />
       {anchor !== null ? (
         <Menu
+          enabledOnly
+          returnTo={anchor}
           label={`${label} 화면 추가`}
           anchor={{kind: 'element', element: anchor}}
           onClose={() => setAnchor(null)}

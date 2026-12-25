@@ -156,6 +156,10 @@ it('adds a validated template and selects it without sending', async () => {
   await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.click(button('새 메시지'));
   expect(button('확인').getAttribute('aria-disabled')).toBe('true');
+  const text = screen.getByRole('textbox', {name: '문구'});
+  const confirm = {key: 'Enter', ctrlKey: true};
+  fireEvent.keyDown(text, confirm);
+  expect(fixture.edit).not.toHaveBeenCalled();
   fill('이름', '  새 안내  ');
   fill('문구', '  ');
   expect(
@@ -163,7 +167,10 @@ it('adds a validated template and selects it without sending', async () => {
   ).toBeNull();
   expect(button('확인').getAttribute('aria-disabled')).toBe('true');
   fill('문구', '{이름} 안내석으로 와 주세요');
-  fireEvent.click(button('확인'));
+  expect(fireEvent.keyDown(text, {key: 'Enter'})).toBe(true);
+  fireEvent.keyDown(text, {...confirm, isComposing: true});
+  expect(fixture.edit).not.toHaveBeenCalled();
+  fireEvent.keyDown(text, confirm);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(
     screen.getByRole('option', {name: '새 안내'}).getAttribute('aria-selected'),

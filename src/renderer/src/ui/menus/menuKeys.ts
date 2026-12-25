@@ -4,6 +4,7 @@ import {hasModifier} from '../keys/modifierKeys';
 import {dropKeyContextMenu, isContextMenuKey} from './contextMenu';
 import {
   movePointer,
+  isRunnable,
   hasSubmenu,
   typeaheadTarget,
   type MenuItem,
@@ -16,6 +17,7 @@ export type MenuCloseReason = 'select' | 'escape' | 'outside' | 'tab';
 /** What a key in a menu can do. */
 export interface MenuKeyActions {
   readonly items: readonly MenuItem[];
+  readonly enabledOnly?: boolean | undefined;
   readonly pointed: number;
   readonly pointTo: (index: number) => void;
   readonly run: (index: number) => void;
@@ -81,7 +83,14 @@ export function handleMenuKey(
     return false;
   }
   if (move !== undefined && !isCaretMove(move, inField)) {
-    pointTo(movePointer(items.length, pointed, move));
+    if (actions.enabledOnly) {
+      const enabled = items.filter(isRunnable);
+      const current = enabled.findIndex(item => item === items[pointed]);
+      const next = enabled[movePointer(enabled.length, current, move)];
+      if (next !== undefined) pointTo(items.indexOf(next));
+    } else {
+      pointTo(movePointer(items.length, pointed, move));
+    }
     return true;
   }
   switch (event.key) {

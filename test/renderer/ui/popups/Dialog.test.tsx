@@ -145,7 +145,7 @@ describe('Dialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(3);
   });
 
-  it('passes modified Enter and Escape without submitting or canceling', async () => {
+  it('submits on Ctrl+Enter and passes other modified Enter and Escape keys', async () => {
     const onCreate = vi.fn();
     const onCancel = vi.fn();
     render(<NewService onCreate={onCreate} onCancel={onCancel} />);
@@ -155,16 +155,16 @@ describe('Dialog', () => {
     window.addEventListener('keydown', keys);
     for (const modifier of ['ctrlKey', 'altKey', 'metaKey', 'shiftKey']) {
       for (const key of ['Enter', 'Escape']) {
+        if (key === 'Enter' && modifier === 'ctrlKey') continue;
         expect(fireEvent.keyDown(field, {key, [modifier]: true})).toBe(true);
       }
     }
     window.removeEventListener('keydown', keys);
-    expect(keys).toHaveBeenCalledTimes(8);
+    expect(keys).toHaveBeenCalledTimes(7);
     expect(onCreate).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', {name: '새 예배'})).toBeDefined();
-    field.focus();
-    await userEvent.keyboard('{Enter}');
+    expect(fireEvent.keyDown(field, {key: 'Enter', ctrlKey: true})).toBe(false);
     expect(onCreate).toHaveBeenCalledOnce();
   });
 

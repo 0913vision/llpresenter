@@ -94,6 +94,7 @@ export function useMenuNavigation({
   onClose,
   onBack,
   pointsFirst,
+  enabledOnly,
   selectOpening,
 }: {
   readonly entries: readonly MenuEntry[];
@@ -102,6 +103,7 @@ export function useMenuNavigation({
   readonly onClose: (reason: MenuCloseReason) => void;
   readonly onBack: (() => void) | undefined;
   /** False for a submenu the pointer opened: nothing is pointed yet. */
+  readonly enabledOnly?: boolean | undefined;
   readonly pointsFirst: boolean;
   readonly selectOpening?: SelectOpening | undefined;
 }): MenuNavigation {
@@ -239,6 +241,7 @@ export function useMenuNavigation({
     const actions = {
       items,
       pointed: from,
+      enabledOnly,
       pointTo,
       run,
       closeChild,

@@ -34,6 +34,8 @@ export interface MenuProps {
   readonly minWidth?: number | undefined;
   readonly footer?: ReactNode | undefined;
   /** Keep focus in an editable trigger until the pointer enters the list. */
+  /** Point to the first enabled row on open and skip disabled rows on keyboard moves. */
+  readonly enabledOnly?: boolean | undefined;
   readonly autoFocus?: boolean | undefined;
   /** The element to restore when the menu closes, if different from its anchor. */
   readonly returnTo?: HTMLElement | null | undefined;
@@ -72,6 +74,7 @@ export function Menu({
   minWidth,
   footer,
   autoFocus = true,
+  enabledOnly,
   returnTo,
 }: MenuProps): JSX.Element {
   const entries = context
@@ -194,6 +197,7 @@ export function Menu({
           minWidth={minWidth}
           footer={footer}
           autoFocus={autoFocus}
+          enabledOnly={enabledOnly}
         />
       </div>
     </Popover>

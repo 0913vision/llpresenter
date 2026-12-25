@@ -59,6 +59,7 @@ export interface MenuSurfaceProps {
   readonly selectAnchor?: HTMLButtonElement | undefined;
   readonly selectOpening?: SelectOpening | undefined;
   readonly minWidth?: number | undefined;
+  readonly enabledOnly?: boolean | undefined;
   readonly autoFocus: boolean;
   readonly footer?: ReactNode | undefined;
   readonly ancestors?: ReadonlyArray<RefObject<HTMLDivElement | null>>;
@@ -78,7 +79,10 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
     onClose,
     onBack,
     selectOpening: props.selectOpening,
-    pointsFirst: autoFocus && (openedByKeyboard || search !== undefined),
+    enabledOnly: props.enabledOnly,
+    pointsFirst:
+      autoFocus &&
+      (props.enabledOnly === true || openedByKeyboard || search !== undefined),
   });
   const itemId = (index: number): string => `${baseId}-item-${index}`;
   const activeId = nav.pointed >= 0 ? itemId(nav.pointed) : undefined;

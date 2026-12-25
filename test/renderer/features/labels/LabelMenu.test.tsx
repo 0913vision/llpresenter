@@ -304,7 +304,7 @@ describe('label menu', () => {
     expect(screen.getByRole('dialog', {name: '이름표 관리'})).toBeDefined();
   });
 
-  it('rejects duplicates, ignores modified Enter, and cancels a name draft with Escape', async () => {
+  it('rejects duplicates, ignores Alt+Enter, and cancels a name draft with Escape', async () => {
     const {user, labelEdits} = await editorSetup();
     await openManager(user);
     const field = screen.getByRole('textbox', {name: '1절 이름'});
@@ -314,7 +314,7 @@ describe('label menu', () => {
     expect(labelEdits).toHaveLength(0);
     await user.clear(field);
     await user.type(field, '새 절');
-    fireEvent.keyDown(field, {key: 'Enter', ctrlKey: true});
+    fireEvent.keyDown(field, {key: 'Enter', altKey: true});
     expect(labelEdits).toHaveLength(0);
     await user.keyboard('{Escape}');
     expect(screen.getByRole('textbox', {name: '1절 이름'})).toHaveProperty(

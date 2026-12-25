@@ -248,10 +248,18 @@ export function useModal({
         onEscape();
         return;
       case 'Enter':
-        if (
-          onEnter === undefined ||
+        if (onEnter === undefined || isComposing(event)) return;
+        if (event.ctrlKey) {
+          if (
+            event.defaultPrevented ||
+            event.altKey ||
+            event.shiftKey ||
+            event.metaKey
+          ) {
+            return;
+          }
+        } else if (
           hasModifier(event) ||
-          isComposing(event) ||
           !(event.target instanceof Element) ||
           !enterPressesPrimary(event.target, event.defaultPrevented)
         ) {
