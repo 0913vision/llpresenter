@@ -63,6 +63,24 @@ describe('service panel editing', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('takes Enter on a header and keeps composition and cancellation local', async () => {
+    const {api} = setup('prep');
+    const row = screen.getByRole('option', {name: '제목'});
+    fireEvent.keyDown(row, {key: 'Enter'});
+    const field = screen.getByRole('textbox', {name: '제목 이름'});
+    fireEvent.change(field, {target: {value: '새 구역'}});
+    fireEvent.keyDown(field, {key: 'Enter', isComposing: true});
+    expect(api.content.edit).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, {key: 'Escape'});
+    expect(document.activeElement).toBe(row);
+    fireEvent.keyDown(row, {key: 'Enter'});
+    const next = screen.getByRole('textbox', {name: '제목 이름'});
+    fireEvent.change(next, {target: {value: '새 구역'}});
+    fireEvent.keyDown(next, {key: 'Enter'});
+    await screen.findByRole('option', {name: '새 구역'});
+    expect(document.activeElement).toBe(row);
+  });
+
   it('leaves text editing keys to the rename field', async () => {
     const {api, ids} = setup('prep');
     fireEvent.click(screen.getByRole('option', {name: '첫 곡'}));
@@ -117,8 +135,7 @@ describe('service panel editing', () => {
     const field = await screen.findByRole('textbox', {name: '제목 이름'});
     fireEvent.change(field, {target: {value: '   '}});
     fireEvent.keyDown(field, {key: 'Enter'});
-    expect(field.getAttribute('aria-invalid')).toBe('true');
-    fireEvent.blur(field);
+    expect(screen.queryByRole('textbox')).toBeNull();
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.getByText('제목')).toBeDefined();
     expect(api.content.edit).not.toHaveBeenCalled();

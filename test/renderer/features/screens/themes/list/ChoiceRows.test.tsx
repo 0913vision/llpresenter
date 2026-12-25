@@ -82,6 +82,7 @@ it('dispatches rename, delete and drag reorder for the selected theme', () => {
     {id: 'a', name: 'A'},
     {id: 'b', name: 'B'},
   ];
+  const select = vi.fn();
   const rename = vi.fn();
   const remove = vi.fn();
   const move = vi.fn();
@@ -92,16 +93,24 @@ it('dispatches rename, delete and drag reorder for the selected theme', () => {
       inUse={new Set()}
       label="Themes"
       renaming={null}
-      onSelect={vi.fn()}
+      onSelect={select}
       onRename={rename}
       onDelete={remove}
       onMove={move}
     />,
   );
   const first = screen.getByRole('option', {name: 'A'});
+  const second = screen.getByRole('option', {name: 'B'});
+  fireEvent.keyDown(second, {key: 'Enter'});
+  expect(rename).toHaveBeenCalledWith(choices[1]);
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.keyDown(second, {key: 'Enter', ctrlKey: true});
+  fireEvent.doubleClick(second);
+  expect(select).toHaveBeenCalledTimes(2);
+  expect(select).toHaveBeenLastCalledWith('b');
   fireEvent.keyDown(first, {key: 'F2'});
   fireEvent.keyDown(first, {key: 'Delete'});
-  expect(rename).toHaveBeenCalledWith(choices[0]);
+  expect(rename).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledWith(choices[0]);
   const source = first.parentElement;
   const target = screen.getByRole('option', {name: 'B'}).parentElement;

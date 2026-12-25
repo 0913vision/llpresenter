@@ -1,5 +1,9 @@
+import type {RenameContract} from '@renderer/ui/fields/renameContract';
+import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
 import {
   useId,
+  useLayoutEffect,
+  useRef,
   useMemo,
   useState,
   type JSX,
@@ -58,6 +62,7 @@ type FolderList = Pick<
   | 'busy'
   | 'move'
   | 'toggle'
+  | 'rename'
   | 'sortOf'
   | 'setDraftSort'
 > & {
@@ -83,6 +88,9 @@ interface LibraryListProps {
   readonly score?: true | undefined;
   readonly selected: SongId | null;
   readonly onSelect: (id: SongId) => void;
+  readonly onRename?: (id: SongId) => void;
+  readonly renaming?:
+    {readonly id: SongId; readonly handlers: RenameContract} | undefined;
   readonly onOpen: (id: SongId) => void;
   readonly onNavigate: (id: SongId) => void;
   readonly onContextMenu: (event: ContextMenuEvent, id: SongId) => void;
@@ -97,6 +105,8 @@ export function LibraryList({
   selected,
   onSelect,
   onOpen,
+  onRename,
+  renaming,
   onNavigate,
   onContextMenu,
   folders,
@@ -156,6 +166,26 @@ export function LibraryList({
       show(index);
     }),
   );
+  const returnFolder = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (folders?.draft || returnFolder.current === null) return;
+    const id = returnFolder.current;
+    const index = tree.findIndex(row => row.id === id);
+    if (index >= 0) {
+      show(index);
+      const option = [
+        ...(viewport.current?.querySelectorAll<HTMLElement>(
+          '[role="option"]',
+        ) ?? []),
+      ].find(row => row.dataset['value'] === id);
+      if (option) {
+        returnFolder.current = null;
+        // NOTE(0913vision): The new row mounts before the list's tab stop observer runs.
+        if (!option.hasAttribute('tabindex')) option.tabIndex = -1;
+        option.focus({preventScroll: true});
+      }
+    }
+  }, [folders?.draft, tree, show, viewport, start, end]);
   const editIndex = tree.findIndex(row => row.kind === 'edit');
   useShowSelected(
     editIndex >= 0 ? editIndex : tree.findIndex(row => row.id === selected),
@@ -164,6 +194,14 @@ export function LibraryList({
   );
 
   const navigate = (event: KeyboardEvent): void => {
+    const id = event.key === 'Enter' ? optionValueAt(event.target) : undefined;
+    const row = id === undefined ? undefined : tree.find(row => row.id === id);
+    if (row?.kind === 'folder' && folders) {
+      const action = takeRowEnter(event);
+      if (action === 'rename' && !folders.busy) folders.rename(row.folder);
+      if (action === 'open') folders.toggle(row.folder);
+      if (action !== undefined) return;
+    }
     const target = optionKeyTarget(
       event,
       tree.filter(row => row.kind !== 'edit').map(row => row.id),
@@ -257,7 +295,12 @@ export function LibraryList({
               <LibraryFolderName
                 key={item.id}
                 name={item.name}
-                rename={folders.editor}
+                rename={{
+                  ...folders.editor,
+                  onKeyboardClose: name => {
+                    returnFolder.current = `folder:${name}`;
+                  },
+                }}
                 sort={
                   folders.draft?.folder === null
                     ? (folders.draft.sort ?? 'title')
@@ -275,21 +318,15 @@ export function LibraryList({
               draggable
               data-library-non-root={item.indented}
               onClickCapture={event => selectBatch(event, song.id)}
-              onDoubleClick={() => onOpen(song.id)}
+              onDoubleClick={event => {
+                if (!isInTextEntry(event.target)) onOpen(song.id);
+              }}
               onContextMenu={event => onContextMenu(event, song.id)}
               onKeyDownCapture={event => {
-                if (
-                  event.key === 'Enter' &&
-                  !event.altKey &&
-                  !event.ctrlKey &&
-                  !event.metaKey &&
-                  !event.shiftKey
-                ) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onOpen(song.id);
-                  return;
-                }
+                const action = takeRowEnter(event);
+                if (action === 'rename') onRename?.(song.id);
+                if (action === 'open') onOpen(song.id);
+                if (action !== undefined) return;
                 if (takeMenuKey(event)) onContextMenu(event, song.id);
               }}
               onDragStart={event => {
@@ -328,6 +365,9 @@ export function LibraryList({
                   item.indented === true && styles.folderChild,
                 )}
                 title={song.title}
+                rename={
+                  renaming?.id === song.id ? renaming.handlers : undefined
+                }
                 titleSuffix={
                   song.score && song.title === hymnListLabel(song.hymn)?.text
                     ? undefined

@@ -117,6 +117,7 @@ describe('library panel', () => {
     expect(onOpenSong).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('option', {name: 'Invented song 205'}), {
       key: 'Enter',
+      ctrlKey: true,
     });
     await waitFor(() =>
       expect(onOpenSong).toHaveBeenCalledWith({

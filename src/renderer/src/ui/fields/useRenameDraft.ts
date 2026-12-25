@@ -48,16 +48,17 @@ export function useRenameDraft(
   const validation =
     contract.validate?.(name) ?? nameReason(name, contract.maxLength);
   const problem = validation ?? failure;
-  const close = (): void => {
+  const close = (result: string): void => {
     const focus = keyboardFocus.current;
     const restore = focus?.field === document.activeElement;
     finished.current = true;
+    if (restore) contract.onKeyboardClose?.(result);
     contract.onClose();
     if (restore) focus.row?.focus({preventScroll: true});
   };
   const cancel = (): void => {
     if (pending.current || finished.current) return;
-    close();
+    close(initialName);
   };
   const save = async (): Promise<boolean> => {
     if (locked || pending.current || finished.current) return false;
@@ -76,7 +77,7 @@ export function useRenameDraft(
       if (!saved) setFailure('이름을 저장할 수 없습니다.');
       else {
         setNeedsPersistence(false);
-        close();
+        close(name);
       }
       return saved;
     } catch (cause: unknown) {
@@ -114,7 +115,9 @@ export function useRenameDraft(
         row: event.currentTarget.closest<HTMLElement>('[role="option"]'),
       };
     }
-    if (event.key === 'Enter') commit();
+    if (event.key === 'Enter' && name.trim() === '' && contract.cancelBlank) {
+      cancel();
+    } else if (event.key === 'Enter') commit();
     else if (event.key === 'Escape') cancel();
     else return;
     event.preventDefault();

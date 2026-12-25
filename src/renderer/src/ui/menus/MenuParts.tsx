@@ -93,6 +93,7 @@ export function MenuItemRow({
 }: MenuItemRowProps): JSX.Element {
   const shortcut = useShortcutText(item.command);
   const meta = item.command === undefined ? item.meta : shortcut;
+  const key = meta === 'Enter' || meta === 'Ctrl Enter' ? meta : shortcut;
   const {targetProps, tooltip, show, hide} = useTooltip(
     titleTooltip(item.title),
   );
@@ -122,11 +123,7 @@ export function MenuItemRow({
       }}
       id={id}
       role={menuItemRole(item)}
-      aria-keyshortcuts={
-        item.command === undefined || shortcut === undefined
-          ? undefined
-          : ariaShortcut(shortcut)
-      }
+      aria-keyshortcuts={key === undefined ? undefined : ariaShortcut(key)}
       aria-checked={
         item.check === undefined ? undefined : item.checked === true
       }
@@ -198,7 +195,7 @@ export function MenuItemRow({
       {meta === undefined ? null : (
         <span
           className={styles.meta}
-          aria-hidden={item.command === undefined ? undefined : true}
+          aria-hidden={key !== undefined || undefined}
         >
           {meta}
         </span>

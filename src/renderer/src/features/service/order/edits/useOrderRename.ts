@@ -37,30 +37,31 @@ export function useOrderRename({
     setChosen(null);
     clearRequest();
   };
-  const afterMenu = useMenuHandoff<{
-    id: string;
-    serviceId: string | null;
-  }>(menuOpen, target => {
+  const start = (id: string): void => {
     if (
-      target.serviceId === serviceId &&
       editable &&
-      rows.some(
-        row => row.id === target.id && (row.kind === 'header' || isNamed(row)),
-      )
+      rows.some(row => row.id === id && (row.kind === 'header' || isNamed(row)))
     ) {
-      setChosen(target.id);
+      setChosen(id);
     }
-  });
+  };
+  const afterMenu = useMenuHandoff<{id: string; serviceId: string | null}>(
+    menuOpen,
+    target => {
+      if (target.serviceId === serviceId) start(target.id);
+    },
+  );
   return {
     renaming: chosen ?? (requestedHeader ? requested : null),
     /** Opens the name of row `id` for typing. */
-    start: setChosen,
+    start,
     stop,
     afterMenu,
     /** How an item row's name field checks and saves, or none for a row without a name. */
     itemRename: (row: ServiceRow): RenameContract | undefined =>
       isNamed(row)
         ? {
+            cancelBlank: true,
             maxLength: SERVICE_LIMITS.itemName,
             onCommit: name =>
               save(() => renameOrderItem(createServiceItemId(row.id), name)),

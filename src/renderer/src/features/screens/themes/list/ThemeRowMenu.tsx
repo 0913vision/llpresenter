@@ -55,6 +55,7 @@ export function themeRowMenuEntries(
     {
       kind: 'item',
       id: 'rename',
+      meta: 'Enter',
       label: '이름 바꾸기',
       ...available,
       onSelect: actions.rename,

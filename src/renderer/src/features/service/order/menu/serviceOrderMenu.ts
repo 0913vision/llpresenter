@@ -1,3 +1,4 @@
+import {isNamed} from '../orderRows';
 import {
   mediaThemeRow,
   type MediaThemeChoice,
@@ -100,6 +101,7 @@ function songEditRows({
     {
       kind: 'item',
       id: 'edit-song',
+      meta: 'Ctrl Enter',
       contextGroup: 'default',
       label: windowCommandLabels.editSong,
       ...menuAvailability(
@@ -161,20 +163,13 @@ function openRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
       ];
 }
 
-/** What has a name of its own, instead of the one of its song or passage. */
-const NAMED_KINDS: ReadonlySet<string> = new Set([
-  'header',
-  'notice',
-  'blank',
-  'media',
-]);
-
 function renameRow(input: ServiceOrderMenuInput): readonly MenuItem[] {
-  return NAMED_KINDS.has(input.row.kind)
+  return input.row.kind === 'header' || isNamed(input.row)
     ? [
         {
           kind: 'item',
           id: 'rename',
+          meta: 'Enter',
           label: '이름 바꾸기',
           ...menuAvailability(orderEditReason(input.editable)),
           onSelect: input.rename,

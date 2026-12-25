@@ -1,3 +1,4 @@
+import {usePrepTarget} from '@renderer/session/prepTarget';
 import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 import {parseServiceDocument} from '@core/schema/services/contentDocuments';
 import {cleanup, fireEvent, render, screen} from '@testing-library/react';
@@ -82,6 +83,39 @@ describe('ServiceOrderList 곡 편집 entry points', () => {
 
     expect(openSongEditor).not.toHaveBeenCalled();
   });
+});
+
+it('opens a song item only on Ctrl Enter or double click in preparation', () => {
+  const {rerender} = render(<ServiceOrderList workspace="prep" />);
+  const row = screen.getByRole('option', {name: /새벽을/});
+  const request = usePrepTarget.getState().request;
+  fireEvent.keyDown(row, {key: 'Enter'});
+  expect(usePrepTarget.getState().request).toBe(request);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.keyDown(row, {key: 'Enter', ctrlKey: true});
+  expect(usePrepTarget.getState().request).toBe(request + 1);
+  fireEvent.doubleClick(row);
+  expect(usePrepTarget.getState().request).toBe(request + 2);
+  rerender(<ServiceOrderList workspace="show" />);
+  const live = screen.getByRole('option', {name: /새벽을/});
+  fireEvent.keyDown(live, {key: 'Enter'});
+  expect(live.getAttribute('aria-selected')).toBe('true');
+  expect(usePrepTarget.getState().request).toBe(request + 2);
+});
+
+it('starts renaming a named item in preparation and ignores it in a read-only service', () => {
+  const {rerender} = render(<ServiceOrderList workspace="prep" />);
+  const row = screen.getByRole('option', {name: /배경 영상/});
+  fireEvent.keyDown(row, {key: 'Enter'});
+  const field = screen.getByRole('textbox', {name: '배경 영상 이름'});
+  fireEvent.keyDown(field, {key: 'Escape'});
+  expect(document.activeElement).toBe(row);
+  applyService({...service, readOnly: true});
+  rerender(<ServiceOrderList workspace="prep" />);
+  fireEvent.keyDown(screen.getByRole('option', {name: /배경 영상/}), {
+    key: 'Enter',
+  });
+  expect(screen.queryByRole('textbox')).toBeNull();
 });
 
 it('uses the same row layout in show and in the preparation navigator', () => {

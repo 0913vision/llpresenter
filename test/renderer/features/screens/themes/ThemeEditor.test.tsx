@@ -624,6 +624,26 @@ describe('the list', () => {
     );
   });
 
+  it('renames the focused theme in place and returns focus after Escape and Enter', async () => {
+    const {list} = await setup();
+    const row = themeRow(BUILT_IN_THEME_IDS.lyrics);
+    fireEvent.keyDown(row, {key: 'Enter'});
+    const field = within(row).getByRole('textbox');
+    fireEvent.change(field, {target: {value: '새 테마'}});
+    fireEvent.keyDown(field, {key: 'Enter', isComposing: true});
+    expect(document.activeElement).toBe(field);
+    fireEvent.keyDown(field, {key: 'Escape'});
+    expect(document.activeElement).toBe(row);
+    fireEvent.keyDown(row, {key: 'Enter'});
+    const next = within(row).getByRole('textbox');
+    fireEvent.change(next, {target: {value: '새 테마'}});
+    fireEvent.keyDown(next, {key: 'Enter'});
+    await waitFor(() =>
+      expect(list().themes.some(theme => theme.name === '새 테마')).toBe(true),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
   it('saves a changed theme under another name', async () => {
     const {user, list, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));

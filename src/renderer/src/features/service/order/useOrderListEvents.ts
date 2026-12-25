@@ -1,10 +1,10 @@
+import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
 import type {KeyboardEvent, MouseEvent} from 'react';
 import {
   contextMenuAnchor,
   pointerMenuAnchor,
   takeMenuKey,
 } from '@renderer/ui/menus/contextMenu';
-import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {isInTextEntry} from '@renderer/ui/fields/textEntry';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import {serviceOrderRowId} from './edits/useServiceOrderDrag';
@@ -13,7 +13,7 @@ import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 
 /**
  * The pointer and key handling of the whole 예배 순서 list: a click picks
- * rows, a double click or Enter opens a row in 준비, and a right click or
+ * rows, a double click or Ctrl Enter opens a row in 준비, and a right click or
  * the menu key opens the item menu (in 준비 only for the key).
  */
 export function useOrderListEvents({
@@ -22,6 +22,7 @@ export function useOrderListEvents({
   selection,
   clickCapture,
   openMenu,
+  rename,
   openOrderEditor,
   openOnDoubleClick,
 }: {
@@ -36,6 +37,7 @@ export function useOrderListEvents({
     list: Element,
     anchor: (targets: readonly HTMLElement[]) => MenuAnchor,
   ) => void;
+  readonly rename: (id: string) => void;
   readonly openOrderEditor: (id: string | null) => boolean;
   /** What a double click opens instead of the editor of 준비, as 진행 may. */
   readonly openOnDoubleClick?: ((id: string | null) => void) | undefined;
@@ -77,10 +79,13 @@ export function useOrderListEvents({
       if (isInTextEntry(event.target)) return;
       selection.captureKey(event);
       if (event.defaultPrevented) return;
-      if (event.key === 'Enter' && !hasModifier(event)) {
-        openOrderEditor(serviceOrderRowId(event.target));
-      }
       const id = serviceOrderRowId(event.target);
+      if (workspace === 'prep' && id !== null) {
+        const action = takeRowEnter(event);
+        if (action === 'rename') rename(id);
+        if (action === 'open') openOrderEditor(id);
+        if (action !== undefined) return;
+      }
       if (workspace === 'prep' && id !== null && takeMenuKey(event)) {
         openMenu(id, event.currentTarget, targets => ({
           ...contextMenuAnchor(event),

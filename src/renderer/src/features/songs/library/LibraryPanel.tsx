@@ -32,7 +32,6 @@ import {
 import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {SONG_TITLE_LIMIT, songTitleReason} from '@core/songs';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
@@ -40,7 +39,7 @@ import {LibraryList} from './LibraryList';
 import {useLibrary, type LibraryApi, type LibrarySelection} from './useLibrary';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './LibraryPanel.module.css';
-import {libraryMenuEntries} from './libraryMenuEntries';
+import {libraryMenuEntries, songChangeReason} from './libraryMenuEntries';
 import {useLibraryServices} from './useLibraryServices';
 import {useSongDelete, useSongKeys} from './useSongCommands';
 import {useSongDraft} from '../draft';
@@ -163,7 +162,16 @@ export function LibraryPanel({
     setFolderMenu({mode: 'context', anchor: contextMenuAnchor(event), folder});
   };
   const [renaming, setRenaming] = useState<SongId | null>(null);
-  const renameAfterMenu = useMenuHandoff(menu !== null, setRenaming);
+  const startRename = (id: SongId): void => {
+    const song = library.songs.find(song => song.id === id);
+    if (
+      song &&
+      songChangeReason(song, library.busy || serviceMenu.busy) === undefined
+    ) {
+      setRenaming(id);
+    }
+  };
+  const renameAfterMenu = useMenuHandoff(menu !== null, startRename);
   const renamed = library.songs.find(song => song.id === renaming);
   const listArea = useRef<HTMLDivElement>(null);
   const history = contentDeleteHistory(api.content, 'songs');
@@ -304,6 +312,22 @@ export function LibraryPanel({
                 }
               }}
               onOpen={open}
+              onRename={startRename}
+              renaming={
+                renamed === undefined
+                  ? undefined
+                  : {
+                      id: renamed.id,
+                      handlers: {
+                        cancelBlank: true,
+                        maxLength: SONG_TITLE_LIMIT,
+                        validate: value =>
+                          songTitleReason(value, renamed.id, library.songs),
+                        onClose: () => setRenaming(null),
+                        onCommit: title => library.rename(renamed.id, title),
+                      },
+                    }
+              }
               onNavigate={library.select}
               onContextMenu={(event, id) => {
                 event.preventDefault();
@@ -384,20 +408,6 @@ export function LibraryPanel({
           ]}
         />
       )}
-      {renamed ? (
-        <RenameDialog
-          title={score ? '악보 이름 바꾸기' : '곡 이름 바꾸기'}
-          label={score ? '악보 제목' : '곡 제목'}
-          name={renamed.title}
-          rename={{
-            maxLength: SONG_TITLE_LIMIT,
-            validate: value =>
-              songTitleReason(value, renamed.id, library.songs),
-            onClose: () => setRenaming(null),
-            onCommit: title => library.rename(renamed.id, title),
-          }}
-        />
-      ) : null}
     </>
   );
 }
@@ -475,6 +485,7 @@ function folderMenuEntries(
     {
       kind: 'item',
       id: 'rename-folder',
+      meta: 'Enter',
       label: '이름 바꾸기',
       icon: 'edit',
       onSelect: () => actions.rename(folder),

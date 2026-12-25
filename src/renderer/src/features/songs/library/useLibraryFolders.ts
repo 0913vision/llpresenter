@@ -131,6 +131,7 @@ export function useLibraryFolders({
     draft === null
       ? undefined
       : {
+          cancelBlank: draft.folder !== null,
           maxLength: LIBRARY_FOLDER_NAME_LIMIT,
           preserveWhitespace: true,
           commitsUnchanged: draft.folder === null,
@@ -199,7 +200,7 @@ export function useLibraryFolders({
       setDraft({folder: null, name: freeName(NEW_FOLDER, new Set(names))});
     },
     rename: (folder: string) => {
-      if (isHymnFolder(folder)) return;
+      if (busy || isHymnFolder(folder)) return;
       clearQuery();
       setDraft({folder, name: folder});
     },

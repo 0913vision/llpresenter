@@ -29,6 +29,34 @@ it('creates a folder inline and retains an invalid Windows name for correction',
   );
 });
 
+it('renames a folder from the keyboard and restores focus on cancel', async () => {
+  const fixture = libraryFixture();
+  vi.spyOn(fixture.api.library, 'folders').mockResolvedValue(['우리 곡']);
+  const edit = vi.spyOn(fixture.api.content, 'edit').mockResolvedValue({
+    ok: true,
+    value: {id: '새 폴더', revision: null},
+  });
+  await setup(fixture);
+  const row = await screen.findByRole('option', {name: '우리 곡 (접힘)'});
+  fireEvent.keyDown(row, {key: 'Enter'});
+  fireEvent.keyDown(screen.getByRole('textbox', {name: '폴더 이름'}), {
+    key: 'Escape',
+  });
+  const restored = screen.getByRole('option', {name: '우리 곡 (접힘)'});
+  expect(document.activeElement).toBe(restored);
+  fireEvent.keyDown(restored, {key: 'Enter'});
+  const field = screen.getByRole('textbox', {name: '폴더 이름'});
+  fireEvent.change(field, {target: {value: '새 폴더'}});
+  fireEvent.keyDown(field, {key: 'Enter'});
+  await waitFor(() =>
+    expect(edit).toHaveBeenCalledWith({
+      type: 'library.folder.rename',
+      folder: '우리 곡',
+      name: '새 폴더',
+    }),
+  );
+});
+
 it('drags a song selection as one batch and ignores a malformed drop', async () => {
   const fixture = libraryFixture();
   vi.spyOn(fixture.api.library, 'folders').mockResolvedValue(['우리 곡']);
@@ -125,6 +153,8 @@ it('protects the fixed hymn folder in the menu and on Delete', async () => {
   const {user} = await setup(fixture);
   const folder = await screen.findByRole('option', {name: '찬송가 (접힘)'});
   fireEvent.contextMenu(folder);
+  fireEvent.keyDown(folder, {key: 'Enter'});
+  expect(screen.queryByRole('textbox', {name: '폴더 이름'})).toBeNull();
   expect(screen.queryByRole('menuitem', {name: '삭제'})).toBeNull();
   expect(screen.queryByRole('menuitem', {name: '이름 바꾸기'})).toBeNull();
   await user.keyboard('{Escape}');

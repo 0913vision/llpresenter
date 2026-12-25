@@ -12,6 +12,10 @@ export interface RenameContract {
   readonly validate?: ((value: string) => string | undefined) | undefined;
   readonly onCommit: (name: string) => boolean | Promise<boolean>;
   readonly onClose: () => void;
+  /** An empty name cancels a rename instead of keeping the field for correction. */
+  readonly cancelBlank?: boolean | undefined;
+  /** Restores focus when the editor replaces the row itself. */
+  readonly onKeyboardClose?: ((name: string) => void) | undefined;
   /** Commits a name equal to the one shown, such as a copy's suggestion. */
   readonly commitsUnchanged?: boolean | undefined;
   /** Keeps the typed name verbatim for a name that is also a disk path. */

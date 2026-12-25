@@ -66,6 +66,7 @@ export function OrderSection({
         rename={
           renaming
             ? {
+                cancelBlank: true,
                 maxLength: SERVICE_LIMITS.itemName,
                 onCommit: onCommitName,
                 onClose: onCloseRename,

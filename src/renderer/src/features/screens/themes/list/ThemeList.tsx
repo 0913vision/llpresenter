@@ -56,10 +56,12 @@ export function ThemeList({
   const [adding, setAdding] = useState<HTMLElement | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const actions = useThemeListActions(model);
-  const renameAfterMenu = useMenuHandoff<ThemeFile>(menu !== null, theme => {
+  const rename = (theme: ThemeFile): void => {
+    if (reason !== undefined) return;
     model.chooseTheme(theme.id);
     setRenaming(theme.id);
-  });
+  };
+  const renameAfterMenu = useMenuHandoff<ThemeFile>(menu !== null, rename);
   const deleteAfterMenu = useMenuHandoff<ThemeFile>(
     menu !== null,
     actions.requestDelete,
@@ -101,9 +103,7 @@ export function ThemeList({
               actions.move(source.id, find(before)?.id ?? null);
             }
           }}
-          onRename={theme => {
-            if (reason === undefined) setRenaming(theme.id);
-          }}
+          onRename={rename}
           onDelete={actions.requestDelete}
           onMenu={(theme, anchor) => {
             model.chooseTheme(theme.id);
@@ -115,6 +115,7 @@ export function ThemeList({
               : {
                   id: renaming,
                   handlers: {
+                    cancelBlank: true,
                     maxLength: THEME_FILE_LIMITS.name,
                     onCommit: async name => {
                       const theme = find(renaming);

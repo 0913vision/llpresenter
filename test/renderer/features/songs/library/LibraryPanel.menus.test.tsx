@@ -114,13 +114,19 @@ describe('library panel', () => {
     expect(first.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(first);
     expect(onOpenSong).not.toHaveBeenCalled();
-    fireEvent.keyDown(first, {key: 'Enter'});
+    fireEvent.keyDown(first, {key: 'Enter', ctrlKey: true});
     await waitFor(() =>
       expect(onOpenSong).toHaveBeenCalledWith({
         document: fixtureSong(2, '만복의 근원 하나님'),
         focusTitle: false,
       }),
     );
+  });
+
+  it('opens a song on double click', async () => {
+    const {onOpenSong} = await setup();
+    fireEvent.doubleClick(screen.getByRole('option', {name: '찬송 10'}));
+    await waitFor(() => expect(onOpenSong).toHaveBeenCalledOnce());
   });
 
   it.each([false, true])(

@@ -1,4 +1,4 @@
-import {act, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {ServiceEntry} from '@core/schema/services/contentDocuments';
@@ -16,6 +16,10 @@ import {useLive} from '@renderer/session/live';
 import {ServiceOrderHeader} from '@renderer/features/service/order/picker/ServiceOrderHeader';
 import {useShow} from '@renderer/session/show/showStore';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
+
+import {installMenuTestHooks} from '@fixtures/renderer/ui/menuTesting';
+
+installMenuTestHooks();
 
 const first = createServiceId('00000000-0000-4000-8000-000000000001');
 const second = createServiceId('00000000-0000-4000-8000-000000000002');
@@ -139,6 +143,32 @@ describe('service picker', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(dialog.querySelector('input')?.value).toBe('주일 예배');
     expect(dialog.querySelector('input')?.maxLength).toBe(NAME_LIMIT);
+  });
+
+  it('opens the filtered service on Enter without starting a rename', async () => {
+    const {api, user} = setup();
+    await openMenu(user);
+    const search = screen.getByRole('combobox');
+    await user.type(search, '저녁');
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(api.service.open).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() =>
+      expect(api.service.open).toHaveBeenCalledWith({serviceId: second}),
+    );
+  });
+
+  it('chooses the pointed service on Enter from its row without a rename', async () => {
+    const {api, user} = setup();
+    await openMenu(user);
+    await user.keyboard('{ArrowDown}');
+    const row = screen.getByRole('menuitemradio', {name: /저녁 예배/});
+    fireEvent.keyDown(row, {key: 'Enter'});
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() =>
+      expect(api.service.open).toHaveBeenCalledWith({serviceId: second}),
+    );
   });
 
   it('opens a service through the merged contract without sending output commands', async () => {

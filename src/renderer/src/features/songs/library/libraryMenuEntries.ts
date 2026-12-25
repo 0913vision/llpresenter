@@ -58,6 +58,7 @@ export function libraryMenuEntries({
     {
       kind: 'item',
       id: 'lyrics',
+      meta: 'Ctrl Enter',
       contextGroup: 'default',
       label: song.score ? '악보 편집' : windowCommandLabels.editSong,
       ...menuAvailability(busy ? '작업 중' : undefined),
@@ -78,6 +79,7 @@ export function libraryMenuEntries({
     {
       kind: 'item',
       id: 'rename',
+      meta: 'Enter',
       label: '이름 바꾸기',
       ...menuAvailability(songChangeReason(song, busy)),
       onSelect: rename,

@@ -1,3 +1,4 @@
+import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
 import {isUnchangedSelectionMove} from '@core/common/selectionOrder';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {
@@ -111,12 +112,12 @@ export function ChoiceRows<T extends Choice>({
       !event.metaKey &&
       !event.shiftKey &&
       selectedChoice &&
-      ((event.key === 'F2' && onRename) || (event.key === 'Delete' && onDelete))
+      event.key === 'Delete' &&
+      onDelete
     ) {
       event.preventDefault();
       event.stopPropagation();
-      if (event.key === 'F2') onRename?.(selectedChoice);
-      else onDelete?.(selectedChoice);
+      onDelete(selectedChoice);
       return;
     }
     const target = optionKeyTarget(event, ids, selected);
@@ -202,6 +203,15 @@ export function ChoiceRows<T extends Choice>({
               if (onMenu === undefined) return;
               event.preventDefault();
               onMenu(choice, pointerMenuAnchor(event));
+            }}
+            onDoubleClick={event => {
+              if (onRename && !textBoxHasKey(event.target)) onSelect(choice.id);
+            }}
+            onKeyDownCapture={event => {
+              if (!onRename) return;
+              const action = takeRowEnter(event);
+              if (action === 'rename') onRename(choice);
+              if (action === 'open') onSelect(choice.id);
             }}
             onKeyDown={event => {
               if (onMenu !== undefined) {

@@ -200,6 +200,7 @@ export function ServiceOrderList({
         menu.open(id, list, anchor);
       }
     },
+    rename: rename.start,
     openOrderEditor,
     // NOTE(0913vision): In 진행 a double click opens the item in 준비 only
     // when 환경설정 says so.
