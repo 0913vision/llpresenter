@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -21,6 +22,9 @@ import {
 import {useItemEditor} from '@renderer/features/service/editor/useItemEditor';
 import {seedSlideSurfaceView} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {useThemes} from '@renderer/platform/documents/themes';
+import {MISSING_SONG_TIP} from '@renderer/platform/problemReasons';
+import type {ButtonProps} from '@renderer/ui/buttons/Button';
+import type {SongDocument} from '@core/schema/services/contentDocuments';
 import {formLookupReply} from '@fixtures/core/bibleReplies';
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
 import {themes, themeScreens} from '@fixtures/core/themeOutput';
@@ -37,6 +41,19 @@ const back = vi.fn();
 const making = {themes: themes(), transitions: defaultSlideTransitions};
 
 const showInLibrary = vi.fn();
+
+const mockButtonRender = vi.fn<(props: ButtonProps) => void>();
+vi.mock('@renderer/ui/buttons/Button', async importOriginal => {
+  const original =
+    await importOriginal<typeof import('@renderer/ui/buttons/Button')>();
+  return {
+    ...original,
+    Button: (props: ButtonProps) => {
+      mockButtonRender(props);
+      return <original.Button {...props} />;
+    },
+  };
+});
 
 function Harness(): JSX.Element {
   const editor = useItemEditor({
@@ -129,6 +146,70 @@ it('has the name of a song only to read', () => {
     screen.getByRole<HTMLInputElement>('textbox', {name: '이름'}).readOnly,
   ).toBe(true);
   expect(screen.getByRole('button', {name: '라이브러리에 저장…'})).toBeTruthy();
+});
+
+it('keeps both library buttons enabled throughout a slide edit until the song goes missing', async () => {
+  const song = createSongId('00000000-0000-4000-8000-000000000301');
+  const document: SongDocument = {
+    song: {
+      format: 'llsong',
+      schemaVersion: SONG_SCHEMA_VERSION,
+      id: song,
+      title: '새 노래',
+      slides: [lyricsSlide(1, '가사')],
+    },
+    revision: 1,
+    access: 'editable',
+  };
+  const refresh = Promise.withResolvers<SongDocument>();
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(document)
+    .mockReturnValueOnce(refresh.promise)
+    .mockResolvedValue(null);
+  const service = openServiceFixture(
+    [
+      {
+        id: ITEM,
+        kind: 'song',
+        name: '새 노래',
+        song,
+        slides: document.song.slides,
+      },
+    ],
+    {api: {songs: {get}}},
+  );
+  const labels = ['라이브러리에 저장…', '라이브러리에서 보기'];
+  const renders = (label: string) =>
+    mockButtonRender.mock.calls
+      .map(([props]) => props)
+      .filter(props => props.children === label);
+  const expectButtons = (disabled: boolean, title?: string) => {
+    for (const label of labels) {
+      expect(renders(label).at(-1)).toMatchObject({disabled, title});
+    }
+  };
+  mockButtonRender.mockClear();
+  render(<Harness />);
+  expectButtons(true, '불러오는 중');
+  await waitFor(() => expectButtons(false));
+  mockButtonRender.mockClear();
+  const lyrics = screen.getAllByRole('textbox', {name: '가사'})[0];
+  if (!lyrics) throw new Error('Missing lyrics field');
+  await userEvent.type(lyrics, '요');
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expectButtons(false);
+  await act(async () => {
+    refresh.resolve(document);
+    await refresh.promise;
+  });
+  for (const label of labels) {
+    for (const props of renders(label)) {
+      expect(props).toMatchObject({disabled: false, title: undefined});
+    }
+  }
+  act(() => service.replace({name: '새 순서'}));
+  await waitFor(() => expectButtons(true, MISSING_SONG_TIP));
 });
 
 it('opens the song of a song item in 라이브러리 from 준비', async () => {

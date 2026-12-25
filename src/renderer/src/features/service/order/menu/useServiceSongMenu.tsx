@@ -101,10 +101,9 @@ export function useServiceSongMenu(
 ) {
   const api = target?.api ?? window.llp;
   const revision = useShow(view => view.revision);
-  const [data, setData] = useState<SongMenuData | null>(null);
-  const [failure, setFailure] = useState<{
+  const [answer, setAnswer] = useState<{
     target: SongMenuTarget;
-    revision: number | null;
+    data: SongMenuData | null;
   } | null>(null);
   const [question, setQuestion] = useState<SongMenuData | null>(null);
   const writing = useRef(false);
@@ -119,23 +118,21 @@ export function useServiceSongMenu(
     const read = async (): Promise<void> => {
       const result = await readSongMenu(api, target, revision);
       if (!current()) return;
-      if (result === null) setFailure({target, revision});
-      else setData(result);
+      setAnswer({target, data: result});
     };
     read().catch((cause: unknown) => {
       if (!current()) return;
       logFailure(api, 'Could not read the service item menu song', cause);
-      setFailure({target, revision});
+      setAnswer({target, data: null});
     });
     return () => {
       active = false;
     };
   }, [api, target, revision]);
-  const current =
-    data?.target === target && data.revision === revision ? data : null;
+  const current = answer?.target === target ? answer.data : undefined;
   const reason = !api
     ? '곡을 불러올 수 없습니다.'
-    : failure?.target === target && failure.revision === revision
+    : current === null
       ? MISSING_SONG_TIP
       : !current
         ? '불러오는 중'
@@ -151,19 +148,30 @@ export function useServiceSongMenu(
     writing.current = true;
     setBusy(true);
     try {
-      const document = await api.songs.get(captured.item.song);
+      await pendingWritesOf(api).settle();
+      const latest = await readSongMenu(
+        api,
+        captured.target,
+        captured.revision,
+      );
       // NOTE(0913vision): The slides are made once, outside the change: the
       // edit runs its change again on the newest order, and new slide ids
       // each time would make the step look changed to 실행 취소.
       const slides =
-        document === null
+        latest === null
           ? null
-          : songItemSlides(document.song, slideMaking(), songItemOptions());
+          : songItemSlides(
+              latest.document.song,
+              slideMaking(),
+              songItemOptions(),
+            );
       const result =
         slides === null
           ? null
           : await editItem(captured.item.id, item =>
-              isItemOfKind(item, 'song') ? {...item, slides} : null,
+              isItemOfKind(item, 'song') && item.song === latest?.item.song
+                ? {...item, slides}
+                : null,
             );
       if (result?.ok === true) setQuestion(null);
       else onProblem(warningNotice('song-transfer', SONG_LOAD_FAILED));
@@ -178,13 +186,13 @@ export function useServiceSongMenu(
     busyLabel: reason === '불러오는 중' ? reason : undefined,
     locked: current?.readOnly === true || busy,
     save: () => {
-      if (current === null || api === undefined) return;
+      if (!current || api === undefined) return;
       openItemInSongEditor(api, current, onProblem).catch((error: unknown) =>
         logFailure(api, 'Could not open the song item in the editor', error),
       );
     },
     reload: () => {
-      if (current !== null) setQuestion(current);
+      if (current) setQuestion(current);
     },
     dialog:
       question === null ? null : (
