@@ -43,6 +43,10 @@ import styles from './Menu.module.css';
 
 /** The contents, placement, and parent chain of one menu surface. */
 export interface MenuSurfaceProps {
+  readonly selectDraft?: 'a' | 'b' | 'c' | undefined;
+  readonly selectAnchor?: HTMLElement | undefined;
+  readonly onSelectDirection?:
+    ((direction: 'above' | 'below') => void) | undefined;
   readonly label: string;
   readonly entries: readonly MenuEntry[];
   readonly place: (size: Size) => Point;
@@ -82,8 +86,46 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
   }, [autoFocus]);
 
   const fit = (element: HTMLElement): void => {
+    if (props.selectAnchor) {
+      element.style.setProperty(
+        '--select-row-height',
+        `${props.selectAnchor.getBoundingClientRect().height}px`,
+      );
+    }
     element.style.maxHeight = `${maxPopoverHeight(viewportSize())}px`;
+    if (props.selectAnchor && props.selectDraft !== 'c') {
+      const box = props.selectAnchor.getBoundingClientRect();
+      const gap = props.selectDraft === 'a' ? 2 : 0;
+      const below = window.innerHeight - box.bottom - gap - 8;
+      const above = box.top - gap - 8;
+      if (element.getBoundingClientRect().height > below) {
+        element.style.maxHeight = `${Math.max(above, below)}px`;
+      }
+    }
     placeFloating(element, place);
+    if (props.selectAnchor && props.selectDraft) {
+      const box = props.selectAnchor.getBoundingClientRect();
+      if (props.selectDraft === 'c') {
+        const scroll = element.querySelector<HTMLElement>(`.${styles.scroll}`);
+        const selected =
+          element.querySelector<HTMLElement>('[aria-checked="true"]') ??
+          element.querySelector<HTMLElement>('[role^="menuitem"]');
+        if (scroll && selected) {
+          const ideal = box.top - selected.offsetTop;
+          const top = Math.max(
+            8,
+            Math.min(ideal, window.innerHeight - 8 - element.offsetHeight),
+          );
+          element.style.top = `${top}px`;
+          scroll.scrollTop = top + selected.offsetTop - box.top;
+        }
+      } else {
+        const direction =
+          element.getBoundingClientRect().top < box.top ? 'above' : 'below';
+        element.dataset.selectDirection = direction;
+        props.onSelectDirection?.(direction);
+      }
+    }
     if (!props.ancestors?.length) return;
     const chain = [
       ...(props.ancestors ?? []).flatMap(ref =>
@@ -135,7 +177,13 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
       />
     );
   };
-  const style: CSSProperties = {width: props.width, minWidth: props.minWidth};
+  const style: CSSProperties = {
+    width: props.selectDraft ? 'max-content' : props.width,
+    minWidth: props.minWidth,
+    maxWidth: props.selectAnchor
+      ? window.innerWidth - props.selectAnchor.getBoundingClientRect().left - 8
+      : undefined,
+  };
   const isRenameTarget = (target: EventTarget): boolean =>
     target instanceof Element && target.closest('[data-renaming]') !== null;
   const commitRename = (): void => {
@@ -171,6 +219,7 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
         aria-activedescendant={search === undefined ? activeId : undefined}
         tabIndex={-1}
         className={styles.menu}
+        data-select-draft={props.selectDraft}
         data-check-column={hasCheckColumn(entries) ? 'true' : 'false'}
         style={style}
         onPointerDownCapture={event => {

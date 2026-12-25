@@ -40,6 +40,9 @@ export interface SelectMenuProps<T extends string> extends Omit<
 }
 
 const NO_VALUE = '없음';
+const draft = localStorage.getItem('llpSelectDraft');
+const SELECT_DRAFT =
+  draft === 'a' || draft === 'b' || draft === 'c' ? draft : undefined;
 
 function optionEntries<T extends string>(
   options: ReadonlyArray<SelectOption<T>>,
@@ -92,12 +95,15 @@ export function SelectMenu<T extends string>({
 }: SelectMenuProps<T>): JSX.Element {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [direction, setDirection] = useState<'above' | 'below'>('below');
   const current = options.find(option => option.value === value);
   const label = menuLabel ?? selectProps['aria-label'] ?? valueText ?? '';
   return (
     <>
       <Select
         {...selectProps}
+        data-select-draft={SELECT_DRAFT}
+        data-select-direction={direction}
         ref={setTrigger}
         value={valueText ?? current?.label ?? NO_VALUE}
         expanded={open}
@@ -116,6 +122,8 @@ export function SelectMenu<T extends string>({
           ]}
           anchor={{kind: 'element', element: trigger}}
           minWidth={trigger.getBoundingClientRect().width}
+          selectDraft={SELECT_DRAFT}
+          onSelectDirection={setDirection}
           onClose={() => {
             setOpen(false);
             onClose?.();

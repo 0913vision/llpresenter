@@ -7,6 +7,11 @@ import {PropertyControl, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './YoutubeTab.module.css';
 
 const CREATE_CHOICE = {value: ':new', label: '새 방송 만들기'};
+const CAPTURE = localStorage.getItem('llpSelectCapture') === 'true';
+const CAPTURE_CHOICES = [
+  {value: 'sample-1', label: '방송 1', meta: '공개 예정'},
+  {value: 'sample-2', label: '방송 2'},
+];
 const LIST_FAILED = '방송 목록을 불러오지 못했습니다.';
 const broadcastTime = new Intl.DateTimeFormat('ko-KR', {
   month: 'long',
@@ -50,6 +55,7 @@ export function BroadcastPicker({
   const selectedTitle = title === '' ? broadcastId : (title ?? broadcastId);
 
   function open(): void {
+    if (CAPTURE) return;
     const api = window.llp;
     if (!api) return;
     const read = ++latestRead.current;
@@ -79,10 +85,29 @@ export function BroadcastPicker({
             size="sm"
             block
             disabled={disabled}
-            options={[CREATE_CHOICE, ...choices.map(broadcastOption)]}
-            value={broadcastId ?? CREATE_CHOICE.value}
+            options={
+              CAPTURE
+                ? CAPTURE_CHOICES
+                : [CREATE_CHOICE, ...choices.map(broadcastOption)]
+            }
+            actions={
+              CAPTURE
+                ? [
+                    {
+                      id: 'create',
+                      label: CREATE_CHOICE.label,
+                      onSelect: () => onSelect(undefined),
+                    },
+                  ]
+                : undefined
+            }
+            value={CAPTURE ? 'sample-1' : (broadcastId ?? CREATE_CHOICE.value)}
             valueText={
-              broadcastId === undefined ? CREATE_CHOICE.label : selectedTitle
+              CAPTURE
+                ? '방송 1'
+                : broadcastId === undefined
+                  ? CREATE_CHOICE.label
+                  : selectedTitle
             }
             onOpen={open}
             onChange={value =>

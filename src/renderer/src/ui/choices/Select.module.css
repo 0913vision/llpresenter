@@ -121,3 +121,20 @@
 .select[aria-disabled='true'] .meta {
   color: var(--text-2);
 }
+
+.select[data-select-draft][aria-expanded='true'] {
+  box-shadow: var(--ring-field-focus);
+}
+
+.select[data-select-draft][aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.select[data-select-draft='b'][aria-expanded='true'] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.select[data-select-draft='b'][data-select-direction='above'][aria-expanded='true'] {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}

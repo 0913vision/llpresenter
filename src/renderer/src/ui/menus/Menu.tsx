@@ -18,6 +18,9 @@ import styles from './Menu.module.css';
 import {contextMenuEntries} from './contextMenuEntries';
 
 export interface MenuProps {
+  readonly selectDraft?: 'a' | 'b' | 'c' | undefined;
+  readonly onSelectDirection?:
+    ((direction: 'above' | 'below') => void) | undefined;
   readonly context?: boolean;
   /** The menu name for assistive technology. */
   readonly label: string;
@@ -68,6 +71,8 @@ export function Menu({
   footer,
   autoFocus = true,
   returnTo,
+  selectDraft,
+  onSelectDirection,
 }: MenuProps): JSX.Element {
   const entries = context
     ? contextMenuEntries(suppliedEntries)
@@ -108,7 +113,28 @@ export function Menu({
       ? document.activeElement
       : null;
   });
-  const [place] = useState(() => anchorPlace(anchor));
+  const [place] = useState(() =>
+    selectDraft && anchor.kind === 'element'
+      ? (size: {width: number; height: number}) => {
+          const box = anchor.element.getBoundingClientRect();
+          const selected = Math.max(
+            0,
+            entries.findIndex(entry => entry.kind === 'item' && entry.checked),
+          );
+          const gap = selectDraft === 'a' ? 2 : 0;
+          const below = box.bottom + gap;
+          return {
+            x: box.left,
+            y:
+              selectDraft === 'c'
+                ? box.top - selected * box.height - 1
+                : below + size.height <= window.innerHeight - 8
+                  ? below
+                  : Math.max(8, box.top - gap - size.height),
+          };
+        }
+      : anchorPlace(anchor),
+  );
   const [overModal] = useState(() => modalStack.isOpen);
   const close = (reason: MenuCloseReason): void => {
     if (reason === 'escape' && menubar !== null && anchor.kind === 'element') {
@@ -187,6 +213,13 @@ export function Menu({
           minWidth={minWidth}
           footer={footer}
           autoFocus={autoFocus}
+          selectDraft={selectDraft}
+          onSelectDirection={onSelectDirection}
+          selectAnchor={
+            selectDraft && anchor.kind === 'element'
+              ? anchor.element
+              : undefined
+          }
         />
       </div>
     </Popover>
