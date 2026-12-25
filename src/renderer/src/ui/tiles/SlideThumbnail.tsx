@@ -23,6 +23,8 @@ import type {ListWorkspace} from '../lists/workspace';
 import styles from './SlideThumbnail.module.css';
 import {SlideTransitionMark} from './SlideTransitionMark';
 
+const liveTileDraft = localStorage.getItem('llpLiveTileDraft');
+
 const workspaceMoves: Readonly<Record<ListWorkspace, TileMoves>> = {
   show: rowMoves,
   prep: gridMoves,
@@ -308,6 +310,14 @@ export const SlideThumbnail = memo(
           hotKey,
         })}
         data-state={thumbnailState(live, missingFile !== undefined)}
+        data-live-draft={
+          live &&
+          (liveTileDraft === 'a' ||
+            liveTileDraft === 'b' ||
+            liveTileDraft === 'c')
+            ? liveTileDraft
+            : undefined
+        }
         data-reflow-id={reflowId}
         data-selection-style={selectionStyle}
         data-color={labelColor === NO_LABEL_COLOR ? undefined : labelColor}

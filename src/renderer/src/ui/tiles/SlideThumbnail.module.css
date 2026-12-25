@@ -222,3 +222,28 @@
   animation-timing-function: linear;
   animation-fill-mode: both;
 }
+
+.thumb[data-live-draft] .band {
+  background: var(--live);
+  color: var(--text-on-fill);
+}
+
+.thumb[data-live-draft='b'] {
+  box-shadow: 0 0 0 var(--space-4) var(--live);
+}
+
+.thumb[data-live-draft='c'] {
+  box-shadow:
+    0 0 0 3px var(--live),
+    0 0 0 9px var(--live-tint);
+}
+
+.thumb[data-selection-style='plate'][data-live-draft='b']::after {
+  box-shadow: 0 0 0 var(--space-4) var(--live);
+}
+
+.thumb[data-selection-style='plate'][data-live-draft='c']::after {
+  box-shadow:
+    0 0 0 3px var(--live),
+    0 0 0 9px var(--live-tint);
+}
