@@ -10,7 +10,6 @@ import {
   type ThemeListProblem,
   type ThemeListResult,
 } from '@core/theme';
-import {PropertySteps} from '@renderer/ui/fields/propertyHistory';
 import {INVALID_CHANGE, themeProblems} from '../themeNames';
 import {
   ThemeDraftHistory,
@@ -58,7 +57,6 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
   useLayoutEffect(() => {
     savedRef.current = saved;
   });
-  const [steps] = useState(() => new PropertySteps());
   const [history] = useState(() => new ThemeDraftHistory());
 
   const keep = (next: ThemeFile | null): void => {
@@ -96,8 +94,7 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
       report(INVALID_CHANGE);
       return false;
     }
-    history.edited(before, cut, steps.key);
-    if (steps.key === undefined) steps.reset();
+    history.edited(before, cut);
     const original = themeIn(base, id);
     keep(
       original !== undefined &&
@@ -118,7 +115,6 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
    * save step writes the theme list back as it was.
    */
   const step = (direction: ThemeStepDirection): void => {
-    steps.reset();
     const entry = history.next(direction);
     if (reason !== undefined || history.busy || entry === undefined) return;
     if (entry.kind === 'draft') {
@@ -210,7 +206,6 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
     restoredCut,
     hasDraft: (): boolean => draftRef.current !== null,
     edit,
-    steps,
     beginEditGroup: (): (() => void) => history.beginGroup(),
     recordSaved,
     save,

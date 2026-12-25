@@ -1,4 +1,4 @@
-import {useContext, useEffect, useRef, useState, type JSX} from 'react';
+import {useEffect, useRef, useState, type JSX} from 'react';
 import type {PictureFit} from '@core/schema/media/picturePlace';
 import {THEME_FILE_LIMITS} from '@core/schema/screens/theme';
 import {NumberField} from '@renderer/ui/fields/NumberField';
@@ -6,7 +6,6 @@ import {PICTURE_FIT_OPTIONS} from '@renderer/ui/choices/mediaChoices';
 import {PropertyCheckRow, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextArea} from '@renderer/ui/fields/TextArea';
-import {PropertyHistory} from '@renderer/ui/fields/propertyHistory';
 import {isComposing} from '@renderer/ui/fields/ime';
 
 /**
@@ -30,7 +29,6 @@ export function ThemeTextArea({
   readonly begin: () => () => void;
   readonly area?: ((element: HTMLTextAreaElement | null) => void) | undefined;
 }): JSX.Element {
-  const history = useContext(PropertyHistory);
   const [draft, setDraft] = useState<string | null>(null);
   const original = useRef<string | null>(null);
   const endGroup = useRef<(() => void) | null>(null);
@@ -42,7 +40,6 @@ export function ThemeTextArea({
   useEffect(() => () => endGroup.current?.(), []);
   return (
     <TextArea
-      data-property-draft={draft !== null ? '' : undefined}
       id={id}
       ref={area}
       aria-label={label}
@@ -67,8 +64,6 @@ export function ThemeTextArea({
         if (isComposing(event)) return;
         if (event.key === 'Escape') {
           event.preventDefault();
-          event.stopPropagation();
-          if (draft === null) history?.focus();
           if (original.current !== null && reason === undefined) {
             change(original.current);
           }

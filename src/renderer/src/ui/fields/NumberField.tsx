@@ -1,5 +1,4 @@
 import {
-  useContext,
   useEffect,
   useEffectEvent,
   useRef,
@@ -13,7 +12,6 @@ import {flushSync} from 'react-dom';
 import {classNames} from '../classNames';
 import {onShortcutCommit} from './commitDraft';
 import {FieldFrame, useFieldReason} from './fieldFrame';
-import {PropertyHistory} from './propertyHistory';
 import {isComposing} from './ime';
 import {useTypedValue} from './typedValue';
 import {hasModifier} from '../keys/modifierKeys';
@@ -96,12 +94,11 @@ export function NumberField({
   className,
   onBlur,
   onKeyDown,
-  onEscape: escape,
+  onEscape,
   readOnly = false,
   'aria-describedby': describedBy,
   ...rest
 }: NumberFieldProps): JSX.Element {
-  const history = useContext(PropertyHistory);
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const reason = useFieldReason({
@@ -110,7 +107,6 @@ export function NumberField({
     describedBy,
     title,
   });
-  const onEscape = escape ?? history?.focus;
   const range: NumberRange = {min, max};
   const shown =
     formatValue === undefined
@@ -179,9 +175,7 @@ export function NumberField({
     ) {
       event.preventDefault();
       event.stopPropagation();
-      if (draft !== null && history !== null) {
-        setDraft(null);
-      } else if (onEscape === undefined) {
+      if (onEscape === undefined) {
         setDraft(null);
       } else {
         flushSync(() => setDraft(null));
@@ -205,13 +199,7 @@ export function NumberField({
       return;
     }
     event.preventDefault();
-    const increment = event.shiftKey ? largeStep : step;
-    if (history === null || draft !== null) stepBy(direction, increment);
-    else {
-      history.steps.step(event.currentTarget, () =>
-        stepBy(direction, increment),
-      );
-    }
+    stepBy(direction, event.shiftKey ? largeStep : step);
   };
 
   const typedText = useTypedValue(inputRef, draft ?? shown);
@@ -225,10 +213,6 @@ export function NumberField({
       <input
         {...rest}
         ref={inputRef}
-        data-property-field={history !== null ? '' : undefined}
-        data-property-draft={
-          history !== null && draft !== null ? '' : undefined
-        }
         type="text"
         inputMode="decimal"
         role="spinbutton"

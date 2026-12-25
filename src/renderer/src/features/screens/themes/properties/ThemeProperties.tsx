@@ -1,5 +1,4 @@
 import type {JSX} from 'react';
-import {PropertyHistory} from '@renderer/ui/fields/propertyHistory';
 import {CanvasAlignment} from '@renderer/ui/canvas/CanvasAlignment';
 import {SlidePicture} from '@renderer/pictures/SlidePicture';
 import {
@@ -61,31 +60,24 @@ export function ThemeProperties({
           onChange={model.setTab}
         />
       </PanelHeader>
-      <PropertyHistory
-        value={{
-          steps: model.steps,
-          focus: () => model.focus(element?.id ?? null),
-        }}
-      >
-        <PanelBody variant="properties" tab={model.tab}>
-          {model.tab === 'theme' ? (
-            <ThemeFileProperties model={model} />
-          ) : model.tab === 'screen' ? (
-            <ThemeScreenProperties model={model} />
-          ) : (
-            <>
-              <CanvasAlignment
-                count={model.selectedIds.length}
-                readOnlyReason={model.elementReason}
-                onAlign={model.align}
-              />
-              {element === undefined ? null : (
-                <ThemeElementProperties model={model} element={element} />
-              )}
-            </>
-          )}
-        </PanelBody>
-      </PropertyHistory>
+      <PanelBody variant="properties" tab={model.tab}>
+        {model.tab === 'theme' ? (
+          <ThemeFileProperties model={model} />
+        ) : model.tab === 'screen' ? (
+          <ThemeScreenProperties model={model} />
+        ) : (
+          <>
+            <CanvasAlignment
+              count={model.selectedIds.length}
+              readOnlyReason={model.elementReason}
+              onAlign={model.align}
+            />
+            {element === undefined ? null : (
+              <ThemeElementProperties model={model} element={element} />
+            )}
+          </>
+        )}
+      </PanelBody>
     </Panel>
   );
 }

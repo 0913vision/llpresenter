@@ -1,8 +1,7 @@
-import {useContext, useState, type JSX, type ReactNode} from 'react';
+import {useState, type JSX, type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {TextField} from '@renderer/ui/fields/TextField';
-import {PropertyHistory} from '../fields/propertyHistory';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 
@@ -21,7 +20,7 @@ export function StringProperty({
   autoFocus = false,
   placeholder,
   onCancel,
-  returnFocus: focus,
+  returnFocus,
   prefix,
   onResolved,
 }: {
@@ -39,8 +38,6 @@ export function StringProperty({
   prefix?: ReactNode;
   onResolved?: (value: string) => void;
 }): JSX.Element {
-  const history = useContext(PropertyHistory);
-  const returnFocus = focus ?? history?.focus;
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? value;
   const problem = validate(shown);
@@ -57,10 +54,6 @@ export function StringProperty({
         <>
           {prefix}
           <TextField
-            data-property-field={history !== null ? '' : undefined}
-            data-property-draft={
-              history !== null && draft !== null ? '' : undefined
-            }
             id={controlId}
             block
             autoFocus={autoFocus}
@@ -88,10 +81,7 @@ export function StringProperty({
               }
               if (event.key === 'Escape') {
                 event.preventDefault();
-                if (history !== null && draft !== null) {
-                  event.stopPropagation();
-                  setDraft(null);
-                } else if (returnFocus === undefined) {
+                if (returnFocus === undefined) {
                   setDraft(null);
                   onCancel?.();
                 } else {

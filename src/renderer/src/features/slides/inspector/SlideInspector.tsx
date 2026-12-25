@@ -1,4 +1,4 @@
-import {useId, useState, type JSX} from 'react';
+import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
   boxOfTextElement,
@@ -11,25 +11,10 @@ import {pictureScreen} from '@renderer/pictures/slideDrawing';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isHiddenBeforeItem} from '@renderer/session/show/show';
 import {CanvasAlignment} from '@renderer/ui/canvas/CanvasAlignment';
-import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
-import {
-  PropertyHistory,
-  PropertySteps,
-  hasPropertyDraft,
-} from '@renderer/ui/fields/propertyHistory';
-import {
-  NEWER_FILE_REASON,
-  NOTHING_TO_UNDO,
-  NOTHING_TO_REDO,
-} from '@renderer/platform/problemReasons';
+import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
 import {Properties} from '@renderer/ui/panels/PropertyRow';
-import {
-  focusSlides,
-  focusedSlide,
-  selectedSlides,
-  useDeckSelection,
-} from '../deckSelection';
+import {focusedSlide, selectedSlides, useDeckSelection} from '../deckSelection';
 import {
   previewNextAtEnd,
   SlidePreview,
@@ -71,37 +56,6 @@ export function SlideInspector({
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
 }): JSX.Element {
-  const id = useId();
-  const [steps] = useState(() => new PropertySteps());
-  const properties: SlideDeck = {
-    ...deck,
-    edit: (change, key) => {
-      if (steps.key === undefined) steps.reset();
-      deck.edit(change, steps.key ?? key);
-    },
-    replay: kind => {
-      steps.reset();
-      deck.replay(kind);
-    },
-  };
-  useWindowShortcuts(
-    (['undo', 'redo'] as const).map(kind => ({
-      id: `edit.${kind}`,
-      context: 'song' as const,
-      when: event =>
-        event.target instanceof Element &&
-        event.target
-          .closest('[data-slide-inspector]')
-          ?.getAttribute('data-slide-inspector') === id &&
-        !hasPropertyDraft(event.target),
-      unavailable: () => {
-        if (deck.readOnly) return NEWER_FILE_REASON;
-        if (kind === 'undo') return deck.canUndo ? undefined : NOTHING_TO_UNDO;
-        return deck.canRedo ? undefined : NOTHING_TO_REDO;
-      },
-      run: () => properties.replay(kind),
-    })),
-  );
   const screen = usePreviewScreen();
   const selection = useDeckSelection(deck);
   const chosen = selectedSlides(deck, selection);
@@ -148,10 +102,9 @@ export function SlideInspector({
     <SlideSidePanel label="슬라이드 속성" screen={screen}>
       {tile === undefined ? null : (
         <div
-          data-slide-inspector={id}
           className={styles.body}
           key={tile.slide.id}
-          onKeyDown={event => replayFromFields(properties, event)}
+          onKeyDown={event => replayFromFields(deck, event)}
         >
           <SlidePreview
             tiles={tiles}
@@ -166,52 +119,50 @@ export function SlideInspector({
               onChange={showInspectorTab}
             />
           </div>
-          <PropertyHistory value={{steps, focus: focusSlides}}>
-            <Properties>
-              {tab === 'texts' ? (
-                <TextsTab
-                  deck={properties}
-                  chosen={chosen}
-                  tiles={tiles}
-                  tile={only}
-                  theme={theme}
-                  hidden={isHiddenBefore(deck, tiles, index)}
-                />
-              ) : tab === 'look' ? (
-                <>
-                  {open === null ? null : (
-                    <CanvasAlignment
-                      count={open.count}
-                      readOnlyReason={
-                        deck.readOnly
-                          ? NEWER_FILE_REASON
-                          : open.limitReached
-                            ? '이 슬라이드에서 수정할 수 있는 개체 수에 도달했습니다'
-                            : undefined
-                      }
-                      onAlign={open.align}
-                    />
-                  )}
-                  {boxName !== undefined &&
-                  boxElement !== undefined &&
-                  only !== undefined ? (
-                    <BoxLook
-                      key={boxElement.id}
-                      deck={properties}
-                      slide={only.slide}
-                      name={boxName}
-                      element={boxElement}
-                      frameKey={frameKey}
-                    />
-                  ) : (
-                    <LookTab deck={properties} chosen={chosen} />
-                  )}
-                </>
-              ) : (
-                <TransitionTab deck={properties} chosen={chosen} />
-              )}
-            </Properties>
-          </PropertyHistory>
+          <Properties>
+            {tab === 'texts' ? (
+              <TextsTab
+                deck={deck}
+                chosen={chosen}
+                tiles={tiles}
+                tile={only}
+                theme={theme}
+                hidden={isHiddenBefore(deck, tiles, index)}
+              />
+            ) : tab === 'look' ? (
+              <>
+                {open === null ? null : (
+                  <CanvasAlignment
+                    count={open.count}
+                    readOnlyReason={
+                      deck.readOnly
+                        ? NEWER_FILE_REASON
+                        : open.limitReached
+                          ? '이 슬라이드에서 수정할 수 있는 개체 수에 도달했습니다'
+                          : undefined
+                    }
+                    onAlign={open.align}
+                  />
+                )}
+                {boxName !== undefined &&
+                boxElement !== undefined &&
+                only !== undefined ? (
+                  <BoxLook
+                    key={boxElement.id}
+                    deck={deck}
+                    slide={only.slide}
+                    name={boxName}
+                    element={boxElement}
+                    frameKey={frameKey}
+                  />
+                ) : (
+                  <LookTab deck={deck} chosen={chosen} />
+                )}
+              </>
+            ) : (
+              <TransitionTab deck={deck} chosen={chosen} />
+            )}
+          </Properties>
         </div>
       )}
     </SlideSidePanel>
