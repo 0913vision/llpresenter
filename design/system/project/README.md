@@ -268,6 +268,16 @@ replaced by a system font except for the bottom clock, which uses Segoe UI.
   a 슬라이드 or a background changes.
 - Under `prefers-reduced-motion`, all UI motion is 0.
 
+## Control window focus
+
+When another window takes keyboard focus, draw a 3px inset frame with
+`inactive-frame` and `size-inactive-frame` above the control window. Let pointer
+events pass through it. Use `bg-panel` and `text-3` for both top bars,
+`inactive-selection` for selected rows and the workspace tab, `inactive-focus`
+for focus outlines and `inactive-caret` for the editing caret. Keep live, output,
+warning, error and label colours. Apply both changes within one frame of each
+focus change.
+
 ## Window sizes and layout
 
 Sizes are CSS pixels after Windows display scaling. A 1920×1080 screen at 125%

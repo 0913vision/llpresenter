@@ -75,7 +75,6 @@ export function PictureTextField({
   );
   const selection = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
-  const windowBlurred = useRef(false);
   useImperativeHandle(ref, () => text => {
     const field = input.current;
     if (field === null) return;
@@ -108,10 +107,7 @@ export function PictureTextField({
       layer?.replaceChildren();
     };
     const refresh = (node: HTMLElement | undefined): void => {
-      if (
-        windowBlurred.current ||
-        field.ownerDocument.activeElement !== field
-      ) {
+      if (field.ownerDocument.activeElement !== field) {
         clear();
         return;
       }
@@ -135,20 +131,10 @@ export function PictureTextField({
       'compositionend',
       'focus',
     ];
-    const blurWindow = (): void => {
-      windowBlurred.current = true;
-      clear();
-    };
-    const focusWindow = (): void => {
-      windowBlurred.current = false;
-      selectionChanged();
-    };
     for (const event of events) field.addEventListener(event, selectionChanged);
     const ground = host.current;
     ground?.addEventListener('scroll', selectionChanged, true);
     field.addEventListener('blur', clear);
-    window.addEventListener('blur', blurWindow);
-    window.addEventListener('focus', focusWindow);
     const unbind = geometry.bind({
       field,
       picture,
@@ -165,8 +151,6 @@ export function PictureTextField({
       }
       ground?.removeEventListener('scroll', selectionChanged, true);
       field.removeEventListener('blur', clear);
-      window.removeEventListener('blur', blurWindow);
-      window.removeEventListener('focus', focusWindow);
       clear();
     };
   }, [

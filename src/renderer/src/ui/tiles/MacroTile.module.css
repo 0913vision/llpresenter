@@ -19,7 +19,7 @@
   --macro-gap-ring: 0 0 0 var(--space-2) var(--bg-panel);
   --macro-hover-ring: 0 0 0 calc(var(--space-2) + 1px) var(--line-control);
   --macro-last-run-ring: 0 0 0 calc(var(--space-2) + 2px) var(--text);
-  --macro-selected-ring: 0 0 0 calc(var(--space-2) + 2px) var(--accent);
+  --macro-selected-ring: 0 0 0 calc(var(--space-2) + 2px) var(--focus);
 
   display: flex;
   flex-direction: column;
@@ -103,7 +103,7 @@
 }
 
 .macro:focus-visible .tile {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: var(--space-focus-outside-ring);
 }
 

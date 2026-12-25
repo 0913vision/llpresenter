@@ -49,7 +49,7 @@
 
 .row:focus-visible::before,
 [data-slide-surface]:focus-visible .row[data-focused='true']::before {
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   outline-offset: var(--space-2);
 }
 

@@ -626,8 +626,8 @@ function drawMark(
     width: caret ? '1.5px' : `${Math.max(1, rect.width)}px`,
     height: `${rect.height}px`,
     background: caret
-      ? field.style.color
-      : 'color-mix(in srgb, var(--accent) 40%, transparent)',
+      ? `var(--picture-caret, ${field.style.color})`
+      : 'color-mix(in srgb, var(--picture-selection, var(--accent)) 40%, transparent)',
   });
   layer.append(mark);
 }

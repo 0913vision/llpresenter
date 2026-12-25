@@ -137,7 +137,7 @@
 }
 
 .tile:focus-visible .frame {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: var(--space-focus-outside-live-ring);
 }
 

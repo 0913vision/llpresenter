@@ -902,7 +902,7 @@ describe('the large slide', () => {
     },
   );
 
-  it('moves the sole scaled caret on every selection event and clears it on blur', () => {
+  it('keeps the scaled caret on window blur and clears it on field blur', () => {
     const input = openNotice(true);
     const layer = input.previousElementSibling;
     const rects = vi
@@ -938,7 +938,7 @@ describe('the large slide', () => {
         );
       }
       fireEvent.blur(window);
-      expect(layer?.childElementCount).toBe(0);
+      expect(layer?.childElementCount).toBe(1);
       fireEvent.focus(window);
       expect(layer?.childElementCount).toBe(1);
       fireEvent.blur(input);

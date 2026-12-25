@@ -96,7 +96,7 @@
 }
 .day:focus-visible,
 .day.is-focus {
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   outline-offset: var(--radius-hairline);
 }
 .day:disabled {

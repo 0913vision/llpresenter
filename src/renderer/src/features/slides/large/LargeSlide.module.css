@@ -73,8 +73,7 @@
 }
 
 .picture:not([data-box-editing]) .field {
-  outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid
-    var(--accent);
+  outline: calc(var(--space-2) / var(--slide-field-scale, 1)) solid var(--focus);
 }
 
 @keyframes blinkCaret {
@@ -107,7 +106,7 @@
   position: absolute;
   z-index: 2;
   box-sizing: border-box;
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   pointer-events: none;
 }
 
@@ -153,7 +152,7 @@
   width: var(--space-8);
   height: var(--space-8);
   transform: translate(-50%, -50%);
-  border: var(--space-2) solid var(--accent);
+  border: var(--space-2) solid var(--focus);
   background: var(--bg-panel);
   cursor: var(--handle-cursor, ew-resize);
   pointer-events: auto;

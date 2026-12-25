@@ -167,7 +167,7 @@
 }
 
 .thumb[data-selection-style='plate']:focus-visible::before {
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   outline-offset: var(--space-2);
 }
 

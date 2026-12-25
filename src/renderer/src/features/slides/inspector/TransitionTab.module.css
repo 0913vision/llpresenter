@@ -85,7 +85,7 @@
 
 .effect:focus-visible,
 .directions button:focus-visible {
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   outline-offset: var(--space-2);
 }
 

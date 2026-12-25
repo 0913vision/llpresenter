@@ -58,7 +58,7 @@ import {SavingDialog} from './SavingDialog';
 import {useOutputNotices} from './notifications/useOutputNotices';
 import {usePlaybackNotices} from './notifications/usePlaybackNotices';
 import {useProblemNotices} from './notifications/useProblemNotices';
-import styles from './App.module.css';
+import {ControlWindow} from './ControlWindow';
 import {useLaunchReady} from './useLaunchReady';
 import {UPDATE_NOTICE_KEY, useUpdate} from './update/useUpdate';
 import {addNotice} from '@renderer/ui/popups/notices';
@@ -211,7 +211,7 @@ function ControlApp({
     preferences?.value.general?.clockPosition ??
     defaultPreferences.general.clockPosition;
   const content = (
-    <div className={styles.app} data-size={sizeClass}>
+    <ControlWindow size={sizeClass}>
       <BiblePassages />
       <ServicePictures />
       <BibleInsertionReview />
@@ -328,7 +328,7 @@ function ControlApp({
       {session.closeFlush === undefined ? null : (
         <SavingDialog closeFlush={session.closeFlush} />
       )}
-    </div>
+    </ControlWindow>
   );
   return (
     <Labels value={session.labels ?? null}>

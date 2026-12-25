@@ -19,7 +19,7 @@
 }
 
 .keeper[data-tab-focus='true'] .grid:focus {
-  outline: var(--space-2) solid var(--accent);
+  outline: var(--space-2) solid var(--focus);
   outline-offset: calc(-1 * var(--space-2));
 }
 
