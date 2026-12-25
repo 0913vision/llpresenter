@@ -1,3 +1,4 @@
+import {normalizeSlideText} from '@core/common/slideText';
 import type {SlidesItem} from '@core/schema/services/service';
 import type {Slide} from '@core/schema/slides/slide';
 import type {SlidePurpose} from '@core/schema/screens/theme';
@@ -70,8 +71,7 @@ export function slidesOfText(
 
 /** The parts of a text between its blank rows. */
 export function splitAtBlankRows(text: string): readonly string[] {
-  return text
-    .replace(/\r\n?/gu, '\n')
+  return normalizeSlideText(text)
     .split(/\n(?:[^\S\n]*\n)+/u)
     .map(part => part.replace(/^\n+|\n+$/gu, ''))
     .filter(part => part.trim() !== '');

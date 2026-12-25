@@ -178,7 +178,13 @@ it('hangs scaled paragraphs under their own markers and hides leading tabs', () 
   expect(rows[2]?.dataset['bulletShape']).toBe('square');
   expect(rows[2]?.className).toBe(bulletClass);
   expect(rows[3]?.className).toBe('');
-  expect(texts(written({text, style: STYLE}))).toEqual(texts(block));
+  expect(texts(written({text, style: STYLE}))).toEqual([
+    'One',
+    '\tTwo',
+    '\t\t\tThree',
+    '\t',
+    '\tA\tB',
+  ]);
 });
 
 it('uses a hollow second marker at the same size and centre as the discs', () => {

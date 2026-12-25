@@ -50,7 +50,7 @@ export function paragraphStyle(style: ThemeTextStyle, paragraph: string) {
   const third = style.levels?.[1] ?? DEFAULT_LEVELS[1];
   const settings = level === 2 ? third : level === 1 ? second : undefined;
   return {
-    text: paragraph.slice(tabs),
+    text: paragraph.slice(style.bullets ? tabs : 0),
     scale: settings?.scale ?? 1,
     bullet: settings?.bullet ?? 'disc',
     indent:
@@ -65,6 +65,9 @@ export function writeRows(block: HTMLElement, rows: RowsText): void {
   const {tracking, indent} = trackingOf(style, text);
   block.className = styles.rows ?? '';
   Object.assign(block.style, {
+    tabSize: style.bullets
+      ? `${(style.levels?.[0] ?? DEFAULT_LEVELS[0]).indent}px`
+      : '3',
     fontFamily: fontFamilyFor(style.font),
     fontWeight: String(style.weight),
     lineHeight: String(style.lineHeight),

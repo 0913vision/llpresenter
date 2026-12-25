@@ -1,3 +1,4 @@
+import {normalizeSlideText} from '@core/common/slideText';
 import {isPowerPointWidescreen} from './powerpointSize';
 import {
   POWERPOINT_IMPORT_LIMITS,
@@ -46,7 +47,7 @@ function rowsOf(shape: Element): Row[] {
   for (const paragraph of named(tx, 'p')) {
     let row = {text: '', size: 0};
     const end = (): void => {
-      const text = row.text.trimEnd();
+      const text = normalizeSlideText(row.text).trimEnd();
       if (text !== '') rows.push({text, size: row.size});
       row = {text: '', size: 0};
     };

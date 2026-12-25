@@ -1,12 +1,15 @@
+import {normalizeSlideText} from '@core/common/slideText';
 import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type JSX,
   type KeyboardEvent,
   type Ref,
   type RefObject,
 } from 'react';
+import {fillsItself, filledText} from '@core/slides';
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
 import {bulletClass} from '@renderer/rendering/theme/textRows';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -16,14 +19,22 @@ import type {SlideBox} from '../texts/SlideTextArea';
 import {replayFromFields, useSlideText} from '../texts/useSlideText';
 import {
   movePictureCaret,
-  observePicture,
+  type PictureGeometry,
   pictureBoxNode,
   placeEmptyBullet,
-  placeListSelection,
-  placePictureField,
+  placePictureSelection,
   type PictureBox,
 } from './pictureBoxes';
 import styles from './LargeSlide.module.css';
+
+/** Keep React's change tracker in sync with the key handled by the host. */
+function insertText(field: HTMLTextAreaElement, text: string): void {
+  const start = field.selectionStart;
+  const end = field.selectionEnd;
+  field.value = field.value.slice(0, start) + text + field.value.slice(end);
+  const at = start + text.length;
+  field.setSelectionRange(at, at);
+}
 
 /** The field shown at the place and size of a drawn text box. */
 export function PictureTextField({
@@ -31,6 +42,8 @@ export function PictureTextField({
   place,
   picture,
   host,
+  geometry,
+  screen,
   caret,
   onClose,
 }: {
@@ -38,65 +51,134 @@ export function PictureTextField({
   readonly place: SlideBox;
   readonly picture: PictureBox;
   readonly host: RefObject<HTMLDivElement | null>;
+  readonly geometry: PictureGeometry;
+  readonly screen: string;
   readonly caret: number | null;
   readonly onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
-  const {input, initial, many, write, attributes} = useSlideText(
-    place,
-    'large',
-  );
+  const {
+    input,
+    initial,
+    many,
+    write: save,
+    attributes,
+  } = useSlideText(place, 'large');
+  function write(text: string, separate = false): void {
+    save(text, separate);
+    geometry.measure();
+  }
   const {element} = picture;
+  const [automatic] = useState(() =>
+    initial === '' && fillsItself(place.theme, place.box)
+      ? filledText(place.theme, place.tile, place.box)
+      : null,
+  );
   const selection = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const windowBlurred = useRef(false);
   useImperativeHandle(ref, () => text => {
     const field = input.current;
     if (field === null) return;
-    const added = text.slice(0, SLIDE_LIMITS.text - field.value.length);
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const added = normalizeSlideText(text).slice(
+      0,
+      SLIDE_LIMITS.text - field.value.length + end - start,
+    );
     if (added === '') return;
-    field.value += added;
-    field.setSelectionRange(field.value.length, field.value.length);
+    insertText(field, added);
     write(field.value);
-    updateBullet(input, marker, {host, element});
   });
   useLayoutEffect(() => {
     const field = input.current;
     if (field === null) return;
     field.focus({preventScroll: true});
+    if (automatic !== null && caret === null) {
+      field.select();
+      return;
+    }
     const at = caret ?? field.value.length;
     field.setSelectionRange(at, at);
-  }, [input, caret]);
+  }, [input, caret, automatic]);
   useLayoutEffect(() => {
-    const ground = host.current;
     const field = input.current;
-    if (ground === null || field === null) return undefined;
-    const refresh = (): void => {
+    if (field === null) return undefined;
+    const layer = selection.current;
+    const clear = (): void => {
+      layer?.replaceChildren();
+    };
+    const refresh = (node: HTMLElement | undefined): void => {
+      if (
+        windowBlurred.current ||
+        field.ownerDocument.activeElement !== field
+      ) {
+        clear();
+        return;
+      }
       updateBullet(input, marker, {host, element});
-      const node = pictureBoxNode(ground, element.id);
       if (node && selection.current) {
-        placeListSelection(selection.current, field, {node, element});
-      }
+        placePictureSelection(selection.current, field, {node, element});
+      } else clear();
     };
-    const measure = (): void => {
-      const node = pictureBoxNode(ground, element.id);
-      if (node !== undefined) {
-        placePictureField(field, node, {
-          host: ground,
-          element,
-        });
-      }
-      refresh();
+    const selectionChanged = (): void =>
+      refresh(
+        host.current ? pictureBoxNode(host.current, element.id) : undefined,
+      );
+    const events = [
+      'selectionchange',
+      'input',
+      'keydown',
+      'keyup',
+      'pointerup',
+      'scroll',
+      'compositionupdate',
+      'compositionend',
+      'focus',
+    ];
+    const blurWindow = (): void => {
+      windowBlurred.current = true;
+      clear();
     };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(ground);
-    field.addEventListener('selectionchange', refresh);
-    const redraw = observePicture(ground, measure);
+    const focusWindow = (): void => {
+      windowBlurred.current = false;
+      selectionChanged();
+    };
+    for (const event of events) field.addEventListener(event, selectionChanged);
+    const ground = host.current;
+    ground?.addEventListener('scroll', selectionChanged, true);
+    field.addEventListener('blur', clear);
+    window.addEventListener('blur', blurWindow);
+    window.addEventListener('focus', focusWindow);
+    const unbind = geometry.bind({
+      field,
+      picture,
+      slide: place.tile.slide.id,
+      theme: place.theme.id,
+      screen,
+      overrides: place.tile.slide.boxOverrides !== undefined,
+      refresh,
+    });
     return () => {
-      resize.disconnect();
-      redraw.disconnect();
-      field.removeEventListener('selectionchange', refresh);
+      unbind();
+      for (const event of events) {
+        field.removeEventListener(event, selectionChanged);
+      }
+      ground?.removeEventListener('scroll', selectionChanged, true);
+      field.removeEventListener('blur', clear);
+      window.removeEventListener('blur', blurWindow);
+      window.removeEventListener('focus', focusWindow);
+      clear();
     };
-  }, [host, input, element]);
+  }, [
+    host,
+    input,
+    element,
+    geometry,
+    picture,
+    place.tile.slide,
+    place.theme.id,
+    screen,
+  ]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (isComposing(event)) return;
     listKeys(event, {
@@ -136,26 +218,24 @@ export function PictureTextField({
         data-slide-box={place.box}
         className={styles.field}
         aria-label={picture.name}
-        defaultValue={initial}
+        defaultValue={automatic ?? initial}
         maxLength={SLIDE_LIMITS.text}
-        style={{tabSize: 3}}
+        style={{caretColor: 'transparent'}}
         spellCheck={false}
         onMouseDown={event => {
-          if (
-            event.button !== 0 ||
-            (event.detail < 2 &&
-              !event.currentTarget.hasAttribute('data-list-selection')) ||
-            host.current === null
-          ) {
-            return;
-          }
+          if (event.button !== 0 || host.current === null) return;
+          event.preventDefault();
+          if (event.detail === 1) return;
+          geometry.measure();
           const node = pictureBoxNode(host.current, element.id);
           if (node === undefined) return;
-          event.preventDefault();
           movePictureCaret(event.currentTarget, node, {
             x: event.clientX,
             y: event.clientY,
+            count: event.detail,
+            extend: event.shiftKey,
           });
+          geometry.measure();
         }}
         onBlur={() => {
           updateBullet(input, marker, {host, element});
@@ -163,7 +243,6 @@ export function PictureTextField({
         }}
         onChange={event => {
           write(event.currentTarget.value);
-          updateBullet(input, marker, {host, element});
         }}
         onKeyDown={keyDown}
       />

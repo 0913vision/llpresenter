@@ -19,6 +19,7 @@ import {
   boxOfTextElement,
   canTypeInBox,
   ownText,
+  fillsItself,
   changeSlides,
   canAddElementFrames,
   withElementFrames,
@@ -39,15 +40,14 @@ import {
   usePreviewScreen,
   type PreviewView,
 } from '../SlidePreview';
-import {useOpenBoxes} from '../texts/useOwnText';
 import {replayFromFields} from '../texts/useSlideText';
 import {BoxHandles} from './BoxHandles';
 import {BOX_HANDLES, insideBox} from './boxFrame';
 import {PictureTextField} from './PictureTextField';
 import {
   caretAt,
-  markPictureBoxes,
-  observePicture,
+  movePictureCaret,
+  PictureGeometry,
   pictureBoxNode,
   selectPictureText,
   type PictureBox,
@@ -127,6 +127,7 @@ function EditablePicture({
   readonly theme: ThemeFile;
   readonly advance: (direction: -1 | 1) => void;
 }): JSX.Element {
+  const [geometry] = useState(() => new PictureGeometry());
   const host = useRef<HTMLDivElement>(null);
   const enterField = useRef<((text: string) => void) | null>(null);
   /** A press on drawn text that selects it while the pointer moves. */
@@ -159,7 +160,6 @@ function EditablePicture({
     () => slideObjects(drawing, placement, {theme, source}),
     [drawing, placement, theme, source],
   );
-  const unlocked = useOpenBoxes(deck.id, slide.id, slide.theme);
   const boxes = useMemo(() => {
     const eligible = new Map<string, PictureBox>();
     for (const element of drawing?.screen.elements ?? []) {
@@ -170,14 +170,14 @@ function EditablePicture({
         canTypeInBox(theme, name, {
           slide,
           readOnly: deck.readOnly,
-          unlocked: unlocked?.has(name) ?? false,
+          unlocked: true,
         })
       ) {
         eligible.set(element.id, {element, name});
       }
     }
     return eligible;
-  }, [theme, drawing, slide, deck.readOnly, unlocked]);
+  }, [theme, drawing, slide, deck.readOnly]);
   const [selected, setSelected] = useState<readonly string[]>(() => {
     const first = boxes.keys().next().value;
     return entry !== 'view' && first !== undefined ? [first] : [];
@@ -185,6 +185,8 @@ function EditablePicture({
   const selectedObjects = selected.flatMap(id => objects.get(id) ?? []);
   const object = selectedObjects.length === 1 ? selectedObjects[0] : undefined;
   const box = object === undefined ? undefined : boxes.get(object.id);
+  const automatic = (chosen: PictureBox) =>
+    fillsItself(theme, chosen.name) && ownText(slide, chosen.name) === '';
   const [editing, setEditing] = useState(entry === 'type' && box !== undefined);
   const [caret, setCaret] = useState<number | null>(null);
   const wanted = useTextFocus(deck.id);
@@ -283,11 +285,8 @@ function EditablePicture({
   useLayoutEffect(() => {
     const ground = host.current;
     if (ground === null) return undefined;
-    const mark = (): void => markPictureBoxes(ground, boxes);
-    mark();
-    const redraw = observePicture(ground, mark);
-    return () => redraw.disconnect();
-  }, [boxes]);
+    return geometry.observe(ground, boxes);
+  }, [boxes, geometry]);
 
   const activeBoxId = audience ? box?.element.id : undefined;
   useLayoutEffect(() => {
@@ -351,6 +350,7 @@ function EditablePicture({
         anchor: drag.anchor,
         point: {x: event.clientX, y: event.clientY},
       });
+      geometry.measure();
     }
     return true;
   }
@@ -365,10 +365,27 @@ function EditablePicture({
     if (event.button !== 0 || !event.isPrimary) return;
     endNudgeRun();
     const {target} = event;
-    if (
-      !(target instanceof HTMLElement) ||
-      target instanceof HTMLTextAreaElement
-    ) {
+    if (!(target instanceof HTMLElement)) return;
+    if (target instanceof HTMLTextAreaElement) {
+      if (!box || !host.current) return;
+      const node = pictureBoxNode(host.current, box.element.id);
+      if (!node) return;
+      movePictureCaret(target, node, {
+        x: event.clientX,
+        y: event.clientY,
+        extend: event.shiftKey,
+      });
+      const anchor =
+        target.selectionDirection === 'backward'
+          ? target.selectionEnd
+          : target.selectionStart;
+      textDrag.current = {
+        anchor,
+        pointerId: event.pointerId,
+        elementId: box.element.id,
+      };
+      target.setPointerCapture(event.pointerId);
+      geometry.measure();
       return;
     }
     const handle = BOX_HANDLES.find(
@@ -421,7 +438,8 @@ function EditablePicture({
     }
     setSelected([picked.id]);
     const typed = boxes.get(picked.id);
-    if (typed !== undefined) activate(typed, event);
+    if (typed !== undefined && automatic(typed)) stopTyping();
+    else if (typed !== undefined) activate(typed, event);
     else {
       stopTyping();
       if (
@@ -480,6 +498,11 @@ function EditablePicture({
       return;
     }
     if (box !== undefined) {
+      if (event.key === 'F2' || (event.key === 'Enter' && automatic(box))) {
+        event.preventDefault();
+        typeInSelection();
+        return;
+      }
       const text =
         event.key === 'Enter' && takesManyRows(theme, box.name)
           ? '\n'
@@ -547,6 +570,17 @@ function EditablePicture({
           event.preventDefault();
           typeInSelection(text);
         }}
+        onDoubleClick={event => {
+          if (!(event.target instanceof Element)) return;
+          const id = event.target.closest<HTMLElement>('[data-theme-element]')
+            ?.dataset['themeElement'];
+          const chosen = id === undefined ? undefined : boxes.get(id);
+          if (chosen !== undefined && automatic(chosen)) {
+            setSelected([chosen.element.id]);
+            typeInSelection();
+          }
+        }}
+        onPointerDownCapture={geometry.measure}
         onPointerDown={pointerDown}
         onPointerMove={event => {
           if (!dragText(event)) gesture.move(event);
@@ -585,6 +619,7 @@ function EditablePicture({
                 : value.frame
             }
             handles={selectedObjects.length === 1 && canMove}
+            typing={editing && box?.element.id === value.id}
           />
         ))}
         {box === undefined || !editing ? null : (
@@ -593,6 +628,8 @@ function EditablePicture({
             ref={enterField}
             place={{deck, tile, theme, box: box.name}}
             picture={box}
+            geometry={geometry}
+            screen={display.id}
             host={host}
             caret={caret}
             onClose={restoreFocus => {

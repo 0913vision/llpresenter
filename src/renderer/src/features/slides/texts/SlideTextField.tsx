@@ -1,9 +1,7 @@
 import {useId, type JSX} from 'react';
-import {canTypeInBox, fillsItself, hasHymnTitleDefault} from '@core/slides';
+import {canTypeInBox, fillsItself} from '@core/slides';
 import {Icon} from '@renderer/ui/Icon';
-import {OwnTextButton} from './OwnTextButton';
 import {SlideTextArea, type SlideBox} from './SlideTextArea';
-import {useOwnText} from './useOwnText';
 import {ScoreLyricMarks} from './ScoreLyricReview';
 import styles from './SlideTextField.module.css';
 
@@ -23,7 +21,6 @@ export function SlideTextField({
   const id = useId();
   const {box, theme} = place;
   const filled = fillsItself(theme, box);
-  const own = useOwnText(place);
   return (
     <div
       className={styles.field}
@@ -32,9 +29,6 @@ export function SlideTextField({
       {alone && !filled ? null : (
         <span className={styles.name}>
           <label htmlFor={id}>{box}</label>
-          {filled && !hasHymnTitleDefault(theme, box) ? (
-            <OwnTextButton own={own} />
-          ) : null}
         </span>
       )}
       <ScoreLyricMarks
@@ -52,7 +46,7 @@ export function SlideTextField({
             !canTypeInBox(theme, box, {
               slide: place.tile.slide,
               readOnly: place.deck.readOnly,
-              unlocked: own.unlocked,
+              unlocked: !inList,
             })
           }
         />

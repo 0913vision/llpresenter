@@ -15,6 +15,23 @@ function textElements(screen: OwnThemeScreen) {
   return screen.elements.filter(element => element.kind === 'text');
 }
 
+it('uses the scripture address override only on its own slide across screens', () => {
+  const theme = builtIn(BUILT_IN_THEME_IDS.scripture);
+  const auto = {구절: 'John 1:1'};
+  for (const screen of Object.values(theme.screens)) {
+    if (screen.mode !== 'own') throw new Error('Missing scripture layout');
+    const address = textElements(screen).find(element =>
+      element.content.includes('{주소}'),
+    );
+    if (!address) throw new Error('Missing address');
+    const draw = (texts: Record<string, string>) =>
+      fillTemplates(address.content, contentValues(theme, {texts, auto}));
+    expect(draw({주소: 'John 1:2'})).toBe('John 1:2');
+    expect(draw({})).toBe('John 1:1');
+    expect(draw({주소: ''})).toBe('John 1:1');
+  }
+});
+
 it('shows standby text only when the slide fills a named box', () => {
   const theme = builtIn(BUILT_IN_THEME_IDS.standby);
   const {audience, stage, broadcast} = theme.screens;

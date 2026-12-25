@@ -1,6 +1,10 @@
 import type {JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
-import type {OwnText} from './useOwnText';
+interface OwnText {
+  readonly on: boolean;
+  readonly disabled: boolean;
+  readonly set: (on: boolean) => void;
+}
 
 /** Opens a value that fills itself for editing, or puts its default back. */
 export function OwnTextButton({

@@ -1,3 +1,4 @@
+import {normalizeSlideText} from '@core/common/slideText';
 import type {
   TextImportDraft,
   TextImportOptions,
@@ -36,9 +37,7 @@ function parseBracketLabel(
 }
 
 function normalizeLines(text: string): string[] | null {
-  const normalized = text
-    .replace(/^\uFEFF/u, '')
-    .replace(/\r\n?/gu, '\n')
+  const normalized = normalizeSlideText(text)
     .replaceAll('\t', ' ')
     .replace(/^(?:[^\S\n]*\n)*/u, '')
     .trimEnd();

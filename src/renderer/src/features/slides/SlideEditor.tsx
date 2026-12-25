@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type JSX, type ReactNode} from 'react';
+import {useRef, useState, type JSX, type ReactNode} from 'react';
 import type {UiApi} from '@contracts/ipc/ui';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
@@ -19,7 +19,6 @@ import {SlideSurfaceView, useSlideSurfaceMode} from './rows/SlideSurfaceView';
 import type {SlideSurfaceMode} from './rows/useSlideRowWindow';
 import {useOpenedSlide} from './rows/useOpenedSlide';
 import {LargeSlide} from './large/LargeSlide';
-import {forgetOpenBoxes} from './texts/useOwnText';
 import {useEditorBack} from './useEditorBack';
 import {requestSlideFocus} from './deckSelection';
 import type {SlideId} from '@core/schema/common/ids';
@@ -62,7 +61,6 @@ export function SlideEditor({
   const back = tile === undefined ? onBack : large.close;
   const escapeInEditor = escapeFromSlideSurface && tile === undefined;
   useEditorBack(root, back, escapeInEditor);
-  useEffect(() => () => forgetOpenBoxes(deck.id), [deck.id]);
   const [keyed, setKeyed] = useState<Slide | null>(null);
   const reason = addReason(deck);
   const newSlide = useNewSlide(

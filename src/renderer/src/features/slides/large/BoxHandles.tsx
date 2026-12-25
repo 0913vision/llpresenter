@@ -10,10 +10,12 @@ export function BoxHandles({
   host,
   frame,
   handles,
+  typing,
 }: {
   readonly host: RefObject<HTMLDivElement | null>;
   readonly frame: ElementFrame;
   readonly handles: boolean;
+  readonly typing: boolean;
 }): JSX.Element {
   const outline = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -47,6 +49,7 @@ export function BoxHandles({
     <div
       ref={outline}
       className={styles.selection}
+      data-typing={typing || undefined}
       data-slide-box-selection
       aria-hidden
     >

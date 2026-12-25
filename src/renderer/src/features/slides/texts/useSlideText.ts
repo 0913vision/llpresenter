@@ -1,16 +1,10 @@
+import {normalizeSlideText} from '@core/common/slideText';
 import {useRef, type KeyboardEvent} from 'react';
-import {
-  changeSlides,
-  fillsItself,
-  ownText,
-  takesManyRows,
-  withOwnText,
-} from '@core/slides';
+import {changeSlides, ownText, takesManyRows, withOwnText} from '@core/slides';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {useTypedValue} from '@renderer/ui/fields/typedValue';
 import type {SlideBox} from './SlideTextArea';
 import {useFieldHistory} from './useFieldHistory';
-import {keepOwnTextOpen} from './useOwnText';
 
 /** The text of a slide box and the shared path for edits from its fields. */
 export function useSlideText(
@@ -24,7 +18,7 @@ export function useSlideText(
     box,
   } = place;
   const input = useRef<HTMLTextAreaElement>(null);
-  const value = ownText(slide, box);
+  const value = normalizeSlideText(ownText(slide, box));
   const many = takesManyRows(theme, box);
   const shown = useTypedValue(input, value);
   const history = useFieldHistory(input, deck.id, {id: slide.id, box, surface});
@@ -35,9 +29,13 @@ export function useSlideText(
     many,
     initial: shown.initial,
     write: (text: string, separate = false): void => {
-      const own = many ? text : text.replace(/\s*\n\s*/gu, ' ');
-      if (own === '' && value !== '' && fillsItself(theme, box)) {
-        keepOwnTextOpen(place);
+      const clean = normalizeSlideText(text);
+      const own = many ? clean : clean.replace(/\s*\n\s*/gu, ' ');
+      if (clean !== text && input.current) {
+        const field = input.current;
+        const at = normalizeSlideText(text.slice(0, field.selectionEnd)).length;
+        field.setRangeText(clean, 0, text.length, 'end');
+        field.setSelectionRange(at, at);
       }
       const positions = history.positions();
       deck.edit(
@@ -48,7 +46,7 @@ export function useSlideText(
         separate ? undefined : `text:${surface}:${slide.id}:${box}`,
         positions,
       );
-      shown.typed(text);
+      shown.typed(clean);
     },
   };
 }

@@ -1,3 +1,4 @@
+import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {lendPreviewImage} from '@renderer/rendering/media/previewMedia';
 import {bulletClass} from '@renderer/rendering/theme/textRows';
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
@@ -8,6 +9,7 @@ import {elementFrameKey} from '@core/slides';
 import {builtIn} from '@fixtures/core/themeOutput';
 import {MEDIA_DRAG_MIME} from '@renderer/features/media/mediaDrag';
 import {seedCanvasGrid} from '@renderer/platform/canvasGrid';
+import {useThemes} from '@renderer/platform/documents/themes';
 import {useMedia} from '@renderer/platform/documents/media';
 import {fixtureMedia, itemMedia} from '@fixtures/core/mediaList';
 import {lyricsSlide, slideId, slideOf, verseOf} from '@fixtures/core/slides';
@@ -700,6 +702,106 @@ describe('the large slide', () => {
     },
   );
 
+  function openLyrics() {
+    renderEditor([lyricsSlide(1, 'Lyrics')], {grid: true});
+    fireEvent.doubleClick(row(0));
+    const node = drawn('Lyrics').closest<HTMLElement>('[data-kind="text"]');
+    const picture = node?.closest<HTMLElement>('[data-theme-view]');
+    if (!node || !picture) throw new Error('Missing picture');
+    choose(node);
+    const input = within(large()).getByRole('textbox');
+    return {node, picture, input};
+  }
+
+  it.each([false, true])(
+    'follows a replacement picture with the field open and picture absent first %s',
+    async late => {
+      const {node, picture, input} = openLyrics();
+      const replacement = picture.cloneNode(true);
+      if (!(replacement instanceof HTMLElement)) {
+        throw new Error('Missing picture');
+      }
+      const box = replacement.querySelector<HTMLElement>('[data-kind="text"]');
+      if (!box) throw new Error('Missing box');
+      box.removeAttribute('data-slide-edit-box');
+      box.style.fontSize = '37px';
+      if (late) {
+        fireEvent.keyDown(input, {key: 'Escape'});
+        picture.remove();
+        fireEvent.keyDown(large(), {key: 'F2'});
+        expect(within(large()).getByRole('textbox')).toBeTruthy();
+        large().append(replacement);
+      } else picture.replaceWith(replacement);
+      await waitFor(() =>
+        expect(box.hasAttribute('data-slide-edit-box')).toBe(true),
+      );
+      const field = within(large()).getByRole('textbox');
+      expect(field.style.fontSize).toBe('37px');
+      expect(node.isConnected).toBe(false);
+      // NOTE(0913vision): Finish the initial placement before counting writes from the redraws.
+      fireEvent.pointerDown(field, press);
+      await Promise.resolve();
+      const writes = vi.fn();
+      const observer = new MutationObserver(writes);
+      observer.observe(field, {attributes: true, attributeFilter: ['style']});
+      try {
+        for (let i = 0; i < 20; i++) box.replaceChildren(...box.children);
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(writes).not.toHaveBeenCalled();
+      } finally {
+        observer.disconnect();
+      }
+    },
+  );
+
+  it('places the field before the press and resolves the caret on the newly drawn letter', () => {
+    const {node, input} = openLyrics();
+    node.style.fontSize = '45px';
+    fireEvent.pointerDown(input, press);
+    expect(input.style.fontSize).toBe('45px');
+    const hit = vi.fn(() => ({
+      offsetNode: node.firstElementChild?.firstChild,
+      offset: 2,
+    }));
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      value: hit,
+      configurable: true,
+    });
+    try {
+      node.style.fontSize = '48px';
+      fireEvent.mouseDown(input, {
+        button: 0,
+        detail: 0,
+        clientX: 30,
+        clientY: 20,
+      });
+      expect(input.style.fontSize).toBe('48px');
+      expect(input).toHaveProperty('selectionStart', 2);
+    } finally {
+      Reflect.deleteProperty(document, 'caretPositionFromPoint');
+    }
+  });
+
+  it('warns once for a missing box even across presses and text writes', async () => {
+    const {node, input} = openLyrics();
+    const write = vi.fn();
+    vi.stubGlobal('llp', mockLlpApi({log: {write}}));
+    try {
+      node.remove();
+      await Promise.resolve();
+      fireEvent.pointerDown(input, press);
+      fireEvent.pointerDown(input, press);
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(write).toHaveBeenCalledWith(
+        expect.objectContaining({level: 'warn'}),
+      );
+      expect(JSON.stringify(write.mock.calls)).toContain('drawn');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(['list', 'inspector', 'large'])(
     'keeps list levels in the %s field',
     kind => {
@@ -742,6 +844,271 @@ describe('the large slide', () => {
       expect(input.value).toBe('First\n\t\tSe\ncond');
     },
   );
+
+  function openNotice(scaled: boolean) {
+    renderEditor([slideOf(1, 'notice', {texts: {내용: 'First\n\tSecond'}})], {
+      grid: true,
+      source: {kind: 'notice', title: 'Notice'},
+    });
+    if (scaled) {
+      const {themes} = useThemes.getState();
+      const theme = builtIn(BUILT_IN_THEME_IDS.notice);
+      const audience = theme.screens.audience;
+      if (!themes || audience.mode !== 'own') throw new Error('Missing notice');
+      const elements = audience.elements.map(element =>
+        element.kind === 'text'
+          ? {
+              ...element,
+              style: {
+                ...element.style,
+                levels: [
+                  {indent: 60, scale: 0.8, bullet: 'circle' as const},
+                  {indent: 60, scale: 1, bullet: 'disc' as const},
+                ],
+              },
+            }
+          : element,
+      );
+      const updated = {
+        ...theme,
+        screens: {...theme.screens, audience: {...audience, elements}},
+      };
+      act(() =>
+        useThemes.setState({
+          themes: {...themes, themes: [updated, ...themes.themes]},
+        }),
+      );
+    }
+    fireEvent.doubleClick(row(0));
+    choose(drawn('Second'));
+    const input = within(large()).getByRole('textbox', {name: '내용'});
+    if (!(input instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing field');
+    }
+    return input;
+  }
+
+  it.each([false, true])(
+    'draws a single caret with scaled levels %s',
+    scaled => {
+      const input = openNotice(scaled);
+      expect(getComputedStyle(input).caretColor).toBe('rgba(0, 0, 0, 0)');
+      expect(large().querySelectorAll('[data-picture-caret]')).toHaveLength(1);
+      expect(
+        large()
+          .querySelector('[data-slide-box-selection]')
+          ?.hasAttribute('data-typing'),
+      ).toBe(true);
+    },
+  );
+
+  it('moves the sole scaled caret on every selection event and clears it on blur', () => {
+    const input = openNotice(true);
+    const layer = input.previousElementSibling;
+    const rects = vi
+      .spyOn(Range.prototype, 'getClientRects')
+      .mockImplementation(function (this: Range) {
+        const rect = new DOMRect(this.startOffset * 10, 0, 0, 20);
+        return Object.assign([rect], {
+          item: (index: number) => (index === 0 ? rect : null),
+        });
+      });
+    try {
+      expect(getComputedStyle(input).caretColor).toBe('rgba(0, 0, 0, 0)');
+      for (const event of [
+        'selectionchange',
+        'input',
+        'keyup',
+        'pointerup',
+        'scroll',
+        'compositionupdate',
+        'compositionend',
+      ]) {
+        caretAt(input, input.value.length);
+        fireEvent(input, new Event(event));
+        expect(layer?.childElementCount).toBe(1);
+        expect(layer?.firstElementChild?.getAttribute('style')).toContain(
+          'left: 60px',
+        );
+        caretAt(input, 2);
+        fireEvent(input, new Event(event));
+        expect(layer?.childElementCount).toBe(1);
+        expect(layer?.firstElementChild?.getAttribute('style')).toContain(
+          'left: 20px',
+        );
+      }
+      fireEvent.blur(window);
+      expect(layer?.childElementCount).toBe(0);
+      fireEvent.focus(window);
+      expect(layer?.childElementCount).toBe(1);
+      fireEvent.blur(input);
+      expect(layer?.childElementCount).toBe(0);
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
+  it('replaces the caret after a trailing space and maps presses, dragging and multiple clicks to the picture', () => {
+    const text = '1) text\n     word \n2) text\n     word';
+    renderEditor([slideOf(1, 'scripture', {texts: {본문: text}})], {
+      grid: true,
+      source: {kind: 'bible', title: 'Bible', passage: 'John 1:1'},
+    });
+    fireEvent.doubleClick(row(0));
+    const box = drawn('1) text').closest('[data-kind="text"]');
+    if (!box) throw new Error('Missing text');
+    choose(drawn('1) text'));
+    const input = within(large()).getByRole('textbox', {name: '본문'});
+    if (!(input instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing field');
+    }
+    expect(getComputedStyle(input).caretColor).toBe('rgba(0, 0, 0, 0)');
+    const rects = vi
+      .spyOn(Range.prototype, 'getClientRects')
+      .mockImplementation(function (this: Range) {
+        const rect = new DOMRect(
+          this.startOffset * 10,
+          0,
+          (this.endOffset - this.startOffset) * 10,
+          20,
+        );
+        return Object.assign([rect], {
+          item: (index: number) => (index === 0 ? rect : null),
+        });
+      });
+    let line = 1;
+    let offset = 10;
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true,
+      value: () => ({offsetNode: box.children[line]?.firstChild, offset}),
+    });
+    const mark = () =>
+      large().querySelector<HTMLElement>('[data-picture-caret]');
+    try {
+      fireEvent.pointerDown(input, press);
+      expect(input.selectionStart).toBe(18);
+      const before = mark();
+      expect(before?.style.left).toBe('100px');
+      expect(before?.style.width).toBe('1.5px');
+      line = 3;
+      offset = 9;
+      fireEvent.pointerDown(input, press);
+      expect(input.selectionStart).toBe(text.length);
+      expect(mark()?.style.left).toBe('90px');
+      expect(before?.isConnected).toBe(false);
+      expect(input.previousElementSibling?.childElementCount).toBe(1);
+      const previous = mark();
+      fireEvent.keyDown(input, {key: 'ArrowLeft'});
+      expect(mark()).not.toBe(previous);
+      line = 0;
+      offset = 1;
+      fireEvent.pointerDown(input, press);
+      expect(input.selectionStart).toBe(1);
+      line = 1;
+      offset = 3;
+      fireEvent.pointerMove(input, press);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 11]);
+      expect(mark()).toBeNull();
+      fireEvent.pointerUp(input, press);
+      line = 2;
+      offset = 2;
+      fireEvent.pointerDown(input, {...press, shiftKey: true});
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 21]);
+      line = 1;
+      offset = 7;
+      fireEvent.mouseDown(input, {button: 0, detail: 2});
+      expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(
+        'word',
+      );
+      fireEvent.mouseDown(input, {button: 0, detail: 3});
+      expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(
+        '     word ',
+      );
+      fireEvent.blur(input);
+      expect(mark()).toBeNull();
+    } finally {
+      rects.mockRestore();
+      Reflect.deleteProperty(document, 'caretPositionFromPoint');
+    }
+  });
+
+  it.each([
+    '\nFirst\nSecond',
+    'First\nSecond\n\n',
+    '   First\nSecond',
+    '\n   First\nSecond  \n\n',
+  ])('maps trimmed edges onto the visible lyrics for %j', text => {
+    renderEditor([lyricsSlide(1, text)], {grid: true});
+    fireEvent.doubleClick(row(0));
+    const first = drawn('First');
+    const last = drawn('Second');
+    choose(first);
+    const input = within(large()).getByRole('textbox', {name: '가사'});
+    if (!(input instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing field');
+    }
+    const rects = vi
+      .spyOn(Range.prototype, 'getClientRects')
+      .mockImplementation(function (this: Range) {
+        const rect = new DOMRect(this.startOffset * 10, 0, 0, 20);
+        return Object.assign([rect], {
+          item: (index: number) => (index === 0 ? rect : null),
+        });
+      });
+    let target = first;
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true,
+      value: () => ({offsetNode: target.firstChild, offset: 2}),
+    });
+    const caret = () =>
+      large().querySelector<HTMLElement>('[data-picture-caret]');
+    try {
+      fireEvent.pointerDown(input, press);
+      expect(input.selectionStart).toBe(text.indexOf('First') + 2);
+      target = last;
+      fireEvent.pointerDown(input, press);
+      expect(input.selectionStart).toBe(text.indexOf('Second') + 2);
+      caretAt(input, 0);
+      fireEvent(input, new Event('selectionchange'));
+      expect(caret()?.style.left).toBe('0px');
+      caretAt(input, text.length);
+      fireEvent(input, new Event('selectionchange'));
+      expect(caret()?.style.left).toBe('60px');
+      expect(input.previousElementSibling?.childElementCount).toBe(1);
+    } finally {
+      rects.mockRestore();
+      Reflect.deleteProperty(document, 'caretPositionFromPoint');
+    }
+  });
+
+  it('maps a click through pasted controls, spaces, tabs and a final newline', () => {
+    const {input} = openLyrics();
+    const pasted =
+      'A\r\nB\rC\vD\f\tE\u00a0\u200b\u200c\u200d\u2060\ufeff\u3000\tF  \n';
+    const clean = 'A\nB\nC\nD\n\tE\u00a0\u3000\tF  \n';
+    fireEvent.change(input, {target: {value: pasted}});
+    expect(input).toHaveProperty('value', clean);
+    const rowNode = large().querySelector('[data-kind="text"]')?.children[4];
+    expect(rowNode?.textContent).toBe('\tE\u00a0\u3000\tF');
+    Object.defineProperty(document, 'caretPositionFromPoint', {
+      configurable: true,
+      value: () => ({
+        offsetNode: rowNode?.firstChild,
+        offset: 5,
+      }),
+    });
+    try {
+      fireEvent.mouseDown(input, {
+        button: 0,
+        detail: 0,
+        clientX: 20,
+        clientY: 10,
+      });
+      expect(input).toHaveProperty('selectionStart', clean.indexOf('F'));
+    } finally {
+      Reflect.deleteProperty(document, 'caretPositionFromPoint');
+    }
+  });
 
   it('keeps the large picture responsive after clicking a bulleted paragraph', async () => {
     const counts: number[] = [];
@@ -1177,15 +1544,12 @@ describe('the large slide', () => {
     choose(drawn('John 1:1'));
     expect(within(large()).queryByRole('textbox', {name: '주소'})).toBeNull();
     await openTab('내용');
-    const properties = within(
-      inspector().getByRole('group', {name: '부가 정보'}),
-    );
-    const [editAddress] = properties.getAllByRole('button', {name: '편집'});
-    if (editAddress === undefined) throw new Error('Missing address override');
-    await userEvent.click(editAddress);
-    choose(drawn('John 1:1'));
+    fireEvent.doubleClick(drawn('John 1:1'));
     const address = within(large()).getByRole('textbox', {name: '주소'});
     expect(address).toHaveProperty('value', 'John 1:1');
+    expect(address).toHaveProperty('selectionStart', 0);
+    expect(address).toHaveProperty('selectionEnd', 8);
+    expect(current.slides[0]?.texts['주소']).toBeUndefined();
     fireEvent.change(address, {target: {value: ''}});
     expect(document.activeElement).toBe(address);
     fireEvent.change(address, {target: {value: 'John 1:2'}});
@@ -1194,6 +1558,59 @@ describe('the large slide', () => {
     const inspectorAddress = inspector().getByRole('textbox', {name: '주소'});
     expect(inspectorAddress).toHaveProperty('readOnly', false);
     expect(inspectorAddress).toHaveProperty('value', 'John 1:2');
+    await userEvent.clear(inspectorAddress);
+    expect(drawn('John 1:1')).toBeTruthy();
+    await userEvent.type(inspectorAddress, 'John 1:3');
+    expect(drawn('John 1:3')).toBeTruthy();
+  });
+
+  it.each(['Enter', 'F2', 'A'])(
+    'opens a selected address with %s and saves only typed text',
+    key => {
+      const {current} = renderEditor(
+        [slideOf(1, 'scripture', {texts: {본문: 'Verse'}})],
+        {
+          grid: true,
+          source: {kind: 'bible', title: 'Bible', passage: 'John 1:1'},
+        },
+      );
+      fireEvent.doubleClick(row(0));
+      choose(drawn('John 1:1'));
+      fireEvent.keyDown(large(), {key});
+      const input = within(large()).getByRole('textbox', {name: '주소'});
+      expect(input).toHaveProperty('value', key === 'A' ? 'A' : 'John 1:1');
+      fireEvent.keyDown(input, {key: 'Escape'});
+      expect(current.slides[0]?.texts['주소']).toBe(
+        key === 'A' ? 'A' : undefined,
+      );
+      expect(within(large()).queryByRole('textbox')).toBeNull();
+    },
+  );
+
+  it('replaces the automatic hymn title in the picture and restores it from the inspector', async () => {
+    const {current} = renderEditor(
+      [
+        slideOf(1, 'songTitle', {
+          theme: SONG_THEME_IDS.dark.hymnTitle,
+          hymn: {hymnal: 'new', number: 91},
+        }),
+      ],
+      {grid: true},
+    );
+    fireEvent.doubleClick(row(0));
+    const title = drawn('슬픈 마음 있는 사람');
+    choose(title);
+    fireEvent.doubleClick(title);
+    const input = within(large()).getByRole('textbox', {name: '제목'});
+    expect(input).toHaveProperty('selectionEnd', '슬픈 마음 있는 사람'.length);
+    await userEvent.keyboard('Title');
+    expect(current.slides[0]?.texts['제목']).toBe('Title');
+    await openTab('내용');
+    const field = inspector().getByRole('textbox', {name: '제목'});
+    await userEvent.clear(field);
+    expect(drawn('슬픈 마음 있는 사람')).toBeTruthy();
+    await userEvent.type(field, 'New');
+    expect(drawn('New')).toBeTruthy();
   });
 
   it('shows box formatting after selection and resets the box in its own undo step', async () => {
@@ -1400,54 +1817,34 @@ describe('what fills itself', () => {
     if (!(found instanceof HTMLTextAreaElement)) throw new Error('No field');
     return found;
   };
-  const edit = () =>
-    within(inspector().getByRole('group', {name: '부가 정보'})).getByRole(
-      'button',
-    );
-
-  it('is locked until it is opened for editing', async () => {
+  it('edits the next text directly and restores its placeholder when cleared', async () => {
     const {current} = renderEditor(song());
     await userEvent.click(row(2));
     await openTab('내용');
     expect(next().placeholder).toBe('빛을 따라가요');
-    expect(next().readOnly).toBe(true);
     await userEvent.type(next(), '후렴으로');
+    expect(current.slides[2]?.next).toBe('후렴으로');
+    await userEvent.clear(next());
     expect(current.slides[2]?.next).toBeUndefined();
-  });
-
-  it('starts from its default, and goes back to it when it is locked', async () => {
-    const {current} = renderEditor(song());
-    await userEvent.click(row(2));
-    await openTab('내용');
-    expect(edit().textContent).toBe('편집');
-    await userEvent.click(edit());
-    expect(next().value).toBe('빛을 따라가요');
-    await userEvent.type(next(), ' 다시');
-    expect(current.slides[2]?.next).toBe('빛을 따라가요 다시');
-    expect(edit().textContent).toBe('기본값으로');
-    await userEvent.click(edit());
-    expect(current.slides[2]?.next).toBeUndefined();
-    expect(next().readOnly).toBe(true);
+    expect(next().placeholder).toBe('빛을 따라가요');
   });
 
   it('stays open for editing while its text is emptied', async () => {
     const {current} = renderEditor(song());
     await userEvent.click(row(2));
     await openTab('내용');
-    await userEvent.click(edit());
     await userEvent.clear(next());
     expect(current.slides[2]?.next).toBeUndefined();
     await userEvent.type(next(), '후렴으로');
     expect(current.slides[2]?.next).toBe('후렴으로');
     fireEvent.click(row(1));
-    expect(next().readOnly).toBe(true);
+    expect(next().readOnly).toBe(false);
   });
 
   it('breaks its line with Enter and keeps the lines it is given', async () => {
     const {current} = renderEditor(song());
     await userEvent.click(row(2));
     await openTab('내용');
-    await userEvent.click(edit());
     await userEvent.clear(next());
     await userEvent.type(next(), '후렴으로{Enter}다시');
     expect(current.slides[2]?.next).toBe('후렴으로\n다시');
