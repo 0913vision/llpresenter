@@ -25,7 +25,7 @@ export function useUndoReveal(
 ): void {
   const reveal = useEffectEvent((place: UndoPlace): void => {
     if (place.kind === 'deck') {
-      restoreDeckSelection(place.deckId, place.selection);
+      restoreDeckSelection(place.deckId, place.selection, place.slides);
       return;
     }
     if (place.kind === 'song') {

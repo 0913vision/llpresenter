@@ -43,6 +43,8 @@ import {SelectedSlideNotes} from '../slides/notes/SlideNotesField';
 import {useDeckTiles, type SlideDeck} from '../slides/slideDeck';
 import {songUsage} from './library/songUsage';
 import {ask, editSong, editSongTitle, requestSave, useSongDraft} from './draft';
+import {useFieldHistory} from '../slides/texts/useFieldHistory';
+import {replayFromFields} from '../slides/texts/useSlideText';
 import {isUnsaved, songTitleProblem} from './songDraftModel';
 
 /** The slides of the library song that is open. */
@@ -59,14 +61,14 @@ export function useSongDeck(report: Report): SlideDeck | null {
       readOnly: draft.document?.access === 'readOnly',
       canUndo: steps.undo > 0 && !steps.busy,
       canRedo: steps.redo > 0 && !steps.busy,
-      edit: (change, key, afterSelection) =>
+      edit: (change, key, selection) =>
         editSong(
           song => {
             const slides = change(song.slides);
             return slides === song.slides ? song : {...song, slides};
           },
           key,
-          afterSelection,
+          selection,
         ),
       // NOTE(0913vision): Through the 라이브러리 tab's 실행 취소, which holds
       // the song's steps and the library list's, the same as the menu, the
@@ -141,6 +143,11 @@ function SongHeader({
   const mode = useSlideSurfaceMode();
   const columns = useSlideColumns();
   const input = useRef<HTMLInputElement>(null);
+  const history = useFieldHistory(input, deck.id, {
+    surface: 'title',
+    box: '',
+    id: undefined,
+  });
   useEffect(() => {
     if (
       !titleFocus ||
@@ -223,12 +230,14 @@ function SongHeader({
           variant="title"
           block
           value={lineBreaksAsSpaces(draft.song.title)}
-          onChange={editSongTitle}
+          {...history.attributes}
+          onChange={value => editSongTitle(value, history.positions())}
           readOnly={readOnly || saving}
           title={readOnly ? NEWER_FILE_REASON : undefined}
           invalid={titleReason !== undefined}
           invalidReason={titleReason}
           onKeyDown={event => {
+            replayFromFields(deck, event);
             if (isComposing(event) || hasModifier(event)) return;
             if (
               event.key !== 'Escape' &&

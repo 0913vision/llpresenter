@@ -636,6 +636,70 @@ describe('the large slide', () => {
     fireEvent.pointerUp(large(), press);
   };
 
+  it.each(['list', 'inspector', 'large', 'notes'])(
+    'restores the %s caret across undo, typing and redo',
+    async kind => {
+      const slide = lyricsSlide(1, 'First', {notes: 'First'});
+      renderEditor([slide], {grid: kind === 'large', restore: true});
+      if (kind === 'large') {
+        fireEvent.doubleClick(row(0));
+        choose(drawn('First'));
+      }
+      const input =
+        kind === 'list'
+          ? field(0, '가사')
+          : (kind === 'large'
+              ? within(large())
+              : kind === 'notes'
+                ? screen
+                : inspector()
+            ).getByRole<HTMLTextAreaElement>('textbox', {
+              name: kind === 'notes' ? '노트' : '가사',
+            });
+      caretAt(input, 2);
+      const user = userEvent.setup();
+      const check = (value: string, at: number): void => {
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe(value);
+        expect(input.selectionStart).toBe(at);
+        expect(input.selectionEnd).toBe(at);
+        expect(selected()).toEqual([0]);
+      };
+      await user.keyboard('x');
+      check('Fixrst', 3);
+      await user.keyboard('y');
+      check('Fixyrst', 4);
+      await user.keyboard('{Control>}z{/Control}');
+      check('First', 2);
+      await user.keyboard('q');
+      check('Fiqrst', 3);
+      await user.keyboard('{Control>}z{/Control}');
+      check('First', 2);
+      await user.keyboard('{Control>}y{/Control}');
+      check('Fiqrst', 3);
+    },
+  );
+
+  it.each([false, true])(
+    'keeps the field on undoing a duplicate unless removed=%s',
+    async removed => {
+      renderEditor([lyricsSlide(1, 'First')], {restore: true});
+      const user = userEvent.setup();
+      await user.click(row(0));
+      await user.keyboard('{Control>}d{/Control}');
+      const input = field(removed ? 1 : 0, '가사');
+      caretAt(input, 2);
+      await user.keyboard('{Control>}z{/Control}');
+      expect(selected()).toEqual([0]);
+      if (removed) {
+        await waitFor(() => expect(document.activeElement).toBe(surface()));
+      } else {
+        expect(document.activeElement).toBe(input);
+        expect(input.selectionStart).toBe(2);
+      }
+    },
+  );
+
   it.each(['list', 'inspector', 'large'])(
     'keeps list levels in the %s field',
     kind => {

@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {
+  editSelections,
   pushUndoStep,
   UNDO_HISTORY_LIMIT,
   UNDO_TYPING_PAUSE_MS,
@@ -16,6 +17,43 @@ it('keeps the latest steps up to the limit and forgets the oldest', () => {
   expect(steps).toHaveLength(UNDO_HISTORY_LIMIT);
   expect(steps[0]).toBe(6);
   expect(steps.at(-1)).toBe(UNDO_HISTORY_LIMIT + 5);
+});
+
+it('keeps the first and last caret of a typing run only for a surviving field', () => {
+  const position = (at: number) => ({
+    ids: ['a', 'b'],
+    focus: 'a',
+    field: {surface: 'notes' as const, box: '', at},
+  });
+  const first = editSelections(position(1), {
+    before: position(1),
+    after: position(2),
+  });
+  const next = withTypedUndoStep(
+    [
+      {
+        before: 'old',
+        key: 'notes',
+        time: 0,
+        beforeSelection: first.before,
+        afterSelection: first.after,
+      },
+    ],
+    {
+      before: 'new',
+      key: 'notes',
+      time: 1,
+      beforeSelection: first.after,
+      afterSelection: position(3),
+    },
+  ).past[0];
+  expect(next?.beforeSelection).toEqual(position(1));
+  expect(restoreSelection([{id: 'a'}], next?.afterSelection)?.field).toEqual(
+    position(3).field,
+  );
+  expect(
+    restoreSelection([{id: 'b'}], next?.afterSelection)?.field,
+  ).toBeUndefined();
 });
 
 describe('withTypedUndoStep', () => {

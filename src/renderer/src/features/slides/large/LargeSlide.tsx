@@ -30,6 +30,7 @@ import {useThemePlacement} from '@renderer/pictures/useThemePlacement';
 import {useCanvasGrid} from '@renderer/platform/canvasGrid';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isComposing} from '@renderer/ui/fields/ime';
+import {useTextFocus} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 import {
   PreviewPicture,
@@ -186,6 +187,21 @@ function EditablePicture({
   const box = object === undefined ? undefined : boxes.get(object.id);
   const [editing, setEditing] = useState(entry === 'type' && box !== undefined);
   const [caret, setCaret] = useState<number | null>(null);
+  const wanted = useTextFocus(deck.id);
+  const [previous, setPrevious] = useState<typeof wanted>(null);
+  if (wanted !== previous) {
+    setPrevious(wanted);
+    if (wanted?.surface === 'large' && wanted.id === slide.id) {
+      const target = [...boxes.values()].find(
+        entry => entry.name === wanted.box,
+      );
+      if (target !== undefined) {
+        setSelected([target.element.id]);
+        setCaret(wanted.at);
+        setEditing(true);
+      }
+    }
+  }
   function editFrame(change: (slide: Slide) => Slide, undoKey?: string): void {
     if (deck.readOnly) return;
     deck.edit(

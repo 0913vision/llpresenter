@@ -9,10 +9,14 @@ import {
 import {isComposing} from '@renderer/ui/fields/ime';
 import {useTypedValue} from '@renderer/ui/fields/typedValue';
 import type {SlideBox} from './SlideTextArea';
+import {useFieldHistory} from './useFieldHistory';
 import {keepOwnTextOpen} from './useOwnText';
 
 /** The text of a slide box and the shared path for edits from its fields. */
-export function useSlideText(place: SlideBox) {
+export function useSlideText(
+  place: SlideBox,
+  surface: 'list' | 'large' | 'inspector',
+) {
   const {
     deck,
     tile: {slide},
@@ -23,7 +27,9 @@ export function useSlideText(place: SlideBox) {
   const value = ownText(slide, box);
   const many = takesManyRows(theme, box);
   const shown = useTypedValue(input, value);
+  const history = useFieldHistory(input, deck.id, {id: slide.id, box, surface});
   return {
+    attributes: history.attributes,
     input,
     value,
     many,
@@ -33,12 +39,14 @@ export function useSlideText(place: SlideBox) {
       if (own === '' && value !== '' && fillsItself(theme, box)) {
         keepOwnTextOpen(place);
       }
+      const positions = history.positions();
       deck.edit(
         slides =>
           changeSlides(slides, new Set([slide.id]), entry =>
             withOwnText(entry, box, own),
           ),
-        separate ? undefined : `text:${slide.id}:${box}`,
+        separate ? undefined : `text:${surface}:${slide.id}:${box}`,
+        positions,
       );
       shown.typed(text);
     },

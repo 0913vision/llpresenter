@@ -41,7 +41,10 @@ export function PictureTextField({
   readonly caret: number | null;
   readonly onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
-  const {input, initial, many, write} = useSlideText(place);
+  const {input, initial, many, write, attributes} = useSlideText(
+    place,
+    'large',
+  );
   const {element} = picture;
   const selection = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
@@ -127,6 +130,7 @@ export function PictureTextField({
         aria-hidden="true"
       />
       <textarea
+        {...attributes}
         ref={input}
         data-slide-field={place.tile.slide.id}
         data-slide-box={place.box}

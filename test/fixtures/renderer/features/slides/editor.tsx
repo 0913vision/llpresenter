@@ -1,9 +1,17 @@
 import {render} from '@testing-library/react';
-import {useMemo, useState, type JSX} from 'react';
-import {withTypedUndoStep, type TypedUndoStep} from '@core/common/undoHistory';
+import {useCallback, useMemo, useRef, useState, type JSX} from 'react';
+import {
+  editSelections,
+  withTypedUndoStep,
+  type TypedUndoStep,
+} from '@core/common/undoHistory';
 import type {Slide} from '@core/schema/slides/slide';
 import type {SlideSource} from '@core/slides/tiles';
 import {BackgroundDrop} from '@renderer/features/slides/BackgroundDrop';
+import {
+  deckSelection,
+  restoreDeckSelection,
+} from '@renderer/features/slides/deckSelection';
 import {SlideEditor} from '@renderer/features/slides/SlideEditor';
 import {SelectedSlideNotes} from '@renderer/features/slides/notes/SlideNotesField';
 import {SlideInspector} from '@renderer/features/slides/inspector/SlideInspector';
@@ -24,12 +32,14 @@ let decks = 0;
 export function renderEditor(
   first: readonly Slide[],
   {
+    restore = false,
     readOnly = false,
     grid = false,
     source = {kind: 'song', title: '새 노래'},
     onBack = () => undefined,
     report = () => undefined,
   }: {
+    readonly restore?: boolean;
     readonly readOnly?: boolean;
     readonly grid?: boolean;
     readonly source?: SlideSource;
@@ -46,10 +56,26 @@ export function renderEditor(
   const id = `deck-${decks}`;
   const current: {slides: readonly Slide[]} = {slides: first};
   function Harness(): JSX.Element {
-    const [past, setPast] = useState<
-      ReadonlyArray<TypedUndoStep<readonly Slide[]>>
-    >([]);
-    const [slides, setSlides] = useState(first);
+    interface Step extends TypedUndoStep<readonly Slide[]> {
+      after: readonly Slide[];
+      afterSelection: TypedUndoStep<readonly Slide[]>['beforeSelection'];
+    }
+    interface History {
+      past: Step[];
+      future: Step[];
+      slides: readonly Slide[];
+    }
+    const [state, setState] = useState<History>({
+      past: [],
+      future: [],
+      slides: first,
+    });
+    const latest = useRef(state);
+    const {slides, past, future} = state;
+    const publish = useCallback((next: History): void => {
+      latest.current = next;
+      setState(next);
+    }, []);
     current.slides = slides;
     const deck = useMemo<SlideDeck>(
       () => ({
@@ -59,24 +85,46 @@ export function renderEditor(
         slides,
         readOnly,
         canUndo: past.length > 0,
-        canRedo: false,
-        edit: (change, key) => {
+        canRedo: future.length > 0,
+        edit: (change, key, selection) => {
+          const {slides, past} = latest.current;
           const next = change(slides);
           if (next === slides) return;
-          setPast(
-            withTypedUndoStep(past, {before: slides, key, time: Date.now()})
-              .past,
+          const positions = editSelections(
+            deckSelection({id, slides}),
+            selection,
           );
-          setSlides(next);
+          publish({
+            slides: next,
+            future: [],
+            past: withTypedUndoStep(past, {
+              before: slides,
+              after: next,
+              beforeSelection: positions.before,
+              afterSelection: positions.after,
+              key,
+              time: Date.now(),
+            }).past,
+          });
         },
-        replay: () => {
-          const before = past.at(-1)?.before;
-          if (before === undefined) return;
-          setPast(past.slice(0, -1));
-          setSlides(before);
+        replay: kind => {
+          const {past, future} = latest.current;
+          const undo = kind === 'undo';
+          const step = (undo ? past : future).at(-1);
+          if (step === undefined) return;
+          const next = undo ? step.before : step.after;
+          publish({
+            past: undo ? past.slice(0, -1) : [...past, step],
+            future: undo ? [...future, step] : future.slice(0, -1),
+            slides: next,
+          });
+          const selection = undo ? step.beforeSelection : step.afterSelection;
+          if (restore && selection !== undefined) {
+            restoreDeckSelection(id, selection, next);
+          }
         },
       }),
-      [slides, past],
+      [slides, past, future, publish],
     );
     const tiles = useDeckTiles(deck, NO_COLORS);
     return (

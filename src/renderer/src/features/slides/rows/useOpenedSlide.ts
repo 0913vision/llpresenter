@@ -7,6 +7,7 @@ import {
   selectInDeck,
   selectionOf,
   useDeckSelection,
+  useTextFocus,
 } from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 import {slideRow} from '../surface/slideKeys';
@@ -27,6 +28,13 @@ export function useOpenedSlide({
     entry: 'view' | 'select' | 'type';
   } | null>(null);
   const selection = useDeckSelection(deck);
+  const wanted = useTextFocus(deck.id);
+  if (
+    wanted?.surface === 'large' &&
+    (opened?.id !== wanted.id || opened.deck !== deck.id)
+  ) {
+    setOpened({deck: deck.id, id: wanted.id, entry: 'view'});
+  }
   const index =
     opened?.deck === deck.id &&
     selection.ids.size === 1 &&
@@ -40,13 +48,14 @@ export function useOpenedSlide({
     wasLarge.current = tile !== undefined;
     if (!restore) return;
     setOpened(null);
+    if (wanted !== null) return;
     const surface =
       root.current?.querySelector<HTMLElement>('[data-slide-surface]') ?? null;
     const selected = focusedSlide(deck, selectionOf(deck));
     (slideRow(surface, selected?.id) ?? surface)?.focus({
       preventScroll: true,
     });
-  }, [deck, root, tile]);
+  }, [deck, root, tile, wanted]);
   return {
     tile,
     index,

@@ -18,13 +18,24 @@ export interface TextFocus {
   readonly id: SlideId;
   readonly box: string;
   readonly at: number;
+  readonly surface?: Exclude<
+    NonNullable<ListSelection['field']>['surface'],
+    'title'
+  >;
+}
+
+interface TitleFocus {
+  readonly surface: 'title';
+  readonly at: number;
+  readonly id?: undefined;
+  readonly box: string;
 }
 
 interface View {
   readonly opening: string | null;
   readonly deckId: string | null;
   readonly selection: DeckSelection;
-  readonly focus: TextFocus | null;
+  readonly focus: TextFocus | TitleFocus | null;
   /** Grows with every edit whose new slides should come into view. */
   readonly reveal: number;
 }
@@ -85,8 +96,8 @@ export function useDeckSelection(deck: Deck): DeckSelection {
 }
 
 /** Where the caret goes once the field of a slide is drawn, or null. */
-export function useTextFocus(): TextFocus | null {
-  return useView(view => view.focus);
+export function useTextFocus(deckId: string): TextFocus | TitleFocus | null {
+  return useView(view => (view.deckId === deckId ? view.focus : null));
 }
 
 /**
@@ -140,17 +151,88 @@ export function deckSelection(deck: Deck): ListSelection {
   );
 }
 
+function heldField(
+  deckId: string,
+  slides: ReadonlyArray<{readonly id: string}>,
+): TextFocus | TitleFocus | undefined {
+  const field = document.activeElement;
+  if (!(
+    field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement
+  )) {
+    return undefined;
+  }
+  if (field.dataset['fieldDeck'] !== deckId) return undefined;
+  const {slideField, slideBox, fieldSurface} = field.dataset;
+  if (fieldSurface === 'title') {
+    return {
+      box: '',
+      surface: 'title',
+      at: field.selectionStart ?? 0,
+    };
+  }
+  if (
+    slideField === undefined ||
+    !slides.some(slide => slide.id === slideField)
+  ) {
+    return undefined;
+  }
+  if (
+    fieldSurface !== 'list' &&
+    fieldSurface !== 'large' &&
+    fieldSurface !== 'inspector' &&
+    fieldSurface !== 'notes'
+  ) {
+    return undefined;
+  }
+  return {
+    id: createSlideId(slideField),
+    box: slideBox ?? '',
+    surface: fieldSurface,
+    at: field.selectionStart ?? 0,
+  };
+}
+
 export function restoreDeckSelection(
   deckId: string,
   selection: ListSelection,
+  slides: ReadonlyArray<{readonly id: string}> = [],
 ): void {
+  const {field, focus} = selection;
+  const target =
+    field === undefined
+      ? heldField(deckId, slides)
+      : field.surface === 'title'
+        ? {...field, surface: 'title' as const}
+        : focus === undefined
+          ? undefined
+          : {...field, surface: field.surface, id: createSlideId(focus)};
+  if (target !== undefined) {
+    if (target.id === undefined) {
+      useView.setState({deckId, focus: target});
+    } else if (
+      target.surface === 'notes' &&
+      selection.ids.includes(target.id)
+    ) {
+      selectAdded(deckId, selection.ids.map(createSlideId), target.id);
+      useView.setState({focus: target});
+    } else {
+      focusText(deckId, target);
+    }
+    return;
+  }
   selectAdded(
     deckId,
     selection.ids.map(createSlideId),
     selection.focus === undefined ? undefined : createSlideId(selection.focus),
   );
+  const {reveal} = useView.getState();
   requestAnimationFrame(() => {
-    if (useView.getState().deckId === deckId) focusSlides();
+    if (
+      useView.getState().deckId === deckId &&
+      useView.getState().reveal === reveal
+    ) {
+      focusSlides();
+    }
   });
 }
 

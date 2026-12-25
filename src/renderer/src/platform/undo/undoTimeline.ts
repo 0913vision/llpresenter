@@ -24,6 +24,7 @@ export type UndoPlace =
   | {
       readonly kind: 'deck';
       readonly deckId: string;
+      readonly slides?: ReadonlyArray<{readonly id: string}>;
       readonly selection: ListSelection;
     }
   | {readonly kind: 'media'; readonly mediaId: string};

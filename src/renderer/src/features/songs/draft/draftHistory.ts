@@ -1,4 +1,9 @@
-import {restoreSelection, type ListSelection} from '@core/common/undoHistory';
+import {
+  restoreSelection,
+  editSelections,
+  type FieldPositions,
+  type EditSelection,
+} from '@core/common/undoHistory';
 import {
   undoTimeline,
   type UndoPlace,
@@ -47,7 +52,7 @@ export function amend(change: (song: Song) => Song): void {
 export function editSong(
   change: (song: Song) => Song,
   key?: string,
-  selection?: ListSelection,
+  selection?: EditSelection,
 ): void {
   const {draft} = view();
   if (draft === null || draft.document?.access === 'readOnly') return;
@@ -60,12 +65,13 @@ export function editSong(
           slides: propagateScoreLyrics(draft.song.slides, edited.slides),
         }
       : edited;
-  const beforeSelection = deckSelection(draft.song);
+
+  const positions = editSelections(deckSelection(draft.song), selection);
   const next = editedDraft(draft, after, {
     key,
     time: Date.now(),
-    beforeSelection,
-    afterSelection: selection ?? beforeSelection,
+    beforeSelection: positions.before,
+    afterSelection: positions.after,
   });
   useSongDraft.setState({draft: next});
   // NOTE(0913vision): Typing that goes on in one field stays one step, so
@@ -79,7 +85,7 @@ export function editSong(
 }
 
 /** Renames the song, and the title slide that shows its name. */
-export function editSongTitle(title: string): void {
+export function editSongTitle(title: string, positions?: FieldPositions): void {
   editSong(
     song => ({
       ...song,
@@ -89,6 +95,7 @@ export function editSongTitle(title: string): void {
         : withSongTitle(song.slides, song.title, title),
     }),
     'title',
+    positions,
   );
 }
 
@@ -102,14 +109,21 @@ export function replaySong(kind: 'undo' | 'redo'): boolean {
   const replayed = draft === null ? null : replayedDraft(draft, kind);
   if (replayed === null) return false;
   const step = (kind === 'undo' ? draft?.past : draft?.future)?.at(-1);
-  const selection = restoreSelection(
-    replayed.song.slides,
-    kind === 'undo' ? step?.beforeSelection : step?.afterSelection,
-  );
+  const recorded =
+    kind === 'undo' ? step?.beforeSelection : step?.afterSelection;
+  const selection =
+    recorded?.field?.surface === 'title'
+      ? recorded
+      : restoreSelection(replayed.song.slides, recorded);
   lastPlace =
     selection === undefined
       ? undefined
-      : {kind: 'deck', deckId: replayed.song.id, selection};
+      : {
+          kind: 'deck',
+          deckId: replayed.song.id,
+          selection,
+          slides: replayed.song.slides,
+        };
   useSongDraft.setState({draft: replayed});
   return true;
 }

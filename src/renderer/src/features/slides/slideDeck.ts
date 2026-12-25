@@ -2,7 +2,7 @@ import {
   undoTimeline,
   useUndoTimeline,
 } from '@renderer/platform/undo/undoTimeline';
-import type {ListSelection} from '@core/common/undoHistory';
+import {editSelections, type EditSelection} from '@core/common/undoHistory';
 import {deckSelection} from './deckSelection';
 import {useMemo} from 'react';
 import type {LabelColor} from '@core/labels';
@@ -42,7 +42,7 @@ export interface SlideDeck {
   readonly edit: (
     change: SlidesChange,
     key?: string,
-    afterSelection?: ListSelection,
+    selection?: EditSelection,
   ) => void;
   readonly replay: (kind: 'undo' | 'redo') => void;
 }
@@ -67,7 +67,8 @@ export function useItemDeck(
       readOnly,
       canUndo,
       canRedo,
-      edit: (change, key, afterSelection) =>
+      edit: (change, key, selection) => {
+        const {before, after} = editSelections(deckSelection(item), selection);
         runEdit(
           editItemSlides(
             item.id,
@@ -77,12 +78,13 @@ export function useItemDeck(
             {
               key: key === undefined ? undefined : `${item.id}:${key}`,
               deckId: item.id,
-              beforeSelection: deckSelection(item),
-              afterSelection,
+              beforeSelection: before,
+              afterSelection: after,
             },
           ),
           report,
-        ),
+        );
+      },
       replay: kind => {
         undoTimeline.replay(kind, report).catch((error: unknown) => {
           console.error('Could not undo', error);

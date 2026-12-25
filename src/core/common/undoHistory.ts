@@ -54,8 +54,33 @@ export function withTypedUndoStep<TStep extends TypedUndoStep<unknown>>(
 
 /** A list's choice in document order, with the keyboard cursor kept separately. */
 export interface ListSelection {
+  readonly field?:
+    | {
+        readonly surface: 'list' | 'large' | 'inspector' | 'notes' | 'title';
+        readonly box: string;
+        readonly at: number;
+      }
+    | undefined;
   readonly ids: readonly string[];
   readonly focus: string | undefined;
+}
+
+/** The choices and optional field positions on both sides of an edit. */
+export interface FieldPositions {
+  readonly before: ListSelection;
+  readonly after: ListSelection;
+}
+
+export type EditSelection = ListSelection | FieldPositions;
+
+export function editSelections(
+  current: ListSelection,
+  selection?: EditSelection,
+): FieldPositions {
+  if (selection !== undefined && 'before' in selection) {
+    return selection;
+  }
+  return {before: current, after: selection ?? current};
 }
 
 export function recordSelection(
@@ -78,6 +103,9 @@ export function restoreSelection(
   if (ids.length === 0) return undefined;
   const focus = selection.focus;
   return {
+    ...(focus !== undefined && known.has(focus) && selection.field !== undefined
+      ? {field: selection.field}
+      : {}),
     ids,
     focus: focus !== undefined && known.has(focus) ? focus : ids.at(-1),
   };

@@ -1,9 +1,4 @@
-import {
-  useLayoutEffect,
-  type JSX,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import {type JSX, type KeyboardEvent} from 'react';
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {ThemeFile} from '@core/schema/screens/theme';
@@ -12,12 +7,7 @@ import {classNames} from '@renderer/ui/classNames';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import field from '@renderer/ui/fields/TextField.module.css';
-import {
-  clearTextFocus,
-  focusSlides,
-  selectInDeck,
-  useTextFocus,
-} from '../deckSelection';
+import {focusSlides, selectInDeck} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 import {listKeys} from './listKeys';
 import {templateTokens} from '@core/theme';
@@ -30,24 +20,6 @@ export interface SlideBox {
   readonly tile: ShowTile;
   readonly theme: ThemeFile;
   readonly box: string;
-}
-
-/** Takes the caret when an edit of the list puts it into this text. */
-function useWantedCaret(
-  input: RefObject<HTMLTextAreaElement | null>,
-  {tile: {slide}, box}: SlideBox,
-  inList: boolean,
-): void {
-  const focus = useTextFocus();
-  const wanted =
-    inList && focus?.id === slide.id && focus.box === box ? focus : null;
-  useLayoutEffect(() => {
-    const node = input.current;
-    if (wanted === null || node === null) return;
-    node.focus({preventScroll: true});
-    node.setSelectionRange(wanted.at, wanted.at);
-    clearTextFocus();
-  }, [input, wanted]);
 }
 
 /** The text of one box of a slide, or the text its slide before shows. */
@@ -68,10 +40,10 @@ export function SlideTextArea({
   const {deck, tile, theme, box} = place;
   const {slide} = tile;
   const readOnly = deck.readOnly || locked;
-  // NOTE(0913vision): The value goes into the box before the wanted caret is
-  // placed in it, as both run after the same render.
-  const {input, value, many, initial, write} = useSlideText(place);
-  useWantedCaret(input, place, inList);
+  const {input, value, many, initial, write, attributes} = useSlideText(
+    place,
+    inList ? 'list' : 'inspector',
+  );
   const bullets = [
     ...Object.values(theme.screens),
     ...Object.values(theme.others ?? {}),
@@ -111,6 +83,7 @@ export function SlideTextArea({
   };
   return (
     <textarea
+      {...attributes}
       ref={input}
       id={id}
       data-slide-field={slide.id}

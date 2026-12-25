@@ -80,7 +80,11 @@ export function editItemInPrep(
   openInPrep({kind: 'item', itemId}, () => {
     const item = serviceItem(itemId);
     if (selection !== undefined) {
-      restoreDeckSelection(itemId, selection);
+      restoreDeckSelection(
+        itemId,
+        selection,
+        item && 'slides' in item ? item.slides : undefined,
+      );
     } else if (item !== undefined && 'slides' in item) {
       openDeckAt(
         item.id,

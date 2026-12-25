@@ -582,6 +582,31 @@ function UndoReveal(): null {
   return null;
 }
 
+it('restores the title caret through the window history', async () => {
+  await setup();
+  render(<UndoReveal />);
+  undoTimeline.showTab('library');
+  act(() => openSongDraft(editorSong(1)));
+  const input = title();
+  const original = input.value;
+  act(() => {
+    input.focus();
+    input.setSelectionRange(1, 1);
+  });
+  const user = userEvent.setup();
+  await user.keyboard('xy');
+  await user.keyboard('{Control>}z{/Control}');
+  await waitFor(() => expect(input.value).toBe(original));
+  expect(document.activeElement).toBe(input);
+  expect(input.selectionStart).toBe(1);
+  await user.keyboard('{Control>}y{/Control}');
+  await waitFor(() =>
+    expect(input.value).toBe(`${original.slice(0, 1)}xy${original.slice(1)}`),
+  );
+  expect(document.activeElement).toBe(input);
+  expect(input.selectionStart).toBe(3);
+});
+
 it.each(['duplicate', 'delete', 'move'])(
   'restores the grid selection and focus after undoing %s',
   async operation => {
