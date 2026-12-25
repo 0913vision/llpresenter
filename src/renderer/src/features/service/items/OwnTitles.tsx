@@ -108,7 +108,7 @@ export function OwnTitles({
             if (openMenuFromKey(event, anchor => setMenu({section, anchor}))) {
               return;
             }
-            if (event.key === 'Enter' && !disabled) {
+            if ((event.key === 'Enter' || event.key === ' ') && !disabled) {
               event.preventDefault();
               insert(ownTitleKey(section.id));
             }

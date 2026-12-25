@@ -57,7 +57,7 @@ export function usePaletteInsert(report: Report): {
       return;
     }
     const item = newPaletteItem(key, translation);
-    if (item !== null) insertNewItem(item, target, {report, edit});
+    if (item !== null) insertNewItem(item, target, {report, edit, focus: true});
   };
   const add = (made: Promise<ServiceItem | null>): void => {
     const before = asking?.before ?? null;
@@ -65,7 +65,7 @@ export function usePaletteInsert(report: Report): {
     made.then(
       item => {
         if (item !== null && useShow.getState().serviceId === serviceId) {
-          insertNewItem(item, before, {report});
+          insertNewItem(item, before, {report, focus: true});
         }
       },
       (error: unknown) => {

@@ -219,7 +219,9 @@ export function ToolbarSearch({
         root.current?.contains(event.target) === true,
       run: () => {
         if (!selected || addReason !== undefined) return;
-        insertLibrarySong(selected.songId, rowAfterSelected(), onProblem);
+        insertLibrarySong(selected.songId, rowAfterSelected(), {
+          report: onProblem,
+        });
         setOpen(false);
       },
     },

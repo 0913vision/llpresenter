@@ -86,12 +86,13 @@ function within(change: OrderChange): OrderChange {
 async function add(
   change: OrderChange,
   added: () => string | undefined,
+  focus = false,
 ): Promise<OpenServiceResult> {
   const {serviceId, openItemId} = useShow.getState();
   const result = await editOpenService(within(change), {selectInserted: true});
   const id = added();
   if (result.ok && result.value && serviceId !== null && id !== undefined) {
-    selectAddedItem(serviceId, id, openItemId);
+    selectAddedItem(serviceId, id, {cursor: openItemId, focus});
   }
   return result;
 }
@@ -225,6 +226,7 @@ export function renameItem(
 export function insertItem(
   item: ServiceItem,
   beforeId: ServiceItemId | null,
+  focus = false,
 ): Promise<OpenServiceResult> {
   return add(
     ({order}) => {
@@ -236,6 +238,7 @@ export function insertItem(
       };
     },
     () => item.id,
+    focus,
   );
 }
 
@@ -243,13 +246,17 @@ export function insertItem(
 export async function insertSong(
   api: Pick<LlpApi, 'songs'>,
   songId: SongId,
-  beforeId: ServiceItemId | null,
+  {
+    before,
+    focus = false,
+  }: {readonly before: ServiceItemId | null; readonly focus?: boolean},
 ): Promise<OpenServiceResult> {
   const song = await api.songs.get(songId);
   return song?.song.id === songId
     ? insertItem(
         songItem(song.song, slideMaking(), songItemOptions()),
-        beforeId,
+        before,
+        focus,
       )
     : refuse('not-found', 'The song no longer exists');
 }

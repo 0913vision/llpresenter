@@ -69,7 +69,9 @@ export function SearchResultsPanel({
       event.preventDefault();
       const match = matches[pointed];
       if (match !== undefined) {
-        insertLibrarySong(match.songId, rowAfterSelected(), onProblem);
+        insertLibrarySong(match.songId, rowAfterSelected(), {
+          report: onProblem,
+        });
       }
       return;
     }

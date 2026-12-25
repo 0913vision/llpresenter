@@ -151,7 +151,9 @@ async function importImages(job: ImportJob): Promise<Outcome> {
       if (!saved.ok && saved.error.reason !== 'write-failed') {
         throw new Error(`${saved.error.reason}: ${saved.error.message}`);
       }
-      selectAddedItem(serviceId, item.id, useShow.getState().openItemId);
+      selectAddedItem(serviceId, item.id, {
+        cursor: useShow.getState().openItemId,
+      });
       step = undefined;
       return {
         title: addedTitle(item.name, place),

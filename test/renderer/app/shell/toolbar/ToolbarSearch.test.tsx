@@ -228,6 +228,7 @@ it.each(['section', 'end'])(
       })),
     );
     expect(useShow.getState().openItemId).toBe(added.id);
+    expect(document.activeElement).toBe(field);
   },
 );
 

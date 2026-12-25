@@ -28,31 +28,35 @@ export function insertNewItem(
   {
     report,
     edit = false,
+    focus = false,
   }: {
     readonly report: Report;
     /** Opens the item in 준비 to be filled in. */
     readonly edit?: boolean;
+    readonly focus?: boolean;
   },
 ): void {
   // NOTE(0913vision): A new 구역 opens its name for typing as soon as its row
   // shows, so the rename is asked before the row comes; one that never comes
   // takes the request back.
   if (item.kind === 'header') useHeaderRename.getState().request(item.id);
-  const done = insertItem(item, before).then(result => {
-    if (!result.ok && result.error.reason !== 'write-failed') {
-      const rename = useHeaderRename.getState();
-      if (rename.requested === item.id) rename.clear();
+  const done = insertItem(item, before, focus && item.kind !== 'header').then(
+    result => {
+      if (!result.ok && result.error.reason !== 'write-failed') {
+        const rename = useHeaderRename.getState();
+        if (rename.requested === item.id) rename.clear();
+        return result;
+      }
+      if (hasSlides(item) && 'passage' in item) {
+        rememberBiblePassage({
+          ref: item.passage.ref,
+          translation: item.passage.translation,
+        });
+      }
+      if (edit) openInPrep({kind: 'item', itemId: item.id});
       return result;
-    }
-    if (hasSlides(item) && 'passage' in item) {
-      rememberBiblePassage({
-        ref: item.passage.ref,
-        translation: item.passage.translation,
-      });
-    }
-    if (edit) openInPrep({kind: 'item', itemId: item.id});
-    return result;
-  });
+    },
+  );
   runEdit(done, report);
 }
 
@@ -60,10 +64,12 @@ export function insertNewItem(
 export function insertLibrarySong(
   songId: SongId,
   before: ServiceItemId | null,
-  report: Report,
+  {report, focus = false}: {readonly report: Report; readonly focus?: boolean},
 ): void {
   const api = window.llp;
-  if (api !== undefined) runEdit(insertSong(api, songId, before), report);
+  if (api !== undefined) {
+    runEdit(insertSong(api, songId, {before, focus}), report);
+  }
 }
 
 /**
@@ -74,5 +80,5 @@ export function insertSelectedSong(
   api: Pick<LlpApi, 'songs'>,
   songId: SongId,
 ): Promise<OpenServiceResult> {
-  return insertSong(api, songId, rowAfterSelected());
+  return insertSong(api, songId, {before: rowAfterSelected()});
 }

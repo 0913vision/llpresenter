@@ -65,6 +65,15 @@ describe('service panel editing', () => {
     await userEvent.click(copy);
     fireEvent.keyDown(copy, {key: 'd', code: 'KeyD', ctrlKey: true, shiftKey});
     await waitFor(() => expect(ids()).toHaveLength(5));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen
+          .getByRole('listbox', {name: '예배 순서'})
+          .querySelector(
+            `[role="option"][data-value="${useShow.getState().openItemId}"]`,
+          ),
+      ),
+    );
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(ids()).toHaveLength(4));
     await userEvent.click(

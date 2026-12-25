@@ -55,7 +55,7 @@ export function useOrderDrop({
       ? (media, before) => dropMediaInOrder(media, before, onProblem)
       : undefined,
     onCopy: (songId, before) =>
-      insertLibrarySong(songId, itemIdOrEnd(before), onProblem),
+      insertLibrarySong(songId, itemIdOrEnd(before), {report: onProblem}),
   });
   return {...drag, dialog: palette.dialog};
 }

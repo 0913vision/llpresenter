@@ -195,6 +195,11 @@ describe('service order clipboard commands', () => {
       await waitFor(() => expect(ids()).toHaveLength(5));
       expect(ids().slice(0, 3)).toEqual([headerId, firstId, lastId]);
       await waitFor(() => expect(selectedIds()).toEqual(ids().slice(3)));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          list().querySelector(`[role="option"][data-value="${ids().at(-1)}"]`),
+        ),
+      );
       expect(api.content.edit).toHaveBeenCalledOnce();
       expect(send).not.toHaveBeenCalled();
       list().querySelector<HTMLElement>('[tabindex="0"]')?.focus();

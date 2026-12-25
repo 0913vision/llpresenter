@@ -34,7 +34,8 @@ export function useQuickAdd(report: Report): {
       missing: media.missing,
       failed: media.failed,
       onElement: palette.insert,
-      onMedia: item => insertNewItem(item, rowAfterSelected(), {report}),
+      onMedia: item =>
+        insertNewItem(item, rowAfterSelected(), {report, focus: true}),
       onSong: () => setChoosingSong('song'),
       onScore: () => setChoosingSong('score'),
     }),
@@ -46,7 +47,10 @@ export function useQuickAdd(report: Report): {
             score={choosingSong === 'score'}
             onChoose={song => {
               setChoosingSong(null);
-              insertLibrarySong(song, rowAfterSelected(), report);
+              insertLibrarySong(song, rowAfterSelected(), {
+                report,
+                focus: true,
+              });
             }}
             onClose={() => setChoosingSong(null)}
           />

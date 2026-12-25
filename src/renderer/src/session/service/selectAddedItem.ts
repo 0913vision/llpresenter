@@ -1,18 +1,32 @@
 import {useShow} from '../show/showStore';
 
 /** Reveals an inserted row after React has rendered the service projection. */
-export function revealAddedItem(itemId: string): void {
+export function revealAddedItem(itemId: string, focus = false): void {
   requestAnimationFrame(() => {
     if (useShow.getState().openItemId !== itemId) return;
     // NOTE(0913vision): 진행 stays built, inert and hidden, while 준비 shows;
     // only the list on screen scrolls.
     const rows = document.querySelectorAll<HTMLElement>('[data-order-id]');
-    [...rows]
-      .find(
-        row =>
-          row.dataset['orderId'] === itemId && row.closest('[inert]') === null,
-      )
-      ?.scrollIntoView({block: 'nearest'});
+    const row = [...rows].find(
+      row =>
+        row.dataset['orderId'] === itemId &&
+        row.closest('[inert], [hidden]') === null,
+    );
+    row?.scrollIntoView({block: 'nearest'});
+    if (!focus || row?.contains(document.activeElement)) return;
+    const target =
+      [...(row?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].find(
+        option => option.dataset['value'] === itemId,
+      ) ??
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-service-order] [role="listbox"]',
+        ),
+      ].find(box => box.closest('[inert], [hidden]') === null);
+    if (!target) return;
+    // NOTE(0913vision): New options get their tab stop in a microtask.
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({preventScroll: true});
   });
 }
 
@@ -20,7 +34,10 @@ export function revealAddedItem(itemId: string): void {
 export function selectAddedItem(
   serviceId: string,
   itemId: string,
-  cursor: string | null,
+  {
+    cursor,
+    focus = false,
+  }: {readonly cursor: string | null; readonly focus?: boolean},
 ): void {
   let stop = (): void => undefined;
   const cancel = (): void => {
@@ -36,7 +53,7 @@ export function selectAddedItem(
     if (!view.rows.some(row => row.id === itemId)) return;
     cancel();
     useShow.setState({openItemId: itemId, selectedTile: 0});
-    revealAddedItem(itemId);
+    revealAddedItem(itemId, focus);
   };
   const timeout = setTimeout(() => stop(), 10000);
   stop = useShow.subscribe(check);

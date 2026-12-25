@@ -41,7 +41,7 @@ it.each([true, false])(
         songs: {get: async () => ({song, revision: 1, access: 'editable'})},
       },
     });
-    await expect(insertSong(api, songId, null)).resolves.toEqual({
+    await expect(insertSong(api, songId, {before: null})).resolves.toEqual({
       ok: true,
       value: true,
     });
