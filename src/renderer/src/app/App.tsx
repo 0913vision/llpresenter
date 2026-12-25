@@ -29,6 +29,7 @@ import type {ColumnWidthStore} from '@renderer/app/shell/columns/columnWidthStor
 import {useClearKeys} from '@renderer/features/presentation/keyboard/clearKeys';
 import {useLiveStateShortcuts} from '@renderer/features/tools/useLiveStateShortcuts';
 import {MenuBar} from '@renderer/app/shell/menubar/MenuBar';
+import {useWindowActive} from '@renderer/app/shell/menubar/useWindowActive';
 import {ScreenSummariesProvider} from '@renderer/platform/screens/ScreenSummaries';
 import {StatusBar} from '@renderer/app/shell/StatusBar';
 import {
@@ -134,6 +135,11 @@ function ControlApp({
   uiState = {},
   readiness,
 }: AppProps & {readonly readiness: LoadReadiness}): JSX.Element {
+  const [inactiveDraft] = useState(() => {
+    const value = localStorage.getItem('llpInactiveDraft');
+    return value === 'a' || value === 'b' || value === 'c' ? value : undefined;
+  });
+  const windowActive = useWindowActive();
   const recovery = useRecovery(session.api, session.report);
   const sizeClass = useSizeClass();
   const mediaStrip = useMediaStripVisibility(uiState.mediaStrip, session.api);
@@ -211,7 +217,12 @@ function ControlApp({
     preferences?.value.general?.clockPosition ??
     defaultPreferences.general.clockPosition;
   const content = (
-    <div className={styles.app} data-size={sizeClass}>
+    <div
+      className={styles.app}
+      data-size={sizeClass}
+      data-inactive-draft={inactiveDraft}
+      data-window-active={windowActive}
+    >
       <BiblePassages />
       <ServicePictures />
       <BibleInsertionReview />

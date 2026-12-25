@@ -107,3 +107,11 @@
 .control:focus-visible {
   outline-offset: -2px;
 }
+
+:global([data-inactive-draft]) .bar[data-window-active='false'] {
+  background: var(--bg-well);
+}
+
+:global([data-inactive-draft]) .bar[data-window-active='false'] .wordmark {
+  font-weight: 400;
+}

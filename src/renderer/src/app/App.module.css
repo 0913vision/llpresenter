@@ -20,3 +20,42 @@
 .app > main[data-workspace-layout] {
   min-height: 0;
 }
+
+.app:is(
+    [data-inactive-draft='b'],
+    [data-inactive-draft='c']
+  )[data-window-active='false'] {
+  --selection: var(--bg-control-hover);
+  --text-on-selection: var(--text-2);
+  --ring-selected: 0 0 0 2px var(--line-control);
+  --ring-field-focus: var(--ring-field);
+  caret-color: var(--text-2);
+}
+
+.app:is(
+    [data-inactive-draft='b'],
+    [data-inactive-draft='c']
+  )[data-window-active='false']
+  :focus-visible {
+  outline-color: var(--line-control);
+}
+
+.app:is(
+    [data-inactive-draft='b'],
+    [data-inactive-draft='c']
+  )[data-window-active='false']
+  :focus-visible::before {
+  outline-color: var(--line-control);
+}
+
+.app[data-inactive-draft='c'][data-window-active='false']::after {
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--space-2);
+  background: var(--warning);
+  content: '';
+  pointer-events: none;
+}
