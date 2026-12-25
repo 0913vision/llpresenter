@@ -16,7 +16,11 @@ import type {WindowMode} from '../base/renderers/windowMode';
 import {createSettingsScreenSource} from './monitors/settingsScreens';
 import {createDefaultScreenSource} from './monitors/defaultScreens';
 import {createElectronWakeLock} from './electronWakeLock';
-import {presentTransition} from './presenter/presenterPart';
+import {
+  presenterLiveChanged,
+  presentTransition,
+} from './presenter/presenterPart';
+import {presenterPageReady} from './presenter/presenterPage';
 import {FrameRateTracker, type ScreenFrameRate} from './health/frameRates';
 import {OutputManager, type PreparedScreens} from './manager';
 import {MonitorNumbers} from './monitors/monitorNumbers';
@@ -82,11 +86,15 @@ function hearOutputs(
     readonly onPrepared: (screens: PreparedScreens) => void;
   },
 ): void {
-  ipc.request(outputEndpoints.frameReady, report => {
+  ipc.request(outputEndpoints.frameReady, (report, caller) => {
     const {screenId, version} = report;
     const shown = outputs.frameReady(screenId, version, report);
     onPrepared(outputs.preparedScreens());
-    return shown;
+    return presenterPageReady(
+      caller.contents,
+      report.ready && version === store.state.version,
+      shown,
+    );
   });
   const reported = (screenId: string): void => {
     outputs.frameReported(screenId);
@@ -279,6 +287,11 @@ export function startOutputs({
     }
   });
   outputs.start();
+  let previous = store.state;
+  const stopWatchingPictures = store.subscribe(next => {
+    presenterLiveChanged(previous, next);
+    previous = next;
+  });
   const previews = new PreviewHub({
     control,
     store,
@@ -311,6 +324,7 @@ export function startOutputs({
       store,
       new WakeKeeper(createElectronWakeLock(), log),
     ),
+    stopWatchingPictures,
     () => outputs.dispose(),
     () => screens.dispose(),
     () => displays.dispose(),

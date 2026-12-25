@@ -176,7 +176,7 @@ export function createPresentedOutputWindow(
     },
     bounds: () => active()?.bounds() ?? null,
     hide: () => {
-      if (failed) closePresenter();
+      if (failed || presenter?.rebuilding) closePresenter();
       leaveFullScreen();
       presenter?.hide();
       window?.hide();

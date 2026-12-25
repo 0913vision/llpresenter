@@ -23,30 +23,47 @@ const WINDOWS_CI =
   process.env['RUNNER_OS'] === 'Windows';
 
 it.skipIf(!WINDOWS_CI)(
-  'paints the fitted presenter size before and after a maximized-like resize',
+  'fits the presenter and paints a still live slide on its replacement',
   {timeout: TEST_DEADLINE_MS},
   async () => {
     const root = await makeTempDir();
     const outDir = join(root, 'main');
+    const aliases = {
+      '@core': resolve('src/core'),
+      '@contracts': resolve('src/contracts'),
+      '@fixtures': resolve('test/fixtures'),
+      '@renderer': resolve('src/renderer/src'),
+    };
     await build({
       configFile: false,
-      resolve: {
-        alias: {
-          '@core': resolve('src/core'),
-          '@contracts': resolve('src/contracts'),
-        },
-      },
+      root: resolve('src/renderer'),
+      base: './',
+      resolve: {alias: aliases},
       logLevel: 'silent',
-      ssr: {noExternal: true, external: ['electron']},
       build: {
-        ssr: resolve('test/fixtures/main/outputs/presenterPage.mts'),
-        outDir,
-        rolldownOptions: {
-          external: ['electron', /^node:/],
-          output: {format: 'cjs', entryFileNames: 'index.cjs'},
-        },
+        outDir: join(root, 'renderer'),
+        rolldownOptions: {input: resolve('src/renderer/output.html')},
       },
     });
+    for (const [entry, directory, file] of [
+      ['presenterPage', outDir, 'index.cjs'],
+      ['presenterPreload', join(root, 'preload'), 'index.js'],
+    ] as const) {
+      await build({
+        configFile: false,
+        resolve: {alias: aliases},
+        logLevel: 'silent',
+        ssr: {noExternal: true, external: ['electron']},
+        build: {
+          ssr: resolve(`test/fixtures/main/outputs/${entry}.mts`),
+          outDir: directory,
+          rolldownOptions: {
+            external: ['electron', /^node:/],
+            output: {format: 'cjs', entryFileNames: file},
+          },
+        },
+      });
+    }
     const main = join(outDir, 'index.cjs');
     const userData = join(root, 'user-data');
     await mkdir(userData);
@@ -82,5 +99,6 @@ it.skipIf(!WINDOWS_CI)(
     expect(result.exitCode, result.output).toBe(0);
     expect(result.leftRunning, result.output).toBe(false);
     expect(result.output).toContain('presenter page size passed');
+    expect(result.output).toContain('still slide recovered');
   },
 );

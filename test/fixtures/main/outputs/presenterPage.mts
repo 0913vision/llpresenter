@@ -1,7 +1,12 @@
 import {deepEqual, equal} from 'node:assert/strict';
 import {isAbsolute} from 'node:path';
-import {app, BrowserWindow} from 'electron';
-import {PresenterPage} from '@main/outputs/presenter/presenterPage';
+import {app, BrowserWindow, ipcMain} from 'electron';
+import {MAIN_SCREEN} from '@fixtures/core/screenIds';
+import type {FrameReadyReport} from '@core/schema/app/ipcPayloads';
+import {
+  PresenterPage,
+  presenterPageReady,
+} from '@main/outputs/presenter/presenterPage';
 import {watchPixelFixture} from '../windows/pixelFixtureLifecycle.mts';
 
 const expected = {width: 1920, height: 1080};
@@ -27,11 +32,11 @@ function checkFit(subject: PresenterPage, win: BrowserWindow): void {
   equal(win.isFullScreenable(), false);
 }
 
-async function checkPage(): Promise<void> {
+async function checkPage(replacement = false): Promise<void> {
   deadline.checking();
   const subject = new PresenterPage(
     {
-      id: 'main',
+      id: MAIN_SCREEN,
       name: 'Main',
       kind: 'audience',
       method: 'fullscreen',
@@ -50,25 +55,57 @@ async function checkPage(): Promise<void> {
   const win = contents && BrowserWindow.fromWebContents(contents);
   if (!win) throw new Error('Missing presenter window');
   checkFit(subject, win);
-  await win.loadURL('data:text/html,<body style="background:red">');
+  if (replacement) {
+    subject.waitForLivePicture();
+    ipcMain.handle('fixture-ready', (event, report: FrameReadyReport) =>
+      presenterPageReady(
+        event.sender,
+        report.ready && report.version === 1,
+        true,
+      ),
+    );
+  }
   let refitted = false;
-  contents.on('paint', (_event, _dirty, image) => {
+  const painted = (
+    _event: Electron.Event,
+    _dirty: Electron.Rectangle,
+    image: Electron.NativeImage,
+  ): void => {
     const size = image.getSize();
     if (size.width !== expected.width || size.height !== expected.height) {
       console.log('Waiting for fitted paint', size);
       return;
     }
+    if (replacement) {
+      if (!subject.canPresent()) return;
+      const pixels = image.toBitmap();
+      equal(
+        pixels.some((value, index) => index % 4 !== 3 && value > 180),
+        true,
+        'The first accepted paint must contain the still slide',
+      );
+      console.log('still slide recovered');
+      finish();
+      return;
+    }
     if (refitted) {
       console.log('presenter page size passed');
-      finish();
+      contents.removeListener('paint', painted);
+      subject.destroy();
+      void checkPage(true).catch(finish);
       return;
     }
     refitted = true;
     win.setBounds({x: -8, y: -8, width: 1936, height: 1096});
     checkFit(subject, win);
     contents.invalidate();
-  });
-  contents.invalidate();
+  };
+  if (!replacement) {
+    await win.loadURL('data:text/html,<body style="background:red">');
+  }
+  contents.on('paint', painted);
+  if (replacement) subject.load(finish);
+  else contents.invalidate();
 }
 
 process.on('uncaughtException', finish);
@@ -86,5 +123,8 @@ if (
   finish(new Error('Presenter page checks run only on GitHub Windows'));
 } else {
   app.setPath('userData', userData);
-  void app.whenReady().then(checkPage).catch(finish);
+  void app
+    .whenReady()
+    .then(() => checkPage())
+    .catch(finish);
 }

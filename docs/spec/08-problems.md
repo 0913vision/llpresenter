@@ -27,16 +27,22 @@ Electron 출력 창의 `frames`와 `late`에는 `null`을 기록합니다. 프�
 `WARN output presenter page size corrected`에 화면 ID, 실제 프레임 크기, 요청한
 크기, 창 크기와 콘텐츠 크기를 기록합니다. 정상 크기로 돌아오면
 `INFO output presenter page size recovered`를 기록합니다. 두 로그는 문제가
-발생하고 복구될 때마다 한 번씩 남깁니다. 첫 보정 후 2초가 지나도 크기가 다르면
-`presenter page paints the wrong size`를 일반 출력 창으로 전환한 이유로
-기록합니다. 새 프레임 없이 전환을 시작하면
+발생하고 복구될 때마다 한 번씩 남깁니다. 새 프레임 없이 전환을 시작하면
 `WARN output presenter transition began without a new frame`에
 `recovering: true`와 크기가 달라 버린 프레임 수 및 마지막 크기(`wrongSize`)를
-포함합니다. 다시 그리기를 요청한 뒤 새 프레임을 복사하면
-`INFO output presenter picture recovered`에 화면 ID와 경과 시간(`taken`, ms)을
-한 번 기록합니다. 1초 안에 복사하지 못하면
-`WARN output presenter unavailable; using the output window`에
-`no new presenter picture after a slide change`를 전환 이유로 기록합니다.
+포함합니다. 다시 그리기를 요청한 뒤 1초 안에 렌더러가 응답하지 않으면
+`ERROR output presenter page stopped answering; restarting its renderer`에 화면
+ID와 진단 정보를 기록하고 렌더러를 재시작합니다. 크기 보정 후 2초가 지나도 정상
+프레임이 없거나 다시 그리기 요청에 응답했지만 1초 안에 새 프레임이 없으면
+`WARN output presenter page rebuilt`에 화면 ID, 원인(`wrong size` 또는
+`no new picture`)과 이전 페이지의 진단 정보를 한 번 기록합니다. 렌더러가
+종료되면 기존 페이지를 다시 로드합니다.
+
+다시 그리거나 페이지를 교체한 뒤 첫 새 프레임을 복사하면
+`INFO output presenter picture recovered`에 화면 ID와 요청 또는 교체 시점부터의
+경과 시간(`taken`, ms)을 한 번 기록합니다. 교체 후 3초 안에 복사하지 못하면
+`WARN output presenter unavailable; using the output window`에 교체 원인과 시간
+초과를 기록합니다.
 
 ## 문제 상태
 

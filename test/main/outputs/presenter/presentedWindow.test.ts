@@ -1,4 +1,5 @@
 import type {EventEmitter} from 'node:events';
+import {emptyLiveState} from '@core/schema/live/live';
 import {afterEach, describe, expect, it, vi, type Mock} from 'vitest';
 import type {OutputWindowHandle} from '@main/outputs/outputWindow';
 import type {OutputScreen} from '@main/outputs/screens';
@@ -30,7 +31,7 @@ const mocks = vi.hoisted(() => {
   const windows: PageRecord[] = [];
   const children: ChildRecord[] = [];
   const display = {id: 1, displayFrequency: 60, scaleFactor: 1};
-  return {windows, children, display};
+  return {windows, children, display, load: vi.fn(async () => undefined)};
 });
 
 vi.mock('electron', async () => {
@@ -116,7 +117,7 @@ vi.mock('electron', async () => {
 });
 vi.mock('@main/base/renderers/page', () => ({
   blockNavigation: () => undefined,
-  startLoading: async () => undefined,
+  startLoading: mocks.load,
 }));
 vi.mock('@main/outputs/window/electronWindow', () => ({
   OUTPUT_BACKGROUND: '#000000',
@@ -124,7 +125,9 @@ vi.mock('@main/outputs/window/electronWindow', () => ({
 
 const {createPresentedOutputWindow} =
   await import('@main/outputs/presenter/presentedWindow');
-const {presentTransition} =
+const {presenterPageReady} =
+  await import('@main/outputs/presenter/presenterPage');
+const {presenterLiveChanged, presentTransition} =
   await import('@main/outputs/presenter/presenterPart');
 const {PRESENTER_STALL_MS} =
   await import('@main/outputs/presenter/presenterFrames');
@@ -177,9 +180,10 @@ function setup(output = screen) {
     error: vi.fn(),
     flush: async () => undefined,
   };
+  const onRendererGone = vi.fn();
   const handle = createPresentedOutputWindow(
     output,
-    {onRendererGone: vi.fn(), onCloseRequested: vi.fn()},
+    {onRendererGone, onCloseRequested: vi.fn()},
     {
       log,
       window: () => {
@@ -189,7 +193,7 @@ function setup(output = screen) {
       },
     },
   );
-  return {handle, fallbacks, log};
+  return {handle, fallbacks, log, onRendererGone};
 }
 
 function texture(size = {width: 1920, height: 1080}) {
@@ -219,6 +223,7 @@ function picture(child: ChildRecord): void {
 }
 
 afterEach(() => {
+  mocks.load.mockClear();
   mocks.windows.length = 0;
   mocks.children.length = 0;
   mocks.display.scaleFactor = 1;
@@ -444,11 +449,60 @@ describe('a slide change on a shown presenter', () => {
     return {...output, child, page};
   }
 
-  it('repaints once and logs recovery only when a new frame is copied', () => {
+  const live = {...emptyLiveState(), outputs: {main: true}};
+
+  it('restarts a hung renderer after a main change without a transition signal', () => {
+    const {handle, page, child, fallbacks} = showing();
+    page?.contents.executeJavaScript.mockReturnValue(
+      new Promise(() => undefined),
+    );
+    presenterLiveChanged(live, {...live, version: 1, blackScreen: true});
+    vi.advanceTimersByTime(1499);
+    expect(page?.contents.startPainting).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(page?.contents.startPainting).toHaveBeenCalledOnce();
+    const stale = texture();
+    page?.contents.emit('paint', {texture: stale});
+    expect(
+      child.posted.filter(message => message['type'] === 'frame'),
+    ).toHaveLength(1);
+    vi.advanceTimersByTime(999);
+    expect(page?.contents.forcefullyCrashRenderer).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(page?.contents.forcefullyCrashRenderer).toHaveBeenCalledOnce();
+    expect(stale.release).toHaveBeenCalledOnce();
+    expect(mocks.windows).toHaveLength(1);
+    expect(fallbacks).toHaveLength(0);
+    handle.destroy();
+  });
+
+  it('keeps a still page that answers the repaint with a fresh frame', async () => {
+    const {handle, page, child} = showing();
+    presenterLiveChanged(live, {...live, version: 1, blackScreen: true});
+    await vi.advanceTimersByTimeAsync(1500);
+    page?.contents.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    vi.advanceTimersByTime(1000);
+    expect(page?.contents.forcefullyCrashRenderer).not.toHaveBeenCalled();
+    expect(mocks.windows).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+    handle.destroy();
+  });
+
+  it('ignores audio and stage changes on the audience screen', () => {
+    const {handle, page} = showing();
+    presenterLiveChanged(live, {...live, version: 1, audioVolume: 0.5});
+    presenterLiveChanged(live, {...live, version: 2, stageMessage: 'Stage'});
+    expect(vi.getTimerCount()).toBe(0);
+    expect(page?.contents.startPainting).not.toHaveBeenCalled();
+    handle.destroy();
+  });
+
+  it('repaints once and logs recovery only when a new frame is copied', async () => {
     const {handle, child, page, log, fallbacks} = showing();
     presentTransition('main', {kind: 'wipe', sec: 1});
     child.emitter.emit('message', {type: 'frameless', showId: 1});
-    vi.advanceTimersByTime(500);
+    await vi.advanceTimersByTimeAsync(500);
     child.emitter.emit('message', {type: 'frameless', showId: 1});
     expect(page?.contents.startPainting).toHaveBeenCalledOnce();
     expect(log.warn).toHaveBeenCalledWith(
@@ -472,15 +526,23 @@ describe('a slide change on a shown presenter', () => {
     handle.destroy();
   });
 
-  it('falls back after 1000 ms and retries with a new hidden page', () => {
+  it('falls back only after the rebuilt page stays silent for 3000 ms', async () => {
     const {handle, child, page, log, fallbacks} = showing();
     child.emitter.emit('message', {type: 'frameless', showId: 1});
-    vi.advanceTimersByTime(999);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fallbacks).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(mocks.windows).toHaveLength(2);
+    vi.advanceTimersByTime(2999);
     expect(fallbacks).toHaveLength(0);
     vi.advanceTimersByTime(1);
     expect(log.warn).toHaveBeenCalledWith(
       'output presenter unavailable; using the output window',
-      {screen: 'main', reason: 'no new presenter picture after a slide change'},
+      {
+        screen: 'main',
+        reason:
+          'presenter page rebuild timed out after 3000 ms: no new picture',
+      },
     );
     expect(page?.destroyed).toBe(true);
     expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
@@ -499,20 +561,107 @@ describe('a slide change on a shown presenter', () => {
   });
 
   it.each(['audience', 'stage', 'broadcast'] as const)(
-    'recovers a silent %s screen within 2500 ms',
-    kind => {
-      const {handle, page, fallbacks} = showing(kind);
+    'rebuilds a silent %s screen after 2500 ms and accepts its settled picture',
+    async kind => {
+      const {handle, page, fallbacks, child, log} = showing(kind);
       presentTransition('main', {kind: 'none', sec: 0.1});
       vi.advanceTimersByTime(1499);
       expect(page?.contents.startPainting).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1);
       expect(page?.contents.startPainting).toHaveBeenCalledOnce();
       presentTransition('main', {kind: 'none', sec: 0.1});
-      vi.advanceTimersByTime(1000);
-      expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(page?.destroyed).toBe(true);
+      expect(mocks.windows).toHaveLength(2);
+      expect(mocks.children).toHaveLength(1);
+      expect(mocks.load).toHaveBeenCalledTimes(2);
+      const fresh = mocks.windows[1];
+      expect(fresh?.contents.setFrameRate).toHaveBeenCalledWith(60);
+      expect(fresh?.setContentSize).toHaveBeenCalledWith(1920, 1080);
+      expect(log.warn).toHaveBeenCalledWith(
+        'output presenter page rebuilt',
+        expect.objectContaining({
+          screen: 'main',
+          reason: 'no new picture',
+          paints: {textured: 1, bare: 0, sinceTextured: 2500},
+        }),
+      );
+      const early = texture();
+      fresh?.contents.emit('paint', {texture: early});
+      expect(early.release).toHaveBeenCalledOnce();
+      const stale = texture();
+      page?.contents.emit('paint', {texture: stale});
+      expect(stale.release).toHaveBeenCalledOnce();
+      const contents = handle.previewContents?.();
+      if (!contents) throw new Error('Missing replacement page');
+      expect(presenterPageReady(contents, false, true)).toBe(false);
+      expect(fresh?.contents.startPainting).not.toHaveBeenCalled();
+      expect(presenterPageReady(contents, true, true)).toBe(true);
+      fresh?.contents.emit('paint', {texture: texture()});
+      expect(child.posted.slice(-2)).toEqual([
+        {type: 'transition', kind: 'cut'},
+        expect.objectContaining({type: 'frame', id: 2, showId: 1}),
+      ]);
+      vi.advanceTimersByTime(250);
+      child.emitter.emit('message', {type: 'copied', id: 2});
+      expect(log.info).toHaveBeenCalledWith(
+        'output presenter picture recovered',
+        {screen: 'main', taken: 250},
+      );
+      expect(vi.getTimerCount()).toBe(0);
+      expect(fallbacks).toHaveLength(0);
       handle.destroy();
     },
   );
+
+  it.each(['hide', 'destroy'] as const)(
+    'disposes the replacement on %s',
+    async action => {
+      const {handle, child, fallbacks} = showing();
+      child.emitter.emit('message', {type: 'frameless', showId: 1});
+      await vi.advanceTimersByTimeAsync(1000);
+      handle[action]();
+      expect(mocks.windows.every(page => page.destroyed)).toBe(true);
+      // NOTE(0913vision): The stopped utility process has a separate two-second shutdown grace period.
+      vi.advanceTimersByTime(2000);
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(3000);
+      expect(fallbacks).toHaveLength(0);
+      handle.destroy();
+    },
+  );
+
+  it('uses the existing reload after a renderer loss and resets after a fresh copy', async () => {
+    const {handle, page, child, fallbacks, onRendererGone} = showing();
+    const details = {reason: 'crashed', exitCode: 1};
+    presentTransition('main', {kind: 'none', sec: 0.1});
+    page?.contents.emit('render-process-gone', {}, details);
+    expect(onRendererGone).toHaveBeenCalledWith(details);
+    await handle.reload();
+    expect(mocks.load).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(2500);
+    expect(mocks.windows).toHaveLength(1);
+    expect(page?.destroyed).toBe(false);
+    page?.contents.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    page?.contents.emit('render-process-gone', {}, details);
+    expect(onRendererGone).toHaveBeenCalledTimes(2);
+    expect(fallbacks).toHaveLength(0);
+    handle.destroy();
+  });
+
+  it('falls back on a second renderer loss before recovery', () => {
+    const {handle, page, child, fallbacks} = showing();
+    const details = {reason: 'crashed', exitCode: 1};
+    page?.contents.emit('paint', {texture: texture()});
+    page?.contents.emit('render-process-gone', {}, details);
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    expect(fallbacks).toHaveLength(0);
+    expect(mocks.windows).toHaveLength(1);
+    page?.contents.emit('render-process-gone', {}, details);
+    expect(fallbacks[0]?.calls).toContain('showFullScreen');
+    handle.destroy();
+  });
 
   it('leaves no timer or repaint after a healthy change', () => {
     const {handle, child, page} = showing();
@@ -581,7 +730,7 @@ describe('when a full screen presenter can not go on', () => {
     handle.destroy();
   });
 
-  it('corrects a wrong paint at most every 250 ms and sends the recovered frame', () => {
+  it('corrects a wrong paint at most every 250 ms and sends the recovered frame', async () => {
     vi.useFakeTimers();
     const {handle, log, fallbacks} = setup();
     handle.showFullScreen(monitor, true);
@@ -625,6 +774,10 @@ describe('when a full screen presenter can not go on', () => {
       },
     );
     page?.contents.emit('paint', {texture: texture()});
+    expect(child.posted.some(message => message['type'] === 'frame')).toBe(
+      false,
+    );
+    await vi.advanceTimersByTimeAsync(0);
     expect(child.posted.at(-1)).toMatchObject({type: 'frame'});
     expect(log.info).toHaveBeenCalledWith(
       'output presenter page size recovered',
@@ -650,18 +803,18 @@ describe('when a full screen presenter can not go on', () => {
     page?.contents.emit('paint', {texture: texture(size)});
     expect(fallbacks).toHaveLength(0);
     vi.advanceTimersByTime(1);
-    page?.contents.emit('paint', {texture: texture(size)});
     expect(log.warn).toHaveBeenCalledWith(
-      'output presenter unavailable; using the output window',
-      {
+      'output presenter page rebuilt',
+      expect.objectContaining({
         screen: 'main',
-        reason: 'presenter page paints the wrong size',
-      },
+        reason: 'wrong size',
+        wrongSize: {count: 2, last: size},
+      }),
     );
     expect(page?.destroyed).toBe(true);
-    expect(fallbacks[0]?.calls).toContain('showFullScreen');
-    vi.advanceTimersByTime(10000);
-    expect(mocks.windows.at(-1)).not.toBe(page);
+    expect(mocks.windows).toHaveLength(2);
+    expect(mocks.children).toHaveLength(1);
+    expect(fallbacks).toHaveLength(0);
     handle.destroy();
   });
 

@@ -1,4 +1,5 @@
 import {screen as displays, type WebContents} from 'electron';
+import type {LiveState} from '@core/schema/live/live';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
 import type {Rect, Size} from '../../displays/rect';
 import type {Logger} from '../../base/log';
@@ -21,6 +22,7 @@ const SIZE_CORRECTION_INTERVAL_MS = 250;
 const SIZE_FAILURE_MS = 2000;
 const CHANGE_SILENCE_MS = 1500;
 const REPAINT_TIMEOUT_MS = 1000;
+const REBUILT_PICTURE_MS = 3000;
 
 // NOTE(0913vision): Chromium paces every window by the primary display's
 // vblank on Windows. A full screen output on a monitor with another refresh
@@ -29,15 +31,23 @@ const REPAINT_TIMEOUT_MS = 1000;
 // presenter window on the monitor, which shows it at that monitor's own
 // refresh and blends slide transitions there.
 
-/** Hands a slide transition of one screen's page to its presenter. */
-const transitionTargets = new Map<string, (effect: SlideTransition) => void>();
+/** The current presenter for each screen, including its hidden standby page. */
+const presenters = new Map<string, Presenter>();
+
+/** A live change reaches main even when the page cannot send a transition. */
+export function presenterLiveChanged(before: LiveState, next: LiveState): void {
+  for (const [id, presenter] of presenters) {
+    if (!before.outputs[id] || !next.outputs[id]) continue;
+    presenter.liveChanged(before, next);
+  }
+}
 
 /** Ends the transition `screenId` is in and starts this one, unless it's a cut. */
 export function presentTransition(
   screenId: string,
   effect: SlideTransition,
 ): void {
-  transitionTargets.get(screenId)?.(effect);
+  presenters.get(screenId)?.transition(effect);
 }
 
 /** One screen's page drawn offscreen and shown by its presenter process. */
@@ -48,6 +58,7 @@ export interface PresenterPart {
   refresh(): void;
   setOnTop(onTop: boolean): void;
   hide(): void;
+  readonly rebuilding: boolean;
   contentSize(): Size;
   bounds(): Rect | null;
   configure(screen: OutputScreen): void;
@@ -119,53 +130,90 @@ class Presenter implements PresenterPart {
     last: null,
   };
   private sizeFault: {
-    started: number;
+    timer: ReturnType<typeof setTimeout>;
     corrected: number;
     painted: Size;
   } | null = null;
   private shown: Rect | null = null;
   private onTop = true;
-  private readonly page: PresenterPage;
+  private page: PresenterPage;
+  private hz = DEFAULT_REFRESH_HZ;
+  private rebuiltAt: number | null = null;
+  private sentBeforeCrash: number | null = null;
+  private awaitingShow = false;
+  private needsCut = false;
+
+  get rebuilding(): boolean {
+    return this.rebuiltAt !== null;
+  }
   private readonly process: PresenterProcess;
   private readonly frames: PresenterFrames;
   private readonly mirror: PresenterMirror;
   private readonly deadline: Deadline;
   private pictureTimer: ReturnType<typeof setTimeout> | null = null;
   private recoveryStarted: number | null = null;
+  private pendingPing: symbol | null = null;
   private sentBeforeChange = 0;
-  private readonly transition = (effect: SlideTransition): void => {
-    if (this.canWatchPicture() && this.pictureTimer === null) {
+  liveChanged(before: LiveState, next: LiveState): void {
+    const stage = this.current.kind === 'stage';
+    const changed =
+      before.layers.slide !== next.layers.slide ||
+      before.layers.media !== next.layers.media ||
+      before.layers.prop !== next.layers.prop ||
+      before.layers.message !== next.layers.message ||
+      before.themeOutput !== next.themeOutput ||
+      before.themePicturesCleared !== next.themePicturesCleared ||
+      before.blackScreen !== next.blackScreen ||
+      before.clearEffects !== next.clearEffects ||
+      before.timers !== next.timers ||
+      before.testPatterns?.some(id => id === this.screenId) !==
+        next.testPatterns?.some(id => id === this.screenId) ||
+      (stage &&
+        (before.stageMessage !== next.stageMessage ||
+          before.stageTimerId !== next.stageTimerId));
+    if (!changed) return;
+    if (this.pictureTimer !== null && !this.rebuilding) {
       this.sentBeforeChange = this.frames.counts().sent;
-      this.pictureTimer = setTimeout(
-        () => this.recoverPicture(),
-        CHANGE_SILENCE_MS,
-      );
+      this.frames.discardWaiting();
     }
+    this.watchPicture();
+  }
+
+  private watchPicture(): void {
+    if (
+      !this.canWatchPicture() ||
+      this.rebuilding ||
+      this.sentBeforeCrash !== null
+    ) {
+      return;
+    }
+    if (this.pictureTimer !== null) return;
+    this.sentBeforeChange = this.frames.counts().sent;
+    this.pictureTimer = setTimeout(
+      () => this.recoverPicture(),
+      CHANGE_SILENCE_MS,
+    );
+  }
+
+  transition(effect: SlideTransition): void {
+    if (this.rebuilding) return;
+    this.watchPicture();
     this.post({
       type: 'transition',
       kind: effect.kind,
       dir: effect.dir ?? 'left',
       sec: effect.sec,
     });
-  };
+  }
 
   constructor(
     screen: OutputScreen,
-    events: OutputWindowEvents,
+    private readonly events: OutputWindowEvents,
     private readonly options: PresenterPartOptions,
   ) {
     this.screenId = screen.id;
     this.current = screen;
-    this.page = new PresenterPage(screen, {
-      events: {
-        ...events,
-        onRendererGone: details => {
-          if (!this.closed) events.onRendererGone(details);
-        },
-      },
-      playbackProblems: options.playbackProblems,
-      name: () => this.current.name,
-    });
+    this.page = this.createPage();
     this.deadline = new Deadline(reason => {
       this.failWith(`${reason} ${JSON.stringify(this.diagnosis())}`);
     });
@@ -190,9 +238,85 @@ class Presenter implements PresenterPart {
         this.failWith(`presenter exited ${code}`);
       },
     });
-    this.page.onPaint((texture, size) => this.painted(texture, size));
-    transitionTargets.set(this.screenId, this.transition);
-    this.page.load(error => this.failWith(error));
+    presenters.set(this.screenId, this);
+    this.loadPage();
+  }
+
+  private createPage(): PresenterPage {
+    const page = new PresenterPage(this.current, {
+      events: {
+        ...this.events,
+        onRendererGone: details => {
+          if (this.closed || this.page !== page) return;
+          if (this.sentBeforeCrash !== null) {
+            this.failWith(details.reason);
+            return;
+          }
+          this.frames.discardWaiting();
+          this.sentBeforeCrash =
+            this.shown === null ? null : this.frames.counts().sent;
+          if (!this.rebuilding) this.stopWatchingPicture();
+          this.clearSizeFault();
+          this.events.onRendererGone(details);
+        },
+      },
+      playbackProblems: this.options.playbackProblems,
+      name: () => this.current.name,
+    });
+    page.onPaint((texture, size) => {
+      if (this.page !== page) texture.release();
+      else this.painted(texture, size);
+    });
+    return page;
+  }
+
+  private loadPage(): void {
+    const page = this.page;
+    page.load(error => {
+      if (this.page === page) this.failWith(error);
+    });
+  }
+
+  private rebuild(reason: 'no new picture' | 'wrong size'): void {
+    if (this.rebuilding || this.closed) return;
+    this.rebuiltAt = performance.now();
+    this.options.log.warn('output presenter page rebuilt', {
+      screen: this.screenId,
+      reason,
+      ...this.diagnosis(),
+    });
+    this.stopWatchingPicture();
+    const timeout = `presenter page rebuild timed out after ${REBUILT_PICTURE_MS} ms: ${reason}`;
+    this.awaitingShow = this.deadline.running;
+    this.deadline.stop();
+    this.pictureTimer = setTimeout(
+      () => this.failWith(timeout),
+      REBUILT_PICTURE_MS,
+    );
+
+    this.clearSizeFault();
+    this.frames.discardWaiting();
+    this.sentBeforeChange = this.frames.counts().sent;
+    this.needsCut = true;
+    try {
+      const old = this.page;
+      this.page = this.createPage();
+      old.destroy();
+      this.wrongSize = {count: 0, last: null};
+      if (this.shown === null) {
+        throw new Error('Missing presenter page');
+      }
+      this.page.waitForLivePicture();
+      this.pageSize = this.page.fit(this.shown, this.hz);
+      this.loadPage();
+    } catch (error) {
+      this.failWith(error);
+    }
+  }
+
+  private clearSizeFault(): void {
+    if (this.sizeFault !== null) clearTimeout(this.sizeFault.timer);
+    this.sizeFault = null;
   }
 
   previewContents(): WebContents | null {
@@ -221,8 +345,9 @@ class Presenter implements PresenterPart {
 
   hide(): void {
     this.shown = null;
+    this.sentBeforeCrash = null;
     this.stopWatchingPicture();
-    this.sizeFault = null;
+    this.clearSizeFault();
     this.mirror.stop();
     this.deadline.stop();
     this.frames.discardWaiting();
@@ -257,9 +382,10 @@ class Presenter implements PresenterPart {
   destroy(): void {
     if (this.closed) return;
     this.closed = true;
+    this.clearSizeFault();
     this.stopWatchingPicture();
-    if (transitionTargets.get(this.screenId) === this.transition) {
-      transitionTargets.delete(this.screenId);
+    if (presenters.get(this.screenId) === this) {
+      presenters.delete(this.screenId);
     }
     this.mirror.stop();
     this.deadline.stop();
@@ -310,26 +436,38 @@ class Presenter implements PresenterPart {
       return;
     }
     if (this.sizeFault !== null) {
-      this.sizeFault = null;
+      this.clearSizeFault();
       this.options.log.info('output presenter page size recovered', {
         screen: this.current.id,
         expected,
       });
     }
-    this.frames.take(texture, this.process.running && this.ready);
+    if (this.rebuilding) {
+      if (!this.page.canPresent()) {
+        texture.release();
+        return;
+      }
+      if (this.needsCut) {
+        this.needsCut = false;
+        this.post({type: 'transition', kind: 'cut'});
+      }
+    }
+    this.frames.take(
+      texture,
+      this.process.running && this.ready && this.pendingPing === null,
+    );
   }
 
   private correctSize(expected: Size, painted: Size): void {
     const now = performance.now();
     const fault = this.sizeFault;
-    if (fault !== null && now - fault.started >= SIZE_FAILURE_MS) {
-      this.failWith('presenter page paints the wrong size');
-      return;
-    }
     if (fault !== null && now - fault.corrected < SIZE_CORRECTION_INTERVAL_MS) {
       return;
     }
-    this.sizeFault = {started: fault?.started ?? now, corrected: now, painted};
+    const timer =
+      fault?.timer ??
+      setTimeout(() => this.rebuild('wrong size'), SIZE_FAILURE_MS);
+    this.sizeFault = {timer, corrected: now, painted};
     try {
       if (fault === null) {
         this.options.log.warn('output presenter page size corrected', {
@@ -356,15 +494,49 @@ class Presenter implements PresenterPart {
     if (this.pictureTimer !== null) clearTimeout(this.pictureTimer);
     this.pictureTimer = null;
     this.recoveryStarted = null;
+    this.pendingPing = null;
     this.sentBeforeChange = 0;
   }
 
   private recoverPicture(): void {
-    if (!this.canWatchPicture() || this.recoveryStarted !== null) return;
+    if (
+      !this.canWatchPicture() ||
+      this.recoveryStarted !== null ||
+      this.rebuilding
+    ) {
+      return;
+    }
     if (this.pictureTimer !== null) clearTimeout(this.pictureTimer);
     this.recoveryStarted = performance.now();
+    this.sentBeforeChange = this.frames.counts().sent;
+    this.frames.discardWaiting();
+    // NOTE(0913vision): Probe during the repaint interval. An answering page
+    // can lose paints, while a hung renderer needs the usual crash and reload.
+    const ping = Symbol('repaint');
+    this.pendingPing = ping;
+    void this.page.ping().then(
+      () => {
+        if (this.pendingPing !== ping) return;
+        this.pendingPing = null;
+        this.frames.sendWaiting();
+      },
+      () => undefined,
+    );
     this.pictureTimer = setTimeout(() => {
-      this.failWith('no new presenter picture after a slide change');
+      if (this.pendingPing === null) {
+        this.rebuild('no new picture');
+        return;
+      }
+      this.options.log.error(
+        'output presenter page stopped answering; restarting its renderer',
+        {
+          screen: this.screenId,
+          ...this.diagnosis(),
+        },
+      );
+      this.frames.discardWaiting();
+      this.stopWatchingPicture();
+      this.crashRenderer();
     }, REPAINT_TIMEOUT_MS);
     try {
       this.page.repaint();
@@ -374,15 +546,20 @@ class Presenter implements PresenterPart {
   }
 
   private copied(id: unknown): void {
-    if (!this.frames.copied(id, this.ready && this.shown !== null)) return;
-    if (
-      this.pictureTimer === null ||
-      typeof id !== 'number' ||
-      id <= this.sentBeforeChange
-    ) {
-      return;
+    const canSend =
+      this.ready && this.shown !== null && this.pendingPing === null;
+    if (!this.frames.copied(id, canSend)) return;
+    if (typeof id !== 'number') return;
+    if (this.sentBeforeCrash !== null && id > this.sentBeforeCrash) {
+      this.sentBeforeCrash = null;
     }
-    const started = this.recoveryStarted;
+    if (this.pictureTimer === null || id <= this.sentBeforeChange) return;
+    const started = this.rebuiltAt ?? this.recoveryStarted;
+    if (this.awaitingShow) {
+      this.awaitingShow = false;
+      this.deadline.start(FIRST_PICTURE_TIMEOUT_MS, 'no new presenter picture');
+    }
+    this.rebuiltAt = null;
     this.stopWatchingPicture();
     if (started !== null) {
       this.options.log.info('output presenter picture recovered', {
@@ -394,10 +571,13 @@ class Presenter implements PresenterPart {
 
   private reveal(): void {
     if (this.closed) return;
-    this.stopWatchingPicture();
+    if (!this.rebuilding) this.stopWatchingPicture();
     this.frames.discardWaiting();
     this.showId += 1;
-    this.deadline.start(FIRST_PICTURE_TIMEOUT_MS, 'no new presenter picture');
+    if (this.rebuilding) this.awaitingShow = true;
+    else {
+      this.deadline.start(FIRST_PICTURE_TIMEOUT_MS, 'no new presenter picture');
+    }
     this.post({type: 'show', showId: this.showId, topmost: this.onTop});
     if (this.ready) this.page.repaint();
   }
@@ -418,7 +598,8 @@ class Presenter implements PresenterPart {
     this.openKey = key;
     this.ready = false;
     this.openId += 1;
-    this.sizeFault = null;
+    this.clearSizeFault();
+    this.hz = hz;
     this.pageSize = this.page.fit(bounds, hz);
     this.start();
     if (this.closed) return false;
@@ -463,10 +644,11 @@ class Presenter implements PresenterPart {
         if (
           this.shown === null ||
           message.showId !== this.showId ||
-          !this.deadline.running
+          (!this.deadline.running && !this.awaitingShow)
         ) {
           break;
         }
+        this.awaitingShow = false;
         this.deadline.stop();
         this.options.picture();
         this.mirror.start();
@@ -499,6 +681,7 @@ class Presenter implements PresenterPart {
         break;
       case 'frameless':
         if (
+          this.rebuilding ||
           !this.canWatchPicture() ||
           (message.showId !== undefined && message.showId !== this.showId)
         ) {

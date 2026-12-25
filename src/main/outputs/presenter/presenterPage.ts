@@ -22,6 +22,23 @@ const PING_SCRIPT = '0';
 /** The most frames a second Chromium paints a page. */
 const MAX_FRAME_RATE = 240;
 
+/** Only the replacement renderer can release its first settled picture. */
+const awaitingReady = new WeakMap<WebContents, () => void>();
+
+export function presenterPageReady(
+  contents: WebContents,
+  ready: boolean,
+  shown: boolean,
+): boolean {
+  const release = awaitingReady.get(contents);
+  if (release === undefined) return shown;
+  // NOTE(0913vision): The monitor still shows the old picture. Acknowledging
+  // that visibility on the first incomplete report stops the new page polling.
+  if (!ready) return false;
+  release();
+  return shown;
+}
+
 /** How the page has painted, for the log when its presenter gets no picture. */
 export interface PagePaints {
   /** Paints with a shared texture, the only ones a presenter can show. */
@@ -96,6 +113,19 @@ export class PresenterPage {
             name,
             retry: () => this.win.webContents.reload(),
           });
+  }
+
+  /** Wait for the current live picture before sending a replacement's paints. */
+  waitForLivePicture(): void {
+    const contents = this.win.webContents;
+    awaitingReady.set(contents, () => {
+      awaitingReady.delete(contents);
+      this.repaint();
+    });
+  }
+
+  canPresent(): boolean {
+    return !this.win.isDestroyed() && !awaitingReady.has(this.win.webContents);
   }
 
   /** Hands each frame the page paints to `paint`. */
@@ -203,6 +233,8 @@ export class PresenterPage {
 
   destroy(): void {
     this.releaseProblems?.();
-    if (!this.win.isDestroyed()) this.win.destroy();
+    if (this.win.isDestroyed()) return;
+    awaitingReady.delete(this.win.webContents);
+    this.win.destroy();
   }
 }
