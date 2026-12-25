@@ -131,3 +131,25 @@ it('reads the rows a text wraps into at a size', async () => {
     '주 하나님',
   ]);
 });
+
+it('counts mixed rows separately from their height and invalidates changed levels', async () => {
+  const measuredText = await measure();
+  const list = {...text('First\n\tSecond'), style: {...STYLE, bullets: true}};
+  expect(measuredText(list).at(50, false)).toEqual({
+    rows: 2,
+    height: 2 * ROW,
+    width: 100,
+  });
+  const before = layouts;
+  measuredText({
+    ...list,
+    style: {
+      ...list.style,
+      levels: [
+        {indent: 40, scale: 0.5, bullet: 'none'},
+        {indent: 20, scale: 1, bullet: 'disc'},
+      ],
+    },
+  }).at(50, false);
+  expect(layouts).toBe(before + 1);
+});

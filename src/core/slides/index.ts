@@ -138,3 +138,5 @@ export {
 } from './scoreBands';
 
 export {mapScoreBandRect, scoreBandRectOf} from './scoreBandRect';
+
+export {changeLevel} from './listLevels';

@@ -1,6 +1,6 @@
 import type {ThemeTextElement} from '@core/schema/screens/theme';
 import {THEME_CANVAS} from '@core/schema/screens/screens';
-import {writeRows} from '@renderer/rendering/theme/textRows';
+import {paragraphStyle, writeRows} from '@renderer/rendering/theme/textRows';
 
 /** A drawn element that represents one editable slide text. */
 export interface PictureBox {
@@ -106,7 +106,9 @@ export function caretAt(
   const preceding = lines
     .slice(0, index)
     .reduce((sum, line) => sum + line.length + 1, 0);
-  return before + preceding + Math.min(offset, lines[index]?.length ?? 0);
+  const line = lines[index] ?? '';
+  const tabs = /^\t*/u.exec(line)?.[0].length ?? 0;
+  return before + preceding + Math.min(offset + tabs, line.length);
 }
 
 /** The caret at a point on the drawn text, looked up through the field. */
@@ -246,7 +248,8 @@ export function placeEmptyBullet(
   const lines = field.value.split('\n');
   const index =
     field.value.slice(0, field.selectionStart).split('\n').length - 1;
-  if (lines[index] !== '') {
+  const paragraph = paragraphStyle(element.style, lines[index] ?? '');
+  if (paragraph.text !== '' || paragraph.bullet === 'none') {
     if (!marker.hidden) marker.hidden = true;
     return;
   }
@@ -258,21 +261,103 @@ export function placeEmptyBullet(
   for (let i = 0; i < index; i++) {
     offset +=
       rows[i - first]?.getBoundingClientRect().height ??
-      lineHeight * Number(field.style.getPropertyValue('--slide-field-scale'));
+      lineHeight *
+        paragraphStyle(element.style, lines[i] ?? '').scale *
+        Number(field.style.getPropertyValue('--slide-field-scale'));
   }
   const computed = node.hidden
     ? emptyTextStyle(element)
     : getComputedStyle(node);
   const {style} = marker;
-  for (const property of ['--bullet-left', '--bullet-top', '--bullet-size']) {
+  for (const property of [
+    '--bullet-left',
+    '--bullet-top',
+    '--bullet-size',
+    '--bullet-pixel',
+  ]) {
     setStyle(style, property, computed.getPropertyValue(property));
   }
   setStyle(style, 'color', field.style.color);
-  setStyle(style, 'font-size', field.style.fontSize);
-  setStyle(style, 'left', field.style.left);
+  marker.dataset['bulletShape'] = paragraph.bullet;
+  setStyle(
+    style,
+    'font-size',
+    paragraph.level === 0
+      ? field.style.fontSize
+      : `${parseFloat(field.style.fontSize) * paragraph.scale}px`,
+  );
+  const scale = Number(field.style.getPropertyValue('--slide-field-scale'));
+  setStyle(
+    style,
+    'left',
+    paragraph.indent === 0
+      ? field.style.left
+      : `${parseFloat(field.style.left) + paragraph.indent * scale}px`,
+  );
   setStyle(style, 'top', `${parseFloat(field.style.top) + offset}px`);
   setStyle(style, 'transform', field.style.transform);
   if (marker.hidden) marker.hidden = false;
+}
+
+/** A textarea has one font and one hanging indent. For mixed rows place
+ * its selection on the actual glyph ranges, in picture coordinates. */
+export function placeListSelection(
+  layer: HTMLElement,
+  field: HTMLTextAreaElement,
+  {node, element}: {node: HTMLElement; element: ThemeTextElement},
+): void {
+  layer.replaceChildren();
+  const mixed = /(?:^|\n)\t/u.test(field.value) && !node.hidden;
+  field.toggleAttribute('data-list-selection', mixed);
+  if (!mixed) return;
+  const root = layer.getBoundingClientRect();
+  const {selectionStart: start, selectionEnd: end} = field;
+  const lines = field.value.split('\n');
+  const first = lines.findIndex(line => line.trim() !== '');
+  let position = 0;
+  for (const [index, line] of lines.entries()) {
+    const from = position;
+    position += line.length + 1;
+    if (end < from || start >= position) continue;
+    const row = node.children[index - first];
+    const body = row?.firstChild;
+    if (!row || !(body instanceof Text)) continue;
+    const {text, scale} = paragraphStyle(element.style, line);
+    const tabs = line.length - text.length;
+    const offset = (at: number): number =>
+      Math.min(text.length, body.length, Math.max(0, at - from - tabs));
+    const range = document.createRange();
+    range.setStart(body, offset(start));
+    range.setEnd(body, offset(end));
+    const rects =
+      typeof range.getClientRects === 'function'
+        ? [...range.getClientRects()]
+        : [];
+    if (start === end && text === '') {
+      const rect = row.getBoundingClientRect();
+      const factor = Number(
+        field.style.getPropertyValue('--slide-field-scale'),
+      );
+      const size = parseFloat(field.style.fontSize) * scale;
+      const left =
+        rect.left + (element.style.bullets ? (size * 107) / 86 : 0) * factor;
+      rects.push(new DOMRect(left, rect.top, 0, rect.height));
+    }
+    for (const rect of rects) {
+      const mark = document.createElement('span');
+      Object.assign(mark.style, {
+        left: `${rect.left - root.left}px`,
+        top: `${rect.top - root.top}px`,
+        width: `${Math.max(1, rect.width)}px`,
+        height: `${rect.height}px`,
+        background:
+          start === end
+            ? field.style.color
+            : 'color-mix(in srgb, var(--accent) 40%, transparent)',
+      });
+      layer.append(mark);
+    }
+  }
 }
 
 /** The drawn node for an edit, which can be replaced when the picture redraws. */

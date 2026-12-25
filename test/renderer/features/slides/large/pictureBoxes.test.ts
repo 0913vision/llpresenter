@@ -124,6 +124,14 @@ it('shows a bullet only on the empty paragraph at the caret in a bulleted box', 
   expect(marker.style.getPropertyValue('--bullet-size')).toBe(
     box.style.getPropertyValue('--bullet-size'),
   );
+  field.value = 'First\n\t';
+  draw(field.value);
+  expect(marker.hidden).toBe(false);
+  expect(marker.dataset['bulletShape']).toBe('circle');
+  expect(marker.style.fontSize).toBe('86px');
+  expect(marker.style.getPropertyValue('--bullet-pixel')).toBe(
+    box.style.getPropertyValue('--bullet-pixel'),
+  );
   field.value = 'First\nA';
   draw(field.value);
   expect(marker.hidden).toBe(true);
@@ -138,4 +146,11 @@ it('shows a bullet only on the empty paragraph at the caret in a bulleted box', 
     element: {...element, style: {...element.style, bullets: false}},
   });
   expect(marker.hidden).toBe(true);
+});
+
+it('counts invisible tabs when a hit lands on a nested paragraph', () => {
+  const box = document.createElement('div');
+  box.innerHTML = '<div>First</div><div>Next</div>';
+  mockHitTest(() => ({offsetNode: box.children[1]?.firstChild, offset: 2}));
+  expect(caretAt(box, point, '\tFirst\n\t\tNext')).toBe(11);
 });

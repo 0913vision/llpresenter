@@ -28,7 +28,7 @@ export function useSlideText(place: SlideBox) {
     value,
     many,
     initial: shown.initial,
-    write: (text: string): void => {
+    write: (text: string, separate = false): void => {
       const own = many ? text : text.replace(/\s*\n\s*/gu, ' ');
       if (own === '' && value !== '' && fillsItself(theme, box)) {
         keepOwnTextOpen(place);
@@ -38,7 +38,7 @@ export function useSlideText(place: SlideBox) {
           changeSlides(slides, new Set([slide.id]), entry =>
             withOwnText(entry, box, own),
           ),
-        `text:${slide.id}:${box}`,
+        separate ? undefined : `text:${slide.id}:${box}`,
       );
       shown.typed(text);
     },

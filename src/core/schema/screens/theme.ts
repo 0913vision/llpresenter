@@ -47,6 +47,7 @@ export const THEME_FILE_LIMITS = {
   lineHeight: {min: 0.8, max: 3},
   tracking: {min: -20, max: 200},
   rows: 20,
+  levelIndent: 960,
   gradientStops: 6,
   /** The most size steps a long text tries. */
   sizeSteps: 8,
@@ -112,6 +113,12 @@ const boxSchema = jsonObject({
   rows: v.picklist(['one', 'many']),
 });
 
+const levelSchema = jsonObject({
+  indent: range(0, THEME_FILE_LIMITS.levelIndent),
+  bullet: v.picklist(['disc', 'circle', 'dash', 'square', 'none']),
+  scale: range(0.5, 1),
+});
+
 const textStyleSchema = jsonObject({
   font: nonBlankText,
   weight: v.pipe(
@@ -142,6 +149,7 @@ const textStyleSchema = jsonObject({
   align: v.picklist(['left', 'center', 'right']),
   vAlign: v.picklist(['top', 'middle', 'bottom']),
   bullets: v.exactOptional(v.boolean()),
+  levels: v.exactOptional(v.strictTuple([levelSchema, levelSchema])),
   shadow: v.exactOptional(textShadowSchema),
   outline: v.exactOptional(textOutlineSchema),
 });
@@ -438,6 +446,12 @@ export type ThemeSplit = NonNullable<OwnThemeScreen['splits']>[number];
  * and its shadow and outline.
  */
 export type ThemeTextStyle = ThemeTextElement['style'];
+export type ListLevels = NonNullable<ThemeTextStyle['levels']>;
+export const DEFAULT_LEVELS: readonly [ListLevels[number], ListLevels[number]] =
+  [
+    {indent: 60, bullet: 'circle', scale: 1},
+    {indent: 60, bullet: 'disc', scale: 1},
+  ];
 /** The place of an element on the canvas: `x`, `y`, `w` and `h`. */
 export type ThemeFrame = ThemeElement['frame'];
 /**

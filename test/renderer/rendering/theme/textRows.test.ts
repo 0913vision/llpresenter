@@ -144,3 +144,56 @@ describe('wrappedRows', () => {
     expect(wrappedRows(block)).toEqual(['만복의 근', '원 하나님', '찬송']);
   });
 });
+
+it('hangs scaled paragraphs under their own markers and hides leading tabs', () => {
+  const text = 'One\n\tTwo\n\t\t\tThree\n\t\n\tA\tB';
+  const block = written({
+    text,
+    style: {
+      ...STYLE,
+      bullets: true,
+      levels: [
+        {indent: 40, bullet: 'dash', scale: 0.8},
+        {indent: 50, bullet: 'square', scale: 0.6},
+      ],
+    },
+  });
+  const rows = [...block.querySelectorAll<HTMLElement>('div')];
+  expect(texts(block)).toEqual(['One', 'Two', 'Three', '\u00a0', 'A\tB']);
+  expect(rows.map(row => row.style.marginLeft)).toEqual([
+    '',
+    '40px',
+    '90px',
+    '40px',
+    '40px',
+  ]);
+  expect(rows.map(row => row.style.fontSize)).toEqual([
+    '',
+    '80%',
+    '60%',
+    '80%',
+    '80%',
+  ]);
+  expect(rows[1]?.dataset['bulletShape']).toBe('dash');
+  expect(rows[2]?.dataset['bulletShape']).toBe('square');
+  expect(rows[2]?.className).toBe(bulletClass);
+  expect(rows[3]?.className).toBe('');
+  expect(texts(written({text, style: STYLE}))).toEqual(texts(block));
+});
+
+it('uses a hollow second marker at the same size and centre as the discs', () => {
+  const block = written({
+    text: 'One\n\tTwo\n\t\tThree',
+    style: {...STYLE, bullets: true},
+  });
+  const [first, second, third] = block.children;
+  expect(first?.className).toBe(bulletClass);
+  expect(second?.className).toBe(bulletClass);
+  expect(second?.getAttribute('data-bullet-shape')).toBe('circle');
+  expect(third?.getAttribute('data-bullet-shape')).toBe('disc');
+  expect(second?.getAttribute('style')).toContain('font-size: 100%');
+  expect(third?.getAttribute('style')).toContain('font-size: 100%');
+  expect(block.style.getPropertyValue('--bullet-size')).toBe(`${20 / 86}em`);
+  expect(block.style.getPropertyValue('--bullet-top')).toBe(`${56 / 86}em`);
+  expect(block.style.getPropertyValue('--bullet-pixel')).toBe('1px');
+});

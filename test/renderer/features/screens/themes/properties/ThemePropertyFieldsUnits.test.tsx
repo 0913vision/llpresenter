@@ -22,15 +22,20 @@ it('shows the line height as a rounded multiplier without changing its value', (
   expect(change).not.toHaveBeenCalled();
 });
 
-it('shows pixel units for text size', () => {
+it.each([
+  ['크기', 'px'],
+  ['들여쓰기', 'px'],
+  ['글자 크기', '%'],
+])('shows %s with a separate %s suffix', (label, unit) => {
   render(
     <ThemeNumber
-      label="크기"
+      label={label}
       value={42}
       max={100}
       reason={undefined}
       change={vi.fn()}
     />,
   );
-  expect(screen.getByText('px')).toBeTruthy();
+  expect(screen.getByRole('spinbutton', {name: label})).toBeTruthy();
+  expect(screen.getByText(unit)).toBeTruthy();
 });

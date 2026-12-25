@@ -1,6 +1,12 @@
 import type {MeasuredText, TextMetrics} from '@core/theme';
 import {fontFamilyFor} from '../fontFamily';
-import {sizeRows, wrappedRows, writeRows, type RowsText} from './textRows';
+import {
+  paragraphStyle,
+  sizeRows,
+  wrappedRows,
+  writeRows,
+  type RowsText,
+} from './textRows';
 
 const MAX_ENTRIES = 4096;
 
@@ -53,10 +59,12 @@ class RowsMeasurer {
     this.write(key, text);
     sizeRows(this.block, size, keep);
     const rowHeight = size * text.style.lineHeight;
-    const rows = Math.max(1, Math.round(this.block.offsetHeight / rowHeight));
+    const height = this.block.offsetHeight;
+    const rows = Math.max(1, Math.round(height / rowHeight));
+    const scaled = text.style.bullets && /(?:^|\n)\t/u.test(text.text);
     const measured = {
-      rows,
-      height: rows * rowHeight,
+      rows: scaled ? wrappedRows(this.block).length : rows,
+      height: scaled ? height : rows * rowHeight,
       width: this.block.scrollWidth,
     };
     if (this.sizes.size >= MAX_ENTRIES) this.sizes.clear();
@@ -109,14 +117,27 @@ function inkOf(text: RowsText, row: string, size: number) {
 }
 
 function inkBounds(text: RowsText, rows: readonly string[], size: number): Ink {
-  const rowHeight = size * text.style.lineHeight;
-  const first = inkOf(text, rows[0] ?? '', size);
-  const last = inkOf(text, rows.at(-1) ?? '', size);
+  const paragraphs = text.text.split(/\r?\n/u);
+  const firstSize =
+    size * paragraphStyle(text.style, paragraphs[0] ?? '').scale;
+  const lastSize =
+    size * paragraphStyle(text.style, paragraphs.at(-1) ?? '').scale;
+  const first = inkOf(text, rows[0] ?? '', firstSize);
+  const last = inkOf(text, rows.at(-1) ?? '', lastSize);
   const baseline =
-    (rowHeight - (first.ascent + first.descent)) / 2 + first.ascent;
+    (firstSize * text.style.lineHeight - first.ascent - first.descent) / 2 +
+    first.ascent;
+  const lastBaseline =
+    (lastSize * text.style.lineHeight - last.ascent - last.descent) / 2 +
+    last.ascent;
+  const height =
+    text.style.bullets && /(?:^|\n)\t/u.test(text.text)
+      ? shared().measure(keyOf(text), text, {size, keep: false}).height
+      : rows.length * size * text.style.lineHeight;
   return {
     top: baseline - first.above,
-    bottom: (rows.length - 1) * rowHeight + baseline + last.below,
+    bottom:
+      height - lastSize * text.style.lineHeight + lastBaseline + last.below,
   };
 }
 
@@ -135,6 +156,7 @@ function keyOf(text: RowsText): string {
     style.short,
     style.align,
     style.bullets,
+    style.bullets ? style.levels : undefined,
   ]);
 }
 

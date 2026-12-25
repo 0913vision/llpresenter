@@ -82,6 +82,8 @@ export function ThemeTextArea({
 
 const UNITS: Readonly<Record<string, string>> = {
   크기: 'px',
+  들여쓰기: 'px',
+  '글자 크기': '%',
   '최소 크기': 'px',
   자간: 'px',
   '짧은 글 자간 값': 'px',

@@ -126,6 +126,20 @@ afterEach(() => {
 });
 
 describe('elements', () => {
+  it('offers two sets of list controls only with bullets enabled', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
+    await user.click(elementRow('가사'));
+    expect(properties().queryByText('둘째 수준')).toBeNull();
+    await user.click(properties().getByText('글머리 기호'));
+    expect(properties().getByText('둘째 수준')).toBeTruthy();
+    expect(properties().getByText('셋째 수준')).toBeTruthy();
+    expect(properties().getAllByText('머리표')).toHaveLength(2);
+    await user.click(properties().getByText('빈 원'));
+    expect(screen.getByRole('menuitemradio', {name: '둥근 점'})).toBeTruthy();
+    await user.click(screen.getByText('줄표'));
+    expect(properties().getByText('줄표')).toBeTruthy();
+  });
   it('aligns the selected frame against the canvas through the design inspector', async () => {
     const {user, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.notice));

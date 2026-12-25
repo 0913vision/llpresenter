@@ -31,6 +31,31 @@
   background: currentColor;
 }
 
+.bullet[data-bullet-shape='circle']::before {
+  box-sizing: border-box;
+  background: transparent;
+  border: solid currentColor;
+  border-width: max(
+    calc(var(--bullet-size) * 0.14),
+    calc(var(--bullet-pixel) / var(--picture-scale, 1))
+  );
+}
+
+.bullet[data-bullet-shape='square']::before {
+  border-radius: 0;
+}
+
+.bullet[data-bullet-shape='dash']::before {
+  border-radius: 0;
+  height: calc(var(--bullet-size) / 4);
+  width: calc(var(--bullet-size) * 1.5);
+  transform: translate(-16.67%, 150%);
+}
+
+.bullet[data-bullet-shape='none']::before {
+  content: none;
+}
+
 .layer {
   position: absolute;
   inset: 0;

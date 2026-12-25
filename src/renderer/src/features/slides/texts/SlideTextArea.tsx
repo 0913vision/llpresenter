@@ -19,6 +19,8 @@ import {
   useTextFocus,
 } from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
+import {listKeys} from './listKeys';
+import {templateTokens} from '@core/theme';
 import {useSlideText} from './useSlideText';
 import styles from './SlideTextField.module.css';
 
@@ -70,8 +72,22 @@ export function SlideTextArea({
   // placed in it, as both run after the same render.
   const {input, value, many, initial, write} = useSlideText(place);
   useWantedCaret(input, place, inList);
+  const bullets = [
+    ...Object.values(theme.screens),
+    ...Object.values(theme.others ?? {}),
+  ].some(
+    screen =>
+      screen.mode === 'own' &&
+      screen.elements.some(
+        element =>
+          element.kind === 'text' &&
+          element.style.bullets &&
+          templateTokens(element.content).has(box),
+      ),
+  );
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.defaultPrevented || isComposing(event)) return;
+    if (listKeys(event, {bullets, many, stay: false, write})) return;
     // NOTE(0913vision): A one-row box holds no line break, so Shift+Enter
     // leaves it as Enter does instead of typing a space.
     const enter =
@@ -101,6 +117,7 @@ export function SlideTextArea({
       data-slide-box={box}
       aria-label={label}
       className={classNames(field.textarea, styles.input)}
+      style={{tabSize: 3}}
       rows={many ? Math.max(1, value.split('\n').length) : 1}
       maxLength={SLIDE_LIMITS.text}
       defaultValue={initial}

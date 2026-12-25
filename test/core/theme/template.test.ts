@@ -58,3 +58,10 @@ it('takes the next template when none of the values is there', () => {
   expect(fillTemplates(templates, values({}))).toBe('(없음)');
   expect(fillTemplates(['다음 순서: {항목 이름}'], values({}))).toBeNull();
 });
+
+it('keeps the first paragraph level after outer blank lines', () => {
+  expect(fillTemplates(['{text}'], () => '\n\tFirst\n\t\tNext\n')).toBe(
+    '\tFirst\n\t\tNext',
+  );
+  expect(fillTemplates(['{text}'], () => '\t')).toBeNull();
+});

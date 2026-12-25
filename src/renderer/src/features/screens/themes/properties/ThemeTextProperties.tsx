@@ -5,6 +5,8 @@ import {
   type TextShadow,
 } from '@core/schema/slides/textEffects';
 import {
+  DEFAULT_LEVELS,
+  type ListLevels,
   THEME_FILE_LIMITS,
   type ThemeGroupedText,
   type ThemeTextStyle,
@@ -296,6 +298,61 @@ export function ThemeTextProperties({
           reason={reason}
           change={bullets => change(value => ({...value, bullets}))}
         />
+        {text.bullets
+          ? DEFAULT_LEVELS.map((fallback, index) => {
+              const level = text.levels?.[index] ?? fallback;
+              const update = (patch: Partial<ListLevels[number]>): void =>
+                change(style => ({
+                  ...style,
+                  levels: DEFAULT_LEVELS.map((defaults, i) => ({
+                    ...(style.levels?.[i] ?? defaults),
+                    ...(i === index ? patch : {}),
+                  })),
+                }));
+              return (
+                <PropertyGroup
+                  key={index}
+                  title={index === 0 ? '둘째 수준' : '셋째 수준'}
+                >
+                  <ThemeNumber
+                    label="들여쓰기"
+                    value={level.indent}
+                    min={0}
+                    max={THEME_FILE_LIMITS.levelIndent}
+                    reason={reason}
+                    change={indent => update({indent})}
+                  />
+                  <PropertyRow label="머리표">
+                    {({controlId}) => (
+                      <SelectMenu
+                        id={controlId}
+                        block
+                        value={level.bullet}
+                        options={[
+                          {value: 'disc', label: '둥근 점'},
+                          {value: 'circle', label: '빈 원'},
+                          {value: 'dash', label: '줄표'},
+                          {value: 'square', label: '네모'},
+                          {value: 'none', label: '없음'},
+                        ]}
+                        disabled={reason !== undefined}
+                        title={reason}
+                        onChange={bullet => update({bullet})}
+                      />
+                    )}
+                  </PropertyRow>
+                  <ThemeNumber
+                    label="글자 크기"
+                    value={level.scale * 100}
+                    min={50}
+                    max={100}
+                    reason={reason}
+                    change={percent => update({scale: percent / 100})}
+                  />
+                </PropertyGroup>
+              );
+            })
+          : null}
         <PropertyRow label="가로 정렬">
           {({controlId, labelId}) => (
             <SegmentedControl

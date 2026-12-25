@@ -80,6 +80,24 @@
     var(--accent);
 }
 
+.field[data-list-selection] {
+  caret-color: transparent;
+}
+
+.field[data-list-selection]::selection {
+  background: transparent;
+}
+
+.listSelection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.listSelection span {
+  position: absolute;
+}
+
 .selection {
   position: absolute;
   z-index: 2;

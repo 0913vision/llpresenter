@@ -1,4 +1,4 @@
-import type {ThemeTextStyle} from '@core/schema/screens/theme';
+import {DEFAULT_LEVELS, type ThemeTextStyle} from '@core/schema/screens/theme';
 import {CONT_MARKER, contSizeOf} from '@core/bible';
 import {fontFamilyFor} from '../fontFamily';
 import styles from './theme.module.css';
@@ -42,6 +42,23 @@ function trackingOf(
   };
 }
 
+/** Geometry shared by drawing, fitting and the editing caret. */
+export function paragraphStyle(style: ThemeTextStyle, paragraph: string) {
+  const tabs = /^\t*/u.exec(paragraph)?.[0].length ?? 0;
+  const level = style.bullets ? Math.min(tabs, 2) : 0;
+  const second = style.levels?.[0] ?? DEFAULT_LEVELS[0];
+  const third = style.levels?.[1] ?? DEFAULT_LEVELS[1];
+  const settings = level === 2 ? third : level === 1 ? second : undefined;
+  return {
+    text: paragraph.slice(tabs),
+    scale: settings?.scale ?? 1,
+    bullet: settings?.bullet ?? 'disc',
+    indent:
+      level === 2 ? second.indent + third.indent : (settings?.indent ?? 0),
+    level,
+  };
+}
+
 /** Sets everything about a text but its size and place. */
 export function writeRows(block: HTMLElement, rows: RowsText): void {
   const {style, text, continued} = rows;
@@ -66,14 +83,32 @@ export function writeRows(block: HTMLElement, rows: RowsText): void {
     if (style.bullets === true) block.style.setProperty(name, value);
     else block.style.removeProperty(name);
   }
+  if (style.bullets) {
+    block.style.setProperty(
+      '--bullet-pixel',
+      `${1 / window.devicePixelRatio}px`,
+    );
+  } else block.style.removeProperty('--bullet-pixel');
   const paragraphs = text.split(/\r?\n/u);
   block.replaceChildren(
     ...paragraphs.map((paragraph, index) => {
       const row = document.createElement('div');
+      const {
+        text: body,
+        level,
+        indent: inset,
+        scale,
+        bullet,
+      } = paragraphStyle(style, paragraph);
+      if (level > 0) {
+        row.style.fontSize = `${scale * 100}%`;
+        row.style.marginLeft = `${inset}px`;
+        row.dataset['bulletShape'] = bullet;
+      }
       const last = index === paragraphs.length - 1;
       row.textContent =
-        paragraph === '' && !(continued && last) ? NO_BREAK_SPACE : paragraph;
-      if (style.bullets === true && paragraph.trim() !== '') {
+        body === '' && !(continued && last) ? NO_BREAK_SPACE : body;
+      if (style.bullets === true && body.trim() !== '') {
         row.className = bulletClass;
       }
       if (continued && last) {

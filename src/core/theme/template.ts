@@ -49,11 +49,16 @@ function leaveOut(parts: Array<string | null>, at: number): void {
 function fill(pieces: readonly Piece[], values: Values): string | null {
   const parts = pieces.map(piece => {
     if ('text' in piece) return piece.text;
-    const value = values(piece.token)?.trim();
+    const raw = values(piece.token);
+    const value = raw?.trim();
+    // NOTE(0913vision): Keep the first paragraph's level when trimming outer blank lines.
+    const tabs = raw?.match(/^(?:[^\S\n]*\n)* *(\t+)/u)?.[1] ?? '';
     if (value === undefined || value === '') return null;
     // NOTE(0913vision): A value in brackets sits inside a phrase, so its line
     // breaks are spaces there.
-    return piece.brackets ? `(${value.replace(/\s*\n\s*/gu, ' ')})` : value;
+    return piece.brackets
+      ? `(${value.replace(/\s*\n\s*/gu, ' ')})`
+      : tabs + value;
   });
   const tokens = pieces.filter(piece => 'token' in piece).length;
   const missing = parts.filter(part => part === null).length;

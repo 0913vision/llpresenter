@@ -437,6 +437,49 @@ describe('the large slide', () => {
     fireEvent.pointerUp(large(), press);
   };
 
+  it.each(['list', 'inspector', 'large'])(
+    'keeps list levels in the %s field',
+    kind => {
+      const slide = slideOf(1, 'notice', {texts: {내용: 'First\nSecond'}});
+      renderEditor([slide], {
+        grid: kind === 'large',
+        source: {kind: 'notice', title: 'Notice'},
+      });
+      if (kind === 'large') {
+        fireEvent.doubleClick(row(0));
+        choose(drawn('Second'));
+      }
+      const input =
+        kind === 'list'
+          ? field(0, '내용')
+          : (kind === 'large' ? within(large()) : inspector()).getByRole(
+              'textbox',
+              {name: '내용'},
+            );
+      if (!(input instanceof HTMLTextAreaElement)) {
+        throw new Error('Missing field');
+      }
+      caretAt(input, 6);
+      expect(fireEvent.keyDown(input, {key: 'Tab'})).toBe(false);
+      expect(input.value).toBe('First\n\tSecond');
+      caretAt(input, 9);
+      fireEvent.keyDown(input, {key: 'Tab'});
+      expect(input.value).toBe('First\n\tSecond');
+      fireEvent.keyDown(input, {
+        key: 'ArrowRight',
+        altKey: true,
+        shiftKey: true,
+      });
+      expect(input.value).toBe('First\n\t\tSecond');
+      fireEvent.keyDown(input, {key: 'Enter'});
+      expect(input.value).toBe('First\n\t\tSe\n\t\tcond');
+      fireEvent.keyDown(input, {key: 'Backspace'});
+      expect(input.value).toBe('First\n\t\tSe\n\tcond');
+      fireEvent.keyDown(input, {key: 'Tab', shiftKey: true});
+      expect(input.value).toBe('First\n\t\tSe\ncond');
+    },
+  );
+
   it('keeps the large picture responsive after clicking a bulleted paragraph', async () => {
     const counts: number[] = [];
     const NativeObserver = MutationObserver;

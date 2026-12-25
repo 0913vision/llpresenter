@@ -11,6 +11,7 @@ import {SLIDE_LIMITS} from '@core/schema/slides/slide';
 import {bulletClass} from '@renderer/rendering/theme/textRows';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+import {listKeys} from '../texts/listKeys';
 import type {SlideBox} from '../texts/SlideTextArea';
 import {replayFromFields, useSlideText} from '../texts/useSlideText';
 import {
@@ -18,6 +19,7 @@ import {
   observePicture,
   pictureBoxNode,
   placeEmptyBullet,
+  placeListSelection,
   placePictureField,
   type PictureBox,
 } from './pictureBoxes';
@@ -41,6 +43,7 @@ export function PictureTextField({
 }): JSX.Element {
   const {input, initial, many, write} = useSlideText(place);
   const {element} = picture;
+  const selection = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => text => {
     const field = input.current;
@@ -63,7 +66,13 @@ export function PictureTextField({
     const ground = host.current;
     const field = input.current;
     if (ground === null || field === null) return undefined;
-    const refresh = (): void => updateBullet(input, marker, {host, element});
+    const refresh = (): void => {
+      updateBullet(input, marker, {host, element});
+      const node = pictureBoxNode(ground, element.id);
+      if (node && selection.current) {
+        placeListSelection(selection.current, field, {node, element});
+      }
+    };
     const measure = (): void => {
       const node = pictureBoxNode(ground, element.id);
       if (node !== undefined) {
@@ -72,7 +81,7 @@ export function PictureTextField({
           element,
         });
       }
-      updateBullet(input, marker, {host, element});
+      refresh();
     };
     measure();
     const resize = new ResizeObserver(measure);
@@ -87,6 +96,13 @@ export function PictureTextField({
   }, [host, input, element]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (isComposing(event)) return;
+    listKeys(event, {
+      bullets: element.style.bullets === true,
+      many,
+      stay: true,
+      write,
+    });
+    if (event.defaultPrevented) return;
     if (event.key === 'Escape' && !hasModifier(event)) {
       event.stopPropagation();
       event.preventDefault();
@@ -105,15 +121,26 @@ export function PictureTextField({
         hidden
         aria-hidden="true"
       />
+      <div
+        ref={selection}
+        className={styles.listSelection}
+        aria-hidden="true"
+      />
       <textarea
         ref={input}
         className={styles.field}
         aria-label={picture.name}
         defaultValue={initial}
         maxLength={SLIDE_LIMITS.text}
+        style={{tabSize: 3}}
         spellCheck={false}
         onMouseDown={event => {
-          if (event.button !== 0 || event.detail < 2 || host.current === null) {
+          if (
+            event.button !== 0 ||
+            (event.detail < 2 &&
+              !event.currentTarget.hasAttribute('data-list-selection')) ||
+            host.current === null
+          ) {
             return;
           }
           const node = pictureBoxNode(host.current, element.id);
