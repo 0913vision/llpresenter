@@ -226,7 +226,6 @@
 }
 
 .menu[data-select-draft] {
-  max-width: calc(100vw - 16px);
   padding: 0;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-md);
