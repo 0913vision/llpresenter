@@ -318,12 +318,12 @@ export function BibleQuickField({
           <SelectMenu
             size="sm"
             aria-label="역본"
-            value="one"
+            value="1"
             onChange={value => localStorage.setItem('llpCaptureBible', value)}
-            options={[
-              {value: 'one', label: '역본 1'},
-              {value: 'two', label: '역본 2'},
-            ]}
+            options={Array.from({length: 8}, (_, index) => ({
+              value: String(index + 1),
+              label: `역본 ${index + 1}`,
+            }))}
           />
         ) : translations.length > 0 ? (
           <BibleTranslationMenu
