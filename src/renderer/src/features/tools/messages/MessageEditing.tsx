@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {logFailure} from '@renderer/platform/logFailure';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
@@ -46,6 +47,7 @@ export function MessageEditing({
   document,
   screens,
   onProblem,
+  selectedId,
   onSelect,
   beforeList,
 
@@ -54,6 +56,7 @@ export function MessageEditing({
   readonly document: NamedDocument<'messages'> | null;
   readonly screens: readonly Screen[];
   readonly onProblem: ((notice: Notice) => void) | undefined;
+  readonly selectedId?: string | undefined;
   readonly onSelect: (id: string) => void;
   readonly beforeList?: ReactNode;
 
@@ -84,6 +87,12 @@ export function MessageEditing({
   const {busy, run} = editing;
   const root = useRef<HTMLDivElement>(null);
   useUndoKeys(root);
+  useHistoryRows(editing.history, {
+    rows: document?.value.templates ?? [],
+    selected: selectedId,
+    select: onSelect,
+    root,
+  });
   useReflow(root, {
     ids: document?.value.templates.map(item => item.id) ?? [],
     selector: '[role="option"][data-value]',

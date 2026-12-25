@@ -1,3 +1,4 @@
+import {captureRows} from '@renderer/platform/undo/listHistory';
 import type {RefObject} from 'react';
 import type {LibrarySong} from '@core/schema/services/contentDocuments';
 import type {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory';
@@ -102,6 +103,7 @@ export function useSongDelete({
       song.access === 'editable' &&
       library.songs.some(row => row.id === song.id);
     deleteSelection(1, stillThere, () => {
+      const before = captureRows(history);
       const rows = library.visible.map(row => ({id: row.song.id}));
       const next = rowAfterDeletion(
         rows,
@@ -126,7 +128,7 @@ export function useSongDelete({
       library
         .remove(song.id)
         .then(removed => {
-          if (removed) history.record('song', song.id);
+          if (removed) history.record('song', song.id, before);
         })
         .catch(() => library.report('delete'));
     });

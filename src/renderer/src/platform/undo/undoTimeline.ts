@@ -1,4 +1,6 @@
 import {useSyncExternalStore} from 'react';
+import {captureRows, revealRows} from './listHistory';
+import type {ListSelection} from '@core/common/undoHistory';
 import {InTurn} from '@core/common/inTurn';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {NOTHING_TO_REDO, NOTHING_TO_UNDO} from '../problemReasons';
@@ -9,9 +11,21 @@ export type UndoPlace =
       readonly kind: 'service';
       readonly itemId: string;
       readonly itemIds?: readonly string[] | undefined;
+      /** The order that must be on screen before restoring an order choice. */
+      readonly orderIds?: readonly string[] | undefined;
       readonly slideId?: string | undefined;
+      readonly selection?: ListSelection | undefined;
     }
-  | {readonly kind: 'song'; readonly songId: string}
+  | {
+      readonly kind: 'song';
+      readonly songId: string;
+      readonly selection?: ListSelection | undefined;
+    }
+  | {
+      readonly kind: 'deck';
+      readonly deckId: string;
+      readonly selection: ListSelection;
+    }
   | {readonly kind: 'media'; readonly mediaId: string};
 
 /** A history that keeps its own steps: service edits, or deletions of one kind. */
@@ -40,6 +54,8 @@ export type UndoTab = 'show' | 'prep' | 'library' | 'screens';
 interface Entry {
   readonly owner: UndoOwner;
   readonly tab: UndoTab;
+  readonly before?: ListSelection | undefined;
+  readonly after?: ListSelection | undefined;
 }
 
 /**
@@ -92,10 +108,20 @@ class UndoTimeline {
    * always belong to one tab: it comes last there, and nothing of that tab or
    * that owner can be redone.
    */
-  record(owner: UndoOwner, tab: UndoTab = this.tab): void {
+  record(
+    owner: UndoOwner,
+    tab: UndoTab = this.tab,
+    {
+      before = captureRows(owner),
+      after = captureRows(owner),
+    }: {
+      readonly before?: ListSelection | undefined;
+      readonly after?: ListSelection | undefined;
+    } = {},
+  ): void {
     this.undo = [
       ...this.undo.filter(entry => entry.owner !== owner || entry.tab === tab),
-      {owner, tab},
+      {owner, tab, before, after},
     ].slice(-LIMIT);
     this.redo = this.redo.filter(
       entry => entry.owner !== owner && entry.tab !== tab,
@@ -172,6 +198,12 @@ class UndoTimeline {
       if (done && kind === 'undo') this.redo = [...this.redo, entry];
       if (done && kind === 'redo') this.undo = [...this.undo, entry];
       this.publish(false);
+    }
+    if (
+      done &&
+      revealRows(owner, kind === 'undo' ? entry.before : entry.after)
+    ) {
+      return true;
     }
     const place = done ? owner.place?.() : undefined;
     if (place !== undefined) {

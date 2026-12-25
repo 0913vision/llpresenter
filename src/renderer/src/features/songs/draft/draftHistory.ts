@@ -1,9 +1,12 @@
+import {restoreSelection, type ListSelection} from '@core/common/undoHistory';
 import {
   undoTimeline,
+  type UndoPlace,
   type UndoOwner,
 } from '@renderer/platform/undo/undoTimeline';
 import type {Song} from '@core/schema/songs/song';
 import {withSongTitle, propagateScoreLyrics} from '@core/slides';
+import {deckSelection} from '../../slides/deckSelection';
 import {amendedDraft, editedDraft, replayedDraft} from '../songDraftModel';
 import {draftView as view, useSongDraft} from './draftStore';
 
@@ -12,7 +15,9 @@ import {draftView as view, useSongDraft} from './draftStore';
  * made in the 라이브러리 tab, so they run back only there. Its
  * steps go with the draft: a song opened, saved anew or closed starts anew.
  */
+let lastPlace: UndoPlace | undefined;
 export const songUndoHistory: UndoOwner = {
+  place: () => lastPlace,
   replay: kind => Promise.resolve(replaySong(kind)),
 };
 useSongDraft.subscribe((state, before) => {
@@ -39,7 +44,11 @@ export function amend(change: (song: Song) => Song): void {
 }
 
 /** Changes the song that is open. */
-export function editSong(change: (song: Song) => Song, key?: string): void {
+export function editSong(
+  change: (song: Song) => Song,
+  key?: string,
+  selection?: ListSelection,
+): void {
   const {draft} = view();
   if (draft === null || draft.document?.access === 'readOnly') return;
   const edited = change(draft.song);
@@ -51,7 +60,13 @@ export function editSong(change: (song: Song) => Song, key?: string): void {
           slides: propagateScoreLyrics(draft.song.slides, edited.slides),
         }
       : edited;
-  const next = editedDraft(draft, after, {key, time: Date.now()});
+  const beforeSelection = deckSelection(draft.song);
+  const next = editedDraft(draft, after, {
+    key,
+    time: Date.now(),
+    beforeSelection,
+    afterSelection: selection ?? beforeSelection,
+  });
   useSongDraft.setState({draft: next});
   // NOTE(0913vision): Typing that goes on in one field stays one step, so
   // only a step of its own is a new step of the window's 실행 취소.
@@ -86,6 +101,15 @@ export function replaySong(kind: 'undo' | 'redo'): boolean {
   const {draft} = view();
   const replayed = draft === null ? null : replayedDraft(draft, kind);
   if (replayed === null) return false;
+  const step = (kind === 'undo' ? draft?.past : draft?.future)?.at(-1);
+  const selection = restoreSelection(
+    replayed.song.slides,
+    kind === 'undo' ? step?.beforeSelection : step?.afterSelection,
+  );
+  lastPlace =
+    selection === undefined
+      ? undefined
+      : {kind: 'deck', deckId: replayed.song.id, selection};
   useSongDraft.setState({draft: replayed});
   return true;
 }

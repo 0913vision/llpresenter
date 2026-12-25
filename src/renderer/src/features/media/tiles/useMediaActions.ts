@@ -1,3 +1,4 @@
+import {recordSelection} from '@core/common/undoHistory';
 import {useRef, useState} from 'react';
 import {mediaLoops} from '@core/media';
 import type {MediaId} from '@core/schema/common/ids';
@@ -74,10 +75,19 @@ export function useMediaActions({
           target?.closest<HTMLElement>('section[aria-label="미디어 보기"]') ??
             null,
         );
+        const before = recordSelection(
+          entries,
+          new Set(
+            entries
+              .filter(entry => picks.isChosen(entry.id))
+              .map(entry => entry.id),
+          ),
+          item.id,
+        );
         picks.clear();
         for (const media of deleted) {
           library
-            .deleteMedia(media.id, mediaName(media))
+            .deleteMedia(media.id, mediaName(media), before)
             .catch((cause: unknown) =>
               console.error('Deleting media failed:', cause),
             );

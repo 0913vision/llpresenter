@@ -1,3 +1,4 @@
+import {captureRows} from '@renderer/platform/undo/listHistory';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {copyName} from '@core/common/copyName';
@@ -59,11 +60,12 @@ export async function renameService(
   name: string,
 ): Promise<boolean> {
   const before = await serviceName(api, serviceId);
+  const choice = captureRows(renameHistory);
   const rename = (next: string): Promise<boolean> =>
     writeServiceName(api, serviceId, next);
   const done = await rename(name);
   if (done && before !== null) {
-    renameHistory.record({before, after: name, rename});
+    renameHistory.record({before, after: name, rename}, choice);
   }
   return done;
 }
@@ -77,11 +79,15 @@ export async function renameTemplate(
   const document = await settle(api, 'Could not read a 템플릿', () =>
     api.templates.get(templateId),
   );
+  const choice = captureRows(renameHistory);
   const rename = (next: string): Promise<boolean> =>
     writeTemplateName(api, templateId, next);
   const done = await rename(name);
   if (done && document) {
-    renameHistory.record({before: document.template.name, after: name, rename});
+    renameHistory.record(
+      {before: document.template.name, after: name, rename},
+      choice,
+    );
   }
   return done;
 }

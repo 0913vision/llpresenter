@@ -88,7 +88,7 @@ async function add(
   added: () => string | undefined,
 ): Promise<OpenServiceResult> {
   const {serviceId, openItemId} = useShow.getState();
-  const result = await editOpenService(within(change));
+  const result = await editOpenService(within(change), {selectInserted: true});
   const id = added();
   if (result.ok && result.value && serviceId !== null && id !== undefined) {
     selectAddedItem(serviceId, id, openItemId);
@@ -106,6 +106,7 @@ function edit(
 /** Removes items from the open 예배 순서; refused when one is already gone. */
 export function removeItems(
   itemIds: readonly ServiceItemId[],
+  options?: EditOptions,
 ): Promise<OpenServiceResult> {
   return edit(({order}) => {
     if (!hasAll(order, itemIds)) {
@@ -113,7 +114,7 @@ export function removeItems(
     }
     const ids = new Set(itemIds);
     return {ok: true, value: order.filter(item => !ids.has(item.id))};
-  });
+  }, options);
 }
 
 /** Moves items in front of `beforeId`, or to the end when it is null. */
@@ -146,6 +147,7 @@ export function moveItems(
 export function moveItemsStep(
   itemIds: readonly ServiceItemId[],
   direction: SelectionMove,
+  options?: EditOptions,
 ): Promise<OpenServiceResult> {
   return edit(
     service => {
@@ -160,7 +162,7 @@ export function moveItemsStep(
       const order = moveSelectionByKey(service.order, selected, direction);
       return {ok: true, value: order};
     },
-    {movedIds: itemIds},
+    {...options, movedIds: itemIds},
   );
 }
 
@@ -168,27 +170,34 @@ export function moveItemsStep(
 export function duplicateItems(
   copyIds: ReadonlyMap<ServiceItemId, ServiceItemId>,
 ): Promise<OpenServiceResult> {
-  return edit(({order}) => {
-    if (!hasAll(order, [...copyIds.keys()])) {
-      return refuse('not-found', 'An item no longer exists');
-    }
-    const selected = orderedSelection(order, new Set(copyIds.keys()), isHeader);
-    const last = selected.at(-1);
-    if (last === undefined) return {ok: true, value: order};
-    const end = order.findIndex(row => row.id === last.id) + 1;
-    const headers = order.flatMap(row => (isHeader(row) ? [row.name] : []));
-    const copies = selected.map(row => {
-      const id = copyIds.get(row.id) ?? newItemId();
-      if (!isHeader(row)) return {...row, id};
-      const name = copyName(row.name, headers);
-      headers.push(name);
-      return {...row, id, name};
-    });
-    return {
-      ok: true,
-      value: [...order.slice(0, end), ...copies, ...order.slice(end)],
-    };
-  });
+  return edit(
+    ({order}) => {
+      if (!hasAll(order, [...copyIds.keys()])) {
+        return refuse('not-found', 'An item no longer exists');
+      }
+      const selected = orderedSelection(
+        order,
+        new Set(copyIds.keys()),
+        isHeader,
+      );
+      const last = selected.at(-1);
+      if (last === undefined) return {ok: true, value: order};
+      const end = order.findIndex(row => row.id === last.id) + 1;
+      const headers = order.flatMap(row => (isHeader(row) ? [row.name] : []));
+      const copies = selected.map(row => {
+        const id = copyIds.get(row.id) ?? newItemId();
+        if (!isHeader(row)) return {...row, id};
+        const name = copyName(row.name, headers);
+        headers.push(name);
+        return {...row, id, name};
+      });
+      return {
+        ok: true,
+        value: [...order.slice(0, end), ...copies, ...order.slice(end)],
+      };
+    },
+    {selectInserted: true},
+  );
 }
 
 /** Renames a header or an item; a blank name keeps the old one. */
@@ -250,23 +259,26 @@ export function insertItems(
   items: readonly ServiceItem[],
   afterId: ServiceItemId | null,
 ): Promise<OpenServiceResult> {
-  return edit(({order}) => {
-    const selected =
-      afterId === null
-        ? order.length - 1
-        : order.findIndex(item => item.id === afterId);
-    if (afterId !== null && selected < 0) {
-      return refuse('not-found', 'The paste target is gone');
-    }
-    return {
-      ok: true,
-      value: [
-        ...order.slice(0, selected + 1),
-        ...items,
-        ...order.slice(selected + 1),
-      ],
-    };
-  });
+  return edit(
+    ({order}) => {
+      const selected =
+        afterId === null
+          ? order.length - 1
+          : order.findIndex(item => item.id === afterId);
+      if (afterId !== null && selected < 0) {
+        return refuse('not-found', 'The paste target is gone');
+      }
+      return {
+        ok: true,
+        value: [
+          ...order.slice(0, selected + 1),
+          ...items,
+          ...order.slice(selected + 1),
+        ],
+      };
+    },
+    {selectInserted: true},
+  );
 }
 
 /** Inserts an item at the end of the section that holds the selected row. */

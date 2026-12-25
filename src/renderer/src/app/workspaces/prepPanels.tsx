@@ -1,3 +1,4 @@
+import type {ListSelection} from '@core/common/undoHistory';
 import {songSlidesOf} from '@core/schema/songs/song';
 import {
   useEffect,
@@ -15,7 +16,10 @@ import {
 } from '@renderer/features/service/details/DetailsPanel';
 import {useItemEditor} from '@renderer/features/service/editor/useItemEditor';
 import {PrepPalette} from '@renderer/features/service/items/PrepPalette';
-import {openDeckAt} from '@renderer/features/slides/deckSelection';
+import {
+  openDeckAt,
+  restoreDeckSelection,
+} from '@renderer/features/slides/deckSelection';
 import {LibraryPanel} from '@renderer/features/songs/library/LibraryPanel';
 import {useSongEditor} from '@renderer/features/songs/SongEditor';
 import {
@@ -68,10 +72,16 @@ export interface PrepBinding {
 }
 
 /** Opens an item in the editor of 준비, at a slide. */
-export function editItemInPrep(itemId: string, position?: number): void {
+export function editItemInPrep(
+  itemId: string,
+  position?: number,
+  selection?: ListSelection,
+): void {
   openInPrep({kind: 'item', itemId}, () => {
     const item = serviceItem(itemId);
-    if (item !== undefined && 'slides' in item) {
+    if (selection !== undefined) {
+      restoreDeckSelection(itemId, selection);
+    } else if (item !== undefined && 'slides' in item) {
       openDeckAt(
         item.id,
         position === undefined ? undefined : item.slides[position]?.id,

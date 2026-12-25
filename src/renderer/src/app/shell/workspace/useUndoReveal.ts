@@ -4,6 +4,7 @@ import {
   undoTimeline,
   type UndoPlace,
 } from '@renderer/platform/undo/undoTimeline';
+import {restoreDeckSelection} from '@renderer/features/slides/deckSelection';
 import {serviceItem} from '@renderer/session/service/openService';
 import {openItem} from '@renderer/session/show/show';
 import {editItemInPrep} from '../../workspaces/prepPanels';
@@ -23,6 +24,10 @@ export function useUndoReveal(
   tab: WorkspaceId,
 ): void {
   const reveal = useEffectEvent((place: UndoPlace): void => {
+    if (place.kind === 'deck') {
+      restoreDeckSelection(place.deckId, place.selection);
+      return;
+    }
     if (place.kind === 'song') {
       const songId = createSongId(place.songId);
       if (tab === 'prep') chooseInPrepLibrary(songId);
@@ -36,8 +41,11 @@ export function useUndoReveal(
       place.slideId !== undefined && 'slides' in item
         ? item.slides.findIndex(slide => slide.id === place.slideId)
         : -1;
-    if (index >= 0) editItemInPrep(item.id, index);
-    else openItem(place.itemIds?.at(-1) ?? item.id);
+    if (index >= 0) {
+      editItemInPrep(item.id, index, place.selection);
+    } else if (place.orderIds === undefined) {
+      openItem(place.itemIds?.at(-1) ?? item.id);
+    }
   });
   useEffect(() => undoTimeline.onPlace(place => reveal(place)), []);
 }

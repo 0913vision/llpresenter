@@ -38,6 +38,7 @@ export function useMediaPicks({
   };
   return {
     picked,
+    setPicked,
     index,
     /** Selects one tile alone. */
     select: (id: string | null): void => {

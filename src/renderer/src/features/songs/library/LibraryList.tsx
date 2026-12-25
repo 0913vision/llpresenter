@@ -1,3 +1,5 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
+import type {UndoOwner} from '@renderer/platform/undo/undoTimeline';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
 import {
@@ -84,6 +86,7 @@ export type TreeRow =
   | {readonly kind: 'edit'; readonly id: string; readonly name: string};
 
 interface LibraryListProps {
+  readonly deleteHistory?: UndoOwner;
   readonly rows: readonly LibraryRow[];
   readonly score?: true | undefined;
   readonly selected: SongId | null;
@@ -102,6 +105,7 @@ interface LibraryListProps {
 export function LibraryList({
   rows,
   score,
+  deleteHistory,
   selected,
   onSelect,
   onOpen,
@@ -119,7 +123,7 @@ export function LibraryList({
     [rows, searching, folders],
   );
   const [batch, setBatch] = useState(NO_BATCH);
-  const {tree, reorder} = useLibraryOrder(sorted);
+  const {tree, reorder, owner} = useLibraryOrder(sorted);
   const songIds = useMemo(
     () => tree.flatMap(row => (row.kind === 'song' ? [row.id] : [])),
     [tree],
@@ -143,6 +147,33 @@ export function LibraryList({
   const click = useDragClickGuard();
   const focusLater = useFocusOption(viewport);
 
+  const restore = (id: string, ids: readonly string[]): void => {
+    const song = songIds.find(item => item === id);
+    if (song === undefined) return;
+    setBatch(
+      ids.length <= 1
+        ? NO_BATCH
+        : new Set(songIds.filter(item => ids.includes(item))),
+    );
+    onNavigate(song);
+    focusLater(song);
+    show(tree.findIndex(row => row.id === song));
+  };
+  const chosen = batch.size === 0 ? undefined : batch;
+  useHistoryRows(owner, {
+    rows: tree,
+    selected,
+    select: restore,
+    root: viewport,
+    chosen,
+  });
+  useHistoryRows(deleteHistory ?? null, {
+    rows: tree,
+    selected,
+    select: restore,
+    root: viewport,
+    chosen,
+  });
   const listId = useId();
   const ownsRow = (event: globalThis.KeyboardEvent): boolean =>
     !searching &&

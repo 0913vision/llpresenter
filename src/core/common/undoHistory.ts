@@ -19,6 +19,7 @@ export const UNDO_TYPING_PAUSE_MS = 1500;
 /** A step of an undo history: what came before it, the field typed in, and when. */
 export interface TypedUndoStep<TValue> {
   readonly before: TValue;
+  readonly beforeSelection?: ListSelection | undefined;
   /** The field typed in; a step without one never joins another. */
   readonly key?: string | undefined;
   readonly time: number;
@@ -41,9 +42,43 @@ export function withTypedUndoStep<TStep extends TypedUndoStep<unknown>>(
     step.time - last.time < UNDO_TYPING_PAUSE_MS
   ) {
     return {
-      past: [...past.slice(0, -1), {...step, before: last.before}],
+      past: [
+        ...past.slice(0, -1),
+        {...step, before: last.before, beforeSelection: last.beforeSelection},
+      ],
       joined: true,
     };
   }
   return {past: [...past, step].slice(-UNDO_HISTORY_LIMIT), joined: false};
+}
+
+/** A list's choice in document order, with the keyboard cursor kept separately. */
+export interface ListSelection {
+  readonly ids: readonly string[];
+  readonly focus: string | undefined;
+}
+
+export function recordSelection(
+  rows: ReadonlyArray<{readonly id: string}>,
+  chosen: ReadonlySet<string>,
+  focus: string | null | undefined,
+): ListSelection {
+  const ids = rows.filter(row => chosen.has(row.id)).map(row => row.id);
+  return {ids, focus: focus ?? undefined};
+}
+
+/** Drop missing rows and use a surviving choice when the cursor has gone. */
+export function restoreSelection(
+  rows: ReadonlyArray<{readonly id: string}>,
+  selection: ListSelection | undefined,
+): ListSelection | undefined {
+  if (selection === undefined) return undefined;
+  const known = new Set(rows.map(row => row.id));
+  const ids = selection.ids.filter(id => known.has(id));
+  if (ids.length === 0) return undefined;
+  const focus = selection.focus;
+  return {
+    ids,
+    focus: focus !== undefined && known.has(focus) ? focus : ids.at(-1),
+  };
 }

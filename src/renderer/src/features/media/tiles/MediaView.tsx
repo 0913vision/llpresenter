@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {useMemo, useState, type JSX} from 'react';
@@ -119,6 +120,18 @@ export function MediaView({
   const {display, columns, changeDisplay, changeColumns} = useMediaLayout();
   const entries = useMemo(() => mediaEntries(view, choice), [view, choice]);
   const picks = useMediaPicks({entries, selected, setSelected});
+  const [reveal, setReveal] = useState(0);
+  useHistoryRows(library.history, {
+    rows: entries,
+    selected,
+    select: (id, ids) => {
+      setReveal(value => value + 1);
+      setSelected(id);
+      picks.setPicked(new Set(ids));
+    },
+    root: undefined,
+    chosen: picks.picked.size === 0 ? undefined : picks.picked,
+  });
   const actions = useMediaActions({entries, picks, workspace, onProblem});
   const {playlist, missing, renaming} = actions;
   const liveId = useLive(state => state.state?.layers.media?.mediaId);
@@ -228,6 +241,7 @@ export function MediaView({
             </div>
           ) : null}
           <VirtualMediaGrid
+            historyReveal={reveal}
             workspace={workspace}
             onDragOver={dragOver}
             onDrop={drop}

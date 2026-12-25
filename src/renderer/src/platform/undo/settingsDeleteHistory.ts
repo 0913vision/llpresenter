@@ -2,7 +2,7 @@ import type {LlpApi} from '@contracts/ipc/api';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {undoFailure, undoTimeline, type UndoOwner} from './undoTimeline';
 import type {SettingsName} from '@core/schema/app/settingsDocuments';
-import {pushUndoStep} from '@core/common/undoHistory';
+import {pushUndoStep, type ListSelection} from '@core/common/undoHistory';
 
 interface State {
   readonly undo: number;
@@ -38,11 +38,11 @@ class DeleteHistory implements UndoOwner {
     this.state = state;
     for (const listener of this.listeners) listener();
   }
-  record(revision: number): void {
+  record(revision: number, before?: ListSelection): void {
     pushUndoStep(this.undo, revision);
     this.redo = [];
     this.set({undo: this.undo.length, redo: 0, busy: this.state.busy});
-    undoTimeline.record(this);
+    undoTimeline.record(this, undefined, {before});
   }
   readonly replay = async (
     kind: 'undo' | 'redo',

@@ -6,7 +6,7 @@ import {
   type UndoOwner,
   type UndoPlace,
 } from './undoTimeline';
-import {pushUndoStep} from '@core/common/undoHistory';
+import {pushUndoStep, type ListSelection} from '@core/common/undoHistory';
 
 type Area = 'song' | 'service' | 'template';
 interface Entry {
@@ -34,11 +34,11 @@ class ContentDeleteHistory implements UndoOwner {
     this.state = {undo: this.undo.length, redo: this.redo.length, busy};
     for (const listener of this.listeners) listener();
   }
-  record(area: Area, id: string): void {
+  record(area: Area, id: string, before?: ListSelection): void {
     pushUndoStep(this.undo, {area, id});
     this.redo = [];
     this.publish(false);
-    undoTimeline.record(this);
+    undoTimeline.record(this, undefined, {before});
   }
   /**
    * Brings back one deleted song, 예배 or 템플릿 wherever it is in the history,

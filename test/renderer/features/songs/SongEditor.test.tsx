@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
+import {useUndoReveal} from '@renderer/app/shell/workspace/useUndoReveal';
 import {openDeckAt} from '@renderer/features/slides/deckSelection';
 import {seedSlideSurfaceView} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {
@@ -477,3 +478,49 @@ it('keeps the steps of a song saved over its own file, so 실행 취소 runs bac
   expect(draft().song.title).toBe(fixture.first.song.title);
   expect(isUnsaved(draft())).toBe(true);
 });
+
+function UndoReveal(): null {
+  useUndoReveal(undefined, 'library');
+  return null;
+}
+
+it.each(['duplicate', 'delete', 'move'])(
+  'restores the grid selection and focus after undoing %s',
+  async operation => {
+    await setup();
+    render(<UndoReveal />);
+    undoTimeline.showTab('library');
+    act(() => {
+      seedSlideSurfaceView({layout: {normal: {editorSlideView: 'grid'}}});
+      openSongDraft(editorSong(1));
+    });
+    const original = draft().song.slides;
+    const id = original[1]?.id;
+    const row = document.querySelector<HTMLElement>(
+      `[data-song-slide="${id}"]`,
+    );
+    if (row === null) throw new Error('Missing slide');
+    const user = userEvent.setup();
+    await user.click(row);
+    await user.keyboard(
+      operation === 'duplicate'
+        ? '{Control>}d{/Control}'
+        : operation === 'delete'
+          ? '{Delete}'
+          : '{Control>}{ArrowUp}{/Control}',
+    );
+    expect(draft().song.slides).not.toEqual(original);
+    const first = document.querySelector<HTMLElement>('[data-song-slide]');
+    if (first === null) throw new Error('Missing slide');
+    await user.click(first);
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => {
+      expect(draft().song.slides).toEqual(original);
+      const selected = document.querySelector(
+        '[data-song-slide][aria-selected="true"]',
+      );
+      expect(selected?.getAttribute('data-song-slide')).toBe(id);
+      expect(selected?.getAttribute('data-focused')).toBe('true');
+    });
+  },
+);

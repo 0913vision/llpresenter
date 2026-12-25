@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {ToolAddFooter} from '../ToolAddFooter';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
@@ -72,6 +73,13 @@ export function TimerTab({
           ? limitReason('타이머', MAX_TIMER_DEFINITIONS)
           : undefined;
   const timers = document?.value.timers ?? [];
+  const [focused, setFocused] = useState<TimerId>();
+  useHistoryRows(removal.history, {
+    rows: timers,
+    selected: focused,
+    select: id => setFocused(createTimerId(id)),
+    root,
+  });
   const active = inline?.timer
     ? timers.some(timer => timer.id === inline.id)
       ? inline
@@ -113,6 +121,7 @@ export function TimerTab({
       {api ? (
         <WindowedTimers
           api={api}
+          historyFocus={focused}
           timers={
             active && !active.timer
               ? timers.filter(timer => timer.id !== active.id)
@@ -159,11 +168,15 @@ export function TimerTab({
               () => {
                 focusHistorySurface(root.current);
                 removal
-                  .run({
-                    type: 'timer.delete',
-                    name: 'timers',
-                    timerId: timer.id,
-                  })
+                  .run(
+                    {
+                      type: 'timer.delete',
+                      name: 'timers',
+                      timerId: timer.id,
+                    },
+                    'applied',
+                    {ids: [timer.id], focus: timer.id},
+                  )
                   .catch((cause: unknown) =>
                     console.error('Timer removal callback failed:', cause),
                   );

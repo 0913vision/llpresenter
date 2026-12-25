@@ -1,3 +1,4 @@
+import {orderSelection} from '@renderer/session/service/orderHistorySelection';
 import {isItemOfKind} from '@core/schema/services/service';
 import {mediaItem} from '@renderer/platform/documents/media';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
@@ -81,12 +82,22 @@ export function useOrderEdits({
     const movable = movableItems(rows, ids);
     if (!editable || movable.length === 0) return;
     if (moveSelectionByKey(rows, new Set(movable), direction) === rows) return;
-    if (!selection.selected.has(focusId) && movable.includes(focusId)) {
+    const beforeSelection = orderSelection(rows);
+    const changesSelection =
+      !selection.selected.has(focusId) && movable.includes(focusId);
+    if (changesSelection) {
       selection.replace(movable, focusId);
     }
     const disarm = movedFocus.arm(focusId);
     editing
-      .save(() => moveItemsStep(movable.map(createServiceItemId), direction))
+      .save(() =>
+        moveItemsStep(movable.map(createServiceItemId), direction, {
+          beforeSelection,
+          afterSelection: changesSelection
+            ? {ids: movable, focus: focusId}
+            : beforeSelection,
+        }),
+      )
       .then(
         saved => {
           if (!saved) disarm();
@@ -103,10 +114,7 @@ export function useOrderEdits({
     operation: () => Promise<OpenServiceResult>,
     deleted?: readonly string[],
   ): void => {
-    const disarm = editFocus.arm(
-      workspace === 'prep' ? deleted : undefined,
-      workspace === 'prep' ? id => selection.replace([id], id) : undefined,
-    );
+    const disarm = editFocus.arm(workspace === 'prep' ? deleted : undefined);
     editing.run(async () => {
       try {
         const result = await operation();
@@ -151,13 +159,18 @@ export function useOrderEdits({
           chosen,
           shown.filter(row => !chosen.includes(row.id)),
         );
+        const beforeSelection = orderSelection(shown);
         for (const id of chosen) deleting.current.add(id);
         if (workspace === 'prep' && next !== undefined) {
           selection.replace([next], next);
         }
         runFocusedEdit(
           () =>
-            removeItems(chosen.map(createServiceItemId)).finally(() => {
+            removeItems(chosen.map(createServiceItemId), {
+              beforeSelection,
+              afterSelection:
+                next === undefined ? undefined : {ids: [next], focus: next},
+            }).finally(() => {
               for (const id of chosen) deleting.current.delete(id);
             }),
           [...deleting.current],

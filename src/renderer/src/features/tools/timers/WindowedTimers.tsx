@@ -40,6 +40,7 @@ function focusTarget(row: HTMLElement): HTMLElement {
 export function WindowedTimers({
   api,
   timers,
+  historyFocus,
   editable = false,
   copyReason,
   onProblem,
@@ -49,6 +50,7 @@ export function WindowedTimers({
 }: {
   readonly api: LlpApi;
   readonly timers: readonly Timer[];
+  readonly historyFocus?: Timer['id'] | undefined;
   readonly editable?: boolean;
   readonly copyReason?: string | undefined;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
@@ -91,6 +93,14 @@ export function WindowedTimers({
     scope: 'timers',
   });
   const pendingFocus = useRef<number | null>(null);
+  const previousFocus = useRef(historyFocus);
+  const historyIndex = timers.findIndex(timer => timer.id === historyFocus);
+  useLayoutEffect(() => {
+    if (historyIndex < 0 || previousFocus.current === historyFocus) return;
+    previousFocus.current = historyFocus;
+    pendingFocus.current = historyIndex;
+    show(historyIndex);
+  }, [historyIndex, historyFocus, show]);
   useLayoutEffect(() => {
     const index = pendingFocus.current;
     if (index === null || index < start || index >= end) return;
@@ -99,7 +109,7 @@ export function WindowedTimers({
     );
     if (row) focusTarget(row).focus({preventScroll: true});
     pendingFocus.current = null;
-  }, [start, end, view.top, viewport]);
+  }, [start, end, view.top, viewport, historyFocus]);
   const navigate = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (
       event.altKey ||

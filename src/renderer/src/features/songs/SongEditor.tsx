@@ -53,11 +53,15 @@ export function useSongDeck(report: Report): SlideDeck | null {
       readOnly: draft.document?.access === 'readOnly',
       canUndo: steps.undo > 0 && !steps.busy,
       canRedo: steps.redo > 0 && !steps.busy,
-      edit: (change, key) =>
-        editSong(song => {
-          const slides = change(song.slides);
-          return slides === song.slides ? song : {...song, slides};
-        }, key),
+      edit: (change, key, afterSelection) =>
+        editSong(
+          song => {
+            const slides = change(song.slides);
+            return slides === song.slides ? song : {...song, slides};
+          },
+          key,
+          afterSelection,
+        ),
       // NOTE(0913vision): Through the 라이브러리 tab's 실행 취소, which holds
       // the song's steps and the library list's, the same as the menu, the
       // title bar button and the keys.

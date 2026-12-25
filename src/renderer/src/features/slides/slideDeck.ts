@@ -2,6 +2,8 @@ import {
   undoTimeline,
   useUndoTimeline,
 } from '@renderer/platform/undo/undoTimeline';
+import type {ListSelection} from '@core/common/undoHistory';
+import {deckSelection} from './deckSelection';
 import {useMemo} from 'react';
 import type {LabelColor} from '@core/labels';
 import {hasSlides, type SlidesItem} from '@core/schema/services/service';
@@ -37,7 +39,11 @@ export interface SlideDeck {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   /** Edits with the same key right after another are undone as one. */
-  readonly edit: (change: SlidesChange, key?: string) => void;
+  readonly edit: (
+    change: SlidesChange,
+    key?: string,
+    afterSelection?: ListSelection,
+  ) => void;
   readonly replay: (kind: 'undo' | 'redo') => void;
 }
 
@@ -61,14 +67,19 @@ export function useItemDeck(
       readOnly,
       canUndo,
       canRedo,
-      edit: (change, key) =>
+      edit: (change, key, afterSelection) =>
         runEdit(
           editItemSlides(
             item.id,
             item.kind === 'song' && item.score
               ? slides => propagateScoreLyrics(slides, change(slides))
               : change,
-            key === undefined ? {} : {key: `${item.id}:${key}`},
+            {
+              key: key === undefined ? undefined : `${item.id}:${key}`,
+              deckId: item.id,
+              beforeSelection: deckSelection(item),
+              afterSelection,
+            },
           ),
           report,
         ),

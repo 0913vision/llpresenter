@@ -3,7 +3,12 @@ import {create} from 'zustand';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {Result} from '@core/common/result';
 import {sameJson} from '@core/common/sameJson';
-import {withTypedUndoStep} from '@core/common/undoHistory';
+import {
+  recordSelection,
+  restoreSelection,
+  withTypedUndoStep,
+  type ListSelection,
+} from '@core/common/undoHistory';
 import type {ServiceDocument} from '@core/schema/services/contentDocuments';
 import type {EditFailure} from '@core/schema/services/contentEdit';
 import {
@@ -16,6 +21,7 @@ import type {Slide} from '@core/schema/slides/slide';
 import {withOneSermonTitle} from '@core/slides';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
 import {useShow} from '../show/showStore';
+import {orderSelection} from './orderHistorySelection';
 import {serviceEditNotice} from './serviceProblem';
 import {
   undoTimeline,
@@ -27,6 +33,10 @@ import {changedPlace} from '@core/services';
 type Order = Service['order'];
 type EditApi = Pick<LlpApi, 'services' | 'content' | 'log'>;
 
+interface OrderSelection extends ListSelection {
+  readonly slides?: ListSelection | undefined;
+}
+
 interface Step {
   readonly serviceId: Service['id'];
   readonly before: Order;
@@ -34,7 +44,9 @@ interface Step {
   readonly key?: string | undefined;
   readonly time: number;
   readonly movedIds?: readonly string[] | undefined;
-  readonly previousItemId?: string | undefined;
+  readonly beforeSelection: OrderSelection;
+  readonly afterSelection: OrderSelection;
+  readonly deckId?: string | undefined;
 }
 
 /** The open 예배 순서 as this window edits it, with what it has not sent yet. */
@@ -73,6 +85,10 @@ interface Waiting {
 
 /** How an edit of the open 예배 순서 joins the undo history. */
 export interface EditOptions {
+  readonly beforeSelection?: ListSelection | undefined;
+  readonly afterSelection?: ListSelection | undefined;
+  readonly deckId?: string | undefined;
+  readonly selectInserted?: boolean;
   /** The rows moved together, since the two orders alone can be ambiguous. */
   readonly movedIds?: readonly string[] | undefined;
   /** Edits with the same key right after another count as one. */
@@ -158,18 +174,38 @@ class OpenServiceEditor {
   }
 
   private record(service: Service, after: Order, options: EditOptions) {
-    const previousItemId = useShow.getState().openItemId;
+    const order = orderSelection(service.order);
+    const beforeSelection =
+      options.deckId === undefined
+        ? (options.beforeSelection ?? order)
+        : {...order, slides: options.beforeSelection};
+    const existing = new Set(service.order.map(row => row.id));
+    const inserted = options.selectInserted
+      ? after.filter(row => !existing.has(row.id))
+      : [];
+    const choice =
+      options.deckId !== undefined
+        ? order
+        : (options.afterSelection ??
+          (inserted.length > 0
+            ? {ids: inserted.map(row => row.id), focus: inserted.at(-1)?.id}
+            : beforeSelection));
+    const afterSelection: OrderSelection = {
+      ...recordSelection(after, new Set(choice.ids), choice.focus),
+      slides:
+        options.deckId === undefined
+          ? undefined
+          : (options.afterSelection ?? options.beforeSelection),
+    };
     const {past, joined} = withTypedUndoStep(useOpenService.getState().past, {
       serviceId: service.id,
       before: service.order,
       after,
       key: options.key,
       movedIds: options.movedIds,
-      previousItemId:
-        after.length > service.order.length &&
-        service.order.some(item => item.id === previousItemId)
-          ? (previousItemId ?? undefined)
-          : undefined,
+      beforeSelection,
+      afterSelection,
+      deckId: options.deckId,
       time: Date.now(),
     });
     useOpenService.setState({past, future: []});
@@ -378,6 +414,32 @@ let lastPlace: UndoPlace | undefined;
 function replayPlace(step: Step, kind: 'undo' | 'redo'): UndoPlace | undefined {
   const [from, to] =
     kind === 'undo' ? [step.after, step.before] : [step.before, step.after];
+  const recorded = kind === 'undo' ? step.beforeSelection : step.afterSelection;
+  if (step.deckId !== undefined) {
+    const item = to.find(row => row.id === step.deckId);
+    if (item !== undefined && hasSlides(item)) {
+      const selection = restoreSelection(item.slides, recorded.slides);
+      if (selection !== undefined) {
+        return {
+          kind: 'service',
+          itemId: item.id,
+          slideId: selection.focus,
+          selection,
+        };
+      }
+    }
+  } else {
+    const selection = restoreSelection(to, recorded);
+    if (selection?.focus !== undefined) {
+      return {
+        kind: 'service',
+        itemId: selection.focus,
+        itemIds: selection.ids,
+        orderIds: to.map(row => row.id),
+        selection,
+      };
+    }
+  }
   if (step.movedIds !== undefined || to.length > from.length) {
     const moved = new Set(step.movedIds);
     const before = new Set(from.map(item => item.id));
@@ -388,9 +450,12 @@ function replayPlace(step: Step, kind: 'undo' | 'redo'): UndoPlace | undefined {
     if (itemId !== undefined) return {kind: 'service', itemId, itemIds};
   }
   const changed = changedPlace(from, to);
-  if (changed !== undefined) return {kind: 'service', ...changed};
-  if (kind === 'undo' && step.previousItemId !== undefined) {
-    return {kind: 'service', itemId: step.previousItemId};
+  if (changed !== undefined) {
+    return {
+      kind: 'service',
+      itemId: changed.itemId,
+      slideId: step.deckId === undefined ? undefined : changed.slideId,
+    };
   }
   return undefined;
 }

@@ -1,3 +1,4 @@
+import {recordSelection, type ListSelection} from '@core/common/undoHistory';
 import {useEffect, useMemo, useState} from 'react';
 import {
   moveSelectionByKey,
@@ -66,11 +67,11 @@ export function useLibraryOrder(sorted: readonly TreeRow[]) {
     };
     return {
       owner,
-      record: (step: Step) => {
+      record: (step: Step, after: ListSelection) => {
         undo.push(step);
         if (undo.length > HISTORY_LIMIT) undo.shift();
         redo.length = 0;
-        undoTimeline.record(owner);
+        undoTimeline.record(owner, undefined, {after});
       },
     };
   });
@@ -95,8 +96,12 @@ export function useLibraryOrder(sorted: readonly TreeRow[]) {
     }
     moved.forEach((item, index) => next.set(item.id, index));
     setOrder(next);
-    history.record({before: order, after: next, id: row.id});
-    return ordered(sorted, next).findIndex(item => item.id === row.id);
+    const result = ordered(sorted, next);
+    history.record(
+      {before: order, after: next, id: row.id},
+      recordSelection(result, chosen, row.id),
+    );
+    return result.findIndex(item => item.id === row.id);
   };
-  return {tree, reorder};
+  return {tree, reorder, owner: history.owner};
 }

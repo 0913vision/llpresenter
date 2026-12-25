@@ -105,11 +105,15 @@ export function useSlideCommands({
       const moved = moveSelectionByKey(deck.slides, ids, direction);
       if (moved === deck.slides) return;
       focusSurface();
-      deck.edit(slides => moveSelectionByKey(slides, ids, direction));
-      selectAdded(
-        deck.id,
-        moved.filter(slide => ids.has(slide.id)).map(slide => slide.id),
+      const chosen = moved
+        .filter(slide => ids.has(slide.id))
+        .map(slide => slide.id);
+      deck.edit(
+        slides => moveSelectionByKey(slides, ids, direction),
+        undefined,
+        {ids: chosen, focus: chosen.at(-1)},
       );
+      selectAdded(deck.id, chosen);
     }),
     {
       id: 'editor.labelMenu',

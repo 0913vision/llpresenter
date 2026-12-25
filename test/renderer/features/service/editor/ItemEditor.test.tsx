@@ -2,6 +2,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -19,6 +20,9 @@ import {
   installPassageSplitter,
   PassageSplitter,
 } from '@renderer/features/bible/passageSplitter';
+import {useUndoReveal} from '@renderer/app/shell/workspace/useUndoReveal';
+import {closePrepEditor} from '@renderer/session/prepTarget';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {useItemEditor} from '@renderer/features/service/editor/useItemEditor';
 import {seedSlideSurfaceView} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {useThemes} from '@renderer/platform/documents/themes';
@@ -117,6 +121,46 @@ it('keeps slide commands focused through undo and redo of a duplicate', async ()
     });
   }
 });
+
+it.each(['grid', 'list'] as const)(
+  'keeps the third creed slide selected after duplicate and undo in the %s',
+  async editorSlideView => {
+    seedSlideSurfaceView({layout: {normal: {editorSlideView}}});
+    const creed = openedLiturgy(making, 'creed');
+    const {slides} = open({...creed, id: ITEM});
+    renderHook(() => useUndoReveal(undefined, 'prep'));
+    onTestFinished(closePrepEditor);
+    const user = userEvent.setup();
+    const original = slides();
+    expect(original).toHaveLength(6);
+    const third = document.querySelector<HTMLElement>('[data-slide-index="2"]');
+    if (third === null) throw new Error('Missing third slide');
+    await user.click(third);
+    await user.keyboard('{Control>}d{/Control}');
+    await waitFor(() => {
+      expect(slides()).toHaveLength(7);
+      expect(
+        document
+          .querySelector('[data-slide-index="3"]')
+          ?.getAttribute('aria-selected'),
+      ).toBe('true');
+    });
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => {
+      expect(undoTimeline.get().busy).toBe(false);
+      expect(slides()).toEqual(original);
+      expect(
+        document.querySelector('[data-song-slide][aria-selected="true"]'),
+      ).toBe(third);
+      expect(third.getAttribute('data-focused')).toBe('true');
+    });
+    await user.keyboard('{Delete}');
+    await waitFor(() =>
+      expect(slides()).toEqual(original.filter((_, index) => index !== 2)),
+    );
+    expect(slides()[0]).toEqual(original[0]);
+  },
+);
 
 it('saves what is typed into a slide of the item', async () => {
   const {slides} = open({

@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {
@@ -97,6 +98,11 @@ export function LabelManager({
   });
   const addButton = useRef<HTMLButtonElement>(null);
   const actions = useLabelActions(store);
+  useHistoryRows(history, {
+    rows: labels.map(label => ({id: label.name})),
+    selected: undefined,
+    root: body,
+  });
   const {rows, prepareRename} = useLabelRows(labels);
   // NOTE(0913vision): A new label's name field takes the keyboard once the
   // catalog has it; with no such row, the add button or 닫기 does.
@@ -149,7 +155,7 @@ export function LabelManager({
         focusHistorySurface(body.current);
         removal = store.updateLabels(
           actions.current().filter(label => label.name !== name),
-          revision => history.record(revision),
+          revision => history.record(revision, {ids: [name], focus: name}),
         );
       },
     );

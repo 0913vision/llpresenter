@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {limitReason} from '@core/common/limitReason';
 import {logFailure} from '@renderer/platform/logFailure';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
@@ -125,10 +126,27 @@ export function useMacroPanel({
   const paletteFor = palette.target;
   const writes = useMacroWrites(onProblem);
   const {busy, run, commit, commitCollection} = writes;
+  useHistoryRows(writes.macros.history, {
+    rows: macros,
+    selected,
+    select: id => {
+      const item = macros.find(row => row.id === id);
+      if (item !== undefined) setSelected(item.id);
+    },
+    root,
+  });
   useUndoKeys(root ?? fallbackRoot);
   const locked = busy || document?.access !== 'editable' || !window.llp;
   const currentGroup = collections.find(item => item.id === collection);
   const currentCollection = currentGroup?.id;
+  useHistoryRows(writes.macros.history, {
+    rows: collections,
+    selected: currentCollection,
+    select: id => {
+      const item = collections.find(row => row.id === id);
+      if (item !== undefined) layout.showCollection(item.id);
+    },
+  });
   const newDisabledReason =
     toolMenuReason(locked, busy) ??
     (macros.length >= MACRO_FILE_LIMITS.macros

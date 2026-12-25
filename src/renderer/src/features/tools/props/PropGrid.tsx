@@ -1,3 +1,4 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {toggleProp} from '../toolCommands';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useState, type JSX} from 'react';
@@ -18,8 +19,13 @@ export function PropGrid({
   props,
   screens,
   media,
+  history,
+  root,
   onMenu,
 }: {
+  readonly history?:
+    import('@renderer/platform/undo/undoTimeline').UndoOwner | null;
+  readonly root?: import('react').RefObject<HTMLElement | null>;
   readonly props: readonly Prop[];
   readonly screens: readonly Screen[];
   /**
@@ -36,6 +42,12 @@ export function PropGrid({
     | undefined;
 }): JSX.Element {
   const [selected, setSelected] = useState<string | null>(null);
+  useHistoryRows(history ?? null, {
+    rows: props,
+    selected,
+    select: setSelected,
+    root,
+  });
   const layer = useLive(view => view.state?.layers.prop);
   const isOn = (prop: Prop): boolean =>
     layer?.items

@@ -301,6 +301,7 @@ export function LibraryPanel({
               />
             ) : null}
             <LibraryList
+              deleteHistory={history}
               rows={library.visible}
               score={score}
               {...(score

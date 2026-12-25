@@ -3,6 +3,8 @@ import {
   pushUndoStep,
   UNDO_HISTORY_LIMIT,
   UNDO_TYPING_PAUSE_MS,
+  recordSelection,
+  restoreSelection,
   withTypedUndoStep,
 } from '@core/common/undoHistory';
 
@@ -60,4 +62,39 @@ describe('withTypedUndoStep', () => {
     expect(past).toHaveLength(UNDO_HISTORY_LIMIT);
     expect(past[0]?.time).toBe(1);
   });
+});
+
+it('keeps the original choice and the last cursor across joined edits', () => {
+  const rows = [{id: 'a'}, {id: 'b'}, {id: 'c'}];
+  const beforeSelection = recordSelection(rows, new Set(['c', 'a']), 'a');
+  const afterSelection = recordSelection(rows, new Set(['b']), 'b');
+  const {past} = withTypedUndoStep(
+    [
+      {
+        before: 1,
+        key: 'text',
+        time: 1,
+        beforeSelection,
+        afterSelection: beforeSelection,
+      },
+    ],
+    {
+      before: 2,
+      key: 'text',
+      time: 2,
+      beforeSelection: afterSelection,
+      afterSelection,
+    },
+  );
+  expect(past[0]?.beforeSelection).toEqual({ids: ['a', 'c'], focus: 'a'});
+  expect(past[0]?.afterSelection).toEqual(afterSelection);
+});
+
+it('drops missing rows and falls back when the whole choice is gone', () => {
+  const selection = {ids: ['a', 'b'], focus: 'a'};
+  expect(restoreSelection([{id: 'b'}], selection)).toEqual({
+    ids: ['b'],
+    focus: 'b',
+  });
+  expect(restoreSelection([{id: 'c'}], selection)).toBeUndefined();
 });

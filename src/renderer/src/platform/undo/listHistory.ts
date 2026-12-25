@@ -1,0 +1,124 @@
+import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
+import {
+  recordSelection,
+  restoreSelection,
+  type ListSelection,
+} from '@core/common/undoHistory';
+import type {UndoOwner} from './undoTimeline';
+
+type Rows = ReadonlyArray<{readonly id: string}>;
+interface List {
+  readonly read: () => ListSelection;
+  readonly restore: (selection: ListSelection) => boolean;
+}
+const lists = new WeakMap<UndoOwner, Set<List>>();
+
+export function captureRows(owner: UndoOwner): ListSelection | undefined {
+  for (const list of lists.get(owner) ?? []) {
+    const selection = list.read();
+    if (selection.ids.length > 0) return selection;
+  }
+  return undefined;
+}
+
+export function revealRows(
+  owner: UndoOwner,
+  selection: ListSelection | undefined,
+): boolean {
+  if (selection === undefined) return false;
+  for (const list of lists.get(owner) ?? []) {
+    if (list.restore(selection)) return true;
+  }
+  return false;
+}
+
+/** A mounted list supplies its current choice and handles its own virtual window. */
+export function useHistoryRows(
+  owner: UndoOwner | null,
+  {
+    rows,
+    selected,
+    select,
+    root,
+    chosen,
+  }: {
+    readonly rows: Rows;
+    readonly selected: string | null | undefined;
+    readonly select?: (id: string, ids: readonly string[]) => void;
+    readonly root?: RefObject<HTMLElement | null> | undefined;
+    readonly chosen?: ReadonlySet<string> | undefined;
+  },
+): void {
+  const focusRow = useHistoryFocus(root);
+  useLayoutEffect(() => {
+    if (owner === null) return;
+    const registered = lists.get(owner) ?? new Set<List>();
+    lists.set(owner, registered);
+    const list: List = {
+      read: () => {
+        const held = document.activeElement?.closest<HTMLElement>(
+          '[data-reflow-id], [role="option"]',
+        );
+        const focus = root?.current?.contains(held ?? null)
+          ? (held?.dataset['reflowId'] ?? held?.dataset['value'])
+          : selected;
+        const id = selected ?? focus;
+        return recordSelection(
+          rows,
+          chosen ?? new Set(id == null ? [] : [id]),
+          focus,
+        );
+      },
+      restore: recorded => {
+        const selection = restoreSelection(rows, recorded);
+        if (
+          selection?.focus === undefined ||
+          root?.current?.closest('[inert]')
+        ) {
+          return false;
+        }
+        select?.(selection.focus, selection.ids);
+        focusRow(selection.focus);
+        return true;
+      },
+    };
+    registered.add(list);
+    return () => {
+      registered.delete(list);
+    };
+  });
+}
+
+export function useHistoryFocus(
+  root?: RefObject<HTMLElement | null>,
+): (id: string) => void {
+  const pending = useRef<string | undefined>(undefined);
+  const [, setRequest] = useState(0);
+  useLayoutEffect(() => {
+    if (pending.current === undefined || root?.current?.closest('[inert]')) {
+      return;
+    }
+    const row = [
+      ...(root?.current?.querySelectorAll<HTMLElement>(
+        '[data-reflow-id], [role="option"]',
+      ) ?? []),
+    ].find(
+      node =>
+        (node.dataset['reflowId'] ?? node.dataset['value']) === pending.current,
+    );
+    if (row === undefined) return;
+    (row.matches('[role="option"]')
+      ? row
+      : (row.querySelector<HTMLElement>('button, input, [tabindex]') ?? row)
+    ).focus({preventScroll: true});
+    if (typeof row.scrollIntoView === 'function') {
+      row.scrollIntoView({block: 'nearest'});
+    }
+    pending.current = undefined;
+  });
+  return id => {
+    if (root === undefined) return;
+    pending.current = id;
+    setRequest(value => value + 1);
+  };
+}

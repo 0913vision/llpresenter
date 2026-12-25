@@ -114,6 +114,7 @@ export function ServiceOrderList({
   );
   const selection = useServiceItemSelection({
     serviceId,
+    list: listRef,
     cursor: pointedItemId,
     ids: selectableIds,
     onSelect: chooseItem,

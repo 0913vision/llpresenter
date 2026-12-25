@@ -1,4 +1,8 @@
 import {useLayoutEffect, useRef, type RefObject} from 'react';
+import {
+  undoTimeline,
+  useUndoTimeline,
+} from '@renderer/platform/undo/undoTimeline';
 import type {ServiceRow} from '@core/presentation';
 import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
 
@@ -9,7 +13,6 @@ interface PendingFocus {
   readonly rows: readonly ServiceRow[];
   readonly serviceId: string | null;
   readonly deleted: readonly string[] | undefined;
-  readonly select: ((id: string) => void) | undefined;
 }
 
 /**
@@ -50,6 +53,22 @@ export function useOrderEditFocus({
   readonly cursor: string | null;
 }) {
   const pending = useRef<PendingFocus | null>(null);
+  const {busy} = useUndoTimeline();
+  // NOTE(0913vision): The replay's recorded choice owns focus once its rows are on screen.
+  // Keep the neighbour fallback only for edits with no recorded choice.
+  useLayoutEffect(
+    () =>
+      undoTimeline.onPlace(place => {
+        if (
+          place.kind === 'service' &&
+          place.orderIds !== undefined &&
+          pending.current?.deleted === undefined
+        ) {
+          pending.current = null;
+        }
+      }),
+    [],
+  );
   useLayoutEffect(() => {
     const token = pending.current;
     if (token === null) return;
@@ -57,7 +76,7 @@ export function useOrderEditFocus({
       pending.current = null;
       return;
     }
-    if (token.rows === rows) return;
+    if (token.rows === rows || (token.deleted === undefined && busy)) return;
     pending.current = null;
     if (focusMovedOn(token, document.activeElement, list.current)) return;
     const remaining = new Set(rows.map(row => row.id));
@@ -90,7 +109,6 @@ export function useOrderEditFocus({
               ? rows
               : rows.filter(row => !deleted.includes(row.id)),
           );
-    if (nextId !== undefined) token.select?.(nextId);
     const target =
       options.find(
         option => option.dataset['value'] === (nextId ?? cursor ?? heldId),
@@ -102,18 +120,14 @@ export function useOrderEditFocus({
     // An empty list needs a named focus target that can still receive Undo.
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({preventScroll: true});
-  }, [list, rows, serviceId, cursor]);
+  }, [list, rows, serviceId, cursor, busy]);
   return {
-    arm: (
-      deleted?: readonly string[],
-      select?: (id: string) => void,
-    ): (() => void) => {
+    arm: (deleted?: readonly string[]): (() => void) => {
       const token = {
         held: document.activeElement,
         rows,
         serviceId,
         deleted,
-        select,
       };
       pending.current = token;
       return () => {

@@ -69,17 +69,19 @@ export function addSlides(
 ): void {
   if (added.length === 0 || addReason(deck, added.length) !== undefined) return;
   const after = deck.slides[at - 1]?.id;
-  deck.edit(slides => {
-    const index =
-      after === undefined
-        ? Math.min(at, slides.length)
-        : slides.findIndex(slide => slide.id === after) + 1;
-    return insertSlides(slides, index, added);
-  });
-  selectAdded(
-    deck.id,
-    added.map(slide => slide.id),
+  const ids = added.map(slide => slide.id);
+  deck.edit(
+    slides => {
+      const index =
+        after === undefined
+          ? Math.min(at, slides.length)
+          : slides.findIndex(slide => slide.id === after) + 1;
+      return insertSlides(slides, index, added);
+    },
+    undefined,
+    {ids, focus: ids.at(-1)},
   );
+  selectAdded(deck.id, ids);
 }
 
 /** Inserts and selects a new slide at an explicit place or the editor cursor. */
@@ -134,7 +136,10 @@ export function deleteSelected(deck: SlideDeck): void {
   const next =
     deck.slides.slice(last + 1).find(slide => !ids.has(slide.id)) ??
     deck.slides.findLast(slide => !ids.has(slide.id));
-  deck.edit(slides => removeSlides(slides, ids));
+  deck.edit(slides => removeSlides(slides, ids), undefined, {
+    ids: next === undefined ? [] : [next.id],
+    focus: next?.id,
+  });
   if (next === undefined) selectInDeck(deck, {type: 'clear'});
   else selectInDeck(deck, {type: 'click', id: next.id});
 }
@@ -157,19 +162,22 @@ export function pasteInto(deck: SlideDeck, text: string): void {
 export function moveSelected(deck: SlideDeck, gap: number): void {
   const {ids} = selectionOf(deck);
   const before = deck.slides.slice(gap).find(slide => !ids.has(slide.id))?.id;
-  deck.edit(slides =>
-    moveSlides(
-      slides,
-      ids,
-      before === undefined
-        ? slides.length
-        : slides.findIndex(slide => slide.id === before),
-    ),
+  const moved = deck.slides.flatMap(slide =>
+    ids.has(slide.id) ? [slide.id] : [],
   );
-  selectAdded(
-    deck.id,
-    deck.slides.flatMap(slide => (ids.has(slide.id) ? [slide.id] : [])),
+  deck.edit(
+    slides =>
+      moveSlides(
+        slides,
+        ids,
+        before === undefined
+          ? slides.length
+          : slides.findIndex(slide => slide.id === before),
+      ),
+    undefined,
+    {ids: moved, focus: moved.at(-1)},
   );
+  selectAdded(deck.id, moved);
 }
 
 /** The slides an edit of the selection changes. */

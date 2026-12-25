@@ -1,6 +1,7 @@
+import {recordSelection, type ListSelection} from '@core/common/undoHistory';
+import {createSlideId, type SlideId} from '@core/schema/common/ids';
 import {useMemo} from 'react';
 import {create} from 'zustand';
-import type {SlideId} from '@core/schema/common/ids';
 import type {Slide} from '@core/schema/slides/slide';
 import {
   emptySlideSelection,
@@ -110,8 +111,12 @@ export function selectInDeck(
 }
 
 /** Selects slides that an edit makes, once they are there. */
-export function selectAdded(deckId: string, ids: readonly SlideId[]): void {
-  const last = ids.at(-1);
+export function selectAdded(
+  deckId: string,
+  ids: readonly SlideId[],
+  focused?: SlideId,
+): void {
+  const last = focused ?? ids.at(-1);
   if (last === undefined) return;
   useView.setState(view => ({
     deckId,
@@ -124,6 +129,29 @@ export function selectAdded(deckId: string, ids: readonly SlideId[]): void {
     focus: null,
     reveal: view.reveal + 1,
   }));
+}
+
+export function deckSelection(deck: Deck): ListSelection {
+  const selection = selectionOf(deck);
+  return recordSelection(
+    deck.slides,
+    selection.ids,
+    focusedSlide(deck, selection)?.id,
+  );
+}
+
+export function restoreDeckSelection(
+  deckId: string,
+  selection: ListSelection,
+): void {
+  selectAdded(
+    deckId,
+    selection.ids.map(createSlideId),
+    selection.focus === undefined ? undefined : createSlideId(selection.focus),
+  );
+  requestAnimationFrame(() => {
+    if (useView.getState().deckId === deckId) focusSlides();
+  });
 }
 
 /** Puts the caret in the text of a slide. */

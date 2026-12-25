@@ -124,6 +124,8 @@ export function PropTab({
       <PanelBody variant="flush">
         <div className={styles.root} ref={root}>
           <PropGrid
+            history={editing.history}
+            root={root}
             props={document?.value.props ?? []}
             screens={screens ?? []}
             media={media?.value.items}

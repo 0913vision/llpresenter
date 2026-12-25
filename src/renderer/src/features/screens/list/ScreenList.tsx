@@ -1,3 +1,4 @@
+import {useHistoryRows, captureRows} from '@renderer/platform/undo/listHistory';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
@@ -117,9 +118,11 @@ export function ScreenList({
     [],
   );
   useUndoKeys(listRoot, onProblem);
+  const beforeDelete = useRef<ReturnType<typeof captureRows>>(undefined);
   const actions = useScreenRowActions(document, onProblem, {
-    onDeleted: revision => history?.record(revision),
+    onDeleted: revision => history?.record(revision, beforeDelete.current),
     focusList: () => {
+      if (history !== null) beforeDelete.current = captureRows(history);
       focusHistorySurface(
         listRoot.current?.querySelector<HTMLElement>('[role="listbox"]') ??
           null,
@@ -154,6 +157,7 @@ export function ScreenList({
     [groups],
   );
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  useHistoryRows(history, {rows: screens, selected, select, root: listRoot});
   const selectScreen = useCallback((id: string) => select(id), [select]);
   const windowed = useScreenListWindow({
     root: listRoot,

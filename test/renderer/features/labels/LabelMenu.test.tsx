@@ -399,6 +399,11 @@ describe('label menu', () => {
     expect(chosen).toEqual([]);
     await user.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(labels().value.labels).toHaveLength(2));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole('button', {name: '1절 순서 이동'}),
+      );
+    });
     await user.keyboard('{Control>}y{/Control}');
     await waitFor(() => expect(labels().value.labels).toHaveLength(1));
     await user.click(screen.getByRole('button', {name: '후렴 삭제'}));

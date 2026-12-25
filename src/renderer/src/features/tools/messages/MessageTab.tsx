@@ -177,6 +177,7 @@ export function MessageTab({
   return (
     <>
       <MessageEditing
+        selectedId={selected?.id}
         document={messages}
         screens={screens}
         onProblem={onProblem}

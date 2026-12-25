@@ -1,3 +1,5 @@
+import {captureRows} from '@renderer/platform/undo/listHistory';
+import type {ListSelection} from '@core/common/undoHistory';
 import {followLatest} from '@core/common/followLatest';
 import {InTurn} from '@core/common/inTurn';
 import {
@@ -312,8 +314,9 @@ export class MediaLibrary {
     }
     const rename = (next: string): Promise<boolean> =>
       this.writePlaylistName(playlist, next);
+    const choice = captureRows(playlistRenameHistory);
     if (await rename(trimmed)) {
-      playlistRenameHistory.record({before, after: trimmed, rename});
+      playlistRenameHistory.record({before, after: trimmed, rename}, choice);
       return true;
     }
     this.onProblem(
@@ -381,7 +384,11 @@ export class MediaLibrary {
    *
    * @returns Whether it went.
    */
-  deleteMedia(mediaId: MediaId, name: string): Promise<boolean> {
+  deleteMedia(
+    mediaId: MediaId,
+    name: string,
+    before?: ListSelection,
+  ): Promise<boolean> {
     return this.deleteInTurn(
       {type: 'media.delete', mediaId},
       {
@@ -392,6 +399,7 @@ export class MediaLibrary {
           [name],
         ),
       },
+      before,
     );
   }
 
@@ -399,6 +407,7 @@ export class MediaLibrary {
   private deleteInTurn(
     edit: Extract<MediaEdit, {type: 'media.delete' | 'media.playlist.delete'}>,
     failure: Refusal,
+    before = captureRows(this.history),
   ): Promise<boolean> {
     return this.deleting.run(async () => {
       this.deletes.begin();
@@ -409,7 +418,7 @@ export class MediaLibrary {
         this.deletes.end();
       }
       if (result === null) return false;
-      this.recordDelete(result);
+      this.recordDelete(result, before);
       return true;
     });
   }
@@ -445,9 +454,12 @@ export class MediaLibrary {
   }
 
   /** Makes a written delete one undo step, or drops the steps the list moved past. */
-  private recordDelete(result: MediaEditOutcome): void {
+  private recordDelete(
+    result: MediaEditOutcome,
+    before: ListSelection | undefined,
+  ): void {
     if (this.deletes.recordDelete(this.writtenRevision(result))) {
-      undoTimeline.record(this.history);
+      undoTimeline.record(this.history, undefined, {before});
     } else {
       undoTimeline.forget(this.history);
     }

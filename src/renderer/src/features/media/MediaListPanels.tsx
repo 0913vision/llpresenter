@@ -1,3 +1,5 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
+import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
@@ -239,7 +241,7 @@ function useCreate(kind: 'media' | 'audio', onCreated: (id: string) => void) {
  * deletes it.
  */
 export function MediaListsPanel(): JSX.Element {
-  const {view, choice, choose} = useMediaView();
+  const {view, choice, choose, library} = useMediaView();
   const editing = usePlaylistEditing('media');
   const {create, disabledReason, busy} = useCreate(
     'media',
@@ -250,6 +252,22 @@ export function MediaListsPanel(): JSX.Element {
     0;
   const playlists = view.document?.value.playlists ?? [];
   const list = useRef<HTMLDivElement>(null);
+  const rows = playlists.map(playlist => ({
+    id: keyOf({kind: 'media', id: playlist.id}),
+  }));
+  const selected = choice.kind === 'media' ? keyOf(choice) : undefined;
+  useHistoryRows(library.history, {
+    rows,
+    selected,
+    select: id => choose(choiceOf(id)),
+    root: list,
+  });
+  useHistoryRows(playlistRenameHistory, {
+    rows,
+    selected,
+    select: id => choose(choiceOf(id)),
+    root: list,
+  });
   useReflow(list, {
     ids: [
       ALL,
@@ -327,7 +345,7 @@ export function MediaListsPanel(): JSX.Element {
  * menu renames or deletes it.
  */
 export function AudioListsPanel(): JSX.Element {
-  const {view, choice, choose} = useMediaView();
+  const {view, choice, choose, library} = useMediaView();
   const editing = usePlaylistEditing('audio');
   const {create, disabledReason, busy} = useCreate(
     'audio',
@@ -335,6 +353,22 @@ export function AudioListsPanel(): JSX.Element {
   );
   const playlists = view.document?.value.audioPlaylists ?? [];
   const list = useRef<HTMLDivElement>(null);
+  const rows = playlists.map(playlist => ({
+    id: keyOf({kind: 'audio', id: playlist.id}),
+  }));
+  const selected = choice.kind === 'audio' ? keyOf(choice) : undefined;
+  useHistoryRows(library.history, {
+    rows,
+    selected,
+    select: id => choose(choiceOf(id)),
+    root: list,
+  });
+  useHistoryRows(playlistRenameHistory, {
+    rows,
+    selected,
+    select: id => choose(choiceOf(id)),
+    root: list,
+  });
   useReflow(list, {
     ids: playlists.map(playlist => keyOf({kind: 'audio', id: playlist.id})),
     selector: '[role="option"][data-value]',

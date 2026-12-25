@@ -1,5 +1,9 @@
+import {useShow} from '@renderer/session/show/showStore';
+import {openItem} from '@renderer/session/show/show';
+import {useHistoryFocus} from '@renderer/platform/undo/listHistory';
 import {
-  useEffect,
+  useLayoutEffect,
+  type RefObject,
   useEffectEvent,
   useRef,
   useState,
@@ -10,6 +14,9 @@ import {
   undoTimeline,
   type UndoPlace,
 } from '@renderer/platform/undo/undoTimeline';
+
+import {recordSelection} from '@core/common/undoHistory';
+import {watchOrderSelection} from '@renderer/session/service/orderHistorySelection';
 
 interface Selection {
   readonly serviceId: string | null;
@@ -30,6 +37,7 @@ const SINGLE: Modifiers = {ctrlKey: false, shiftKey: false};
 /** Keeps the open item as the cursor while selecting rows for item commands. */
 export function useServiceItemSelection({
   serviceId,
+  list,
   cursor,
   ids,
   onSelect,
@@ -37,6 +45,7 @@ export function useServiceItemSelection({
   readonly serviceId: string | null;
   readonly cursor: string | null;
   readonly ids: readonly string[];
+  readonly list?: RefObject<HTMLElement | null>;
   readonly onSelect: (id: string) => void;
 }) {
   const [choice, setChoice] = useState<Selection | null>(null);
@@ -74,18 +83,73 @@ export function useServiceItemSelection({
       ids: values,
     });
   };
-  const restoreRows = useEffectEvent((place: UndoPlace) => {
-    if (place.kind !== 'service' || place.slideId !== undefined) return;
+  useLayoutEffect(() =>
+    watchOrderSelection(rows => {
+      const node = list?.current;
+      if (node == null || node.closest('[inert]')) return undefined;
+      const held =
+        document.activeElement?.closest<HTMLElement>('[role="option"]');
+      const focus = node.contains(held ?? null)
+        ? held?.dataset['value']
+        : (current?.cursor ?? cursor);
+      return recordSelection(rows, selected, focus);
+    }),
+  );
+  const setRestore = useHistoryFocus(list);
+  const pending = useRef<Extract<UndoPlace, {kind: 'service'}> | null>(null);
+  const restoreRows = useEffectEvent(() => {
+    const place = pending.current;
+    if (place === null) return;
+    const expected = place.orderIds;
+    const {rows: shown, serviceId: active} = useShow.getState();
+    if (active !== serviceId || list?.current?.closest('[inert]')) {
+      pending.current = null;
+      return;
+    }
+    if (
+      expected !== undefined &&
+      (shown.length !== expected.length ||
+        shown.some((row, index) => row.id !== expected[index]))
+    ) {
+      return;
+    }
+    pending.current = null;
     const values = place.itemIds ?? [place.itemId];
-    const last = values.at(-1);
-    if (last !== undefined) remember(values, last);
+    const last = place.selection?.focus ?? values.at(-1);
+    if (last !== undefined) {
+      remember(values, last);
+      if (
+        place.selection !== undefined &&
+        list?.current?.closest('[inert]') === null
+      ) {
+        openItem(last);
+        setRestore(last);
+      }
+    }
   });
-  useEffect(() => undoTimeline.onPlace(place => restoreRows(place)), []);
+  // NOTE(0913vision): The order projection can arrive before or after the reply.
+  useLayoutEffect(() => {
+    const stop = undoTimeline.onPlace(place => {
+      if (place.kind !== 'service' || place.slideId !== undefined) return;
+      pending.current = place;
+      restoreRows();
+    });
+    const unsubscribe = useShow.subscribe((view, previous) => {
+      if (view.rows !== previous.rows) restoreRows();
+    });
+    return () => {
+      pending.current = null;
+      stop();
+      unsubscribe();
+    };
+  }, [serviceId]);
   const replace = (values: readonly string[], next: string): void => {
+    pending.current = null;
     remember(values, next);
     onSelect(next);
   };
   const choose = (id: string, keys: Modifiers): void => {
+    pending.current = null;
     const anchor = current?.anchor ?? cursor ?? id;
     const start = ids.indexOf(anchor);
     const end = ids.indexOf(id);
@@ -100,15 +164,16 @@ export function useServiceItemSelection({
         ids: keys.ctrlKey ? [...new Set([...selected, ...range])] : range,
       });
     } else if (keys.ctrlKey) {
-      if (selected.has(id)) selected.delete(id);
-      else selected.add(id);
+      const next = new Set(selected);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       setChoice({
         serviceId,
         cursor: id,
         from: cursor,
         reached: false,
         anchor: id,
-        ids: [...selected],
+        ids: [...next],
       });
     } else {
       setChoice({

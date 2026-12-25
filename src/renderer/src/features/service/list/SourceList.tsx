@@ -1,3 +1,6 @@
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
+import {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory';
+import {renameHistory} from '@renderer/platform/undo/renameHistory';
 import {
   useMemo,
   useRef,
@@ -121,6 +124,23 @@ export function SourceList({
       ),
     [templates, services],
   );
+  const history =
+    onHistoryKey && window.llp
+      ? contentDeleteHistory(window.llp.content, 'services')
+      : null;
+  const rows = Array.from(sources.keys(), id => ({id}));
+  const select = (id: string): void => {
+    const source = sources.get(id);
+    if (source !== undefined) onSelect(source);
+  };
+  const choice = selected === null ? null : sourceKey(selected);
+  useHistoryRows(history, {rows, selected: choice, select, root});
+  useHistoryRows(onHistoryKey ? renameHistory : null, {
+    rows,
+    selected: choice,
+    select,
+    root,
+  });
   return (
     <div ref={root} style={{display: 'contents'}} onKeyDown={onHistoryKey}>
       <ListBox

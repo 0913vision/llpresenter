@@ -1,5 +1,5 @@
 import {sameJson} from '@core/common/sameJson';
-import {withTypedUndoStep} from '@core/common/undoHistory';
+import {withTypedUndoStep, type ListSelection} from '@core/common/undoHistory';
 import type {
   LibrarySong,
   SongDocument,
@@ -17,6 +17,8 @@ import {
 /** One change of a draft: the song before and after it. */
 export interface SongStep {
   readonly before: Song;
+  readonly beforeSelection?: ListSelection | undefined;
+  readonly afterSelection?: ListSelection | undefined;
   readonly after: Song;
   /** The field typed in; typing in it again soon adds to this step. */
   readonly key?: string | undefined;
@@ -92,10 +94,22 @@ export function songTitleProblem(
 export function editedDraft(
   draft: SongDraft,
   after: Song,
-  {key, time}: {readonly key?: string | undefined; readonly time: number},
+  {
+    key,
+    time,
+    beforeSelection,
+    afterSelection,
+  }: {
+    readonly key?: string | undefined;
+    readonly time: number;
+    readonly beforeSelection?: ListSelection | undefined;
+    readonly afterSelection?: ListSelection | undefined;
+  },
 ): SongDraft {
   const {past} = withTypedUndoStep(draft.past, {
     before: draft.song,
+    beforeSelection,
+    afterSelection,
     after,
     key,
     time,

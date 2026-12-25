@@ -1,3 +1,5 @@
+import type {ListSelection} from '@core/common/undoHistory';
+import {captureRows} from '@renderer/platform/undo/listHistory';
 import {logFailure} from '@renderer/platform/logFailure';
 import {objectParticle} from '@core/common/korean';
 import {useMemo, useRef, useState, useSyncExternalStore} from 'react';
@@ -65,6 +67,7 @@ export function useToolEditing<Edit>({
   const run = async (
     edit: Edit,
     completion: 'applied' | 'saved' = 'applied',
+    selection?: ListSelection,
   ): Promise<boolean> => {
     if (api === undefined || pending.current || !isActive()) return false;
     pending.current = true;
@@ -82,6 +85,8 @@ export function useToolEditing<Edit>({
         });
       }
     };
+    const before =
+      selection ?? (history === null ? undefined : captureRows(history));
     try {
       const result = await write(api, edit);
       if (!result.ok && result.error.reason !== 'write-failed') {
@@ -98,7 +103,7 @@ export function useToolEditing<Edit>({
           : result.error.reason === 'write-failed'
             ? result.error.applied.revision
             : null;
-        if (revision !== null) history?.record(revision);
+        if (revision !== null) history?.record(revision, before);
       }
       return isActive() && (result.ok || completion === 'applied');
     } catch (cause) {
@@ -110,5 +115,5 @@ export function useToolEditing<Edit>({
       if (isActive()) setBusy(false);
     }
   };
-  return {busy: busy || historyState.busy, run};
+  return {busy: busy || historyState.busy, run, history};
 }

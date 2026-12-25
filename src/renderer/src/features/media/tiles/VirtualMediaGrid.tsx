@@ -108,6 +108,7 @@ export interface VirtualMediaGridProps {
   /** Automatic size may add columns so a whole tile fits the viewport. */
   readonly fitHeight?: boolean;
   readonly selected: number | undefined;
+  readonly historyReveal?: number;
   /** Read-only grids move focus without changing selection. */
   readonly arrowsMove?: 'selection' | 'focus';
   readonly onSelect: (index: number) => void;
@@ -135,6 +136,7 @@ export function VirtualMediaGrid({
   view = 'grid',
   fitHeight = false,
   selected,
+  historyReveal,
   arrowsMove = 'selection',
   onSelect,
   onActivate,
@@ -196,13 +198,19 @@ export function VirtualMediaGrid({
       reveal(node, selected, {columns, stride, inset: measure.inset});
     }
   }, [selected, columns, stride, measure.inset]);
+  const previousReveal = useRef(historyReveal);
+  useLayoutEffect(() => {
+    if (previousReveal.current === historyReveal) return;
+    previousReveal.current = historyReveal;
+    focusNext.current = selected ?? null;
+  }, [historyReveal, selected]);
   useLayoutEffect(() => {
     const target = focusNext.current;
     if (target === null || target < start || target >= end) return;
     const options = viewport.current?.querySelectorAll<HTMLElement>(OPTION);
     options?.[target - start]?.focus({preventScroll: true});
     focusNext.current = null;
-  }, [start, end, selected]);
+  }, [start, end, selected, historyReveal]);
   const navigate = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (
       textBoxHasKey(event.target) ||

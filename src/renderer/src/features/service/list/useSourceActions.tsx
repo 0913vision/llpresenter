@@ -1,3 +1,4 @@
+import {captureRows} from '@renderer/platform/undo/listHistory';
 import {
   noticeTime,
   warningNotice,
@@ -179,11 +180,12 @@ export function useSourceActions({
       1,
       () => !busy && row.access === 'editable' && !isOpen(row),
       () => {
+        const before = history === null ? undefined : captureRows(history);
         focusHistorySurface(root.current);
         run('delete', async next => {
           const done = await deleteSource(next, row.source);
           if (done) {
-            history?.record(row.source.kind, row.source.id);
+            history?.record(row.source.kind, row.source.id, before);
             onProblem(deletedNotice(row, restore));
           }
           return done;
