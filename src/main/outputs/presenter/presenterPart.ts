@@ -19,6 +19,8 @@ const FIRST_PICTURE_TIMEOUT_MS = 5000;
 const DEFAULT_REFRESH_HZ = 60;
 const SIZE_CORRECTION_INTERVAL_MS = 250;
 const SIZE_FAILURE_MS = 2000;
+const CHANGE_SILENCE_MS = 1500;
+const REPAINT_TIMEOUT_MS = 1000;
 
 // NOTE(0913vision): Chromium paces every window by the primary display's
 // vblank on Windows. A full screen output on a monitor with another refresh
@@ -128,7 +130,17 @@ class Presenter implements PresenterPart {
   private readonly frames: PresenterFrames;
   private readonly mirror: PresenterMirror;
   private readonly deadline: Deadline;
+  private pictureTimer: ReturnType<typeof setTimeout> | null = null;
+  private recoveryStarted: number | null = null;
+  private sentBeforeChange = 0;
   private readonly transition = (effect: SlideTransition): void => {
+    if (this.canWatchPicture() && this.pictureTimer === null) {
+      this.sentBeforeChange = this.frames.counts().sent;
+      this.pictureTimer = setTimeout(
+        () => this.recoverPicture(),
+        CHANGE_SILENCE_MS,
+      );
+    }
     this.post({
       type: 'transition',
       kind: effect.kind,
@@ -209,6 +221,7 @@ class Presenter implements PresenterPart {
 
   hide(): void {
     this.shown = null;
+    this.stopWatchingPicture();
     this.sizeFault = null;
     this.mirror.stop();
     this.deadline.stop();
@@ -244,6 +257,7 @@ class Presenter implements PresenterPart {
   destroy(): void {
     if (this.closed) return;
     this.closed = true;
+    this.stopWatchingPicture();
     if (transitionTargets.get(this.screenId) === this.transition) {
       transitionTargets.delete(this.screenId);
     }
@@ -332,8 +346,55 @@ class Presenter implements PresenterPart {
     }
   }
 
+  private canWatchPicture(): boolean {
+    return (
+      !this.closed && this.shown !== null && this.ready && this.process.running
+    );
+  }
+
+  private stopWatchingPicture(): void {
+    if (this.pictureTimer !== null) clearTimeout(this.pictureTimer);
+    this.pictureTimer = null;
+    this.recoveryStarted = null;
+    this.sentBeforeChange = 0;
+  }
+
+  private recoverPicture(): void {
+    if (!this.canWatchPicture() || this.recoveryStarted !== null) return;
+    if (this.pictureTimer !== null) clearTimeout(this.pictureTimer);
+    this.recoveryStarted = performance.now();
+    this.pictureTimer = setTimeout(() => {
+      this.failWith('no new presenter picture after a slide change');
+    }, REPAINT_TIMEOUT_MS);
+    try {
+      this.page.repaint();
+    } catch (error) {
+      this.failWith(error);
+    }
+  }
+
+  private copied(id: unknown): void {
+    if (!this.frames.copied(id, this.ready && this.shown !== null)) return;
+    if (
+      this.pictureTimer === null ||
+      typeof id !== 'number' ||
+      id <= this.sentBeforeChange
+    ) {
+      return;
+    }
+    const started = this.recoveryStarted;
+    this.stopWatchingPicture();
+    if (started !== null) {
+      this.options.log.info('output presenter picture recovered', {
+        screen: this.screenId,
+        taken: Math.round(performance.now() - started),
+      });
+    }
+  }
+
   private reveal(): void {
     if (this.closed) return;
+    this.stopWatchingPicture();
     this.frames.discardWaiting();
     this.showId += 1;
     this.deadline.start(FIRST_PICTURE_TIMEOUT_MS, 'no new presenter picture');
@@ -396,7 +457,7 @@ class Presenter implements PresenterPart {
         }
         break;
       case 'copied':
-        this.frames.copied(message.id, this.ready && this.shown !== null);
+        this.copied(message.id);
         break;
       case 'shown':
         if (
@@ -437,11 +498,19 @@ class Presenter implements PresenterPart {
         });
         break;
       case 'frameless':
+        if (
+          !this.canWatchPicture() ||
+          (message.showId !== undefined && message.showId !== this.showId)
+        ) {
+          break;
+        }
         log.warn('output presenter transition began without a new frame', {
           screen: this.current.id,
+          recovering: true,
           presenter: message,
           ...this.diagnosis(),
         });
+        this.recoverPicture();
         break;
       case 'present-status':
         log.warn('output presenter present status changed', {

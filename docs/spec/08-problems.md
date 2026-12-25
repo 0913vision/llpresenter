@@ -30,8 +30,13 @@ Electron 출력 창의 `frames`와 `late`에는 `null`을 기록합니다. 프�
 발생하고 복구될 때마다 한 번씩 남깁니다. 첫 보정 후 2초가 지나도 크기가 다르면
 `presenter page paints the wrong size`를 일반 출력 창으로 전환한 이유로
 기록합니다. 새 프레임 없이 전환을 시작하면
-`output presenter transition began without a new frame`에 크기가 달라 버린
-프레임 수와 마지막 크기(`wrongSize`)를 포함합니다.
+`WARN output presenter transition began without a new frame`에
+`recovering: true`와 크기가 달라 버린 프레임 수 및 마지막 크기(`wrongSize`)를
+포함합니다. 다시 그리기를 요청한 뒤 새 프레임을 복사하면
+`INFO output presenter picture recovered`에 화면 ID와 경과 시간(`taken`, ms)을
+한 번 기록합니다. 1초 안에 복사하지 못하면
+`WARN output presenter unavailable; using the output window`에
+`no new presenter picture after a slide change`를 전환 이유로 기록합니다.
 
 ## 문제 상태
 

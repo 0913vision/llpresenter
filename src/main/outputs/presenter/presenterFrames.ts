@@ -117,14 +117,15 @@ export class PresenterFrames {
   }
 
   /** The presenter is done with frame `id`; the waiting one goes next. */
-  copied(id: unknown, canSend = true): void {
+  copied(id: unknown, canSend = true): boolean {
     const {sent} = this;
-    if (sent === null || sent.id !== id) return;
+    if (sent === null || sent.id !== id) return false;
     this.stopStall();
     sent.texture.release();
     this.sent = null;
     this.copiedCount += 1;
     if (canSend) this.sendWaiting();
+    return true;
   }
 
   /** Frees every frame; the presenter is gone. */

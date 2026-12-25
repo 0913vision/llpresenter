@@ -169,7 +169,7 @@ function fallbackWindow(): OutputWindowHandle & {
   };
 }
 
-function setup() {
+function setup(output = screen) {
   const fallbacks: Array<ReturnType<typeof fallbackWindow>> = [];
   const log = {
     info: vi.fn(),
@@ -178,7 +178,7 @@ function setup() {
     flush: async () => undefined,
   };
   const handle = createPresentedOutputWindow(
-    screen,
+    output,
     {onRendererGone: vi.fn(), onCloseRequested: vi.fn()},
     {
       log,
@@ -429,6 +429,124 @@ describe('a full screen output drawn by a presenter', () => {
   });
 });
 
+describe('a slide change on a shown presenter', () => {
+  function showing(kind: OutputScreen['kind'] = 'audience') {
+    vi.useFakeTimers();
+    const output = setup({...screen, kind});
+    output.handle.showFullScreen(monitor, true);
+    const child = spawned();
+    ready(child);
+    const page = mocks.windows[0];
+    page?.contents.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 1});
+    picture(child);
+    page?.contents.startPainting.mockClear();
+    return {...output, child, page};
+  }
+
+  it('repaints once and logs recovery only when a new frame is copied', () => {
+    const {handle, child, page, log, fallbacks} = showing();
+    presentTransition('main', {kind: 'wipe', sec: 1});
+    child.emitter.emit('message', {type: 'frameless', showId: 1});
+    vi.advanceTimersByTime(500);
+    child.emitter.emit('message', {type: 'frameless', showId: 1});
+    expect(page?.contents.startPainting).toHaveBeenCalledOnce();
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter transition began without a new frame',
+      expect.objectContaining({screen: 'main', recovering: true}),
+    );
+    page?.contents.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 1});
+    expect(log.info).not.toHaveBeenCalledWith(
+      'output presenter picture recovered',
+      expect.anything(),
+    );
+    vi.advanceTimersByTime(499);
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    expect(log.info).toHaveBeenCalledWith(
+      'output presenter picture recovered',
+      {screen: 'main', taken: 999},
+    );
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fallbacks).toHaveLength(0);
+    handle.destroy();
+  });
+
+  it('falls back after 1000 ms and retries with a new hidden page', () => {
+    const {handle, child, page, log, fallbacks} = showing();
+    child.emitter.emit('message', {type: 'frameless', showId: 1});
+    vi.advanceTimersByTime(999);
+    expect(fallbacks).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter unavailable; using the output window',
+      {screen: 'main', reason: 'no new presenter picture after a slide change'},
+    );
+    expect(page?.destroyed).toBe(true);
+    expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
+    vi.advanceTimersByTime(10000);
+    const retry = spawned();
+    const fresh = mocks.windows.at(-1);
+    expect(fresh).not.toBe(page);
+    expect(fresh?.options['show']).toBe(false);
+    ready(retry);
+    fresh?.contents.emit('paint', {texture: texture()});
+    retry.emitter.emit('message', {type: 'copied', id: 1});
+    expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
+    picture(retry);
+    expect(fallbacks[0]?.calls.at(-1)).toBe('destroy');
+    handle.destroy();
+  });
+
+  it.each(['audience', 'stage', 'broadcast'] as const)(
+    'recovers a silent %s screen within 2500 ms',
+    kind => {
+      const {handle, page, fallbacks} = showing(kind);
+      presentTransition('main', {kind: 'none', sec: 0.1});
+      vi.advanceTimersByTime(1499);
+      expect(page?.contents.startPainting).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(page?.contents.startPainting).toHaveBeenCalledOnce();
+      presentTransition('main', {kind: 'none', sec: 0.1});
+      vi.advanceTimersByTime(1000);
+      expect(fallbacks[0]?.calls.at(-1)).toBe('showFullScreen');
+      handle.destroy();
+    },
+  );
+
+  it('leaves no timer or repaint after a healthy change', () => {
+    const {handle, child, page} = showing();
+    presentTransition('main', {kind: 'none', sec: 0.1});
+    page?.contents.emit('paint', {texture: texture()});
+    child.emitter.emit('message', {type: 'copied', id: 2});
+    presentTransition('other', {kind: 'wipe', sec: 1});
+    expect(vi.getTimerCount()).toBe(0);
+    expect(page?.contents.startPainting).not.toHaveBeenCalled();
+    handle.destroy();
+  });
+
+  it('cancels recovery on hide and ignores late reports', () => {
+    const {handle, child, page, fallbacks} = showing();
+    child.emitter.emit('message', {type: 'frameless', showId: 1});
+    handle.hide();
+    presentTransition('main', {kind: 'none', sec: 0.1});
+    child.emitter.emit('message', {type: 'frameless', showId: 1});
+    expect(vi.getTimerCount()).toBe(0);
+    expect(page?.contents.startPainting).toHaveBeenCalledOnce();
+    expect(fallbacks).toHaveLength(0);
+    handle.destroy();
+  });
+
+  it('cancels a silent change on destroy', () => {
+    const {handle, page, fallbacks} = showing();
+    presentTransition('main', {kind: 'none', sec: 0.1});
+    handle.destroy();
+    vi.advanceTimersByTime(2500);
+    expect(page?.contents.startPainting).not.toHaveBeenCalled();
+    expect(fallbacks).toHaveLength(0);
+  });
+});
+
 describe('when a full screen presenter can not go on', () => {
   it('falls back after six monitor flaps when the last presenter has no fresh picture', () => {
     vi.useFakeTimers();
@@ -513,6 +631,7 @@ describe('when a full screen presenter can not go on', () => {
       expect.objectContaining({screen: 'main'}),
     );
     picture(child);
+    child.emitter.emit('message', {type: 'copied', id: 1});
     vi.advanceTimersByTime(2000);
     expect(fallbacks).toHaveLength(0);
     handle.destroy();
