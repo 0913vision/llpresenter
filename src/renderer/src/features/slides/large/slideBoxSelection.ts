@@ -19,6 +19,13 @@ interface SelectedSlideBox {
 /** The box that the large slide and its inspector share. */
 export const useSlideBoxSelection = create<{
   readonly box: SelectedSlideBox | null;
+  readonly fit: {
+    readonly deckId: string;
+    readonly slideId: SlideId;
+    readonly name: string;
+    readonly size: number;
+    readonly audience: boolean;
+  } | null;
   readonly arrangement: {
     readonly deckId: string;
     readonly slideId: SlideId;
@@ -26,7 +33,7 @@ export const useSlideBoxSelection = create<{
     readonly limitReached: boolean;
     readonly align: (command: Alignment) => void;
   } | null;
-}>(() => ({box: null, arrangement: null}));
+}>(() => ({box: null, arrangement: null, fit: null}));
 
 /** Applies a box edit through the deck's ordinary save and history path. */
 export function editSlideBox(

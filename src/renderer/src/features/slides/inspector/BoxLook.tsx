@@ -19,6 +19,7 @@ import {
 import {editSlideBox} from '../large/slideBoxSelection';
 import {focusSlides} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
+import {FitWarning} from './FitWarning';
 
 /** The formatting for one box on the open slide. */
 export function BoxLook({
@@ -27,12 +28,14 @@ export function BoxLook({
   name,
   element,
   frameKey,
+  fitSize,
 }: {
   readonly deck: SlideDeck;
   readonly slide: Slide;
   readonly name: string;
   readonly element: ThemeTextElement;
   readonly frameKey: string | undefined;
+  readonly fitSize: number | undefined;
 }): JSX.Element {
   const reason = deck.readOnly
     ? NEWER_FILE_REASON
@@ -83,6 +86,7 @@ export function BoxLook({
           />
         )}
       </PropertyRow>
+      {fitSize === undefined ? null : <FitWarning size={fitSize} />}
       <PropertyRow label="맞춤">
         {({controlId, labelId}) => (
           <SegmentedControl

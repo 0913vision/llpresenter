@@ -208,3 +208,28 @@
 .selection[data-typing] .edge:is([data-box-edge='w'], [data-box-edge='e']) {
   width: calc(var(--space-2) * 1.5);
 }
+
+.fitSign {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: var(--size-control-xs);
+  height: var(--size-control-xs);
+  padding: 0 var(--space-4);
+  transform: translate(-100%, -50%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: var(--type-label);
+}
+
+.fitSign[hidden] {
+  display: none;
+}
+
+.fitSign[data-dimmed] {
+  opacity: 0.5;
+}

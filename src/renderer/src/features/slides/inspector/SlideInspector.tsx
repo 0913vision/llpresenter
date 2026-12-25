@@ -23,7 +23,7 @@ import {
   NOTHING_TO_REDO,
 } from '@renderer/platform/problemReasons';
 import {PanelTabs} from '@renderer/ui/panels/Panel';
-import {Properties} from '@renderer/ui/panels/PropertyRow';
+import {Properties, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {
   focusSlides,
   focusedSlide,
@@ -46,6 +46,7 @@ import {
 } from './inspectorTab';
 import {LookTab} from './LookTab';
 import {BoxLook} from './BoxLook';
+import {FitWarning} from './FitWarning';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
 import {TransitionTab} from './TransitionTab';
@@ -115,6 +116,9 @@ export function SlideInspector({
   const tab = useInspectorTab();
   const box = useSlideBoxSelection(state => state.box);
   const arrangement = useSlideBoxSelection(state => state.arrangement);
+  const fit = useSlideBoxSelection(state => state.fit);
+  const currentFit =
+    fit?.deckId === deck.id && fit.slideId === only?.slide.id ? fit : null;
   const open =
     arrangement?.deckId === deck.id && arrangement.slideId === only?.slide.id
       ? arrangement
@@ -208,9 +212,17 @@ export function SlideInspector({
                         name={boxName}
                         element={boxElement}
                         frameKey={frameKey}
+                        fitSize={currentFit?.size}
                       />
                     ) : (
-                      <LookTab deck={properties} chosen={chosen} />
+                      <>
+                        {currentFit !== null && !currentFit.audience ? (
+                          <PropertyGroup title={currentFit.name}>
+                            <FitWarning size={currentFit.size} />
+                          </PropertyGroup>
+                        ) : null}
+                        <LookTab deck={properties} chosen={chosen} />
+                      </>
                     )}
                   </>
                 ) : (

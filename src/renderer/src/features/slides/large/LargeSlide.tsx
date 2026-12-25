@@ -42,6 +42,8 @@ import {
 } from '../SlidePreview';
 import {replayFromFields} from '../texts/useSlideText';
 import {BoxHandles} from './BoxHandles';
+import {FitSign, fitSignDraft} from './FitSign';
+import {isShrunk, showsFitSign} from './fitDraft';
 import {BOX_HANDLES, insideBox} from './boxFrame';
 import {PictureTextField} from './PictureTextField';
 import {
@@ -288,6 +290,37 @@ function EditablePicture({
     return geometry.observe(ground, boxes);
   }, [boxes, geometry]);
 
+  const fitObjects = [...objects.values()].flatMap(value => {
+    if (value.element.kind !== 'text') return [];
+    const size = placement.texts.get(value.id)?.size;
+    return isShrunk(size, value.element.style.size)
+      ? [
+          {
+            object: value,
+            size,
+            name: boxOfTextElement(theme, value.element) ?? value.id,
+          },
+        ]
+      : [];
+  });
+  const activeFit = fitObjects.find(value => value.object.id === object?.id);
+  const fitName = activeFit?.name;
+  const fitSize = activeFit?.size;
+  useLayoutEffect(() => {
+    useSlideBoxSelection.setState({
+      fit:
+        fitSignDraft === null || fitName === undefined || fitSize === undefined
+          ? null
+          : {
+              deckId: deck.id,
+              slideId: slide.id,
+              name: fitName,
+              size: fitSize,
+              audience,
+            },
+    });
+    return () => useSlideBoxSelection.setState({fit: null});
+  }, [deck.id, slide.id, fitName, fitSize, audience]);
   const activeBoxId = audience ? box?.element.id : undefined;
   useLayoutEffect(() => {
     useSlideBoxSelection.setState({
@@ -366,6 +399,7 @@ function EditablePicture({
     endNudgeRun();
     const {target} = event;
     if (!(target instanceof HTMLElement)) return;
+    if (target.closest('[data-fit-sign]') !== null) return;
     if (target instanceof HTMLTextAreaElement) {
       if (!box || !host.current) return;
       const node = pictureBoxNode(host.current, box.element.id);
@@ -609,6 +643,21 @@ function EditablePicture({
             guides={gesture.draft?.guides}
           />
         ) : null}
+        {fitSignDraft === null
+          ? null
+          : fitObjects
+              .filter(value =>
+                showsFitSign(fitSignDraft, selected.includes(value.object.id)),
+              )
+              .map(value => (
+                <FitSign
+                  key={value.object.id}
+                  host={host}
+                  frame={value.object.frame}
+                  size={value.size}
+                  selected={selected.includes(value.object.id)}
+                />
+              ))}
         {selectedObjects.map(value => (
           <BoxHandles
             key={value.id}
