@@ -7,7 +7,7 @@ const commands = vi.hoisted(() => ({
   copySelected: vi.fn<() => string | null>(),
   deleteSelected: vi.fn(),
   pasteInto: vi.fn(),
-  selectionReason: vi.fn<() => string | undefined>(),
+  removeReason: vi.fn<() => string | undefined>(),
   addReason: vi.fn<() => string | undefined>(),
 }));
 vi.mock('@renderer/features/slides/deckCommands', () => commands);
@@ -27,7 +27,7 @@ const DECK: SlideDeck = {
 beforeEach(() => {
   vi.clearAllMocks();
   commands.copySelected.mockReturnValue('1절\n주 하나님');
-  commands.selectionReason.mockReturnValue(undefined);
+  commands.removeReason.mockReturnValue(undefined);
   commands.addReason.mockReturnValue(undefined);
 });
 afterEach(cleanup);
@@ -75,7 +75,11 @@ it('copies the selected slides as text, and leaves a text field its own copy', (
 });
 
 it('cuts the selected slides only when they may be deleted', () => {
-  const {slides, focusSurface} = setup();
+  const {slides, field, focusSurface} = setup();
+  const own = clipboard('kept');
+  fireEvent.cut(field, {clipboardData: own.clipboardData});
+  expect(own.data.get('text/plain')).toBe('kept');
+  expect(commands.deleteSelected).not.toHaveBeenCalled();
   const cut = clipboard();
   fireEvent.cut(slides, {clipboardData: cut.clipboardData});
   expect(cut.data.get('text/plain')).toBe('1절\n주 하나님');
@@ -83,7 +87,7 @@ it('cuts the selected slides only when they may be deleted', () => {
   expect(commands.deleteSelected).toHaveBeenCalledWith(DECK);
 
   commands.deleteSelected.mockClear();
-  commands.selectionReason.mockReturnValue('읽기 전용입니다.');
+  commands.removeReason.mockReturnValue('출력 중입니다.');
   const refused = clipboard('kept');
   fireEvent.cut(slides, {clipboardData: refused.clipboardData});
   expect(refused.data.get('text/plain')).toBe('kept');

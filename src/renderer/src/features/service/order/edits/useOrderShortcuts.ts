@@ -17,7 +17,7 @@ import {FIXED_KEYS} from '@renderer/ui/keys/fixedKeys';
 
 type Clipboard = Pick<
   ReturnType<typeof useServiceItemClipboard>,
-  'copy' | 'paste' | 'copyReason' | 'pasteReason'
+  'cut' | 'copy' | 'paste' | 'copyReason' | 'pasteReason'
 >;
 
 /**
@@ -97,6 +97,8 @@ export function useOrderShortcuts({
     moveItems(targets(id), direction, id);
   };
 
+  const removeReason = (): string | undefined =>
+    orderEditReason(editable, liveItemReason(targets()));
   useWindowShortcuts([
     ...selectionMoveKeys(
       'service',
@@ -116,6 +118,14 @@ export function useOrderShortcuts({
           cursor !== null && ids.includes(cursor) ? cursor : ids[0];
         if (active !== undefined) selection.replace(ids, active);
       },
+    },
+    {
+      id: 'edit.cut',
+      fixedBindings: [FIXED_KEYS.cut],
+      context: 'service',
+      when: inRows,
+      unavailable: () => removeReason() ?? clipboard.copyReason,
+      run: () => clipboard.cut(targets()),
     },
     {
       id: 'edit.copy',
@@ -161,7 +171,7 @@ export function useOrderShortcuts({
       id: 'edit.delete',
       context: 'service',
       when: inRows,
-      unavailable: () => liveItemReason(targets()),
+      unavailable: removeReason,
       run: () => remove(targets()),
     },
   ]);

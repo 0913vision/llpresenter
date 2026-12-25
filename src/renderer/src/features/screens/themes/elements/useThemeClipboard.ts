@@ -1,4 +1,6 @@
-import type {HTMLAttributes} from 'react';
+import {useLayoutEffect, useRef, type HTMLAttributes} from 'react';
+import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
+import {FIXED_KEYS} from '@renderer/ui/keys/fixedKeys';
 import {parseElements, pasteElements, serializeElements} from '@core/theme';
 import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
 import type {ThemeModel} from '../useThemeEditor';
@@ -9,17 +11,53 @@ import type {ThemeModel} from '../useThemeEditor';
  */
 export type ThemeEditorEvents = Pick<
   HTMLAttributes<HTMLDivElement>,
-  'onKeyDownCapture' | 'onCopy' | 'onPaste'
+  'onKeyDownCapture' | 'onCopy' | 'onCut' | 'onPaste'
 >;
 
 /** Copies and pastes elements while the canvas or the list has the focus. */
-export function useThemeClipboard(model: ThemeModel) {
+export function useThemeClipboard(
+  model: ThemeModel,
+  requestDelete: ThemeModel['remove'],
+) {
+  const current = useRef(model);
+  useLayoutEffect(() => {
+    current.current = model;
+  });
+  const copyReason =
+    model.selectedIds.length === 0 ? '선택한 요소 없음' : undefined;
+  const cutReason = model.elementReason ?? copyReason;
   const copied = (): string =>
     serializeElements(
       (model.layout?.elements ?? []).filter(element =>
         model.selectedIds.includes(element.id),
       ),
     );
+  const cut = (): void => {
+    if (cutReason !== undefined) return;
+    const unchanged = model.guardSelection();
+    navigator.clipboard.writeText(copied()).then(() => {
+      if (
+        unchanged() &&
+        current.current.layout === model.layout &&
+        current.current.elementReason === undefined
+      ) {
+        model.cut();
+      }
+    }, model.reportError);
+  };
+  useWindowShortcuts([
+    {
+      id: 'edit.cut',
+      context: 'screens',
+      fixedBindings: [FIXED_KEYS.cut],
+      when: event =>
+        event.target instanceof Element &&
+        !textBoxHasKey(event.target) &&
+        event.target.closest('[data-theme-elements]') !== null,
+      unavailable: () => cutReason,
+      run: cut,
+    },
+  ]);
   const pasteText = (text: string): void => {
     if (model.elementReason !== undefined) return;
     const elements = parseElements(text);
@@ -61,7 +99,7 @@ export function useThemeClipboard(model: ThemeModel) {
       ) {
         event.preventDefault();
         event.stopPropagation();
-        model.remove(model.selectedIds);
+        requestDelete(model.selectedIds);
       }
     },
     onCopy: event => {
@@ -69,6 +107,14 @@ export function useThemeClipboard(model: ThemeModel) {
       event.preventDefault();
       event.stopPropagation();
       event.clipboardData.setData('text/plain', copied());
+    },
+    onCut: event => {
+      if (textBoxHasKey(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (cutReason !== undefined) return;
+      event.clipboardData.setData('text/plain', copied());
+      model.cut();
     },
     onPaste: event => {
       if (textBoxHasKey(event.target) || model.elementReason !== undefined) {
@@ -81,6 +127,9 @@ export function useThemeClipboard(model: ThemeModel) {
   };
   return {
     events,
+    cut,
+    cutReason,
+    copyReason,
     copy: () => {
       navigator.clipboard.writeText(copied()).catch(model.reportError);
     },

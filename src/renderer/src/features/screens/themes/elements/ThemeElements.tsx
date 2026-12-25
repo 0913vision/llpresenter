@@ -198,6 +198,7 @@ export function ThemeElements({
         <div
           ref={list}
           className={styles.elements}
+          data-theme-elements
           {...editorEvents}
           onDragOver={event => {
             if (

@@ -15,7 +15,6 @@ import {fitOrderMenu, serviceOrderMenuEntries} from './serviceOrderMenu';
 import type {ServiceTableParts} from '../serviceTableParts';
 import type {useOrderEdits} from '../edits/useOrderEdits';
 import type {useServiceItemClipboard} from '../edits/useServiceItemClipboard';
-import type {useServiceItemSelection} from '../useServiceItemSelection';
 import type {useServiceSongMenu} from './useServiceSongMenu';
 
 /** The row the item menu is open on, in the service it was opened in. */
@@ -40,7 +39,6 @@ export function orderMenuEntries(
     full,
     serviceId,
     edits,
-    selection,
     clipboard,
     songMenu,
     table,
@@ -57,7 +55,6 @@ export function orderMenuEntries(
     readonly full: boolean;
     readonly serviceId: string | null;
     readonly edits: ReturnType<typeof useOrderEdits>;
-    readonly selection: ReturnType<typeof useServiceItemSelection>;
     readonly clipboard: ReturnType<typeof useServiceItemClipboard>;
     readonly songMenu: ReturnType<typeof useServiceSongMenu>;
     readonly table: ServiceTableParts | undefined;
@@ -166,15 +163,8 @@ export function orderMenuEntries(
         ? undefined
         : '맨 아래입니다.',
       clipboard: {
-        copy: closing(() =>
-          editorTask(
-            clipboard.copy(
-              selection.selected.has(target.id)
-                ? selection.selected
-                : new Set([target.id]),
-            ),
-          ),
-        ),
+        cut: closing(() => editorTask(clipboard.cut(ids))),
+        copy: closing(() => editorTask(clipboard.copy(new Set(ids)))),
         paste: closing(() => editorTask(clipboard.paste(target.id))),
         copyReason:
           window.llp === undefined || serviceId === null

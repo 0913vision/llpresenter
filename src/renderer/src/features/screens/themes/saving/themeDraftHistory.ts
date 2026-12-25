@@ -2,12 +2,22 @@ import {UNDO_HISTORY_LIMIT} from '@core/common/undoHistory';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {Themes} from '@core/schema/screens/themes';
 
+/** The elements a cut removed, for selection when its draft step returns. */
+export interface ThemeCut {
+  readonly scope: string;
+  readonly ids: readonly string[];
+}
+
 /**
  * One step of the theme editor: the working copy before an edit, or a save
  * with the theme list before and after it.
  */
 export type ThemeStep =
-  | {readonly kind: 'draft'; readonly value: ThemeFile | null}
+  | {
+      readonly kind: 'draft';
+      readonly value: ThemeFile | null;
+      readonly cut?: ThemeCut | undefined;
+    }
   | {readonly kind: 'saved'; readonly before: Themes; readonly after: Themes};
 
 /** Which way a step goes: 실행 취소 or 다시 실행. */
@@ -41,9 +51,9 @@ export class ThemeDraftHistory {
    * An edit is about to change the working copy: the copy before it becomes a
    * step, once per group, and nothing is left to redo.
    */
-  edited(before: ThemeFile | null): void {
+  edited(before: ThemeFile | null, cut?: ThemeCut): void {
     if (this.group?.changed !== true) {
-      this.remember({kind: 'draft', value: before});
+      this.remember({kind: 'draft', value: before, cut});
     }
     if (this.group !== null) this.group.changed = true;
     this.future = [];
@@ -72,8 +82,12 @@ export class ThemeDraftHistory {
 
   /** The next draft step was taken; the copy it replaced goes the other way. */
   tookDraft(direction: ThemeStepDirection, replaced: ThemeFile | null): void {
-    this.side(direction).pop();
-    this.side(opposite(direction)).push({kind: 'draft', value: replaced});
+    const step = this.side(direction).pop();
+    this.side(opposite(direction)).push({
+      kind: 'draft',
+      value: replaced,
+      cut: step?.kind === 'draft' ? step.cut : undefined,
+    });
   }
 
   /** A save step was written; it goes the other way if it is still next. */

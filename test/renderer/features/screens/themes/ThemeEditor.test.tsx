@@ -279,6 +279,57 @@ describe('elements', () => {
     expect(names()).toEqual([before.at(-1), ...before.slice(0, -1)]);
   });
 
+  it('cuts selected elements together and undoes the removal', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.notice));
+    const before = elementRows().map(row => row.textContent);
+    const first = elementRows()[0];
+    if (first === undefined) throw new Error('Missing element');
+    await user.click(first);
+    await user.keyboard('{Control>}a{/Control}');
+    await user.keyboard('{Control>}x{/Control}');
+    await waitFor(() =>
+      expect(screen.queryByRole('option', {name: '제목'})).toBeNull(),
+    );
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() =>
+      expect(elementRows().map(row => row.textContent)).toEqual(before),
+    );
+    expect(
+      elementRows().every(row => row.getAttribute('aria-selected') === 'true'),
+    ).toBe(true);
+  });
+
+  it('pastes a cut element on another screen', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
+    await user.click(screen.getByRole('button', {name: '사각형'}));
+    const row = elementRow('사각형');
+    fireEvent.contextMenu(row);
+    await user.click(screen.getByRole('menuitem', {name: /^잘라내기/u}));
+    await waitFor(() => expect(row.isConnected).toBe(false));
+    await user.click(properties().getByRole('button', {name: 'Stage 편집'}));
+    const first = elementRows()[0];
+    if (first === undefined) throw new Error('Missing element');
+    fireEvent.contextMenu(first);
+    await user.click(screen.getByRole('menuitem', {name: /^붙여넣기/u}));
+    await waitFor(() => expect(elementRow('사각형')).toBeTruthy());
+  });
+
+  it('keeps the elements when clipboard writing fails', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.notice));
+    const row = elementRow('제목');
+    await user.click(row);
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(
+      new Error('Write failed'),
+    );
+    fireEvent.contextMenu(row);
+    await user.click(screen.getByRole('menuitem', {name: /^잘라내기/u}));
+    await waitFor(() => expect(report).toHaveBeenCalled());
+    expect(elementRow('제목')).toBe(row);
+  });
+
   it('copies an element to another screen', async () => {
     const {user} = await setup();
     const data = new Map<string, string>();

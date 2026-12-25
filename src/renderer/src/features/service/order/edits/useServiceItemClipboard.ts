@@ -13,6 +13,7 @@ import {
 } from '@renderer/session/service/serviceOrderEdits';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import type {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
+import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useShow} from '@renderer/session/show/showStore';
 
 /** Why 붙여넣기 has nothing to put in the 예배 순서. */
@@ -32,6 +33,7 @@ export function useServiceItemClipboard({
   selected,
   editable,
   itemCount,
+  remove,
   editing,
   onProblem,
   onPasted,
@@ -40,6 +42,7 @@ export function useServiceItemClipboard({
   readonly selected: ReadonlySet<string>;
   readonly editable: boolean;
   readonly itemCount: number;
+  readonly remove: (ids: readonly string[]) => void;
   readonly editing: ReturnType<typeof useServiceOrderEditing>;
   readonly onProblem: (notice: Notice) => void;
   readonly onPasted: (ids: readonly string[]) => void;
@@ -98,18 +101,51 @@ export function useServiceItemClipboard({
     }
   };
   useLayoutEffect(selectPasted);
-  const copy = async (ids: ReadonlySet<string> = selected): Promise<void> => {
-    if (clipboard === undefined || serviceId === null || ids.size === 0) return;
-    const result = await clipboard.copy(createServiceId(serviceId), ids);
-    if (!result.ok) {
-      onProblem(
-        warningNotice(
-          'service-order:copy',
-          result.error === 'full'
-            ? '항목을 복사하지 못했습니다. 복사할 데이터가 너무 큽니다.'
-            : '항목을 복사하지 못했습니다.',
-        ),
-      );
+  const copy = async (
+    ids: ReadonlySet<string> = selected,
+    expectedRevision?: number,
+  ): Promise<boolean> => {
+    if (clipboard === undefined || serviceId === null || ids.size === 0) {
+      return false;
+    }
+    const result = await clipboard.copy(
+      createServiceId(serviceId),
+      ids,
+      expectedRevision,
+    );
+    if (result.ok) return result.value;
+    onProblem(
+      warningNotice(
+        'service-order:copy',
+        result.error === 'full'
+          ? '항목을 복사하지 못했습니다. 복사할 데이터가 너무 큽니다.'
+          : '항목을 복사하지 못했습니다.',
+      ),
+    );
+    return false;
+  };
+  const cut = async (ids: readonly string[]): Promise<void> => {
+    const snapshot = useShow.getState();
+    if (
+      !editable ||
+      snapshot.serviceId !== serviceId ||
+      snapshot.readOnly ||
+      snapshot.revision === null ||
+      liveItemReason(ids) !== undefined
+    ) {
+      return;
+    }
+    if (!(await copy(new Set(ids), snapshot.revision))) return;
+    const current = useShow.getState();
+    if (
+      mounted.current &&
+      current.serviceEpoch === snapshot.serviceEpoch &&
+      current.rows === snapshot.rows &&
+      current.revision === snapshot.revision &&
+      !current.readOnly &&
+      liveItemReason(ids) === undefined
+    ) {
+      remove(ids);
     }
   };
   const paste = async (afterId: string | null): Promise<void> => {
@@ -133,5 +169,5 @@ export function useServiceItemClipboard({
       selectPasted();
     }
   };
-  return {count, copy, paste, copyReason, pasteReason};
+  return {count, cut, copy, paste, copyReason, pasteReason};
 }

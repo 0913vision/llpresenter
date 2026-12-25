@@ -5,7 +5,7 @@ import {
   copySelected,
   deleteSelected,
   pasteInto,
-  selectionReason,
+  removeReason,
 } from '../deckCommands';
 import type {SlideDeck} from '../slideDeck';
 
@@ -25,8 +25,9 @@ export function useDeckClipboard(deck: SlideDeck, focusSurface: () => void) {
     },
     onCut: (event: ClipboardEvent<HTMLElement>): void => {
       if (isInTextEntry(event.target)) return;
+      if (removeReason(deck) !== undefined) return;
       const text = copySelected(deck);
-      if (text === null || selectionReason(deck) !== undefined) return;
+      if (text === null) return;
       event.preventDefault();
       event.stopPropagation();
       event.clipboardData.setData('text/plain', text);

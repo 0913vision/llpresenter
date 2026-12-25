@@ -1,4 +1,11 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type {ScreenId, ThemeId} from '@core/schema/common/ids';
 import type {ThemeFile, ThemeScreen} from '@core/schema/screens/theme';
 import {ownScreenOf, withScreen, themeScreenOf} from '@core/theme';
@@ -78,8 +85,15 @@ export function useThemeEditor(
     reason ??
     (own?.mode !== 'own' ? '직접 배치로 바꾼 뒤 편집하십시오.' : undefined);
   const selection = useThemeSelection(scope, layout?.elements ?? []);
+  const {restoredCut} = writes;
+  const restoreSelection = useEffectEvent(() => {
+    if (restoredCut?.scope === scope) selection.selectMany(restoredCut.ids);
+  });
+  useLayoutEffect(() => {
+    restoreSelection();
+  }, [restoredCut]);
   const actions = useThemeElements(
-    {target, layout, placement, elementReason},
+    {target, layout, placement, elementReason, scope},
     writes,
     selection,
   );

@@ -1,6 +1,9 @@
 import {act, fireEvent, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {emptyLiveState} from '@core/schema/live/live';
+import {slideOf} from '@fixtures/core/slides';
+import {useLive} from '@renderer/session/live';
 import {openItem} from '@renderer/session/show/show';
 import type {ServiceDocument} from '@core/schema/services/contentDocuments';
 import {serviceItemClipboardFor} from '@renderer/session/service/serviceItemClipboard';
@@ -24,6 +27,89 @@ function selectedIds(): Array<string | null> {
 }
 
 describe('service order clipboard commands', () => {
+  it('cuts a range in one step and keeps the clipboard through undo and paste', async () => {
+    const {api, ids, send} = setup('prep');
+    const user = userEvent.setup();
+    const first = screen.getByRole('option', {name: '첫 곡'});
+    const last = screen.getByRole('option', {name: '다음 곡'});
+    await user.click(first);
+    fireEvent.click(last, {shiftKey: true});
+    last.focus();
+    await user.keyboard('{Control>}x{/Control}');
+    await waitFor(() => expect(ids()).toEqual([headerId]));
+    expect(selectedIds()).toEqual([headerId]);
+    expect(api.content.edit).toHaveBeenCalledOnce();
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(ids()).toEqual([headerId, firstId, lastId]));
+    await waitFor(() => expect(selectedIds()).toEqual([firstId, lastId]));
+    await user.click(screen.getByRole('option', {name: '제목'}));
+    await user.keyboard('{Control>}v{/Control}');
+    await waitFor(() => expect(ids()).toHaveLength(5));
+    expect(ids().slice(3)).toEqual([firstId, lastId]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('cuts the menu target and pastes after another row', async () => {
+    const {ids} = setup('prep');
+    const user = userEvent.setup();
+    fireEvent.contextMenu(screen.getByRole('option', {name: '첫 곡'}));
+    await user.click(await screen.findByRole('menuitem', {name: /^잘라내기/u}));
+    await waitFor(() => expect(ids()).toEqual([headerId, lastId]));
+    await user.click(screen.getByRole('option', {name: '다음 곡'}));
+    await user.keyboard('{Control>}v{/Control}');
+    await waitFor(() => expect(ids()).toHaveLength(3));
+    expect(ids().slice(0, 2)).toEqual([headerId, lastId]);
+    expect(ids()[2]).not.toBe(firstId);
+  });
+
+  it('keeps the whole selection and clipboard when one item is live', async () => {
+    const {api, ids} = setup('prep');
+    const user = userEvent.setup();
+    const first = screen.getByRole('option', {name: '첫 곡'});
+    const last = screen.getByRole('option', {name: '다음 곡'});
+    await user.click(first);
+    fireEvent.click(last, {shiftKey: true});
+    last.focus();
+    const live = emptyLiveState();
+    const slide = slideOf(1, 'lyrics');
+    act(() =>
+      useLive.setState({
+        state: {
+          ...live,
+          layers: {
+            ...live.layers,
+            slide: {
+              itemId: firstId,
+              slideId: slide.id,
+              position: 0,
+              theme: slide.theme,
+              texts: slide.texts,
+              auto: {},
+              next: null,
+            },
+          },
+        },
+      }),
+    );
+    await user.keyboard('{Control>}x{/Control}');
+    expect(serviceItemClipboardFor(api).getCount()).toBe(0);
+    expect(ids()).toEqual([headerId, firstId, lastId]);
+    expect(api.content.edit).not.toHaveBeenCalled();
+  });
+
+  it('keeps the rows when copying fails', async () => {
+    const {api, onProblem, ids} = setup('prep');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('option', {name: '첫 곡'}));
+    vi.spyOn(api.services, 'get').mockRejectedValueOnce(
+      new Error('Read failed'),
+    );
+    await user.keyboard('{Control>}x{/Control}');
+    await waitFor(() => expect(onProblem).toHaveBeenCalled());
+    expect(ids()).toEqual([headerId, firstId, lastId]);
+    expect(api.content.edit).not.toHaveBeenCalled();
+  });
+
   it('waits for an in-flight copy when paste follows before the source read completes', async () => {
     const {api, document, ids} = setup('prep');
     const user = userEvent.setup();
@@ -45,7 +131,7 @@ describe('service order clipboard commands', () => {
     await waitFor(() => expect(ids()).toHaveLength(4));
   });
 
-  it('leaves native copy and paste keys to a row text field', async () => {
+  it('leaves native cut, copy and paste keys to a row text field', async () => {
     const {api} = setup('prep');
     const user = userEvent.setup();
     fireEvent.contextMenu(screen.getByRole('option', {name: '제목'}));
@@ -54,6 +140,7 @@ describe('service order clipboard commands', () => {
     );
     const field = await screen.findByRole('textbox');
     for (const [key, code] of [
+      ['x', 'KeyX'],
       ['c', 'KeyC'],
       ['v', 'KeyV'],
     ] as const) {
@@ -172,6 +259,11 @@ describe('service order clipboard commands', () => {
         .getByRole('menuitem', {name: /^복사/u})
         .getAttribute('aria-disabled'),
     ).not.toBe('true');
+    expect(
+      screen
+        .getByRole('menuitem', {name: /^잘라내기/u})
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
     await user.click(screen.getByRole('menuitem', {name: /^복사/u}));
     await waitFor(() =>
       expect(serviceItemClipboardFor(api).getCount()).toBe(1),
@@ -184,6 +276,7 @@ describe('service order clipboard commands', () => {
     ).toBe('true');
     await user.keyboard('{Escape}');
     first.focus();
+    await user.keyboard('{Control>}x{/Control}');
     await user.keyboard('{Control>}v{/Control}');
     expect(ids()).toHaveLength(3);
     expect(api.content.edit).not.toHaveBeenCalled();

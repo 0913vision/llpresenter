@@ -11,7 +11,11 @@ import {
   type ThemeListResult,
 } from '@core/theme';
 import {INVALID_CHANGE, themeProblems} from '../themeNames';
-import {ThemeDraftHistory, type ThemeStepDirection} from './themeDraftHistory';
+import {
+  ThemeDraftHistory,
+  type ThemeCut,
+  type ThemeStepDirection,
+} from './themeDraftHistory';
 import {THEME_CHANGE_FAILED} from './useThemeWrites';
 
 interface DraftOptions {
@@ -45,6 +49,7 @@ function themeIn(list: Themes, id: ThemeId): ThemeFile | undefined {
  * 이름으로 저장 write it.
  */
 export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
+  const [restoredCut, setRestoredCut] = useState<ThemeCut | null>(null);
   const [draft, setDraft] = useState<ThemeFile | null>(null);
   const [, setHistoryVersion] = useState(0);
   const draftRef = useRef<ThemeFile | null>(null);
@@ -72,6 +77,7 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
   const edit = (
     id: ThemeId,
     transform: (theme: ThemeFile) => ThemeFile | undefined,
+    cut?: ThemeCut,
   ): boolean => {
     const base = savedRef.current;
     if (reason !== undefined || base === null) return false;
@@ -88,7 +94,7 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
       report(INVALID_CHANGE);
       return false;
     }
-    history.edited(before);
+    history.edited(before, cut);
     const original = themeIn(base, id);
     keep(
       original !== undefined &&
@@ -114,6 +120,7 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
     if (entry.kind === 'draft') {
       history.tookDraft(direction, draftRef.current);
       keep(entry.value);
+      setRestoredCut(direction === 'undo' ? (entry.cut ?? null) : null);
       return;
     }
     const expected = direction === 'undo' ? entry.after : entry.before;
@@ -196,6 +203,7 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
   return {
     list,
     dirtyThemeId,
+    restoredCut,
     hasDraft: (): boolean => draftRef.current !== null,
     edit,
     beginEditGroup: (): (() => void) => history.beginGroup(),

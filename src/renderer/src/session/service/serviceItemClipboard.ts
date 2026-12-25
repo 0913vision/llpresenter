@@ -6,7 +6,7 @@ import {SERVICE_LIMITS, type ServiceItem} from '@core/schema/services/service';
 
 const CLIPBOARD_BYTES = 16 * 1024 * 1024;
 type ClipboardApi = Pick<LlpApi, 'services' | 'log'>;
-type CopyResult = Result<true, 'missing' | 'empty' | 'full' | 'failed'>;
+type CopyResult = Result<boolean, 'missing' | 'empty' | 'full' | 'failed'>;
 const clipboards = new WeakMap<ClipboardApi, ServiceItemClipboard>();
 
 /** One bounded item clipboard shared by the window's services and workspaces. */
@@ -37,13 +37,15 @@ export class ServiceItemClipboard {
     return () => this.listeners.delete(listener);
   };
 
+  /** Returns false when a later request supersedes this copy. */
   copy(
     serviceId: ServiceId,
     selected: ReadonlySet<string>,
+    expectedRevision?: number,
   ): Promise<CopyResult> {
     const request = ++this.request;
     const ids = new Set(selected);
-    const task = this.read(serviceId, ids, request);
+    const task = this.read(serviceId, ids, {request, expectedRevision});
     this.copying = task;
     return task.finally(() => {
       if (this.copying === task) this.copying = null;
@@ -58,12 +60,22 @@ export class ServiceItemClipboard {
   private async read(
     serviceId: ServiceId,
     ids: ReadonlySet<string>,
-    request: number,
+    {
+      request,
+      expectedRevision,
+    }: {
+      readonly request: number;
+      readonly expectedRevision: number | undefined;
+    },
   ): Promise<CopyResult> {
     try {
       const document = await this.api.services.get(serviceId);
-      if (request !== this.request) return {ok: true, value: true};
-      if (document?.service.id !== serviceId) {
+      if (request !== this.request) return {ok: true, value: false};
+      if (
+        document?.service.id !== serviceId ||
+        (expectedRevision !== undefined &&
+          document.revision !== expectedRevision)
+      ) {
         return {ok: false, error: 'missing'};
       }
       const items = document.service.order.filter(item => ids.has(item.id));

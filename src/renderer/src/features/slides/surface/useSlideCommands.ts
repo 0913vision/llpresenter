@@ -71,8 +71,7 @@ export function useSlideCommands({
   const cut = (): void => {
     if (removeReason(deck) !== undefined) return;
     focusSurface();
-    copySelected(deck);
-    deleteSelected(deck);
+    if (copySelected(deck) !== null) deleteSelected(deck);
   };
   const remove = (): void => {
     if (removeReason(deck) !== undefined) return;

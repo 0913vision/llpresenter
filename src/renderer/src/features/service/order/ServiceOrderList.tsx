@@ -142,6 +142,7 @@ export function ServiceOrderList({
     selected: selection.selected,
     editable,
     itemCount: rows.length,
+    remove: edits.remove,
     editing,
     onProblem,
     onPasted: ids => {
@@ -298,7 +299,6 @@ export function ServiceOrderList({
             full,
             serviceId,
             edits,
-            selection,
             clipboard,
             songMenu: menu.songMenu,
             table,

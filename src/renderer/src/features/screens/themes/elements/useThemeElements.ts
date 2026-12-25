@@ -28,6 +28,7 @@ import {
   withoutFrameConstraints,
   withScreen,
 } from '@core/theme';
+import type {ThemeCut} from '../saving/themeDraftHistory';
 import type {ThemeSelection} from '../useThemeSelection';
 import type {ThemeWrites} from '../saving/useThemeWrites';
 
@@ -55,6 +56,7 @@ interface ThemeTarget {
 /** Edits the elements of the screen that is open. */
 export function useThemeElements(
   context: {
+    readonly scope: string;
     readonly target: ThemeTarget | undefined;
     readonly layout: OwnThemeScreen | null;
     readonly placement: ThemePlacement;
@@ -73,18 +75,23 @@ export function useThemeElements(
   /** Changes the layout of the open screen; undefined refuses the change. */
   const elements = (
     change: (screen: OwnThemeScreen) => OwnThemeScreen | undefined,
+    cut?: ThemeCut,
   ): boolean => {
     if (target === undefined || elementReason !== undefined) return false;
     const {screen, screens} = target;
-    return writes.edit(target.theme.id, theme => {
-      if (layout === null) return undefined;
-      const current = currentLayout(theme, target) ?? layout;
-      const changed = change(current);
-      if (changed === current) return theme;
-      return changed === undefined
-        ? undefined
-        : withScreen(theme, screen, {layout: changed, screens});
-    });
+    return writes.edit(
+      target.theme.id,
+      theme => {
+        if (layout === null) return undefined;
+        const current = currentLayout(theme, target) ?? layout;
+        const changed = change(current);
+        if (changed === current) return theme;
+        return changed === undefined
+          ? undefined
+          : withScreen(theme, screen, {layout: changed, screens});
+      },
+      cut,
+    );
   };
 
   const property = (
@@ -223,6 +230,13 @@ export function useThemeElements(
     });
   };
 
+  const remove = (ids: readonly string[], cut?: ThemeCut): void => {
+    const removed = new Set(ids);
+    if (!elements(current => removeElements(current, removed), cut)) return;
+    const remaining = selectedIds.filter(id => !removed.has(id));
+    if (remaining.length !== selectedIds.length) selectMany(remaining);
+    selection.focus(remaining.length === 1 ? (remaining[0] ?? null) : null);
+  };
   return {
     align,
     imageRequest,
@@ -250,13 +264,8 @@ export function useThemeElements(
       if (from === undefined) return;
       frame(id, {...from, x: from.x + delta.x, y: from.y + delta.y});
     },
-    remove: (ids: readonly string[]) => {
-      const removed = new Set(ids);
-      if (!elements(current => removeElements(current, removed))) return;
-      const remaining = selectedIds.filter(id => !removed.has(id));
-      if (remaining.length !== selectedIds.length) selectMany(remaining);
-      selection.focus(remaining.length === 1 ? (remaining[0] ?? null) : null);
-    },
+    cut: () => remove(selectedIds, {scope: context.scope, ids: selectedIds}),
+    remove,
   };
 }
 

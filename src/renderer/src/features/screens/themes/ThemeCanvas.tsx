@@ -64,7 +64,7 @@ export function useThemeSurfaces(
     );
   };
   const surfaceModel = {...model, remove: requestDelete};
-  const clipboard = useThemeClipboard(surfaceModel);
+  const clipboard = useThemeClipboard(model, requestDelete);
   const onMenu = (id: string | null, anchor: MenuAnchor): void => {
     if (id !== null && !model.selectedIds.includes(id)) model.select(id);
     const selected =
@@ -118,13 +118,20 @@ export function useThemeSurfaces(
     {kind: 'separator', id: 'clipboard'},
     {
       kind: 'item',
+      id: 'cut',
+      contextGroup: 'clipboard',
+      label: selectionLabel('잘라내기', ids.size),
+      meta: fixedKeyText('cut'),
+      ...menuAvailability(clipboard.cutReason),
+      onSelect: clipboard.cut,
+    },
+    {
+      kind: 'item',
       id: 'copy',
       contextGroup: 'clipboard',
       label: selectionLabel('복사', ids.size),
       meta: fixedKeyText('copy'),
-      ...menuAvailability(
-        model.selectedIds.length === 0 ? '선택한 요소 없음' : undefined,
-      ),
+      ...menuAvailability(clipboard.copyReason),
       onSelect: clipboard.copy,
     },
     {
@@ -142,10 +149,7 @@ export function useThemeSurfaces(
       contextGroup: 'delete',
       label: selectionLabel('삭제', ids.size),
       command: 'edit.delete',
-      ...menuAvailability(
-        model.elementReason ??
-          (model.selectedIds.length === 0 ? '선택한 요소 없음' : undefined),
-      ),
+      ...menuAvailability(clipboard.cutReason),
       onSelect: () => requestDelete(model.selectedIds),
     },
   ];
@@ -238,6 +242,7 @@ function ThemeCanvas({
     <div
       ref={host}
       className={styles.canvas}
+      data-theme-elements
       {...editorEvents}
       onContextMenu={openContext}
       onKeyDown={event => {

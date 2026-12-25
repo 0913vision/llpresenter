@@ -162,6 +162,12 @@ function ClipboardCommands({
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useWindowShortcuts([
     {
+      id: 'edit.cut',
+      context: 'service',
+      when: event => event.target === target,
+      run: () => run('cut'),
+    },
+    {
       id: 'edit.copy',
       context: 'service',
       when: event => event.target === target,
@@ -192,6 +198,9 @@ describe('the 편집 menu', () => {
     let menu = await openMenu(user, '편집');
     expect(isOff(rowOf(menu, '복사'))).toBe(false);
     expect(isOff(rowOf(menu, '붙여넣기'))).toBe(false);
+    await user.click(rowOf(menu, '잘라내기'));
+    await waitFor(() => expect(run).toHaveBeenCalledWith('cut'));
+    menu = await openMenu(user, '편집');
     await user.click(rowOf(menu, '복사'));
     await waitFor(() => expect(run).toHaveBeenCalledWith('copy'));
     menu = await openMenu(user, '편집');
@@ -336,6 +345,7 @@ describe('the 편집 menu', () => {
     field.focus();
     field.setSelectionRange(1, 1);
     let menu = await openMenu(user, '편집');
+    expect(isOff(rowOf(menu, '잘라내기'))).toBe(true);
     expect(isOff(rowOf(menu, '복사'))).toBe(true);
     expect(isOff(rowOf(menu, '붙여넣기'))).toBe(false);
     await user.keyboard('{Escape}');
@@ -345,6 +355,9 @@ describe('the 편집 menu', () => {
     expect(isOff(rowOf(menu, '복사'))).toBe(false);
     await user.click(rowOf(menu, '복사'));
     await waitFor(() => expect(editText).toHaveBeenCalledWith('copy'));
+    menu = await openMenu(user, '편집');
+    await user.click(rowOf(menu, '잘라내기'));
+    await waitFor(() => expect(editText).toHaveBeenCalledWith('cut'));
     menu = await openMenu(user, '편집');
     await user.click(rowOf(menu, '모두 선택'));
     await waitFor(() => expect(editText).toHaveBeenCalledWith('selectAll'));

@@ -117,6 +117,15 @@ describe('service item clipboard', () => {
     expect(metadata(repeated[0])).toEqual(metadata(pasted[0]));
   });
 
+  it('refuses a cut snapshot from a different revision', async () => {
+    const {clipboard} = setup();
+    expect(await clipboard.copy(serviceId, new Set([first]), 999)).toEqual({
+      ok: false,
+      error: 'missing',
+    });
+    expect(clipboard.getCount()).toBe(0);
+  });
+
   it('allows copying a read-only source and keeps only the latest overlapping copy request', async () => {
     const {clipboard, get} = setup();
     let finish: ((value: ServiceDocument) => void) | undefined;
@@ -134,7 +143,7 @@ describe('service item clipboard', () => {
       ]),
       access: 'readOnly',
     });
-    await older;
+    expect(await older).toEqual({ok: true, value: false});
     expect(clipboard.createItems()).toMatchObject([
       {futureKind: {slides: [{lines: ['Third']}]}},
     ]);

@@ -253,6 +253,34 @@ it('cuts the chosen slides to paste them elsewhere, and selects all', async () =
   expect(selected()).toEqual([0, 1, 2]);
 });
 
+it.each([false, true])(
+  'cuts several slides in one undo step with grid=%s',
+  async grid => {
+    const {current} = renderEditor(song(), {grid});
+    const user = userEvent.setup();
+    await user.click(row(1));
+    fireEvent.click(row(2), {shiftKey: true});
+    act(() => surface().focus());
+    await user.keyboard('{Control>}x{/Control}');
+    expect(current.slides).toEqual(song().slice(0, 1));
+    expect(selected()).toEqual([0]);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(current.slides).toEqual(song());
+    await user.keyboard('{Control>}v{/Control}');
+    await waitFor(() => expect(current.slides).toHaveLength(5));
+  },
+);
+
+it('keeps read-only slides and the clipboard when cut is pressed', async () => {
+  const {current} = renderEditor(song(), {readOnly: true});
+  const user = userEvent.setup();
+  await user.click(row(1));
+  act(() => surface().focus());
+  await user.keyboard('{Control>}x{/Control}');
+  expect(current.slides).toEqual(song());
+  expect(clipboard).toBe('');
+});
+
 it('deletes several chosen slides at once, as one step that 실행 취소 brings back', async () => {
   const {current} = renderEditor(song());
   const user = userEvent.setup();
@@ -1613,7 +1641,7 @@ describe.each([false, true])('PowerPoint keys with grid=%s', grid => {
   });
 });
 
-it('leaves all six keys with the text field', () => {
+it('leaves list editing keys with the text field', () => {
   const {current} = renderEditor(song());
   const input = field(0, '제목');
   caretAt(input, 1);
@@ -1625,10 +1653,18 @@ it('leaves all six keys with the text field', () => {
     ['ArrowDown', true],
     ['KeyD', true],
     ['KeyA', false],
+    ['KeyX', false],
   ] as const) {
     const event = {
       code,
-      key: code === 'KeyD' ? 'D' : code === 'KeyA' ? 'a' : code,
+      key:
+        code === 'KeyD'
+          ? 'D'
+          : code === 'KeyA'
+            ? 'a'
+            : code === 'KeyX'
+              ? 'x'
+              : code,
       ctrlKey: true,
       shiftKey,
     };

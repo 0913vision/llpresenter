@@ -58,6 +58,7 @@ export interface ServiceOrderMenuInput {
   readonly moveUpReason?: string | undefined;
   readonly moveDownReason?: string | undefined;
   readonly clipboard?: {
+    readonly cut: () => void;
     readonly copy: () => void;
     readonly paste: () => void;
     readonly copyReason: string | undefined;
@@ -256,6 +257,21 @@ export function serviceOrderMenuEntries(
     ...(open.length > 0 ? [menuSeparator('clipboard-separator')] : []),
     {
       kind: 'item',
+      id: 'cut',
+      contextGroup: 'clipboard',
+      label: '잘라내기',
+      meta: fixedKeyText('cut'),
+      ...menuAvailability(
+        orderEditReason(input.editable, input.removeReason) ??
+          input.clipboard?.copyReason ??
+          (input.clipboard === undefined
+            ? '선택한 항목이 없습니다.'
+            : undefined),
+      ),
+      onSelect: input.clipboard?.cut,
+    },
+    {
+      kind: 'item',
       id: 'copy',
       contextGroup: 'clipboard',
       label: '복사',
@@ -346,6 +362,7 @@ const FOR_MANY_ROWS: ReadonlySet<string> = new Set([
   'end',
   'media-start',
   'media-theme',
+  'cut',
   'copy',
   'paste',
   'duplicate',
@@ -357,7 +374,7 @@ const MOVES: ReadonlySet<string> = new Set(['move-up', 'move-down']);
 
 /**
  * Fits the item menu to where it opens and to the chosen rows: 진행 has no
- * moves, several rows keep only the commands for all of them, and copy,
+ * moves, several rows keep only the commands for all of them, and cut, copy,
  * duplicate and delete name how many rows they take.
  */
 export function fitOrderMenu(
@@ -384,7 +401,7 @@ export function fitOrderMenu(
     )
     .map(entry =>
       entry.kind !== 'item' ||
-      !['copy', 'duplicate', 'delete'].includes(entry.id)
+      !['cut', 'copy', 'duplicate', 'delete'].includes(entry.id)
         ? entry
         : {
             ...entry,

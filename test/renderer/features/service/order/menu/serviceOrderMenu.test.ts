@@ -49,6 +49,7 @@ it('omits the unavailable editor group without an empty separator in prep', () =
     'save-to-library',
     'reload-from-library',
     '|',
+    'cut',
     'copy',
     'paste',
     'duplicate',
@@ -60,6 +61,33 @@ it('omits the unavailable editor group without an empty separator in prep', () =
     'export-bundle',
     'export-images',
   ]);
+});
+
+it('gives cut the same reason as delete for a protected row', () => {
+  const entries = menuItems(
+    serviceOrderMenuEntries({
+      row: {kind: 'song', id: 'row', title: '곡'},
+      editable: true,
+      openInPrep: undefined,
+      rename: vi.fn(),
+      duplicate: vi.fn(),
+      remove: vi.fn(),
+      removeReason: '출력 중입니다.',
+      clipboard: {
+        cut: vi.fn(),
+        copy: vi.fn(),
+        paste: vi.fn(),
+        copyReason: undefined,
+        pasteReason: undefined,
+      },
+    }),
+  );
+  for (const id of ['cut', 'delete']) {
+    expect(entries.find(row => row.id === id)).toMatchObject({
+      disabled: true,
+      title: '출력 중입니다.',
+    });
+  }
 });
 
 it('explains protected edits and unavailable library actions', () => {
@@ -75,7 +103,7 @@ it('explains protected edits and unavailable library actions', () => {
   expect(
     header.some(row => ['hide', 'color', 'destination'].includes(row.id)),
   ).toBe(false);
-  for (const id of ['rename', 'delete']) {
+  for (const id of ['rename', 'cut', 'delete']) {
     expect(header.find(row => row.id === id)).toMatchObject({
       disabled: true,
       title: '현재 예배 순서는 편집할 수 없습니다.',
@@ -212,6 +240,7 @@ it('fits the menu to 진행, to several rows, and names how many rows a command 
   const entries: readonly MenuEntry[] = [
     entry('open', '열기'),
     {kind: 'separator', id: 'edit'},
+    entry('cut', '잘라내기'),
     entry('copy', '복사'),
     entry('duplicate', '복제'),
     entry('move-up', '위로 이동'),
@@ -221,15 +250,16 @@ it('fits the menu to 진행, to several rows, and names how many rows a command 
 
   expect(
     ids(fitOrderMenu(entries, {workspace: 'prep', count: 1, copies: 1})),
-  ).toEqual(['open', 'edit', 'copy', 'duplicate', 'move-up', 'delete']);
+  ).toEqual(['open', 'edit', 'cut', 'copy', 'duplicate', 'move-up', 'delete']);
   expect(
     ids(fitOrderMenu(entries, {workspace: 'show', count: 1, copies: 1})),
-  ).toEqual(['open', 'edit', 'copy', 'duplicate', 'delete']);
+  ).toEqual(['open', 'edit', 'cut', 'copy', 'duplicate', 'delete']);
 
   const many = menuItems(
     fitOrderMenu(entries, {workspace: 'prep', count: 3, copies: 5}),
   );
   expect(many.map(item => item.label)).toEqual([
+    '3개 잘라내기',
     '3개 복사',
     '5개 복제',
     '위로 이동',
