@@ -64,7 +64,7 @@ import {
 } from './slideObjects';
 
 interface LargeSlideProps {
-  readonly selectFirstBox: boolean;
+  readonly entry: 'view' | 'select' | 'type';
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
   readonly index: number;
@@ -103,7 +103,7 @@ export function LargeSlide(props: LargeSlideProps): JSX.Element {
   return (
     <EditablePicture
       {...props}
-      key={`${deck.id}:${tile.slide.id}:${view.id ?? view.role}:${theme.id}`}
+      key={`${deck.id}:${tile.slide.id}:${view.id ?? view.role}:${theme.id}:${props.entry}`}
       view={view}
       theme={theme}
       advance={advance}
@@ -112,7 +112,7 @@ export function LargeSlide(props: LargeSlideProps): JSX.Element {
 }
 
 function EditablePicture({
-  selectFirstBox,
+  entry,
   deck,
   tiles,
   index,
@@ -179,13 +179,13 @@ function EditablePicture({
   }, [theme, drawing, slide, deck.readOnly, unlocked]);
   const [selected, setSelected] = useState<readonly string[]>(() => {
     const first = boxes.keys().next().value;
-    return selectFirstBox && first !== undefined ? [first] : [];
+    return entry !== 'view' && first !== undefined ? [first] : [];
   });
   const selectedObjects = selected.flatMap(id => objects.get(id) ?? []);
   const object = selectedObjects.length === 1 ? selectedObjects[0] : undefined;
-  const [editing, setEditing] = useState(false);
-  const [caret, setCaret] = useState<number | null>(null);
   const box = object === undefined ? undefined : boxes.get(object.id);
+  const [editing, setEditing] = useState(entry === 'type' && box !== undefined);
+  const [caret, setCaret] = useState<number | null>(null);
   function editFrame(change: (slide: Slide) => Slide, undoKey?: string): void {
     if (deck.readOnly) return;
     deck.edit(
@@ -261,7 +261,7 @@ function EditablePicture({
         });
 
   useLayoutEffect(() => {
-    host.current?.focus({preventScroll: true});
+    if (enterField.current === null) host.current?.focus({preventScroll: true});
     return () => useSlideBoxSelection.setState({box: null, arrangement: null});
   }, []);
   useLayoutEffect(() => {

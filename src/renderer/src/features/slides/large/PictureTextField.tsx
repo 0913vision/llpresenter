@@ -128,6 +128,8 @@ export function PictureTextField({
       />
       <textarea
         ref={input}
+        data-slide-field={place.tile.slide.id}
+        data-slide-box={place.box}
         className={styles.field}
         aria-label={picture.name}
         defaultValue={initial}

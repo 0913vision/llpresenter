@@ -22,6 +22,7 @@ import {LargeSlide} from './large/LargeSlide';
 import {forgetOpenBoxes} from './texts/useOwnText';
 import {useEditorBack} from './useEditorBack';
 import {requestSlideFocus} from './deckSelection';
+import type {SlideId} from '@core/schema/common/ids';
 import styles from './SlideEditor.module.css';
 
 /** The one editor of slides, for an item of the service and for a song. */
@@ -38,7 +39,11 @@ export function SlideEditor({
 }: {
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
-  readonly header: (back: () => void, returnTo?: SlideSurfaceMode) => ReactNode;
+  readonly header: (
+    back: () => void,
+    returnTo: SlideSurfaceMode | undefined,
+    startTyping: (id: SlideId) => void,
+  ) => ReactNode;
   /** What else can be added, such as 타이틀 or 그림. */
   readonly add?: ReactNode;
   /** Entries for the slide at a place, above the ones of every list. */
@@ -69,7 +74,9 @@ export function SlideEditor({
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
-        {header(back, tile === undefined ? undefined : mode)}
+        {header(back, tile === undefined ? undefined : mode, id =>
+          large.openAdded(id, 'type'),
+        )}
         <div className={styles.slideArea}>
           <div className={styles.gridArea} inert={tile !== undefined}>
             <SlideSurface
@@ -98,7 +105,7 @@ export function SlideEditor({
               tiles={tiles}
               index={large.index}
               tile={tile}
-              selectFirstBox={large.selectFirstBox}
+              entry={large.entry}
               onOpen={large.open}
               onClose={large.close}
             />

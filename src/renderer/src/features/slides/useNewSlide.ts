@@ -13,7 +13,7 @@ import type {SlideDeck} from './slideDeck';
 export function useNewSlide(
   deck: SlideDeck,
   root: RefObject<HTMLElement | null>,
-  openLarge: ((id: SlideId) => void) | undefined,
+  openLarge: ((id: SlideId, entry: 'select' | 'type') => void) | undefined,
 ) {
   const mode = useSlideSurfaceMode();
   const buttonText = useRef<string | undefined>(undefined);
@@ -34,7 +34,13 @@ export function useNewSlide(
     const slide = addSlide(deck, {at, textId: id});
     if (slide === undefined) return;
     if (openLarge !== undefined) {
-      openLarge(slide.id);
+      openLarge(
+        slide.id,
+        target instanceof HTMLTextAreaElement &&
+          target.dataset['slideField'] !== undefined
+          ? 'type'
+          : 'select',
+      );
       return;
     }
     if (mode === 'grid') {

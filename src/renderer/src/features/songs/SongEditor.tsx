@@ -1,16 +1,22 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type JSX,
-  type ReactNode,
-} from 'react';
+import {useEffect, useMemo, useRef, type JSX, type ReactNode} from 'react';
 import type {UiApi} from '@contracts/ipc/ui';
 import {lineBreaksAsSpaces} from '@core/common/singleLineName';
-import {makeSlide} from '@core/slides';
+import {makeSlide, canTypeInBox, ownText} from '@core/slides';
+import {songTitleIndex, isTitleSlide} from '@core/schema/songs/songTitle';
+import type {SlideId} from '@core/schema/common/ids';
+import {themeOfSlide} from '@core/theme';
+import {
+  focusText,
+  selectAdded,
+  focusedSlide,
+  selectionOf,
+} from '../slides/deckSelection';
+import {slideRow} from '../slides/surface/slideKeys';
+import {useSlideSurfaceMode} from '../slides/rows/SlideSurfaceView';
+import {shownColumns, useSlideColumns} from '../slides/rows/slideColumns';
 import {useLabelColors} from '@renderer/features/labels/labels';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
-import {slideMaking} from '@renderer/platform/documents/themes';
+import {slideMaking, useThemes} from '@renderer/platform/documents/themes';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {
   undoTimeline,
@@ -46,7 +52,7 @@ export function useSongDeck(report: Report): SlideDeck | null {
   return useMemo(() => {
     if (draft === null) return null;
     return {
-      id: draft.song.id,
+      id: draft.editorId,
       item: undefined,
       source: {kind: 'song', title: draft.song.title},
       slides: draft.song.slides,
@@ -82,30 +88,107 @@ function save(): void {
   );
 }
 
-/**
- * The head of the song editor: navigation, title and save controls.
- */
+function firstLyric(
+  deck: SlideDeck,
+  mode: SlideSurfaceMode,
+  columns: ReturnType<typeof useSlideColumns>,
+) {
+  const {themes} = useThemes.getState();
+  const start = songTitleIndex(deck.slides, deck.source.title) + 1;
+  for (const slide of deck.slides.slice(start)) {
+    const theme = themeOfSlide(themes, slide);
+    if (theme.purpose === 'title' || isTitleSlide(slide)) continue;
+    const boxes =
+      mode === 'list'
+        ? shownColumns(theme, columns)
+        : theme.boxes.map(box => box.name);
+    const editable = boxes.filter(name =>
+      canTypeInBox(theme, name, {
+        slide,
+        readOnly: deck.readOnly,
+        unlocked: false,
+      }),
+    );
+    const box = editable.find(name => name === '가사') ?? editable[0];
+    if (box !== undefined) {
+      return {id: slide.id, box, at: ownText(slide, box).length};
+    }
+  }
+  return undefined;
+}
+
+/** The head of the song editor: navigation, title and save controls. */
 function SongHeader({
   back,
   returnTo,
   deck,
+  startTyping,
 }: {
   readonly back: () => void;
   readonly deck: SlideDeck;
   readonly returnTo: SlideSurfaceMode | undefined;
+  readonly startTyping: (id: SlideId) => void;
 }): JSX.Element | null {
-  const {draft, library, libraryStatus, pictures, saving, titleFocus} =
-    useSongDraft();
-  const frame = useRef<HTMLDivElement>(null);
-  const focused = useRef(0);
-  useLayoutEffect(() => {
-    if (titleFocus === focused.current) return;
-    focused.current = titleFocus;
-    const input = frame.current?.querySelector('input');
-    input?.focus();
-    input?.select();
-  }, [titleFocus]);
+  const {
+    draft,
+    library,
+    libraryStatus,
+    pictures,
+    saving,
+    titleFocus,
+    question,
+  } = useSongDraft();
+  const mode = useSlideSurfaceMode();
+  const columns = useSlideColumns();
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (
+      !titleFocus ||
+      question !== null ||
+      !useSongDraft.getState().titleFocus
+    ) {
+      return;
+    }
+    useSongDraft.setState({titleFocus: false});
+    input.current?.focus();
+    input.current?.select();
+  }, [titleFocus, question]);
   if (draft === null) return null;
+  function focusChosen(): void {
+    if (returnTo !== undefined) {
+      back();
+      return;
+    }
+    const surface =
+      input.current
+        ?.closest('section')
+        ?.querySelector<HTMLElement>('[data-slide-surface]') ?? null;
+    const selected = focusedSlide(deck, selectionOf(deck));
+    (slideRow(surface, selected?.id) ?? surface)?.focus({preventScroll: true});
+  }
+  function enterSlides(): void {
+    const target = firstLyric(deck, mode, columns);
+    if (target === undefined) {
+      focusChosen();
+      return;
+    }
+    if (mode === 'list' && returnTo === undefined) {
+      focusText(deck.id, target);
+      return;
+    }
+    selectAdded(deck.id, [target.id]);
+    if (
+      deck.slides.some(
+        slide =>
+          !isTitleSlide(slide) &&
+          Object.values(slide.texts).some(text => text.trim() !== ''),
+      )
+    ) {
+      focusChosen();
+    } else {
+      startTyping(target.id);
+    }
+  }
   const unsaved = isUnsaved(draft);
   const readOnly = draft.document?.access === 'readOnly';
   const busy = pictures !== null && saving;
@@ -133,8 +216,9 @@ function SongHeader({
         <span className={styles.unsaved} data-empty aria-hidden="true" />
       )}
       {draft.song.score ? <span>악보</span> : null}
-      <div ref={frame} className={styles.title}>
+      <div className={styles.title}>
         <TextField
+          ref={input}
           aria-label={draft.song.score ? '악보 제목' : '곡 제목'}
           variant="title"
           block
@@ -145,19 +229,18 @@ function SongHeader({
           invalid={titleReason !== undefined}
           invalidReason={titleReason}
           onKeyDown={event => {
-            if (isComposing(event)) return;
-            if (event.key === 'Escape' && !hasModifier(event)) {
-              event.preventDefault();
-              event.stopPropagation();
-              event.currentTarget.blur();
+            if (isComposing(event) || hasModifier(event)) return;
+            if (
+              event.key !== 'Escape' &&
+              event.key !== 'Enter' &&
+              event.key !== 'Tab'
+            ) {
               return;
             }
-            if (event.key !== 'Enter') return;
             event.preventDefault();
-            event.currentTarget
-              .closest('section')
-              ?.querySelector<HTMLTextAreaElement>('textarea')
-              ?.focus();
+            event.stopPropagation();
+            if (event.key === 'Escape') focusChosen();
+            else enterSlides();
           }}
         />
       </div>
@@ -258,8 +341,13 @@ export function useSongEditor({
           deck={deck}
           tiles={tiles}
           escapeFromSlideSurface
-          header={(back, returnTo) => (
-            <SongHeader back={back} returnTo={returnTo} deck={deck} />
+          header={(back, returnTo, startTyping) => (
+            <SongHeader
+              back={back}
+              returnTo={returnTo}
+              deck={deck}
+              startTyping={startTyping}
+            />
           )}
           extraMenu={() => [
             {

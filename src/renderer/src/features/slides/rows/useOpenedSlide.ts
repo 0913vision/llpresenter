@@ -24,7 +24,7 @@ export function useOpenedSlide({
   const [opened, setOpened] = useState<{
     deck: string;
     id: SlideId;
-    selectFirstBox: boolean;
+    entry: 'view' | 'select' | 'type';
   } | null>(null);
   const selection = useDeckSelection(deck);
   const index =
@@ -50,13 +50,13 @@ export function useOpenedSlide({
   return {
     tile,
     index,
-    selectFirstBox: opened?.selectFirstBox === true,
-    openAdded: (id: SlideId): void => {
-      setOpened({deck: deck.id, id, selectFirstBox: true});
+    entry: opened?.entry ?? 'view',
+    openAdded: (id: SlideId, entry: 'select' | 'type'): void => {
+      setOpened({deck: deck.id, id, entry});
     },
     open: (id: SlideId): void => {
       selectInDeck(deck, {type: 'click', id});
-      setOpened({deck: deck.id, id, selectFirstBox: false});
+      setOpened({deck: deck.id, id, entry: 'view'});
     },
     close: (): void => {
       if (tile !== undefined) selectAdded(deck.id, [tile.slide.id]);

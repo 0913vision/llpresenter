@@ -61,8 +61,8 @@ async function setup() {
   await waitFor(() =>
     expect(useSongDraft.getState().libraryStatus).toBe('ready'),
   );
-  render(<Harness />);
-  return fixture;
+  const {rerender} = render(<Harness />);
+  return {...fixture, rerender};
 }
 
 function draft() {
@@ -158,6 +158,101 @@ it('starts a new song with its title and an empty slide of lyrics', async () => 
   expect(document.activeElement).toBe(title());
 });
 
+it.each(['list', 'grid'] as const)(
+  'types and saves a whole song from the keyboard in %s',
+  async mode => {
+    const fixture = await setup();
+    seedSlideSurfaceView({layout: {normal: {editorSlideView: mode}}});
+    const user = userEvent.setup();
+    act(openNewSong);
+    const initialId = draft().song.id;
+    await user.keyboard('새벽{Enter}');
+    function lyricField() {
+      const field = document.activeElement;
+      if (!(field instanceof HTMLTextAreaElement)) {
+        throw new Error('Missing caret');
+      }
+      expect(
+        field.closest(
+          mode === 'grid' ? '[data-box-editing]' : '[data-song-slide]',
+        ),
+      ).toBeTruthy();
+      return field;
+    }
+    lyricField();
+    await user.keyboard('첫째{Enter}둘째{Control>}m{/Control}');
+    expect(lyricField().value).toBe('');
+    await user.keyboard('후렴{Control>}m{/Control}');
+    const last = lyricField();
+    await user.keyboard('마지막{ArrowLeft}{Control>}s{/Control}');
+    await waitFor(() => expect(draft().document).not.toBeNull());
+    expect(draft().song.id).not.toBe(initialId);
+    expect(fixture.edits).toHaveLength(1);
+    expect(fixture.edits[0]).toMatchObject({
+      type: 'song.import',
+      target: {kind: 'new'},
+    });
+    expect(title().value).toBe('새벽');
+    expect(texts()).toEqual(['새벽', '첫째\n둘째', '후렴', '마지막']);
+    expect(document.activeElement).toBe(last);
+    expect(last.selectionStart).toBe(2);
+    expect(last.selectionEnd).toBe(2);
+  },
+);
+
+it('keeps composition in the title and uses Tab to reach the first lyric', async () => {
+  await setup();
+  act(openNewSong);
+  fireEvent.keyDown(title(), {key: 'Enter', isComposing: true});
+  expect(document.activeElement).toBe(title());
+  expect(draft().past).toHaveLength(0);
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slide-index="1"] textarea'),
+  );
+});
+
+it('does not replay a new song title focus after the editor mounts again', async () => {
+  const {rerender} = await setup();
+  act(openNewSong);
+  expect(document.activeElement).toBe(title());
+  await userEvent.keyboard('{Escape}');
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slide-index="0"]'),
+  );
+  rerender(<Harness key="reopened" />);
+  expect(document.activeElement).not.toBe(title());
+});
+
+it('moves from the score title to the first lyric when there is no title slide', async () => {
+  await setup();
+  const documentSong = editorSong(1);
+  act(() =>
+    openSongDraft({...documentSong, song: {...documentSong.song, score: true}}),
+  );
+  const name = screen.getByRole('textbox', {name: '악보 제목'});
+  act(() => name.focus());
+  await userEvent.keyboard('{Enter}');
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slide-index="0"] textarea'),
+  );
+});
+
+it('focuses the first tile of a song with lyrics and keeps typing out of the title', async () => {
+  await setup();
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  seedSlideSurfaceView({layout: {normal: {editorSlideView: 'grid'}}});
+  act(() => openSongDraft(editorSong(1)));
+  act(() => title().focus());
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slide-index="0"]'),
+  );
+  await userEvent.keyboard('{Control>}m{/Control}a');
+  expect(document.activeElement?.matches('[data-slide-surface]')).toBe(true);
+  expect(title().value).toBe('새 노래 1');
+});
+
 it('lets the title slide become a hymn and undo each identity change', async () => {
   await setup();
   act(() => {
@@ -226,7 +321,9 @@ it('leaves the title on the first Esc and asks to save on the second', async () 
   await user.keyboard('{Shift>}{Escape}{/Shift}');
   expect(document.activeElement).toBe(title());
   await user.keyboard('{Escape}');
-  expect(document.activeElement).not.toBe(title());
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-slide-index="0"]'),
+  );
   expect(title().value).toBe('새 노래 3 수정');
   expect(inspectorLyrics()).not.toBeNull();
   expect(back).not.toHaveBeenCalled();
@@ -335,6 +432,7 @@ it('saves the song as another one and goes on with that', async () => {
   fireEvent.keyDown(name, {key: 'Enter'});
   await waitFor(() => expect(draft().song.id).not.toBe(fixture.first.song.id));
   expect(draft().song.title).toBe('다른 노래');
+  await waitFor(() => expect(document.activeElement).toBe(title()));
   expect(fixture.edits[0]).toMatchObject({type: 'song.saveAs'});
 });
 

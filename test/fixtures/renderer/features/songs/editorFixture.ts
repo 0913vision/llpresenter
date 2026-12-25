@@ -1,5 +1,6 @@
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {createSongId} from '@core/schema/common/ids';
+import {SONG_SCHEMA_VERSION, songPartsOf} from '@core/schema/songs/song';
 import {
   parseSongDocument,
   type SongChange,
@@ -130,8 +131,12 @@ export function editorFixture() {
         if (edit.type === 'saves.retry') {
           return {ok: true, value: {id: 'saves', revision: null}};
         }
-        if (edit.type === 'song.saveAs') {
-          const title = edit.song.title.trim().normalize('NFC');
+        if (
+          edit.type === 'song.saveAs' ||
+          (edit.type === 'song.import' && edit.target.kind === 'new')
+        ) {
+          const source = edit.type === 'song.saveAs' ? edit.song : edit.draft;
+          const title = source.title.trim().normalize('NFC');
           if (
             [...documents.values()].some(
               document => document.song.title.trim().normalize('NFC') === title,
@@ -146,7 +151,16 @@ export function editorFixture() {
             ),
           );
           const saved = parseSongDocument({
-            song: {...edit.song, id},
+            song: {
+              format: 'llsong',
+              schemaVersion: SONG_SCHEMA_VERSION,
+              ...source,
+              ...(!source.score && edit.type === 'song.import'
+                ? songPartsOf(source.slides, title)
+                : {}),
+              title,
+              id,
+            },
             revision: 1,
             access: 'editable',
           });

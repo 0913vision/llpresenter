@@ -19,18 +19,23 @@ import {
 const NEW_SONG_TITLE = '새 곡';
 const IMPORTED_TITLE = '가져온 곡';
 
+function installDraft(draft: SongDraft): void {
+  view().pictures?.source.release();
+  useSongDraft.setState({
+    draft,
+    titleFocus: false,
+    pictures: null,
+    question: null,
+  });
+}
+
 /** Opens `song` with a history of its own, and drops what was open. */
 export function show(
   song: Song,
   document: SongDocument | null,
   imported = false,
 ): void {
-  view().pictures?.source.release();
-  useSongDraft.setState({
-    draft: freshDraft(song, document, imported),
-    pictures: null,
-    question: null,
-  });
+  installDraft(freshDraft(song, document, imported));
 }
 
 /**
@@ -61,7 +66,7 @@ export function openSongDraft(
   else {
     view().pictures?.source.release();
     useSongDraft.setState({
-      draft: {...kept, document},
+      draft: {...kept, document, editorId: document.song.id},
       pictures: null,
       question: null,
     });
@@ -78,6 +83,18 @@ export function openSongDraft(
 export function settleSongDraft(document: SongDocument, saved: Song): void {
   const {draft} = view();
   if (draft?.song.id !== document.song.id) {
+    if (draft?.document === null && draft.song.id === saved.id) {
+      const next = freshDraft(document.song, document);
+      installDraft({
+        ...next,
+        editorId: draft.editorId,
+        song:
+          draft.song === saved
+            ? next.song
+            : {...draft.song, id: document.song.id},
+      });
+      return;
+    }
     show(document.song, document);
     return;
   }
@@ -110,7 +127,7 @@ export function openSongDraftWithItem(
 }
 
 function focusTitle(): void {
-  useSongDraft.setState(({titleFocus}) => ({titleFocus: titleFocus + 1}));
+  useSongDraft.setState({titleFocus: true});
 }
 
 function unsavedSong(title: string, slides: Song['slides']): Song {
@@ -168,5 +185,10 @@ export function openImportedSong(
 /** Closes the draft and frees the pictures of its import. */
 export function closeSongDraft(): void {
   view().pictures?.source.release();
-  useSongDraft.setState({draft: null, pictures: null, question: null});
+  useSongDraft.setState({
+    draft: null,
+    pictures: null,
+    question: null,
+    titleFocus: false,
+  });
 }

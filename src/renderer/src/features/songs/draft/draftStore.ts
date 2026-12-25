@@ -42,8 +42,8 @@ export interface SongDraftView {
   readonly saving: boolean;
   readonly library: readonly LibrarySong[];
   readonly libraryStatus: 'loading' | 'ready' | 'failed';
-  /** Grows whenever the title field should take the focus. */
-  readonly titleFocus: number;
+  /** A pending request consumed by the title field. */
+  readonly titleFocus: boolean;
 }
 
 /** The store of the song being edited. */
@@ -54,7 +54,7 @@ export const useSongDraft = create<SongDraftView>(() => ({
   saving: false,
   library: [],
   libraryStatus: 'loading',
-  titleFocus: 0,
+  titleFocus: false,
 }));
 
 /** What the song editor saves with and reports to, once the window is up. */

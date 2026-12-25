@@ -160,7 +160,9 @@ export function saveSongAs(title: string): Promise<boolean> {
       problem('다른 이름으로 저장하지 못했습니다.', why(result));
       return false;
     }
-    return reopen(id, song);
+    const opened = await reopen(id, song);
+    if (opened) useSongDraft.setState({titleFocus: true});
+    return opened;
   });
 }
 

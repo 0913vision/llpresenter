@@ -27,6 +27,8 @@ export interface SongStep {
 
 /** A song of the library that is being edited, until it is saved. */
 export interface SongDraft {
+  /** The editor's deck stays mounted when the first save assigns a file ID. */
+  readonly editorId: Song['id'];
   readonly song: Song;
   /** What its file has; none for a song that was never saved. */
   readonly document: SongDocument | null;
@@ -52,7 +54,14 @@ export function freshDraft(
   document: SongDocument | null,
   imported = false,
 ): SongDraft {
-  return {song: editingSong(song), document, imported, past: [], future: []};
+  return {
+    editorId: song.id,
+    song: editingSong(song),
+    document,
+    imported,
+    past: [],
+    future: [],
+  };
 }
 
 /** Whether a draft has changes its file does not have. */
