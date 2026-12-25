@@ -1,10 +1,17 @@
-import {useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
-import {usePrepTarget} from '@renderer/session/prepTarget';
+import {closePrepEditor, usePrepTarget} from '@renderer/session/prepTarget';
 import {WorkspaceSelections} from '@renderer/session/show/workspaceSelections';
 import type {Workspace as WorkspaceId} from '@renderer/platform/WorkspaceNavigation';
 import {useShow} from '@renderer/session/show/showStore';
+import {openItem} from '@renderer/session/show/show';
 import {
   attachWorkspaceNavigation,
   pushPlace,
@@ -28,6 +35,9 @@ export function useWorkspaceSwitch(api: LlpApi | undefined) {
   const active = useRef<WorkspaceId>('show');
   const [history, setHistory] = useState<readonly NavigationPlace[]>([]);
   const requestedItem = useShow(view => view.openItemId);
+  const orderEntry = useShow(view => view.orderEntry);
+  const previousEntry = useRef(orderEntry);
+  const [orderFocus, setOrderFocus] = useState<number>();
   const prepTarget = usePrepTarget(view => view.target);
   const shownFrame = useMemo(
     () => ({workspace, item: requestedItem, prep: prepTarget}),
@@ -50,6 +60,27 @@ export function useWorkspaceSwitch(api: LlpApi | undefined) {
       themeLeave.leave(proceed);
     } else proceed();
   };
+
+  const showOrder = useEffectEvent(() => {
+    // NOTE(0913vision): Only prep has an add control and selectable section headings.
+    const first = useShow.getState().rows[0];
+    if (active.current === 'show' && first && first.kind !== 'header') {
+      setOrderFocus(orderEntry);
+      return;
+    }
+    beforeLeave('prep', () => {
+      activate('prep');
+      if (first) openItem(first.id);
+      closePrepEditor();
+      usePrepTarget.setState({preview: null});
+      setOrderFocus(orderEntry);
+    });
+  });
+  useLayoutEffect(() => {
+    if (previousEntry.current === orderEntry) return;
+    previousEntry.current = orderEntry;
+    showOrder();
+  }, [orderEntry]);
 
   useLayoutEffect(() =>
     attachWorkspaceNavigation((next, apply, guard) => {
@@ -90,6 +121,7 @@ export function useWorkspaceSwitch(api: LlpApi | undefined) {
     /** The item 준비 had open when it was left, to show again. */
     savedPrepItem,
     themeLeave,
+    orderFocus,
     switchTo: (next: WorkspaceId) => {
       if (active.current === next) return;
       workspaceJump(next, () => {

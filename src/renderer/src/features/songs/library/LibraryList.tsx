@@ -139,7 +139,7 @@ export function LibraryList({
       target instanceof Element &&
       target.closest('[data-library-non-root]') === null,
   });
-  const {viewport, start, end, view, measure, show} = useRowRange({
+  const {viewport, start, end, view, measure, show, entryIndex} = useRowRange({
     count: tree.length,
     initialRows: INITIAL_ROWS,
     overscan: OVERSCAN,
@@ -218,11 +218,8 @@ export function LibraryList({
     }
   }, [folders?.draft, tree, show, viewport, start, end]);
   const editIndex = tree.findIndex(row => row.kind === 'edit');
-  useShowSelected(
-    editIndex >= 0 ? editIndex : tree.findIndex(row => row.id === selected),
-    view.row,
-    show,
-  );
+  const selectedIndex = tree.findIndex(row => row.id === selected);
+  useShowSelected(editIndex >= 0 ? editIndex : selectedIndex, view.row, show);
 
   const navigate = (event: KeyboardEvent): void => {
     const id = event.key === 'Enter' ? optionValueAt(event.target) : undefined;
@@ -282,6 +279,7 @@ export function LibraryList({
       {...click.props}
       {...rootDrop.props}
       data-library-order={listId}
+      data-entry-index={entryIndex(selectedIndex)}
       ref={viewport}
       className={styles.viewport}
       data-root-drag-over={rootDrop.over || undefined}

@@ -86,7 +86,7 @@ export function ChoiceRows<T extends Choice>({
   readonly onRename?: (choice: T) => void;
   readonly onDelete?: (choice: T) => void;
 }): JSX.Element {
-  const {viewport, start, end, view, measure, show} = useRowRange({
+  const {viewport, start, end, view, measure, show, entryIndex} = useRowRange({
     count: choices.length,
     initialRows: INITIAL_ROWS,
     overscan: OVERSCAN,
@@ -118,11 +118,8 @@ export function ChoiceRows<T extends Choice>({
   }, [focusCreated, selected, start, end, viewport]);
   const dragged = useRef<string | null>(null);
   const [drop, setDrop] = useState<{id: string; after: boolean} | null>(null);
-  useShowSelected(
-    choices.findIndex(choice => choice.id === selected),
-    view.row,
-    show,
-  );
+  const selectedIndex = choices.findIndex(choice => choice.id === selected);
+  useShowSelected(selectedIndex, view.row, show);
   const ids = choices.map(choice => choice.id);
   const navigate = (event: KeyboardEvent): void => {
     const selectedChoice = choices.find(choice => choice.id === selected);
@@ -152,6 +149,7 @@ export function ChoiceRows<T extends Choice>({
   return (
     <div
       ref={viewport}
+      data-entry-index={entryIndex(selectedIndex)}
       className={styles.viewport}
       onScroll={() => {
         const active = document.activeElement;

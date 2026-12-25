@@ -1,0 +1,164 @@
+import {useLayoutEffect, useRef, type FocusEvent} from 'react';
+import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
+import {focusEntry, listEntry} from '../../useWindowKeyboard';
+import {
+  designRowHeight,
+  scrollIntoBand,
+} from '@renderer/ui/lists/selection/useRowRange';
+
+const ORDER = '[role="listbox"][aria-label="예배 순서"]';
+const LIBRARY =
+  '[role="listbox"][aria-label="라이브러리 곡"], [role="listbox"][aria-label="라이브러리 악보"]';
+const THEME = '[role="listbox"][aria-label="테마"]';
+const ADD = {
+  show: '[aria-label="항목 추가"]',
+  prep: '[aria-label="항목 추가"]',
+  library: '[aria-label="추가"], [data-library-add]',
+  screens: '[aria-label="새 테마"]',
+};
+
+function initialTarget(
+  frame: HTMLElement,
+  workspace: Workspace,
+  order: boolean,
+): HTMLElement | null {
+  if (!order && workspace === 'show') {
+    return (
+      frame.querySelector<HTMLElement>(
+        '[role="listbox"][aria-label="슬라이드"]',
+      ) ??
+      frame.querySelector<HTMLElement>(`${ORDER} [role="option"]`) ??
+      frame.querySelector<HTMLElement>(ADD.show)
+    );
+  }
+  if (!order && workspace === 'prep') {
+    const editor = frame.querySelector<HTMLElement>('[data-slide-surface]');
+    if (editor) {
+      return (
+        editor.querySelector<HTMLElement>(
+          '[data-song-slide][data-focused="true"]',
+        ) ?? editor
+      );
+    }
+  }
+  const selector =
+    order || workspace === 'prep'
+      ? ORDER
+      : workspace === 'library'
+        ? LIBRARY
+        : THEME;
+  const list = frame.querySelector<HTMLElement>(selector);
+  if (list?.closest('[aria-busy="true"]')) return null;
+  const viewport = list?.closest<HTMLElement>('[data-entry-index]');
+  if (viewport) {
+    const height = designRowHeight(viewport);
+    if (height > 0) {
+      scrollIntoBand(
+        viewport,
+        Number(viewport.dataset['entryIndex']) * height,
+        height,
+      );
+      return null;
+    }
+  }
+  const row = list && listEntry(list);
+  return row ?? frame.querySelector<HTMLElement>(ADD[workspace]);
+}
+
+function remembered(
+  frame: HTMLElement,
+  last: HTMLElement | null,
+): HTMLElement | null {
+  if (
+    !last ||
+    !frame.contains(last) ||
+    last.closest('[hidden], [inert], :disabled')
+  ) {
+    return null;
+  }
+  if (
+    !last.matches('[role="option"]') ||
+    last.getAttribute('aria-selected') === 'true'
+  ) {
+    return last;
+  }
+  return (
+    last
+      .closest('[role="listbox"]')
+      ?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ??
+    last
+  );
+}
+
+function placeFocus({
+  frame,
+  workspace,
+  last,
+  order,
+}: {
+  readonly frame: HTMLElement;
+  readonly workspace: Workspace;
+  readonly last: HTMLElement | null;
+  readonly order: boolean;
+}): boolean {
+  if (frame.closest('[inert]')) return false;
+  const active = document.activeElement;
+  if (!order && active && frame.contains(active)) return true;
+  const previous = remembered(frame, last);
+  if (previous && focusEntry(previous)) return true;
+  const target = initialTarget(frame, workspace, order);
+  return target !== null && focusEntry(target);
+}
+
+/** A frame stays mounted. An explicit service open takes precedence over its memory. */
+export function useWorkspaceEntry(
+  workspace: Workspace,
+  visible: boolean,
+  orderFocus: number | undefined,
+) {
+  const frame = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLElement | null>(null);
+  const previous = useRef(orderFocus);
+  useLayoutEffect(() => {
+    const order = previous.current !== orderFocus;
+    previous.current = orderFocus;
+    const root = frame.current;
+    if (!visible || !root) return undefined;
+    if (order) last.current = null;
+    const place = (): boolean =>
+      placeFocus({frame: root, workspace, last: last.current, order});
+    if (place()) return undefined;
+    const observer = new MutationObserver(() => {
+      if (place()) observer.disconnect();
+    });
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: [
+        'aria-busy',
+        'disabled',
+        'aria-selected',
+        'data-entry-index',
+      ],
+    });
+    const inert = root.closest('[inert]');
+    if (inert) {
+      observer.observe(inert, {attributes: true, attributeFilter: ['inert']});
+    }
+    const stop = (): void => observer.disconnect();
+    document.addEventListener('pointerdown', stop, {once: true});
+    document.addEventListener('keydown', stop, {once: true});
+    return () => {
+      stop();
+      document.removeEventListener('pointerdown', stop);
+      document.removeEventListener('keydown', stop);
+    };
+  }, [visible, workspace, orderFocus]);
+  return {
+    frame,
+    onFocus: (event: FocusEvent<HTMLDivElement>) => {
+      if (event.target instanceof HTMLElement) last.current = event.target;
+    },
+  };
+}

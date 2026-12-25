@@ -99,6 +99,8 @@ export function PanelHeader({
 export type PanelTab<T extends string> = MenuAvailability & {
   readonly value: T;
   readonly label: string;
+  /** Adds panel context when another tab has the same visible label. */
+  readonly accessibleName?: string | undefined;
 };
 
 interface PanelTabButtonProps<T extends string> {
@@ -150,6 +152,7 @@ function PanelTabButton<T extends string>({
         {...props}
         ref={elementRef}
         id={tabId(base, tab.value)}
+        aria-label={tab.accessibleName}
         tabIndex={tabIndex}
         className={styles.tab}
       >

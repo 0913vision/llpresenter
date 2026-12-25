@@ -226,6 +226,7 @@ describe('NewServiceDialog', () => {
     ]);
     expect(open).toHaveBeenCalledWith({serviceId: ids.created});
     expect(useShow.getState().serviceId).toBe(ids.created);
+    expect(useShow.getState().openItemId).toBe(sampleService.rows[0]?.id);
     expect(sent).toEqual([]);
     expect(onProblem).not.toHaveBeenCalled();
   });

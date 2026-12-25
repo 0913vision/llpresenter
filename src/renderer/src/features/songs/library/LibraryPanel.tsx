@@ -248,7 +248,7 @@ export function LibraryPanel({
             }}
           />
           {score && onImportScore ? (
-            <Button icon="plus" onClick={onImportScore}>
+            <Button data-library-add icon="plus" onClick={onImportScore}>
               악보 가져오기…
             </Button>
           ) : null}

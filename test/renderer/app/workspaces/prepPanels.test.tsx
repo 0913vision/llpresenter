@@ -185,7 +185,7 @@ it.each(['prep', 'library'] as const)(
     );
     if (!(frame instanceof HTMLElement)) throw new Error('Missing workspace');
     if (workspace === 'prep') {
-      await user.click(screen.getByRole('tab', {name: '라이브러리'}));
+      await user.click(screen.getByRole('tab', {name: '준비 라이브러리'}));
     }
     const row = await within(frame).findByRole('option', {name: /새 노래 1/u});
     act(() => row.focus());

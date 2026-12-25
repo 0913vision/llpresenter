@@ -151,6 +151,7 @@ function ControlApp({
     back,
     dialog: backDialog,
     switchTo: onWorkspace,
+    orderFocus,
   } = useWorkspaceSwitch(session.api);
   const shownWorkspace = shownFrame.workspace;
   const [focusSearch, setFocusSearch] = useState(false);
@@ -262,6 +263,7 @@ function ControlApp({
       </PanelBoundary>
       <ShownItemProvider shownItem={shownFrame.item}>
         <Workspace
+          orderFocus={orderFocus}
           id={shownWorkspace}
           prepItemId={
             shownWorkspace === 'prep' ? shownFrame.item : savedPrepItem

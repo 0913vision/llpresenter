@@ -502,6 +502,16 @@ function isStale(service: ShowService): boolean {
   );
 }
 
+/** Opens the order even if the service push arrived before the reply. */
+export function openServiceOrder(service: ShowService): void {
+  applyService(service);
+  const view = useShow.getState();
+  if (view.serviceId !== service.id) return;
+  const first = view.rows[0];
+  if (first !== undefined) openItem(first.id);
+  useShow.setState({orderEntry: (view.orderEntry ?? 0) + 1});
+}
+
 /** The open item and the slide selected in it, after a change. */
 function keptSelection(
   service: ShowService,

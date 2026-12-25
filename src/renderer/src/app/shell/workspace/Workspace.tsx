@@ -61,6 +61,7 @@ function useWorkspaceUndo(visible: WorkspaceId): void {
  */
 export function Workspace({
   id,
+  orderFocus,
   prepItemId,
   sizeClass,
   store,
@@ -79,6 +80,7 @@ export function Workspace({
   themeLeave,
 }: {
   readonly id: WorkspaceId;
+  readonly orderFocus?: number | undefined;
   readonly prepItemId?: string | null | undefined;
   readonly sizeClass: SizeClass;
   readonly store: ColumnWidthStore;
@@ -217,7 +219,11 @@ export function Workspace({
         <HiddenShowCommands />
       )}
       <div data-resize-panel="media.upper" className={styles.frames}>
-        <KeptFrame workspace="show" visible={showVisible}>
+        <KeptFrame
+          workspace="show"
+          visible={showVisible}
+          orderFocus={orderFocus}
+        >
           <Suspense fallback={null}>
             {columnFrame('show', show, {
               collapsed: toggle.collapsed,
@@ -225,7 +231,11 @@ export function Workspace({
             })}
           </Suspense>
         </KeptFrame>
-        <KeptFrame workspace="prep" visible={visibleId === 'prep'}>
+        <KeptFrame
+          workspace="prep"
+          visible={visibleId === 'prep'}
+          orderFocus={orderFocus}
+        >
           <ShownItemProvider shownItem={prepShown}>
             {columnFrame('prep', prepPanels, {visible: visibleId === 'prep'})}
           </ShownItemProvider>

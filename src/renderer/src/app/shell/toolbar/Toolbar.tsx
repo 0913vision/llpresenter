@@ -113,6 +113,7 @@ export function Toolbar({
   return (
     <header className={barClass} data-workspace-toolbar>
       <IconButton
+        data-preserve-click-focus
         icon="arrow-left"
         label={backTarget === null ? '뒤로 가기' : backLabels[backTarget]}
         shortcut="Alt+←"

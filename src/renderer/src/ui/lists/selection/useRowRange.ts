@@ -197,6 +197,7 @@ export function useRowRange<T extends HTMLElement = HTMLDivElement>({
     return () => observer.disconnect();
   }, [measure, count]);
   const {row} = view;
+  const range = rowRange(view, count, {initialRows, overscan});
   /** Scrolls the least that shows row `index`; nothing before a row was measured. */
   const show = useCallback(
     (index: number): void => {
@@ -207,7 +208,14 @@ export function useRowRange<T extends HTMLElement = HTMLDivElement>({
   );
   return {
     viewport,
-    ...rowRange(view, count, {initialRows, overscan}),
+    ...range,
+    /** The entry row needs to be mounted before a frame can focus it. */
+    entryIndex: (chosen: number): number | undefined => {
+      const index = Math.max(0, chosen);
+      return index < range.start || (index >= range.end && index < count)
+        ? index
+        : undefined;
+    },
     view,
     /** Reads the scroll and the size again; call it on scroll. */
     measure,

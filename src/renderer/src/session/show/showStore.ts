@@ -16,6 +16,8 @@ export interface ShowView {
   readonly serviceId: string | null;
   /** Changes whenever the open service identity changes. */
   readonly serviceEpoch: number;
+  /** Explicit opens, separate from service updates and history restoration. */
+  readonly orderEntry?: number;
   readonly serviceName: string;
   readonly readOnly: boolean;
   readonly rows: readonly ServiceRow[];

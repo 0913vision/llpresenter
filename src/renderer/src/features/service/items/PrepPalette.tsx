@@ -96,7 +96,11 @@ export function PrepPalette({
           <PanelTabs
             tabs={[
               {value: 'elements', label: '예배 요소'},
-              {value: 'songs', label: '라이브러리'},
+              {
+                value: 'songs',
+                label: '라이브러리',
+                accessibleName: '준비 라이브러리',
+              },
             ]}
             value={tab}
             onChange={onTabChange}

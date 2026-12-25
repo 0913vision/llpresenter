@@ -3,7 +3,7 @@ import {followLatest} from '@core/common/followLatest';
 import {logFailure} from '@renderer/platform/logFailure';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ServiceEntry} from '@core/schema/services/contentDocuments';
-import {applyService} from '@renderer/session/show/show';
+import {openServiceOrder} from '@renderer/session/show/show';
 import {useServiceSwitchGuard} from '../../useServiceSwitchGuard';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {useShow} from '@renderer/session/show/showStore';
@@ -128,7 +128,7 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
         changes === serviceChanges.current ||
         useShow.getState().serviceId === next.id
       ) {
-        applyService(next);
+        openServiceOrder(next);
       }
     } catch (cause) {
       job.fail();

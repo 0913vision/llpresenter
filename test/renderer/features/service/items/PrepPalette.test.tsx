@@ -3,6 +3,7 @@ import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {themes} from '@fixtures/core/themeOutput';
 import {useThemes} from '@renderer/platform/documents/themes';
+import {ToolbarTabs} from '@renderer/ui/buttons/ToolbarTabs';
 import {PrepPalette} from '@renderer/features/service/items/PrepPalette';
 import {
   ELEMENT_DRAG_MIME,
@@ -49,8 +50,31 @@ describe('preparation palette', () => {
     expect(screen.queryByRole('tab', {name: '미디어'})).not.toBeTruthy();
     // NOTE(0913vision): The songs tab is 라이브러리, as the toolbar tab of the
     // same songs.
-    fireEvent.click(screen.getByRole('tab', {name: '라이브러리'}));
+    fireEvent.click(screen.getByRole('tab', {name: '준비 라이브러리'}));
     expect(screen.getByText('song library content')).toBeTruthy();
+  });
+  it('distinguishes the workspace tab from the preparation palette tab', () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <ToolbarTabs
+          label="Workspace"
+          tabs={[
+            {value: 'prep', icon: 'edit', label: '준비'},
+            {value: 'library', icon: 'song', label: '라이브러리'},
+          ]}
+          value="prep"
+          onChange={onChange}
+        />
+        <Palette library={null} />
+      </>,
+    );
+    const workspace = screen.getByRole('tab', {name: /^라이브러리$/});
+    fireEvent.click(workspace);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('library');
+    expect(screen.getByRole('tab', {name: '준비 라이브러리'}).textContent).toBe(
+      '라이브러리',
+    );
   });
   it('offers new and old translations and adds with Enter', () => {
     render(<Palette library={null} />);

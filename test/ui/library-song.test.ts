@@ -92,7 +92,7 @@ it(
     // NOTE(0913vision): 준비's own 라이브러리 tab, not the toolbar's.
     await page
       .locator('[data-workspace-frame="prep"]')
-      .getByRole('tab', {name: '라이브러리', exact: true})
+      .getByRole('tab', {name: '준비 라이브러리', exact: true})
       .click();
     const library = page.getByRole('listbox', {name: '라이브러리 곡'});
     await expect
@@ -139,7 +139,7 @@ it(
     // NOTE(0913vision): 준비's own 라이브러리 tab, not the toolbar's.
     await page
       .locator('[data-workspace-frame="prep"]')
-      .getByRole('tab', {name: '라이브러리', exact: true})
+      .getByRole('tab', {name: '준비 라이브러리', exact: true})
       .click();
     const reopened = page
       .getByRole('listbox', {name: '라이브러리 곡'})

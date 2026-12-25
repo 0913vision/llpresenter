@@ -228,7 +228,13 @@ function returnAfterShowClick(event: MouseEvent): void {
     return;
   }
   const target = event.target;
-  if (target.closest('[data-preserve-click-focus]')) return;
+  if (
+    target.closest(
+      '[data-preserve-click-focus], [data-workspace-toolbar] [role="tab"]',
+    )
+  ) {
+    return;
+  }
   const show = document.querySelector('[data-workspace-layout="show"]');
   if (
     show === null ||

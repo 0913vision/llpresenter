@@ -6,7 +6,10 @@ import {
   waitFor,
 } from '@testing-library/react';
 import {afterEach, beforeEach, expect, it} from 'vitest';
-import {seedSampleService} from '@fixtures/renderer/session/sampleService';
+import {
+  sampleService,
+  seedSampleService,
+} from '@fixtures/renderer/session/sampleService';
 import {editorSong} from '@fixtures/renderer/features/songs/editorFixture';
 import {useWorkspaceSwitch} from '@renderer/app/useWorkspaceSwitch';
 import {
@@ -17,7 +20,12 @@ import {
   requestLeaveSong,
 } from '@renderer/features/songs/draft';
 import {openInLibrary, usePrepTarget} from '@renderer/session/prepTarget';
-import {applyService, openItem, selectTile} from '@renderer/session/show/show';
+import {
+  applyService,
+  openItem,
+  openServiceOrder,
+  selectTile,
+} from '@renderer/session/show/show';
 import {useShow} from '@renderer/session/show/showStore';
 import {lyricsSlide} from '@fixtures/core/slides';
 
@@ -33,6 +41,25 @@ afterEach(() => {
     request: 0,
     requested: 'prep',
   });
+});
+
+it('selects the first row after switching to prep even when the service arrived first', () => {
+  const {result} = renderHook(() => useWorkspaceSwitch(undefined));
+  act(() => result.current.switchTo('library'));
+  const next = {...sampleService, id: 'next'};
+  act(() => applyService(next));
+  expect(result.current.orderFocus).toBeUndefined();
+  act(() => openServiceOrder(next));
+  expect(result.current.workspace).toBe('prep');
+  expect(useShow.getState().openItemId).toBe(next.rows[0]?.id);
+  expect(result.current.orderFocus).toBeDefined();
+});
+
+it('opens an empty order where the add control is available', () => {
+  const {result} = renderHook(() => useWorkspaceSwitch(undefined));
+  act(() => openServiceOrder({...sampleService, rows: [], tiles: {}}));
+  expect(result.current.workspace).toBe('prep');
+  expect(useShow.getState().openItemId).toBeNull();
 });
 
 it('returns from the library to the same prep row and slide', async () => {

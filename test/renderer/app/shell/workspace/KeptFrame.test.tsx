@@ -1,9 +1,154 @@
-import {act, cleanup, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {useState, type JSX} from 'react';
+import {workspaceShortcuts} from '@renderer/app/shell/menubar/workspaceShortcuts';
+import {ToolbarTabs} from '@renderer/ui/buttons/ToolbarTabs';
+import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
+import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {afterEach, expect, it} from 'vitest';
-import type {JSX} from 'react';
 import {KeptFrame} from '@renderer/app/shell/workspace/KeptFrame';
 
 afterEach(cleanup);
+
+const entries = [
+  {workspace: 'prep', label: '예배 순서', add: '항목 추가', code: 'Digit2'},
+  {
+    workspace: 'library',
+    label: '라이브러리 악보',
+    add: '악보 가져오기…',
+    code: 'Digit3',
+  },
+  {workspace: 'screens', label: '테마', add: '새 테마', code: 'Digit4'},
+  {workspace: 'show', label: '슬라이드', add: '항목 추가', code: 'Digit1'},
+] as const;
+
+function Entry({
+  entry,
+  rows,
+  chosen,
+}: {
+  readonly entry: (typeof entries)[number];
+  readonly rows: number;
+  readonly chosen?: number;
+}): JSX.Element {
+  const [active, setActive] = useState<Workspace | null>(null);
+  useWindowShortcuts(
+    workspaceShortcuts({
+      onWorkspace: setActive,
+      onTab: setActive,
+      onMedia: () => undefined,
+      imported: false,
+    }),
+  );
+  const grid = entry.workspace === 'show';
+  return (
+    <>
+      <ToolbarTabs
+        tabs={[
+          {value: 'other', icon: 'slides', label: 'Other'},
+          {value: entry.workspace, icon: 'slides', label: 'Enter'},
+        ]}
+        value={active ?? 'other'}
+        label="Workspace"
+        onChange={value => setActive(value === 'other' ? null : value)}
+        keepPointerFocus
+      />
+      <button type="button" onClick={() => setActive(null)}>
+        Leave
+      </button>
+      <KeptFrame workspace={entry.workspace} visible={active !== null}>
+        <input
+          aria-label="Field"
+          defaultValue="abc"
+          onFocus={event => event.currentTarget.select()}
+        />
+        <button
+          type="button"
+          aria-label={entry.add}
+          data-library-add={entry.workspace === 'library' || undefined}
+        />
+        {rows > 0 && (
+          <div
+            role="listbox"
+            aria-label={entry.label}
+            tabIndex={grid ? 0 : undefined}
+          >
+            {Array.from({length: rows}, (_, index) => (
+              <div
+                key={index}
+                role="option"
+                tabIndex={-1}
+                aria-selected={index === chosen}
+              >
+                {index}
+              </div>
+            ))}
+          </div>
+        )}
+      </KeptFrame>
+    </>
+  );
+}
+
+it.each(entries)(
+  'enters $workspace by tab and shortcut and restores the caret',
+  entry => {
+    render(<Entry entry={entry} rows={2} chosen={1} />);
+    const tab = screen.getByRole('tab', {name: 'Enter'});
+    tab.focus();
+    fireEvent.click(tab);
+    expect(document.activeElement).toBe(
+      entry.workspace === 'show'
+        ? screen.getByRole('listbox')
+        : screen.getByRole('option', {name: '1'}),
+    );
+    const field = screen.getByRole<HTMLInputElement>('textbox');
+    field.focus();
+    field.setSelectionRange(1, 1);
+    fireEvent.click(screen.getByRole('button', {name: 'Leave'}));
+    fireEvent.keyDown(window, {code: entry.code, ctrlKey: true});
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([1, 1]);
+  },
+);
+
+it.each(entries)(
+  'returns to the previous $workspace row on a tab click',
+  async entry => {
+    const user = userEvent.setup();
+    render(<Entry entry={entry} rows={2} />);
+    fireEvent.keyDown(window, {code: entry.code, ctrlKey: true});
+    const previous =
+      entry.workspace === 'show'
+        ? screen.getByRole('listbox')
+        : screen.getByRole('option', {name: '1'});
+    previous.focus();
+    await user.click(screen.getByRole('tab', {name: 'Other'}));
+    const tab = screen.getByRole('tab', {name: 'Enter'});
+    await user.click(tab);
+    expect(document.activeElement).toBe(previous);
+    expect(tab.tabIndex).toBe(0);
+  },
+);
+
+it.each(entries)(
+  'enters $workspace on the first row or the add control',
+  entry => {
+    const view = render(<Entry entry={entry} rows={2} />);
+    fireEvent.keyDown(window, {code: entry.code, ctrlKey: true});
+    expect(document.activeElement).toBe(
+      entry.workspace === 'show'
+        ? screen.getByRole('listbox')
+        : screen.getByRole('option', {name: '0'}),
+    );
+    fireEvent.click(screen.getByRole('button', {name: 'Leave'}));
+    view.rerender(<Entry entry={entry} rows={0} />);
+    fireEvent.click(screen.getByRole('tab', {name: 'Enter'}));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', {name: entry.add}),
+    );
+  },
+);
 
 function Frames({shown}: {readonly shown: 'prep' | 'show'}): JSX.Element {
   return (
@@ -19,6 +164,26 @@ function Frames({shown}: {readonly shown: 'prep' | 'show'}): JSX.Element {
     </>
   );
 }
+
+it('returns to the first order row after the opening dialog releases the frame', async () => {
+  const frame = (orderFocus: number, inert: boolean): JSX.Element => (
+    <div inert={inert}>
+      <KeptFrame workspace="prep" visible orderFocus={orderFocus}>
+        <input aria-label="Search" />
+        <div role="listbox" aria-label="예배 순서">
+          <div role="option" aria-selected tabIndex={0}>
+            First
+          </div>
+        </div>
+      </KeptFrame>
+    </div>
+  );
+  const view = render(frame(0, false));
+  screen.getByRole('textbox').focus();
+  view.rerender(frame(1, true));
+  await act(async () => view.rerender(frame(1, false)));
+  expect(document.activeElement).toBe(screen.getByRole('option'));
+});
 
 it('gives the focus back to where it was in a frame when the frame shows again', () => {
   const view = render(<Frames shown="prep" />);
@@ -38,17 +203,18 @@ it('gives the focus back to where it was in a frame when the frame shows again',
   );
 });
 
-it('leaves a focus in use outside the frames where it is', () => {
+it('restores the frame even when an outside control took focus', () => {
   const view = render(<Frames shown="prep" />);
-  screen.getByRole('button', {name: '둘째 항목'}).focus();
+  const row = screen.getByRole('button', {name: '둘째 항목'});
+  row.focus();
   view.rerender(<Frames shown="show" />);
   const search = screen.getByRole('textbox', {name: '검색'});
   search.focus();
   view.rerender(<Frames shown="prep" />);
-  expect(document.activeElement).toBe(search);
+  expect(document.activeElement).toBe(row);
 });
 
-it('puts nothing in focus in a frame that never had it', () => {
+it('does not take focus when the frame has no entry target', () => {
   const view = render(<Frames shown="prep" />);
   view.rerender(<Frames shown="show" />);
   expect(document.activeElement).toBe(document.body);

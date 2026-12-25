@@ -2,7 +2,7 @@ import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useMemo, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useShow} from '@renderer/session/show/showStore';
-import {applyService} from '@renderer/session/show/show';
+import {openServiceOrder} from '@renderer/session/show/show';
 import {appliedId, asServiceId, editApplied, settle} from './serviceEdits';
 import {checkAll, selectedIds} from './serviceTree';
 import {
@@ -79,7 +79,7 @@ async function createService({
   if (opened?.ok !== true || opened.value.id !== id) {
     return problem ?? 'not-opened';
   }
-  applyService(opened.value);
+  openServiceOrder(opened.value);
   return problem;
 }
 
