@@ -1,4 +1,5 @@
 import {
+  useId,
   useMemo,
   useState,
   type JSX,
@@ -35,6 +36,11 @@ import {ListBox} from '@renderer/ui/lists/ListBox';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import {LibraryFolderName, LibraryFolderRow} from './LibraryFolderRow';
 import type {LibraryFolders} from './useLibraryFolders';
+import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
+import {selectionMoveKeys} from '@renderer/ui/lists/drag/reorder';
+import {optionValueAt} from '@renderer/ui/lists/optionValue';
+import {isInTextEntry} from '@renderer/ui/fields/textEntry';
+import {useLibraryOrder} from './useLibraryOrder';
 import {useLibraryDrop} from './useLibraryDrop';
 import {classNames} from '@renderer/ui/classNames';
 
@@ -58,7 +64,7 @@ type FolderList = Pick<
   readonly onMenu: (event: ContextMenuEvent, folder: string | null) => void;
 };
 
-type TreeRow =
+export type TreeRow =
   | {
       readonly kind: 'song';
       readonly id: SongId;
@@ -98,15 +104,16 @@ export function LibraryList({
 }: LibraryListProps): JSX.Element {
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;
-  const tree = useMemo(
+  const sorted = useMemo(
     () => treeRows(rows, searching ? undefined : folders),
     [rows, searching, folders],
   );
+  const [batch, setBatch] = useState(NO_BATCH);
+  const {tree, reorder} = useLibraryOrder(sorted);
   const songIds = useMemo(
     () => tree.flatMap(row => (row.kind === 'song' ? [row.id] : [])),
     [tree],
   );
-  const [batch, setBatch] = useState(NO_BATCH);
   const move = (folder: string | null, ids: readonly SongId[]): void => {
     setBatch(NO_BATCH);
     folders?.move(folder, ids);
@@ -125,6 +132,30 @@ export function LibraryList({
   });
   const click = useDragClickGuard();
   const focusLater = useFocusOption(viewport);
+
+  const listId = useId();
+  const ownsRow = (event: globalThis.KeyboardEvent): boolean =>
+    !searching &&
+    !folders?.busy &&
+    event.target instanceof Element &&
+    event.target
+      .closest('[data-library-order]')
+      ?.getAttribute('data-library-order') === listId &&
+    !isInTextEntry(event.target);
+  useWindowShortcuts(
+    selectionMoveKeys('library', ownsRow, (event, direction) => {
+      const id = optionValueAt(event.target);
+      const row = tree.find(item => item.id === id);
+      if (row?.kind !== 'song') return;
+      const chosen = batch.has(row.id) ? batch : new Set([row.id]);
+      const index = reorder(row, chosen, direction);
+      if (index === undefined) return;
+      setBatch(chosen.size === 1 ? NO_BATCH : chosen);
+      if (selected !== row.id) onNavigate(row.id);
+      focusLater(row.id);
+      show(index);
+    }),
+  );
   const editIndex = tree.findIndex(row => row.kind === 'edit');
   useShowSelected(
     editIndex >= 0 ? editIndex : tree.findIndex(row => row.id === selected),
@@ -181,6 +212,7 @@ export function LibraryList({
     <div
       {...click.props}
       {...rootDrop.props}
+      data-library-order={listId}
       ref={viewport}
       className={styles.viewport}
       data-root-drag-over={rootDrop.over || undefined}

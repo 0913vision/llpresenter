@@ -306,3 +306,30 @@ describe('physical matching', () => {
     expect(editsText(press({ctrlKey: true, code: 'KeyM'}))).toBe(false);
   });
 });
+
+it('adds the PowerPoint bindings after existing keys without taking show navigation', () => {
+  const ctrl = ['ctrl'];
+  const shifted = ['ctrl', 'shift'];
+  expect(commandBindings('edit.duplicate', {})).toEqual([
+    {code: 'KeyD', mods: ctrl},
+    {code: 'KeyD', mods: shifted},
+  ]);
+  for (const [step, end, code] of [
+    ['list.moveUp', 'list.moveFirst', 'ArrowUp'],
+    ['list.moveDown', 'list.moveLast', 'ArrowDown'],
+  ] as const) {
+    expect(commandBindings(step, {})).toEqual([
+      {code, mods: ['alt']},
+      {code, mods: ctrl},
+    ]);
+    expect(commandBindings(end, {})).toEqual([{code, mods: shifted}]);
+    const command = shortcutCommand(step);
+    if (!command) throw new Error('Missing move command');
+    expect(bindingContexts(command, {code, mods: ['ctrl']})).toEqual([
+      'prep',
+      'song',
+      'library',
+    ]);
+  }
+  expect(shortcutConflicts({})).toEqual([]);
+});

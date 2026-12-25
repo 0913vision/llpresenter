@@ -311,3 +311,55 @@ describe('service panel editing', () => {
     expect(screen.getByRole('textbox', {name: '제목 이름'})).toBeDefined();
   });
 });
+
+it.each([
+  {
+    code: 'ArrowUp',
+    shiftKey: false,
+    expected: [headerId, lastId, firstId, secondHeaderId],
+  },
+  {
+    code: 'ArrowDown',
+    shiftKey: false,
+    expected: [headerId, firstId, secondHeaderId, lastId],
+  },
+  {
+    code: 'ArrowUp',
+    shiftKey: true,
+    expected: [lastId, headerId, firstId, secondHeaderId],
+  },
+  {
+    code: 'ArrowDown',
+    shiftKey: true,
+    expected: [headerId, firstId, secondHeaderId, lastId],
+  },
+])(
+  'moves a preparation item with $code and shift=$shiftKey in one edit',
+  async ({code, shiftKey, expected}) => {
+    const {ids, api} = setup('prep', false, {secondSection: true});
+    const row = screen.getByRole('option', {name: '다음 곡'});
+    row.focus();
+    fireEvent.keyDown(row, {key: code, code, ctrlKey: true, shiftKey});
+    await waitFor(() => expect(ids()).toEqual(expected));
+    expect(api.content.edit).toHaveBeenCalledTimes(1);
+    const moved = screen.getByRole('option', {name: '다음 곡'});
+    expect(moved.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(moved, {key: 'z', code: 'KeyZ', ctrlKey: true});
+    await waitFor(() =>
+      expect(ids()).toEqual([headerId, firstId, lastId, secondHeaderId]),
+    );
+  },
+);
+
+it('selects items but skips section headers with Ctrl A in preparation', () => {
+  setup('prep');
+  fireEvent.keyDown(screen.getByRole('option', {name: '첫 곡'}), {
+    key: 'a',
+    code: 'KeyA',
+    ctrlKey: true,
+  });
+  expect(screen.getAllByRole('option', {selected: true})).toHaveLength(2);
+  expect(
+    screen.getByRole('option', {name: '제목'}).getAttribute('aria-selected'),
+  ).not.toBe('true');
+});

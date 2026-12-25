@@ -228,7 +228,7 @@ describe('the 편집 menu', () => {
       '복제Ctrl D',
       '삭제Delete',
       '모두 선택Ctrl A',
-      '선택 해제Ctrl Shift D',
+      '선택 해제',
       '찾기Ctrl F',
       '단축키…',
     ]);

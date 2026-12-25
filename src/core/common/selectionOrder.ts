@@ -44,3 +44,45 @@ export function isUnchangedSelectionMove(
   const result = [...rest.slice(0, index), ...moving, ...rest.slice(index)];
   return result.every((id, position) => id === ids[position]);
 }
+
+export type SelectionMove = 'up' | 'down' | 'first' | 'last';
+
+/** Moves the chosen rows together at an end, or steps each run past one neighbor. */
+export function moveSelectionByKey<T extends {readonly id: string}>(
+  rows: readonly T[],
+  ids: ReadonlySet<string>,
+  direction: SelectionMove,
+): readonly T[] {
+  const result =
+    direction === 'first' || direction === 'last'
+      ? moveSelection(rows, ids, direction === 'first' ? 0 : rows.length)
+      : stepSelection(rows, ids, direction);
+  return result.every((row, index) => row === rows[index]) ? rows : result;
+}
+
+function stepSelection<T extends {readonly id: string}>(
+  rows: readonly T[],
+  ids: ReadonlySet<string>,
+  direction: 'up' | 'down',
+): readonly T[] {
+  const result = [...rows];
+  const step = direction === 'up' ? -1 : 1;
+  for (
+    let index = step < 0 ? 1 : rows.length - 2;
+    index >= 0 && index < rows.length;
+    index -= step
+  ) {
+    const row = result[index];
+    const neighbor = result[index + step];
+    if (
+      row !== undefined &&
+      neighbor !== undefined &&
+      ids.has(row.id) &&
+      !ids.has(neighbor.id)
+    ) {
+      result[index] = neighbor;
+      result[index + step] = row;
+    }
+  }
+  return result;
+}

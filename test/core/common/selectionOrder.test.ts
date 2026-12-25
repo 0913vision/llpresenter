@@ -2,6 +2,7 @@ import {expect, it} from 'vitest';
 import {
   isUnchangedSelectionMove,
   moveSelection,
+  moveSelectionByKey,
   orderedSelection,
 } from '@core/common/selectionOrder';
 
@@ -39,4 +40,40 @@ it('recognizes every gap that leaves the selected rows in place', () => {
   expect(isUnchangedSelectionMove(ids, new Set(['b']), 1)).toBe(true);
   expect(isUnchangedSelectionMove(ids, new Set(['b']), 2)).toBe(true);
   expect(isUnchangedSelectionMove(ids, new Set(['b']), 3)).toBe(false);
+});
+
+it('steps disjoint runs and gathers them at either end without reversing them', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'].map(id => ({id}));
+  const ids = new Set(['d', 'b']);
+  expect(moveSelectionByKey(rows, ids, 'up').map(row => row.id)).toEqual([
+    'b',
+    'a',
+    'd',
+    'c',
+    'e',
+  ]);
+  expect(moveSelectionByKey(rows, ids, 'down').map(row => row.id)).toEqual([
+    'a',
+    'c',
+    'b',
+    'e',
+    'd',
+  ]);
+  expect(moveSelectionByKey(rows, ids, 'first').map(row => row.id)).toEqual([
+    'b',
+    'd',
+    'a',
+    'c',
+    'e',
+  ]);
+  expect(moveSelectionByKey(rows, ids, 'last').map(row => row.id)).toEqual([
+    'a',
+    'c',
+    'e',
+    'b',
+    'd',
+  ]);
+  expect(moveSelectionByKey(rows, new Set(['a']), 'first')).toBe(rows);
+  expect(moveSelectionByKey(rows, new Set(['e']), 'down')).toBe(rows);
+  expect(moveSelectionByKey(rows, new Set(), 'last')).toBe(rows);
 });

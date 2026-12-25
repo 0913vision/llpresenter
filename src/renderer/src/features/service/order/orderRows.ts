@@ -1,3 +1,4 @@
+import {moveSelectionByKey} from '@core/common/selectionOrder';
 import type {ServiceRow} from '@core/presentation';
 
 /** A 구역 and the items under it, or the items before the first 구역. */
@@ -25,12 +26,7 @@ export function canMoveItems(
   direction: 'up' | 'down',
 ): boolean {
   const chosen = new Set(movableItems(rows, ids));
-  return rows.some((row, index) => {
-    const neighbor = rows[index + (direction === 'up' ? -1 : 1)];
-    return (
-      chosen.has(row.id) && neighbor !== undefined && !chosen.has(neighbor.id)
-    );
-  });
+  return moveSelectionByKey(rows, chosen, direction) !== rows;
 }
 
 /** The rows under their 구역. */

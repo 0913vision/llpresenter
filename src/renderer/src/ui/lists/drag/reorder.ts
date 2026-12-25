@@ -1,6 +1,10 @@
+import type {SelectionMove} from '@core/common/selectionOrder';
 import {commandBindings, matchesBinding} from '@core/shortcuts';
 import {commandBindingStore} from '../../keys/commandBindings';
-import {useCommandShortcuts} from '../../keys/commandDispatcher';
+import {
+  useCommandShortcuts,
+  type WindowShortcut,
+} from '../../keys/commandDispatcher';
 import {isInTextEntry} from '../../fields/textEntry';
 
 /**
@@ -99,4 +103,18 @@ export function rowMoveDirection(
     );
   if (hit('list.moveUp')) return 'up';
   return hit('list.moveDown') ? 'down' : undefined;
+}
+
+/** The four moves shared by editable lists with a selection. */
+export function selectionMoveKeys(
+  context: 'service' | 'song' | 'library',
+  when: (event: KeyboardEvent) => boolean,
+  move: (event: KeyboardEvent, direction: SelectionMove) => void,
+): readonly WindowShortcut[] {
+  return [
+    {id: 'list.moveUp', context, when, run: event => move(event, 'up')},
+    {id: 'list.moveDown', context, when, run: event => move(event, 'down')},
+    {id: 'list.moveFirst', context, when, run: event => move(event, 'first')},
+    {id: 'list.moveLast', context, when, run: event => move(event, 'last')},
+  ];
 }

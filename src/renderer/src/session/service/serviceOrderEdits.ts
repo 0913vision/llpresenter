@@ -2,7 +2,12 @@ import type {LlpApi} from '@contracts/ipc/api';
 import {copyName} from '@core/common/copyName';
 import {limitReason} from '@core/common/limitReason';
 import type {Result} from '@core/common/result';
-import {moveSelection, orderedSelection} from '@core/common/selectionOrder';
+import {
+  moveSelection,
+  orderedSelection,
+  moveSelectionByKey,
+  type SelectionMove,
+} from '@core/common/selectionOrder';
 import {
   createServiceItemId,
   type ServiceItemId,
@@ -137,10 +142,10 @@ export function moveItems(
   );
 }
 
-/** Moves selected item rows one position, as one step. */
+/** Moves selected item rows in one edit. */
 export function moveItemsStep(
   itemIds: readonly ServiceItemId[],
-  direction: 'up' | 'down',
+  direction: SelectionMove,
 ): Promise<OpenServiceResult> {
   return edit(
     service => {
@@ -152,26 +157,7 @@ export function moveItemsStep(
       ) {
         return refuse('not-found', 'An item no longer exists');
       }
-      const order = [...service.order];
-      const length = Math.max(0, order.length - 1);
-      const indices =
-        direction === 'up'
-          ? Array.from({length}, (_, i) => i + 1)
-          : Array.from({length}, (_, i) => order.length - 2 - i);
-      for (const index of indices) {
-        const other = index + (direction === 'up' ? -1 : 1);
-        const item = order[index];
-        const neighbor = order[other];
-        if (
-          item !== undefined &&
-          neighbor !== undefined &&
-          selected.has(item.id) &&
-          !selected.has(neighbor.id)
-        ) {
-          order[index] = neighbor;
-          order[other] = item;
-        }
-      }
+      const order = moveSelectionByKey(service.order, selected, direction);
       return {ok: true, value: order};
     },
     {movedIds: itemIds},

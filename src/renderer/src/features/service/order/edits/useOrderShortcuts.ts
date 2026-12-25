@@ -1,3 +1,5 @@
+import type {SelectionMove} from '@core/common/selectionOrder';
+import {selectionMoveKeys} from '@renderer/ui/lists/drag/reorder';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import type {RefObject} from 'react';
 import type {ServiceRow} from '@core/presentation';
@@ -83,29 +85,37 @@ export function useOrderShortcuts({
       : (rows.filter(row => selection.selected.has(row.id)).at(-1)?.id ?? null);
   const moveFromKey = (
     event: KeyboardEvent,
-    direction: 'up' | 'down',
+    direction: SelectionMove,
   ): void => {
     const id = event.target === null ? null : serviceOrderRowId(event.target);
-    if (id === null) return;
-    moveItems(
-      selection.selected.has(id) ? [...selection.selected] : [id],
-      direction,
-      id,
-    );
+    if (
+      id === null ||
+      !rows.some(row => row.id === id && row.kind !== 'header')
+    ) {
+      return;
+    }
+    moveItems(targets(id), direction, id);
   };
 
   useWindowShortcuts([
+    ...selectionMoveKeys(
+      'service',
+      event => workspace === 'prep' && inRows(event),
+      moveFromKey,
+    ),
     {
-      id: 'list.moveUp',
+      id: 'edit.selectAll',
+      fixedBindings: [FIXED_KEYS.selectAll],
       context: 'service',
-      when: event => workspace === 'prep' && ownsCommand(event),
-      run: event => moveFromKey(event, 'up'),
-    },
-    {
-      id: 'list.moveDown',
-      context: 'service',
-      when: event => workspace === 'prep' && ownsCommand(event),
-      run: event => moveFromKey(event, 'down'),
+      when: event => workspace === 'prep' && inRows(event),
+      run: () => {
+        const ids = rows
+          .filter(row => row.kind !== 'header')
+          .map(row => row.id);
+        const active =
+          cursor !== null && ids.includes(cursor) ? cursor : ids[0];
+        if (active !== undefined) selection.replace(ids, active);
+      },
     },
     {
       id: 'edit.copy',

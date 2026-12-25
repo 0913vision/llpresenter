@@ -2,7 +2,11 @@ import {isItemOfKind} from '@core/schema/services/service';
 import {mediaItem} from '@renderer/platform/documents/media';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useRef, type RefObject} from 'react';
-import {orderedSelection} from '@core/common/selectionOrder';
+import {
+  orderedSelection,
+  moveSelectionByKey,
+  type SelectionMove,
+} from '@core/common/selectionOrder';
 import {createServiceItemId, type ThemeId} from '@core/schema/common/ids';
 import type {ServiceRow} from '@core/presentation';
 import {
@@ -18,7 +22,7 @@ import {
 import type {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
-import {canMoveItems, movableItems} from '../orderRows';
+import {movableItems} from '../orderRows';
 import {useMovedRowFocus} from './useMovedRowFocus';
 import {useOrderEditFocus} from './useOrderEditFocus';
 import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
@@ -71,12 +75,15 @@ export function useOrderEdits({
 
   const moveItems = (
     ids: readonly string[],
-    direction: 'up' | 'down',
+    direction: SelectionMove,
     focusId: string,
   ): void => {
     const movable = movableItems(rows, ids);
     if (!editable || movable.length === 0) return;
-    if (!canMoveItems(rows, movable, direction)) return;
+    if (moveSelectionByKey(rows, new Set(movable), direction) === rows) return;
+    if (!selection.selected.has(focusId) && movable.includes(focusId)) {
+      selection.replace(movable, focusId);
+    }
     const disarm = movedFocus.arm(focusId);
     editing
       .save(() => moveItemsStep(movable.map(createServiceItemId), direction))

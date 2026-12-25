@@ -6,6 +6,7 @@ export type CommandContext =
   | 'show'
   | 'bibleFinder'
   | 'prep'
+  | 'library'
   | 'screens'
   | 'import'
   | 'song'
@@ -44,6 +45,8 @@ export interface ShortcutCommand {
   readonly output: boolean;
 }
 
+const REORDER_CONTEXTS: readonly CommandContext[] = ['prep', 'song', 'library'];
+
 type DefaultKey = string | readonly [string, readonly CommandContext[]];
 
 type CommandDefinition = readonly [
@@ -55,6 +58,11 @@ type CommandDefinition = readonly [
 ];
 
 const TEXT_FIELD_COMMANDS: ReadonlySet<string> = new Set([
+  'list.moveFirst',
+  'list.moveLast',
+  'list.moveUp',
+  'list.moveDown',
+  'edit.duplicate',
   'clear.undo',
   'service.revealLive',
   'service.revealLibrary',
@@ -118,7 +126,8 @@ function command([
     repeat:
       id.startsWith('ui.zoom') ||
       id.startsWith('stageEditor.move') ||
-      id.startsWith('list.move') ||
+      id === 'list.moveUp' ||
+      id === 'list.moveDown' ||
       id === 'service.nextItem' ||
       id === 'service.previousItem' ||
       id === 'service.revealLive',
@@ -336,9 +345,41 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
       ['chips'],
       ['alt ArrowRight'],
     ],
-    ['list.moveUp', '위로 옮기기', '목록', ['control'], ['alt ArrowUp']],
-    ['list.moveDown', '아래로 옮기기', '목록', ['control'], ['alt ArrowDown']],
-    ['edit.duplicate', '복제', '준비 편집', ['control'], ['ctrl KeyD']],
+    [
+      'list.moveUp',
+      '위로 옮기기',
+      '목록',
+      ['control'],
+      ['alt ArrowUp', ['ctrl ArrowUp', REORDER_CONTEXTS]],
+    ],
+    [
+      'list.moveDown',
+      '아래로 옮기기',
+      '목록',
+      ['control'],
+      ['alt ArrowDown', ['ctrl ArrowDown', REORDER_CONTEXTS]],
+    ],
+    [
+      'list.moveFirst',
+      '맨 앞으로 옮기기',
+      '목록',
+      REORDER_CONTEXTS,
+      ['ctrl shift ArrowUp'],
+    ],
+    [
+      'list.moveLast',
+      '맨 뒤로 옮기기',
+      '목록',
+      REORDER_CONTEXTS,
+      ['ctrl shift ArrowDown'],
+    ],
+    [
+      'edit.duplicate',
+      '복제',
+      '준비 편집',
+      ['control'],
+      ['ctrl KeyD', 'ctrl shift KeyD'],
+    ],
     [
       'edit.delete',
       '삭제',

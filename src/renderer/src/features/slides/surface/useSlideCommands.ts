@@ -1,3 +1,5 @@
+import {moveSelectionByKey} from '@core/common/selectionOrder';
+import {selectionMoveKeys} from '@renderer/ui/lists/drag/reorder';
 import {
   NEWER_FILE_REASON,
   NOTHING_TO_REDO,
@@ -16,7 +18,7 @@ import {
   removeReason,
   selectionReason,
 } from '../deckCommands';
-import {selectInDeck} from '../deckSelection';
+import {selectAdded, selectionOf, selectInDeck} from '../deckSelection';
 import {clipboardText} from '../slideClipboard';
 import type {SlideDeck} from '../slideDeck';
 import {FIXED_KEYS} from '@renderer/ui/keys/fixedKeys';
@@ -98,6 +100,18 @@ export function useSlideCommands({
     surface()?.contains(event.target) === true &&
     !isInTextEntry(event.target);
   useWindowShortcuts([
+    ...selectionMoveKeys('song', owns, (_, direction) => {
+      if (selectionReason(deck) !== undefined) return;
+      const {ids} = selectionOf(deck);
+      const moved = moveSelectionByKey(deck.slides, ids, direction);
+      if (moved === deck.slides) return;
+      focusSurface();
+      deck.edit(slides => moveSelectionByKey(slides, ids, direction));
+      selectAdded(
+        deck.id,
+        moved.filter(slide => ids.has(slide.id)).map(slide => slide.id),
+      );
+    }),
     {
       id: 'editor.labelMenu',
       context: 'song',

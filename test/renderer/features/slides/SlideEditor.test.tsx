@@ -1539,3 +1539,58 @@ describe('showing the next slide', () => {
     expect(inspector().getByText(note)).toBeTruthy();
   });
 });
+
+describe.each([false, true])('PowerPoint keys with grid=%s', grid => {
+  it('moves by slide order, keeps the chosen slide and undoes each move once', () => {
+    const {current} = renderEditor(song(), {grid});
+    const order = () => current.slides.map(slide => slide.id);
+    const original = order();
+    const move = (code: string, shiftKey = false) =>
+      key(code, {code, ctrlKey: true, shiftKey});
+    move('ArrowDown');
+    expect(order()).toEqual([original[1], original[0], original[2]]);
+    expect(selected()).toEqual([1]);
+    move('ArrowUp');
+    expect(order()).toEqual(original);
+    move('ArrowDown', true);
+    expect(selected()).toEqual([2]);
+    expect(order()).toEqual([original[1], original[2], original[0]]);
+    move('ArrowUp', true);
+    expect(order()).toEqual(original);
+    key('z', {code: 'KeyZ', ctrlKey: true});
+    expect(order()).toEqual([original[1], original[2], original[0]]);
+  });
+
+  it('selects all and duplicates the selection', () => {
+    const {current} = renderEditor(song(), {grid});
+    key('a', {code: 'KeyA', ctrlKey: true});
+    expect(selected()).toEqual([0, 1, 2]);
+    key('D', {code: 'KeyD', ctrlKey: true, shiftKey: true});
+    expect(current.slides).toHaveLength(6);
+  });
+});
+
+it('leaves all six keys with the text field', () => {
+  const {current} = renderEditor(song());
+  const input = field(0, '제목');
+  caretAt(input, 1);
+  const before = current.slides;
+  for (const [code, shiftKey] of [
+    ['ArrowUp', false],
+    ['ArrowDown', false],
+    ['ArrowUp', true],
+    ['ArrowDown', true],
+    ['KeyD', true],
+    ['KeyA', false],
+  ] as const) {
+    const event = {
+      code,
+      key: code === 'KeyD' ? 'D' : code === 'KeyA' ? 'a' : code,
+      ctrlKey: true,
+      shiftKey,
+    };
+    expect(fireEvent.keyDown(input, event)).toBe(true);
+    expect(current.slides).toBe(before);
+    expect(selected()).toEqual([0]);
+  }
+});

@@ -34,22 +34,25 @@ describe('service panel editing', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('copies validated library song drops and ignores unrelated or malformed data', async () => {
-    const {api, send, ids} = setup('prep');
-    const target = screen.getByRole('option', {name: '첫 곡'});
-    fireEvent.drop(target, {dataTransfer: transfer('not json')});
-    fireEvent.drop(target, {dataTransfer: transfer()});
-    expect(api.content.edit).not.toHaveBeenCalled();
-    const dataTransfer = transfer(JSON.stringify({kind: 'song', songId}));
-    fireEvent.dragOver(target, {dataTransfer});
-    expect(dataTransfer.dropEffect).toBe('copy');
-    fireEvent.drop(target, {dataTransfer});
-    await waitFor(() => expect(ids()).toHaveLength(4));
-    expect(ids()[1]).not.toBe(firstId);
-    expect(send).not.toHaveBeenCalled();
-  });
+  it.each([false, true])(
+    'copies validated library song drops and ignores unrelated or malformed data',
+    async () => {
+      const {api, send, ids} = setup('prep');
+      const target = screen.getByRole('option', {name: '첫 곡'});
+      fireEvent.drop(target, {dataTransfer: transfer('not json')});
+      fireEvent.drop(target, {dataTransfer: transfer()});
+      expect(api.content.edit).not.toHaveBeenCalled();
+      const dataTransfer = transfer(JSON.stringify({kind: 'song', songId}));
+      fireEvent.dragOver(target, {dataTransfer});
+      expect(dataTransfer.dropEffect).toBe('copy');
+      fireEvent.drop(target, {dataTransfer});
+      await waitFor(() => expect(ids()).toHaveLength(4));
+      expect(ids()[1]).not.toBe(firstId);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
 
-  it('copies an item from its menu and with Ctrl D, opens the copy, and undoes each as one step', async () => {
+  it('copies an item from its menu and with Ctrl D, opens the copy, and undoes each as one step with shift=%s', async shiftKey => {
     const {ids} = setup('prep');
     fireEvent.contextMenu(screen.getByRole('option', {name: '첫 곡'}));
     await userEvent.click(await screen.findByRole('menuitem', {name: '복제'}));
@@ -60,7 +63,7 @@ describe('service panel editing', () => {
     const copy = screen.getAllByRole('option', {name: '첫 곡'})[0];
     if (copy === undefined) throw new Error('Missing row');
     await userEvent.click(copy);
-    fireEvent.keyDown(copy, {key: 'd', code: 'KeyD', ctrlKey: true});
+    fireEvent.keyDown(copy, {key: 'd', code: 'KeyD', ctrlKey: true, shiftKey});
     await waitFor(() => expect(ids()).toHaveLength(5));
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(ids()).toHaveLength(4));

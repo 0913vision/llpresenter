@@ -144,7 +144,7 @@ export function editMenuEntries(place: Element | null): readonly MenuEntry[] {
     ),
     commandRow({id: 'delete', label: '삭제', command: 'edit.delete'}, place),
     textRow('selectAll', '모두 선택', place),
-    laterRow('deselect', '선택 해제', {meta: 'Ctrl Shift D'}),
+    laterRow('deselect', '선택 해제'),
     menuSeparator('search'),
     commandRow({id: 'search', label: '찾기', command: 'search.focus'}, place),
     menuSeparator('keys'),

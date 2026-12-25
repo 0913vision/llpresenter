@@ -123,15 +123,23 @@ describe('library panel', () => {
     );
   });
 
-  it('copies the focused song with Ctrl D', async () => {
-    await setup();
-    const song = screen.getByRole('option', {name: '찬송 10'});
-    act(() => song.focus());
-    fireEvent.keyDown(song, {key: 'd', code: 'KeyD', ctrlKey: true});
-    expect(
-      await screen.findByRole('option', {name: '찬송 10 복사본'}),
-    ).toBeTruthy();
-  });
+  it.each([false, true])(
+    'copies the focused song with Ctrl D with shift=%s',
+    async shiftKey => {
+      await setup();
+      const song = screen.getByRole('option', {name: '찬송 10'});
+      act(() => song.focus());
+      fireEvent.keyDown(song, {
+        key: 'd',
+        code: 'KeyD',
+        ctrlKey: true,
+        shiftKey,
+      });
+      expect(
+        await screen.findByRole('option', {name: '찬송 10 복사본'}),
+      ).toBeTruthy();
+    },
+  );
 
   it('deletes the focused song with Delete in 준비 and 라이브러리, as the row menu does', async () => {
     document.body.dataset['workspaceLayout'] = 'prep';
@@ -260,3 +268,26 @@ describe('library panel in 라이브러리', () => {
     );
   });
 });
+
+it.each([
+  {code: 'ArrowUp', shiftKey: false, from: 2, to: 1},
+  {code: 'ArrowDown', shiftKey: false, from: 0, to: 1},
+  {code: 'ArrowUp', shiftKey: true, from: 2, to: 0},
+  {code: 'ArrowDown', shiftKey: true, from: 0, to: 2},
+])(
+  'moves the focused library row with $code and shift=$shiftKey',
+  async ({code, shiftKey, from, to}) => {
+    await setup();
+    const rows = () => screen.getAllByRole('option');
+    const original = rows();
+    const row = original[from];
+    if (!row) throw new Error('Missing row');
+    act(() => row.focus());
+    fireEvent.keyDown(row, {key: code, code, ctrlKey: true, shiftKey});
+    expect(rows()[to]).toBe(row);
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(row);
+    fireEvent.keyDown(row, {key: 'z', code: 'KeyZ', ctrlKey: true});
+    await waitFor(() => expect(rows()).toEqual(original));
+  },
+);
