@@ -29,6 +29,7 @@ export interface ContentWriteOptions {
   readonly services: DocumentCollection<Service>;
   readonly templates: DocumentCollection<Template>;
   readonly files: DocumentFiles;
+  readonly onSaved: (target: RecoveryTarget) => void;
   readonly log: Logger;
   readonly writeDelayMs?: number | undefined;
 }
@@ -56,11 +57,10 @@ class ContentWrites implements ContentWritePort {
   private readonly queuedSaves: QueuedSaves;
 
   constructor(private readonly options: ContentWriteOptions) {
-    this.persistence = new ContentPersistence(
-      options.files,
-      options.log,
-      file => this.nameOfFile(file),
-    );
+    this.persistence = new ContentPersistence(options.files, options.log, {
+      nameOf: file => this.nameOfFile(file),
+      onSaved: options.onSaved,
+    });
     this.autosave = new Autosave(
       (key, error) => options.log.error('could not save a file', {key, error}),
       options.writeDelayMs,

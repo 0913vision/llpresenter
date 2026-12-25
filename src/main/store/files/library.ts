@@ -1,3 +1,4 @@
+import {stat} from 'node:fs/promises';
 import {extname, join} from 'node:path';
 import type {Result} from '@core/common/result';
 import type {FileError, LoadedFile} from '@core/schema/common/fileFormat';
@@ -9,6 +10,7 @@ const READ_CONCURRENCY = 8;
 /** A loaded file, and where it is, so that a change saves to the same file. */
 export interface StoredFile<T> extends LoadedFile<T> {
   readonly file: string;
+  readonly savedAt?: number;
 }
 
 /** The files of one folder that loaded, by id, and the ones that didn't. */
@@ -42,8 +44,10 @@ export async function loadFiles<T extends {readonly id: string}>(
   {
     parse,
     counter,
+    includeSaveTime = false,
   }: {
     readonly parse: ParseFile<T>;
+    readonly includeSaveTime?: boolean;
     /** Counts the files that are read. */
     readonly counter?: PartCounter | undefined;
   },
@@ -57,10 +61,16 @@ export async function loadFiles<T extends {readonly id: string}>(
       list.slice(offset, offset + READ_CONCURRENCY).map(async file => ({
         file,
         loaded: await loadFile(file, parse),
+        modifiedTime: includeSaveTime
+          ? await stat(file).then(
+              info => ({savedAt: Math.trunc(info.mtimeMs)}),
+              (error: unknown) => ({error}),
+            )
+          : {},
       })),
     );
     counter?.add(batch.length);
-    for (const {file, loaded} of batch) {
+    for (const {file, loaded, modifiedTime} of batch) {
       if (!loaded.ok) {
         problems.push(loaded.error);
         continue;
@@ -80,7 +90,17 @@ export async function loadFiles<T extends {readonly id: string}>(
         problems.push(duplicateProblem(file));
         continue;
       }
-      items.set(id, {...loaded.value, file});
+      if ('error' in modifiedTime) {
+        problems.push({
+          kind: 'read',
+          file,
+          field: '',
+          message: String(modifiedTime.error),
+        });
+        items.set(id, {...loaded.value, file});
+      } else {
+        items.set(id, {...loaded.value, file, ...modifiedTime});
+      }
     }
   }
   return {items, problems};

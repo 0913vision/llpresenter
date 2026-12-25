@@ -35,7 +35,9 @@ function setup(nameOf?: (file: string) => string) {
       remind,
     },
   };
-  const persistence = new ContentPersistence(files, recordingLogger(), nameOf);
+  const persistence = new ContentPersistence(files, recordingLogger(), {
+    nameOf,
+  });
   return {persistence, waiting, saved, remind, write, remove};
 }
 

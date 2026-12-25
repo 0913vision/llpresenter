@@ -61,11 +61,19 @@ const itemCountSchema = v.exactOptional(
   v.pipe(nonNegativeInteger, v.maxValue(ENTRY_ITEM_COUNT_MAX)),
 );
 
+/** The last millisecond representable by Date, measured from the Unix epoch. */
+export const ENTRY_SAVED_AT_MAX = 8_640_000_000_000_000;
+
+const savedAtSchema = v.exactOptional(
+  v.pipe(nonNegativeInteger, v.maxValue(ENTRY_SAVED_AT_MAX)),
+);
+
 const serviceEntrySchema = payloadObject({
   id: serviceIdSchema,
   name: v.string(),
   access: accessSchema,
   itemCount: itemCountSchema,
+  savedAt: savedAtSchema,
 });
 
 const templateEntrySchema = payloadObject({
@@ -73,6 +81,7 @@ const templateEntrySchema = payloadObject({
   name: v.string(),
   access: accessSchema,
   itemCount: itemCountSchema,
+  savedAt: savedAtSchema,
 });
 
 const SAME_ID = 'The document has another id than the change names';

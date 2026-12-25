@@ -1,8 +1,11 @@
 import {
+  createItemOverlayId,
   serviceIdSchema,
   serviceItemIdSchema,
   templateIdSchema,
 } from '@core/schema/common/ids';
+import {MAIN, overlayUuid} from '@fixtures/core/overlays';
+import {lyricsSlide, slideId} from '@fixtures/core/slides';
 import {SERVICE_LIMITS} from '@core/schema/services/service';
 import {testId} from '@fixtures/core/schema/testHelpers';
 import {describe, expect, it} from 'vitest';
@@ -78,6 +81,62 @@ describe('ContentStore 예배 순서 and 템플릿 edits', () => {
     });
     if (!created.ok) throw new Error('Expected the new service');
     expect(store.service(created.value.id)?.service.youtube).toEqual(youtube);
+  });
+
+  it('keeps every slide setting and item overlay when copying a service', async () => {
+    const slides = [1, 2].map(index => {
+      const slide = lyricsSlide(index, String(index));
+      return {
+        ...slide,
+        transition: {kind: 'dissolve', sec: index},
+        label: String(index),
+        background: {kind: 'color', color: '#112233'},
+        next: '다음',
+        hideNext: index === 1,
+        notes: '메모',
+        boxOverrides: {가사: {bold: true}},
+        elementFrames: {
+          [`${slide.theme}:audience:${overlayUuid(index)}`]: {
+            x: index,
+            y: 90,
+            w: 850,
+            h: 120,
+          },
+        },
+      };
+    });
+    const overlays = [
+      {
+        id: createItemOverlayId(overlayUuid(50)),
+        name: '광고',
+        from: slideId(1),
+        to: slideId(2),
+        screens: [MAIN],
+        content: {text: '광고'},
+      },
+    ];
+    const item = {
+      id: itemId(3),
+      kind: 'song',
+      name: '곡',
+      song: HYMN_ONE_ID,
+      slides,
+      overlays,
+    };
+    const {store} = setUp([
+      serviceFile(SUNDAY_ID, []),
+      serviceFile(EVENING_ID, [item]),
+    ]);
+    const result = await store.apply({
+      type: 'service.importItems',
+      serviceId: SUNDAY,
+      from: {kind: 'service', id: EVENING},
+      itemIds: [testId(serviceItemIdSchema, item.id)],
+    });
+    expect(result.ok).toBe(true);
+    const copy = store.service(SUNDAY)?.service.order[0];
+    expect(copy?.id).not.toBe(item.id);
+    expect(copy).toEqual({...item, id: copy?.id});
   });
 
   it('appends imported items in source order with new ids, from a 예배 순서 or a 템플릿', async () => {

@@ -7,6 +7,7 @@ import {Dialog} from '@renderer/ui/popups/Dialog';
 import {openItem} from '@renderer/session/show/show';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {SourceList} from './SourceList';
+import {sourceTitle} from './serviceSource';
 import {SourceTree} from './SourceTree';
 import {useSourceActions} from './useSourceActions';
 import {useImportItems} from './useImportItems';
@@ -79,6 +80,7 @@ export function ImportItemsDialog({
         }
       >
         <SourceTree
+          title={sourceTitle(state.document)}
           rows={state.rows}
           selection={state.selection}
           onChange={state.setSelection}

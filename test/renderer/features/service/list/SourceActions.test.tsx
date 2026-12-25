@@ -191,7 +191,7 @@ describe('the service source menu', () => {
       await waitFor(() =>
         expect(
           screen
-            .getByRole('option', {name: /^주일 예배/})
+            .getByRole('option', {name: /^지난 주일 예배/})
             .getAttribute('aria-selected'),
         ).toBe('true'),
       );
@@ -345,6 +345,7 @@ describe('the service source menu', () => {
   });
 
   it('keeps the default 템플릿 and checked items when a rename sorts it after another 템플릿', async () => {
+    applyService(null);
     const otherTemplate: TemplateDocument = {
       ...templateDocument,
       template: {

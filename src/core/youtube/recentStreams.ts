@@ -1,11 +1,8 @@
 import {YOUTUBE_STREAM_TITLE_LIMIT} from '@core/schema/youtube/youtubeIpc';
 import type {YoutubeItem} from '@core/schema/youtube/youtubeResponse';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  month: 'long',
-  day: 'numeric',
-});
+import {monthDay} from '@core/common/shortDate';
+
 const AUTO_GENERATED_KEY = '자동 생성된 키';
 
 /** Finds the latest broadcast date for each bound stream omitted from the catalog. */
@@ -46,6 +43,6 @@ export function streamTitle(item: YoutubeItem): string {
 
 export function recentStreamTitle(date: number): string {
   return Number.isFinite(date)
-    ? `${AUTO_GENERATED_KEY} (${DATE_FORMAT.format(date)} 방송)`
+    ? `${AUTO_GENERATED_KEY} (${monthDay(date)} 방송)`
     : AUTO_GENERATED_KEY;
 }

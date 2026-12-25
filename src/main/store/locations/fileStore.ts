@@ -184,8 +184,16 @@ async function readData(
       );
       return loaded;
     }),
-    loadFiles(serviceFiles, {parse: parseService, counter}),
-    loadFiles(templateFiles, {parse: parseTemplate, counter}),
+    loadFiles(serviceFiles, {
+      parse: parseService,
+      counter,
+      includeSaveTime: true,
+    }),
+    loadFiles(templateFiles, {
+      parse: parseTemplate,
+      counter,
+      includeSaveTime: true,
+    }),
     readMedia(locations),
   ]);
   return {

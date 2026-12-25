@@ -1,6 +1,7 @@
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useMemo, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
+import {useShow} from '@renderer/session/show/showStore';
 import {applyService} from '@renderer/session/show/show';
 import {appliedId, asServiceId, editApplied, settle} from './serviceEdits';
 import {checkAll, selectedIds} from './serviceTree';
@@ -92,6 +93,8 @@ export function useNewService({
 }) {
   const api = window.llp;
   const lists = useSourceLists(api);
+  const currentId = useShow(view => view.serviceId);
+  const open = lists.services.find(entry => entry.id === currentId)?.id;
   const firstTemplate = lists.templates[0]?.id;
   const fallback = useMemo<ServiceSource | null>(() => {
     if (!lists.ready) return null;
@@ -105,6 +108,7 @@ export function useNewService({
     api,
     lists,
     fallback,
+    initial: open === undefined ? fallback : {kind: 'service', id: open},
     fresh: rows => checkAll(rows, true),
   });
   const {document, pending, rows, selection} = pick;

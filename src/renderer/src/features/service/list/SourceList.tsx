@@ -20,10 +20,17 @@ import {
 } from '@renderer/ui/menus/contextMenu';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {ListBox} from '@renderer/ui/lists/ListBox';
-import {type ServiceSource} from './serviceSource';
+import {shortDate} from '@core/common/shortDate';
+import {SOURCE_LABELS, type ServiceSource} from './serviceSource';
 
-function countText(count: number | undefined): readonly string[] {
-  return count === undefined ? [] : [`항목 ${count}개`];
+function details({
+  itemCount,
+  savedAt,
+}: ServiceEntry | TemplateEntry): readonly string[] {
+  const count = itemCount === undefined ? '' : `항목 ${itemCount}개`;
+  if (savedAt === undefined) return count === '' ? [] : [count];
+  const date = `${shortDate(savedAt, Date.now())} 저장`;
+  return [count === '' ? date : `${count}, ${date}`];
 }
 
 function sortedByName(
@@ -129,11 +136,11 @@ export function SourceList({
           <ListRow
             value={sourceKey(EMPTY_SOURCE)}
             icon="plus"
-            title="빈 예배"
+            title={SOURCE_LABELS.empty}
           />
         ) : null}
         {templates.length === 0 ? null : (
-          <ListGroup label="템플릿">
+          <ListGroup label={SOURCE_LABELS.template}>
             {templates.map(entry =>
               withMenu(
                 {
@@ -147,14 +154,14 @@ export function SourceList({
                   value={sourceKey(templateSource(entry))}
                   icon="frame"
                   title={entry.name}
-                  sub={countText(entry.itemCount)}
+                  sub={details(entry)}
                 />,
               ),
             )}
           </ListGroup>
         )}
         {sorted.length === 0 ? null : (
-          <ListGroup label="지난 예배">
+          <ListGroup label={SOURCE_LABELS.service}>
             {sorted.map(entry =>
               withMenu(
                 {
@@ -168,7 +175,7 @@ export function SourceList({
                   value={sourceKey(serviceSource(entry))}
                   icon="cal"
                   title={entry.name}
-                  sub={countText(entry.itemCount)}
+                  sub={details(entry)}
                 />,
               ),
             )}

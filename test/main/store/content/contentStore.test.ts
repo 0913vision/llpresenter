@@ -25,6 +25,28 @@ import {
 } from '@fixtures/main/store/contentStoreFixtures';
 
 describe('ContentStore lists', () => {
+  it('keeps the loaded time until a failed save succeeds on retry', async () => {
+    const source = {...serviceFile(SUNDAY_ID, []), savedAt: 1000};
+    const {store, files, events} = setUp([source]);
+    expect(store.serviceList()[0]?.savedAt).toBe(1000);
+    files.failAll = true;
+    const current = store.service(SUNDAY);
+    if (!current) throw new Error('Expected a service');
+    await store.apply({
+      type: 'service.update',
+      baseRevision: current.revision,
+      service: current.service,
+    });
+    await store.flush();
+    expect(store.serviceList()[0]?.savedAt).toBe(1000);
+    files.failAll = false;
+    await store.flush();
+    expect(store.serviceList()[0]?.savedAt).toBeGreaterThan(1000);
+    expect(events.servicesListChanged).toHaveBeenLastCalledWith(
+      store.serviceList(),
+    );
+  });
+
   it('publishes the stored hymn and restores the inferred hymn after removal', async () => {
     const {store, events, song} = setUp();
     expect(store.songList()[0]).toMatchObject({

@@ -4,6 +4,7 @@ import {Dialog, DialogField} from '@renderer/ui/popups/Dialog';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {SourceList} from './SourceList';
+import {sourceTitle} from './serviceSource';
 import {SourceTree} from './SourceTree';
 import {useSourceActions} from './useSourceActions';
 import {useNewService} from './useNewService';
@@ -95,6 +96,7 @@ export function NewServiceDialog({
         }
       >
         <SourceTree
+          title={sourceTitle(state.document)}
           rows={state.rows}
           selection={state.selection}
           onChange={state.setSelection}

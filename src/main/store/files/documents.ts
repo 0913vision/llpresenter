@@ -10,6 +10,7 @@ export interface StoredDocument<T> {
   readonly revision: Revision;
   readonly access: FileAccess;
   readonly file: string;
+  readonly savedAt?: number;
 }
 
 /**
@@ -21,8 +22,8 @@ export class DocumentCollection<T extends {readonly id: string}> {
   private readonly documents = new Map<string, StoredDocument<T>>();
 
   constructor(loaded: ReadonlyMap<string, StoredFile<T>> = new Map()) {
-    for (const [id, {data, access, file}] of loaded) {
-      this.documents.set(id, {data, access, file, revision: FIRST_REVISION});
+    for (const [id, stored] of loaded) {
+      this.documents.set(id, {...stored, revision: FIRST_REVISION});
     }
   }
 
@@ -63,6 +64,14 @@ export class DocumentCollection<T extends {readonly id: string}> {
   /** Updates a document's location without changing its content revision. */
   relocate(current: StoredDocument<T>, file: string): void {
     this.documents.set(current.data.id, {...current, file});
+  }
+
+  /** Records a completed write even if a newer revision is already in memory. */
+  markSaved(id: string, file: string): boolean {
+    const current = this.get(id);
+    if (current?.file !== file) return false;
+    this.documents.set(id, {...current, savedAt: Date.now()});
+    return true;
   }
 
   remove(id: string): void {

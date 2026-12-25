@@ -157,6 +157,22 @@ export class ContentStore {
       files: options.files,
       log: options.log,
       writeDelayMs: options.writeDelayMs,
+      onSaved: ({kind, id, file}) => {
+        if (kind === SERVICE.name && this.services.markSaved(id, file)) {
+          this.announcements.announceList(
+            'services',
+            this.serviceList(),
+            options.events.servicesListChanged,
+          );
+        }
+        if (kind === TEMPLATE.name && this.templates.markSaved(id, file)) {
+          this.announcements.announceList(
+            'templates',
+            this.templateList(),
+            options.events.templatesListChanged,
+          );
+        }
+      },
     });
     this.announcements = createContentAnnouncements(
       {

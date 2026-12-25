@@ -197,6 +197,9 @@ describe('ImportItemsDialog', () => {
         'aria-checked',
       ),
     ).toBe('false');
+    expect(
+      screen.getByRole('region', {name: '템플릿 주일 예배'}),
+    ).toBeDefined();
     expect(screen.queryByRole('option', {name: '빈 예배'})).toBeNull();
     expect(screen.queryByRole('option', {name: /이번 주일 예배/})).toBeNull();
     expect(screen.getByRole('option', {name: /지난 주일 예배/})).toBeDefined();

@@ -125,6 +125,7 @@ function TreeItem({
  * in the tree.
  */
 export function SourceTree({
+  title = '예배 순서',
   rows,
   selection,
   onChange,
@@ -133,6 +134,7 @@ export function SourceTree({
   readonly rows: readonly TreeRow[];
   readonly selection: TreeSelection;
   readonly onChange: (next: TreeSelection) => void;
+  readonly title?: string;
   /** What the box says when it has no rows, if anything. */
   readonly empty?: string | undefined;
 }): JSX.Element {
@@ -178,7 +180,7 @@ export function SourceTree({
 
   return (
     <DialogBox
-      title="예배 순서"
+      title={title}
       meta={`항목 ${itemCount(rows)}개`}
       checkAll={
         rows.length === 0

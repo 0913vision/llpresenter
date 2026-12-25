@@ -1,5 +1,6 @@
 import {
   ENTRY_ITEM_COUNT_MAX,
+  ENTRY_SAVED_AT_MAX,
   type LibrarySong,
   type ServiceDocument,
   type ServiceEntry,
@@ -54,6 +55,7 @@ function itemCount({order}: Service | Template): number {
   return Math.min(
     order.filter(item => !isItemOfKind(item, 'header')).length,
     ENTRY_ITEM_COUNT_MAX,
+    ENTRY_SAVED_AT_MAX,
   );
 }
 
@@ -62,11 +64,14 @@ export function serviceEntries(
   services: ReadonlyArray<StoredDocument<Service>>,
 ): readonly ServiceEntry[] {
   return services
-    .map(({data, access}) => ({
+    .map(({data, access, savedAt}) => ({
       id: data.id,
       name: data.name,
       access,
       itemCount: itemCount(data),
+      ...(savedAt === undefined
+        ? {}
+        : {savedAt: Math.min(ENTRY_SAVED_AT_MAX, Math.max(0, savedAt))}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
@@ -76,11 +81,14 @@ export function templateEntries(
   templates: ReadonlyArray<StoredDocument<Template>>,
 ): readonly TemplateEntry[] {
   return templates
-    .map(({data, access}) => ({
+    .map(({data, access, savedAt}) => ({
       id: data.id,
       name: data.name,
       access,
       itemCount: itemCount(data),
+      ...(savedAt === undefined
+        ? {}
+        : {savedAt: Math.min(ENTRY_SAVED_AT_MAX, Math.max(0, savedAt))}),
     }))
     .sort((a, b) => TITLES.compare(a.name, b.name));
 }

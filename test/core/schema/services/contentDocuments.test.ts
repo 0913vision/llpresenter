@@ -10,6 +10,7 @@ import {
   parseTemplateDocument,
   parseTemplateEntries,
   ENTRY_ITEM_COUNT_MAX,
+  ENTRY_SAVED_AT_MAX,
 } from '@core/schema/services/contentDocuments';
 
 const SONG_ID = '6f1c2a9e-4b7d-4c1a-9e2f-0123456789ab';
@@ -115,6 +116,26 @@ describe('the list checks', () => {
       value: [template],
     });
   });
+
+  it.each([0, 1700000000000, ENTRY_SAVED_AT_MAX])(
+    'accepts the last save time %j on both lists',
+    savedAt => {
+      const entry = {name: '주일', access: 'editable', savedAt};
+      expect(parseServiceEntries([{...entry, id: SERVICE_ID}]).ok).toBe(true);
+      expect(parseTemplateEntries([{...entry, id: TEMPLATE_ID}]).ok).toBe(true);
+    },
+  );
+
+  it.each([-1, 0.5, ENTRY_SAVED_AT_MAX + 1, '10'])(
+    'rejects the last save time %j',
+    savedAt => {
+      const entry = {name: '주일', access: 'editable', savedAt};
+      expect(parseServiceEntries([{...entry, id: SERVICE_ID}]).ok).toBe(false);
+      expect(parseTemplateEntries([{...entry, id: TEMPLATE_ID}]).ok).toBe(
+        false,
+      );
+    },
+  );
 
   it('accepts an item count from zero to the limit on both entries', () => {
     for (const itemCount of [0, 9, ENTRY_ITEM_COUNT_MAX]) {

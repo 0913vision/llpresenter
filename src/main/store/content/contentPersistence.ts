@@ -37,11 +37,13 @@ export class ContentPersistence {
   // holds the ones still running, which the cap doesn't count.
   private readonly waiting = new Set<string>();
 
-  /** @param nameOf - What a failure card calls a file; its name by default. */
   constructor(
     private readonly files: DocumentFiles,
     private readonly log: Logger,
-    private readonly nameOf: (file: string) => string = file => basename(file),
+    private readonly callbacks: {
+      readonly nameOf?: ((file: string) => string) | undefined;
+      readonly onSaved?: (target: RecoveryTarget) => void;
+    } = {},
   ) {}
 
   write(request: SaveRequest): Promise<WriteResult> {
@@ -115,6 +117,9 @@ export class ContentPersistence {
     if (result.ok) {
       this.pending.delete(file);
       this.waiting.delete(file);
+      if (operation.kind === 'write') {
+        this.callbacks.onSaved?.(operation.request.target);
+      }
       this.files.failures?.saved(file);
       return;
     }
@@ -124,7 +129,7 @@ export class ContentPersistence {
     }
     this.files.failures?.waiting({
       file,
-      name: this.nameOf(file),
+      name: this.callbacks.nameOf?.(file) ?? basename(file),
       ...(operation.reasonKind === undefined
         ? {}
         : {reasonKind: operation.reasonKind}),

@@ -55,6 +55,7 @@ function accepted(edit: ContentEdit): EditResult {
 function setup(
   answer: (edit: ContentEdit) => EditResult | Error = accepted,
   sourceTemplate: TemplateDocument = templateDocument,
+  past: typeof pastDocument = pastDocument,
 ) {
   const edits: ContentEdit[] = [];
   const sent: LiveCommand[] = [];
@@ -67,12 +68,26 @@ function setup(
   );
   window.llp = mockLlpApi({
     templates: {
-      list: () => Promise.resolve(templateEntries),
+      list: () =>
+        Promise.resolve(
+          templateEntries.map(entry => ({
+            ...entry,
+            savedAt: Date.parse('2025-11-23T12:00:00+09:00'),
+          })),
+        ),
       get: () => Promise.resolve(sourceTemplate),
     },
     services: {
-      list: () => Promise.resolve(serviceEntries),
-      get: () => Promise.resolve(pastDocument),
+      list: () =>
+        Promise.resolve(
+          serviceEntries.map(entry => ({
+            ...entry,
+            name: past.service.name,
+            itemCount: 3,
+            savedAt: Date.parse('2026-10-25T12:00:00+09:00'),
+          })),
+        ),
+      get: () => Promise.resolve(past),
     },
     songs: {list: () => Promise.resolve(librarySongs)},
     content: {
@@ -126,6 +141,33 @@ afterEach(() => {
 });
 
 describe('NewServiceDialog', () => {
+  it('starts from the open service and distinguishes sources of the same name', async () => {
+    const service = {
+      ...pastDocument.service,
+      name: '주일 예배',
+      order: templateDocument.template.order,
+    };
+    applyService({...sampleService, id: service.id, name: service.name});
+    setup(accepted, templateDocument, {...pastDocument, service});
+    expect(
+      await screen.findByRole('region', {name: '지난 예배 주일 예배'}),
+    ).toBeDefined();
+    const current = screen.getByRole('option', {
+      name: '주일 예배',
+      selected: true,
+    });
+    expect(current.textContent).toContain('항목 3개, 10월 25일 저장');
+    const template = screen.getByRole('option', {
+      name: '주일 예배',
+      selected: false,
+    });
+    expect(template.textContent).toContain('항목 3개, 2025년 11월 23일 저장');
+    await userEvent.click(template);
+    expect(
+      await screen.findByRole('region', {name: '템플릿 주일 예배'}),
+    ).toBeDefined();
+  });
+
   it('starts from the first 템플릿 with every item checked and no time field', async () => {
     setup();
     expect(
@@ -133,12 +175,12 @@ describe('NewServiceDialog', () => {
     ).toBeDefined();
     expect(
       screen
-        .getByRole('checkbox', {name: '예배 순서'})
+        .getByRole('checkbox', {name: '템플릿 주일 예배'})
         .getAttribute('aria-checked'),
     ).toBe('true');
     expect(row('찬양').getAttribute('aria-checked')).toBe('true');
     expect(
-      within(screen.getByRole('region', {name: '예배 순서'})).getByText(
+      within(screen.getByRole('region', {name: '템플릿 주일 예배'})).getByText(
         '항목 3개',
       ),
     ).toBeDefined();
@@ -290,7 +332,8 @@ describe('NewServiceDialog', () => {
       'value',
       '새 예배',
     );
-    expect(screen.queryByRole('checkbox', {name: '예배 순서'})).toBeNull();
+    expect(screen.getByRole('region', {name: '빈 예배'})).toBeDefined();
+    expect(screen.queryByRole('checkbox', {name: '빈 예배'})).toBeNull();
     expect(screen.queryByRole('button', {name: '시간'})).toBeNull();
     await userEvent.click(createButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());

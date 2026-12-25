@@ -19,16 +19,22 @@ export function useSourcePick({
   api,
   lists,
   fallback,
+  initial = fallback,
   fresh,
 }: {
   readonly api: SourcesApi | undefined;
   readonly lists: SourceLists;
-  /** The source shown first, and when the chosen one leaves the lists. */
+  readonly initial?: ServiceSource | null;
+  /** The source shown when the chosen one leaves the lists. */
   readonly fallback: ServiceSource | null;
   readonly fresh: (rows: readonly TreeRow[]) => TreeSelection;
 }) {
   const [chosen, setChosen] = useState<ServiceSource | null>(null);
-  const {source, version} = listedSource(lists, chosen, fallback);
+  const {source, version} = listedSource(
+    lists,
+    chosen,
+    chosen === null && lists.ready ? initial : fallback,
+  );
   if (source !== chosen) setChosen(source);
   const {document, missing, pending} = useSourceDocument(api, source, version);
   const rows = useMemo(
