@@ -105,6 +105,7 @@ const contentEditSchema = v.pipe(
 
 /** A saved edit: the id it changed and the revision it wrote. */
 export const editSuccessSchema = payloadObject({
+  noUndo: v.optional(v.literal(true)),
   id: v.pipe(v.string(), v.nonEmpty()),
   revision: v.nullable(revisionSchema),
 });

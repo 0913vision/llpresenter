@@ -34,7 +34,7 @@ export interface UpkeepReport {
   /** Called with the backup folder when the launch backup could not be made. */
   readonly onBackupFailed?:
     ((folder: string, reasonKind?: IoFailureKind) => void) | undefined;
-  /** Sends what a run that didn't close left deleted in these folders to the 휴지통. */
+  /** Cleans up deletion links left by a run that did not close. */
   readonly sweepDeleted?:
     ((folders: readonly string[]) => Promise<void>) | undefined;
 }

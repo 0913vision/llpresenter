@@ -33,7 +33,7 @@ import type {DeletionHold} from '../files/heldDeletions';
 export interface MediaStoreContext {
   readonly settings: SettingsReader | null;
   readonly pictures?: readonly BundledPicture[] | undefined;
-  /** Holds the file of deleted media until the app closes. */
+  readonly inUse?: ((id: string) => boolean) | undefined;
   readonly held?: DeletionHold | undefined;
   readonly log: Logger;
   /** Hears the files that couldn't be written, for 저장할 수 없음. */
@@ -43,7 +43,7 @@ export interface MediaStoreContext {
 /** Loads the media list independently and creates only a missing file. */
 export async function openMediaStore(
   store: LoadedStore,
-  {settings, log, failures, pictures, held}: MediaStoreContext,
+  {settings, log, failures, pictures, held, inUse}: MediaStoreContext,
 ): Promise<{
   readonly store: MediaStore;
   readonly problems: readonly SettingsProblem[];
@@ -67,6 +67,7 @@ export async function openMediaStore(
     file: location.file,
     mediaFolder: store.locations.media,
     held,
+    inUse,
     files: documentFiles({saver, copies, log, failures}),
     log,
   });

@@ -68,18 +68,19 @@ export async function duplicateSong(
   return copyId;
 }
 
-/** Deletes a song; true once the list no longer shows it. */
+/** Reports whether the deleted song can be restored. */
 export async function deleteSong(
   context: SongCommandContext,
   id: SongId,
-): Promise<boolean> {
+): Promise<boolean | 'no-undo'> {
   const result = await context.api.content.edit({
     type: 'song.delete',
     songId: id,
   });
   if (!context.isActive() || context.applied(result) === null) return false;
   await context.relist();
-  return context.isActive();
+  if (!context.isActive()) return false;
+  return result.ok && result.value.noUndo ? 'no-undo' : true;
 }
 
 /**

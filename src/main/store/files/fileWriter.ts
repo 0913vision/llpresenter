@@ -3,7 +3,7 @@ import {ioFailureDetails} from '@core/common/ioFailure';
 import type {WriteProblem} from '../../base/files/atomicWrite';
 
 /** How a file write ended: nothing on success, or the write problem. */
-export type WriteResult = Result<void, WriteProblem>;
+export type WriteResult = Result<void, WriteProblem> & {readonly noUndo?: true};
 
 /** Writes a job, such as a text, to a file and reports how it went. */
 export type WriteFile<TJob> = (file: string, job: TJob) => Promise<WriteResult>;

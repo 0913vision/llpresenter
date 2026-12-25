@@ -103,6 +103,21 @@ describe('ContentStore lists', () => {
 });
 
 describe('ContentStore persistence and notifications', () => {
+  it('skips undo when a song reached the bin without a link', async () => {
+    const {store, files} = setUp();
+    vi.spyOn(files, 'remove').mockResolvedValueOnce({
+      ok: true,
+      value: undefined,
+      noUndo: true,
+    });
+    expect(
+      await store.apply({type: 'song.delete', songId: SONG}),
+    ).toMatchObject({ok: true, value: {noUndo: true}});
+    expect(
+      await store.apply({type: 'content.undoDelete', area: 'song', id: SONG}),
+    ).toMatchObject({ok: false, error: {reason: 'not-found'}});
+  });
+
   it('restores deleted songs with their original identity and refuses a stale redo', async () => {
     const {store, song} = setUp();
     expect((await store.apply({type: 'song.delete', songId: SONG})).ok).toBe(

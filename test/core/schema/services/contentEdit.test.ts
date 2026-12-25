@@ -272,6 +272,7 @@ describe('parseEditResult', () => {
     for (const result of [
       {ok: true, value: {id: SONG_ID, revision: 4}},
       {ok: true, value: {id: SONG_ID, revision: null}},
+      {ok: true, value: {id: SONG_ID, revision: null, noUndo: true}},
       {
         ok: false,
         error: {
@@ -307,6 +308,10 @@ describe('parseEditResult', () => {
           unchangedFiles: [],
         },
       },
+    ],
+    [
+      'an invalid undo flag',
+      {ok: true, value: {id: SONG_ID, revision: null, noUndo: false}},
     ],
     ['a success without an id', {ok: true, value: {id: '', revision: 1}}],
     ['a result that is an array', []],

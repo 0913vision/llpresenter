@@ -1,5 +1,5 @@
 import type {LlpApi} from '@contracts/ipc/api';
-import type {Notice} from '@renderer/ui/popups/notices';
+import {trashedNotice, type Notice} from '@renderer/ui/popups/notices';
 import {
   undoFailure,
   undoTimeline,
@@ -72,7 +72,7 @@ class ContentDeleteHistory implements UndoOwner {
     report?: (notice: Notice) => void,
   ): Promise<boolean> => {
     const entry = (kind === 'undo' ? this.undo : this.redo).at(-1);
-    const done = await this.run(kind);
+    const done = await this.run(kind, report);
     if (!done) report?.(undoFailure(kind, '삭제'));
     this.restored = done && kind === 'undo' ? entry : undefined;
     return done;
@@ -81,7 +81,10 @@ class ContentDeleteHistory implements UndoOwner {
     this.restored?.area === 'song'
       ? {kind: 'song', songId: this.restored.id}
       : undefined;
-  private async run(kind: 'undo' | 'redo'): Promise<boolean> {
+  private async run(
+    kind: 'undo' | 'redo',
+    report?: (notice: Notice) => void,
+  ): Promise<boolean> {
     const from = kind === 'undo' ? this.undo : this.redo;
     const to = kind === 'undo' ? this.redo : this.undo;
     const entry = from.at(-1);
@@ -94,7 +97,8 @@ class ContentDeleteHistory implements UndoOwner {
       });
       if (!result.ok && result.error.reason !== 'write-failed') return false;
       from.pop();
-      to.push(entry);
+      if (result.ok && result.value.noUndo) report?.(trashedNotice(entry.id));
+      else to.push(entry);
       return true;
     } finally {
       this.publish(false);

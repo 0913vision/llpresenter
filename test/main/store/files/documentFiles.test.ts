@@ -52,7 +52,7 @@ describe('documentFiles', () => {
     ).toEqual(['first content', 'last content']);
   });
 
-  it('holds a deleted file aside until the app closes, and takes it back when the document is written there again', async () => {
+  it('trashes a deleted file immediately, and takes it back when the document is written there again', async () => {
     const folder = await makeTempDir();
     const target = {
       file: join(folder, 'service.llservice'),
@@ -80,10 +80,10 @@ describe('documentFiles', () => {
     await files.write({target, text: 'service again'});
     expect(await readFile(target.file, 'utf8')).toBe('service again');
     await held.discard();
-    expect(trashed).toEqual([]);
+    expect(trashed).toEqual([target.file]);
     expect(await files.remove(target)).toEqual({ok: true, value: undefined});
     await held.discard();
-    expect(trashed).toEqual([target.file]);
+    expect(trashed).toEqual([target.file, target.file]);
   });
 
   it('waits for an in-flight save before copying and deleting', async () => {

@@ -391,14 +391,14 @@ export class ContentStore {
       const result = await (undo ? step.undo() : step.redo());
       if (result.ok || result.error.reason === 'write-failed') {
         from.pop();
-        to.push(step);
+        if (!result.ok || !result.value.noUndo) to.push(step);
       }
       return result;
     }
     const deletion = this.prepareDeletion(edit);
     const result = await this.applyDocumentEdit(edit);
     if (deletion && (result.ok || result.error.reason === 'write-failed')) {
-      deletion.record(!result.ok);
+      deletion.record(!result.ok, result.ok && result.value.noUndo === true);
     }
     return result;
   }
@@ -408,7 +408,7 @@ export class ContentStore {
       ContentEdit,
       {type: 'saves.retry' | 'content.undoDelete' | 'content.redoDelete'}
     >,
-  ): {record: (failed: boolean) => void} | undefined {
+  ): {record: (failed: boolean, noUndo: boolean) => void} | undefined {
     if (edit.type === 'song.delete') {
       return this.deletionStep({
         area: 'song',
@@ -464,7 +464,7 @@ export class ContentStore {
     kind: Kind<T>;
     id: string;
     announce: () => void;
-  }): {record: (failed: boolean) => void} | undefined {
+  }): {record: (failed: boolean, noUndo: boolean) => void} | undefined {
     const original = documents.get(id);
     if (!original) return undefined;
     let saved: StoredDocument<T> = original;
@@ -519,10 +519,10 @@ export class ContentStore {
       },
     };
     return {
-      record: failed => {
+      record: (failed, noUndo) => {
         deleteFailed = failed;
         const stack = this.deletions[area];
-        pushUndoStep(stack.undo, step);
+        if (!noUndo) pushUndoStep(stack.undo, step);
         stack.redo = [];
       },
     };

@@ -5,7 +5,52 @@ import type {
 import type {LiveItem} from '@core/schema/live/liveTheme';
 import type {Slide} from '@core/schema/slides/slide';
 import {normalizeOverlayRanges} from '@core/overlays';
-import type {LiveState, MediaLayer} from '@core/schema/live/live';
+import {
+  isAnyOutputOn,
+  type LiveState,
+  type MediaLayer,
+} from '@core/schema/live/live';
+
+/** Whether an output can still read this media file. */
+export function mediaInUse(state: LiveState, id: string): boolean {
+  const {media, audio, prop, slide} = state.layers;
+  if (audio?.mediaId === id) return true;
+  if (!isAnyOutputOn(state)) return false;
+  if (
+    media?.mediaId === id ||
+    prop?.items?.some(
+      ({content}) => content.kind === 'image' && content.media === id,
+    )
+  ) {
+    return true;
+  }
+  const background = slide?.background ?? state.themeOutput?.background;
+  if (background?.kind === 'media' && background.media === id) return true;
+  if (
+    Object.keys(state.outputs).some(screen => {
+      const content = state.outputs[screen]
+        ? liveOverlay(state.item, screen)?.content
+        : undefined;
+      return (
+        content !== undefined && 'media' in content && content.media === id
+      );
+    })
+  ) {
+    return true;
+  }
+  const theme = state.themeOutput?.theme;
+  if (!theme || state.themePicturesCleared) return false;
+  return [
+    ...Object.values(theme.screens),
+    ...Object.values(theme.others ?? {}),
+  ].some(
+    screen =>
+      screen.mode === 'own' &&
+      screen.elements.some(
+        element => element.kind === 'picture' && element.media === id,
+      ),
+  );
+}
 
 /** The overlays of an item at the positions of their slides. */
 export function placedOverlays(

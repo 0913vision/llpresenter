@@ -9,6 +9,7 @@ import type {EditResult} from '@core/schema/services/contentEdit';
 import type {SongId} from '@core/schema/common/ids';
 import {
   warningNotice,
+  trashedNotice,
   type Notice,
   type NoticeAction,
 } from '@renderer/ui/popups/notices';
@@ -312,7 +313,13 @@ export function useLibrary(
   };
 
   const remove = async (id: SongId): Promise<boolean> =>
-    editable(id) && runEdit('delete', false, () => deleteSong(commands, id));
+    editable(id) &&
+    runEdit('delete', false, async () => {
+      const name = rows.current.find(song => song.id === id)?.title;
+      const removed = await deleteSong(commands, id);
+      if (removed === 'no-undo') onProblem(trashedNotice(id, name));
+      return removed === true;
+    });
 
   const rename = async (id: SongId, title: string): Promise<boolean> =>
     editable(id) &&

@@ -234,6 +234,9 @@ export function answer(
   applied: EditSuccess,
   written: readonly Written[],
 ): EditResult {
+  if (written.some(({result}) => result.noUndo)) {
+    applied = {...applied, noUndo: true};
+  }
   const unchanged = written.filter(({result}) => !result.ok);
   const [first] = unchanged;
   if (first === undefined) {

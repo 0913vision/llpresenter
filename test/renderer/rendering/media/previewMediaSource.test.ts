@@ -5,6 +5,7 @@ import type {MediaDocument} from '@core/schema/media/mediaEdit';
 import type {MediaProgress} from '@core/schema/media/mediaProgress';
 import {APP_PICTURE_IDS} from '@core/theme';
 import {previewMediaOf} from '@renderer/rendering/media/previewMedia';
+import {StillBackgroundLayerView} from '@renderer/rendering/media/stillBackgroundLayer';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {
   mediaDocument,
@@ -84,6 +85,27 @@ it('waits for the media list before it answers, and follows a newer list only', 
   window.read();
   window.push(mediaDocument([], 1));
   expect(source?.peek(PICTURE.id)).toBe(mediaUrl(PICTURE.id));
+});
+
+it('redraws a slide that asked for its picture while the item was deleted', async () => {
+  const window = setup(mediaDocument([], 1));
+  const parent = document.createElement('div');
+  const onError = vi.fn();
+  const view = new StillBackgroundLayerView(parent, {
+    mediaUrl,
+    previewMedia: previewMediaOf(window.api),
+    onError,
+  });
+  window.read();
+  view.show({mediaId: PICTURE.id, loop: false, startedAt: 0});
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+  window.push(mediaDocument([VIDEO], 2));
+  expect(parent.querySelector('img')?.getAttribute('src')).toBeNull();
+  window.push(mediaDocument([VIDEO, PICTURE], 3));
+  expect(parent.querySelector('img')?.getAttribute('src')).toBe(
+    mediaUrl(PICTURE.id),
+  );
+  view.dispose();
 });
 
 it('counts a still down from its start, and a playing video by main samples of that very playback', async () => {

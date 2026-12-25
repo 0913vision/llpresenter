@@ -6,6 +6,7 @@ import type {PlacedOverlay} from '@core/schema/services/itemOverlays';
 import {
   backgroundAudible,
   liveOverlay,
+  mediaInUse,
   overlayAudio,
   placedOverlays,
   storedOverlays,
@@ -103,6 +104,16 @@ describe('overlayAudio', () => {
     const text = songItem({overlays: [overlay({content: {text: '광고'}})]});
     expect(overlayAudio(state({item: text}))).toBeNull();
   });
+});
+
+it('protects the media playing on an enabled output only', () => {
+  const layers = {
+    ...emptyLiveState().layers,
+    media: {mediaId: MR, loop: true, startedAt: 0},
+  };
+  expect(mediaInUse(state({layers}), MR)).toBe(true);
+  expect(mediaInUse(state({layers}), 'other')).toBe(false);
+  expect(mediaInUse(state({layers, outputs: {[MAIN]: false}}), MR)).toBe(false);
 });
 
 describe('backgroundAudible', () => {

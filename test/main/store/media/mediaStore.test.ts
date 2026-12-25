@@ -43,6 +43,7 @@ const FOLDER = resolve('/data/media');
 function setup(
   access: 'editable' | 'readOnly' = 'editable',
   held?: DeletionHold,
+  inUse?: (id: string) => boolean,
 ) {
   vi.useFakeTimers();
   const write = vi
@@ -58,6 +59,7 @@ function setup(
     log,
     files: {write, remove},
     held,
+    inUse,
     document: expectSuccess(
       parseMediaDocument({
         name: 'media',
@@ -286,12 +288,12 @@ describe('media list edits and saves', () => {
     expect(store.get().value.items.some(item => item.id === VIDEO)).toBe(false);
   });
 
-  it('holds the copy of deleted media in place until the app closes, and lets it go again on 실행 취소', async () => {
+  it('defers only playing media and trashes the other file again on redo', async () => {
     const calls: string[] = [];
     const held: DeletionHold = {
       hold: (file, inPlace) => {
         calls.push(`hold ${file} ${String(inPlace)}`);
-        return Promise.resolve();
+        return Promise.resolve(undefined);
       },
       holds: () => false,
       restore: file => {
@@ -299,7 +301,7 @@ describe('media list edits and saves', () => {
         return Promise.resolve();
       },
     };
-    const {store} = setup('editable', held);
+    const {store} = setup('editable', held, id => id === VIDEO);
     await apply(store, {type: 'media.delete', mediaId: VIDEO});
     await apply(store, {type: 'media.delete', mediaId: AUDIO});
     await apply(store, {type: 'media.undoDelete'});
@@ -308,10 +310,58 @@ describe('media list edits and saves', () => {
     const audio = resolve(FOLDER, 'audio.mp3');
     expect(calls).toEqual([
       `hold ${video} true`,
-      `hold ${audio} true`,
+      `hold ${audio} false`,
       `restore ${audio}`,
-      `hold ${audio} true`,
+      `hold ${audio} false`,
     ]);
+  });
+
+  it('publishes the restored item only after its file is available to picture readers', async () => {
+    const gate = Promise.withResolvers<undefined>();
+    const restore = vi.fn(() => gate.promise);
+    const {store} = setup('editable', {
+      hold: () => Promise.resolve(undefined),
+      holds: () => true,
+      restore,
+    });
+    await apply(store, {type: 'media.delete', mediaId: VIDEO});
+    const changed = vi.fn();
+    store.subscribe(changed);
+    const undo = store.apply({type: 'media.undoDelete'});
+    await Promise.resolve();
+    expect(restore).toHaveBeenCalledOnce();
+    expect(changed).not.toHaveBeenCalled();
+    expect(store.fileOf(VIDEO)).toBeNull();
+    gate.resolve(undefined);
+    expect((await saved(undo)).ok).toBe(true);
+    expect(changed).toHaveBeenCalledOnce();
+    expect(store.fileOf(VIDEO)).toBe(resolve(FOLDER, 'video.webm'));
+  });
+
+  it('keeps the record but skips undo after a link failure', async () => {
+    const {store} = setup('editable', {
+      hold: () => Promise.resolve('no-undo'),
+      holds: () => false,
+      restore: () => Promise.resolve(),
+    });
+    expect(
+      await apply(store, {type: 'media.delete', mediaId: VIDEO}),
+    ).toMatchObject({ok: true, value: {noUndo: true}});
+    expect(await apply(store, {type: 'media.undoDelete'})).toMatchObject({
+      ok: false,
+      error: {reason: 'not-found'},
+    });
+    expect(store.removedFiles().size).toBe(1);
+  });
+
+  it('revives a trashed item with the same settings and playlist places', async () => {
+    const {store} = setup();
+    const before = store.get().value;
+    await apply(store, {type: 'media.delete', mediaId: VIDEO});
+    const revived = store.revive([VIDEO]);
+    if (!revived) throw new Error('Expected a deletion record');
+    expect((await saved(revived)).ok).toBe(true);
+    expect(store.get().value).toEqual(before);
   });
 
   it('keeps a deleted item as a record with its places, and drops the record when 실행 취소 brings it back', async () => {

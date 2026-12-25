@@ -59,7 +59,7 @@ import {
 import {SkippedFiles, startSkippedFileProblems} from './files/skippedFiles';
 import {contentProblems, logLoadedStore, upkeepAtLaunch} from './storeUpkeep';
 import {defaultPreferences} from '@core/schema/app/preferences';
-import {HeldDeletions} from './files/heldDeletions';
+import {HeldDeletions, trashFor} from './files/heldDeletions';
 
 /**
  * What the data store registers with: the log, the app config, the problem
@@ -70,6 +70,7 @@ export interface StoreRegistration {
   readonly log: Logger;
   readonly launchIdle?: Promise<boolean>;
   /** Whether any output is on. A backup never starts while one is. */
+  readonly mediaInUse?: ((id: string) => boolean) | undefined;
   readonly isAnyOutputOn: () => boolean;
   readonly onServiceChanged?: () => void;
   /** `app.json`, opened once at launch with `openAppConfig`. */
@@ -126,6 +127,7 @@ export function registerStore({
   log,
   launchIdle,
   isAnyOutputOn,
+  mediaInUse,
   onServiceChanged,
   appConfig,
   context = electronLocationContext,
@@ -137,7 +139,14 @@ export function registerStore({
   const removeSaveProblems = registerSaveProblems(saveFailures, problems, log);
   const skippedFiles = new SkippedFiles(log);
   const removeSkippedFiles = problems.addStanding(() => skippedFiles.list());
-  const stores = openStores({context, appConfig, log, launch, saveFailures});
+  const stores = openStores({
+    mediaInUse,
+    context,
+    appConfig,
+    log,
+    launch,
+    saveFailures,
+  });
   const {loading, held, settings, media, opened, libraryScan} = stores;
   const mediaChannels = registerMediaChannels(media, log);
   const settingsChannels = registerSettingsChannels(settings, log, edit =>
@@ -275,12 +284,14 @@ interface OpenedStores {
  * A store that can't be read is logged and is null.
  */
 function openStores({
+  mediaInUse,
   context,
   appConfig,
   log,
   launch,
   saveFailures,
 }: {
+  readonly mediaInUse: StoreRegistration['mediaInUse'];
   readonly context: () => LocationContext;
   readonly appConfig: StoreRegistration['appConfig'];
   readonly log: Logger;
@@ -288,7 +299,7 @@ function openStores({
   readonly saveFailures: SaveFailures;
 }): OpenedStores {
   const held = new HeldDeletions({
-    trash: file => shell.trashItem(file),
+    trash: trashFor(process.env, file => shell.trashItem(file)),
     log,
   });
   const scan = Promise.withResolvers<LibraryScanResult>();
@@ -325,6 +336,7 @@ function openStores({
         const opened = await openMediaStore(store, {
           pictures: SUNDAY_PICTURES,
           held,
+          inUse: mediaInUse,
           settings: readySettings,
           log,
           failures: saveFailures,

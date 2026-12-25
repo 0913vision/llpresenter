@@ -9,6 +9,7 @@ export {interruptsSongOutput} from './interruptsSongOutput';
 export {
   backgroundAudible,
   liveOverlay,
+  mediaInUse,
   overlayAudio,
   placedOverlays,
   storedOverlays,

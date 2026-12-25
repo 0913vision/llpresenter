@@ -19,8 +19,7 @@ export interface DocumentFilesOptions {
   /** Hears the files that couldn't be written, for 저장할 수 없음. */
   readonly failures?: SaveFailureSink | undefined;
   /**
-   * Holds the file of a deleted document until the app closes, when it goes
-   * to the Windows 휴지통; it is erased when this is absent.
+   * Trashes a deleted document and keeps an undo link; it is erased when this is absent.
    */
   readonly held?: DeletionHold | undefined;
   readonly songRoot?: string | undefined;
@@ -29,8 +28,7 @@ export interface DocumentFilesOptions {
 /**
  * Saves documents through the saver, which keeps a recovery copy and writes
  * atomically, and deletes them after keeping a last recovery copy, so a
- * deleted song can still be found in `.recovery`, and in the 휴지통 once the
- * app closes. A document written again where it was deleted from, as 실행
+ * deleted song can still be found in `.recovery`. A document written again where it was deleted from, as 실행
  * 취소 does, takes its held file back first. A failed copy keeps the original
  * and returns a failure for retry. Never throws.
  */
@@ -68,11 +66,14 @@ export function documentFiles({
       try {
         if (held === undefined) await rm(target.file, {force: true});
         else {
-          await held.hold(
+          const outcome = await held.hold(
             target.file,
             false,
             target.kind === 'song' ? songRoot : undefined,
           );
+          if (outcome === 'no-undo') {
+            return {ok: true, value: undefined, noUndo: true};
+          }
         }
         return {ok: true, value: undefined};
       } catch (error: unknown) {

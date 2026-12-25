@@ -40,6 +40,7 @@ import {isInside} from '../locations/locations';
 import type {DeletionHold} from '../files/heldDeletions';
 import {buildMediaLibrary, type MediaLibrary} from './mediaLibrary';
 import {SettingsPersistence} from '../settings/settingsPersistence';
+import {InTurn} from '@core/common/inTurn';
 import {pushUndoStep} from '@core/common/undoHistory';
 
 /**
@@ -54,7 +55,7 @@ export interface MediaStoreOptions {
   readonly log: Logger;
   readonly delayMs?: number;
   readonly pictures?: readonly BundledPicture[] | undefined;
-  /** Holds the file of deleted media until the app closes, when it goes to the 휴지통. */
+  readonly inUse?: ((id: string) => boolean) | undefined;
   readonly held?: DeletionHold | undefined;
 }
 
@@ -77,8 +78,7 @@ export class MediaStore implements MediaLibrary {
   private closing: Promise<void> | null = null;
   private readonly deleteUndo: MediaDeletion[] = [];
   private deleteRedo: MediaDeletion[] = [];
-  /** Where the files of media are that were deleted in this session. */
-  private readonly deletedFiles = new Map<string, string>();
+  private readonly files = new InTurn();
 
   constructor(private readonly options: MediaStoreOptions) {
     this.document = options.document;
@@ -126,10 +126,36 @@ export class MediaStore implements MediaLibrary {
       | MediaListEdit
       | Extract<MediaEdit, {type: 'media.undoDelete' | 'media.redoDelete'}>,
   ): Promise<MediaEditResult> {
-    return this.safely(() =>
-      edit.type === 'media.undoDelete' || edit.type === 'media.redoDelete'
-        ? this.replayDeletion(edit.type === 'media.undoDelete')
-        : this.applyListEdit(edit),
+    return this.safely(() => {
+      if (edit.type === 'media.undoDelete') return this.undoDeletion();
+      if (edit.type === 'media.redoDelete') return this.replayDeletion(false);
+      return this.applyListEdit(edit);
+    });
+  }
+
+  private undoDeletion(): Promise<MediaEditResult> {
+    const step = this.deleteUndo.at(-1);
+    const {held} = this.options;
+    if (step?.kind !== 'item' || held === undefined) {
+      return this.replayDeletion(true);
+    }
+    // NOTE(0913vision): File checks and thumbnail requests start on publication.
+    const restored = this.files.run(async () => {
+      if (this.deleteUndo.at(-1) !== step) return false;
+      if (this.refusal(undefined) !== null) return false;
+      if (!undoMediaDeletion(this.document.value, step).ok) return false;
+      await held.restore(this.recordFile(step));
+      return true;
+    });
+    return restored.then(
+      ready =>
+        ready && this.deleteUndo.at(-1) === step
+          ? this.replayDeletion(true)
+          : mediaRefusal('stale', 'The media deletion changed'),
+      (error: unknown) => {
+        this.options.log.warn('could not restore a deleted media file', error);
+        return mediaRefusal('invalid', 'Could not restore the media file');
+      },
     );
   }
 
@@ -154,6 +180,9 @@ export class MediaStore implements MediaLibrary {
       : redoMediaDeletion(before, step);
     if (!change.ok) return Promise.resolve(change);
     const revision = this.document.revision;
+    const inUse =
+      step.kind === 'item' && this.options.inUse?.(step.item.id) === true;
+    const file = step.kind === 'item' ? this.fileOf(step.item.id) : null;
     const result = this.commit(
       step.kind !== 'item'
         ? change.value
@@ -167,15 +196,12 @@ export class MediaStore implements MediaLibrary {
     );
     if (this.document.revision !== revision) {
       from.pop();
-      to.push(
-        undo
-          ? step
-          : (captureMediaDeletion(before, deletionEdit(step)) ?? step),
-      );
-      if (step.kind === 'item') {
-        const file = this.deletedFiles.get(step.item.id);
-        if (undo && file !== undefined) this.releaseFile(file);
-        else if (!undo) this.holdFile(step.item.id);
+      const next = undo
+        ? step
+        : (captureMediaDeletion(before, deletionEdit(step)) ?? step);
+      to.push(next);
+      if (!undo && next.kind === 'item') {
+        return this.finishDeletion(result, next, {file, inUse});
       }
     }
     return result;
@@ -183,7 +209,7 @@ export class MediaStore implements MediaLibrary {
 
   /**
    * Applies an edit of the list; a deletion keeps its step for 실행 취소 and
-   * the deleted item's file until quit.
+   * an undo link for the deleted file.
    */
   private applyListEdit(edit: MediaListEdit): Promise<MediaEditResult> {
     const refusal = this.refusal(
@@ -196,6 +222,9 @@ export class MediaStore implements MediaLibrary {
     const revision = this.document.revision;
     const deleting =
       edit.type === 'media.delete' || edit.type === 'media.playlist.delete';
+    const inUse =
+      edit.type === 'media.delete' &&
+      this.options.inUse?.(edit.mediaId) === true;
     const file =
       edit.type === 'media.delete' ? this.fileOf(edit.mediaId) : null;
     const step = deleting ? captureMediaDeletion(before, edit) : undefined;
@@ -206,13 +235,12 @@ export class MediaStore implements MediaLibrary {
       deleting,
     );
     const applied = this.document.revision !== revision;
-    if (edit.type === 'media.delete' && file !== null && applied) {
-      this.deletedFiles.set(edit.mediaId, file);
-      this.holdFile(edit.mediaId);
-    }
     if (deleting && applied) {
       if (step) pushUndoStep(this.deleteUndo, step);
       this.deleteRedo = [];
+      if (step?.kind === 'item') {
+        return this.finishDeletion(result, step, {file, inUse});
+      }
     }
     return result;
   }
@@ -259,6 +287,17 @@ export class MediaStore implements MediaLibrary {
       if (refusal !== null) return Promise.resolve({ok: false, error: refusal});
       let value = this.document.value;
       for (const record of records) {
+        const file = this.recordFile(record);
+        if (this.options.held?.holds(file)) {
+          this.files
+            .run(() => this.options.held?.restore(file))
+            .catch((error: unknown) =>
+              this.options.log.warn(
+                'could not release a restored media file',
+                error,
+              ),
+            );
+        }
         const without = withoutRecord(value, record.item.id);
         const change = undoMediaDeletion(without, {kind: 'item', ...record});
         value = change.ok ? change.value.value : without;
@@ -279,7 +318,11 @@ export class MediaStore implements MediaLibrary {
 
   /** Whether a deleted item's file waits in its place for the 휴지통. */
   holdsDeleted(file: string): boolean {
-    return this.options.held?.holds(file) ?? false;
+    return (
+      this.options.held?.inPlace?.(file) ??
+      this.options.held?.holds(file) ??
+      false
+    );
   }
 
   /** The absolute file of a removed item's record. */
@@ -403,6 +446,7 @@ export class MediaStore implements MediaLibrary {
   }
 
   async flush(): Promise<void> {
+    await this.files.idle();
     await this.saves.flush();
   }
 
@@ -448,31 +492,33 @@ export class MediaStore implements MediaLibrary {
     }
   }
 
-  /**
-   * Holds the file of deleted media until the app closes. Files outside the
-   * media folder are the operator's own, and a file another item still uses
-   * stays.
-   */
-  private holdFile(mediaId: string): void {
-    const file = this.deletedFiles.get(mediaId);
+  /** Only managed files with no remaining library references can be trashed. */
+  private async finishDeletion(
+    result: Promise<MediaEditResult>,
+    step: Extract<MediaDeletion, {kind: 'item'}>,
+    {file, inUse}: {file: string | null; inUse: boolean},
+  ): Promise<MediaEditResult> {
     const {held, mediaFolder} = this.options;
-    if (held === undefined || file === undefined) return;
-    if (!isInside(file, mediaFolder)) return;
+    if (file === null) return result;
+    if (held === undefined || !isInside(file, mediaFolder)) return result;
     if (this.document.value.items.some(item => this.fileOf(item.id) === file)) {
-      return;
+      return result;
     }
-    // NOTE(0913vision): The file stays where it is, as a screen may still play
-    // it and 실행 취소 must find it there before the item is back in the list.
-    held.hold(file, true).catch((error: unknown) => {
-      this.options.log.warn('could not hold a deleted media file', error);
-    });
-  }
-
-  /** Lets the held file of media that came back go, so it stays. */
-  private releaseFile(file: string): void {
-    this.options.held?.restore(file).catch((error: unknown) => {
-      this.options.log.warn('could not take a deleted media file back', error);
-    });
+    const outcome = await this.files.run(() => held.hold(file, inUse));
+    if (outcome !== 'no-undo') return result;
+    const index = this.deleteUndo.indexOf(step);
+    if (index !== -1) this.deleteUndo.splice(index, 1);
+    const done = await result;
+    if (done.ok) {
+      return done.value === null
+        ? done
+        : {ok: true, value: {...done.value, noUndo: true}};
+    }
+    if (done.error.reason !== 'write-failed') return done;
+    return {
+      ok: false,
+      error: {...done.error, applied: {...done.error.applied, noUndo: true}},
+    };
   }
 
   private buildLibrary(document: MediaDocument) {

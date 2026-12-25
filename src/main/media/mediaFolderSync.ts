@@ -225,9 +225,14 @@ export class MediaFolderSync {
    */
   private async once(): Promise<void> {
     if (this.disposed) return;
+    const revision = this.options.store.get().revision;
     const files = await this.filesOf(this.options.store.folder);
     if ('error' in files) {
       this.lose('could not read the media folder', files.error);
+      return;
+    }
+    if (revision !== this.options.store.get().revision) {
+      this.schedule(0);
       return;
     }
     this.foundAgain();

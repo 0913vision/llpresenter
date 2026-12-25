@@ -120,6 +120,20 @@ function listedIds(store: ReturnType<typeof mockStore>): string[] {
   return store.get().value.items.map(item => item.id);
 }
 
+it('skips retirement after an app delete and revives the returned file', async () => {
+  const {folder, store, sync, adopt} = await setup({listed: [IMAGE]});
+  const file = join(folder, 'video.webm');
+  const away = join(await makeTempDir(), 'video.webm');
+  await rename(file, away);
+  store.removedFiles().set(file, VIDEO);
+  await sync.sync();
+  expect(store.retire).not.toHaveBeenCalled();
+  await rename(away, file);
+  await sync.sync();
+  expect(store.revive).toHaveBeenCalledExactlyOnceWith([VIDEO]);
+  expect(adopt).not.toHaveBeenCalled();
+});
+
 it('takes an item whose file left the folder out of the list, and brings it back by its record when the file returns', async () => {
   const {folder, store, sync} = await setup();
   const away = await makeTempDir();

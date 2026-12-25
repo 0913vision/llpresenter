@@ -64,6 +64,18 @@ export function warningNotice(
   };
 }
 
+/** A deletion that reached the recycle bin without an undo link. */
+export function trashedNotice(id: string, name?: string): Notice {
+  return {
+    key: `trashed:${id}`,
+    kind: 'info',
+    icon: 'trash',
+    title: '파일을 휴지통으로 이동했습니다.',
+    time: noticeTime(),
+    meta: name === undefined ? [] : [name],
+  };
+}
+
 function oldestToDrop(notices: readonly Notice[]): number {
   const oldestInfo = notices.findLastIndex(notice => notice.kind === 'info');
   return oldestInfo >= 0 ? oldestInfo : notices.length - 1;

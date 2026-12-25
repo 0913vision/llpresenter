@@ -376,6 +376,10 @@ paths, user names, ports, or temp folders. Tests use neutral paths such as
 
 ## Checks
 
+- For offscreen tests with disposable files, set `LLP_TEST_TRASH=remove` to
+  unlink files instead of sending them to the Windows recycle bin. Main reads
+  this setting once when the store opens. Any other value or an unset variable
+  uses the recycle bin. See [test switches](scripts/README.md) for window setup.
 - GitHub's Windows runners check every pushed branch: type check, lint, format
   check, build, and unit tests. On this computer, run only
   `npx eslint --max-warnings 0` on the files you changed, before you push. A

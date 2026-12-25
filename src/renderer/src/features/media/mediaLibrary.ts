@@ -22,7 +22,11 @@ import type {MediaStamps, MissingMedia} from '@core/schema/media/mediaFiles';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {updateActiveCopies, type CopyJob} from './import/mediaCopyJobs';
 import {MediaDeleteHistory, type HistoryStep} from './mediaDeleteHistory';
-import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
+import {
+  type Notice,
+  trashedNotice,
+  warningNotice,
+} from '@renderer/ui/popups/notices';
 import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {chosenPlaylist, type ChosenPlaylist} from './mediaEntries';
 import {
@@ -380,7 +384,7 @@ export class MediaLibrary {
 
   /**
    * 삭제 of a media item: it leaves the media list and every playlist; main
-   * sends its copy to the 휴지통 when the app closes.
+   * trashes the file unless it is in use.
    *
    * @returns Whether it went.
    */
@@ -418,7 +422,9 @@ export class MediaLibrary {
         this.deletes.end();
       }
       if (result === null) return false;
-      this.recordDelete(result, before);
+      if (!this.reportNoUndo(result, failure.notice.meta?.[0])) {
+        this.recordDelete(result, before);
+      }
       return true;
     });
   }
@@ -433,6 +439,7 @@ export class MediaLibrary {
       .finally(() => {
         this.deletes.end();
       });
+    if (this.reportNoUndo(result)) return true;
     this.restored = step === 'undo' && result.ok ? result.value?.id : undefined;
     if (result.ok || result.error.reason === 'write-failed') {
       if (!this.deletes.recordStep(step, this.writtenRevision(result))) {
@@ -451,6 +458,19 @@ export class MediaLibrary {
       ),
     );
     return false;
+  }
+
+  private reportNoUndo(result: MediaEditOutcome, name?: string): boolean {
+    const applied = result.ok
+      ? result.value
+      : 'applied' in result.error
+        ? result.error.applied
+        : null;
+    if (!applied?.noUndo) return false;
+    this.onProblem(trashedNotice(applied.id, name));
+    this.deletes.skipDelete(this.writtenRevision(result));
+    this.update({});
+    return true;
   }
 
   /** Makes a written delete one undo step, or drops the steps the list moved past. */

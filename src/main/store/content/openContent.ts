@@ -47,7 +47,7 @@ export async function openContent(
     readonly settings: Promise<SettingsStore | null>;
     readonly media: Promise<MediaStore | null>;
     readonly failures: SaveFailureSink;
-    /** Holds the file of a deleted song, 예배 or 템플릿 until the app closes. */
+    /** Holds the file of a deleted song, 예배 or 템플릿 for undo. */
     readonly held?: DeletionHold | undefined;
   },
 ): Promise<OpenedContent | null> {

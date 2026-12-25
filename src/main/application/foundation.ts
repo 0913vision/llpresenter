@@ -1,5 +1,6 @@
 import {app, type BrowserWindow} from 'electron';
 import {join} from 'node:path';
+import {mediaInUse} from '@core/live';
 import {isAnyOutputOn} from '@core/schema/live/live';
 import type {createLogger} from '../base/log';
 import {registerProblemFeed} from '../base/problemFeed';
@@ -80,6 +81,7 @@ export async function openFoundation({
   const data = registerStore({
     log,
     launchIdle: launchIdle.ready,
+    mediaInUse: id => mediaInUse(store.state, id),
     isAnyOutputOn: () => isAnyOutputOn(store.state),
     onServiceChanged: () => serviceStandby(store, log),
     appConfig,

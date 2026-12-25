@@ -12,6 +12,7 @@ export class StillBackgroundLayerView {
   private readonly image = document.createElement('img');
   private media: MediaLayer | null = null;
   private pending = false;
+  private stopRetry: (() => void) | undefined;
 
   constructor(
     parent: HTMLElement,
@@ -40,6 +41,8 @@ export class StillBackgroundLayerView {
       media?.properties?.fit ?? 'fill',
     );
     if (media?.mediaId === previous) return;
+    this.stopRetry?.();
+    this.stopRetry = undefined;
     if (media === null) {
       this.clear();
       return;
@@ -80,6 +83,7 @@ export class StillBackgroundLayerView {
   }
 
   dispose(): void {
+    this.stopRetry?.();
     this.media = null;
     this.clear();
     this.element.remove();
@@ -99,6 +103,10 @@ export class StillBackgroundLayerView {
   private failed(mediaId: string | null): void {
     if (mediaId === null || this.media?.mediaId !== mediaId) return;
     this.clear();
+    this.stopRetry?.();
+    this.stopRetry = this.options.previewMedia?.onReturn?.(mediaId, url =>
+      this.draw(url),
+    );
     this.options.onError('could not load a preview picture', {mediaId});
   }
 

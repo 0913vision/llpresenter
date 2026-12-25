@@ -1,6 +1,7 @@
 import {captureRows} from '@renderer/platform/undo/listHistory';
 import {
   noticeTime,
+  trashedNotice,
   warningNotice,
   type Notice,
 } from '@renderer/ui/popups/notices';
@@ -69,7 +70,7 @@ function renameSource(
 async function deleteSource(
   api: SourceActionsApi,
   source: NamedSource,
-): Promise<boolean> {
+): Promise<boolean | 'no-undo'> {
   const result = await settle(api, 'Could not delete a service source', () =>
     api.content.edit(
       source.kind === 'template'
@@ -77,14 +78,10 @@ async function deleteSource(
         : {type: 'service.delete', serviceId: source.id},
     ),
   );
+  if (result?.ok && result.value.noUndo) return 'no-undo';
   return result !== undefined && editApplied(result);
 }
 
-/**
- * The notice of a deleted 예배 or 템플릿, whose 되돌리기 brings it back (user
- * decision, November 24). Its file goes to the Windows 휴지통 when the app
- * closes, so the notice doesn't say 휴지통.
- */
 function deletedNotice(
   row: SourceRow,
   restore: (row: SourceRow) => void,
@@ -184,6 +181,10 @@ export function useSourceActions({
         focusHistorySurface(root.current);
         run('delete', async next => {
           const done = await deleteSource(next, row.source);
+          if (done === 'no-undo') {
+            onProblem(trashedNotice(row.source.id, row.name));
+            return true;
+          }
           if (done) {
             history?.record(row.source.kind, row.source.id, before);
             onProblem(deletedNotice(row, restore));

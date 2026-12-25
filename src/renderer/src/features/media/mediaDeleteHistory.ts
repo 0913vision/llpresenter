@@ -81,6 +81,16 @@ export class MediaDeleteHistory {
     this.revision = listRevision;
   }
 
+  /** A deletion without an undo link ends redo but preserves earlier undo steps. */
+  skipDelete(revision: number | null): void {
+    if (revision === null) {
+      this.forget();
+      return;
+    }
+    this.revision = revision;
+    this.redoCount = 0;
+  }
+
   /** Drops every step. */
   forget(): void {
     this.undoCount = 0;

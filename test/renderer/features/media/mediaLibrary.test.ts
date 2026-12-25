@@ -138,6 +138,23 @@ describe('media library for the media view', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('reports a trashed file without offering undo when linking fails', async () => {
+    const item = mediaItem(1);
+    const {library, edit, problems} = setup();
+    edit.mockResolvedValueOnce({
+      ok: true,
+      value: {id: item.id, revision: 2, noUndo: true},
+    });
+    expect(await library.deleteMedia(item.id, item.name)).toBe(true);
+    expect(problems).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '파일을 휴지통으로 이동했습니다.',
+        meta: [item.name],
+      }),
+    );
+    expect(problems.mock.calls[0]?.[0].actions).toBeUndefined();
+  });
+
   it.each(['media', 'playlist'] as const)(
     'restores a deleted %s to its list in 진행 and removes it again',
     async kind => {
