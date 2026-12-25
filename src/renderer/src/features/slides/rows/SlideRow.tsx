@@ -21,7 +21,6 @@ import {
   MissingFileBadge,
   missingFileText,
 } from '@renderer/ui/tiles/MissingFile';
-import {isInTextEntry} from '@renderer/ui/fields/textEntry';
 import {selectInDeck} from '../deckSelection';
 import {EditorSlideNumber} from './EditorSlideNumber';
 import type {SlideDeck} from '../slideDeck';
@@ -115,7 +114,7 @@ export const SlideRow = memo(
         tabIndex={-1}
         draggable={!deck.readOnly}
         onFocusCapture={event => {
-          if (!isInTextEntry(event.target) || selected) return;
+          if (selected || event.target.tabIndex < 0) return;
           selectInDeck(deck, {type: 'click', id: slide.id});
         }}
         onClick={event => {

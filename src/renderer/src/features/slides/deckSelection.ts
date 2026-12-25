@@ -20,6 +20,7 @@ export interface TextFocus {
 }
 
 interface View {
+  readonly opening: string | null;
   readonly deckId: string | null;
   readonly selection: DeckSelection;
   readonly focus: TextFocus | null;
@@ -29,6 +30,7 @@ interface View {
 
 /** The selected slides, shared by the list of slides and their panel. */
 const useView = create<View>(() => ({
+  opening: null,
   deckId: null,
   selection: emptySlideSelection(),
   focus: null,
@@ -136,8 +138,30 @@ export function clearTextFocus(): void {
 }
 
 /** Selects one slide of a deck by its place before the deck is shown. */
-export function openDeckAt(deckId: string, id: SlideId | undefined): void {
+export function openDeckAt(
+  deckId: string,
+  id: SlideId | undefined,
+  mode: 'edit' | 'preview' = 'edit',
+): void {
   if (id !== undefined) selectAdded(deckId, [id]);
+  if (mode === 'edit') requestSlideFocus(deckId);
+  else useView.setState({opening: null});
+}
+
+/** Return the keyboard to the chosen slide once the surface has drawn. */
+export function requestSlideFocus(deckId: string): void {
+  useView.setState({opening: deckId});
+}
+
+/** Only the surface of the requested deck can take its opening focus. */
+export function useOpeningFocus(deckId: string): boolean {
+  return useView(view => view.opening === deckId);
+}
+
+export function takeOpeningFocus(deckId: string): boolean {
+  if (useView.getState().opening !== deckId) return false;
+  useView.setState({opening: null});
+  return true;
 }
 
 /** The slides that are selected, in their order. */

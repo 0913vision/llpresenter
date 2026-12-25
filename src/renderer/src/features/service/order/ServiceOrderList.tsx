@@ -3,6 +3,7 @@ import {createServiceItemId, type SongId} from '@core/schema/common/ids';
 import {useServiceActions} from '@renderer/features/service/list/useServiceActions';
 import {useOrderFull} from '@renderer/session/service/orderReasons';
 import {openInPrep} from '@renderer/session/prepTarget';
+import {openDeckAt} from '@renderer/features/slides/deckSelection';
 import {renameItem} from '@renderer/session/service/serviceOrderEdits';
 import {openItemOnGrid} from '@renderer/session/show/show';
 import {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
@@ -179,7 +180,7 @@ export function ServiceOrderList({
     if (kind === undefined || kind === 'header' || kind === 'unknown') {
       return false;
     }
-    openInPrep({kind: 'item', itemId: id});
+    openInPrep({kind: 'item', itemId: id}, () => openDeckAt(id, undefined));
     return true;
   };
   const preferences = useSettingsDocument('preferences', '환경설정', undefined);

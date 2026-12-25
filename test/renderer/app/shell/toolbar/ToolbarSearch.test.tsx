@@ -292,6 +292,20 @@ afterEach(async () => {
   delete window.llp;
 });
 
+it('releases the search field only when a result is committed for editing', async () => {
+  setup();
+  const open = vi.fn();
+  render(<ToolbarSearch enabled addsToOrder onOpenPrepSong={open} />);
+  const field = screen.getByRole('combobox', {name: '검색'});
+  await userEvent.type(field, '새벽');
+  await screen.findByRole('option', {name: /새벽빛/u});
+  await userEvent.keyboard('{ArrowDown}');
+  expect(document.activeElement).toBe(field);
+  await userEvent.keyboard('{Enter}');
+  expect(open).toHaveBeenCalledWith(songId);
+  expect(document.activeElement).not.toBe(field);
+});
+
 it('opens the chosen song in the library without edits or output', async () => {
   const {mount, search, showSong, send, api} = setup();
   const edit = vi.spyOn(api.content, 'edit');

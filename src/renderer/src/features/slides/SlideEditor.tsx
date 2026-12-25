@@ -21,6 +21,7 @@ import {useOpenedSlide} from './rows/useOpenedSlide';
 import {LargeSlide} from './large/LargeSlide';
 import {forgetOpenBoxes} from './texts/useOwnText';
 import {useEditorBack} from './useEditorBack';
+import {requestSlideFocus} from './deckSelection';
 import styles from './SlideEditor.module.css';
 
 /** The one editor of slides, for an item of the service and for a song. */
@@ -109,6 +110,7 @@ export function SlideEditor({
             <>
               {mode === 'list' ? <ColumnMenu tiles={tiles} /> : null}
               <SlideSurfaceView
+                onReturn={() => requestSlideFocus(deck.id)}
                 ui={ui}
                 gridWidth={gridWidth}
                 lockMode={tile !== undefined}

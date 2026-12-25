@@ -196,6 +196,9 @@ export function ToolbarSearch({
 
   const choose = (match: LibrarySearchMatch): void => {
     setOpen(false);
+    if (onOpenPrepSong !== undefined) {
+      root.current?.querySelector('input')?.blur();
+    }
     search
       .choose(match)
       .catch((cause: unknown) =>

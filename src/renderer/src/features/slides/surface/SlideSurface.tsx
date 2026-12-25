@@ -1,4 +1,5 @@
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type JSX,
@@ -14,7 +15,8 @@ import {useLabelCatalog} from '@renderer/features/labels/labels';
 import {contextMenuAnchor} from '@renderer/ui/menus/contextMenu';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
-import {isInTextEntry} from '@renderer/ui/fields/textEntry';
+import {isInTextEntry, textBoxHasKey} from '@renderer/ui/fields/textEntry';
+import {isInPopoverOrDialog} from '@renderer/ui/popups/layers';
 import {useDragClickGuard} from '@renderer/ui/lists/drag/useDragClickGuard';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {useReflow} from '@renderer/ui/panels/useReflow';
@@ -22,7 +24,9 @@ import {
   focusedSlide,
   selectInDeck,
   selectionOf,
+  takeOpeningFocus,
   useDeckSelection,
+  useOpeningFocus,
 } from '../deckSelection';
 import {emptySlideGap} from '../gridInsertionPosition';
 import type {SlideDeck} from '../slideDeck';
@@ -104,6 +108,22 @@ export function SlideSurface({
   const surface = useRef<HTMLDivElement>(null);
   const count = selection.ids.size;
   const focused = focusedSlide(deck, selection);
+  const opening = useOpeningFocus(deck.id);
+  useLayoutEffect(() => {
+    const node = surface.current;
+    if (!opening || node?.closest('[inert]') !== null) return;
+    if (!takeOpeningFocus(deck.id) || !document.hasFocus()) return;
+    const active = document.activeElement;
+    if (
+      active !== null &&
+      (textBoxHasKey(active) ||
+        isInPopoverOrDialog(active) ||
+        active.closest('[role="dialog"], [role="menu"]') !== null)
+    ) {
+      return;
+    }
+    (slideRow(node, focused?.id) ?? node).focus();
+  }, [deck.id, focused, opening]);
   const focusedRow = (): HTMLElement | null =>
     slideRow(surface.current, focused?.id) ?? surface.current;
   useReflow(surface, {

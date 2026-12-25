@@ -110,9 +110,13 @@ export function LibraryPanel({
     if (onNewSong) onNewSong();
     else library.create().catch(() => library.report('create'));
   };
-  const open = (id: SongId, position?: number): void => {
+  const open = (
+    id: SongId,
+    position?: number,
+    mode: 'edit' | 'preview' = 'edit',
+  ): void => {
     const proceed = (): void => {
-      library.open(id, position).catch(() => library.report('open'));
+      library.open(id, position, mode).catch(() => library.report('open'));
     };
     if (beforeOpen === undefined) proceed();
     else beforeOpen(proceed);
@@ -305,7 +309,7 @@ export function LibraryPanel({
               searching={library.query !== ''}
               selected={library.selected}
               onSelect={id => {
-                if (navigating) open(id);
+                if (navigating) open(id, undefined, 'preview');
                 else {
                   library.select(id);
                   onSelectSong?.(id);
@@ -328,7 +332,10 @@ export function LibraryPanel({
                       },
                     }
               }
-              onNavigate={library.select}
+              onNavigate={id => {
+                if (navigating) open(id, undefined, 'preview');
+                else library.select(id);
+              }}
               onContextMenu={(event, id) => {
                 event.preventDefault();
                 library.select(id);

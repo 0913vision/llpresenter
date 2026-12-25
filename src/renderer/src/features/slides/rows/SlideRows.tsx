@@ -5,6 +5,7 @@ import {
   useState,
   type CSSProperties,
   type JSX,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import type {SlideId} from '@core/schema/common/ids';
@@ -16,7 +17,9 @@ import {LabelMenu} from '@renderer/features/labels/LabelMenu';
 import {useLabelCatalog} from '@renderer/features/labels/labels';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {useMeasuredRows} from '@renderer/ui/lists/measure/useMeasuredRows';
+import {isComposing} from '@renderer/ui/fields/ime';
 import {
+  focusText,
   selectInDeck,
   selectionOf,
   useDeckSelection,
@@ -39,6 +42,43 @@ const LIST_ROW_CHROME = 53;
 const LIST_PICTURE_HEIGHT = 63;
 const TEXT_ROW_HEIGHT = 22;
 const GRID_CELL_CHROME = 60;
+
+/** Walk the visible columns in deck order, including rows outside the window. */
+function nextField(
+  input: HTMLTextAreaElement,
+  {
+    direction,
+    tiles,
+    themes,
+  }: {
+    readonly direction: 1 | -1;
+    readonly tiles: readonly ShowTile[];
+    readonly themes: ReturnType<typeof useRowThemes>;
+  },
+) {
+  const start = tiles.findIndex(
+    tile => tile.slide.id === input.dataset['slideField'],
+  );
+  if (start < 0) return undefined;
+  for (
+    let index = start;
+    index >= 0 && index < tiles.length;
+    index += direction
+  ) {
+    const slide = tiles[index]?.slide;
+    if (slide === undefined) continue;
+    const boxes = themes.get(slide.theme)?.boxes ?? NO_BOXES;
+    const column =
+      index === start
+        ? boxes.findIndex(box => box === input.dataset['slideBox']) + direction
+        : direction === 1
+          ? 0
+          : boxes.length - 1;
+    const box = boxes[column];
+    if (box !== undefined) return {id: slide.id, box, at: 0};
+  }
+  return undefined;
+}
 
 /** The theme of every slide, and the boxes of it that have a column. */
 function useRowThemes(
@@ -101,6 +141,32 @@ export function SlideRows({
   const reveal = useReveal();
   const catalog = useLabelCatalog();
   const rowThemes = useRowThemes(tiles);
+  const onTab = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (
+      event.key !== 'Tab' ||
+      event.defaultPrevented ||
+      isComposing(event) ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !(event.target instanceof HTMLTextAreaElement)
+    ) {
+      return;
+    }
+    const next = nextField(event.target, {
+      direction: event.shiftKey ? -1 : 1,
+      tiles,
+      themes: rowThemes,
+    });
+    if (next === undefined && !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (next === undefined) {
+      event.currentTarget.closest<HTMLElement>('[data-slide-surface]')?.focus();
+    } else {
+      focusText(deck.id, next);
+    }
+  };
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [label, setLabel] = useState<{
@@ -218,6 +284,7 @@ export function SlideRows({
       data-slide-deck={deck.id}
       data-view={mode}
       data-slide-columns={columns}
+      onKeyDown={grid ? undefined : onTab}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
     >
       <div ref={content} className={styles.blockWindow} style={{height: total}}>

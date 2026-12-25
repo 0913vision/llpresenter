@@ -11,6 +11,7 @@ import type {JSX} from 'react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {openDeckAt} from '@renderer/features/slides/deckSelection';
+import {seedSlideSurfaceView} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {
   closeSongDraft,
   editSong,
@@ -82,12 +83,69 @@ beforeEach(() => {
   useThemes.setState({themes: themes(), screens: themeScreens});
 });
 afterEach(() => {
+  vi.restoreAllMocks();
+  seedSlideSurfaceView({});
   act(closeSongDraft);
   stop();
   back.mockReset();
   report.mockReset();
   delete window.llp;
 });
+
+it.each(['grid', 'list'] as const)(
+  'takes the keyboard on explicit open in %s',
+  async mode => {
+    await setup();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    seedSlideSurfaceView({layout: {normal: {editorSlideView: mode}}});
+    const documentSong = editorSong(1);
+    act(() => {
+      openSongDraft(documentSong);
+      openDeckAt(documentSong.song.id, undefined);
+    });
+    const row = (index: number) =>
+      document.querySelector(`[data-song-slide][data-slide-index="${index}"]`);
+    expect(document.activeElement).toBe(row(0));
+    const user = userEvent.setup();
+    await user.keyboard('{ArrowRight}');
+    expect(row(1)?.getAttribute('aria-selected')).toBe('true');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('group', {name: '슬라이드 편집'})).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(row(1));
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(draft().song.slides).toHaveLength(1));
+  },
+);
+
+it.each(['input', 'dialog', 'menu', 'window'])(
+  'leaves focus with the %s when an open completes',
+  async owner => {
+    await setup();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(owner !== 'window');
+    const control = document.createElement(
+      owner === 'input' ? 'input' : 'button',
+    );
+    if (owner === 'dialog' || owner === 'menu') {
+      control.setAttribute('role', owner);
+    }
+    document.body.append(control);
+    control.focus();
+    try {
+      const song = editorSong(1);
+      act(() => {
+        openSongDraft(song);
+        openDeckAt(song.song.id, song.song.slides[1]?.id);
+      });
+      expect(document.activeElement).toBe(control);
+      control.blur();
+      act(() => editSongTitle('새 제목'));
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      control.remove();
+    }
+  },
+);
 
 it('starts a new song with its title and an empty slide of lyrics', async () => {
   await setup();

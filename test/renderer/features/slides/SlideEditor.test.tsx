@@ -82,11 +82,182 @@ function key(name: string, more: object = {}): void {
   fireEvent.keyDown(surface(), {key: name, ...more});
 }
 
+it.each([true, false])(
+  'returns to the chosen slide after changing the view from grid=%s',
+  async grid => {
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    try {
+      renderEditor(song(), {grid});
+      const user = userEvent.setup();
+      await user.click(row(1));
+      await user.click(
+        screen.getByRole('button', {name: grid ? '목록 보기' : '격자 보기'}),
+      );
+      expect(document.activeElement).toBe(row(1));
+      expect(row(1).hasAttribute('data-grid')).toBe(!grid);
+      await user.keyboard('{ArrowDown}');
+      expect(selected()).toEqual([2]);
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('group', {name: '슬라이드 편집'})).toBeTruthy();
+    } finally {
+      focus.mockRestore();
+    }
+  },
+);
+
+it('returns to the chosen slide after resizing and keeps the keys working', async () => {
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  try {
+    const {current} = renderEditor(song(), {grid: true});
+    const user = userEvent.setup();
+    await user.click(row(1));
+    const slider = screen.getByRole('slider', {name: '슬라이드 크기'});
+    act(() => slider.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(row(1));
+    await user.keyboard('{Delete}');
+    expect(current.slides).toHaveLength(2);
+  } finally {
+    focus.mockRestore();
+  }
+});
+
+it('returns to the chosen tile after fitting columns, but leaves focus on the trigger after cancellation', async () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const width = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(1020);
+  try {
+    renderEditor(song());
+    const user = userEvent.setup();
+    await user.click(row(1));
+    const fit = screen.getByRole('button', {name: '맞춤'});
+    await user.click(fit);
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(fit);
+    await user.click(fit);
+    await user.click(screen.getByRole('menuitem', {name: '가로 4칸'}));
+    expect(row(1).hasAttribute('data-grid')).toBe(true);
+    expect(document.activeElement).toBe(row(1));
+    await user.click(fit);
+    await user.click(screen.getByRole('menuitem', {name: '가로 3칸'}));
+    expect(document.activeElement).toBe(row(1));
+  } finally {
+    width.mockRestore();
+    focus.mockRestore();
+  }
+});
+
+it('returns after the slider is released but lets a percentage field hand focus to another field', async () => {
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  try {
+    renderEditor(song());
+    const slider = screen.getByRole('slider', {name: '슬라이드 크기'});
+    slider.setPointerCapture = vi.fn();
+    act(() => slider.focus());
+    fireEvent.pointerDown(slider, {button: 0, pointerId: 1});
+    fireEvent.change(slider, {target: {value: '120'}});
+    expect(document.activeElement).toBe(slider);
+    fireEvent.pointerUp(window, {pointerId: 1});
+    expect(document.activeElement).toBe(row(0));
+    const percent = screen.getByRole('spinbutton', {
+      name: '슬라이드 크기 백분율',
+    });
+    const user = userEvent.setup();
+    await user.clear(percent);
+    await user.type(percent, '90');
+    await user.click(field(1, '가사'));
+    expect(document.activeElement).toBe(field(1, '가사'));
+  } finally {
+    focus.mockRestore();
+  }
+});
+
 it('has a field for each box of the theme that has a column', () => {
   renderEditor(song());
   expect(within(row(0)).getAllByRole('textbox')).toHaveLength(2);
   expect(field(0, '제목').value).toBe('새 노래');
   expect(field(1, '가사').value).toBe('새 아침을 노래해요\n함께 걸어요');
+});
+
+it('selects a row when Tab reaches its label chip and then its field', async () => {
+  renderEditor(song());
+  act(() => surface().focus());
+  key('End');
+  expect(selected()).toEqual([2]);
+  await userEvent.tab();
+  expect(document.activeElement).toBe(
+    within(row(0)).getByRole('button', {name: '이름표 없음 1'}),
+  );
+  expect(selected()).toEqual([0]);
+  await userEvent.tab();
+  expect(document.activeElement).toBe(
+    within(row(0)).getAllByRole('textbox')[0],
+  );
+  act(() => field(1, '가사').focus());
+  await userEvent.tab({shift: true});
+  expect(document.activeElement).toBe(
+    within(row(0)).getAllByRole('textbox')[1],
+  );
+  expect(selected()).toEqual([0]);
+});
+
+it('tabs between text fields across rows and leaves the list after the last field', async () => {
+  renderEditor([...song(), lyricsSlide(4, '다음 줄')]);
+  const user = userEvent.setup();
+  await user.click(field(2, '가사'));
+  await user.tab();
+  expect(document.activeElement).toBe(field(3, '가사'));
+  expect(selected()).toEqual([3]);
+  await user.tab({shift: true});
+  expect(document.activeElement).toBe(field(2, '가사'));
+  expect(selected()).toEqual([2]);
+  await user.tab();
+  await user.tab();
+  expect(surface().contains(document.activeElement)).toBe(false);
+  expect(selected()).toEqual([3]);
+});
+
+it('moves between fields of the same row and across different themes', async () => {
+  renderEditor(song());
+  const [first, second] = within(row(0)).getAllByRole('textbox');
+  if (!first || !second) throw new Error('Missing title fields');
+  act(() => first.focus());
+  await userEvent.tab();
+  expect(document.activeElement).toBe(second);
+  await userEvent.tab();
+  expect(document.activeElement).toBe(field(1, '가사'));
+  await userEvent.tab({shift: true});
+  expect(document.activeElement).toBe(second);
+});
+
+it('tabs to the next field beyond the mounted rows', async () => {
+  renderEditor(
+    Array.from({length: 40}, (_, index) =>
+      lyricsSlide(index + 1, String(index)),
+    ),
+  );
+  const fields = surface().querySelectorAll<HTMLTextAreaElement>('textarea');
+  const last = fields.item(fields.length - 1);
+  const index = Number(
+    last.closest('[data-song-slide]')?.getAttribute('data-slide-index'),
+  );
+  act(() => last.focus());
+  await userEvent.tab();
+  expect(document.activeElement).toBe(field(index + 1, '가사'));
+  expect(selected()).toEqual([index + 1]);
+});
+
+it('leaves the first field backwards without stopping on its chip or consuming composition keys', async () => {
+  renderEditor(song());
+  const first = within(row(0)).getAllByRole('textbox')[0];
+  if (!first) throw new Error('Missing first field');
+  act(() => first.focus());
+  expect(fireEvent.keyDown(first, {key: 'Tab', isComposing: true})).toBe(true);
+  expect(document.activeElement).toBe(first);
+  await userEvent.tab({shift: true});
+  expect(document.activeElement).toBe(surface());
 });
 
 it('writes what is typed into the slide', async () => {

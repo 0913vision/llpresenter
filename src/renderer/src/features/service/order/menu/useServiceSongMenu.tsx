@@ -19,7 +19,7 @@ import {
   requestLeaveSong,
   useSongDraft,
 } from '@renderer/features/songs/draft';
-import {focusSlides, openDeckAt} from '@renderer/features/slides/deckSelection';
+import {openDeckAt} from '@renderer/features/slides/deckSelection';
 import {
   SONG_LOAD_FAILED,
   SONG_OPEN_FAILED,
@@ -90,7 +90,6 @@ async function openItemInSongEditor(
     // and never to the 예배 순서 the menu was opened on (church, Nov 25).
     const first = useSongDraft.getState().draft?.song.slides[0];
     openDeckAt(latest.document.song.id, first?.id);
-    requestAnimationFrame(() => requestAnimationFrame(focusSlides));
   }, requestLeaveSong);
 }
 

@@ -37,20 +37,26 @@ export function SlideSurfaceView({
   ui,
   gridWidth,
   lockMode,
+  onReturn,
 }: {
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;
   readonly gridWidth: number;
   readonly lockMode: boolean;
+  readonly onReturn: () => void;
 }): JSX.Element {
   const mode = useSlideSurfaceMode();
   const scale = editorScale.use();
+  const changeView = (next: SlideSurfaceMode): void => {
+    saveMode(next, ui);
+    if (!lockMode) onReturn();
+  };
   return (
     <div role="toolbar" aria-label="슬라이드 보기" className={styles.toolbar}>
       <ViewModeSwitch
         label="슬라이드 보기 방식"
         value={mode}
         disabled={lockMode}
-        onChange={next => saveMode(next, ui)}
+        onChange={changeView}
       />
       <ThumbnailSizeControl
         compact
@@ -58,10 +64,20 @@ export function SlideSurfaceView({
         fit={{
           grid: {width: gridWidth, gap: GRID_GAP},
           disabled: lockMode && mode === 'list',
-          onSelect: () => saveMode('grid', ui),
+          onSelect: () => changeView('grid'),
         }}
         onChange={editorScale.show}
-        onCommit={value => editorScale.save(value, ui)}
+        onCommit={value => {
+          editorScale.save(value, ui);
+          const active = document.activeElement;
+          if (
+            !lockMode &&
+            active instanceof HTMLInputElement &&
+            active.type === 'range'
+          ) {
+            onReturn();
+          }
+        }}
       />
     </div>
   );

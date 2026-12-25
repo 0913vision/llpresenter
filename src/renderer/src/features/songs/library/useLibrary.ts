@@ -37,6 +37,7 @@ export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> &
  * and its place in the list, when known.
  */
 export interface LibrarySelection {
+  readonly preview?: boolean;
   readonly document: SongDocument;
   readonly focusTitle: boolean;
   readonly position?: number | undefined;
@@ -243,13 +244,18 @@ export function useLibrary(
     onOpenSong({document, ...selection});
   };
 
-  const open = async (songId: SongId, position?: number): Promise<void> => {
+  const open = async (
+    songId: SongId,
+    position?: number,
+    mode: 'edit' | 'preview' = 'edit',
+  ): Promise<void> => {
     const version = ++requests.current.open;
     opening.current = songId;
     setSelected(songId);
     try {
       await openDocument(songId, version, {
         focusTitle: false,
+        ...(mode === 'preview' ? {preview: true} : {}),
         ...(position === undefined ? {} : {position}),
       });
     } catch {
