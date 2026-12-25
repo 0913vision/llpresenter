@@ -1,5 +1,4 @@
-import {ChildProcess, spawn} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import {ChildProcess} from 'node:child_process';
 import {dirname, join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {
@@ -9,31 +8,42 @@ import {
   resolvePaths,
   serverArgs,
 } from '@main/import/scoreVision/server';
-import {findLeftover} from '@main/import/scoreVision/leftover';
+import type {ServerOs} from '@main/import/scoreVision/serverOs';
+import {startScoreVision} from '@main/import/scoreVision/start';
 import {startMockLlm} from '@fixtures/main/llmHttp';
 
-vi.mock('@main/import/scoreVision/leftover', () => ({findLeftover: vi.fn()}));
-vi.mock('node:fs', () => ({existsSync: vi.fn(() => false)}));
-vi.mock('node:child_process', async importOriginal => ({
-  ...(await importOriginal<typeof import('node:child_process')>()),
-  spawn: vi.fn(),
-}));
+const spawn = vi.fn<ServerOs['spawn']>();
+const exists = vi.fn<ServerOs['exists']>();
+const os = {
+  spawn,
+  exists: exists,
+  read: vi.fn<ServerOs['read']>(),
+  write: vi.fn<ServerOs['write']>(),
+  remove: vi.fn<ServerOs['remove']>(),
+  alive: vi.fn<ServerOs['alive']>(),
+  kill: vi.fn<ServerOs['kill']>(),
+};
+const log = {info: vi.fn(), warn: vi.fn(), error: vi.fn(), flush: vi.fn()};
 
 afterEach(() => {
   vi.useRealTimers();
 });
 beforeEach(() => {
-  vi.mocked(spawn).mockReset();
-  vi.mocked(existsSync).mockReset().mockReturnValue(false);
+  vi.resetAllMocks();
+  os.read.mockResolvedValue(undefined);
+  os.write.mockResolvedValue(undefined);
+  os.remove.mockResolvedValue(undefined);
+  exists.mockReset().mockResolvedValue(false);
 });
 
 function mockChild() {
   const child = new ChildProcess();
+  Object.defineProperty(child, 'pid', {value: 123});
   const kill = vi.spyOn(child, 'kill').mockImplementation(() => {
     child.emit('exit', 0);
     return true;
   });
-  vi.mocked(spawn).mockReturnValue(child);
+  spawn.mockReturnValue(child);
   return {child, kill};
 }
 
@@ -42,7 +52,7 @@ describe('local LLM server', () => {
     vi.stubEnv('LOCALAPPDATA', join('C:', 'data'));
     vi.stubEnv('LLP_LLM_HOME', '');
     const light = join('C:', 'data', 'LoveLight', 'llm');
-    vi.mocked(existsSync).mockReturnValue(true);
+    exists.mockResolvedValue(true);
     expect(resolvePaths().home).toBe(light);
     expect(serverArgs(resolvePaths(), 8080)).toEqual([
       '-m',
@@ -83,31 +93,68 @@ describe('local LLM server', () => {
     );
   });
 
-  it('takes over a matching listener and waits for its exit before probing again', async () => {
-    const exit = Promise.withResolvers<undefined>();
-    const release = vi.fn(() => exit.promise);
-    vi.mocked(findLeftover).mockResolvedValueOnce(release);
-    const {port} = await startMockLlm((request, response) => {
-      response.end(
-        request.url === '/props'
-          ? '{"modalities":{"vision":true}}'
-          : '{"status":"ok"}',
-      );
-    });
-    const server = new LlmServer({port});
+  it('adopts a live recorded server and removes its record on quit', async () => {
+    const {port} = await startMockLlm((_request, response) =>
+      response.end('{"status":"ok"}'),
+    );
+    os.read.mockResolvedValue({pid: 123, port, startedAt: 1});
+    os.alive.mockReturnValue(true);
+    const server = new LlmServer({os, log, port});
     expect((await server.start()).available).toBe(true);
-    expect(findLeftover).toHaveBeenCalledWith(server.paths.exePath, port);
-    const stopping = server.release();
-    const next = server.start();
-    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
-    expect(release).toHaveBeenCalledOnce();
-    expect(server.getState().status).toBe('stopped');
-    exit.resolve(undefined);
-    await stopping;
-    expect((await next).available).toBe(true);
+    expect(os.alive).toHaveBeenCalledWith(123);
     expect(spawn).not.toHaveBeenCalled();
     await server.stop();
+    await server.stop();
+    expect(os.kill).toHaveBeenCalledExactlyOnceWith(123);
+    expect(os.remove).toHaveBeenCalledOnce();
   });
+
+  it('stops an adopted server after three idle minutes', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{"status":"ok","modalities":{"vision":true}}'),
+      ),
+    );
+    os.read.mockResolvedValue({pid: 123, port: 8080, startedAt: 1});
+    os.alive.mockReturnValue(true);
+    const {vision, stop} = startScoreVision({
+      os,
+      log,
+      isLive: () => false,
+      subscribe: () => vi.fn(),
+    });
+    expect(await vision.available(new AbortController().signal)).toBe(true);
+    await vi.advanceTimersByTimeAsync(179999);
+    expect(os.kill).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(os.kill).toHaveBeenCalledExactlyOnceWith(123);
+    expect(os.remove).toHaveBeenCalledOnce();
+    await stop();
+  });
+
+  it.each(['dead pid', 'wrong port'])(
+    'leaves the listener alone with a %s',
+    async reason => {
+      const {port} = await startMockLlm((_request, response) =>
+        response.end('{"status":"ok"}'),
+      );
+      os.read.mockResolvedValue({
+        pid: 123,
+        port: reason === 'wrong port' ? port + 1 : port,
+        startedAt: 1,
+      });
+      os.alive.mockReturnValue(reason === 'wrong port');
+      const server = new LlmServer({os, log, port});
+      expect((await server.start()).available).toBe(true);
+      await server.stop();
+      expect(os.kill).not.toHaveBeenCalled();
+      expect(os.remove).not.toHaveBeenCalled();
+      expect(spawn).not.toHaveBeenCalled();
+    },
+  );
 
   it('reuses a healthy HTTP server even without files and never kills it', async () => {
     const {port} = await startMockLlm((request, response) => {
@@ -117,7 +164,7 @@ describe('local LLM server', () => {
           : '{"status":"ok"}',
       );
     });
-    const server = new LlmServer({home: 'unused', port});
+    const server = new LlmServer({os, log, home: 'unused', port});
     try {
       expect(await server.start()).toEqual({
         status: 'ready',
@@ -132,6 +179,16 @@ describe('local LLM server', () => {
       await server.stop();
     }
     expect(server.getState().status).toBe('stopped');
+    expect(os.alive).not.toHaveBeenCalled();
+    expect(os.kill).not.toHaveBeenCalled();
+    expect(os.remove).not.toHaveBeenCalled();
+    expect(log.warn).toHaveBeenCalledOnce();
+    const retry = new LlmServer({os, log, port});
+    await retry.start();
+    await retry.release();
+    await retry.start();
+    await retry.stop();
+    expect(log.warn).toHaveBeenCalledTimes(2);
   });
 
   it.each(['exe', 'model', 'mmproj'] as const)(
@@ -143,14 +200,12 @@ describe('local LLM server', () => {
         model: paths.modelPath,
         mmproj: paths.mmprojPath,
       };
-      vi.mocked(existsSync).mockImplementation(
-        path => path !== missingPath[missing],
-      );
+      exists.mockImplementation(async path => path !== missingPath[missing]);
       const {port} = await startMockLlm((_request, response) => {
         response.statusCode = 503;
         response.end('{}');
       });
-      const server = new LlmServer({home: 'unused', port});
+      const server = new LlmServer({os, log, home: 'unused', port});
       try {
         expect(await server.start()).toMatchObject({
           status: 'missing',
@@ -167,23 +222,23 @@ describe('local LLM server', () => {
     vi.stubEnv('LOCALAPPDATA', join('C:', 'data'));
     vi.stubEnv('LLP_LLM_HOME', '');
     const legacy = join('C:', 'data', 'copible', 'llm');
-    vi.mocked(existsSync).mockImplementation(
-      path =>
-        String(path).startsWith(legacy) &&
-        !String(path).endsWith(MMPROJ_NAME) &&
-        !String(path).endsWith(VISION_MODEL_NAME),
+    exists.mockImplementation(
+      async path =>
+        path.startsWith(legacy) &&
+        !path.endsWith(MMPROJ_NAME) &&
+        !path.endsWith(VISION_MODEL_NAME),
     );
     const {port} = await startMockLlm((_request, response) =>
       response.end('{"status":"loading"}'),
     );
-    const server = new LlmServer({port});
+    const server = new LlmServer({os, log, port});
     try {
       expect((await server.start()).status).toBe('missing');
       expect(spawn).not.toHaveBeenCalled();
       expect(
         vi
-          .mocked(existsSync)
-          .mock.calls.every(([path]) => !String(path).startsWith(legacy)),
+          .mocked(exists)
+          .mock.calls.every(([path]) => !path.startsWith(legacy)),
       ).toBe(true);
     } finally {
       await server.stop();
@@ -191,10 +246,10 @@ describe('local LLM server', () => {
   });
 
   it('spawns once with vision arguments, hides the window and stops its own child', async () => {
-    vi.mocked(existsSync).mockReturnValue(true);
+    exists.mockResolvedValue(true);
     const {child, kill} = mockChild();
     let healthy = false;
-    vi.mocked(spawn).mockImplementation(() => {
+    spawn.mockImplementation(() => {
       healthy = true;
       return child;
     });
@@ -206,7 +261,10 @@ describe('local LLM server', () => {
       ),
     );
     const states: string[] = [];
+    os.read.mockResolvedValue({pid: 456, port, startedAt: 1});
     const server = new LlmServer({
+      os,
+      log,
       home: join('C:', 'data', 'llm'),
       port,
       onStatusChange: state => states.push(state.status),
@@ -219,6 +277,12 @@ describe('local LLM server', () => {
         true,
       );
       expect(states).toEqual(['starting', 'ready']);
+      expect(os.remove).toHaveBeenCalledOnce();
+      expect(os.remove).toHaveBeenCalledBefore(spawn);
+      expect(os.write).toHaveBeenCalledOnce();
+      const record = os.write.mock.calls[0]?.[0];
+      expect(record).toMatchObject({pid: 123, port});
+      expect(record?.startedAt).toBeGreaterThan(0);
       expect(spawn).toHaveBeenCalledExactlyOnceWith(
         server.paths.exePath,
         serverArgs(server.paths, port),
@@ -234,16 +298,36 @@ describe('local LLM server', () => {
     }
     expect(kill).toHaveBeenCalledOnce();
     child.emit('exit', 0);
+    expect(os.remove).toHaveBeenCalledTimes(2);
     expect(server.getState().status).toBe('stopped');
+  });
+
+  it('cleans up after an exit during the record write', async () => {
+    exists.mockResolvedValue(true);
+    const {child} = mockChild();
+    const write = Promise.withResolvers<undefined>();
+    os.write.mockReturnValue(write.promise);
+    const {port} = await startMockLlm((_request, response) =>
+      response.end('{"status":"loading"}'),
+    );
+    const server = new LlmServer({os, log, port});
+    const start = server.start();
+    await vi.waitFor(() => expect(os.write).toHaveBeenCalledOnce());
+    child.emit('exit', 1);
+    expect(os.remove).toHaveBeenCalledOnce();
+    write.resolve(undefined);
+    expect((await start).status).toBe('failed');
+    await server.stop();
+    expect(os.remove).toHaveBeenCalledTimes(2);
   });
 
   it('polls every 500 ms and fails at 180 seconds while retaining its child for quit', async () => {
     vi.useFakeTimers();
-    vi.mocked(existsSync).mockReturnValue(true);
+    exists.mockResolvedValue(true);
     const {kill} = mockChild();
     const fetchMock = vi.fn(async () => new Response('{"status":"loading"}'));
     vi.stubGlobal('fetch', fetchMock);
-    const server = new LlmServer({home: 'unused'});
+    const server = new LlmServer({os, log, home: 'unused'});
     try {
       const start = server.start();
       await vi.advanceTimersByTimeAsync(0);
@@ -268,9 +352,9 @@ describe('local LLM server', () => {
   it.each(['throw', 'error', 'exit'])(
     'handles a spawn %s without an uncaught failure',
     async failure => {
-      vi.mocked(existsSync).mockReturnValue(true);
+      exists.mockResolvedValue(true);
       const {child} = mockChild();
-      vi.mocked(spawn).mockImplementation(() => {
+      spawn.mockImplementation(() => {
         if (failure === 'throw') throw new Error('spawn failed');
         queueMicrotask(() =>
           failure === 'error'
@@ -282,7 +366,7 @@ describe('local LLM server', () => {
       const {port} = await startMockLlm((_request, response) =>
         response.end('{"status":"loading"}'),
       );
-      const server = new LlmServer({home: 'unused', port});
+      const server = new LlmServer({os, log, home: 'unused', port});
       try {
         expect(await server.start()).toMatchObject({
           status: 'failed',
@@ -304,7 +388,7 @@ describe('local LLM server', () => {
       response.writeHead(200);
       response.write('{');
     });
-    const server = new LlmServer({home: 'unused', port});
+    const server = new LlmServer({os, log, home: 'unused', port});
     const start = server.start();
     await pending;
     await server.stop();
@@ -313,12 +397,12 @@ describe('local LLM server', () => {
   });
 
   it('retries a failed vision launch only on the next use', async () => {
-    vi.mocked(existsSync).mockReturnValue(true);
+    exists.mockResolvedValue(true);
     const first = mockChild().child;
     const second = mockChild().child;
     const third = mockChild().child;
     let healthy = false;
-    vi.mocked(spawn)
+    spawn
       .mockImplementationOnce(() => {
         queueMicrotask(() => first.emit('exit', 1));
         return first;
@@ -338,7 +422,7 @@ describe('local LLM server', () => {
           : JSON.stringify({status: healthy ? 'ok' : 'loading'}),
       );
     });
-    const server = new LlmServer({home: 'unused', port});
+    const server = new LlmServer({os, log, home: 'unused', port});
     try {
       expect((await server.start()).available).toBe(false);
       expect(spawn).toHaveBeenCalledTimes(1);
@@ -358,13 +442,13 @@ describe('local LLM server', () => {
 
   it('aborts health polling on quit without a later timeout failure', async () => {
     vi.useFakeTimers();
-    vi.mocked(existsSync).mockReturnValue(true);
+    exists.mockResolvedValue(true);
     const {kill} = mockChild();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{"status":"loading"}')),
     );
-    const server = new LlmServer({home: 'unused'});
+    const server = new LlmServer({os, log, home: 'unused'});
     const start = server.start();
     await vi.advanceTimersByTimeAsync(0);
     await server.stop();

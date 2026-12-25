@@ -1,6 +1,6 @@
-import {findLeftover} from './leftover';
-import {spawn, type ChildProcess} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import type {ChildProcess} from 'node:child_process';
+import {serverOs, type ServerOs} from './serverOs';
+import type {Logger} from '../../base/log';
 import {dirname, join} from 'node:path';
 import {
   parseLlmHealth,
@@ -30,14 +30,6 @@ export function resolvePaths(home = process.env['LLP_LLM_HOME']) {
     modelPath: join(root, 'models', VISION_MODEL_NAME),
     mmprojPath: join(root, 'models', MMPROJ_NAME),
   };
-}
-
-function complete(paths: ReturnType<typeof resolvePaths>): boolean {
-  return (
-    existsSync(paths.exePath) &&
-    existsSync(paths.modelPath) &&
-    existsSync(paths.mmprojPath)
-  );
 }
 
 export function serverArgs(
@@ -120,21 +112,31 @@ export class LlmServer {
   };
   private child: ChildProcess | null = null;
   private lifetime = new AbortController();
-  private releaseLeftover: (() => Promise<void>) | undefined;
+  private readonly os: ServerOs;
+  private readonly log: Pick<Logger, 'warn'>;
+  private adoptedPid: number | undefined;
+  private warnedForeign = false;
+  private cleanup: Promise<void> | undefined;
   private stopping: Promise<void> | undefined;
   private closed = false;
   private starting: Promise<ServerState> | null = null;
 
   constructor({
     home,
+    os,
+    log = console,
     port = 8080,
     onStatusChange = () => undefined,
   }: {
     readonly home?: string;
+    readonly os?: ServerOs | undefined;
+    readonly log?: Pick<Logger, 'warn'>;
     readonly port?: number;
     readonly onStatusChange?: (state: ServerState) => void;
   } = {}) {
     this.paths = resolvePaths(home);
+    this.os = os ?? serverOs(this.paths.home);
+    this.log = log;
     this.port = port;
     this.endpoint = `http://127.0.0.1:${port}`;
     this.onStatusChange = onStatusChange;
@@ -196,20 +198,43 @@ export class LlmServer {
     signal.throwIfAborted();
   }
 
+  private async adopt(signal: AbortSignal): Promise<void> {
+    const record = await this.os.read().catch((error: unknown) => {
+      this.log.warn('Cannot read score vision server record', error);
+      return undefined;
+    });
+    signal.throwIfAborted();
+    if (record?.port === this.port && this.os.alive(record.pid)) {
+      this.adoptedPid = record.pid;
+    } else if (!this.warnedForeign) {
+      this.log.warn('Using a score vision server we do not own', this.port);
+      this.warnedForeign = true;
+    }
+  }
+
+  private async complete(): Promise<boolean> {
+    const {exePath, modelPath, mmprojPath} = this.paths;
+    const files = await Promise.all(
+      [exePath, modelPath, mmprojPath].map(path => this.os.exists(path)),
+    );
+    return files.every(Boolean);
+  }
+
   private async startInBackground(): Promise<ServerState> {
     const signal = this.lifetime.signal;
     try {
+      await this.cleanup;
       if (await probe(this.endpoint, signal, HEALTH_REQUEST_MS)) {
-        this.releaseLeftover = await findLeftover(
-          this.paths.exePath,
-          this.port,
-        );
+        await this.adopt(signal);
         await this.checkVision(signal);
         this.setStatus('ready');
         return this.getState();
       }
       signal.throwIfAborted();
-      if (!complete(this.paths)) {
+      await this.os.remove();
+      const complete = await this.complete();
+      signal.throwIfAborted();
+      if (!complete) {
         this.setStatus(
           'missing',
           'Missing llama-server.exe, vision model or mmproj',
@@ -230,19 +255,33 @@ export class LlmServer {
   ): Promise<boolean> {
     const paths = this.paths;
     this.setStatus('starting');
-    const child = spawn(paths.exePath, serverArgs(paths, this.port), {
+    const child = this.os.spawn(paths.exePath, serverArgs(paths, this.port), {
       cwd: dirname(paths.exePath),
       windowsHide: true,
       stdio: 'ignore',
     });
     this.child = child;
     const failed = (reason: string): void => {
-      if (this.child !== child || signal.aborted) return;
+      if (this.child !== child) return;
       this.child = null;
-      this.setStatus('failed', reason);
+      this.cleanup = Promise.resolve(this.starting)
+        .then(() => this.os.remove())
+        .catch((error: unknown) => {
+          this.log.warn('Cannot remove score vision server record', error);
+        });
+      if (!signal.aborted) this.setStatus('failed', reason);
     };
     child.once('error', error => failed(error.message));
     child.once('exit', code => failed(`Server exited (code ${code})`));
+    if (child.pid === undefined) {
+      this.child = null;
+      throw new Error('Score vision server failed to spawn');
+    }
+    await this.os.write({
+      pid: child.pid,
+      port: this.port,
+      startedAt: Date.now(),
+    });
     while (Date.now() < deadline && this.child === child) {
       signal.throwIfAborted();
       const healthy = await probe(
@@ -276,6 +315,7 @@ export class LlmServer {
     const exited = new Promise<void>(resolve => child.once('exit', resolve));
     child.kill();
     await exited;
+    await this.os.remove();
   }
 
   release(): Promise<void> {
@@ -290,10 +330,14 @@ export class LlmServer {
   }
 
   private async finishRelease(): Promise<void> {
-    await this.killChild();
     await this.starting;
-    await this.releaseLeftover?.();
-    this.releaseLeftover = undefined;
+    await this.killChild();
+    await this.cleanup;
+    if (this.adoptedPid === undefined) return;
+    const pid = this.adoptedPid;
+    this.adoptedPid = undefined;
+    if (this.os.alive(pid)) this.os.kill(pid);
+    await this.os.remove();
   }
 
   stop(): Promise<void> {

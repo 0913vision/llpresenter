@@ -16,7 +16,6 @@ import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
 import {createTranslationId} from '@core/schema/common/ids';
 import {translationFile} from '@fixtures/core/bible/testFiles';
 
-vi.mock('@main/import/scoreVision/leftover', () => ({findLeftover: vi.fn()}));
 vi.mock('@main/bible/chapterFile', async () => ({
   ...(await import('@fixtures/main/bible/mockBibleFolder')),
 }));
@@ -88,7 +87,16 @@ describe('Bible lookup session', () => {
           : '{"status":"ok"}',
       );
     });
-    const server = new LlmServer({port});
+    const os = {
+      read: vi.fn(async () => undefined),
+      alive: vi.fn(),
+      kill: vi.fn(),
+      spawn: vi.fn(),
+      exists: vi.fn(),
+      write: vi.fn(),
+      remove: vi.fn(),
+    };
+    const server = new LlmServer({port, os, log});
     onTestFinished(() => server.stop());
     expect(await server.supportsVision(new AbortController().signal)).toBe(
       true,
@@ -100,6 +108,8 @@ describe('Bible lookup session', () => {
     expect((await session.lookup(request())).result.ok).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
+    expect(os.alive).not.toHaveBeenCalled();
+    expect(os.spawn).not.toHaveBeenCalled();
   });
 
   it('offers only indexed files and picks up a restored file', async () => {

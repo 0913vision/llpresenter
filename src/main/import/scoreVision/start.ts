@@ -1,5 +1,6 @@
 import type {Logger} from '../../base/log';
 import {LlmServer} from './server';
+import type {ServerOs} from './serverOs';
 import {createLlmRequests} from './requests';
 
 const IDLE_MS = 180_000;
@@ -10,12 +11,14 @@ export function startScoreVision({
   log,
   isLive,
   subscribe,
+  os,
 }: {
+  readonly os?: ServerOs;
   readonly log: Logger;
   readonly isLive: () => boolean;
   readonly subscribe: (changed: () => void) => () => void;
 }) {
-  const server = new LlmServer();
+  const server = new LlmServer({log, os});
   const requests = createLlmRequests(server.endpoint);
   let users = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
