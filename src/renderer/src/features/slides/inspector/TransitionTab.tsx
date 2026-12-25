@@ -61,6 +61,7 @@ function TimeField({
   return (
     <span className={styles.time}>
       <TextField
+        data-property-draft={draft !== null ? '' : undefined}
         id={id}
         aria-label="전환 시간"
         inputMode="decimal"
@@ -77,13 +78,12 @@ function TimeField({
           if (isComposing(event) || hasModifier(event)) return;
           if (event.key === 'Enter') {
             event.preventDefault();
-            event.currentTarget.blur();
-            focusSlides();
+            commit();
           } else if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            flushSync(() => setDraft(null));
-            focusSlides();
+            if (draft === null) focusSlides();
+            else flushSync(() => setDraft(null));
           }
         }}
       />

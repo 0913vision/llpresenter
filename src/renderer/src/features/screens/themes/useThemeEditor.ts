@@ -17,6 +17,8 @@ import {
   NOTHING_TO_REDO,
   NOTHING_TO_UNDO,
 } from '@renderer/platform/problemReasons';
+import {currentWorkspace} from '@renderer/ui/keys/commandDispatcher';
+import {ownsPropertyHistory} from '@renderer/ui/fields/propertyHistory';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {
   takeThemeRequest,
@@ -134,18 +136,31 @@ export function useThemeEditor(
           ),
     [api],
   );
+  // NOTE(0913vision): The workspace keeps the theme panels mounted while the slide editor is visible.
+  const ownsHistory = (event: KeyboardEvent): boolean => {
+    const workspace = currentWorkspace();
+    return (
+      active &&
+      (workspace === undefined ||
+        workspace === null ||
+        workspace === 'screens') &&
+      ownsPropertyHistory(event.target)
+    );
+  };
   useWindowShortcuts([
     {id: 'theme.save', when: () => active, run: flow.askOverwrite},
     {id: 'theme.saveAs', when: () => active, run: flow.askSaveAs},
     {
       id: 'edit.undo',
-      when: () => active,
+      context: 'screens',
+      when: ownsHistory,
       unavailable: () => (writes.canUndo() ? undefined : NOTHING_TO_UNDO),
       run: writes.undo,
     },
     {
       id: 'edit.redo',
-      when: () => active,
+      context: 'screens',
+      when: ownsHistory,
       unavailable: () => (writes.canRedo() ? undefined : NOTHING_TO_REDO),
       run: writes.redo,
     },

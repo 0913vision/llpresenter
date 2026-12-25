@@ -29,6 +29,7 @@ export type ThemeStepDirection = 'undo' | 'redo';
  * save.
  */
 export class ThemeDraftHistory {
+  private lastStep: string | undefined;
   private writing = false;
   private past: ThemeStep[] = [];
   private future: ThemeStep[] = [];
@@ -51,8 +52,10 @@ export class ThemeDraftHistory {
    * An edit is about to change the working copy: the copy before it becomes a
    * step, once per group, and nothing is left to redo.
    */
-  edited(before: ThemeFile | null, cut?: ThemeCut): void {
-    if (this.group?.changed !== true) {
+  edited(before: ThemeFile | null, cut?: ThemeCut, key?: string): void {
+    const joined = key !== undefined && key === this.lastStep;
+    this.lastStep = key;
+    if (!joined && this.group?.changed !== true) {
       this.remember({kind: 'draft', value: before, cut});
     }
     if (this.group !== null) this.group.changed = true;
@@ -71,11 +74,13 @@ export class ThemeDraftHistory {
 
   /** A save: going back writes the list as it was before it. */
   saved(before: Themes, after: Themes): void {
+    this.lastStep = undefined;
     this.remember({kind: 'saved', before, after});
   }
 
   /** The step `direction` takes next. Asking ends any group of edits. */
   next(direction: ThemeStepDirection): ThemeStep | undefined {
+    this.lastStep = undefined;
     this.group = null;
     return this.side(direction).at(-1);
   }
@@ -105,6 +110,7 @@ export class ThemeDraftHistory {
 
   /** Drops every step, as when the working copy is saved or thrown away. */
   forget(): void {
+    this.lastStep = undefined;
     this.group = null;
     this.past = [];
     this.future = [];
