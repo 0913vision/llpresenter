@@ -7,7 +7,7 @@ it(
   async () => {
     const app = await offscreenApp();
     const page = await app.start();
-    for (const draft of ['none', 'invalid', 'a', 'b', 'c']) {
+    for (const draft of ['none', 'invalid', 'a', 'd', 'e', 'f']) {
       await page.evaluate(value => {
         if (value === 'none') localStorage.removeItem('llpInactiveDraft');
         else localStorage.setItem('llpInactiveDraft', value);
@@ -16,7 +16,7 @@ it(
       const root = page.locator('[data-size][data-window-active]');
       await root.waitFor();
       expect(await root.getAttribute('data-inactive-draft')).toBe(
-        draft === 'invalid' || draft === 'none' ? null : draft,
+        draft === 'invalid' || draft === 'none' || draft === 'a' ? null : draft,
       );
       await page.evaluate(() => {
         Object.defineProperty(document, 'hasFocus', {
@@ -35,11 +35,14 @@ it(
         live: getComputedStyle(element).getPropertyValue('--live').trim(),
         strip: getComputedStyle(element, '::after').content,
       }));
-      expect(inactive.selection).toBe(
-        draft === 'b' || draft === 'c' ? '#333333' : '#1f4170',
-      );
+      expect(inactive.selection).toBe(draft === 'f' ? '#333333' : '#1f4170');
       expect(inactive.live).toBe('#d2343a');
-      expect(inactive.strip).toBe(draft === 'c' ? '""' : 'none');
+      expect(inactive.strip).toBe(draft === 'd' ? '""' : 'none');
+      expect(
+        await root
+          .locator('svg[aria-hidden=true] mask#inactive-dim-holes')
+          .count(),
+      ).toBe(draft === 'e' ? 1 : 0);
       await page.evaluate(() => {
         Object.defineProperty(document, 'hasFocus', {
           configurable: true,

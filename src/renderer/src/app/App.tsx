@@ -60,6 +60,7 @@ import {useOutputNotices} from './notifications/useOutputNotices';
 import {usePlaybackNotices} from './notifications/usePlaybackNotices';
 import {useProblemNotices} from './notifications/useProblemNotices';
 import styles from './App.module.css';
+import {InactiveDimOverlay} from './InactiveDimOverlay';
 import {useLaunchReady} from './useLaunchReady';
 import {UPDATE_NOTICE_KEY, useUpdate} from './update/useUpdate';
 import {addNotice} from '@renderer/ui/popups/notices';
@@ -137,7 +138,7 @@ function ControlApp({
 }: AppProps & {readonly readiness: LoadReadiness}): JSX.Element {
   const [inactiveDraft] = useState(() => {
     const value = localStorage.getItem('llpInactiveDraft');
-    return value === 'a' || value === 'b' || value === 'c' ? value : undefined;
+    return value === 'd' || value === 'e' || value === 'f' ? value : undefined;
   });
   const windowActive = useWindowActive();
   const recovery = useRecovery(session.api, session.report);
@@ -223,6 +224,7 @@ function ControlApp({
       data-inactive-draft={inactiveDraft}
       data-window-active={windowActive}
     >
+      {inactiveDraft === 'e' && <InactiveDimOverlay visible={!windowActive} />}
       <BiblePassages />
       <ServicePictures />
       <BibleInsertionReview />
