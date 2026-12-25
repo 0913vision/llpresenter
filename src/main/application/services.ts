@@ -5,7 +5,7 @@ import {isAnyOutputOn} from '@core/schema/live/live';
 import {registerWindowLog} from '../base/windowLog';
 import {pushToWindow} from '../base/ipcHost';
 import {registerBible} from '../bible/register';
-import {registerBibleAi} from '../bible/registerAi';
+import {startScoreVision} from '../import/scoreVision/start';
 import {diagnosticsText} from './diagnostics';
 import {loginItemsAllowed, registerLaunchAtLogin} from './launchAtLogin';
 import {registerLiveChannels} from '../live/channels';
@@ -87,8 +87,8 @@ export function startServices(
     settings: data.settings,
     log,
   });
-  const ai = registerBibleAi({log});
-  shutdown.add({name: 'stop local Bible AI', run: ai.stop});
+  const score = startScoreVision({log});
+  shutdown.add({name: 'stop score vision', run: score.stop});
   // NOTE(0913vision): Register the reader owner before the output source;
   // their settings promise callbacks run in registration order.
   const stopOverlays = startOverlays({store, settings: data.settings, log});
@@ -116,7 +116,7 @@ export function startServices(
     log,
   });
   return {
-    vision: ai.vision,
+    vision: score.vision,
     record,
     analysis,
     stopLaunchAtLogin,

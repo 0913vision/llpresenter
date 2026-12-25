@@ -979,8 +979,24 @@ PowerPoint가 없거나 슬라이드를 내보낼 수 없는 경우 배경은 �
 원래 크기의 3배로 한 번에 읽습니다. AI를 사용할 수 없거나 요청이 실패하면
 Windows 인식 결과를 사용합니다. AI가 읽은 가사는 Windows 인식 결과를 줄별로 함께
 저장합니다. 가사 줄과 전체 그림의 AI 요청 제한 시간은 각각 60 s와 120 s입니다.
+
 슬라이드별로 진행 상태를 표시하며 취소하면 진행 중인 요청을 중단합니다. 인식되지
 않은 슬라이드는 비워 두고 이름표는 설정하지 않습니다.
+
+악보 가사 인식은 `http://127.0.0.1:8080`의 기존 정상 서버를 재사용합니다. 서버의
+`/props`에서 `modalities.vision`이 참일 때만 그림을 읽습니다. 서버가 없으면
+`%LOCALAPPDATA%/LoveLight/llm`에서 다음 세 파일을 모두 찾은 경우에만 서버를
+시작합니다. `LLP_LLM_HOME`으로 기본 폴더를 바꿀 수 있습니다.
+
+- `llama/llama-server.exe`
+- `models/Qwen3VL-4B-Instruct-Q4_K_M.gguf`
+- `models/mmproj-Qwen3VL-4B-Instruct-F16.gguf`
+
+실행 인수는
+`-m <model> --mmproj <mmproj> --no-mmproj-offload -ngl 99 -lm none --host 127.0.0.1 --port <port> -c 2048 -b 512 -ub 64 -t 6 -tb 6 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --no-webui`입니다.
+메인 프로세스는 창 없이 서버를 시작하고 최대 180 s 동안 500 ms마다 상태를
+확인합니다. 실패하면 다음 사용 시 다시 시작할 수 있습니다. 앱을 종료할 때는 직접
+시작한 서버만 중지합니다. 악보 그림 요청은 한 번에 하나씩 처리합니다.
 
 가사의 각 줄을 Windows 인식 결과와 한글 음절 단위로 편집 거리를 이용해
 비교합니다. 띄어쓰기를 무시하며 일치하지 않는 가사 글자에 밑줄을 표시합니다.

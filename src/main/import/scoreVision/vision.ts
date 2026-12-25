@@ -1,4 +1,4 @@
-import {parseLlmChat} from '@core/schema/bible/llmResponse';
+import {parseLlmChat} from '@core/schema/scoreVision/llmResponse';
 import {fetchJson} from './http';
 
 export function cleanLyric(text: string): string {

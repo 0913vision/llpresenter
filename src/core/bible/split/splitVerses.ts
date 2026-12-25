@@ -55,12 +55,10 @@ export function splitVerseParts(
     saved,
     confirmed,
     prefix = '',
-    refined,
   }: {
     readonly saved?: BibleCutsFile | undefined;
     readonly confirmed?: BibleCutEntry | undefined;
     readonly prefix?: string;
-    readonly refined?: readonly number[] | undefined;
   } = {},
 ): readonly VersePart[] {
   try {
@@ -80,10 +78,6 @@ export function splitVerseParts(
           : planSlides(verse.text, entry.cuts, {...layout, prefix});
     if (plan?.ok && plan.cuts.length === entry?.cuts.length) {
       return partsOfPlan(verse, plan, true);
-    }
-    if (refined !== undefined) {
-      const suggested = planSlides(verse.text, refined, {...layout, prefix});
-      if (suggested.ok) return partsOfPlan(verse, suggested, false);
     }
     const result = splitVerse(verse.text, layout, {prefix});
     if (result.chunks.length > 0) {
@@ -134,7 +128,10 @@ export function cutsOfVerse(
   );
 }
 
-function sameVerse(left: VerseReference, right: VerseReference): boolean {
+export function sameVerse(
+  left: VerseReference,
+  right: VerseReference,
+): boolean {
   return (
     left.translation === right.translation &&
     left.book === right.book &&

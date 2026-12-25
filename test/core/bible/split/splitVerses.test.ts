@@ -40,22 +40,19 @@ describe('copible verse parts and saved cuts', () => {
     });
   });
 
-  it('keeps refined cuts reviewable and lets valid confirmed cuts take precedence', () => {
+  it('reviews automatic cuts and skips review for saved cuts', () => {
     const automatic = splitVerseParts(verse, layout);
     const cuts = cutsOfVerse(automatic, reference);
-    const refined = [...new Set([1, ...cuts])].sort((a, b) => a - b);
     const saved = saveCuts(
       empty(),
       reference,
       entryFor(verse.text, cuts, confirmedAt),
     );
     if (saved === null) throw Error('Cache full');
-    const parts = splitVerseParts(verse, layout, {refined});
-    expect(cutsOfVerse(parts, reference)).toEqual(refined);
-    expect(versesToReview(parts)).toEqual([reference]);
-    expect(
-      cutsOfVerse(splitVerseParts(verse, layout, {saved, refined}), reference),
-    ).toEqual(cuts);
+    expect(versesToReview(automatic)).toEqual([reference]);
+    const parts = splitVerseParts(verse, layout, {saved});
+    expect(cutsOfVerse(parts, reference)).toEqual(cuts);
+    expect(versesToReview(parts)).toEqual([]);
   });
 
   it('refuses additional entries at the cap but allows replacing a confirmation', () => {

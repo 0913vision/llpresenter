@@ -10,18 +10,6 @@ import {
 
 /** How strongly an unfilled slide adds to the cost of a split. */
 export const FILL_WEIGHT = 90;
-/**
- * How much worse than the best cut penalty a candidate may be and still be
- * offered.
- */
-export const ACCEPTABLE_PENALTY_GAP = 25;
-/**
- * How much more than the cheapest split a split may cost and still count as
- * optimal.
- */
-export const COST_TOLERANCE = 25;
-/** The most cut candidates offered at one step. */
-export const MAX_CANDIDATES = 3;
 /** Work caps for one verse: words, search table cells and text measurements. */
 export const SPLIT_LIMITS = {
   tokens: 1_297,
@@ -42,20 +30,7 @@ export interface SplitChunk {
   readonly nLines: number;
   readonly fillRatio: number;
   readonly boundaryRule: string;
-  readonly chosenBy: 'fit' | 'forced' | 'rules' | 'llm';
-}
-
-/**
- * A place where the next slide could end, with its penalty, fill and total
- * cost.
- */
-export interface SplitCandidate {
-  readonly tokenIndex: number;
-  readonly text: string;
-  readonly rulePenalty: number;
-  readonly ruleLabel: string;
-  readonly fillRatio: number;
-  readonly totalCost: number;
+  readonly chosenBy: 'fit' | 'forced' | 'rules';
 }
 
 /**
@@ -224,76 +199,50 @@ class SplitSearch {
     return {cost, reach, minSlides};
   }
 
-  candidates(
+  /** The first minimum in reach order preserves the tie break used by solve. */
+  nextBoundary(
     i: number,
     slidesLeft: number,
     solution: ReturnType<SplitSearch['solve']>,
-  ): readonly SplitCandidate[] {
-    const {cost, reach} = solution;
-    const scored = (reach[i] ?? []).flatMap(j => {
-      const tail = cost[j]?.[slidesLeft - 1] ?? Infinity;
-      return tail === Infinity
-        ? []
-        : [{total: this.chunkCost(i, j).cost + tail, j}];
-    });
-    if (scored.length === 0) {
-      throw new Error('No fitting Bible split candidate');
+  ) {
+    let tokenIndex: number | undefined;
+    let best = Infinity;
+    let fitting = 0;
+    for (const j of solution.reach[i] ?? []) {
+      const tail = solution.cost[j]?.[slidesLeft - 1] ?? Infinity;
+      if (tail === Infinity) continue;
+      fitting++;
+      const total = this.chunkCost(i, j).cost + tail;
+      if (total < best) {
+        best = total;
+        tokenIndex = j;
+      }
     }
-    const optimum = cost[i]?.[slidesLeft] ?? Infinity;
-    const near = scored.filter(
-      value => value.total <= optimum + COST_TOLERANCE,
-    );
-    const candidates = (near.length > 0 ? near : scored).map(({total, j}) => ({
-      tokenIndex: j,
-      text: this.slice(i, j),
-      rulePenalty: this.chunkCost(i, j).penalty,
+    if (tokenIndex === undefined) {
+      throw new Error('No fitting Bible split boundary');
+    }
+    return {
+      tokenIndex,
+      text: this.slice(i, tokenIndex),
       ruleLabel:
-        j === this.tokens.length
+        tokenIndex === this.tokens.length
           ? '끝'
-          : penaltyLabel(this.chunkCost(i, j).penalty),
-      fillRatio: fillRatio(this.at(i, j), this.layout.spec.maxLines),
-      totalCost: total,
-    }));
-    const cheapest = candidates.reduce((a, b) =>
-      a.totalCost <= b.totalCost ? a : b,
-    );
-    const bestPenalty = Math.min(...candidates.map(value => value.rulePenalty));
-    const viable = candidates.filter(
-      value => value.rulePenalty <= bestPenalty + ACCEPTABLE_PENALTY_GAP,
-    );
-    if (!viable.includes(cheapest)) viable.push(cheapest);
-    return viable
-      .sort((a, b) => a.totalCost - b.totalCost)
-      .slice(0, MAX_CANDIDATES);
+          : penaltyLabel(this.chunkCost(i, tokenIndex).penalty),
+      forced: fitting === 1,
+    };
   }
 }
 
-/** Picks which candidate ends the next slide and gives its index. */
-export type BoundaryChooser = (
-  fullText: string,
-  remaining: string,
-  candidates: readonly SplitCandidate[],
-) => Promise<number>;
-
-interface SplitChoice {
-  readonly index: number;
-  readonly by: 'rules' | 'llm';
-}
-interface SplitStep {
-  readonly text: string;
-  readonly remaining: string;
-  readonly candidates: readonly SplitCandidate[];
-}
 interface SplitOptions {
   readonly prefix?: string;
   readonly extraSlides?: number;
 }
 
-function* splitSteps(
+export function splitVerse(
   rawText: string,
   sourceLayout: SplitLayout,
-  options: SplitOptions,
-): Generator<SplitStep, SplitResult, SplitChoice> {
+  options: SplitOptions = {},
+): SplitResult {
   const text = rawText.trim().replace(/\s+/g, ' ');
   if (
     text.length > BIBLE_LOOKUP_LIMITS.verseText ||
@@ -367,14 +316,7 @@ function* splitSteps(
   let slidesLeft = solution.minSlides + extraSlides;
   let i = 0;
   while (i < search.tokens.length) {
-    const candidates = search.candidates(i, slidesLeft, solution);
-    const choice = yield {
-      text,
-      remaining: text.slice(search.tokens[i]?.start ?? 0),
-      candidates,
-    };
-    const pick = candidates[choice.index];
-    if (pick === undefined) throw new Error('No Bible split candidate');
+    const pick = search.nextBoundary(i, slidesLeft, solution);
     chunks.push(
       makeChunk({
         body: pick.text,
@@ -382,52 +324,11 @@ function* splitSteps(
         continued: pick.tokenIndex !== search.tokens.length,
         index: chunks.length,
         boundaryRule: pick.ruleLabel,
-        chosenBy: candidates.length === 1 ? 'forced' : choice.by,
+        chosenBy: pick.forced ? 'forced' : 'rules',
       }),
     );
     i = pick.tokenIndex;
     slidesLeft--;
   }
   return {chunks, nSlides: chunks.length, minSlides: solution.minSlides};
-}
-
-/** Copible's global DP without any asynchronous work on the rules-only path. */
-export function splitVerse(
-  text: string,
-  layout: SplitLayout,
-  options: SplitOptions = {},
-): SplitResult {
-  const steps = splitSteps(text, layout, options);
-  let step = steps.next();
-  while (!step.done) step = steps.next({index: 0, by: 'rules'});
-  return step.value;
-}
-
-/** Asks only between fitting candidates and falls back independently at each boundary. */
-export async function splitVerseWithChooser(
-  text: string,
-  layout: SplitLayout,
-  options: SplitOptions & {readonly chooser: BoundaryChooser},
-): Promise<SplitResult> {
-  const steps = splitSteps(text, layout, options);
-  let step = steps.next();
-  while (!step.done) {
-    const {text: fullText, remaining, candidates} = step.value;
-    let choice: SplitChoice = {index: 0, by: 'rules'};
-    if (candidates.length > 1) {
-      try {
-        const selected = await options.chooser(fullText, remaining, candidates);
-        choice = {
-          index: Number.isFinite(selected)
-            ? Math.max(0, Math.min(Math.trunc(selected), candidates.length - 1))
-            : 0,
-          by: 'llm',
-        };
-      } catch {
-        choice = {index: 0, by: 'rules'};
-      }
-    }
-    step = steps.next(choice);
-  }
-  return step.value;
 }

@@ -1,87 +1,62 @@
 import {spawn, type ChildProcess} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';
-import type {BibleAiState} from '@core/schema/bible/bibleAi';
-import {parseLlmHealth, parseLlmProps} from '@core/schema/bible/llmResponse';
+import {
+  parseLlmHealth,
+  parseLlmProps,
+} from '@core/schema/scoreVision/llmResponse';
 import {fetchJson} from './http';
 
-/**
- * The file name of the language model, in the `models` folder of the local
- * server.
- */
-export const MODEL_NAME = 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf';
+interface ServerState {
+  readonly status: 'stopped' | 'missing' | 'starting' | 'ready' | 'failed';
+  readonly available: boolean;
+  readonly reason: string;
+}
+
 export const VISION_MODEL_NAME = 'Qwen3VL-4B-Instruct-Q4_K_M.gguf';
 export const MMPROJ_NAME = 'mmproj-Qwen3VL-4B-Instruct-F16.gguf';
 const HEALTH_TIMEOUT_MS = 180_000;
 const HEALTH_INTERVAL_MS = 500;
 const HEALTH_REQUEST_MS = 2_000;
 
-function pathsAt(home: string, vision = false) {
+export function resolvePaths(home = process.env['LLP_LLM_HOME']) {
+  const local = process.env['LOCALAPPDATA'] ?? process.env['HOME'] ?? '.';
+  if (home === '') home = undefined;
+  const root = home ?? join(local, 'LoveLight', 'llm');
   return {
-    home,
-    exePath: join(home, 'llama', 'llama-server.exe'),
-    modelPath: join(home, 'models', vision ? VISION_MODEL_NAME : MODEL_NAME),
-    mmprojPath: vision ? join(home, 'models', MMPROJ_NAME) : undefined,
+    home: root,
+    exePath: join(root, 'llama', 'llama-server.exe'),
+    modelPath: join(root, 'models', VISION_MODEL_NAME),
+    mmprojPath: join(root, 'models', MMPROJ_NAME),
   };
 }
 
-function complete(paths: ReturnType<typeof pathsAt>): boolean {
+function complete(paths: ReturnType<typeof resolvePaths>): boolean {
   return (
     existsSync(paths.exePath) &&
     existsSync(paths.modelPath) &&
-    (paths.mmprojPath === undefined || existsSync(paths.mmprojPath))
-  );
-}
-
-function installations(home = process.env['LLP_LLM_HOME']) {
-  if (home === '') home = undefined;
-  const local = process.env['LOCALAPPDATA'] ?? process.env['HOME'] ?? '.';
-  const preferred = home ?? join(local, 'LoveLight', 'llm');
-  const vision = pathsAt(preferred, true);
-  const text = pathsAt(home ?? join(local, 'copible', 'llm'));
-  return [vision, text].filter(complete);
-}
-
-/** Prefers a complete vision installation, then the text installation. */
-export function resolvePaths(home = process.env['LLP_LLM_HOME']) {
-  if (home === '') home = undefined;
-  return (
-    installations(home)[0] ??
-    pathsAt(
-      home ??
-        join(
-          process.env['LOCALAPPDATA'] ?? process.env['HOME'] ?? '.',
-          'copible',
-          'llm',
-        ),
-    )
+    existsSync(paths.mmprojPath)
   );
 }
 
 export function serverArgs(
-  paths: ReturnType<typeof pathsAt>,
+  paths: ReturnType<typeof resolvePaths>,
   port: number,
 ): string[] {
-  const vision = paths.mmprojPath !== undefined;
   return [
     '-m',
     paths.modelPath,
-    ...(paths.mmprojPath === undefined
-      ? []
-      : [
-          '--mmproj',
-          paths.mmprojPath,
-          '--no-mmproj-offload',
-          '-ngl',
-          '99',
-          '-lm',
-          'none',
-        ]),
+    '--mmproj',
+    paths.mmprojPath,
+    '--no-mmproj-offload',
+    '-ngl',
+    '99',
+    '-lm',
+    'none',
     '--host',
     '127.0.0.1',
     '--port',
     String(port),
-    ...(vision ? [] : ['-ngl', '99', '--no-mmap']),
     '-c',
     '2048',
     '-b',
@@ -89,9 +64,9 @@ export function serverArgs(
     '-ub',
     '64',
     '-t',
-    vision ? '6' : '1',
+    '6',
     '-tb',
-    vision ? '6' : '1',
+    '6',
     '--parallel',
     '1',
     '--cache-type-k',
@@ -133,19 +108,18 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 /** Starts without blocking the app and kills only a child this instance owns. */
 export class LlmServer {
   readonly paths: ReturnType<typeof resolvePaths>;
-  private readonly home: string | undefined;
   private vision = false;
   readonly endpoint: string;
   private readonly port: number;
-  private readonly onStatusChange: (state: BibleAiState) => void;
-  private state: BibleAiState = {
+  private readonly onStatusChange: (state: ServerState) => void;
+  private state: ServerState = {
     status: 'stopped',
     available: false,
     reason: '',
   };
   private child: ChildProcess | null = null;
   private readonly lifetime = new AbortController();
-  private starting: Promise<BibleAiState> | null = null;
+  private starting: Promise<ServerState> | null = null;
 
   constructor({
     home,
@@ -154,25 +128,24 @@ export class LlmServer {
   }: {
     readonly home?: string;
     readonly port?: number;
-    readonly onStatusChange?: (state: BibleAiState) => void;
+    readonly onStatusChange?: (state: ServerState) => void;
   } = {}) {
-    this.home = home;
     this.paths = resolvePaths(home);
     this.port = port;
     this.endpoint = `http://127.0.0.1:${port}`;
     this.onStatusChange = onStatusChange;
   }
 
-  getState(): BibleAiState {
+  getState(): ServerState {
     return {...this.state};
   }
 
-  private setStatus(status: BibleAiState['status'], reason = ''): void {
+  private setStatus(status: ServerState['status'], reason = ''): void {
     this.state = {status, available: status === 'ready', reason};
     this.onStatusChange(this.getState());
   }
 
-  start(): Promise<BibleAiState> {
+  start(): Promise<ServerState> {
     if (this.lifetime.signal.aborted || this.state.status === 'ready') {
       return Promise.resolve(this.getState());
     }
@@ -214,7 +187,7 @@ export class LlmServer {
     signal.throwIfAborted();
   }
 
-  private async startInBackground(): Promise<BibleAiState> {
+  private async startInBackground(): Promise<ServerState> {
     const signal = this.lifetime.signal;
     try {
       if (await probe(this.endpoint, signal, HEALTH_REQUEST_MS)) {
@@ -223,15 +196,12 @@ export class LlmServer {
         return this.getState();
       }
       signal.throwIfAborted();
-      const candidates = installations(this.home);
-      if (candidates.length === 0) {
-        this.setStatus('missing', `Missing llama-server.exe or ${MODEL_NAME}`);
-      }
-      const deadline = Date.now() + HEALTH_TIMEOUT_MS;
-      for (const paths of candidates) {
-        signal.throwIfAborted();
-        if (Date.now() >= deadline) break;
-        if (await this.tryLaunch(paths, signal, deadline)) break;
+      if (!complete(this.paths)) {
+        this.setStatus(
+          'missing',
+          'Missing llama-server.exe, vision model or mmproj',
+        );
+      } else if (!(await this.launch(signal, Date.now() + HEALTH_TIMEOUT_MS))) {
         this.killChild();
       }
     } catch (error) {
@@ -240,24 +210,11 @@ export class LlmServer {
     return this.getState();
   }
 
-  private async tryLaunch(
-    paths: ReturnType<typeof pathsAt>,
-    signal: AbortSignal,
-    deadline: number,
-  ): Promise<boolean> {
-    try {
-      return await this.launch(paths, signal, deadline);
-    } catch (error) {
-      if (!signal.aborted) this.setStatus('failed', String(error));
-      return false;
-    }
-  }
-
   private async launch(
-    paths: ReturnType<typeof pathsAt>,
     signal: AbortSignal,
     deadline: number,
   ): Promise<boolean> {
+    const paths = this.paths;
     this.setStatus('starting');
     const child = spawn(paths.exePath, serverArgs(paths, this.port), {
       cwd: dirname(paths.exePath),

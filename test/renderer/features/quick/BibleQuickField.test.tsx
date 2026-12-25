@@ -188,17 +188,9 @@ describe('BibleQuickField', () => {
     ).not.toContain('slide.show');
   });
 
-  it('outputs a quick passage with no AI request or indicator and keeps AI off after display changes', async () => {
+  it('outputs a quick passage without opening review and keeps it off after display changes', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
-    const status = vi
-      .spyOn(fixture.api.bible, 'getLlmStatus')
-      .mockResolvedValue({
-        status: 'ready',
-        available: true,
-        reason: '',
-      });
-    const chooseBoundary = vi.spyOn(fixture.api.bible, 'chooseBoundary');
     render(
       <>
         <BibleQuickField api={fixture.api} />
@@ -223,9 +215,7 @@ describe('BibleQuickField', () => {
       review: false,
       verseNumbers: false,
     });
-    expect(status).not.toHaveBeenCalled();
-    expect(chooseBoundary).not.toHaveBeenCalled();
-    expect(screen.queryByText('AI 켜짐')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('starts a typed passage at its first verse, although another one of it is live', async () => {

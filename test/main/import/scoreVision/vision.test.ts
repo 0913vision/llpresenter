@@ -3,7 +3,7 @@ import {
   bandAnswer,
   createVisionReader,
   pictureAnswers,
-} from '@main/bible/llm/vision';
+} from '@main/import/scoreVision/vision';
 import {readMockLlmBody, startMockLlm} from '@fixtures/main/llmHttp';
 
 describe('score vision responses', () => {

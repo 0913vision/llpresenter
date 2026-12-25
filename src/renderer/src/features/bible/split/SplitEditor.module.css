@@ -112,12 +112,6 @@
   scroll-snap-type: y mandatory;
   scroll-padding-top: var(--space-12);
 }
-.pending {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  place-items: center;
-}
 .previews[data-centered='true'] {
   justify-content: center;
 }

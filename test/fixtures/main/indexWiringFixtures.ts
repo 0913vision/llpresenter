@@ -67,7 +67,7 @@ const mocks = vi.hoisted(() => {
     screensWindowClose: vi.fn<() => Promise<boolean>>(),
     bibleContexts: new Array<unknown>(),
     bibleStop: vi.fn<() => void>(),
-    bibleAiStop: vi.fn<() => void>(),
+    scoreVisionStop: vi.fn<() => void>(),
     fontContexts: new Array<unknown>(),
     fontsStop: vi.fn<() => void>(),
     mediaBackendContexts: new Array<MediaBackendRegistration>(),
@@ -211,8 +211,8 @@ vi.mock('@main/bible/register', () => ({
     return mocks.bibleStop;
   },
 }));
-vi.mock('@main/bible/registerAi', () => ({
-  registerBibleAi: () => ({stop: mocks.bibleAiStop, vision: undefined}),
+vi.mock('@main/import/scoreVision/start', () => ({
+  startScoreVision: () => ({stop: mocks.scoreVisionStop, vision: undefined}),
 }));
 vi.mock('@main/fonts/register', () => ({
   registerFonts: (control: unknown, log: unknown, ready?: Promise<boolean>) => {
@@ -532,7 +532,7 @@ beforeEach(async () => {
   mocks.powerpointImportStop.mockReset();
   mocks.bibleContexts.length = 0;
   mocks.bibleStop.mockReset();
-  mocks.bibleAiStop.mockReset();
+  mocks.scoreVisionStop.mockReset();
   mocks.fontContexts.length = 0;
   mocks.fontsStop.mockReset();
   mocks.mediaBackendContexts.length = 0;

@@ -120,7 +120,6 @@ export function useVerseSplit(
       <SplitReview
         projection={cut.split}
         references={[cut.reference]}
-        pending={new Set()}
         onCancel={() => setCut(null)}
         onConfirm={async (entry, {selection: chosen, texts}) => {
           const api = window.llp;

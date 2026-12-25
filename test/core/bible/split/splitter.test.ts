@@ -5,71 +5,19 @@ import {cutsFromChunks, planSlides} from '@core/bible/split/manualSplit';
 import {
   FILL_WEIGHT,
   splitVerse,
-  splitVerseWithChooser,
-  type BoundaryChooser,
   SPLIT_LIMITS,
 } from '@core/bible/split/splitter';
 import {mockSplitLayout, MOCK_LONG_VERSE} from '@fixtures/core/bibleSplit';
 
 describe('copible global DP splitter', () => {
-  it('asks only for multiple candidates, preserves rule order, and clamps the chosen index', async () => {
-    const chooser = vi.fn<BoundaryChooser>(
-      async (text, remaining, candidates) => {
-        expect(text).toBe(MOCK_LONG_VERSE);
-        expect(text.endsWith(remaining)).toBe(true);
-        expect(candidates.length).toBeGreaterThan(1);
-        expect(
-          candidates.every(candidate => remaining.startsWith(candidate.text)),
-        ).toBe(true);
-        expect(candidates.map(candidate => candidate.totalCost)).toEqual(
-          candidates
-            .map(candidate => candidate.totalCost)
-            .sort((a, b) => a - b),
-        );
-        return 999;
-      },
-    );
-    const result = await splitVerseWithChooser(
-      MOCK_LONG_VERSE,
-      mockSplitLayout(),
-      {chooser},
-    );
-    expect(chooser).toHaveBeenCalled();
-    expect(result.chunks.some(chunk => chunk.chosenBy === 'llm')).toBe(true);
-    expect(result.chunks.map(chunk => chunk.text).join(' ')).toBe(
-      MOCK_LONG_VERSE,
-    );
-    expect(
-      planSlides(
-        MOCK_LONG_VERSE,
-        cutsFromChunks(result.chunks),
-        mockSplitLayout(),
-      ).ok,
-    ).toBe(true);
-  });
-
-  it('uses rule choices after a chooser throws and continues asking later boundaries', async () => {
-    const chooser = vi.fn<BoundaryChooser>(async () => {
-      throw Error('HTTP failure');
-    });
-    const layout = mockSplitLayout();
-    expect(
-      await splitVerseWithChooser(MOCK_LONG_VERSE, layout, {chooser}),
-    ).toEqual(splitVerse(MOCK_LONG_VERSE, layout));
-    expect(chooser.mock.calls.length).toBeGreaterThan(1);
-  });
-
-  it('ranks a cut before 백이십칠 지방 first for Esther 8:9', async () => {
+  it('ranks a cut before 백이십칠 지방 first for Esther 8:9', () => {
     const beforeNumeral =
       '그 때 시완월 곧 삼월 이십삼일에 왕의 서기관이 소집되고 모르드개가 시키는 대로 조서를 써서 인도로부터 구스까지의';
     const fromNumeral =
       '백이십칠 지방 유다인과 대신과 총독과 관원에게 전할새 각 지방의 문자와 각 민족의 언어와 유다인의 문자와 언어로 쓰되';
     const text = `${beforeNumeral} ${fromNumeral}`;
     const layout = mockSplitLayout(73, 1);
-    const chooser = vi.fn<BoundaryChooser>(async () => 0);
-    const result = await splitVerseWithChooser(text, layout, {chooser});
-
-    expect(chooser.mock.calls[0]?.[2][0]?.text).toBe(beforeNumeral);
+    const result = splitVerse(text, layout);
     expect(result.minSlides).toBe(2);
     expect(result.chunks.map(chunk => chunk.text)).toEqual([
       beforeNumeral,
@@ -77,15 +25,11 @@ describe('copible global DP splitter', () => {
     ]);
   });
 
-  it('skips the chooser for fitting and forced parts', async () => {
-    const chooser = vi.fn<BoundaryChooser>();
-    await splitVerseWithChooser('작은 새', mockSplitLayout(), {chooser});
-    const result = await splitVerseWithChooser(
+  it('marks forced boundaries when only one cut fits', () => {
+    const result = splitVerse(
       '가나 다라 마바 사아 자차',
       mockSplitLayout(8, 1),
-      {chooser},
     );
-    expect(chooser).not.toHaveBeenCalled();
     expect(
       result.chunks
         .filter(chunk => chunk.continued)

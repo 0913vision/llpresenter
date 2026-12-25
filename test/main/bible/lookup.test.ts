@@ -7,6 +7,8 @@ import {
 } from '@core/schema/bible/bibleLookup';
 import {parseSettingsDocument} from '@core/schema/app/settingsDocuments';
 import {defaultPreferences} from '@core/schema/app/preferences';
+import {startMockLlm} from '@fixtures/main/llmHttp';
+import {LlmServer} from '@main/import/scoreVision/server';
 import {BibleLookupSession} from '@main/bible/lookup';
 import * as library from '@main/bible/library';
 import * as chapterFile from '@main/bible/chapterFile';
@@ -75,6 +77,30 @@ async function setup() {
 }
 
 describe('Bible lookup session', () => {
+  it('looks up a passage without contacting a running vision server', async () => {
+    const calls: string[] = [];
+    const {port} = await startMockLlm((req, res) => {
+      calls.push(req.url ?? '');
+      res.end(
+        req.url === '/props'
+          ? '{"modalities":{"vision":true}}'
+          : '{"status":"ok"}',
+      );
+    });
+    const server = new LlmServer({port});
+    onTestFinished(() => server.stop());
+    expect(await server.supportsVision(new AbortController().signal)).toBe(
+      true,
+    );
+    calls.length = 0;
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    onTestFinished(() => fetchMock.mockRestore());
+    const {session} = await setup();
+    expect((await session.lookup(request())).result.ok).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
   it('offers only indexed files and picks up a restored file', async () => {
     const {session, folder, get} = await setup();
     const stored = document();

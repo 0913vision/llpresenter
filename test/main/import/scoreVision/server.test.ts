@@ -4,11 +4,11 @@ import {dirname, join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   LlmServer,
-  MODEL_NAME,
+  VISION_MODEL_NAME,
   MMPROJ_NAME,
   resolvePaths,
   serverArgs,
-} from '@main/bible/llm/server';
+} from '@main/import/scoreVision/server';
 import {startMockLlm} from '@fixtures/main/llmHttp';
 
 vi.mock('node:fs', () => ({existsSync: vi.fn(() => false)}));
@@ -33,11 +33,10 @@ function mockChild() {
 }
 
 describe('local LLM server', () => {
-  it('prefers LoveLight, then Copible, with an exclusive environment override', () => {
+  it('uses LoveLight with an exclusive environment override', () => {
     vi.stubEnv('LOCALAPPDATA', join('C:', 'data'));
     vi.stubEnv('LLP_LLM_HOME', '');
     const light = join('C:', 'data', 'LoveLight', 'llm');
-    const copible = join('C:', 'data', 'copible', 'llm');
     vi.mocked(existsSync).mockReturnValue(true);
     expect(resolvePaths().home).toBe(light);
     expect(serverArgs(resolvePaths(), 8080)).toEqual([
@@ -72,14 +71,6 @@ describe('local LLM server', () => {
       'q8_0',
       '--no-webui',
     ]);
-    vi.mocked(existsSync).mockImplementation(
-      path => !String(path).endsWith(MMPROJ_NAME),
-    );
-    expect(resolvePaths().home).toBe(copible);
-    vi.mocked(existsSync).mockImplementation(path =>
-      String(path).startsWith(copible),
-    );
-    expect(resolvePaths().home).toBe(copible);
     vi.stubEnv('LLP_LLM_HOME', join('C:', 'override'));
     expect(resolvePaths().home).toBe(join('C:', 'override'));
     expect(resolvePaths(join('C:', 'explicit')).home).toBe(
@@ -112,15 +103,17 @@ describe('local LLM server', () => {
     expect(server.getState().status).toBe('stopped');
   });
 
-  it.each(['exe', 'model', 'both'])(
+  it.each(['exe', 'model', 'mmproj'] as const)(
     'reports missing %s files without spawning',
     async missing => {
-      vi.mocked(existsSync).mockImplementation(path =>
-        missing === 'both'
-          ? false
-          : missing === 'exe'
-            ? String(path).endsWith('.gguf')
-            : String(path).endsWith('.exe'),
+      const paths = resolvePaths('unused');
+      const missingPath = {
+        exe: paths.exePath,
+        model: paths.modelPath,
+        mmproj: paths.mmprojPath,
+      };
+      vi.mocked(existsSync).mockImplementation(
+        path => path !== missingPath[missing],
       );
       const {port} = await startMockLlm((_request, response) => {
         response.statusCode = 503;
@@ -132,9 +125,6 @@ describe('local LLM server', () => {
           status: 'missing',
           available: false,
         });
-        expect(server.getState().reason).toContain(
-          missing === 'model' ? MODEL_NAME : 'llama-server.exe',
-        );
         expect(spawn).not.toHaveBeenCalled();
       } finally {
         server.stop();
@@ -142,18 +132,47 @@ describe('local LLM server', () => {
     },
   );
 
-  it('spawns once with Copible arguments, hides the window and stops its own child', async () => {
+  it('ignores a text-only install in the legacy directory', async () => {
+    vi.stubEnv('LOCALAPPDATA', join('C:', 'data'));
+    vi.stubEnv('LLP_LLM_HOME', '');
+    const legacy = join('C:', 'data', 'copible', 'llm');
     vi.mocked(existsSync).mockImplementation(
-      path => !String(path).endsWith(MMPROJ_NAME),
+      path =>
+        String(path).startsWith(legacy) &&
+        !String(path).endsWith(MMPROJ_NAME) &&
+        !String(path).endsWith(VISION_MODEL_NAME),
     );
+    const {port} = await startMockLlm((_request, response) =>
+      response.end('{"status":"loading"}'),
+    );
+    const server = new LlmServer({port});
+    try {
+      expect((await server.start()).status).toBe('missing');
+      expect(spawn).not.toHaveBeenCalled();
+      expect(
+        vi
+          .mocked(existsSync)
+          .mock.calls.every(([path]) => !String(path).startsWith(legacy)),
+      ).toBe(true);
+    } finally {
+      server.stop();
+    }
+  });
+
+  it('spawns once with vision arguments, hides the window and stops its own child', async () => {
+    vi.mocked(existsSync).mockReturnValue(true);
     const {child, kill} = mockChild();
     let healthy = false;
     vi.mocked(spawn).mockImplementation(() => {
       healthy = true;
       return child;
     });
-    const {port} = await startMockLlm((_request, response) =>
-      response.end(JSON.stringify({status: healthy ? 'ok' : 'loading'})),
+    const {port} = await startMockLlm((request, response) =>
+      response.end(
+        request.url === '/props'
+          ? '{"modalities":{"vision":true}}'
+          : JSON.stringify({status: healthy ? 'ok' : 'loading'}),
+      ),
     );
     const states: string[] = [];
     const server = new LlmServer({
@@ -165,37 +184,13 @@ describe('local LLM server', () => {
       const start = server.start();
       expect(server.start()).toBe(start);
       expect(await start).toMatchObject({status: 'ready', available: true});
+      expect(await server.supportsVision(new AbortController().signal)).toBe(
+        true,
+      );
       expect(states).toEqual(['starting', 'ready']);
       expect(spawn).toHaveBeenCalledExactlyOnceWith(
         server.paths.exePath,
-        [
-          '-m',
-          server.paths.modelPath,
-          '--host',
-          '127.0.0.1',
-          '--port',
-          String(port),
-          '-ngl',
-          '99',
-          '--no-mmap',
-          '-c',
-          '2048',
-          '-b',
-          '512',
-          '-ub',
-          '64',
-          '-t',
-          '1',
-          '-tb',
-          '1',
-          '--parallel',
-          '1',
-          '--cache-type-k',
-          'q8_0',
-          '--cache-type-v',
-          'q8_0',
-          '--no-webui',
-        ],
+        serverArgs(server.paths, port),
         {
           cwd: dirname(server.paths.exePath),
           windowsHide: true,
@@ -213,9 +208,7 @@ describe('local LLM server', () => {
 
   it('polls every 500 ms and fails at 180 seconds while retaining its child for quit', async () => {
     vi.useFakeTimers();
-    vi.mocked(existsSync).mockImplementation(
-      path => !String(path).endsWith(MMPROJ_NAME),
-    );
+    vi.mocked(existsSync).mockReturnValue(true);
     const {kill} = mockChild();
     const fetchMock = vi.fn(async () => new Response('{"status":"loading"}'));
     vi.stubGlobal('fetch', fetchMock);
@@ -244,9 +237,7 @@ describe('local LLM server', () => {
   it.each(['throw', 'error', 'exit'])(
     'handles a spawn %s without an uncaught failure',
     async failure => {
-      vi.mocked(existsSync).mockImplementation(
-        path => !String(path).endsWith(MMPROJ_NAME),
-      );
+      vi.mocked(existsSync).mockReturnValue(true);
       const {child} = mockChild();
       vi.mocked(spawn).mockImplementation(() => {
         if (failure === 'throw') throw new Error('spawn failed');
@@ -290,7 +281,7 @@ describe('local LLM server', () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('falls back from an early vision exit and retries after a later exit', async () => {
+  it('retries a failed vision launch only on the next use', async () => {
     vi.mocked(existsSync).mockReturnValue(true);
     const first = mockChild().child;
     const second = mockChild().child;
@@ -318,6 +309,8 @@ describe('local LLM server', () => {
     });
     const server = new LlmServer({home: 'unused', port});
     try {
+      expect((await server.start()).available).toBe(false);
+      expect(spawn).toHaveBeenCalledTimes(1);
       expect((await server.start()).available).toBe(true);
       expect(spawn).toHaveBeenCalledTimes(2);
       expect(await server.supportsVision(new AbortController().signal)).toBe(

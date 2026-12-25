@@ -43,7 +43,7 @@ describe('never during a service', () => {
     ).toEqual([]);
   });
 
-  it('limits network access to the Bible and YouTube adapters', () => {
+  it('limits network access to the score vision and YouTube adapters', () => {
     const productCode = code.filter(file => !file.includes('gallery'));
     expect(
       mentions(
@@ -51,7 +51,7 @@ describe('never during a service', () => {
         productCode,
       ),
     ).toEqual([
-      'src/main/bible/llm/http.ts',
+      'src/main/import/scoreVision/http.ts',
       'src/main/youtube/client.ts',
       'src/main/youtube/oauth.ts',
       'src/main/youtube/studioCdp.ts',

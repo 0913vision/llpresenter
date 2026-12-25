@@ -111,10 +111,6 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       },
       getIndex: request =>
         Promise.resolve({translation: request.translation, books: []}),
-      chooseBoundary: () => Promise.reject(new Error('Local LLM unavailable')),
-      cancelBoundary: () => Promise.resolve(false),
-      getLlmStatus: () =>
-        Promise.resolve({status: 'stopped', available: false, reason: ''}),
       lookup: request =>
         Promise.resolve({
           ...request,

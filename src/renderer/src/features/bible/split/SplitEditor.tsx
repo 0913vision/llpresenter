@@ -1,4 +1,4 @@
-import {useState, type JSX, type KeyboardEvent, type RefObject} from 'react';
+import {type JSX, type KeyboardEvent, type RefObject} from 'react';
 import {
   type VerseInput,
   planSlides,
@@ -6,7 +6,6 @@ import {
   hintCharFromEvent,
 } from '@core/bible';
 import {Dialog} from '@renderer/ui/popups/Dialog';
-import {Spinner} from '@renderer/ui/tiles/Spinner';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import {SplitSlidePicture} from './SplitSlidePicture';
 import {RESULTS_PER_ROW, useSplitDraft} from './useSplitDraft';
@@ -14,7 +13,6 @@ import {useSplitSave} from './useSplitSave';
 import styles from './SplitEditor.module.css';
 
 export interface SplitEditorProps {
-  readonly pending?: boolean;
   readonly preparedPlan?: ReturnType<typeof planSlides> | undefined;
   readonly ruleBased?: boolean;
   readonly verse: VerseInput;
@@ -34,55 +32,6 @@ export interface SplitEditorProps {
 }
 
 const DIALOG_HEIGHT = 640;
-
-/** Keeps one surface size while pending text is replaced by an editable verse. */
-export function SplitEditor(props: SplitEditorProps): JSX.Element {
-  const [spun, setSpun] = useState(props.pending === true);
-  if (props.pending && !spun) setSpun(true);
-  if (props.pending) {
-    return (
-      <div
-        onKeyDownCapture={event => {
-          if (
-            event.code === 'Tab' ||
-            /^F\d+$/.test(event.code) ||
-            event.ctrlKey ||
-            event.altKey ||
-            event.metaKey
-          ) {
-            return;
-          }
-          event.stopPropagation();
-          event.preventDefault();
-          if (event.code === 'Escape') props.onCancel();
-        }}
-      >
-        <Dialog
-          title="절 나누기"
-          subtitle={{text: props.label}}
-          size="xl"
-          height={DIALOG_HEIGHT}
-          headerEnd={
-            props.total > 1 ? (
-              <span className={styles.position}>
-                {props.position + 1} / {props.total}
-              </span>
-            ) : undefined
-          }
-          bodyClassName={styles.body}
-          initialFocus="surface"
-          onCancel={props.onCancel}
-          primary={{label: '확정', disabled: true, onSelect: () => undefined}}
-        >
-          <div className={styles.pending} role="status" aria-label="AI 준비 중">
-            <Spinner />
-          </div>
-        </Dialog>
-      </div>
-    );
-  }
-  return <VerseSplitEditor {...props} afterSpinner={spun} />;
-}
 
 /**
  * One word of the verse and, after it, the key that cuts the verse there:
@@ -164,16 +113,13 @@ function isConfirmKey(event: KeyboardEvent): boolean {
  * Backspace and Ctrl Z undo, Ctrl Y redoes, Enter or Space confirms. Its
  * parent remounts it for each verse.
  */
-function VerseSplitEditor(
-  props: SplitEditorProps & {readonly afterSpinner: boolean},
-): JSX.Element {
+export function SplitEditor(props: SplitEditorProps): JSX.Element {
   const draft = useSplitDraft(props);
   const {plan} = draft;
   const saving = useSplitSave({
     plan,
     previews: draft.previews,
     shakeClass: styles.shake ?? 'shake',
-    afterSpinner: props.afterSpinner,
     onConfirm: props.onConfirm,
   });
   const cutAt = (gap: number): void => {

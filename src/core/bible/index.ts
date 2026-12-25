@@ -69,7 +69,7 @@ export {
   type VerseInput,
   type VersePart,
   cutsOfVerse,
+  sameVerse,
   splitVerseParts,
   versesToReview,
 } from './split/splitVerses';
-export {splitVerseWithChooser} from './split/splitter';

@@ -5,6 +5,8 @@ import {splitPassage} from '@core/slides/splitPassage';
 import {entryFor} from '@core/bible/split/splitCache';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {splitVerseParts, type VerseInput} from '@core/bible/split/splitVerses';
+import {BibleAddSplitReview} from '@renderer/features/bible/split/BibleAddSplitReview';
+import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {SplitReview} from '@renderer/features/bible/split/SplitReview';
 import type {BibleSplit} from '@renderer/features/bible/passageSplitter';
 import {panelPassage} from '@fixtures/contracts/ipc/bibleApi';
@@ -14,6 +16,34 @@ import {builtIn} from '@fixtures/core/themeOutput';
 vi.mock('@renderer/features/bible/split/SplitSlidePicture', () => ({
   SplitSlidePicture: () => null,
 }));
+
+it('opens the first split for editing on the initial render', () => {
+  const projection: BibleSplit = {
+    ...splitPassage(panelPassage(), {
+      layout: mockSplitLayout(10, 1),
+      verseNumbers: false,
+    }),
+    theme: builtIn(BUILT_IN_THEME_IDS.scripture),
+    address: '',
+  };
+  const verse = projection.verses[0];
+  if (!verse) throw Error('Missing verse');
+  render(
+    <BibleAddSplitReview
+      api={mockLlpApi()}
+      projection={projection}
+      references={[verse.reference]}
+      onComplete={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('dialog')).toBeDefined();
+  expect(screen.getAllByRole('img')).toHaveLength(
+    projection.parts.filter(
+      part => part.reference.verse === verse.reference.verse,
+    ).length,
+  );
+});
 
 it('confirms the fitting rule-based parts when a word cannot fit', async () => {
   const text = '가나다라마바사아자차카타파하가나다라마바사아자차카타파하';
@@ -44,7 +74,6 @@ it('confirms the fitting rule-based parts when a word cannot fit', async () => {
     <SplitReview
       projection={projection}
       references={[verse.reference]}
-      pending={new Set()}
       onConfirm={confirm}
       onComplete={complete}
       onCancel={vi.fn()}
