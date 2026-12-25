@@ -38,6 +38,7 @@
 
 .badge {
   order: 2;
+  color: var(--text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -47,4 +48,10 @@
   background: var(--scrim-strong);
   border: 1px solid var(--line-strong);
   margin-inline-start: auto;
+}
+
+.star {
+  display: block;
+  width: var(--space-12);
+  height: var(--space-12);
 }
