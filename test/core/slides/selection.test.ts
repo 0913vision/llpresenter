@@ -202,6 +202,21 @@ describe('slide list selection', () => {
     }
   });
 
+  it('puts a new slide at the gap before considering the text cursor', () => {
+    expect(
+      slideInsertionIndex(ids, actions({type: 'gap', index: 0}), 'c'),
+    ).toBe(0);
+  });
+
+  it('uses the text cursor before the last selection and ignores a missing slide', () => {
+    const chosen = actions(
+      {type: 'click', id: 'c'},
+      {type: 'click', id: 'e', ctrl: true},
+    );
+    expect(slideInsertionIndex(ids, chosen, 'c')).toBe(3);
+    expect(slideInsertionIndex(ids, chosen, 'gone')).toBe(5);
+  });
+
   it('pastes at the caret, after the last selected in deck order, or at the end', () => {
     expect(slideInsertionIndex(ids, actions({type: 'gap', index: 0}))).toBe(0);
     expect(

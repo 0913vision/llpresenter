@@ -9,7 +9,8 @@ import {CanvasGridControl} from '@renderer/ui/canvas/CanvasGridControl';
 import {GridFooter} from '@renderer/ui/lists/GridFooter';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {ColumnMenu} from './rows/ColumnMenu';
-import {addReason, addSlide} from './deckCommands';
+import {addReason} from './deckCommands';
+import {useNewSlide} from './useNewSlide';
 import type {SlideDeck} from './slideDeck';
 import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
@@ -58,6 +59,11 @@ export function SlideEditor({
   useEffect(() => () => forgetOpenBoxes(deck.id), [deck.id]);
   const [keyed, setKeyed] = useState<Slide | null>(null);
   const reason = addReason(deck);
+  const newSlide = useNewSlide(
+    deck,
+    root,
+    tile === undefined ? undefined : large.openAdded,
+  );
   const keyedIndex = deck.slides.findIndex(slide => slide.id === keyed?.id);
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
@@ -68,6 +74,7 @@ export function SlideEditor({
             <SlideSurface
               key={deck.id}
               deck={deck}
+              onAdd={newSlide.addAt}
               onBack={onBack}
               onOpen={large.open}
               onHotKey={setKeyed}
@@ -90,6 +97,7 @@ export function SlideEditor({
               tiles={tiles}
               index={large.index}
               tile={tile}
+              selectFirstBox={large.selectFirstBox}
               onOpen={large.open}
               onClose={large.close}
             />
@@ -116,7 +124,7 @@ export function SlideEditor({
             icon="plus"
             disabled={reason !== undefined}
             title={reason}
-            onClick={() => addSlide(deck)}
+            {...newSlide.button}
           >
             슬라이드 추가
           </Button>

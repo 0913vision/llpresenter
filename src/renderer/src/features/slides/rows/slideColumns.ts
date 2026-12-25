@@ -40,6 +40,11 @@ export function useSlideColumns(): SlideColumns {
   return useColumns(view => view.columns);
 }
 
+/** The first editable column of a newly inserted slide. */
+export function firstShownBox(theme: ThemeFile): string | undefined {
+  return shownColumns(theme, useColumns.getState().columns)[0];
+}
+
 /** Shows or hides a column; what the theme says itself is not remembered. */
 export function toggleColumn(theme: ThemeFile, box: string): void {
   const {columns} = useColumns.getState();

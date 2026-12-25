@@ -2,7 +2,6 @@ import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
 import {selectionLabel} from '@renderer/ui/lists/drag/selectionDrag';
 import {
   addReason,
-  addSlide,
   copyReason,
   copySelected,
   duplicateSelected,
@@ -17,7 +16,7 @@ import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 export function slideEditorMenuEntries({
   deck,
   count,
-  addAt,
+  add,
   extra,
   hotKey,
   label,
@@ -27,7 +26,7 @@ export function slideEditorMenuEntries({
   /** The chosen slides. */
   readonly count: number;
   /** Where 슬라이드 추가 puts the new slide. */
-  readonly addAt: number;
+  readonly add: () => void;
   /** Entries of the kind of item, above the ones every list has. */
   readonly extra: readonly MenuEntry[];
   /** Opens 단축키 of the one chosen slide; undefined without it. */
@@ -42,7 +41,7 @@ export function slideEditorMenuEntries({
       id: 'add-slide',
       label: '슬라이드 추가',
       ...menuAvailability(addReason(deck)),
-      onSelect: () => addSlide(deck, addAt),
+      onSelect: add,
     },
     ...extra,
     ...(hotKey === undefined

@@ -183,12 +183,15 @@ export function selectSlideList<Id extends string>(
   }
 }
 
-/** With neither selection nor caret, paste appends to the deck. */
+/** A gap wins over the text cursor, then the last selection, then the end. */
 export function slideInsertionIndex<Id extends string>(
   ids: readonly Id[],
   state: SlideListSelection<Id>,
+  textId?: string,
 ): number {
   if (state.caret !== null) return state.caret;
+  const text = ids.findIndex(id => id === textId);
+  if (text >= 0) return text + 1;
   const last = ids.findLastIndex(id => state.ids.has(id));
   return last < 0 ? ids.length : last + 1;
 }

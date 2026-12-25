@@ -155,7 +155,6 @@ export function SlideRows({
     hidden,
   });
   useSlideTextShortcuts(deck, {
-    firstBox: theme => rowThemes.get(theme)?.boxes[0],
     openLabel: (anchor, id) => setLabel({anchor, id}),
   });
   const openLabel = useCallback(

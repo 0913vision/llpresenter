@@ -63,6 +63,7 @@ import {
 } from './slideObjects';
 
 interface LargeSlideProps {
+  readonly selectFirstBox: boolean;
   readonly deck: SlideDeck;
   readonly tiles: readonly ShowTile[];
   readonly index: number;
@@ -110,6 +111,7 @@ export function LargeSlide(props: LargeSlideProps): JSX.Element {
 }
 
 function EditablePicture({
+  selectFirstBox,
   deck,
   tiles,
   index,
@@ -174,7 +176,10 @@ function EditablePicture({
     }
     return eligible;
   }, [theme, drawing, slide, deck.readOnly, unlocked]);
-  const [selected, setSelected] = useState<readonly string[]>([]);
+  const [selected, setSelected] = useState<readonly string[]>(() => {
+    const first = boxes.keys().next().value;
+    return selectFirstBox && first !== undefined ? [first] : [];
+  });
   const selectedObjects = selected.flatMap(id => objects.get(id) ?? []);
   const object = selectedObjects.length === 1 ? selectedObjects[0] : undefined;
   const [editing, setEditing] = useState(false);
@@ -273,16 +278,15 @@ function EditablePicture({
     return () => redraw.disconnect();
   }, [boxes]);
 
-  function choose(ids: readonly string[]): void {
-    setSelected(ids);
-    const id = ids.length === 1 ? ids[0] : undefined;
+  const activeBoxId = audience ? box?.element.id : undefined;
+  useLayoutEffect(() => {
     useSlideBoxSelection.setState({
       box:
-        audience && id !== undefined && boxes.has(id)
-          ? {deckId: deck.id, slideId: slide.id, elementId: id}
+        activeBoxId !== undefined
+          ? {deckId: deck.id, slideId: slide.id, elementId: activeBoxId}
           : null,
     });
-  }
+  }, [activeBoxId, deck.id, slide.id]);
 
   function stopTyping(): void {
     setEditing(false);
@@ -382,7 +386,7 @@ function EditablePicture({
     event.preventDefault();
     if (chosen !== undefined && multiple) {
       stopTyping();
-      choose(
+      setSelected(
         selected.includes(chosen.id)
           ? selected.filter(value => value !== chosen.id)
           : [...selected, chosen.id],
@@ -400,11 +404,11 @@ function EditablePicture({
         ? object
         : undefined);
     if (picked === undefined) {
-      choose([]);
+      setSelected([]);
       stopTyping();
       return;
     }
-    choose([picked.id]);
+    setSelected([picked.id]);
     const typed = boxes.get(picked.id);
     if (typed !== undefined) activate(typed, event);
     else {
@@ -581,7 +585,7 @@ function EditablePicture({
             host={host}
             caret={caret}
             onClose={restoreFocus => {
-              if (!audience && restoreFocus) choose([]);
+              if (!audience && restoreFocus) setSelected([]);
               if (restoreFocus) stopTyping();
               else setEditing(false);
             }}

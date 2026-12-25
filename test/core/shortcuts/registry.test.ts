@@ -194,6 +194,10 @@ describe('shortcut registry', () => {
     expect(commandBindings('tools.messages', {})).toEqual([
       {code: 'KeyM', mods: ['ctrl']},
     ]);
+    expect(commandBindings('editor.newSlide', {})).toEqual([
+      {code: 'KeyM', mods: ['ctrl']},
+      {code: 'KeyN', mods: ['ctrl', 'shift']},
+    ]);
   });
 
   it('overrides or removes defaults while preserving unrelated unknown IDs', () => {

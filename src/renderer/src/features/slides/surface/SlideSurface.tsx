@@ -81,6 +81,7 @@ function pressesSlide(event: PointerEvent<HTMLDivElement>): boolean {
 /** Every command of a list of slides, whichever way the list is laid out. */
 export function SlideSurface({
   deck,
+  onAdd,
   children,
   onBack,
   onOpen,
@@ -89,6 +90,7 @@ export function SlideSurface({
   escapeInEditor = false,
 }: {
   readonly deck: SlideDeck;
+  readonly onAdd: (at: number | undefined) => void;
   readonly children: ReactNode;
   readonly onBack?: (() => void) | undefined;
   readonly onOpen?: ((id: SlideId) => void) | undefined;
@@ -211,7 +213,7 @@ export function SlideSurface({
           entries={slideEditorMenuEntries({
             deck,
             count,
-            addAt: menu.menu.addAt,
+            add: () => onAdd(menu.menu?.addAt),
             extra: extraMenu?.(focusedIndex) ?? [],
             hotKey:
               onHotKey === undefined || count !== 1 || focused === undefined

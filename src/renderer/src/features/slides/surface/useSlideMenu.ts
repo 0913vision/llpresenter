@@ -6,7 +6,7 @@ import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 interface OpenSlideMenu {
   readonly anchor: MenuAnchor;
   /** Where 슬라이드 추가 of this menu puts a new slide. */
-  readonly addAt: number;
+  readonly addAt: number | undefined;
 }
 
 /** The rows of the chosen slides, which the menu marks while it is open. */
@@ -23,7 +23,7 @@ function chosenRows(
 
 /**
  * The slide menu of a list: open on a slide, which it chooses first when it
- * isn't chosen, or on the ground after the last slide.
+ * isn't chosen, or on the ground with the editor's insertion point.
  */
 export function useSlideMenu(
   deck: SlideDeck,
@@ -43,10 +43,7 @@ export function useSlideMenu(
             ? []
             : chosenRows(surface.current, selectionOf(deck).ids),
       },
-      addAt:
-        slide === undefined
-          ? deck.slides.length
-          : deck.slides.indexOf(slide) + 1,
+      addAt: slide === undefined ? undefined : deck.slides.indexOf(slide) + 1,
     });
   };
   return {menu, open, close: () => setMenu(null)};

@@ -21,9 +21,11 @@ export function useOpenedSlide({
   readonly tiles: readonly ShowTile[];
   readonly root: RefObject<HTMLElement | null>;
 }) {
-  const [opened, setOpened] = useState<{deck: string; id: SlideId} | null>(
-    null,
-  );
+  const [opened, setOpened] = useState<{
+    deck: string;
+    id: SlideId;
+    selectFirstBox: boolean;
+  } | null>(null);
   const selection = useDeckSelection(deck);
   const index =
     opened?.deck === deck.id &&
@@ -48,9 +50,13 @@ export function useOpenedSlide({
   return {
     tile,
     index,
+    selectFirstBox: opened?.selectFirstBox === true,
+    openAdded: (id: SlideId): void => {
+      setOpened({deck: deck.id, id, selectFirstBox: true});
+    },
     open: (id: SlideId): void => {
       selectInDeck(deck, {type: 'click', id});
-      setOpened({deck: deck.id, id});
+      setOpened({deck: deck.id, id, selectFirstBox: false});
     },
     close: (): void => {
       if (tile !== undefined) selectAdded(deck.id, [tile.slide.id]);

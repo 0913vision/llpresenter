@@ -5,6 +5,7 @@ import type {Slide} from '@core/schema/slides/slide';
 import type {SlideSource} from '@core/slides/tiles';
 import {BackgroundDrop} from '@renderer/features/slides/BackgroundDrop';
 import {SlideEditor} from '@renderer/features/slides/SlideEditor';
+import {SelectedSlideNotes} from '@renderer/features/slides/notes/SlideNotesField';
 import {SlideInspector} from '@renderer/features/slides/inspector/SlideInspector';
 import {showInspectorTab} from '@renderer/features/slides/inspector/inspectorTab';
 import {
@@ -91,6 +92,7 @@ export function renderEditor(
           onBack={onBack}
         />
         <SlideInspector deck={deck} tiles={tiles} />
+        <SelectedSlideNotes deck={deck} />
       </BackgroundDrop>
     );
   }

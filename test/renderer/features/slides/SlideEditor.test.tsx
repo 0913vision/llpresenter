@@ -266,6 +266,135 @@ it('deletes several chosen slides at once, as one step that 실행 취소 brings
   expect(current.slides).toEqual(song());
 });
 
+describe('new slide', () => {
+  const five = () => [1, 2, 3, 4, 5].map(id => lyricsSlide(id, String(id)));
+  const add = () =>
+    userEvent.click(screen.getByRole('button', {name: '슬라이드 추가'}));
+  const shortcut = () => userEvent.keyboard('{Control>}m{/Control}');
+
+  it('keeps the gap at the start when the add button takes focus', async () => {
+    const {current} = renderEditor(five());
+    await userEvent.click(
+      screen.getByRole('button', {name: '슬라이드 1 앞에 삽입'}),
+    );
+    await add();
+    expect(textsOf(current.slides)).toEqual(['', '1', '2', '3', '4', '5']);
+    expect(selected()).toEqual([0]);
+  });
+
+  it('adds fourth when the button takes focus from the third slide of five', async () => {
+    const {current} = renderEditor(five());
+    const user = userEvent.setup();
+    await user.click(row(2));
+    await user.keyboard('{Control>}');
+    await user.click(row(4));
+    await user.keyboard('{/Control}');
+    caretAt(field(2, '가사'), 1);
+    await add();
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '4', '5']);
+    expect(document.activeElement).toBe(field(3, '가사'));
+  });
+
+  it('adds at the gap with Ctrl M from the list and undoes in one step', async () => {
+    const {current} = renderEditor(five());
+    await userEvent.click(
+      screen.getByRole('button', {name: '슬라이드 3 앞에 삽입'}),
+    );
+    await shortcut();
+    expect(selected()).toEqual([2]);
+    expect(document.activeElement).toBe(field(2, '가사'));
+    await userEvent.keyboard('{Control>}z{/Control}');
+    expect(current.slides).toEqual(five());
+  });
+
+  it('adds and starts typing after the field with Ctrl M', async () => {
+    const {current} = renderEditor(five());
+    caretAt(field(2, '가사'), 1);
+    await shortcut();
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '4', '5']);
+    expect(document.activeElement).toBe(field(3, '가사'));
+  });
+
+  it('adds after the slide of the notes field in a notice', async () => {
+    const {current} = renderEditor(five(), {
+      source: {kind: 'notice', title: 'Notice'},
+    });
+    await userEvent.click(row(2));
+    await userEvent.click(screen.getByRole('textbox', {name: '노트'}));
+    await shortcut();
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '4', '5']);
+    expect(document.activeElement).toBe(field(3, '가사'));
+  });
+
+  it('uses the gap for a menu without a row', async () => {
+    const {current} = renderEditor(five());
+    await userEvent.click(
+      screen.getByRole('button', {name: '슬라이드 2 앞에 삽입'}),
+    );
+    fireEvent.contextMenu(surface());
+    await userEvent.click(
+      screen.getByRole('menuitem', {name: '슬라이드 추가'}),
+    );
+    expect(textsOf(current.slides)).toEqual(['1', '', '2', '3', '4', '5']);
+    expect(document.activeElement).toBe(field(1, '가사'));
+  });
+
+  it('leaves a read-only deck intact on Ctrl M', async () => {
+    const {current} = renderEditor(five(), {readOnly: true});
+    act(() => surface().focus());
+    await shortcut();
+    expect(current.slides).toEqual(five());
+  });
+
+  it('keeps the grid focused and adds the next slide after the first with Ctrl M', async () => {
+    const {current} = renderEditor(five(), {grid: true});
+    await userEvent.click(row(2));
+    act(() => row(2).focus());
+    await shortcut();
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '4', '5']);
+    expect(selected()).toEqual([3]);
+    expect(document.activeElement).toBe(surface());
+    expect(within(surface()).queryAllByRole('textbox')).toEqual([]);
+    await shortcut();
+    expect(selected()).toEqual([4]);
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '', '4', '5']);
+    expect(document.activeElement).toBe(surface());
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(selected()).toEqual([3]);
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(
+      screen.getByRole('group', {name: '슬라이드 편집'}),
+    );
+  });
+
+  it('keeps the grid focused after adding from the button and the menu', async () => {
+    const {current} = renderEditor(five(), {grid: true});
+    await add();
+    expect(selected()).toEqual([1]);
+    expect(document.activeElement).toBe(surface());
+    fireEvent.contextMenu(row(2));
+    await userEvent.click(
+      screen.getByRole('menuitem', {name: '슬라이드 추가'}),
+    );
+    expect(selected()).toEqual([3]);
+    expect(textsOf(current.slides)).toEqual(['1', '', '2', '', '3', '4', '5']);
+    expect(document.activeElement).toBe(surface());
+    expect(within(surface()).queryAllByRole('textbox')).toEqual([]);
+  });
+
+  it('opens the added slide in the large view and types into it', async () => {
+    const {current} = renderEditor(five(), {grid: true});
+    fireEvent.doubleClick(row(2));
+    await shortcut();
+    expect(textsOf(current.slides)).toEqual(['1', '2', '3', '', '4', '5']);
+    expect(document.activeElement).toBe(
+      screen.getByRole('group', {name: '슬라이드 편집'}),
+    );
+    await userEvent.keyboard('A');
+    expect(current.slides[3]?.texts['가사']).toBe('A');
+  });
+});
+
 it('adds a slide in the theme that follows the one before', async () => {
   const {current} = renderEditor(song());
   await userEvent.click(row(0));

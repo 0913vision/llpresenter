@@ -319,7 +319,7 @@ export const shortcutCommands: readonly ShortcutCommand[] = (
       '새 슬라이드',
       '준비 편집',
       ['song'],
-      ['ctrl shift KeyN'],
+      ['ctrl KeyM', 'ctrl shift KeyN'],
     ],
     ['editor.labelMenu', '이름표 메뉴', '준비 편집', ['song'], ['ctrl KeyG']],
     [

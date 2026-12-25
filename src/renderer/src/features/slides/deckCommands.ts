@@ -53,10 +53,11 @@ export function copyReason(deck: SlideDeck): string | undefined {
   return selectionOf(deck).ids.size === 0 ? NOTHING_SELECTED : undefined;
 }
 
-function insertionIndex(deck: SlideDeck): number {
+function insertionIndex(deck: SlideDeck, textId?: string): number {
   return slideInsertionIndex(
     deck.slides.map(slide => slide.id),
     selectionOf(deck),
+    textId,
   );
 }
 
@@ -81,14 +82,25 @@ export function addSlides(
   );
 }
 
-/** Adds a slide after the selected one, in the theme that follows it. */
-export function addSlide(deck: SlideDeck, at = insertionIndex(deck)): Slide {
+/** Inserts and selects a new slide at an explicit place or the editor cursor. */
+export function addSlide(
+  deck: SlideDeck,
+  {
+    at,
+    textId,
+  }: {
+    readonly at?: number | undefined;
+    readonly textId?: string | undefined;
+  } = {},
+): Slide | undefined {
+  if (addReason(deck) !== undefined) return;
+  const index = at ?? insertionIndex(deck, textId);
   const slide = slideAfter(
     slideMaking(),
-    deck.slides[at - 1],
+    deck.slides[index - 1],
     deck.source.kind,
   );
-  addSlides(deck, [slide], at);
+  addSlides(deck, [slide], index);
   return slide;
 }
 

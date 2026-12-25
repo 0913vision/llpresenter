@@ -38,6 +38,7 @@ export function SlideNotesField({
   };
   return (
     <TextArea
+      data-slide-notes={deck.id}
       aria-label="노트"
       className={styles.paneField}
       value={draft ?? (mixed ? '' : value)}

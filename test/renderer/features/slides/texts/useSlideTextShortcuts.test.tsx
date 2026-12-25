@@ -1,6 +1,5 @@
 import {cleanup, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
-import {createSlideId} from '@core/schema/common/ids';
 import type {SlideDeck} from '@renderer/features/slides/slideDeck';
 import {useSlideTextShortcuts} from '@renderer/features/slides/texts/useSlideTextShortcuts';
 import {
@@ -12,25 +11,11 @@ import {lyricsSlide} from '@fixtures/core/slides';
 
 const mock = vi.hoisted(() => ({
   register: vi.fn<(commands: readonly WindowShortcut[]) => void>(),
-  addSlide: vi.fn(),
-  focusText: vi.fn(),
 }));
 vi.mock('@renderer/platform/shortcuts/windowShortcuts', () => ({
   useWindowShortcuts: mock.register,
 }));
-vi.mock('@renderer/features/slides/deckCommands', () => ({
-  addSlide: mock.addSlide,
-}));
-vi.mock('@renderer/features/slides/deckSelection', () => ({
-  focusText: mock.focusText,
-}));
-
 const FIRST = lyricsSlide(1, '만복의 근원 하나님');
-const ADDED = {
-  ...lyricsSlide(2, ''),
-  id: createSlideId('00000000-0000-4000-8000-000000000402'),
-};
-
 function deck(more: Partial<SlideDeck> = {}): SlideDeck {
   return {
     id: 'deck',
@@ -54,7 +39,7 @@ function Slides({
   readonly slides: SlideDeck;
   readonly openLabel: (anchor: HTMLElement, id: string) => void;
 }) {
-  useSlideTextShortcuts(slides, {firstBox: () => '가사', openLabel});
+  useSlideTextShortcuts(slides, {openLabel});
   return (
     <div data-slide-deck={slides.id}>
       <textarea aria-label="가사" data-slide-field={FIRST.id} />
@@ -84,16 +69,14 @@ function setup(slides = deck()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mock.addSlide.mockReturnValue(ADDED);
 });
 afterEach(cleanup);
 
-it('takes undo, redo, a new slide and the 이름표 menu only in a slide field of this list', () => {
+it('takes undo, redo and the 이름표 menu only in a slide field of this list', () => {
   const {commands, field, elsewhere, keyIn} = setup();
   expect([...commands.keys()]).toEqual([
     'edit.undo',
     'edit.redo',
-    'editor.newSlide',
     'editor.labelMenu',
   ]);
   const undo = commands.get('edit.undo');
@@ -123,21 +106,13 @@ it('says why undo or redo has nothing to do', () => {
   ).toBe(NOTHING_TO_UNDO);
 });
 
-it('replays the list, adds a slide typed in its first box, and opens the 이름표 menu of the slide of the field', () => {
+it('replays the list and opens the 이름표 menu of the slide of the field', () => {
   const {commands, field, keyIn, openLabel, slides} = setup();
   field.focus();
   commands.get('edit.undo')?.run(keyIn(field));
   commands.get('edit.redo')?.run(keyIn(field));
   expect(slides.replay).toHaveBeenNthCalledWith(1, 'undo');
   expect(slides.replay).toHaveBeenNthCalledWith(2, 'redo');
-
-  commands.get('editor.newSlide')?.run(keyIn(field));
-  expect(mock.addSlide).toHaveBeenCalledWith(slides);
-  expect(mock.focusText).toHaveBeenCalledWith('deck', {
-    id: ADDED.id,
-    box: '가사',
-    at: 0,
-  });
 
   commands.get('editor.labelMenu')?.run(keyIn(field));
   expect(openLabel).toHaveBeenCalledWith(field, FIRST.id);
@@ -147,7 +122,5 @@ it('does nothing once the focus has left the slide field', () => {
   const {commands, elsewhere, keyIn, slides} = setup();
   elsewhere.focus();
   commands.get('edit.undo')?.run(keyIn(elsewhere));
-  commands.get('editor.newSlide')?.run(keyIn(elsewhere));
   expect(slides.replay).not.toHaveBeenCalled();
-  expect(mock.addSlide).not.toHaveBeenCalled();
 });

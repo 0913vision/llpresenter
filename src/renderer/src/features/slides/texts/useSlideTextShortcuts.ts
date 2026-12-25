@@ -4,8 +4,6 @@ import {
   NOTHING_TO_UNDO,
 } from '@renderer/platform/problemReasons';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
-import {addSlide} from '../deckCommands';
-import {focusText} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 
 /** The field of a slide that a key goes to, in one list of slides. */
@@ -23,23 +21,18 @@ function fieldOf(
 
 /**
  * The keys of a slide's text field in a list of slides: undo and redo of the
- * list, a new slide after this one, and the 이름표 menu of the slide.
+ * list and the 이름표 menu of the slide.
  */
 export function useSlideTextShortcuts(
   deck: SlideDeck,
   {
-    firstBox,
     openLabel,
   }: {
-    /** The first text box of a theme, where a new slide is typed. */
-    readonly firstBox: (theme: string) => string | undefined;
     readonly openLabel: (anchor: HTMLElement, id: SlideId) => void;
   },
 ): void {
   useWindowShortcuts(
-    (
-      ['edit.undo', 'edit.redo', 'editor.newSlide', 'editor.labelMenu'] as const
-    ).map(id => ({
+    (['edit.undo', 'edit.redo', 'editor.labelMenu'] as const).map(id => ({
       id,
       context: 'song' as const,
       when: (event: KeyboardEvent) =>
@@ -65,14 +58,6 @@ export function useSlideTextShortcuts(
           case 'edit.redo':
             deck.replay('redo');
             break;
-          case 'editor.newSlide': {
-            const added = addSlide(deck);
-            const box = firstBox(added.theme);
-            if (box !== undefined) {
-              focusText(deck.id, {id: added.id, box, at: 0});
-            }
-            break;
-          }
           case 'editor.labelMenu': {
             const slide = deck.slides.find(
               entry => entry.id === field.dataset['slideField'],
