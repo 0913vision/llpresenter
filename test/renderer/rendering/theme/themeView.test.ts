@@ -24,13 +24,18 @@ const PICTURE = createMediaId('00000000-0000-4000-8000-000000000601');
 function drawing(
   id: ThemeId,
   more: Partial<ThemeDrawing> = {},
-  kind: 'audience' | 'stage' = 'audience',
+  kind: 'audience' | 'stage' | 'broadcast' = 'audience',
 ): ThemeDrawing {
   const shown = drawingOn(
     {
       theme: builtIn(id),
       screen: {
-        id: kind === 'stage' ? THEME_STAGE : THEME_MAIN,
+        id:
+          kind === 'stage'
+            ? THEME_STAGE
+            : kind === 'broadcast'
+              ? THEME_CAPTURE
+              : THEME_MAIN,
         kind,
         emptyColor: '#123456',
       },
@@ -230,6 +235,18 @@ describe('the texts a screen shows', () => {
         ),
       ),
     ).toEqual(expect.arrayContaining(['(없음)', '다음 가사']));
+  });
+
+  it('keeps outer rows on every screen and joins inner lyrics on 방송', () => {
+    const text = '\n  A\nB\nC  \n\n';
+    const content = {texts: {가사: text}, auto: {}};
+    for (const kind of ['audience', 'stage'] as const) {
+      expect(
+        textsOf(drawing(BUILT_IN_THEME_IDS.lyrics, {content}, kind)),
+      ).toContain(text);
+    }
+    const value = drawing(BUILT_IN_THEME_IDS.lyrics, {content}, 'broadcast');
+    expect(textsOf(value)).toContain('\n  A B C  \n\n');
   });
 
   it('puts the label of a slide on its own row above the lyrics on 무대', () => {

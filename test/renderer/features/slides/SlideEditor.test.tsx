@@ -1037,7 +1037,7 @@ describe('the large slide', () => {
     'First\nSecond\n\n',
     '   First\nSecond',
     '\n   First\nSecond  \n\n',
-  ])('maps trimmed edges onto the visible lyrics for %j', text => {
+  ])('maps clicks and the caret to the typed rows for %j', text => {
     renderEditor([lyricsSlide(1, text)], {grid: true});
     fireEvent.doubleClick(row(0));
     const first = drawn('First');
@@ -1064,7 +1064,9 @@ describe('the large slide', () => {
       large().querySelector<HTMLElement>('[data-picture-caret]');
     try {
       fireEvent.pointerDown(input, press);
-      expect(input.selectionStart).toBe(text.indexOf('First') + 2);
+      expect(input.selectionStart).toBe(
+        text.lastIndexOf('\n', text.indexOf('First')) + 3,
+      );
       target = last;
       fireEvent.pointerDown(input, press);
       expect(input.selectionStart).toBe(text.indexOf('Second') + 2);
@@ -1073,7 +1075,7 @@ describe('the large slide', () => {
       expect(caret()?.style.left).toBe('0px');
       caretAt(input, text.length);
       fireEvent(input, new Event('selectionchange'));
-      expect(caret()?.style.left).toBe('60px');
+      expect(caret()?.style.left).toBe(text.endsWith('\n') ? '0px' : '60px');
       expect(input.previousElementSibling?.childElementCount).toBe(1);
     } finally {
       rects.mockRestore();
@@ -1089,7 +1091,7 @@ describe('the large slide', () => {
     fireEvent.change(input, {target: {value: pasted}});
     expect(input).toHaveProperty('value', clean);
     const rowNode = large().querySelector('[data-kind="text"]')?.children[4];
-    expect(rowNode?.textContent).toBe('\tE\u00a0\u3000\tF');
+    expect(rowNode?.textContent).toBe('\tE\u00a0\u3000\tF  ');
     Object.defineProperty(document, 'caretPositionFromPoint', {
       configurable: true,
       value: () => ({

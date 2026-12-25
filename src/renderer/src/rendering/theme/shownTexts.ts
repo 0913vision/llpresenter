@@ -50,11 +50,22 @@ export function isText(element: ThemeElement): element is TextElement {
   return element.kind === 'text' || element.kind === 'next';
 }
 
-/** One flowing row, for a text of more typed rows than its element takes. */
-function joined(text: string, limit: number | undefined): string {
-  return limit !== undefined && text.split('\n').length > limit
-    ? text.replace(/\s*\n\s*/gu, ' ')
-    : text;
+/** Join the inner rows, retaining the gaps for mapping edits to the picture. */
+export function joinInnerRows(text: string, limit: number) {
+  const inner = text.trim();
+  if (inner.split('\n').length <= limit) return {text, gaps: [], row: -1};
+  const start = text.indexOf(inner);
+  const end = start + inner.length;
+  const prefix = text.slice(0, start);
+  const breaks = /\s*\n\s*/gu;
+  return {
+    text: prefix + inner.replace(breaks, ' ') + text.slice(end),
+    row: prefix.split('\n').length - 1,
+    gaps: [...inner.matchAll(breaks)].map(gap => ({
+      index: start + gap.index,
+      removed: gap[0].length - 1,
+    })),
+  };
 }
 
 /** Whether an element shows a many-row box, whose text may go on. */
@@ -109,7 +120,11 @@ function textOf(
           style: {...element.style, color: empty.color},
         });
   }
-  return rowsOf(element, joined(text, element.joinRows), {
+  const drawn =
+    element.joinRows === undefined
+      ? text
+      : joinInnerRows(text, element.joinRows).text;
+  return rowsOf(element, drawn, {
     continued: content.continued === true && usesLongBox(element, theme),
   });
 }

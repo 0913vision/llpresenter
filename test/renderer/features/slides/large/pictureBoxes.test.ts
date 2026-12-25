@@ -24,13 +24,23 @@ function mockHitTest(hitTest: () => unknown): void {
 
 it('maps a hit on the second rendered row to a normalized text offset', () => {
   const box = document.createElement('div');
-  box.innerHTML = '<div>첫 줄</div><div>둘째 줄</div>';
+  box.innerHTML = '<div>  첫 줄</div><div>둘째 줄  </div>';
   mockHitTest(() => ({
     offsetNode: box.children[1]?.firstChild,
     offset: 2,
   }));
 
   expect(caretAt(box, point, '  첫 줄\r\n둘째 줄  ')).toBe(8);
+});
+
+it('maps clicks through joined lines between outer blank rows', () => {
+  const box = document.createElement('div');
+  box.innerHTML = '<div>&nbsp;</div><div>  A B C  </div><div>&nbsp;</div>';
+  const text = '\n  A\n  B\nC  \n';
+  mockHitTest(() => ({offsetNode: box.children[1]?.firstChild, offset: 6}));
+  expect(caretAt(box, point, text)).toBe(text.indexOf('C'));
+  mockHitTest(() => ({offsetNode: box.children[2]?.firstChild, offset: 1}));
+  expect(caretAt(box, point, text)).toBe(text.length);
 });
 
 it('uses the end of the text when the point hits a different box', () => {
@@ -106,7 +116,7 @@ it('shows a bullet only on the empty paragraph at the caret in a bulleted box', 
   onTestFinished(() => host.remove());
   const draw = (text: string): void => {
     writeRows(box, {
-      text: text.trim(),
+      text,
       style: element.style,
       width: element.frame.w,
       continued: false,

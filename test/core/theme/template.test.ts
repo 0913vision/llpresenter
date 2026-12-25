@@ -59,9 +59,22 @@ it('takes the next template when none of the values is there', () => {
   expect(fillTemplates(['다음 순서: {항목 이름}'], values({}))).toBeNull();
 });
 
-it('keeps the first paragraph level after outer blank lines', () => {
-  expect(fillTemplates(['{text}'], () => '\n\tFirst\n\t\tNext\n')).toBe(
-    '\tFirst\n\t\tNext',
-  );
-  expect(fillTemplates(['{text}'], () => '\t')).toBeNull();
+it.each(['\n가\n\n', '  가  ', '\tFirst\n\t\tNext\n'])(
+  'keeps a single value as typed for %j',
+  text => {
+    expect(fillTemplates(['{text}'], () => text)).toBe(text);
+  },
+);
+
+it('treats whitespace alone as missing and takes the next phrase', () => {
+  expect(fillTemplates(['{text}'], () => ' \t\n')).toBeNull();
+  expect(fillTemplates(['{text}', 'Next'], () => '\n\t ')).toBe('Next');
+});
+
+it('trims values in phrases and joins the lines inside brackets', () => {
+  const text = () => '\n  가\n나  \n';
+  expect(fillTemplates(['Title: {text}'], text)).toBe('Title: 가\n나');
+  expect(fillTemplates(['{text}{text}'], text)).toBe('가\n나가\n나');
+  expect(fillTemplates(['{(text)}'], text)).toBe('(가 나)');
+  expect(fillTemplates(['{text}!'], () => '\n\tFirst\n')).toBe('\tFirst!');
 });

@@ -3,6 +3,7 @@ import {rendererErrorEntry} from '@core/schema/app/ipcPayloads';
 import type {ThemeTextElement} from '@core/schema/screens/theme';
 import {THEME_CANVAS} from '@core/schema/screens/screens';
 import {paragraphStyle, writeRows} from '@renderer/rendering/theme/textRows';
+import {joinInnerRows} from '@renderer/rendering/theme/shownTexts';
 
 /** A drawn element that represents one editable slide text. */
 export interface PictureBox {
@@ -197,45 +198,48 @@ export function markPictureBoxes(
   }
 }
 
-/** Map both ways between the stored field and the rows left by template trimming. */
+/** Map field offsets to glyphs, accounting for list tabs and joined rows. */
 function pictureRows(node: HTMLElement, value: string) {
   const text = normalizeSlideText(value);
-  const trimmed = text.trim();
   const rows = [...node.children];
-  const lines = trimmed.split('\n');
-  const before = text.length - text.trimStart().length;
-  const joined = rows.length === 1 && lines.length > 1;
-  const gaps = joined ? [...trimmed.matchAll(/\s*\n\s*/gu)] : [];
-  const visible = joined ? [trimmed.replace(/\s*\n\s*/gu, ' ')] : lines;
-  let start = before;
+  const lines = text.split('\n');
+  const joined =
+    rows.length > 0 && rows.length < lines.length
+      ? joinInnerRows(text, 1)
+      : {text, gaps: [], row: -1};
+  const visible = joined.text.split('\n');
+  let start = 0;
   return visible.map((line, index) => {
     const row = rows[index];
+    const rowStart = start;
+    const gaps = index === joined.row ? joined.gaps : [];
     const tabs = /^\t*/u.exec(line)?.[0].length ?? 0;
     const hidden = row?.textContent.startsWith(line) ? 0 : tabs;
     const from = start + hidden;
     start += line.length + 1;
+    for (const gap of gaps) start += gap.removed;
     const length = line.length - hidden;
     const toField = (offset: number): number => {
       let at = Math.min(length, offset) + hidden;
       for (const gap of gaps) {
-        if (gap.index >= at) break;
-        at += gap[0].length - 1;
+        if (gap.index >= rowStart + at) break;
+        at += gap.removed;
       }
-      return Math.min(text.length, from - hidden + at);
+      return rowStart + at;
     };
     const toGlyph = (offset: number): number => {
       let at = offset - from;
       for (const gap of gaps) {
-        const used = Math.max(0, offset - before - gap.index - 1);
-        at -= Math.min(used, gap[0].length - 1);
+        const used = Math.max(0, offset - gap.index - 1);
+        at -= Math.min(used, gap.removed);
       }
       return Math.min(length, Math.max(0, at));
     };
     return {
       row,
       line,
-      from: index === 0 ? 0 : from - hidden,
-      end: index === visible.length - 1 ? text.length : start - 1,
+      from: rowStart,
+      end: start - 1,
       toField,
       toGlyph,
     };
@@ -441,8 +445,8 @@ export function placePictureField(
   return computed;
 }
 
-/** The picture trims outer blank lines. Use its measured heights for wrapped
- * paragraphs and the field's line height for rows outside the picture. */
+/** Use measured row heights for wrapped paragraphs and the field's line
+ * height when the picture is empty. */
 export function placeEmptyBullet(
   marker: HTMLElement,
   field: HTMLTextAreaElement,
@@ -464,16 +468,12 @@ export function placeEmptyBullet(
     return;
   }
   const rows = node.hidden ? [] : [...node.children];
-  const first =
-    rows.length === lines.length
-      ? 0
-      : lines.findIndex(line => line.trim() !== '');
   const lineHeight =
     parseFloat(field.style.fontSize) * element.style.lineHeight;
   let offset = 0;
   for (let i = 0; i < index; i++) {
     offset +=
-      rows[i - first]?.getBoundingClientRect().height ??
+      rows[i]?.getBoundingClientRect().height ??
       lineHeight *
         paragraphStyle(element.style, lines[i] ?? '').scale *
         Number(field.style.getPropertyValue('--slide-field-scale'));

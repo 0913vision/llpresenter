@@ -47,6 +47,11 @@ function leaveOut(parts: Array<string | null>, at: number): void {
 }
 
 function fill(pieces: readonly Piece[], values: Values): string | null {
+  const single = pieces[0];
+  if (pieces.length === 1 && single && 'token' in single && !single.brackets) {
+    const raw = values(single.token);
+    return raw?.trim() ? raw : null;
+  }
   const parts = pieces.map(piece => {
     if ('text' in piece) return piece.text;
     const raw = values(piece.token);

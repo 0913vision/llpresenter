@@ -42,6 +42,12 @@ function texts(block: HTMLElement): Array<string | null> {
 }
 
 describe('writeRows', () => {
+  it('gives each outer blank line a full row at the text line height', () => {
+    const block = written({text: '\n가\n\n'});
+    expect(texts(block)).toEqual(['\u00a0', '가', '\u00a0', '\u00a0']);
+    expect(block.style.lineHeight).toBe(String(STYLE.lineHeight));
+  });
+
   it('leaves empty paragraphs unmarked in output', () => {
     const block = written({
       text: 'First\n\nLast\n',
