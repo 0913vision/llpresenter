@@ -32,15 +32,17 @@ export async function requestMediaImport({
   api,
   source,
   playlist,
+  folder,
   onProblem,
 }: {
   readonly api: Pick<LlpApi, 'media' | 'log'>;
   readonly source: MediaImportRequest['source'];
   readonly playlist: MediaImportRequest['playlist'];
+  readonly folder?: string | undefined;
   readonly onProblem: (notice: Notice) => void;
 }): Promise<readonly MediaImportProgress[] | null> {
   const result = await api.media
-    .import({source, playlist})
+    .import({source, playlist, ...(folder === undefined ? {} : {folder})})
     .catch((error: unknown) => ({
       ok: false as const,
       error: {message: error instanceof Error ? error.message : String(error)},

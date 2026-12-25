@@ -26,6 +26,8 @@ import {nonBlankText, percent} from '../common/primitives';
 import {settingsDocumentSchema} from '../app/settingsDocuments';
 import {preserveUnknownFields} from '../common/preserveUnknown';
 
+import {MEDIA_FOLDER_LIMIT, mediaFolderPath} from './mediaPath';
+
 const playlistRefSchema = v.pipe(
   plainObject,
   v.variant('kind', [
@@ -104,6 +106,7 @@ const importRequestSchema = payloadObject({
     ]),
   ),
   playlist: v.nullable(playlistRefSchema),
+  folder: v.exactOptional(mediaFolderPath),
 });
 
 const jobFields = {mediaId: mediaIdSchema, fileName: nonBlankText};
@@ -130,7 +133,12 @@ const importProgressSchema = v.pipe(
 
 const mediaDocument = v.pipe(
   plainObject,
-  settingsDocumentSchema('media', mediaListSchema),
+  v.object({
+    ...settingsDocumentSchema('media', mediaListSchema).entries,
+    folders: v.exactOptional(
+      v.pipe(v.array(mediaFolderPath), v.maxLength(MEDIA_FOLDER_LIMIT)),
+    ),
+  }),
 );
 
 function replySchema<TValue extends v.GenericSchema>(value: TValue) {

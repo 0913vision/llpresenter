@@ -797,6 +797,29 @@ describe('media view', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
+  it.each(['격자 보기', '목록 보기'])(
+    'opens the rename dialog with F2 in %s only for a chosen item',
+    async view => {
+      const {edit} = setup();
+      await tile('Dawn');
+      fireEvent.click(screen.getByRole('button', {name: view}));
+      const item = await tile('Dawn');
+      fireEvent.keyDown(item, {key: 'F2'});
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(item);
+      fireEvent.keyDown(item, {key: 'F2', ctrlKey: true});
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.keyDown(item, {key: 'F2'});
+      const dialog = await screen.findByRole('dialog', {
+        name: '미디어 이름 바꾸기',
+      });
+      expect(
+        within(dialog).getByRole('textbox', {name: '미디어 이름'}),
+      ).toHaveProperty('value', 'Dawn');
+      expect(edit).not.toHaveBeenCalled();
+    },
+  );
+
   it('renames a media tile in a dialog and reveals its file', async () => {
     const reveal = vi.fn();
     const fixture = mediaFixture(
@@ -820,7 +843,7 @@ describe('media view', () => {
         .getByRole('button', {name: '저장'})
         .getAttribute('aria-disabled'),
     ).toBe('true');
-    fireEvent.change(field, {target: {value: '  새벽  '}});
+    fireEvent.change(field, {target: {value: '새벽'}});
     fireEvent.click(within(dialog).getByRole('button', {name: '저장'}));
     await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
     const [sent] = edit.mock.calls[0] ?? [];

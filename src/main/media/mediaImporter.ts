@@ -1,6 +1,7 @@
+import {mediaStem} from '@core/schema/media/mediaPath';
 import {InTurn} from '@core/common/inTurn';
 import {realpath, rm, stat} from 'node:fs/promises';
-import {basename, extname, join, relative} from 'node:path';
+import {basename, join, relative} from 'node:path';
 import type {MediaId} from '@core/schema/common/ids';
 import type {
   MediaDocument,
@@ -16,7 +17,8 @@ import {defaultPreferences} from '@core/schema/app/preferences';
 import type {Logger} from '../base/log';
 import {mediaRefusal, type PlaylistRef} from '../store/media/mediaEdits';
 import type {MediaItemsCommit} from '../store/media/mediaStore';
-import {copyWithProgress, freePath, type CopyOptions} from './copyFile';
+import {freePath} from '../base/files/freePath';
+import {copyWithProgress, type CopyOptions} from './copyFile';
 import type {Analysis, AnalysisRequest, MediaFacts} from './mediaAnalyser';
 import {mediaKindOf, type MediaKind} from './mediaKinds';
 import {realPathInside} from '../base/files/insideRoots';
@@ -79,6 +81,7 @@ interface ImportJob {
   readonly kind: MediaKind;
   readonly fileName: string;
   readonly playlist: PlaylistRef | null;
+  readonly folder?: string | undefined;
   readonly defaults: MediaDefaults;
   /** A picture the app made from slides: hidden in the 미디어 list. */
   readonly internal: boolean;
@@ -150,9 +153,7 @@ function failed(
 
 /** The list name of an imported file: its name without the extension, cut to the name limit. */
 export function nameOf(fileName: string): string {
-  const name = fileName
-    .slice(0, fileName.length - extname(fileName).length)
-    .normalize('NFC');
+  const name = mediaStem(fileName);
   let kept = '';
   for (const letter of name) {
     if (kept.length + letter.length > MEDIA_LIMITS.name) break;
@@ -205,6 +206,7 @@ export class MediaImporter {
         this.enqueue({
           source: path,
           playlist: request.playlist,
+          folder: request.folder,
           signal,
           defaults,
         }),
@@ -281,12 +283,14 @@ export class MediaImporter {
   private enqueue({
     source,
     playlist,
+    folder,
     signal,
     defaults,
     internal = false,
   }: {
     readonly source: string;
     readonly playlist: PlaylistRef | null;
+    readonly folder?: string | undefined;
     readonly signal: AbortSignal;
     readonly defaults: MediaDefaults;
     readonly internal?: boolean;
@@ -306,6 +310,7 @@ export class MediaImporter {
       kind,
       fileName,
       playlist,
+      folder,
       defaults,
       internal,
       abort,
@@ -487,12 +492,20 @@ export class MediaImporter {
       const {size} = await stat(file);
       return {ok: true, file, size, copied: false};
     }
-    const target = await freePath(folder, job.fileName);
+    const directory = join(folder, job.folder ?? '');
+    if (
+      job.folder !== undefined &&
+      (await realPathInside(directory, [folder])) === null
+    ) {
+      return {ok: false, error: COPY_FAILED};
+    }
+    const target = await freePath(directory, job.fileName);
     if (target === null) return {ok: false, error: COPY_FAILED};
     const journal = {
       version: 1,
       mediaId: job.mediaId,
       file: basename(target),
+      ...(job.folder === undefined ? {} : {folder: job.folder}),
     } as const;
     await beginMediaImport(folder, journal);
     job.journalFolder = folder;
@@ -500,6 +513,7 @@ export class MediaImporter {
     const copied = await copy({
       from: job.source,
       to: target,
+      ...(job.folder === undefined ? {} : {existingFolder: true}),
       signal: job.abort.signal,
       onPercent,
       temporary: importTemporary(folder, journal),
@@ -524,7 +538,7 @@ export class MediaImporter {
     const props = importedProps(job.kind, job.defaults);
     return {
       id: job.mediaId,
-      name: nameOf(job.fileName),
+      name: nameOf(basename(file)),
       kind: job.kind,
       ...(job.internal ? {internal: true as const} : {}),
       file,

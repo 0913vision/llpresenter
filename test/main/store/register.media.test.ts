@@ -9,7 +9,7 @@ import {mediaEndpoints} from '@contracts/ipc/media';
 import {settingsEndpoints} from '@contracts/ipc/settings';
 import {createMediaId} from '@core/schema/common/ids';
 import {parseMediaDocument} from '@core/schema/media/mediaEdit';
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile, readdir, mkdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {DATA_FOLDER_NAME} from '@main/store/locations/locations';
@@ -51,6 +51,8 @@ describe('registerStore', () => {
       audioPlaylists: [],
     };
     await writeJson(file, value);
+    await mkdir(join(root, 'Media'), {recursive: true});
+    await writeFile(join(root, 'Media', 'old.webm'), 'old');
     const first = await register(mockLog(), context, () => true);
     const initial = parseMediaDocument(await ask(mediaEndpoints.get.channel));
     if (!initial.ok) throw new Error(initial.error.message);
@@ -94,7 +96,7 @@ describe('registerStore', () => {
     const second = await register(mockLog(), context, () => true);
     expect(await ask(mediaEndpoints.get.channel)).toMatchObject({
       revision: 1,
-      value: {items: [{name: 'After', file: 'new.webm'}]},
+      value: {items: [{name: 'new', file: 'new.webm'}]},
     });
     expect(
       await ask(mediaEndpoints.edit.channel, {

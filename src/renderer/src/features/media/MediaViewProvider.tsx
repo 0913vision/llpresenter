@@ -3,6 +3,7 @@ import {
   createContext,
   use,
   useEffect,
+  useCallback,
   useEffectEvent,
   useMemo,
   useRef,
@@ -15,6 +16,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import type {MediaImportProgress} from '@core/schema/media/mediaEdit';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
+import {mediaParent} from '@core/schema/media/mediaPath';
 import {ALL_MEDIA, chosenPlaylist, type MediaListChoice} from './mediaEntries';
 import {
   MediaLibrary,
@@ -25,6 +27,8 @@ import {
 interface MediaViewContextValue {
   readonly library: MediaLibrary;
   readonly choice: MediaListChoice;
+  readonly expanded: ReadonlySet<string>;
+  readonly toggleFolder: (path: string) => void;
   readonly choose: (choice: MediaListChoice) => void;
   readonly selected: string | null;
   readonly select: (mediaId: string | null) => void;
@@ -124,6 +128,21 @@ export function MediaViewProvider({
   const [library] = useState(() => new MediaLibrary(api));
   const readiness = use(LoadReadinessContext);
   const [choice, choose] = useState<MediaListChoice>(ALL_MEDIA);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const toggleFolder = useCallback(
+    (path: string): void => {
+      setExpanded(previous => {
+        const folders = new Set(library.getSnapshot().document?.folders);
+        const next = previous.intersection(folders);
+        if (next.has(path)) next.delete(path);
+        else next.add(path);
+        return next;
+      });
+    },
+    [library],
+  );
   const [selected, select] = useState<string | null>(null);
   const navigate = use(WorkspaceNavigation);
   const imported = useImportCompletion(api, (mediaId, destination) => {
@@ -152,8 +171,17 @@ export function MediaViewProvider({
     };
   }, [library, active, readiness]);
   const value = useMemo(
-    () => ({library, choice, choose, selected, select, imported}),
-    [library, choice, selected, imported],
+    () => ({
+      library,
+      choice,
+      choose,
+      selected,
+      select,
+      imported,
+      expanded,
+      toggleFolder,
+    }),
+    [library, choice, selected, imported, expanded, toggleFolder],
   );
   return <MediaViewContext value={value}>{children}</MediaViewContext>;
 }
@@ -178,15 +206,18 @@ export function useMediaView(): MediaViewState {
   );
   const playlist = chosenPlaylist(view.document, context.choice);
   const gone =
-    context.choice.kind !== 'all' &&
     view.document !== null &&
-    playlist === null;
+    (context.choice.kind === 'folder'
+      ? !view.document.folders?.includes(context.choice.id)
+      : context.choice.kind !== 'all' && playlist === null);
   const item = view.document?.value.items.find(
     ({id}) => id === context.selected,
   );
   const selected =
     item !== undefined &&
-    (playlist === null || playlist.items.includes(item.id))
+    (playlist === null || playlist.items.includes(item.id)) &&
+    (context.choice.kind !== 'folder' ||
+      mediaParent(item.file) === context.choice.id)
       ? item.id
       : null;
   return {

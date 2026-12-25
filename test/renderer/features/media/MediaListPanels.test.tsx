@@ -63,6 +63,52 @@ async function row(list: string, name: RegExp | string): Promise<HTMLElement> {
 }
 
 describe('media list panels', () => {
+  it('shows direct counts, opens a child and chooses its folder for imports', async () => {
+    const fixture = setup({
+      ...mediaDocument([
+        mediaItem(1, {name: 'Dawn', file: 'Set 2/Dawn.mp4'}),
+        mediaItem(2, {name: 'Waves', file: 'Set 2/Child/Waves.mp4'}),
+        mediaItem(3, {
+          name: 'Hidden',
+          file: 'Set 2/hidden.png',
+          internal: true,
+        }),
+      ]),
+      folders: ['Set 10', 'Set 2', 'Set 2/Child'],
+    });
+    const parent = await row('미디어 목록', 'Set 2');
+    expect(
+      parent.parentElement?.nextElementSibling
+        ?.querySelector('[data-value]')
+        ?.getAttribute('data-value'),
+    ).toBe('folder:Set 10');
+    expect(parent.textContent).toContain('1');
+    expect((await row('미디어 목록', 'Set 10')).textContent).toContain('0');
+    expect(screen.queryByRole('option', {name: 'Child'})).toBeNull();
+    fireEvent.click(parent);
+    expect(screen.getByRole('option', {name: 'Dawn'})).toBeTruthy();
+    expect(screen.queryByRole('option', {name: 'Waves'})).toBeNull();
+    fireEvent.click(screen.getByRole('button', {name: 'Set 2 펼치기'}));
+    const child = await row('미디어 목록', 'Child');
+    fireEvent.click(child);
+    expect(screen.getByRole('option', {name: 'Waves'})).toBeTruthy();
+    expect(screen.queryByRole('option', {name: 'Dawn'})).toBeNull();
+    const imported = fixture.importFiles;
+    fireEvent.click(screen.getByRole('button', {name: '가져오기'}));
+    await vi.waitFor(() =>
+      expect(imported).toHaveBeenCalledWith({
+        source: {kind: 'dialog'},
+        playlist: null,
+        folder: 'Set 2/Child',
+      }),
+    );
+    const reveal = vi.fn();
+    fixture.api.media.revealFolder = reveal;
+    fireEvent.contextMenu(child);
+    fireEvent.click(screen.getByRole('menuitem', {name: '파일 위치 열기'}));
+    expect(reveal).toHaveBeenCalledWith({folder: 'Set 2/Child'});
+  });
+
   it.each([
     {list: '미디어 목록', name: 'Backgrounds', key: 'ContextMenu'},
     {list: '미디어 목록', name: 'Backgrounds', key: 'F10'},

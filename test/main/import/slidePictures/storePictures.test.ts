@@ -96,22 +96,32 @@ describe('storeBackgrounds', () => {
         id: ids[0],
         name: '새 노래 배경',
         kind: 'image',
-        file: `llp-ppt-${ids[0]}.png`,
+        file: '새 노래 배경.png',
         size: 32,
         width: 1920,
         height: 1080,
       },
       {
         id: ids[1],
-        name: '새 노래 배경 2',
+        name: '새 노래 배경',
         kind: 'image',
-        file: `llp-ppt-${ids[1]}.jpg`,
+        file: '새 노래 배경.jpg',
         size: 11,
         width: 1920,
         height: 1080,
       },
     ]);
     expect(await files()).toHaveLength(2);
+  });
+
+  it('reserves distinct file names for pictures copied together', async () => {
+    const {media, write, names} = await setup();
+    await storeBackgrounds(
+      media,
+      [await write('a.png', png(8, 8)), await write('b.png', png(8, 8, 1))],
+      'A:B',
+    );
+    expect(names()).toEqual(['A B 배경', 'A B 배경 (2)']);
   });
 
   it('uses a picture again that the list or the song has already', async () => {

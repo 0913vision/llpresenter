@@ -27,6 +27,7 @@ export function copyingText(percent: number): string {
 export interface MediaTileProps {
   /** The file name without its extension, such as 따뜻한 빛. */
   readonly name: string;
+  readonly pathLabel?: string | undefined;
   readonly view?: 'grid' | 'list';
   /**
    * An image URL or a host-owned preview element, such as a paused video.
@@ -239,7 +240,8 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
   } = props;
   const {targetProps, tooltip} = useTooltip(
     titleTooltip(
-      tooltipText({file: missingFile, reason: missingReason}, copying),
+      tooltipText({file: missingFile, reason: missingReason}, copying) ??
+        props.pathLabel,
     ),
   );
   return (

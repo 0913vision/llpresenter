@@ -15,6 +15,7 @@ import {
 import type {MediaList} from '@core/schema/media/mediaList';
 import type {Logger} from '../../base/log';
 import {writeFileAtomically} from '../../base/files/atomicWrite';
+import {realPathInside} from '../../base/files/insideRoots';
 import {isMissingFile} from '../../base/files/fsErrors';
 
 const JOURNAL_FOLDER = '.imports';
@@ -26,7 +27,12 @@ export function importTemporary(
   folder: string,
   journal: MediaImportJournal,
 ): string {
-  return join(folder, `.${journal.file}.${journal.mediaId}.tmp`);
+  const name = `.${journal.file}.${journal.mediaId}.tmp`;
+  return join(
+    folder,
+    journal.folder ?? '',
+    name.length > 255 ? `.${journal.mediaId}.tmp` : name,
+  );
 }
 
 /** Writes ownership before a copy can publish either its temporary or final file. */
@@ -141,7 +147,16 @@ async function recoverOne(
 ): Promise<void> {
   try {
     const journal = await readJournal(file);
-    await removeUnregistered(join(folder, journal.file), protectedPaths);
+    if (
+      journal.folder !== undefined &&
+      (await realPathInside(join(folder, journal.folder), [folder])) === null
+    ) {
+      throw new Error('Unsafe import folder');
+    }
+    await removeUnregistered(
+      join(folder, journal.folder ?? '', journal.file),
+      protectedPaths,
+    );
     await removeUnregistered(importTemporary(folder, journal), protectedPaths);
     await rm(file);
   } catch (error: unknown) {

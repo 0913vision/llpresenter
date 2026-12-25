@@ -2,7 +2,8 @@ import {readdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {makeTempDir} from '@fixtures/tempDir';
-import {copyWithProgress, freePath} from '@main/media/copyFile';
+import {freePath} from '@main/base/files/freePath';
+import {copyWithProgress} from '@main/media/copyFile';
 import {
   MEDIA_EXTENSIONS,
   mediaDialogFilters,

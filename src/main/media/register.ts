@@ -1,4 +1,5 @@
 import type {SettingsReader} from '@core/schema/app/settingsReader';
+import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {dialog, shell, type BrowserWindow} from 'electron';
 import {mediaEndpoints} from '@contracts/ipc/media';
@@ -211,6 +212,22 @@ function listenForReveals(
   {media, log, windowMode}: MediaBackendRegistration,
   ipc: IpcHost,
 ): void {
+  ipc.message(mediaEndpoints.revealFolder, ({folder}) => {
+    const open = async () => {
+      if (windowMode === 'offscreen') return;
+      const store = await media;
+      if (!store?.get().folders?.includes(folder)) return;
+      const path = await realPathInside(join(store.folder, folder), [
+        store.folder,
+      ]);
+      if (path === null) return;
+      const error = await shell.openPath(path);
+      if (error) log.warn('could not open media folder', error);
+    };
+    open().catch((error: unknown) =>
+      log.warn('could not open media folder', error),
+    );
+  });
   ipc.message(mediaEndpoints.reveal, ({mediaId}) => {
     if (windowMode === 'offscreen') {
       log.info('media file reveal is unavailable in offscreen mode');

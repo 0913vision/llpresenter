@@ -1,3 +1,5 @@
+import {writeFile, readFile} from 'node:fs/promises';
+import {makeTempDir} from '@fixtures/tempDir';
 import {resolve} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
 import {
@@ -43,7 +45,9 @@ const FOLDER = resolve('/data/media');
 function setup(
   access: 'editable' | 'readOnly' = 'editable',
   held?: DeletionHold,
-  inUse?: (id: string) => boolean,
+  inUse?:
+    | ((id: string) => boolean)
+    | {folder: string; inUse?: (id: string) => boolean},
 ) {
   vi.useFakeTimers();
   const write = vi
@@ -55,11 +59,11 @@ function setup(
   const log = recordingLogger();
   const store = new MediaStore({
     file: FILE,
-    mediaFolder: FOLDER,
+    mediaFolder: typeof inUse === 'object' ? inUse.folder : FOLDER,
     log,
     files: {write, remove},
     held,
-    inUse,
+    inUse: typeof inUse === 'object' ? inUse.inUse : inUse,
     document: expectSuccess(
       parseMediaDocument({
         name: 'media',
@@ -150,10 +154,24 @@ describe('media list edits and saves', () => {
     expect(store.roots).toContain(resolve('/external'));
     const text: unknown = JSON.parse(write.mock.calls[0]?.[0].text ?? '');
     expect(text).toHaveProperty('items.3.file', file);
+    expect(
+      (
+        await apply(store, {
+          type: 'media.properties.update',
+          mediaId: NEW,
+          baseRevision: 2,
+          changes: {name: 'External'},
+        })
+      ).ok,
+    ).toBe(true);
+    expect(store.fileOf(NEW)).toBe(file);
+    expect(store.get().value.items.at(-1)?.name).toBe('External');
   });
 
   it('pushes revisions before disk I/O, debounces edits, preserves unknown fields, and rejects stale revisions', async () => {
-    const {store, write} = setup();
+    const folder = await makeTempDir();
+    await writeFile(resolve(folder, 'video.webm'), 'video');
+    const {store, write} = setup('editable', undefined, {folder});
     const listener = vi.fn();
     const stop = store.subscribe(listener);
     const first = store.apply({
@@ -162,7 +180,10 @@ describe('media list edits and saves', () => {
       baseRevision: 1,
       changes: {name: 'Renamed video'},
     });
-    expect(store.get().revision).toBe(2);
+    await new Promise<void>(resolve => {
+      if (store.get().revision === 2) resolve();
+      else store.subscribe(() => resolve());
+    });
     expect(listener).toHaveBeenCalledOnce();
     expect(write).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(400);
@@ -192,9 +213,72 @@ describe('media list edits and saves', () => {
     expect(text).toHaveProperty('items.0.name', 'Renamed video');
     expect(text).toHaveProperty('items.0.props.future', 'props');
     expect(text).not.toHaveProperty('items.0.props.out');
-    expect(store.fileOf(VIDEO)).toBe(resolve(FOLDER, 'video.webm'));
+    expect(store.fileOf(VIDEO)).toBe(resolve(folder, 'Renamed video.webm'));
+    expect(await readFile(resolve(folder, 'Renamed video.webm'), 'utf8')).toBe(
+      'video',
+    );
     stop();
   });
+
+  it.each([
+    '',
+    'bad?',
+    'a/b',
+    'a\\b',
+    'a:',
+    'a.',
+    'a ',
+    'CON',
+    'COM1.txt',
+    'lpt²',
+    'Image',
+    'a\u0001',
+    '*',
+    '<',
+    '>',
+    '|',
+    '"',
+    'x'.repeat(255),
+  ])('refuses an invalid or occupied name %s before publishing', async name => {
+    const folder = await makeTempDir();
+    await writeFile(resolve(folder, 'video.webm'), 'video');
+    await writeFile(resolve(folder, 'image.webm'), 'other');
+    const {store, write} = setup('editable', undefined, {folder});
+    const before = store.get();
+    expect(
+      await store.apply({
+        type: 'media.properties.update',
+        mediaId: VIDEO,
+        baseRevision: 1,
+        changes: {name},
+      }),
+    ).toMatchObject({ok: false, error: {reason: 'invalid'}});
+    expect(store.get()).toBe(before);
+    expect(await readFile(resolve(folder, 'video.webm'), 'utf8')).toBe('video');
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    'keeps the list when the source is in use or missing (%s)',
+    async inUse => {
+      const folder = await makeTempDir();
+      if (inUse) await writeFile(resolve(folder, 'video.webm'), 'video');
+      const {store} = setup('editable', undefined, {
+        folder,
+        inUse: () => inUse,
+      });
+      const before = store.get();
+      expect(
+        await store.apply({
+          type: 'media.properties.update',
+          mediaId: VIDEO,
+          baseRevision: 1,
+          changes: {name: 'New'},
+        }),
+      ).toMatchObject({ok: false});
+      expect(store.get()).toBe(before);
+    },
+  );
 
   it('creates, renames, reorders and deletes playlists without deleting library items', async () => {
     const {store, remove} = setup();
@@ -420,13 +504,13 @@ describe('media list edits and saves', () => {
     await apply(store, {
       type: 'media.properties.update',
       mediaId: IMAGE,
-      changes: {name: 'Changed'},
+      changes: {props: {fit: 'fit'}},
       baseRevision: store.get().revision,
     });
     expect((await apply(store, {type: 'media.undoDelete'})).ok).toBe(true);
-    expect(store.get().value.items.find(item => item.id === IMAGE)?.name).toBe(
-      'Changed',
-    );
+    expect(
+      store.get().value.items.find(item => item.id === IMAGE)?.props?.fit,
+    ).toBe('fit');
     expect(store.get().value.items.some(item => item.id === VIDEO)).toBe(true);
     expect(store.get().value.playlists[0]?.items).toContain(VIDEO);
   });
@@ -516,7 +600,7 @@ describe('media list edits and saves', () => {
       type: 'media.properties.update',
       mediaId: IMAGE,
       baseRevision: 1,
-      changes: {name: 'Kept edit'},
+      changes: {props: {fit: 'fit'}},
     });
     expect(result).toEqual({
       ok: false,
@@ -530,7 +614,7 @@ describe('media list edits and saves', () => {
     expect(store.get().revision).toBe(2);
     await store.flush();
     expect(write).toHaveBeenCalledTimes(2);
-    expect(write.mock.calls[1]?.[0].text).toContain('Kept edit');
+    expect(write.mock.calls[1]?.[0].text).toContain('fit');
   });
 
   it('refuses read-only edits and closes by flushing accepted edits and dropping subscriptions', async () => {
@@ -548,7 +632,7 @@ describe('media list edits and saves', () => {
     const pending = store.apply({
       type: 'media.properties.update',
       mediaId: IMAGE,
-      changes: {name: 'Saved on close'},
+      changes: {props: {fit: 'fit'}},
       baseRevision: 1,
     });
     expect(listener).toHaveBeenCalledOnce();
@@ -585,6 +669,9 @@ describe('P6a catalog completion port', () => {
     ).toBe(true);
     expect(store.get().value.playlists[0]?.items).toEqual([VIDEO, IMAGE, NEW]);
     expect(store.fileOf(NEW)).toBe(resolve(FOLDER, 'imported.png'));
+    expect(store.get().value.items.find(row => row.id === NEW)?.name).toBe(
+      'imported',
+    );
     expect(
       (
         await saved(
@@ -596,6 +683,9 @@ describe('P6a catalog completion port', () => {
       ).ok,
     ).toBe(true);
     expect(store.fileOf(NEW)).toBe(resolve(FOLDER, 'relinked.png'));
+    expect(store.get().value.items.find(row => row.id === NEW)?.name).toBe(
+      'relinked',
+    );
     expect(await store.replace({baseRevision: 1, items: [item]})).toMatchObject(
       {ok: false, error: {reason: 'stale'}},
     );

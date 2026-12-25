@@ -5,6 +5,7 @@ import type {
 } from '@core/schema/common/ids';
 import type {MediaDocument} from '@core/schema/media/mediaEdit';
 import type {MediaItem} from '@core/schema/media/mediaList';
+import {mediaParent} from '@core/schema/media/mediaPath';
 import type {CopyJob} from './import/mediaCopyJobs';
 import type {MediaLibraryView} from './mediaLibrary';
 
@@ -22,6 +23,7 @@ export type MediaEntry =
 /** The list the media view shows: 모든 미디어, or a media or audio playlist. */
 export type MediaListChoice =
   | {readonly kind: 'all'}
+  | {readonly kind: 'folder'; readonly id: string}
   | {readonly kind: 'media' | 'audio'; readonly id: string};
 
 /** The choice of 모든 미디어, which lists every media item. */
@@ -52,7 +54,9 @@ export function chosenPlaylist(
   document: MediaDocument | null,
   choice: MediaListChoice,
 ): ChosenPlaylist | null {
-  if (choice.kind === 'all' || document === null) return null;
+  if (choice.kind === 'all' || choice.kind === 'folder' || document === null) {
+    return null;
+  }
   if (choice.kind === 'media') {
     const found = document.value.playlists.find(({id}) => id === choice.id);
     return found === undefined
@@ -81,7 +85,9 @@ export function mediaEntries(
   const byId = new Map(items.map(item => [item.id, item]));
   const shown =
     playlist === null
-      ? items
+      ? choice.kind === 'folder'
+        ? items.filter(item => mediaParent(item.file) === choice.id)
+        : items
       : [...new Set(playlist.items)].flatMap(id => byId.get(id) ?? []);
   const listed = new Set(shown.map(({id}) => id));
   return [
@@ -95,10 +101,22 @@ export function mediaEntries(
       .filter(
         job =>
           !listed.has(job.mediaId) &&
-          (playlist === null || destinations.get(job.mediaId) === playlist.id),
+          (choice.kind === 'all' ||
+            destinations.get(job.mediaId) ===
+              (choice.kind === 'folder'
+                ? `folder:${choice.id}`
+                : playlist?.id)),
       )
       .map((job): MediaEntry => ({id: job.mediaId, kind: 'copy', job})),
   ];
+}
+
+export function listName(
+  choice: MediaListChoice,
+  playlist: ChosenPlaylist | null,
+): string {
+  if (choice.kind === 'folder') return choice.id.split('/').at(-1) ?? choice.id;
+  return playlist === null ? '모든 미디어' : playlist.name || UNNAMED_PLAYLIST;
 }
 
 /** A duration as minutes:seconds, such as 0:30 or 12:05. */

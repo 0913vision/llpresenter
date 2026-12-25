@@ -3,6 +3,7 @@ import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {useMemo, useState, type JSX} from 'react';
 import {thumbnailSrc} from '@contracts/ipc/thumbnailRevisions';
+import {mediaParent} from '@core/schema/media/mediaPath';
 import {mediaLoops} from '@core/media';
 import {type MediaItem, MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
@@ -22,7 +23,7 @@ import {Menu} from '@renderer/ui/menus/Menu';
 import {ViewModeSwitch} from '@renderer/ui/choices/ViewModeSwitch';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {
-  UNNAMED_PLAYLIST,
+  listName,
   durationText,
   mediaEntries,
   totalText,
@@ -83,10 +84,12 @@ function EntryTile({
   }
   const {item, copying} = entry;
   const showsPicture = item.kind !== 'audio' && !missing;
+  const parent = mediaParent(item.file);
   return (
     <MediaTile
       view={display}
       name={entryName(entry)}
+      pathLabel={parent ? `${parent}/${entryName(entry)}` : undefined}
       picture={showsPicture ? thumbnailSrc(item.id) : undefined}
       duration={item.kind === 'image' ? undefined : durationText(item.duration)}
       loop={item.kind === 'video' && mediaLoops(item)}
@@ -135,8 +138,7 @@ export function MediaView({
   const actions = useMediaActions({entries, picks, workspace, onProblem});
   const {playlist, missing, renaming} = actions;
   const liveId = useLive(state => state.state?.layers.media?.mediaId);
-  const title =
-    playlist === null ? '모든 미디어' : playlist.name || UNNAMED_PLAYLIST;
+  const title = listName(choice, playlist);
   const items = entries.flatMap(entry =>
     entry.kind === 'media' ? [entry.item] : [],
   );
@@ -145,6 +147,13 @@ export function MediaView({
     entries[index]?.kind === 'media' ? entries[index].item : undefined;
   const copyReason =
     view.document?.access === 'editable' ? undefined : NEWER_FILE_REASON;
+  const rename =
+    selectedItem !== undefined &&
+    entries[index]?.kind === 'media' &&
+    entries[index].copying === undefined &&
+    copyReason === undefined
+      ? () => actions.startRenaming(selectedItem)
+      : undefined;
   useMediaShortcuts({
     title,
     selected: selectedItem,
@@ -158,9 +167,10 @@ export function MediaView({
     isPending,
   } = useMediaImportAction(view.document, async files => {
     const destination = playlist === null ? null : playlistRef(playlist);
+    const folder = choice.kind === 'folder' ? choice.id : undefined;
     const jobs = await (files === undefined
-      ? library.import(destination)
-      : library.importFiles(files, destination));
+      ? library.import(destination, folder)
+      : library.importFiles(files, destination, folder));
     imported(jobs ?? [], choice);
   });
   const {dragOver, drop} = useMediaFileDrop({
@@ -255,6 +265,7 @@ export function MediaView({
             onSelect={at => select(entries[at]?.id ?? null)}
             onPick={picks.pick}
             onActivate={actions.activate}
+            onRename={rename}
             onOutput={workspace === 'show' ? () => undefined : actions.output}
             onMenu={actions.openMenu}
             tile={at => {
@@ -342,6 +353,7 @@ function MediaRenameDialog({
       name={item.name}
       rename={{
         maxLength: MEDIA_LIMITS.name,
+        preserveWhitespace: true,
         onClose,
         onCommit,
       }}

@@ -2,8 +2,10 @@ import {THEME_CANVAS} from '@core/schema/screens/screens';
 import {randomUUID} from 'node:crypto';
 import {constants} from 'node:fs';
 import {copyFile, mkdir, readFile, rm, stat} from 'node:fs/promises';
-import {extname, join} from 'node:path';
+import {basename, extname, join} from 'node:path';
 import {APP_PICTURE_PREFIX, powerpointBackgroundName} from '@core/media';
+import {pictureFileName, mediaStem} from '@core/schema/media/mediaPath';
+import {freePath} from '../../base/files/freePath';
 import {createMediaId, type MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import type {MediaStore} from '../../store/media/mediaStore';
@@ -56,15 +58,31 @@ async function addPictures(
   const created: string[] = [];
   let applied = false;
   try {
+    const reserved = new Set<string>();
     const copies = await Promise.allSettled(
       pictures.map(async ({path, item}) => {
         const id = createMediaId(randomUUID());
-        const file = `${APP_PICTURE_PREFIX}${id}${extname(path).toLowerCase()}`;
-        const target = join(media.folder, file);
+        const extension = extname(path).toLowerCase();
+        const target = item.internal
+          ? join(media.folder, APP_PICTURE_PREFIX + id + extension)
+          : await freePath(
+              media.folder,
+              pictureFileName(item.name) + extension,
+              reserved,
+            );
+        if (target === null) throw new Error('No free picture filename');
+        const file = basename(target);
         await copyFile(path, target, constants.COPYFILE_EXCL);
         created.push(target);
         const {size} = await stat(target);
-        return {...item, id, kind: 'image' as const, file, size};
+        return {
+          ...item,
+          name: item.internal ? item.name : mediaStem(file),
+          id,
+          kind: 'image' as const,
+          file,
+          size,
+        };
       }),
     );
     const items = copies.flatMap(result =>
@@ -140,15 +158,15 @@ export async function storeBackgrounds(
     if (earlier === undefined) missing.push(path);
     else same.set(path, earlier);
   }
-  const names = media.get().value.items.map(item => item.name);
+
   const pictures = await Promise.all(
     missing.map(async path => ({path, size: await pixelsOf(path)})),
   );
   const added = await addPictures(
     media,
     pictures.map(({path, size}) => {
-      const name = powerpointBackgroundName(title, names);
-      names.push(name);
+      const name = powerpointBackgroundName(title, []);
+
       return {path, item: {name, ...size}};
     }),
   );

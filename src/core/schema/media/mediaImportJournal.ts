@@ -3,6 +3,8 @@ import {checkPart} from '../common/fileFormat';
 import {mediaIdSchema} from '../common/ids';
 import {payloadObject} from '../common/payload';
 
+import {mediaFolderPath} from './mediaPath';
+
 const fileName = v.pipe(
   v.string(),
   v.minLength(1),
@@ -13,6 +15,7 @@ const journalSchema = payloadObject({
   version: v.literal(1),
   mediaId: mediaIdSchema,
   file: fileName,
+  folder: v.exactOptional(mediaFolderPath),
 });
 
 /**

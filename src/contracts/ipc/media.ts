@@ -33,6 +33,8 @@ import {
   type WindowPlatform,
 } from './endpoint';
 
+import {parseMediaFolderRequest} from '@core/schema/media/mediaPath';
+
 /** A request about one media file. */
 interface MediaFileRequest {
   readonly mediaId: MediaId;
@@ -66,6 +68,10 @@ export const mediaEndpoints = {
   stampsChanged: push<MediaStamps>('media:stamps:changed', parseMediaStamps),
   check: message<MediaFileRequest>('media:check', parseMediaCheckRequest),
   refresh: query<true>('media:refresh', parseMediaRefreshed),
+  revealFolder: message<{readonly folder: string}>(
+    'media:folder:reveal',
+    parseMediaFolderRequest,
+  ),
   reveal: message<MediaFileRequest>('media:reveal', parseMediaRevealRequest),
 };
 
@@ -116,6 +122,7 @@ export function mediaApi(port: IpcPort, platform: WindowPlatform) {
      */
     refresh: port.query(mediaEndpoints.refresh),
     /** Shows the media file in Explorer (파일 위치 열기). */
+    revealFolder: port.message(mediaEndpoints.revealFolder),
     reveal: (mediaId: MediaId): void => reveal({mediaId}),
   };
 }

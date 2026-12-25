@@ -1,3 +1,4 @@
+import {MediaFolders} from './MediaFolders';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
@@ -44,6 +45,9 @@ function keyOf(choice: MediaListChoice): string {
 }
 
 function choiceOf(key: string): MediaListChoice {
+  if (key.startsWith('folder:')) {
+    return {kind: 'folder', id: key.slice('folder:'.length)};
+  }
   const [kind, id] = key.split(':');
   if (id !== undefined && (kind === 'media' || kind === 'audio')) {
     return {kind, id};
@@ -318,6 +322,7 @@ export function MediaListsPanel(): JSX.Element {
                 icon="grid"
                 meta={String(items)}
               />
+              <MediaFolders />
             </ListGroup>
             <ListGroup label="재생목록">
               {playlists.map(playlist => (

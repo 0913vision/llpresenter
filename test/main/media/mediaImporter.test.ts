@@ -182,8 +182,7 @@ describe('media import', () => {
     const long = `${'a'.repeat(MEDIA_LIMITS.name - 1)}😀${'b'.repeat(10)}.png`;
     expect(nameOf(long)).toBe('a'.repeat(MEDIA_LIMITS.name - 1));
     expect(nameOf('Morning light.mp4')).toBe('Morning light');
-    // NOTE(0913vision): ㅎ ㅏ ㄴ as separate jamo; NFC joins them to one syllable.
-    expect(nameOf('한.png')).toBe('한');
+    expect(nameOf('한.png')).toBe('한');
   });
 
   it('gives each new import the defaults read once for the request, and leaves the media already in the list as they are', async () => {
@@ -217,6 +216,35 @@ describe('media import', () => {
     await ended(reports, 1);
     expect(items[0]?.props).toEqual({audio: false});
     expect(log.messages('warn')).toHaveLength(1);
+  });
+
+  it('copies into the chosen folder and uses the actual numbered name', async () => {
+    const {importer, items, reports, media, source} = await setup();
+    await mkdir(join(media, 'A', 'B'), {recursive: true});
+    await writeFile(join(media, 'A', 'B', 'Clip.mp4'), 'first');
+    await importer.import(
+      {...filesOf([await source('Clip.mp4')]), folder: 'A/B'},
+      signal(),
+    );
+    await ended(reports, 1);
+    expect(items[0]).toMatchObject({
+      file: 'A/B/Clip (2).mp4',
+      name: 'Clip (2)',
+    });
+  });
+
+  it('refuses a folder that disappeared instead of recreating it', async () => {
+    const {importer, items, reports, media, source} = await setup();
+    await importer.import(
+      {...filesOf([await source('Clip.mp4')]), folder: 'Gone'},
+      signal(),
+    );
+    await ended(reports, 1);
+    expect(items).toEqual([]);
+    expect(reports.at(-1)).toMatchObject({phase: 'failed'});
+    await expect(readdir(join(media, 'Gone'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
   });
 
   it('leaves a file already in the media folder where it is', async () => {

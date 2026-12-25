@@ -128,7 +128,7 @@ describe('media relinking', () => {
       items: [
         expect.objectContaining({
           id: A,
-          file: join('found', 'a.png'),
+          file: 'found/a.png',
           size: 12,
         }),
       ],

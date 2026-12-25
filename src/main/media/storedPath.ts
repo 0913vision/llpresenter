@@ -1,4 +1,4 @@
-import {isAbsolute, relative} from 'node:path';
+import {isAbsolute, relative, sep} from 'node:path';
 
 /**
  * How the media list stores a file: relative to the media folder when it lies
@@ -6,7 +6,10 @@ import {isAbsolute, relative} from 'node:path';
  */
 export function storedPath(folder: string, file: string): string {
   const inside = relative(folder, file);
-  return inside !== '' && !inside.startsWith('..') && !isAbsolute(inside)
-    ? inside
+  return inside !== '' &&
+    inside !== '..' &&
+    !inside.startsWith(`..${sep}`) &&
+    !isAbsolute(inside)
+    ? inside.split(sep).join('/')
     : file;
 }

@@ -198,14 +198,16 @@ export class MediaLibrary {
   /** 가져오기: the file dialog, then a copy job per chosen file. */
   import(
     playlist: MediaImportRequest['playlist'],
+    folder?: string,
   ): Promise<readonly MediaImportProgress[] | null> {
-    return this.importSource({kind: 'dialog'}, playlist);
+    return this.importSource({kind: 'dialog'}, playlist, folder);
   }
 
   /** Imports the first bounded batch of native dropped files into the chosen list. */
   async importFiles(
     files: readonly File[],
     playlist: MediaImportRequest['playlist'],
+    folder?: string,
   ): Promise<readonly MediaImportProgress[] | null> {
     const paths = files
       .slice(0, MEDIA_LIMITS.importBatch)
@@ -215,27 +217,30 @@ export class MediaLibrary {
       this.onProblem(warningNotice('media-view:import', MEDIA_IMPORT_FAILED));
       return null;
     }
-    return this.importSource({kind: 'files', paths}, playlist);
+    return this.importSource({kind: 'files', paths}, playlist, folder);
   }
 
   private async importSource(
     source: MediaImportRequest['source'],
     playlist: MediaImportRequest['playlist'],
+    folder?: string,
   ): Promise<readonly MediaImportProgress[] | null> {
     const result = await requestMediaImport({
       api: this.api,
       source,
       playlist,
+      folder,
       onProblem: notice => this.onProblem(notice),
     });
     if (result === null) return null;
     for (const progress of result) this.follow(progress);
-    if (playlist === null) return result;
+    const target = folder === undefined ? playlist?.id : `folder:${folder}`;
+    if (target === undefined) return result;
     // NOTE(0913vision): Only jobs that wait or run get a destination, so the
     // map never outgrows the active jobs, which are capped.
     const destinations = new Map(this.view.destinations);
     for (const {mediaId} of result) {
-      if (this.active.has(mediaId)) destinations.set(mediaId, playlist.id);
+      if (this.active.has(mediaId)) destinations.set(mediaId, target);
     }
     this.update({destinations});
     return result;
@@ -261,8 +266,7 @@ export class MediaLibrary {
   }
 
   /**
-   * 복제 of a media entry: main adds a second entry on the same file with the
-   * copy name, right after the original.
+   * 복제 of a media entry: main adds a second entry on the same file.
    *
    * @returns The copy's id, or null when it was refused.
    */
@@ -593,7 +597,7 @@ export class MediaLibrary {
   }
 
   /**
-   * 이름 바꾸기 of a media item: its list name changes, its file does not. An
+   * 이름 바꾸기 of a media item: the store renames a managed file. An
    * empty name, or one that did not change, changes nothing.
    *
    * @returns Whether the name is saved.
@@ -601,7 +605,10 @@ export class MediaLibrary {
   async rename(mediaId: MediaId, name: string): Promise<boolean> {
     const document = this.view.document;
     const item = document?.value.items.find(({id}) => id === mediaId);
-    const trimmed = name.trim();
+    const trimmed =
+      item?.internal || /^(?:[a-z]:|[\\/])/i.test(item?.file ?? '')
+        ? name.trim()
+        : name;
     if (
       document === null ||
       item === undefined ||
@@ -643,7 +650,10 @@ export class MediaLibrary {
     }
   }
 
-  /** 파일 위치 열기: main shows the file in Explorer, if it is in a media folder. */
+  revealFolder(folder: string): void {
+    this.api.media.revealFolder({folder});
+  }
+
   reveal(mediaId: MediaId): void {
     this.api.media.reveal(mediaId);
   }

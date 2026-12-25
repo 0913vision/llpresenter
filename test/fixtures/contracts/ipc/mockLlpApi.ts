@@ -290,6 +290,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       subscribeStamps: () => () => undefined,
       check: () => undefined,
       refresh: () => Promise.resolve(true as const),
+      revealFolder: () => undefined,
       reveal: () => undefined,
       ...overrides.media,
     },

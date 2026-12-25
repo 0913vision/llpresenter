@@ -1,3 +1,4 @@
+import {MediaStore} from '@main/store/media/mediaStore';
 import {mkdir, rename, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {expect, it, vi} from 'vitest';
@@ -15,6 +16,7 @@ import {recordingLogger} from '@fixtures/main/displays/testing';
 import {makeTempDir} from '@fixtures/tempDir';
 import {
   MediaFolderSync,
+  FOLDER_SYNC_DELAY_MS,
   SETTLE_MS,
   type FolderSyncStore,
 } from '@main/media/mediaFolderSync';
@@ -120,6 +122,99 @@ function listedIds(store: ReturnType<typeof mockStore>): string[] {
   return store.get().value.items.map(item => item.id);
 }
 
+it('follows nested file and folder renames and restores playlist places', async () => {
+  const folder = await makeTempDir();
+  const path = join(folder, 'A', 'B');
+  await mkdir(path, {recursive: true});
+  await writeFile(join(path, 'video.webm'), 'video');
+  const store = new MediaStore({
+    mediaFolder: folder,
+    file: join(folder, 'media.json'),
+    document: {
+      ...DOCUMENT,
+      value: {
+        ...DOCUMENT.value,
+        items: DOCUMENT.value.items
+          .filter(item => item.id === VIDEO)
+          .map(item => ({
+            ...item,
+            file: 'A/B/video.webm',
+            props: {end: 'loop'},
+          })),
+        playlists: [{id: LIST, name: 'List', items: [VIDEO]}],
+      },
+    },
+    files: {
+      write: async () => ({ok: true, value: undefined}),
+      remove: async () => ({ok: true, value: undefined}),
+    },
+    log: recordingLogger(),
+    delayMs: 0,
+  });
+  const adopt = vi.fn<(files: readonly string[]) => Promise<void>>(() =>
+    Promise.resolve(),
+  );
+  const sync = new MediaFolderSync({
+    store,
+    adopt,
+    log: recordingLogger(),
+    now: () => Date.now() + SETTLE_MS * 2,
+  });
+  try {
+    await sync.sync();
+    expect(store.get().folders).toEqual(['A', 'A/B']);
+    await rename(join(path, 'video.webm'), join(path, 'New.webm'));
+    await sync.sync();
+    expect(store.get().value.items[0]).toMatchObject({
+      id: VIDEO,
+      name: 'New',
+      file: 'A/B/New.webm',
+    });
+    await rename(join(folder, 'A'), join(folder, 'C'));
+    await sync.sync();
+    expect(store.get().value.items[0]).toMatchObject({
+      id: VIDEO,
+      file: 'C/B/New.webm',
+      props: {end: 'loop'},
+    });
+    const away = join(await makeTempDir(), 'away');
+    await rename(join(folder, 'C'), away);
+    await sync.sync();
+    expect(store.get().value.items).toEqual([]);
+    await rename(away, join(folder, 'C'));
+    await sync.sync();
+    expect(store.get().value.items[0]?.id).toBe(VIDEO);
+    expect(store.get().value.playlists[0]?.items).toEqual([VIDEO]);
+    expect(adopt).not.toHaveBeenCalled();
+    await rename(join(folder, 'C/B/New.webm'), join(folder, 'C/B/Other.webm'));
+    await writeFile(join(folder, 'C/B/Other.webm'), 'changed content');
+    await sync.sync();
+    expect(store.get().value.items).toEqual([]);
+    expect(adopt).toHaveBeenCalledWith([join(folder, 'C/B/Other.webm')]);
+  } finally {
+    await sync.dispose();
+    await store.dispose();
+  }
+});
+
+it('adopts only visible files through eight folder levels', async () => {
+  const {folder, adopt, sync} = await setup();
+  const deep = join(folder, '1', '2', '3', '4', '5', '6', '7', '8');
+  for (const dir of [
+    join(deep, '9'),
+    join(folder, '.deleted'),
+    join(folder, '.hidden'),
+    join(folder, '.imports'),
+  ]) {
+    await mkdir(dir, {recursive: true});
+    await writeFile(join(dir, 'skip.png'), 'hidden');
+  }
+  await writeFile(join(deep, 'visible.png'), 'visible');
+  await sync.sync();
+  expect(adopt).toHaveBeenCalledExactlyOnceWith([join(deep, 'visible.png')]);
+  await sync.dispose();
+});
+
 it('skips retirement after an app delete and revives the returned file', async () => {
   const {folder, store, sync, adopt} = await setup({listed: [IMAGE]});
   const file = join(folder, 'video.webm');
@@ -163,6 +258,50 @@ it('puts a media file dropped in the folder into the list, and leaves hidden, ot
   await sync.sync();
   expect(adopt).toHaveBeenCalledExactlyOnceWith([join(folder, '새 배경.jpg')]);
 });
+
+it.each(['Clip.png', 'A/B/Clip.png'])(
+  'follows the watch for %s after a short stable interval',
+  async path => {
+    const {folder, store, adopt, log} = await setup();
+    const target = join(folder, path);
+    await mkdir(join(folder, 'A', 'B'), {recursive: true});
+    let report: (path: string) => void = () => undefined;
+    const sync = new MediaFolderSync({
+      store,
+      adopt,
+      log,
+      watch: (_root, change) => {
+        report = change;
+        return () => undefined;
+      },
+    });
+    vi.useFakeTimers();
+    const scans = vi.spyOn(sync, 'sync');
+    const tick = async (delay: number): Promise<void> => {
+      const before = scans.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(delay);
+      expect(scans).toHaveBeenCalledTimes(before + 1);
+      await scans.mock.results.at(-1)?.value;
+    };
+    try {
+      sync.start();
+      await tick(0);
+      await writeFile(target, 'first');
+      report(path);
+      await tick(FOLDER_SYNC_DELAY_MS);
+      expect(adopt).not.toHaveBeenCalled();
+      await writeFile(target, 'more bytes');
+      report(path);
+      await tick(FOLDER_SYNC_DELAY_MS);
+      expect(adopt).not.toHaveBeenCalled();
+      await tick(FOLDER_SYNC_DELAY_MS);
+      expect(adopt).toHaveBeenCalledExactlyOnceWith([target]);
+    } finally {
+      await sync.dispose();
+      vi.useRealTimers();
+    }
+  },
+);
 
 it('waits for a file that just changed before it joins the list', async () => {
   const {folder, store, adopt, log} = await setup();

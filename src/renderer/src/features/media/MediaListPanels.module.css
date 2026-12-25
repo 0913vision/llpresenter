@@ -5,3 +5,16 @@
 .lists {
   min-height: 100%;
 }
+
+.folder {
+  position: relative;
+}
+.folder .folderRow {
+  padding-inline-start: calc(var(--panel-inset) + var(--size-control-sm));
+  padding-inline-end: var(--space-4);
+}
+.folder .disclosure {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--panel-inset);
+}

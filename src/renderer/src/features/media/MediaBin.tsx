@@ -11,7 +11,7 @@ import {AudioListsPanel, MediaListsPanel} from './MediaListPanels';
 import {MediaPropertiesPanel} from './properties/MediaPropertiesPanel';
 import {MediaView} from './tiles/MediaView';
 import {useMediaView} from './MediaViewProvider';
-import {chosenPlaylist, mediaEntries, UNNAMED_PLAYLIST} from './mediaEntries';
+import {chosenPlaylist, mediaEntries, listName} from './mediaEntries';
 import styles from './MediaBin.module.css';
 import type {SizeClass} from '@core/schema/app/appConfig';
 const noRowStore: RowSizeStore = {};
@@ -57,8 +57,7 @@ export function MediaBin({
   };
   if (!open) {
     const playlist = chosenPlaylist(view.document, choice);
-    const name =
-      playlist === null ? '모든 미디어' : playlist.name || UNNAMED_PLAYLIST;
+    const name = listName(choice, playlist);
     const count = mediaEntries(view, choice).filter(
       entry => entry.kind === 'media',
     ).length;

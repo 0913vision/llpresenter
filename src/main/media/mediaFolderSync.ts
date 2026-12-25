@@ -1,5 +1,13 @@
 import {realpathSync, watch} from 'node:fs';
 import {readdir, readFile, stat} from 'node:fs/promises';
+import {
+  scanMedia,
+  renamedFiles,
+  type MediaScan,
+  type FolderFile,
+} from './mediaScan';
+import {parseMediaImportJournal} from '@core/schema/media/mediaImportJournal';
+import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {join} from 'node:path';
 import type {MediaId} from '@core/schema/common/ids';
 import type {
@@ -8,14 +16,12 @@ import type {
 } from '@core/schema/media/mediaEdit';
 import type {Logger} from '../base/log';
 import {isInside} from '../store/locations/locations';
-import {mediaKindOf} from './mediaKinds';
 
 /** How long changes in the folder gather before the list follows them. */
 export const FOLDER_SYNC_DELAY_MS = 1_000;
 
 /**
- * How long a file must stay as it is before it joins the list, so a file
- * still being copied or written in is not taken half done.
+ * How long to wait for a recent file found without a watch notification.
  */
 export const SETTLE_MS = 5_000;
 
@@ -48,6 +54,11 @@ export interface FolderSyncStore {
   revive(mediaIds: readonly MediaId[]): Promise<MediaEditResult> | null;
   removedFiles(): ReadonlyMap<string, MediaId>;
   holdsDeleted(file: string): boolean;
+  reconcileFolder?(
+    folders: readonly string[],
+    paths: ReadonlyMap<string, string>,
+    revision: number,
+  ): Promise<MediaEditResult>;
 }
 
 /** The arguments of the {@link MediaFolderSync} constructor. */
@@ -63,7 +74,7 @@ export interface MediaFolderSyncOptions {
    */
   readonly watch?: (
     folder: string,
-    onChange: () => void,
+    onChange: (relativePath?: string) => void,
     onLost: (error: unknown) => void,
   ) => () => void;
   readonly delayMs?: number;
@@ -78,12 +89,6 @@ export interface MediaFolderSyncOptions {
   readonly identify?: (folder: string) => Promise<string | null>;
 }
 
-/** A media file of the folder and when it last changed, in milliseconds. */
-interface FolderFile {
-  readonly path: string;
-  readonly changed: number;
-}
-
 /**
  * Keeps the 미디어 list to the files of the fixed media folder:
  * a file in the folder is in the list, coming back as it was when the list
@@ -93,6 +98,7 @@ interface FolderFile {
  * and is looked for again every {@link REFOLLOW_MS} until it is back.
  */
 export class MediaFolderSync {
+  private previous: MediaScan = {folders: [], files: new Map()};
   private running: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private refollowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +111,8 @@ export class MediaFolderSync {
   private lost = false;
   /** Files handed to `adopt`, by when, until they are in the list. */
   private readonly adopting = new Map<string, number>();
+  /** Watch paths and the time of their last observation, until they settle. */
+  private readonly changed = new Map<string, number>();
 
   constructor(private readonly options: MediaFolderSyncOptions) {}
 
@@ -163,7 +171,15 @@ export class MediaFolderSync {
     try {
       this.stopWatch = (this.options.watch ?? watchFolder)(
         this.options.store.folder,
-        () => this.schedule(this.options.delayMs ?? FOLDER_SYNC_DELAY_MS),
+        path => {
+          if (path && this.changed.size < MEDIA_LIMITS.items) {
+            this.changed.set(
+              key(join(this.options.store.folder, path)),
+              (this.options.now ?? Date.now)(),
+            );
+          }
+          this.schedule(this.options.delayMs ?? FOLDER_SYNC_DELAY_MS);
+        },
         error => this.lose('lost the media folder', error),
       );
     } catch (error: unknown) {
@@ -210,6 +226,7 @@ export class MediaFolderSync {
     this.stopWatch?.();
     this.stopWatch = undefined;
     clearTimeout(this.checkTimer);
+    this.changed.clear();
     if (this.disposed) return;
     clearTimeout(this.refollowTimer);
     this.refollowTimer = setTimeout(
@@ -226,9 +243,13 @@ export class MediaFolderSync {
   private async once(): Promise<void> {
     if (this.disposed) return;
     const revision = this.options.store.get().revision;
-    const files = await this.filesOf(this.options.store.folder);
-    if ('error' in files) {
-      this.lose('could not read the media folder', files.error);
+    const {store} = this.options;
+    const scan = await scanMedia(
+      store.folder,
+      await importsWriting(store.folder),
+    ).catch((error: unknown) => ({error}));
+    if ('error' in scan) {
+      this.lose('could not read the media folder', scan.error);
       return;
     }
     if (revision !== this.options.store.get().revision) {
@@ -238,12 +259,33 @@ export class MediaFolderSync {
     this.foundAgain();
     const now = (this.options.now ?? Date.now)();
     this.forgetListedAdoptions(now);
+    const files = [...scan.files.values()];
+    const reserved = new Set([...store.removedFiles().keys()].map(key));
+    for (const file of files) {
+      if (store.holdsDeleted(file.path)) reserved.add(key(file.path));
+    }
+    const moves = renamedFiles(this.previous, scan, {
+      listed: this.listedFiles(),
+      reserved,
+    });
+    for (const file of files) {
+      if (!reserved.has(key(file.path))) moves.set(key(file.path), file.path);
+    }
+    const result = await store.reconcileFolder?.(scan.folders, moves, revision);
+    if (result && !result.ok && result.error.reason !== 'write-failed') {
+      if (result.error.reason === 'stale') this.schedule(0);
+      return;
+    }
     await this.retireGone(files);
     const {revive, adopt, waiting} = this.newcomers(files, now);
+    this.previous = scan;
     await this.reviveInOrder(revive);
+    if (revive.length) this.schedule(0);
     for (const file of adopt) this.adopting.set(key(file), now);
     if (adopt.length > 0) await this.options.adopt(adopt);
-    if (waiting) this.schedule(SETTLE_MS);
+    if (waiting) {
+      this.schedule(this.changed.size > 0 ? FOLDER_SYNC_DELAY_MS : SETTLE_MS);
+    }
   }
 
   /** Notes that the folder can be read again after it was lost. */
@@ -315,6 +357,8 @@ export class MediaFolderSync {
     const adopt: string[] = [];
     const revive: Array<{id: MediaId; order: number}> = [];
     let waiting = false;
+    const observed = new Map(this.changed);
+    this.changed.clear();
     for (const file of files) {
       if (
         listed.has(key(file.path)) ||
@@ -323,7 +367,16 @@ export class MediaFolderSync {
       ) {
         continue;
       }
-      if (now - file.changed < SETTLE_MS) {
+      const path = key(file.path);
+      const earlier = this.previous.files.get(path);
+      const since = observed.get(path);
+      const stable =
+        since !== undefined &&
+        now - since >= FOLDER_SYNC_DELAY_MS &&
+        earlier?.signature === file.signature &&
+        earlier.changed === file.changed;
+      if (!stable && now - file.changed < SETTLE_MS) {
+        if (since !== undefined) this.changed.set(path, now);
         waiting = true;
         continue;
       }
@@ -360,52 +413,6 @@ export class MediaFolderSync {
         .flatMap(file => (file === null ? [] : [key(file)])),
     );
   }
-
-  /**
-   * The media files in the folder and when each last changed, without the
-   * hidden ones and the files an import is writing, or why the folder can't
-   * be read.
-   */
-  private async filesOf(
-    folder: string,
-  ): Promise<readonly FolderFile[] | {error: unknown}> {
-    let entries;
-    try {
-      entries = await readdir(folder, {withFileTypes: true});
-    } catch (error: unknown) {
-      return {error};
-    }
-    const writing = await importsWriting(folder);
-    const files = await Promise.all(
-      entries
-        .filter(
-          entry =>
-            entry.isFile() &&
-            !entry.name.startsWith('.') &&
-            mediaKindOf(entry.name) !== null &&
-            !writing.has(key(entry.name)),
-        )
-        .map(async entry => {
-          const path = join(folder, entry.name);
-          try {
-            const found = await stat(path);
-            return [
-              {
-                path,
-                changed: Math.max(
-                  found.birthtimeMs,
-                  found.ctimeMs,
-                  found.mtimeMs,
-                ),
-              },
-            ];
-          } catch {
-            return [];
-          }
-        }),
-    );
-    return files.flat();
-  }
 }
 
 /** The names of the files the imports under way are writing. */
@@ -419,14 +426,16 @@ async function importsWriting(folder: string): Promise<ReadonlySet<string>> {
   const files = await Promise.all(
     names.map(async name => {
       try {
-        const note: unknown = JSON.parse(
-          await readFile(join(folder, IMPORT_NOTES, name), 'utf8'),
+        const note = parseMediaImportJournal(
+          JSON.parse(await readFile(join(folder, IMPORT_NOTES, name), 'utf8')),
         );
-        const file =
-          typeof note === 'object' && note !== null && 'file' in note
-            ? note.file
-            : undefined;
-        return typeof file === 'string' ? [key(file)] : [];
+        return note.ok
+          ? [
+              key(
+                [note.value.folder, note.value.file].filter(Boolean).join('/'),
+              ),
+            ]
+          : [];
       } catch {
         return [];
       }
@@ -465,11 +474,13 @@ async function folderIdentity(folder: string): Promise<string | null> {
 // watches the folder's full name.
 function watchFolder(
   folder: string,
-  onChange: () => void,
+  onChange: (relativePath?: string) => void,
   onLost: (error: unknown) => void,
 ): () => void {
-  const watcher = watch(realpathSync.native(folder), {persistent: false}, () =>
-    onChange(),
+  const watcher = watch(
+    realpathSync.native(folder),
+    {persistent: false, recursive: true},
+    (_event, path) => onChange(path ?? undefined),
   );
   watcher.on('error', (error: unknown) => {
     watcher.close();
