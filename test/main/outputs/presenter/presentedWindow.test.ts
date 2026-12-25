@@ -15,6 +15,8 @@ type PageContents = EventEmitter & {
 interface PageRecord {
   readonly options: Record<string, unknown>;
   readonly contents: PageContents;
+  readonly setSize: Mock;
+  readonly setContentSize: Mock;
   destroyed: boolean;
 }
 
@@ -48,14 +50,26 @@ vi.mock('electron', async () => {
         executeJavaScript: vi.fn().mockResolvedValue(0),
       });
       this.webContents = contents;
-      const record = {options, contents, destroyed: false};
+      const record = {
+        options,
+        contents,
+        setSize: this.setSize,
+        setContentSize: this.setContentSize,
+        destroyed: false,
+      };
       mocks.windows.push(record);
       this.on('destroy-record', () => {
         record.destroyed = true;
       });
     }
-    setContentSize(width: number, height: number): void {
+    readonly setSize = vi.fn((width: number, height: number) => {
       this.size = {width, height};
+    });
+    readonly setContentSize = vi.fn((width: number, height: number) => {
+      this.size = {width, height};
+    });
+    getSize(): number[] {
+      return [this.size.width, this.size.height];
     }
     getContentBounds() {
       return {x: 0, y: 0, ...this.size};
@@ -220,6 +234,12 @@ describe('a full screen output drawn by a presenter', () => {
     const page = mocks.windows[0];
     expect(page?.options).toMatchObject({
       show: false,
+      frame: false,
+      thickFrame: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
       webPreferences: {offscreen: {useSharedTexture: true}},
     });
     expect(page?.contents.setFrameRate).toHaveBeenCalledWith(60);
@@ -443,6 +463,89 @@ describe('when a full screen presenter can not go on', () => {
     handle.destroy();
   });
 
+  it('corrects a wrong paint at most every 250 ms and sends the recovered frame', () => {
+    vi.useFakeTimers();
+    const {handle, log, fallbacks} = setup();
+    handle.showFullScreen(monitor, true);
+    const child = spawned();
+    ready(child);
+    const page = mocks.windows[0];
+    page?.setSize.mockClear();
+    page?.setContentSize.mockClear();
+    page?.contents.startPainting.mockClear();
+    const painted = {width: 1920, height: 1088};
+    const wrong = texture(painted);
+    page?.contents.emit('paint', {texture: wrong});
+    expect(wrong.release).toHaveBeenCalledOnce();
+    expect(page?.setSize).toHaveBeenCalledWith(1920, 1080);
+    expect(page?.setContentSize).toHaveBeenCalledWith(1920, 1080);
+    expect(page?.setSize).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(249);
+    page?.contents.emit('paint', {texture: texture(painted)});
+    expect(page?.contents.startPainting).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(1);
+    page?.contents.emit('paint', {texture: texture(painted)});
+    expect(page?.contents.startPainting).toHaveBeenCalledTimes(2);
+    expect(page?.setSize).toHaveBeenLastCalledWith(1920, 1072);
+    expect(log.warn).toHaveBeenCalledOnce();
+    child.emitter.emit('message', {type: 'frameless'});
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter transition began without a new frame',
+      expect.objectContaining({
+        wrongSize: {count: 3, last: painted},
+        pageSize: {width: 1920, height: 1080},
+      }),
+    );
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter page size corrected',
+      {
+        screen: 'main',
+        painted,
+        expected: {width: 1920, height: 1080},
+        windowSize: {width: 1920, height: 1080},
+        contentSize: {width: 1920, height: 1080},
+      },
+    );
+    page?.contents.emit('paint', {texture: texture()});
+    expect(child.posted.at(-1)).toMatchObject({type: 'frame'});
+    expect(log.info).toHaveBeenCalledWith(
+      'output presenter page size recovered',
+      expect.objectContaining({screen: 'main'}),
+    );
+    picture(child);
+    vi.advanceTimersByTime(2000);
+    expect(fallbacks).toHaveLength(0);
+    handle.destroy();
+  });
+
+  it('rebuilds the page after two seconds of wrong paints', () => {
+    vi.useFakeTimers();
+    const {handle, fallbacks, log} = setup();
+    handle.showFullScreen(monitor, true);
+    const child = spawned();
+    ready(child);
+    const page = mocks.windows[0];
+    const size = {width: 1920, height: 1088};
+    page?.contents.emit('paint', {texture: texture(size)});
+    vi.advanceTimersByTime(1999);
+    page?.contents.emit('paint', {texture: texture(size)});
+    expect(fallbacks).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    page?.contents.emit('paint', {texture: texture(size)});
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter unavailable; using the output window',
+      {
+        screen: 'main',
+        reason: 'presenter page paints the wrong size',
+      },
+    );
+    expect(page?.destroyed).toBe(true);
+    expect(fallbacks[0]?.calls).toContain('showFullScreen');
+    vi.advanceTimersByTime(10000);
+    expect(mocks.windows.at(-1)).not.toBe(page);
+    handle.destroy();
+  });
+
   it('uses a new frame on a clean replug and rejects a late paint at the old size', () => {
     vi.useFakeTimers();
     const {handle, fallbacks, log} = setup();
@@ -472,7 +575,11 @@ describe('when a full screen presenter can not go on', () => {
     vi.advanceTimersByTime(5000);
 
     expect(fresh.release).toHaveBeenCalledOnce();
-    expect(log.warn).not.toHaveBeenCalled();
+    expect(log.warn).toHaveBeenCalledOnce();
+    expect(log.warn).toHaveBeenCalledWith(
+      'output presenter page size corrected',
+      expect.anything(),
+    );
     expect(fallbacks.at(-1)?.calls.at(-1)).toBe('destroy');
     handle.destroy();
   });

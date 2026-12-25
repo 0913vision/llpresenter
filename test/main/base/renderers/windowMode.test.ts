@@ -42,6 +42,12 @@ describe('windowTestOptions', () => {
     expect(windowTestOptions('offscreen')).toEqual({
       show: false,
       skipTaskbar: true,
+      frame: false,
+      thickFrame: false,
+      resizable: false,
+      maximizable: false,
+      minimizable: false,
+      fullscreenable: false,
       webPreferences: {offscreen: {useSharedTexture: true}},
     });
   });

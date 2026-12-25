@@ -7,6 +7,7 @@ import {
   startLoading,
   type PageRequest,
 } from '../../base/renderers/page';
+import {offscreenWindowOptions} from '../../base/renderers/windowMode';
 import {APP_PAGE} from '../../base/renderers/pagePreferences';
 import {
   watchPlaybackProblems,
@@ -34,6 +35,11 @@ export interface PagePaints {
 /** What the page of a presenter tells and reads from outside. */
 export interface PresenterPageOptions {
   readonly events: OutputWindowEvents;
+  /** Software-rendered Electron checks can read bitmap paints directly. */
+  readonly offscreen?: {
+    readonly useSharedTexture: boolean;
+    readonly deviceScaleFactor: number;
+  };
   readonly playbackProblems: PlaybackProblemBoard | undefined;
   /** The name of the screen now, for its playback problems. */
   readonly name: () => string;
@@ -53,21 +59,24 @@ export class PresenterPage {
 
   constructor(
     screen: OutputScreen,
-    {events, playbackProblems, name}: PresenterPageOptions,
+    {
+      events,
+      playbackProblems,
+      name,
+      offscreen = {useSharedTexture: true, deviceScaleFactor: 1},
+    }: PresenterPageOptions,
   ) {
     const size = screen.resolution ?? DEFAULT_SIZE;
     this.win = new BrowserWindow({
-      show: false,
-      skipTaskbar: true,
+      ...offscreenWindowOptions(),
       width: size.width,
       height: size.height,
       useContentSize: true,
-      frame: false,
       backgroundColor: OUTPUT_BACKGROUND,
       webPreferences: {
         ...APP_PAGE,
         backgroundThrottling: false,
-        offscreen: {useSharedTexture: true, deviceScaleFactor: 1},
+        offscreen,
       },
     });
     this.request = {
@@ -136,11 +145,39 @@ export class PresenterPage {
 
   /** Draws the page at the size of `bounds`, `hz` frames a second. */
   fit(bounds: Rect, hz: number): Size {
-    this.win.setContentSize(bounds.width, bounds.height);
+    const {width, height} = bounds;
+    this.resize({width, height});
     this.win.webContents.setFrameRate(
       Math.min(MAX_FRAME_RATE, Math.max(1, hz)),
     );
-    return this.contentSize();
+    return {width, height};
+  }
+
+  private resize({width, height}: Size): void {
+    this.win.setSize(width, height);
+    this.win.setContentSize(width, height);
+  }
+
+  /** Restore both sizes and compensate for a residual native frame offset. */
+  correctSize(expected: Size, painted: Size, previous: Size | null): void {
+    const content = this.contentSize();
+    this.resize(expected);
+    if (
+      previous?.width === painted.width &&
+      previous.height === painted.height &&
+      content.width === expected.width &&
+      content.height === expected.height
+    ) {
+      const width = expected.width + (expected.width - painted.width);
+      const height = expected.height + (expected.height - painted.height);
+      if (width > 0 && height > 0) this.resize({width, height});
+    }
+    this.repaint();
+  }
+
+  windowSize(): Size {
+    const [width, height] = this.win.getSize();
+    return {width: width ?? 0, height: height ?? 0};
   }
 
   contents(): WebContents | null {

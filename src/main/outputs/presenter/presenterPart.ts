@@ -17,6 +17,8 @@ import {PresenterProcess, type PresenterMessage} from './presenterProcess';
 const UTILITY_TIMEOUT_MS = 5000;
 const FIRST_PICTURE_TIMEOUT_MS = 5000;
 const DEFAULT_REFRESH_HZ = 60;
+const SIZE_CORRECTION_INTERVAL_MS = 250;
+const SIZE_FAILURE_MS = 2000;
 
 // NOTE(0913vision): Chromium paces every window by the primary display's
 // vblank on Windows. A full screen output on a monitor with another refresh
@@ -114,6 +116,11 @@ class Presenter implements PresenterPart {
     count: 0,
     last: null,
   };
+  private sizeFault: {
+    started: number;
+    corrected: number;
+    painted: Size;
+  } | null = null;
   private shown: Rect | null = null;
   private onTop = true;
   private readonly page: PresenterPage;
@@ -202,6 +209,7 @@ class Presenter implements PresenterPart {
 
   hide(): void {
     this.shown = null;
+    this.sizeFault = null;
     this.mirror.stop();
     this.deadline.stop();
     this.frames.discardWaiting();
@@ -276,22 +284,52 @@ class Presenter implements PresenterPart {
    */
   private painted(texture: PageTexture, size: Size): void {
     const expected = this.pageSize;
-    if (
-      this.closed ||
-      this.shown === null ||
-      size.width !== expected?.width ||
-      size.height !== expected.height
-    ) {
-      if (!this.closed && this.shown !== null) {
-        this.wrongSize = {
-          count: this.wrongSize.count + 1,
-          last: {width: size.width, height: size.height},
-        };
-      }
+    if (this.closed || this.shown === null || expected === null) {
       texture.release();
       return;
     }
+    if (size.width !== expected.width || size.height !== expected.height) {
+      texture.release();
+      const painted = {width: size.width, height: size.height};
+      this.wrongSize = {count: this.wrongSize.count + 1, last: painted};
+      this.correctSize(expected, painted);
+      return;
+    }
+    if (this.sizeFault !== null) {
+      this.sizeFault = null;
+      this.options.log.info('output presenter page size recovered', {
+        screen: this.current.id,
+        expected,
+      });
+    }
     this.frames.take(texture, this.process.running && this.ready);
+  }
+
+  private correctSize(expected: Size, painted: Size): void {
+    const now = performance.now();
+    const fault = this.sizeFault;
+    if (fault !== null && now - fault.started >= SIZE_FAILURE_MS) {
+      this.failWith('presenter page paints the wrong size');
+      return;
+    }
+    if (fault !== null && now - fault.corrected < SIZE_CORRECTION_INTERVAL_MS) {
+      return;
+    }
+    this.sizeFault = {started: fault?.started ?? now, corrected: now, painted};
+    try {
+      if (fault === null) {
+        this.options.log.warn('output presenter page size corrected', {
+          screen: this.current.id,
+          painted,
+          expected,
+          windowSize: this.page.windowSize(),
+          contentSize: this.page.contentSize(),
+        });
+      }
+      this.page.correctSize(expected, painted, fault?.painted ?? null);
+    } catch (error) {
+      this.failWith(error);
+    }
   }
 
   private reveal(): void {
@@ -319,6 +357,7 @@ class Presenter implements PresenterPart {
     this.openKey = key;
     this.ready = false;
     this.openId += 1;
+    this.sizeFault = null;
     this.pageSize = this.page.fit(bounds, hz);
     this.start();
     if (this.closed) return false;

@@ -5,6 +5,7 @@ import {
 import {BrowserWindow, type UtilityProcess} from 'electron';
 import type {Logger} from '../../base/log';
 import {blockNavigation, startLoading} from '../../base/renderers/page';
+import {offscreenWindowOptions} from '../../base/renderers/windowMode';
 import {APP_PAGE} from '../../base/renderers/pagePreferences';
 import type {OutputScreen} from '../screens';
 import type {OutputWindowEvents, OutputWindowHandle} from '../outputWindow';
@@ -35,12 +36,10 @@ export function createNdiWindow(
   },
 ): NdiWindow {
   const win = new BrowserWindow({
-    show: false,
-    skipTaskbar: true,
+    ...offscreenWindowOptions(),
     width: NDI_FRAME_WIDTH,
     height: NDI_FRAME_HEIGHT,
     useContentSize: true,
-    frame: false,
     transparent: true,
     backgroundColor: '#00000000',
     webPreferences: {

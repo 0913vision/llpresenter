@@ -23,6 +23,16 @@
 Electron 출력 창의 `frames`와 `late`에는 `null`을 기록합니다. 프레임마다 로그를
 남기지 않습니다.
 
+프레젠터 페이지의 프레임 크기가 다르면
+`WARN output presenter page size corrected`에 화면 ID, 실제 프레임 크기, 요청한
+크기, 창 크기와 콘텐츠 크기를 기록합니다. 정상 크기로 돌아오면
+`INFO output presenter page size recovered`를 기록합니다. 두 로그는 문제가
+발생하고 복구될 때마다 한 번씩 남깁니다. 첫 보정 후 2초가 지나도 크기가 다르면
+`presenter page paints the wrong size`를 일반 출력 창으로 전환한 이유로
+기록합니다. 새 프레임 없이 전환을 시작하면
+`output presenter transition began without a new frame`에 크기가 달라 버린
+프레임 수와 마지막 크기(`wrongSize`)를 포함합니다.
+
 ## 문제 상태
 
 메인 프로세스가 실패 이유를 보내면 카드 제목 아래에 해당 이유를 표시합니다.

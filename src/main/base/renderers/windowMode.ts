@@ -41,6 +41,20 @@ export function windowModeFrom(
     : 'normal';
 }
 
+/** A hidden drawing surface with no native frame for Windows to resize. */
+export function offscreenWindowOptions() {
+  return {
+    show: false,
+    skipTaskbar: true,
+    frame: false,
+    thickFrame: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+  } as const;
+}
+
 /**
  * The extra window options of a window mode: none for `normal`, and a hidden
  * window outside the taskbar that paints to a shared texture for `offscreen`.
@@ -51,8 +65,7 @@ export function windowTestOptions(mode: WindowMode): WindowTestOptions {
       return {};
     case 'offscreen':
       return {
-        show: false,
-        skipTaskbar: true,
+        ...offscreenWindowOptions(),
         webPreferences: {offscreen: {useSharedTexture: true}},
       };
   }

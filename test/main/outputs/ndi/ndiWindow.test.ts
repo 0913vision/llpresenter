@@ -64,6 +64,17 @@ it('draws one hidden NDI frame, at 60 frames for a fast screen and 30 for a slow
     sharedTexture: true,
     onLoadError: vi.fn(),
   });
+  expect(fast.win).toMatchObject({
+    options: {
+      show: false,
+      frame: false,
+      thickFrame: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+    },
+  });
   expect(fast.win.webContents.stopPainting).toHaveBeenCalledOnce();
   expect(fast.win.webContents.setFrameRate).toHaveBeenCalledWith(60);
   expect(fast.win.setContentSize).toHaveBeenCalledWith(
