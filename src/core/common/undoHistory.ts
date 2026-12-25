@@ -52,6 +52,19 @@ export function withTypedUndoStep<TStep extends TypedUndoStep<unknown>>(
   return {past: [...past, step].slice(-UNDO_HISTORY_LIMIT), joined: false};
 }
 
+/** Moves one step between the two sides of a draft's history. */
+export function replayDraftStep<TStep>(
+  history: {readonly past: readonly TStep[]; readonly future: readonly TStep[]},
+  kind: 'undo' | 'redo',
+) {
+  const {past, future} = history;
+  const step = (kind === 'undo' ? past : future).at(-1);
+  if (step === undefined) return null;
+  return kind === 'undo'
+    ? {step, past: past.slice(0, -1), future: [...future, step]}
+    : {step, past: [...past, step], future: future.slice(0, -1)};
+}
+
 /** A list's choice in document order, with the keyboard cursor kept separately. */
 export interface ListSelection {
   readonly field?:

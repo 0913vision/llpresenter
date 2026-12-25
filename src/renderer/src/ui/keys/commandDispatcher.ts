@@ -32,6 +32,8 @@ export interface WindowShortcut {
   /** Native editing keys owned by a control, outside the configurable key map. */
   readonly fixedBindings?: readonly KeyBinding[];
   readonly context?: CommandContext;
+  /** This handler takes undo and redo from its own text fields. */
+  readonly ownsTextHistory?: true;
   /** Takes the command only when no focused control owns it. */
   readonly fallback?: true;
   readonly when?: (event: KeyboardEvent) => boolean;
@@ -258,7 +260,9 @@ function pressAction(
     composing: composingKey(event),
     repeat: spec?.repeat ?? false,
     textHistoryOwner:
-      (handler.context === 'song' || handler.context === 'screens') &&
+      (handler.ownsTextHistory === true ||
+        handler.context === 'song' ||
+        handler.context === 'screens') &&
       (handler.id === 'edit.undo' || handler.id === 'edit.redo'),
     textAllowed: spec?.textAllowed ?? true,
     live: spec?.output ?? true,

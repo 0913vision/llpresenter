@@ -27,6 +27,7 @@ import type {TranslationId} from '@core/schema/common/ids';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {BibleSuggestions} from './BibleSuggestions';
 import {useReferenceEdits} from './useReferenceEdits';
+import {useReferenceHistory} from './useReferenceHistory';
 import {
   NUMBER_PARTS,
   REFERENCE_LABELS,
@@ -53,6 +54,8 @@ export interface BibleReferenceFormProps {
   readonly initialBounds?: ReferenceBounds | undefined;
   /** Keeps a complete reference in the book field when Enter submits it. */
   readonly keepInputOnSubmit?: boolean | undefined;
+  /** The inline lookup hands undo back to the workspace between edits. */
+  readonly scopedTypingHistory?: boolean;
   /** Sends chapter bounds with the passage when a finder transfers the draft. */
   readonly includeSubmitBounds?: boolean | undefined;
   readonly dialogMode?: boolean;
@@ -219,6 +222,7 @@ export function BibleReferenceForm(
     keepInputOnSubmit: props.keepInputOnSubmit === true,
     submitRef: props.submitRef,
     onSubmit: passage => {
+      history.clear();
       if (props.includeSubmitBounds) props.onSubmit(passage, lookups.bounds);
       else props.onSubmit(passage);
     },
@@ -236,6 +240,11 @@ export function BibleReferenceForm(
     onEdit: props.onEdit,
   });
 
+  const history = useReferenceHistory(
+    props.scopedTypingHistory === true,
+    entry.fields,
+    edits.change,
+  );
   const items = referenceSuggestions(
     composing?.books ?? lookups.books,
     props.recents ?? [],
@@ -311,6 +320,8 @@ export function BibleReferenceForm(
           : styles.form
       }
       role="group"
+      onFocusCapture={history.onFocus}
+      onBlurCapture={history.onBlur}
       aria-label="성경 구절"
       onKeyUp={event => {
         if (event.key === 'Tab' || event.code === 'Tab') {
@@ -356,7 +367,7 @@ export function BibleReferenceForm(
           value={composing?.text ?? fields.book}
           onChange={value => {
             if (composing === null) {
-              edits.change('book', value);
+              history.onType('book', value);
               return;
             }
             setComposing(composingBook(composing, value));
@@ -382,7 +393,7 @@ export function BibleReferenceForm(
               imeTabPress.current = true;
               edits.advanceBook(value);
             } else if (value !== fields.book) {
-              edits.change('book', value);
+              history.onType('book', value);
             }
             tabAfterComposition.current = false;
           }}
@@ -412,7 +423,7 @@ export function BibleReferenceForm(
             props.translation === undefined || !lookups.state.enabled[part]
           }
           reason={reason(part)}
-          onChange={value => edits.change(part, value)}
+          onChange={value => history.onType(part, value)}
           onKeyDown={event => onKeyDown(part, event)}
         />
       ))}

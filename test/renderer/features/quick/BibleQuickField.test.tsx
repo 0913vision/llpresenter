@@ -47,6 +47,7 @@ import {
 } from '@renderer/session/show/showOutput';
 import {useShow} from '@renderer/session/show/showStore';
 import {DEFAULT_BIBLE} from '@core/bible';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 
 async function passage(input: string) {
   const reply = await formLookupReply(lookupRequest(input));
@@ -95,6 +96,66 @@ afterEach(() => {
 });
 
 describe('BibleQuickField', () => {
+  it('keeps typing history within one focus visit and clears it when the passage is shown', async () => {
+    const fixture = panelApi();
+    window.llp = fixture.api;
+    const replay = vi.spyOn(undoTimeline, 'replay').mockResolvedValue(false);
+    try {
+      render(<BibleQuickField api={fixture.api} />);
+      const input = await book();
+      act(() => input.focus());
+      const press = (field: HTMLInputElement, key: 'z' | 'y'): void => {
+        expect(
+          fireEvent.keyDown(field, {
+            key,
+            code: key === 'z' ? 'KeyZ' : 'KeyY',
+            ctrlKey: true,
+          }),
+        ).toBe(false);
+      };
+      fireEvent.change(input, {target: {value: '요'}});
+      press(input, 'z');
+      expect(input.value).toBe('');
+      press(input, 'y');
+      expect(input.value).toBe('요');
+      expect(replay).not.toHaveBeenCalled();
+      const chapter = screen.getByRole<HTMLInputElement>('textbox', {
+        name: '장',
+      });
+      act(() => chapter.focus());
+      press(chapter, 'z');
+      expect(replay).toHaveBeenLastCalledWith('undo', expect.any(Function));
+      expect(input.value).toBe('요');
+      fireEvent.change(chapter, {target: {value: '3'}});
+      const start = screen.getByRole<HTMLInputElement>('textbox', {
+        name: '시작절',
+      });
+      await waitFor(() => expect(start.disabled).toBe(false));
+      fireEvent.change(start, {target: {value: '16'}});
+      const end = screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
+      await waitFor(() => expect(end.disabled).toBe(false));
+      act(() => end.focus());
+      fireEvent.change(end, {target: {value: '1'}});
+      fireEvent.change(end, {target: {value: '18'}});
+      fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
+      await waitFor(() =>
+        expect(lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0])?.type).toBe(
+          'slide.show',
+        ),
+      );
+      press(end, 'z');
+      expect(replay).toHaveBeenCalledTimes(2);
+      expect(end.value).toBe('18');
+      act(() => input.focus());
+      press(input, 'y');
+      expect(replay).toHaveBeenLastCalledWith('redo', expect.any(Function));
+      expect(document.activeElement).toBe(input);
+      expect(end.value).toBe('18');
+    } finally {
+      replay.mockRestore();
+    }
+  });
+
   it.each([false, true])(
     'keeps the song open until the new Bible preview has its pictures (edited again: %s)',
     async edited => {

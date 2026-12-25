@@ -64,6 +64,7 @@ export function TimerRowEditor({
   const [name, setName] = useState(initialName);
   const [originalTime] = useState(() => initialTime(kind, timer));
   const [time, setTime] = useState(originalTime);
+  const lastValidTime = useRef(originalTime);
   const [date] = useState(
     () =>
       (timer?.kind === 'countdownTo' ? timer.date : undefined) ??
@@ -77,11 +78,13 @@ export function TimerRowEditor({
     timer?.kind === 'countdown' || timer?.kind === 'countdownTo'
       ? (timer.overrun ?? true)
       : true;
-  const {configuration, reason} = parseTimerField(kind, time, {
-    date,
-    overrun,
-  });
-  const timeUnchanged = kind === timer?.kind && time === originalTime;
+  const parse = (value: string) =>
+    parseTimerField(kind, value, {date, overrun});
+  const {reason} = parse(time);
+  const changeTime = (value: string): void => {
+    if (parse(value).configuration) lastValidTime.current = value;
+    setTime(value);
+  };
   const trimmedName = name.trim();
   const nameReason =
     trimmedName === ''
@@ -99,6 +102,10 @@ export function TimerRowEditor({
   };
   const save = (restoreFocus: boolean): void => {
     if (locked || pending.current || nameReason) return;
+    if (reason && restoreFocus) return;
+    const value = lastValidTime.current;
+    const timeUnchanged = kind === timer?.kind && value === originalTime;
+    const {configuration} = parse(value);
     if (timeUnchanged && trimmedName === timer.name) {
       close(restoreFocus);
       return;
@@ -115,7 +122,13 @@ export function TimerRowEditor({
         console.error('Timer row save failed:', cause);
       });
   };
-  const outsideSave = useEffectEvent(save);
+  const outsideSave = useEffectEvent(() => {
+    if (reason && !timer) {
+      close(false);
+    } else {
+      save(false);
+    }
+  });
   useEffect(() => {
     const controller = new AbortController();
     document.addEventListener(
@@ -123,7 +136,7 @@ export function TimerRowEditor({
       event => {
         const target = event.target;
         if (target instanceof Element && !form.current?.contains(target)) {
-          outsideSave(false);
+          outsideSave();
         }
       },
       {capture: true, signal: controller.signal},
@@ -137,7 +150,10 @@ export function TimerRowEditor({
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (!pending.current) close(true);
+      if (!pending.current) {
+        if (reason) setTime(lastValidTime.current);
+        close(true);
+      }
     } else if (
       event.key === 'Enter' &&
       event.target instanceof HTMLInputElement
@@ -165,7 +181,7 @@ export function TimerRowEditor({
     } else {
       pendingStep.current = next;
     }
-    setTime(next.text);
+    changeTime(next.text);
     return true;
   };
   useLayoutEffect(() => {
@@ -232,7 +248,9 @@ export function TimerRowEditor({
           numeric
           aria-label="시간"
           value={time}
-          onChange={setTime}
+          onChange={changeTime}
+          onFocus={event => event.currentTarget.select()}
+          onBlur={() => setTime(lastValidTime.current)}
           className={styles.timeField}
           readOnly={locked}
           placeholder={kind === 'countdownTo' ? 'HH:mm' : 'mm:ss'}

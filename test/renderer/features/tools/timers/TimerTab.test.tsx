@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
+import userEvent from '@testing-library/user-event';
 import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
 import {TimerTab} from '@renderer/features/tools/timers/TimerTab';
 import {MAX_LIVE_TIMERS} from '@core/schema/tools/timerState';
@@ -68,6 +69,7 @@ it('adds an inline timer at the end after validation and discards a pending row 
 
   fireEvent.click(add);
   const field = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+  act(() => field.focus());
   fireEvent.change(field, {target: {value: '00:00'}});
   fireEvent.keyDown(field, {key: 'Enter'});
   expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -81,7 +83,6 @@ it('adds an inline timer at the end after validation and discards a pending row 
   fireEvent.keyDown(field, {key: 'ArrowUp'});
   expect(field.value).toBe('05:59');
   expect(field.selectionStart).toBe(1);
-  act(() => field.focus());
   fireEvent.wheel(field, {deltaY: 120});
   expect(field.value).toBe('04:59');
   expect(field.selectionStart).toBe(1);
@@ -97,6 +98,73 @@ it('adds an inline timer at the end after validation and discards a pending row 
   }
   expect(write.value.timers[0]).toEqual(countdown);
   expect(write.value.timers[1]).toMatchObject({duration: 300});
+});
+
+it('selects both fields on keyboard focus and restores the last readable time on blur', async () => {
+  const user = userEvent.setup();
+  const mock = writableTimerFixture();
+  render(<TimerTab />);
+  fireEvent.doubleClick(await screen.findByRole('group', {name: '설교'}));
+  const name = screen.getByRole<HTMLInputElement>('textbox', {name: '이름'});
+  const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+  await user.tab();
+  expect([time.selectionStart, time.selectionEnd]).toEqual([0, 5]);
+  fireEvent.change(time, {target: {value: '01:30'}});
+  fireEvent.change(time, {target: {value: '01:300'}});
+  fireEvent.keyDown(time, {key: 'Enter'});
+  expect(document.activeElement).toBe(time);
+  expect(time.getAttribute('aria-invalid')).toBe('true');
+  await user.tab({shift: true});
+  expect([name.selectionStart, name.selectionEnd]).toEqual([
+    0,
+    name.value.length,
+  ]);
+  expect(time.value).toBe('01:30');
+  expect(time.getAttribute('aria-invalid')).not.toBe('true');
+  expect(mock.edit).not.toHaveBeenCalled();
+});
+
+it('ends an unreadable edit on Escape and lets an outside control run without a write', async () => {
+  const mock = writableTimerFixture();
+  render(<TimerTab />);
+  const row = await screen.findByRole('group', {name: '설교'});
+  const edit = (): HTMLInputElement => {
+    fireEvent.doubleClick(row);
+    const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+    act(() => time.focus());
+    fireEvent.change(time, {target: {value: '00:99'}});
+    return time;
+  };
+  fireEvent.keyDown(edit(), {key: 'Escape'});
+  expect(row.textContent).toContain('00:30');
+  edit();
+  const start = within(row).getByRole('button', {name: '시작'});
+  fireEvent.pointerDown(start);
+  fireEvent.click(start);
+  expect(mock.send).toHaveBeenCalledWith({
+    type: 'timer.toggle',
+    timerId: id,
+    off: 'pause',
+  });
+  expect(screen.queryByRole('form')).toBeNull();
+  expect(mock.edit).not.toHaveBeenCalled();
+});
+
+it('opens a fresh timer on an add press during an unreadable draft', async () => {
+  const mock = writableTimerFixture();
+  render(<TimerTab />);
+  await screen.findByRole('group', {name: '설교'});
+  const add = screen.getByRole('button', {name: '새 타이머'});
+  fireEvent.click(add);
+  const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
+  act(() => time.focus());
+  fireEvent.change(time, {target: {value: '05:000130'}});
+  fireEvent.pointerDown(add);
+  fireEvent.click(add);
+  expect(
+    screen.getByRole<HTMLInputElement>('textbox', {name: '시간'}).value,
+  ).toBe('05:00');
+  expect(mock.edit).not.toHaveBeenCalled();
 });
 
 it('saves an existing row on an outside press and keeps its ID', async () => {

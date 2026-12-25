@@ -306,6 +306,7 @@ export function BibleQuickField({
     <BibleReferenceField
       ref={inputRoot}
       keepInputOnSubmit
+      scopedTypingHistory
       onBlurCapture={input.onBlurCapture}
       onKeyDownCapture={input.onKeyDownCapture}
       key={`${selectionVersion}:${field.session}:${keyboardRange?.ref ?? ''}`}

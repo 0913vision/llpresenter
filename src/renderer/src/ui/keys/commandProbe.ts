@@ -45,6 +45,7 @@ function handlerAt(
       handler.id === id &&
       (place !== null || handler.fallback === true) &&
       (!((id === 'edit.undo' || id === 'edit.redo') && isTextField(event)) ||
+        handler.ownsTextHistory ||
         handler.context === 'song' ||
         handler.context === 'screens') &&
       fitsWorkspace(handler, workspace) &&

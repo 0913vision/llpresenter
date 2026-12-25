@@ -1,5 +1,9 @@
 import {sameJson} from '@core/common/sameJson';
-import {withTypedUndoStep, type ListSelection} from '@core/common/undoHistory';
+import {
+  replayDraftStep,
+  withTypedUndoStep,
+  type ListSelection,
+} from '@core/common/undoHistory';
 import type {
   LibrarySong,
   SongDocument,
@@ -131,21 +135,15 @@ export function replayedDraft(
   draft: SongDraft,
   kind: 'undo' | 'redo',
 ): SongDraft | null {
-  const step = (kind === 'undo' ? draft.past : draft.future).at(-1);
-  if (step === undefined) return null;
-  return kind === 'undo'
-    ? {
-        ...draft,
-        song: step.before,
-        past: draft.past.slice(0, -1),
-        future: [...draft.future, step],
-      }
-    : {
-        ...draft,
-        song: step.after,
-        past: [...draft.past, step],
-        future: draft.future.slice(0, -1),
-      };
+  const replay = replayDraftStep(draft, kind);
+  if (!replay) return null;
+  const {step, past, future} = replay;
+  return {
+    ...draft,
+    song: kind === 'undo' ? step.before : step.after,
+    past,
+    future,
+  };
 }
 
 /** The draft with `change` made to its song and to every step of its history. */
