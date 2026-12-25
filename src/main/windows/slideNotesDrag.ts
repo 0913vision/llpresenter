@@ -64,6 +64,10 @@ export class NotesWindowDrag {
     this.clearHighlight();
   }
 
+  updateHighlight(point: NotesPoint): void {
+    this.highlight(this.callbacks.over(point));
+  }
+
   clearHighlight(): void {
     this.highlight(false);
   }

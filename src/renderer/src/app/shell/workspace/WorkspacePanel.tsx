@@ -76,7 +76,10 @@ export function Panel({
         data-editor-escape-zone={editorEscapeZone ? '' : undefined}
         data-resize-panel={rowId ?? ''}
         data-resize-content={
-          rowId === undefined && parts.size === 'content' ? '' : undefined
+          (rowId === undefined || rowId === 'show.notes') &&
+          parts.size === 'content'
+            ? ''
+            : undefined
         }
         className={sizedClass(styles.embedded, parts.size)}
       >

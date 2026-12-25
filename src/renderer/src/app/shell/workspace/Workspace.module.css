@@ -261,3 +261,11 @@
   [data-panel] {
   contain: layout paint;
 }
+
+.embedded[data-resize-panel='show.notes']:has([aria-expanded='true']) {
+  min-height: calc(var(--size-panel-header) + var(--size-row));
+}
+
+.embedded[data-resize-panel='show.notes']:has([aria-expanded='false']) {
+  max-height: var(--size-panel-header);
+}

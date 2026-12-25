@@ -45,7 +45,7 @@ export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
         if (capture.hasPointerCapture(pointerId)) {
           capture.releasePointerCapture(pointerId);
         }
-        if (started) update({phase, point});
+        update({phase, point});
       };
       const cancel = (): void => finish('cancel', lastPoint);
       capture.setPointerCapture(pointerId);
@@ -66,9 +66,7 @@ export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
               // NOTE(0913vision): The header unmounts during the handoff.
               capture = document.body;
               capture.setPointerCapture(pointerId);
-              tearOff(offset);
             }
-            update({phase: 'start', point: start});
           }
           update({phase: 'move', point: lastPoint});
         },
@@ -111,7 +109,8 @@ export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
         },
         options,
       );
-      if (started) update({phase: 'start', point: start});
+      tearOff?.(offset);
+      update({phase: 'start', point: start});
     },
   };
 }

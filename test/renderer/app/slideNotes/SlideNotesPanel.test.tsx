@@ -80,13 +80,25 @@ it('starts a tear-off from header padding only after movement and leaves the col
     expect(header.setPointerCapture).not.toHaveBeenCalled();
     down(header);
     fireEvent.pointerUp(window, {pointerId: 1, screenX: 20, screenY: 10});
-    expect(beginSlideNotesTearOff).not.toHaveBeenCalled();
-    expect(dragSlideNotes).not.toHaveBeenCalled();
+    expect(beginSlideNotesTearOff).toHaveBeenCalledOnce();
+    expect(dragSlideNotes).toHaveBeenLastCalledWith({
+      phase: 'drop',
+      point: {x: 20, y: 10},
+    });
+    expect(capture).not.toHaveBeenCalled();
+    beginSlideNotesTearOff.mockClear();
 
     down(header);
     fireEvent.pointerMove(window, {
       pointerId: 1,
-      screenX: 40,
+      screenX: 27,
+      screenY: 10,
+      buttons: 1,
+    });
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      screenX: 28,
       screenY: 10,
       buttons: 1,
     });
@@ -94,7 +106,7 @@ it('starts a tear-off from header padding only after movement and leaves the col
     expect(capture).toHaveBeenCalledWith(1);
     expect(dragSlideNotes).toHaveBeenLastCalledWith({
       phase: 'move',
-      point: {x: 40, y: 10},
+      point: {x: 28, y: 10},
     });
     fireEvent.pointerUp(window, {pointerId: 1, screenX: 40, screenY: 10});
   } finally {

@@ -82,3 +82,17 @@ describe('withLayoutChange', () => {
     expect(layout).toEqual({wide: {left: 320, right: 560}});
   });
 });
+
+it('removes just the notes height for the requested size class', () => {
+  const layout = {
+    normal: {rows: {'show.notes': 200, 'prep.notes': 100}},
+    wide: {rows: {'show.notes': 300}},
+  };
+  expect(withLayoutChange(layout, {...normal, resetNotesHeight: true})).toEqual(
+    {
+      normal: {rows: {'prep.notes': 100}},
+      wide: layout.wide,
+    },
+  );
+  expect(layout.normal.rows['show.notes']).toBe(200);
+});

@@ -357,3 +357,32 @@ it('loads a 0.262.0 layout with its retired fit columns', () => {
     parseLayoutChange({sizeClass: 'normal', thumbnailFitColumns: 4}).ok,
   ).toBe(false);
 });
+
+it('accepts a notes height within the row limits or a reset for one size class', () => {
+  for (const height of [1, 32_768]) {
+    expect(
+      parseLayoutChange({sizeClass: 'normal', rows: {'show.notes': height}}).ok,
+    ).toBe(true);
+  }
+  expect(
+    parseLayoutChange({sizeClass: 'wide', resetNotesHeight: true}).ok,
+  ).toBe(true);
+});
+
+it('rejects invalid notes heights and conflicting resets', () => {
+  for (const height of [0, 32_769, 1.5]) {
+    expect(
+      parseLayoutChange({sizeClass: 'normal', rows: {'show.notes': height}}).ok,
+    ).toBe(false);
+  }
+  expect(
+    parseLayoutChange({sizeClass: 'normal', resetNotesHeight: false}).ok,
+  ).toBe(false);
+  expect(
+    parseLayoutChange({
+      sizeClass: 'normal',
+      rows: {'show.notes': 110},
+      resetNotesHeight: true,
+    }).ok,
+  ).toBe(false);
+});

@@ -8,16 +8,18 @@ import type {LayoutChange} from '@core/schema/app/uiState';
  */
 export function withLayoutChange(
   layout: AppLayout | undefined,
-  {sizeClass, rows, ...fields}: LayoutChange,
+  {sizeClass, rows, resetNotesHeight, ...fields}: LayoutChange,
 ): AppLayout {
   const current = layout ?? {};
   const previous = current[sizeClass];
+  const mergedRows = {...previous?.rows, ...rows};
+  if (resetNotesHeight) delete mergedRows['show.notes'];
   return {
     ...current,
     [sizeClass]: {
       ...previous,
       ...fields,
-      ...(rows === undefined ? {} : {rows: {...previous?.rows, ...rows}}),
+      ...(rows === undefined && !resetNotesHeight ? {} : {rows: mergedRows}),
     },
   };
 }

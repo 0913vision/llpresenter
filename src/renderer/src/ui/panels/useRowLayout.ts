@@ -17,6 +17,7 @@ import {tokenPixels} from '../tokenPixels';
 /** Where a panel keeps its row heights, per window size class. */
 export interface RowSizeStore {
   loadRows?(sizeClass: SizeClass): PanelRows | undefined;
+  resetNotesHeight?(sizeClass: SizeClass): void;
   saveRows?(sizeClass: SizeClass, rows: PanelRows): void;
 }
 
@@ -24,7 +25,7 @@ interface Row {
   readonly element: HTMLElement;
   readonly id: PanelRowId | undefined;
   readonly minimum: number;
-  readonly natural: boolean;
+  natural: boolean;
 }
 
 function minimumHeight(row: Row): number {
@@ -52,12 +53,14 @@ function beginRowDrag({
   rows,
   index,
   lifetime,
+  refit,
   save,
 }: {
   readonly parent: HTMLElement;
   readonly rows: readonly Row[];
   readonly index: number;
   readonly lifetime: DragLifetime;
+  readonly refit: () => void;
   readonly save: (rows: PanelRows) => void;
 }): ResizeSession | undefined {
   if (!lifetime.alive || lifetime.active) return undefined;
@@ -70,15 +73,21 @@ function beginRowDrag({
   const startBottom = heights[after] ?? 0;
   if (startTop + startBottom <= top.minimum + bottom.minimum) return undefined;
   lifetime.active = true;
-  let moved = false;
+  let movement = 0;
+  let changed = false;
   return {
     move: delta => {
       if (!lifetime.alive || !lifetime.active) return;
-      const movement = Math.max(
+      const next = Math.max(
         top.minimum - startTop,
         Math.min(startBottom - bottom.minimum, delta),
       );
-      moved ||= movement !== 0;
+      if (next === movement) return;
+      changed = true;
+      movement = next;
+      for (const row of [top, bottom]) {
+        if (row.id === 'show.notes') row.natural = false;
+      }
       heights[before] = startTop + movement;
       heights[after] = startBottom - movement;
       writeRows(parent, rows, heights);
@@ -86,11 +95,14 @@ function beginRowDrag({
     end: () => {
       if (!lifetime.alive || !lifetime.active) return;
       lifetime.active = false;
-      if (!moved) return;
+      if (movement === 0) {
+        if (changed) refit();
+        return;
+      }
       const saved: Partial<Record<PanelRowId, number>> = {};
       rows.forEach((row, at) => {
         const height = heights[at];
-        if (row.id !== undefined && height !== undefined) {
+        if (row.id !== undefined && height !== undefined && !row.natural) {
           saved[row.id] = height;
         }
       });
@@ -180,7 +192,7 @@ function movableGaps(rows: readonly Row[]): boolean[] {
  */
 function preferredHeights(rows: readonly Row[], saved: PanelRows): number[] {
   return rows.map(row =>
-    row.id === undefined
+    row.id === undefined || row.natural
       ? minimumHeight(row)
       : (saved[row.id] ?? row.element.getBoundingClientRect().height),
   );
@@ -219,7 +231,7 @@ function availableHeight(
 function shownHeights(rows: readonly Row[]): PanelRows {
   return Object.fromEntries(
     rows.flatMap(row =>
-      row.id === undefined
+      row.id === undefined || row.id === 'show.notes'
         ? []
         : [[row.id, Math.round(row.element.getBoundingClientRect().height)]],
     ),
@@ -257,12 +269,14 @@ export function useRowLayout({
   begin(index: number): ResizeSession | undefined;
   canResize(index: number): boolean;
   reset(): void;
+  resetNotes(): void;
 } {
   const [movable, setMovable] = useState<readonly boolean[]>([]);
   const begin = useRef<(index: number) => ResizeSession | undefined>(
     () => undefined,
   );
   const applied = useRef<AppliedRows | null>(null);
+  const resetNotes = useRef<() => void>(() => undefined);
   const reset = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     const parent = container.current;
@@ -310,6 +324,20 @@ export function useRowLayout({
         return;
       }
       const saved = store.loadRows?.(sizeClass);
+      const notes = rows.find(row => row.id === 'show.notes');
+      const height = saved?.['show.notes'];
+      if (height === undefined) parent.style.removeProperty('--notes-height');
+      else parent.style.setProperty('--notes-height', `${height}px`);
+      if (notes) {
+        notes.natural =
+          height === undefined ||
+          notes.element.querySelector('[aria-expanded="false"]') !== null;
+        if (notes.natural) {
+          notes.element.style.removeProperty('height');
+          notes.element.style.removeProperty('flex');
+          notes.element.style.removeProperty('max-height');
+        }
+      }
       if (
         !saved ||
         !rows.some(row => row.id !== undefined && saved[row.id] !== undefined)
@@ -336,7 +364,9 @@ export function useRowLayout({
     if (!shownAgain || observer === undefined) refit();
     observer?.observe(parent);
     for (const row of rows) {
-      if (row.natural) observer?.observe(row.element);
+      if (row.natural || row.id === 'show.notes') {
+        observer?.observe(row.element);
+      }
     }
     window.addEventListener('resize', refit);
     const unwatch = onWorkspaceVisible(frame, refit);
@@ -346,11 +376,17 @@ export function useRowLayout({
         rows,
         index,
         lifetime,
+        refit,
         save: saved => {
           store.saveRows?.(sizeClass, saved);
           refit();
         },
       });
+    resetNotes.current = () => {
+      store.resetNotesHeight?.(sizeClass);
+      clearRows(parent, rows);
+      refit();
+    };
     reset.current = () => {
       clearRows(parent, rows);
       store.saveRows?.(sizeClass, shownHeights(rows));
@@ -359,6 +395,7 @@ export function useRowLayout({
     return () => {
       lifetime.alive = false;
       begin.current = () => undefined;
+      resetNotes.current = () => undefined;
       reset.current = () => undefined;
       observer?.disconnect();
       window.removeEventListener('resize', refit);
@@ -377,5 +414,6 @@ export function useRowLayout({
     begin: index => begin.current(index),
     canResize: index => movable[index] === true,
     reset: () => reset.current(),
+    resetNotes: () => resetNotes.current(),
   };
 }

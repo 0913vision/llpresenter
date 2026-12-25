@@ -7,7 +7,7 @@ import {
   type NotesPoint,
   type NotesZone,
 } from '@core/schema/app/slideNotes';
-import {inNotesZone, pastNotesZone} from '@core/app';
+import {inNotesZone, isNotesDrag} from '@core/app';
 import {NotesWindowDrag} from './slideNotesDrag';
 import {IpcHost, pushToWindow, type Caller} from '../base/ipcHost';
 import type {Logger} from '../base/log';
@@ -34,7 +34,8 @@ interface NotesWindowOptions {
 
 interface TearOffDrag {
   readonly offset: NotesPoint;
-  started: boolean;
+  start?: NotesPoint;
+  cursor?: NotesPoint;
 }
 
 function screenZone(
@@ -113,8 +114,18 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     dock: beginDock,
   });
   const reveal = (): void => {
-    if (win === null || detached || !painted || tearOff?.started === false) {
+    if (
+      win === null ||
+      detached ||
+      !painted ||
+      (tearOff !== null && tearOff.cursor === undefined)
+    ) {
       return;
+    }
+    if (tearOff?.cursor !== undefined) {
+      const cursor = position(tearOff.cursor);
+      win.setPosition(cursor.x - tearOff.offset.x, cursor.y - tearOff.offset.y);
+      drag.updateHighlight(cursor);
     }
     if (mode === 'normal') win.showInactive();
     setDetached(true);
@@ -187,7 +198,6 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     const zoom = control.webContents.getZoomFactor();
     tearOff = {
       offset: {x: Math.round(offset.x * zoom), y: Math.round(offset.y * zoom)},
-      started: false,
     };
     open(control);
   };
@@ -196,28 +206,41 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     {phase, point}: NotesDrag,
   ): void => {
     const active = tearOff;
-    if (active === null || win === null || phase === 'start') return;
-    if (phase === 'cancel') {
+    if (active === null || win === null) return;
+    if (phase === 'start') {
+      active.start = point;
+      return;
+    }
+    if (phase === 'cancel' || active.start === undefined) {
       tearOff = null;
-      if (detached) beginDock();
+      if (detached) drag.dock();
       else win.destroy();
       return;
     }
-    const cursor = position(point);
-    const dockZone = screenZone(control, zone);
-    active.started ||= dockZone !== null && pastNotesZone(dockZone, cursor);
-    if (active.started) {
-      win.setPosition(cursor.x - active.offset.x, cursor.y - active.offset.y);
-      reveal();
+    if (active.cursor === undefined && !isNotesDrag(active.start, point)) {
+      if (phase === 'drop') win.destroy();
+      return;
     }
-    if (phase !== 'drop') return;
-    tearOff = null;
-    if (active.started) {
+    const cursor = position(point);
+    active.cursor = cursor;
+    if (phase === 'drop' && inNotesZone(screenZone(control, zone), cursor)) {
+      tearOff = null;
+      if (detached) drag.dock();
+      else win.destroy();
+      return;
+    }
+    if (detached || phase === 'drop') {
+      win.setPosition(cursor.x - active.offset.x, cursor.y - active.offset.y);
+    }
+    if (phase === 'drop') {
+      tearOff = null;
+      drag.clearHighlight();
       savePlacement = true;
       rememberPlacement?.();
-    } else {
-      win.destroy();
+    } else if (detached) {
+      drag.updateHighlight(cursor);
     }
+    reveal();
   };
   ipc.signal(slideNotesEndpoints.open, caller => {
     const control = controlFor(caller);

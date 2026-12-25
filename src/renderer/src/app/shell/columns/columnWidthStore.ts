@@ -10,7 +10,14 @@ export interface ColumnWidthStore {
   load(sizeClass: SizeClass): ColumnWidths | undefined;
   save(sizeClass: SizeClass, widths: ColumnWidths): void;
   loadRows?(sizeClass: SizeClass): PanelRows | undefined;
+  resetNotesHeight?(sizeClass: SizeClass): void;
   saveRows?(sizeClass: SizeClass, rows: PanelRows): void;
+}
+
+function withoutNotes(rows: PanelRows | undefined): PanelRows {
+  const next = {...rows};
+  delete next['show.notes'];
+  return next;
 }
 
 /** A column width store that keeps the widths in memory only. */
@@ -20,6 +27,8 @@ export function createMemoryColumnWidthStore(): ColumnWidthStore {
   return {
     load: sizeClass => saved.get(sizeClass),
     loadRows: sizeClass => rows.get(sizeClass),
+    resetNotesHeight: sizeClass =>
+      rows.set(sizeClass, withoutNotes(rows.get(sizeClass))),
     saveRows: (sizeClass, next) =>
       rows.set(sizeClass, {...rows.get(sizeClass), ...next}),
     save: (sizeClass, widths) => {
@@ -45,6 +54,13 @@ export function createIpcColumnWidthStore(
   return {
     loadRows: sizeClass =>
       rows.get(sizeClass) ?? initial.layout?.[sizeClass]?.rows,
+    resetNotesHeight: sizeClass => {
+      rows.set(
+        sizeClass,
+        withoutNotes(rows.get(sizeClass) ?? initial.layout?.[sizeClass]?.rows),
+      );
+      send({sizeClass, resetNotesHeight: true});
+    },
     saveRows: (sizeClass, next) => {
       const rounded = Object.fromEntries(
         Object.entries(next).map(([id, height]) => [

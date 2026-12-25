@@ -22,6 +22,7 @@ function rowId(
     if (title === '예배 순서') return 'show.order';
     if (title === '빠른 실행') return 'show.quick';
     if (title === '미리보기') return 'show.preview';
+    if (title === '노트') return 'show.notes';
     if (title === '진행 도구') return 'show.tools';
   }
   if (workspace === 'prep') {
@@ -116,6 +117,12 @@ export function PanelColumn({
               name={`${workspace}.${title}`}
               begin={() => drag.begin(index)}
               onReset={() => {
+                if (
+                  workspace === 'show' &&
+                  (title === '노트' || titles[index + 1] === '노트')
+                ) {
+                  drag.resetNotes();
+                }
                 if (workspace === 'show' && title === '미리보기') {
                   drag.reset();
                   savePreviewRatio(DEFAULT_PREVIEW_RATIO);

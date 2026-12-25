@@ -45,7 +45,7 @@ export function SlideNotesPanel({
           />
         </PanelActions>
       </PanelHeader>
-      <div id={bodyId} hidden={!expanded}>
+      <div className={styles.dockedBody} id={bodyId} hidden={!expanded}>
         <SlideNotesPanelBody current={current} next={next} />
       </div>
     </Panel>

@@ -28,6 +28,14 @@ export function notesSidebarZone(sidebar: Element | null): NotesZone | null {
       };
 }
 
+function savedHeight(
+  saved: number,
+  minimum: number,
+  available: number,
+): string {
+  return `${Math.max(minimum, Math.min(saved, available))}px`;
+}
+
 function shrinkableHeight(row: Element): number {
   return (
     row.getBoundingClientRect().height -
@@ -56,6 +64,19 @@ export function NotesDockTarget({
     if (!visible || !element || !sidebar || !preview || !tools) return;
     const placeMarker = (): void => {
       const gap = tokenPixels(getComputedStyle(sidebar), '--panel-gap');
+      const saved = parseFloat(
+        getComputedStyle(sidebar).getPropertyValue('--notes-height'),
+      );
+      const available =
+        Math.max(0, shrinkableHeight(tools)) +
+        Math.max(0, shrinkableHeight(preview)) -
+        gap;
+      const minimum =
+        tokenPixels(getComputedStyle(sidebar), '--size-panel-header') +
+        tokenPixels(getComputedStyle(sidebar), '--size-row');
+      element.style.height = Number.isFinite(saved)
+        ? savedHeight(saved, minimum, available)
+        : '';
       const offset = notesLandingOffset({
         insertionHeight: element.getBoundingClientRect().height + gap,
         unusedToolsHeight: shrinkableHeight(tools),

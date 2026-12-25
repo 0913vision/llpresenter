@@ -45,6 +45,7 @@ const layoutChangeSchema = v.pipe(
   payloadObject({
     sizeClass: v.picklist(sizeClasses),
     rows: v.exactOptional(panelRowsChangeSchema),
+    resetNotesHeight: v.exactOptional(v.literal(true)),
     leftCollapsed: v.exactOptional(v.boolean()),
     left: integerIn(COLUMN_LIMITS.left),
     right: integerIn(COLUMN_LIMITS.right),
@@ -54,6 +55,11 @@ const layoutChangeSchema = v.pipe(
     editorSlideView: v.exactOptional(v.picklist(['list', 'grid'])),
     editorSlideScalePercent: integerIn(COLUMN_LIMITS.thumbnailScalePercent),
   }),
+  v.check(
+    change =>
+      !change.resetNotesHeight || change.rows?.['show.notes'] === undefined,
+    'Cannot set and reset the notes height together',
+  ),
   v.check(
     ({left, right}) => (left === undefined) === (right === undefined),
     'Expected the left and right widths together',

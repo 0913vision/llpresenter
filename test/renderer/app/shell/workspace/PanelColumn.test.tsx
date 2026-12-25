@@ -11,6 +11,7 @@ vi.mock('@renderer/ui/panels/useRowLayout', () => ({
     begin: vi.fn(),
     canResize: () => true,
     reset: layout.reset,
+    resetNotes: vi.fn(),
   }),
 }));
 
@@ -45,4 +46,34 @@ it('clamps a stored preview ratio on load and resets it with the outer divider',
   expect(layout.reset).toHaveBeenCalledOnce();
   expect(screen.getAllByTestId('ratio')[0]?.textContent).toBe('0.667');
   expect(store.loadRows?.('normal')?.['show.previewRatio']).toBe(667);
+});
+
+it.each([
+  {
+    titles: ['미리보기', '지우기', '노트', '진행 도구'],
+    ids: ['show.preview', '', 'show.notes', 'show.tools'],
+  },
+  {
+    titles: ['미리보기', '지우기', '진행 도구'],
+    ids: ['show.preview', '', 'show.tools'],
+  },
+])('identifies the resizable sidebar rows for $titles', ({titles, ids}) => {
+  const {container} = render(
+    <PanelColumn
+      workspace="show"
+      titles={titles}
+      partsOf={title =>
+        title === '지우기' ? {bare: <div />} : {embedded: <div />}
+      }
+      store={createMemoryColumnWidthStore()}
+      sizeClass="normal"
+      draft={false}
+      warningHeight={0}
+    />,
+  );
+  expect(
+    Array.from(container.querySelectorAll('[data-resize-panel]'), row =>
+      row.getAttribute('data-resize-panel'),
+    ),
+  ).toEqual(ids);
 });

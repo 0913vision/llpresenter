@@ -17,6 +17,7 @@ const entries = {
   'show.quick': height,
   'show.preview': height,
   'show.previewRatio': height,
+  'show.notes': height,
   'show.tools': height,
   'prep.preview': height,
   'prep.slides': height,

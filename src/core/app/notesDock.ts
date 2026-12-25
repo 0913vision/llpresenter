@@ -1,6 +1,6 @@
 import type {NotesPoint, NotesZone} from '@core/schema/app/slideNotes';
 
-const DRAG_THRESHOLD = 6;
+const DRAG_THRESHOLD = 8;
 
 /** Whether the cursor has left the click target by a drag-sized distance. */
 export function isNotesDrag(start: NotesPoint, end: NotesPoint): boolean {
@@ -18,16 +18,5 @@ export function inNotesZone(
     point.x < zone.x + zone.width &&
     point.y >= zone.y &&
     point.y < zone.y + zone.height
-  );
-}
-
-/** Whether the cursor has moved a drag-sized distance beyond the sidebar. */
-export function pastNotesZone(zone: NotesZone, point: NotesPoint): boolean {
-  return isNotesDrag(
-    {
-      x: Math.max(zone.x, Math.min(point.x, zone.x + zone.width)),
-      y: Math.max(zone.y, Math.min(point.y, zone.y + zone.height)),
-    },
-    point,
   );
 }

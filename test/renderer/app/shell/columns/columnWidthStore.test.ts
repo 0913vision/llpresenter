@@ -299,3 +299,17 @@ describe('createColumnWidthStore', () => {
     expect(store.load('wide')).toEqual({left: 320, right: 560, prepRight: 320});
   });
 });
+
+it('clears a saved notes height without losing other rows', () => {
+  const send = vi.fn();
+  const store = createIpcColumnWidthStore(
+    {layout: {normal: {rows: {'show.notes': 180, 'show.preview': 240}}}},
+    send,
+  );
+  store.resetNotesHeight?.('normal');
+  expect(store.loadRows?.('normal')).toEqual({'show.preview': 240});
+  expect(send).toHaveBeenCalledExactlyOnceWith({
+    sizeClass: 'normal',
+    resetNotesHeight: true,
+  });
+});

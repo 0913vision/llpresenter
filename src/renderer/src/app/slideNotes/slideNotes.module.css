@@ -72,3 +72,13 @@
 .dockMeasureHeader {
   height: var(--size-panel-header);
 }
+
+.dockedBody {
+  min-height: 0;
+  flex: 1;
+}
+
+[data-resize-panel='show.notes'][style*='height:'] .cues {
+  height: 100%;
+  max-height: none;
+}

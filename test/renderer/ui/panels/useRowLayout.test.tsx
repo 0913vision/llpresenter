@@ -14,10 +14,12 @@ function setup(
     preserveCollapsed = false,
     keptFrame = false,
     naturalContent = false,
+    notes = false,
   }: {
     preserveCollapsed?: boolean;
     keptFrame?: boolean;
     naturalContent?: boolean;
+    notes?: boolean;
   } = {},
 ) {
   const parent = document.createElement('div');
@@ -27,15 +29,30 @@ function setup(
   let height = fixed ? 616 : minimum ? 304 : 604;
   let contentHeight = 58;
   Object.defineProperty(parent, 'clientHeight', {get: () => height});
-  const ids = fixed
-    ? ['show.preview', '', 'show.tools']
-    : ['show.order', 'show.quick'];
-  const initial = fixed ? [250, 58, 300] : [300, 300];
-  const minimums = fixed ? [140, 58, 240] : [100, 200];
+  const ids = notes
+    ? ['show.preview', '', 'show.notes', 'show.tools']
+    : fixed
+      ? ['show.preview', '', 'show.tools']
+      : ['show.order', 'show.quick'];
+  const initial = notes
+    ? [200, 58, 96, 250]
+    : fixed
+      ? [250, 58, 300]
+      : [300, 300];
+  const minimums = notes
+    ? [140, 58, 60, 200]
+    : fixed
+      ? [140, 58, 240]
+      : [100, 200];
+  if (notes) {
+    height = 616;
+    contentHeight = 96;
+  }
   const elements = ids.map((id, index) => {
     const element = document.createElement('div');
     element.dataset['resizePanel'] = id;
     if (!id) element.dataset['resizeFixed'] = '';
+    if (id === 'show.notes') element.dataset['resizeContent'] = '';
     if (!id && naturalContent) element.dataset['resizeContent'] = '';
     element.style.minHeight = `${minimums[index] ?? 0}px`;
     vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
@@ -73,7 +90,15 @@ function setup(
   const saveRows = vi.fn((_sizeClass: string, rows: PanelRows) => {
     saved = {...saved, ...rows};
   });
-  const store = {loadRows: () => saved, saveRows};
+  const store = {
+    loadRows: () => saved,
+    saveRows,
+    resetNotesHeight: () => {
+      const next = {...saved};
+      delete next['show.notes'];
+      saved = next;
+    },
+  };
   const container = {current: parent};
   const hook = renderHook(() =>
     useRowLayout({
@@ -81,7 +106,7 @@ function setup(
       store,
       sizeClass: 'normal',
       layoutKey: 'test',
-      fill: 'first',
+      fill: notes ? 'last' : 'first',
       preserveCollapsed,
     }),
   );
@@ -238,4 +263,39 @@ describe('useRowLayout', () => {
     expect(h.heights()).toEqual([320, 280]);
     expect(h.store.saveRows).not.toHaveBeenCalled();
   });
+});
+
+it.each([0, 1, 2])(
+  'trades height across the notes border %i and restores content sizing',
+  index => {
+    const h = setup(true, false, {notes: true});
+    const drag = h.result.current.begin(index);
+    if (!drag) throw Error('Missing drag');
+    act(() => {
+      drag.move(20);
+      drag.end();
+    });
+    const expected = index === 2 ? [200, 58, 116, 230] : [220, 58, 76, 250];
+    expect(h.heights()).toEqual(expected);
+    h.resizeContent(120);
+    expect(h.heights()).toEqual(expected);
+    act(() => h.result.current.resetNotes());
+    expect(h.store.loadRows()?.['show.notes']).toBeUndefined();
+    expect(h.heights()[2]).toBeNaN();
+    expect(h.elements[2]?.getBoundingClientRect().height).toBe(120);
+    h.unmount();
+  },
+);
+
+it('keeps the natural height and writes nothing for a stationary notes drag', () => {
+  const h = setup(true, false, {notes: true});
+  const drag = h.result.current.begin(1);
+  if (!drag) throw Error('Missing drag');
+  act(() => {
+    drag.move(0);
+    drag.end();
+  });
+  expect(h.store.saveRows).not.toHaveBeenCalled();
+  expect(h.heights()[2]).toBeNaN();
+  h.unmount();
 });
