@@ -64,6 +64,31 @@ const FORWARD_RE = /(?:도록|토록|고자|려고)$/;
 
 const QUOTATIVE_NEXT_RE = /^(하|이르)(시|였|었|니|더|고|매|여|사|되)/;
 
+const QUOTE_INTRODUCER_RE =
+  /^(?:이르|가로|말하|대답하|묻|외치|명하|말씀하)(?:시)?(?:되|기를)$/;
+
+const OPENING_ADVERBS = new Set([
+  '그러므로',
+  '그런즉',
+  '그러나',
+  '그런데',
+  '그리하여',
+  '그러면',
+  '이러므로',
+  '이에',
+  '또',
+  '또한',
+  '곧',
+  '오직',
+  '다만',
+  '만일',
+  '비록',
+]);
+
+const PENALTY_OPENING_ADVERB = 60;
+const PREDICATE_END_RE =
+  /(?:[가-힣](?:고|며|면서|니|나|지라|더라|도다|니라|느냐|는다|시다|[았었였왔갔했]다|한다|하라|습니다)|^[가오]다)$/;
+
 const SENTENCE_END_RE = /[.!?…]['"”’)\]】」』]*$/;
 
 const BOUND_NOUNS = [
@@ -200,13 +225,43 @@ function isParallel(left: string, right: string) {
   );
 }
 
+function openingPenalty(word: string) {
+  const bare = word.replace(/[,，:：]$/, '');
+  if (OPENING_ADVERBS.has(bare)) return PENALTY_OPENING_ADVERB;
+  if (QUOTE_INTRODUCER_RE.test(bare)) return PENALTY_PARTICLE;
+  return undefined;
+}
+
 /**
  * How bad it is to cut between two words, from 0 to PENALTY_MAX; lower is a
  * better place.
  */
 export function boundaryPenalty(left: string, right: string) {
+  const opening = openingPenalty(left);
+  if (opening === PENALTY_PARTICLE) return opening;
   let cls = classifyEnding(left);
-  if (cls === 'final' && QUOTATIVE_NEXT_RE.test(right)) cls = 'clause';
+  const nextOpening = openingPenalty(right);
+  if (
+    nextOpening === PENALTY_OPENING_ADVERB &&
+    (cls === 'final' || cls === 'clause')
+  ) {
+    return CLASS_PENALTY[cls];
+  }
+  if (
+    cls === 'clause' &&
+    left.endsWith('여') &&
+    nextOpening === undefined &&
+    PREDICATE_END_RE.test(right.replace(/\p{P}+$/u, ''))
+  ) {
+    return PENALTY_WORD;
+  }
+  if (
+    cls === 'final' &&
+    QUOTATIVE_NEXT_RE.test(right) &&
+    nextOpening === undefined
+  ) {
+    cls = 'clause';
+  }
   if (cls === 'particle' && isParallel(left, right)) cls = 'clause';
 
   let penalty = CLASS_PENALTY[cls];
@@ -218,7 +273,7 @@ export function boundaryPenalty(left: string, right: string) {
   ) {
     penalty += 25;
   }
-  return Math.min(penalty, PENALTY_MAX);
+  return Math.min(Math.max(penalty, opening ?? 0), PENALTY_MAX);
 }
 
 /** The Korean name of the kind of cut place a penalty stands for. */

@@ -10,6 +10,31 @@ import {
 import {mockSplitLayout, MOCK_LONG_VERSE} from '@fixtures/core/bibleSplit';
 
 describe('copible global DP splitter', () => {
+  it('prefers the adverb over an object particle when the clause cut cannot fit', () => {
+    const first = '친구는 약속을 지키며 그러므로';
+    const second = '마음을 다하여 친구에게 편지를 보냈다';
+    const result = splitVerse(`${first} ${second}`, mockSplitLayout(24, 1));
+    expect(result.chunks.map(chunk => chunk.text)).toEqual([first, second]);
+  });
+
+  it('prefers the clause boundary when it fits before the adverb', () => {
+    const first = '친구는 약속을 지키며';
+    const second = '그러므로 마음을 다하여 친구에게 편지를 보냈다';
+    const result = splitVerse(`${first} ${second}`, mockSplitLayout(26, 1));
+    expect(result.chunks.map(chunk => chunk.text)).toEqual([first, second]);
+  });
+
+  it.each([
+    ['친구가 웃으며 대답하니', '그가 이르되 나는 오늘 학교에 간다'],
+    ['아침에 친구가 노래를 불렀다', '그러므로 우리는 오늘 함께 걷는다'],
+    ['아침에 친구가 그를 속여 이기며', '친구와 함께 즐겁게 집으로 갔다'],
+  ])('chooses %s | %s on both layouts', (first, second) => {
+    for (const layout of [mockSplitLayout(24, 1), mockSplitLayout(13, 2)]) {
+      const result = splitVerse(`${first} ${second}`, layout);
+      expect(result.chunks.map(chunk => chunk.text)).toEqual([first, second]);
+    }
+  });
+
   it('ranks a cut before 백이십칠 지방 first for Esther 8:9', () => {
     const beforeNumeral =
       '그 때 시완월 곧 삼월 이십삼일에 왕의 서기관이 소집되고 모르드개가 시키는 대로 조서를 써서 인도로부터 구스까지의';
