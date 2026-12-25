@@ -30,7 +30,6 @@
 
 .glyph,
 .badge {
-  order: 2;
   flex: none;
   color: var(--text-3);
   font: var(--type-micro);

@@ -15,8 +15,14 @@ import {
   isLayoutResizeActive,
   onLayoutResizeEnd,
 } from '@renderer/ui/panels/layoutResize';
-import {SlideThumbnailBand} from '@renderer/ui/tiles/SlideThumbnail';
-import {SlideTransitionMark} from '@renderer/ui/tiles/SlideTransitionMark';
+import {
+  formatSlideHotKey,
+  SlideThumbnailBand,
+} from '@renderer/ui/tiles/SlideThumbnail';
+import {
+  SlideTransitionMark,
+  transitionMarkDraft,
+} from '@renderer/ui/tiles/SlideTransitionMark';
 import {
   MissingFileBadge,
   missingFileText,
@@ -188,6 +194,11 @@ export const SlideRow = memo(
             <TilePicture tile={tile} tiles={tiles} />
             {missingFile === undefined ? null : <MissingFileBadge />}
             <SlideTransitionMark transition={slide.transition} />
+            {transitionMarkDraft !== undefined && slide.hotKey !== undefined ? (
+              <span className={plate.hotKey} aria-hidden="true">
+                {formatSlideHotKey(slide.hotKey)}
+              </span>
+            ) : null}
           </div>
           {deck.readOnly ? (
             band
