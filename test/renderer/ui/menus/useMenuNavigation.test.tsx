@@ -312,8 +312,14 @@ describe('useMenuNavigation', () => {
     const field = screen.getByRole('combobox');
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(field.getAttribute('aria-activedescendant')).toContain('item-2');
+    const last = screen.getByRole('menuitem', {name: '다'});
+    fireEvent.pointerMove(last);
     await userEvent.keyboard('x');
+    fireEvent.pointerLeave(last);
     expect(field.getAttribute('aria-activedescendant')).toContain('item-0');
+    expect(screen.getByRole('menuitem', {name: '가'}).dataset.pointed).toBe(
+      'true',
+    );
   });
 
   it('keeps the menu open after an item that keeps it open runs', async () => {

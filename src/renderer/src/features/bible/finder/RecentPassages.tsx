@@ -119,15 +119,7 @@ export function RecentPassages({
           const entry = translations.find(
             item => item.id === recent?.translation,
           );
-          const name = entry?.name ?? recent?.translation;
-          const ambiguous =
-            entry &&
-            translations.some(
-              item => item.id !== entry.id && item.name === entry.name,
-            );
-          const translationName = ambiguous
-            ? `${name} (${recent?.translation})`
-            : name;
+          const translationName = entry?.name ?? recent?.translationName;
           const binding = commandBindings(
             `bible.recent${index + 1}`,
             bindings,
@@ -150,7 +142,7 @@ export function RecentPassages({
                   <span className={styles.ref}>
                     {displayReference(recent.ref)}
                   </span>
-                  {otherTranslation ? (
+                  {otherTranslation && translationName ? (
                     <span className={styles.translation}>
                       {translationName}
                     </span>

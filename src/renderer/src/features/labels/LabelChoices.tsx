@@ -11,7 +11,9 @@ import styles from './LabelMenu.module.css';
 /** The rows of the 이름표 menu, drawn as buttons that act on release. */
 export function LabelChoices({
   entries,
+  prefix,
 }: {
+  readonly prefix: string;
   readonly entries: readonly MenuEntry[];
 }): JSX.Element {
   const press = useButtonPress<HTMLButtonElement>({
@@ -44,6 +46,7 @@ export function LabelChoices({
               role={menuItemRole(entry)}
               aria-checked={entry.check ? entry.checked : undefined}
               aria-disabled={entry.disabled ?? undefined}
+              id={prefix + encodeURIComponent(entry.id)}
               data-choice
               data-choice-id={entry.id}
               tabIndex={-1}

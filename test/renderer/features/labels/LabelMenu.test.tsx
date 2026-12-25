@@ -78,6 +78,20 @@ async function openManager(
 }
 
 describe('label menu', () => {
+  it('points only to a matching label as the name changes', async () => {
+    const {user} = await editorSetup();
+    const menu = await openMenu(user);
+    const input = within(menu).getByRole('textbox', {name: '이름 적기'});
+    const row = within(menu).getByRole('menuitemradio', {name: '1절'});
+    fireEvent.input(input, {target: {value: '1절 '}});
+    expect(row.dataset.pointed).toBe('true');
+    fireEvent.input(input, {target: {value: 'new name'}});
+    expect(row.dataset.pointed).toBeUndefined();
+    fireEvent.input(input, {target: {value: '1절'}});
+    fireEvent.keyDown(input, {key: 'Enter'});
+    expect(chosen).toEqual(['1절']);
+  });
+
   it('opens the manager without arming a global rename and tabs into the first name', async () => {
     const {user, labels, labelEdits} = await editorSetup();
     const dialog = await openManager(user);

@@ -83,6 +83,19 @@ it.each(['{ArrowDown}', '{ArrowUp}', '{Enter}', ' '])(
   },
 );
 
+it('points to the Enter target after input in a pointer-opened picker', () => {
+  renderPicker();
+  fireEvent.click(screen.getByRole('button', {name: '글꼴'}));
+  const search = screen.getByRole('combobox');
+  fireEvent.input(search, {target: {value: 'Pret'}});
+  const row = screen.getByRole('option', {name: 'Pretendard'});
+  expect(search.getAttribute('aria-activedescendant')).toBe(row.id);
+  expect(row.dataset.pointed).toBe('true');
+  fireEvent.input(search, {target: {value: 'no match'}});
+  expect(search.hasAttribute('aria-activedescendant')).toBe(false);
+  expect(row.isConnected).toBe(false);
+});
+
 it('clears pointer highlighting on leave, preserves selection and retains keyboard pointing', () => {
   renderPicker();
   fireEvent.click(screen.getByRole('button', {name: '글꼴'}));

@@ -20,6 +20,10 @@ import type {LaunchBar, LaunchPlan} from '../windows/splash';
 /** A task is slow when it takes this much more than expected. */
 const SLOW = {factor: 2, ms: 1000};
 
+function budget(expected: number): number {
+  return expected * SLOW.factor + SLOW.ms;
+}
+
 function isNothing(value: unknown): boolean {
   return value === null;
 }
@@ -98,7 +102,7 @@ export class LaunchProgress implements LaunchTracker {
       took: record.endedAt - record.beganAt,
       expected,
     };
-    if (record.endedAt > expected * SLOW.factor + SLOW.ms) {
+    if (detail.took > budget(expected)) {
       log.warn('launch task was slow', detail);
     } else {
       log.info('launch task ended', detail);
@@ -150,8 +154,10 @@ export class LaunchProgress implements LaunchTracker {
     const failed = [...this.tasks].flatMap(([task, record]) =>
       record.failed === true ? [task] : [],
     );
+    const ms = this.now();
+    this.warnIfLate(ms);
     this.options.log.info('launch ended', {
-      ms: this.now(),
+      ms,
       tasks: this.ends(),
       failed,
       unfinished: this.unfinished(),
@@ -167,6 +173,24 @@ export class LaunchProgress implements LaunchTracker {
         ? `${task}: began at ${beganAt} ms, not ended`
         : `${task}: ${beganAt} to ${endedAt} ms, expected ${expectedEnd(task, this.expected)}${failed === true ? ', failed' : ''}`,
     );
+  }
+
+  private warnIfLate(ms: number): void {
+    const expected = Math.max(
+      ...LAUNCH_TASK_IDS.map(task => expectedEnd(task, this.expected)),
+    );
+    if (ms <= budget(expected)) return;
+    let firstOver: LaunchTaskId | undefined;
+    let earliest = Infinity;
+    for (const [task, record] of this.tasks) {
+      const deadline =
+        record.beganAt + budget(expectedEnd(task, this.expected));
+      if (deadline < earliest && (record.endedAt ?? ms) > deadline) {
+        earliest = deadline;
+        firstOver = task;
+      }
+    }
+    this.options.log.warn('launch was late', {ms, expected, firstOver});
   }
 
   private now(): number {

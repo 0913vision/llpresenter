@@ -1,6 +1,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -134,7 +135,13 @@ export function useMenuNavigation({
   if (seen.searchValue !== searchValue || seen.results !== results) {
     setSeen({searchValue, results});
     setPointed(firstRunnable(items));
+    setPointedByKeyboard(true);
   }
+  useLayoutEffect(() => {
+    if (searchValue === undefined) return;
+    pointing.current = 'keyboard';
+    hovered.current = null;
+  }, [searchValue, results]);
   const [submenu, setSubmenu] = useState<OpenSubmenu | null>(null);
   if (renaming && submenu !== null) setSubmenu(null);
   const stopTimers = useEffectEvent(() => timers.stop('open', 'close'));

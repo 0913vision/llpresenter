@@ -3,6 +3,28 @@ import {expect, it, vi} from 'vitest';
 import {parsedTranslation} from '@fixtures/core/bible/testFiles';
 import {RecentPassages} from '@renderer/features/bible/finder/RecentPassages';
 
+it('uses stored names for missing translations and hides legacy ids', () => {
+  const translation = parsedTranslation({
+    ...parsedTranslation(),
+    id: 'bsk-gae',
+  }).id;
+  render(
+    <RecentPassages
+      recents={[
+        {ref: 'John 3:16', translation, translationName: 'Archived'},
+        {ref: 'John 3:17', translation},
+      ]}
+      translations={[]}
+      translation={parsedTranslation().id}
+      onPick={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Archived')).toBeTruthy();
+  expect(screen.getByLabelText('최근 성경 구절').textContent).not.toContain(
+    translation,
+  );
+});
+
 it('labels recent passages from other translations and follows the selected translation', () => {
   const first = parsedTranslation().id;
   const second = parsedTranslation({...parsedTranslation(), id: 'other'}).id;

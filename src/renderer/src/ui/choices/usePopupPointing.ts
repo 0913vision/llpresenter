@@ -32,7 +32,22 @@ export function usePopupPointing(
       pointed.current.removeAttribute('data-pointed');
       pointed.current = null;
     }
-    if (source.current !== 'keyboard' || activeId === undefined) return;
+    if (
+      source.current !== 'keyboard' ||
+      document.activeElement?.matches(CHOICE)
+    ) {
+      return;
+    }
+    if (activeId === undefined) {
+      if (
+        document.activeElement instanceof HTMLInputElement &&
+        surface.current?.contains(document.activeElement)
+      ) {
+        pointed.current?.removeAttribute('data-pointed');
+        pointed.current = null;
+      }
+      return;
+    }
     const target = document.getElementById(activeId);
     pointed.current?.removeAttribute('data-pointed');
     pointed.current =
@@ -98,6 +113,15 @@ export function usePopupPointing(
     };
     const controller = new AbortController();
     const {signal} = controller;
+    element.addEventListener(
+      'input',
+      event => {
+        if (event.target instanceof HTMLInputElement) {
+          source.current = 'keyboard';
+        }
+      },
+      {signal, capture: true},
+    );
     element.addEventListener('pointermove', hover, {signal});
     element.addEventListener('pointerout', out, {signal});
     element.addEventListener('pointerleave', leave, {signal});

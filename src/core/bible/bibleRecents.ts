@@ -43,7 +43,14 @@ export function rememberPassage(
   const key = passageKey(passage);
   const existing = previous.find(item => passageKey(item) === key);
   function* promoted(): Generator<RecentPassage> {
-    yield {...existing, ref: passage.ref, translation: passage.translation};
+    yield {
+      ...existing,
+      ref: passage.ref,
+      translation: passage.translation,
+      ...(passage.translationName === undefined
+        ? {}
+        : {translationName: passage.translationName}),
+    };
     yield* previous;
   }
   return recentPassages(promoted());

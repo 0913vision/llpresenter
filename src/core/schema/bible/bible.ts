@@ -48,9 +48,14 @@ export function parseAvailableBibleTranslations(
   return parsePayload(availableTranslationsSchema, value);
 }
 
+export const MAX_RECENT_TRANSLATION_NAME = 256;
+
 const recentPassageSchema = jsonObject({
   ref: nonBlankText,
   translation: translationIdSchema,
+  translationName: v.exactOptional(
+    v.pipe(nonBlankText, v.maxLength(MAX_RECENT_TRANSLATION_NAME)),
+  ),
 });
 
 /**
@@ -84,7 +89,7 @@ export type BibleFile = ReadonlyKnown<v.InferOutput<typeof bibleSchema>>;
  */
 export type Translation = BibleFile['translations'][number];
 
-/** One recent passage: its reference text and the id of its translation. */
+/** One recent passage: its reference text and the translation id and optional display name. */
 export type RecentPassage = BibleFile['recents'][number];
 
 /** Reads the text of `bible.json`. `file` names it in errors. */

@@ -28,6 +28,9 @@ describe('recent Bible writes', () => {
     expect(fixture.document().value.recents.map(item => item.ref)).toEqual(
       Array.from({length: 10}, (_, index) => `요한복음 3:${15 - index}`),
     );
+    expect(fixture.document().value.recents[0]?.translationName).toBe(
+      'Invented',
+    );
     expect(fixture.edit).toHaveBeenCalledTimes(2);
     expect(fixture.document().value).toMatchObject({extension: {kept: true}});
     remember({...panelPassage(), ref: '요한복음 3:10'});

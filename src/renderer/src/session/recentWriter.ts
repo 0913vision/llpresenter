@@ -1,6 +1,9 @@
 import type {LlpApi} from '@contracts/ipc/api';
 import {rememberPassage} from '@core/bible';
-import type {RecentPassage} from '@core/schema/bible/bible';
+import {
+  MAX_RECENT_TRANSLATION_NAME,
+  type RecentPassage,
+} from '@core/schema/bible/bible';
 
 const SAVE_ATTEMPTS = 2;
 let owner: LlpApi['settings'] | undefined;
@@ -59,10 +62,16 @@ async function saveBatch(
     if (document.name !== 'bible') {
       throw new Error('Bible settings are unavailable');
     }
-    const recents = batch.reduceRight(
-      (history, passage) => rememberPassage(history, passage),
-      document.value.recents,
-    );
+    const recents = batch.reduceRight((history, passage) => {
+      const name = document.value.translations
+        .find(entry => entry.id === passage.translation)
+        ?.name.trim()
+        .slice(0, MAX_RECENT_TRANSLATION_NAME);
+      return rememberPassage(
+        history,
+        name ? {...passage, translationName: name} : passage,
+      );
+    }, document.value.recents);
     const result = await api.edit({
       type: 'settings.update',
       name: 'bible',

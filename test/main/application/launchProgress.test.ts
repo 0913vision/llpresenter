@@ -76,6 +76,37 @@ describe('LaunchProgress', () => {
     expect(log.messages('warn')).toEqual(['launch task was slow']);
   });
 
+  it('warns once for a late launch and excludes a short task that started late', () => {
+    vi.useFakeTimers();
+    const {progress, log} = setup();
+    progress.begin('files');
+    progress.begin('settings');
+    vi.advanceTimersByTime(4000);
+    progress.finish('settings');
+    progress.finish('files');
+    progress.begin('window');
+    vi.advanceTimersByTime(16);
+    progress.finish('window');
+    progress.end();
+    progress.end();
+    expect(log.entries.filter(entry => entry.level === 'warn')).toMatchObject([
+      {message: 'launch task was slow', detail: {task: 'settings'}},
+      {message: 'launch task was slow', detail: {task: 'files'}},
+      {message: 'launch was late', detail: {firstOver: 'files', ms: 4016}},
+    ]);
+  });
+
+  it('does not warn at the duration or launch budget', () => {
+    vi.useFakeTimers();
+    const {progress, log} = setup();
+    progress.begin('files');
+    vi.advanceTimersByTime(1200);
+    progress.finish('files');
+    vi.advanceTimersByTime(2400);
+    progress.end();
+    expect(log.messages('warn')).toEqual([]);
+  });
+
   it('fails what runs when it gives up, not what never began', () => {
     const {progress, failed} = setup();
     progress.finish('files');

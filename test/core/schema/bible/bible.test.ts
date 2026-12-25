@@ -39,6 +39,17 @@ describe('parseBible', () => {
     expectRoundTrip(codec, bibleFile());
   });
 
+  it('round trips a stored translation name alongside legacy recents', () => {
+    const file = bibleFile();
+    expectRoundTrip(codec, {
+      ...file,
+      recents: [
+        ...file.recents,
+        {ref: 'John 1:1', translation: 'old', translationName: 'Archived'},
+      ],
+    });
+  });
+
   it('keeps unknown fields in translations and recents', () => {
     const file = bibleFile();
     expectRoundTrip(codec, {
@@ -65,6 +76,11 @@ describe('parseBible', () => {
         ],
       },
       'translations.0.file',
+    ],
+    [
+      'a blank recent translation name',
+      {recents: [{ref: 'John 1:1', translation: 'old', translationName: ' '}]},
+      'recents.0.translationName',
     ],
     [
       'a recent without a translation',

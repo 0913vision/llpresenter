@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -47,8 +48,19 @@ export function LabelMenu({
   const [managing, setManaging] = useState(false);
   const nameBox = useRef<HTMLInputElement>(null);
   const wasManaging = useRef(false);
+  const [typed, setTyped] = useState(selected ?? '');
+  const prefix = useId();
+  const key = comparisonName(typed);
+  const index = labels.findIndex(label => comparisonName(label.name) === key);
+  const match = labels[index];
+  const choiceId = key === '' ? 'none' : match && `label:${match.name}`;
+  const activeId =
+    choiceId === undefined || busy
+      ? undefined
+      : prefix + encodeURIComponent(choiceId);
   const {surface, onKeyDown} = useChoicePopup({
     anchor,
+    activeId,
     onClose: restoreFocus => {
       if (!managing) onClose(restoreFocus);
     },
@@ -77,8 +89,6 @@ export function LabelMenu({
       choose(undefined);
       return;
     }
-    const key = comparisonName(trimmed);
-    const match = labels.find(label => comparisonName(label.name) === key);
     choose(match?.name ?? trimmed);
   };
   const firstRow = (): HTMLElement | null =>
@@ -126,6 +136,8 @@ export function LabelMenu({
                 aria-label="이름 적기"
                 maxLength={SLIDE_LIMITS.label}
                 defaultValue={selected ?? ''}
+                aria-activedescendant={activeId}
+                onChange={event => setTyped(event.currentTarget.value)}
                 onKeyDown={event => {
                   if (event.key === 'Escape') return;
                   event.stopPropagation();
@@ -141,6 +153,7 @@ export function LabelMenu({
               />
             </div>
             <LabelChoices
+              prefix={prefix}
               entries={labelMenuEntries({
                 labels,
                 selected,
