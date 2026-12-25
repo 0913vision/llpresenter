@@ -797,6 +797,29 @@ describe('the large slide', () => {
     expect(onBack).toHaveBeenCalledOnce();
   }
 
+  it('undoes a run of size steps and an Enter commit in the inspector', async () => {
+    const user = userEvent.setup();
+    const {current} = renderEditor(song(), {grid: true});
+    fireEvent.doubleClick(row(2));
+    choose(drawn('빛을 따라가요'));
+    await openTab('디자인');
+    const input = inspector().getByRole('spinbutton', {name: '크기'});
+    const start = Number(input.getAttribute('aria-valuenow'));
+    await user.click(input);
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+    expect(current.slides[2]?.boxOverrides?.['가사']?.size).toBe(start + 3);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(input).toHaveProperty('value', String(start));
+    await user.clear(input);
+    await user.type(input, '96');
+    expect(
+      fireEvent.keyDown(input, {key: 'z', code: 'KeyZ', ctrlKey: true}),
+    ).toBe(true);
+    await user.keyboard('{Enter}{Control>}z{/Control}');
+    expect(input).toHaveProperty('value', String(start));
+    expect(document.activeElement).toBe(input);
+  });
+
   it('commits the box color with Enter and leaves the field first with Esc', async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
@@ -833,6 +856,8 @@ describe('the large slide', () => {
       await user.keyboard('{Escape}');
       expect(input).toHaveProperty('value', original);
       expect(current.slides[2]?.boxOverrides).toBeUndefined();
+      expect(document.activeElement).toBe(input);
+      await user.keyboard('{Escape}');
       await expectEscapeOrder(user, onBack);
     },
   );
@@ -1446,6 +1471,10 @@ describe('the transition of a slide', () => {
       await userEvent.clear(time);
       await userEvent.type(time, `${text}{Enter}`);
     };
+    await type('3.456');
+    expect(document.activeElement).toBe(time);
+    await userEvent.keyboard('{Control>}z{/Control}');
+    expect(time).toHaveProperty('value', '1');
     await type('3.456');
     expect(current.slides[1]?.transition?.sec).toBe(3.46);
     await type('25');

@@ -17,6 +17,7 @@ import {
   NOTHING_TO_REDO,
   NOTHING_TO_UNDO,
 } from '@renderer/platform/problemReasons';
+import {ownsPropertyHistory} from '@renderer/ui/fields/propertyHistory';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {
   takeThemeRequest,
@@ -139,13 +140,15 @@ export function useThemeEditor(
     {id: 'theme.saveAs', when: () => active, run: flow.askSaveAs},
     {
       id: 'edit.undo',
-      when: () => active,
+      context: 'screens',
+      when: event => active && ownsPropertyHistory(event.target),
       unavailable: () => (writes.canUndo() ? undefined : NOTHING_TO_UNDO),
       run: writes.undo,
     },
     {
       id: 'edit.redo',
-      when: () => active,
+      context: 'screens',
+      when: event => active && ownsPropertyHistory(event.target),
       unavailable: () => (writes.canRedo() ? undefined : NOTHING_TO_REDO),
       run: writes.redo,
     },

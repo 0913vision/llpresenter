@@ -15,6 +15,7 @@ import type {Themes} from '@core/schema/screens/themes';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
 import {useThemePanels} from '@renderer/features/screens/themes/useThemePanels';
+import {probeCommand} from '@renderer/ui/keys/commandProbe';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
@@ -123,6 +124,96 @@ beforeEach(() => {
 afterEach(() => {
   report.mockReset();
   delete window.llp;
+});
+
+describe('property history', () => {
+  async function sizeField() {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.notice));
+    await user.click(elementRow('내용'));
+    const size = properties().getByRole('spinbutton', {name: '크기'});
+    await user.click(size);
+    return {user, size, start: Number(size.getAttribute('aria-valuenow'))};
+  }
+
+  it.each([1, 3])(
+    'undoes %i quick steps at the caret and redoes them',
+    async count => {
+      const {user, size, start} = await sizeField();
+      await user.keyboard('{ArrowUp}'.repeat(count));
+      expect(size).toHaveProperty('value', String(start + count));
+      expect(probeCommand('edit.undo', size)).toEqual({
+        found: true,
+        reason: undefined,
+      });
+      await user.keyboard('{Control>}z{/Control}');
+      expect(size).toHaveProperty('value', String(start));
+      expect(document.activeElement).toBe(size);
+      await user.keyboard('{Control>}y{/Control}');
+      expect(size).toHaveProperty('value', String(start + count));
+      expect(document.activeElement).toBe(size);
+    },
+  );
+
+  it('starts a separate step after a pause or a change of field', async () => {
+    const {user, size, start} = await sizeField();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+    try {
+      fireEvent.keyDown(size, {key: 'ArrowUp'});
+      clock.mockReturnValue(701);
+      fireEvent.keyDown(size, {key: 'ArrowUp'});
+      const spacing = properties().getByRole('spinbutton', {name: '줄 간격'});
+      await user.click(spacing);
+      fireEvent.keyDown(spacing, {key: 'ArrowUp'});
+      await user.keyboard('{Control>}z{/Control}');
+      expect(size).toHaveProperty('value', String(start + 2));
+      await user.keyboard('{Control>}z{/Control}');
+      expect(size).toHaveProperty('value', String(start + 1));
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('leaves draft undo native and undoes the Enter commit in place', async () => {
+    const {user, size, start} = await sizeField();
+    await user.clear(size);
+    await user.type(size, '90');
+    expect(
+      fireEvent.keyDown(size, {key: 'z', code: 'KeyZ', ctrlKey: true}),
+    ).toBe(true);
+    await user.keyboard('{Enter}{Control>}z{/Control}');
+    expect(size).toHaveProperty('value', String(start));
+    expect(document.activeElement).toBe(size);
+  });
+
+  it('discards a draft before returning to the canvas for a nudge', async () => {
+    const {user, size, start} = await sizeField();
+    const x = properties().getByRole('spinbutton', {name: 'X'});
+    const before = Number(x.getAttribute('aria-valuenow'));
+    await user.clear(size);
+    await user.keyboard('90{Escape}');
+    expect(size).toHaveProperty('value', String(start));
+    expect(document.activeElement).toBe(size);
+    await user.keyboard('{Escape}');
+    expect(
+      document.activeElement?.closest('[data-canvas-element]'),
+    ).toBeTruthy();
+    await user.keyboard('{ArrowRight}');
+    expect(Number(x.getAttribute('aria-valuenow'))).toBe(before + 1);
+  });
+
+  it('undoes a Select choice as soon as the menu closes', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
+    const select = properties().getByText('같은 테마');
+    await user.click(select);
+    await user.click(
+      screen.getByRole('menuitemradio', {name: '찬양 가사 (밝은 배경)'}),
+    );
+    expect(properties().queryByText('같은 테마')).toBeNull();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(properties().getByText('같은 테마')).toBeTruthy();
+  });
 });
 
 describe('elements', () => {

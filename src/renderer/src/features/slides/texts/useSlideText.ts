@@ -6,6 +6,7 @@ import {
   takesManyRows,
   withOwnText,
 } from '@core/slides';
+import {hasPropertyDraft} from '@renderer/ui/fields/propertyHistory';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {useTypedValue} from '@renderer/ui/fields/typedValue';
 import type {SlideBox} from './SlideTextArea';
@@ -52,6 +53,7 @@ export function replayFromFields(
 ): void {
   if (
     deck.readOnly ||
+    hasPropertyDraft(event.target) ||
     isComposing(event) ||
     event.altKey ||
     !(event.ctrlKey || event.metaKey)
