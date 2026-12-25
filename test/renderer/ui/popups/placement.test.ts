@@ -4,11 +4,41 @@ import {
   menuChainShift,
   placeAtPoint,
   placeBelow,
+  placeSelectDraft,
   placeSubmenu,
   placeTooltip,
 } from '@renderer/ui/popups/placement';
 
 const viewport = {width: 1280, height: 720};
+
+describe('placeSelectDraft', () => {
+  const anchor = {left: 1100, top: 100, width: 160, height: 26};
+  const popover = {width: 200, height: 100};
+  it('keeps the left edge and places an attached list below', () => {
+    expect(
+      placeSelectDraft({anchor, popover, viewport, draft: 'a', selected: 0}),
+    ).toEqual({x: 1100, y: 128});
+  });
+  it('flips a joined list above when it cannot fit below', () => {
+    expect(
+      placeSelectDraft({
+        anchor: {...anchor, top: 650},
+        popover,
+        viewport,
+        draft: 'b',
+        selected: 0,
+      }),
+    ).toEqual({x: 1100, y: 550});
+  });
+  it('aligns the selected row over the field, or the first when absent', () => {
+    expect(
+      placeSelectDraft({anchor, popover, viewport, draft: 'c', selected: 2}).y,
+    ).toBe(47);
+    expect(
+      placeSelectDraft({anchor, popover, viewport, draft: 'c', selected: -1}).y,
+    ).toBe(99);
+  });
+});
 
 describe('placeTooltip', () => {
   it('centers the tooltip 6px below a small target', () => {

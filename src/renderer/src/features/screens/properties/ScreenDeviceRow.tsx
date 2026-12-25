@@ -25,6 +25,18 @@ export function ScreenDeviceRow({
   const current = assigned ?? screen.display;
   const disabledReason =
     reason ?? (choices.length === 0 ? '다른 모니터가 없습니다.' : undefined);
+  const options =
+    localStorage.getItem('llpSelectCapture') === 'true'
+      ? Array.from({length: 40}, (_, index) => ({
+          value: String(index + 1),
+          label: `모니터 ${index + 1}`,
+          meta: `화면 ${index + 1}`,
+        }))
+      : choices.map(monitor => ({
+          value: String(monitor.id),
+          label: `모니터 ${monitor.number}`,
+          meta: monitor.name,
+        }));
   return (
     <PropertyRow label="장치">
       {({controlId}) => (
@@ -34,16 +46,16 @@ export function ScreenDeviceRow({
           title={disabledReason}
           block
           menuLabel="장치"
-          value={current?.id?.toString()}
+          value={
+            localStorage.getItem('llpSelectCapture') === 'true'
+              ? '2'
+              : current?.id?.toString()
+          }
           valueText={
             current === undefined ? undefined : `모니터 ${current.number}`
           }
           meta={current?.name}
-          options={choices.map(monitor => ({
-            value: String(monitor.id),
-            label: `모니터 ${monitor.number}`,
-            meta: monitor.name,
-          }))}
+          options={options}
           onChange={value => {
             const monitor = choices.find(item => String(item.id) === value);
             if (monitor !== undefined) assign(monitor);

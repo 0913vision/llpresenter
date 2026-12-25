@@ -112,12 +112,10 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
           element.querySelector<HTMLElement>('[role^="menuitem"]');
         if (scroll && selected) {
           const ideal = box.top - selected.offsetTop;
-          const top = Math.max(
-            8,
-            Math.min(ideal, window.innerHeight - 8 - element.offsetHeight),
-          );
+          const top = Math.max(8, ideal);
+          element.style.maxHeight = `${window.innerHeight - 8 - top}px`;
           element.style.top = `${top}px`;
-          scroll.scrollTop = top + selected.offsetTop - box.top;
+          scroll.scrollTop = Math.max(0, top + selected.offsetTop - box.top);
         }
       } else {
         const direction =

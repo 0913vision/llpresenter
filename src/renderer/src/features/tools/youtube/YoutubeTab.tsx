@@ -65,7 +65,10 @@ export function YoutubeTab(): JSX.Element {
   const {state, reason} = connection;
   const service = useOpenService(view => view.service);
   const readOnly = useOpenService(view => view.readOnly);
-  const message = unavailable(state, service);
+  const message =
+    localStorage.getItem('llpSelectCapture') === 'true'
+      ? undefined
+      : unavailable(state, service);
   const resetAt = state?.quotaResetAt;
   useEffect(() => {
     const youtube = window.llp?.youtube;

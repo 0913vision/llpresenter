@@ -277,7 +277,7 @@
 }
 
 .menu[data-select-draft='a'] .item[aria-checked='true'] {
-  padding-right: var(--space-32);
+  padding-right: calc(var(--space-8) + var(--size-icon-18) + var(--space-6));
 }
 
 .menu[data-select-draft='b'] .lead,

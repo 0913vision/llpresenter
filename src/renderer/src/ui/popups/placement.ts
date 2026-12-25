@@ -98,6 +98,33 @@ export function placeBelow(anchor: Box, popover: Size, viewport: Size): Point {
   };
 }
 
+/** Places a temporary Select draft beside or over its control. */
+export function placeSelectDraft({
+  anchor,
+  popover,
+  viewport,
+  draft,
+  selected,
+}: {
+  readonly anchor: Box;
+  readonly popover: Size;
+  readonly viewport: Size;
+  readonly draft: 'a' | 'b' | 'c';
+  readonly selected: number;
+}): Point {
+  const gap = draft === 'a' ? 2 : 0;
+  const below = anchor.top + anchor.height + gap;
+  return {
+    x: anchor.left,
+    y:
+      draft === 'c'
+        ? anchor.top - Math.max(0, selected) * anchor.height - 1
+        : below + popover.height <= viewport.height - WINDOW_EDGE
+          ? below
+          : Math.max(WINDOW_EDGE, anchor.top - gap - popover.height),
+  };
+}
+
 /**
  * Places a right-click menu with its top-left corner at the pointer, flipping
  * to the left or up when it would cross the right or bottom window edge.

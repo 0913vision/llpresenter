@@ -13,7 +13,12 @@ import {markMenuTarget, passContextMenu} from './contextMenu';
 import {menuItems, type MenuEntry, type MenuAnchor} from './menuModel';
 import type {MenuSearch} from './MenuParts';
 import {MenuSurface, type MenuSurfaceProps} from './MenuSurface';
-import {placeAtPoint, placeBelow, viewportSize} from '../popups/placement';
+import {
+  placeAtPoint,
+  placeBelow,
+  placeSelectDraft,
+  viewportSize,
+} from '../popups/placement';
 import styles from './Menu.module.css';
 import {contextMenuEntries} from './contextMenuEntries';
 
@@ -121,17 +126,13 @@ export function Menu({
             0,
             entries.findIndex(entry => entry.kind === 'item' && entry.checked),
           );
-          const gap = selectDraft === 'a' ? 2 : 0;
-          const below = box.bottom + gap;
-          return {
-            x: box.left,
-            y:
-              selectDraft === 'c'
-                ? box.top - selected * box.height - 1
-                : below + size.height <= window.innerHeight - 8
-                  ? below
-                  : Math.max(8, box.top - gap - size.height),
-          };
+          return placeSelectDraft({
+            anchor: box,
+            popover: size,
+            viewport: viewportSize(),
+            draft: selectDraft,
+            selected,
+          });
         }
       : anchorPlace(anchor),
   );

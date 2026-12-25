@@ -26,18 +26,32 @@ export function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
   return (
     <PropertyControl>
       <span className={styles.withAction}>
-        <SelectMenu<ThemeId>
-          aria-label="테마"
-          block
-          disabled={deck.readOnly || options.length === 0}
-          value={mixed ? undefined : first?.id}
-          valueText={mixed ? '혼합' : (first?.name ?? '없음')}
-          options={options.map(theme => ({
-            value: theme.id,
-            label: theme.name,
-          }))}
-          onChange={id => changeSelected(deck, slide => withTheme(slide, id))}
-        />
+        {localStorage.getItem('llpSelectCapture') === 'true' ? (
+          <SelectMenu
+            aria-label="테마"
+            block
+            value="blank"
+            options={[
+              {value: 'blank', label: '빈 슬라이드'},
+              {value: 'light', label: '밝은 테마'},
+              {value: 'dark', label: '어두운 테마'},
+            ]}
+            onChange={value => localStorage.setItem('llpCaptureTheme', value)}
+          />
+        ) : (
+          <SelectMenu<ThemeId>
+            aria-label="테마"
+            block
+            disabled={deck.readOnly || options.length === 0}
+            value={mixed ? undefined : first?.id}
+            valueText={mixed ? '혼합' : (first?.name ?? '없음')}
+            options={options.map(theme => ({
+              value: theme.id,
+              label: theme.name,
+            }))}
+            onChange={id => changeSelected(deck, slide => withTheme(slide, id))}
+          />
+        )}
         <Button
           size="md"
           disabled={navigate === undefined || first === undefined}

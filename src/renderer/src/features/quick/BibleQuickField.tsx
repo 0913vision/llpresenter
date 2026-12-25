@@ -42,6 +42,7 @@ import {
 import {pendingPassagePictures} from '../bible/passagePreviewPictures';
 import {BibleReferenceField} from '../bible/reference/BibleReferenceField';
 import {BibleTranslationMenu} from '../bible/reference/BibleTranslationMenu';
+import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {useAvailableBibleTranslations} from '@renderer/platform/documents/useAvailableBibleTranslations';
 import {PassageDialog} from '../bible/finder/PassageDialog';
 import {useBibleDisplayDefaults} from './useBibleDisplayDefaults';
@@ -313,7 +314,18 @@ export function BibleQuickField({
       initialRef={keyboardRange?.ref}
       translation={inlineTranslation}
       translationPicker={
-        translations.length > 0 ? (
+        localStorage.getItem('llpSelectCapture') === 'true' ? (
+          <SelectMenu
+            size="sm"
+            aria-label="역본"
+            value="one"
+            onChange={value => localStorage.setItem('llpCaptureBible', value)}
+            options={[
+              {value: 'one', label: '역본 1'},
+              {value: 'two', label: '역본 2'},
+            ]}
+          />
+        ) : translations.length > 0 ? (
           <BibleTranslationMenu
             translations={translations}
             value={inlineTranslation}
