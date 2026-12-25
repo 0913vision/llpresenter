@@ -105,9 +105,11 @@ export function registerPowerPointImport(
     ) => {
       const cancel = (): void => jobs.cancel?.('scorePictures');
       request.signal.addEventListener('abort', cancel, {once: true});
+      const release = context.vision?.hold?.();
       try {
         return await recognizeScorePictures(jobs, request, context.vision);
       } finally {
+        release?.();
         request.signal.removeEventListener('abort', cancel);
       }
     },

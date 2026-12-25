@@ -303,14 +303,17 @@ function startImport(
         ? undefined
         : `${progress.done} / ${progress.total}`;
     const readingLyrics = progress?.readingLyrics === true && !savingImages;
+    const loadingModel = readingLyrics && progress?.loadingModel === true;
     if (inBackground) {
-      const title = readingLyrics
-        ? `가사를 인식하고 있습니다. (${count})`
-        : savingImages
-          ? 'PowerPoint 이미지를 추가하고 있습니다.'
-          : count === undefined
-            ? 'PowerPoint 이미지를 가져오고 있습니다.'
-            : `PowerPoint 이미지를 가져오고 있습니다. (${count})`;
+      const title = loadingModel
+        ? '모델 불러오는 중'
+        : readingLyrics
+          ? `가사를 인식하고 있습니다. (${count})`
+          : savingImages
+            ? 'PowerPoint 이미지를 추가하고 있습니다.'
+            : count === undefined
+              ? 'PowerPoint 이미지를 가져오고 있습니다.'
+              : `PowerPoint 이미지를 가져오고 있습니다. (${count})`;
       notice(title, {
         persistent: true,
         ...(canCancel
@@ -322,11 +325,13 @@ function startImport(
     showDialog({
       kind: 'progress',
       fileName,
-      label: readingLyrics
-        ? `가사 인식 중 (${count})`
-        : count === undefined
-          ? '준비 중'
-          : `${count}장`,
+      label: loadingModel
+        ? '모델 불러오는 중'
+        : readingLyrics
+          ? `가사 인식 중 (${count})`
+          : count === undefined
+            ? '준비 중'
+            : `${count}장`,
       value:
         progress === undefined || progress.total === 0
           ? null

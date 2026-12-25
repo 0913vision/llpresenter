@@ -87,7 +87,13 @@ export function startServices(
     settings: data.settings,
     log,
   });
-  const score = startScoreVision({log});
+  const score = startScoreVision({
+    log,
+    isLive: () =>
+      isAnyOutputOn(store.state) &&
+      (store.state.layers.slide !== null || store.state.layers.media !== null),
+    subscribe: changed => store.subscribe(changed),
+  });
   shutdown.add({name: 'stop score vision', run: score.stop});
   // NOTE(0913vision): Register the reader owner before the output source;
   // their settings promise callbacks run in registration order.

@@ -112,11 +112,16 @@ interface RecognitionRequest {
   readonly numbers: readonly number[];
   readonly signal: AbortSignal;
   readonly removeMarks?: boolean;
+  readonly onLoading?: (waiting: boolean) => void;
   readonly onSlide?: (done: number) => void;
 }
 
 export interface ScoreVision {
-  readonly available: (signal: AbortSignal) => Promise<boolean>;
+  readonly hold?: () => () => void;
+  readonly available: (
+    signal: AbortSignal,
+    loading?: (waiting: boolean) => void,
+  ) => Promise<boolean>;
   readonly band: (image: Buffer, signal: AbortSignal) => Promise<string>;
   readonly picture: (
     image: Buffer,
@@ -200,11 +205,12 @@ export async function recognizeScorePictures(
     numbers,
     signal,
     removeMarks = true,
+    onLoading,
     onSlide,
   }: RecognitionRequest,
   vision?: ScoreVision,
 ): Promise<ScoreOcrResult> {
-  let useVision = (await vision?.available(signal)) ?? false;
+  let useVision = (await vision?.available(signal, onLoading)) ?? false;
   const canRead = useVision || windowsPowerShell(currentWindows()) !== null;
   signal.throwIfAborted();
   const working = join(folder, 'score-ocr');

@@ -153,6 +153,7 @@ const imageExportProgress = payloadObject({
   done: nonNegativeInteger,
   total: nonNegativeInteger,
   readingLyrics: v.exactOptional(v.literal(true)),
+  loadingModel: v.exactOptional(v.literal(true)),
   /** The background of a slide that was just exported. */
   picture: v.exactOptional(
     payloadObject({

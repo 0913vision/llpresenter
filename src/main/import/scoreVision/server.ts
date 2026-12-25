@@ -1,3 +1,4 @@
+import {findLeftover} from './leftover';
 import {spawn, type ChildProcess} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';
@@ -105,7 +106,7 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Starts without blocking the app and kills only a child this instance owns. */
+/** Shares startup and waits for process exit before allowing a restart. */
 export class LlmServer {
   readonly paths: ReturnType<typeof resolvePaths>;
   private vision = false;
@@ -118,7 +119,10 @@ export class LlmServer {
     reason: '',
   };
   private child: ChildProcess | null = null;
-  private readonly lifetime = new AbortController();
+  private lifetime = new AbortController();
+  private releaseLeftover: (() => Promise<void>) | undefined;
+  private stopping: Promise<void> | undefined;
+  private closed = false;
   private starting: Promise<ServerState> | null = null;
 
   constructor({
@@ -146,13 +150,18 @@ export class LlmServer {
   }
 
   start(): Promise<ServerState> {
-    if (this.lifetime.signal.aborted || this.state.status === 'ready') {
+    if (this.stopping) return this.stopping.then(() => this.start());
+    if (this.closed || this.state.status === 'ready') {
       return Promise.resolve(this.getState());
     }
     this.starting ??= this.startInBackground().finally(() => {
       this.starting = null;
     });
     return this.starting;
+  }
+
+  hasVision(): boolean {
+    return this.state.available && this.vision;
   }
 
   async supportsVision(signal: AbortSignal): Promise<boolean> {
@@ -165,7 +174,7 @@ export class LlmServer {
       });
       await Promise.race([this.start(), cancelled]);
       signal.throwIfAborted();
-      return this.state.available && this.vision;
+      return this.hasVision();
     } finally {
       signal.removeEventListener('abort', abort);
     }
@@ -191,6 +200,10 @@ export class LlmServer {
     const signal = this.lifetime.signal;
     try {
       if (await probe(this.endpoint, signal, HEALTH_REQUEST_MS)) {
+        this.releaseLeftover = await findLeftover(
+          this.paths.exePath,
+          this.port,
+        );
         await this.checkVision(signal);
         this.setStatus('ready');
         return this.getState();
@@ -202,9 +215,10 @@ export class LlmServer {
           'Missing llama-server.exe, vision model or mmproj',
         );
       } else if (!(await this.launch(signal, Date.now() + HEALTH_TIMEOUT_MS))) {
-        this.killChild();
+        await this.killChild();
       }
     } catch (error) {
+      await this.killChild();
       if (!signal.aborted) this.setStatus('failed', String(error));
     }
     return this.getState();
@@ -255,15 +269,35 @@ export class LlmServer {
     return false;
   }
 
-  private killChild(): void {
+  private async killChild(): Promise<void> {
     const child = this.child;
     this.child = null;
-    child?.kill();
+    if (!child) return;
+    const exited = new Promise<void>(resolve => child.once('exit', resolve));
+    child.kill();
+    await exited;
   }
 
-  stop(): void {
+  release(): Promise<void> {
+    if (this.stopping) return this.stopping;
     this.lifetime.abort();
     this.setStatus('stopped');
-    this.killChild();
+    this.stopping = this.finishRelease().finally(() => {
+      this.lifetime = new AbortController();
+      this.stopping = undefined;
+    });
+    return this.stopping;
+  }
+
+  private async finishRelease(): Promise<void> {
+    await this.killChild();
+    await this.starting;
+    await this.releaseLeftover?.();
+    this.releaseLeftover = undefined;
+  }
+
+  stop(): Promise<void> {
+    this.closed = true;
+    return this.release();
   }
 }

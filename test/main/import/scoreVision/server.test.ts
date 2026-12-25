@@ -9,8 +9,10 @@ import {
   resolvePaths,
   serverArgs,
 } from '@main/import/scoreVision/server';
+import {findLeftover} from '@main/import/scoreVision/leftover';
 import {startMockLlm} from '@fixtures/main/llmHttp';
 
+vi.mock('@main/import/scoreVision/leftover', () => ({findLeftover: vi.fn()}));
 vi.mock('node:fs', () => ({existsSync: vi.fn(() => false)}));
 vi.mock('node:child_process', async importOriginal => ({
   ...(await importOriginal<typeof import('node:child_process')>()),
@@ -27,7 +29,10 @@ beforeEach(() => {
 
 function mockChild() {
   const child = new ChildProcess();
-  const kill = vi.spyOn(child, 'kill').mockReturnValue(true);
+  const kill = vi.spyOn(child, 'kill').mockImplementation(() => {
+    child.emit('exit', 0);
+    return true;
+  });
   vi.mocked(spawn).mockReturnValue(child);
   return {child, kill};
 }
@@ -78,6 +83,32 @@ describe('local LLM server', () => {
     );
   });
 
+  it('takes over a matching listener and waits for its exit before probing again', async () => {
+    const exit = Promise.withResolvers<undefined>();
+    const release = vi.fn(() => exit.promise);
+    vi.mocked(findLeftover).mockResolvedValueOnce(release);
+    const {port} = await startMockLlm((request, response) => {
+      response.end(
+        request.url === '/props'
+          ? '{"modalities":{"vision":true}}'
+          : '{"status":"ok"}',
+      );
+    });
+    const server = new LlmServer({port});
+    expect((await server.start()).available).toBe(true);
+    expect(findLeftover).toHaveBeenCalledWith(server.paths.exePath, port);
+    const stopping = server.release();
+    const next = server.start();
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
+    expect(release).toHaveBeenCalledOnce();
+    expect(server.getState().status).toBe('stopped');
+    exit.resolve(undefined);
+    await stopping;
+    expect((await next).available).toBe(true);
+    expect(spawn).not.toHaveBeenCalled();
+    await server.stop();
+  });
+
   it('reuses a healthy HTTP server even without files and never kills it', async () => {
     const {port} = await startMockLlm((request, response) => {
       response.end(
@@ -98,7 +129,7 @@ describe('local LLM server', () => {
         true,
       );
     } finally {
-      server.stop();
+      await server.stop();
     }
     expect(server.getState().status).toBe('stopped');
   });
@@ -127,7 +158,7 @@ describe('local LLM server', () => {
         });
         expect(spawn).not.toHaveBeenCalled();
       } finally {
-        server.stop();
+        await server.stop();
       }
     },
   );
@@ -155,7 +186,7 @@ describe('local LLM server', () => {
           .mock.calls.every(([path]) => !String(path).startsWith(legacy)),
       ).toBe(true);
     } finally {
-      server.stop();
+      await server.stop();
     }
   });
 
@@ -198,8 +229,8 @@ describe('local LLM server', () => {
         },
       );
     } finally {
-      server.stop();
-      server.stop();
+      await server.stop();
+      await server.stop();
     }
     expect(kill).toHaveBeenCalledOnce();
     child.emit('exit', 0);
@@ -228,7 +259,7 @@ describe('local LLM server', () => {
         reason: 'Health check timed out',
       });
     } finally {
-      server.stop();
+      await server.stop();
     }
     expect(kill).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
@@ -258,7 +289,7 @@ describe('local LLM server', () => {
           available: false,
         });
       } finally {
-        server.stop();
+        await server.stop();
       }
     },
   );
@@ -276,7 +307,7 @@ describe('local LLM server', () => {
     const server = new LlmServer({home: 'unused', port});
     const start = server.start();
     await pending;
-    server.stop();
+    await server.stop();
     expect(await start).toMatchObject({status: 'stopped', available: false});
     expect(spawn).not.toHaveBeenCalled();
   });
@@ -321,7 +352,7 @@ describe('local LLM server', () => {
       expect((await server.start()).available).toBe(true);
       expect(spawn).toHaveBeenCalledTimes(3);
     } finally {
-      server.stop();
+      await server.stop();
     }
   });
 
@@ -336,7 +367,7 @@ describe('local LLM server', () => {
     const server = new LlmServer({home: 'unused'});
     const start = server.start();
     await vi.advanceTimersByTimeAsync(0);
-    server.stop();
+    await server.stop();
     expect(await start).toMatchObject({status: 'stopped'});
     expect(kill).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);

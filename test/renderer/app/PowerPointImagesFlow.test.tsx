@@ -94,6 +94,10 @@ describe('PowerPoint image progress', () => {
     expect(
       dialog().getByRole('progressbar').getAttribute('aria-valuenow'),
     ).toBeNull();
+    progress({done: 0, total: 4, readingLyrics: true, loadingModel: true});
+    expect(dialog().getByText('모델 불러오는 중')).toBeDefined();
+    progress({done: 0, total: 4, readingLyrics: true});
+    expect(dialog().getByText('가사 인식 중 (0 / 4)')).toBeDefined();
     progress({done: 2, total: 4});
     expect(dialog().getByText('2 / 4장')).toBeDefined();
     expect(

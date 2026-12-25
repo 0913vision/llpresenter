@@ -55,6 +55,7 @@ export interface PowerPointExportsOptions {
         readonly folder: string;
         readonly numbers: readonly number[];
         readonly signal: AbortSignal;
+        readonly onLoading?: (waiting: boolean) => void;
         readonly onSlide?: (done: number) => void;
       }) => Promise<ScoreOcrResult>)
     | undefined;
@@ -259,6 +260,13 @@ export class PowerPointExports {
     const ocr = score
       ? await this.readScore(copy, folder, {
           numbers: slides.map(slide => slide.number),
+          onLoading: waiting =>
+            listener.report({
+              done: 0,
+              total: slides.length,
+              readingLyrics: true,
+              ...(waiting ? {loadingModel: true as const} : {}),
+            }),
           onSlide: done =>
             listener.report({done, total: slides.length, readingLyrics: true}),
         })
@@ -281,9 +289,11 @@ export class PowerPointExports {
     folder: string,
     {
       numbers,
+      onLoading,
       onSlide,
     }: {
       readonly numbers: readonly number[];
+      readonly onLoading: (waiting: boolean) => void;
       readonly onSlide: (done: number) => void;
     },
   ): Promise<ScoreOcrResult> {
@@ -296,6 +306,7 @@ export class PowerPointExports {
           folder,
           numbers,
           signal: controller.signal,
+          onLoading,
           onSlide,
         })) ?? {available: false, lyrics: []}
       );
