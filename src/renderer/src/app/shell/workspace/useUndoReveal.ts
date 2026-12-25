@@ -37,7 +37,7 @@ export function useUndoReveal(
         ? item.slides.findIndex(slide => slide.id === place.slideId)
         : -1;
     if (index >= 0) editItemInPrep(item.id, index);
-    else openItem(item.id);
+    else openItem(place.itemIds?.at(-1) ?? item.id);
   });
   useEffect(() => undoTimeline.onPlace(place => reveal(place)), []);
 }

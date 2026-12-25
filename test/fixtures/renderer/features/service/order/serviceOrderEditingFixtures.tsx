@@ -57,6 +57,8 @@ export function setup(
     missingSong?: boolean;
     unheaded?: boolean;
     firstItem?: ServiceItem;
+    order?: readonly ServiceItem[];
+    deferRows?: boolean;
   } = {},
 ) {
   let document: ServiceDocument = {
@@ -66,7 +68,7 @@ export function setup(
       id: serviceId,
       name: 'Invented service',
 
-      order: [
+      order: extra.order ?? [
         ...(extra.unheaded
           ? []
           : [{id: headerId, kind: 'header' as const, name: '제목'}]),
@@ -139,7 +141,7 @@ export function setup(
           service: command.service,
           revision: document.revision + 1,
         };
-        publish();
+        if (!extra.deferRows) publish();
         for (const listener of listeners) listener({serviceId, document});
         return Promise.resolve({
           ok: true,
@@ -170,6 +172,7 @@ export function setup(
     onOpenPrep,
     onShowInLibrary,
     document: () => document,
+    publish,
     view,
     ids: () => document.service.order.map(item => item.id),
     list: () => screen.getByRole('listbox', {name: '예배 순서'}),

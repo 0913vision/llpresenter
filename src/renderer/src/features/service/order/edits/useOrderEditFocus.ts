@@ -22,12 +22,18 @@ function focusMovedOn(
   active: Element | null,
   list: HTMLElement | null,
 ): boolean {
-  if (active === token.held) return false;
+  if (active === token.held) {
+    return (
+      active !== document.body && active !== null && !list?.contains(active)
+    );
+  }
+  // NOTE(0913vision): Moving a mounted row can blur it without disconnecting it.
+  if (active === document.body && list?.contains(token.held)) return false;
   if (token.held?.isConnected === true) return true;
   return (
     active !== document.body &&
     active !== null &&
-    !(token.deleted !== undefined && list?.contains(active) === true)
+    !(list?.contains(active) === true && active.matches('[role="option"]'))
   );
 }
 
@@ -54,9 +60,15 @@ export function useOrderEditFocus({
     if (token.rows === rows) return;
     pending.current = null;
     if (focusMovedOn(token, document.activeElement, list.current)) return;
-    // NOTE(0913vision): An unchanged cell already owns the next command.
+    const remaining = new Set(rows.map(row => row.id));
+    const deleted =
+      token.deleted ??
+      token.rows.filter(row => !remaining.has(row.id)).map(row => row.id);
+    // NOTE(0913vision): Replay can remove a different row than the one
+    // holding focus. Only a surviving cell with no removals keeps the key.
     if (
-      !token.deleted &&
+      deleted.length === 0 &&
+      token.held === document.activeElement &&
       token.held?.isConnected &&
       token.held.closest('[role="option"]')
     ) {
@@ -66,17 +78,23 @@ export function useOrderEditFocus({
     const options = [
       ...(box?.querySelectorAll<HTMLElement>('[role="option"]') ?? []),
     ];
+    const heldId =
+      token.held?.closest<HTMLElement>('[role="option"]')?.dataset['value'];
     const nextId =
-      token.deleted === undefined
+      deleted.length === 0
         ? undefined
         : rowAfterDeletion(
             token.rows,
-            token.deleted,
-            rows.filter(row => !token.deleted?.includes(row.id)),
+            deleted,
+            token.deleted === undefined
+              ? rows
+              : rows.filter(row => !deleted.includes(row.id)),
           );
     if (nextId !== undefined) token.select?.(nextId);
     const target =
-      options.find(option => option.dataset['value'] === (nextId ?? cursor)) ??
+      options.find(
+        option => option.dataset['value'] === (nextId ?? cursor ?? heldId),
+      ) ??
       options[0] ??
       box;
     if (target === undefined || target === null) return;

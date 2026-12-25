@@ -98,9 +98,7 @@ export function useOrderEdits({
   ): void => {
     const disarm = editFocus.arm(
       workspace === 'prep' ? deleted : undefined,
-      workspace === 'prep' && deleted
-        ? id => selection.replace([id], id)
-        : undefined,
+      workspace === 'prep' ? id => selection.replace([id], id) : undefined,
     );
     editing.run(async () => {
       try {

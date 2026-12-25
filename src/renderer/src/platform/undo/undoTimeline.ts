@@ -8,6 +8,7 @@ export type UndoPlace =
   | {
       readonly kind: 'service';
       readonly itemId: string;
+      readonly itemIds?: readonly string[] | undefined;
       readonly slideId?: string | undefined;
     }
   | {readonly kind: 'song'; readonly songId: string}

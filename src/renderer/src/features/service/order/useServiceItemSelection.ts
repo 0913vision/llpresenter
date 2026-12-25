@@ -1,4 +1,15 @@
-import {useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import {
+  undoTimeline,
+  type UndoPlace,
+} from '@renderer/platform/undo/undoTimeline';
 
 interface Selection {
   readonly serviceId: string | null;
@@ -53,7 +64,7 @@ export function useServiceItemSelection({
       ids.includes(id),
     ),
   );
-  const replace = (values: readonly string[], next: string): void => {
+  const remember = (values: readonly string[], next: string): void => {
     setChoice({
       serviceId,
       cursor: next,
@@ -62,6 +73,16 @@ export function useServiceItemSelection({
       anchor: values[0] ?? next,
       ids: values,
     });
+  };
+  const restoreRows = useEffectEvent((place: UndoPlace) => {
+    if (place.kind !== 'service' || place.slideId !== undefined) return;
+    const values = place.itemIds ?? [place.itemId];
+    const last = values.at(-1);
+    if (last !== undefined) remember(values, last);
+  });
+  useEffect(() => undoTimeline.onPlace(place => restoreRows(place)), []);
+  const replace = (values: readonly string[], next: string): void => {
+    remember(values, next);
     onSelect(next);
   };
   const choose = (id: string, keys: Modifiers): void => {

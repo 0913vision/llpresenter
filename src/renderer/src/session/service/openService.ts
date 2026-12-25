@@ -33,6 +33,8 @@ interface Step {
   readonly after: Order;
   readonly key?: string | undefined;
   readonly time: number;
+  readonly movedIds?: readonly string[] | undefined;
+  readonly previousItemId?: string | undefined;
 }
 
 /** The open 예배 순서 as this window edits it, with what it has not sent yet. */
@@ -71,6 +73,8 @@ interface Waiting {
 
 /** How an edit of the open 예배 순서 joins the undo history. */
 export interface EditOptions {
+  /** The rows moved together, since the two orders alone can be ambiguous. */
+  readonly movedIds?: readonly string[] | undefined;
   /** Edits with the same key right after another count as one. */
   readonly key?: string | undefined;
   /** An undo or a redo makes no step of its own. */
@@ -134,7 +138,7 @@ class OpenServiceEditor {
       return Promise.resolve({ok: true, value: false});
     }
     if (options.replay !== true) {
-      this.record(service, result.value, options.key);
+      this.record(service, result.value, options);
     }
     const last = this.waiting.at(-1);
     const joins =
@@ -153,12 +157,19 @@ class OpenServiceEditor {
     });
   }
 
-  private record(service: Service, after: Order, key: string | undefined) {
+  private record(service: Service, after: Order, options: EditOptions) {
+    const previousItemId = useShow.getState().openItemId;
     const {past, joined} = withTypedUndoStep(useOpenService.getState().past, {
       serviceId: service.id,
       before: service.order,
       after,
-      key,
+      key: options.key,
+      movedIds: options.movedIds,
+      previousItemId:
+        after.length > service.order.length &&
+        service.order.some(item => item.id === previousItemId)
+          ? (previousItemId ?? undefined)
+          : undefined,
       time: Date.now(),
     });
     useOpenService.setState({past, future: []});
@@ -364,6 +375,26 @@ export function redoService(): Promise<OpenServiceResult> {
 
 let lastPlace: UndoPlace | undefined;
 
+function replayPlace(step: Step, kind: 'undo' | 'redo'): UndoPlace | undefined {
+  const [from, to] =
+    kind === 'undo' ? [step.after, step.before] : [step.before, step.after];
+  if (step.movedIds !== undefined || to.length > from.length) {
+    const moved = new Set(step.movedIds);
+    const before = new Set(from.map(item => item.id));
+    const itemIds = to
+      .filter(item => moved.has(item.id) || !before.has(item.id))
+      .map(item => item.id);
+    const itemId = itemIds[0];
+    if (itemId !== undefined) return {kind: 'service', itemId, itemIds};
+  }
+  const changed = changedPlace(from, to);
+  if (changed !== undefined) return {kind: 'service', ...changed};
+  if (kind === 'undo' && step.previousItemId !== undefined) {
+    return {kind: 'service', itemId: step.previousItemId};
+  }
+  return undefined;
+}
+
 /** The service edits, as one history of the window's 실행 취소. */
 const serviceHistory: UndoOwner = {
   replay: (kind, report) => {
@@ -372,14 +403,8 @@ const serviceHistory: UndoOwner = {
     return replay(kind).then(result => {
       const notice = serviceEditNotice(result);
       if (notice !== null) report(notice);
-      const changed =
-        step === undefined
-          ? undefined
-          : kind === 'undo'
-            ? changedPlace(step.after, step.before)
-            : changedPlace(step.before, step.after);
       lastPlace =
-        changed === undefined ? undefined : {kind: 'service', ...changed};
+        result.ok && step !== undefined ? replayPlace(step, kind) : undefined;
       return result.ok;
     });
   },

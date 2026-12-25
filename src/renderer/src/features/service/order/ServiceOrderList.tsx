@@ -117,13 +117,24 @@ export function ServiceOrderList({
     ids: selectableIds,
     onSelect: chooseItem,
   });
+  const edits = useOrderEdits({
+    list: listRef,
+    rows,
+    serviceId,
+    cursor: openItemId,
+    workspace,
+    editable,
+    mediaEditable,
+    editing,
+    selection,
+  });
   const drop = useOrderDrop({
     rows,
     workspace,
     editable,
     takesNewItems: besidePalette,
     selection,
-    editing,
+    runFocusedEdit: edits.runFocusedEdit,
     onProblem,
   });
   const clipboard = useServiceItemClipboard({
@@ -145,17 +156,6 @@ export function ServiceOrderList({
     editable,
     menuOpen: menu.menu !== null,
     save: editing.save,
-  });
-  const edits = useOrderEdits({
-    list: listRef,
-    rows,
-    serviceId,
-    cursor: openItemId,
-    workspace,
-    editable,
-    mediaEditable,
-    editing,
-    selection,
   });
   useOrderShortcuts({
     list: listRef,

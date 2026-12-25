@@ -95,6 +95,29 @@ beforeEach(() => {
   seedSlideSurfaceView({layout: {normal: {editorSlideView: 'list'}}});
 });
 
+it('keeps slide commands focused through undo and redo of a duplicate', async () => {
+  const {slides} = open({
+    id: ITEM,
+    kind: 'notice',
+    name: 'Notice',
+    slides: [slideOf(1, 'notice', {texts: {}})],
+  });
+  const surface = screen.getByRole('group', {name: '슬라이드 편집 명령'});
+  const user = userEvent.setup();
+  surface.focus();
+  for (const [key, count] of [
+    ['d', 2],
+    ['z', 1],
+    ['y', 2],
+  ] as const) {
+    await user.keyboard(`{Control>}${key}{/Control}`);
+    await waitFor(() => {
+      expect(slides()).toHaveLength(count);
+      expect(document.activeElement).toBe(surface);
+    });
+  }
+});
+
 it('saves what is typed into a slide of the item', async () => {
   const {slides} = open({
     id: ITEM,

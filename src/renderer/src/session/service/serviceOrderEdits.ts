@@ -116,22 +116,25 @@ export function moveItems(
   itemIds: readonly ServiceItemId[],
   beforeId: ServiceItemId | null,
 ): Promise<OpenServiceResult> {
-  return edit(({order}) => {
-    if (!hasAll(order, itemIds)) {
-      return refuse('not-found', 'An item no longer exists');
-    }
-    const moving = orderedSelection(order, new Set(itemIds), isHeader);
-    const ids = new Set(moving.map(row => row.id));
-    if (beforeId !== null && ids.has(beforeId)) {
-      return {ok: true, value: order};
-    }
-    const requested = insertionIndex(order, beforeId);
-    if (requested < 0) return refuse('not-found', 'The drop target is gone');
-    const index = moving.some(isHeader)
-      ? sectionBoundaryIndex(order, requested, isHeader)
-      : requested;
-    return {ok: true, value: moveSelection(order, ids, index)};
-  });
+  return edit(
+    ({order}) => {
+      if (!hasAll(order, itemIds)) {
+        return refuse('not-found', 'An item no longer exists');
+      }
+      const moving = orderedSelection(order, new Set(itemIds), isHeader);
+      const ids = new Set(moving.map(row => row.id));
+      if (beforeId !== null && ids.has(beforeId)) {
+        return {ok: true, value: order};
+      }
+      const requested = insertionIndex(order, beforeId);
+      if (requested < 0) return refuse('not-found', 'The drop target is gone');
+      const index = moving.some(isHeader)
+        ? sectionBoundaryIndex(order, requested, isHeader)
+        : requested;
+      return {ok: true, value: moveSelection(order, ids, index)};
+    },
+    {movedIds: itemIds},
+  );
 }
 
 /** Moves selected item rows one position, as one step. */
@@ -139,37 +142,40 @@ export function moveItemsStep(
   itemIds: readonly ServiceItemId[],
   direction: 'up' | 'down',
 ): Promise<OpenServiceResult> {
-  return edit(service => {
-    const selected = new Set(itemIds);
-    if (
-      itemIds.some(
-        id => !service.order.some(item => item.id === id && !isHeader(item)),
-      )
-    ) {
-      return refuse('not-found', 'An item no longer exists');
-    }
-    const order = [...service.order];
-    const length = Math.max(0, order.length - 1);
-    const indices =
-      direction === 'up'
-        ? Array.from({length}, (_, i) => i + 1)
-        : Array.from({length}, (_, i) => order.length - 2 - i);
-    for (const index of indices) {
-      const other = index + (direction === 'up' ? -1 : 1);
-      const item = order[index];
-      const neighbor = order[other];
+  return edit(
+    service => {
+      const selected = new Set(itemIds);
       if (
-        item !== undefined &&
-        neighbor !== undefined &&
-        selected.has(item.id) &&
-        !selected.has(neighbor.id)
+        itemIds.some(
+          id => !service.order.some(item => item.id === id && !isHeader(item)),
+        )
       ) {
-        order[index] = neighbor;
-        order[other] = item;
+        return refuse('not-found', 'An item no longer exists');
       }
-    }
-    return {ok: true, value: order};
-  });
+      const order = [...service.order];
+      const length = Math.max(0, order.length - 1);
+      const indices =
+        direction === 'up'
+          ? Array.from({length}, (_, i) => i + 1)
+          : Array.from({length}, (_, i) => order.length - 2 - i);
+      for (const index of indices) {
+        const other = index + (direction === 'up' ? -1 : 1);
+        const item = order[index];
+        const neighbor = order[other];
+        if (
+          item !== undefined &&
+          neighbor !== undefined &&
+          selected.has(item.id) &&
+          !selected.has(neighbor.id)
+        ) {
+          order[index] = neighbor;
+          order[other] = item;
+        }
+      }
+      return {ok: true, value: order};
+    },
+    {movedIds: itemIds},
+  );
 }
 
 /** Copies selected rows and complete sections once, in document order. */

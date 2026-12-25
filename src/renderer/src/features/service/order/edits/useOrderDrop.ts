@@ -2,7 +2,7 @@ import type {ServiceRow} from '@core/presentation';
 import {createServiceItemId} from '@core/schema/common/ids';
 import {insertLibrarySong} from '@renderer/session/service/insertIntoOrder';
 import {moveItems} from '@renderer/session/service/serviceOrderEdits';
-import type {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
+import type {useOrderEdits} from './useOrderEdits';
 import type {Notice} from '@renderer/ui/popups/notices';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import {usePaletteInsert} from '../../items/usePaletteInsert';
@@ -25,7 +25,7 @@ export function useOrderDrop({
   editable,
   takesNewItems,
   selection,
-  editing,
+  runFocusedEdit,
   onProblem,
 }: {
   readonly rows: readonly ServiceRow[];
@@ -34,7 +34,7 @@ export function useOrderDrop({
   /** The 준비 table with 예배 요소 beside it takes elements and media. */
   readonly takesNewItems: boolean;
   readonly selection: ReturnType<typeof useServiceItemSelection>;
-  readonly editing: ReturnType<typeof useServiceOrderEditing>;
+  readonly runFocusedEdit: ReturnType<typeof useOrderEdits>['runFocusedEdit'];
   readonly onProblem: (notice: Notice) => void;
 }) {
   const palette = usePaletteInsert(onProblem);
@@ -45,7 +45,7 @@ export function useOrderDrop({
     selected: selection.selected,
     select: id => selection.replace([id], id),
     onMove: (ids, before) =>
-      editing.run(() =>
+      runFocusedEdit(() =>
         moveItems(ids.map(createServiceItemId), itemIdOrEnd(before)),
       ),
     onElement: takesNewItems

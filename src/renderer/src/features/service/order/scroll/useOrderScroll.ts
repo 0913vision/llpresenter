@@ -11,7 +11,8 @@ import {usePrepOrderPosition} from './usePrepOrderPosition';
 /** Moves the keyboard focus to the open item when it changes. */
 function useOpenItemFocus(
   list: RefObject<HTMLDivElement | null>,
-  openItemId: string | null,
+  shownId: string | undefined,
+  workspace: ListWorkspace,
 ): void {
   useEffect(() => {
     const element = list.current;
@@ -19,10 +20,21 @@ function useOpenItemFocus(
     // NOTE(0913vision): A cell that edits as text keeps its focus when the
     // click that opened it selects the row.
     if (isInTextEntry(document.activeElement)) return;
-    element
-      .querySelector<HTMLElement>('[tabindex="0"]')
-      ?.focus({preventScroll: true});
-  }, [list, openItemId]);
+    const options = element.querySelectorAll<HTMLElement>('[role="option"]');
+    const chosen = [...options].find(row => row.dataset['value'] === shownId);
+    // NOTE(0913vision): History can choose a restored item before its row
+    // arrives from main. Wait for that row instead of focusing the first.
+    const target =
+      workspace === 'prep'
+        ? chosen
+        : (chosen ?? element.querySelector<HTMLElement>('[tabindex="0"]'));
+    if (target && target !== document.activeElement) {
+      // NOTE(0913vision): The list box assigns tab stops in a microtask.
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll: true});
+    }
+    if (workspace === 'prep') chosen?.scrollIntoView({block: 'nearest'});
+  }, [list, shownId, workspace]);
 }
 
 /**
@@ -64,5 +76,6 @@ export function useOrderScroll(
     rows,
   });
   useOrderResizeFocus(list);
-  useOpenItemFocus(list, openItemId);
+  const shownId = rows.find(row => row.id === openItemId)?.id;
+  useOpenItemFocus(list, shownId, workspace);
 }
