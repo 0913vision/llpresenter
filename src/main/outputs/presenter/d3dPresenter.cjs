@@ -300,7 +300,7 @@ const MODES = {cut: 0, wipe: 1, dissolve: 2, push: 3};
 const FIRST_FRAME_WAIT_MS = 200;
 // NOTE(0913vision): When a monitor comes or goes, Windows may move or hide the
 // windows on the other monitors as it lays the desktop out again; the 무대
-// output stayed dark after the 청중 TV dropped out (church, Nov 25). The
+// output stayed dark after the 회중 TV dropped out (church, Nov 25). The
 // presenter looks at its window this often, opens it again when it is gone and
 // puts a shown one back.
 const PLACE_CHECK_MS = 250;

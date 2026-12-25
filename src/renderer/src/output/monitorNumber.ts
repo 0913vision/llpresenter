@@ -55,7 +55,7 @@ function showIdentification(
     details.kind === null
       ? ''
       : details.kind === 'audience'
-        ? '청중, '
+        ? '회중, '
         : details.kind === 'broadcast'
           ? '방송, '
           : '무대, ';

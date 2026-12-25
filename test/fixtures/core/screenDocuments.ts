@@ -14,7 +14,7 @@ export function screensDocument(revision = 1): SettingsDocument {
       screens: [
         {
           id: MAIN_ID,
-          name: '청중 화면',
+          name: '회중 화면',
           kind: 'audience',
           method: 'fullscreen',
           display: {

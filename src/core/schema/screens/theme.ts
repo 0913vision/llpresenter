@@ -330,7 +330,7 @@ const ownScreenSchema = v.looseObject({
   ),
 });
 
-/** One of `SCREEN_KIND_ORDER`: 청중, 무대 or 방송. */
+/** One of `SCREEN_KIND_ORDER`: 회중, 무대 or 방송. */
 export type ScreenKind = (typeof SCREEN_KIND_ORDER)[number];
 
 /**

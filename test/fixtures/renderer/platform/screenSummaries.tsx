@@ -16,8 +16,8 @@ const screens: readonly ScreenSummary[] = [
   {
     id: MAIN_SCREEN,
     icon: 'mplay',
-    toolbarLabel: '청중 화면',
-    statusLabel: '청중 화면',
+    toolbarLabel: '회중 화면',
+    statusLabel: '회중 화면',
     target: '창',
     targetKind: 'window',
     chroma: false,

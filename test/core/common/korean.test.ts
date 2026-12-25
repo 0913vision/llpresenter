@@ -12,7 +12,7 @@ describe('objectParticle', () => {
     ['모니터 3', '을'],
     ['모니터 10', '을'],
     ['EPSON 프로젝터', '를'],
-    ['청중 화면', '을'],
+    ['회중 화면', '을'],
     ['NDI', '를'],
     ['HDMI', '를'],
     ['모니터 1 (HDMI)', '를'],
@@ -41,7 +41,7 @@ describe('subjectParticle', () => {
     ['0.233.2', '가'],
     ['0.233.10', '이'],
     ['0.234.5', '가'],
-    ['청중 화면', '이'],
+    ['회중 화면', '이'],
     ['NDI', '가'],
   ])('puts %s before the particle %s', (word, particle) => {
     expect(subjectParticle(word)).toBe(particle);

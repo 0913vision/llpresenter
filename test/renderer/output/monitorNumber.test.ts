@@ -16,7 +16,7 @@ describe('showMonitorNumber', () => {
     expect(root.querySelector('h1')?.textContent).toBe(details.name);
     expect(root.querySelector('b')).toBeNull();
     expect(root.textContent).toContain('3440 × 1440, 59.94 Hz');
-    expect(root.textContent).toContain('청중, 전체 화면');
+    expect(root.textContent).toContain('회중, 전체 화면');
     expect(root.querySelectorAll('button,input,[tabindex]')).toHaveLength(0);
   });
 

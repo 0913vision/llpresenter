@@ -17,7 +17,7 @@ const INFO = {
   ],
   screens: [
     {
-      name: '청중 화면',
+      name: '회중 화면',
       kind: 'audience',
       method: 'fullscreen',
       monitorNumber: 2,
@@ -39,7 +39,7 @@ describe('formatDiagnostics', () => {
         '  1: 1920x1080 at 125%',
         '  2: 1280x720 at 100%',
         'Screens:',
-        '  청중 화면 (audience, fullscreen) on monitor 2',
+        '  회중 화면 (audience, fullscreen) on monitor 2',
         '  방송 화면 (broadcast, capture)',
         'Launch:',
         '  files: 0 to 120 ms, expected 150',

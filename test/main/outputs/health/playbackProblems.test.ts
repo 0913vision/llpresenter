@@ -17,7 +17,7 @@ function setup() {
   );
   const release = board.register(10, {
     source: 'screen',
-    name: () => '청중 화면',
+    name: () => '회중 화면',
     retry,
   });
   return {board, changed, enabled, release, retry};
@@ -34,7 +34,7 @@ describe('PlaybackProblemBoard', () => {
     expect(board.snapshot()).toEqual([
       {
         source: 'screen',
-        name: '청중 화면',
+        name: '회중 화면',
         kinds: ['playback'],
         renderer: 'running',
       },
@@ -92,7 +92,7 @@ describe('PlaybackProblemBoard', () => {
 
   it('takes no more outputs than the problem list holds', () => {
     const board = new PlaybackProblemBoard(() => true, vi.fn());
-    const source = {source: 'screen', name: () => '청중 화면', retry: vi.fn()};
+    const source = {source: 'screen', name: () => '회중 화면', retry: vi.fn()};
     expect(() => {
       for (let sender = 0; sender < 1000; sender++) {
         board.register(sender, source);

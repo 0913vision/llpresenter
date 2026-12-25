@@ -247,7 +247,7 @@ describe('registerStore', () => {
       });
       if (reply.value.name === 'screens') {
         expect(reply.value.value.screens.map(screen => screen.name)).toEqual([
-          '청중 화면',
+          '회중 화면',
           '방송 화면',
           '무대 화면',
         ]);

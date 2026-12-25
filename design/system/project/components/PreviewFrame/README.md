@@ -23,7 +23,7 @@ their editing canvases instead.
 ## Layout selector
 
 One choice sits at the right end of the preview header: the short name of each
-screen (청중, 무대, 방송) shows that screen alone, and 전체 shows one large
+screen (회중, 무대, 방송) shows that screen alone, and 전체 shows one large
 screen with the other two as small tiles.
 
 ## Anatomy
@@ -31,7 +31,7 @@ screen with the other two as small tiles.
 - The panel body supplies `panel-inset` padding. The large picture fills the
   body's width inside it, 16:9, centered when it is shorter than the width.
 - Below the large picture is one row of tiles, one for each other screen, in
-  the fixed order 청중 화면, 무대 화면, 방송 화면 without the large one. Vertical
+  the fixed order 회중 화면, 무대 화면, 방송 화면 without the large one. Vertical
   gap is `space-12` in both workspaces at every window size; horizontal gap is
   `space-8`.
 - Pictures keep `aspect-output` (16:9), with `output-black` background and a
@@ -85,7 +85,7 @@ row, or the picture and its caption alone while the picker is in the header.
 
 Output off never dims or stops the picture. The operator can still monitor
 what will appear when output is enabled. Give reasons in tooltips, for example
-"청중 화면 출력이 꺼져 있습니다" or "모니터 3 연결 끊김, 창으로 표시 중".
+"회중 화면 출력이 꺼져 있습니다" or "모니터 3 연결 끊김, 창으로 표시 중".
 
 ## Behavior and accessibility
 

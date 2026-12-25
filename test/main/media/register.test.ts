@@ -87,8 +87,17 @@ beforeEach(() => {
 
 const MISSING = createMediaId('00000000-0000-4000-8000-000000000001');
 
-function mockPort(onProgress?: (progress: unknown) => void) {
-  const reported: unknown[] = [];
+function mockPort() {
+  let onProgress: (value: unknown) => void = () => undefined;
+  const finished = new Promise<MediaImportProgress>(resolve => {
+    onProgress = value => {
+      const progress = expectSuccess(parseMediaImportProgress(value));
+      if (['complete', 'failed', 'cancelled'].includes(progress.phase)) {
+        resolve(progress);
+      }
+    };
+  });
+
   const disconnect = vi.fn();
   let backend: MediaBackend | null = null;
   const port: MediaBackendPort = {
@@ -96,8 +105,7 @@ function mockPort(onProgress?: (progress: unknown) => void) {
       backend = handlers;
       const connection: MediaBackendConnection = {
         report: progress => {
-          reported.push(progress);
-          onProgress?.(progress);
+          onProgress(progress);
           return true;
         },
         disconnect,
@@ -109,7 +117,7 @@ function mockPort(onProgress?: (progress: unknown) => void) {
     if (backend === null) throw new Error('Not connected');
     return backend;
   };
-  return {port, reported, disconnect, handlers};
+  return {port, finished, disconnect, handlers};
 }
 
 async function mediaStore(): Promise<MediaBackendStore> {
@@ -179,16 +187,7 @@ function register(
 
 describe('media backend registration', () => {
   it('gives a new import the 새 미디어 defaults from the preferences', async () => {
-    let onProgress: (value: unknown) => void = () => undefined;
-    const finished = new Promise<MediaImportProgress>(resolve => {
-      onProgress = value => {
-        const progress = expectSuccess(parseMediaImportProgress(value));
-        if (['complete', 'failed', 'cancelled'].includes(progress.phase)) {
-          resolve(progress);
-        }
-      };
-    });
-    const {port, handlers} = mockPort(onProgress);
+    const {port, handlers, finished} = mockPort();
     const store = await mediaStore();
     const add = vi.fn(store.add);
     const file = join(await makeTempDir(), 'Invented.png');
@@ -222,21 +221,22 @@ describe('media backend registration', () => {
   });
 
   it('copies each import into the media folder', async () => {
-    const {port, handlers, reported} = mockPort();
+    const {port, handlers, finished} = mockPort();
     const store = await mediaStore();
     const add = vi.fn(store.add);
     const file = join(await makeTempDir(), 'Invented.png');
     await writeFile(file, 'invented');
     const stop = register(port, {...store, add});
-    await handlers().import(
-      {source: {kind: 'files', paths: [file]}, playlist: null},
-      new AbortController().signal,
-    );
-    await vi.waitFor(() =>
-      expect(reported.at(-1)).toMatchObject({phase: 'complete'}),
-    );
-    expect(add.mock.calls[0]?.[0].items[0]?.file).toBe('Invented.png');
-    await stop();
+    try {
+      await handlers().import(
+        {source: {kind: 'files', paths: [file]}, playlist: null},
+        new AbortController().signal,
+      );
+      expect(await finished).toMatchObject({phase: 'complete'});
+      expect(add.mock.calls[0]?.[0].items[0]?.file).toBe('Invented.png');
+    } finally {
+      await stop();
+    }
   });
   it('remembers the first chosen folder for the next dialog and leaves it on cancellation', async () => {
     const {port, handlers} = mockPort();
@@ -294,7 +294,7 @@ describe('media backend registration', () => {
   );
 
   it('imports the files the control window dialog chooses and reports their progress', async () => {
-    const {port, reported, disconnect, handlers} = mockPort();
+    const {port, finished, disconnect, handlers} = mockPort();
     const folder = await makeTempDir();
     const file = join(folder, 'Invented.png');
     await writeFile(file, 'invented');
@@ -303,19 +303,20 @@ describe('media backend registration', () => {
       filePaths: [file],
     });
     const stop = register(port, await mediaStore());
-    const result = await handlers().import(
-      {source: {kind: 'dialog'}, playlist: null},
-      new AbortController().signal,
-    );
-    expect(result).toMatchObject({ok: true, value: [{phase: 'queued'}]});
-    await vi.waitFor(() =>
-      expect(reported.at(-1)).toMatchObject({phase: 'complete'}),
-    );
-    expect(electron.showOpenDialog).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({properties: ['openFile', 'multiSelections']}),
-    );
-    await stop();
+    try {
+      const result = await handlers().import(
+        {source: {kind: 'dialog'}, playlist: null},
+        new AbortController().signal,
+      );
+      expect(result).toMatchObject({ok: true, value: [{phase: 'queued'}]});
+      expect(await finished).toMatchObject({phase: 'complete'});
+      expect(electron.showOpenDialog).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({properties: ['openFile', 'multiSelections']}),
+      );
+    } finally {
+      await stop();
+    }
     expect(disconnect).toHaveBeenCalledOnce();
   });
 

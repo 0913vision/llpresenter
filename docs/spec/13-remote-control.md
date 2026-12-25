@@ -68,7 +68,7 @@ Stream Deck 플러그인과 이후 추가될 앱 플러그인은 로컬 HTTP 인
 | `PUT /v1/stage/message`, `DELETE /v1/stage/message`                               | `{"text": ...}`를 무대에 보내거나 화면에서 내립니다                                                  |
 | `POST /v1/audio/{op}`                                                             | `op`는 `toggle`, `next`, `previous` 중 하나입니다                                                    |
 | `POST /v1/clear/{layer}`                                                          | 지우기 키와 같이 `layer`는 `all`, `slide`, `media`, `prop`, `audio`, `message` 중 하나입니다         |
-| `GET /v1/screens`, `PUT /v1/screens/{id}`                                         | 청중, 무대, 방송과 각각의 켜짐 상태를 반환합니다. `{"on": true}`로 화면 하나를 켭니다                |
+| `GET /v1/screens`, `PUT /v1/screens/{id}`                                         | 회중, 무대, 방송과 각각의 켜짐 상태를 반환합니다. `{"on": true}`로 화면 하나를 켭니다                |
 | `GET /v1/status`                                                                  | 아래의 상태                                                                                          |
 | `GET /v1/status/updates`                                                          | 아래의 상태를 스트리밍합니다                                                                         |
 

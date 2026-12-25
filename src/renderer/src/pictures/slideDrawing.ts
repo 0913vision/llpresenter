@@ -26,7 +26,7 @@ export interface SlideDrawing {
 
 const MAIN_SCREEN: Screen = {
   id: createScreenId(STARTER_SCREEN_IDS.main),
-  name: '청중 화면',
+  name: '회중 화면',
   kind: 'audience',
   method: 'fullscreen',
 };

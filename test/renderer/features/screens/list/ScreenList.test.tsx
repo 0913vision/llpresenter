@@ -136,10 +136,10 @@ afterEach(() => {
 
 const EXTRA_ID = '00000000-0000-4000-8000-0000000000aa';
 
-/** The sample screens plus a second 청중 화면, so the first one can be deleted. */
+/** The sample screens plus a second 회중 화면, so the first one can be deleted. */
 function withExtraAudience(
   access: 'editable' | 'readOnly' = 'editable',
-  extraName = '보조 청중 화면',
+  extraName = '보조 회중 화면',
 ) {
   const base = screensDocument();
   if (base.name !== 'screens') throw new Error('Expected screens');
@@ -160,11 +160,11 @@ function withExtraAudience(
 describe('screen creation and group outputs', () => {
   it('lists audience, stage and broadcast groups in the same order as the toolbar', async () => {
     setup();
-    await screen.findByRole('option', {name: '청중 화면'});
+    await screen.findByRole('option', {name: '회중 화면'});
     expect(
       screen.getAllByRole('option').map(row => row.dataset['value']),
     ).toEqual([MAIN_ID, STAGE_ID, CAPTIONS_ID]);
-    fireEvent.keyDown(screen.getByRole('option', {name: '청중 화면'}), {
+    fireEvent.keyDown(screen.getByRole('option', {name: '회중 화면'}), {
       key: 'ArrowDown',
     });
     expect(useScreensSelection.getState().selection).toEqual({id: STAGE_ID});
@@ -177,7 +177,7 @@ describe('screen creation and group outputs', () => {
   it('lists screen commands in spec order and disables delete with its reason for the last screen of a kind', async () => {
     setup();
     const contextTarget = await screen.findByRole('option', {
-      name: '청중 화면',
+      name: '회중 화면',
     });
     fireEvent.contextMenu(contextTarget);
     expect(contextTarget.hasAttribute('data-menu-target')).toBe(true);
@@ -193,7 +193,7 @@ describe('screen creation and group outputs', () => {
     expect(remove().getAttribute('aria-disabled')).toBe('true');
     await userEvent.hover(remove());
     expect((await screen.findByRole('tooltip')).textContent).toBe(
-      '마지막 청중 화면은 삭제할 수 없습니다.',
+      '마지막 회중 화면은 삭제할 수 없습니다.',
     );
     fireEvent.keyDown(screen.getByRole('menu'), {key: 'Escape'});
     fireEvent.contextMenu(screen.getByRole('option', {name: '방송 화면'}));
@@ -213,7 +213,7 @@ describe('screen creation and group outputs', () => {
 
   it('toggles only the clicked output and waits for main confirmation', async () => {
     const {send, edit} = setup();
-    const row = await screen.findByRole('option', {name: '청중 화면'});
+    const row = await screen.findByRole('option', {name: '회중 화면'});
     fireEvent.contextMenu(row);
     fireEvent.click(screen.getByRole('menuitem', {name: '사용'}));
     expect(send).toHaveBeenCalledExactlyOnceWith({
@@ -244,7 +244,7 @@ describe('screen creation and group outputs', () => {
       throw new Error('Transport failed');
     });
     fireEvent.contextMenu(
-      await screen.findByRole('option', {name: '청중 화면'}),
+      await screen.findByRole('option', {name: '회중 화면'}),
     );
     fireEvent.click(screen.getByRole('menuitem', {name: '사용'}));
     expect(onProblem).toHaveBeenCalledWith(
@@ -276,8 +276,8 @@ describe('screen creation and group outputs', () => {
     const {send, edit} = setup(screensDocument(), undefined, {
       monitors: wideMonitorArrangement,
     });
-    await add('청중', '모니터 2(1920×1080)');
-    await screen.findByRole('option', {name: '새 청중 화면'});
+    await add('회중', '모니터 2(1920×1080)');
+    await screen.findByRole('option', {name: '새 회중 화면'});
     expect(edit).toHaveBeenCalledOnce();
     const request = edit.mock.calls[0]?.[0];
     if (request?.name !== 'screens') throw new Error('Missing screen creation');
@@ -305,13 +305,13 @@ describe('screen creation and group outputs', () => {
     async ({draft, reason}) => {
       const {edit} = setup();
       fireEvent.contextMenu(
-        await screen.findByRole('option', {name: '청중 화면'}),
+        await screen.findByRole('option', {name: '회중 화면'}),
       );
       await userEvent.click(
         await screen.findByRole('menuitem', {name: '이름 바꾸기'}),
       );
       const field = await screen.findByRole('textbox', {
-        name: '청중 화면 이름',
+        name: '회중 화면 이름',
       });
       await userEvent.clear(field);
       if (draft !== '') await userEvent.type(field, draft);
@@ -321,7 +321,7 @@ describe('screen creation and group outputs', () => {
       resetTooltips();
       vi.useRealTimers();
       await userEvent.keyboard('{Enter}');
-      expect(screen.getByRole('textbox', {name: '청중 화면 이름'})).toBe(field);
+      expect(screen.getByRole('textbox', {name: '회중 화면 이름'})).toBe(field);
       expect(edit).not.toHaveBeenCalled();
       await userEvent.clear(field);
       await userEvent.type(field, '고친 이름');
@@ -337,37 +337,37 @@ describe('screen creation and group outputs', () => {
     async draft => {
       const {edit} = setup();
       fireEvent.contextMenu(
-        await screen.findByRole('option', {name: '청중 화면'}),
+        await screen.findByRole('option', {name: '회중 화면'}),
       );
       await userEvent.click(
         await screen.findByRole('menuitem', {name: '이름 바꾸기'}),
       );
       const field = await screen.findByRole('textbox', {
-        name: '청중 화면 이름',
+        name: '회중 화면 이름',
       });
       await userEvent.clear(field);
       if (draft !== '') await userEvent.type(field, draft);
       await userEvent.keyboard('{Enter}');
-      expect(screen.getByRole('textbox', {name: '청중 화면 이름'})).toBe(field);
+      expect(screen.getByRole('textbox', {name: '회중 화면 이름'})).toBe(field);
       expect(edit).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('option', {name: '무대 화면'}));
       expect(
-        screen.queryByRole('textbox', {name: '청중 화면 이름'}),
+        screen.queryByRole('textbox', {name: '회중 화면 이름'}),
       ).toBeNull();
-      expect(screen.getByRole('option', {name: '청중 화면'})).toBeDefined();
+      expect(screen.getByRole('option', {name: '회중 화면'})).toBeDefined();
       expect(edit).not.toHaveBeenCalled();
     },
   );
 
   it('hands focused keyboard-menu rename off after cleanup and saves only once', async () => {
     const {edit} = setup();
-    const row = await screen.findByRole('option', {name: '청중 화면'});
+    const row = await screen.findByRole('option', {name: '회중 화면'});
     row.focus();
     fireEvent.keyDown(row, {key: 'ContextMenu'});
     await userEvent.click(
       await screen.findByRole('menuitem', {name: '이름 바꾸기'}),
     );
-    const field = await screen.findByRole('textbox', {name: '청중 화면 이름'});
+    const field = await screen.findByRole('textbox', {name: '회중 화면 이름'});
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect(edit).not.toHaveBeenCalled();
     await userEvent.keyboard('{Control>}a{/Control}새 이름{Enter}');
@@ -378,7 +378,7 @@ describe('screen creation and group outputs', () => {
   it('offers delete for a screen that is not the last of its group', async () => {
     setup(withExtraAudience());
     fireEvent.contextMenu(
-      await screen.findByRole('option', {name: '청중 화면'}),
+      await screen.findByRole('option', {name: '회중 화면'}),
     );
     expect(
       [...screen.getByRole('menu').querySelectorAll('[role="menuitem"]')].map(
@@ -389,17 +389,17 @@ describe('screen creation and group outputs', () => {
 
   it('deletes immediately without a confirmation and preserves the other screens', async () => {
     const {edit, send} = setup(withExtraAudience());
-    const row = await screen.findByRole('option', {name: '청중 화면'});
+    const row = await screen.findByRole('option', {name: '회중 화면'});
     await userEvent.click(row);
     fireEvent.contextMenu(row);
     await userEvent.click(await screen.findByRole('menuitem', {name: '삭제'}));
     await waitFor(() =>
-      expect(screen.queryByRole('option', {name: '청중 화면'})).toBeNull(),
+      expect(screen.queryByRole('option', {name: '회중 화면'})).toBeNull(),
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(
       (
-        await screen.findByRole('option', {name: '보조 청중 화면'})
+        await screen.findByRole('option', {name: '보조 회중 화면'})
       ).getAttribute('aria-selected'),
     ).toBe('true');
     const request = edit.mock.calls[0]?.[0];
@@ -412,14 +412,14 @@ describe('screen creation and group outputs', () => {
     expect(send).not.toHaveBeenCalled();
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() =>
-      expect(screen.getByRole('option', {name: '청중 화면'})).toBeDefined(),
+      expect(screen.getByRole('option', {name: '회중 화면'})).toBeDefined(),
     );
   });
 
   it('disables row lifecycle actions in read-only settings', async () => {
     const {edit, send} = setup(withExtraAudience('readOnly'));
     fireEvent.contextMenu(
-      await screen.findByRole('option', {name: '청중 화면'}),
+      await screen.findByRole('option', {name: '회중 화면'}),
     );
     const rename = await screen.findByRole('menuitem', {name: '이름 바꾸기'});
     expect(rename.getAttribute('aria-disabled')).toBe('true');
@@ -459,7 +459,7 @@ describe('screen creation and group outputs', () => {
     }));
     const {edit} = setup(settingsDocument('screens', {screens}));
     await screen.findByRole('option', {name: 'Screen 0'});
-    const button = screen.getByRole('button', {name: '새 청중 화면'});
+    const button = screen.getByRole('button', {name: '새 회중 화면'});
     expect(button.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(button);
     expect(screen.queryByRole('menu')).toBeNull();
@@ -584,7 +584,7 @@ describe('screen creation and group outputs', () => {
       }),
     );
     await screen.findByRole('option', {name: 'Local'});
-    await userEvent.click(screen.getByRole('button', {name: '청중 출력'}));
+    await userEvent.click(screen.getByRole('button', {name: '회중 출력'}));
     expect(send).toHaveBeenLastCalledWith({
       type: 'live.batch',
       commands: [
@@ -595,9 +595,9 @@ describe('screen creation and group outputs', () => {
   });
   it('adds an unassigned Audience screen, selects it, and leaves output off', async () => {
     const {edit, send} = setup();
-    await add('청중', '새 창');
+    await add('회중', '새 창');
     expect(
-      (await screen.findByRole('option', {name: '새 청중 화면'})).getAttribute(
+      (await screen.findByRole('option', {name: '새 회중 화면'})).getAttribute(
         'aria-selected',
       ),
     ).toBe('true');
@@ -615,8 +615,8 @@ describe('screen creation and group outputs', () => {
 
   it('starts a new screen with 항상 위 off and no 절전 막기 field', async () => {
     const {edit} = setup(screensDocument());
-    await add('청중', '새 창');
-    await screen.findByRole('option', {name: '새 청중 화면'});
+    await add('회중', '새 창');
+    await screen.findByRole('option', {name: '새 회중 화면'});
     const request = edit.mock.calls[0]?.[0];
     if (request?.name !== 'screens') throw new Error('Missing screen creation');
     const created = request.value.screens.at(-1);
@@ -626,13 +626,13 @@ describe('screen creation and group outputs', () => {
 
   it('switches a new screen on when its group is on', async () => {
     const {send} = setup();
-    await screen.findByRole('option', {name: '청중 화면'});
+    await screen.findByRole('option', {name: '회중 화면'});
     act(() =>
       useLive.setState({
         state: {...emptyLiveState(), outputs: {[MAIN_ID]: true}},
       }),
     );
-    await add('청중', '새 창');
+    await add('회중', '새 창');
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith({
         type: 'output.set',
@@ -660,10 +660,10 @@ describe('screen creation and group outputs', () => {
     const {send} = setup(settingsDocument('screens', {screens: []}));
     await add('무대', '새 창');
     await screen.findByRole('option', {name: '새 무대 화면'});
-    expect(screen.getByRole('group', {name: '청중'})).toBeDefined();
+    expect(screen.getByRole('group', {name: '회중'})).toBeDefined();
     expect(
       screen
-        .getByRole('button', {name: '청중 출력'})
+        .getByRole('button', {name: '회중 출력'})
         .getAttribute('aria-disabled'),
     ).toBe('true');
     expect(send).not.toHaveBeenCalled();
@@ -671,8 +671,8 @@ describe('screen creation and group outputs', () => {
 
   it('does not write from a read-only creation button and explains why', async () => {
     const {edit} = setup({...screensDocument(), access: 'readOnly'});
-    await screen.findByRole('option', {name: '청중 화면'});
-    const button = screen.getByRole('button', {name: '새 청중 화면'});
+    await screen.findByRole('option', {name: '회중 화면'});
+    const button = screen.getByRole('button', {name: '새 회중 화면'});
     expect(button.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(button);
     expect(screen.queryByRole('menu')).toBeNull();
@@ -685,12 +685,12 @@ describe('screen creation and group outputs', () => {
 
   it('opens from the keyboard without moving row selection and restores opener focus', async () => {
     setup();
-    await screen.findByRole('option', {name: '청중 화면'});
-    const button = screen.getByRole('button', {name: '새 청중 화면'});
+    await screen.findByRole('option', {name: '회중 화면'});
+    const button = screen.getByRole('button', {name: '새 회중 화면'});
     const before = useScreensSelection.getState().selection;
     button.focus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(screen.getByRole('menu', {name: '청중 화면 추가'})).toBeDefined();
+    expect(screen.getByRole('menu', {name: '회중 화면 추가'})).toBeDefined();
     expect(useScreensSelection.getState().selection).toBe(before);
     await userEvent.keyboard('{Escape}');
     expect(document.activeElement).toBe(button);
@@ -698,13 +698,13 @@ describe('screen creation and group outputs', () => {
 
   it('enables or disables only the System outputs of the selected group atomically', async () => {
     const {send, edit} = setup();
-    await screen.findByRole('option', {name: '청중 화면'});
+    await screen.findByRole('option', {name: '회중 화면'});
     act(() =>
       useLive.setState({
         state: {...emptyLiveState(), outputs: {[MAIN_ID]: true}},
       }),
     );
-    const button = screen.getByRole('button', {name: '청중 출력'});
+    const button = screen.getByRole('button', {name: '회중 출력'});
     expect(button.getAttribute('aria-pressed')).toBe('true');
     await userEvent.click(button);
     expect(send).toHaveBeenLastCalledWith({
@@ -731,14 +731,14 @@ describe('screen creation and group outputs', () => {
       release = resolve;
     });
     const {edit} = setup(screensDocument(), held);
-    await add('청중', '새 창');
+    await add('회중', '새 창');
     await waitFor(() => expect(edit).toHaveBeenCalledOnce());
     await userEvent.click(screen.getByRole('option', {name: '무대 화면'}));
     await act(async () => {
       release();
       await held;
     });
-    await screen.findByRole('option', {name: '새 청중 화면'});
+    await screen.findByRole('option', {name: '새 회중 화면'});
     expect(useScreensSelection.getState().selection).toEqual({id: STAGE_ID});
   });
 
@@ -748,7 +748,7 @@ describe('screen creation and group outputs', () => {
       release = resolve;
     });
     const {edit, view} = setup(screensDocument(), held);
-    await add('청중', '새 창');
+    await add('회중', '새 창');
     await waitFor(() => expect(edit).toHaveBeenCalledOnce());
     const previous = useScreensSelection.getState().selection;
     view.unmount();

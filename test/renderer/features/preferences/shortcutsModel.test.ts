@@ -56,13 +56,13 @@ describe('allCommands', () => {
     const commands = allCommands({
       ...NAMES,
       screens: [
-        screen('33333333-3333-4333-8333-333333333333', '청중 화면'),
+        screen('33333333-3333-4333-8333-333333333333', '회중 화면'),
         screen('44444444-4444-4444-8444-444444444444', '로비 화면'),
       ],
     });
     const names = commands.map(command => command.name);
 
-    expect(names.filter(name => name === '청중 화면 출력')).toHaveLength(1);
+    expect(names.filter(name => name === '회중 화면 출력')).toHaveLength(1);
     expect(commands.map(command => command.id)).toContain(
       'output.screen.44444444-4444-4444-8444-444444444444',
     );

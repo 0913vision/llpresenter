@@ -8,7 +8,7 @@ import type {Notice, NoticeAction} from '@renderer/ui/popups/notices';
 export interface ScreenNames {
   /** Before 모니터, such as 무대 화면 in 무대 화면 모니터 연결 끊김. */
   readonly monitor: string;
-  /** Before 출력 창, such as 청중 화면 in 청중 화면 출력 창이 다시 열렸습니다.. */
+  /** Before 출력 창, such as 회중 화면 in 회중 화면 출력 창이 다시 열렸습니다.. */
   readonly window: string;
 }
 

@@ -79,7 +79,7 @@ describe('displayLayout', () => {
 
     expect(model.monitors.map(box => [box.screens, box.selected])).toEqual([
       [[], false],
-      [['청중 화면'], true],
+      [['회중 화면'], true],
     ]);
   });
 
@@ -94,7 +94,7 @@ describe('displayLayout', () => {
     expect(
       model.monitors.map(box => [box.number, box.screens, box.selected]),
     ).toEqual([
-      [1, ['청중 화면'], true],
+      [1, ['회중 화면'], true],
       [2, [], false],
     ]);
   });

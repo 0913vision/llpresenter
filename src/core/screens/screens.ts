@@ -7,7 +7,7 @@ export const STARTER_SCREEN_IDS = {
 
 /** The Korean name of each 화면 kind. */
 export const KIND_NAMES = {
-  audience: '청중',
+  audience: '회중',
   stage: '무대',
   broadcast: '방송',
 } as const;

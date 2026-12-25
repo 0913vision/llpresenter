@@ -20,7 +20,7 @@ folder. Only the base file defines the icon name.
 | prop.svg | sticker | Prop |
 | audio.svg | speaker-high | Audio |
 | monitor.svg | monitor | Monitor |
-| mplay.svg | monitor-play | Screen output (청중 화면 (audience screen), 무대 화면 (stage)) |
+| mplay.svg | monitor-play | Screen output (회중 화면 (audience screen), 무대 화면 (stage)) |
 | capture.svg | subtitles | 방송 화면 (broadcast screen) |
 | search.svg | magnifying-glass | Search |
 | gear.svg | gear-six | Settings |

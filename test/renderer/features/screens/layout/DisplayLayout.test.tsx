@@ -239,7 +239,7 @@ describe('the display layout', () => {
 
   it('highlights the monitor of the selected screen', async () => {
     setup();
-    await waitFor(() => expect(box(2).textContent).toContain('청중 화면'));
+    await waitFor(() => expect(box(2).textContent).toContain('회중 화면'));
     expect(box(2).getAttribute('aria-current')).toBe('true');
     expect(box(1).getAttribute('aria-current')).toBeNull();
 

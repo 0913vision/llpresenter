@@ -157,22 +157,22 @@ describe('ToolbarButton', () => {
 
 describe('OutputToggle', () => {
   it.each([
-    ['live', 'true', '청중 화면 출력 끄기 (모니터 2)'],
-    ['off', 'false', '청중 화면 출력 켜기 (모니터 2)'],
-    ['warning', 'true', '청중 화면: 모니터 2를 찾을 수 없습니다.'],
+    ['live', 'true', '회중 화면 출력 끄기 (모니터 2)'],
+    ['off', 'false', '회중 화면 출력 켜기 (모니터 2)'],
+    ['warning', 'true', '회중 화면: 모니터 2를 찾을 수 없습니다.'],
   ] as const)(
     'draws the %s state with aria-pressed %s, its dot, and its tooltip',
     async (state, pressed, tooltip) => {
       render(
         <OutputToggle
           icon="mplay"
-          label="청중 화면"
+          label="회중 화면"
           target="모니터 2"
           state={state}
           onToggle={() => {}}
         />,
       );
-      const button = screen.getByRole('button', {name: '청중 화면'});
+      const button = screen.getByRole('button', {name: '회중 화면'});
       expect(button.getAttribute('aria-pressed')).toBe(pressed);
       expect(button.getAttribute('data-state')).toBe(state);
       const dots = button.querySelectorAll('[data-tone]');

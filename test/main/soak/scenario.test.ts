@@ -116,7 +116,7 @@ describe('startSoakScenario', () => {
     await clock.advance(SLIDE_INTERVAL_MS);
     expect(commands).toHaveLength(count);
   });
-  it('starts the 청중 화면 and the first 장 on the looping background', () => {
+  it('starts the 회중 화면 and the first 장 on the looping background', () => {
     installMockClock();
     const commands: LiveCommand[] = [];
     const stop = startSoakScenario({

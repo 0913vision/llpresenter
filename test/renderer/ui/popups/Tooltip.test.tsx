@@ -31,7 +31,7 @@ function ClearLyrics(): JSX.Element {
       <Tooltip text="가사 지우기" shortcut="F3">
         <button type="button">가사</button>
       </Tooltip>
-      <Tooltip text="모두 지우기" shortcut="F2" sub="청중 화면, 무대 화면">
+      <Tooltip text="모두 지우기" shortcut="F2" sub="회중 화면, 무대 화면">
         <button type="button">모두</button>
       </Tooltip>
     </>
@@ -94,7 +94,7 @@ describe('Tooltip', () => {
     pointAway(button('가사'));
     pointAt(button('모두'));
     expect(screen.getByRole('tooltip').textContent).toBe(
-      '모두 지우기F2청중 화면, 무대 화면',
+      '모두 지우기F2회중 화면, 무대 화면',
     );
   });
 

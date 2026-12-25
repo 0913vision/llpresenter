@@ -78,7 +78,7 @@ it('turns each role on or off with only its own screens', () => {
   }
 });
 
-it('leaves 방송 화면 off when 청중 화면 turns on, and the reverse', () => {
+it('leaves 방송 화면 off when 회중 화면 turns on, and the reverse', () => {
   const {input} = fixture();
   const audience = input.screens.find(screen => screen.kind === 'audience');
   const broadcast = input.screens.find(screen => screen.kind === 'broadcast');

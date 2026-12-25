@@ -64,22 +64,22 @@ interface OutputSpec {
 const outputs: readonly OutputSpec[] = [
   {
     label: 'On',
-    name: '청중 화면',
-    screenName: '청중 화면',
+    name: '회중 화면',
+    screenName: '회중 화면',
     target: '모니터 2',
     state: 'live',
   },
   {
     label: 'Off',
-    name: '청중 화면',
-    screenName: '청중 화면',
+    name: '회중 화면',
+    screenName: '회중 화면',
     target: '모니터 2',
     state: 'off',
   },
   {
     label: 'No monitor',
-    name: '청중 화면',
-    screenName: '청중 화면',
+    name: '회중 화면',
+    screenName: '회중 화면',
     target: '모니터 2',
     state: 'warning',
   },
@@ -112,8 +112,8 @@ const outputs: readonly OutputSpec[] = [
 const compactOutputs: readonly OutputSpec[] = [
   {
     label: 'On',
-    name: '청중 화면',
-    screenName: '청중 화면',
+    name: '회중 화면',
+    screenName: '회중 화면',
     target: '모니터 2',
     state: 'live',
   },

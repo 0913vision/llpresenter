@@ -43,15 +43,15 @@ describe('usePlaybackNotices', () => {
     push([
       {
         source: 'audience',
-        name: '청중 화면',
+        name: '회중 화면',
         renderer: 'running',
         kinds: ['font-missing', 'theme-missing', 'media-missing'],
       },
     ]);
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '청중 화면 글꼴을 찾지 못했습니다.',
-      '청중 화면의 테마를 찾지 못했습니다.',
-      '청중 화면의 테마 미디어를 찾지 못했습니다.',
+      '회중 화면 글꼴을 찾지 못했습니다.',
+      '회중 화면의 테마를 찾지 못했습니다.',
+      '회중 화면의 테마 미디어를 찾지 못했습니다.',
     ]);
     expect(useOutputWarnings.getState().warnings.size).toBe(3);
     push([]);
@@ -63,14 +63,14 @@ describe('usePlaybackNotices', () => {
     const problems: PlaybackProblems = [
       {
         source: 'screen',
-        name: '청중 화면',
+        name: '회중 화면',
         kinds: ['playback'],
         renderer: 'running',
       },
     ];
     push(problems);
     const card = target.report.mock.lastCall?.[0];
-    expect(card?.title).toBe('청중 화면에서 미디어를 재생하지 못했습니다.');
+    expect(card?.title).toBe('회중 화면에서 미디어를 재생하지 못했습니다.');
     expect(card?.meta).toBeUndefined();
     expect(card?.actions?.[0]?.label).toBe('다시 시도');
     push(problems);

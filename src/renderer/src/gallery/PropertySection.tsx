@@ -29,7 +29,7 @@ function ScreenProperties(): JSX.Element {
                   labelledBy={labelId}
                   fill
                   options={[
-                    {value: 'audience', label: '청중'},
+                    {value: 'audience', label: '회중'},
                     {value: 'stage', label: '무대'},
                   ]}
                   value={value}

@@ -178,7 +178,7 @@ describe('Toolbar', () => {
     render(
       <Toolbar sizeClass="narrow" workspace="show" onWorkspace={() => {}} />,
     );
-    const main = screen.getByRole('button', {name: '청중 화면'});
+    const main = screen.getByRole('button', {name: '회중 화면'});
     expect(main.getAttribute('aria-pressed')).toBe('true');
     expect(main.getAttribute('data-state')).toBe('live');
   });

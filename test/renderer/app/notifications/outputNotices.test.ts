@@ -11,7 +11,7 @@ import {
 
 const TIME = '11:24';
 const screens = new Map<string, ScreenNames>([
-  ['main', {monitor: '청중 화면', window: '청중 화면'}],
+  ['main', {monitor: '회중 화면', window: '회중 화면'}],
   ['stage', {monitor: '무대 화면', window: '무대 화면'}],
 ]);
 
@@ -132,7 +132,7 @@ describe('outputNoticeChanges, lost monitor', () => {
     expect(notice).toMatchObject({
       key: 'screen:main',
       kind: 'warning',
-      title: '청중 화면 모니터 연결이 끊겼습니다.',
+      title: '회중 화면 모니터 연결이 끊겼습니다.',
       meta: ['모니터 2', '출력 꺼짐'],
     });
     expect(notice.actions?.map(action => action.label)).toEqual([
@@ -230,7 +230,7 @@ describe('outputNoticeChanges, restart limit', () => {
     expect(notice).toMatchObject({
       key: 'output-window:main',
       kind: 'warning',
-      title: '청중 화면 출력 창을 다시 열지 못했습니다.',
+      title: '회중 화면 출력 창을 다시 열지 못했습니다.',
       meta: ['빈 화면으로 표시 중'],
     });
     notice.actions?.[0]?.onSelect();

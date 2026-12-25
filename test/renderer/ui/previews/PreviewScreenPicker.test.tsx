@@ -13,7 +13,7 @@ describe('PreviewScreenPicker', () => {
     const onChange = vi.fn();
     render(
       <PreviewScreenPicker
-        screens={named(['청중 화면', '무대 화면', '방송 화면'])}
+        screens={named(['회중 화면', '무대 화면', '방송 화면'])}
         big="s0"
         onChange={onChange}
       />,
@@ -26,7 +26,7 @@ describe('PreviewScreenPicker', () => {
     ['more screens than fit', named(['가', '나', '다', '라'])],
     [
       'a long name',
-      named(['청중 화면', '무대 화면', '긴 이름의 캡처용 방송 화면']),
+      named(['회중 화면', '무대 화면', '긴 이름의 캡처용 방송 화면']),
     ],
   ])(
     'turns into a select for %s, so no choice is out of reach',

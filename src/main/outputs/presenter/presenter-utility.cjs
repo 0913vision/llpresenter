@@ -195,7 +195,7 @@ function tick() {
     const placed = presenter.keepPlaced(performance.now());
     if (placed?.lost === true) {
       // NOTE(0913vision): The window went away under the presenter (the 무대
-      // window at the hourly 청중 TV dropout, church Nov 25). A new one opens
+      // window at the hourly 회중 TV dropout, church Nov 25). A new one opens
       // at the same place, and the main process paints the page for it.
       showId = null;
       picture = 'waiting';

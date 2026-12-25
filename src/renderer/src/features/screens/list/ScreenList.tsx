@@ -100,7 +100,7 @@ function RowView({
 }
 
 /**
- * The 화면 list: the 청중 and 무대 groups, each row with its target and a
+ * The 화면 list: the 회중 and 무대 groups, each row with its target and a
  * health dot. Selecting a row selects that screen for the editors beside it.
  */
 export function ScreenList({

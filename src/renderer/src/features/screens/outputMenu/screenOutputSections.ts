@@ -39,7 +39,7 @@ export function screenOutputSections(
   const broadcast = screens.filter(screen => screen.kind === 'broadcast');
   return {
     audience: [
-      {kind: 'group', id: 'audience', label: '청중 화면'},
+      {kind: 'group', id: 'audience', label: '회중 화면'},
       {
         ...outputGroup(audience, outputs),
         id: 'audience-output',

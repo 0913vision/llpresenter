@@ -11,7 +11,7 @@ vi.mock('@renderer/ui/previews/usePreviewRoom', () => ({
 }));
 
 const screens: ReadonlyArray<PreviewScreen<string>> = [
-  {id: 'audience', name: '청중 화면', shortName: '청중', status: {kind: 'on'}},
+  {id: 'audience', name: '회중 화면', shortName: '회중', status: {kind: 'on'}},
   {id: 'stage', name: '무대 화면', shortName: '무대', status: {kind: 'on'}},
   {id: 'broadcast', name: '방송 화면', shortName: '방송', status: {kind: 'on'}},
 ];
@@ -41,9 +41,9 @@ describe('shared preview panel', () => {
     expect(container.querySelectorAll('[data-preview-slot]')).toHaveLength(0);
     expect(
       screen.getAllByRole('radio').map(radio => radio.textContent),
-    ).toEqual(['청중', '무대', '방송', '전체']);
+    ).toEqual(['회중', '무대', '방송', '전체']);
     expect(
-      screen.getByRole('radio', {name: '청중'}).getAttribute('aria-checked'),
+      screen.getByRole('radio', {name: '회중'}).getAttribute('aria-checked'),
     ).toBe('true');
     fireEvent.click(screen.getByRole('radio', {name: '무대'}));
     expect(select).toHaveBeenCalledWith('stage');
@@ -197,7 +197,7 @@ describe('shared preview panel', () => {
       </PreviewSizingContext.Provider>
     );
     const view = render(panel(true));
-    fireEvent.click(screen.getByRole('radio', {name: '청중'}));
+    fireEvent.click(screen.getByRole('radio', {name: '회중'}));
     expect(save).toHaveBeenLastCalledWith(0.667);
     expect(change).toHaveBeenLastCalledWith(false);
     view.rerender(panel(false));
@@ -230,7 +230,7 @@ describe('shared preview panel', () => {
     ).toBeNull();
     expect(
       screen.getAllByRole('radio').map(radio => radio.textContent),
-    ).toEqual(['청중 화면', '무대 화면', '방송 화면']);
+    ).toEqual(['회중 화면', '무대 화면', '방송 화면']);
     fireEvent.click(screen.getByRole('radio', {name: '무대 화면'}));
     expect(select).toHaveBeenCalledWith('stage');
   });

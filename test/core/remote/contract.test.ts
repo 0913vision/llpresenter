@@ -36,12 +36,12 @@ it('builds status from the live state and labels', () => {
   expect(
     buildRemoteStatus(
       state,
-      {screens: [{id: 'screen', name: '청중'}], timers: [], audioTitle: null},
+      {screens: [{id: 'screen', name: '회중'}], timers: [], audioTitle: null},
       {wall: 0, timer: 0},
     ),
   ).toMatchObject({
     item: null,
-    screens: [{id: 'screen', name: '청중', on: true}],
+    screens: [{id: 'screen', name: '회중', on: true}],
     layers: {slide: false},
     stageMessage: '안내',
     audio: {playing: false, title: null},

@@ -25,7 +25,7 @@ import {MISSING_STILL_BACKGROUND_TIP} from '@renderer/platform/problemReasons';
 import {LiveMediaProgress} from './LiveMediaProgress';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 
-/** 청중, 무대, or 방송, while one screen has the kind. */
+/** 회중, 무대, or 방송, while one screen has the kind. */
 function shortNameOf(
   kind: Screen['kind'],
   summaries: ReturnType<typeof useScreenSummaries>,

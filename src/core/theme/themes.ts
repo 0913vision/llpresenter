@@ -82,7 +82,7 @@ export function themeScreenOf(
   return resolveThemeScreen(theme, screen)?.layout ?? null;
 }
 
-/** Resolves a screen and records whether its link chain includes 청중. */
+/** Resolves a screen and records whether its link chain includes 회중. */
 export function resolveThemeScreen(
   theme: ThemeFile,
   {id, kind}: ThemeScreenTarget,

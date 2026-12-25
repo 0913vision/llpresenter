@@ -22,7 +22,7 @@ const LYRICS = '저 천사여 찬송하세\n찬송 성부 성자 성령';
 
 const main: PreviewScreen<ScreenName> = {
   id: 'main',
-  name: '청중 화면',
+  name: '회중 화면',
   target: {kind: 'display', label: '모니터 2'},
   status: {kind: 'on'},
 };

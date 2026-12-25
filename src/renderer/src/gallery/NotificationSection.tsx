@@ -43,7 +43,7 @@ const mainBack: Notice = {
   key: 'screen:main',
   kind: 'info',
   icon: 'monitor',
-  title: '청중 화면 모니터가 다시 연결되었습니다.',
+  title: '회중 화면 모니터가 다시 연결되었습니다.',
   time: '11:25',
   meta: ['모니터 2'],
 };
@@ -66,7 +66,7 @@ const arrivals: readonly Notice[] = [
     key: 'screen:main',
     kind: 'warning',
     icon: 'plug',
-    title: '청중 화면 모니터 연결이 끊겼습니다.',
+    title: '회중 화면 모니터 연결이 끊겼습니다.',
     time: '11:28',
     meta: ['모니터 2', '창으로 표시 중'],
     actions: monitorActions,

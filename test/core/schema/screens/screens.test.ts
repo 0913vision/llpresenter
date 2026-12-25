@@ -19,7 +19,7 @@ const STAGE_ID = '33333333-3333-4333-8333-333333333333';
 function mainScreen() {
   return {
     id: MAIN_ID,
-    name: '청중 화면',
+    name: '회중 화면',
     kind: 'audience',
     method: 'fullscreen',
     display: {

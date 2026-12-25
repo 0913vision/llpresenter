@@ -101,7 +101,7 @@ describe('layoutTheme', () => {
     }
   });
 
-  it('draws the slide text of 무대 at the size 청중 draws it', () => {
+  it('draws the slide text of 무대 at the size 회중 draws it', () => {
     const audience = screenOf('scripture', 'audience');
     const stage = screenOf('scripture', 'stage');
     const body = (screen: OwnThemeScreen) =>

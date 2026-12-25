@@ -43,7 +43,7 @@ export function startLoading(
 
 /**
  * Like {@link startLoading}, but a failed load is logged. A load cut off
- * because its window closed, such as the windowed 청중 page that the full
+ * because its window closed, such as the windowed 회중 page that the full
  * screen one replaces when its monitor comes back, is only noted.
  */
 export function loadPage(

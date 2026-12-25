@@ -101,7 +101,7 @@ export function measureSplitLines(
   };
 }
 
-/** The element of 청중 that shows a box of a theme. */
+/** The element of 회중 that shows a box of a theme. */
 export function elementOfBox(
   theme: ThemeFile,
   box: string,

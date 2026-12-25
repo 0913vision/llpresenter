@@ -27,7 +27,7 @@ export function useScreenView(screens: readonly Screen[]): Screen | undefined {
 }
 
 /**
- * The selected screen: the one the operator picked, or the first 청중 screen
+ * The selected screen: the one the operator picked, or the first 회중 screen
  * (else the first 무대 screen) until a pick or after the picked one is
  * removed. `undefined` when there are no screens.
  */

@@ -4,7 +4,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {useSettingsDocument} from '../documents/useSettingsDocument';
 
 /**
- * The screens as every list shows them: 청중, 무대, 방송, each kind in its
+ * The screens as every list shows them: 회중, 무대, 방송, each kind in its
  * saved order. Null until they are read.
  */
 export function useScreenList(

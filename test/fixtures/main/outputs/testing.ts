@@ -194,7 +194,7 @@ export function fullScreenScreen(
 ): OutputScreen {
   return {
     id: 'main',
-    name: '청중 화면',
+    name: '회중 화면',
     method: 'fullscreen',
     display: null,
     onDisconnect: 'window',

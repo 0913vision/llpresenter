@@ -91,7 +91,7 @@ describe('loadPage', () => {
     expect(log.entries[0]?.detail).toBe(failure);
   });
 
-  it('only notes a load cut off because its window closed, as when 청중 comes back full screen', async () => {
+  it('only notes a load cut off because its window closed, as when 회중 comes back full screen', async () => {
     const win = mockWindow();
     vi.mocked(win.loadFile).mockRejectedValue(
       new Error("ERR_FAILED (-2) loading 'output.html?screen=main'"),

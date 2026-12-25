@@ -86,7 +86,7 @@ describe('screenGroups', () => {
       problem: '모니터 3에 컨트롤 창이 있어 창으로 표시 중',
     });
   });
-  it('splits 청중, 방송, and 무대 in file order with icon and target', () => {
+  it('splits 회중, 방송, and 무대 in file order with icon and target', () => {
     const groups = screenGroups(screens(), {
       statuses: {},
       outputs: {},

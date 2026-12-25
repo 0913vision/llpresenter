@@ -12,7 +12,7 @@ import {
   type FontMeasure,
 } from '@renderer/rendering/theme/splitMeasure';
 
-/** A passage cut for the text box of its theme on 청중. */
+/** A passage cut for the text box of its theme on 회중. */
 export interface BibleSplit extends PassageSplit {
   readonly theme: ThemeFile;
   /** The address its slides show. */

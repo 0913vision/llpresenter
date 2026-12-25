@@ -4,10 +4,10 @@ import {findControlMonitor, type Monitor} from '../../displays/monitor';
 import type {Rect} from '../../displays/rect';
 import type {OutputScreen, ScreenSource} from '../screens';
 
-/** The id of the starter 청중 화면, which the toolbar sends in `output.set`. */
+/** The id of the starter 회중 화면, which the toolbar sends in `output.set`. */
 export const MAIN_SCREEN_ID = createScreenId(STARTER_SCREEN_IDS.main);
 
-const MAIN_SCREEN_NAME = '청중 화면';
+const MAIN_SCREEN_NAME = '회중 화면';
 
 function mainScreenFor(
   monitors: readonly Monitor[],

@@ -71,7 +71,7 @@ const ndiSchema = jsonObject({
  */
 export const THEME_CANVAS = {width: 1920, height: 1080} as const;
 
-/** The kinds of screens in the order every list shows them: 청중, 무대, 방송. */
+/** The kinds of screens in the order every list shows them: 회중, 무대, 방송. */
 export const SCREEN_KIND_ORDER = ['audience', 'stage', 'broadcast'] as const;
 
 /** Screens in the order of their kinds, keeping the saved order in a kind. */

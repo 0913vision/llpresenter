@@ -61,7 +61,7 @@ const modes: ReadonlyArray<SegmentOption<Mode>> = [
 ];
 
 const audiences: ReadonlyArray<SegmentOption<Audience>> = [
-  {value: 'audience', label: '청중'},
+  {value: 'audience', label: '회중'},
   {value: 'stage', label: '무대'},
 ];
 
@@ -72,7 +72,7 @@ const fits: ReadonlyArray<SegmentOption<Fit>> = [
 ];
 
 const screens: ReadonlyArray<SegmentOption<Screen>> = [
-  {value: 'audience', label: '청중 화면'},
+  {value: 'audience', label: '회중 화면'},
   {value: 'stage', label: '무대'},
   {value: 'broadcast', label: '방송 화면'},
 ];

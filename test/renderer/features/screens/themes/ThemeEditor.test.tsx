@@ -518,7 +518,7 @@ describe('a shape', () => {
 });
 
 describe('a theme and its screens', () => {
-  const creedWarning = '저장하면 청중 화면에 ‘본문’이 나오지 않습니다.';
+  const creedWarning = '저장하면 회중 화면에 ‘본문’이 나오지 않습니다.';
 
   async function emptyScreen(user: User) {
     await openTab(user, '화면');
@@ -631,10 +631,10 @@ describe('a theme and its screens', () => {
     await user.click(save());
     const dialog = within(
       screen.getByRole('alertdialog', {
-        name: '저장하면 청중, 방송 화면에 ‘본문’이 나오지 않습니다.',
+        name: '저장하면 회중, 방송 화면에 ‘본문’이 나오지 않습니다.',
       }),
     );
-    for (const name of ['청중', '방송']) {
+    for (const name of ['회중', '방송']) {
       expect(
         dialog.getByText(
           `‘사도신경, 주기도문’ 테마의 ${name} 화면 문구에 {본문}이 없습니다.`,
@@ -650,12 +650,12 @@ describe('a theme and its screens', () => {
     await user.click(save());
     const dialog = within(
       screen.getByRole('alertdialog', {
-        name: '저장하면 청중 화면에 ‘제목’, ‘내용’이 나오지 않습니다.',
+        name: '저장하면 회중 화면에 ‘제목’, ‘내용’이 나오지 않습니다.',
       }),
     );
     expect(
       dialog.getByText(
-        '‘광고’ 테마의 청중 화면 문구에 {제목}, {내용}이 없습니다.',
+        '‘광고’ 테마의 회중 화면 문구에 {제목}, {내용}이 없습니다.',
       ),
     ).toBeTruthy();
   });

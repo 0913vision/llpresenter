@@ -301,7 +301,7 @@ is 1536×864, and at 150% it is 1280×720. Design at 1920×1080 and 100%.
 - Every workspace fits at 1920×1080 and at 1280×720: rows and controls keep
   their heights, nothing clips or scrolls the page sideways, and lists and
   property fields scroll vertically instead of shrinking text.
-- Output windows (청중 화면, 무대 화면, 방송 화면) are separate windows at their
+- Output windows (회중 화면, 무대 화면, 방송 화면) are separate windows at their
   monitor's native resolution. None of these rules apply to them.
 
 ### 준비 song editor
@@ -358,7 +358,7 @@ remaining space.
 | 구성                          | arrangement                                   | A named 슬라이드 order saved in a song (기본, 주일용, 짧게)             |
 | 이름표                        | label                                         | The name of a 슬라이드, such as 1절, 프리코러스, or 후렴                |
 | 지우기                        | clear                                         | Taking content off the screens; only removing a file or an item is 삭제 |
-| 청중 화면, 무대 화면, 방송 화면 | audience screen, stage screen, broadcast screen | The three output screens                                                |
+| 회중 화면, 무대 화면, 방송 화면 | audience screen, stage screen, broadcast screen | The three output screens                                                |
 | 테마                          | theme                                         | A saved preset that sets what each of the three screens shows           |
 | 진행 도구                     | show tools                                    | The group of tabs at the bottom right of the 진행 workspace             |
 | 빠른 실행                       | quick launch                                  | Frequently used items at the bottom left of the 진행 workspace          |

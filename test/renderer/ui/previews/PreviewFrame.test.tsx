@@ -19,7 +19,7 @@ type ScreenName = 'main' | 'stage' | 'broadcast';
 
 const main: PreviewScreen<ScreenName> = {
   id: 'main',
-  name: '청중 화면',
+  name: '회중 화면',
   target: {kind: 'display', label: '모니터 2'},
   status: {kind: 'on'},
 };
@@ -149,7 +149,7 @@ describe('PreviewFrame', () => {
 
   it('shows one big picture and small tiles for the other screens only', () => {
     const {container} = render(<Preview />);
-    expect(screen.getByText('청중 화면 출력')).toBeDefined();
+    expect(screen.getByText('회중 화면 출력')).toBeDefined();
     expect(smallNames()).toEqual([
       '무대 화면 크게 보기, 모니터 3 연결 끊김',
       '방송 화면 크게 보기, 출력 꺼짐',
@@ -174,7 +174,7 @@ describe('PreviewFrame', () => {
     );
     expect(onBigChange).toHaveBeenCalledWith('stage');
     expect(smallNames()).toEqual([
-      '청중 화면 크게 보기',
+      '회중 화면 크게 보기',
       '방송 화면 크게 보기, 출력 꺼짐',
     ]);
     expect(
@@ -202,7 +202,7 @@ describe('PreviewFrame', () => {
         .getAllByRole('button')
         .map(button => button.getAttribute('aria-label')),
     ).toEqual([
-      '청중 화면 크게 보기',
+      '회중 화면 크게 보기',
       '무대 화면 크게 보기, 모니터 3 연결 끊김',
     ]);
   });
@@ -214,7 +214,7 @@ describe('PreviewFrame', () => {
     expect(
       container.querySelectorAll('[data-screen][aria-hidden="true"]'),
     ).toHaveLength(2);
-    expect(screen.getByText('청중 화면 출력')).toBeDefined();
+    expect(screen.getByText('회중 화면 출력')).toBeDefined();
   });
 
   it('keeps hidden pictures mounted when the large screen changes', () => {
@@ -264,7 +264,7 @@ describe('PreviewFrame', () => {
       />,
     );
     expect(screen.getByText('자막 무대 화면')).toBeDefined();
-    expect(screen.queryByText('자막 청중 화면')).toBeNull();
+    expect(screen.queryByText('자막 회중 화면')).toBeNull();
     expect(screen.queryByText('모니터 3')).toBeNull();
   });
 
@@ -288,7 +288,7 @@ describe('PreviewFrame', () => {
         />,
       );
       const stageOutput = screen.getByText('무대 화면 출력');
-      const mainOutput = screen.getByText('청중 화면 출력');
+      const mainOutput = screen.getByText('회중 화면 출력');
       const parents = [stageOutput.parentElement, mainOutput.parentElement];
       lifecycle.length = 0;
       await userEvent.click(
@@ -303,7 +303,7 @@ describe('PreviewFrame', () => {
       );
       expect(lifecycle).toEqual([]);
       expect(screen.getByText('무대 화면 출력')).toBe(stageOutput);
-      expect(screen.getByText('청중 화면 출력')).toBe(mainOutput);
+      expect(screen.getByText('회중 화면 출력')).toBe(mainOutput);
       expect([stageOutput.parentElement, mainOutput.parentElement]).toEqual(
         parents,
       );
@@ -335,7 +335,7 @@ describe('PreviewFrame', () => {
 describe('preview texts', () => {
   it('writes no reason while the output is on', () => {
     expect(previewReason(main)).toBe(undefined);
-    expect(smallPreviewName(main)).toBe('청중 화면 크게 보기');
+    expect(smallPreviewName(main)).toBe('회중 화면 크게 보기');
   });
 
   it('writes a warning without a detail as its reason alone', () => {

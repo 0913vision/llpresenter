@@ -25,7 +25,7 @@ it.each([false, true])(
             : row.label,
       ),
     ).toEqual([
-      '[청중 화면]',
+      '[회중 화면]',
       '출력 끄기',
       '대기 화면',
       '|',

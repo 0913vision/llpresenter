@@ -19,7 +19,7 @@ export interface ScreenRow {
   readonly problem?: string | undefined;
 }
 
-/** The rows of the 화면 list for 청중, 방송 and 무대. */
+/** The rows of the 화면 list for 회중, 방송 and 무대. */
 export interface ScreenGroups {
   readonly audience: readonly ScreenRow[];
   readonly broadcast: readonly ScreenRow[];
@@ -112,7 +112,7 @@ export function controlConflictReason(number: number | undefined): string {
   return `${number === undefined ? '모니터' : `모니터 ${number}`}에 컨트롤 창이 있어 창으로 표시 중`;
 }
 
-/** The 청중, 무대, and 방송 groups, with destinations from current assignments. */
+/** The 회중, 무대, and 방송 groups, with destinations from current assignments. */
 export function screenGroups(
   screens: readonly Screen[],
   input: ScreenGroupsInput,

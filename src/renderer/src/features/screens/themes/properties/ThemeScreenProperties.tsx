@@ -14,7 +14,7 @@ import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import type {ThemeModel} from '../useThemeEditor';
 
 const kindNames: Readonly<Record<ScreenKind, string>> = {
-  audience: '청중 화면',
+  audience: '회중 화면',
   broadcast: '방송',
   stage: '무대 화면',
 };

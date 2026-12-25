@@ -102,7 +102,7 @@ describe('the 본문 box of a theme', () => {
     };
   }
 
-  it('finds the 청중 text that shows the box, and nothing for a box no text shows', () => {
+  it('finds the 회중 text that shows the box, and nothing for a box no text shows', () => {
     const element = elementOfBox(scripture, '본문');
     expect(element?.kind).toBe('text');
     expect(element?.content).toContain('{본문}');

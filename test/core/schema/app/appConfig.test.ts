@@ -350,7 +350,7 @@ describe('parseAppConfig', () => {
     ],
     [
       'a screen name for the large preview',
-      {previewBig: '청중 화면'},
+      {previewBig: '회중 화면'},
       'previewBig',
     ],
     [

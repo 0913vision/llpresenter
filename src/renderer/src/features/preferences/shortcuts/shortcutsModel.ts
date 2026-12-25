@@ -89,7 +89,7 @@ export function allCommands(names: ObjectNames): readonly ShortcutCommand[] {
     command => !COMMANDS_WITHOUT_HANDLER.has(command.id),
   );
   // NOTE(0913vision): A screen named like a group's output command, such as
-  // 청중 화면 in a new install, would list the same name twice; the group's
+  // 회중 화면 in a new install, would list the same name twice; the group's
   // command stays and the screen's row waits until it has a name of its own.
   const taken = new Set(registry.map(command => command.name));
   return [

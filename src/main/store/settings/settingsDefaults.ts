@@ -28,7 +28,7 @@ export const settingsDefaults: Readonly<Record<SettingsName, object>> = {
   themes: DEFAULT_THEMES,
   screens: {
     screens: [
-      screen(MAIN, '청중 화면', {kind: 'audience', method: 'fullscreen'}),
+      screen(MAIN, '회중 화면', {kind: 'audience', method: 'fullscreen'}),
       {
         ...screen(CAPTIONS, '방송 화면', {
           kind: 'broadcast',

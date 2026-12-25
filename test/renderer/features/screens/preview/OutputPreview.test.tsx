@@ -136,7 +136,7 @@ describe('the output preview', () => {
       screens: [
         {
           id: MAIN_ID,
-          name: '청중 화면',
+          name: '회중 화면',
           kind: 'audience',
           method: 'fullscreen',
           edgeMargin: 10,

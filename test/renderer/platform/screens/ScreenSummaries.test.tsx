@@ -43,9 +43,9 @@ it('orders toolbar and preview screens by kind without changing saved names or o
   const original = document.value.screens;
   expect(
     summarizeScreens(inScreenOrder(original)).map(screen => screen.statusLabel),
-  ).toEqual(['청중 화면', '무대 화면', '방송 화면']);
+  ).toEqual(['회중 화면', '무대 화면', '방송 화면']);
   expect(original.map(screen => screen.name)).toEqual([
-    '청중 화면',
+    '회중 화면',
     '방송 화면',
     '무대 화면',
   ]);
@@ -54,7 +54,7 @@ it('orders toolbar and preview screens by kind without changing saved names or o
       ...original,
       {
         id: '00000000-0000-4000-8000-000000000099',
-        name: '두 번째 청중',
+        name: '두 번째 회중',
         kind: 'audience',
         method: 'window',
       },
@@ -65,7 +65,7 @@ it('orders toolbar and preview screens by kind without changing saved names or o
     summarizeScreens(inScreenOrder(extended.value.screens)).map(
       screen => screen.statusLabel,
     ),
-  ).toEqual(['청중 화면', '두 번째 청중', '무대 화면', '방송 화면']);
+  ).toEqual(['회중 화면', '두 번째 회중', '무대 화면', '방송 화면']);
 });
 
 function document(revision: number, name = '사용자 화면', method = 'window') {

@@ -136,7 +136,7 @@ describe('PreviewPanel layout', () => {
     fireEvent.click(hidden);
     expect(save).toHaveBeenCalledWith({previewBigVisible: true});
     expect(container.querySelector('[data-role="large"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole('radio', {name: '청중'}));
+    fireEvent.click(screen.getByRole('radio', {name: '회중'}));
     expect(save).toHaveBeenLastCalledWith({previewBigVisible: false});
   });
 
@@ -147,8 +147,8 @@ describe('PreviewPanel layout', () => {
       {
         id: STARTER_SCREEN_IDS.main,
         icon: 'mplay',
-        toolbarLabel: '청중 화면',
-        statusLabel: '청중 화면',
+        toolbarLabel: '회중 화면',
+        statusLabel: '회중 화면',
         target: '창',
         targetKind: 'window',
         chroma: false,
@@ -184,12 +184,12 @@ describe('PreviewPanel layout', () => {
     expect(screensWithRole(container, 'large')).toEqual([
       STARTER_SCREEN_IDS.stage,
     ]);
-    fireEvent.click(screen.getByRole('button', {name: /청중 화면/}));
+    fireEvent.click(screen.getByRole('button', {name: /회중 화면/}));
     expect(usePreview.getState().largeScreenId).toBe(STARTER_SCREEN_IDS.main);
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('falls back to the 청중 화면 when the large screen is unknown', () => {
+  it('falls back to the 회중 화면 when the large screen is unknown', () => {
     setLayers({}, allOn);
     showLarge('gone');
     const {container} = render(<PreviewPanel />);

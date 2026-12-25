@@ -198,8 +198,8 @@ describe('ScreenEditor', () => {
     if (request?.name !== 'screens') throw new Error('Missing queued edit');
     expect(request.baseRevision).toBe(2);
     expect(request.value.screens.slice(-2).map(screen => screen.name)).toEqual([
-      '새 청중 화면',
-      '새 청중 화면 (2)',
+      '새 회중 화면',
+      '새 회중 화면 (2)',
     ]);
   });
   it('serializes screen creation against a held property save and includes it in close flush', async () => {

@@ -17,7 +17,7 @@ afterEach(resetTooltips);
 
 function ScreenSettings(): JSX.Element {
   const [onTop, setOnTop] = useState(false);
-  const [name, setName] = useState('청중 화면');
+  const [name, setName] = useState('회중 화면');
   const [kind, setKind] = useState<'audience' | 'stage'>('stage');
   return (
     <Properties>
@@ -34,7 +34,7 @@ function ScreenSettings(): JSX.Element {
               id={controlId}
               labelledBy={labelId}
               options={[
-                {value: 'audience', label: '청중'},
+                {value: 'audience', label: '회중'},
                 {value: 'stage', label: '무대'},
               ]}
               value={kind}

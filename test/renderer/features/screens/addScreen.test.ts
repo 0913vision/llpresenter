@@ -26,7 +26,7 @@ describe('addScreen', () => {
       expect(screens[0]).toEqual({
         ...INPUT,
         method,
-        name: '새 청중 화면',
+        name: '새 회중 화면',
         alwaysOnTop: false,
         ...(method === 'capture'
           ? {resolution: {width: 1920, height: 1080}}
@@ -60,9 +60,9 @@ describe('addScreen', () => {
     const second = addScreen(padded, {...INPUT, id: screenId(202)});
     const third = addScreen(second, {...INPUT, id: screenId(203)});
     expect(third.map(screen => screen.name)).toEqual([
-      ' 새 청중 화면 ',
-      '새 청중 화면 (2)',
-      '새 청중 화면 (3)',
+      ' 새 회중 화면 ',
+      '새 회중 화면 (2)',
+      '새 회중 화면 (3)',
     ]);
     expect(third[0]).toBe(padded[0]);
   });

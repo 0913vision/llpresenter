@@ -21,7 +21,7 @@ describe('createDefaultScreenSource', () => {
     }));
     expect(source.list()[0]?.display?.id).toBe(1);
   });
-  it('puts the 청중 화면 on the first monitor that is not the primary one', () => {
+  it('puts the 회중 화면 on the first monitor that is not the primary one', () => {
     const monitors = monitorsOf(
       {id: 5, x: -1920, name: 'Left'},
       {id: 1, primary: true},
@@ -37,7 +37,7 @@ describe('createDefaultScreenSource', () => {
     });
   });
 
-  it('leaves the 청중 화면 unassigned with only the primary monitor', () => {
+  it('leaves the 회중 화면 unassigned with only the primary monitor', () => {
     const [main] = createDefaultScreenSource(
       feed(monitorsOf({id: 1, primary: true})),
     ).list();

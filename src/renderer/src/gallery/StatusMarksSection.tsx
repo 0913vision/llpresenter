@@ -34,7 +34,7 @@ export function StatusMarksSection(): JSX.Element {
         <SpecItem label="On an icon, --cut">
           <OutputToggle
             icon="mplay"
-            label="청중 화면"
+            label="회중 화면"
             target="모니터 2"
             state="live"
             onToggle={ignore}
@@ -53,7 +53,7 @@ export function StatusMarksSection(): JSX.Element {
           <div className={styles.statusBar}>
             <span>
               <StatusDot tone="ok" />
-              청중 화면 60fps
+              회중 화면 60fps
             </span>
             <span className={styles.warn}>
               <StatusDot tone="warning" />

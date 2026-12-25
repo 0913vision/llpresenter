@@ -18,7 +18,7 @@ import {
 } from './outputNotices';
 
 const STARTER_NAMES: ReadonlyMap<string, ScreenNames> = new Map([
-  [STARTER_SCREEN_IDS.main, {monitor: '청중 화면', window: '청중 화면'}],
+  [STARTER_SCREEN_IDS.main, {monitor: '회중 화면', window: '회중 화면'}],
   [STARTER_SCREEN_IDS.stage, {monitor: '무대 화면', window: '무대 화면'}],
   [STARTER_SCREEN_IDS.broadcast, {monitor: '방송 화면', window: '방송 화면'}],
 ]);

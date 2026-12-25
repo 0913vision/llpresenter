@@ -28,7 +28,7 @@ export function SelectSection(): JSX.Element {
     <Section title="Select">
       <SpecGroup title="Sizes" surface="panel">
         <SpecItem label="sm 26, 14px, panel header">
-          <Dropdown size="sm" value="청중 화면" />
+          <Dropdown size="sm" value="회중 화면" />
         </SpecItem>
         <SpecItem label="md 30, 16px, Preferences, property fields" width={240}>
           <Dropdown block value="한국어" />

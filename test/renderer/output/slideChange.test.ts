@@ -71,7 +71,7 @@ describe('slideChangeOf', () => {
     },
   );
 
-  it('moves 청중 to another slide through its transition', () => {
+  it('moves 회중 to another slide through its transition', () => {
     expect(slideChangeOf(live(1), live(2), audience)).toEqual({
       kind: 'change',
       effect: WIPE,
@@ -121,7 +121,7 @@ describe('slideChangeOf', () => {
     });
   });
 
-  it('brings 청중 back from black through the transition', () => {
+  it('brings 회중 back from black through the transition', () => {
     expect(slideChangeOf(live(1, {black: true}), live(1), audience)).toEqual({
       kind: 'change',
       effect: WIPE,

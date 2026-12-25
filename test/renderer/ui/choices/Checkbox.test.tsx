@@ -73,11 +73,11 @@ describe('CheckRow', () => {
   });
 
   it('is named by its label and described by its value', () => {
-    render(<Row value="청중 화면, 무대 화면, 방송 화면" />);
+    render(<Row value="회중 화면, 무대 화면, 방송 화면" />);
     expect(
       screen.getByRole('checkbox', {
         name: '화면 출력',
-        description: '청중 화면, 무대 화면, 방송 화면',
+        description: '회중 화면, 무대 화면, 방송 화면',
       }),
     ).toBeDefined();
   });

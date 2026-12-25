@@ -20,7 +20,7 @@ export function slideMoved(shown: LiveState | null, next: LiveState): boolean {
 
 /**
  * Decides how an output takes the next live state. Only a screen that is on
- * and no longer waits to be revealed changes out of sight: 청중 through the
+ * and no longer waits to be revealed changes out of sight: 회중 through the
  * slide's transition when the slide moved or came back from black, any screen
  * through a cut when the slide moved onto another background or a picture or
  * video took the slide's place.

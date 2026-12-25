@@ -136,7 +136,7 @@ const {subscribeNativeMirror} =
 
 const screen: OutputScreen = {
   id: 'main',
-  name: '청중 화면',
+  name: '회중 화면',
   kind: 'audience',
   method: 'fullscreen',
   display: null,
@@ -1139,7 +1139,7 @@ describe('a presented output in the other placements', () => {
       width: monitor.width,
       height: monitor.height,
     });
-    handle.configure({...screen, name: '청중'});
+    handle.configure({...screen, name: '회중'});
     handle.destroy();
   });
 });
