@@ -9,3 +9,43 @@
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   pointer-events: none;
 }
+
+.refined {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  width: var(--space-10);
+  height: var(--space-10);
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--output-black) 46%,
+    var(--output-black) 52%,
+    color-mix(in srgb, var(--accent) 70%, transparent) 53%
+  );
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.glyph,
+.badge {
+  order: 2;
+  flex: none;
+  color: var(--text-3);
+  font: var(--type-micro);
+  line-height: 1;
+}
+
+.badge {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-badge);
+  height: var(--size-badge);
+  border-radius: var(--radius-sm);
+  background: var(--scrim-strong);
+  border: 1px solid var(--line-strong);
+  margin-inline-start: auto;
+}

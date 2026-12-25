@@ -249,10 +249,12 @@ export function SlideThumbnailBand({
   number,
   label,
   labelColor = NO_LABEL_COLOR,
+  transition,
 }: {
   readonly number: number;
   readonly label?: string | undefined;
   readonly labelColor?: LabelColor | undefined;
+  readonly transition?: SlideThumbnailProps['transition'];
 }): JSX.Element {
   return (
     <span
@@ -260,6 +262,7 @@ export function SlideThumbnailBand({
       style={labelInk(label ? labelColor : NO_LABEL_COLOR)}
     >
       <span className={styles.number}>{number}</span>
+      <SlideTransitionMark transition={transition} place="band" />
       {label ? <span className={styles.label}>{label}</span> : null}
     </span>
   );
@@ -322,6 +325,7 @@ export const SlideThumbnail = memo(
           number={number}
           label={label}
           labelColor={labelColor}
+          transition={transition}
         />
         {live && transitionProgress !== undefined ? (
           <span aria-hidden="true" className={styles.transitionTrack}>

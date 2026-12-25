@@ -3,6 +3,7 @@ import type {SlideTile} from '@core/presentation';
 import {outputTile} from '@renderer/session/show/show';
 import {SlideThumbnail, ThumbnailGrid} from '@renderer/ui/tiles/SlideThumbnail';
 import {Menu} from '@renderer/ui/menus/Menu';
+import {transitionMarkDraft} from '@renderer/ui/tiles/SlideTransitionMark';
 import type {TransitionProgress} from '@renderer/ui/tiles/transitionProgress';
 import {
   TilePicture,
@@ -96,6 +97,7 @@ export function ShowTiles({
             canvas={<TilePicture tile={tile} />}
             live={index === live}
             transitionProgress={index === live ? progress : undefined}
+            transition={transitionMarkDraft ? tile.slide.transition : undefined}
             missingFile={missingFileOf(tile.slide)}
             {...tileProps(tile)}
           />

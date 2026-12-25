@@ -98,6 +98,7 @@ export const SlideRow = memo(
         number={number}
         label={slide.label}
         labelColor={labelColor}
+        transition={slide.transition}
       />
     );
     return (
