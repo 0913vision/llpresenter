@@ -191,16 +191,7 @@ describe('label menu', () => {
         row =>
           row.getAttribute('role') === 'separator' ? '|' : row.textContent,
       ),
-    ).toEqual([
-      '이름표 없음',
-      '|',
-      '1절',
-      '후렴',
-      '|',
-      '이름 적기…',
-      '|',
-      '이름표 관리…',
-    ]);
+    ).toEqual(['이름표 없음', '|', '1절', '후렴', '|', '이름표 관리…']);
     const row = within(menu).getByRole('menuitemradio', {name: '1절'});
     fireEvent.contextMenu(row);
     fireEvent.keyDown(row, {key: 'F10', shiftKey: true});
@@ -448,11 +439,61 @@ describe('label menu', () => {
   it('chooses and removes a label with keyboard navigation and restores focus', async () => {
     const {user} = await editorSetup();
     await openMenu(user);
-    await user.keyboard('{ArrowDown}{Enter}');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
     expect(chosen.at(-1)).toBe('후렴');
     await user.click(screen.getByRole('button', {name: '후렴 1'}));
     await user.click(screen.getByRole('menuitemradio', {name: '이름표 없음'}));
     expect(chosen).toEqual(['후렴', undefined]);
+  });
+
+  it('selects the current name and moves between the box and first row', async () => {
+    const {user} = await editorSetup();
+    const menu = await openMenu(user);
+    const input = within(menu).getByRole('textbox', {name: '이름 적기'});
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveProperty('value', '1절');
+    expect(input).toHaveProperty('selectionStart', 0);
+    expect(input).toHaveProperty('selectionEnd', 2);
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(
+      within(menu).getByRole('menuitemradio', {name: '이름표 없음'}),
+    );
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(input);
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('uses the stored spelling and spacing after composition ends', async () => {
+    const fixture = editorFixture();
+    const catalog = fixture.labels();
+    vi.spyOn(fixture.api.settings, 'get').mockResolvedValue({
+      ...catalog,
+      value: {
+        ...catalog.value,
+        labels: [{name: 'Verse One', color: 'none'}],
+      },
+    });
+    const {user} = await editorSetup(fixture);
+    await openMenu(user);
+    await user.keyboard('  vERSE   one  ');
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Enter',
+      isComposing: true,
+    });
+    expect(chosen).toEqual([]);
+    await user.keyboard('{Enter}');
+    expect(chosen).toEqual(['Verse One']);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', {name: 'Verse One 1'}),
+    );
+  });
+
+  it('removes the label when the typed name is blank', async () => {
+    const {user} = await editorSetup();
+    await openMenu(user);
+    await user.keyboard('  {Enter}');
+    expect(chosen).toEqual([undefined]);
   });
 
   it('supports Escape and outside focus without taking it back', async () => {
@@ -473,10 +514,7 @@ it('assigns a trimmed free name without creating a shared catalog entry', async 
   const {user, labels, labelEdits} = await editorSetup();
   const before = labels();
   await openMenu(user);
-  await user.click(screen.getByRole('menuitem', {name: '이름 적기…'}));
-  const input = screen.getByRole('textbox', {name: '이름 적기'});
-  await user.clear(input);
-  await user.type(input, '  현장 반복  {Enter}');
+  await user.keyboard('  현장 반복  {Enter}');
   expect(chosen.at(-1)).toBe('현장 반복');
   expect(labels()).toEqual(before);
   expect(labelEdits).toHaveLength(0);

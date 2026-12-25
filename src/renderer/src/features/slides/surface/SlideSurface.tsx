@@ -197,7 +197,10 @@ export function SlideSurface({
           anchor={labelAnchor}
           selected={focused?.label}
           onChoose={labelChosen}
-          onClose={() => setLabelAnchor(null)}
+          onClose={restore => {
+            setLabelAnchor(null);
+            if (restore) focusSurface();
+          }}
         />
       )}
       {menu.menu === null ? null : (

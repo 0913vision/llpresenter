@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,7 +16,12 @@ import {useChoicePopup} from '@renderer/ui/choices/useChoicePopup';
 import type {LabelCatalog} from './labelCatalog';
 import styles from './LabelMenu.module.css';
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
-import {useTypedValue} from '@renderer/ui/fields/typedValue';
+import {isComposing} from '@renderer/ui/fields/ime';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+
+function comparisonName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
 
 interface LabelMenuProps {
   readonly store: LabelCatalog;
@@ -39,10 +45,7 @@ export function LabelMenu({
   );
   const labels = document?.value.labels ?? [];
   const [managing, setManaging] = useState(false);
-  const [naming, setNaming] = useState(false);
-  const [name, setName] = useState(selected ?? '');
   const nameBox = useRef<HTMLInputElement>(null);
-  const shownName = useTypedValue(nameBox, name);
   const wasManaging = useRef(false);
   const {surface, onKeyDown} = useChoicePopup({
     anchor,
@@ -51,6 +54,10 @@ export function LabelMenu({
     },
     onEscape: () => onClose(true),
   });
+  useLayoutEffect(() => {
+    nameBox.current?.focus();
+    nameBox.current?.select();
+  }, []);
   useEffect(() => {
     if (!managing && wasManaging.current) {
       surface.current
@@ -64,6 +71,18 @@ export function LabelMenu({
     onChoose(value);
     onClose(true);
   };
+  const chooseTyped = (value: string): void => {
+    const trimmed = value.trim();
+    if (trimmed === '') {
+      choose(undefined);
+      return;
+    }
+    const key = comparisonName(trimmed);
+    const match = labels.find(label => comparisonName(label.name) === key);
+    choose(match?.name ?? trimmed);
+  };
+  const firstRow = (): HTMLElement | null =>
+    surface.current?.querySelector<HTMLElement>('[data-choice]') ?? null;
   return (
     <Popover>
       <>
@@ -75,7 +94,19 @@ export function LabelMenu({
             aria-label="이름표"
             data-check-column="true"
             className={classNames(menuStyles.menu, styles.popup)}
-            onKeyDown={onKeyDown}
+            onKeyDown={event => {
+              if (
+                event.key === 'ArrowUp' &&
+                !isComposing(event) &&
+                !hasModifier(event) &&
+                event.target === firstRow()
+              ) {
+                event.preventDefault();
+                nameBox.current?.focus();
+                return;
+              }
+              onKeyDown(event);
+            }}
             onBlur={event => {
               const target = event.relatedTarget;
               if (
@@ -88,39 +119,35 @@ export function LabelMenu({
               }
             }}
           >
+            <div className={menuStyles.search}>
+              <input
+                ref={nameBox}
+                className={menuStyles.searchInput}
+                aria-label="이름 적기"
+                maxLength={SLIDE_LIMITS.label}
+                defaultValue={selected ?? ''}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') return;
+                  event.stopPropagation();
+                  if (isComposing(event)) return;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    chooseTyped(event.currentTarget.value);
+                  } else if (event.key === 'ArrowDown' && !hasModifier(event)) {
+                    event.preventDefault();
+                    firstRow()?.focus();
+                  }
+                }}
+              />
+            </div>
             <LabelChoices
               entries={labelMenuEntries({
                 labels,
                 selected,
                 choose,
                 manage: () => setManaging(true),
-                freeName: () => setNaming(true),
               })}
             />
-            {naming ? (
-              <input
-                ref={nameBox}
-                aria-label="이름 적기"
-                autoFocus
-                maxLength={SLIDE_LIMITS.label}
-                defaultValue={shownName.initial}
-                onChange={event => {
-                  setName(event.currentTarget.value);
-                  shownName.typed(event.currentTarget.value);
-                }}
-                onKeyDown={event => {
-                  event.stopPropagation();
-                  if (
-                    event.key === 'Enter' &&
-                    !event.nativeEvent.isComposing &&
-                    name.trim() !== ''
-                  ) {
-                    event.preventDefault();
-                    choose(name.trim());
-                  } else if (event.key === 'Escape') setNaming(false);
-                }}
-              />
-            ) : null}
           </div>
         </div>
         {managing ? (
