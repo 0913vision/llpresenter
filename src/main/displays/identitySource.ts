@@ -10,6 +10,9 @@ import {sameRect, type Rect} from './rect';
 import type {NativeMonitorIdentity} from '@core/schema/screens/windowsMonitors';
 import {MonitorQueryError} from './windowsMonitors';
 
+const MAX_RETRY_DELAY_MS = 300_000;
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, MAX_RETRY_DELAY_MS];
+
 interface IdentitySourceOptions {
   readonly source: DisplaySource;
   readonly query: (
@@ -56,7 +59,7 @@ export function joinMonitorIdentities(
   return result;
 }
 
-/** One cached, cancellable query at launch and after each settled topology change. */
+/** Caches monitor identities and retries failed queries until recovery or disposal. */
 export class IdentityDisplaySource implements DisplaySource {
   private cache: ReadonlyMap<number, MonitorIdentity> = new Map();
   private verified: readonly DisplayInfo[] = [];
@@ -69,6 +72,7 @@ export class IdentityDisplaySource implements DisplaySource {
   private loggedSuccess = false;
   private failedSinceSuccess = false;
   private retried = false;
+  private retryStep = 0;
   private stopped = false;
   private listener: ((change: DisplayChange) => void) | undefined;
 
@@ -91,6 +95,7 @@ export class IdentityDisplaySource implements DisplaySource {
     const stop = this.options.source.watch(change => {
       this.generation++;
       this.retried = false;
+      this.retryStep = 0;
       if (change.kind === 'removed' && this.cache.has(change.id)) {
         const retained = new Map(this.cache);
         retained.delete(change.id);
@@ -158,6 +163,7 @@ export class IdentityDisplaySource implements DisplaySource {
       }
       this.failedSinceSuccess = false;
       this.failures.clear();
+      this.retryStep = 0;
     } catch (error) {
       if (!this.isCurrent(generation)) return;
       this.known = false;
@@ -169,22 +175,33 @@ export class IdentityDisplaySource implements DisplaySource {
             ? 'topology unsettled'
             : 'query error';
       this.failedSinceSuccess = true;
-      if (!this.failures.has(reason)) {
-        this.failures.add(reason);
-        this.options.log.warn(
-          'monitor identity query failed; using fallback matching',
-          {reason},
-        );
-      }
+      this.scheduleRetry(reason);
     } finally {
       this.controller = undefined;
       if (this.isCurrent(generation)) {
+        const changed = this.pending || this.known;
         this.pending = false;
-        this.listener?.({kind: 'changed'});
+        if (changed) this.listener?.({kind: 'changed'});
       } else if (!this.stopped && this.timer === undefined) {
         this.schedule(DISPLAY_SETTLE_MS);
       }
     }
+  }
+
+  private scheduleRetry(reason: string): void {
+    const delayMs = RETRY_DELAYS_MS[this.retryStep] ?? MAX_RETRY_DELAY_MS;
+    this.schedule(delayMs);
+    if (this.retryStep === RETRY_DELAYS_MS.length) return;
+    this.retryStep++;
+
+    if (!this.failures.has(reason)) {
+      this.failures.add(reason);
+      this.options.log.warn(
+        'monitor identity query failed; using fallback matching',
+        {reason},
+      );
+    }
+    this.options.log.info('monitor identity query retry scheduled', {delayMs});
   }
 
   private isCurrent(generation: number): boolean {

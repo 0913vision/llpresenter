@@ -56,13 +56,17 @@ describe('StatusBar', () => {
       Array.from(screen.getByRole('status').children, item => item.textContent),
     ).toEqual(['방송 자막 NDI 30fps', '하드웨어 가속을 사용할 수 없습니다.']);
   });
-  it('shows identity fallback as quiet text and clears it when available', () => {
+  it('clears the quiet monitor notice when a retry supplies identity', () => {
     identity.unavailable = true;
     const {rerender} = render(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe(
       '모니터 정보를 확인하지 못했습니다.',
     );
     expect(screen.queryByRole('alert')).toBeNull();
+    rerender(<StatusBar />);
+    expect(screen.getByRole('status').textContent).toBe(
+      '모니터 정보를 확인하지 못했습니다.',
+    );
     identity.unavailable = false;
     rerender(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe('');

@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 it.each(['blocked', 'timeout'])(
-  'falls back after %s, waits for a new event, then enforces a successful mismatch',
+  'falls back after %s, retries automatically, then enforces a successful mismatch',
   async failure => {
     vi.useFakeTimers();
     const display = displayInfo({id: 2, x: 1920});
@@ -75,13 +75,13 @@ it.each(['blocked', 'timeout'])(
     if (failure === 'timeout') {
       expect(source.read()[0]?.identityPending).toBe(true);
     }
-    await vi.advanceTimersByTimeAsync(1);
+    if (failure === 'timeout') await vi.advanceTimersByTimeAsync(1);
     expect(source.read()[0]).toMatchObject({
       identityPending: false,
       identityUnknown: true,
     });
     expect(assignment()).toBe(2);
-    await vi.advanceTimersByTimeAsync(60000);
+    await vi.advanceTimersByTimeAsync(failure === 'timeout' ? 4999 : 0);
     expect(native.exec).toHaveBeenCalledTimes(1);
     expect(log.messages('warn')).toHaveLength(1);
 
@@ -89,8 +89,7 @@ it.each(['blocked', 'timeout'])(
     native.exec.mockImplementationOnce((...args) => {
       complete = args[3];
     });
-    raw.emit();
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(1);
     await vi.advanceTimersByTimeAsync(1000);
     expect(assignment()).toBe(2);
     complete(

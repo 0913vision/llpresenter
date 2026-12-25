@@ -10,6 +10,8 @@ import {
   MockDisplaySource,
   recordingLogger,
 } from '@fixtures/main/displays/testing';
+import {MonitorQueryError} from '@main/displays/windowsMonitors';
+import {toMonitorList} from '@main/displays/monitorList';
 import {numberMonitors} from '@main/displays/monitor';
 
 function identity(serial: string, devicePath = serial): MonitorIdentity {
@@ -356,6 +358,8 @@ describe('async identity cache', () => {
     await vi.advanceTimersByTimeAsync(0);
     raw.emit();
     expect(signal?.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(query).toHaveBeenCalledTimes(1);
     resolve(native);
     await vi.advanceTimersByTimeAsync(300);
     expect(source.read()[0]?.identity).toBeUndefined();
@@ -369,7 +373,6 @@ describe('async identity cache', () => {
   it('logs actual failures once per reason and the first success and recovery counts', async () => {
     vi.useFakeTimers();
     const raw = new MockDisplaySource(displayInfo({id: 2, x: 1920}));
-    const {MonitorQueryError} = await import('@main/displays/windowsMonitors');
     const query = vi
       .fn()
       .mockRejectedValueOnce(new MonitorQueryError('timeout'))
@@ -389,19 +392,21 @@ describe('async identity cache', () => {
     const stop = source.watch(vi.fn());
     expect(log.entries).toEqual([]);
     await vi.advanceTimersByTimeAsync(0);
-    expect(log.entries).toEqual([
-      {
-        level: 'warn',
-        message: 'monitor identity query failed; using fallback matching',
-        detail: {reason: 'timeout'},
-      },
-    ]);
+    expect(log.entries[0]).toEqual({
+      level: 'warn',
+      message: 'monitor identity query failed; using fallback matching',
+      detail: {reason: 'timeout'},
+    });
     for (let i = 0; i < 6; i++) {
       raw.emit();
       await vi.advanceTimersByTimeAsync(300);
     }
     expect(log.messages('warn')).toHaveLength(3);
-    expect(log.entries.filter(entry => entry.level === 'info')).toEqual([
+    expect(
+      log.entries.filter(
+        entry => entry.message === 'monitor identity query succeeded',
+      ),
+    ).toEqual([
       {
         level: 'info',
         message: 'monitor identity query succeeded',
@@ -417,7 +422,7 @@ describe('async identity cache', () => {
     stop();
   });
 
-  it('finishes pending status after failure and does not poll or repeat warnings', async () => {
+  it('retries at bounded intervals and logs each delay only once', async () => {
     vi.useFakeTimers();
     const raw = new MockDisplaySource(displayInfo({id: 2}));
     const query = vi.fn(async () => {
@@ -439,11 +444,116 @@ describe('async identity cache', () => {
         'main',
       )?.id,
     ).toBe(2);
-    await vi.advanceTimersByTimeAsync(10000);
-    expect(query).toHaveBeenCalledTimes(1);
+    let calls = 1;
+    for (const delay of [5000, 15000, 60000, 300000, 300000]) {
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(query).toHaveBeenCalledTimes(calls);
+      if (calls === 4) {
+        query.mockRejectedValueOnce(new MonitorQueryError('timeout'));
+      }
+      await vi.advanceTimersByTimeAsync(1);
+      calls++;
+      expect(query).toHaveBeenCalledTimes(calls);
+    }
+    expect(log.messages('warn')).toHaveLength(1);
+    expect(log.entries.filter(entry => entry.level === 'info')).toEqual(
+      [5000, 15000, 60000, 300000].map(delayMs => ({
+        level: 'info',
+        message: 'monitor identity query retry scheduled',
+        detail: {delayMs},
+      })),
+    );
+    stop();
+    await vi.advanceTimersByTimeAsync(300000);
+    expect(query).toHaveBeenCalledTimes(calls);
+  });
+
+  it('backs off when the topology changes across both initial reads', async () => {
+    vi.useFakeTimers();
+    const raw = new MockDisplaySource(displayInfo({id: 2}));
+    const query = vi.fn(async () => native);
+    let id = 2;
+    const source = new IdentityDisplaySource({
+      source: {
+        read: () => [displayInfo({id: id++})],
+        watch: listener => raw.watch(listener),
+      },
+      query,
+      pixelBounds: entry => entry.bounds,
+      log: recordingLogger(),
+    });
+    const stop = source.watch(vi.fn());
+    await vi.advanceTimersByTimeAsync(300);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(source.read()[0]?.identityPending).toBe(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(query).toHaveBeenCalledTimes(3);
+    stop();
+  });
+
+  it('publishes recovery and keeps the fallback target on the same monitor', async () => {
+    vi.useFakeTimers();
+    const query = vi
+      .fn(async () => native)
+      .mockRejectedValueOnce(new Error('busy'));
+    const log = recordingLogger();
+    const source = new IdentityDisplaySource({
+      source: new MockDisplaySource(displayInfo({id: 2, x: 1920})),
+      query,
+      pixelBounds: entry => entry.bounds,
+      log,
+    });
+    const listener = vi.fn();
+    const stop = source.watch(listener);
+    const placement = () => {
+      const monitors = numberMonitors(source.read());
+      const assignment = assignMonitors({...inputs, monitors});
+      const list = toMonitorList({
+        monitors,
+        controlBounds: null,
+        assignment: new Map(),
+        limit: 64,
+      });
+      return {
+        target: assignment.get('main')?.id,
+        unavailable: list[0]?.identityUnavailable,
+      };
+    };
+    await vi.advanceTimersByTimeAsync(0);
+    expect(placement()).toEqual({target: 2, unavailable: true});
+    listener.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(listener).toHaveBeenCalledExactlyOnceWith({kind: 'changed'});
+    expect(source.read()[0]?.identityUnknown).toBe(false);
+    expect(placement()).toEqual({target: 2, unavailable: undefined});
+    expect(log.messages('info')).toContain('monitor identity query succeeded');
+    await vi.advanceTimersByTimeAsync(300000);
+    expect(query).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it('replaces the retry timer and restarts the delays on a topology change', async () => {
+    vi.useFakeTimers();
+    const raw = new MockDisplaySource(displayInfo({id: 2}));
+    const query = vi
+      .fn(async () => native)
+      .mockRejectedValue(new Error('busy'));
+    const source = new IdentityDisplaySource({
+      source: raw,
+      query,
+      pixelBounds: entry => entry.bounds,
+      log: recordingLogger(),
+    });
+    const stop = source.watch(vi.fn());
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(query).toHaveBeenCalledTimes(2);
     raw.emit();
     await vi.advanceTimersByTimeAsync(300);
-    expect(log.messages('warn')).toHaveLength(1);
+    expect(query).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(query).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(query).toHaveBeenCalledTimes(4);
     stop();
   });
 });

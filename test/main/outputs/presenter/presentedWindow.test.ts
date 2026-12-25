@@ -867,6 +867,11 @@ describe('when a full screen presenter can not go on', () => {
     child.emitter.emit('message', {type: 'copied', id: 1});
     picture(child);
 
+    const beforeRecovery = child.posted.length;
+    handle.refreshFullScreen?.();
+    expect(child.posted).toHaveLength(beforeRecovery);
+    expect(mocks.windows).toHaveLength(1);
+
     mocks.display.displayFrequency = 30;
     handle.refreshFullScreen?.();
     expect(child.posted).toContainEqual(
