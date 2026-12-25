@@ -18,10 +18,11 @@ function available(element: HTMLElement | null): boolean {
 export function usePopupPointing(
   surface: RefObject<HTMLElement | null>,
   activeId: string | undefined,
+  keyboardOpening = lastInputWasKeyboard(),
 ): void {
   const pointed = useRef<HTMLElement | null>(null);
   const [opened] = useState(() =>
-    lastInputWasKeyboard() ? ('keyboard' as const) : null,
+    keyboardOpening ? ('keyboard' as const) : null,
   );
   const source = useRef<'keyboard' | 'pointer' | null>(opened);
   const active = useRef(activeId);

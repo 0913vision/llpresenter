@@ -241,6 +241,15 @@
   border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
+.menu[data-select-list] .search {
+  height: var(--select-row-height);
+  margin: 0;
+  padding: 0 var(--space-8) 0 var(--select-text-inset);
+  border-radius: 0;
+  box-shadow: none;
+  font: var(--type-label);
+}
+
 .menu[data-select-list] .scroll {
   position: relative;
   margin: 0;
@@ -279,10 +288,12 @@
   color: var(--text);
 }
 
-.menu[data-select-list] .item[aria-checked='true'] {
+.menu[data-select-list]
+  .item:is([aria-checked='true'], [aria-selected='true']) {
   background: var(--selection);
 }
 
-.menu[data-select-list] .item[aria-checked='true'][data-pointed='true'] {
+.menu[data-select-list]
+  .item:is([aria-checked='true'], [aria-selected='true'])[data-pointed='true'] {
   box-shadow: inset 0 0 0 1px var(--line-control);
 }

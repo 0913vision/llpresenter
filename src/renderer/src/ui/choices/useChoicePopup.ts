@@ -10,12 +10,15 @@ import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {placeFloating} from '@renderer/ui/popups/floating';
 import {isInPopoverOrDialog} from '@renderer/ui/popups/layers';
+import {fitSelect} from './fitSelect';
 import {usePopupPointing} from './usePopupPointing';
 import {maxPopoverHeight, placeBelow} from '../popups/placement';
 import {viewportSize} from '@renderer/ui/popups/placement';
 
 interface PopupOptions {
   readonly anchor: HTMLElement;
+  readonly selectList?: boolean;
+  readonly keyboardOpening?: boolean;
   readonly onClose: (restoreFocus: boolean) => void;
   readonly onEscape: () => void;
   readonly activeId?: string | undefined;
@@ -25,6 +28,8 @@ interface PopupOptions {
 /** Initializes focus and releases every outside/viewport listener on close. */
 export function useChoicePopup({
   anchor,
+  selectList = false,
+  keyboardOpening,
   onClose,
   onEscape,
   activeId,
@@ -34,11 +39,15 @@ export function useChoicePopup({
   readonly onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 } {
   const surface = useRef<HTMLDivElement>(null);
-  usePopupPointing(surface, activeId);
+  usePopupPointing(surface, activeId, keyboardOpening);
   const close = useEffectEvent(onClose);
   useLayoutEffect(() => {
     const element = surface.current;
     if (element === null || element.hidden) return;
+    if (selectList) {
+      fitSelect(element, anchor, true);
+      return;
+    }
     element.style.maxHeight = `${maxPopoverHeight(viewportSize())}px`;
     placeFloating(element, size =>
       placeBelow(anchor.getBoundingClientRect(), size, viewportSize()),

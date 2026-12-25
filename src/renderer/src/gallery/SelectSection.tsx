@@ -1,4 +1,6 @@
 import type {JSX} from 'react';
+import {FontPicker} from '@renderer/features/screens/fonts/FontPicker';
+import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {Select, type SelectProps} from '@renderer/ui/choices/Select';
 import {MissingReference} from '@renderer/ui/choices/MissingReference';
 import {Section, SpecGroup, SpecItem, Stateful} from './Spec';
@@ -106,8 +108,55 @@ export function SelectSection(): JSX.Element {
         <SpecItem label="Hover" pin="hover" width={150}>
           <Dropdown block value="1분마다" />
         </SpecItem>
-        <SpecItem label="Open, the menu is Menu" width={150}>
-          <Dropdown block value="1분마다" expanded />
+        <SpecItem label="Joined list" width={150}>
+          <Stateful initial="5분마다">
+            {(value, setValue) => (
+              <SelectMenu
+                block
+                aria-label="자동 백업"
+                value={value}
+                options={['1분마다', '5분마다', '10분마다'].map(label => ({
+                  label,
+                  value: label,
+                }))}
+                onChange={setValue}
+              />
+            )}
+          </Stateful>
+        </SpecItem>
+        <SpecItem label="Searchable list" width={240}>
+          <Stateful initial="Malgun Gothic">
+            {(font, setFont) => (
+              <FontPicker
+                id="gallery-font"
+                font={font}
+                state={{
+                  status: 'ready',
+                  verified: true,
+                  families: [
+                    'Arial',
+                    'Calibri',
+                    'Cambria',
+                    'Consolas',
+                    'Georgia',
+                    'Malgun Gothic',
+                    'Segoe UI',
+                    'Tahoma',
+                    'Verdana',
+                    'Yu Gothic',
+                  ].map(family => ({
+                    family,
+                    label: family,
+                    aliases: [],
+                    weights: [400],
+                  })),
+                }}
+                reason={undefined}
+                problem={undefined}
+                onChange={setFont}
+              />
+            )}
+          </Stateful>
         </SpecItem>
         <SpecItem label="Focus" pin="focus" width={150}>
           <Dropdown block value="1분마다" />

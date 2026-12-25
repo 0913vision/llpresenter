@@ -2,8 +2,3 @@
   flex: none;
   outline: none;
 }
-
-.list {
-  min-height: 0;
-  overflow-y: auto;
-}

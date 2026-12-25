@@ -1,21 +1,18 @@
 import {useMemo, useRef, useState, type JSX} from 'react';
 import {FONT_CATALOG_LIMITS} from '@core/schema/screens/fontCatalog';
-import {Icon} from '@renderer/ui/Icon';
 import {classNames} from '@renderer/ui/classNames';
 import {Popover} from '@renderer/ui/popups/Popover';
 import {MenuSearchField} from '@renderer/ui/menus/MenuParts';
 import {Select} from '@renderer/ui/choices/Select';
 import menu from '@renderer/ui/menus/Menu.module.css';
 import {familyChoices, type FontChoice} from './fontChoices';
-import {
-  FONT_PICKER_VISIBLE_ROWS,
-  useFontPickerNavigation,
-} from './useFontPickerNavigation';
+import {useFontPickerNavigation} from './useFontPickerNavigation';
 import type {FontCatalogState} from './useFontCatalog';
 import styles from './FontPicker.module.css';
 
 interface PopupProps {
   readonly anchor: HTMLElement;
+  readonly keyboardOpening: boolean;
   readonly selected: string;
   readonly options: readonly FontChoice[];
   readonly onSelect: (font: string) => void;
@@ -24,6 +21,7 @@ interface PopupProps {
 
 function FontPopup({
   anchor,
+  keyboardOpening,
   selected,
   options,
   onSelect,
@@ -43,17 +41,21 @@ function FontPopup({
     keyDown,
     choose,
     setTop,
-  } = useFontPickerNavigation({anchor, selected, options, onSelect, onClose});
+  } = useFontPickerNavigation({
+    anchor,
+    keyboardOpening,
+    selected,
+    options,
+    onSelect,
+    onClose,
+  });
   return (
     <Popover>
       <div className={menu.layer}>
         <div
           ref={surface}
-          className={classNames(menu.menu, styles.picker)}
-          style={{
-            minWidth: anchor.getBoundingClientRect().width,
-            maxWidth: 'calc(100vw - var(--space-16))',
-          }}
+          className={menu.menu}
+          data-select-list=""
           onKeyDown={keyDown}
           onBlur={event => {
             if (
@@ -79,16 +81,19 @@ function FontPopup({
             id={id}
             role="listbox"
             aria-label="글꼴"
-            className={styles.viewport}
-            style={{
-              maxHeight: `calc(var(--size-row-menu) * ${FONT_PICKER_VISIBLE_ROWS})`,
-            }}
+            className={menu.scroll}
             onScroll={event => setTop(event.currentTarget.scrollTop)}
           >
             {choices.length === 0 ? (
               <div className={styles.empty}>검색 결과 없음</div>
             ) : null}
-            <div style={{height: choices.length * row, position: 'relative'}}>
+            <div
+              style={{
+                height: choices.length * row,
+                position: 'relative',
+                flex: 'none',
+              }}
+            >
               {visible.map((choice, offset) => {
                 const index = start + offset;
                 return (
@@ -106,11 +111,6 @@ function FontPopup({
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => choose(index)}
                   >
-                    <span className={menu.lead}>
-                      {choice.value === selected ? (
-                        <Icon name="check" size={14} />
-                      ) : null}
-                    </span>
                     <span className={menu.label}>{choice.label}</span>
                   </button>
                 );
@@ -140,6 +140,7 @@ export function FontPicker({
   readonly onChange: (font: string) => void;
 }): JSX.Element {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [keyboardOpening, setKeyboardOpening] = useState(false);
   const [open, setOpen] = useState(false);
   const closing = useRef(false);
   const {selected, options} = useMemo(
@@ -160,6 +161,7 @@ export function FontPicker({
       <Select
         id={id}
         block
+        data-select-list=""
         ref={setAnchor}
         value={label}
         lead={
@@ -171,8 +173,9 @@ export function FontPicker({
         onMouseDown={event => {
           if (open) event.preventDefault();
         }}
-        onExpandedChange={expanded => {
+        onExpandedChange={(expanded, source) => {
           if (expanded) {
+            setKeyboardOpening(source !== 'pointer');
             closing.current = false;
             setOpen(true);
           } else close(true);
@@ -181,6 +184,7 @@ export function FontPicker({
       {open && anchor !== null ? (
         <FontPopup
           anchor={anchor}
+          keyboardOpening={keyboardOpening}
           selected={selected}
           options={options}
           onSelect={value => onChange(value === selected ? font : value)}

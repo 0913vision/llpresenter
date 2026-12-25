@@ -9,16 +9,17 @@ import {
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {useChoicePopup} from '@renderer/ui/choices/useChoicePopup';
-import {filterFamilies, type FontChoice} from './fontChoices';
 import {tokenPixels} from '@renderer/ui/tokenPixels';
+import {filterFamilies, type FontChoice} from './fontChoices';
 
 /** How many font rows the picker's list shows at once. */
-export const FONT_PICKER_VISIBLE_ROWS = 8;
+const FONT_PICKER_VISIBLE_ROWS = 9;
 const OVERSCAN = 2;
-const DEFAULT_ROW_PX = 32;
+const DEFAULT_ROW_PX = 30;
 
 interface NavigationOptions {
   readonly anchor: HTMLElement;
+  readonly keyboardOpening: boolean;
   readonly selected: string;
   readonly options: readonly FontChoice[];
   readonly onSelect: (font: string) => void;
@@ -28,6 +29,7 @@ interface NavigationOptions {
 /** Maintains keyboard navigation and a bounded window into installed families. */
 export function useFontPickerNavigation({
   anchor,
+  keyboardOpening,
   selected,
   options,
   onSelect,
@@ -50,6 +52,8 @@ export function useFontPickerNavigation({
   const id = useId();
   const {surface} = useChoicePopup({
     anchor,
+    selectList: true,
+    keyboardOpening,
     onClose,
     onEscape: () => onClose(true),
     activeId: choices[active] === undefined ? undefined : `${id}-${active}`,
@@ -58,8 +62,8 @@ export function useFontPickerNavigation({
     const element = viewport.current;
     if (element === null) return;
     const height = tokenPixels(
-      getComputedStyle(element),
-      '--size-row-menu',
+      surface.current?.style ?? getComputedStyle(element),
+      '--select-row-height',
       DEFAULT_ROW_PX,
     );
     if (height !== row) setRow(height);

@@ -67,11 +67,8 @@ it('lists collections first and the row menu in spec order with immutable all ma
     '평일',
   ]);
   expect(rows[0]?.getAttribute('aria-selected')).toBe('true');
-  expect(rows.map(row => row.childElementCount > 1)).toEqual([
-    true,
-    false,
-    false,
-  ]);
+  expect(rows.map(row => row.childElementCount)).toEqual([1, 1, 1]);
+  expect(popup.hasAttribute('data-select-list')).toBe(true);
   expect(popup.querySelector('[aria-checked]')).toBeNull();
   const all = within(popup).getByRole('option', {name: '모든 매크로'});
   fireEvent.keyDown(all, {key: 'ContextMenu'});

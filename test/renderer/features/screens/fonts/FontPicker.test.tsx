@@ -10,8 +10,78 @@ import {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.documentElement.style.removeProperty('--size-row-menu');
 });
+
+it.each([
+  {top: 20, direction: 'below', y: 50, limit: 301},
+  {top: 240, direction: 'above', y: 149, limit: 232},
+])(
+  'joins the font list $direction and matches the field geometry',
+  ({top, direction, y, limit}) => {
+    vi.stubGlobal('innerHeight', 400);
+    const {family} = renderPicker({font: fontFamilyFixture().family});
+    const button = screen.getByRole('button');
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(80, top, 220, 30),
+    );
+    const value = button.querySelector('[data-select-value]');
+    if (!value) throw Error('Missing field value');
+    vi.spyOn(value, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(91, top, 180, 30),
+    );
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.hasAttribute('data-select-list') && this !== button
+          ? new DOMRect(0, 0, 220, 91)
+          : measure.call(this);
+      },
+    );
+    fireEvent.click(button, {detail: 1});
+    const list = screen.getByRole('listbox');
+    const popup = list.parentElement;
+    expect(popup?.dataset.selectDirection).toBe(direction);
+    expect(button.dataset.selectDirection).toBe(direction);
+    expect(popup?.style.left).toBe('80px');
+    expect(popup?.style.top).toBe(`${y}px`);
+    expect(popup?.style.minWidth).toBe('220px');
+    expect(popup?.style.maxWidth).toBe('220px');
+    expect(popup?.style.maxHeight).toBe(`${limit}px`);
+    expect(popup?.style.getPropertyValue('--select-row-height')).toBe('30px');
+    expect(popup?.style.getPropertyValue('--select-text-inset')).toBe('10px');
+    const selected = screen.getByRole('option', {name: family.label});
+    expect(selected.getAttribute('aria-selected')).toBe('true');
+    expect(selected.childElementCount).toBe(1);
+    expect(popup?.querySelector('[data-pointed="true"]')).toBeNull();
+    const search = screen.getByRole('combobox');
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, {key: 'ArrowUp'});
+    expect(
+      screen.getByRole('option', {name: 'Pretendard'}).dataset.pointed,
+    ).toBe('true');
+  },
+);
+
+it.each(['{ArrowDown}', '{ArrowUp}', '{Enter}', ' '])(
+  'points at the current font with %s and the first match after typing',
+  async key => {
+    const {family} = renderPicker({font: fontFamilyFixture().family});
+    await userEvent.tab();
+    await userEvent.keyboard(key);
+    const search = screen.getByRole('combobox');
+    expect(
+      screen.getByRole('option', {name: family.label}).dataset.pointed,
+    ).toBe('true');
+    await userEvent.type(search, 'Pret');
+    expect(
+      screen.getByRole('option', {name: 'Pretendard'}).dataset.pointed,
+    ).toBe('true');
+    expect(document.activeElement).toBe(search);
+  },
+);
 
 it('clears pointer highlighting on leave, preserves selection and retains keyboard pointing', () => {
   renderPicker();
@@ -110,7 +180,7 @@ it('keeps a large list keyboard reachable while mounting only a small window', (
       <label htmlFor="font-choice">글꼴</label>
       <FontPicker
         id="font-choice"
-        font="Pretendard"
+        font="Fixture 900"
         state={{status: 'ready', verified: true, families}}
         reason={undefined}
         problem={undefined}
@@ -119,10 +189,16 @@ it('keeps a large list keyboard reachable while mounting only a small window', (
     </>,
   );
   const button = screen.getByRole('button', {name: '글꼴'});
-  fireEvent.click(button);
+  fireEvent.keyDown(button, {key: 'ArrowDown'});
   const search = screen.getByRole('combobox', {name: '글꼴 검색'});
   expect(document.activeElement).toBe(search);
-  expect(screen.getAllByRole('option').length).toBeLessThanOrEqual(12);
+  expect(screen.getByRole('listbox').scrollTop).toBe(901 * 30);
+  expect(
+    screen.getByRole('option', {name: 'Fixture 900'}).dataset.pointed,
+  ).toBe('true');
+  expect(screen.getAllByRole('option').length).toBeLessThanOrEqual(13);
+  fireEvent.change(search, {target: {value: 'Pretendard'}});
+  fireEvent.change(search, {target: {value: ''}});
   expect(
     screen
       .getByRole('option', {name: 'Pretendard'})

@@ -84,6 +84,76 @@ describe('SelectMenu', () => {
     },
   );
 
+  it.each(['{ArrowDown}', '{ArrowUp}', '{Enter}', ' '])(
+    'opens with %s on the current choice and moves from it',
+    async key => {
+      render(
+        <SelectMenu
+          aria-label="Interval"
+          options={intervals}
+          value="five"
+          onChange={() => {}}
+        />,
+      );
+      await userEvent.tab();
+      await userEvent.keyboard(key);
+      expect(
+        screen.getByRole('menuitemradio', {name: '5분마다'}).dataset.pointed,
+      ).toBe('true');
+      await userEvent.keyboard('{ArrowUp}');
+      expect(
+        screen.getByRole('menuitemradio', {name: '1분마다'}).dataset.pointed,
+      ).toBe('true');
+    },
+  );
+
+  it.each([
+    ['{ArrowDown}', '끄기'],
+    ['{ArrowUp}', '1분마다'],
+  ])(
+    'starts %s from the current choice after a mouse click',
+    async (key, name) => {
+      render(
+        <SelectMenu
+          aria-label="Interval"
+          options={intervals}
+          value="five"
+          onChange={() => {}}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button'));
+      expect(
+        screen.getByRole('menu').querySelector('[data-pointed="true"]'),
+      ).toBeNull();
+      await userEvent.keyboard(key);
+      expect(screen.getByRole('menuitemradio', {name}).dataset.pointed).toBe(
+        'true',
+      );
+    },
+  );
+
+  it.each([
+    ['{ArrowDown}', '1분마다'],
+    ['{ArrowUp}', '끄기'],
+  ])(
+    'opens with %s at the appropriate end without a choice',
+    async (key, name) => {
+      render(
+        <SelectMenu
+          aria-label="Interval"
+          options={intervals}
+          value={undefined}
+          onChange={() => {}}
+        />,
+      );
+      await userEvent.tab();
+      await userEvent.keyboard(key);
+      expect(screen.getByRole('menuitemradio', {name}).dataset.pointed).toBe(
+        'true',
+      );
+    },
+  );
+
   it('caps the list at ten rows and centers the current choice once', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(312);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(26);
@@ -103,7 +173,11 @@ describe('SelectMenu', () => {
     vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(20, 30, 150, 26),
     );
-    await userEvent.click(button);
+    button.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(
+      screen.getByRole('menuitemradio', {name: '12'}).dataset.pointed,
+    ).toBe('true');
     expect(screen.getByRole('menu').style.maxHeight).toBe('261px');
     const list = screen.getByRole('menuitemradio', {name: '12'}).parentElement;
     if (!list) throw Error('Missing scrolling list');

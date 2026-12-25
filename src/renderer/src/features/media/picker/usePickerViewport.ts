@@ -28,6 +28,7 @@ function dividerHeight(divider: HTMLElement | null): number {
  */
 export function usePickerViewport({
   surface,
+  selectList,
   active,
   count,
   specialCount,
@@ -36,6 +37,7 @@ export function usePickerViewport({
 }: {
   /** The picker's surface, whose search field takes focus at first. */
   readonly surface: RefObject<HTMLElement | null>;
+  readonly selectList: boolean;
   /** The pointed row. */
   readonly active: number;
   /** How many rows there are. */
@@ -57,7 +59,10 @@ export function usePickerViewport({
   useLayoutEffect(() => {
     const element = viewport.current;
     if (element === null) return;
-    const height = tokenPixels(getComputedStyle(element), '--size-row-menu');
+    const height =
+      selectList && surface.current
+        ? tokenPixels(surface.current.style, '--select-row-height', 30)
+        : tokenPixels(getComputedStyle(element), '--size-row-menu');
     if (height !== row) setRow(height);
     const nextGap = dividerHeight(separator.current);
     if (nextGap !== gap) setGap(nextGap);
@@ -70,13 +75,13 @@ export function usePickerViewport({
           : pickerRowTop(active, {row, gap: nextGap, specialCount, groups});
       setTop(element.scrollTop);
     }
-  }, [active, row, surface, separated, gap, groups, specialCount]);
+  }, [active, row, surface, separated, gap, groups, specialCount, selectList]);
 
   /** Scrolls just enough to show a row. */
   const reveal = (index: number): void => {
     const element = viewport.current;
     if (element === null) return;
-    const height = element.clientHeight || row * VISIBLE_ROWS;
+    const height = element.clientHeight || row * visibleRows;
     const y = rowTop(index);
     if (index === 0) element.scrollTop = 0;
     else if (y < element.scrollTop) element.scrollTop = y;
@@ -90,6 +95,7 @@ export function usePickerViewport({
     setTop(0);
   };
 
+  const visibleRows = selectList ? 9 : VISIBLE_ROWS;
   const start = Math.max(
     specialCount,
     Math.floor(row > 0 ? Math.max(0, top - gap) / row : 0) -
@@ -98,13 +104,13 @@ export function usePickerViewport({
   );
   const end = Math.min(
     count,
-    start + VISIBLE_ROWS + OVERSCAN * 2 - specialCount,
+    start + visibleRows + OVERSCAN * 2 - specialCount,
   );
   /** Whether a row is drawn and in the view, so it can be the active one. */
   const shows = (index: number): boolean =>
     (index < specialCount &&
       index * row >= top &&
-      index * row < top + row * VISIBLE_ROWS) ||
+      index * row < top + row * visibleRows) ||
     (index >= start && index < end);
 
   return {

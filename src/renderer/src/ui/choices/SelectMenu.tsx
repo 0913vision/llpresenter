@@ -1,7 +1,7 @@
 import {useState, type JSX} from 'react';
 import {Menu} from '../menus/Menu';
 import type {MenuAvailability, MenuEntry} from '../menus/menuModel';
-import {Select, type SelectProps} from './Select';
+import {Select, type SelectOpening, type SelectProps} from './Select';
 
 /** One choice in a Select list. */
 export type SelectOption<T extends string> = MenuAvailability & {
@@ -90,7 +90,8 @@ export function SelectMenu<T extends string>({
   ...selectProps
 }: SelectMenuProps<T>): JSX.Element {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState<SelectOpening>();
+  const open = opening !== undefined;
   const current = options.find(option => option.value === value);
   const label = menuLabel ?? selectProps['aria-label'] ?? valueText ?? '';
   return (
@@ -101,10 +102,10 @@ export function SelectMenu<T extends string>({
         data-select-list=""
         value={valueText ?? current?.label ?? NO_VALUE}
         expanded={open}
-        onExpandedChange={expanded => {
+        onExpandedChange={(expanded, source) => {
           if (expanded && !open) onOpen?.();
           if (!expanded && open) onClose?.();
-          setOpen(expanded);
+          setOpening(expanded ? (source ?? 'keyboard') : undefined);
         }}
       />
       {open && trigger !== null ? (
@@ -116,8 +117,9 @@ export function SelectMenu<T extends string>({
           ]}
           anchor={{kind: 'element', element: trigger}}
           selectAnchor={trigger}
+          selectOpening={opening}
           onClose={() => {
-            setOpen(false);
+            setOpening(undefined);
             onClose?.();
           }}
         />

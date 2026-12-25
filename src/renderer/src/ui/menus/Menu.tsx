@@ -6,6 +6,7 @@ import {
   type JSX,
   type ReactNode,
 } from 'react';
+import type {SelectOpening} from '../choices/Select';
 import {Popover} from '../popups/Popover';
 import type {MenuCloseReason} from './menuKeys';
 import {modalStack} from '../popups/modalStack';
@@ -29,6 +30,7 @@ export interface MenuProps {
   readonly width?: number | string | undefined;
   /** The narrowest the menu may be, such as the width of a Select. */
   readonly selectAnchor?: HTMLButtonElement | undefined;
+  readonly selectOpening?: SelectOpening | undefined;
   readonly minWidth?: number | undefined;
   readonly footer?: ReactNode | undefined;
   /** Keep focus in an editable trigger until the pointer enters the list. */
@@ -66,6 +68,7 @@ export function Menu({
   search,
   width,
   selectAnchor,
+  selectOpening,
   minWidth,
   footer,
   autoFocus = true,
@@ -187,6 +190,7 @@ export function Menu({
           search={search}
           width={width}
           selectAnchor={selectAnchor}
+          selectOpening={selectOpening}
           minWidth={minWidth}
           footer={footer}
           autoFocus={autoFocus}

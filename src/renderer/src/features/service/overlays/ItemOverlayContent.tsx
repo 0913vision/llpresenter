@@ -109,6 +109,7 @@ export function ItemOverlayContent({
           />
         ) : (
           <Select
+            data-select-list=""
             ref={setTrigger}
             disabled={saving}
             aria-label="오버레이 미디어"

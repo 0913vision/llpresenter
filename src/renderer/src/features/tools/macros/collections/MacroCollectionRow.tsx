@@ -4,7 +4,6 @@ import {
   pointerMenuAnchor,
   takeMenuKey,
 } from '@renderer/ui/menus/contextMenu';
-import {MenuCheck} from '@renderer/ui/menus/MenuParts';
 import {classNames} from '@renderer/ui/classNames';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -104,7 +103,6 @@ export function MacroCollectionRow({
           rename={rename}
         />
       )}
-      {selected ? <MenuCheck /> : null}
     </div>
   );
 }

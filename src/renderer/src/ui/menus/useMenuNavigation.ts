@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import type {SelectOpening} from '../choices/Select';
 import {handleMenuKey, type MenuCloseReason} from './menuKeys';
 import {
   firstRunnable,
@@ -92,6 +93,7 @@ export function useMenuNavigation({
   onClose,
   onBack,
   pointsFirst,
+  selectOpening,
 }: {
   readonly entries: readonly MenuEntry[];
   readonly searchValue: string | undefined;
@@ -100,14 +102,24 @@ export function useMenuNavigation({
   readonly onBack: (() => void) | undefined;
   /** False for a submenu the pointer opened: nothing is pointed yet. */
   readonly pointsFirst: boolean;
+  readonly selectOpening?: SelectOpening | undefined;
 }): MenuNavigation {
   const items = menuItems(entries);
   const renaming = items.some(item => item.rename !== undefined);
   const itemElements = useRef<Array<HTMLDivElement | null>>([]);
   const timers = useMenuTimers();
-  const [pointedState, setPointed] = useState(() =>
-    pointsFirst ? firstRunnable(items) : -1,
-  );
+  const current =
+    selectOpening === undefined
+      ? -1
+      : items.findIndex(item => item.checked === true);
+  const [pointedState, setPointed] = useState(() => {
+    if (selectOpening === undefined) {
+      return pointsFirst ? firstRunnable(items) : -1;
+    }
+    if (selectOpening === 'pointer') return -1;
+    if (current >= 0) return current;
+    return selectOpening === 'up' ? items.length - 1 : 0;
+  });
   const pointing = useRef<'keyboard' | 'pointer'>('keyboard');
   const [pointedByKeyboard, setPointedByKeyboard] = useState(true);
   const setPointing = (by: 'keyboard' | 'pointer'): void => {
@@ -213,7 +225,19 @@ export function useMenuNavigation({
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const closeChild = submenu === null ? undefined : closeSubmenu;
-    const actions = {items, pointed, pointTo, run, closeChild, onBack, onClose};
+    const from =
+      pointed < 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+        ? current
+        : pointed;
+    const actions = {
+      items,
+      pointed: from,
+      pointTo,
+      run,
+      closeChild,
+      onBack,
+      onClose,
+    };
     if (!handleMenuKey(event, actions)) return;
     setPointing('keyboard');
     hovered.current = null;

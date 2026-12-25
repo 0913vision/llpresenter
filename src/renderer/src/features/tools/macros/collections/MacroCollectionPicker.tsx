@@ -109,6 +109,7 @@ function CollectionPopover({
   };
   const {surface, onKeyDown} = useChoicePopup({
     anchor,
+    selectList: true,
     onClose,
     onEscape: () => onClose(true),
   });
@@ -176,7 +177,7 @@ function CollectionPopover({
             role="dialog"
             aria-label="매크로 모음"
             className={menuStyles.menu}
-            style={{minWidth: anchor.getBoundingClientRect().width}}
+            data-select-list=""
             onKeyDown={onKeyDown}
             onBlur={event => {
               if (
@@ -191,7 +192,7 @@ function CollectionPopover({
             <div
               role="listbox"
               aria-label="매크로 모음 목록"
-              className={styles.list}
+              className={menuStyles.scroll}
               {...drag.list}
             >
               {rows.map(row => {
@@ -287,6 +288,7 @@ export function MacroCollectionPicker(props: CollectionProps): JSX.Element {
         ref={setTrigger}
         block
         popup="dialog"
+        data-select-list=""
         aria-label="매크로 모음"
         value={collection?.name ?? '모든 매크로'}
         expanded={anchor !== null}

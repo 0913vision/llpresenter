@@ -1,13 +1,3 @@
-.picker {
-  width: var(--size-menu-max);
-}
-
-.viewport {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
 .option {
   position: absolute;
   left: 0;
@@ -19,7 +9,10 @@
 }
 
 .empty {
-  padding: var(--space-8);
+  height: var(--select-row-height);
+  padding-left: var(--select-text-inset);
+  display: flex;
+  align-items: center;
   color: var(--text-3);
   font: var(--type-label);
 }

@@ -43,6 +43,7 @@ export function ThemeImageChoice({
   return (
     <>
       <Select
+        data-select-list=""
         id={id}
         aria-label="이미지"
         ref={setButton}

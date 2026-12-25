@@ -7,7 +7,7 @@ import {
 import type {MacroColor} from '@core/labels';
 import {classNames} from '../classNames';
 import {Icon} from '../Icon';
-import {openOnArrowDown} from '../menus/menuButton';
+import {hasModifier} from '../keys/modifierKeys';
 import {useButtonPress} from '../buttons/press';
 import {titleTooltip, useTooltip, withTooltipProps} from '../popups/Tooltip';
 import type {ControlSize} from '../types';
@@ -24,6 +24,8 @@ export type SelectLead =
 
 /** What the button opens: a list of choices, or a popover such as a calendar. */
 export type SelectPopup = 'listbox' | 'dialog' | 'menu';
+
+export type SelectOpening = 'pointer' | 'keyboard' | 'up';
 
 export interface SelectProps extends Omit<
   ComponentPropsWithRef<'button'>,
@@ -42,8 +44,11 @@ export interface SelectProps extends Omit<
   readonly popup?: SelectPopup | undefined;
   /** Whether the list or popover it opens is open. */
   readonly expanded: boolean;
-  /** Asks to open or close the list: click, Enter, Space, or the Down arrow. */
-  readonly onExpandedChange: (expanded: boolean) => void;
+  /** Asks to open or close the list: click, Enter, Space, or either vertical arrow. */
+  readonly onExpandedChange: (
+    expanded: boolean,
+    opening?: SelectOpening,
+  ) => void;
   readonly disabled?: boolean | undefined;
 }
 
@@ -108,12 +113,17 @@ export function Select({
   const {targetProps, tooltip} = useTooltip(titleTooltip(title));
   const toggle = (event: MouseEvent<HTMLButtonElement>): void => {
     onClick?.(event);
-    onExpandedChange(!expanded);
+    onExpandedChange(!expanded, event.detail === 0 ? 'keyboard' : 'pointer');
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     onKeyDown?.(event);
-    openOnArrowDown(event, {expanded, onExpandedChange, disabled});
+    if (event.defaultPrevented || disabled || hasModifier(event)) return;
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    if (!expanded) {
+      onExpandedChange(true, event.key === 'ArrowUp' ? 'up' : 'keyboard');
+    }
   };
   const {onBlur: pressBlur, ...press} = useButtonPress({
     disabled,

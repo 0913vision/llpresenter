@@ -150,7 +150,9 @@ export function MediaPicker({
   const separated =
     defaultChoice !== undefined && choices.length > specialCount;
   const id = useId();
+  const selectList = anchor.hasAttribute('data-select-list');
   const {surface} = useChoicePopup({
+    selectList,
     anchor,
     onClose,
     onEscape: () => onClose(true),
@@ -170,6 +172,7 @@ export function MediaPicker({
     shows,
   } = usePickerViewport({
     surface,
+    selectList,
     active,
     count: choices.length,
     specialCount,
@@ -234,6 +237,7 @@ export function MediaPicker({
         <div
           ref={surface}
           className={classNames(menu.menu, styles.picker)}
+          data-select-list={selectList ? '' : undefined}
           onKeyDown={keyDown}
           onBlur={event => {
             if (
@@ -254,14 +258,19 @@ export function MediaPicker({
             id={id}
             role="listbox"
             aria-label={label}
-            className={styles.viewport}
-            style={{maxHeight: `calc(var(--size-row-menu) * ${VISIBLE_ROWS})`}}
+            className={selectList ? menu.scroll : styles.viewport}
+            style={
+              selectList
+                ? undefined
+                : {maxHeight: `calc(var(--size-row-menu) * ${VISIBLE_ROWS})`}
+            }
             onScroll={event => onScroll(event.currentTarget.scrollTop)}
           >
             <div
               style={{
                 height: (choices.length + groups.length) * row + gap,
                 position: 'relative',
+                flex: 'none',
               }}
             >
               {groups.map((group, index) => (

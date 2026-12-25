@@ -127,6 +127,7 @@ export function SlideBackgroundControl({
     <>
       <MissingReference reason={mixed ? undefined : reason}>
         <Select
+          data-select-list=""
           ref={setTrigger}
           id={id}
           aria-label="배경"
