@@ -10,12 +10,14 @@ import {
   type ThemeListProblem,
   type ThemeListResult,
 } from '@core/theme';
+import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {PropertySteps} from '@renderer/ui/fields/propertyHistory';
 import {INVALID_CHANGE, themeProblems} from '../themeNames';
 import {
   ThemeDraftHistory,
   type ThemeCut,
   type ThemeStepDirection,
+  type ThemeStep,
 } from './themeDraftHistory';
 import {THEME_CHANGE_FAILED} from './useThemeWrites';
 
@@ -27,6 +29,8 @@ interface DraftOptions {
     completion: 'saved',
   ) => Promise<Result<boolean, ThemeListProblem>>;
   readonly report: (title: string) => void;
+  readonly focusRow: (id: ThemeId) => void;
+  readonly notify: (notice: Notice) => void;
 }
 
 /** The list with the working copy in place; a name is changed in the list. */
@@ -49,7 +53,14 @@ function themeIn(list: Themes, id: ThemeId): ThemeFile | undefined {
  * The working copy of one theme. Edits change only the copy; 저장 and 다른
  * 이름으로 저장 write it.
  */
-export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
+export function useThemeDraft({
+  saved,
+  reason,
+  write,
+  report,
+  notify,
+  focusRow,
+}: DraftOptions) {
   const [restoredCut, setRestoredCut] = useState<ThemeCut | null>(null);
   const [draft, setDraft] = useState<ThemeFile | null>(null);
   const [, setHistoryVersion] = useState(0);
@@ -109,8 +120,85 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
   };
 
   const recordSaved = (before: Themes, after: Themes): void => {
-    history.saved(before, after);
+    const entry = history.saved(before, after);
     setHistoryVersion(value => value + 1);
+    if (before.themes.length > after.themes.length) deleted(entry);
+  };
+
+  const deleted = (entry: ThemeStep): void => {
+    if (entry.kind !== 'saved') return;
+    const {before, after} = entry;
+    const index = before.themes.findIndex(
+      theme => !after.themes.some(other => other.id === theme.id),
+    );
+    const theme = before.themes[index];
+    const neighbor = after.themes[index] ?? after.themes[index - 1];
+    if (!theme || !neighbor) return;
+    focusRow(neighbor.id);
+    notify({
+      key: `theme:deleted:${theme.id}`,
+      kind: 'info',
+      icon: 'trash',
+      title: `${theme.name} 삭제함`,
+      time: noticeTime(),
+      actions: [
+        {
+          icon: 'undo',
+          label: '되돌리기',
+          onSelect: () => {
+            if (history.busy) return;
+            if (history.next('undo') === entry) {
+              step('undo');
+              return;
+            }
+            // NOTE(0913vision): A later edit must survive restoring this particular theme.
+            restoreDeleted(before, theme, index).catch(() =>
+              report(THEME_CHANGE_FAILED),
+            );
+          },
+        },
+      ],
+    });
+  };
+
+  const restoreDeleted = async (
+    before: Themes,
+    theme: ThemeFile,
+    index: number,
+  ): Promise<void> => {
+    let previous: Themes | undefined;
+    let restored: Themes | undefined;
+    const result = await write(value => {
+      if (themeIn(value, theme.id)) return {ok: false, error: 'missing'};
+      const anchor = before.themes
+        .slice(0, index)
+        .findLast(row => themeIn(value, row.id));
+      const first = value.themes[0];
+      if (!first) return {ok: false, error: 'missing'};
+      const added = editThemeList(value, {
+        kind: 'add',
+        theme,
+        after: anchor?.id ?? first.id,
+      });
+      if (!added.ok) return added;
+      previous = value;
+      restored = added.value;
+      if (
+        before.defaults[theme.purpose] === theme.id &&
+        !value.defaults[theme.purpose]
+      ) {
+        restored = {
+          ...restored,
+          defaults: {...value.defaults, [theme.purpose]: theme.id},
+        };
+      }
+      return {ok: true, value: restored};
+    }, 'saved');
+    if (!result.ok) report(themeProblems[result.error]);
+    else if (result.value && previous && restored) {
+      recordSaved(previous, restored);
+      focusRow(theme.id);
+    }
   };
 
   /**
@@ -143,7 +231,24 @@ export function useThemeDraft({saved, reason, write, report}: DraftOptions) {
           report(themeProblems[result.error]);
           return;
         }
-        if (result.value) history.tookSaved(direction, entry);
+        if (!result.value) return;
+        history.tookSaved(direction, entry);
+        if (replacement.themes.length < expected.themes.length) {
+          if (direction === 'redo') deleted(entry);
+          else {
+            const index = expected.themes.findIndex(
+              theme => !themeIn(replacement, theme.id),
+            );
+            const neighbor =
+              replacement.themes[index] ?? replacement.themes[index - 1];
+            if (neighbor) focusRow(neighbor.id);
+          }
+        } else if (replacement.themes.length > expected.themes.length) {
+          const restored = replacement.themes.find(
+            theme => !themeIn(expected, theme.id),
+          );
+          if (restored) focusRow(restored.id);
+        }
       })
       .catch((cause: unknown) => {
         console.error(`Could not ${direction} a theme change`, cause);

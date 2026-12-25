@@ -774,6 +774,52 @@ describe('BibleQuickField', () => {
     },
   );
 
+  it('updates the submitted range on the third arrow without adding a typing undo', async () => {
+    const fixture = panelApi();
+    window.llp = fixture.api;
+    const replay = vi.spyOn(undoTimeline, 'replay').mockResolvedValue(false);
+    try {
+      render(<BibleQuickField api={fixture.api} />);
+      const field = await book();
+      fireEvent.change(field, {target: {value: '요'}});
+      for (const [label, value] of [
+        ['장', '3'],
+        ['시작절', '16'],
+        ['끝절', '18'],
+      ] as const) {
+        fireEvent.change(screen.getByRole('textbox', {name: label}), {
+          target: {value},
+        });
+      }
+      await waitFor(() => expect(currentRef()).toBe('요한복음 3:16-18'));
+      const end = () =>
+        screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
+      act(() => end().focus());
+      fireEvent.keyDown(end(), {key: 'Enter', code: 'Enter'});
+      for (const expected of ['18', '18', '19']) {
+        const command = lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]);
+        if (command?.type !== 'slide.show') {
+          throw Error('Expected Bible output');
+        }
+        const state = emptyLiveState();
+        act(() =>
+          useLive.setState({
+            state: {...state, layers: {...state.layers, slide: command.slide}},
+          }),
+        );
+        fireEvent.keyDown(end(), {key: 'ArrowRight', code: 'ArrowRight'});
+        await waitFor(() => expect(end().value).toBe(expected));
+        expect(document.activeElement).toBe(end());
+      }
+      expect(currentRef()).toBe('요한복음 3:16-19');
+      fireEvent.keyDown(end(), {key: 'z', code: 'KeyZ', ctrlKey: true});
+      expect(replay).toHaveBeenCalledWith('undo', expect.any(Function));
+      expect(end().value).toBe('19');
+    } finally {
+      replay.mockRestore();
+    }
+  });
+
   it('keeps editing the submitted field while navigation steps the live passage', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
@@ -1090,7 +1136,7 @@ describe('BibleQuickField', () => {
     );
   });
 
-  it('outputs the shown passage with Enter, then goes back to the typed one on a manual edit', async () => {
+  it('shows the swapped range and lets a manual edit restore the original range', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
     render(<BibleQuickField api={fixture.api} />);
@@ -1120,17 +1166,20 @@ describe('BibleQuickField', () => {
       });
     });
 
-    fireEvent.keyDown(screen.getByRole('textbox', {name: '끝절'}), {
-      key: 'Enter',
-    });
-    expect(lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0])).toMatchObject({
-      type: 'slide.show',
-      slide: {title: '요한복음 3:16~19'},
-    });
-    fireEvent.change(field, {target: {value: '요한복음'}});
-
-    expect(currentRef()).toBe('요한복음 3:16-18');
-    expect(openSource()?.passage.translation).toBe(lookupRequest().translation);
+    const end = screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
+    expect(end.value).toBe('19');
+    await waitFor(() => expect(end.disabled).toBe(false));
+    fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
+    await waitFor(() =>
+      expect(
+        lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]),
+      ).toMatchObject({
+        type: 'slide.show',
+        slide: {title: '요한복음 3:16~19'},
+      }),
+    );
+    fireEvent.change(end, {target: {value: '18'}});
+    await waitFor(() => expect(currentRef()).toBe('요한복음 3:16-18'));
   });
 
   it('logs an initial settings failure and lets go of a later one after unmount', async () => {

@@ -19,9 +19,19 @@ import {probeCommand} from '@renderer/ui/keys/commandProbe';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
+import {
+  templateDocument,
+  templateEntries,
+  pastDocument,
+  serviceEntries,
+} from '@fixtures/core/serviceList';
+import {sampleSong} from '@fixtures/core/songs/blockFixtures';
+import {slideOf} from '@fixtures/core/slides';
+import {hasSlides} from '@core/schema/services/service';
+import type {Notice} from '@renderer/ui/popups/notices';
 import {themes, themeScreens} from '@fixtures/core/themeOutput';
 
-const report = vi.fn();
+const report = vi.fn<(notice: Notice) => void>();
 
 function Harness({
   leaveGuard,
@@ -72,6 +82,7 @@ async function setup() {
   render(<Harness leaveGuard={leaveGuard} />);
   await screen.findByText('찬양 가사 (밝은 배경)');
   return {
+    api,
     user: userEvent.setup(),
     leaveGuard,
     saved: (id: ThemeFile['id']) => value.themes.find(theme => theme.id === id),
@@ -823,6 +834,122 @@ describe('the list', () => {
     );
   });
 
+  it.each([false, true])(
+    'focuses the neighbor, restored row and neighbor again after deletion at the end: %s',
+    async last => {
+      const {user, list} = await setup();
+      // NOTE(0913vision): jsdom has no layout. Measure the windowed list before
+      // selecting the last row so the newly inserted row can scroll into view.
+      const viewport = screen.getByRole('listbox', {
+        name: '테마',
+      }).parentElement;
+      if (!viewport) throw new Error('Missing theme viewport');
+      viewport.style.setProperty('--size-row', '28px');
+      Object.defineProperty(viewport, 'clientHeight', {value: 84});
+      fireEvent.scroll(viewport);
+      await user.click(themeRow(BUILT_IN_THEME_IDS.songTitle));
+      if (last) await user.keyboard('{End}');
+      const source = last ? list().themes.at(-1) : list().themes[0];
+      if (!source) throw new Error('Missing theme');
+      await menu(user, themeRow(source.id), '복제');
+      await waitFor(() =>
+        expect(list().themes).toHaveLength(themes().themes.length + 1),
+      );
+      const index =
+        list().themes.findIndex(theme => theme.id === source.id) + 1;
+      const copy = list().themes[index];
+      const neighbor = list().themes[index + 1] ?? source;
+      if (!copy) throw new Error('Missing copy');
+      const focused = async (id: ThemeFile['id']) => {
+        await waitFor(() => expect(document.activeElement).toBe(themeRow(id)));
+        expect(themeRow(id).getAttribute('aria-selected')).toBe('true');
+      };
+      await focused(copy.id);
+      await user.keyboard('{Delete}');
+      await focused(neighbor.id);
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      const notice = report.mock.calls.at(-1)?.[0];
+      expect(notice?.title).toBe(`${copy.name} 삭제함`);
+      await user.keyboard('{Control>}z{/Control}');
+      await focused(copy.id);
+      await user.keyboard('{Control>}y{/Control}');
+      await focused(neighbor.id);
+      const undo = report.mock.calls
+        .at(-1)?.[0]
+        .actions?.find(action => action.label === '되돌리기');
+      expect(undo).toBeDefined();
+      act(() => undo?.onSelect());
+      await focused(copy.id);
+    },
+  );
+
+  it('counts slides across services, templates and songs and defaults to cancelling a used theme deletion', async () => {
+    const {api, user, list} = await setup();
+    await menu(user, themeRow(BUILT_IN_THEME_IDS.lyrics), '복제');
+    await waitFor(() =>
+      expect(list().themes).toHaveLength(themes().themes.length + 1),
+    );
+    const copy = list().themes.find(
+      theme => !themes().themes.some(known => known.id === theme.id),
+    );
+    if (!copy) throw new Error('Missing copy');
+    const slide = (number: number) =>
+      slideOf(number, 'lyrics', {theme: copy.id});
+    const service = pastDocument.service;
+    const template = templateDocument.template;
+    const item = service.order.find(hasSlides);
+    if (!item) throw new Error('Missing item');
+    const song = sampleSong([slide(4), slideOf(5, 'lyrics')]);
+    vi.spyOn(api.services, 'list').mockResolvedValue(serviceEntries);
+    vi.spyOn(api.services, 'get').mockResolvedValue({
+      ...pastDocument,
+      service: {...service, order: [{...item, slides: [slide(1), slide(2)]}]},
+    });
+    vi.spyOn(api.templates, 'list').mockResolvedValue(templateEntries);
+    vi.spyOn(api.templates, 'get').mockResolvedValue({
+      ...templateDocument,
+      template: {...template, order: [{...item, slides: [slide(3)]}]},
+    });
+    vi.spyOn(api.songs, 'list').mockResolvedValue([
+      {
+        id: song.id,
+        title: song.title,
+        access: 'editable',
+        usedBy: [],
+        slideCount: 2,
+      },
+    ]);
+    vi.spyOn(api.songs, 'get').mockResolvedValue({
+      song,
+      access: 'editable',
+      revision: 1,
+    });
+    await user.click(themeRow(copy.id));
+    await user.keyboard('{Delete}');
+    const dialog = await screen.findByRole('alertdialog', {
+      name: '테마를 삭제하시겠습니까?',
+    });
+    expect(
+      within(dialog).getByText(
+        '이 테마를 쓰는 슬라이드가 4장 있습니다. 삭제하면 그 슬라이드는 기본 테마로 보입니다.',
+      ),
+    ).toBeDefined();
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', {name: '취소'}),
+    );
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(themeRow(copy.id));
+    expect(report).not.toHaveBeenCalled();
+    await user.keyboard('{Delete}');
+    await user.click(await screen.findByRole('button', {name: '삭제'}));
+    await waitFor(() =>
+      expect(list().themes).toHaveLength(themes().themes.length),
+    );
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({title: `${copy.name} 삭제함`}),
+    );
+  });
+
   it('renames the focused theme in place and returns focus after Escape and Enter', async () => {
     const {list} = await setup();
     const row = themeRow(BUILT_IN_THEME_IDS.lyrics);
@@ -847,7 +974,11 @@ describe('the list', () => {
     const {user, list, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
     await user.click(screen.getByRole('button', {name: '사각형'}));
-    await user.click(screen.getByRole('button', {name: '다른 이름으로 저장…'}));
+    const saveAs = screen.getByRole('button', {name: '다른 이름으로 저장…'});
+    await user.click(saveAs);
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(saveAs);
+    await user.click(saveAs);
     const name = screen.getByRole('textbox', {name: '테마 이름'});
     fireEvent.change(name, {target: {value: '내 가사'}});
     fireEvent.keyDown(name, {key: 'Enter'});
@@ -861,5 +992,10 @@ describe('the list', () => {
     const own = list().themes.find(theme => theme.name === '내 가사');
     if (own === undefined) throw new Error('Missing theme');
     expect(themeRow(own.id).getAttribute('aria-selected')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(themeRow(own.id)));
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(
+      within(themeRow(own.id)).getByRole('textbox'),
+    );
   });
 });

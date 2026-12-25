@@ -41,12 +41,17 @@ export function useThemeEditor(
   leaveGuard?: ThemeLeaveGuard,
 ) {
   const resources = useThemeResources(active, onProblem);
-  const writes = useThemeWrites(resources.document, onProblem);
-  const {list, reason, edit} = writes;
-  const {screens} = resources;
+  const [focusCreated, setFocusCreated] = useState<ThemeId | null>(null);
   const [themeId, setThemeId] = useState<ThemeId | null>(null);
   const [screenId, setScreenId] = useState<ScreenId | null>(null);
 
+  const focusRow = (id: ThemeId): void => {
+    setThemeId(id);
+    setFocusCreated(id);
+  };
+  const writes = useThemeWrites(resources.document, onProblem, focusRow);
+  const {list, reason, edit} = writes;
+  const {screens} = resources;
   const theme =
     list?.themes.find(entry => entry.id === themeId) ?? list?.themes[0];
   const screen = screens.find(entry => entry.id === screenId) ?? screens[0];
@@ -165,13 +170,18 @@ export function useThemeEditor(
       run: writes.redo,
     },
   ]);
-  const choose = (id: ThemeId): void => {
+  const choose = (id: ThemeId, created = false): void => {
+    setFocusCreated(created ? id : null);
     setThemeId(id);
     select(null);
   };
-  const chooseTheme = (id: ThemeId, screen?: ScreenId): void => {
+  const chooseTheme = (
+    id: ThemeId,
+    screen?: ScreenId,
+    created = false,
+  ): void => {
     const apply = (): void => {
-      choose(id);
+      choose(id, created);
       if (screen !== undefined) setScreenId(screen);
     };
     if (writes.dirtyThemeId === null || writes.dirtyThemeId === id) apply();
@@ -208,7 +218,9 @@ export function useThemeEditor(
     confirmOverwrite: flow.overwrite,
     saveAndLeave: flow.saveAndLeave,
     discardAndLeave: flow.discardAndLeave,
-    chooseSaved: choose,
+    focusCreated,
+    chooseSaved: (id: ThemeId) => choose(id, true),
+    chooseAdded: (id: ThemeId) => chooseTheme(id, undefined, true),
     chooseTheme,
     chooseScreen: (id: ScreenId) => {
       setScreenId(id);

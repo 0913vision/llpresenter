@@ -32,8 +32,9 @@ export function useCloseKeys(close: () => void): void {
       event.preventDefault();
       close();
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    // NOTE(0913vision): Let document-level popup handlers claim Escape before the window.
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [close]);
 }
 

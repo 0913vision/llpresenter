@@ -1,4 +1,3 @@
-import {useEffect, useRef} from 'react';
 import {limitReason} from '@core/common/limitReason';
 import {createThemeId, type ThemeId} from '@core/schema/common/ids';
 import type {SlidePurpose, ThemeFile} from '@core/schema/screens/theme';
@@ -13,7 +12,8 @@ import {
   type ThemeListEdit,
 } from '@core/theme';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
-import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
+import {useRef, useState} from 'react';
+import {countThemeSlides} from '../saving/useThemeUsage';
 import {useAlive} from '@renderer/ui/useAlive';
 import {themeProblems} from '../themeNames';
 import type {ThemeModel} from '../useThemeEditor';
@@ -29,19 +29,11 @@ function newId(): ThemeId {
 export function useThemeListActions(model: ThemeModel) {
   const {list, reason} = model;
   const alive = useAlive();
-  const focusCreated = useRef<ThemeId | null>(null);
-  useEffect(() => {
-    const id = focusCreated.current;
-    if (id === null) return;
-    const row = document.querySelector<HTMLElement>(
-      `[role="listbox"][aria-label="테마"] [role="option"][data-value="${id}"]`,
-    );
-    if (row !== null) {
-      row.focus({preventScroll: true});
-      focusCreated.current = null;
-    }
-  }, [model.theme?.id]);
-
+  const checking = useRef(false);
+  const [question, setQuestion] = useState<{
+    theme: ThemeFile;
+    count: number;
+  } | null>(null);
   const execute = async (edit: ThemeListEdit): Promise<boolean> => {
     const unchanged = model.guardInteraction();
     const result = await model.change(
@@ -54,8 +46,7 @@ export function useThemeListActions(model: ThemeModel) {
       return false;
     }
     if (result.value && edit.kind === 'add' && unchanged()) {
-      model.chooseTheme(edit.theme.id);
-      focusCreated.current = edit.theme.id;
+      model.chooseAdded(edit.theme.id);
     }
     return result.value;
   };
@@ -92,6 +83,34 @@ export function useThemeListActions(model: ThemeModel) {
     },
   ]);
 
+  const remove = (theme: ThemeFile): void => {
+    setQuestion(null);
+    if (model.dirtyThemeId === theme.id) model.discard();
+    run({kind: 'delete', id: theme.id});
+  };
+  const checkDelete = async (theme: ThemeFile): Promise<void> => {
+    const api = window.llp;
+    if (
+      !api ||
+      checking.current ||
+      question ||
+      reason !== undefined ||
+      builtInTheme(theme.id) !== undefined
+    ) {
+      return;
+    }
+    const unchanged = model.guardInteraction();
+    checking.current = true;
+    try {
+      const count = await countThemeSlides(api, theme.id);
+      if (!unchanged()) return;
+      if (count === 0) remove(theme);
+      else setQuestion({theme, count});
+    } finally {
+      checking.current = false;
+    }
+  };
+
   return {
     addReason,
     duplicate,
@@ -108,17 +127,13 @@ export function useThemeListActions(model: ThemeModel) {
       run({kind: 'move', id, before}),
     rename: (id: ThemeId, name: string): Promise<boolean> =>
       execute({kind: 'rename', id, name}),
-    /** Asks before deleting a theme of the user's; built-in ones stay. */
+    question,
+    cancelDelete: () => setQuestion(null),
+    confirmDelete: () => {
+      if (question) remove(question.theme);
+    },
     requestDelete: (theme: ThemeFile): void => {
-      deleteSelection(
-        1,
-        () =>
-          model.reason === undefined && builtInTheme(theme.id) === undefined,
-        () => {
-          if (model.dirtyThemeId === theme.id) model.discard();
-          run({kind: 'delete', id: theme.id});
-        },
-      );
+      checkDelete(theme).catch(model.reportError);
     },
     makeDefault: (id: ThemeId): void => run({kind: 'default', id}),
     /** Puts a built-in theme back as it came, dropping unsaved changes. */

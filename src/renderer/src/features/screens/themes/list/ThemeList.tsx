@@ -4,6 +4,7 @@ import {
   THEME_FILE_LIMITS,
   type ThemeFile,
 } from '@core/schema/screens/theme';
+import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {
@@ -87,6 +88,7 @@ export function ThemeList({
         <ChoiceRows
           choices={choices}
           selected={model.theme?.id}
+          focusCreated={model.dialog === null ? model.focusCreated : undefined}
           inUse={new Set(liveId === undefined ? [] : [liveId])}
           modified={
             new Set(model.dirtyThemeId === null ? [] : [model.dirtyThemeId])
@@ -132,6 +134,21 @@ export function ThemeList({
           )}
         />
       </Panel>
+      {actions.question && (
+        <AlertDialog
+          icon="trash"
+          tone="error"
+          title="테마를 삭제하시겠습니까?"
+          meta={[
+            `이 테마를 쓰는 슬라이드가 ${actions.question.count}장 있습니다. 삭제하면 그 슬라이드는 기본 테마로 보입니다.`,
+          ]}
+          initialFocus="cancel"
+          onCancel={actions.cancelDelete}
+          actions={[
+            {label: '삭제', primary: true, onSelect: actions.confirmDelete},
+          ]}
+        />
+      )}
       {menu === null ? null : (
         <ThemeRowMenu
           theme={menu.theme}

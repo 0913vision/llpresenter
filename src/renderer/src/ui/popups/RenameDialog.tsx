@@ -37,7 +37,6 @@ export function RenameDialog({
       <TextField
         {...draft.field}
         aria-label={label}
-        autoFocus
         block
         onFocus={event => event.currentTarget.select()}
       />

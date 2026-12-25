@@ -20,6 +20,7 @@ import type {PreferencesViewHandle} from '@renderer/features/preferences/Prefere
 import type {ControlSession} from './controlSession';
 import {PreferencesWindow} from './PreferencesWindow';
 import {ScreensWindow} from './ScreensWindow';
+import {useCloseKeys} from './useWindowKeyboard';
 import styles from './SettingsWindow.module.css';
 
 /** Keeps both settings views in one renderer and suspends hidden view effects. */
@@ -31,6 +32,8 @@ export function SettingsWindow({
   readonly closeFlush: ControlSession['closeFlush'];
 }): JSX.Element {
   const api = window.llp?.window;
+  const close = useCallback(() => api?.control('close'), [api]);
+  useCloseKeys(close);
   const [current, setCurrent] = useState<SettingsRequest | null>(null);
   const [youtube, setYoutube] = useState<PreparedYoutubePage>();
   const shown = useRef<SettingsRequest | null>(null);

@@ -22,7 +22,7 @@ import type {CloseFlush} from './closeFlush';
 import type {ControlSession} from './controlSession';
 import {SavingDialog} from './SavingDialog';
 import {useUiZoomKeys} from './shell/uiZoomKeys';
-import {useCloseKeys, useInitialListFocus} from './useWindowKeyboard';
+import {useInitialListFocus} from './useWindowKeyboard';
 import styles from './PreferencesWindow.module.css';
 
 const TITLE = '환경설정';
@@ -50,7 +50,6 @@ export function PreferencesWindow({
   useUiZoomKeys();
   const body = useRef<HTMLElement>(null);
   const close = useCallback(() => window.llp?.window.control('close'), []);
-  useCloseKeys(close);
   useInitialListFocus(body, request?.requestId);
   useEffect(() => watchInputModality(window), []);
   const report = useCallback(

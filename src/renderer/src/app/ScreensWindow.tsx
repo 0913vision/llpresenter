@@ -19,7 +19,7 @@ import {SavingDialog} from './SavingDialog';
 import {useClearKeys} from '@renderer/features/presentation/keyboard/clearKeys';
 import {useLiveStateShortcuts} from '@renderer/features/tools/useLiveStateShortcuts';
 import {useUiZoomKeys} from './shell/uiZoomKeys';
-import {useInitialListFocus, useCloseKeys} from './useWindowKeyboard';
+import {useInitialListFocus} from './useWindowKeyboard';
 import {useShortcutSettings} from '@renderer/platform/shortcuts/useShortcutSettings';
 import {
   LoadReadiness,
@@ -55,7 +55,6 @@ function ScreensContent({
 }: ScreensWindowProps & {readonly readiness: LoadReadiness}): JSX.Element {
   usePaintedReadiness(readiness, onReady);
   const close = useCallback(() => window.llp?.window.control('close'), []);
-  useCloseKeys(close);
   const [notices, setNotices] = useState<readonly Notice[]>([]);
   useShortcutSettings(window.llp);
   useClearKeys();
@@ -82,11 +81,7 @@ function ScreensContent({
               label="최소화"
               onClick={() => window.llp?.window.control('minimize')}
             />
-            <IconButton
-              icon="x"
-              label="닫기"
-              onClick={() => window.llp?.window.control('close')}
-            />
+            <IconButton icon="x" label="닫기" onClick={close} />
           </div>
         </header>
         <main ref={body} className={styles.columns} aria-label="화면 설정">

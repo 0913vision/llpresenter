@@ -35,6 +35,11 @@ vi.mock('@renderer/app/PreferencesWindow', () => ({
     }, []);
     return (
       <main aria-label="preferences">
+        <div role="listbox" aria-label="pages">
+          <div role="option" aria-selected tabIndex={0}>
+            preferences
+          </div>
+        </div>
         <input aria-label="draft" defaultValue="" />
         <button onClick={() => props.request && props.onReady(props.request)}>
           preferences ready
@@ -57,6 +62,11 @@ vi.mock('@renderer/app/ScreensWindow', () => ({
     }, []);
     return (
       <main aria-label="screens">
+        <div role="listbox" aria-label="pages">
+          <div role="option" aria-selected tabIndex={0}>
+            screens
+          </div>
+        </div>
         <input aria-label="screen draft" onBlur={mock.blur} />
         <button onClick={props.onReady}>screens ready</button>
       </main>
@@ -98,6 +108,7 @@ function mount(
   youtube?: Partial<LlpApi['youtube']>,
 ) {
   let push: (request: SettingsRequest) => void = () => undefined;
+  const control = vi.fn();
   const begin = vi.fn(async () => true);
   const ready = vi.fn();
   const reject = vi.fn();
@@ -106,6 +117,7 @@ function mount(
   window.llp = mockLlpApi({
     youtube: youtube ?? {},
     window: {
+      control,
       settingsRequest: () => initial,
       beginSettingsRequest: begin,
       settingsReady: ready,
@@ -118,6 +130,7 @@ function mount(
   });
   render(<SettingsWindow session={session} closeFlush={undefined} />);
   return {
+    control,
     push: (value: SettingsRequest) => act(() => push(value)),
     begin,
     ready,
@@ -127,6 +140,22 @@ function mount(
 }
 
 describe('the shared settings renderer', () => {
+  it('closes either settings view once on an unclaimed Escape from a focused row', async () => {
+    const {control, push} = mount(Promise.resolve(shortcuts));
+    for (const view of ['preferences', 'screens']) {
+      if (view === 'screens') push(screens);
+      const row = await screen.findByRole('option', {name: view});
+      row.focus();
+      const claim = (event: KeyboardEvent): void => event.preventDefault();
+      document.addEventListener('keydown', claim, {once: true});
+      fireEvent.keyDown(row, {key: 'Escape'});
+      expect(control).not.toHaveBeenCalled();
+      fireEvent.keyDown(row, {key: 'Escape'});
+      expect(control).toHaveBeenCalledExactlyOnceWith('close');
+      control.mockClear();
+    }
+  });
+
   it('resumes only on reopen, including a hidden request superseded before committing', async () => {
     const {push, resume} = mount();
     await screen.findByRole('main', {name: 'preferences'});

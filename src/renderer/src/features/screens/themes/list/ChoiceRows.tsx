@@ -6,6 +6,7 @@ import {
   pointerMenuAnchor,
 } from '@renderer/ui/menus/contextMenu';
 import {
+  useEffect,
   useRef,
   useState,
   type DragEvent,
@@ -53,6 +54,7 @@ export function ChoiceRows<T extends Choice>({
   choices,
   warnings,
   selected,
+  focusCreated,
   inUse,
   modified,
   label,
@@ -68,6 +70,7 @@ export function ChoiceRows<T extends Choice>({
   readonly choices: readonly T[];
   readonly warnings?: ReadonlyMap<string, string>;
   readonly selected: string | undefined;
+  readonly focusCreated?: string | null | undefined;
   readonly inUse: ReadonlySet<string>;
   readonly modified?: ReadonlySet<string> | undefined;
   readonly label: string;
@@ -95,6 +98,24 @@ export function ChoiceRows<T extends Choice>({
     scope: label,
   });
   const focusLater = useFocusOption(viewport);
+  const focusedCreation = useRef<string | null>(null);
+  // NOTE(0913vision): Wait for modal cleanup and for the selected row to mount.
+  useEffect(() => {
+    if (focusCreated !== selected) focusedCreation.current = null;
+    if (
+      !selected ||
+      focusCreated !== selected ||
+      focusedCreation.current === selected
+    ) {
+      return;
+    }
+    const row = viewport.current?.querySelector<HTMLElement>(
+      `[role="option"][data-value="${selected}"]`,
+    );
+    if (!row) return;
+    row.focus({preventScroll: true});
+    focusedCreation.current = selected;
+  }, [focusCreated, selected, start, end, viewport]);
   const dragged = useRef<string | null>(null);
   const [drop, setDrop] = useState<{id: string; after: boolean} | null>(null);
   useShowSelected(

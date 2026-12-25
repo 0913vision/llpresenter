@@ -1,5 +1,6 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {useLayoutEffect, useRef, useState} from 'react';
+import type {ThemeId} from '@core/schema/common/ids';
 import type {Themes} from '@core/schema/screens/themes';
 import type {ThemeListResult} from '@core/theme';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
@@ -16,6 +17,7 @@ export const THEME_CHANGE_FAILED = '테마를 변경하지 못했습니다.';
 export function useThemeWrites(
   document: NamedDocument<'themes'> | null,
   onProblem: ((notice: Notice) => void) | undefined,
+  focusRow: (id: ThemeId) => void,
 ) {
   const [saved, setSaved] = useState<Themes | null>(null);
   const reportRef = useRef(onProblem);
@@ -64,7 +66,14 @@ export function useThemeWrites(
     return editor.current.change(transform, completion);
   };
 
-  const draft = useThemeDraft({saved, reason, write, report});
+  const draft = useThemeDraft({
+    saved,
+    reason,
+    write,
+    report,
+    focusRow,
+    notify: notice => reportRef.current?.(notice),
+  });
 
   /** Changes the list itself at once, as a step of the same history. */
   const change = async (

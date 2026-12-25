@@ -1,6 +1,7 @@
 import {
   defaultTranslationOf,
   QUICK_BIBLE_TRANSITION,
+  type ReferencePart,
   showsTranslationName,
 } from '@core/bible';
 import type {RecentPassage} from '@core/schema/bible/bible';
@@ -13,6 +14,7 @@ import {
   useRef,
   useState,
   type JSX,
+  type RefObject,
 } from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
@@ -84,14 +86,27 @@ function useGridFocusAfterShow(recheck: boolean) {
  * Starts the quick field over, empty, when the operator opens another item
  * than a passage; leaving a passage preview open keeps what was typed.
  */
-function useFieldSession(ownsInput: () => boolean) {
+function useFieldSession(
+  input: ReturnType<typeof useQuickPassageInput>,
+  root: RefObject<HTMLDivElement | null>,
+) {
   const [session, setSession] = useState(0);
   const [range, setRange] = useState<BibleLookupPassage | null>(null);
   const latestRange = useRef<BibleLookupPassage | null>(null);
   const pendingEndFocus = useRef<BibleLookupPassage | null>(null);
-  const keepsDraft = useEffectEvent(ownsInput);
+  const restorePart = useRef<ReferencePart | undefined>(undefined);
+  const submittedPart = useEffectEvent(input.submittedPart);
+  const restoreInput = useEffectEvent(input.afterSubmit);
+  useLayoutEffect(() => {
+    const part = restorePart.current;
+    restorePart.current = undefined;
+    if (part === undefined) return;
+    focusPart(root.current, part);
+    restoreInput();
+  }, [session, root]);
   const restart = (): void => {
     pendingEndFocus.current = null;
+    restorePart.current = undefined;
     latestRange.current = null;
     setRange(null);
     setSession(value => value + 1);
@@ -101,12 +116,19 @@ function useFieldSession(ownsInput: () => boolean) {
       useShow.subscribe((next, previous) => {
         const open = bibleSourceFor(next, next.openItemId);
         const before = bibleSourceFor(previous, previous.openItemId);
-        if (
+        const changedRange =
+          open?.enteredRef !== undefined &&
+          before !== null &&
+          open.passage.ref !== before.passage.ref;
+        const keyboardRequest =
           open?.quickKeyboardRef !== undefined &&
           (open.quickKeyboardRef !== before?.quickKeyboardRef ||
-            (open.focusQuickEnd && open.id !== before.id)) &&
-          !keepsDraft()
-        ) {
+            (open.focusQuickEnd && open.id !== before.id));
+        const part = submittedPart();
+        if (open && (changedRange || (keyboardRequest && part === undefined))) {
+          // NOTE(0913vision): A new session starts with the grid range and empty typing history.
+          restorePart.current = part;
+          setSession(value => value + 1);
           pendingEndFocus.current = open.focusQuickEnd ? open.passage : null;
           latestRange.current = open.passage;
           setRange(open.passage);
@@ -214,7 +236,7 @@ export function BibleQuickField({
   const [finderOpen, setFinderOpen] = useState(false);
   const inputRoot = useRef<HTMLDivElement>(null);
   const input = useQuickPassageInput(finderOpen, inputRoot);
-  const field = useFieldSession(input.owns);
+  const field = useFieldSession(input, inputRoot);
   const gridFocus = useGridFocusAfterShow(finderOpen);
   const finder = usePassageFinder({
     open: finderOpen,
@@ -329,7 +351,7 @@ export function BibleQuickField({
       scopedTypingHistory
       onBlurCapture={input.onBlurCapture}
       onKeyDownCapture={input.onKeyDownCapture}
-      key={`${selectionVersion}:${field.session}:${keyboardRange?.ref ?? ''}`}
+      key={`${selectionVersion}:${field.session}`}
       api={api.bible}
       initialRef={keyboardRange?.ref}
       translation={inlineTranslation}

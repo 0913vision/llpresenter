@@ -73,9 +73,11 @@ export class ThemeDraftHistory {
   }
 
   /** A save: going back writes the list as it was before it. */
-  saved(before: Themes, after: Themes): void {
+  saved(before: Themes, after: Themes): ThemeStep {
     this.lastStep = undefined;
-    this.remember({kind: 'saved', before, after});
+    const step = {kind: 'saved', before, after} as const;
+    this.remember(step);
+    return step;
   }
 
   /** The step `direction` takes next. Asking ends any group of edits. */

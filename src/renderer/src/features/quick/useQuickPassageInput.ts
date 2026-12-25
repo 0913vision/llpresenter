@@ -1,4 +1,4 @@
-import type {VerseDirection} from '@core/bible';
+import type {ReferencePart, VerseDirection} from '@core/bible';
 import {withLiveInput} from '@renderer/session/live';
 import {isInputMethodKey} from '@renderer/ui/keys/commandDispatcher';
 import {isColumnDragActive} from '@renderer/ui/panels/columnDrag';
@@ -40,6 +40,7 @@ export function useQuickPassageInput(
   const owner = useRef<{
     field: HTMLInputElement;
     submittedValue: string;
+    part: ReferencePart;
   } | null>(null);
   const owns = (): boolean => owner.current?.field === document.activeElement;
   useEffect(() => {
@@ -70,12 +71,24 @@ export function useQuickPassageInput(
     if (
       finderOpen ||
       !(field instanceof HTMLInputElement) ||
-      field.dataset.referencePart === undefined ||
       !root.current?.contains(field)
     ) {
       return false;
     }
-    owner.current = {field, submittedValue: field.value};
+    const part = field.dataset.referencePart;
+    if (
+      part !== 'book' &&
+      part !== 'chapter' &&
+      part !== 'start' &&
+      part !== 'end'
+    ) {
+      return false;
+    }
+    owner.current = {
+      field,
+      submittedValue: field.value,
+      part,
+    };
     return true;
   };
 
@@ -117,6 +130,7 @@ export function useQuickPassageInput(
   };
   return {
     owns,
+    submittedPart: () => (owns() ? owner.current?.part : undefined),
     afterSubmit,
     onBlurCapture,
     onKeyDownCapture,
