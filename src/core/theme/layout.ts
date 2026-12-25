@@ -120,14 +120,22 @@ function fitsFrame(sized: Sized, size: number, height: number): boolean {
   );
 }
 
+/** The box size followed by its smaller fallback sizes, largest first. */
+export function textSizes(
+  size: number,
+  steps: readonly number[] = [],
+): number[] {
+  return [size, ...steps.filter(step => step < size).sort((a, b) => b - a)];
+}
+
 function fitSize(sized: Sized, height: number): void {
   const {element} = sized;
   const {fit, style} = element;
-  const steps = fit?.sizes ?? [sized.size];
+  const steps = textSizes(style.size, fit?.sizes);
   const floor = fit?.min ?? MIN_SIZE;
   if (fit?.keepRows === true) {
     sized.keepRows = true;
-    const kept = shrink(steps[0] ?? style.size, floor, size =>
+    const kept = shrink(style.size, floor, size =>
       fitsFrame(sized, size, height),
     );
     if (fitsFrame(sized, kept, height)) {

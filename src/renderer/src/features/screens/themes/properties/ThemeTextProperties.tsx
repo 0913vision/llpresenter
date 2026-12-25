@@ -1,3 +1,4 @@
+import {textSizes} from '@core/theme';
 import type {JSX} from 'react';
 import {
   TEXT_EFFECT_LIMITS,
@@ -26,7 +27,13 @@ import {
 } from './ThemePropertyFields';
 import {type ThemeModel} from '../useThemeEditor';
 import {themeCanvasBounds} from '../elements/useThemeElements';
-import {fitAfter, sizeSteps, type TextFitUpdate} from './themeTextFit';
+import {
+  fitAfter,
+  resizeText,
+  sizeSteps,
+  stepProblem,
+  type TextFitUpdate,
+} from './themeTextFit';
 
 /** The longest 크기 단계 text: every step as `400, `. */
 const SIZE_STEPS_TEXT = THEME_FILE_LIMITS.sizeSteps * '400, '.length;
@@ -265,7 +272,9 @@ export function ThemeTextProperties({
           min={THEME_FILE_LIMITS.fontSize.min}
           max={THEME_FILE_LIMITS.fontSize.max}
           reason={reason}
-          change={size => change(value => ({...value, size}))}
+          change={size =>
+            changeText(model, element.id, current => resizeText(current, size))
+          }
         />
         <ColorProperty
           label="글자색"
@@ -421,11 +430,12 @@ export function ThemeFitProperties({
     <PropertyGroup title="긴 글">
       <StringProperty
         label="크기 단계"
-        value={fit.sizes?.join(', ') ?? ''}
+        value={textSizes(element.style.size, fit.sizes).slice(1).join(', ')}
+        validate={text => stepProblem(text, element.style.size)}
         maxLength={SIZE_STEPS_TEXT}
         reason={reason}
         placeholder="없음"
-        commit={text => change({sizes: sizeSteps(text)})}
+        commit={text => change({sizes: sizeSteps(text, element.style.size)})}
       />
       <ThemeOptionalNumber
         label="최소 크기"

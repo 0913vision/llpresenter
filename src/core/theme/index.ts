@@ -58,6 +58,7 @@ export {
   type TextMetrics,
   type ThemePlacement,
   layoutTheme,
+  textSizes,
 } from './layout';
 export {
   type ThemeListEdit,

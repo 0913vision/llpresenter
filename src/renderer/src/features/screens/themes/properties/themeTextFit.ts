@@ -1,3 +1,4 @@
+import {textSizes} from '@core/theme';
 import {
   THEME_FILE_LIMITS,
   type ThemeGroupedText,
@@ -16,12 +17,26 @@ export type TextFitUpdate = {
  * largest first, since the first step that fits is drawn; only font sizes, and
  * at most {@link THEME_FILE_LIMITS.sizeSteps}. None when nothing is typed.
  */
-export function sizeSteps(text: string): number[] | undefined {
+function typedSizes(text: string): number[] {
+  return [...new Set(text.split(',').map(part => Number(part.trim())))].filter(
+    Number.isFinite,
+  );
+}
+
+/** Rejects the whole entry even when only one step is too large. */
+export function stepProblem(text: string, size: number): string | undefined {
+  return typedSizes(text).some(step => step >= size)
+    ? '크기보다 작은 값을 입력하세요.'
+    : undefined;
+}
+
+export function sizeSteps(text: string, size: number): number[] | undefined {
   const {min, max} = THEME_FILE_LIMITS.fontSize;
-  const sizes = [...new Set(text.split(',').map(part => Number(part.trim())))]
-    .filter(size => Number.isFinite(size) && size >= min && size <= max)
-    .sort((a, b) => b - a)
-    .slice(0, THEME_FILE_LIMITS.sizeSteps);
+  const valid = typedSizes(text).filter(step => step >= min && step <= max);
+  const sizes = textSizes(size, valid).slice(
+    1,
+    THEME_FILE_LIMITS.sizeSteps + 1,
+  );
   return sizes.length === 0 ? undefined : sizes;
 }
 
@@ -39,4 +54,16 @@ export function fitAfter(
     ),
   );
   return Object.keys(next).length === 0 ? undefined : next;
+}
+
+export function resizeText(
+  element: ThemeGroupedText,
+  size: number,
+): ThemeGroupedText {
+  const {fit, ...rest} = element;
+  const steps = textSizes(element.style.size, fit?.sizes).slice(1);
+  const smaller = textSizes(size, steps).slice(1);
+  const next = fitAfter(fit, {sizes: smaller.length ? smaller : undefined});
+  const resized = {...rest, style: {...element.style, size}};
+  return next === undefined ? resized : {...resized, fit: next};
 }

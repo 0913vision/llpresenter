@@ -292,6 +292,33 @@ describe('elements', () => {
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('rejects large steps and undoes a size reduction with its steps', async () => {
+    const {user} = await setup();
+    await user.click(themeRow(BUILT_IN_THEME_IDS.creed));
+    await openTab(user, '화면');
+    await user.click(properties().getByRole('button', {name: 'Capture 편집'}));
+    await user.click(elementRow('본문'));
+    const steps = properties().getByRole('textbox', {name: '크기 단계'});
+    const size = properties().getByRole('spinbutton', {name: '크기'});
+    expect(steps).toHaveProperty('value', '48');
+    await user.clear(steps);
+    await user.type(steps, '60');
+    expect(steps.getAttribute('aria-invalid')).toBe('true');
+    await user.keyboard('{Enter}');
+    expect(steps).toHaveProperty('value', '48');
+    await user.clear(size);
+    await user.type(size, '70{Enter}');
+    expect(steps).toHaveProperty('value', '48');
+    await user.clear(steps);
+    await user.type(steps, '60, 48{Enter}');
+    await user.clear(size);
+    await user.type(size, '50{Enter}');
+    expect(steps).toHaveProperty('value', '48');
+    await user.keyboard('{Control>}z{/Control}');
+    expect(size).toHaveProperty('value', '70');
+    expect(steps).toHaveProperty('value', '60, 48');
+  });
+
   it('keeps the 긴 글 settings of a text as typed and saves them', async () => {
     const {user, saved} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
@@ -299,8 +326,8 @@ describe('elements', () => {
     const steps = properties().getByRole('textbox', {name: '크기 단계'});
     await user.click(steps);
     await user.clear(steps);
-    await user.type(steps, '60, 80, 70, 80{Enter}');
-    expect(steps).toHaveProperty('value', '80, 70, 60');
+    await user.type(steps, '50, 70, 60, 70{Enter}');
+    expect(steps).toHaveProperty('value', '70, 60, 50');
     await user.click(properties().getByRole('checkbox', {name: '최대 줄 수'}));
     const balance = properties().getByRole('checkbox', {name: '줄 고르게'});
     const balanced =
@@ -315,7 +342,7 @@ describe('elements', () => {
         layout?.mode === 'own'
           ? layout.elements.find(element => element.kind === 'text')
           : undefined;
-      expect(text).toMatchObject({fit: {sizes: [80, 70, 60], rows: 2}});
+      expect(text).toMatchObject({fit: {sizes: [70, 60, 50], rows: 2}});
       expect(text?.kind === 'text' ? text.wrap : undefined).toBe(
         balanced ? undefined : 'balance',
       );

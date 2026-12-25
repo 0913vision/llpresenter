@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import type {OwnThemeScreen} from '@core/schema/screens/theme';
+import {BUILT_IN_THEMES} from '@core/theme/builtIn/index';
 import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {newElement} from '@core/theme/elements';
 import {layoutTheme, type MeasuredText} from '@core/theme/layout';
@@ -31,14 +32,62 @@ function rows(count: number, letters = 4): MeasuredText {
 }
 
 describe('layoutTheme', () => {
+  it.each([
+    [70, 75, 70],
+    [70, 65, 57],
+    [70, 55, 48],
+    [70, 40, 40],
+    [57, 75, 57],
+    [57, 55, 48],
+    [50, 75, 50],
+    [50, 49, 48],
+  ])(
+    'fits size %i with legacy steps into room for %i at size %i',
+    (size, room, expected) => {
+      const screen = screenOf('lyrics', 'audience');
+      const [text] = textElements(screen);
+      if (text === undefined) throw new Error('No text');
+      const element = {
+        ...text,
+        style: {...text.style, size},
+        fit: {sizes: [57, 48]},
+      };
+      const widthPerSize = 4;
+      const measured = new Map([
+        [
+          element.id,
+          {
+            at: (size: number) => ({
+              width: element.frame.w + (size - room) * widthPerSize,
+              height: 1,
+            }),
+          },
+        ],
+      ]);
+      const placed = layoutTheme({...screen, elements: [element]}, measured);
+      expect(placed.texts.get(element.id)?.size).toBe(expected);
+    },
+  );
+
+  it('stores only smaller steps in every built-in theme', () => {
+    for (const theme of BUILT_IN_THEMES) {
+      const texts = Object.values(theme.screens).flatMap(screen =>
+        screen.mode === 'own' ? textElements(screen) : [],
+      );
+      for (const text of texts) {
+        for (const step of text.fit?.sizes ?? []) {
+          expect(step).toBeLessThan(text.style.size);
+        }
+      }
+    }
+  });
+
   it('keeps the size of a text that fits its frame', () => {
     const screen = screenOf('lyrics', 'audience');
     const [lyrics] = textElements(screen);
     if (lyrics === undefined) throw new Error('No text');
     const placed = layoutTheme(screen, new Map([[lyrics.id, rows(2)]]));
-    expect(placed.texts.get(lyrics.id)?.size).toBe(
-      lyrics.fit?.sizes?.[0] ?? lyrics.style.size,
-    );
+    expect(placed.texts.get(lyrics.id)?.size).toBe(lyrics.style.size);
   });
 
   it('makes a text smaller until it fits', () => {

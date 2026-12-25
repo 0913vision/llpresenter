@@ -214,7 +214,7 @@
             "vAlign": "top"
           },
           "fit": {
-            "sizes": [57, 48],
+            "sizes": [48],
             "rows": 3,
             "together": true,
             "min": 20
