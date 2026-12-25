@@ -28,6 +28,7 @@ export interface MenuProps {
   /** A fixed width in pixels or a design token, such as `var(--size-menu-max)`. */
   readonly width?: number | string | undefined;
   /** The narrowest the menu may be, such as the width of a Select. */
+  readonly selectAnchor?: HTMLButtonElement | undefined;
   readonly minWidth?: number | undefined;
   readonly footer?: ReactNode | undefined;
   /** Keep focus in an editable trigger until the pointer enters the list. */
@@ -64,6 +65,7 @@ export function Menu({
   onClose,
   search,
   width,
+  selectAnchor,
   minWidth,
   footer,
   autoFocus = true,
@@ -184,6 +186,7 @@ export function Menu({
           onClose={close}
           search={search}
           width={width}
+          selectAnchor={selectAnchor}
           minWidth={minWidth}
           footer={footer}
           autoFocus={autoFocus}

@@ -121,3 +121,19 @@
 .select[aria-disabled='true'] .meta {
   color: var(--text-2);
 }
+
+.select[data-select-list][aria-expanded='true'] {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+  transition: none;
+}
+
+.select[data-select-list][aria-expanded='true'][data-select-direction='above'] {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.select[data-select-list][aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}

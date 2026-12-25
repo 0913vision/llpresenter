@@ -75,8 +75,7 @@ function actionEntries(actions: readonly SelectAction[]): readonly MenuEntry[] {
 }
 
 /**
- * A Select button with its list. The list opens below the button, no
- * narrower than it, with a check mark before the current choice. Choosing
+ * A Select button with its list. The list joins the button and highlights the current choice. Choosing
  * closes it and gives focus back to the button.
  */
 export function SelectMenu<T extends string>({
@@ -99,6 +98,7 @@ export function SelectMenu<T extends string>({
       <Select
         {...selectProps}
         ref={setTrigger}
+        data-select-list=""
         value={valueText ?? current?.label ?? NO_VALUE}
         expanded={open}
         onExpandedChange={expanded => {
@@ -115,7 +115,7 @@ export function SelectMenu<T extends string>({
             ...actionEntries(actions),
           ]}
           anchor={{kind: 'element', element: trigger}}
-          minWidth={trigger.getBoundingClientRect().width}
+          selectAnchor={trigger}
           onClose={() => {
             setOpen(false);
             onClose?.();

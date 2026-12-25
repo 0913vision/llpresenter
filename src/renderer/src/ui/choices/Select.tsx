@@ -142,7 +142,10 @@ export function Select({
         {...press}
       >
         {lead === undefined ? null : <Lead lead={lead} size={size} />}
-        <span className={classNames(styles.value, numeric && styles.numeric)}>
+        <span
+          data-select-value=""
+          className={classNames(styles.value, numeric && styles.numeric)}
+        >
           {value}
         </span>
         {meta === undefined ? null : (

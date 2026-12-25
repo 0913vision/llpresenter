@@ -1,4 +1,4 @@
-<!-- @dsCard group="Inputs" height=500 -->
+<!-- @dsCard group="Inputs" height=620 -->
 <!doctype html>
 <html lang="ko">
 <head>
@@ -71,7 +71,12 @@
       </div>
       <div class="ll-spec-item">
         <button type="button" class="ll-select" aria-haspopup="listbox" aria-expanded="true" style="width: 150px"><span class="ll-select__value">1분마다</span><span class="ll-i ll-i-down ll-select__chevron"></span></button>
-        <span class="ll-spec-label">Open, the menu is Menu</span>
+        <div class="ll-select-list" role="menu" aria-label="?? ??">
+          <div role="menuitemradio" aria-checked="true">1???</div>
+          <div role="menuitemradio" aria-checked="false" class="is-hover">5???</div>
+          <div role="menuitemradio" aria-checked="false">10???</div>
+        </div>
+        <span class="ll-spec-label">Open, joined list</span>
       </div>
       <div class="ll-spec-item">
         <button type="button" class="ll-select is-focus" aria-haspopup="listbox" aria-expanded="false" style="width: 150px"><span class="ll-select__value">1분마다</span><span class="ll-i ll-i-down ll-select__chevron"></span></button>

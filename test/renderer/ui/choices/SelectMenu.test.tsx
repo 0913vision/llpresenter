@@ -1,7 +1,7 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState, type JSX} from 'react';
-import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {SelectMenu, type SelectOption} from '@renderer/ui/choices/SelectMenu';
 
 beforeAll(() => {
@@ -40,6 +40,97 @@ function trigger(): HTMLElement {
 }
 
 describe('SelectMenu', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    {top: 111, direction: 'below', y: 141, limit: 151},
+    {top: 132, direction: 'below', y: 162, limit: 130},
+    {top: 140, direction: 'above', y: 50, limit: 132},
+    {top: 200, direction: 'above', y: 110, limit: 192},
+    {top: 10, direction: 'below', y: 40, limit: 252},
+  ])(
+    'joins the box $direction at $top and limits the list to the available space',
+    async ({top, direction, y, limit}) => {
+      vi.stubGlobal('innerHeight', 300);
+      vi.stubGlobal('innerWidth', 400);
+      render(<Autosave />);
+      vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(230, top, 110, 30),
+      );
+      const measure = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(
+        HTMLElement.prototype,
+        'getBoundingClientRect',
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.getAttribute('role') === 'menu') {
+          return new DOMRect(0, 0, 170, 90);
+        }
+        return measure.call(this);
+      });
+      await userEvent.click(trigger());
+      const list = screen.getByRole('menu');
+      expect(list.style.left).toBe('230px');
+      expect(list.style.top).toBe(`${y}px`);
+      expect(list.style.minWidth).toBe('110px');
+      expect(list.style.maxWidth).toBe('170px');
+      expect(list.style.maxHeight).toBe(`${limit}px`);
+      expect(list.dataset.selectDirection).toBe(direction);
+      expect(trigger().dataset.selectDirection).toBe(direction);
+      expect(trigger().hasAttribute('data-select-list')).toBe(true);
+      expect(list.hasAttribute('data-select-list')).toBe(true);
+    },
+  );
+
+  it('caps the list at ten rows and centers the current choice once', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(312);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(26);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(260);
+    render(
+      <SelectMenu
+        aria-label="Options"
+        options={Array.from({length: 20}, (_, index) => ({
+          value: String(index),
+          label: String(index),
+        }))}
+        value="12"
+        onChange={() => {}}
+      />,
+    );
+    const button = screen.getByRole('button');
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(20, 30, 150, 26),
+    );
+    await userEvent.click(button);
+    expect(screen.getByRole('menu').style.maxHeight).toBe('261px');
+    const list = screen.getByRole('menuitemradio', {name: '12'}).parentElement;
+    if (!list) throw Error('Missing scrolling list');
+    expect(list.scrollTop).toBe(195);
+    list.scrollTop = 240;
+    await userEvent.keyboard('{End}');
+    expect(list.scrollTop).toBe(240);
+  });
+
+  it('keeps the choice marked as the pointer and keyboard move between rows', async () => {
+    const onChange = vi.fn();
+    render(<Autosave onChange={onChange} />);
+    await userEvent.click(trigger());
+    const first = screen.getByRole('menuitemradio', {checked: true});
+    const second = screen.getAllByRole('menuitemradio', {checked: false})[0];
+    if (!second) throw Error('Missing next choice');
+    fireEvent.pointerMove(second);
+    expect(first.getAttribute('aria-checked')).toBe('true');
+    expect(second.dataset.pointed).toBe('true');
+    await userEvent.keyboard('{Home}');
+    expect(first.dataset.pointed).toBe('true');
+    expect(second.dataset.pointed).toBe('false');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith('five');
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('closes when the open trigger is clicked through the menu catcher', async () => {
     render(<Autosave />);
     vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({
@@ -62,7 +153,7 @@ describe('SelectMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
   });
-  it('opens a list with a check mark before the current choice', async () => {
+  it('marks the current choice and opens the joined list', async () => {
     render(<Autosave />);
     await userEvent.click(trigger());
     expect(trigger().getAttribute('aria-expanded')).toBe('true');

@@ -17,7 +17,7 @@ A dropdown button that shows the current value and, when clicked, opens a menu o
 - A menu button that runs commands (더 보기, 매크로 추가): give `IconButton` or `Button` `aria-haspopup="menu"`.
 - A switch button with a transparent background and only an arrow, like the service name in a panel header: that is `ll-panel__switch` of `Panel`.
 - The 테마 picker on the toolbar (찬양): that is `ToolbarButton`.
-- The list after it opens: `Menu` (`ll-menu`) draws it. Select draws only the button.
+- The list uses the shared menu navigation and the joined Select surface.
 
 ## Anatomy
 
@@ -50,7 +50,7 @@ A dropdown button that shows the current value and, when clicked, opens a menu o
 | Default | `bg-control` | Value `text`, extra info and leading icon `text-2`, arrow `text-3` | |
 | Hover | `bg-control-hover` | Same | 100ms ease-out |
 | Pressed | `bg-control-hover` | Same | |
-| Open | `bg-control-hover` | Same | `aria-expanded="true"`. Stays until the menu closes |
+| Open | `bg-control-hover` | Same | `aria-expanded="true"`. The chevron points up and the field focus ring stays visible |
 | Focus | `bg-control` | Same | outline 2px `accent`, offset 1px (keyboard only) |
 | Disabled | `bg-control` | All `text-off` | No hover, the media image stays as is. Reason in a tooltip |
 | Missing saved reference with a usable fallback | Same as default | Show the effective fallback value; adjacent 14px `warning` icon in `warning` | Use `space-10` before the mark. Tooltip names the missing reference and fallback; the select's accessible description states the same reason |
@@ -60,8 +60,9 @@ A dropdown button that shows the current value and, when clicked, opens a menu o
 - Modified Space and Enter pass to their owner without opening the dropdown; unmodified activation keeps its normal behavior.
 - A media lead can show an image or a muted video's first frame. React callers use `lead: {kind: 'media', src, mediaType: 'video'}` for a video. It loads metadata without autoplay and releases the source on change or unmount; the 36x20 frame is unchanged.
 - A missing named song arrangement displays `기본`, with the adjacent warning identifying the unavailable name and the basic arrangement fallback. Opening/cancelling the menu never repairs stored data. An explicit valid choice changes only the selected service item and clears the warning. A valid empty named arrangement is not a missing reference.
-- A click, Enter, Space, or the down arrow opens the menu. Open the menu below the button, aligned to its left edge, and don't make the menu narrower than the button.
-- In the menu, put a check mark in the cell before the current value (`Menu` rule). Choosing a value closes the menu and returns focus to the button. Esc closes it without choosing.
+- A click, Enter, Space, or the down arrow opens the menu. The list meets the button at its left edge and grows only to the right, up to the window edge. The joined corners are square. Use a 1px `line-control` edge, `bg-raised` and `shadow-menu`.
+- Open below when five rows fit with 8px to spare. Otherwise open above, using the roomier side if neither fits five. Rows match the button height and text inset. Show up to ten rows, scroll inside the list and center the current choice on opening.
+- Use `selection` for the current row and `bg-control-hover` for the pointed row. When both apply, keep the selection fill and add a `line-control` inset edge. Keep metadata muted and right-aligned. Choosing a value closes the menu and returns focus to the button. Esc closes it without choosing.
 - A command that makes a new value, such as 새 구성 in a 예배 순서 item's 구성 select, goes below the values after a separator, with its icon and no check mark (`actions` in `SelectMenu`). Running it closes the menu without choosing a value.
 - The date button opens a calendar popover (`aria-haspopup="dialog"`). All others use `aria-haspopup="listbox"`.
 - aria: `aria-expanded`. If the only visible name is the value, also write what is being chosen in `aria-label` (for example, "기본 배경 따뜻한 빛").

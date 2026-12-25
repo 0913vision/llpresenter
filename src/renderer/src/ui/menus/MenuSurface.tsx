@@ -2,6 +2,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +34,7 @@ import {
   type Point,
   type Size,
   viewportSize,
+  WINDOW_EDGE,
 } from '../popups/placement';
 import {
   focusMenu,
@@ -53,10 +55,34 @@ export interface MenuSurfaceProps {
   readonly onKeyboardNavigate?: (() => void) | undefined;
   readonly search?: MenuSearch | undefined;
   readonly width?: number | string | undefined;
+  readonly selectAnchor?: HTMLButtonElement | undefined;
   readonly minWidth?: number | undefined;
   readonly autoFocus: boolean;
   readonly footer?: ReactNode | undefined;
   readonly ancestors?: ReadonlyArray<RefObject<HTMLDivElement | null>>;
+}
+
+function fitSelect(element: HTMLElement, trigger: HTMLButtonElement): void {
+  const box = trigger.getBoundingClientRect();
+  const viewport = viewportSize();
+  const below = viewport.height - box.bottom - WINDOW_EDGE;
+  const above = box.top - WINDOW_EDGE;
+  const flip = below < 5 * box.height + 1 && above > below;
+  const direction = flip ? 'above' : 'below';
+  trigger.dataset.selectDirection = direction;
+  element.dataset.selectDirection = direction;
+  const {style} = element;
+  style.setProperty('--select-row-height', `${box.height}px`);
+  const value = trigger.querySelector<HTMLElement>('[data-select-value]');
+  const inset = value ? value.getBoundingClientRect().left - box.left : 0;
+  style.setProperty('--select-text-inset', `${Math.max(0, inset - 1)}px`);
+  style.minWidth = `${box.width}px`;
+  style.maxWidth = `${viewport.width - box.left}px`;
+  style.maxHeight = `${Math.max(0, Math.min(10 * box.height + 1, flip ? above : below))}px`;
+  placeFloating(element, ({height}) => ({
+    x: box.left,
+    y: flip ? box.top - height : box.bottom,
+  }));
 }
 
 /** Draws and fits a menu surface and its recursively opened submenus. */
@@ -82,6 +108,10 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
   }, [autoFocus]);
 
   const fit = (element: HTMLElement): void => {
+    if (props.selectAnchor) {
+      fitSelect(element, props.selectAnchor);
+      return;
+    }
     element.style.maxHeight = `${maxPopoverHeight(viewportSize())}px`;
     placeFloating(element, place);
     if (!props.ancestors?.length) return;
@@ -102,6 +132,20 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
       });
     }
   };
+  const centered = useRef(false);
+  useLayoutEffect(() => {
+    if (!props.selectAnchor || centered.current) return;
+    const current = surface.current?.querySelector<HTMLElement>(
+      '[aria-checked="true"]',
+    );
+    const list = current?.parentElement;
+    if (!current || !list) return;
+    centered.current = true;
+    list.scrollTop = Math.max(
+      0,
+      current.offsetTop - (list.clientHeight - current.offsetHeight) / 2,
+    );
+  }, [entries, props.selectAnchor]);
   const refit = useEffectEvent(() => {
     if (surface.current !== null) fit(surface.current);
   });
@@ -171,6 +215,7 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
         aria-activedescendant={search === undefined ? activeId : undefined}
         tabIndex={-1}
         className={styles.menu}
+        data-select-list={props.selectAnchor ? '' : undefined}
         data-check-column={hasCheckColumn(entries) ? 'true' : 'false'}
         style={style}
         onPointerDownCapture={event => {

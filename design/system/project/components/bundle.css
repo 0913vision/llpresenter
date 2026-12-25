@@ -486,7 +486,7 @@
 @media (prefers-reduced-motion: reduce) { .ll-field__clear { transition: none; } }
 
 /* ---- 21-select.css ---- */
-/* 21 Select: dropdown button that opens a menu (ll-select). Menu draws the menu itself */
+/* 21 Select: dropdown button and joined list */
 /* The block is raised one level to beat `.ll-root button { font: inherit; color: inherit }` (0,1,1) in 00-base, and variants use `.ll-select.ll-select--x` */
 .ll-select, :is(.ll-root, .ll-preview) .ll-select {
   box-sizing: border-box; display: inline-flex; align-items: center; gap: 0;
@@ -519,6 +519,28 @@
 .ll-select:hover, .ll-select.is-hover, .ll-select:active, .ll-select.is-active, .ll-select[aria-expanded="true"] { background: var(--bg-control-hover); }
 .ll-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ll-select:disabled { background: var(--bg-control); color: var(--text-off); }
+.ll-select[aria-haspopup="listbox"][aria-expanded="true"] {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+.ll-select[aria-expanded="true"] .ll-select__chevron { transform: rotate(180deg); }
+.ll-select-list {
+  width: 150px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-control);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-menu);
+  font: var(--type-label);
+}
+.ll-select-list > div { display: flex; align-items: center; height: var(--size-control-md); padding-left: calc(var(--space-10) - 1px); }
+.ll-select-list > .is-hover { background: var(--bg-control-hover); }
+.ll-select-list > [aria-checked="true"] { background: var(--selection); }
+.ll-select-list > [aria-checked="true"].is-hover { box-shadow: inset 0 0 0 1px var(--line-control); }
 .ll-select:disabled .ll-select__icon, .ll-select:disabled .ll-select__meta, .ll-select:disabled .ll-select__chevron { color: var(--text-off); }
 
 /* Macro color tiles */
