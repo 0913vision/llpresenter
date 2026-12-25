@@ -42,6 +42,7 @@ export function DetailsSlides({
   onEdit,
   labelAt,
   colorAt,
+  transitionAt,
   picture,
   ids,
   scope,
@@ -54,6 +55,10 @@ export function DetailsSlides({
   readonly onEdit: (index: number) => void;
   readonly labelAt: (index: number) => string | undefined;
   readonly colorAt: (index: number) => LabelColor;
+  readonly transitionAt: (
+    index: number,
+  ) =>
+    import('@core/schema/slides/slideTransition').SlideTransition | undefined;
   readonly picture: (index: number) => ReactNode;
   readonly ids?: readonly string[] | undefined;
   readonly scope?: string | undefined;
@@ -216,6 +221,7 @@ export function DetailsSlides({
           const index = start + local;
           return (
             <SlideThumbnail
+              transition={transitionAt(index)}
               key={reflowIds[index] ?? index}
               reflowId={reflowIds[index]}
               number={index + 1}

@@ -120,6 +120,7 @@ export function SlidePreview({
       </div>
       {tile === undefined ? null : (
         <SlideThumbnailBand
+          transition={tile.slide.transition}
           number={index + 1}
           label={tile.caption ?? undefined}
           labelColor={tile.labelColor}

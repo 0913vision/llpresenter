@@ -196,6 +196,7 @@ export function DetailsPanel({
         onEdit={edit}
         labelAt={index => tiles[index]?.caption ?? undefined}
         colorAt={index => tiles[index]?.labelColor ?? 'none'}
+        transitionAt={index => tiles[index]?.slide.transition}
         picture={index => (
           <PreviewPicture
             tiles={tiles}

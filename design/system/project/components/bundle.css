@@ -1008,20 +1008,28 @@
 /* ---- 40-thumbnail.css ---- */
 /* 40 SlideThumbnail: 16:9 output canvas + 24px 이름표 band. 42-labelchip.css maps data-color. */
 /* Blocks that are buttons use `:is(.ll-root, .ll-preview) .ll-…` to beat 00-base `.ll-root button { font: inherit; color: inherit }` (0,1,1). */
-.ll-thumb, :is(.ll-root, .ll-preview) .ll-thumb { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); overflow: hidden; background: var(--output-black); color: inherit; font: inherit; text-align: left; cursor: default; transition: box-shadow 100ms ease-out; }
+.ll-thumb, :is(.ll-root, .ll-preview) .ll-thumb { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-md); overflow: hidden; background: var(--output-black); color: inherit; font: inherit; text-align: left; cursor: default; }
 .ll-thumb__canvas { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--output-black); container-type: inline-size; }
 /* No minimum font size, so lines break in the same places as the output. */
 .ll-thumb__text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0 10%; color: var(--text-on-fill); font-size: 4.4cqw; line-height: 1.45; font-weight: 700; text-align: center; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 .ll-thumb__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ll-thumb__band { display: flex; align-items: center; gap: var(--space-8); height: var(--size-thumb-band); padding: 0 var(--space-8); background: var(--ll-label); color: var(--ll-label-fg); font: var(--type-label); font-weight: 700; white-space: nowrap; overflow: hidden; }
+.ll-thumb__band { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: var(--space-8); height: var(--size-thumb-band); padding: 0 var(--space-8); background: var(--ll-label); color: var(--ll-label-fg); font: var(--type-label); font-weight: 700; white-space: nowrap; overflow: hidden; }
 .ll-thumb__num { flex: none; font-variant-numeric: tabular-nums; }
 .ll-thumb__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* States: hover < selected < live (later wins). */
-.ll-thumb:hover, .ll-thumb.is-hover { box-shadow: 0 0 0 1px var(--line-control); }
-.ll-thumb[aria-selected="true"] { box-shadow: var(--ring-selected); }
-.ll-thumb[data-state~="live"] { box-shadow: var(--ring-live); }
-/* The focus ring sits 1px outside the 3px live ring. */
+.ll-thumb:hover, .ll-thumb.is-hover { transition: box-shadow var(--motion-hover); box-shadow: 0 0 0 1px var(--line-control); }
+.ll-thumb[aria-selected="true"] { transition: none; box-shadow: var(--ring-selected); }
+.ll-thumb[data-state~="live"] { box-shadow: var(--ring-thumb-live); transition: none; }
+.ll-thumb[data-state~="live"] .ll-thumb__band { background: var(--live); color: var(--text-on-fill); }
+.ll-thumb[data-state~="live"][data-color] .ll-thumb__label { margin-inline-start: auto; padding-inline: var(--space-4); border-radius: var(--radius-sm); background: var(--ll-label); color: var(--ll-label-fg); }
+.ll-thumb__badge { box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-badge); height: var(--size-badge); padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--scrim-strong); border: 1px solid var(--line-strong); color: var(--text); font: var(--type-micro); }
+.ll-thumb__badge svg { width: var(--space-12); height: var(--space-12); }
+.ll-thumb__band .ll-thumb__badge { margin-inline-start: auto; }
+.ll-thumb[data-state~="live"][data-color] .ll-thumb__badge { margin-inline-start: 0; }
+.ll-thumb__canvas .ll-thumb__badge { position: absolute; top: var(--space-4); right: var(--space-4); }
+.ll-thumb[data-state~="live"]:focus-visible { outline-offset: var(--space-focus-outside-ring); }
+
 .ll-thumb:focus-visible, .ll-preview .ll-thumb.is-focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 .ll-thumb[data-state~="warning"] .ll-thumb__canvas { background: repeating-linear-gradient(135deg, var(--bg-inset) 0 6px, var(--bg-well) 6px 12px); }

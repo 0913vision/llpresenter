@@ -27,7 +27,7 @@ retain the default ring style.
 - Selected: `selection` plate. Hover: `bg-raised`
   plate. Selection wins over hover and does not dim when focus leaves the list.
   The attached caption strip keeps `label-fill` and `label-ink`. Preparation grid plates have a `ring-selected` outline.
-- Live in Show: `ring-live` around the picture and its attached number and label band. Preparation does not display a live slide ring. Keyboard focus draws a 2px `accent`
+- Live in Show: `ring-thumb-live` around the picture and its attached number and label band. Preparation does not display a live slide ring. Keyboard focus draws a 2px `accent`
   outline 2px outside the plate, so neither the plate nor the live ring covers it.
 - Grid: number and label in a 24px color-filled strip attached to the picture;
   24px grid gaps leave room for the plates. No checkbox, including hover/focus.
@@ -38,6 +38,8 @@ retain the default ring style.
 
 ### Default thumbnail
 
+- A slide with its own transition other than `none` shows a filled five-point star at the right end of the band in Show and Prep. In list rows it sits beside the number. Its tooltip and accessible name are `?? ?? ??`. The star and hot key share a 22px badge with a `radius-sm` corner and `scrim-strong` fill. The hot key stays at the top right of the picture.
+- The band keeps the number, caption, colored label and star in that order. The caption truncates before the star. Live uses a 4px outer shadow and a solid red band with white text. A colored label keeps its own ink and fill. The live state takes effect in one frame without changing the tile size.
 - Outer element: `button`. Its corner radius `radius-md` (4px) clips the canvas and the band together (`overflow: hidden`). Rings are outer shadows, so they aren't clipped.
 - Canvas: 16:9, background `output-black`. Don't draw the song's default background (background media such as 따뜻한 빛). Fill only an image or video placed in the 슬라이드 itself, with `object-fit: cover` (a Sunday announcement 슬라이드).
 - Lyrics: text `text-on-fill`, weight 700, line height 1.45, centered, horizontal padding 10%. Keep the line breaks as written in the 슬라이드 (`white-space: pre-line`, `word-break: keep-all`).
@@ -68,13 +70,13 @@ The thumbnail itself has no size variants. Its fixed tile width sets its size; i
 | Default | `output-black`, band `label-*` or `label-none` | `text-on-fill`, band `text-on-label` or `label-gray` | |
 | Hover | Same | Same | Outer 1px `line-control` |
 | Selected in 준비 | Same | Same | `ring-selected` (2px `accent`) |
-| Live | Same | Same | `ring-live` (3px `live`). Takes priority over selected |
-| Focus in 준비 | Same | Same | `outline: 2px solid accent`, `outline-offset: 4px` (outside the live ring) |
+| Live | Band `live` | `text-on-fill` with a colored label chip | `ring-thumb-live` (4px `live`). Takes priority over selected |
+| Focus in 준비 | Same | Same | `outline: 2px solid accent`, `outline-offset: 5px` (outside the live ring) |
 | Focus in 진행 | Same | Same | Plate style: 2px `accent` outline, 2px outside the plate; live picture ring remains |
-| 슬라이드 media file missing, drawn | The 슬라이드 as it goes out: its theme's background               | Its texts; `filex` 16px `warning` on `scrim-strong` at the top left | `ring-warning` (2px `warning`); if live, `ring-live` instead. The path is in the title tooltip |
-| Media file missing, no picture | Hatching (`bg-inset`/`bg-well`, 135°, 6px) | `filex` 24px `warning` in the center | If live, also `ring-live`. The path is in the title tooltip |
+| 슬라이드 media file missing, drawn | The 슬라이드 as it goes out: its theme's background               | Its texts; `filex` 16px `warning` on `scrim-strong` at the top left | `ring-warning` (2px `warning`); if live, `ring-thumb-live` instead. The path is in the title tooltip |
+| Media file missing, no picture | Hatching (`bg-inset`/`bg-well`, 135°, 6px) | `filex` 24px `warning` in the center | If live, also `ring-thumb-live`. The path is in the title tooltip |
 
-Hover uses the same 1px `line-control` as the hover of the small previews (ShowH `.pv:hover`, 1px #6e6e6e). Because it is a gray 1px line, it doesn't get confused with the blue 2px (selected) or the red 3px (live), and it only shows where you can click. On a selected or live thumbnail, hover keeps that ring as it is.
+Hover uses the same 1px `line-control` as the hover of the small previews (ShowH `.pv:hover`, 1px #6e6e6e). Because it is a gray 1px line, it doesn't get confused with the blue 2px (selected) or the red 4px (live), and it only shows where you can click. On a selected or live thumbnail, hover keeps that ring as it is.
 
 ## Behavior
 
@@ -92,7 +94,7 @@ Hover uses the same 1px `line-control` as the hover of the small previews (ShowH
 
 ## Writing
 
-- Write only the number and the 이름표 name in the band. Don't add text such as "출력 중" (live) or "선택됨" (selected). The rings show state.
+- Write the number and the 이름표 name in the band. Don't add text such as "출력 중" (live) or "선택됨" (selected). The rings show state.
 - 이름표 names are short nouns: "1절", "프리코러스", "후렴", "브리지".
 - Missing file tooltip: "파일을 찾을 수 없습니다: D:\예배 미디어\광고\11월 1일 광고.png"
 

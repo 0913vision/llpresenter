@@ -21,6 +21,7 @@ import {
 import {titleTooltip, useTooltip} from '../popups/Tooltip';
 import type {ListWorkspace} from '../lists/workspace';
 import styles from './SlideThumbnail.module.css';
+import badge from './SlideTransitionMark.module.css';
 import {SlideTransitionMark} from './SlideTransitionMark';
 
 const workspaceMoves: Readonly<Record<ListWorkspace, TileMoves>> = {
@@ -200,46 +201,43 @@ function thumbnailState(live: boolean, missing: boolean): string | undefined {
   return states.length === 0 ? undefined : states.join(' ');
 }
 
+export function SlideHotKey({
+  hotKey,
+}: Pick<SlideThumbnailProps, 'hotKey'>): JSX.Element | null {
+  return hotKey === undefined ? null : (
+    <span className={classNames(badge.badge, styles.hotKey)} aria-hidden="true">
+      {formatSlideHotKey(hotKey)}
+    </span>
+  );
+}
+
 function Canvas({
   canvas,
   text,
   media,
   missingFile,
   hotKey,
-  transition,
 }: Pick<
   SlideThumbnailProps,
-  'canvas' | 'text' | 'media' | 'missingFile' | 'hotKey' | 'transition'
+  'canvas' | 'text' | 'media' | 'missingFile' | 'hotKey'
 >): JSX.Element {
-  if (missingFile !== undefined && canvas === undefined) {
-    return (
-      <span className={styles.canvas}>
-        <MissingFileMark />
-        <SlideTransitionMark transition={transition} />
-        {hotKey !== undefined && (
-          <span className={styles.hotKey} aria-hidden="true">
-            {formatSlideHotKey(hotKey)}
-          </span>
-        )}
-      </span>
-    );
-  }
   return (
     <span className={styles.canvas}>
-      <SlideTransitionMark transition={transition} />
-      {canvas}
-      {canvas !== undefined || media === undefined ? null : (
-        <img className={styles.media} src={media} alt="" decoding="async" />
+      {missingFile !== undefined && canvas === undefined ? (
+        <MissingFileMark />
+      ) : (
+        <>
+          {canvas}
+          {canvas !== undefined || media === undefined ? null : (
+            <img className={styles.media} src={media} alt="" decoding="async" />
+          )}
+          {canvas !== undefined || text === undefined ? null : (
+            <span className={styles.text}>{text}</span>
+          )}
+          {missingFile === undefined ? null : <MissingFileBadge />}
+        </>
       )}
-      {canvas !== undefined || text === undefined ? null : (
-        <span className={styles.text}>{text}</span>
-      )}
-      {missingFile === undefined ? null : <MissingFileBadge />}
-      {hotKey !== undefined && (
-        <span className={styles.hotKey} aria-hidden="true">
-          {formatSlideHotKey(hotKey)}
-        </span>
-      )}
+      <SlideHotKey hotKey={hotKey} />
     </span>
   );
 }
@@ -249,10 +247,12 @@ export function SlideThumbnailBand({
   number,
   label,
   labelColor = NO_LABEL_COLOR,
+  transition,
 }: {
   readonly number: number;
   readonly label?: string | undefined;
   readonly labelColor?: LabelColor | undefined;
+  readonly transition?: SlideThumbnailProps['transition'];
 }): JSX.Element {
   return (
     <span
@@ -260,7 +260,15 @@ export function SlideThumbnailBand({
       style={labelInk(label ? labelColor : NO_LABEL_COLOR)}
     >
       <span className={styles.number}>{number}</span>
-      {label ? <span className={styles.label}>{label}</span> : null}
+      {label ? (
+        <span
+          className={styles.label}
+          data-chip={labelColor !== NO_LABEL_COLOR || undefined}
+        >
+          {label}
+        </span>
+      ) : null}
+      <SlideTransitionMark transition={transition} />
     </span>
   );
 }
@@ -316,12 +324,12 @@ export const SlideThumbnail = memo(
           media={media}
           missingFile={missingFile}
           hotKey={hotKey}
-          transition={transition}
         />
         <SlideThumbnailBand
           number={number}
           label={label}
           labelColor={labelColor}
+          transition={transition}
         />
         {live && transitionProgress !== undefined ? (
           <span aria-hidden="true" className={styles.transitionTrack}>

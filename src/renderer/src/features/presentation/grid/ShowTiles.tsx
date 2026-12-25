@@ -95,6 +95,7 @@ export function ShowTiles({
             number={numberOffset + index + 1}
             canvas={<TilePicture tile={tile} />}
             live={index === live}
+            transition={tile.slide.transition}
             transitionProgress={index === live ? progress : undefined}
             missingFile={missingFileOf(tile.slide)}
             {...tileProps(tile)}

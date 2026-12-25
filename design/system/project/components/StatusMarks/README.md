@@ -12,7 +12,7 @@ Four small marks: the LIVE badge, the status dot, the count badge, and the progr
 ## Where not to use
 
 - Text chips that describe a state ("출력 중", "정지 화면", "파일 없음"): don't make them (rule 18). Live state is a red ring or the LIVE badge, a warning is an orange icon or outline, and the reason goes in a tooltip.
-- Live marks on thumbnails, media tiles, and chips: use that component's `ring-live`. Don't add a LIVE badge on top of it.
+- Live slide thumbnails use `ring-thumb-live` and a red band. Media tiles use `ring-live`. Don't add a LIVE badge on top of it.
 - A status dot in front of a list row: use the LIVE badge.
 - A playback position that you drag to change (time bar handle): use Slider.
 

@@ -23,7 +23,7 @@ is never wrong.
    right-click menu on 매크로, 예배 순서 템플릿, and autosave. Where the app
    differs, it has a reason, written in the component document or the spec.
 3. **Show state with shape and color.** Don't add text, chips, or dots that
-   describe a state. A live item has a `ring-live` outline or a LIVE badge, a
+   describe a state. A live item has a `ring-thumb-live` or `ring-live` outline or a LIVE badge, a
    problem has a `warning` icon or outline, and a value that can't be saved has
    `ring-field-error`. The detailed reason goes in a tooltip.
 4. **Red means 출력.** `live` marks only what is on the screens right now; the
@@ -92,7 +92,7 @@ Don't put a control on a surface of its own color.
 
 | State                     | Token                     | Shape                                                                                            |
 | ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Live                      | `live`                    | 3px `ring-live` on thumbnails and backgrounds, LIVE badge, the dot of a screen output that is on |
+| Live                      | `live`                    | 4px `ring-thumb-live` and a red band on slide thumbnails, 3px `ring-live` on backgrounds, LIVE badge, the dot of a screen output that is on |
 | Problem                   | `warning`, `warning-tint` | Icon, outline (`ring-warning` 2px on thumbnails), notification                                   |
 | Healthy                   | `ok`                      | 6px dot in the status bar                                                                        |
 | Value that can't be saved | `live`                    | `ring-field-error` on the text field, and a tooltip                                              |
@@ -212,7 +212,7 @@ replaced by a system font except for the bottom clock, which uses Segoe UI.
   is a `::before` with `z-index: -1`, so the surface forms its own stacking
   context: a positioned surface with a `z-index`, or `isolation: isolate`.
 - Selected and live items have an outer ring (`ring-selected` 2px, `ring-live`
-  3px), not a border, so that their size doesn't change.
+  3px, `ring-thumb-live` 4px), not a border, so that their size doesn't change.
 
 ## Icons
 

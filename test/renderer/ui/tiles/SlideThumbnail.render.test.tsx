@@ -4,6 +4,8 @@ import {useState, type JSX} from 'react';
 import type {LabelColor} from '@core/labels/colors';
 import {describe, expect, it, vi} from 'vitest';
 import {SlideThumbnail, ThumbnailGrid} from '@renderer/ui/tiles/SlideThumbnail';
+import styles from '@renderer/ui/tiles/SlideThumbnail.module.css';
+import badge from '@renderer/ui/tiles/SlideTransitionMark.module.css';
 
 const inkRenders = vi.hoisted((): string[] => []);
 
@@ -54,6 +56,35 @@ describe('ThumbnailGrid rendering', () => {
 });
 
 describe('slide transition mark', () => {
+  it('keeps the same tile and band when a marked slide goes live', () => {
+    const props = {
+      number: 3,
+      label: 'Verse',
+      labelColor: colors[0],
+      hotKey: 'KeyA',
+      transition: {kind: 'wipe', sec: 0.5},
+    } as const;
+    const {rerender} = render(<SlideThumbnail {...props} selected />);
+    const tile = screen.getByRole('option');
+    const band = tile.querySelector(`.${styles.band}`);
+    const mark = screen.getByRole('img', {name: '개별 전환 설정'});
+    expect(tile.getAttribute('data-state')).toBeNull();
+    expect(tile.className).toBe(styles.thumb);
+    expect(mark.title).toBe('개별 전환 설정');
+    expect(mark.querySelector('svg')?.getAttribute('fill')).toBe(
+      'currentColor',
+    );
+    expect(band?.lastElementChild).toBe(mark);
+    expect(mark.previousElementSibling?.textContent).toBe('Verse');
+    expect(tile.querySelector(`.${styles.canvas} [role="img"]`)).toBeNull();
+    expect(screen.getByText('A').className.split(' ')).toContain(badge.badge);
+    rerender(<SlideThumbnail {...props} selected live />);
+    expect(screen.getByRole('option')).toBe(tile);
+    expect(tile.getAttribute('data-state')).toBe('live');
+    expect(tile.querySelector(`.${styles.band}`)).toBe(band);
+    expect(tile.style.width).toBe('');
+    expect(tile.style.height).toBe('');
+  });
   it('only marks slides with a transition effect', () => {
     const {rerender} = render(<SlideThumbnail number={1} label="hymn" />);
     expect(screen.queryByRole('img')).toBeNull();

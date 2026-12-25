@@ -70,13 +70,15 @@ const thumbnailStates: readonly ThumbnailState[] = [
     },
   },
   {
-    label: 'Live, ring-live',
+    label: 'Live, 4px ring and transition badge',
     thumbnail: {
       number: 5,
       label: '프리코러스',
       labelColor: '#8FBF7A',
       text: preChorus,
       live: true,
+      hotKey: 'KeyA',
+      transition: {kind: 'dissolve', sec: 0.5},
     },
   },
   {
@@ -130,7 +132,13 @@ const sampleNumbers: Readonly<Record<LabelColor, number>> = {
 const songSlides: readonly SlideThumbnailProps[] = [
   {number: 1, label: '1절', labelColor: '#5FB8C2', text: verse},
   {number: 2, label: '프리코러스', labelColor: '#8FBF7A', text: preChorus},
-  {number: 3, label: '후렴', labelColor: '#D6B35F', text: chorus},
+  {
+    number: 3,
+    label: '후렴',
+    labelColor: '#D6B35F',
+    text: chorus,
+    transition: {kind: 'wipe', sec: 0.5},
+  },
   {number: 4, text: verseTwo},
   {number: 5, label: '프리코러스', labelColor: '#8FBF7A', text: preChorus},
   {number: 6, label: '후렴', labelColor: '#D6B35F', text: chorus},
