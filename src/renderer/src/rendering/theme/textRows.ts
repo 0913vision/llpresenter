@@ -14,6 +14,7 @@ export interface RowsText {
 }
 
 /** The church's bullet, in shares of the size of its text. */
+export const bulletClass = styles.bullet ?? '';
 const BULLET: Readonly<Record<string, string>> = {
   '--bullet-indent': `${107 / 86}em`,
   '--bullet-top': `${56 / 86}em`,
@@ -73,7 +74,7 @@ export function writeRows(block: HTMLElement, rows: RowsText): void {
       row.textContent =
         paragraph === '' && !(continued && last) ? NO_BREAK_SPACE : paragraph;
       if (style.bullets === true && paragraph.trim() !== '') {
-        row.className = styles.bullet ?? '';
+        row.className = bulletClass;
       }
       if (continued && last) {
         const marker = document.createElement('span');

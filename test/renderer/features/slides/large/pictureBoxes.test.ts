@@ -2,8 +2,10 @@ import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import {
   caretAt,
   movePictureCaret,
+  placeEmptyBullet,
   placePictureField,
 } from '@renderer/features/slides/large/pictureBoxes';
+import {bulletClass, writeRows} from '@renderer/rendering/theme/textRows';
 import {BUILT_IN_THEME_IDS} from '@core/theme';
 import {builtIn} from '@fixtures/core/themeOutput';
 
@@ -86,4 +88,54 @@ it('copies paragraph padding and clears it when the rendered rows have no indent
   row.style.paddingLeft = '0px';
   placePictureField(field, box, {host, element});
   expect(getComputedStyle(field).paddingLeft).toBe('0px');
+});
+
+it('shows a bullet only on the empty paragraph at the caret in a bulleted box', () => {
+  const screen = builtIn(BUILT_IN_THEME_IDS.notice).screens.audience;
+  if (screen.mode !== 'own') throw new Error('Missing audience layout');
+  const element = screen.elements.find(
+    value => value.kind === 'text' && value.style.bullets === true,
+  );
+  if (element?.kind !== 'text') throw new Error('Missing bullet text');
+  const host = document.createElement('div');
+  const box = document.createElement('div');
+  const field = document.createElement('textarea');
+  const marker = document.createElement('div');
+  host.append(box, field, marker);
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  const draw = (text: string): void => {
+    writeRows(box, {
+      text: text.trim(),
+      style: element.style,
+      width: element.frame.w,
+      continued: false,
+      wrap: 'normal',
+    });
+    box.style.fontSize = '86px';
+    box.style.paddingLeft = '0px';
+    placePictureField(field, box, {host, element});
+    placeEmptyBullet(marker, field, {node: box, element});
+  };
+  field.value = 'First\n';
+  draw(field.value);
+  expect(marker.hidden).toBe(false);
+  expect(marker.style.fontSize).toBe(box.style.fontSize);
+  expect(marker.style.getPropertyValue('--bullet-size')).toBe(
+    box.style.getPropertyValue('--bullet-size'),
+  );
+  field.value = 'First\nA';
+  draw(field.value);
+  expect(marker.hidden).toBe(true);
+  expect(box.lastElementChild?.className).toBe(bulletClass);
+  field.value = 'First\n';
+  field.setSelectionRange(2, 2);
+  draw(field.value);
+  expect(marker.hidden).toBe(true);
+  field.setSelectionRange(6, 6);
+  placeEmptyBullet(marker, field, {
+    node: box,
+    element: {...element, style: {...element.style, bullets: false}},
+  });
+  expect(marker.hidden).toBe(true);
 });

@@ -1,4 +1,5 @@
 import {lendPreviewImage} from '@renderer/rendering/media/previewMedia';
+import {bulletClass} from '@renderer/rendering/theme/textRows';
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -435,6 +436,59 @@ describe('the large slide', () => {
     fireEvent.pointerDown(node, press);
     fireEvent.pointerUp(large(), press);
   };
+
+  it('keeps the large picture responsive after clicking a bulleted paragraph', async () => {
+    const counts: number[] = [];
+    const NativeObserver = MutationObserver;
+    // NOTE(0913vision): Stop a runaway observer so a regression fails the test instead of
+    // starving the timer and hanging the entire worker.
+    class MockCountedObserver extends NativeObserver {
+      constructor(callback: MutationCallback) {
+        const index = counts.push(0) - 1;
+        super((records, observer) => {
+          const count = (counts[index] ?? 0) + 1;
+          counts[index] = count;
+          if (count > 5) {
+            observer.disconnect();
+            return;
+          }
+          callback(records, observer);
+        });
+      }
+    }
+    vi.stubGlobal('MutationObserver', MockCountedObserver);
+    const slide = slideOf(1, 'notice', {texts: {내용: 'First\nSecond'}});
+    renderEditor([slide], {
+      grid: true,
+      source: {kind: 'notice', title: 'Notice'},
+    });
+    fireEvent.doubleClick(row(0));
+    choose(drawn('Second'));
+    await new Promise<void>(resolve => setTimeout(resolve, 2_000));
+    const input = within(large()).getByRole('textbox', {name: '내용'});
+    if (!(input instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing field');
+    }
+    expect(document.activeElement).toBe(input);
+    expect(counts.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(5);
+    const user = userEvent.setup();
+    await user.keyboard('{Enter}');
+    expect(Math.max(...counts)).toBeLessThanOrEqual(5);
+    const marker = large().querySelector<HTMLElement>(
+      `[aria-hidden="true"].${bulletClass}`,
+    );
+    expect(marker?.hidden).toBe(false);
+    expect(row(0).querySelectorAll(`.${bulletClass}`)).toHaveLength(2);
+    await user.keyboard('A');
+    expect(marker?.hidden).toBe(true);
+    expect(drawn('A').className).toBe(bulletClass);
+    await user.keyboard('{Backspace}');
+    expect(marker?.hidden).toBe(false);
+    caretAt(input, 2);
+    fireEvent(input, new Event('selectionchange'));
+    expect(marker?.hidden).toBe(true);
+  });
 
   it('positions the grid when it was enabled before the large slide opens', async () => {
     const bounds = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');

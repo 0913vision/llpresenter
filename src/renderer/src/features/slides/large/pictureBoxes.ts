@@ -10,6 +10,32 @@ export interface PictureBox {
 
 const BOX_NODE = '[data-theme-element][data-kind="text"]';
 
+/** Observe the drawing alone. The editor's field and overlays are siblings. */
+export function observePicture(
+  host: HTMLElement,
+  update: () => void,
+): MutationObserver {
+  const observer = new MutationObserver(update);
+  const picture = host.querySelector('[data-theme-view]');
+  if (picture !== null) {
+    observer.observe(picture, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['hidden'],
+    });
+  }
+  return observer;
+}
+
+function setStyle(
+  style: CSSStyleDeclaration,
+  name: string,
+  value: string,
+): void {
+  if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+}
+
 interface PicturePoint {
   readonly x: number;
   readonly y: number;
@@ -23,17 +49,22 @@ export function markPictureBoxes(
   for (const node of host.querySelectorAll<HTMLElement>(BOX_NODE)) {
     const box = boxes.get(node.dataset['themeElement'] ?? '');
     if (box === undefined) {
-      node.removeAttribute('data-slide-edit-box');
+      if (node.hasAttribute('data-slide-edit-box')) {
+        node.removeAttribute('data-slide-edit-box');
+      }
       continue;
     }
-    node.dataset['slideEditBox'] = '';
+    if (!node.hasAttribute('data-slide-edit-box')) {
+      node.dataset['slideEditBox'] = '';
+    }
     if (!node.hidden) continue;
     const {frame, style, height, rows} = box.element;
     const lineHeight = style.size * style.lineHeight;
-    node.style.setProperty('--empty-box-left', `${frame.x}px`);
-    node.style.setProperty('--empty-box-top', `${frame.y}px`);
-    node.style.setProperty('--empty-box-width', `${frame.w}px`);
-    node.style.setProperty(
+    setStyle(node.style, '--empty-box-left', `${frame.x}px`);
+    setStyle(node.style, '--empty-box-top', `${frame.y}px`);
+    setStyle(node.style, '--empty-box-width', `${frame.w}px`);
+    setStyle(
+      node.style,
       '--empty-box-height',
       `${height ?? (rows ?? 1) * lineHeight}px`,
     );
@@ -162,31 +193,86 @@ export function placePictureField(
   const computed = node.hidden
     ? emptyTextStyle(element)
     : getComputedStyle(node);
-  for (const property of TEXT_STYLES) {
-    field.style.setProperty(property, computed.getPropertyValue(property));
-  }
   const {style} = field;
   const paragraph = [...node.children].find(
     row => row.textContent.trim() !== '',
   );
   const indent =
     node.hidden || paragraph === undefined
-      ? ''
+      ? computed.getPropertyValue('--bullet-indent')
       : getComputedStyle(paragraph).paddingLeft;
-  if (indent !== '' && indent !== '0px') {
-    style.paddingLeft = `calc(${computed.paddingLeft} + ${indent})`;
+  for (const property of TEXT_STYLES) {
+    const value =
+      property === 'padding-left' && indent !== '' && indent !== '0px'
+        ? `calc(${computed.paddingLeft || '0px'} + ${indent})`
+        : computed.getPropertyValue(property);
+    setStyle(style, property, value);
   }
-  style.left = `${rect.left - root.left}px`;
-  style.top = `${rect.top - root.top}px`;
-  style.width = `${rect.width / scale || element.frame.w}px`;
-  style.transform = `scale(${scale})`;
-  style.setProperty('--slide-field-scale', String(scale));
-  style.whiteSpace = node.dataset['keepRows'] === 'true' ? 'pre' : 'pre-wrap';
-  style.textWrapStyle = node.dataset['wrap'] === 'balance' ? 'balance' : '';
-  style.height = `${rect.height / scale}px`;
+  setStyle(style, 'left', `${rect.left - root.left}px`);
+  setStyle(style, 'top', `${rect.top - root.top}px`);
+  setStyle(style, 'width', `${rect.width / scale || element.frame.w}px`);
+  setStyle(style, 'transform', `scale(${scale})`);
+  setStyle(style, '--slide-field-scale', String(scale));
+  setStyle(
+    style,
+    'white-space',
+    node.dataset['keepRows'] === 'true' ? 'pre' : 'pre-wrap',
+  );
+  setStyle(
+    style,
+    'text-wrap-style',
+    node.dataset['wrap'] === 'balance' ? 'balance' : '',
+  );
+  setStyle(style, 'height', `${rect.height / scale}px`);
   if (field.scrollHeight > field.clientHeight) {
     style.height = `${field.scrollHeight}px`;
   }
+}
+
+/** The picture trims outer blank lines. Use its measured heights for wrapped
+ * paragraphs and the field's line height for rows outside the picture. */
+export function placeEmptyBullet(
+  marker: HTMLElement,
+  field: HTMLTextAreaElement,
+  {node, element}: {node: HTMLElement; element: ThemeTextElement},
+): void {
+  if (
+    element.style.bullets !== true ||
+    field.selectionStart !== field.selectionEnd
+  ) {
+    if (!marker.hidden) marker.hidden = true;
+    return;
+  }
+  const lines = field.value.split('\n');
+  const index =
+    field.value.slice(0, field.selectionStart).split('\n').length - 1;
+  if (lines[index] !== '') {
+    if (!marker.hidden) marker.hidden = true;
+    return;
+  }
+  const first = lines.findIndex(line => line.trim() !== '');
+  const rows = node.hidden ? [] : [...node.children];
+  const lineHeight =
+    parseFloat(field.style.fontSize) * element.style.lineHeight;
+  let offset = 0;
+  for (let i = 0; i < index; i++) {
+    offset +=
+      rows[i - first]?.getBoundingClientRect().height ??
+      lineHeight * Number(field.style.getPropertyValue('--slide-field-scale'));
+  }
+  const computed = node.hidden
+    ? emptyTextStyle(element)
+    : getComputedStyle(node);
+  const {style} = marker;
+  for (const property of ['--bullet-left', '--bullet-top', '--bullet-size']) {
+    setStyle(style, property, computed.getPropertyValue(property));
+  }
+  setStyle(style, 'color', field.style.color);
+  setStyle(style, 'font-size', field.style.fontSize);
+  setStyle(style, 'left', field.style.left);
+  setStyle(style, 'top', `${parseFloat(field.style.top) + offset}px`);
+  setStyle(style, 'transform', field.style.transform);
+  if (marker.hidden) marker.hidden = false;
 }
 
 /** The drawn node for an edit, which can be replaced when the picture redraws. */

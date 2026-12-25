@@ -3,6 +3,7 @@ import {CONT_MARKER, contSizeOf} from '@core/bible';
 import type {ThemeTextStyle} from '@core/schema/screens/theme';
 import {
   sizeRows,
+  bulletClass,
   wrappedRows,
   writeRows,
   type RowsText,
@@ -41,6 +42,19 @@ function texts(block: HTMLElement): Array<string | null> {
 }
 
 describe('writeRows', () => {
+  it('leaves empty paragraphs unmarked in output', () => {
+    const block = written({
+      text: 'First\n\nLast\n',
+      style: {...STYLE, bullets: true},
+    });
+    expect([...block.children].map(row => row.className)).toEqual([
+      bulletClass,
+      '',
+      bulletClass,
+      '',
+    ]);
+  });
+
   it('writes one row for each paragraph, and keeps an empty one as a row', () => {
     const block = written({text: '주 하나님\r\n\n지으신 모든 세계'});
     expect(texts(block)).toEqual(['주 하나님', ' ', '지으신 모든 세계']);

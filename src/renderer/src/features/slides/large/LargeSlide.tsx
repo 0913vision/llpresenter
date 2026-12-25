@@ -46,6 +46,7 @@ import {PictureTextField} from './PictureTextField';
 import {
   caretAt,
   markPictureBoxes,
+  observePicture,
   pictureBoxNode,
   selectPictureText,
   type PictureBox,
@@ -268,13 +269,7 @@ function EditablePicture({
     if (ground === null) return undefined;
     const mark = (): void => markPictureBoxes(ground, boxes);
     mark();
-    const redraw = new MutationObserver(mark);
-    redraw.observe(ground, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['hidden'],
-    });
+    const redraw = observePicture(ground, mark);
     return () => redraw.disconnect();
   }, [boxes]);
 

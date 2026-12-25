@@ -1,19 +1,23 @@
 import {
   useImperativeHandle,
   useLayoutEffect,
+  useRef,
   type JSX,
   type KeyboardEvent,
   type Ref,
   type RefObject,
 } from 'react';
 import {SLIDE_LIMITS} from '@core/schema/slides/slide';
+import {bulletClass} from '@renderer/rendering/theme/textRows';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import type {SlideBox} from '../texts/SlideTextArea';
 import {replayFromFields, useSlideText} from '../texts/useSlideText';
 import {
   movePictureCaret,
+  observePicture,
   pictureBoxNode,
+  placeEmptyBullet,
   placePictureField,
   type PictureBox,
 } from './pictureBoxes';
@@ -37,6 +41,7 @@ export function PictureTextField({
 }): JSX.Element {
   const {input, initial, many, write} = useSlideText(place);
   const {element} = picture;
+  const marker = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => text => {
     const field = input.current;
     if (field === null) return;
@@ -45,6 +50,7 @@ export function PictureTextField({
     field.value += added;
     field.setSelectionRange(field.value.length, field.value.length);
     write(field.value);
+    updateBullet(input, marker, {host, element});
   });
   useLayoutEffect(() => {
     const field = input.current;
@@ -57,6 +63,7 @@ export function PictureTextField({
     const ground = host.current;
     const field = input.current;
     if (ground === null || field === null) return undefined;
+    const refresh = (): void => updateBullet(input, marker, {host, element});
     const measure = (): void => {
       const node = pictureBoxNode(ground, element.id);
       if (node !== undefined) {
@@ -65,20 +72,17 @@ export function PictureTextField({
           element,
         });
       }
+      updateBullet(input, marker, {host, element});
     };
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(ground);
-    const redraw = new MutationObserver(measure);
-    redraw.observe(ground, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['hidden'],
-    });
+    field.addEventListener('selectionchange', refresh);
+    const redraw = observePicture(ground, measure);
     return () => {
       resize.disconnect();
       redraw.disconnect();
+      field.removeEventListener('selectionchange', refresh);
     };
   }, [host, input, element]);
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -94,28 +98,62 @@ export function PictureTextField({
     }
   }
   return (
-    <textarea
-      ref={input}
-      className={styles.field}
-      aria-label={picture.name}
-      defaultValue={initial}
-      maxLength={SLIDE_LIMITS.text}
-      spellCheck={false}
-      onMouseDown={event => {
-        if (event.button !== 0 || event.detail < 2 || host.current === null) {
-          return;
-        }
-        const node = pictureBoxNode(host.current, element.id);
-        if (node === undefined) return;
-        event.preventDefault();
-        movePictureCaret(event.currentTarget, node, {
-          x: event.clientX,
-          y: event.clientY,
-        });
-      }}
-      onBlur={() => onClose(false)}
-      onChange={event => write(event.currentTarget.value)}
-      onKeyDown={keyDown}
-    />
+    <>
+      <div
+        ref={marker}
+        className={`${styles.emptyBullet} ${bulletClass}`}
+        hidden
+        aria-hidden="true"
+      />
+      <textarea
+        ref={input}
+        className={styles.field}
+        aria-label={picture.name}
+        defaultValue={initial}
+        maxLength={SLIDE_LIMITS.text}
+        spellCheck={false}
+        onMouseDown={event => {
+          if (event.button !== 0 || event.detail < 2 || host.current === null) {
+            return;
+          }
+          const node = pictureBoxNode(host.current, element.id);
+          if (node === undefined) return;
+          event.preventDefault();
+          movePictureCaret(event.currentTarget, node, {
+            x: event.clientX,
+            y: event.clientY,
+          });
+        }}
+        onBlur={() => {
+          updateBullet(input, marker, {host, element});
+          onClose(false);
+        }}
+        onChange={event => {
+          write(event.currentTarget.value);
+          updateBullet(input, marker, {host, element});
+        }}
+        onKeyDown={keyDown}
+      />
+    </>
   );
+}
+
+function updateBullet(
+  input: RefObject<HTMLTextAreaElement | null>,
+  marker: RefObject<HTMLDivElement | null>,
+  {
+    host,
+    element,
+  }: {host: RefObject<HTMLDivElement | null>; element: PictureBox['element']},
+): void {
+  const field = input.current;
+  const dot = marker.current;
+  const ground = host.current;
+  if (field === null || dot === null || ground === null) return;
+  const node = pictureBoxNode(ground, element.id);
+  if (node === undefined || field.ownerDocument.activeElement !== field) {
+    if (!dot.hidden) dot.hidden = true;
+    return;
+  }
+  placeEmptyBullet(dot, field, {node, element});
 }

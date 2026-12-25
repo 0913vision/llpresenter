@@ -39,6 +39,13 @@
   visibility: hidden;
 }
 
+.picture .emptyBullet {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: top left;
+  opacity: 0.4;
+}
+
 .field {
   position: absolute;
   z-index: 1;
