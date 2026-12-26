@@ -1,3 +1,4 @@
+import {usePlaylistCreation} from './usePlaylistCreation';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {MediaFolders} from './MediaFolders';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
@@ -34,10 +35,8 @@ import {
   type ContextMenuEvent,
 } from '@renderer/ui/menus/contextMenu';
 import {type MenuAnchor} from '@renderer/ui/menus/menuModel';
-import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 import {playlistMenuEntries} from './playlistMenuEntries';
-import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 
 const ALL = 'all';
 
@@ -70,13 +69,14 @@ function focusedPlaylist(
 }
 
 function usePlaylistEditing(kind: 'media' | 'audio') {
-  const {library, view, choose} = useMediaView();
-  const [renaming, setRenaming] = useState<string | null>(null);
+  const media = useMediaView();
+  const {library, view, choose} = media;
+  const creation = usePlaylistCreation(media, kind);
   const [menu, setMenu] = useState<{
     readonly id: string;
     readonly anchor: MenuAnchor;
   } | null>(null);
-  const renameAfterMenu = useMenuHandoff(menu !== null, setRenaming);
+  const renameAfterMenu = useMenuHandoff(menu !== null, creation.startRename);
   const playlistOf = (id: string | null) =>
     id === null ? null : chosenPlaylist(view.document, {kind, id});
   const editable = view.document?.access === 'editable';
@@ -102,19 +102,6 @@ function usePlaylistEditing(kind: 'media' | 'audio') {
     id: string;
     target: HTMLElement | undefined;
   }>(menu !== null, ({id, target}) => remove(id, target));
-  const renameOf = (id: string): RenameContract | undefined =>
-    renaming === id
-      ? {
-          maxLength: MEDIA_LIMITS.name,
-          onCommit: name => {
-            const playlist = playlistOf(id);
-            return playlist === null
-              ? false
-              : library.renamePlaylist(playlist, name);
-          },
-          onClose: () => setRenaming(null),
-        }
-      : undefined;
   const onContextMenu = (event: ContextMenuEvent): void => {
     if (!('clientX' in event) && !isContextMenuKey(event)) return;
     const row =
@@ -207,36 +194,7 @@ function usePlaylistEditing(kind: 'media' | 'audio') {
       ) : null}
     </>
   );
-  return {renameOf, onContextMenu, overlays, startRename: setRenaming};
-}
-
-function useCreate(kind: 'media' | 'audio', onCreated: (id: string) => void) {
-  const {library, view, choose} = useMediaView();
-  const [creating, setCreating] = useState(false);
-  const create = (): void => {
-    setCreating(true);
-    library
-      .createPlaylist(kind)
-      .then(id => {
-        if (id === null) return;
-        choose({kind, id});
-        onCreated(id);
-      })
-      .catch((cause: unknown) => {
-        console.error('Creating a playlist failed:', cause);
-      })
-      .finally(() => {
-        setCreating(false);
-      });
-  };
-  const disabledReason = creating
-    ? '재생목록 만드는 중'
-    : view.document === null
-      ? '미디어 불러오는 중'
-      : view.document.access === 'readOnly'
-        ? NEWER_FILE_REASON
-        : undefined;
-  return {create, disabledReason, busy: creating || view.document === null};
+  return {...creation, onContextMenu, overlays};
 }
 
 /**
@@ -248,10 +206,7 @@ function useCreate(kind: 'media' | 'audio', onCreated: (id: string) => void) {
 export function MediaListsPanel(): JSX.Element {
   const {view, choice, choose, library} = useMediaView();
   const editing = usePlaylistEditing('media');
-  const {create, disabledReason, busy} = useCreate(
-    'media',
-    editing.startRename,
-  );
+  const {create, disabledReason, busy} = editing;
   const [plus, setPlus] = useState<MenuAnchor | null>(null);
   const playlists = view.document?.value.playlists ?? [];
   const list = useRef<HTMLDivElement>(null);
@@ -352,10 +307,7 @@ export function MediaListsPanel(): JSX.Element {
 export function AudioListsPanel(): JSX.Element {
   const {view, choice, choose, library} = useMediaView();
   const editing = usePlaylistEditing('audio');
-  const {create, disabledReason, busy} = useCreate(
-    'audio',
-    editing.startRename,
-  );
+  const {create, disabledReason, busy} = editing;
   const playlists = view.document?.value.audioPlaylists ?? [];
   const list = useRef<HTMLDivElement>(null);
   const rows = playlists.map(playlist => ({

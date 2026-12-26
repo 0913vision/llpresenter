@@ -3,19 +3,23 @@ import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {menuSeparator} from '@renderer/ui/menus/menuRows';
 
+export function preferencesEntry(): MenuEntry {
+  return {
+    kind: 'item',
+    id: 'preferences',
+    label: windowCommandLabels.preferences,
+    command: 'app.preferences',
+    meta: shortcutText('app.preferences'),
+    onSelect: () => window.llp?.window.openPreferences(),
+  };
+}
+
 /** The 도움말 menu (spec 11). */
 export function helpMenuEntries(actions: {
   readonly showAbout: () => void;
 }): readonly MenuEntry[] {
   return [
-    {
-      kind: 'item',
-      id: 'preferences',
-      label: windowCommandLabels.preferences,
-      command: 'app.preferences',
-      meta: shortcutText('app.preferences'),
-      onSelect: () => window.llp?.window.openPreferences(),
-    },
+    preferencesEntry(),
     {
       kind: 'item',
       id: 'screens',

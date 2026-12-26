@@ -534,6 +534,43 @@ describe('media list panels', () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it.each(['Enter', 'Escape'])(
+    'returns focus to the new audio playlist row after %s',
+    async key => {
+      const {edit, pushDocument} = setup();
+      const id = audioPlaylistId(2);
+      const playlist = {id, name: 'New', items: [], loop: false};
+      edit.mockResolvedValueOnce({ok: true, value: {id, revision: 2}});
+      await row('오디오 재생목록', /Hymns/);
+      fireEvent.click(screen.getByRole('button', {name: '새 오디오 재생목록'}));
+      await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
+      act(() =>
+        pushDocument(mediaDocument([], 2, {audioPlaylists: [playlist]})),
+      );
+      const field = await screen.findByRole('textbox', {name: 'New 이름'});
+      expect(document.activeElement).toBe(field);
+      edit.mockImplementationOnce(async () => {
+        pushDocument(
+          mediaDocument([], 3, {
+            audioPlaylists: [{...playlist, name: 'Music'}],
+          }),
+        );
+        return {ok: true, value: {id, revision: 3}};
+      });
+      fireEvent.change(field, {target: {value: 'Music'}});
+      fireEvent.keyDown(field, {key});
+      await vi.waitFor(() =>
+        expect(screen.queryByRole('textbox', {name: 'New 이름'})).toBeNull(),
+      );
+      const selected = await row(
+        '오디오 재생목록',
+        key === 'Enter' ? /Music/ : /New/,
+      );
+      expect(document.activeElement).toBe(selected);
+      expect(edit).toHaveBeenCalledTimes(key === 'Enter' ? 2 : 1);
+    },
+  );
+
   it('offers a new root folder on 모든 미디어', async () => {
     setup();
     fireEvent.contextMenu(await row('미디어 목록', /모든 미디어/));

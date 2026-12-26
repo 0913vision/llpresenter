@@ -329,17 +329,29 @@ describe('the 파일 menu', () => {
     );
   });
 
-  it('opens the 환경설정 window from the application menu', async () => {
-    const openPreferences = vi.fn();
-    setup();
-    window.llp = mockLlpApi({window: {openPreferences}});
-    render(<MenuBar title="" />);
-    await userEvent.click(screen.getByRole('menuitem', {name: '도움말'}));
-    await userEvent.click(
-      screen.getByRole('menuitem', {name: windowCommandLabels.preferences}),
-    );
+  it.each(['파일', '도움말'])(
+    'opens 환경설정 from %s with the same shortcut hint',
+    async menuName => {
+      const openPreferences = vi.fn();
+      setup();
+      window.llp = mockLlpApi({window: {openPreferences}});
+      render(<MenuBar title="" />);
+      await userEvent.click(screen.getByRole('menuitem', {name: menuName}));
+      const menu = screen.getByRole('menu', {name: menuName});
+      const entry = within(menu).getByRole('menuitem', {
+        name: windowCommandLabels.preferences,
+      });
+      expect(entry.textContent).toBe('환경설정…Ctrl ,');
+      if (menuName === '파일') {
+        expect(within(menu).getAllByRole('menuitem').at(-1)).toBe(entry);
+        expect(entry.previousElementSibling?.getAttribute('role')).toBe(
+          'separator',
+        );
+      }
+      await userEvent.click(entry);
 
-    expect(openPreferences).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('menu', {name: '도움말'})).toBeNull();
-  });
+      expect(openPreferences).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('menu', {name: menuName})).toBeNull();
+    },
+  );
 });

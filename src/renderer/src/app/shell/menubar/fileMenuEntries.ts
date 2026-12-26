@@ -1,3 +1,4 @@
+import {preferencesEntry} from './helpMenuEntries';
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
 import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
@@ -191,5 +192,7 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       label: '예배를 템플릿으로 저장…',
       icon: undefined,
     },
+    menuSeparator('preferences'),
+    preferencesEntry(),
   ];
 }

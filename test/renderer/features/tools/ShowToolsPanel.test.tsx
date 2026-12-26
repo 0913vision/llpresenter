@@ -91,6 +91,7 @@ it.each([
 it.each([
   ['message', '메시지', '새 메시지'],
   ['timer', '타이머', '새 타이머'],
+  ['audio', '오디오', '새 재생목록'],
   ['prop', '그래픽', '새 그래픽'],
   ['macro', '매크로', '새 매크로'],
 ] as const)('puts the %s add button in the tab footer', (tool, name, add) => {

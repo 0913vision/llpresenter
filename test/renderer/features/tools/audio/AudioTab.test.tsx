@@ -90,6 +90,114 @@ function fixture(missing: boolean | readonly string[] = false) {
   };
 }
 
+it.each([
+  ['empty', 'Enter'],
+  ['populated', 'Enter'],
+  ['populated', 'Escape'],
+] as const)(
+  'returns focus to the new playlist in the %s audio tab after %s',
+  async (state, key) => {
+    const f = fixture();
+    const id = '00000000-0000-4000-8000-000000000005';
+    const existing = state === 'empty' ? [] : f.doc.value.audioPlaylists;
+    const next = parseMediaDocument({
+      ...f.doc,
+      revision: 3,
+      value: {
+        ...f.doc.value,
+        audioPlaylists: [
+          ...existing,
+          {id, name: 'New', loop: false, items: []},
+        ],
+      },
+    });
+    if (!next.ok) throw new Error('Invalid playlist');
+    render(<AudioTab />);
+    await screen.findByText('First');
+    if (state === 'empty') {
+      act(() =>
+        f.push({
+          ...f.doc,
+          revision: 2,
+          value: {...f.doc.value, audioPlaylists: []},
+        }),
+      );
+      expect(screen.getByText('오디오 재생목록이 없습니다.')).toBeDefined();
+    }
+    f.edit.mockImplementationOnce(async () => {
+      if (state === 'populated') f.push(next.value);
+      return {ok: true, value: {id, revision: 3}};
+    });
+    await userEvent.click(screen.getByRole('button', {name: '새 재생목록'}));
+    expect(f.edit).toHaveBeenCalledWith({
+      type: 'media.playlist.create',
+      kind: 'audio',
+    });
+    if (state === 'empty') act(() => f.push(next.value));
+    const field = await screen.findByRole('textbox', {name: 'New 이름'});
+    expect(document.activeElement).toBe(field);
+    await userEvent.clear(field);
+    f.edit.mockImplementationOnce(async () => {
+      f.push({
+        ...next.value,
+        revision: 4,
+        value: {
+          ...next.value.value,
+          audioPlaylists: next.value.value.audioPlaylists.map(playlist =>
+            playlist.id === id ? {...playlist, name: 'Music'} : playlist,
+          ),
+        },
+      });
+      return {ok: true, value: {id, revision: 4}};
+    });
+    await userEvent.type(field, `Music{${key}}`);
+    const selector = await screen.findByRole('button', {
+      name: '오디오 재생목록',
+    });
+    expect(document.activeElement).toBe(selector);
+    expect(useAudioSelection.getState().chosen).toBe(id);
+    if (key === 'Escape') {
+      expect(selector.textContent).toBe('New');
+      expect(f.edit).toHaveBeenCalledOnce();
+      return;
+    }
+    expect(selector.textContent).toBe('Music');
+    await waitFor(() =>
+      expect(f.edit).toHaveBeenLastCalledWith({
+        type: 'media.playlist.update',
+        baseRevision: 3,
+        playlist: {
+          kind: 'audio',
+          value: {id, name: 'Music', loop: false, items: []},
+        },
+      }),
+    );
+  },
+);
+
+it('keeps the current playlist when creation is refused and disables adding for read-only media', async () => {
+  const f = fixture();
+  const onProblem = vi.fn();
+  render(<AudioTab onProblem={onProblem} />);
+  await screen.findByText('First');
+  const add = screen.getByRole('button', {name: '새 재생목록'});
+  f.edit.mockResolvedValueOnce({
+    ok: false,
+    error: {reason: 'invalid', message: 'Refused'},
+  });
+  await userEvent.click(add);
+  await waitFor(() =>
+    expect(onProblem).toHaveBeenCalledWith(
+      expect.objectContaining({key: 'media-view:playlist'}),
+    ),
+  );
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByText('First')).toBeDefined();
+  act(() => f.push({...f.doc, revision: 2, access: 'readOnly'}));
+  fireEvent.click(add);
+  expect(f.edit).toHaveBeenCalledOnce();
+});
+
 it('selects a playlist, plays the chosen occurrence and saves repeat', async () => {
   const f = fixture();
   const {unmount} = render(<AudioTab />);
