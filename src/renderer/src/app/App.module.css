@@ -21,15 +21,12 @@
   min-height: 0;
 }
 
-.frame {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-inactive-frame);
-  box-shadow: inset 0 0 0 var(--size-inactive-frame) var(--inactive-frame);
-  pointer-events: none;
-}
-
 .app[data-window-active='false'] {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-app) var(--inactive-dim),
+    var(--output-black)
+  );
   --selection: var(--inactive-selection);
   --text-on-selection: var(--text-2);
   --focus: var(--inactive-focus);
@@ -38,6 +35,31 @@
   --picture-caret: var(--inactive-caret);
   --picture-selection: var(--inactive-focus);
   caret-color: var(--inactive-caret);
+}
+
+/* NOTE(0913vision): Filter each branch once, stopping at the pictures and
+   live marks. Their panel backgrounds need dimming without filtering them. */
+.app[data-window-active='false']
+  section:has([data-preview-picture], [data-live-badge], [data-live-slide]) {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-panel) var(--inactive-dim),
+    var(--output-black)
+  );
+}
+
+:is(
+    .app[data-window-active='false'],
+    .app[data-window-active='false']
+      :has([data-preview-picture], [data-live-badge], [data-live-slide])
+  )
+  > :not(
+    [data-preview-picture],
+    [data-live-badge],
+    [data-live-slide],
+    :has([data-preview-picture], [data-live-badge], [data-live-slide])
+  ) {
+  filter: brightness(var(--inactive-dim));
 }
 
 .app[data-window-active='false'] ::selection {

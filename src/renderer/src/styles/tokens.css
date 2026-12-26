@@ -29,7 +29,7 @@
   --accent-fill: #2a70dc;
   --guide: var(--accent);
   --accent-fill-hover: #2566cc;
-  --inactive-frame: var(--warning);
+  --inactive-dim: 75%;
   --inactive-selection: var(--bg-control-hover);
   --inactive-focus: var(--line-control);
   --inactive-caret: var(--text-2);
@@ -203,7 +203,6 @@
   --size-menu-max: 320px;
   --size-menu-swatch-width: 18px;
   --size-menu-swatch-height: 12px;
-  --size-inactive-frame: 3px;
   --size-live-bar: 3px;
   --size-list-slot: 24px;
   --size-insert-dot: 8px;
@@ -256,7 +255,6 @@
   --z-popover: 100;
   --z-tooltip: 200;
   --z-dialog: 300;
-  --z-inactive-frame: 500;
   --z-notification: 400;
   --motion-hover: 100ms ease-out;
   --motion-popover: 120ms ease-out;

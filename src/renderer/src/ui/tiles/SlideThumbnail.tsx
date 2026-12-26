@@ -313,6 +313,7 @@ export const SlideThumbnail = memo(
           hotKey,
         })}
         data-state={thumbnailState(live, missingFile !== undefined)}
+        data-live-slide={live || undefined}
         data-reflow-id={reflowId}
         data-selection-style={selectionStyle}
         data-color={labelColor === NO_LABEL_COLOR ? undefined : labelColor}

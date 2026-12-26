@@ -90,7 +90,7 @@ describe('PreviewFrame', () => {
           big="main"
           sizing="content"
           onBigChange={() => {}}
-          renderScreen={() => null}
+          renderScreen={() => <canvas />}
         />,
       );
       const large = container.querySelector<HTMLElement>('[data-role="large"]');
@@ -105,6 +105,11 @@ describe('PreviewFrame', () => {
         ...container.querySelectorAll<HTMLElement>('[data-role="small"]'),
       ];
       expect(small).toHaveLength(count);
+      for (const cell of [large, ...small]) {
+        expect(
+          cell?.querySelector('[data-preview-picture] canvas'),
+        ).not.toBeNull();
+      }
       expect(small.map(tile => tile.style.gridColumn)).toEqual(
         others.map((_, index) => String(index + 1)),
       );
