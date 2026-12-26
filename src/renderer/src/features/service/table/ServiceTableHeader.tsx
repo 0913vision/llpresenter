@@ -7,7 +7,10 @@ export function ServiceTableHeader(): JSX.Element {
   return (
     <div className={styles.header} aria-hidden="true">
       <span className={styles.headerName}>이름</span>
-      <span className={styles.grid}>
+      <span
+        className={styles.grid}
+        hidden={localStorage.getItem('orderDraft') === 'a'}
+      >
         <span className={classNames(styles.cell, styles.slides)}>슬라이드</span>
       </span>
     </div>

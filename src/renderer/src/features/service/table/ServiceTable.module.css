@@ -123,3 +123,27 @@
   gap: var(--space-10);
   padding: var(--space-8) var(--panel-inset);
 }
+
+.table[data-draft='a'] .header > .grid {
+  display: none;
+}
+
+.table[data-draft='a'] .row > :has(> [id], > span > input[id]) {
+  flex: 0 1 auto;
+}
+
+.table[data-draft='b'] .row > :has(> [id], > span > input[id]) {
+  flex: 0 1 480px;
+}
+
+.table[data-draft='b'] .headerName {
+  flex: 0 1 calc(480px + var(--table-name-inset));
+}
+
+.table[data-draft='c'] {
+  max-width: 900px;
+}
+
+.table[data-draft='a'] .row > [id] {
+  flex: 0 1 auto;
+}

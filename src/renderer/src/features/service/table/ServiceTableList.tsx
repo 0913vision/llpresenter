@@ -37,7 +37,10 @@ export function ServiceTableList(
     };
   }, [order, serviceId, onProblem]);
   return (
-    <div className={styles.table}>
+    <div
+      className={styles.table}
+      data-draft={localStorage.getItem('orderDraft') ?? 'now'}
+    >
       <ServiceOrderList {...list} workspace="prep" table={table} />
     </div>
   );

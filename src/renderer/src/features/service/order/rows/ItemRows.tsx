@@ -136,16 +136,23 @@ export function ItemRows({
               live={row.id === liveItemId}
               done={done.has(row.id)}
               meta={
-                workspace !== 'prep' || table !== undefined || navigator
+                workspace !== 'prep' ||
+                (table !== undefined &&
+                  localStorage.getItem('orderDraft') !== 'a') ||
+                navigator
                   ? undefined
                   : row.kind === 'media'
                     ? durations[row.id]
                     : `슬라이드 ${countOf(row)}개`
               }
-              cells={table?.cellsOf(
-                row,
-                serviceRowLabel(row, numbers.get(row.id) ?? 1),
-              )}
+              cells={
+                localStorage.getItem('orderDraft') === 'a'
+                  ? undefined
+                  : table?.cellsOf(
+                      row,
+                      serviceRowLabel(row, numbers.get(row.id) ?? 1),
+                    )
+              }
               warning={problemTip(row, missing)}
             />
           </div>
