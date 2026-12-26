@@ -25,7 +25,7 @@ import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 import type {MediaDefaults} from '@core/media/importedProps';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {EMPTY_MEDIA_LIST} from '@main/store/settings/defaults';
-import type {MediaItemsCommit} from '@main/store/media/mediaStore';
+import {MediaStore, type MediaItemsCommit} from '@main/store/media/mediaStore';
 import type {CopyOptions} from '@main/media/copyFile';
 import type {Analysis, AnalysisRequest} from '@main/media/mediaAnalyser';
 import {
@@ -131,6 +131,37 @@ function filesOf(paths: readonly string[]) {
 }
 
 describe('media import', () => {
+  it('creates a folder from the revision before two imports', async () => {
+    const root = await makeTempDir();
+    const store = new MediaStore({
+      mediaFolder: join(root, 'media'),
+      file: join(root, 'media.json'),
+      document: mockStore(root).store.get(),
+      log: recordingLogger(),
+      delayMs: 0,
+      files: {
+        write: () => Promise.resolve({ok: true, value: undefined}),
+        remove: () => Promise.resolve({ok: true, value: undefined}),
+      },
+    });
+    onTestFinished(() => store.dispose());
+    const baseRevision = store.get().revision;
+    const {importer, reports, source} = await setup({
+      store: () => Promise.resolve(store),
+    });
+    const paths = [await source('one.png'), await source('two.png')];
+    await importer.import(filesOf(paths), signal());
+    await ended(reports, 2);
+    expect(store.get().value.items).toHaveLength(2);
+    expect(
+      await store.apply({
+        type: 'media.folder',
+        baseRevision,
+        command: {kind: 'create', parent: ''},
+      }),
+    ).toMatchObject({ok: true, value: {revision: baseRevision + 3}});
+    expect(store.get().folders).toHaveLength(1);
+  });
   it('queues the files, copies them into the media folder, and adds them to the list and playlist', async () => {
     const {importer, reports, items, add, media, source} = await setup();
     const video = await source('Morning light.mp4');
