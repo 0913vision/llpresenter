@@ -49,7 +49,6 @@ export function PassageHeaderField({
           placeholder={label}
           value={value}
           maxLength={maxLength}
-          autoFocus
           onChange={onChange}
           onKeyDown={keys}
         />

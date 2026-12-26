@@ -1,6 +1,9 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {PrepPalette} from '@renderer/features/service/items/PrepPalette';
+import {seedSampleService} from '@fixtures/renderer/session/sampleService';
 import {expect, it, onTestFinished, vi} from 'vitest';
 import {SermonQuickAdd} from '@renderer/features/service/items/SermonQuickAdd';
+import {useBibleDefaults} from '@renderer/features/service/items/useBibleDefaults';
 import {panelApi} from '@fixtures/contracts/ipc/bibleApi';
 import {lookupRequest} from '@fixtures/core/bibleLookups';
 import {formLookupReply} from '@fixtures/core/bibleReplies';
@@ -9,13 +12,71 @@ import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
 vi.mock('@renderer/features/service/items/useBibleDefaults', async () => {
   const {lookupRequest} = await import('@fixtures/core/bibleLookups');
   return {
-    useBibleDefaults: () => ({
+    useBibleDefaults: vi.fn(() => ({
       translation: lookupRequest().translation,
       translations: [],
       verseNumbers: true,
-    }),
+    })),
   };
 });
+
+function openFromPalette(name: string) {
+  seedSampleService();
+  const palette = () => (
+    <PrepPalette
+      library={null}
+      tab="elements"
+      onTabChange={vi.fn()}
+      report={vi.fn()}
+    />
+  );
+  const {rerender} = render(palette());
+  const opener = screen.getByRole('button', {name});
+  opener.focus();
+  fireEvent.doubleClick(opener);
+  return {opener, refresh: () => rerender(palette())};
+}
+
+it.each(['Escape', '취소'])(
+  'returns focus to the sermon opener after %s',
+  action => {
+    window.llp = panelApi().api;
+    onTestFinished(() => {
+      delete window.llp;
+    });
+    const {opener} = openFromPalette('설교');
+    const title = screen.getByRole('textbox', {name: '설교 제목'});
+    expect(document.activeElement).toBe(title);
+    if (action === 'Escape') fireEvent.keyDown(title, {key: action});
+    else fireEvent.click(screen.getByRole('button', {name: action}));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  },
+);
+
+it.each(['available', 'delayed'])(
+  'returns focus to the passage opener after Escape with %s defaults',
+  defaults => {
+    window.llp = panelApi().api;
+    onTestFinished(() => {
+      delete window.llp;
+    });
+    if (defaults === 'delayed') {
+      vi.mocked(useBibleDefaults).mockReturnValueOnce(null);
+    }
+    const {opener, refresh} = openFromPalette('성경 구절');
+    const book = screen.getByRole('combobox', {name: '책'});
+    if (defaults === 'delayed') {
+      expect(book.hasAttribute('disabled')).toBe(true);
+      refresh();
+      expect(book.hasAttribute('disabled')).toBe(false);
+    }
+    expect(document.activeElement).toBe(book);
+    fireEvent.keyDown(book, {key: 'Escape'});
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  },
+);
 
 it('closes from the populated title with Escape and preserves IME composition', () => {
   const fixture = panelApi();

@@ -149,6 +149,7 @@ export function PassageDialog({
     ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
 }): JSX.Element {
   const surface = useRef<HTMLElement>(null);
+  const pendingBookFocus = useRef(children === undefined && !focusEnd);
   const pendingEndFocus = useRef(focusEnd === true);
   const form = useRef<{submit: () => void}>(null);
   const submissionVersion = useRef(0);
@@ -181,8 +182,15 @@ export function PassageDialog({
     onEnter: undefined,
     initialFocus: 'text-field',
   });
-  // NOTE(0913vision): The modal focuses its first text field on mount. Move
-  // to the end verse after that focus and once the passage enables it.
+  // NOTE(0913vision): The book is disabled until the translation arrives.
+  // Focus it once after useModal records the opener, even if that takes
+  // another render. Later translation changes leave focus where it is.
+  useEffect(() => {
+    if (!pendingBookFocus.current || requested === undefined) return;
+    pendingBookFocus.current = false;
+    focusPart(surface.current, 'book');
+  }, [requested]);
+  // NOTE(0913vision): Move to the end verse once the passage enables it.
   useEffect(() => {
     if (!pendingEndFocus.current || resetKey !== 0 || ready === null) return;
     pendingEndFocus.current = false;
@@ -276,7 +284,7 @@ export function PassageDialog({
             dialogMode
             keepInputOnSubmit={!preparation}
             includeSubmitBounds={!preparation}
-            autoFocus={children === undefined && !focusEnd}
+            autoFocus={resetKey > 0 && children === undefined && !focusEnd}
             api={api}
             initialRef={resetKey === 0 ? initialRef : undefined}
             translation={requested}
