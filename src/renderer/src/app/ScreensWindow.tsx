@@ -88,7 +88,7 @@ function ScreensContent({
           <div className={styles.column}>
             <Panel
               title="화면"
-              parts={{body: <ScreenList onProblem={report} />}}
+              parts={{body: <ScreenList onProblem={report} undoRoot={body} />}}
             />
           </div>
           <div className={styles.column}>

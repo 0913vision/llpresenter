@@ -3,6 +3,8 @@ import type {SettingsEdit} from '@core/schema/app/settingsDocuments';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
+import type {Notice} from '@renderer/ui/popups/notices';
 import {ScreenEditor} from '@renderer/features/screens/screenEditor';
 import {
   CAPTIONS_ID,
@@ -19,7 +21,10 @@ function screensAt(revision: number) {
   return document;
 }
 
-function setup(results: readonly EditResult[] = []) {
+function setup(
+  results: readonly EditResult[] = [],
+  notify?: (notice: Notice) => void,
+) {
   const edits: SettingsEdit[] = [];
   const pending = [...results];
   const write = vi.fn();
@@ -35,7 +40,7 @@ function setup(results: readonly EditResult[] = []) {
     },
     log: {write},
   });
-  const editor = new ScreenEditor(api, report);
+  const editor = new ScreenEditor(api, report, notify);
   return {editor, edits, report, write};
 }
 
@@ -47,6 +52,67 @@ function saved(revision: number): EditResult {
 }
 
 describe('ScreenEditor', () => {
+  it.each(['add', 'assign'] as const)(
+    'undoes a monitor take by %s in one step and closes its notice',
+    async action => {
+      const notify = vi.fn<(notice: Notice) => void>();
+      const {editor, edits} = setup(
+        [saved(2), saved(3), saved(4), saved(5)],
+        notify,
+      );
+      const initial = screensAt(1);
+      editor.adopt(initial);
+      const id = parseScreenId('00000000-0000-4000-8000-000000000201');
+      if (!id.ok) throw new Error('Invalid fixture');
+      const count = undoTimeline.get().undo;
+      if (action === 'add') {
+        await editor.add({
+          id: id.value,
+          kind: 'stage',
+          method: 'fullscreen',
+          monitor: projector,
+        });
+      } else {
+        await editor.assign(STAGE_ID, projector);
+      }
+      const notice = notify.mock.calls[0]?.[0];
+      expect(notice?.title).toBe('회중 화면: 모니터 미지정');
+      expect(notice?.actions?.[0]?.label).toBe('되돌리기');
+      const close = vi.fn();
+      const stop = notice?.subscribeUntilResolved?.(close);
+      expect(close).not.toHaveBeenCalled();
+      expect(undoTimeline.get().undo).toBe(count + 1);
+      expect(await undoTimeline.replay('undo', notify)).toBe(true);
+      expect(edits[1]).toMatchObject({baseRevision: 2, value: initial.value});
+      expect(undoTimeline.get().undo).toBe(count);
+      expect(close).toHaveBeenCalledOnce();
+      stop?.();
+      expect(await undoTimeline.replay('redo', notify)).toBe(true);
+      expect(edits[2]).toMatchObject({
+        value: edits[0]?.name === 'screens' ? edits[0].value : undefined,
+      });
+      const next = notify.mock.calls[1]?.[0];
+      const closed = vi.fn();
+      const unsubscribe = next?.subscribeUntilResolved?.(closed);
+      next?.actions?.[0]?.onSelect();
+      await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+      expect(edits[3]).toMatchObject({value: initial.value});
+      expect(undoTimeline.get().undo).toBe(count);
+      unsubscribe?.();
+    },
+  );
+
+  it('does not announce or record a free monitor or a refused assignment', async () => {
+    const notify = vi.fn<(notice: Notice) => void>();
+    const {editor} = setup([saved(2)], notify);
+    editor.adopt(screensAt(1));
+    const count = undoTimeline.get().undo;
+    await editor.assign(STAGE_ID, {...projector, id: 3, screenIds: []});
+    await editor.assign(STAGE_ID, {...projector, hasMainWindow: true});
+    expect(notify).not.toHaveBeenCalled();
+    expect(undoTimeline.get().undo).toBe(count);
+  });
+
   it('keeps a newer assignment when a new screen uses a stale monitor feed', async () => {
     const {editor, edits} = setup([saved(2), saved(3)]);
     editor.adopt(screensAt(1));

@@ -1,11 +1,7 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {useLayoutEffect, useRef} from 'react';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
-import {
-  SCREEN_SAVE_FAILED,
-  ScreenEditor,
-  type EditProblemReporter,
-} from './screenEditor';
+import {SCREEN_SAVE_FAILED, ScreenEditor} from './screenEditor';
 import type {ScreenChange} from '@core/screens';
 import type {MonitorInfo, MonitorList} from '@core/schema/screens/monitors';
 import type {LlpApi} from '@contracts/ipc/api';
@@ -15,11 +11,17 @@ import type {NamedDocument} from '@core/schema/app/settingsDocuments';
 const sessions = new WeakMap<LlpApi, ReturnType<typeof createSession>>();
 
 function createSession(api: LlpApi) {
-  const reporters = new Set<EditProblemReporter>();
+  const reporters = new Set<(notice: Notice) => void>();
   return {
     reporters,
-    editor: new ScreenEditor(api, reason =>
-      reporters.values().next().value?.(reason),
+    editor: new ScreenEditor(
+      api,
+      () =>
+        reporters
+          .values()
+          .next()
+          .value?.(warningNotice('screens:save', SCREEN_SAVE_FAILED)),
+      notice => reporters.values().next().value?.(notice),
     ),
   };
 }
@@ -54,12 +56,11 @@ export function useScreenEditor(
   useLayoutEffect(() => {
     if (api === undefined) return undefined;
     const session = sessionFor(api);
-    const reportProblem: EditProblemReporter = () =>
-      onProblem?.(warningNotice('screens:save', SCREEN_SAVE_FAILED));
-    if (onProblem !== undefined) session.reporters.add(reportProblem);
+    const report = (notice: Notice) => onProblem?.(notice);
+    if (onProblem !== undefined) session.reporters.add(report);
     editor.current = session.editor;
     return () => {
-      session.reporters.delete(reportProblem);
+      session.reporters.delete(report);
       editor.current = null;
     };
   }, [api, onProblem]);

@@ -8,6 +8,7 @@ import {
 import {afterEach, expect, it, vi} from 'vitest';
 import {ScreenGroupActions} from '@renderer/features/screens/list/ScreenGroupActions';
 import {wideMonitorArrangement} from '@fixtures/renderer/features/screens/monitorArrangement';
+import {screensDocument} from '@fixtures/core/screenDocuments';
 import {installMenuTestHooks} from '@fixtures/renderer/ui/menuTesting';
 
 installMenuTestHooks();
@@ -24,6 +25,7 @@ it('lets modified navigation reach window shortcuts without selecting a row', ()
         reason={undefined}
         outputReason={undefined}
         on={false}
+        screens={[]}
         monitors={[]}
         add={vi.fn()}
         toggle={toggle}
@@ -48,6 +50,8 @@ it.each(['audience', 'stage'] as const)(
   'lists the grouped %s add menu rows and highlights each monitor in its thumbnail',
   kind => {
     const add = vi.fn();
+    const settings = screensDocument();
+    if (settings.name !== 'screens') throw new Error('Expected screens');
     render(
       <ScreenGroupActions
         kind={kind}
@@ -55,6 +59,7 @@ it.each(['audience', 'stage'] as const)(
         reason={undefined}
         outputReason={undefined}
         on={false}
+        screens={settings.value.screens}
         monitors={wideMonitorArrangement}
         add={add}
         toggle={vi.fn()}
@@ -72,7 +77,7 @@ it.each(['audience', 'stage'] as const)(
       ),
     ).toEqual([
       '모니터 1(3440×1440)',
-      '모니터 2(1920×1080)',
+      '모니터 2(1920×1080)  회중 화면',
       '새 창',
       '새 캡처 창',
     ]);
@@ -115,6 +120,8 @@ it.each(['Enter', ' '] as const)(
   'navigates enabled screen choices and selects with %s',
   key => {
     const add = vi.fn();
+    const settings = screensDocument();
+    if (settings.name !== 'screens') throw new Error('Expected screens');
     render(
       <ScreenGroupActions
         kind="audience"
@@ -122,6 +129,7 @@ it.each(['Enter', ' '] as const)(
         reason={undefined}
         outputReason={undefined}
         on={false}
+        screens={settings.value.screens}
         monitors={wideMonitorArrangement}
         add={add}
         toggle={vi.fn()}

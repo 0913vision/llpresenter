@@ -18,6 +18,7 @@ import {
   type JSX,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {ListDragGhost, ListGroup, ListRow} from '@renderer/ui/lists/ListRow';
 import {StatusDot} from '@renderer/ui/tiles/StatusMarks';
@@ -112,7 +113,9 @@ function RowView({
  */
 export function ScreenList({
   onProblem,
+  undoRoot,
 }: {
+  readonly undoRoot?: RefObject<HTMLElement | null>;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
   const document = useSettingsDocument('screens', LOAD_TITLE, onProblem);
@@ -124,7 +127,7 @@ export function ScreenList({
     () => (window.llp ? settingsDeleteHistory(window.llp, 'screens') : null),
     [],
   );
-  useUndoKeys(listRoot, onProblem);
+  useUndoKeys(undoRoot ?? listRoot, onProblem);
   const focusRow = useHistoryFocus(listRoot);
   const request = useScreensSelection(view => view.focusRequest);
   const handled = useRef(request);
@@ -166,6 +169,17 @@ export function ScreenList({
     rows: sections.flatMap(section => section.rows),
   });
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const owner = listRoot.current?.ownerDocument;
+    if (
+      focusedId !== null &&
+      selected !== undefined &&
+      !screens.some(screen => screen.id === focusedId) &&
+      owner?.activeElement === owner?.body
+    ) {
+      useScreensSelection.getState().selectAndFocus(selected);
+    }
+  }, [focusedId, selected, screens]);
   useHistoryRows(history, {
     rows: screens,
     selected,
@@ -266,6 +280,7 @@ export function ScreenList({
               label={section.label}
               actions={
                 <ScreenGroupActions
+                  screens={screens}
                   kind={section.kind}
                   monitors={monitors}
                   label={section.label}

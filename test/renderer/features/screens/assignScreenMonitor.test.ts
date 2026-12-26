@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest';
-import {assignScreenMonitor} from '@renderer/features/screens/assignScreenMonitor';
+import {
+  assignScreenMonitor,
+  monitorUsers,
+} from '@renderer/features/screens/assignScreenMonitor';
 import {
   MAIN_ID,
   STAGE_ID,
@@ -12,6 +15,22 @@ function screens() {
   if (document.name !== 'screens') throw new Error('Expected screens');
   return document.value.screens;
 }
+
+describe('monitorUsers', () => {
+  it('finds the saved owner before the feed catches up and excludes the target and control monitor', () => {
+    const monitor = {...projector, screenIds: []};
+    expect(monitorUsers({screens: screens(), monitor})).toEqual([screens()[0]]);
+    expect(
+      monitorUsers({screens: screens(), monitor, screenId: MAIN_ID}),
+    ).toEqual([]);
+    expect(
+      monitorUsers({
+        screens: screens(),
+        monitor: {...monitor, hasMainWindow: true},
+      }),
+    ).toEqual([]);
+  });
+});
 
 describe('assignScreenMonitor', () => {
   it('refuses to replace NDI with a monitor or release its current owner', () => {

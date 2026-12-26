@@ -1,3 +1,4 @@
+import {monitorMeta} from '../assignScreenMonitor';
 import type {JSX} from 'react';
 import type {MonitorInfo, MonitorList} from '@core/schema/screens/monitors';
 import type {Screen} from '@core/schema/screens/screens';
@@ -7,12 +8,14 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 /** The saved full screen device; the control monitor is never offered. */
 export function ScreenDeviceRow({
   screen,
+  screens,
   monitors,
   assigned,
   assign,
   reason,
 }: {
   readonly screen: Screen;
+  readonly screens: readonly Screen[];
   readonly monitors: MonitorList;
   readonly assigned: MonitorInfo | undefined;
   readonly assign: (monitor: MonitorInfo) => void;
@@ -42,7 +45,11 @@ export function ScreenDeviceRow({
           options={choices.map(monitor => ({
             value: String(monitor.id),
             label: `모니터 ${monitor.number}`,
-            meta: monitor.name,
+            meta: monitorMeta(monitor.name, {
+              screens,
+              monitor,
+              screenId: screen.id,
+            }),
           }))}
           onChange={value => {
             const monitor = choices.find(item => String(item.id) === value);

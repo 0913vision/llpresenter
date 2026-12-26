@@ -40,6 +40,33 @@ function sameAssignment(before: Screen | undefined, current: Screen): boolean {
   );
 }
 
+/** Screens that would lose this monitor, including fallback matches from main. */
+export function monitorUsers({
+  screens,
+  monitor,
+  screenId,
+  observedScreens = screens,
+}: Omit<MonitorAssignmentInput, 'screenId'> & {
+  readonly screenId?: string;
+}): readonly Screen[] {
+  if (monitor.hasMainWindow || monitor.id === undefined) return [];
+  const observed = new Map(observedScreens.map(screen => [screen.id, screen]));
+  return screens.filter(
+    screen =>
+      screen.id !== screenId &&
+      (savedOnMonitor(screen, monitor) ||
+        (monitor.screenIds.includes(screen.id) &&
+          sameAssignment(observed.get(screen.id), screen))),
+  );
+}
+
+export function monitorMeta(
+  size: string,
+  input: Parameters<typeof monitorUsers>[0],
+): string {
+  return [size, ...monitorUsers(input).map(screen => screen.name)].join('  ');
+}
+
 /** Assigns one monitor and releases its previous screen in the same document. */
 export function assignScreenMonitor({
   screens,
@@ -63,20 +90,12 @@ export function assignScreenMonitor({
     bounds: monitor.bounds,
     scaleFactor: monitor.scaleFactor,
   };
-  const observed = new Map(observedScreens.map(screen => [screen.id, screen]));
+  const users = monitorUsers({screens, screenId, monitor, observedScreens});
   return screens.map(screen => {
     if (screen.id === screenId) {
       return {...screen, method: 'fullscreen', display};
     }
-    if (
-      !savedOnMonitor(screen, monitor) &&
-      !(
-        monitor.screenIds.includes(screen.id) &&
-        sameAssignment(observed.get(screen.id), screen)
-      )
-    ) {
-      return screen;
-    }
+    if (!users.includes(screen)) return screen;
     const unassigned = {...screen};
     delete unassigned.display;
     return unassigned;

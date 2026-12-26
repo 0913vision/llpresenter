@@ -3,6 +3,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
+import {monitorMeta} from '../assignScreenMonitor';
 import type {JSX} from 'react';
 import type {MonitorInfo, MonitorList} from '@core/schema/screens/monitors';
 import type {Screen} from '@core/schema/screens/screens';
@@ -17,11 +18,13 @@ import {MonitorThumbnail} from '../layout/MonitorThumbnail';
  * 창 and 새 캡처 창; all are disabled with `reason` when it is given.
  */
 export function screenAddMenuEntries({
+  screens,
   monitors,
   reason,
   add,
 }: {
   readonly kind: Screen['kind'];
+  readonly screens: readonly Screen[];
   readonly monitors: MonitorList;
   readonly reason: string | undefined;
   readonly add: (method: NewScreen['method'], monitor?: MonitorInfo) => void;
@@ -41,7 +44,10 @@ export function screenAddMenuEntries({
         kind: 'item',
         id: `monitor-${monitor.number}`,
         label: `모니터 ${monitor.number}`,
-        meta: `(${pixelSizeText(monitorPixelSize(monitor))})`,
+        meta: monitorMeta(`(${pixelSizeText(monitorPixelSize(monitor))})`, {
+          screens,
+          monitor,
+        }),
         preview: <MonitorThumbnail layout={layout} number={monitor.number} />,
         ...menuAvailability(unavailable),
         onSelect: () => add('fullscreen', monitor),

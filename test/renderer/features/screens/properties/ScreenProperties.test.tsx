@@ -31,6 +31,7 @@ import {
 import {
   CAPTIONS_ID,
   MAIN_ID,
+  STAGE_ID,
   screensDocument,
 } from '@fixtures/core/screenDocuments';
 import {fieldValue} from '@fixtures/renderer/ui/fieldValue';
@@ -241,6 +242,20 @@ describe('the screen properties', () => {
     expect(edits).toEqual([]);
   });
 
+  it('names the other screen on a device choice and omits the selected screen itself', async () => {
+    useScreensSelection.getState().select(STAGE_ID);
+    setup();
+    const device = await screen.findByRole('button', {name: '장치'});
+    await waitFor(() =>
+      expect(device.getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    fireEvent.click(device);
+    expect(
+      (await screen.findByRole('menuitemradio', {name: /모니터 2/}))
+        .textContent,
+    ).toContain('회중 화면');
+  });
+
   it('offers only output monitors and saves the chosen display identity', async () => {
     const {savedScreens} = setup();
     await nameField();
@@ -248,6 +263,9 @@ describe('the screen properties', () => {
     await waitFor(() => expect(device.textContent).toContain('EPSON 프로젝터'));
     await userEvent.click(device);
     expect(screen.queryByRole('menuitemradio', {name: /모니터 1/})).toBeNull();
+    expect(
+      screen.getByRole('menuitemradio', {name: /모니터 2/}).textContent,
+    ).not.toContain('회중 화면');
     await userEvent.click(
       screen.getByRole('menuitemradio', {name: /모니터 2/}),
     );

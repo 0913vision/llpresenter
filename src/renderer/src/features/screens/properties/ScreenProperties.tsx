@@ -138,6 +138,7 @@ function PropertyRows({
           )}
         </PropertyRow>
         <ScreenDeviceRow
+          screens={screens}
           screen={screen}
           monitors={monitors}
           assigned={monitor}

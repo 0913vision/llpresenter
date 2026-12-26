@@ -24,6 +24,7 @@ import {
   hoverForTooltip,
   resetTooltips,
 } from '@fixtures/renderer/ui/tooltipTesting';
+import {NotificationCard} from '@renderer/ui/popups/Notification';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {ScreenList} from '@renderer/features/screens/list/ScreenList';
 import {useScreensSelection} from '@renderer/features/screens/selection';
@@ -273,11 +274,34 @@ describe('screen creation and group outputs', () => {
     });
   });
 
+  it('focuses the selected row after undo removes a screen, including after redo and notice undo', async () => {
+    const {onProblem} = setup(screensDocument(), undefined, {
+      monitors: wideMonitorArrangement,
+    });
+    await add('회중', '모니터 2(1920×1080) 회중 화면');
+    const added = () => screen.getByRole('option', {name: '새 회중 화면'});
+    const selected = () => screen.getByRole('option', {name: '회중 화면'});
+    await waitFor(() => expect(document.activeElement).toBe(added()));
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(document.activeElement).toBe(selected()));
+    await userEvent.keyboard('{Control>}y{/Control}');
+    await waitFor(() => expect(added()).toBeDefined());
+    expect(document.activeElement).toBe(selected());
+    await userEvent.click(added());
+    const notice = onProblem.mock.calls.at(-1)?.[0];
+    if (notice === undefined) throw new Error('Missing transfer notice');
+    const card = render(
+      <NotificationCard notice={notice} onClose={() => card.unmount()} />,
+    );
+    await userEvent.click(screen.getByRole('button', {name: '되돌리기'}));
+    await waitFor(() => expect(document.activeElement).toBe(selected()));
+  });
+
   it('adds and assigns a monitor in one revision and releases its previous screen', async () => {
     const {send, edit} = setup(screensDocument(), undefined, {
       monitors: wideMonitorArrangement,
     });
-    await add('회중', '모니터 2(1920×1080)');
+    await add('회중', '모니터 2(1920×1080) 회중 화면');
     await screen.findByRole('option', {name: '새 회중 화면'});
     expect(edit).toHaveBeenCalledOnce();
     const request = edit.mock.calls[0]?.[0];

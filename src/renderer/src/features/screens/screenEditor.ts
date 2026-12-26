@@ -7,6 +7,8 @@ import {
   EMPTY_NAME_REASON,
   LONG_NAME_REASON,
 } from '@renderer/ui/fields/nameReason';
+import {recordMonitorTransfer} from './monitorTransfer';
+import type {Notice} from '@renderer/ui/popups/notices';
 import {assignScreenMonitor} from './assignScreenMonitor';
 import {
   changeScreen,
@@ -60,7 +62,11 @@ export class ScreenEditor {
   >();
   private initialSnapshot: AssignmentSnapshot | null = {screens: null};
 
-  constructor(api: LlpApi, report: EditProblemReporter) {
+  constructor(
+    api: LlpApi,
+    report: EditProblemReporter,
+    private readonly notify?: (notice: Notice) => void,
+  ) {
     this.documents = new SettingsDocumentEditor<ScreensDocument>(api, {
       update: (base, value) => ({
         type: 'settings.update',
@@ -108,10 +114,9 @@ export class ScreenEditor {
       input.monitor === undefined
         ? undefined
         : this.observedScreensFor(input.monitor);
-    return this.documents.change(value => ({
-      ...value,
-      screens: addScreen(value.screens, input, observedScreens),
-    }));
+    return this.chooseMonitor(screens =>
+      addScreen(screens, input, observedScreens),
+    );
   }
 
   /** Validates a row rename against the latest queued names before saving. */
@@ -172,8 +177,28 @@ export class ScreenEditor {
   /** Assigns a monitor and clears its old assignment in one revision. */
   assign(screenId: string, monitor: MonitorInfo): Promise<void> {
     const observedScreens = this.observedScreensFor(monitor);
-    return this.enqueue(screens =>
+    return this.chooseMonitor(screens =>
       assignScreenMonitor({screens, screenId, monitor, observedScreens}),
+    ).then(() => undefined);
+  }
+
+  private chooseMonitor(
+    change: (screens: readonly Screen[]) => readonly Screen[],
+  ): Promise<boolean> {
+    let before: readonly Screen[];
+    let after: readonly Screen[];
+    return this.documents.change(
+      value => {
+        before = value.screens;
+        after = change(before);
+        return before === after ? value : {...value, screens: after};
+      },
+      'applied',
+      () => {
+        if (this.notify !== undefined) {
+          recordMonitorTransfer(this.documents, {before, after}, this.notify);
+        }
+      },
     );
   }
 

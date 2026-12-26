@@ -16,6 +16,7 @@ export function ScreenGroupActions({
   reason,
   outputReason,
   on,
+  screens,
   monitors,
   add,
   toggle,
@@ -25,6 +26,7 @@ export function ScreenGroupActions({
   readonly reason: string | undefined;
   readonly outputReason: string | undefined;
   readonly on: boolean;
+  readonly screens: readonly Screen[];
   readonly monitors: MonitorList;
   readonly add: (
     kind: Screen['kind'],
@@ -87,6 +89,7 @@ export function ScreenGroupActions({
           onClose={() => setAnchor(null)}
           entries={screenAddMenuEntries({
             kind,
+            screens,
             monitors,
             reason,
             add: (method, monitor) => {
