@@ -16,8 +16,10 @@ export {type MediaDefaults, importedProps} from './importedProps';
 export {mediaLoops} from './mediaEndRule';
 export {mediaObjectFit} from './objectFit';
 export {
-  APP_PICTURE_PREFIX,
+  IMPORTED_FOLDER,
+  importedSlideFile,
   isAppPicture,
   powerpointBackgroundName,
 } from './powerpointBackground';
 export {thumbnailRevision} from './thumbnailRevision';
+export {visibleMediaFolders} from './visibleMediaFolders';

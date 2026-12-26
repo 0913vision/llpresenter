@@ -194,7 +194,9 @@ describe('storeSlidePictures', () => {
       ['', true],
       ['', true],
     ]);
-    expect(existsSync(join(media.folder, `llp-ppt-${ids[1]}.png`))).toBe(true);
+    const file = `imported/llp-ppt-${ids[1]}.png`;
+    expect(commits[0]?.items[1]?.file).toBe(file);
+    expect(existsSync(join(media.folder, file))).toBe(true);
   });
 });
 
@@ -206,5 +208,8 @@ it('creates the media folder when importing the first slide pictures', async () 
   ]);
   expect(ids).toHaveLength(1);
   expect(commits).toHaveLength(1);
-  expect(await readdir(folder)).toEqual([`llp-ppt-${ids[0]}.png`]);
+  expect(await readdir(folder)).toEqual(['imported']);
+  expect(await readdir(join(folder, 'imported'))).toEqual([
+    `llp-ppt-${ids[0]}.png`,
+  ]);
 });

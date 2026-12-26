@@ -19,6 +19,7 @@ import type {
   MediaImportRequest,
 } from '@core/schema/media/mediaEdit';
 import type {MediaStamps, MissingMedia} from '@core/schema/media/mediaFiles';
+import {visibleMediaFolders} from '@core/media';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {updateActiveCopies, type CopyJob} from './import/mediaCopyJobs';
 import {MediaDeleteHistory, type HistoryStep} from './mediaDeleteHistory';
@@ -729,7 +730,12 @@ export class MediaLibrary {
   private accept(document: MediaDocument): void {
     if (document.revision <= (this.view.document?.revision ?? -1)) return;
     this.deletes.follow(document.revision);
-    this.update({document});
+    const {folders, value} = document;
+    this.update({
+      document: folders
+        ? {...document, folders: visibleMediaFolders(folders, value.items)}
+        : document,
+    });
   }
 
   private follow(progress: MediaImportProgress): void {

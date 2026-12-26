@@ -1,3 +1,4 @@
+import type {MediaId} from '@core/schema/common/ids';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 
 /**
@@ -5,7 +6,12 @@ import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
  * the media folder; such a picture belongs to its slides and is hidden in the
  * 미디어 list.
  */
-export const APP_PICTURE_PREFIX = 'llp-ppt-';
+const APP_PICTURE_PREFIX = 'llp-ppt-';
+export const IMPORTED_FOLDER = 'imported';
+
+export function importedSlideFile(id: MediaId, extension: string): string {
+  return `${IMPORTED_FOLDER}/${APP_PICTURE_PREFIX}${id}${extension}`;
+}
 
 /** Whether a file of the media folder is a picture the app made from slides. */
 export function isAppPicture(fileName: string): boolean {

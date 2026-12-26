@@ -3,8 +3,13 @@ import {randomUUID} from 'node:crypto';
 import {constants} from 'node:fs';
 import {copyFile, mkdir, readFile, rm, stat} from 'node:fs/promises';
 import {basename, extname, join} from 'node:path';
-import {APP_PICTURE_PREFIX, powerpointBackgroundName} from '@core/media';
+import {
+  IMPORTED_FOLDER,
+  importedSlideFile,
+  powerpointBackgroundName,
+} from '@core/media';
 import {pictureFileName, mediaStem} from '@core/schema/media/mediaPath';
+import {realPathInside} from '../../base/files/insideRoots';
 import {freePath} from '../../base/files/freePath';
 import {createMediaId, type MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
@@ -48,13 +53,20 @@ async function pixelsOf(
 /** Copies pictures into the media list, in one change of it. */
 async function addPictures(
   media: PictureStore,
+  folder: string,
   pictures: ReadonlyArray<{
     readonly path: string;
     readonly item: Pick<MediaItem, 'name' | 'internal' | 'width' | 'height'>;
   }>,
 ): Promise<readonly MediaId[]> {
   if (pictures.length === 0) return [];
-  await mkdir(media.folder, {recursive: true});
+  await mkdir(folder, {recursive: true});
+  if (
+    folder !== media.folder &&
+    (await realPathInside(folder, [media.folder])) === null
+  ) {
+    throw new Error('Unsafe slide picture folder');
+  }
   const created: string[] = [];
   let applied = false;
   try {
@@ -63,15 +75,17 @@ async function addPictures(
       pictures.map(async ({path, item}) => {
         const id = createMediaId(randomUUID());
         const extension = extname(path).toLowerCase();
-        const target = item.internal
-          ? join(media.folder, APP_PICTURE_PREFIX + id + extension)
-          : await freePath(
-              media.folder,
-              pictureFileName(item.name) + extension,
-              reserved,
-            );
+        const slide = item.internal ? importedSlideFile(id, extension) : null;
+        const target =
+          slide !== null
+            ? join(media.folder, slide)
+            : await freePath(
+                media.folder,
+                pictureFileName(item.name) + extension,
+                reserved,
+              );
         if (target === null) throw new Error('No free picture filename');
-        const file = basename(target);
+        const file = slide ?? basename(target);
         await copyFile(path, target, constants.COPYFILE_EXCL);
         created.push(target);
         const {size} = await stat(target);
@@ -121,6 +135,7 @@ export async function storeSlidePictures(
 ): Promise<readonly MediaId[]> {
   return addPictures(
     media,
+    join(media.folder, IMPORTED_FOLDER),
     paths.map(path => ({
       path,
       item: {name: '', internal: true as const, ...THEME_CANVAS},
@@ -164,6 +179,7 @@ export async function storeBackgrounds(
   );
   const added = await addPictures(
     media,
+    media.folder,
     pictures.map(({path, size}) => {
       const name = powerpointBackgroundName(title, []);
 
