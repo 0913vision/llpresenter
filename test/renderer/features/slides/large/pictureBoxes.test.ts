@@ -4,12 +4,66 @@ import {
   movePictureCaret,
   placeEmptyBullet,
   placePictureField,
+  placePictureSelection,
 } from '@renderer/features/slides/large/pictureBoxes';
 import {bulletClass, writeRows} from '@renderer/rendering/theme/textRows';
 import {BUILT_IN_THEME_IDS} from '@core/theme';
 import {builtIn} from '@fixtures/core/themeOutput';
 
 const point = {x: 30, y: 20};
+
+it.each([
+  ['left', 0, 10],
+  ['center', 0, 110],
+  ['right', 0, 210],
+  ['left', 20, 20],
+  ['center', 20, 113],
+  ['right', 20, 206],
+] as const)(
+  'aligns empty lines to the %s with %i px left padding',
+  (align, padding, expected) => {
+    const screen = builtIn(BUILT_IN_THEME_IDS.notice).screens.audience;
+    if (screen.mode !== 'own') throw new Error('Missing audience layout');
+    const text = screen.elements.find(value => value.kind === 'text');
+    if (text?.kind !== 'text') throw new Error('Missing text');
+    const element = {
+      ...text,
+      style: {...text.style, align, bullets: false, lineHeight: 1},
+    };
+    const layer = document.createElement('div');
+    const field = document.createElement('textarea');
+    const node = document.createElement('div');
+    field.style.fontSize = '40px';
+    field.style.setProperty('--slide-field-scale', '0.5');
+    field.style.paddingLeft = `${padding}px`;
+    field.style.paddingRight = padding ? '8px' : '0px';
+    field.getBoundingClientRect = () => new DOMRect(10, 30, 200, 60);
+    for (const value of ['', 'A\n\nB', 'A\n']) {
+      field.value = value;
+      const at = value ? 2 : 0;
+      field.setSelectionRange(at, at);
+      node.replaceChildren(
+        ...value.split('\n').map((line, index) => {
+          const row = document.createElement('div');
+          row.textContent = line || '\u00a0';
+          row.style.paddingLeft = field.style.paddingLeft;
+          row.style.paddingRight = field.style.paddingRight;
+          row.getBoundingClientRect = () =>
+            new DOMRect(10, 30 + index * 20, 200, 20);
+          return row;
+        }),
+      );
+      for (const hidden of [false, true]) {
+        node.hidden = hidden;
+        placePictureSelection(layer, field, {node, element});
+        const caret = layer.querySelector<HTMLElement>('[data-picture-caret]');
+        expect(caret?.style.left).toBe(`${expected}px`);
+        expect(caret?.style.top).toBe(value ? '50px' : '30px');
+        expect(caret?.style.height).toBe('20px');
+      }
+    }
+  },
+);
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'caretPositionFromPoint');

@@ -512,6 +512,35 @@ export function placeEmptyBullet(
   if (marker.hidden) marker.hidden = false;
 }
 
+function emptyLineLeft(
+  bounds: DOMRect,
+  field: HTMLTextAreaElement,
+  {
+    style,
+    row,
+    scale = 1,
+  }: {
+    style: ThemeTextElement['style'];
+    row?: Element;
+    scale?: number;
+  },
+): number {
+  const factor =
+    Number(field.style.getPropertyValue('--slide-field-scale')) || 1;
+  const computed = getComputedStyle(row ?? field);
+  const padding = parseFloat(computed.paddingLeft) || 0;
+  const bullet = style.bullets
+    ? (parseFloat(field.style.fontSize) * scale * 107) / 86
+    : 0;
+  const indent = parseFloat(computed.textIndent || field.style.textIndent) || 0;
+  const left = bounds.left + (Math.max(padding, bullet) + indent) * factor;
+  const right =
+    bounds.right - (parseFloat(computed.paddingRight) || 0) * factor;
+  if (style.align === 'right') return right;
+  if (style.align === 'center') return (left + right) / 2;
+  return left;
+}
+
 /** Paint the browser's selection on the picture's glyphs. */
 export function placePictureSelection(
   layer: HTMLElement,
@@ -535,18 +564,8 @@ export function placePictureSelection(
           Number(field.style.getPropertyValue('--slide-field-scale')) || 1;
         const height =
           parseFloat(field.style.fontSize) * element.style.lineHeight * factor;
-        const indent = element.style.bullets
-          ? ((height / element.style.lineHeight) * 107) / 86
-          : 0;
-        draw(
-          new DOMRect(
-            frame.left + indent,
-            frame.top + index * height,
-            0,
-            height,
-          ),
-          true,
-        );
+        const left = emptyLineLeft(frame, field, {style: element.style});
+        draw(new DOMRect(left, frame.top + index * height, 0, height), true);
       }
       continue;
     }
@@ -578,12 +597,11 @@ export function placePictureSelection(
     }
     if (start === end && (text === '' || rects.length === 0)) {
       const rect = row.getBoundingClientRect();
-      const factor = Number(
-        field.style.getPropertyValue('--slide-field-scale'),
-      );
-      const size = parseFloat(field.style.fontSize) * scale;
-      const left =
-        rect.left + (element.style.bullets ? (size * 107 * factor) / 86 : 0);
+      const left = emptyLineLeft(rect, field, {
+        style: element.style,
+        row,
+        scale,
+      });
       rects.push(new DOMRect(left, rect.top, 0, rect.height));
     }
     if (start === end) {
