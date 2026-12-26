@@ -63,6 +63,8 @@ export function useReferenceKeyDown({
     toBook: () => {
       entry.setBlocked(null);
       focusBook(root.current);
+      // NOTE(0913vision): Focus opens suggestions. Keep the next Escape available to leave.
+      if (onEscape) suggestions.hide();
     },
     chooseHighlighted: () => {
       if (highlighted !== undefined) edits.chooseSuggestion(highlighted);

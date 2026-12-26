@@ -96,7 +96,7 @@ afterEach(() => {
 });
 
 describe('BibleQuickField', () => {
-  it('clears the passage before returning to the prior row on empty Escape', async () => {
+  it('returns to the prior row on Escape from the empty book field', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
     render(
@@ -110,17 +110,6 @@ describe('BibleQuickField', () => {
     row.focus();
     const user = userEvent.setup();
     await user.click(input);
-    fireEvent.change(input, {target: {value: '요'}});
-    fireEvent.change(screen.getByRole('textbox', {name: '장'}), {
-      target: {value: '3'},
-    });
-    fireEvent.change(screen.getByRole('textbox', {name: '시작절'}), {
-      target: {value: '16'},
-    });
-    const end = screen.getByRole('textbox', {name: '끝절'});
-    await waitFor(() => expect(end).toHaveProperty('disabled', false));
-    await user.click(end);
-    await user.keyboard('{Escape}');
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe('');
     await user.keyboard('{Escape}');

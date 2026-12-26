@@ -37,6 +37,40 @@ function setup(
 }
 
 describe('Show Bible reference mount', () => {
+  it('keeps the passage on Escape from the end verse to the book and back to the opener', async () => {
+    const view = setup([]);
+    render(<button type="button">다른 작업</button>);
+    const opener = screen.getByRole('button', {name: '다른 작업'});
+    const chapter = screen.getByRole<HTMLInputElement>('textbox', {name: '장'});
+    const start = screen.getByRole<HTMLInputElement>('textbox', {
+      name: '시작절',
+    });
+    const end = screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
+    opener.focus();
+    await view.user.click(view.field);
+    fireEvent.change(view.field, {target: {value: '요한복음'}});
+    fireEvent.change(chapter, {target: {value: '3'}});
+    await waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.change(start, {target: {value: '16'}});
+    await waitFor(() => expect(end.disabled).toBe(false));
+    await view.user.click(end);
+    fireEvent.change(end, {target: {value: '19'}});
+
+    const values = () => [
+      view.field.value,
+      chapter.value,
+      start.value,
+      end.value,
+    ];
+    const passage = ['요한복음', '3', '16', '19'];
+    await view.user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(view.field);
+    expect(values()).toEqual(passage);
+    await view.user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(opener);
+    expect(values()).toEqual(passage);
+  });
+
   it.each([false, true])(
     'cancels a held Enter only when focus leaves the form (inside: %s)',
     async inside => {
