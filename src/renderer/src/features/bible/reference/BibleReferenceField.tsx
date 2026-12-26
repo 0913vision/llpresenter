@@ -1,5 +1,6 @@
 import type {ComponentPropsWithRef, JSX, ReactNode} from 'react';
 import type {RecentPassage} from '@core/schema/bible/bible';
+import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {
   BibleReferenceForm,
   type BibleReferenceFormProps,
@@ -8,7 +9,7 @@ import styles from './BibleReference.module.css';
 
 export interface BibleReferenceFieldProps
   extends
-    Omit<BibleReferenceFormProps, 'onSubmit'>,
+    Omit<BibleReferenceFormProps, 'onSubmit' | 'onEscape'>,
     Pick<
       ComponentPropsWithRef<'div'>,
       'ref' | 'onBlurCapture' | 'onKeyDownCapture'
@@ -27,14 +28,20 @@ export function BibleReferenceField({
   onKeyDownCapture,
   ...props
 }: BibleReferenceFieldProps): JSX.Element {
+  const focus = useShowFieldFocus();
   return (
     <div
       className={styles.field}
       ref={ref}
+      onFocusCapture={focus.onFocusCapture}
       onBlurCapture={onBlurCapture}
       onKeyDownCapture={onKeyDownCapture}
     >
-      <BibleReferenceForm {...props} onSubmit={onShow} />
+      <BibleReferenceForm
+        {...props}
+        onEscape={focus.restore}
+        onSubmit={onShow}
+      />
       {translationPicker}
     </div>
   );

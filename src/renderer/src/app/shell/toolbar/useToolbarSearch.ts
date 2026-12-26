@@ -189,7 +189,7 @@ function useResultChooser(
     if (!api || !enabled) return;
     const version = ++selection.current.version;
     const serviceId = useShow.getState().serviceId;
-    const before = rowAfterSelected();
+    const before = add ? rowAfterSelected() : null;
     const current = () =>
       alive.current && version === selection.current.version;
     try {

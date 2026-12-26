@@ -7,7 +7,7 @@ export type ReferenceKey =
   | {readonly kind: 'pass'}
   /** Tab while Korean is composing: the book moves on after it commits. */
   | {readonly kind: 'tab-after-composition'}
-  /** Esc in the dialog: empty the fields, or close when they are empty. */
+  /** Esc clears a filled reference before leaving the fields. */
   | {readonly kind: 'clear'}
   | {readonly kind: 'close-suggestions'}
   | {readonly kind: 'escape'}
@@ -78,8 +78,8 @@ function composingKey(
 }
 
 /**
- * Esc: in the dialog it empties the fields or closes; otherwise it closes the
- * book list, leaves the form where it escapes, or goes back to the book.
+ * Esc closes inline suggestions first. A form with an exit clears its
+ * reference before returning focus or closing the dialog.
  */
 function escapeKey(
   part: ReferencePart,
@@ -88,13 +88,12 @@ function escapeKey(
 ): ReferenceKey | undefined {
   if (event.key !== 'Escape') return undefined;
   const {book, chapter, start, end} = state.fields;
-  if (state.dialogMode) {
+  if (!state.dialogMode && state.expanded) return {kind: 'close-suggestions'};
+  if (state.dialogMode || state.escapes) {
     return [book, chapter, start, end].some(value => value !== '')
       ? {kind: 'clear'}
       : {kind: 'escape'};
   }
-  if (state.expanded) return {kind: 'close-suggestions'};
-  if (state.escapes) return {kind: 'escape'};
   return part === 'book' ? undefined : {kind: 'to-book'};
 }
 

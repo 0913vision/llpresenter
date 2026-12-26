@@ -1,5 +1,10 @@
 import {DEFAULT_BIBLE} from '@core/bible';
 import {formLookupReply} from '@fixtures/core/bibleReplies';
+import {panelApi} from '@fixtures/contracts/ipc/bibleApi';
+import {lastLiveCommand} from '@fixtures/renderer/session/liveCommands';
+import {handleShowKey} from '@renderer/features/presentation/keyboard/showKeys';
+import {BibleQuickField} from '@renderer/features/quick/BibleQuickField';
+import {ServiceOrderList} from '@renderer/features/service/order/ServiceOrderList';
 import {startOpenServiceSync} from '@renderer/session/service/openService';
 import {lyricsSlide} from '@fixtures/core/slides';
 import {
@@ -41,7 +46,11 @@ import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {themes as sampleThemes} from '@fixtures/core/themeOutput';
 import {sampleService} from '@fixtures/renderer/session/sampleService';
 import {useLive} from '@renderer/session/live';
-import {applyService, openItem} from '@renderer/session/show/show';
+import {
+  applyService,
+  openItem,
+  outputSlideOf,
+} from '@renderer/session/show/show';
 import {
   bibleSourceFor,
   librarySourceId,
@@ -529,6 +538,118 @@ it.each(['prep', 'show'] as const)(
     expect(document.activeElement).toBe(row);
   },
 );
+
+function startLiveItem() {
+  const itemId = 'song-river';
+  openItem(itemId);
+  const slide = outputSlideOf({itemId, index: 0});
+  const next = outputSlideOf({itemId, index: 1});
+  if (!slide || !next) throw Error('Missing live slides');
+  const state = emptyLiveState();
+  useLive.setState({state: {...state, layers: {...state.layers, slide}}});
+  return next;
+}
+
+it.each(['{ArrowDown}{Enter}', '{Alt>}{Enter}{/Alt}', 'click'])(
+  'returns to the prior row after opening a song in 진행 with %s',
+  async action => {
+    const {showSong} = setup();
+    startLiveItem();
+    render(
+      <>
+        <ServiceOrderList />
+        <ToolbarSearch enabled addsToOrder={false} />
+      </>,
+    );
+    const row = screen.getByRole('option', {name: /맑은 시냇물/});
+    row.focus();
+    const field = screen.getByRole('combobox');
+    await userEvent.type(field, '새벽');
+    const result = await screen.findByRole('option', {name: /새벽빛/});
+    if (action === 'click') await userEvent.click(result);
+    else await userEvent.keyboard(action);
+    await waitFor(() => expect(showSong).toHaveBeenCalledWith({songId}));
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(field).toHaveProperty('value', '새벽');
+    expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  },
+);
+
+it('returns from a searched passage to the live row so Space advances the item', async () => {
+  const {api, send} = panelApi();
+  window.llp = api;
+  const next = startLiveItem();
+  vi.spyOn(api.library, 'search').mockImplementation(async ({query}) => ({
+    query,
+    matches: [],
+  }));
+  vi.spyOn(api.bible, 'search').mockImplementation(async request => ({
+    ...request,
+    count: 1,
+    hits: [{ref: '요한복음 3:16', text: 'Invented verse'}],
+  }));
+  window.addEventListener('keydown', handleShowKey);
+  onTestFinished(() => window.removeEventListener('keydown', handleShowKey));
+  render(
+    <>
+      <ServiceOrderList />
+      <ToolbarSearch enabled addsToOrder={false} />
+      <BibleQuickField api={api} />
+    </>,
+  );
+  const row = screen.getByRole('option', {name: /맑은 시냇물/});
+  const user = userEvent.setup();
+  const book = screen.getByRole('combobox', {name: '책'});
+  await waitFor(() => expect(book).toHaveProperty('disabled', false));
+  row.focus();
+  const field = screen.getByRole('combobox', {name: '검색'});
+  await user.click(field);
+  fireEvent.change(field, {target: {value: '요 3:16'}});
+  await screen.findByRole('option', {name: /요한복음/});
+  await user.keyboard('{ArrowDown}{Enter}');
+  await waitFor(() => {
+    const state = useShow.getState();
+    expect(bibleSourceFor(state, state.openItemId)?.quickKeyboardRef).toBe(
+      '요한복음 3:16',
+    );
+  });
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', {name: '끝절'}),
+    ),
+  );
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).toBe(
+    screen.getByRole('combobox', {name: '책'}),
+  );
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).toBe(row);
+  expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  await user.keyboard(' ');
+  await waitFor(() =>
+    expect(lastLiveCommand(send.mock.calls.at(-1)?.[0])).toMatchObject({
+      type: 'slide.show',
+      slide: {slideId: next.slideId},
+    }),
+  );
+});
+
+it('keeps the empty list open without shortcuts when no results match', async () => {
+  const {search, showSong} = setup();
+  search.mockImplementation(async ({query}) => ({query, matches: []}));
+  render(<ToolbarSearch enabled addsToOrder={false} />);
+  const field = screen.getByRole('combobox');
+  await userEvent.type(field, '없음');
+  await screen.findByText('검색 결과 없음');
+  expect(screen.queryByText('Enter 검색 결과')).toBeNull();
+  await userEvent.keyboard(
+    '{Enter}{Alt>}{Enter}{/Alt}{Control>}{Enter}{/Control}',
+  );
+  expect(screen.getByText('검색 결과 없음')).toBeDefined();
+  expect(document.activeElement).toBe(field);
+  expect(showSong).not.toHaveBeenCalled();
+  expect(renderHook(() => useShownSearch('show')).result.current).toBeNull();
+});
 
 it('clears the query before returning to the selected order row', async () => {
   render(

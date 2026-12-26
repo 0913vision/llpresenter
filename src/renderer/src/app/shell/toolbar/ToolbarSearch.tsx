@@ -1,4 +1,5 @@
 import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
+import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useShortcutText} from '@renderer/ui/keys/commandBindings';
 import {ariaShortcut, useTooltip} from '@renderer/ui/popups/Tooltip';
@@ -152,7 +153,7 @@ function ResultRow({
 
 /**
  * A toolbar search field and its bounded list; choosing only opens a source.
- * Enter with no result chosen shows all results in the tab's center column.
+ * Enter with matches but no selection shows all results in the center column.
  */
 export function ToolbarSearch({
   enabled,
@@ -177,7 +178,8 @@ export function ToolbarSearch({
   const addReason = useOrderAddReason();
   const addTooltip = useTooltip(addReason ? {text: addReason} : undefined);
   const root = useRef<HTMLDivElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
+  const {previousFocus, onFocusCapture} = useShowFieldFocus();
+  const [completedOpens, setCompletedOpens] = useState(0);
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [pointedId, setPointedId] = useState<string | null>(null);
@@ -219,16 +221,39 @@ export function ToolbarSearch({
   }, [expanded, activeId]);
   useCloseOnOutsidePointer(open, root, () => setOpen(false));
 
-  const choose = (match: LibrarySearchMatch): void => {
+  const restoreAfterOpen = useEffectEvent(() => {
+    // NOTE(0913vision): Let the order list update its tab stop before returning
+    // focus. A move away from the field during the read takes precedence.
+    if (
+      tab === 'show' &&
+      !open &&
+      root.current?.contains(document.activeElement)
+    ) {
+      restoreWorkspaceFocus({tab, previousFocus: previousFocus.current});
+    }
+  });
+  useEffect(() => {
+    if (completedOpens > 0) restoreAfterOpen();
+  }, [completedOpens]);
+
+  const choose = (match: LibrarySearchMatch, afterOpen?: () => void): void => {
     setOpen(false);
     if (onOpenPrepSong !== undefined) {
       root.current?.querySelector('input')?.blur();
     }
     search
       .choose(match)
+      .then(afterOpen)
       .catch((cause: unknown) =>
         console.error('Toolbar result callback failed:', cause),
       );
+  };
+  const chooseFromField = (match: LibrarySearchMatch): void => {
+    choose(match, () => {
+      if (tab === 'show' && onOpenPrepSong === undefined) {
+        setCompletedOpens(count => count + 1);
+      }
+    });
   };
   const searchShortcut = useShortcutText('search.focus');
   const addShortcut = useShortcutText('search.addToService');
@@ -276,7 +301,7 @@ export function ToolbarSearch({
         return;
       }
       event.preventDefault();
-      choose(first);
+      chooseFromField(first);
       return;
     }
     if (hasModifier(event)) return;
@@ -291,6 +316,7 @@ export function ToolbarSearch({
       return;
     }
     if (event.code === 'Enter' && expanded && !selected && !verse) {
+      if (count === 0 && !search.loading && !verses.pending) return;
       event.preventDefault();
       setOpen(false);
       showSearchResults({
@@ -298,9 +324,7 @@ export function ToolbarSearch({
         tab,
         previousFocus: previousFocus.current,
         openVerse: (request, add) => search.openVerse(request, add, true),
-        open: match => {
-          choose(match);
-        },
+        open: choose,
         addsToOrder,
       });
       return;
@@ -324,7 +348,7 @@ export function ToolbarSearch({
       chooseVerse(verse);
     } else if (event.code === 'Enter' && expanded && selected) {
       event.preventDefault();
-      choose(selected);
+      chooseFromField(selected);
     }
   };
   return (
@@ -332,6 +356,7 @@ export function ToolbarSearch({
       {search.dialog}
       <div
         ref={root}
+        onFocusCapture={onFocusCapture}
         className={styles.search}
         onBlur={event => {
           if (
@@ -368,14 +393,7 @@ export function ToolbarSearch({
             setPointedId(null);
             setOpen(true);
           }}
-          onFocus={event => {
-            const prior = event.relatedTarget;
-            if (!(prior instanceof Node && root.current?.contains(prior))) {
-              previousFocus.current =
-                prior instanceof HTMLElement ? prior : null;
-            }
-            setOpen(true);
-          }}
+          onFocus={() => setOpen(true)}
           onKeyDown={keys}
         />
         {expanded ? (
@@ -395,7 +413,7 @@ export function ToolbarSearch({
                   id={optionIdOf(listId, match)}
                   selected={match.songId === pointedId}
                   onPoint={() => setPointedId(match.songId)}
-                  onChoose={() => choose(match)}
+                  onChoose={() => chooseFromField(match)}
                 />
               ))}
               <VerseResults
@@ -418,19 +436,21 @@ export function ToolbarSearch({
                 </div>
               ) : null}
             </div>
-            <div className={styles.footer}>
-              <span>Enter 검색 결과</span>
-              <span>Alt Enter 첫 곡 열기</span>
-              {addsToOrder ? (
-                <span
-                  {...addTooltip.targetProps}
-                  aria-disabled={addReason !== undefined}
-                >
-                  {addShortcut === undefined ? '' : `${addShortcut} `}예배
-                  순서에 추가
-                </span>
-              ) : null}
-            </div>
+            {count > 0 ? (
+              <div className={styles.footer}>
+                <span>Enter 검색 결과</span>
+                <span>Alt Enter 첫 곡 열기</span>
+                {addsToOrder ? (
+                  <span
+                    {...addTooltip.targetProps}
+                    aria-disabled={addReason !== undefined}
+                  >
+                    {addShortcut === undefined ? '' : `${addShortcut} `}예배
+                    순서에 추가
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             {addTooltip.tooltip}
           </div>
         ) : null}
