@@ -5,7 +5,7 @@ import {
   NEWER_FILE_REASON,
 } from '@renderer/platform/problemReasons';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {useState, type KeyboardEvent} from 'react';
+import {useCallback, useRef, useState, type KeyboardEvent} from 'react';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {isInTextEntry} from '@renderer/ui/fields/textEntry';
@@ -15,7 +15,7 @@ import type {settingsDeleteHistory} from '@renderer/platform/undo/settingsDelete
 import {useAlive} from '@renderer/ui/useAlive';
 import {sendLive, useOutputs} from '@renderer/session/live';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
-import {useScreensSelection} from '../selection';
+import {useScreensSelection, type ScreensSelection} from '../selection';
 import {useScreenEditor} from '../useScreenEditor';
 import {SCREEN_NAME_PROBLEMS, SCREEN_SAVE_FAILED} from '../screenEditor';
 import {lastOfKind, nameProblem, type ScreenRow} from '@core/screens';
@@ -45,6 +45,20 @@ export function useScreenRowActions(
   );
   const [renaming, setRenaming] = useState<string | null>(null);
   const select = useScreensSelection(view => view.select);
+  const pendingDelete = useRef<{
+    selection: ScreensSelection;
+    neighbor: string;
+  } | null>(null);
+  // NOTE(0913vision): The row can disappear before the edit reports success.
+  const restoreRemovedRow = useCallback((id: string, fallback?: string) => {
+    const current = useScreensSelection.getState();
+    const pending = pendingDelete.current;
+    const target =
+      pending?.selection === current.selection && pending.selection.id === id
+        ? pending.neighbor
+        : fallback;
+    if (target !== undefined) current.selectAndFocus(target);
+  }, []);
   const reason =
     document === null
       ? '설정을 불러오는 중'
@@ -77,7 +91,11 @@ export function useScreenRowActions(
     const index = rows.findIndex(row => row.id === screen.id);
     const neighbor = rows[index + 1] ?? rows[index - 1];
     if (index < 0 || !neighbor) return;
-    const previous = useScreensSelection.getState().selection;
+    const deletion = {
+      selection: useScreensSelection.getState().selection,
+      neighbor: neighbor.id,
+    };
+    pendingDelete.current = deletion;
     editor
       .remove(screen.id, revision => {
         history?.record(
@@ -85,9 +103,8 @@ export function useScreenRowActions(
           {ids: [screen.id], focus: screen.id},
           {ids: [neighbor.id], focus: neighbor.id},
         );
-        const current = useScreensSelection.getState();
         if (!alive.current) return;
-        if (current.selection === previous) current.selectAndFocus(neighbor.id);
+        restoreRemovedRow(screen.id);
         if (!history) return;
         onProblem?.(
           settingsDeleteNotice('screen', screen, () => {
@@ -96,6 +113,9 @@ export function useScreenRowActions(
             }
           }),
         );
+      })
+      .finally(() => {
+        if (pendingDelete.current === deletion) pendingDelete.current = null;
       })
       .catch(failed);
   };
@@ -142,6 +162,7 @@ export function useScreenRowActions(
           onClose: () => setRenaming(null),
         };
   return {
+    restoreRemovedRow,
     open: (id: string, anchor: MenuAnchor): void => {
       select(id);
       setMenu({id, anchor});

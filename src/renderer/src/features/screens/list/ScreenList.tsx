@@ -168,6 +168,7 @@ export function ScreenList({
     history,
     rows: sections.flatMap(section => section.rows),
   });
+  const {restoreRemovedRow} = actions;
   const [focusedId, setFocusedId] = useState<string | null>(null);
   useLayoutEffect(() => {
     const owner = listRoot.current?.ownerDocument;
@@ -177,9 +178,9 @@ export function ScreenList({
       !screens.some(screen => screen.id === focusedId) &&
       owner?.activeElement === owner?.body
     ) {
-      useScreensSelection.getState().selectAndFocus(selected);
+      restoreRemovedRow(focusedId, selected);
     }
-  }, [focusedId, selected, screens]);
+  }, [focusedId, selected, screens, restoreRemovedRow]);
   useHistoryRows(history, {
     rows: screens,
     selected,

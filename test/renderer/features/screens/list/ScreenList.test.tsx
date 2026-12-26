@@ -284,6 +284,7 @@ describe('screen creation and group outputs', () => {
     await waitFor(() => expect(document.activeElement).toBe(added()));
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(document.activeElement).toBe(selected()));
+    expect(selected().getAttribute('aria-selected')).toBe('true');
     await userEvent.keyboard('{Control>}y{/Control}');
     await waitFor(() => expect(added()).toBeDefined());
     expect(document.activeElement).toBe(selected());
@@ -438,6 +439,29 @@ describe('screen creation and group outputs', () => {
     expect(document.activeElement).toBe(row);
     expect(edit).not.toHaveBeenCalled();
   });
+
+  it.each(['Delete', 'menu'])(
+    'chooses the next row across groups after removal by %s',
+    async method => {
+      const {onProblem} = setup(withExtraAudience());
+      const row = await screen.findByRole('option', {name: '보조 회중 화면'});
+      await userEvent.click(row);
+      if (method === 'Delete') {
+        await userEvent.keyboard('{Delete}');
+      } else {
+        fireEvent.contextMenu(row);
+        await userEvent.click(
+          await screen.findByRole('menuitem', {name: '삭제'}),
+        );
+      }
+      const next = screen.getByRole('option', {name: '무대 화면'});
+      await waitFor(() => expect(document.activeElement).toBe(next));
+      expect(next.getAttribute('aria-selected')).toBe('true');
+      expect(onProblem).toHaveBeenCalledWith(
+        expect.objectContaining({title: '보조 회중 화면 삭제함'}),
+      );
+    },
+  );
 
   it('chooses the previous row on Delete and restores the removed row from the notice', async () => {
     const base = screensDocument();
