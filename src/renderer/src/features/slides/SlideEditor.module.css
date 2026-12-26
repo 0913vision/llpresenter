@@ -184,7 +184,7 @@
 }
 .navigationControls {
   position: absolute;
-  left: 110px;
+  left: calc(var(--space-20) * 5 + var(--space-10));
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -207,7 +207,7 @@
 }
 .draftTile {
   position: relative;
-  width: 180px;
+  width: calc(var(--space-20) * 9);
   flex: 0 0 180px;
 }
 .draftTile > [data-grid] {
@@ -216,7 +216,7 @@
   cursor: pointer;
 }
 .headerWrap:has(.navigationControls) header > :first-child {
-  margin-right: 140px;
+  margin-right: calc(var(--space-20) * 7);
 }
 .slideArea[data-draft='b'] > :last-child {
   flex: 1 1 0;
