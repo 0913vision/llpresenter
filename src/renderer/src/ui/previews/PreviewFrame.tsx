@@ -121,7 +121,6 @@ function Frame<Id extends string>({
   return (
     <div className={styles.surface}>
       <div
-        data-preview-picture
         className={classNames(
           styles.frame,
           large && styles.fit,

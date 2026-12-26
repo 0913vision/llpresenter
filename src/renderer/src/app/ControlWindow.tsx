@@ -14,6 +14,7 @@ export function ControlWindow({
   return (
     <div className={styles.app} data-size={size} data-window-active={active}>
       {children}
+      {!active && <div aria-hidden="true" className={styles.frame} />}
     </div>
   );
 }

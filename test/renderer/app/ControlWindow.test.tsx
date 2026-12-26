@@ -8,50 +8,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('dims the control window with quiet keyboard colours only while another window has focus', () => {
+it('shows the click-through frame and quiet keyboard colours only while another window has focus', () => {
   const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  const css = readFileSync(
-    'src/renderer/src/app/App.module.css',
-    'utf8',
-  ).replaceAll('.app', `.${styles.app ?? 'app'}`);
+  const css = readFileSync('src/renderer/src/app/App.module.css', 'utf8')
+    .replaceAll('.app', `.${styles.app ?? 'app'}`)
+    .replaceAll('.frame', `.${styles.frame ?? 'frame'}`);
   const {container} = render(
     <>
       <style>{css}</style>
       <ControlWindow size="wide">
-        <main>
-          <div data-preview-picture>
-            <canvas />
-          </div>
-          <div data-preview-picture>
-            <canvas />
-          </div>
-          <div data-preview-picture>
-            <canvas />
-          </div>
-          <div data-show-slide-grid>
-            <button role="option" data-state="live warning" data-live-slide>
-              <span />
-            </button>
-            <button role="option" data-state="warning" />
-          </div>
-          <div role="option" data-state="live">
-            <span data-live-badge />
-            <span data-row-title />
-          </div>
-        </main>
+        <main />
       </ControlWindow>
     </>,
   );
   const root = container.querySelector('[data-window-active]');
   if (!(root instanceof HTMLElement)) throw new Error('Missing control window');
-  const dimmed = () =>
-    Array.from(root.querySelectorAll('main *')).filter(
-      element =>
-        getComputedStyle(element).filter === 'brightness(var(--inactive-dim))',
-    );
+  const frame = () => root.querySelector('[aria-hidden="true"]');
   const checkActive = () => {
     expect(root.dataset['windowActive']).toBe('true');
-    expect(dimmed()).toEqual([]);
+    expect(frame()).toBeNull();
     expect(getComputedStyle(root).getPropertyValue('--selection')).toBe('');
   };
   checkActive();
@@ -60,10 +35,9 @@ it('dims the control window with quiet keyboard colours only while another windo
     window.dispatchEvent(new Event('blur'));
   });
   expect(root.dataset['windowActive']).toBe('false');
-  expect(dimmed()).toEqual([
-    root.querySelector('[data-state="warning"]'),
-    root.querySelector('[data-row-title]'),
-  ]);
+  const border = frame();
+  if (!border) throw new Error('Missing inactive frame');
+  expect(getComputedStyle(border).pointerEvents).toBe('none');
   const quiet = getComputedStyle(root);
   expect(quiet.getPropertyValue('--selection')).toBe(
     'var(--inactive-selection)',
