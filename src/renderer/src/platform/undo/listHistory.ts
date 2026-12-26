@@ -41,11 +41,14 @@ export function useHistoryRows(
     select,
     root,
     chosen,
+    restoreFocus,
   }: {
     readonly rows: Rows;
     readonly selected: string | null | undefined;
     readonly select?: (id: string, ids: readonly string[]) => void;
     readonly root?: RefObject<HTMLElement | null> | undefined;
+    /** A list that can request a row before the restored document arrives. */
+    readonly restoreFocus?: (id: string) => void;
     readonly chosen?: ReadonlySet<string> | undefined;
   },
 ): void {
@@ -70,11 +73,13 @@ export function useHistoryRows(
         );
       },
       restore: recorded => {
+        if (root?.current?.closest('[inert]')) return false;
+        if (restoreFocus && recorded.focus !== undefined) {
+          restoreFocus(recorded.focus);
+          return true;
+        }
         const selection = restoreSelection(rows, recorded);
-        if (
-          selection?.focus === undefined ||
-          root?.current?.closest('[inert]')
-        ) {
+        if (selection?.focus === undefined) {
           return false;
         }
         select?.(selection.focus, selection.ids);

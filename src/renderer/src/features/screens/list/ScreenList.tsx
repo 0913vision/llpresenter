@@ -1,6 +1,8 @@
-import {useHistoryRows, captureRows} from '@renderer/platform/undo/listHistory';
+import {
+  useHistoryRows,
+  useHistoryFocus,
+} from '@renderer/platform/undo/listHistory';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
-import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
 import {
@@ -9,10 +11,12 @@ import {
 } from '@renderer/ui/menus/contextMenu';
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type JSX,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import {ListDragGhost, ListGroup, ListRow} from '@renderer/ui/lists/ListRow';
@@ -50,10 +54,12 @@ function RowView({
   canDrag,
   rename,
   onMenu,
+  onKey,
 }: {
   readonly row: ScreenRow;
   readonly canDrag: boolean;
   readonly rename: RenameContract | undefined;
+  readonly onKey: (id: string, event: KeyboardEvent) => void;
   readonly onMenu: (id: string, anchor: MenuAnchor) => void;
 }): JSX.Element {
   const ghost = useRef<HTMLDivElement>(null);
@@ -64,6 +70,7 @@ function RowView({
         event.preventDefault();
         onMenu(row.id, pointerMenuAnchor(event));
       }}
+      onKeyDownCapture={event => onKey(row.id, event)}
       onKeyDown={event => {
         openMenuFromKey(event, anchor => onMenu(row.id, anchor));
       }}
@@ -118,17 +125,15 @@ export function ScreenList({
     [],
   );
   useUndoKeys(listRoot, onProblem);
-  const beforeDelete = useRef<ReturnType<typeof captureRows>>(undefined);
-  const actions = useScreenRowActions(document, onProblem, {
-    onDeleted: revision => history?.record(revision, beforeDelete.current),
-    focusList: () => {
-      if (history !== null) beforeDelete.current = captureRows(history);
-      focusHistorySurface(
-        listRoot.current?.querySelector<HTMLElement>('[role="listbox"]') ??
-          null,
-      );
-    },
-  });
+  const focusRow = useHistoryFocus(listRoot);
+  const request = useScreensSelection(view => view.focusRequest);
+  const handled = useRef(request);
+  useLayoutEffect(() => {
+    if (request !== handled.current && request?.id != null) {
+      focusRow(request.id);
+    }
+    handled.current = request;
+  }, [request, focusRow]);
   const click = useDragClickGuard();
   const statuses = useOutputStatuses();
   const outputs = useOutputs();
@@ -156,8 +161,17 @@ export function ScreenList({
       })),
     [groups],
   );
+  const actions = useScreenRowActions(document, onProblem, {
+    history,
+    rows: sections.flatMap(section => section.rows),
+  });
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  useHistoryRows(history, {rows: screens, selected, select, root: listRoot});
+  useHistoryRows(history, {
+    rows: screens,
+    selected,
+    root: listRoot,
+    restoreFocus: useScreensSelection.getState().selectAndFocus,
+  });
   const selectScreen = useCallback((id: string) => select(id), [select]);
   const windowed = useScreenListWindow({
     root: listRoot,
@@ -230,6 +244,7 @@ export function ScreenList({
                 canDrag={document?.access === 'editable'}
                 rename={actions.renameFor(row.id)}
                 onMenu={actions.open}
+                onKey={actions.onKey}
               />,
             );
             nextIndex = index + 1;

@@ -9,6 +9,8 @@ export interface ScreensSelection {
 
 interface SelectionView {
   readonly selection: ScreensSelection;
+  readonly focusRequest: ScreensSelection | null;
+  readonly selectAndFocus: (id: string) => void;
   readonly select: (id: string) => void;
 }
 
@@ -17,7 +19,12 @@ const initialSelection: ScreensSelection = {id: null};
 /** The one selected screen of 화면 설정. */
 export const useScreensSelection = create<SelectionView>(set => ({
   selection: initialSelection,
-  select: id => set({selection: {id}}),
+  focusRequest: null,
+  select: id => set({selection: {id}, focusRequest: null}),
+  selectAndFocus: id => {
+    const selection = {id};
+    set({selection, focusRequest: selection});
+  },
 }));
 
 /** The screen the selection shows; see {@link selectedScreenIn}. */

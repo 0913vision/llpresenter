@@ -1,3 +1,4 @@
+import {useScreensSelection} from '../selection';
 import {SCREEN_NAME_PROBLEMS} from '../screenEditor';
 import type {Screen} from '@core/schema/screens/screens';
 import {useState, type JSX} from 'react';
@@ -49,6 +50,7 @@ export function NameRow({
               !hasModifier(event)
             ) {
               event.currentTarget.blur();
+              useScreensSelection.getState().selectAndFocus(screen.id);
             }
           }}
           invalid={problem !== undefined}

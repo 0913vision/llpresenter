@@ -4,14 +4,24 @@ import {
   NEWER_FILE_REASON,
 } from '@renderer/platform/problemReasons';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {useState} from 'react';
-import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
+import {useState, type KeyboardEvent} from 'react';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+import {isComposing} from '@renderer/ui/fields/ime';
+import {isInTextEntry} from '@renderer/ui/fields/textEntry';
+import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
+import type {settingsDeleteHistory} from '@renderer/platform/undo/settingsDeleteHistory';
+import {useAlive} from '@renderer/ui/useAlive';
 import {sendLive, useOutputs} from '@renderer/session/live';
-import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
+import {
+  type Notice,
+  warningNotice,
+  noticeTime,
+} from '@renderer/ui/popups/notices';
 import {useScreensSelection} from '../selection';
 import {useScreenEditor} from '../useScreenEditor';
 import {SCREEN_NAME_PROBLEMS, SCREEN_SAVE_FAILED} from '../screenEditor';
-import {lastOfKind, nameProblem} from '@core/screens';
+import {lastOfKind, nameProblem, type ScreenRow} from '@core/screens';
 import {ScreenContextMenu} from './screenMenuEntries';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
@@ -23,10 +33,14 @@ export function useScreenRowActions(
   document: NamedDocument<'screens'> | null,
   onProblem: ((notice: Notice) => void) | undefined,
   {
-    onDeleted,
-    focusList,
-  }: {onDeleted: (revision: number) => void; focusList: () => void},
+    history,
+    rows,
+  }: {
+    readonly history: ReturnType<typeof settingsDeleteHistory> | null;
+    readonly rows: readonly ScreenRow[];
+  },
 ) {
+  const alive = useAlive();
   const editor = useScreenEditor(document, onProblem);
   const outputs = useOutputs();
   const [menu, setMenu] = useState<{id: string; anchor: MenuAnchor} | null>(
@@ -47,30 +61,82 @@ export function useScreenRowActions(
     logFailure(window.llp, 'Could not edit a screen row', cause);
     report(SCREEN_SAVE_FAILED);
   };
-  const handoff = useMenuHandoff<{kind: 'rename' | 'delete'; id: string}>(
-    menu !== null,
-    action => {
-      if (action.kind === 'rename') {
-        select(action.id);
-        setRenaming(action.id);
-      } else {
-        const screen = document?.value.screens.find(
-          value => value.id === action.id,
+  const run = (action: {kind: 'rename' | 'delete'; id: string}): void => {
+    const screens = document?.value.screens ?? [];
+    const screen = screens.find(value => value.id === action.id);
+    if (!screen) return;
+    const unavailable =
+      reason ??
+      (action.kind === 'delete' ? lastOfKind(screens, screen) : undefined);
+    if (unavailable !== undefined) {
+      report(unavailable);
+      return;
+    }
+    select(screen.id);
+    if (action.kind === 'rename') {
+      setRenaming(screen.id);
+      return;
+    }
+    const index = rows.findIndex(row => row.id === screen.id);
+    const neighbor = rows[index + 1] ?? rows[index - 1];
+    if (index < 0 || !neighbor) return;
+    const previous = useScreensSelection.getState().selection;
+    editor
+      .remove(screen.id, revision => {
+        history?.record(
+          revision,
+          {ids: [screen.id], focus: screen.id},
+          {ids: [neighbor.id], focus: neighbor.id},
         );
-        deleteSelection(
-          screen ? 1 : 0,
-          () =>
-            reason === undefined &&
-            screen !== undefined &&
-            lastOfKind(document?.value.screens ?? [], screen) === undefined,
-          () => {
-            focusList();
-            editor.remove(action.id, onDeleted).catch(failed);
-          },
-        );
-      }
-    },
-  );
+        const current = useScreensSelection.getState();
+        if (!alive.current) return;
+        if (current.selection === previous) current.selectAndFocus(neighbor.id);
+        if (!history) return;
+        onProblem?.({
+          key: `screen:deleted:${screen.id}`,
+          kind: 'info',
+          icon: 'trash',
+          title: `${screen.name} 삭제함`,
+          time: noticeTime(),
+          actions: [
+            {
+              icon: 'undo',
+              label: '되돌리기',
+              onSelect: () => {
+                if (history.isLatest(revision)) {
+                  undoTimeline.replay('undo', onProblem).catch(failed);
+                }
+              },
+            },
+          ],
+        });
+      })
+      .catch(failed);
+  };
+  const handoff = useMenuHandoff(menu !== null, run);
+  const onKey = (id: string, event: KeyboardEvent): void => {
+    if (
+      menu !== null ||
+      renaming !== null ||
+      hasModifier(event) ||
+      isInTextEntry(event.target) ||
+      isComposing(event)
+    ) {
+      return;
+    }
+    if (
+      event.key !== 'F2' &&
+      event.key !== 'Delete' &&
+      takeRowEnter(event) !== 'rename'
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) {
+      run({kind: event.key === 'Delete' ? 'delete' : 'rename', id});
+    }
+  };
   const renameFor = (id: string): RenameContract | undefined =>
     renaming !== id || reason !== undefined
       ? undefined
@@ -98,6 +164,7 @@ export function useScreenRowActions(
       select(id);
       setMenu({id, anchor});
     },
+    onKey,
     renameFor,
     overlays: (
       <>

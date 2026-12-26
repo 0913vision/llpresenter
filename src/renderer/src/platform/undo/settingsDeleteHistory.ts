@@ -38,11 +38,18 @@ class DeleteHistory implements UndoOwner {
     this.state = state;
     for (const listener of this.listeners) listener();
   }
-  record(revision: number, before?: ListSelection): void {
+  isLatest(revision: number): boolean {
+    return !this.state.busy && this.undo.at(-1) === revision;
+  }
+  record(
+    revision: number,
+    before?: ListSelection,
+    after?: ListSelection,
+  ): void {
     pushUndoStep(this.undo, revision);
     this.redo = [];
     this.set({undo: this.undo.length, redo: 0, busy: this.state.busy});
-    undoTimeline.record(this, undefined, {before});
+    undoTimeline.record(this, undefined, {before, after});
   }
   readonly replay = async (
     kind: 'undo' | 'redo',

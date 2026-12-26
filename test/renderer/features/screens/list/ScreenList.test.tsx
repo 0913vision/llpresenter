@@ -24,6 +24,7 @@ import {
   hoverForTooltip,
   resetTooltips,
 } from '@fixtures/renderer/ui/tooltipTesting';
+import type {Notice} from '@renderer/ui/popups/notices';
 import {ScreenList} from '@renderer/features/screens/list/ScreenList';
 import {useScreensSelection} from '@renderer/features/screens/selection';
 import {
@@ -103,7 +104,7 @@ function setup(
     },
   });
   useLive.setState({state: emptyLiveState()});
-  const onProblem = vi.fn();
+  const onProblem = vi.fn<(notice: Notice) => void>();
   const view = render(<ScreenList onProblem={onProblem} />);
   return {edit, send, view, onProblem};
 }
@@ -280,6 +281,9 @@ describe('screen creation and group outputs', () => {
     await screen.findByRole('option', {name: '새 회중 화면'});
     expect(edit).toHaveBeenCalledOnce();
     const request = edit.mock.calls[0]?.[0];
+    expect(document.activeElement).toBe(
+      screen.getByRole('option', {name: '새 회중 화면'}),
+    );
     if (request?.name !== 'screens') throw new Error('Missing screen creation');
     expect(
       request.value.screens.find(screen => screen.id === MAIN_ID)?.display,
@@ -375,6 +379,80 @@ describe('screen creation and group outputs', () => {
     expect(edit).toHaveBeenCalledOnce();
   });
 
+  it.each(['F2', 'Enter'])(
+    'starts rename with %s and returns focus on Escape',
+    async key => {
+      const {edit} = setup();
+      const row = await screen.findByRole('option', {name: '회중 화면'});
+      row.focus();
+      await userEvent.keyboard(`{${key}}`);
+      const field = await screen.findByRole('textbox', {
+        name: '회중 화면 이름',
+      });
+      expect(document.activeElement).toBe(field);
+      await userEvent.keyboard('{Delete}{Escape}');
+      expect(document.activeElement).toBe(row);
+      expect(edit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reports the last screen restriction and ignores modified keys', async () => {
+    const {edit, onProblem} = setup();
+    const row = await screen.findByRole('option', {name: '무대 화면'});
+    row.focus();
+    await userEvent.keyboard('{Control>}{Delete}{Enter}{/Control}');
+    expect(onProblem).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await userEvent.keyboard('{Delete}');
+    expect(onProblem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '마지막 무대 화면은 삭제할 수 없습니다.',
+      }),
+    );
+    expect(document.activeElement).toBe(row);
+    expect(edit).not.toHaveBeenCalled();
+  });
+
+  it('chooses the previous row on Delete and restores the removed row from the notice', async () => {
+    const base = screensDocument();
+    if (base.name !== 'screens') throw new Error('Expected screens');
+    const {onProblem} = setup(
+      settingsDocument('screens', {
+        screens: [
+          ...base.value.screens,
+          {
+            id: EXTRA_ID,
+            name: '보조 방송 화면',
+            kind: 'broadcast',
+            method: 'capture',
+          },
+        ],
+      }),
+    );
+    const row = await screen.findByRole('option', {name: '보조 방송 화면'});
+    await userEvent.click(row);
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: '방송 화면'}),
+      ),
+    );
+    const notice = onProblem.mock.calls.at(-1)?.[0];
+    expect(notice).toMatchObject({
+      title: '보조 방송 화면 삭제함',
+      actions: [{label: '되돌리기'}],
+    });
+    await act(async () => {
+      notice?.actions?.[0]?.onSelect();
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: '보조 방송 화면'}),
+      ),
+    );
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+  });
+
   it('offers delete for a screen that is not the last of its group', async () => {
     setup(withExtraAudience());
     fireEvent.contextMenu(
@@ -410,9 +488,14 @@ describe('screen creation and group outputs', () => {
       EXTRA_ID,
     ]);
     expect(send).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(
+      screen.getByRole('option', {name: '보조 회중 화면'}),
+    );
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() =>
-      expect(screen.getByRole('option', {name: '회중 화면'})).toBeDefined(),
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: '회중 화면'}),
+      ),
     );
   });
 

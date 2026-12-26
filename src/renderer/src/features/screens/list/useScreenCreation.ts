@@ -60,7 +60,7 @@ export function useScreenCreation(
           latest.current === id.value &&
           current.selection === previous
         ) {
-          current.select(id.value);
+          current.selectAndFocus(id.value);
         }
       })
       .catch(report);

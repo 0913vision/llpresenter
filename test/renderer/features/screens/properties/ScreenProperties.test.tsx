@@ -22,6 +22,7 @@ import type {
 } from '@core/schema/app/settingsDocuments';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {ScreenProperties} from '@renderer/features/screens/properties/ScreenProperties';
+import {ScreenList} from '@renderer/features/screens/list/ScreenList';
 import {useScreensSelection} from '@renderer/features/screens/selection';
 import {
   hoverForTooltip,
@@ -422,6 +423,8 @@ describe('the screen properties', () => {
 
   it('keeps the screen name focused when Enter confirms an IME composition', async () => {
     const {edits, savedScreens} = setup();
+    render(<ScreenList />);
+    const row = await screen.findByRole('option', {name: '회중 화면'});
     const user = userEvent.setup();
     const name = await nameField();
     await user.clear(name);
@@ -433,6 +436,7 @@ describe('the screen properties', () => {
 
     await user.keyboard('{Enter}');
     await waitFor(() => expect(savedScreens()[0]?.name).toBe('본당'));
+    expect(document.activeElement).toBe(row);
   });
 
   it('keeps an empty or taken name out of the file and brings the old name back', async () => {
