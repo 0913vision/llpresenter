@@ -1,6 +1,6 @@
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
 import {useLayoutEffect, useRef} from 'react';
-import {focusEntry, listEntry} from '../../useWindowKeyboard';
 import {create} from 'zustand';
 import type {LibrarySearchMatch} from '@core/schema/songs/librarySearch';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
@@ -46,41 +46,8 @@ export function useShownSearch(tab: WorkspaceTab): ShownSearch | null {
     const closed = previous.current;
     previous.current = shown;
     if (!shown && closed && !useSearchResults.getState().shown) {
-      restoreSearchFocus(closed);
+      restoreWorkspaceFocus(closed);
     }
   }, [shown]);
   return shown;
-}
-
-/** Returns to the shortcut opener or the active workspace's chosen row. */
-export function restoreSearchFocus({
-  tab,
-  previousFocus,
-}: Pick<ShownSearch, 'tab' | 'previousFocus'>): void {
-  if (
-    previousFocus?.isConnected &&
-    previousFocus !== document.body &&
-    !previousFocus.closest('[hidden], [inert]') &&
-    focusEntry(previousFocus)
-  ) {
-    return;
-  }
-  const selector =
-    tab === 'library'
-      ? '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]'
-      : '[aria-label="예배 순서"]';
-  const list = [...document.querySelectorAll<HTMLElement>(selector)].find(
-    element =>
-      element.matches('[role="listbox"]') &&
-      !element.closest('[hidden], [inert]'),
-  );
-  const row = list && listEntry(list);
-  if (row && focusEntry(row)) return;
-  if (tab === 'show') {
-    const grid = document.querySelector<HTMLElement>(
-      '[data-show-slide-grid] [role="listbox"]',
-    );
-    if (grid && !grid.closest('[hidden], [inert]') && focusEntry(grid)) return;
-  }
-  document.querySelector<HTMLElement>('input[aria-label="검색"]')?.focus();
 }

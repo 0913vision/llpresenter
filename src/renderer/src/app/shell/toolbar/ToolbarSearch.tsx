@@ -1,3 +1,4 @@
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useShortcutText} from '@renderer/ui/keys/commandBindings';
 import {ariaShortcut, useTooltip} from '@renderer/ui/popups/Tooltip';
@@ -27,7 +28,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {MatchedText} from '@renderer/ui/text/MatchedText';
 import {useToolbarSearch, TOOLBAR_SEARCH_LIMIT} from './useToolbarSearch';
 import styles from './ToolbarSearch.module.css';
-import {restoreSearchFocus, showSearchResults} from './searchResults';
+import {showSearchResults} from './searchResults';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
 import {useOrderAddReason} from '@renderer/session/service/orderReasons';
 import {
@@ -286,7 +287,7 @@ export function ToolbarSearch({
     ) {
       event.preventDefault();
       setOpen(false);
-      restoreSearchFocus({tab, previousFocus: previousFocus.current});
+      restoreWorkspaceFocus({tab, previousFocus: previousFocus.current});
       return;
     }
     if (event.code === 'Enter' && expanded && !selected && !verse) {

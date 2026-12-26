@@ -1,7 +1,7 @@
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import {act, cleanup, render, renderHook, screen} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {
-  restoreSearchFocus,
   closeSearchResults,
   showSearchResults,
   useShownSearch,
@@ -26,7 +26,7 @@ it.each(['hidden', 'inert'])(
     );
     const previousFocus = screen.getByText('Previous');
     previousFocus.parentElement?.setAttribute(attribute, '');
-    restoreSearchFocus({tab: 'show', previousFocus});
+    restoreWorkspaceFocus({tab: 'show', previousFocus});
     expect(document.activeElement).toBe(screen.getByText('Chosen'));
   },
 );

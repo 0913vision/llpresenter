@@ -54,16 +54,52 @@ function writableTimerFixture() {
   return mock;
 }
 
+it.each(['이름', '시간'])(
+  'returns to the slide grid on Escape from %s even when the add button had focus',
+  async name => {
+    const mock = writableTimerFixture();
+    render(
+      <>
+        <div data-show-slide-grid="">
+          <div role="listbox" aria-label="슬라이드" tabIndex={0} />
+        </div>
+        <TimerTab />
+      </>,
+    );
+    await screen.findByRole('group', {name: '설교'});
+    const add = screen.getByRole('button', {name: '새 타이머'});
+    act(() => add.focus());
+    fireEvent.click(add);
+    const field = screen.getByRole('textbox', {name});
+    act(() => field.focus());
+    fireEvent.keyDown(field, {key: 'Escape'});
+    expect(document.activeElement).toBe(
+      screen.getByRole('listbox', {name: '슬라이드'}),
+    );
+    expect(mock.edit).not.toHaveBeenCalled();
+  },
+);
+
 it('adds an inline timer at the end after validation and discards a pending row with Escape', async () => {
   const mock = writableTimerFixture();
-  render(<TimerTab />);
+  render(
+    <>
+      <button>Slides</button>
+      <TimerTab />
+    </>,
+  );
+  const slides = screen.getByText('Slides');
   await screen.findByRole('group', {name: '설교'});
   const add = screen.getByRole('button', {name: '새 타이머'});
+  act(() => slides.focus());
   fireEvent.click(add);
   const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
   expect(time.value).toBe('05:00');
   expect(screen.getAllByRole('listitem')[1]?.contains(time)).toBe(true);
-  fireEvent.keyDown(time, {key: 'Escape'});
+  fireEvent.keyDown(screen.getByRole('textbox', {name: '이름'}), {
+    key: 'Escape',
+  });
+  expect(document.activeElement).toBe(slides);
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
   expect(mock.edit).not.toHaveBeenCalled();
 
@@ -91,6 +127,7 @@ it('adds an inline timer at the end after validation and discards a pending row 
   expect(field.value).toBe('05:00');
   fireEvent.keyDown(field, {key: 'Enter'});
   expect(await screen.findByRole('group', {name: '타이머 1'})).toBeDefined();
+  expect(document.activeElement).toBe(slides);
   expect(mock.edit).toHaveBeenCalledTimes(1);
   const write = mock.edit.mock.lastCall?.[0];
   if (write?.type !== 'settings.update' || write.name !== 'timers') {

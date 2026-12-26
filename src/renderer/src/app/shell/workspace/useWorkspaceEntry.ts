@@ -3,7 +3,7 @@ import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {useShow} from '@renderer/session/show/showStore';
 import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
 import {isInPopoverOrDialog} from '@renderer/ui/popups/layers';
-import {focusEntry, listEntry} from '../../useWindowKeyboard';
+import {focusEntry, listEntry} from '@renderer/platform/focusEntry';
 import {
   designRowHeight,
   scrollIntoBand,

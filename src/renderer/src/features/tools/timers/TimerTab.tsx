@@ -57,7 +57,6 @@ export function TimerTab({
     readonly timer?: Timer;
     readonly kind?: Timer['kind'] | undefined;
     readonly name: string;
-    readonly opener?: HTMLElement | undefined;
   } | null>(null);
   const locked =
     editing.busy ||
@@ -108,8 +107,6 @@ export function TimerTab({
     setInline({
       id: createTimerId(crypto.randomUUID()),
       name: nextTimerName(timers.map(timer => timer.name)),
-      opener:
-        root.current?.querySelector<HTMLElement>('footer button') ?? undefined,
     });
   };
   return (
@@ -139,7 +136,6 @@ export function TimerTab({
                       name={active.name}
                       kind={active.kind}
                       locked={locked}
-                      returnTo={active.opener}
                       onSave={saveInline}
                       onClose={() => setInline(null)}
                     />

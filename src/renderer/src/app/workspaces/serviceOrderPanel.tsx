@@ -1,4 +1,4 @@
-import {restoreSearchFocus} from '../shell/toolbar/searchResults';
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import type {ReactNode} from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import {ReadOnlyMark} from '@renderer/features/service/order/ReadOnlyMark';
@@ -43,7 +43,7 @@ export function serviceOrderParts({
       <ServiceOrderHeader
         onProblem={onProblem}
         restoreFocus={previousFocus =>
-          restoreSearchFocus({tab: workspace, previousFocus})
+          restoreWorkspaceFocus({tab: workspace, previousFocus})
         }
       />
     ),

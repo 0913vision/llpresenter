@@ -1,0 +1,38 @@
+import {focusEntry, listEntry} from './focusEntry';
+import type {Workspace} from './WorkspaceNavigation';
+
+/** Returns to the shortcut opener or the active workspace's chosen row. */
+export function restoreWorkspaceFocus({
+  tab,
+  previousFocus,
+}: {
+  readonly tab: Workspace;
+  readonly previousFocus?: HTMLElement | null;
+}): void {
+  if (
+    previousFocus?.isConnected &&
+    previousFocus !== document.body &&
+    !previousFocus.closest('[hidden], [inert]') &&
+    focusEntry(previousFocus)
+  ) {
+    return;
+  }
+  const selector =
+    tab === 'library'
+      ? '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]'
+      : '[aria-label="예배 순서"]';
+  const list = [...document.querySelectorAll<HTMLElement>(selector)].find(
+    element =>
+      element.matches('[role="listbox"]') &&
+      !element.closest('[hidden], [inert]'),
+  );
+  const row = list && listEntry(list);
+  if (row && focusEntry(row)) return;
+  if (tab === 'show') {
+    const grid = document.querySelector<HTMLElement>(
+      '[data-show-slide-grid] [role="listbox"]',
+    );
+    if (grid && !grid.closest('[hidden], [inert]') && focusEntry(grid)) return;
+  }
+  document.querySelector<HTMLElement>('input[aria-label="검색"]')?.focus();
+}

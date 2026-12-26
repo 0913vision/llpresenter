@@ -80,6 +80,40 @@ describe('stage tool', () => {
     expect(fixture.edit).not.toHaveBeenCalled();
   });
 
+  it.each(['Enter', 'Escape'])(
+    'returns to the slides with the draft intact on %s',
+    async key => {
+      const fixture = stageFixture();
+      render(
+        <>
+          <div role="listbox" aria-label="슬라이드" tabIndex={0} />
+          <StageTab />
+        </>,
+      );
+      await screen.findByRole('button', {name: '무대 타이머'});
+      const slides = screen.getByRole('listbox', {name: '슬라이드'});
+      const input = screen.getByRole<HTMLInputElement>('textbox', {
+        name: '무대 메시지',
+      });
+      act(() => {
+        slides.focus();
+        input.focus();
+      });
+      fireEvent.change(input, {target: {value: '  준비 중  '}});
+      for (const other of [' ', 'ArrowRight', 'F7']) {
+        expect(fireEvent.keyDown(input, {key: other})).toBe(true);
+        expect(document.activeElement).toBe(input);
+      }
+      fireEvent.keyDown(input, {key, code: key, isComposing: true});
+      expect(document.activeElement).toBe(input);
+      expect(fixture.send).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, {key, code: key});
+      expect(document.activeElement).toBe(slides);
+      expect(input.value).toBe('  준비 중  ');
+      expect(fixture.send).toHaveBeenCalledTimes(key === 'Enter' ? 1 : 0);
+    },
+  );
+
   it('sends by button and Enter but does not send during IME composition', async () => {
     const fixture = stageFixture();
     render(<StageTab />);

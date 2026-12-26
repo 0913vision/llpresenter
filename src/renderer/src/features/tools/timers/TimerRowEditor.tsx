@@ -12,6 +12,7 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import {
   localDateText,
   parseTimerField,
@@ -42,7 +43,6 @@ interface TimerRowEditorProps {
   readonly name: string;
   readonly kind?: TimerConfiguration['kind'] | undefined;
   readonly locked: boolean;
-  readonly returnTo?: HTMLElement | undefined;
   readonly onSave: (
     name: string,
     configuration: TimerConfiguration | undefined,
@@ -56,7 +56,6 @@ export function TimerRowEditor({
   name: initialName,
   kind: requestedKind,
   locked,
-  returnTo,
   onSave,
   onClose,
 }: TimerRowEditorProps): JSX.Element {
@@ -71,6 +70,7 @@ export function TimerRowEditor({
       localDateText(new Date()),
   );
   const form = useRef<HTMLFormElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
   const timeField = useRef<HTMLInputElement>(null);
   const pendingStep = useRef<ReturnType<typeof stepTimerTime> | null>(null);
   const pending = useRef(false);
@@ -94,8 +94,9 @@ export function TimerRowEditor({
         : undefined;
   const close = (restoreFocus: boolean): void => {
     if (restoreFocus && form.current?.contains(document.activeElement)) {
-      (returnTo ?? form.current.closest<HTMLElement>('[role="group"]'))?.focus({
-        preventScroll: true,
+      restoreWorkspaceFocus({
+        tab: 'show',
+        previousFocus: previousFocus.current,
       });
     }
     onClose();
@@ -220,6 +221,21 @@ export function TimerRowEditor({
       ref={form}
       className={styles.inlineEditor}
       aria-label={timer ? '타이머 수정' : '새 타이머'}
+      onFocusCapture={event => {
+        const prior = event.relatedTarget;
+        if (
+          prior instanceof HTMLElement &&
+          event.currentTarget.contains(prior)
+        ) {
+          return;
+        }
+        // NOTE(0913vision): Returning to the add button would let Space
+        // open another timer instead of advancing the slides.
+        previousFocus.current =
+          prior instanceof HTMLElement && !prior.closest('footer')
+            ? prior
+            : null;
+      }}
       onKeyDown={keyboard}
       onSubmit={event => {
         event.preventDefault();
