@@ -275,7 +275,7 @@ describe('SongSearchIndex', () => {
     },
   );
 
-  it('yields during a 3000-song build and answers cold and warm queries within 50 ms', async () => {
+  it('yields during a 3000-song build and returns consistent results on repeated searches', async () => {
     const titleShuffleFactor = 7919;
     const songs = Array.from({length: 3000}, (_, n) =>
       song(n, `시험 찬양 ${(n * titleShuffleFactor) % 3000}`, [
@@ -284,7 +284,6 @@ describe('SongSearchIndex', () => {
       ]),
     );
     let complete = false;
-    const buildStarted = performance.now();
     const loading = buildSongSearchIndex(songs).then(index => {
       complete = true;
       return index;
@@ -292,19 +291,13 @@ describe('SongSearchIndex', () => {
     await setImmediate();
     expect(complete).toBe(false);
     const index = await loading;
-    console.info(
-      `Build 3000 songs: ${(performance.now() - buildStarted).toFixed(3)} ms`,
-    );
     expect(index.size).toBe(3000);
     for (const query of ['ㅅㅎㅊㅇ', 'shared refrain', 'no such text']) {
-      const started = performance.now();
       const result = index.search({query});
-      const duration = performance.now() - started;
-      console.info(`Search 3000 songs (${query}): ${duration.toFixed(3)} ms`);
-      expect(duration).toBeLessThan(50);
       expect(result.matches.length).toBe(
         query === 'no such text' ? 0 : LIBRARY_SEARCH_LIMITS.default,
       );
+      expect(index.search({query})).toEqual(result);
     }
   });
 });

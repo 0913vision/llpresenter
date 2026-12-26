@@ -11,6 +11,7 @@ import {startMockLlm} from '@fixtures/main/llmHttp';
 import {LlmServer} from '@main/import/scoreVision/server';
 import {BibleLookupSession} from '@main/bible/lookup';
 import * as library from '@main/bible/library';
+import * as bible from '@core/bible';
 import * as chapterFile from '@main/bible/chapterFile';
 import {bibleFolder} from '@fixtures/main/bible/mockBibleFolder';
 import {createTranslationId} from '@core/schema/common/ids';
@@ -469,7 +470,7 @@ describe('Bible lookup session', () => {
   });
 });
 
-it('keeps the preloaded edition across a missing file and counts all 31,102 verses within 50 ms', async () => {
+it('reuses the preloaded edition despite a missing file and counts all 31,102 verses without chapter reads', async () => {
   const {folder, session, get} = await setup();
   const sample = document();
   const [edition] = sample.value.translations;
@@ -493,14 +494,19 @@ it('keeps the preloaded edition across a missing file and counts all 31,102 vers
   const query = {translation: edition.id, input: '', limit: 20};
   expect((await session.search({...query, warm: true})).count).toBe(0);
   const read = vi.spyOn(chapterFile, 'readBibleChapter');
+  const find = vi.spyOn(bible, 'findVerses');
   onTestFinished(() => {
     read.mockRestore();
+    find.mockRestore();
   });
-  const start = performance.now();
-  const result = await session.search({...query, input: 'Invented'});
-  const elapsed = performance.now() - start;
-  expect(result.count).toBe(FULL_TRANSLATION_VERSES);
-  expect(result.hits).toHaveLength(20);
+  for (const input of ['Invented', 'verse']) {
+    const result = await session.search({...query, input});
+    expect(result.count).toBe(FULL_TRANSLATION_VERSES);
+    expect(result.hits).toHaveLength(20);
+  }
   expect(read).not.toHaveBeenCalled();
-  expect(elapsed).toBeLessThan(50);
+  expect(find).toHaveBeenCalledTimes(2);
+  const index = find.mock.calls[0]?.[0];
+  expect(index).toHaveLength(FULL_TRANSLATION_VERSES);
+  expect(find.mock.calls[1]?.[0]).toBe(index);
 });

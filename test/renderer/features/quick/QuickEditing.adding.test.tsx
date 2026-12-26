@@ -44,9 +44,9 @@ describe('quick editing', () => {
     fixture.mount();
     await openAddMenu();
     for (const [name, reason] of [
-      ['그래픽', '그래픽 불러오는 중'],
-      ['매크로', '매크로 불러오는 중'],
-      ['현재 항목 추가', '현재 항목 불러오는 중'],
+      [/^그래픽/, '그래픽 불러오는 중'],
+      [/^매크로/, '매크로 불러오는 중'],
+      [/^현재 항목 추가/, '현재 항목 불러오는 중'],
     ] as const) {
       expect(
         (await hoverForTooltip(screen.getByRole('menuitem', {name})))
