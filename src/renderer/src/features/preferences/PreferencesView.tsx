@@ -150,7 +150,27 @@ function PreferencesContent({
     };
   }, [loaded, onReady, request, readiness, pending]);
   const bible = useBibleEdits(onProblem);
-  const current = preferencePages.find(entry => entry.id === page);
+  const draft = localStorage.getItem('prefsDraft');
+  const pages =
+    draft === 'a'
+      ? preferencePages.filter(entry => entry.id !== 'serviceOrder')
+      : draft === 'b'
+        ? preferencePages.flatMap<{
+            id: PreferencePageId;
+            label: string;
+            icon: string;
+          }>(entry =>
+            entry.id === 'show'
+              ? [
+                  {...entry, label: '지우기'},
+                  {...entry, id: 'serviceOrder' as const, label: '진행'},
+                ].reverse()
+              : entry.id === 'serviceOrder'
+                ? []
+                : [entry],
+          )
+        : preferencePages;
+  const current = pages.find(entry => entry.id === page);
   const choosePage = (next: PreferencePageId): void => {
     stopPendingPage.current?.();
     stopPendingPage.current = null;
@@ -174,13 +194,13 @@ function PreferencesContent({
           label={NAV_LABEL}
           selected={page}
           onSelect={value => {
-            const next = preferencePages.find(entry => entry.id === value);
+            const next = pages.find(entry => entry.id === value);
             if (next !== undefined) {
               choosePage(next.id);
             }
           }}
         >
-          {preferencePages.map(entry => (
+          {pages.map(entry => (
             <ListRow
               key={entry.id}
               value={entry.id}
@@ -202,6 +222,9 @@ function PreferencesContent({
           className={page === 'labels' ? styles.labels : undefined}
         >
           {page === 'general' ? <GeneralPage edits={edits} /> : null}
+          {page === 'show' && draft === 'a' ? (
+            <ServiceOrderPage edits={edits} titled />
+          ) : null}
           {page === 'show' ? <ShowPage edits={edits} /> : null}
           {page === 'serviceOrder' ? <ServiceOrderPage edits={edits} /> : null}
           {page === 'output' ? <OutputPage edits={edits} /> : null}

@@ -9,11 +9,14 @@ const LAST_SLIDE_OPTIONS = [
 ] as const;
 
 /** Service order appearance and navigation. */
-export function ServiceOrderPage({edits}: PageProps): JSX.Element | null {
+export function ServiceOrderPage({
+  edits,
+  titled = false,
+}: PageProps & {readonly titled?: boolean}): JSX.Element | null {
   const {preferences, lockedReason, change} = edits;
   if (preferences === null) return null;
   return (
-    <PropertyGroup>
+    <PropertyGroup title={titled ? '예배 순서' : undefined}>
       <SegmentedRow
         label="마지막 슬라이드에서"
         disabled={lockedReason !== undefined}
