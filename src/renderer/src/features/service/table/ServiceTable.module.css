@@ -141,7 +141,9 @@
 }
 
 .table[data-draft='c'] {
-  max-width: 900px;
+  --draft-table-max: 900px;
+
+  max-width: var(--draft-table-max);
 }
 
 .table[data-draft='a'] .row > [id] {
