@@ -14,7 +14,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {macroActionChoices} from '../actions/macroActionChoices';
 import {MACRO_ACTIONS} from '../actions/macroActionCatalog';
 import type {MacroTargetChoice} from '../actions/macroTargets';
@@ -48,15 +48,6 @@ export interface MacroActionMenuInput {
     | Partial<Readonly<Record<MacroActionKind, readonly MacroTargetChoice[]>>>
     | undefined;
 }
-
-/** ProPresenter's Add Action rows we don't have yet, by name and icon. */
-const LATER_KINDS = {
-  slideDestination: {label: '슬라이드 출력 대상', icon: 'slides'},
-  communication: {label: '외부 장치 신호', icon: 'plugs'},
-  audioInput: {label: '오디오 입력', icon: 'mic'},
-  videoInput: {label: '영상 입력', icon: 'film'},
-  capture: {label: '녹화와 방송', icon: 'capture'},
-} as const;
 
 function targetId(action: MacroAction): string | undefined {
   if (!isKnownMacroAction(action)) return undefined;
@@ -161,7 +152,6 @@ function addActionEntries(
         },
       ],
     },
-    laterRow('add-media-action', '미디어 동작 추가…'),
   ];
 }
 
@@ -172,8 +162,6 @@ export function macroAddActionChoices(
 ): readonly MenuEntry[] {
   const row = (kind: MacroActionKind): MenuItem =>
     kindRow(MACRO_ACTIONS[kind], input, choose);
-  const {slideDestination, communication, audioInput, videoInput, capture} =
-    LATER_KINDS;
   return [
     {
       kind: 'item',
@@ -203,30 +191,13 @@ export function macroAddActionChoices(
         }),
       ],
     },
-    laterRow('slide-destination', slideDestination.label, {
-      icon: slideDestination.icon,
-      submenu: true,
-    }),
     row('timer'),
     row('prop'),
     row('message'),
     row('media'),
     row('audio'),
     row('audioPlaylist'),
-    laterRow('communication', communication.label, {
-      icon: communication.icon,
-      submenu: true,
-    }),
-    laterRow('audio-input', audioInput.label, {
-      icon: audioInput.icon,
-      submenu: true,
-    }),
-    laterRow('video-input', videoInput.label, {
-      icon: videoInput.icon,
-      submenu: true,
-    }),
     row('macro'),
-    laterRow('capture', capture.label, {icon: capture.icon, submenu: true}),
   ];
 }
 
@@ -237,53 +208,46 @@ function editEntries(
   const {item, locked, targets} = input;
   const actions = item.actions;
   if (actions.length === 0) return [];
-  const edits = actions.map((action, index): MenuItem => {
-    const known = isKnownMacroAction(action);
-    return {
-      kind: 'item',
-      id: `edit-${index}`,
-      unimplemented: !known,
-      label: `동작 편집: ${macroActionName(action, targets)}`,
-      icon: actionIcon(action),
-      ...menuAvailability(
-        !known
-          ? '이 동작은 현재 버전에서 지원하지 않습니다.'
-          : locked
-            ? lockedReason(input)
-            : undefined,
-      ),
-      loadSubmenu: known
-        ? () => [
-            ...macroActionChoices({
-              kind: action.kind,
-              targets: targets?.[action.kind],
-              current: action,
-              choose: draft => handlers.chooseAction(draft, index),
-            }),
-            menuSeparator('action-remove-separator'),
-            {
-              kind: 'item',
-              id: 'remove',
-              label: `동작 삭제: ${macroActionName(action, targets)}`,
-              icon: actionIcon(action),
-              onSelect: () => handlers.removeAction(index),
-            },
-            ...(action.kind === 'clearAll' ||
-            action.kind === 'clearLayer' ||
-            action.kind === 'media'
-              ? []
-              : [
-                  {
-                    kind: 'item' as const,
-                    id: 'open',
-                    contextGroup: 'default' as const,
-                    label: `${MACRO_ACTIONS[action.kind].label} 열기`,
-                    onSelect: () => handlers.openAction(action),
-                  },
-                ]),
-          ]
-        : undefined,
-    };
+  const edits = actions.flatMap((action, index): MenuItem[] => {
+    if (!isKnownMacroAction(action)) return [];
+    return [
+      {
+        kind: 'item',
+        id: `edit-${index}`,
+        label: `동작 편집: ${macroActionName(action, targets)}`,
+        icon: actionIcon(action),
+        ...menuAvailability(locked ? lockedReason(input) : undefined),
+        loadSubmenu: () => [
+          ...macroActionChoices({
+            kind: action.kind,
+            targets: targets?.[action.kind],
+            current: action,
+            choose: draft => handlers.chooseAction(draft, index),
+          }),
+          menuSeparator('action-remove-separator'),
+          {
+            kind: 'item',
+            id: 'remove',
+            label: `동작 삭제: ${macroActionName(action, targets)}`,
+            icon: actionIcon(action),
+            onSelect: () => handlers.removeAction(index),
+          },
+          ...(action.kind === 'clearAll' ||
+          action.kind === 'clearLayer' ||
+          action.kind === 'media'
+            ? []
+            : [
+                {
+                  kind: 'item' as const,
+                  id: 'open',
+                  contextGroup: 'default' as const,
+                  label: `${MACRO_ACTIONS[action.kind].label} 열기`,
+                  onSelect: () => handlers.openAction(action),
+                },
+              ]),
+        ],
+      },
+    ];
   });
   const removes = actions.map((action, index): MenuItem => ({
     kind: 'item',
@@ -310,7 +274,7 @@ function editEntries(
   return [
     menuSeparator('edit-separator'),
     ...edits,
-    menuSeparator('remove-separator'),
+    ...(edits.length > 0 ? [menuSeparator('remove-separator')] : []),
     {
       kind: 'item',
       id: 'remove-actions',

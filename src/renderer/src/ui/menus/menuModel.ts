@@ -20,7 +20,6 @@ interface MenuItemContent {
   readonly kind: 'item';
   readonly id: string;
   readonly label: string;
-  readonly unimplemented?: boolean;
   readonly contextGroup?:
     'default' | 'settings' | 'clipboard' | 'library' | 'hide' | 'delete';
   /** An 18px icon before the name. */

@@ -1,24 +1,20 @@
 import {describe, expect, it} from 'vitest';
 import {contextMenuEntries} from '@renderer/ui/menus/contextMenuEntries';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
 
 describe('context commands', () => {
-  it('orders style clipboard commands after paste and unknown commands last', () => {
+  it('orders clipboard commands and unknown commands last', () => {
     const result = contextMenuEntries([
       {kind: 'item', id: 'unknown', label: 'Other', contextGroup: 'clipboard'},
-      laterRow('paste-style', 'Paste style'),
       {kind: 'item', id: 'cut', label: 'Cut', contextGroup: 'clipboard'},
       {kind: 'item', id: 'undo', label: 'Undo', contextGroup: 'clipboard'},
-      laterRow('copy-style', 'Copy style'),
       {kind: 'item', id: 'paste', label: 'Paste', contextGroup: 'clipboard'},
     ]);
     expect(result.map(row => row.id)).toEqual([
       'undo',
       'cut',
       'paste',
-      'copy-style',
-      'paste-style',
       'unknown',
     ]);
   });
@@ -26,7 +22,7 @@ describe('context commands', () => {
     const entries: readonly MenuEntry[] = [
       {kind: 'item', id: 'delete', label: 'Delete', contextGroup: 'delete'},
       menuSeparator('old'),
-      laterRow('hide', 'Hide'),
+      {kind: 'item', id: 'hide', label: 'Hide', contextGroup: 'hide'},
       {
         kind: 'item',
         id: 'paste',
@@ -71,11 +67,9 @@ describe('context commands', () => {
       title: 'Clipboard is empty',
     });
   });
-  it('keeps future rows and nested placeholders while removing empty parents and unused separators', () => {
+  it('removes empty parents and unused separators', () => {
     const result = contextMenuEntries([
       menuSeparator('start'),
-      laterRow('future', 'Future'),
-      laterRow('future-submenu', 'Future submenu', {submenu: true}),
       {
         kind: 'item',
         id: 'empty',
@@ -88,31 +82,13 @@ describe('context commands', () => {
         label: 'Parent',
         submenu: [
           menuSeparator('start'),
-          laterRow('future2', 'Future'),
           {kind: 'item', id: 'real', label: 'Real'},
           menuSeparator('end'),
         ],
       },
       menuSeparator('end'),
     ]);
-    expect(result.map(row => row.id)).toEqual([
-      'future',
-      'future-submenu',
-      'parent',
-    ]);
-    expect(result[0]).toMatchObject({disabled: true, title: '아직 없는 기능'});
-    expect(result[1]).toMatchObject({
-      disabled: true,
-      title: '아직 없는 기능',
-      submenu: [],
-    });
-    expect(result[2]).toMatchObject({
-      id: 'parent',
-      submenu: [
-        {id: 'future2', disabled: true, title: '아직 없는 기능'},
-        {id: 'real'},
-      ],
-    });
-    expect(contextMenuEntries([laterRow('only', 'Only')])).toHaveLength(1);
+    expect(result.map(row => row.id)).toEqual(['parent']);
+    expect(result[0]).toMatchObject({id: 'parent', submenu: [{id: 'real'}]});
   });
 });

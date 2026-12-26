@@ -178,13 +178,7 @@ it('keeps relink first, removal before delete, and only cancellation while copyi
 
 it('lists playlist commands in ProPresenter order and protects read-only lists', () => {
   const entries = playlistMenuEntries(true);
-  expect(rows(entries)).toEqual([
-    '통신에 사용',
-    '|',
-    '이름 바꾸기',
-    '복제',
-    '삭제',
-  ]);
+  expect(rows(entries)).toEqual(['이름 바꾸기', '복제', '삭제']);
   expect(
     playlistMenuEntries(false).every(
       row => row.kind !== 'item' || row.disabled,

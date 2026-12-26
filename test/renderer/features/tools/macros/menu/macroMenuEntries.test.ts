@@ -110,8 +110,7 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
   if (unknown.name !== 'macros' || !unknown.value.macros[0]) {
     throw new Error('Invalid unknown action fixture');
   }
-  expect(
-    rows({item: unknown.value.macros[0]}).find(row => row.id === 'edit-0')
-      ?.title,
-  ).toBe('이 동작은 현재 버전에서 지원하지 않습니다.');
+  const commands = rows({item: unknown.value.macros[0]});
+  expect(commands.find(row => row.id === 'edit-0')).toBeUndefined();
+  expect(commands.find(row => row.id === 'remove-0')).toBeDefined();
 });

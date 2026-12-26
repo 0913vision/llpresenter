@@ -3,11 +3,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {
-  laterClipboardRows,
-  laterRow,
-  menuSeparator,
-} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 
 /** A local save has a more specific reason than a locked list. */
 export function toolMenuReason(
@@ -113,19 +109,12 @@ export function messageMenuEntries(
   return [editRow(actions.edit, actions.reason), deleteRow(actions)];
 }
 
-/** Props keep their future rows while the existing commands expose lock reasons. */
+/** Props expose their editing commands and lock reasons. */
 export function propMenuEntries(
   actions: ToolRowActions & {readonly edit: () => void},
 ): readonly MenuEntry[] {
   return [
-    laterRow('add-to', '모음에 추가', {submenu: true}),
-    laterRow('move-to', '모음으로 옮기기', {submenu: true}),
-    menuSeparator('edit-separator'),
     editRow(actions.edit, actions.reason, 'settings'),
-    laterRow('transitions', '전환 효과…'),
-    laterRow('auto-clear', '자동 지우기', {submenu: true}),
-    menuSeparator('clipboard-separator'),
-    ...laterClipboardRows(),
     {...duplicateRow(actions), icon: 'duplicate'},
     renameRow(actions),
     menuSeparator('delete-separator'),

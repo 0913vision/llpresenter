@@ -8,11 +8,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {
-  laterClipboardRows,
-  laterRow,
-  menuSeparator,
-} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {
   lockedReason,
   macroActionEntries,
@@ -181,9 +177,6 @@ function clipboardEntries(
   handlers: MacroMenuHandlers,
 ): readonly MenuEntry[] {
   return [
-    laterRow('inspector', '속성…'),
-    menuSeparator('clipboard-separator'),
-    ...laterClipboardRows(),
     {
       kind: 'item',
       id: 'duplicate',
@@ -209,7 +202,7 @@ function clipboardEntries(
 
 /**
  * The 매크로 right-click menu, row for row as ProPresenter's (spec 11): its
- * collections, its appearance and startup, its actions, then copy and delete.
+ * collections, its appearance and startup, its actions, then duplicate and delete.
  */
 export function macroMenuEntries(
   input: MacroMenuInput,
@@ -232,7 +225,7 @@ export function macroMenuEntries(
     ...appearanceEntries(input, handlers),
     menuSeparator('add-separator'),
     ...macroActionEntries(input, handlers),
-    menuSeparator('inspector-separator'),
+    menuSeparator('clipboard-separator'),
     ...clipboardEntries(input, handlers),
   ];
 }

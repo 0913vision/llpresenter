@@ -16,6 +16,7 @@ const ipc = await vi.hoisted(async () =>
   (await import('@fixtures/main/base/mockIpcMain')).mockIpcMain(),
 );
 const electron = vi.hoisted(() => ({
+  openExternal: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
   openPath: vi.fn<(path: string) => Promise<string>>(() => Promise.resolve('')),
   window: {
     minimize: vi.fn(),
@@ -30,7 +31,10 @@ const electron = vi.hoisted(() => ({
 }));
 vi.mock('electron', () => ({
   ipcMain: ipc.ipcMain,
-  shell: {openPath: (path: string) => electron.openPath(path)},
+  shell: {
+    openExternal: electron.openExternal,
+    openPath: (path: string) => electron.openPath(path),
+  },
   BrowserWindow: {
     getAllWindows: () => [],
     fromWebContents: () => electron.window,
@@ -53,6 +57,57 @@ function sendWindowAction(value: unknown): void {
 beforeEach(() => {
   vi.clearAllMocks();
   electron.window.isMaximized.mockReturnValue(false);
+});
+
+describe('the user manual', () => {
+  it('opens only the fixed wiki address even with a supplied URL', () => {
+    const dispose = registerWindowChannels(mockLog(), {
+      windowMode: 'normal',
+      app: FACTS,
+      isControlWindow: () => true,
+    });
+    ipc.send(windowEndpoints.openManual, 'https://example.invalid');
+    expect(electron.openExternal).toHaveBeenCalledExactlyOnceWith(
+      'https://github.com/0913vision/llpresenter/wiki',
+    );
+    dispose();
+  });
+
+  it.each([
+    ['offscreen', true],
+    ['normal', false],
+  ] as const)(
+    'ignores requests in %s mode with control window %s',
+    (windowMode, control) => {
+      const dispose = registerWindowChannels(mockLog(), {
+        windowMode,
+        app: FACTS,
+        isControlWindow: () => control,
+      });
+      ipc.send(windowEndpoints.openManual);
+      expect(electron.openExternal).not.toHaveBeenCalled();
+      dispose();
+    },
+  );
+
+  it('logs a browser failure', async () => {
+    const log = mockLog();
+    const dispose = registerWindowChannels(log, {
+      windowMode: 'normal',
+      app: FACTS,
+      isControlWindow: () => true,
+    });
+    const failure = new Error('Browser unavailable');
+    electron.openExternal.mockRejectedValueOnce(failure);
+    ipc.send(windowEndpoints.openManual);
+    await vi.waitFor(() =>
+      expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+        'could not open the user manual',
+        failure,
+      ),
+    );
+    dispose();
+  });
 });
 
 describe('window channels text editing', () => {

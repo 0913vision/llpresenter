@@ -16,10 +16,92 @@ afterEach(() => {
   useMacroPalette.getState().close();
 });
 
+const mockCommand = vi.hoisted(() => ({
+  probeCommand: vi.fn(),
+  runCommandAt: vi.fn(),
+}));
+vi.mock('@renderer/ui/keys/commandProbe', () => mockCommand);
+
 const CONTINUOUS_OFF = {on: false, reason: undefined, toggle: () => undefined};
 const idleFullScreen = fullScreenRow(false);
 
 describe('the 보기 menu', () => {
+  it('opens the passage finder through the focused command and shows its shortcut', () => {
+    const place = document.createElement('button');
+    const finder = () =>
+      menuItems(
+        viewMenuEntries({
+          onWorkspace: undefined,
+          onMedia: undefined,
+          fullScreen: idleFullScreen,
+          place,
+        }),
+      ).find(row => row.id === 'bible.focus');
+    mockCommand.probeCommand.mockReturnValue({found: false});
+    expect(finder()?.disabled).toBe(true);
+    mockCommand.probeCommand.mockReturnValue({found: true});
+    vi.useFakeTimers();
+    try {
+      const row = finder();
+      expect(row).toMatchObject({
+        label: '본문 찾기…',
+        meta: 'Ctrl B',
+        disabled: false,
+      });
+      row?.onSelect?.();
+      vi.runAllTimers();
+      expect(mockCommand.runCommandAt).toHaveBeenCalledExactlyOnceWith(
+        'bible.focus',
+        place,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('checks the active slide view and runs the visible switch', () => {
+    const change = vi.fn();
+    const row = (mode: 'list' | 'grid', enabled = true) =>
+      menuItems(
+        viewMenuEntries({
+          onWorkspace: undefined,
+          onMedia: undefined,
+          fullScreen: idleFullScreen,
+          slides: {mode, change: enabled ? change : undefined},
+        }),
+      ).find(item => item.id === 'slide-view');
+    expect(row('list', false)).toMatchObject({
+      disabled: true,
+      title: '이 창에서는 사용할 수 없습니다.',
+    });
+    for (const mode of ['list', 'grid'] as const) {
+      const choices = menuItems(row(mode)?.submenu ?? []);
+      expect(choices.map(item => [item.id, item.checked])).toEqual([
+        ['list', mode === 'list'],
+        ['grid', mode === 'grid'],
+      ]);
+      choices.find(item => !item.checked)?.onSelect?.();
+    }
+
+    expect(change.mock.calls).toEqual([['grid'], ['list']]);
+  });
+
+  it('omits unfinished rows throughout the view menu', () => {
+    const entries = viewMenuEntries({
+      onWorkspace: undefined,
+      onMedia: undefined,
+      fullScreen: idleFullScreen,
+    });
+    const rows = menuItems(entries);
+    expect(rows.map(row => row.id)).not.toContain('preview');
+    for (const row of rows) {
+      expect(row).not.toHaveProperty('unimplemented');
+      for (const child of row.submenu ?? []) {
+        expect(child).not.toHaveProperty('unimplemented');
+      }
+    }
+  });
+
   it('shows 이어서 진행 as a check that follows the choice and flips it', () => {
     const toggle = vi.fn();
     const find = (continuous: ContinuousRow) =>

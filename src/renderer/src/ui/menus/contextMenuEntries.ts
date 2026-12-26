@@ -8,16 +8,7 @@ const GROUPS = [
   'hide',
   'delete',
 ] as const;
-const CLIPBOARD = [
-  'undo',
-  'redo',
-  'cut',
-  'copy',
-  'paste',
-  'copy-style',
-  'paste-style',
-  'duplicate',
-];
+const CLIPBOARD = ['undo', 'redo', 'cut', 'copy', 'paste', 'duplicate'];
 
 function available(entries: readonly MenuEntry[]): readonly MenuEntry[] {
   const result: MenuEntry[] = [];
@@ -29,7 +20,7 @@ function available(entries: readonly MenuEntry[]): readonly MenuEntry[] {
     }
     const submenu =
       entry.submenu === undefined ? undefined : available(entry.submenu);
-    if (submenu?.length === 0 && !entry.unimplemented) continue;
+    if (submenu?.length === 0) continue;
     if (
       divider !== undefined &&
       (result.length > 0 || divider.kind === 'group')
@@ -48,7 +39,7 @@ function available(entries: readonly MenuEntry[]): readonly MenuEntry[] {
   return result;
 }
 
-/** Groups object commands, retaining disabled future rows and useful separators. */
+/** Groups object commands, retaining unavailable commands and useful separators. */
 export function contextMenuEntries(
   entries: readonly MenuEntry[],
 ): readonly MenuEntry[] {

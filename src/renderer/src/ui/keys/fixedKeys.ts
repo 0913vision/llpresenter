@@ -6,6 +6,8 @@ import {shortcutNames} from '@core/shortcuts';
  * cannot change them, so they are not in the shortcut settings.
  */
 export const FIXED_KEYS = {
+  openRow: {code: 'Enter', mods: ['ctrl']},
+  renameRow: {code: 'Enter', mods: []},
   copy: {code: 'KeyC', mods: ['ctrl']},
   cut: {code: 'KeyX', mods: ['ctrl']},
   paste: {code: 'KeyV', mods: ['ctrl']},

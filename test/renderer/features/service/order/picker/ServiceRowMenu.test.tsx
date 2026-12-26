@@ -177,16 +177,9 @@ it('lists the service menu rows and groups in spec order without opening the ser
     '복제',
     '|',
     '템플릿으로 저장…',
-    '내보내기',
-    '인쇄',
     '|',
     '삭제',
   ]);
-  for (const name of ['내보내기', '인쇄']) {
-    expect(
-      within(menu).getByRole('menuitem', {name}).getAttribute('aria-disabled'),
-    ).toBe('true');
-  }
   expect(open).not.toHaveBeenCalled();
   expect(edit).not.toHaveBeenCalled();
 });

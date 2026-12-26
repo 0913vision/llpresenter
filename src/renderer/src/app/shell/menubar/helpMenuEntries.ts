@@ -1,12 +1,9 @@
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
 import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 
-/**
- * The 도움말 menu (spec 11). 시작 안내 waits for the welcome walkthrough, so
- * it shows as unavailable.
- */
+/** The 도움말 menu (spec 11). */
 export function helpMenuEntries(actions: {
   readonly showAbout: () => void;
 }): readonly MenuEntry[] {
@@ -32,7 +29,12 @@ export function helpMenuEntries(actions: {
       onSelect: () => window.llp?.window.openPreferences('shortcuts'),
     },
     menuSeparator('help'),
-    laterRow('welcome', '시작 안내'),
+    {
+      kind: 'item',
+      id: 'manual',
+      label: '사용 설명서',
+      onSelect: () => window.llp?.window.openManual(),
+    },
     menuSeparator('about'),
     {
       kind: 'item',

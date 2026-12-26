@@ -95,6 +95,16 @@ export function registerWindowChannels(
   ipc.query(windowEndpoints.diagnostics, app.diagnostics);
   ipc.message(windowEndpoints.verboseLogging, on => app.setVerbose(on));
   ipc.query(windowEndpoints.verboseLoggingState, () => app.isVerbose());
+  ipc.signal(windowEndpoints.openManual, ({contents, isMainFrame}) => {
+    if (windowMode !== 'normal' || !isMainFrame) return;
+    const win = BrowserWindow.fromWebContents(contents);
+    if (win === null || !isControlWindow(win)) return;
+    shell
+      .openExternal('https://github.com/0913vision/llpresenter/wiki')
+      .catch((error: unknown) => {
+        log.warn('could not open the user manual', error);
+      });
+  });
   ipc.signal(windowEndpoints.openLogFolder, () => {
     // NOTE(0913vision): An offscreen check must never open the file manager.
     if (windowMode === 'offscreen') return;

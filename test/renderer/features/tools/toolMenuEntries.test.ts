@@ -8,7 +8,7 @@ import {
   toolMenuReason,
 } from '@renderer/features/tools/toolMenuEntries';
 
-it('keeps locked commands visible with a reason while future rows retain their own reason', () => {
+it('keeps locked commands visible with a reason', () => {
   const noop = () => undefined;
   const copy = {duplicate: noop, duplicateReason: undefined};
   const reason = toolMenuReason(true, true);
@@ -26,7 +26,7 @@ it('keeps locked commands visible with a reason while future rows retain their o
   for (const entries of menus) {
     for (const item of menuItems(entries)) {
       expect(item.disabled).toBe(true);
-      expect(item.title).toBe(item.onSelect ? '저장 중' : '아직 없는 기능');
+      expect(item.title).toBe('저장 중');
     }
   }
   expect(toolMenuReason(true)).toBe('지금은 바꿀 수 없습니다.');

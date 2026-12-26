@@ -187,6 +187,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       slideNotes: async () => ({current: null, next: null}),
       setSlideNotes: () => undefined,
       onSlideNotes: () => () => undefined,
+      openManual: () => undefined,
       openLogFolder: () => undefined,
       diagnostics: () => Promise.resolve('diagnostics'),
       setVerboseLogging: () => undefined,

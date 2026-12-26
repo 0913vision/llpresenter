@@ -1,8 +1,9 @@
+import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
 import type {LibrarySong} from '@core/schema/services/contentDocuments';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 
 /**
  * Why a song can't be copied, renamed or deleted now, for its menu rows and
@@ -53,20 +54,17 @@ export function libraryMenuEntries({
       ),
       onSelect: append,
     },
-    laterRow('destination', '출력할 화면', {submenu: true}),
     menuSeparator('edit-separator'),
     {
       kind: 'item',
       id: 'lyrics',
-      meta: 'Ctrl Enter',
+      meta: fixedKeyText('openRow'),
       contextGroup: 'default',
       label: song.score ? '악보 편집' : windowCommandLabels.editSong,
       ...menuAvailability(busy ? '작업 중' : undefined),
       onSelect: open,
     },
     menuSeparator('clipboard-separator'),
-    laterRow('copy', '복사', {icon: 'copy'}),
-    laterRow('paste', '붙여넣기', {icon: 'paste'}),
     {
       kind: 'item',
       id: 'duplicate',
@@ -79,7 +77,7 @@ export function libraryMenuEntries({
     {
       kind: 'item',
       id: 'rename',
-      meta: 'Enter',
+      meta: fixedKeyText('renameRow'),
       label: '이름 바꾸기',
       ...menuAvailability(songChangeReason(song, busy)),
       onSelect: rename,
@@ -93,7 +91,7 @@ export function libraryMenuEntries({
       ...menuAvailability(songChangeReason(song, busy)),
       onSelect: remove,
     },
-    menuSeparator('export-separator'),
+    menuSeparator('reveal-separator'),
     {
       kind: 'item',
       id: 'reveal',
@@ -101,7 +99,5 @@ export function libraryMenuEntries({
       label: '탐색기에서 보기',
       onSelect: reveal,
     },
-    laterRow('export-bundle', '묶음으로 내보내기…'),
-    laterRow('export-images', '이미지로 내보내기…'),
   ];
 }

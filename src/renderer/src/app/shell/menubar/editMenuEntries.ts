@@ -8,7 +8,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {isInTextEntry} from '@renderer/ui/fields/textEntry';
 import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 import type {TextEditAction} from '@contracts/ipc/window';
@@ -133,10 +133,7 @@ export function editMenuEntries(place: Element | null): readonly MenuEntry[] {
     menuSeparator('clipboard'),
     textRow('cut', '잘라내기', place),
     textRow('copy', '복사', place),
-    laterRow('copy-style', '텍스트 스타일 복사', {meta: 'Ctrl Alt C'}),
     textRow('paste', '붙여넣기', place),
-    laterRow('paste-style', '텍스트 스타일 붙여넣기', {meta: 'Alt Shift V'}),
-    laterRow('paste-match', '스타일 맞춰 붙여넣기', {meta: 'Alt V'}),
     menuSeparator('selection'),
     commandRow(
       {id: 'duplicate', label: '복제', command: 'edit.duplicate'},
@@ -144,7 +141,6 @@ export function editMenuEntries(place: Element | null): readonly MenuEntry[] {
     ),
     commandRow({id: 'delete', label: '삭제', command: 'edit.delete'}, place),
     textRow('selectAll', '모두 선택', place),
-    laterRow('deselect', '선택 해제'),
     menuSeparator('search'),
     commandRow({id: 'search', label: '찾기', command: 'search.focus'}, place),
     menuSeparator('keys'),

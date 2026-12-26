@@ -20,7 +20,7 @@ import {
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {selectionLabel} from '@renderer/ui/lists/drag/selectionDrag';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import type {ServiceRow} from '@core/presentation';
@@ -102,7 +102,7 @@ function songEditRows({
     {
       kind: 'item',
       id: 'edit-song',
-      meta: 'Ctrl Enter',
+      meta: fixedKeyText('openRow'),
       contextGroup: 'default',
       label: windowCommandLabels.editSong,
       ...menuAvailability(
@@ -170,7 +170,7 @@ function renameRow(input: ServiceOrderMenuInput): readonly MenuItem[] {
         {
           kind: 'item',
           id: 'rename',
-          meta: 'Enter',
+          meta: fixedKeyText('renameRow'),
           label: '이름 바꾸기',
           ...menuAvailability(orderEditReason(input.editable)),
           onSelect: input.rename,
@@ -179,10 +179,10 @@ function renameRow(input: ServiceOrderMenuInput): readonly MenuItem[] {
     : [];
 }
 
-function exportRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
+function libraryRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
   if (input.row.kind !== 'song') return [];
   return [
-    menuSeparator('export-separator'),
+    menuSeparator('library-separator'),
     {
       kind: 'item',
       id: 'show-in-library',
@@ -197,8 +197,6 @@ function exportRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
       ),
       onSelect: input.song?.showInLibrary,
     },
-    laterRow('export-bundle', '묶음으로 내보내기…'),
-    laterRow('export-images', '이미지로 내보내기…'),
   ];
 }
 
@@ -353,7 +351,7 @@ export function serviceOrderMenuEntries(
       ...menuAvailability(orderEditReason(input.editable, input.removeReason)),
       onSelect: input.remove,
     },
-    ...exportRows(input),
+    ...libraryRows(input),
   ];
 }
 

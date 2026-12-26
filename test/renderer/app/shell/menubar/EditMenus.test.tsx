@@ -15,7 +15,7 @@ import {
 } from '@renderer/platform/problemReasons';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {NOT_HERE} from '@renderer/app/shell/menubar/editMenuEntries';
-import {NOT_YET} from '@renderer/ui/menus/menuRows';
+
 import {
   hoverForTooltip,
   resetTooltips,
@@ -230,14 +230,10 @@ describe('the 편집 menu', () => {
       '다시 실행Ctrl Y',
       '잘라내기Ctrl X',
       '복사Ctrl C',
-      '텍스트 스타일 복사Ctrl Alt C',
       '붙여넣기Ctrl V',
-      '텍스트 스타일 붙여넣기Alt Shift V',
-      '스타일 맞춰 붙여넣기Alt V',
       '복제Ctrl D',
       '삭제Delete',
       '모두 선택Ctrl A',
-      '선택 해제',
       '찾기Ctrl F',
       '단축키…',
     ]);
@@ -246,7 +242,6 @@ describe('the 편집 menu', () => {
     expect(await reasonOf(rowOf(menu, '복사'))).toBe(
       '글자 입력란에서만 쓸 수 있습니다.',
     );
-    expect(await reasonOf(rowOf(menu, '텍스트 스타일 복사'))).toBe(NOT_YET);
     expect(isOff(rowOf(menu, '단축키…'))).toBe(false);
     expect(await reasonOf(rowOf(menu, '복제'))).toBe(NOT_HERE);
   });
@@ -385,7 +380,7 @@ describe('the 창 menu', () => {
 });
 
 describe('the help menu', () => {
-  it('keeps 시작 안내 unavailable and enables logs, updates and version information', async () => {
+  it('enables logs, updates and version information', async () => {
     const user = userEvent.setup();
     render(<MenuBar title="" />);
     const menu = await openMenu(user, '도움말');
@@ -394,7 +389,7 @@ describe('the help menu', () => {
       '환경설정…Ctrl ,',
       '화면 설정…',
       '단축키…',
-      '시작 안내',
+      '사용 설명서',
       '기록 폴더 열기',
       '업데이트 확인',
       '버전 정보',
@@ -402,13 +397,22 @@ describe('the help menu', () => {
     expect(
       shortcutCommands.find(command => command.id === 'app.openLogs')?.name,
     ).toBe(rowOf(menu, '기록 폴더 열기').textContent);
-    expect(await reasonOf(rowOf(menu, '시작 안내'))).toBe(NOT_YET);
     expect(isOff(rowOf(menu, '기록 폴더 열기'))).toBe(false);
     expect(isOff(rowOf(menu, '업데이트 확인'))).toBe(false);
     expect(
       shortcutCommands.find(command => command.id === 'app.checkUpdate')?.name,
     ).toBe(rowOf(menu, '업데이트 확인').textContent);
     expect(isOff(rowOf(menu, '버전 정보'))).toBe(false);
+  });
+
+  it('requests the manual without passing a URL', async () => {
+    const openManual = vi.fn();
+    window.llp = mockLlpApi({window: {openManual}});
+    const user = userEvent.setup();
+    render(<MenuBar title="" />);
+    const menu = await openMenu(user, '도움말');
+    await user.click(rowOf(menu, '사용 설명서'));
+    expect(openManual).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('opens preferences, screen settings, and shortcuts', async () => {

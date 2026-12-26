@@ -1,6 +1,7 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {HistoryButtons} from './HistoryButtons';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
+import {slideSurfaceSwitch} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {useMenuShortcuts} from '@renderer/ui/menus/useMenuShortcuts';
 import {MenuWarmup} from '@renderer/ui/menus/MenuWarmup';
 import {useEffect, useState, type JSX} from 'react';
@@ -57,7 +58,7 @@ const OUTPUT_MENU = '출력';
 const FILE_MENU = '파일';
 const VIEW_MENU = '보기';
 const SHOW_MENU = '진행';
-const NOT_YET_READ = '환경설정 불러오는 중';
+const PREFERENCES_LOADING = '환경설정 불러오는 중';
 
 type ImportText = (
   source:
@@ -347,8 +348,8 @@ function showPreferenceRow(
   const read = preferences.preferences;
   return {
     on: read !== null && isOn(read.show),
-    reason: read === null ? NOT_YET_READ : preferences.lockedReason,
-    busyLabel: read === null ? NOT_YET_READ : undefined,
+    reason: read === null ? PREFERENCES_LOADING : preferences.lockedReason,
+    busyLabel: read === null ? PREFERENCES_LOADING : undefined,
     toggle: () =>
       preferences.change(stored => ({...stored, show: flip(stored.show)})),
   };
@@ -513,6 +514,8 @@ export function MenuBar({
             viewMenuEntries({
               onWorkspace,
               onMedia,
+              place: outsideFocus() ?? document.body,
+              slides: slideSurfaceSwitch(),
               fullScreen: fullScreenRow(fullScreen),
             })
           }

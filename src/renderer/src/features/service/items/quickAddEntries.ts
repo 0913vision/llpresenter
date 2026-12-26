@@ -5,7 +5,7 @@ import type {SavedTitle} from '@core/schema/screens/themes';
 import {mediaName} from '@renderer/features/media/mediaEntries';
 import {mediaAddAvailability} from '@renderer/platform/mediaAddAvailability';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {newMediaItem} from '@renderer/features/media/newMediaItem';
 import {iconByKind} from '../serviceItemIcons';
 import {ORDER_ELEMENTS, ownTitleKey} from './newItems';
@@ -138,9 +138,5 @@ export function quickAddEntries(
       icon: iconByKind.media,
       submenu: mediaEntries(choices),
     },
-    menuSeparator('other:later'),
-    laterRow('other:cue', '빈 항목 추가', {icon: 'note'}),
-    laterRow('other:video-stream', '영상 스트림 항목…', {icon: 'capture'}),
-    laterRow('other:audio-stream', '오디오 스트림 항목…', {icon: 'audio'}),
   ];
 }

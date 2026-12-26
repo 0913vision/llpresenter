@@ -1,4 +1,5 @@
-import {NOT_YET, laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
 import type {TextImportReadRequest} from '@core/schema/songs/textImport';
 import type {ServiceActionEntries} from '@renderer/features/service/list/useServiceActions';
@@ -47,7 +48,7 @@ function textImportRow(
     ),
     ...menuAvailability(
       onImportText === undefined
-        ? NOT_YET
+        ? NOT_IN_THIS_WINDOW
         : source === 'file' || clipboard === 'ready'
           ? undefined
           : clipboard === 'checking'
@@ -67,14 +68,18 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       id: 'new-song',
       label: '새 곡',
       command: 'library.newSong',
-      ...menuAvailability(input.onNewSong === undefined ? NOT_YET : undefined),
+      ...menuAvailability(
+        input.onNewSong === undefined ? NOT_IN_THIS_WINDOW : undefined,
+      ),
       onSelect: () => input.onNewSong?.(),
     },
     {
       kind: 'item',
       id: 'new-hymn',
       label: '새 찬송가…',
-      ...menuAvailability(input.onNewHymn === undefined ? NOT_YET : undefined),
+      ...menuAvailability(
+        input.onNewHymn === undefined ? NOT_IN_THIS_WINDOW : undefined,
+      ),
       onSelect: () => input.onNewHymn?.(),
     },
     {...service.newService, command: 'service.new', icon: undefined},
@@ -91,14 +96,12 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       ),
       onSelect: () => input.onOpenService?.(),
     },
-    laterRow('new-library', '새 라이브러리'),
     {
       kind: 'item',
       id: 'import',
       label: '가져오기',
       submenu: [
         textImportRow(input, 'file'),
-        laterRow('import-library', '라이브러리…'),
         {...media, command: 'media.import'},
         textImportRow(input, 'clipboard'),
         {
@@ -107,9 +110,6 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
           label: '다른 예배…',
           icon: undefined,
         },
-        menuSeparator('providers'),
-        laterRow('multitracks', 'MultiTracks…'),
-        laterRow('songselect', 'SongSelect…'),
         menuSeparator('powerpoint'),
         {
           kind: 'item',
@@ -118,7 +118,7 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
           command: 'import.pptx',
           meta: shortcutText('import.pptx'),
           ...menuAvailability(
-            input.onImportText === undefined ? NOT_YET : undefined,
+            input.onImportText === undefined ? NOT_IN_THIS_WINDOW : undefined,
           ),
           onSelect: () => input.onImportText?.('powerpoint'),
         },
@@ -127,7 +127,7 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
           id: 'powerpoint-images',
           label: 'PowerPoint를 이미지로 가져오기…',
           ...menuAvailability(
-            input.onImportText === undefined ? NOT_YET : undefined,
+            input.onImportText === undefined ? NOT_IN_THIS_WINDOW : undefined,
           ),
           onSelect: () => input.onImportText?.('powerpoint-images'),
         },
@@ -136,21 +136,18 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
           id: 'score',
           label: '악보 가져오기…',
           ...menuAvailability(
-            input.onImportText === undefined ? NOT_YET : undefined,
+            input.onImportText === undefined ? NOT_IN_THIS_WINDOW : undefined,
           ),
           onSelect: () => input.onImportText?.('score'),
         },
       ],
     },
-    menuSeparator('export'),
-    laterRow('export', '내보내기', {submenu: true}),
+    menuSeparator('template'),
     {
       ...service.saveTemplate,
       command: 'service.saveAsTemplate',
       label: '예배를 템플릿으로 저장…',
       icon: undefined,
     },
-    menuSeparator('print'),
-    laterRow('print', '인쇄…'),
   ];
 }

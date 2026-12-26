@@ -15,7 +15,7 @@ import {
   useFullScreen,
 } from '@renderer/app/shell/menubar/viewToggles';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
-import {NOT_YET} from '@renderer/ui/menus/menuRows';
+
 import {
   hoverForTooltip,
   resetTooltips,
@@ -85,6 +85,8 @@ describe('파일 › 새 곡', () => {
       {name: /^새 곡/},
     );
     expect(off.getAttribute('aria-disabled')).toBe('true');
-    expect((await hoverForTooltip(off))?.textContent).toBe(NOT_YET);
+    expect((await hoverForTooltip(off))?.textContent).toBe(
+      '이 창에서는 사용할 수 없습니다.',
+    );
   });
 });

@@ -207,6 +207,7 @@ export const windowEndpoints = {
     'window:open-preferences',
     parsePreferencePageOrLast,
   ),
+  openManual: signal('window:open-manual'),
   openLogFolder: signal('window:open-log-folder'),
   appInfo: query<AppInfo>('window:app-info:get', parseAppInfo),
   diagnostics: query<string>('window:diagnostics:get', parseDiagnosticsText),
@@ -256,6 +257,7 @@ export function windowApi(port: IpcPort) {
     openPreferences: (page?: PreferencePageId): void =>
       openPreferences(page ?? null),
     /** Opens the app's log folder in the file manager. */
+    openManual: port.signal(windowEndpoints.openManual),
     openLogFolder: port.signal(windowEndpoints.openLogFolder),
     /** The text 진단 정보 copies: versions, devices, and recent errors. */
     diagnostics: port.query(windowEndpoints.diagnostics),

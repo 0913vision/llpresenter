@@ -1,6 +1,5 @@
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
 
 /**
  * The context menu of a playlist; its editing rows are disabled with a reason
@@ -12,8 +11,6 @@ export function playlistMenuEntries(
 ): readonly MenuEntry[] {
   const title = editable ? undefined : NEWER_FILE_REASON;
   return [
-    laterRow('communications', '통신에 사용'),
-    menuSeparator('edit-separator'),
     {
       kind: 'item',
       id: 'rename',

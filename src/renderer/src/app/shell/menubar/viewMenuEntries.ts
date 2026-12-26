@@ -1,11 +1,14 @@
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
+import {probeCommand, runCommandAt} from '@renderer/ui/keys/commandProbe';
+import {viewModeLabel} from '@renderer/ui/choices/ViewModeSwitch';
+import type {slideSurfaceSwitch} from '@renderer/features/slides/rows/SlideSurfaceView';
 import {shortcutText} from '@renderer/ui/keys/commandBindings';
 import {
   menuAvailability,
   type MenuEntry,
   type MenuItem,
 } from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 import {
   SHOW_TOOLS,
   showTool,
@@ -26,35 +29,76 @@ export interface ContinuousRow {
   readonly toggle: () => void;
 }
 
+function passageRow(place: Element | null): MenuItem {
+  const id = 'bible.focus';
+  const probe = probeCommand(id, place);
+  return {
+    kind: 'item',
+    id,
+    label: '본문 찾기…',
+    meta: shortcutText(id),
+    ...menuAvailability(probe.found ? probe.reason : NOT_IN_THIS_WINDOW),
+    onSelect: () => {
+      window.setTimeout(() => {
+        if (place instanceof HTMLElement) place.focus();
+        runCommandAt(id, place);
+      }, 0);
+    },
+  };
+}
+
+function slideViewRow(
+  slides: ReturnType<typeof slideSurfaceSwitch> | undefined,
+): MenuItem {
+  return {
+    kind: 'item',
+    id: 'slide-view',
+    label: '슬라이드 보기',
+    ...menuAvailability(
+      slides?.change === undefined ? NOT_IN_THIS_WINDOW : undefined,
+    ),
+    submenu: (['list', 'grid'] as const).map(mode => ({
+      kind: 'item',
+      id: mode,
+      label: viewModeLabel(mode),
+      check: 'radio',
+      checked: slides?.mode === mode,
+      onSelect: () => slides?.change?.(mode),
+    })),
+  };
+}
+
 /**
- * The 보기 menu, row for row as ProPresenter's View menu (spec 11): the
+ * The 보기 menu, (spec 11): the
  * workspaces, playback, the 진행 도구 tabs, then the other views.
  */
 export function viewMenuEntries({
   onWorkspace,
   onMedia,
   fullScreen,
+  place = null,
+  slides,
 }: {
   readonly onWorkspace: ((workspace: Workspace) => void) | undefined;
   readonly onMedia: (() => void) | undefined;
   readonly fullScreen: MenuItem;
+  readonly place?: Element | null;
+  readonly slides?: ReturnType<typeof slideSurfaceSwitch>;
 }): readonly MenuEntry[] {
   return [
     workspaceRow({id: 'show', label: '진행'}, onWorkspace),
-    laterRow('workspace.slides', '슬라이드 편집기'),
     workspaceRow({id: 'prep', label: '준비'}, onWorkspace),
     workspaceRow({id: 'library', label: '라이브러리'}, onWorkspace),
     workspaceRow(
       {id: 'screens', label: '테마', command: 'workspace.themes'},
       onWorkspace,
     ),
-    laterRow('workspace.bible', '성경'),
+    passageRow(place),
     menuSeparator('slide-view'),
-    laterRow('slide-view', '슬라이드 보기', {submenu: true}),
+    slideViewRow(slides),
     menuSeparator('tools'),
     ...toolRows(onWorkspace),
     menuSeparator('views'),
-    laterRow('timecode', '타임코드'),
     {
       kind: 'item',
       id: 'workspace.media',
@@ -66,7 +110,6 @@ export function viewMenuEntries({
       ),
       onSelect: onMedia,
     },
-    laterRow('calendar', '캘린더'),
     {
       kind: 'item',
       id: 'palette',
@@ -79,8 +122,6 @@ export function viewMenuEntries({
         openPalette(onWorkspace);
       },
     },
-    menuSeparator('preview'),
-    laterRow('preview', '미리보기', {submenu: true}),
     menuSeparator('full-screen'),
     fullScreen,
     {

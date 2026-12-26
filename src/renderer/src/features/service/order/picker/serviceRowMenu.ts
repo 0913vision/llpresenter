@@ -1,7 +1,7 @@
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import type {ServiceEntry} from '@core/schema/services/contentDocuments';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
-import {laterRow, menuSeparator} from '@renderer/ui/menus/menuRows';
+import {menuSeparator} from '@renderer/ui/menus/menuRows';
 
 /**
  * The context menu of a service in the picker: open, rename, save as a
@@ -60,10 +60,7 @@ export function serviceRowMenuEntries({
       ...menuAvailability(busy ? '예배 저장 중' : undefined),
       onSelect: save,
     },
-    menuSeparator('export'),
-    laterRow('export', '내보내기'),
-    laterRow('print', '인쇄'),
-    menuSeparator('delete'),
+    menuSeparator('clipboard'),
     {
       kind: 'item',
       id: 'duplicate',

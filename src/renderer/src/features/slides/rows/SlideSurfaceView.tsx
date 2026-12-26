@@ -1,5 +1,6 @@
 import {create} from 'zustand';
-import type {JSX} from 'react';
+import {use, useLayoutEffect, type JSX} from 'react';
+import {CommandScope} from '@renderer/ui/keys/commandDispatcher';
 import type {UiState} from '@core/schema/app/uiState';
 import type {UiApi} from '@contracts/ipc/ui';
 import {editorScale} from '@renderer/platform/thumbnailScale';
@@ -32,6 +33,13 @@ function saveMode(
   ui?.setLayout({sizeClass: 'normal', editorSlideView: mode});
 }
 
+/** The visible editor owns the switch, including its focus return and save. */
+let activeSwitch: ((mode: SlideSurfaceMode) => void) | undefined;
+
+export function slideSurfaceSwitch() {
+  return {mode: useView.getState().mode, change: activeSwitch};
+}
+
 /** Switches between list and grid and sets the thumbnail size. */
 export function SlideSurfaceView({
   ui,
@@ -50,6 +58,14 @@ export function SlideSurfaceView({
     saveMode(next, ui);
     if (!lockMode) onReturn();
   };
+  const scope = use(CommandScope);
+  useLayoutEffect(() => {
+    if (scope === 'hidden' || lockMode) return;
+    activeSwitch = changeView;
+    return () => {
+      activeSwitch = undefined;
+    };
+  });
   return (
     <div role="toolbar" aria-label="슬라이드 보기" className={styles.toolbar}>
       <ViewModeSwitch

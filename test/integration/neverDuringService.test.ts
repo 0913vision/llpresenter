@@ -62,10 +62,18 @@ describe('never during a service', () => {
         productCode,
       ),
     ).toEqual([
+      'src/main/windows/windowChannels.ts',
       'src/main/youtube/controller.ts',
       'src/main/youtube/oauth.ts',
       'src/main/youtube/register.ts',
       'src/main/youtube/studioPage.ts',
+    ]);
+    const windows = readFileSync(
+      join(SOURCE, 'main/windows/windowChannels.ts'),
+      'utf8',
+    );
+    expect(windows.match(/https?:\/\/[^\s`'"]+/g)).toEqual([
+      'https://github.com/0913vision/llpresenter/wiki',
     ]);
     const youtube = readFileSync(
       join(SOURCE, 'main/youtube/register.ts'),

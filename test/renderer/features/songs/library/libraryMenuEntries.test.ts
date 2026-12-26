@@ -81,11 +81,14 @@ it('adds to the open service with one command and no submenu', () => {
     reveal: vi.fn(),
   });
   const add = rows[0];
-  for (const row of rows) {
-    if (row.kind === 'item' && row.disabled && row.id !== 'add-to') {
-      expect(row.title).toBe('아직 없는 기능');
-    }
-  }
+  expect(menuItems(rows).map(row => row.id)).toEqual([
+    'add-to',
+    'lyrics',
+    'duplicate',
+    'rename',
+    'delete',
+    'reveal',
+  ]);
   if (add?.kind !== 'item') throw new Error('Missing command');
   expect(add.submenu).toBeUndefined();
   expect(add.disabled).toBe(false);

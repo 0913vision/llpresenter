@@ -1,6 +1,6 @@
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {expect, it, vi} from 'vitest';
-import {hasSubmenu, menuItems} from '@renderer/ui/menus/menuModel';
+import {menuItems} from '@renderer/ui/menus/menuModel';
 import {
   macroActionEntries,
   macroActionName,
@@ -9,7 +9,7 @@ import {MACRO_ACTIONS} from '@renderer/features/tools/macros/actions/macroAction
 import type {MacroMenuHandlers} from '@renderer/features/tools/macros/menu/macroMenuEntries';
 import {mockHandlers} from '@fixtures/renderer/features/tools/macroMenuTesting';
 
-it('offers 매크로 targets, no 테마 바꾸기, and marks an action of an unknown kind as unsupported', () => {
+it('offers 매크로 targets, no 테마 바꾸기, and skips editing unknown actions while preserving their removal index', () => {
   const id = '00000000-0000-4000-8000-000000000001';
   const doc = settingsDocument('macros', {
     macros: [
@@ -40,19 +40,13 @@ it('offers 매크로 targets, no 테마 바꾸기, and marks an action of an unk
       handlers,
     ),
   );
-  expect(rows.find(row => row.id === 'edit-0')).toMatchObject({
-    label: '동작 편집: 알 수 없는 동작',
-    disabled: true,
-    title: '이 동작은 현재 버전에서 지원하지 않습니다.',
-    loadSubmenu: undefined,
-  });
+  expect(rows.find(row => row.id === 'edit-0')).toBeUndefined();
+  expect(rows.find(row => row.id === 'edit-1')?.loadSubmenu).toBeDefined();
   const lockedRows = menuItems(
     macroActionEntries({item, locked: true, targets: undefined}, handlers),
   );
-  expect(lockedRows.find(row => row.id === 'edit-0')).toMatchObject({
-    disabled: true,
-    title: '이 동작은 현재 버전에서 지원하지 않습니다.',
-  });
+  expect(lockedRows.find(row => row.id === 'edit-0')).toBeUndefined();
+  expect(lockedRows.find(row => row.id === 'edit-1')?.disabled).toBe(true);
   const remove = menuItems(
     rows.find(row => row.id === 'remove-actions')?.submenu ?? [],
   ).find(row => row.id === 'remove-0');
@@ -133,11 +127,7 @@ it('defers large target lists until the chosen action or kind opens', () => {
       'capture',
     ].includes(row.id),
   );
-  expect(placeholders).toHaveLength(5);
-  for (const placeholder of placeholders) {
-    expect(placeholder.disabled).toBe(true);
-    expect(hasSubmenu(placeholder)).toBe(true);
-  }
+  expect(placeholders).toEqual([]);
   const media = menuItems(add?.submenu ?? []).find(row => row.id === 'media');
   expect(menuItems(media?.loadSubmenu?.() ?? [])).toHaveLength(10_000);
   expect(namesRead).toBeLessThan(21_000);
