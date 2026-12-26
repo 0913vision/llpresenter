@@ -92,6 +92,7 @@ export function SlideSurface({
   onHotKey,
   extraMenu,
   escapeInEditor = false,
+  hidden = false,
 }: {
   readonly deck: SlideDeck;
   readonly onAdd: (at: number | undefined) => void;
@@ -100,6 +101,7 @@ export function SlideSurface({
   readonly onOpen?: ((id: SlideId) => void) | undefined;
   readonly onHotKey?: ((slide: Slide) => void) | undefined;
   readonly escapeInEditor?: boolean | undefined;
+  readonly hidden?: boolean | undefined;
   /** Entries of the kind of item, above the ones every list has. */
   readonly extraMenu?:
     ((index: number, onSlide: boolean) => readonly MenuEntry[]) | undefined;
@@ -127,7 +129,7 @@ export function SlideSurface({
   }, [deck.id, focused, opening]);
   const focusedRow = (): HTMLElement | null =>
     slideRow(surface.current, focused?.id) ?? surface.current;
-  useReflow(surface, {
+  useReflow(hidden ? {current: null} : surface, {
     ids: deck.slides.map(slide => slide.id),
     selector: '[data-song-slide]',
     attribute: 'data-song-slide',

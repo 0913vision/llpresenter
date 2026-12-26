@@ -8,7 +8,7 @@
   contain: strict;
   pointer-events: none;
   container-type: size;
-  will-change: transform;
+  will-change: var(--picture-compositing, transform);
 }
 
 /* NOTE(0913vision): The screen's own shape, as large as it fits. The extra pixels

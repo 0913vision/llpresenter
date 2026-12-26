@@ -4,6 +4,10 @@ A thumbnail that shows one 슬라이드 (slide) as a 16:9 output canvas with a 2
 
 ## Where to use
 
+- The large slide editor for a service item or library song uses the grid's
+  picture and band in a single column. Frame the current slide and scroll it
+  into view. A click opens the slide and returns focus to the editor.
+
 - The 슬라이드 panel in the 진행 workspace (ShowH, Compact, Problems). A click outputs that 슬라이드.
 - A 예배 순서 (service order) item in the 준비 workspace (PrepService). Lay out the 슬라이드 in 구성 (arrangement) order.
 - The 슬라이드 panel of a library song in the 준비 workspace (Reflow), imported song editing (ImportEdit), and Bible verses (Bible).

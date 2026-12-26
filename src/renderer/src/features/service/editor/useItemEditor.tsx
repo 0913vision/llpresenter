@@ -38,6 +38,7 @@ const NAMED: ReadonlySet<SlidesItem['kind']> = new Set([
 ]);
 
 function ItemHeader({
+  paging,
   deck,
   report,
   onBack,
@@ -47,6 +48,7 @@ function ItemHeader({
   readonly deck: SlideDeck;
   readonly report: Report;
   readonly onBack: () => void;
+  readonly paging: ReactNode;
   readonly returnTo: SlideSurfaceMode | undefined;
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
 }): JSX.Element {
@@ -60,6 +62,7 @@ function ItemHeader({
           ? singleLineName(serviceName) || '예배 순서'
           : viewModeLabel(returnTo)}
       </Button>
+      {paging}
       <div className={styles.title}>
         <RenameText
           key={deck.id}
@@ -120,11 +123,12 @@ export function useItemEditor({
         <SlideEditor
           deck={deck}
           tiles={tiles}
-          header={(back, returnTo) => (
+          header={(back, returnTo, {paging}) => (
             <ItemHeader
               deck={deck}
               report={report}
               onBack={back}
+              paging={paging}
               returnTo={returnTo}
               onShowInLibrary={onShowInLibrary}
             />

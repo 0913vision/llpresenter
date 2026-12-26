@@ -18,6 +18,7 @@ import {SlideSurface} from './surface/SlideSurface';
 import {SlideSurfaceView, useSlideSurfaceMode} from './rows/SlideSurfaceView';
 import type {SlideSurfaceMode} from './rows/useSlideRowWindow';
 import {useOpenedSlide} from './rows/useOpenedSlide';
+import {SlideColumn, SlidePaging} from './large/SlideNavigation';
 import {LargeSlide} from './large/LargeSlide';
 import {useEditorBack} from './useEditorBack';
 import {requestSlideFocus} from './deckSelection';
@@ -41,7 +42,10 @@ export function SlideEditor({
   readonly header: (
     back: () => void,
     returnTo: SlideSurfaceMode | undefined,
-    startTyping: (id: SlideId) => void,
+    controls: {
+      readonly startTyping: (id: SlideId) => void;
+      readonly paging: ReactNode;
+    },
   ) => ReactNode;
   /** What else can be added, such as 타이틀 or 그림. */
   readonly add?: ReactNode;
@@ -73,9 +77,19 @@ export function SlideEditor({
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
-        {header(back, tile === undefined ? undefined : mode, id =>
-          large.openAdded(id, 'type'),
-        )}
+        {header(back, tile === undefined ? undefined : mode, {
+          startTyping: id => large.openAdded(id, 'type'),
+          paging:
+            tile === undefined ? null : (
+              <SlidePaging
+                index={large.index}
+                count={tiles.length}
+                previous={large.previous}
+                next={large.next}
+                navigate={large.navigate}
+              />
+            ),
+        })}
         <div className={styles.slideArea}>
           <div className={styles.gridArea} inert={tile !== undefined}>
             <SlideSurface
@@ -87,6 +101,7 @@ export function SlideEditor({
               onHotKey={setKeyed}
               extraMenu={extraMenu}
               escapeInEditor={escapeInEditor}
+              hidden={tile !== undefined}
             >
               <SlideRows
                 deck={deck}
@@ -99,15 +114,22 @@ export function SlideEditor({
             </SlideSurface>
           </div>
           {tile === undefined ? null : (
-            <LargeSlide
-              deck={deck}
-              tiles={tiles}
-              index={large.index}
-              tile={tile}
-              entry={large.entry}
-              onOpen={large.open}
-              onClose={large.close}
-            />
+            <>
+              <SlideColumn
+                tiles={tiles}
+                index={large.index}
+                navigate={large.navigate}
+              />
+              <LargeSlide
+                deck={deck}
+                tiles={tiles}
+                index={large.index}
+                tile={tile}
+                entry={large.entry}
+                advance={large.advance}
+                onClose={large.close}
+              />
+            </>
           )}
         </div>
         <GridFooter

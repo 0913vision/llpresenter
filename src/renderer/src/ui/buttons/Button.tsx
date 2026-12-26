@@ -22,6 +22,8 @@ export interface ButtonProps extends Omit<
   readonly icon?: string | undefined;
   /** Ignores presses and draws the disabled state; the button stays focusable. */
   readonly disabled?: boolean | undefined;
+  /** Also remove unavailable controls from the tab order when no tooltip is needed. */
+  readonly nativeDisabled?: boolean | undefined;
   readonly type?: 'button' | 'submit' | undefined;
   readonly children: ReactNode;
 }
@@ -43,6 +45,7 @@ export function Button({
   size = 'sm',
   icon,
   disabled = false,
+  nativeDisabled = false,
   type = 'button',
   className,
   onClick,
@@ -67,6 +70,7 @@ export function Button({
         {...rest}
         {...withTooltipProps({...rest, onBlur: pressBlur}, targetProps)}
         type={type}
+        disabled={nativeDisabled && disabled}
         aria-disabled={disabled ? true : undefined}
         className={classNames(
           styles.button,

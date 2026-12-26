@@ -121,6 +121,7 @@ function firstLyric(
 
 /** The head of the song editor: navigation, title and save controls. */
 function SongHeader({
+  paging,
   back,
   returnTo,
   deck,
@@ -128,6 +129,7 @@ function SongHeader({
 }: {
   readonly back: () => void;
   readonly deck: SlideDeck;
+  readonly paging: ReactNode;
   readonly returnTo: SlideSurfaceMode | undefined;
   readonly startTyping: (id: SlideId) => void;
 }): JSX.Element | null {
@@ -211,6 +213,7 @@ function SongHeader({
       ) : (
         <Button onClick={back}>‹ {viewModeLabel(returnTo)}</Button>
       )}
+      {paging}
       {unsaved ? (
         <Tooltip text="저장하지 않은 변경">
           <span
@@ -350,9 +353,10 @@ export function useSongEditor({
           deck={deck}
           tiles={tiles}
           escapeFromSlideSurface
-          header={(back, returnTo, startTyping) => (
+          header={(back, returnTo, {startTyping, paging}) => (
             <SongHeader
               back={back}
+              paging={paging}
               returnTo={returnTo}
               deck={deck}
               startTyping={startTyping}

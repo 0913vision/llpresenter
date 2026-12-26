@@ -618,6 +618,7 @@ it('shows pictures alone in the grid', () => {
 
 describe('the large slide', () => {
   beforeEach(() => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
     HTMLElement.prototype.setPointerCapture = vi.fn();
     HTMLElement.prototype.hasPointerCapture = () => false;
   });
@@ -1433,6 +1434,143 @@ describe('the large slide', () => {
     expect(current.slides[0]?.texts['가사']).toBe('Edited lyrics');
     fireEvent.keyDown(host, {key: 'z', ctrlKey: true});
     expect(current.slides[0]?.texts['가사']).toBe('Lyrics');
+  });
+
+  it('disables previous at the first pageable slide after a leading title', () => {
+    renderEditor(
+      [slideOf(1, 'title'), lyricsSlide(2, 'First'), lyricsSlide(3, 'Last')],
+      {grid: true},
+    );
+    fireEvent.doubleClick(row(1));
+    const previous = screen.getByRole<HTMLButtonElement>('button', {
+      name: '이전 슬라이드',
+    });
+    const next = screen.getByRole<HTMLButtonElement>('button', {
+      name: '다음 슬라이드',
+    });
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    fireEvent.keyDown(large(), {key: 'PageUp'});
+    expect(selected()).toEqual([1]);
+    fireEvent.click(next);
+    expect(previous.disabled).toBe(false);
+    fireEvent.click(
+      within(screen.getByRole('group', {name: '슬라이드 탐색'})).getByRole(
+        'button',
+        {name: /^슬라이드 1/u},
+      ),
+    );
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    fireEvent.click(next);
+    expect(selected()).toEqual([1]);
+  });
+
+  it('disables next at the last pageable slide before a trailing title', () => {
+    renderEditor(
+      [lyricsSlide(1, 'First'), lyricsSlide(2, 'Last'), slideOf(3, 'title')],
+      {grid: true},
+    );
+    key('Enter');
+    const previous = screen.getByRole<HTMLButtonElement>('button', {
+      name: '이전 슬라이드',
+    });
+    const next = screen.getByRole<HTMLButtonElement>('button', {
+      name: '다음 슬라이드',
+    });
+    expect(next.disabled).toBe(false);
+    fireEvent.keyDown(large(), {key: 'PageDown'});
+    expect(next.disabled).toBe(true);
+    expect(previous.disabled).toBe(false);
+    fireEvent.keyDown(large(), {key: 'PageDown'});
+    expect(selected()).toEqual([1]);
+    fireEvent.click(
+      within(screen.getByRole('group', {name: '슬라이드 탐색'})).getByRole(
+        'button',
+        {name: /^슬라이드 3/u},
+      ),
+    );
+    expect(next.disabled).toBe(true);
+    expect(previous.disabled).toBe(false);
+    fireEvent.click(previous);
+    expect(selected()).toEqual([1]);
+  });
+
+  it('keeps the column mounted and pages past titles while allowing a direct title click', async () => {
+    renderEditor(
+      [lyricsSlide(1, 'First'), slideOf(2, 'title'), lyricsSlide(3, 'Last')],
+      {grid: true},
+    );
+    key('Enter');
+    const column = screen.getByRole('group', {name: '슬라이드 탐색'});
+    const tiles = within(column).getAllByRole('button');
+    const previous = screen.getByRole('button', {name: '이전 슬라이드'});
+    const next = screen.getByRole('button', {name: '다음 슬라이드'});
+    expect(previous.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(previous);
+    expect(selected()).toEqual([0]);
+    const user = userEvent.setup();
+    await user.click(next);
+    expect(selected()).toEqual([2]);
+    expect(document.activeElement).toBe(large());
+    expect(screen.getByText('3 / 3')).toBeTruthy();
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    expect(tiles[2]?.getAttribute('aria-current')).toBe('true');
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+    await user.click(next);
+    expect(selected()).toEqual([2]);
+    await user.click(
+      within(column).getByRole('button', {name: /^슬라이드 2/u}),
+    );
+    expect(selected()).toEqual([1]);
+    expect(document.activeElement).toBe(large());
+    await user.keyboard('{PageUp}');
+    expect(screen.getByRole('group', {name: '슬라이드 탐색'})).toBe(column);
+    expect(within(column).getAllByRole('button')[0]).toBe(tiles[0]);
+    expect(tiles[0]?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('keeps the editing box and clamps its caret when clicking another slide', async () => {
+    const {current} = renderEditor(
+      [lyricsSlide(1, 'First'), lyricsSlide(2, 'End')],
+      {grid: true},
+    );
+    key('Enter');
+    choose(drawn('First'));
+    const input = () =>
+      within(large()).getByRole<HTMLTextAreaElement>('textbox', {name: '가사'});
+    caretAt(input(), 4);
+    const user = userEvent.setup();
+    await user.keyboard('x');
+    const column = screen.getByRole('group', {name: '슬라이드 탐색'});
+    await user.click(
+      within(column).getByRole('button', {name: /^슬라이드 2/u}),
+    );
+    expect(document.activeElement).toBe(input());
+    expect(input().selectionStart).toBe(3);
+    await user.keyboard('!');
+    expect(textsOf(current.slides)).toEqual(['Firsxt', 'End!']);
+    await user.click(screen.getByRole('button', {name: '이전 슬라이드'}));
+    expect(document.activeElement).toBe(input());
+    expect(input().selectionStart).toBe(4);
+    expect(column.textContent).toContain('End!');
+  });
+
+  it('returns focus to the picture when the destination has no matching box', async () => {
+    renderEditor([lyricsSlide(1, 'First'), slideOf(2, 'title')], {grid: true});
+    key('Enter');
+    choose(drawn('First'));
+    const column = screen.getByRole('group', {name: '슬라이드 탐색'});
+    await userEvent.click(
+      within(column).getByRole('button', {name: /^슬라이드 2/u}),
+    );
+    expect(document.activeElement).toBe(large());
+    fireEvent.keyDown(large(), {key: 'PageUp'});
+    expect(drawn('First')).toBeTruthy();
+    expect(document.activeElement).toBe(large());
   });
 
   it('opens with Enter and moves past a title before returning with Escape', () => {

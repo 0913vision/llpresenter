@@ -9,20 +9,12 @@ import {flushSync} from 'react-dom';
 import type {SlideId} from '@core/schema/common/ids';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {ThemeFile} from '@core/schema/screens/theme';
-import {TilePicture, useMissingFileOf} from '@renderer/pictures/TilePicture';
+import {EditorThumbnail} from './EditorThumbnail';
 import {classNames} from '@renderer/ui/classNames';
 import {
   isLayoutResizeActive,
   onLayoutResizeEnd,
 } from '@renderer/ui/panels/layoutResize';
-import {
-  SlideHotKey,
-  SlideThumbnailBand,
-} from '@renderer/ui/tiles/SlideThumbnail';
-import {
-  MissingFileBadge,
-  missingFileText,
-} from '@renderer/ui/tiles/MissingFile';
 import {selectInDeck} from '../deckSelection';
 import {EditorSlideNumber} from './EditorSlideNumber';
 import type {SlideDeck} from '../slideDeck';
@@ -71,8 +63,7 @@ export const SlideRow = memo(
     onOpen,
   }: SlideRowProps): JSX.Element => {
     const row = useRef<HTMLDivElement>(null);
-    const {slide, labelColor} = tile;
-    const missingFile = useMissingFileOf()(slide);
+    const {slide} = tile;
     const number = index + 1;
     useLayoutEffect(() => {
       const node = row.current;
@@ -94,14 +85,6 @@ export const SlideRow = memo(
         observer.disconnect();
       };
     }, [grid, onHeight, slide.id]);
-    const band = (
-      <SlideThumbnailBand
-        number={number}
-        label={tile.caption ?? undefined}
-        labelColor={labelColor}
-        transition={slide.transition}
-      />
-    );
     return (
       <div
         ref={row}
@@ -173,37 +156,15 @@ export const SlideRow = memo(
             }
           />
         )}
-        <div
-          className={styles.thumbnail}
-          data-editor-thumbnail
-          data-state={missingFile === undefined ? undefined : 'warning'}
-        >
-          <div
-            className={styles.thumbnailCanvas}
-            title={
-              missingFile === undefined
-                ? undefined
-                : missingFileText(missingFile)
-            }
-          >
-            <TilePicture tile={tile} tiles={tiles} />
-            {missingFile === undefined ? null : <MissingFileBadge />}
-            <SlideHotKey hotKey={slide.hotKey} />
-          </div>
-          {deck.readOnly ? (
-            band
-          ) : (
-            <button
-              type="button"
-              className={styles.bandButton}
-              aria-label={`${slide.label ?? '이름표 없음'} ${number}`}
-              aria-expanded={labelOpen}
-              onClick={event => onLabel(event.currentTarget, slide.id)}
-            >
-              {band}
-            </button>
-          )}
-        </div>
+        <EditorThumbnail
+          tile={tile}
+          tiles={tiles}
+          number={number}
+          labelOpen={labelOpen}
+          onLabel={
+            deck.readOnly ? undefined : anchor => onLabel(anchor, slide.id)
+          }
+        />
         {grid ? null : (
           <div className={styles.fields}>
             {theme === undefined

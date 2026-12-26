@@ -1,0 +1,34 @@
+.paging {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.column {
+  /* NOTE(0913vision): Keep the column on one layer. A layer per picture
+     makes scrolling a long song compete with drawing the large slide. */
+  --picture-compositing: auto;
+  flex: 0 0 clamp(calc(var(--space-20) * 5), 11%, calc(var(--space-20) * 9));
+  min-height: 0;
+  contain: strict;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.tile {
+  position: relative;
+  contain: layout paint;
+  display: grid;
+  width: 100%;
+  padding: var(--space-14) var(--space-8);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.tile[data-outside] [data-editor-thumbnail] {
+  visibility: hidden;
+}

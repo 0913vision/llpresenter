@@ -2,6 +2,7 @@ import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
 import type {SlideId} from '@core/schema/common/ids';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
+  focusText,
   focusedSlide,
   selectAdded,
   selectInDeck,
@@ -9,6 +10,8 @@ import {
   useDeckSelection,
   useTextFocus,
 } from '../deckSelection';
+import {adjacentSlide} from '@core/slides';
+import {useThemes} from '@renderer/platform/documents/themes';
 import type {SlideDeck} from '../slideDeck';
 import {slideRow} from '../surface/slideKeys';
 
@@ -27,6 +30,7 @@ export function useOpenedSlide({
     id: SlideId;
     entry: 'view' | 'select' | 'type';
   } | null>(null);
+  const themes = useThemes(state => state.themes);
   const selection = useDeckSelection(deck);
   const wanted = useTextFocus(deck.id);
   if (
@@ -56,16 +60,50 @@ export function useOpenedSlide({
       preventScroll: true,
     });
   }, [deck, root, tile, wanted]);
+  function open(id: SlideId): void {
+    selectInDeck(deck, {type: 'click', id});
+    setOpened({deck: deck.id, id, entry: 'view'});
+  }
+  function navigate(id: SlideId): void {
+    const active = document.activeElement;
+    const field =
+      active instanceof HTMLTextAreaElement &&
+      active.dataset['fieldSurface'] === 'large'
+        ? active
+        : undefined;
+    if (id === tile?.slide.id) {
+      if (field === undefined) {
+        root.current
+          ?.querySelector<HTMLElement>('[data-slide-surface]:not([inert] *)')
+          ?.focus({preventScroll: true});
+      }
+      return;
+    }
+    const box = field?.dataset['slideBox'];
+    if (field !== undefined && box !== undefined) {
+      focusText(deck.id, {id, box, at: field.selectionStart, surface: 'large'});
+    } else {
+      open(id);
+    }
+  }
+  const previous =
+    tile && adjacentSlide(deck.slides, tile.slide.id, {direction: -1, themes});
+  const next =
+    tile && adjacentSlide(deck.slides, tile.slide.id, {direction: 1, themes});
   return {
+    previous,
+    next,
+    navigate,
+    open,
+    advance: (direction: -1 | 1): void => {
+      const id = direction === -1 ? previous : next;
+      if (id !== undefined) navigate(id);
+    },
     tile,
     index,
     entry: opened?.entry ?? 'view',
     openAdded: (id: SlideId, entry: 'select' | 'type'): void => {
       setOpened({deck: deck.id, id, entry});
-    },
-    open: (id: SlideId): void => {
-      selectInDeck(deck, {type: 'click', id});
-      setOpened({deck: deck.id, id, entry: 'view'});
     },
     close: (): void => {
       if (tile !== undefined) selectAdded(deck.id, [tile.slide.id]);

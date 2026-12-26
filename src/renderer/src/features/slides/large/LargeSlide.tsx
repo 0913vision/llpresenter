@@ -10,12 +10,10 @@ import {
 } from 'react';
 import {alignFrames, type Alignment} from '@core/canvas';
 import {flushSync} from 'react-dom';
-import type {SlideId} from '@core/schema/common/ids';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {Slide} from '@core/schema/slides/slide';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
-  adjacentSlide,
   boxOfTextElement,
   canTypeInBox,
   ownText,
@@ -31,7 +29,7 @@ import {useThemePlacement} from '@renderer/pictures/useThemePlacement';
 import {useCanvasGrid} from '@renderer/platform/canvasGrid';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {isComposing} from '@renderer/ui/fields/ime';
-import {useTextFocus} from '../deckSelection';
+import {clearTextFocus, useTextFocus} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 import {
   PreviewPicture,
@@ -73,7 +71,7 @@ interface LargeSlideProps {
   readonly tiles: readonly ShowTile[];
   readonly index: number;
   readonly tile: ShowTile;
-  readonly onOpen: (id: SlideId) => void;
+  readonly advance: (direction: -1 | 1) => void;
   readonly onClose: () => void;
 }
 
@@ -97,20 +95,12 @@ export function LargeSlide(props: LargeSlideProps): JSX.Element {
       ? (views.find(screen => screen.role === 'audience') ?? AUDIENCE)
       : (views[0] ?? AUDIENCE);
   const theme = themeOfSlide(themes, tile.slide);
-  function advance(direction: -1 | 1): void {
-    const after = adjacentSlide(deck.slides, tile.slide.id, {
-      direction,
-      themes,
-    });
-    if (after !== undefined) props.onOpen(after);
-  }
   return (
     <EditablePicture
       {...props}
       key={`${deck.id}:${tile.slide.id}:${view.id ?? view.role}:${theme.id}:${props.entry}`}
       view={view}
       theme={theme}
-      advance={advance}
     />
   );
 }
@@ -125,10 +115,9 @@ function EditablePicture({
   theme,
   advance,
   onClose,
-}: Omit<LargeSlideProps, 'onOpen'> & {
+}: LargeSlideProps & {
   readonly view: PreviewView;
   readonly theme: ThemeFile;
-  readonly advance: (direction: -1 | 1) => void;
 }): JSX.Element {
   const [geometry] = useState(() => new PictureGeometry());
   const host = useRef<HTMLDivElement>(null);
@@ -207,6 +196,15 @@ function EditablePicture({
       }
     }
   }
+  useLayoutEffect(() => {
+    if (
+      wanted?.surface === 'large' &&
+      wanted.id === slide.id &&
+      ![...boxes.values()].some(entry => entry.name === wanted.box)
+    ) {
+      clearTextFocus();
+    }
+  }, [wanted, slide.id, boxes]);
   function editFrame(change: (slide: Slide) => Slide, undoKey?: string): void {
     if (deck.readOnly) return;
     deck.edit(
