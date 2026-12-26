@@ -235,7 +235,6 @@ export function useMediaActions({
     menu,
     closeMenu: () => setMenu(null),
     renaming,
-    startRenaming: setRenaming,
     closeRenaming: () => setRenaming(null),
     activate,
     output,

@@ -518,7 +518,7 @@ function EditablePicture({
       return;
     }
     if (box !== undefined) {
-      if (event.key === 'F2' || (event.key === 'Enter' && automatic(box))) {
+      if (event.key === 'Enter' && automatic(box)) {
         event.preventDefault();
         typeInSelection();
         return;

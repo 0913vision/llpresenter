@@ -733,7 +733,7 @@ describe('the large slide', () => {
       if (late) {
         fireEvent.keyDown(input, {key: 'Escape'});
         picture.remove();
-        fireEvent.keyDown(large(), {key: 'F2'});
+        fireEvent.keyDown(large(), {key: 'Enter'});
         expect(within(large()).getByRole('textbox')).toBeTruthy();
         large().append(replacement);
       } else picture.replaceWith(replacement);
@@ -1571,7 +1571,7 @@ describe('the large slide', () => {
     expect(drawn('John 1:3')).toBeTruthy();
   });
 
-  it.each(['Enter', 'F2', 'A'])(
+  it.each(['Enter', 'A'])(
     'opens a selected address with %s and saves only typed text',
     key => {
       const {current} = renderEditor(
@@ -1583,6 +1583,11 @@ describe('the large slide', () => {
       );
       fireEvent.doubleClick(row(0));
       choose(drawn('John 1:1'));
+      const mockBubble = vi.fn();
+      document.addEventListener('keydown', mockBubble, {once: true});
+      expect(fireEvent.keyDown(large(), {key: 'F2', code: 'F2'})).toBe(true);
+      expect(mockBubble).toHaveBeenCalledOnce();
+      expect(within(large()).queryByRole('textbox')).toBeNull();
       fireEvent.keyDown(large(), {key});
       const input = within(large()).getByRole('textbox', {name: '주소'});
       expect(input).toHaveProperty('value', key === 'A' ? 'A' : 'John 1:1');

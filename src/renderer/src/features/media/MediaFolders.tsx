@@ -214,7 +214,7 @@ export function MediaFolders({
               ) {
                 return;
               }
-              if (event.key === 'F2' || event.key === 'Enter') {
+              if (event.key === 'Enter') {
                 event.preventDefault();
                 event.stopPropagation();
                 setRenaming(path);

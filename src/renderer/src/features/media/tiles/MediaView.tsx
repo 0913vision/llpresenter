@@ -170,13 +170,6 @@ export function MediaView({
     entries[index]?.kind === 'media' ? entries[index].item : undefined;
   const copyReason =
     view.document?.access === 'editable' ? undefined : NEWER_FILE_REASON;
-  const rename =
-    selectedItem !== undefined &&
-    entries[index]?.kind === 'media' &&
-    entries[index].copying === undefined &&
-    copyReason === undefined
-      ? () => actions.startRenaming(selectedItem)
-      : undefined;
   useMediaShortcuts({
     title,
     selected: selectedItem,
@@ -288,7 +281,6 @@ export function MediaView({
             onSelect={at => select(entries[at]?.id ?? null)}
             onPick={picks.pick}
             onActivate={actions.activate}
-            onRename={rename}
             onOutput={workspace === 'show' ? () => undefined : actions.output}
             onMenu={actions.openMenu}
             tile={at => {

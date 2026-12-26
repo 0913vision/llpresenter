@@ -799,25 +799,18 @@ describe('media view', () => {
   });
 
   it.each(['격자 보기', '목록 보기'])(
-    'opens the rename dialog with F2 in %s only for a chosen item',
+    'passes F2 through a selected media item in %s without renaming',
     async view => {
-      const {edit} = setup();
+      setup();
       await tile('Dawn');
       fireEvent.click(screen.getByRole('button', {name: view}));
       const item = await tile('Dawn');
-      fireEvent.keyDown(item, {key: 'F2'});
-      expect(screen.queryByRole('dialog')).toBeNull();
       fireEvent.click(item);
-      fireEvent.keyDown(item, {key: 'F2', ctrlKey: true});
+      const mockBubble = vi.fn();
+      document.addEventListener('keydown', mockBubble, {once: true});
+      expect(fireEvent.keyDown(item, {key: 'F2', code: 'F2'})).toBe(true);
+      expect(mockBubble).toHaveBeenCalledOnce();
       expect(screen.queryByRole('dialog')).toBeNull();
-      fireEvent.keyDown(item, {key: 'F2'});
-      const dialog = await screen.findByRole('dialog', {
-        name: '미디어 이름 바꾸기',
-      });
-      expect(
-        within(dialog).getByRole('textbox', {name: '미디어 이름'}),
-      ).toHaveProperty('value', 'Dawn');
-      expect(edit).not.toHaveBeenCalled();
     },
   );
 

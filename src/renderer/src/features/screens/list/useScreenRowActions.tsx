@@ -110,11 +110,7 @@ export function useScreenRowActions(
     ) {
       return;
     }
-    if (
-      event.key !== 'F2' &&
-      event.key !== 'Delete' &&
-      takeRowEnter(event) !== 'rename'
-    ) {
+    if (event.key !== 'Delete' && takeRowEnter(event) !== 'rename') {
       return;
     }
     event.preventDefault();

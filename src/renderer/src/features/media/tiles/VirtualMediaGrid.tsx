@@ -113,7 +113,6 @@ export interface VirtualMediaGridProps {
   readonly arrowsMove?: 'selection' | 'focus';
   readonly onSelect: (index: number) => void;
   readonly onActivate: (index: number) => void;
-  readonly onRename?: (() => void) | undefined;
   /** A click with Shift or Ctrl, which selects and does nothing else. */
   readonly onPick?: ((index: number, range: boolean) => void) | undefined;
   readonly onOutput: (index: number) => void;
@@ -141,7 +140,6 @@ export function VirtualMediaGrid({
   arrowsMove = 'selection',
   onSelect,
   onActivate,
-  onRename,
   onPick,
   onOutput,
   onMenu,
@@ -234,12 +232,6 @@ export function VirtualMediaGrid({
     const options = [...node.querySelectorAll<HTMLElement>(OPTION)];
     const local = options.indexOf(option);
     const current = start + local;
-    if (event.key === 'F2' && current === selected && local >= 0 && onRename) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.repeat) onRename();
-      return;
-    }
     const moves: Readonly<Record<string, number>> = {
       ArrowLeft: current - 1,
       ArrowRight: current + 1,

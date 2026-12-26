@@ -379,22 +379,24 @@ describe('screen creation and group outputs', () => {
     expect(edit).toHaveBeenCalledOnce();
   });
 
-  it.each(['F2', 'Enter'])(
-    'starts rename with %s and returns focus on Escape',
-    async key => {
-      const {edit} = setup();
-      const row = await screen.findByRole('option', {name: '회중 화면'});
-      row.focus();
-      await userEvent.keyboard(`{${key}}`);
-      const field = await screen.findByRole('textbox', {
-        name: '회중 화면 이름',
-      });
-      expect(document.activeElement).toBe(field);
-      await userEvent.keyboard('{Delete}{Escape}');
-      expect(document.activeElement).toBe(row);
-      expect(edit).not.toHaveBeenCalled();
-    },
-  );
+  it('passes F2 through and starts rename with Enter and returns focus on Escape', async () => {
+    const {edit} = setup();
+    const row = await screen.findByRole('option', {name: '회중 화면'});
+    row.focus();
+    const mockBubble = vi.fn();
+    document.addEventListener('keydown', mockBubble, {once: true});
+    expect(fireEvent.keyDown(row, {key: 'F2', code: 'F2'})).toBe(true);
+    expect(mockBubble).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('textbox', {name: '회중 화면 이름'})).toBeNull();
+    await userEvent.keyboard('{Enter}');
+    const field = await screen.findByRole('textbox', {
+      name: '회중 화면 이름',
+    });
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard('{Delete}{Escape}');
+    expect(document.activeElement).toBe(row);
+    expect(edit).not.toHaveBeenCalled();
+  });
 
   it('reports the last screen restriction and ignores modified keys', async () => {
     const {edit, onProblem} = setup();

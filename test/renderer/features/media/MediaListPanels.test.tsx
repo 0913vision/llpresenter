@@ -133,6 +133,21 @@ describe('media list panels', () => {
       }),
     );
   });
+  it('passes F2 through a folder and starts renaming with Enter', async () => {
+    setup({...mediaDocument([]), folders: ['Pictures']});
+    const folder = await row('미디어 목록', 'Pictures');
+    folder.focus();
+    const mockBubble = vi.fn();
+    document.addEventListener('keydown', mockBubble, {once: true});
+    expect(fireEvent.keyDown(folder, {key: 'F2', code: 'F2'})).toBe(true);
+    expect(mockBubble).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('textbox', {name: 'Pictures 이름'})).toBeNull();
+    fireEvent.keyDown(folder, {key: 'Enter'});
+    expect(
+      await screen.findByRole('textbox', {name: 'Pictures 이름'}),
+    ).toBeTruthy();
+  });
+
   it('shows direct counts, opens a child and chooses its folder for imports', async () => {
     const fixture = setup({
       ...mediaDocument([
