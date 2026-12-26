@@ -5,12 +5,11 @@ import {mediaItem} from '@renderer/platform/documents/media';
 import {useShow} from '@renderer/session/show/showStore';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import type {ServiceRow} from '@core/presentation';
-import {orderedSelection} from '@core/common/selectionOrder';
 import type {SongId} from '@core/schema/common/ids';
 import {editorTask} from '@renderer/platform/editorTask';
 import type {MenuEntry, MenuAnchor} from '@renderer/ui/menus/menuModel';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
-import {canMoveItems} from '../orderRows';
+import {canMoveItems, rowsToCopy} from '../orderRows';
 import {fitOrderMenu, serviceOrderMenuEntries} from './serviceOrderMenu';
 import type {ServiceTableParts} from '../serviceTableParts';
 import type {useOrderEdits} from '../edits/useOrderEdits';
@@ -73,7 +72,11 @@ export function orderMenuEntries(
 ): readonly MenuEntry[] {
   const row = rows.find(value => value.id === target.id);
   if (row === undefined) return [];
+  if (workspace === 'show') {
+    return showOrderMenuEntries(row, onOpenPrep, setMenu);
+  }
   const ids = edits.targets(target.id);
+  const copies = rowsToCopy(rows, new Set(ids));
   const count = ids.length;
   const slide = useShow
     .getState()
@@ -134,12 +137,7 @@ export function orderMenuEntries(
               },
             }
           : undefined,
-      editSong:
-        workspace === 'prep'
-          ? {
-              editSong: closing(() => openOrderEditor(target.id)),
-            }
-          : undefined,
+      editSong: {editSong: closing(() => openOrderEditor(target.id))},
       song: {
         save: songMenu.save,
         reload: songMenu.reload,
@@ -153,10 +151,7 @@ export function orderMenuEntries(
               })
             : undefined,
       },
-      openInPrep:
-        workspace === 'show' && onOpenPrep !== undefined
-          ? closing(() => onOpenPrep(target.id))
-          : undefined,
+      openInPrep: undefined,
       rename: closing(() =>
         renameAfterMenu({id: target.id, serviceId: target.serviceId}),
       ),
@@ -179,23 +174,31 @@ export function orderMenuEntries(
       moveUp: closing(() => edits.moveItems(ids, 'up', target.id)),
       moveDown: closing(() => edits.moveItems(ids, 'down', target.id)),
       remove: closing(() => edits.remove(ids)),
+      cutReason: liveItemReason(copies),
       removeReason: liveItemReason(ids),
     }),
     ...(count === 1 ? (table?.menuFor?.(row) ?? []) : []),
   ];
-  if (workspace === 'show') {
-    return entries.filter(
-      entry =>
-        entry.kind === 'item' &&
-        (entry.id === 'end' ||
-          entry.id === 'media-start' ||
-          entry.id === 'media-theme'),
-    );
-  }
-  return fitOrderMenu(entries, {
-    workspace,
-    count,
-    copies: orderedSelection(rows, new Set(ids), row => row.kind === 'header')
-      .length,
-  });
+  return fitOrderMenu(entries, {workspace, count, copies: copies.length});
+}
+
+/** The only action on an item in 진행. */
+export function showOrderMenuEntries(
+  row: ServiceRow,
+  onOpenPrep: ((itemId: string) => void) | undefined,
+  setMenu: (menu: null) => void,
+): readonly MenuEntry[] {
+  if (row.kind === 'header' || onOpenPrep === undefined) return [];
+  return [
+    {
+      kind: 'item',
+      id: 'prep',
+      contextGroup: 'default',
+      label: '준비에서 열기',
+      onSelect: () => {
+        setMenu(null);
+        onOpenPrep(row.id);
+      },
+    },
+  ];
 }

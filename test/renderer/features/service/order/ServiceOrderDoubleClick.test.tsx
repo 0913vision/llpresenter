@@ -35,6 +35,18 @@ function setup(doubleClickPrep: boolean) {
   return onOpenPrep;
 }
 
+it('opens only the pointed item from the show menu, independently of double click', () => {
+  const onOpenPrep = setup(false);
+  const row = screen.getAllByRole('option')[1];
+  if (row === undefined) throw new Error('Missing row');
+  fireEvent.contextMenu(row);
+  expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('menuitem', {name: '준비에서 열기'}));
+  expect(onOpenPrep).toHaveBeenCalledWith(row.getAttribute('data-value'));
+  fireEvent.contextMenu(screen.getByText('찬양'));
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
 it('opens a double clicked 진행 item in 준비 when 환경설정 says so', async () => {
   const onOpenPrep = setup(true);
   const row = screen.getAllByRole('option')[1];

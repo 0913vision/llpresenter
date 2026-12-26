@@ -1,3 +1,4 @@
+import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import {useState} from 'react';
 import type {ServiceRow} from '@core/presentation';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -20,8 +21,10 @@ export function useOrderMenu({
   rows,
   serviceId,
   selection,
+  workspace,
   onProblem,
 }: {
+  readonly workspace: ListWorkspace;
   readonly rows: readonly ServiceRow[];
   readonly serviceId: string | null;
   readonly selection: ReturnType<typeof useServiceItemSelection>;
@@ -31,7 +34,7 @@ export function useOrderMenu({
   const menu = opened?.serviceId === serviceId ? opened : null;
   const row = rows.find(entry => entry.id === menu?.id);
   const songMenu = useServiceSongMenu(
-    row?.kind === 'song' ? menu : null,
+    workspace === 'prep' && row?.kind === 'song' ? menu : null,
     onProblem,
   );
   /** Opens the menu on a row, choosing the row when it is not chosen. */

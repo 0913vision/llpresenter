@@ -13,6 +13,7 @@ import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import type {ChosenRows, useOrderEdits} from './useOrderEdits';
 import type {useServiceItemClipboard} from './useServiceItemClipboard';
 import {serviceOrderRowId} from './useServiceOrderDrag';
+import {rowsToCopy} from '../orderRows';
 import {FIXED_KEYS} from '@renderer/ui/keys/fixedKeys';
 
 type Clipboard = Pick<
@@ -124,7 +125,11 @@ export function useOrderShortcuts({
       fixedBindings: [FIXED_KEYS.cut],
       context: 'service',
       when: inRows,
-      unavailable: () => removeReason() ?? clipboard.copyReason,
+      unavailable: () =>
+        orderEditReason(
+          editable,
+          liveItemReason(rowsToCopy(rows, new Set(targets()))),
+        ) ?? clipboard.copyReason,
       run: () => clipboard.cut(targets()),
     },
     {

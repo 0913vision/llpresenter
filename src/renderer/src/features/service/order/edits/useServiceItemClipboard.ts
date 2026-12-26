@@ -1,3 +1,5 @@
+import type {ServiceRow} from '@core/presentation';
+import {rowsToCopy} from '../orderRows';
 import {useLayoutEffect, useRef, useSyncExternalStore} from 'react';
 import {createServiceId, createServiceItemId} from '@core/schema/common/ids';
 import {SERVICE_LIMITS} from '@core/schema/services/service';
@@ -29,6 +31,7 @@ function emptyCount(): number {
 
 /** Connects the item clipboard to the same save/history path as other row edits. */
 export function useServiceItemClipboard({
+  rows,
   serviceId,
   selected,
   editable,
@@ -38,6 +41,7 @@ export function useServiceItemClipboard({
   onProblem,
   onPasted,
 }: {
+  readonly rows: readonly ServiceRow[];
   readonly serviceId: string | null;
   readonly selected: ReadonlySet<string>;
   readonly editable: boolean;
@@ -101,8 +105,8 @@ export function useServiceItemClipboard({
     }
   };
   useLayoutEffect(selectPasted);
-  const copy = async (
-    ids: ReadonlySet<string> = selected,
+  const copyRows = async (
+    ids: ReadonlySet<string>,
     expectedRevision?: number,
   ): Promise<boolean> => {
     if (clipboard === undefined || serviceId === null || ids.size === 0) {
@@ -124,18 +128,26 @@ export function useServiceItemClipboard({
     );
     return false;
   };
-  const cut = async (ids: readonly string[]): Promise<void> => {
+  const copy = (ids: ReadonlySet<string> = selected): Promise<boolean> => {
+    const expanded = new Set(rowsToCopy(rows, ids));
+    if ([...ids].some(id => !expanded.has(id))) return Promise.resolve(false);
+    return copyRows(expanded);
+  };
+  const cut = async (chosen: readonly string[]): Promise<void> => {
+    const ids = rowsToCopy(rows, new Set(chosen));
     const snapshot = useShow.getState();
     if (
       !editable ||
       snapshot.serviceId !== serviceId ||
+      snapshot.rows !== rows ||
+      chosen.some(id => !ids.includes(id)) ||
       snapshot.readOnly ||
       snapshot.revision === null ||
       liveItemReason(ids) !== undefined
     ) {
       return;
     }
-    if (!(await copy(new Set(ids), snapshot.revision))) return;
+    if (!(await copyRows(new Set(ids), snapshot.revision))) return;
     const current = useShow.getState();
     if (
       mounted.current &&

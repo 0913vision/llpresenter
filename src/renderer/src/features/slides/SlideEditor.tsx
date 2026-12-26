@@ -46,7 +46,8 @@ export function SlideEditor({
   /** What else can be added, such as 타이틀 or 그림. */
   readonly add?: ReactNode;
   /** Entries for the slide at a place, above the ones of every list. */
-  readonly extraMenu?: ((index: number) => readonly MenuEntry[]) | undefined;
+  readonly extraMenu?:
+    ((index: number, onSlide: boolean) => readonly MenuEntry[]) | undefined;
   readonly decoration?: ((revision: string) => ReactNode) | undefined;
   readonly onBack: () => void;
   readonly ui?: Pick<UiApi, 'setLayout'> | undefined;

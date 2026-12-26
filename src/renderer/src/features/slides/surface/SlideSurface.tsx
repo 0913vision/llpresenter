@@ -101,7 +101,8 @@ export function SlideSurface({
   readonly onHotKey?: ((slide: Slide) => void) | undefined;
   readonly escapeInEditor?: boolean | undefined;
   /** Entries of the kind of item, above the ones every list has. */
-  readonly extraMenu?: ((index: number) => readonly MenuEntry[]) | undefined;
+  readonly extraMenu?:
+    ((index: number, onSlide: boolean) => readonly MenuEntry[]) | undefined;
 }): JSX.Element {
   const selection = useDeckSelection(deck);
   const catalog = useLabelCatalog();
@@ -232,9 +233,10 @@ export function SlideSurface({
           anchor={menu.menu.anchor}
           entries={slideEditorMenuEntries({
             deck,
-            count,
+            count: menu.menu.addAt === undefined ? undefined : count,
             add: () => onAdd(menu.menu?.addAt),
-            extra: extraMenu?.(focusedIndex) ?? [],
+            extra:
+              extraMenu?.(focusedIndex, menu.menu.addAt !== undefined) ?? [],
             hotKey:
               onHotKey === undefined || count !== 1 || focused === undefined
                 ? undefined

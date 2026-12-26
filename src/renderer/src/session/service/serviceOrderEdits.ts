@@ -183,7 +183,6 @@ export function duplicateItems(
       );
       const last = selected.at(-1);
       if (last === undefined) return {ok: true, value: order};
-      const end = order.findIndex(row => row.id === last.id) + 1;
       const headers = order.flatMap(row => (isHeader(row) ? [row.name] : []));
       const copies = selected.map(row => {
         const id = copyIds.get(row.id) ?? newItemId();
@@ -192,10 +191,7 @@ export function duplicateItems(
         headers.push(name);
         return {...row, id, name};
       });
-      return {
-        ok: true,
-        value: [...order.slice(0, end), ...copies, ...order.slice(end)],
-      };
+      return insertCopies(order, copies, last.id);
     },
     {selectInserted: true},
   );
@@ -261,31 +257,38 @@ export async function insertSong(
     : refuse('not-found', 'The song no longer exists');
 }
 
-/** Inserts the whole copied selection after a row, as one step. */
+/** A copied section starts at the next header boundary, even from an item. */
+function insertCopies(
+  order: Order,
+  items: readonly ServiceItem[],
+  afterId: ServiceItemId | null,
+): ReturnType<OrderChange> {
+  const selected =
+    afterId === null
+      ? order.length - 1
+      : order.findIndex(item => item.id === afterId);
+  if (afterId !== null && selected < 0) {
+    return refuse('not-found', 'The paste target is gone');
+  }
+  const next =
+    items[0]?.kind === 'header'
+      ? order.findIndex((item, index) => index > selected && isHeader(item))
+      : selected + 1;
+  const index = next < 0 ? order.length : next;
+  return {
+    ok: true,
+    value: [...order.slice(0, index), ...items, ...order.slice(index)],
+  };
+}
+
+/** Inserts the whole copied selection in one step. */
 export function insertItems(
   items: readonly ServiceItem[],
   afterId: ServiceItemId | null,
 ): Promise<OpenServiceResult> {
-  return edit(
-    ({order}) => {
-      const selected =
-        afterId === null
-          ? order.length - 1
-          : order.findIndex(item => item.id === afterId);
-      if (afterId !== null && selected < 0) {
-        return refuse('not-found', 'The paste target is gone');
-      }
-      return {
-        ok: true,
-        value: [
-          ...order.slice(0, selected + 1),
-          ...items,
-          ...order.slice(selected + 1),
-        ],
-      };
-    },
-    {selectInserted: true},
-  );
+  return edit(({order}) => insertCopies(order, items, afterId), {
+    selectInserted: true,
+  });
 }
 
 /** Inserts an item at the end of the section that holds the selected row. */

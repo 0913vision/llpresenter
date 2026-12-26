@@ -130,7 +130,7 @@ export function useItemEditor({
             />
           )}
           add={<ItemAdders deck={deck} item={deck.item} report={report} />}
-          extraMenu={index => control.entries(index + 1)}
+          extraMenu={(index, onSlide) => control.entries(index + 1, onSlide)}
           decoration={revision => (
             <OverlayClips control={control} revision={revision} />
           )}

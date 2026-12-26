@@ -1,4 +1,7 @@
-import {moveSelectionByKey} from '@core/common/selectionOrder';
+import {
+  moveSelectionByKey,
+  orderedSelection,
+} from '@core/common/selectionOrder';
 import type {ServiceRow} from '@core/presentation';
 
 /** A 구역 and the items under it, or the items before the first 구역. */
@@ -6,6 +9,16 @@ export interface RowGroup {
   readonly id: string;
   readonly label: string | undefined;
   readonly items: readonly ServiceRow[];
+}
+
+/** The chosen rows with each chosen section expanded once in document order. */
+export function rowsToCopy(
+  rows: readonly ServiceRow[],
+  ids: ReadonlySet<string>,
+): readonly string[] {
+  return orderedSelection(rows, ids, row => row.kind === 'header').map(
+    row => row.id,
+  );
 }
 
 /** The items among the chosen rows, without 구역. */

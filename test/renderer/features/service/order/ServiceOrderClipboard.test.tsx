@@ -11,6 +11,7 @@ import {
   firstId,
   lastId,
   headerId,
+  secondHeaderId,
   serviceId,
   setup,
 } from '@fixtures/renderer/features/service/order/serviceOrderEditingFixtures';
@@ -27,6 +28,49 @@ function selectedIds(): Array<string | null> {
 }
 
 describe('service order clipboard commands', () => {
+  it.each(['x', 'c'])(
+    'takes the whole section with Ctrl+%s on a header',
+    async key => {
+      const {api, ids} = setup('prep', false, {secondSection: true});
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('option', {name: '제목'}));
+      await user.keyboard(`{Control>}${key}{/Control}`);
+      const clipboard = serviceItemClipboardFor(api);
+      await waitFor(() => expect(clipboard.getCount()).toBe(3));
+      expect(clipboard.createItems().map(item => item.kind)).toEqual([
+        'header',
+        'song',
+        'song',
+      ]);
+      if (key === 'x') {
+        await waitFor(() => expect(ids()).toEqual([secondHeaderId]));
+        expect(api.content.edit).toHaveBeenCalledOnce();
+        await user.keyboard('{Control>}z{/Control}');
+        await waitFor(() =>
+          expect(ids()).toEqual([headerId, firstId, lastId, secondHeaderId]),
+        );
+      } else {
+        expect(ids()).toEqual([headerId, firstId, lastId, secondHeaderId]);
+      }
+    },
+  );
+
+  it('counts a selected child once and deletes only the chosen rows', async () => {
+    const {ids} = setup('prep');
+    const user = userEvent.setup();
+    const header = screen.getByRole('option', {name: '제목'});
+    await user.click(header);
+    fireEvent.click(screen.getByRole('option', {name: '첫 곡'}), {
+      ctrlKey: true,
+    });
+    fireEvent.contextMenu(header);
+    for (const name of [/^3개 잘라내기/u, /^3개 복사/u, /^3개 복제/u]) {
+      expect(screen.getByRole('menuitem', {name})).toBeDefined();
+    }
+    await user.click(screen.getByRole('menuitem', {name: /^2개 삭제/u}));
+    await waitFor(() => expect(ids()).toEqual([lastId]));
+  });
+
   it('cuts a range in one step and keeps the clipboard through undo and paste', async () => {
     const {api, ids, send} = setup('prep');
     const user = userEvent.setup();

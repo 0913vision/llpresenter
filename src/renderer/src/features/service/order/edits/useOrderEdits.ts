@@ -4,7 +4,6 @@ import {mediaItem} from '@renderer/platform/documents/media';
 import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useRef, type RefObject} from 'react';
 import {
-  orderedSelection,
   moveSelectionByKey,
   type SelectionMove,
 } from '@core/common/selectionOrder';
@@ -23,7 +22,7 @@ import {
 import type {useServiceOrderEditing} from '@renderer/session/service/useServiceOrderEditing';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
-import {movableItems} from '../orderRows';
+import {movableItems, rowsToCopy} from '../orderRows';
 import {useMovedRowFocus} from './useMovedRowFocus';
 import {useOrderEditFocus} from './useOrderEditFocus';
 import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
@@ -182,12 +181,10 @@ export function useOrderEdits({
   const duplicate = (ids: readonly string[]): void => {
     if (!editable || ids.length === 0) return;
     const copies = new Map(
-      orderedSelection(rows, new Set(ids), row => row.kind === 'header').map(
-        row => [
-          createServiceItemId(row.id),
-          createServiceItemId(crypto.randomUUID()),
-        ],
-      ),
+      rowsToCopy(rows, new Set(ids)).map(id => [
+        createServiceItemId(id),
+        createServiceItemId(crypto.randomUUID()),
+      ]),
     );
     const copyIds = [...copies.values()];
     editing

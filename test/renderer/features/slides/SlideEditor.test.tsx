@@ -534,6 +534,10 @@ describe('new slide', () => {
       screen.getByRole('button', {name: '슬라이드 2 앞에 삽입'}),
     );
     fireEvent.contextMenu(surface());
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
+    for (const name of [/붙여넣기/u, /실행 취소/u, /다시 실행/u]) {
+      expect(screen.getByRole('menuitem', {name})).toBeDefined();
+    }
     await userEvent.click(
       screen.getByRole('menuitem', {name: '슬라이드 추가'}),
     );
@@ -575,6 +579,7 @@ describe('new slide', () => {
     expect(selected()).toEqual([1]);
     expect(document.activeElement).toBe(surface());
     fireEvent.contextMenu(row(2));
+    expect(screen.getByRole('menuitem', {name: /^복사/u})).toBeDefined();
     await userEvent.click(
       screen.getByRole('menuitem', {name: '슬라이드 추가'}),
     );

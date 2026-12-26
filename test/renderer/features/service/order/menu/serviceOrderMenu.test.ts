@@ -9,6 +9,31 @@ import {
   type ServiceOrderMenuInput,
 } from '@renderer/features/service/order/menu/serviceOrderMenu';
 
+it('blocks cutting a section with a live child while allowing header deletion', () => {
+  const entries = menuItems(
+    serviceOrderMenuEntries({
+      row: {kind: 'header', id: 'row', title: '구역'},
+      editable: true,
+      openInPrep: undefined,
+      rename: vi.fn(),
+      duplicate: vi.fn(),
+      remove: vi.fn(),
+      moveUp: vi.fn(),
+      moveDown: vi.fn(),
+      cutReason: '화면에 나가는 중입니다.',
+      clipboard: {
+        cut: vi.fn(),
+        copy: vi.fn(),
+        paste: vi.fn(),
+        copyReason: undefined,
+        pasteReason: undefined,
+      },
+    }),
+  );
+  expect(entries.find(entry => entry.id === 'cut')?.disabled).toBe(true);
+  expect(entries.find(entry => entry.id === 'delete')?.disabled).toBeFalsy();
+});
+
 it('explains when selected rows cannot move farther', () => {
   const entries = menuItems(
     serviceOrderMenuEntries({
@@ -258,8 +283,8 @@ it('fits the menu to 진행, to several rows, and names how many rows a command 
     fitOrderMenu(entries, {workspace: 'prep', count: 3, copies: 5}),
   );
   expect(many.map(item => item.label)).toEqual([
-    '3개 잘라내기',
-    '3개 복사',
+    '5개 잘라내기',
+    '5개 복사',
     '5개 복제',
     '위로 이동',
     '3개 삭제',

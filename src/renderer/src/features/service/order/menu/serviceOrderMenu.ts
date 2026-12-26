@@ -68,6 +68,8 @@ export interface ServiceOrderMenuInput {
   /** Whether the 예배 순서 is at its item limit, which stops a copy. */
   readonly full?: boolean;
   readonly remove: () => void;
+  /** A live item inside a chosen section also prevents cutting it. */
+  readonly cutReason?: string | undefined;
   /** Why 삭제 can't run, such as an item on the screens. */
   readonly removeReason?: string | undefined;
   /** 곡 편집 of the 준비 menu; undefined outside 준비. */
@@ -268,7 +270,10 @@ export function serviceOrderMenuEntries(
       label: '잘라내기',
       meta: fixedKeyText('cut'),
       ...menuAvailability(
-        orderEditReason(input.editable, input.removeReason) ??
+        orderEditReason(
+          input.editable,
+          input.cutReason ?? input.removeReason,
+        ) ??
           input.clipboard?.copyReason ??
           (input.clipboard === undefined
             ? '선택한 항목이 없습니다.'
@@ -413,7 +418,7 @@ export function fitOrderMenu(
             ...entry,
             label: selectionLabel(
               entry.label,
-              entry.id === 'duplicate' ? copies : count,
+              entry.id === 'delete' ? count : copies,
             ),
           },
     );

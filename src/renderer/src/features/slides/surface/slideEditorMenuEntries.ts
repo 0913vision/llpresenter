@@ -23,8 +23,8 @@ export function slideEditorMenuEntries({
   commands,
 }: {
   readonly deck: SlideDeck;
-  /** The chosen slides. */
-  readonly count: number;
+  /** The chosen slides, or undefined on the ground. */
+  readonly count: number | undefined;
   /** Where 슬라이드 추가 puts the new slide. */
   readonly add: () => void;
   /** Entries of the kind of item, above the ones every list has. */
@@ -44,7 +44,7 @@ export function slideEditorMenuEntries({
       onSelect: add,
     },
     ...extra,
-    ...(hotKey === undefined
+    ...(count === undefined || hotKey === undefined
       ? []
       : [
           {
@@ -55,7 +55,7 @@ export function slideEditorMenuEntries({
             onSelect: hotKey,
           },
         ]),
-    ...(label === undefined
+    ...(count === undefined || label === undefined
       ? []
       : [
           {
@@ -67,24 +67,28 @@ export function slideEditorMenuEntries({
             onSelect: label,
           },
         ]),
-    {
-      kind: 'item',
-      id: 'cut',
-      contextGroup: 'clipboard',
-      label: selectionLabel('잘라내기', count),
-      meta: fixedKeyText('cut'),
-      ...menuAvailability(removeReason(deck)),
-      onSelect: commands.cut,
-    },
-    {
-      kind: 'item',
-      id: 'copy',
-      contextGroup: 'clipboard',
-      label: selectionLabel('복사', count),
-      meta: fixedKeyText('copy'),
-      ...menuAvailability(copyReason(deck)),
-      onSelect: () => copySelected(deck),
-    },
+    ...(count === undefined
+      ? []
+      : ([
+          {
+            kind: 'item',
+            id: 'cut',
+            contextGroup: 'clipboard',
+            label: selectionLabel('잘라내기', count),
+            meta: fixedKeyText('cut'),
+            ...menuAvailability(removeReason(deck)),
+            onSelect: commands.cut,
+          },
+          {
+            kind: 'item',
+            id: 'copy',
+            contextGroup: 'clipboard',
+            label: selectionLabel('복사', count),
+            meta: fixedKeyText('copy'),
+            ...menuAvailability(copyReason(deck)),
+            onSelect: () => copySelected(deck),
+          },
+        ] as const)),
     {
       kind: 'item',
       id: 'paste',
@@ -94,24 +98,30 @@ export function slideEditorMenuEntries({
       ...menuAvailability(addReason(deck)),
       onSelect: commands.paste,
     },
-    {
-      kind: 'item',
-      id: 'duplicate',
-      contextGroup: 'clipboard',
-      label: selectionLabel('복제', count),
-      command: 'edit.duplicate',
-      ...menuAvailability(selectionReason(deck) ?? addReason(deck, count)),
-      onSelect: () => duplicateSelected(deck),
-    },
-    {
-      kind: 'item',
-      id: 'delete',
-      contextGroup: 'delete',
-      label: selectionLabel('삭제', count),
-      command: 'edit.delete',
-      ...menuAvailability(removeReason(deck)),
-      onSelect: commands.remove,
-    },
+    ...(count === undefined
+      ? []
+      : ([
+          {
+            kind: 'item',
+            id: 'duplicate',
+            contextGroup: 'clipboard',
+            label: selectionLabel('복제', count),
+            command: 'edit.duplicate',
+            ...menuAvailability(
+              selectionReason(deck) ?? addReason(deck, count),
+            ),
+            onSelect: () => duplicateSelected(deck),
+          },
+          {
+            kind: 'item',
+            id: 'delete',
+            contextGroup: 'delete',
+            label: selectionLabel('삭제', count),
+            command: 'edit.delete',
+            ...menuAvailability(removeReason(deck)),
+            onSelect: commands.remove,
+          },
+        ] as const)),
     {kind: 'separator', id: 'history'},
     {
       kind: 'item',

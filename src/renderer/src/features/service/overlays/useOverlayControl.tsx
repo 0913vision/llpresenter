@@ -26,7 +26,10 @@ export interface OverlayControl {
   readonly chosen: ItemOverlayId | null;
   readonly choose: (id: ItemOverlayId | null) => void;
   /** 오버레이 추가…, 오버레이 바꾸기…, and 오버레이 삭제 for a slide, by place from 1. */
-  readonly entries: (position: number) => readonly MenuEntry[];
+  readonly entries: (
+    position: number,
+    onSlide?: boolean,
+  ) => readonly MenuEntry[];
   readonly replaceContent: (id: ItemOverlayId) => void;
   readonly remove: (id: ItemOverlayId) => void;
   /** The dialog of the command in progress; render it once. */
@@ -100,9 +103,9 @@ export function useOverlayControl(editing: OverlayEditing): OverlayControl {
       },
     );
   };
-  const entries = (position: number): readonly MenuEntry[] => {
+  const entries = (position: number, onSlide = true): readonly MenuEntry[] => {
     const existing = overlayAt(overlays, position);
-    if (existing === undefined) {
+    if (!onSlide || existing === undefined) {
       return [
         {
           kind: 'item',

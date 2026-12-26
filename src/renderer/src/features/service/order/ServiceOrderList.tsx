@@ -141,6 +141,7 @@ export function ServiceOrderList({
     onProblem,
   });
   const clipboard = useServiceItemClipboard({
+    rows,
     serviceId,
     selected: selection.selected,
     editable,
@@ -153,7 +154,7 @@ export function ServiceOrderList({
       if (last !== undefined) selection.replace(ids, last);
     },
   });
-  const menu = useOrderMenu({rows, serviceId, selection, onProblem});
+  const menu = useOrderMenu({workspace, rows, serviceId, selection, onProblem});
   const rename = useOrderRename({
     rows,
     serviceId,
@@ -199,7 +200,7 @@ export function ServiceOrderList({
       const row = rows.find(row => row.id === id);
       if (
         workspace === 'prep' ||
-        (row?.kind === 'media' && row.media?.length)
+        (row !== undefined && row.kind !== 'header' && onOpenPrep !== undefined)
       ) {
         menu.open(id, list, anchor);
       }
