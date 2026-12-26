@@ -1,4 +1,10 @@
-import {useRef, useState, type JSX, type ReactNode} from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+} from 'react';
 import type {UiApi} from '@contracts/ipc/ui';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
@@ -14,6 +20,7 @@ import {useNewSlide} from './useNewSlide';
 import type {SlideDeck} from './slideDeck';
 import {SlideHotKeyDialog} from './SlideHotKeyDialog';
 import {SlideRows} from './rows/SlideRows';
+import {SlideRow} from './rows/SlideRow';
 import {SlideSurface} from './surface/SlideSurface';
 import {SlideSurfaceView, useSlideSurfaceMode} from './rows/SlideSurfaceView';
 import type {SlideSurfaceMode} from './rows/useSlideRowWindow';
@@ -23,6 +30,10 @@ import {useEditorBack} from './useEditorBack';
 import {requestSlideFocus} from './deckSelection';
 import type {SlideId} from '@core/schema/common/ids';
 import styles from './SlideEditor.module.css';
+
+function ignoreDraftHeight(): void {
+  return;
+}
 
 /** The one editor of slides, for an item of the service and for a song. */
 export function SlideEditor({
@@ -54,6 +65,10 @@ export function SlideEditor({
   readonly escapeFromSlideSurface?: boolean | undefined;
 }): JSX.Element {
   const root = useRef<HTMLElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
+  const draft: unknown = import.meta.env.VITE_LARGE_NAV_DRAFT;
+  const variant =
+    draft === 'a' || draft === 'b' || draft === 'c' ? draft : undefined;
   const grid = useCanvasGrid();
   const mode = useSlideSurfaceMode();
   const [gridWidth, setGridWidth] = useState(0);
@@ -69,14 +84,51 @@ export function SlideEditor({
     root,
     tile === undefined ? undefined : large.openAdded,
   );
+  useLayoutEffect(() => {
+    navigation.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }, [large.index, variant]);
   const keyedIndex = deck.slides.findIndex(slide => slide.id === keyed?.id);
   return (
     <section ref={root} aria-label="편집" className={styles.editor}>
       <div className={styles.content}>
-        {header(back, tile === undefined ? undefined : mode, id =>
-          large.openAdded(id, 'type'),
-        )}
-        <div className={styles.slideArea}>
+        <div className={styles.headerWrap}>
+          {header(back, tile === undefined ? undefined : mode, id =>
+            large.openAdded(id, 'type'),
+          )}
+          {tile === undefined || variant === undefined ? null : (
+            <div className={styles.navigationControls}>
+              <Button
+                aria-label={'이전 슬라이드'}
+                disabled={large.index <= 0}
+                onClick={() => {
+                  const previous = tiles[large.index - 1];
+                  if (previous) large.open(previous.slide.id);
+                }}
+              >
+                &#8249;
+              </Button>
+              <span>
+                {large.index + 1} / {tiles.length}
+              </span>
+              <Button
+                aria-label={'다음 슬라이드'}
+                disabled={large.index >= tiles.length - 1}
+                onClick={() => {
+                  const next = tiles[large.index + 1];
+                  if (next) large.open(next.slide.id);
+                }}
+              >
+                &#8250;
+              </Button>
+            </div>
+          )}
+        </div>
+        <div
+          className={styles.slideArea}
+          data-draft={tile === undefined ? undefined : variant}
+        >
           <div className={styles.gridArea} inert={tile !== undefined}>
             <SlideSurface
               key={deck.id}
@@ -98,6 +150,42 @@ export function SlideEditor({
               />
             </SlideSurface>
           </div>
+          {tile !== undefined && (variant === 'a' || variant === 'b') ? (
+            <div
+              ref={navigation}
+              className={styles.draftNavigation}
+              aria-label={'슬라이드 탐색'}
+            >
+              {tiles.map((entry, index) => (
+                <div
+                  key={entry.slide.id}
+                  className={styles.draftTile}
+                  onClickCapture={event => {
+                    event.stopPropagation();
+                    large.open(entry.slide.id);
+                  }}
+                >
+                  <SlideRow
+                    deck={deck}
+                    tile={entry}
+                    tiles={tiles}
+                    index={index}
+                    theme={undefined}
+                    boxes={[]}
+                    selected={index === large.index}
+                    focused={false}
+                    caret={false}
+                    grid
+                    column={0}
+                    style={{}}
+                    labelOpen={false}
+                    onLabel={(_anchor, id) => large.open(id)}
+                    onHeight={ignoreDraftHeight}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
           {tile === undefined ? null : (
             <LargeSlide
               deck={deck}

@@ -178,3 +178,56 @@
   outline: var(--space-2) solid var(--focus);
   outline-offset: calc(-1 * var(--space-2));
 }
+
+.headerWrap {
+  position: relative;
+}
+.navigationControls {
+  position: absolute;
+  left: 110px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.slideArea[data-draft='b'] {
+  flex-direction: column-reverse;
+}
+.draftNavigation {
+  flex: 0 0 180px;
+  min-height: 0;
+  overflow: auto;
+}
+.slideArea[data-draft='b'] .draftNavigation {
+  display: flex;
+  flex: 0 0 150px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.draftTile {
+  position: relative;
+  width: 180px;
+  flex: 0 0 180px;
+}
+.draftTile > [data-grid] {
+  position: relative;
+  inset: auto;
+  cursor: pointer;
+}
+.headerWrap:has(.navigationControls) header > :first-child {
+  margin-right: 140px;
+}
+.slideArea[data-draft='b'] > :last-child {
+  flex: 1 1 0;
+}
+.slideArea[data-draft='b'] .draftNavigation {
+  min-width: 0;
+  width: 100%;
+}
+.slideArea[data-draft='b'] > :last-child {
+  box-sizing: border-box;
+}
+.slideArea[data-draft='b'] .draftNavigation {
+  contain: inline-size;
+}
