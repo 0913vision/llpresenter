@@ -570,6 +570,7 @@ function EditablePicture({
       <div
         ref={host}
         className={styles.picture}
+        data-large-picture
         data-slide-surface
         data-box-editing={audience || undefined}
         role="group"

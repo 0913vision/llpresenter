@@ -27,6 +27,12 @@
   container-type: size;
 }
 
+/* NOTE(0913vision): The editor needs the entire frame inside the pane. */
+[data-large-picture] .frame {
+  --frame-width: round(down, min(100cqw, 100cqh * var(--picture-shape)), 1px);
+  --frame-height: round(down, min(100cqh, 100cqw / var(--picture-shape)), 1px);
+}
+
 /* NOTE(0913vision): Its contents are laid out at 1920 x 1080 and scaled by
    length over length, which gives a plain number; no script has to measure the
    tile. */

@@ -11,7 +11,9 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  /* NOTE(0913vision): Edge handles extend into the view padding. The slide
+     clips its own content. */
+  overflow: visible;
   outline: none;
 }
 
