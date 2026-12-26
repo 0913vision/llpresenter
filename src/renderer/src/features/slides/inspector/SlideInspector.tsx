@@ -46,6 +46,7 @@ import {
 } from './inspectorTab';
 import {LookTab} from './LookTab';
 import {ThemeGroup} from './ThemeRow';
+import {FitWarning} from './FitWarning';
 import {BoxLook} from './BoxLook';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
@@ -212,7 +213,10 @@ export function SlideInspector({
                         frameKey={frameKey}
                       />
                     ) : (
-                      <LookTab deck={properties} chosen={chosen} />
+                      <>
+                        <FitWarning deckId={deck.id} slideId={only?.slide.id} />
+                        <LookTab deck={properties} chosen={chosen} />
+                      </>
                     )}
                   </>
                 ) : (

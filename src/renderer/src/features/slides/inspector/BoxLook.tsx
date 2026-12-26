@@ -1,3 +1,4 @@
+import {FitWarning} from './FitWarning';
 import type {JSX} from 'react';
 import {
   THEME_FILE_LIMITS,
@@ -83,6 +84,7 @@ export function BoxLook({
           />
         )}
       </PropertyRow>
+      <FitWarning deckId={deck.id} slideId={slide.id} name={name} />
       <PropertyRow label="맞춤">
         {({controlId, labelId}) => (
           <SegmentedControl

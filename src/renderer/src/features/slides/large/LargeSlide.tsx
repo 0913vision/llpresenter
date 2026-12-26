@@ -41,6 +41,8 @@ import {
   type PreviewView,
 } from '../SlidePreview';
 import {replayFromFields} from '../texts/useSlideText';
+import {FitSign} from './FitSign';
+import {shrunkSize} from './textFit';
 import {BoxHandles} from './BoxHandles';
 import {BOX_HANDLES, insideBox} from './boxFrame';
 import {PictureTextField} from './PictureTextField';
@@ -288,6 +290,24 @@ function EditablePicture({
     return geometry.observe(ground, boxes);
   }, [boxes, geometry]);
 
+  const fitSize =
+    object?.element.kind === 'text'
+      ? shrunkSize(
+          placement.texts.get(object.id)?.size,
+          object.element.style.size,
+        )
+      : undefined;
+  const fitName =
+    object?.element.kind === 'text'
+      ? (boxOfTextElement(theme, object.element) ?? object.id)
+      : undefined;
+  useLayoutEffect(() => {
+    if (fitSize === undefined || fitName === undefined) return undefined;
+    useSlideBoxSelection.setState({
+      fit: {deckId: deck.id, slideId: slide.id, name: fitName, size: fitSize},
+    });
+    return () => useSlideBoxSelection.setState({fit: null});
+  }, [deck.id, slide.id, fitName, fitSize]);
   const activeBoxId = audience ? box?.element.id : undefined;
   useLayoutEffect(() => {
     useSlideBoxSelection.setState({
@@ -580,7 +600,15 @@ function EditablePicture({
             typeInSelection();
           }
         }}
-        onPointerDownCapture={geometry.measure}
+        onPointerDownCapture={event => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-fit-sign]') !== null
+          ) {
+            return;
+          }
+          geometry.measure();
+        }}
         onPointerDown={pointerDown}
         onPointerMove={event => {
           if (!dragText(event)) gesture.move(event);
@@ -607,6 +635,17 @@ function EditablePicture({
           <SlideCanvasGuides
             spacingPercent={grid.show ? grid.spacingPercent : undefined}
             guides={gesture.draft?.guides}
+          />
+        ) : null}
+        {object && fitSize !== undefined ? (
+          <FitSign
+            host={host}
+            frame={
+              gesture.draft?.object.id === object.id
+                ? gesture.draft.frame
+                : object.frame
+            }
+            size={fitSize}
           />
         ) : null}
         {selectedObjects.map(value => (

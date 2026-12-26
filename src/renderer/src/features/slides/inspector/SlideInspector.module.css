@@ -42,3 +42,12 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+.fitWarning {
+  word-break: keep-all;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--warning);
+  font: var(--type-label);
+}
