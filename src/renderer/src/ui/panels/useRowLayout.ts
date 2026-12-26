@@ -268,6 +268,7 @@ export function useRowLayout({
 }): {
   begin(index: number): ResizeSession | undefined;
   canResize(index: number): boolean;
+  fitContent(index: number): void;
   reset(): void;
   resetNotes(): void;
 } {
@@ -277,6 +278,7 @@ export function useRowLayout({
   );
   const applied = useRef<AppliedRows | null>(null);
   const resetNotes = useRef<() => void>(() => undefined);
+  const fitContent = useRef<(index: number) => void>(() => undefined);
   const reset = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     const parent = container.current;
@@ -387,6 +389,34 @@ export function useRowLayout({
       clearRows(parent, rows);
       refit();
     };
+    fitContent.current = index => {
+      const row = rows[index];
+      if (!row || lifetime.active) return;
+      const preferred = rows.map(
+        ({element}) => element.getBoundingClientRect().height,
+      );
+      preferred[index] = Array.from(row.element.children).reduce(
+        (sum, child) => {
+          const content = child.firstElementChild;
+          return (
+            sum +
+            (content && getComputedStyle(child).overflowY === 'auto'
+              ? content.getBoundingClientRect().height
+              : child.getBoundingClientRect().height)
+          );
+        },
+        0,
+      );
+      const heights = fitRows({
+        preferred,
+        minimums: rows.map(minimumHeight),
+        available: availableHeight(parent, rows.length, preserveCollapsed),
+        fill: index === 0 ? 1 : 0,
+      });
+      writeRows(parent, rows, heights);
+      store.saveRows?.(sizeClass, shownHeights(rows));
+      updateMovable();
+    };
     reset.current = () => {
       clearRows(parent, rows);
       store.saveRows?.(sizeClass, shownHeights(rows));
@@ -396,6 +426,7 @@ export function useRowLayout({
       lifetime.alive = false;
       begin.current = () => undefined;
       resetNotes.current = () => undefined;
+      fitContent.current = () => undefined;
       reset.current = () => undefined;
       observer?.disconnect();
       window.removeEventListener('resize', refit);
@@ -413,6 +444,7 @@ export function useRowLayout({
   return {
     begin: index => begin.current(index),
     canResize: index => movable[index] === true,
+    fitContent: index => fitContent.current(index),
     reset: () => reset.current(),
     resetNotes: () => resetNotes.current(),
   };

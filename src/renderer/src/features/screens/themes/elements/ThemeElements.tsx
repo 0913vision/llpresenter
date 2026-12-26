@@ -27,6 +27,8 @@ import {useReflow} from '@renderer/ui/panels/useReflow';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 
+import {elementListHeight} from './elementListHeight';
+
 const ALREADY_THERE = '이 화면에 같은 요소가 이미 있습니다.';
 /**
  * The drag type of a tile from the element palette, whose data is the kind to
@@ -61,7 +63,7 @@ function ThemeAddTiles({model}: {readonly model: ThemeModel}): JSX.Element {
   const {layout} = model;
   const elements = layout?.elements ?? [];
   return (
-    <Panel label="요소 추가" className={styles.tilesPanel}>
+    <Panel rowId="theme.tiles" label="요소 추가" className={styles.tilesPanel}>
       <PanelHeader>
         <PanelTitle title="요소 추가" />
       </PanelHeader>
@@ -140,7 +142,9 @@ export function ThemeElements({
   model,
   onMenu,
   editorEvents,
+  gap,
 }: {
+  readonly gap: JSX.Element;
   readonly model: ThemeModel;
   readonly onMenu: (id: string | null, anchor: MenuAnchor) => void;
   readonly editorEvents: import('./useThemeClipboard').ThemeEditorEvents;
@@ -191,13 +195,14 @@ export function ThemeElements({
   };
   return (
     <>
-      <Panel label="요소" className={styles.elementList}>
+      <Panel rowId="theme.elements" label="요소" className={styles.elementList}>
         <PanelHeader>
           <PanelTitle title="요소" />
         </PanelHeader>
         <div
           ref={list}
           className={styles.elements}
+          style={{height: elementListHeight(elements.length)}}
           data-theme-elements
           {...editorEvents}
           onDragOver={event => {
@@ -308,6 +313,7 @@ export function ThemeElements({
         </div>
         <PanelFooter count={elements.length} />
       </Panel>
+      {gap}
       <ThemeAddTiles model={model} />
     </>
   );

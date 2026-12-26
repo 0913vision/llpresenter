@@ -72,7 +72,7 @@ export function ThemeList({
     choices.find(theme => theme.id === id);
   return (
     <>
-      <Panel label="테마 목록" className={styles.themeList}>
+      <Panel rowId="theme.list" label="테마 목록" className={styles.themeList}>
         <PanelHeader>
           <PanelTitle title="테마" />
           <PanelActions>

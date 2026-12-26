@@ -59,11 +59,13 @@ export function Panels({
 export function Panel({
   label,
   dataPanel,
+  rowId,
   className,
   children,
 }: {
   /** The panel name, such as 예배 순서. */
   readonly label: string;
+  readonly rowId?: import('@core/schema/app/panelRows').PanelRowId;
   readonly dataPanel?: string | undefined;
   readonly className?: string | undefined;
   readonly children: ReactNode;
@@ -74,6 +76,7 @@ export function Panel({
       <section
         aria-label={label}
         data-panel={dataPanel}
+        data-resize-panel={rowId}
         className={classNames(styles.panel, className)}
       >
         <PanelBoundary label={label}>{children}</PanelBoundary>

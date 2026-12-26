@@ -24,6 +24,13 @@ All values are CSS pixels after Windows display scaling (the same as Electron DI
 - Right column: preview (content height) + 지우기 (clear) (content height) + 진행 도구 (show tools) (remaining height, minimum 240).
 - If the height runs short and the 진행 도구 would get smaller than 240, the preview panel shrinks. The large preview keeps 16:9, gets smaller to fit the height, and is centered. With the bin closed at 1280×720, this gives preview 306, 지우기 68, and 진행 도구 240, including two 4px gaps. With the bin open, reserve the upper row as defined below; preview content scrolls when its other controls cannot fit.
 
+## Theme editor left column
+
+The theme list takes the remaining height. The elements panel fits up to eight
+rows and scrolls beyond them. The add-element panel fits its buttons. Both gaps
+use the shared row controls and remember heights per size class. Double-click
+a gap to fit the panel above it to its content, within the available height.
+
 ## Shared media bin height
 
 Every movable border uses the same 4px gap and an 8px pointer target. Stacked

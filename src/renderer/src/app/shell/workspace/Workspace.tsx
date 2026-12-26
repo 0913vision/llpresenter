@@ -115,6 +115,8 @@ export function Workspace({
     leftCollapsed: toggle.collapsed,
   });
   const screens = useScreensPanels({
+    sizeClass,
+    store,
     active: true,
     onProblem,
     leaveGuard: themeLeave,

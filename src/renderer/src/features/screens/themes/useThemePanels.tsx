@@ -15,11 +15,18 @@ import {useThemeEditor} from './useThemeEditor';
 export function useThemePanels(
   active: boolean,
   onProblem: ((notice: Notice) => void) | undefined,
-  leaveGuard?: ThemeLeaveGuard,
+  options: {
+    readonly leaveGuard?: ThemeLeaveGuard | undefined;
+    readonly store?:
+      import('@renderer/ui/panels/useRowLayout').RowSizeStore | undefined;
+    readonly sizeClass?:
+      import('@core/schema/app/appConfig').SizeClass | undefined;
+  } = {},
 ) {
+  const {leaveGuard} = options;
   const model = useThemeEditor(active, onProblem, leaveGuard);
   const liveId = useLive(view => view.state?.themeOutput?.theme.id);
-  const surfaces = useThemeSurfaces(model, liveId);
+  const surfaces = useThemeSurfaces(model, liveId, options);
   return {
     ...surfaces,
     ready:

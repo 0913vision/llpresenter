@@ -38,7 +38,7 @@ function Harness({
 }: {
   readonly leaveGuard: ThemeLeaveGuard;
 }): JSX.Element {
-  const panels = useThemePanels(true, report, leaveGuard);
+  const panels = useThemePanels(true, report, {leaveGuard});
   return (
     <>
       {panels.left}

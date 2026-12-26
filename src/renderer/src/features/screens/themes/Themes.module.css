@@ -7,24 +7,18 @@
   min-width: 0;
   min-height: 0;
 }
-.left {
-  gap: var(--panel-gap);
-}
-.themeList,
-.elementList {
-  flex: 0 1 calc(var(--size-row) * 7 + var(--size-panel-header));
+.themeList {
+  flex: 1 1 0;
   min-height: calc(var(--size-panel-header) + var(--size-row) * 2);
 }
 .tilesPanel {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: calc(var(--size-panel-header) + var(--size-row) * 2);
   container-type: inline-size;
 }
 .elementList {
-  /* NOTE(0913vision): Layout contents must not move the sidebar panels. */
-  flex: 0 1 calc(var(--size-row) * 8 + var(--size-panel-header));
-  min-height: var(--size-panel-header);
-  max-height: calc(var(--size-row) * 8 + var(--size-panel-header));
+  flex: 0 1 auto;
+  min-height: calc(var(--size-panel-header) + var(--size-panel-footer));
 }
 .tags {
   display: flex;
@@ -41,7 +35,7 @@
   font: var(--type-caption);
 }
 .elements {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -144,6 +138,7 @@
   min-width: 0;
 }
 .template > :first-child {
+  align-self: flex-start;
   flex: 1;
   min-width: 0;
 }

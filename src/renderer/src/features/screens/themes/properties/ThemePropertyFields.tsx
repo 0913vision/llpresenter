@@ -21,6 +21,7 @@ export function ThemeTextArea({
   change,
   begin,
   area,
+  compact = false,
 }: {
   readonly id?: string | undefined;
   readonly label: string;
@@ -28,6 +29,7 @@ export function ThemeTextArea({
   readonly reason: string | undefined;
   readonly change: (value: string) => void;
   readonly begin: () => () => void;
+  readonly compact?: boolean;
   readonly area?: ((element: HTMLTextAreaElement | null) => void) | undefined;
 }): JSX.Element {
   const history = useContext(PropertyHistory);
@@ -49,6 +51,7 @@ export function ThemeTextArea({
       aria-label={label}
       maxLength={THEME_FILE_LIMITS.template}
       value={draft ?? value}
+      style={compact ? defaultTextSize(draft ?? value) : undefined}
       readOnly={reason !== undefined}
       title={reason}
       onChange={next => {
@@ -84,6 +87,15 @@ export function ThemeTextArea({
       }}
     />
   );
+}
+
+/** Keep explicit lines visible and let the field grow further for wrapped text. */
+export function defaultTextSize(value: string) {
+  const lines = Math.min(6, value.split(/\r\n?|\n/).length);
+  return {
+    minHeight: `calc(${lines} * 1lh + var(--space-8) * 2)`,
+    maxHeight: 'calc(6 * 1lh + var(--space-8) * 2)',
+  };
 }
 
 const UNITS: Readonly<Record<string, string>> = {

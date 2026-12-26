@@ -1,3 +1,5 @@
+import {useRowLayout} from '@renderer/ui/panels/useRowLayout';
+import {ResizeGap} from '@renderer/ui/panels/ResizeGap';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {selectionLabel} from '@renderer/ui/lists/drag/selectionDrag';
 import {useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
@@ -35,6 +37,8 @@ import {framesMoved, themeCanvasBounds} from './elements/useThemeElements';
 import styles from './Themes.module.css';
 import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 
+const emptyStore = {};
+
 /**
  * The left and center panes of the theme editor with the menu of the elements
  * and the delete that asks first; `liveId` is the theme on air.
@@ -42,7 +46,31 @@ import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 export function useThemeSurfaces(
   model: ThemeModel,
   liveId: string | undefined,
+  sizing: {
+    readonly store?:
+      import('@renderer/ui/panels/useRowLayout').RowSizeStore | undefined;
+    readonly sizeClass?:
+      import('@core/schema/app/appConfig').SizeClass | undefined;
+  },
 ) {
+  const {store, sizeClass} = sizing;
+  const left = useRef<HTMLDivElement>(null);
+  const rows = useRowLayout({
+    container: left,
+    store: store ?? emptyStore,
+    sizeClass: sizeClass ?? 'normal',
+    layoutKey: 'theme',
+    fill: 'first',
+  });
+  const gap = (index: number) => (
+    <ResizeGap
+      axis="row"
+      name={index === 0 ? 'theme.list' : 'theme.elements'}
+      begin={() => rows.begin(index)}
+      disabled={!rows.canResize(index)}
+      onReset={() => rows.fitContent(index)}
+    />
+  );
   const [menu, setMenu] = useState<{
     id: string | null;
     anchor: MenuAnchor;
@@ -155,9 +183,11 @@ export function useThemeSurfaces(
   ];
   return {
     left: (
-      <div className={styles.left}>
+      <div ref={left} className={styles.left}>
         <ThemeList model={model} liveId={liveId} />
+        {gap(0)}
         <ThemeElements
+          gap={gap(1)}
           model={surfaceModel}
           onMenu={onMenu}
           editorEvents={clipboard.events}

@@ -9,9 +9,13 @@ const COLUMNS = [['테마'], ['테마 편집'], ['테마 속성']] as const;
 /** Composes the theme list, shared canvas, and screen/element properties. */
 export function useScreensPanels({
   active,
+  store,
+  sizeClass,
   onProblem,
   leaveGuard,
 }: {
+  readonly store?: import('@renderer/ui/panels/useRowLayout').RowSizeStore;
+  readonly sizeClass?: import('@core/schema/app/appConfig').SizeClass;
   readonly active: boolean;
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly leaveGuard?: ThemeLeaveGuard | undefined;
@@ -20,7 +24,11 @@ export function useScreensPanels({
   /** The theme save questions, drawn outside the workspace frame. */
   readonly questions: JSX.Element;
 } {
-  const panels = useThemePanels(active, onProblem, leaveGuard);
+  const panels = useThemePanels(active, onProblem, {
+    leaveGuard,
+    store,
+    sizeClass,
+  });
   return {
     ready: panels.ready,
     questions: panels.questions,

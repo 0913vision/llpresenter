@@ -223,6 +223,7 @@ function BoxProperties({
         {({controlId}) => (
           <div className={styles.template}>
             <ThemeTextArea
+              compact
               id={controlId}
               label={`${box.name} 처음 글`}
               value={box.default ?? ''}
