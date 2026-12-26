@@ -19,6 +19,10 @@ import type {SlideBox} from '../texts/SlideTextArea';
 import {replayFromFields, useSlideText} from '../texts/useSlideText';
 import {
   movePictureCaret,
+  movePictureKey,
+  followPictureInput,
+  setPictureCaret,
+  type PictureCaret,
   type PictureGeometry,
   pictureBoxNode,
   placeEmptyBullet,
@@ -53,7 +57,7 @@ export function PictureTextField({
   readonly host: RefObject<HTMLDivElement | null>;
   readonly geometry: PictureGeometry;
   readonly screen: string;
-  readonly caret: number | null;
+  readonly caret: PictureCaret | null;
   readonly onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
   const {
@@ -64,6 +68,7 @@ export function PictureTextField({
     attributes,
   } = useSlideText(place, 'large');
   function write(text: string, separate = false): void {
+    if (input.current) followPictureInput(input.current);
     save(text, separate);
     geometry.measure();
   }
@@ -96,8 +101,7 @@ export function PictureTextField({
       field.select();
       return;
     }
-    const at = caret ?? field.value.length;
-    field.setSelectionRange(at, at);
+    setPictureCaret(field, caret ?? {at: field.value.length, side: 'previous'});
   }, [input, caret, automatic]);
   useLayoutEffect(() => {
     const field = input.current;
@@ -172,6 +176,14 @@ export function PictureTextField({
       write,
     });
     if (event.defaultPrevented) return;
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && host.current) {
+      const node = pictureBoxNode(host.current, element.id);
+      if (node && movePictureKey(event.currentTarget, node, event)) {
+        event.preventDefault();
+        geometry.measure();
+        return;
+      }
+    }
     if (event.key === 'Escape' && !hasModifier(event)) {
       event.stopPropagation();
       event.preventDefault();

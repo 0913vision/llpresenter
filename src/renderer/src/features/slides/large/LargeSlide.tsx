@@ -47,7 +47,8 @@ import {BoxHandles} from './BoxHandles';
 import {BOX_HANDLES, insideBox} from './boxFrame';
 import {PictureTextField} from './PictureTextField';
 import {
-  caretAt,
+  pictureHit,
+  type PictureCaret,
   movePictureCaret,
   PictureGeometry,
   pictureBoxNode,
@@ -190,7 +191,7 @@ function EditablePicture({
   const automatic = (chosen: PictureBox) =>
     fillsItself(theme, chosen.name) && ownText(slide, chosen.name) === '';
   const [editing, setEditing] = useState(entry === 'type' && box !== undefined);
-  const [caret, setCaret] = useState<number | null>(null);
+  const [caret, setCaret] = useState<PictureCaret | null>(null);
   const wanted = useTextFocus(deck.id);
   const [previous, setPrevious] = useState<typeof wanted>(null);
   if (wanted !== previous) {
@@ -201,7 +202,7 @@ function EditablePicture({
       );
       if (target !== undefined) {
         setSelected([target.element.id]);
-        setCaret(wanted.at);
+        setCaret({at: wanted.at, side: 'next'});
         setEditing(true);
       }
     }
@@ -336,18 +337,18 @@ function EditablePicture({
         ? undefined
         : pictureBoxNode(host.current, chosen.element.id);
     if (node === undefined) return;
-    const anchor = caretAt(
+    const hit = pictureHit(
       node,
       {x: event.clientX, y: event.clientY},
       ownText(slide, chosen.name),
     );
-    setCaret(anchor);
+    setCaret(hit);
     setEditing(true);
     // NOTE(0913vision): The field comes after this press, so the drag that
     // goes on would select nothing; it selects from the press while it moves.
     textDrag.current = {
       pointerId: event.pointerId,
-      anchor,
+      anchor: hit.at,
       elementId: chosen.element.id,
     };
     host.current?.setPointerCapture(event.pointerId);

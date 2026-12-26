@@ -2,6 +2,9 @@ import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import {
   caretAt,
   movePictureCaret,
+  movePictureKey,
+  followPictureInput,
+  selectPictureText,
   placeEmptyBullet,
   placePictureField,
   placePictureSelection,
@@ -217,4 +220,92 @@ it('counts invisible tabs when a hit lands on a nested paragraph', () => {
   box.innerHTML = '<div>First</div><div>Next</div>';
   mockHitTest(() => ({offsetNode: box.children[1]?.firstChild, offset: 2}));
   expect(caretAt(box, point, '\tFirst\n\t\tNext')).toBe(11);
+});
+
+function mockWrappedText() {
+  const screen = builtIn(BUILT_IN_THEME_IDS.notice).screens.audience;
+  if (screen.mode !== 'own') throw new Error('Missing audience layout');
+  const text = screen.elements.find(value => value.kind === 'text');
+  if (text?.kind !== 'text') throw new Error('Missing text');
+  const element = {
+    ...text,
+    style: {...text.style, bullets: false, lineHeight: 1},
+  };
+  const field = document.createElement('textarea');
+  const node = document.createElement('div');
+  const layer = document.createElement('div');
+  field.style.fontSize = '20px';
+  field.style.setProperty('--slide-field-scale', '1');
+  field.value = 'abcdef';
+  node.innerHTML = '<div>abcdef</div>';
+  const row = node.firstElementChild;
+  if (!row) throw new Error('Missing row');
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 100, 60);
+  const prototype = Range.prototype;
+  Object.defineProperty(prototype, 'getClientRects', {
+    configurable: true,
+    value(this: Range) {
+      const rects = [];
+      for (let i = this.startOffset; i < this.endOffset; i++) {
+        const line = Math.floor(i / 2);
+        rects.push(new DOMRect(20 + (i % 2) * 10, line * 20, 10, 20));
+      }
+      return rects;
+    },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(prototype, 'getClientRects');
+  });
+  const paint = () => {
+    placePictureSelection(layer, field, {node, element});
+    const mark = layer.querySelector<HTMLElement>('[data-picture-caret]');
+    return [field.selectionEnd, mark?.style.left, mark?.style.top];
+  };
+  return {field, node, layer, paint};
+}
+
+it('paints both sides of the same wrap offset and moves to the current row edges', () => {
+  const {field, node, paint} = mockWrappedText();
+  movePictureCaret(field, node, {x: 90, y: 10});
+  expect(paint()).toEqual([2, '40px', '0px']);
+  movePictureKey(field, node, {key: 'Home', shiftKey: false});
+  expect(paint()).toEqual([0, '20px', '0px']);
+  movePictureKey(field, node, {key: 'End', shiftKey: false});
+  expect(paint()).toEqual([2, '40px', '0px']);
+  movePictureCaret(field, node, {x: 0, y: 30});
+  expect(paint()).toEqual([2, '20px', '20px']);
+  movePictureKey(field, node, {key: 'End', shiftKey: false});
+  expect(paint()).toEqual([4, '40px', '20px']);
+});
+
+it('keeps the end column across three rows and extends to the same edge', () => {
+  const {field, node, paint, layer} = mockWrappedText();
+  field.setSelectionRange(6, 6);
+  movePictureKey(field, node, {key: 'ArrowUp', shiftKey: false});
+  expect(paint()).toEqual([4, '40px', '20px']);
+  movePictureKey(field, node, {key: 'ArrowUp', shiftKey: false});
+  expect(paint()).toEqual([2, '40px', '0px']);
+  movePictureKey(field, node, {key: 'ArrowDown', shiftKey: true});
+  expect([field.selectionStart, field.selectionEnd]).toEqual([2, 4]);
+  paint();
+  expect(layer.children).toHaveLength(2);
+  selectPictureText(field, node, {anchor: 0, point: {x: 90, y: 10}});
+  expect(field.selectionEnd).toBe(2);
+});
+
+it('follows the inserted glyph at a wrap and respects hard breaks', () => {
+  const {field, node, paint} = mockWrappedText();
+  field.value = 'acdef';
+  field.setSelectionRange(1, 1);
+  field.setRangeText('b', 1, 1, 'end');
+  followPictureInput(field);
+  expect(paint()).toEqual([2, '40px', '0px']);
+  field.value = 'ab\ncd';
+  node.innerHTML = '<div>ab</div><div>cd</div>';
+  field.setSelectionRange(1, 1);
+  movePictureKey(field, node, {key: 'End', shiftKey: false});
+  expect(field.selectionEnd).toBe(2);
+  field.setSelectionRange(4, 4);
+  movePictureKey(field, node, {key: 'Home', shiftKey: false});
+  expect(field.selectionEnd).toBe(3);
 });

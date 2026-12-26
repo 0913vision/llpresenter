@@ -246,14 +246,50 @@ function pictureRows(node: HTMLElement, value: string) {
   });
 }
 
+export interface PictureCaret {
+  readonly at: number;
+  readonly side: 'previous' | 'next';
+}
+
+const positions = new WeakMap<
+  HTMLTextAreaElement,
+  PictureCaret & {x?: number}
+>();
+
+function activeOffset(field: HTMLTextAreaElement): number {
+  return field.selectionDirection === 'backward'
+    ? field.selectionStart
+    : field.selectionEnd;
+}
+
+export function setPictureCaret(
+  field: HTMLTextAreaElement,
+  caret: PictureCaret,
+): void {
+  positions.set(field, caret);
+  field.setSelectionRange(caret.at, caret.at);
+}
+
+export function followPictureInput(field: HTMLTextAreaElement): void {
+  positions.set(field, {at: activeOffset(field), side: 'previous'});
+}
+
 /** The raw text offset at a point on a row of the drawn text. */
 export function caretAt(
   node: HTMLElement,
   point: PicturePoint,
   text: string,
 ): number {
+  return pictureHit(node, point, text).at;
+}
+
+export function pictureHit(
+  node: HTMLElement,
+  point: PicturePoint,
+  text: string,
+): PictureCaret {
   const typed = normalizeSlideText(text);
-  if (node.hidden) return typed.length;
+  if (node.hidden) return {at: typed.length, side: 'previous'};
   const document = node.ownerDocument;
   const hit = Reflect.has(document, 'caretPositionFromPoint')
     ? document.caretPositionFromPoint(point.x, point.y)
@@ -268,29 +304,49 @@ export function caretAt(
           return point.y >= bounds.top && point.y < bounds.bottom;
         });
   const row = rows[index];
-  if (row === undefined) return typed.length;
+  if (row === undefined) return {at: typed.length, side: 'previous'};
   const range = document.createRange();
   range.selectNodeContents(row);
-  if (hit && direct >= 0) range.setEnd(hit.offsetNode, hit.offset);
-  else if (row.firstChild instanceof Text) {
-    range.setEnd(row.firstChild, glyphOffset(row.firstChild, point));
+  const body = row.firstChild;
+  if (body instanceof Text && body.length && glyphRect(body, 0)) {
+    const offset =
+      hit?.offsetNode === body ? hit.offset : glyphOffset(body, point);
+    const previous = glyphRect(body, offset - 1);
+    const next = glyphRect(body, offset);
+    const side =
+      previous && (!next || point.y < (previous.bottom + next.top) / 2)
+        ? 'previous'
+        : 'next';
+    return {
+      at: pictureRows(node, typed)[index]?.toField(offset) ?? typed.length,
+      side,
+    };
   }
-  return (
-    pictureRows(node, typed)[index]?.toField(range.toString().length) ??
-    typed.length
-  );
+  if (hit && direct >= 0) range.setEnd(hit.offsetNode, hit.offset);
+  return {
+    at:
+      pictureRows(node, typed)[index]?.toField(range.toString().length) ??
+      typed.length,
+    side: 'next',
+  };
+}
+
+function glyphRect(body: Text, at: number): DOMRect | undefined {
+  if (at < 0 || at >= body.length) return undefined;
+  const range = body.ownerDocument.createRange();
+  if (typeof range.getClientRects !== 'function') return undefined;
+  range.setStart(body, at);
+  range.setEnd(body, at + 1);
+  return [...range.getClientRects()].at(0);
 }
 
 /** Resolve a hit on the row itself, including the space beyond its last glyph. */
 function glyphOffset(body: Text, point: PicturePoint): number {
-  const range = body.ownerDocument.createRange();
   let low = 0;
   let high = body.length;
   while (low < high) {
     const at = Math.floor((low + high) / 2);
-    range.setStart(body, at);
-    range.setEnd(body, at + 1);
-    const glyph = [...range.getClientRects()].at(0);
+    const glyph = glyphRect(body, at);
     if (!glyph) return body.length;
     if (
       point.y >= glyph.bottom ||
@@ -307,11 +363,11 @@ function caretUnder(
   field: HTMLTextAreaElement,
   node: HTMLElement,
   point: PicturePoint,
-): number {
+): PictureCaret {
   const pointerEvents = field.style.pointerEvents;
   field.style.pointerEvents = 'none';
   try {
-    return caretAt(node, point, field.value);
+    return pictureHit(node, point, field.value);
   } finally {
     field.style.pointerEvents = pointerEvents;
   }
@@ -323,19 +379,13 @@ export function movePictureCaret(
   node: HTMLElement,
   point: PicturePoint & {readonly count?: number; readonly extend?: boolean},
 ): void {
-  const at = caretUnder(field, node, point);
+  const caret = caretUnder(field, node, point);
+  const {at} = caret;
   const {value} = field;
   if (point.extend) {
-    const anchor =
-      field.selectionDirection === 'backward'
-        ? field.selectionEnd
-        : field.selectionStart;
-    field.setSelectionRange(
-      Math.min(anchor, at),
-      Math.max(anchor, at),
-      at < anchor ? 'backward' : 'forward',
-    );
+    extendPictureSelection(field, caret);
   } else if (point.count === 2) {
+    positions.delete(field);
     const word = new Intl.Segmenter(undefined, {granularity: 'word'})
       .segment(value)
       .containing(at);
@@ -343,12 +393,13 @@ export function movePictureCaret(
       field.setSelectionRange(word.index, word.index + word.segment.length);
     }
   } else if (point.count === 3) {
+    positions.delete(field);
     const next = value.indexOf('\n', at);
     field.setSelectionRange(
       value.lastIndexOf('\n', at - 1) + 1,
       next < 0 ? value.length : next,
     );
-  } else field.setSelectionRange(at, at);
+  } else setPictureCaret(field, caret);
 }
 
 /**
@@ -360,7 +411,18 @@ export function selectPictureText(
   node: HTMLElement,
   {anchor, point}: {readonly anchor: number; readonly point: PicturePoint},
 ): void {
-  const at = caretUnder(field, node, point);
+  extendPictureSelection(field, caretUnder(field, node, point), anchor);
+}
+
+function extendPictureSelection(
+  field: HTMLTextAreaElement,
+  caret: PictureCaret,
+  anchor = field.selectionDirection === 'backward'
+    ? field.selectionEnd
+    : field.selectionStart,
+): void {
+  const {at} = caret;
+  positions.set(field, caret);
   field.setSelectionRange(
     Math.min(anchor, at),
     Math.max(anchor, at),
@@ -541,6 +603,87 @@ function emptyLineLeft(
   return left;
 }
 
+/** Use the adjacent glyph on the chosen side, including at a soft wrap. */
+function caretRect(
+  body: Text,
+  offset: number,
+  {
+    side,
+    collapsed,
+  }: {side: PictureCaret['side']; collapsed?: DOMRect | undefined},
+): DOMRect | undefined {
+  const previous = glyphRect(body, offset - 1);
+  const next = glyphRect(body, offset);
+  if (collapsed && (!previous || !next || previous.top === next.top)) {
+    return collapsed;
+  }
+  if (previous && (side === 'previous' || !next)) {
+    return new DOMRect(previous.right, previous.top, 0, previous.height);
+  }
+  return next && new DOMRect(next.left, next.top, 0, next.height);
+}
+
+/** Follow visual rows while leaving movement beyond the picture to the field. */
+export function movePictureKey(
+  field: HTMLTextAreaElement,
+  node: HTMLElement,
+  {key, shiftKey}: Pick<KeyboardEvent, 'key' | 'shiftKey'>,
+): boolean {
+  const at = activeOffset(field);
+  const saved = positions.get(field);
+  const current = saved?.at === at ? saved : undefined;
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    // NOTE(0913vision): The native field moves by grapheme. Use the edge of the glyph crossed.
+    positions.set(field, {
+      at,
+      side: key === 'ArrowRight' ? 'previous' : 'next',
+    });
+    return false;
+  }
+  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+  if (!vertical && key !== 'Home' && key !== 'End') return false;
+  const rows = pictureRows(node, field.value);
+  const index = rows.findIndex(row => at >= row.from && at <= row.end);
+  const mapped = rows[index];
+  const body = mapped?.row?.firstChild;
+  if (!mapped || !(body instanceof Text) || node.hidden) return false;
+  const rect = caretRect(body, mapped.toGlyph(at), {
+    side: saved?.side ?? 'next',
+  });
+  if (!rect) return false;
+  const y = rect.top + rect.height / 2;
+  const start = glyphOffset(body, {x: -Infinity, y});
+  const end = glyphOffset(body, {x: Infinity, y});
+  let target: PictureCaret;
+  if (vertical) {
+    const up = key === 'ArrowUp';
+    const adjacent = glyphRect(body, up ? start - 1 : end);
+    if (!adjacent) return false;
+    const x = current?.x ?? rect.left;
+    const offset = glyphOffset(body, {
+      x,
+      y: adjacent.top + adjacent.height / 2,
+    });
+    const last = glyphOffset(body, {
+      x: Infinity,
+      y: adjacent.top + adjacent.height / 2,
+    });
+    target = {
+      at: mapped.toField(offset),
+      side: offset === last ? 'previous' : 'next',
+    };
+  } else {
+    target =
+      key === 'Home'
+        ? {at: mapped.toField(start), side: 'next'}
+        : {at: mapped.toField(end), side: 'previous'};
+  }
+  if (shiftKey) extendPictureSelection(field, target);
+  else setPictureCaret(field, target);
+  if (vertical) positions.set(field, {...target, x: current?.x ?? rect.left});
+  return true;
+}
+
 /** Paint the browser's selection on the picture's glyphs. */
 export function placePictureSelection(
   layer: HTMLElement,
@@ -578,22 +721,12 @@ export function placePictureSelection(
       typeof range.getClientRects === 'function'
         ? [...range.getClientRects()]
         : [];
-    if (start === end && text !== '' && rects.length === 0 && body.length > 0) {
-      const at = offset(start);
-      const previous = at === body.length;
-      range.setStart(body, previous ? at - 1 : at);
-      range.setEnd(body, previous ? at : at + 1);
-      const glyph = [...range.getClientRects()].at(0);
-      if (glyph) {
-        rects.push(
-          new DOMRect(
-            previous ? glyph.right : glyph.left,
-            glyph.top,
-            0,
-            glyph.height,
-          ),
-        );
-      }
+    if (start === end && text !== '') {
+      const rect = caretRect(body, offset(start), {
+        side: positions.get(field)?.side ?? 'next',
+        collapsed: rects.at(-1),
+      });
+      if (rect) rects.splice(0, rects.length, rect);
     }
     if (start === end && (text === '' || rects.length === 0)) {
       const rect = row.getBoundingClientRect();
