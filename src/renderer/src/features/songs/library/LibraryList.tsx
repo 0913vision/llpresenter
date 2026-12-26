@@ -39,6 +39,7 @@ import {
 import styles from './LibraryPanel.module.css';
 import {useDragClickGuard} from '@renderer/ui/lists/drag/useDragClickGuard';
 import type {LibraryRow} from './librarySearch';
+import {slideCountLabel} from '@renderer/ui/lists/slideCountLabel';
 import {hymnListLabel} from '@core/schema/songs/hymn';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
@@ -461,7 +462,7 @@ export function LibraryList({
                       className={styles.folderLabel}
                     />
                   ) : (
-                    `슬라이드 ${song.slideCount}개`
+                    slideCountLabel(song.slideCount)
                   )
                 }
                 reason={line}

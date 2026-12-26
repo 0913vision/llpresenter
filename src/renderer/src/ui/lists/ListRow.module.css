@@ -78,19 +78,11 @@
   flex: 1 1 0;
 }
 
-/* NOTE(0913vision): In a table row the name and its marks share the name
-   column, so a LIVE badge or a warning never moves the cells. */
-.name {
+.inlineTitle {
   display: flex;
   align-items: center;
   gap: var(--space-10);
   min-width: 0;
-}
-
-.cells {
-  display: flex;
-  flex: none;
-  align-items: center;
 }
 
 .meta {
@@ -113,7 +105,14 @@
   align-items: center;
 }
 
-.row:not([aria-disabled='true'], [aria-selected='true']):active .meta {
+.row:not([aria-disabled='true'], [aria-selected='true']):active .inlineTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.meta {
   color: var(--text-2);
 }
 
@@ -156,7 +155,14 @@
   color: var(--text);
 }
 
-.row[aria-pressed='true'] .meta {
+.row[aria-pressed='true'] .inlineTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.meta {
   color: var(--text-2);
 }
 
@@ -169,7 +175,14 @@
   color: var(--text-off);
 }
 
-.row[aria-disabled='true'] .meta {
+.row[aria-disabled='true'] .inlineTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.meta {
   color: var(--text-2);
 }
 

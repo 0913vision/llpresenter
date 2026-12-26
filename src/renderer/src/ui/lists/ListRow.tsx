@@ -61,8 +61,8 @@ export interface ListRowProps {
   readonly disabled?: boolean | undefined;
   /** Tooltip text for the row, such as the reason it is disabled. */
   readonly reason?: string | undefined;
-  /** The columns of a table row, between the name and the end. */
-  readonly cells?: ReactNode;
+  /** Metadata beside the title, included in the row's accessible name. */
+  readonly inlineMeta?: string | undefined;
   /** A control at the end of the row; its clicks don't select the row. */
   readonly end?: ReactNode;
   /**
@@ -156,7 +156,7 @@ function RowContent({
     sub,
     live = false,
     warning,
-    cells,
+    inlineMeta,
     end,
     rename,
   } = props;
@@ -183,13 +183,24 @@ function RowContent({
       {titleText}
     </TitleWithSuffix>
   );
+  const titleLine =
+    inlineMeta === undefined ? (
+      titled
+    ) : (
+      <span className={styles.inlineTitle}>
+        {titled}
+        <span id={`${titleId}-meta`} className={styles.meta}>
+          {inlineMeta}
+        </span>
+      </span>
+    );
   const name = (
     <>
       {sub === undefined ? (
-        titled
+        titleLine
       ) : (
         <span className={styles.lines}>
-          {titled}
+          {titleLine}
           <span className={styles.sub}>
             {sub.map((part, index) => (
               <span key={index}>{part}</span>
@@ -211,14 +222,7 @@ function RowContent({
       {icon === undefined ? null : (
         <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
       )}
-      {cells === undefined ? (
-        name
-      ) : (
-        <>
-          <span className={styles.name}>{name}</span>
-          <span className={styles.cells}>{cells}</span>
-        </>
-      )}
+      {name}
       {live || meta === undefined ? null : (
         <span className={styles.meta}>{meta}</span>
       )}
@@ -246,6 +250,8 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
     () => props.selected ?? selection.get() === value,
   );
   const titleId = useId();
+  const labelledBy =
+    props.inlineMeta === undefined ? titleId : `${titleId} ${titleId}-meta`;
   const accessibleName =
     props.accessibleName === undefined || props.titleSuffix === undefined
       ? props.accessibleName
@@ -264,8 +270,12 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
       role="option"
       id={props.optionId}
       aria-selected={isSelected}
-      aria-labelledby={accessibleName === undefined ? titleId : undefined}
-      aria-label={accessibleName}
+      aria-labelledby={accessibleName === undefined ? labelledBy : undefined}
+      aria-label={
+        accessibleName !== undefined && props.inlineMeta !== undefined
+          ? `${accessibleName} ${props.inlineMeta}`
+          : accessibleName
+      }
       aria-disabled={disabled ? true : undefined}
       data-value={value}
       data-state={rowState(live, done, warning !== undefined)}

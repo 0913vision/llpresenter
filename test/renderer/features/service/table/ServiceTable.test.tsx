@@ -57,7 +57,12 @@ beforeEach(() => {
 describe('the table of the service', () => {
   it('shows the name and how many slides an item has, and nothing else', () => {
     setup().showTable();
-    expect(within(row(/새 노래/u)).getByText('3')).toBeTruthy();
+    expect(screen.getByText('이름')).toBeTruthy();
+    expect(screen.queryByText('슬라이드')).toBeNull();
+    const song = row(/^새 노래 슬라이드 3개$/u);
+    expect(row(/^빈 슬라이드 슬라이드 0개$/u)).toBeTruthy();
+    expect(within(song).getByText('슬라이드 3개')).toBeTruthy();
+    expect(within(row(/^찬양$/u)).queryByText(/슬라이드/u)).toBeNull();
     expect(screen.queryByText('시작할 때')).toBeNull();
     expect(screen.queryByText('메모')).toBeNull();
   });

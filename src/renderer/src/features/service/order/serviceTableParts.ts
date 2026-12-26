@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import type {ItemRow, ServiceRow} from '@core/presentation';
+import type {ServiceRow} from '@core/presentation';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 
 /** What the 예배 순서 list adds to its rows to draw them as a table. */
@@ -7,8 +7,6 @@ export interface ServiceTableParts {
   readonly menuFor?: (row: ServiceRow) => readonly MenuEntry[];
   /** The column names above the rows. */
   readonly header: ReactNode;
-  /** The columns of one item row. */
-  readonly cellsOf: (row: ItemRow, rowLabel: string) => ReactNode;
   /** The class of an item row, which sets its height. */
   readonly rowClass: string | undefined;
   /** The class of a section's box, which sets its header and the line above it. */

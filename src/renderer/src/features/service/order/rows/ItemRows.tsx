@@ -3,6 +3,7 @@ import type {JSX} from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import type {RowProblem, ServiceRow} from '@core/presentation';
+import {slideCountLabel} from '@renderer/ui/lists/slideCountLabel';
 import {hymnListLabel} from '@core/schema/songs/hymn';
 import {
   MISSING_MEDIA_TIP,
@@ -135,17 +136,18 @@ export function ItemRows({
               }
               live={row.id === liveItemId}
               done={done.has(row.id)}
+              inlineMeta={
+                table === undefined || navigator || row.kind === 'media'
+                  ? undefined
+                  : slideCountLabel(countOf(row))
+              }
               meta={
                 workspace !== 'prep' || table !== undefined || navigator
                   ? undefined
                   : row.kind === 'media'
                     ? durations[row.id]
-                    : `슬라이드 ${countOf(row)}개`
+                    : slideCountLabel(countOf(row))
               }
-              cells={table?.cellsOf(
-                row,
-                serviceRowLabel(row, numbers.get(row.id) ?? 1),
-              )}
               warning={problemTip(row, missing)}
             />
           </div>

@@ -1,8 +1,4 @@
 .table {
-  /* NOTE(0913vision): The name and the 슬라이드 cell share one row: the cell
-     keeps its size-table-slides width and the name takes the rest, at least
-     160px. */
-  --table-name-min: 160px;
   --table-name-inset: calc(
     var(--size-table-number) + var(--space-10) + var(--size-icon-16) +
       var(--space-10)
@@ -16,8 +12,6 @@
   font: var(--type-body-strong);
 }
 
-/* NOTE(0913vision): Cover the whole row even where its trailing cells are empty. Hover and
-   selection keep the ListRow colors, which also cover the whole row. */
 .table
   .row:not(:hover, :active, [aria-selected='true'], [aria-pressed='true']) {
   background: var(--bg-panel);
@@ -48,25 +42,6 @@
   font: var(--type-caption-strong);
 }
 
-/* NOTE(0913vision): The row title and its marks sit after the number and the
-   icon and take the width the 슬라이드 cell leaves. */
-.table .row > :has(> [id], > span > input[id]) {
-  flex: 1 1 var(--table-name-min);
-  min-width: 0;
-}
-
-.table .row > :has(> .grid) {
-  flex: 0 0 var(--size-table-slides);
-  min-width: 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, var(--size-table-slides));
-  align-items: center;
-  min-width: 0;
-}
-
 .header {
   position: sticky;
   top: 0;
@@ -83,39 +58,10 @@
   background: var(--bg-panel);
 }
 
-.header > .grid {
-  flex: 0 0 var(--size-table-slides);
-}
-
 .headerName {
   box-sizing: border-box;
-  flex: 1 1 calc(var(--table-name-min) + var(--table-name-inset));
   min-width: 0;
   padding-inline-start: var(--table-name-inset);
-}
-
-.header .cell {
-  color: inherit;
-  font: var(--type-caption);
-}
-
-.cell {
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 var(--space-6);
-  color: var(--text-2);
-  font: var(--type-body);
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row[aria-selected='true'] .cell {
-  color: var(--text-on-selection);
-}
-
-.slides {
-  font-variant-numeric: tabular-nums;
 }
 
 .footer {

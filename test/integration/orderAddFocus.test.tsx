@@ -114,7 +114,6 @@ it('focuses an element dropped from the palette onto the order table', async () 
       table={{
         header: null,
         footer: null,
-        cellsOf: () => null,
         rowClass: undefined,
         sectionClass: undefined,
       }}
