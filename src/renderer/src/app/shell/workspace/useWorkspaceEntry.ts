@@ -1,6 +1,8 @@
 import {useLayoutEffect, useRef, type FocusEvent} from 'react';
 import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {useShow} from '@renderer/session/show/showStore';
+import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
+import {isInPopoverOrDialog} from '@renderer/ui/popups/layers';
 import {focusEntry, listEntry} from '../../useWindowKeyboard';
 import {
   designRowHeight,
@@ -122,6 +124,10 @@ export function useWorkspaceEntry(
   const frame = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLElement | null>(null);
   const previous = useRef(orderFocus);
+  const serviceEpoch = useShow(view =>
+    workspace === 'show' ? view.serviceEpoch : 0,
+  );
+  const previousEpoch = useRef(serviceEpoch);
   const noService = useShow(
     view =>
       (workspace === 'show' || workspace === 'prep') && view.serviceId === null,
@@ -129,8 +135,25 @@ export function useWorkspaceEntry(
   useLayoutEffect(() => {
     const order = previous.current !== orderFocus;
     previous.current = orderFocus;
+    const opened = previousEpoch.current !== serviceEpoch;
+    previousEpoch.current = serviceEpoch;
     const root = frame.current;
     if (!visible || !root) return undefined;
+    if (workspace === 'show' && !noService && (opened || order)) {
+      const active = document.activeElement;
+      if (
+        active &&
+        (textBoxHasKey(active) ||
+          isInPopoverOrDialog(active) ||
+          active.closest('dialog, [role="dialog"], [role="alertdialog"]'))
+      ) {
+        return undefined;
+      }
+      last.current = null;
+      const grid = initialTarget(root, workspace, false);
+      if (grid) focusEntry(grid);
+      return undefined;
+    }
     if (order) last.current = null;
     const place = (): boolean =>
       placeFocus({frame: root, workspace, last: last.current, order});
@@ -170,7 +193,7 @@ export function useWorkspaceEntry(
       document.removeEventListener('pointerdown', stop);
       document.removeEventListener('keydown', stop);
     };
-  }, [visible, workspace, orderFocus, noService]);
+  }, [visible, workspace, orderFocus, noService, serviceEpoch]);
   return {
     frame,
     onFocus: (event: FocusEvent<HTMLDivElement>) => {

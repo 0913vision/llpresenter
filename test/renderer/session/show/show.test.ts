@@ -217,7 +217,7 @@ describe('opening and selecting', () => {
     applyService({...sampleService, revision: 0, rows: []});
     expect(useShow.getState().openItemId).toBe('song-morning');
     applyService({...sampleService, id: 'other', revision: 0});
-    expect(useShow.getState().openItemId).toBeNull();
+    expect(useShow.getState().openItemId).toBe('countdown');
     expect(sent).toEqual([]);
   });
 });

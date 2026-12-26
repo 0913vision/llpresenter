@@ -61,7 +61,7 @@ describe('workspace selections', () => {
     expect(useShow.getState().openItemId).toBeNull();
   });
 
-  it('forgets both selections even if the service switches away and back', () => {
+  it('replaces both old selections when the service switches away and back', () => {
     applyService(sampleService);
     useShow.setState({openItemId: 'song-morning', selectedTile: 1});
     const selections = new WorkspaceSelections();
@@ -69,18 +69,18 @@ describe('workspace selections', () => {
     useShow.setState({openItemId: 'song-river', selectedTile: 2});
     applyService({...sampleService, id: 'copy'});
     expect(useShow.getState()).toMatchObject({
-      openItemId: null,
+      openItemId: 'countdown',
       selectedTile: 0,
     });
     applyService(sampleService);
     selections.activate('show');
     expect(useShow.getState()).toMatchObject({
-      openItemId: null,
+      openItemId: 'countdown',
       selectedTile: 0,
     });
     selections.activate('prep');
     expect(useShow.getState()).toMatchObject({
-      openItemId: null,
+      openItemId: 'countdown',
       selectedTile: 0,
     });
   });

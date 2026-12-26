@@ -86,7 +86,12 @@ describe('library panel', () => {
   });
 
   it('reports a failed append without changing the open editor', async () => {
-    applyService({...sampleService, id: pastDocument.service.id});
+    applyService({
+      ...sampleService,
+      id: pastDocument.service.id,
+      rows: [],
+      tiles: {},
+    });
     const fixture = libraryFixture();
     vi.spyOn(fixture.api.services, 'get').mockRejectedValue(
       new Error('Read failed'),

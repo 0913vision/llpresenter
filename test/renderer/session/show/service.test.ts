@@ -5,6 +5,7 @@ import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {
   applyService,
   openItem,
+  openServiceOrder,
   startServiceSync,
 } from '@renderer/session/show/show';
 import {useShow} from '@renderer/session/show/showStore';
@@ -55,6 +56,21 @@ afterEach(() => {
 });
 
 describe('applyService', () => {
+  it('opens the first item even when it has no slides', () => {
+    applyService(serviceOf({tiles: {}}));
+    expect(useShow.getState()).toMatchObject({
+      openItemId: 'a',
+      selectedTile: 0,
+    });
+  });
+
+  it('keeps a choice made between the push and the open reply', () => {
+    applyService(serviceOf());
+    openItem('b');
+    openServiceOrder(serviceOf());
+    expect(useShow.getState().openItemId).toBe('b');
+  });
+
   it('shows the rows, tiles, name, and read-only flag', () => {
     applyService(serviceOf({readOnly: true}));
     expect(useShow.getState()).toMatchObject({
@@ -171,6 +187,7 @@ describe('startServiceSync', () => {
     });
     startServiceSync();
     await vi.waitFor(() => expect(useShow.getState().revision).toBe(1));
+    expect(useShow.getState().openItemId).toBe('a');
     push(serviceOf({revision: 2, name: 'pushed'}));
     expect(useShow.getState().serviceName).toBe('pushed');
   });

@@ -1,6 +1,7 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {PrepPalette} from '@renderer/features/service/items/PrepPalette';
-import {seedSampleService} from '@fixtures/renderer/session/sampleService';
+import {sampleService} from '@fixtures/renderer/session/sampleService';
+import {applyService} from '@renderer/session/show/show';
 import {expect, it, onTestFinished, vi} from 'vitest';
 import {SermonQuickAdd} from '@renderer/features/service/items/SermonQuickAdd';
 import {useBibleDefaults} from '@renderer/features/service/items/useBibleDefaults';
@@ -21,7 +22,7 @@ vi.mock('@renderer/features/service/items/useBibleDefaults', async () => {
 });
 
 function openFromPalette(name: string) {
-  seedSampleService();
+  applyService({...sampleService, rows: [], tiles: {}});
   const palette = () => (
     <PrepPalette
       library={null}

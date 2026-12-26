@@ -28,6 +28,12 @@ export interface ShowView {
   readonly atLastSlide: Preferences['show']['atLastSlide'];
 }
 
+/** The initial slide selection skips section headings, including empty items. */
+export function firstItemSelection(rows: readonly ServiceRow[]) {
+  const first = rows.find(row => row.kind !== 'header');
+  return {openItemId: first?.id ?? null, selectedTile: 0};
+}
+
 /** The parts of the 진행 view while no 예배 순서 is open. */
 export const noService = {
   revision: null,

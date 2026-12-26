@@ -39,6 +39,8 @@ it('shows 예배 순서에 추가하는 중 while the write runs and reports its
     applyService({
       ...sampleService,
       id: '00000000-0000-4000-8000-000000000001',
+      rows: [],
+      tiles: {},
     }),
   );
   let finish: (reply: {

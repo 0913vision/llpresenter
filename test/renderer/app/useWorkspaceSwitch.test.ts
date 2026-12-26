@@ -62,6 +62,17 @@ it('opens an empty order where the add control is available', () => {
   expect(useShow.getState().openItemId).toBeNull();
 });
 
+it('opens the first item in show after creating a service in prep', () => {
+  const {result} = renderHook(() => useWorkspaceSwitch(undefined));
+  act(() => result.current.switchTo('prep'));
+  act(() => openServiceOrder({...sampleService, id: 'new'}));
+  act(() => result.current.switchTo('show'));
+  expect(useShow.getState()).toMatchObject({
+    openItemId: 'countdown',
+    selectedTile: 0,
+  });
+});
+
 it('returns from the library to the same prep row and slide', async () => {
   const {result} = renderHook(() => useWorkspaceSwitch(undefined));
   expect(result.current.backTarget).toBeNull();

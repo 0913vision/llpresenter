@@ -43,7 +43,12 @@ import {
 } from './showLibrary';
 import {liveReturn} from './liveReturn';
 import {beginOutputRequest} from './showOutput';
-import {noService, useShow, type ShowView} from './showStore';
+import {
+  firstItemSelection,
+  noService,
+  useShow,
+  type ShowView,
+} from './showStore';
 import {
   liveSlideKey,
   liveSlideKeyNow,
@@ -511,8 +516,7 @@ export function openServiceOrder(service: ShowService): void {
   applyService(service);
   const view = useShow.getState();
   if (view.serviceId !== service.id) return;
-  const first = view.rows[0];
-  if (first !== undefined) openItem(first.id);
+  if (view.openItemId === null) useShow.setState(firstItemSelection(view.rows));
   useShow.setState({orderEntry: (view.orderEntry ?? 0) + 1});
 }
 
@@ -572,7 +576,7 @@ export function applyService(service: ShowService | null): void {
     readOnly: service.readOnly,
     rows: service.rows,
     tiles: service.tiles,
-    ...(changed ? {openItemId: null, selectedTile: 0} : keptSelection(service)),
+    ...(changed ? firstItemSelection(service.rows) : keptSelection(service)),
   });
 }
 

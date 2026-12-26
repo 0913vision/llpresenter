@@ -124,7 +124,12 @@ beforeEach(() => {
   vi.stubGlobal('innerHeight', 899);
   useShow.setState({librarySong: null});
   applyService(null);
-  applyService(sampleService);
+  applyService({
+    ...sampleService,
+    rows: sampleService.rows.map(row =>
+      row.id === 'praise' ? {...row, id: fixtureItems.header} : row,
+    ),
+  });
   useLive.setState({
     state: emptyLiveState(),
     lastStartedItemId: null,

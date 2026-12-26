@@ -1,4 +1,4 @@
-import {useShow, type ShowView} from './showStore';
+import {firstItemSelection, useShow, type ShowView} from './showStore';
 import {librarySourceId} from './showLibrary';
 
 type Selection = Pick<
@@ -84,6 +84,11 @@ export class WorkspaceSelections {
     const view = useShow.getState();
     this.saved[this.active] = selectionOf(view);
     this.active = next;
-    useShow.setState(restored(this.saved[next], view));
+    const saved = this.saved[next];
+    if (next === 'show' && saved?.serviceEpoch !== view.serviceEpoch) {
+      useShow.setState(firstItemSelection(view.rows));
+      return;
+    }
+    useShow.setState(restored(saved, view));
   }
 }

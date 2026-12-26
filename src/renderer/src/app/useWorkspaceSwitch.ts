@@ -64,13 +64,18 @@ export function useWorkspaceSwitch(api: LlpApi | undefined) {
   const showOrder = useEffectEvent(() => {
     // NOTE(0913vision): Only prep has an add control and selectable section headings.
     const first = useShow.getState().rows[0];
-    if (active.current === 'show' && first && first.kind !== 'header') {
+    if (active.current === 'show' && useShow.getState().openItemId !== null) {
       setOrderFocus(orderEntry);
       return;
     }
     beforeLeave('prep', () => {
       activate('prep');
-      if (first) openItem(first.id);
+      if (
+        first &&
+        (first.kind === 'header' || useShow.getState().openItemId === null)
+      ) {
+        openItem(first.id);
+      }
       closePrepEditor();
       usePrepTarget.setState({preview: null});
       setOrderFocus(orderEntry);

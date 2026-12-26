@@ -8,11 +8,33 @@ import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {afterEach, expect, it} from 'vitest';
 import {KeptFrame} from '@renderer/app/shell/workspace/KeptFrame';
 import {useShow} from '@renderer/session/show/showStore';
+import {applyService} from '@renderer/session/show/show';
+import {sampleService} from '@fixtures/renderer/session/sampleService';
 
 afterEach(() => {
   cleanup();
-  useShow.setState({serviceId: null});
+  applyService(null);
 });
+
+it.each(['button', 'textbox', 'dialog'] as const)(
+  'handles focus on a %s when a service opens in show',
+  control => {
+    render(
+      <KeptFrame workspace="show" visible>
+        <div role="listbox" aria-label="슬라이드" tabIndex={0} />
+        <button type="button" />
+        <input />
+        <div role="dialog" tabIndex={0} />
+      </KeptFrame>,
+    );
+    const focused = screen.getByRole(control);
+    focused.focus();
+    act(() => applyService(sampleService));
+    expect(document.activeElement).toBe(
+      control === 'button' ? screen.getByRole('listbox') : focused,
+    );
+  },
+);
 
 it.each(['show', 'prep'] as const)(
   'focuses 새 예배… on entering $workspace without a service and after closing one',

@@ -39,6 +39,7 @@ import {closePrepEditor, usePrepTarget} from '@renderer/session/prepTarget';
 import {lyricsSlide} from '@fixtures/core/slides';
 import type {NotesPaneSettings} from '@renderer/app/slideNotes/PrepNotesLayout';
 import {createMemoryColumnWidthStore} from '@renderer/app/shell/columns/columnWidthStore';
+import {WorkspaceSelections} from '@renderer/session/show/workspaceSelections';
 
 const notesPane: NotesPaneSettings = {
   sizeClass: 'wide',
@@ -72,6 +73,7 @@ function setupEditors(initial: 'prep' | 'library' = 'prep') {
       slides: song.slides,
     },
   ]);
+  if (initial === 'prep') new WorkspaceSelections().activate('prep');
   const session = new ControlSession(fixture.api);
   function Editors() {
     const [workspace, setWorkspace] = useState(initial);
