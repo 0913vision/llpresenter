@@ -1,3 +1,4 @@
+import {deleteNotice} from '../../deleteNotice';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {Result} from '@core/common/result';
 import {sameJson} from '@core/common/sameJson';
@@ -10,7 +11,7 @@ import {
   type ThemeListProblem,
   type ThemeListResult,
 } from '@core/theme';
-import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
+import {type Notice} from '@renderer/ui/popups/notices';
 import {PropertySteps} from '@renderer/ui/fields/propertyHistory';
 import {INVALID_CHANGE, themeProblems} from '../themeNames';
 import {
@@ -135,30 +136,19 @@ export function useThemeDraft({
     const neighbor = after.themes[index] ?? after.themes[index - 1];
     if (!theme || !neighbor) return;
     focusRow(neighbor.id);
-    notify({
-      key: `theme:deleted:${theme.id}`,
-      kind: 'info',
-      icon: 'trash',
-      title: `${theme.name} 삭제함`,
-      time: noticeTime(),
-      actions: [
-        {
-          icon: 'undo',
-          label: '되돌리기',
-          onSelect: () => {
-            if (history.busy) return;
-            if (history.next('undo') === entry) {
-              step('undo');
-              return;
-            }
-            // NOTE(0913vision): A later edit must survive restoring this particular theme.
-            restoreDeleted(before, theme, index).catch(() =>
-              report(THEME_CHANGE_FAILED),
-            );
-          },
-        },
-      ],
-    });
+    notify(
+      deleteNotice('theme', theme, () => {
+        if (history.busy) return;
+        if (history.next('undo') === entry) {
+          step('undo');
+          return;
+        }
+        // NOTE(0913vision): A later edit must survive restoring this particular theme.
+        restoreDeleted(before, theme, index).catch(() =>
+          report(THEME_CHANGE_FAILED),
+        );
+      }),
+    );
   };
 
   const restoreDeleted = async (

@@ -31,6 +31,10 @@ export interface Notice {
   readonly detail?: string | undefined;
   /** The current state, such as 모니터 3 → 창으로 표시 중, one value per entry. */
   readonly meta?: readonly string[] | undefined;
+  /** Closes the card when its cause is resolved. */
+  readonly subscribeUntilResolved?: (
+    close: () => void,
+  ) => (() => void) | undefined;
   readonly actions?: readonly NoticeAction[] | undefined;
 }
 

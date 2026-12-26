@@ -1,3 +1,4 @@
+import {Button} from '@renderer/ui/buttons/Button';
 import {useState, type JSX} from 'react';
 import type {SavedTitle} from '@core/schema/screens/themes';
 import {useThemes} from '@renderer/platform/documents/themes';
@@ -117,17 +118,17 @@ export function OwnTitles({
           {section.name}
         </button>
       ))}
-      <button
-        type="button"
-        className={styles.chip}
+      <Button
+        variant="ghost"
+        icon="plus"
         disabled={!ready || sections.length >= 200}
         onClick={() => {
           setError('');
           setEditing({id: crypto.randomUUID(), name: '', english: ''});
         }}
       >
-        + 타이틀
-      </button>
+        타이틀
+      </Button>
       {error && editing === null ? <span role="alert">{error}</span> : null}
       {menu ? (
         <Menu

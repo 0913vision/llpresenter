@@ -68,6 +68,23 @@ describe('NotificationCard', () => {
     expect(screen.getByRole('img', {name: '에서'})).toBeDefined();
   });
 
+  it('closes a resolved notice and releases its listener', () => {
+    const stop = vi.fn();
+    const onClose = vi.fn();
+    const subscribe = vi.fn<(resolve: () => void) => () => void>(() => stop);
+    const view = render(
+      <NotificationCard
+        notice={{...back, subscribeUntilResolved: subscribe}}
+        onClose={onClose}
+      />,
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    subscribe.mock.calls[0]?.[0]();
+    expect(onClose).toHaveBeenCalledWith(back.key);
+    view.unmount();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
   it('reports information as a status', () => {
     render(<NotificationCard notice={back} onClose={() => {}} />);
     expect(

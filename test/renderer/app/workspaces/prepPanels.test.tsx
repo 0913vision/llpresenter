@@ -116,6 +116,7 @@ function setupEditors(initial: 'prep' | 'library' = 'prep') {
           <div data-workspace-frame="library">
             {library.partsOf('라이브러리').embedded}
             {library.partsOf('편집').embedded}
+            {library.partsOf('슬라이드 속성').embedded}
           </div>
         )}
         <button onClick={() => actions.onOpenPrep(id, 1)}>진행 편집</button>
@@ -126,6 +127,18 @@ function setupEditors(initial: 'prep' | 'library' = 'prep') {
   render(<Editors />);
   return {id, song, user: userEvent.setup()};
 }
+
+it('shows the selected library tab and clears both placeholders on opening a song', async () => {
+  const {user} = setupEditors('library');
+  expect(screen.getByText('선택한 곡 없음')).toBeTruthy();
+  expect(screen.getByText('선택한 슬라이드 없음')).toBeTruthy();
+  await user.click(screen.getByText('악보'));
+  expect(screen.getByText('선택한 악보 없음')).toBeTruthy();
+  await user.click(screen.getByText('곡'));
+  await user.dblClick(await screen.findByRole('option', {name: /새 노래 1/u}));
+  expect(screen.queryByText('선택한 곡 없음')).toBeNull();
+  expect(screen.queryByText('선택한 슬라이드 없음')).toBeNull();
+});
 
 function slide(index: number) {
   return document.querySelector(
@@ -158,7 +171,9 @@ it.each(['Ctrl Enter', 'double click'])(
 
 it('focuses the slide chosen with the details edit button', async () => {
   const {user} = setupEditors();
+  expect(screen.getByText('선택한 항목 없음')).toBeTruthy();
   await user.click(screen.getByRole('option', {name: /첫 항목/u}));
+  expect(screen.queryByText('선택한 항목 없음')).toBeNull();
   const details = within(await screen.findByRole('region', {name: '세부정보'}));
   const second = details.getAllByRole('option')[1];
   if (!second) throw new Error('Missing second slide');

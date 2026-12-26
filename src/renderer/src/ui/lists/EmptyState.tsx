@@ -9,12 +9,14 @@ import styles from './EmptyState.module.css';
 export function EmptyState({
   text,
   action,
+  compact,
 }: {
+  readonly compact?: boolean;
   readonly text: string;
   readonly action?: ReactNode;
 }): JSX.Element {
   return (
-    <div role="status" className={styles.empty}>
+    <div role="status" className={compact ? styles.compact : styles.empty}>
       <span>{text}</span>
       {action}
     </div>

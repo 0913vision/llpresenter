@@ -442,9 +442,14 @@ describe('screen creation and group outputs', () => {
       title: '보조 방송 화면 삭제함',
       actions: [{label: '되돌리기'}],
     });
+    const close = vi.fn();
+    const stop = notice?.subscribeUntilResolved?.(close);
+    expect(close).not.toHaveBeenCalled();
     await act(async () => {
       notice?.actions?.[0]?.onSelect();
     });
+    expect(close).toHaveBeenCalledOnce();
+    stop?.();
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole('option', {name: '보조 방송 화면'}),

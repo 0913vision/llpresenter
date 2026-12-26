@@ -3,6 +3,7 @@ import {afterEach, beforeEach, expect, it, onTestFinished, vi} from 'vitest';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {SavedTitle} from '@core/schema/screens/themes';
 import {useThemes} from '@renderer/platform/documents/themes';
+import buttonStyles from '@renderer/ui/buttons/Button.module.css';
 import {OwnTitles} from '@renderer/features/service/items/OwnTitles';
 import {titlesAfter} from '@renderer/features/service/items/ownTitleList';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
@@ -45,9 +46,15 @@ function withApi(edit: LlpApi['settings']['edit']) {
   return {write};
 }
 
+it('uses the shared ghost button for adding a title', () => {
+  render(<OwnTitles disabled={false} insert={vi.fn()} />);
+  const add = screen.getByRole('button', {name: '타이틀'});
+  expect([...add.classList]).toContain(buttonStyles.ghost);
+});
+
 function addTitle(name: string): void {
   render(<OwnTitles disabled={false} insert={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', {name: '+ 타이틀'}));
+  fireEvent.click(screen.getByRole('button', {name: '타이틀'}));
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: name},
   });

@@ -122,6 +122,8 @@ export function NotificationCard({
   const titleId = useId();
   const {held, holdProps} = useHeld();
   useLifetime(notice, held, () => onClose(notice.key));
+  const closeResolved = useEffectEvent(() => onClose(notice.key));
+  useEffect(() => notice.subscribeUntilResolved?.(closeResolved), [notice]);
   const warning = notice.kind === 'warning';
   return (
     <section

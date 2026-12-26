@@ -39,13 +39,14 @@ describe('preparation palette', () => {
       'true',
     );
     expect(screen.getByText('순서')).toBeTruthy();
-    expect(screen.getByText('타이틀')).toBeTruthy();
+    expect(screen.getAllByText('타이틀')).toHaveLength(2);
     expect(screen.getAllByRole('button', {name: '사도신경'})).toHaveLength(1);
     expect(screen.getAllByRole('button', {name: '광고'})).toHaveLength(1);
-    expect(screen.getByRole('button', {name: '+ 타이틀'})).toHaveProperty(
-      'disabled',
-      false,
-    );
+    expect(
+      screen
+        .getByRole('button', {name: '타이틀'})
+        .hasAttribute('aria-disabled'),
+    ).toBe(false);
     expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
     expect(screen.queryByRole('tab', {name: '미디어'})).not.toBeTruthy();
     // NOTE(0913vision): The songs tab is 라이브러리, as the toolbar tab of the
@@ -102,7 +103,7 @@ describe('preparation palette', () => {
     });
     render(<Palette library={null} />);
     const card = screen.getByRole('button', {name: custom.name});
-    expect(card.parentElement?.textContent).toBe('타이틀 예시광고+ 타이틀');
+    expect(card.parentElement?.textContent).toBe('타이틀 예시광고타이틀');
     expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
     fireEvent.doubleClick(card);
     expect(insert).toHaveBeenCalledWith(ownTitleKey(custom.id));

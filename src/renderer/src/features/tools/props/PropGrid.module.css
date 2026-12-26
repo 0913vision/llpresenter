@@ -5,7 +5,14 @@
 }
 
 .root {
+  position: relative;
   padding: var(--space-8) var(--inset-end) var(--space-8) var(--panel-inset);
+}
+
+.root > [role='status'] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .text {

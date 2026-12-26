@@ -1,3 +1,4 @@
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {useEffect, useMemo, useState, type JSX} from 'react';
 import {singleLineName} from '@core/common/singleLineName';
 import type {LlpApi} from '@contracts/ipc/api';
@@ -123,7 +124,11 @@ export function DetailsPanel({
   if (slidesItem === undefined && library === null) {
     return (
       <SlideSidePanel label={LABEL}>
-        {songId !== null ? <Spinner size="sm" /> : null}
+        {songId !== null ? (
+          <Spinner size="sm" />
+        ) : (
+          <EmptyState text="선택한 항목 없음" />
+        )}
       </SlideSidePanel>
     );
   }

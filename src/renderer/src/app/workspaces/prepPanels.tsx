@@ -1,3 +1,4 @@
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import type {ListSelection} from '@core/common/undoHistory';
 import {songSlidesOf} from '@core/schema/songs/song';
 import {
@@ -99,8 +100,10 @@ function Library({
   prep,
   navigating,
   report,
+  onScoreChange,
 }: {
   readonly prep: PrepBinding;
+  readonly onScoreChange?: ((score: true | undefined) => void) | undefined;
   readonly navigating: boolean;
   readonly report: (notice: Notice) => void;
 }): ReactNode {
@@ -148,6 +151,7 @@ function Library({
         <LibraryPanel
           api={prep.api}
           navigating={navigating}
+          onScoreChange={onScoreChange}
           embedded={!navigating}
           chosen={navigating ? undefined : choice}
           onProblem={report}
@@ -217,17 +221,6 @@ interface PanelsInput {
   readonly notesPane: NotesPaneSettings;
 }
 
-/** The library songs at the left of 준비 and of 라이브러리. */
-function libraryParts(
-  prep: PrepBinding,
-  navigating: boolean,
-  report: (notice: Notice) => void,
-): PanelParts {
-  return {
-    embedded: <Library prep={prep} navigating={navigating} report={report} />,
-  };
-}
-
 /**
  * The panels of 준비: 예배 요소 and the library songs, the 예배 순서 table, and
  * an item's editor once one is open.
@@ -293,7 +286,9 @@ export function usePrepPanels({
           table: true,
         });
       case '라이브러리':
-        return libraryParts(prep, false, report);
+        return {
+          embedded: <Library prep={prep} navigating={false} report={report} />,
+        };
       case '편집':
         return {
           embedded:
@@ -339,6 +334,7 @@ export function useLibraryPanels({
   notesPane,
 }: Pick<PanelsInput, 'prep' | 'onProblem' | 'notesPane'>): WorkspacePanels {
   const report = onProblem ?? logPanelProblem;
+  const [score, setScore] = useState<true | undefined>(undefined);
   const song = useSongEditor({
     report,
     onBack: () => requestLeaveSong(closeSongDraft),
@@ -356,18 +352,35 @@ export function useLibraryPanels({
     }
     switch (title) {
       case '라이브러리':
-        return libraryParts(prep, true, report);
+        return {
+          embedded: (
+            <Library
+              prep={prep}
+              navigating
+              report={report}
+              onScoreChange={setScore}
+            />
+          ),
+        };
       case '편집':
         return {
           embedded:
-            song === null ? undefined : (
+            song === null ? (
+              <EmptyState
+                text={score ? '선택한 악보 없음' : '선택한 곡 없음'}
+              />
+            ) : (
               <PrepNotesLayout {...notesPane} notes={song.notes}>
                 {song.editor}
               </PrepNotesLayout>
             ),
         };
       case '슬라이드 속성':
-        return {embedded: song?.inspector};
+        return {
+          embedded: song?.inspector ?? (
+            <EmptyState text="선택한 슬라이드 없음" />
+          ),
+        };
       default:
         return {};
     }

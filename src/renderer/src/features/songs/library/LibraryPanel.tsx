@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useLayoutEffect,
   useState,
   type JSX,
 } from 'react';
@@ -59,6 +60,7 @@ interface FolderMenu {
 
 export interface LibraryPanelProps {
   readonly api: LibraryApi;
+  readonly onScoreChange?: ((score: true | undefined) => void) | undefined;
   readonly navigating?: boolean | undefined;
   /**
    * Inside 준비's palette, whose own title row is the 라이브러리 tab: no title
@@ -86,6 +88,7 @@ export interface LibraryPanelProps {
 export function LibraryPanel({
   api,
   navigating = false,
+  onScoreChange,
   embedded = false,
   chosen,
   onOpenSong,
@@ -97,6 +100,9 @@ export function LibraryPanel({
   onProblem,
 }: LibraryPanelProps): JSX.Element {
   const [score, setScore] = useState<true | undefined>(undefined);
+  useLayoutEffect(() => {
+    onScoreChange?.(score);
+  }, [score, onScoreChange]);
   const library = useLibrary(api, onOpenSong, {onProblem, score});
   const folders = useLibraryFolders({
     api,

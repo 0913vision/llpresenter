@@ -870,8 +870,13 @@ describe('the list', () => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
       const notice = report.mock.calls.at(-1)?.[0];
       expect(notice?.title).toBe(`${copy.name} 삭제함`);
+      const close = vi.fn();
+      const stop = notice?.subscribeUntilResolved?.(close);
+      expect(close).not.toHaveBeenCalled();
       await user.keyboard('{Control>}z{/Control}');
       await focused(copy.id);
+      expect(close).toHaveBeenCalledOnce();
+      stop?.();
       await user.keyboard('{Control>}y{/Control}');
       await focused(neighbor.id);
       const undo = report.mock.calls

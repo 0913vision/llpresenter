@@ -1,3 +1,4 @@
+import {deleteNotice} from '../deleteNotice';
 import {logFailure} from '@renderer/platform/logFailure';
 import {
   NOT_IN_THIS_WINDOW,
@@ -13,11 +14,7 @@ import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import type {settingsDeleteHistory} from '@renderer/platform/undo/settingsDeleteHistory';
 import {useAlive} from '@renderer/ui/useAlive';
 import {sendLive, useOutputs} from '@renderer/session/live';
-import {
-  type Notice,
-  warningNotice,
-  noticeTime,
-} from '@renderer/ui/popups/notices';
+import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {useScreensSelection} from '../selection';
 import {useScreenEditor} from '../useScreenEditor';
 import {SCREEN_NAME_PROBLEMS, SCREEN_SAVE_FAILED} from '../screenEditor';
@@ -92,24 +89,13 @@ export function useScreenRowActions(
         if (!alive.current) return;
         if (current.selection === previous) current.selectAndFocus(neighbor.id);
         if (!history) return;
-        onProblem?.({
-          key: `screen:deleted:${screen.id}`,
-          kind: 'info',
-          icon: 'trash',
-          title: `${screen.name} 삭제함`,
-          time: noticeTime(),
-          actions: [
-            {
-              icon: 'undo',
-              label: '되돌리기',
-              onSelect: () => {
-                if (history.isLatest(revision)) {
-                  undoTimeline.replay('undo', onProblem).catch(failed);
-                }
-              },
-            },
-          ],
-        });
+        onProblem?.(
+          deleteNotice('screen', screen, () => {
+            if (history.isLatest(revision)) {
+              undoTimeline.replay('undo', onProblem).catch(failed);
+            }
+          }),
+        );
       })
       .catch(failed);
   };

@@ -1,3 +1,4 @@
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
@@ -123,10 +124,13 @@ export function PropTab({
     <>
       <PanelBody variant="flush">
         <div className={styles.root} ref={root}>
+          {document !== null && props.length === 0 ? (
+            <EmptyState compact text="그래픽 없음" />
+          ) : null}
           <PropGrid
             history={editing.history}
             root={root}
-            props={document?.value.props ?? []}
+            props={props}
             screens={screens ?? []}
             media={media?.value.items}
             onMenu={(prop, anchor, action) => {

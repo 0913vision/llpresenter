@@ -1,3 +1,9 @@
+.compact {
+  flex: 1;
+  padding: var(--space-8) var(--panel-inset);
+  color: var(--text-3);
+}
+
 .empty {
   display: flex;
   flex-direction: column;

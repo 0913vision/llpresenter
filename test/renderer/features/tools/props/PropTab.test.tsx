@@ -59,6 +59,7 @@ it('adds a text prop with a target and sends a settings edit', async () => {
   render(<PropTab />);
   const add = await screen.findByRole('button', {name: '새 그래픽'});
   await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
+  expect(screen.getByText('그래픽 없음')).toBeTruthy();
   fireEvent.click(add);
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: '안내'},
@@ -113,6 +114,7 @@ it('deletes from the keyboard menu without a dialog and routes undo to the same 
     </div>,
   );
   const tile = await screen.findByRole('option', {name: '로고'});
+  expect(screen.queryByText('그래픽 없음')).toBeNull();
   tile.focus();
   fireEvent.keyDown(tile, {key: 'ContextMenu'});
   fireEvent.click(await screen.findByRole('menuitem', {name: '삭제'}));

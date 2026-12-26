@@ -1,3 +1,4 @@
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {useAudioSelection} from './useAudioSelection';
 import {useMemo, type JSX} from 'react';
 import {useLive} from '@renderer/session/live';
@@ -85,7 +86,7 @@ export function AudioTab({
       {api && selected ? (
         <WindowedAudioTracks key={selected.id} api={api} tracks={tracks} />
       ) : (
-        <div className={styles.empty}>오디오 재생목록이 없습니다.</div>
+        <EmptyState compact text="오디오 재생목록이 없습니다." />
       )}
       {api ? (
         <AudioTransport
