@@ -1,6 +1,5 @@
-import {captureRows} from '@renderer/platform/undo/listHistory';
+import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
 import {
-  noticeTime,
   trashedNotice,
   warningNotice,
   type Notice,
@@ -42,6 +41,7 @@ export interface SourceRow {
   readonly source: NamedSource;
   readonly name: string;
   readonly access: ServiceEntry['access'];
+  readonly focusAfterDelete?: (kind: 'undo' | 'redo') => void;
 }
 
 type SourceActionsApi = Pick<
@@ -82,24 +82,6 @@ async function deleteSource(
   return result !== undefined && editApplied(result);
 }
 
-function deletedNotice(
-  row: SourceRow,
-  restore: (row: SourceRow) => void,
-): Notice {
-  return {
-    key: `source-actions:deleted:${row.source.id}`,
-    kind: 'info',
-    icon: 'trash',
-    title:
-      row.source.kind === 'template'
-        ? '템플릿을 삭제했습니다.'
-        : '예배를 삭제했습니다.',
-    time: noticeTime(),
-    meta: [row.name],
-    actions: [{icon: 'undo', label: '되돌리기', onSelect: () => restore(row)}],
-  };
-}
-
 /**
  * The right-click menu of the 템플릿 and 예배 순서 rows in the service dialogs:
  * 이름 바꾸기 and 삭제, with their dialogs. The open 예배 순서 can't be deleted.
@@ -113,6 +95,10 @@ export function useSourceActions({
   readonly openMenu: (event: ContextMenuEvent, row: SourceRow) => void;
   readonly overlays: ReactNode;
   readonly confirmDelete: (row: SourceRow) => void;
+  readonly deleteFromKey: (
+    event: KeyboardEvent<HTMLDivElement>,
+    row: SourceRow,
+  ) => void;
   readonly onHistoryKey: (event: KeyboardEvent<HTMLDivElement>) => void;
 } {
   const api = window.llp;
@@ -177,17 +163,33 @@ export function useSourceActions({
       1,
       () => !busy && row.access === 'editable' && !isOpen(row),
       () => {
-        const before = history === null ? undefined : captureRows(history);
         focusHistorySurface(root.current);
         run('delete', async next => {
           const done = await deleteSource(next, row.source);
+          if (done) row.focusAfterDelete?.('redo');
           if (done === 'no-undo') {
             onProblem(trashedNotice(row.source.id, row.name));
             return true;
           }
           if (done) {
-            history?.record(row.source.kind, row.source.id, before);
-            onProblem(deletedNotice(row, restore));
+            const {kind, id} = row.source;
+            history?.record(kind, id, row.focusAfterDelete);
+            onProblem(
+              deleteNotice(
+                {key: `source-actions:deleted:${kind}:${id}`, name: row.name},
+                () => restore(row),
+                close => {
+                  const restored = (
+                    entries: ReadonlyArray<{readonly id: string}>,
+                  ): void => {
+                    if (entries.some(entry => entry.id === id)) close();
+                  };
+                  return kind === 'template'
+                    ? next.templates.subscribeList(restored)
+                    : next.services.subscribeList(restored);
+                },
+              ),
+            );
           }
           return done;
         }).catch((cause: unknown) =>
@@ -199,6 +201,11 @@ export function useSourceActions({
   /** The 되돌리기 of a deleted row's notice: brings that row back. */
   const restore = (row: SourceRow): void => {
     if (history === null) return;
+    // NOTE(0913vision): The notice closes before its action runs. Keep focus
+    // in the dialog while main brings the row back.
+    if (root.current?.isConnected && !root.current.closest('[inert]')) {
+      focusHistorySurface(root.current);
+    }
     history
       .restore(row.source.kind, row.source.id)
       .then(done => {
@@ -265,6 +272,11 @@ export function useSourceActions({
     openMenu,
     overlays,
     confirmDelete: remove,
+    deleteFromKey: (event, row) => {
+      root.current =
+        event.currentTarget.closest<HTMLElement>('[role="listbox"]');
+      remove(row);
+    },
     onHistoryKey: event => {
       const kind = historyKey(event);
       if (kind === null || undoReason(kind) !== undefined) return;

@@ -1,7 +1,15 @@
-import {useHistoryRows} from '@renderer/platform/undo/listHistory';
-import {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory';
+import {
+  useHistoryFocus,
+  useHistoryRows,
+} from '@renderer/platform/undo/listHistory';
+import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
+import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+import {isComposing} from '@renderer/ui/fields/ime';
 import {renameHistory} from '@renderer/platform/undo/renameHistory';
 import {
+  useLayoutEffect,
+  useState,
   useMemo,
   useRef,
   type JSX,
@@ -56,7 +64,7 @@ function serviceSource(entry: ServiceEntry): SourceRow['source'] {
 // has focus, opens the row's menu; without `onRowMenu` the row stays as is.
 function withMenu(
   row: SourceRow,
-  onRowMenu: ((event: ContextMenuEvent, row: SourceRow) => void) | undefined,
+  {onRowMenu, onDelete}: Pick<SourceListProps, 'onRowMenu' | 'onDelete'>,
   children: ReactNode,
 ): ReactNode {
   if (onRowMenu === undefined) return children;
@@ -66,11 +74,38 @@ function withMenu(
       onContextMenu={event => onRowMenu(event, row)}
       onKeyDown={event => {
         if (takeMenuKey(event)) onRowMenu(event, row);
+        if (
+          onDelete &&
+          event.key === 'Delete' &&
+          !hasModifier(event) &&
+          !isComposing(event) &&
+          !event.defaultPrevented
+        ) {
+          event.preventDefault();
+          onDelete(event, row);
+        }
       }}
     >
       {children}
     </div>
   );
+}
+
+interface SourceListProps {
+  readonly templates: readonly TemplateEntry[];
+  readonly services: readonly ServiceEntry[];
+  readonly selected: ServiceSource | null;
+  readonly onSelect: (source: ServiceSource) => void;
+  readonly withEmpty: boolean;
+  readonly onRetry?: (() => void) | undefined;
+  /** Opens the right-click menu of a 템플릿 or 예배 순서 row. */
+  readonly onRowMenu?:
+    ((event: ContextMenuEvent, row: SourceRow) => void) | undefined;
+  readonly onDelete?:
+    | ((event: KeyboardEvent<HTMLDivElement>, row: SourceRow) => void)
+    | undefined;
+  readonly onHistoryKey?:
+    ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
 }
 
 /**
@@ -88,19 +123,8 @@ export function SourceList({
   onRetry,
   onRowMenu,
   onHistoryKey,
-}: {
-  readonly templates: readonly TemplateEntry[];
-  readonly services: readonly ServiceEntry[];
-  readonly selected: ServiceSource | null;
-  readonly onSelect: (source: ServiceSource) => void;
-  readonly withEmpty: boolean;
-  readonly onRetry?: (() => void) | undefined;
-  /** Opens the right-click menu of a 템플릿 or 예배 순서 row. */
-  readonly onRowMenu?:
-    ((event: ContextMenuEvent, row: SourceRow) => void) | undefined;
-  readonly onHistoryKey?:
-    ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
-}): JSX.Element {
+  onDelete,
+}: SourceListProps): JSX.Element {
   const sorted = useMemo(() => sortedByName(services), [services]);
   const root = useRef<HTMLDivElement>(null);
   useReflow(root, {
@@ -117,25 +141,74 @@ export function SourceList({
     () =>
       new Map(
         [
-          EMPTY_SOURCE,
+          ...(withEmpty ? [EMPTY_SOURCE] : []),
           ...templates.map(templateSource),
-          ...services.map(serviceSource),
+          ...sorted.map(serviceSource),
         ].map(source => [sourceKey(source), source]),
       ),
-    [templates, services],
+    [templates, sorted, withEmpty],
   );
-  const history =
-    onHistoryKey && window.llp
-      ? contentDeleteHistory(window.llp.content, 'services')
-      : null;
   const rows = Array.from(sources.keys(), id => ({id}));
   const select = (id: string): void => {
     const source = sources.get(id);
     if (source !== undefined) onSelect(source);
   };
   const choice = selected === null ? null : sourceKey(selected);
-  useHistoryRows(history, {rows, selected: choice, select, root});
-  useHistoryRows(onHistoryKey ? renameHistory : null, {
+  const focusRow = useHistoryFocus(root);
+  const previousSources = useRef(sources);
+  const [request, setRequest] = useState<{
+    readonly id: string;
+    readonly before: typeof rows;
+    readonly kind: 'undo' | 'redo';
+  } | null>(null);
+  const handled = useRef<typeof request>(null);
+  const sourceRow = (
+    source: SourceRow['source'],
+    entry: TemplateEntry | ServiceEntry,
+  ): SourceRow => ({
+    source,
+    name: entry.name,
+    access: entry.access,
+    focusAfterDelete: kind =>
+      setRequest({id: sourceKey(source), before: rows, kind}),
+  });
+  // NOTE(0913vision): Main can publish the list before or after the edit answers. Wait for
+  // the matching change before choosing a row in the displayed order.
+  useLayoutEffect(() => {
+    const previous = previousSources.current;
+    previousSources.current = sources;
+    if (root.current?.closest('[inert]')) return;
+    if (
+      document.activeElement === document.body &&
+      ((request !== null && request !== handled.current) ||
+        previous.size > sources.size)
+    ) {
+      focusHistorySurface(
+        root.current?.querySelector<HTMLElement>('[role="listbox"]') ?? null,
+      );
+    }
+    if (
+      request === null ||
+      request === handled.current ||
+      sources.has(request.id) !== (request.kind === 'undo')
+    ) {
+      return;
+    }
+    const id =
+      request.kind === 'undo'
+        ? request.id
+        : rowAfterDeletion(request.before, [request.id], rows);
+    // NOTE(0913vision): A newly mounted option needs its tab stop before
+    // Chromium can focus it. Wait for ListBox to apply the selection.
+    if (id !== undefined && choice !== id) {
+      select(id);
+      return;
+    }
+    handled.current = request;
+    if (id !== undefined) focusRow(id);
+  });
+
+  useHistoryRows(onRowMenu ? renameHistory : null, {
     rows,
     selected: choice,
     select,
@@ -144,6 +217,7 @@ export function SourceList({
   return (
     <div ref={root} style={{display: 'contents'}} onKeyDown={onHistoryKey}>
       <ListBox
+        focusableWhenEmpty={onRowMenu !== undefined}
         label="시작할 예배"
         selected={selected === null ? undefined : sourceKey(selected)}
         onSelect={value => {
@@ -163,12 +237,8 @@ export function SourceList({
           <ListGroup label={SOURCE_LABELS.template}>
             {templates.map(entry =>
               withMenu(
-                {
-                  source: templateSource(entry),
-                  name: entry.name,
-                  access: entry.access,
-                },
-                onRowMenu,
+                sourceRow(templateSource(entry), entry),
+                {onRowMenu, onDelete},
                 <ListRow
                   key={entry.id}
                   value={sourceKey(templateSource(entry))}
@@ -184,12 +254,8 @@ export function SourceList({
           <ListGroup label={SOURCE_LABELS.service}>
             {sorted.map(entry =>
               withMenu(
-                {
-                  source: serviceSource(entry),
-                  name: entry.name,
-                  access: entry.access,
-                },
-                onRowMenu,
+                sourceRow(serviceSource(entry), entry),
+                {onRowMenu, onDelete},
                 <ListRow
                   key={entry.id}
                   value={sourceKey(serviceSource(entry))}

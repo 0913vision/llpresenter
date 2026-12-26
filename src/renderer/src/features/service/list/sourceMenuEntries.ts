@@ -32,6 +32,7 @@ export function sourceMenuEntries({
     {
       kind: 'item',
       id: 'delete',
+      command: 'edit.delete',
       contextGroup: 'delete',
       label: '삭제',
       danger: true,

@@ -59,8 +59,9 @@ function setup(
 ) {
   const edits: ContentEdit[] = [];
   let template: TemplateDocument = templateDocument;
-  let pushTemplates: (entries: readonly TemplateEntry[]) => void = () =>
-    undefined;
+  const templateListeners = new Set<
+    (entries: readonly TemplateEntry[]) => void
+  >();
   let pushServices: (entries: readonly ServiceEntry[]) => void = () =>
     undefined;
   window.llp = mockLlpApi({
@@ -81,8 +82,10 @@ function setup(
             : (otherTemplates.find(({template}) => template.id === id) ?? null),
         ),
       subscribeList: listener => {
-        pushTemplates = listener;
-        return () => undefined;
+        templateListeners.add(listener);
+        return () => {
+          templateListeners.delete(listener);
+        };
       },
     },
     services: {
@@ -111,7 +114,7 @@ function setup(
       template = next;
     },
     pushTemplates: (entries: readonly TemplateEntry[]) =>
-      pushTemplates(entries),
+      templateListeners.forEach(listener => listener(entries)),
     pushServices: (entries: readonly ServiceEntry[]) => pushServices(entries),
   };
 }
@@ -203,7 +206,7 @@ describe('the service source menu', () => {
         [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map(
           row => row.textContent,
         ),
-      ).toEqual(['이름 바꾸기', '', '삭제']);
+      ).toEqual(['이름 바꾸기', '', '삭제Delete']);
       expect(menu.querySelector('svg')).toBeNull();
       await waitFor(() =>
         expect(opener.getAttribute('aria-selected')).toBe('true'),
@@ -290,6 +293,12 @@ describe('the service source menu', () => {
         {type: 'template.delete', templateId: ids.template},
       ]),
     );
+    act(() => pushTemplates([]));
+    const next = screen.getByRole('option', {name: /^지난 주일 예배/});
+    await waitFor(() =>
+      expect(next.getAttribute('aria-selected')).toBe('true'),
+    );
+    expect(document.activeElement).toBe(next);
     await userEvent.keyboard('{Control>}z{/Control}');
     await waitFor(() =>
       expect(edits).toContainEqual({
@@ -298,17 +307,81 @@ describe('the service source menu', () => {
         id: ids.template,
       }),
     );
-    act(() => pushTemplates([]));
+    act(() => pushTemplates(templateEntries));
+    const restored = screen.getByRole('option', {name: /^주일 예배/});
     await waitFor(() =>
-      expect(screen.getByRole('textbox', {name: '이름'})).toHaveProperty(
-        'value',
-        '새 예배',
+      expect(restored.getAttribute('aria-selected')).toBe('true'),
+    );
+    expect(document.activeElement).toBe(restored);
+    await userEvent.keyboard('{Control>}y{/Control}');
+    await waitFor(() => expect(edits.at(-1)?.type).toBe('content.redoDelete'));
+    act(() => pushTemplates([]));
+    await waitFor(() => expect(document.activeElement).toBe(next));
+  });
+
+  it('restores from the dialog footer and closes the notice when the row returns', async () => {
+    const {edits, pushTemplates, onProblem} = setup();
+    const row = await screen.findByRole('option', {name: /^주일 예배/});
+    act(() => row.focus());
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(onProblem).toHaveBeenCalled());
+    const close = vi.fn();
+    const stop = onProblem.mock.calls[0]?.[0].subscribeUntilResolved?.(close);
+    act(() => pushTemplates([]));
+    expect(close).not.toHaveBeenCalled();
+    const field = screen.getByRole('textbox', {name: '이름'});
+    await userEvent.type(field, ' 2');
+    await userEvent.keyboard('{Delete}{Control>}z{/Control}');
+    expect(edits).toEqual([
+      {type: 'template.delete', templateId: ids.template},
+    ]);
+    act(() => screen.getByRole('button', {name: '취소'}).focus());
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(edits.at(-1)?.type).toBe('content.undoDelete'));
+    act(() => pushTemplates(templateEntries));
+    expect(close).toHaveBeenCalledOnce();
+    const restored = screen.getByRole('option', {name: /^주일 예배/});
+    await waitFor(() => {
+      expect(restored.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(restored);
+    });
+    stop?.();
+  });
+
+  it('keeps Delete off the empty, open and read-only rows', async () => {
+    const {edits, pushTemplates} = setup();
+    await screen.findByRole('option', {name: /^주일 예배/});
+    act(() =>
+      pushTemplates(
+        templateEntries.map(entry => ({...entry, access: 'readOnly'})),
       ),
     );
+    for (const name of [/^빈 예배/, /^지난 주일 예배/, /^주일 예배/]) {
+      act(() => screen.getByRole('option', {name}).focus());
+      await userEvent.keyboard('{Delete}');
+    }
+    expect(edits).toEqual([]);
+  });
+
+  it('chooses the previous row when Delete removes the last past service', async () => {
+    applyService(null);
+    const {edits, pushServices} = setup();
+    const row = await screen.findByRole('option', {name: /^지난 주일 예배/});
+    act(() => row.focus());
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() =>
+      expect(edits).toEqual([{type: 'service.delete', serviceId: ids.past}]),
+    );
+    act(() => pushServices([]));
+    const previous = screen.getByRole('option', {name: /^주일 예배/});
+    await waitFor(() =>
+      expect(previous.getAttribute('aria-selected')).toBe('true'),
+    );
+    expect(document.activeElement).toBe(previous);
   });
 
   it('tells that a 템플릿 was deleted, and its 되돌리기 brings back that one', async () => {
-    const {edits, onProblem} = setup(() => ({
+    const {edits, onProblem, pushTemplates} = setup(() => ({
       ok: true,
       value: {id: ids.template, revision: null},
     }));
@@ -318,13 +391,29 @@ describe('the service source menu', () => {
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: 'info',
-          title: '템플릿을 삭제했습니다.',
-          meta: [expect.stringMatching(/^주일 예배/)],
+          title: '주일 예배 삭제함',
         }),
       ),
     );
-    const notice = onProblem.mock.calls.at(-1)?.[0];
-    act(() => notice?.actions?.[0]?.onSelect());
+    act(() => pushTemplates([]));
+    const action = onProblem.mock.calls.at(-1)?.[0].actions?.[0];
+    if (action === undefined) throw new Error('Missing undo action');
+    const card = render(
+      <button
+        type="button"
+        onClick={() => {
+          card.unmount();
+          action.onSelect();
+        }}
+      >
+        {action.label}
+      </button>,
+    );
+    await userEvent.click(screen.getByRole('button', {name: '되돌리기'}));
+    expect(screen.queryByRole('button', {name: '되돌리기'})).toBeNull();
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
+      true,
+    );
     await waitFor(() =>
       expect(edits).toContainEqual({
         type: 'content.undoDelete',
@@ -332,6 +421,12 @@ describe('the service source menu', () => {
         id: ids.template,
       }),
     );
+    act(() => pushTemplates(templateEntries));
+    const restored = screen.getByRole('option', {name: /^주일 예배/});
+    await waitFor(() => {
+      expect(restored.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(restored);
+    });
   });
 
   it("doesn't delete the open service", async () => {
