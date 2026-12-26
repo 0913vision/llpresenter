@@ -1,4 +1,5 @@
 import {logFailure} from '@renderer/platform/logFailure';
+import {restoreShowFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import {useEffect} from 'react';
 import {
   dispatchShortcut,
@@ -78,6 +79,9 @@ const commands = showCommands.map(command => ({
 }));
 const SPACE_CODE = 'Space';
 const PRIMARY_BUTTON = 0;
+const CONTEXT_BUTTON = 2;
+const TOOLS_SELECTOR =
+  '[data-resize-panel="show.tools"], [data-resize-panel="media.bin"]';
 
 const CLICKED_CONTROL_SELECTOR =
   'button, [role="button"], [role="tab"], [role="option"], [tabindex]';
@@ -99,6 +103,7 @@ function takesShowClickFocus(target: Element): boolean {
 let spaceTakenOnKeyDown = false;
 
 interface PendingClick {
+  readonly preserveOpener: boolean;
   readonly control: Element;
   readonly previousFocus: Element | null;
   readonly label: HTMLLabelElement | null;
@@ -148,17 +153,22 @@ export function handleShowKeyUp(event: KeyboardEvent): void {
  */
 export function handleShowMouseDown(event: MouseEvent): void {
   pendingClick = null;
-  if (event.button !== PRIMARY_BUTTON) return;
-  if (event.target instanceof Element && takesShowClickFocus(event.target)) {
-    return;
-  }
   if (!(event.target instanceof Element)) return;
+  const context = event.button === CONTEXT_BUTTON;
+  const tools =
+    event.target.closest(TOOLS_SELECTOR) !== null &&
+    event.target.closest('[data-workspace-layout="show"]') !== null;
+  if (context && !tools) return;
+  if (!context && event.button !== PRIMARY_BUTTON) return;
+  if (takesShowClickFocus(event.target)) return;
   const directControl = event.target.closest(CLICKED_CONTROL_SELECTOR);
   const label = event.target.closest('label');
   const associatedLabel = label instanceof HTMLLabelElement ? label : null;
   const control = directControl ?? associatedLabel?.control;
   if (control?.matches(CLICKED_CONTROL_SELECTOR)) {
+    if (context) event.preventDefault();
     pendingClick = {
+      preserveOpener: tools,
       control,
       previousFocus: document.activeElement,
       label: directControl === null ? associatedLabel : null,
@@ -173,6 +183,12 @@ export function handleShowFocusIn(event: FocusEvent): void {
   if (event.target !== click.control) return;
   pendingClick = null;
   const {previousFocus} = click;
+  if (click.preserveOpener) {
+    restoreShowFocus(
+      previousFocus instanceof HTMLElement ? previousFocus : null,
+    );
+    return;
+  }
   if (
     previousFocus instanceof HTMLElement &&
     previousFocus.isConnected &&
@@ -251,7 +267,7 @@ function returnAfterShowClick(event: MouseEvent): void {
     if (
       document.querySelector('[data-workspace-layout="show"]') !== null &&
       document.querySelector(
-        '[role="menu"], [role="dialog"], [role="alertdialog"]',
+        '[role="menu"], [role="dialog"], [role="alertdialog"], [data-llp-layer="popover"] > *',
       ) === null
     ) {
       returnFocus(null);

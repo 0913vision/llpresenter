@@ -1,8 +1,8 @@
-import {useEffect, useRef, type JSX} from 'react';
+import {useContext, useEffect, useRef, type JSX} from 'react';
 import type {PaletteColor} from '@core/labels';
 import {MacroColorPicker} from '@renderer/ui/labels/LabelColorPicker';
 import {useChoicePopup} from '@renderer/ui/choices/useChoicePopup';
-import {Popover} from '@renderer/ui/popups/Popover';
+import {Popover, PopoverFocus} from '@renderer/ui/popups/Popover';
 import menuStyles from '@renderer/ui/menus/Menu.module.css';
 import styles from '../MacroPanel.module.css';
 import {returnFocus} from '@renderer/ui/keys/returnFocus';
@@ -22,6 +22,7 @@ export function MacroColorPopover({
   readonly onClose: () => void;
 }): JSX.Element {
   const restoreFocus = useRef(true);
+  const workspaceFocus = useContext(PopoverFocus);
   const ready = useRef(false);
   const close = (restore: boolean): void => {
     restoreFocus.current = restore;
@@ -39,9 +40,11 @@ export function MacroColorPopover({
     ready.current = true;
     return () => {
       ready.current = false;
-      if (restoreFocus.current && anchor.isConnected) returnFocus(anchor);
+      if (!workspaceFocus && restoreFocus.current && anchor.isConnected) {
+        returnFocus(anchor);
+      }
     };
-  }, [surface, anchor]);
+  }, [surface, anchor, workspaceFocus]);
   return (
     <Popover>
       <div className={menuStyles.layer}>

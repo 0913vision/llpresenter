@@ -1,7 +1,7 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {Fragment, useLayoutEffect, useState, type JSX} from 'react';
+import {Fragment, useContext, useLayoutEffect, useState, type JSX} from 'react';
 import {limitReason} from '@core/common/limitReason';
 import {parseMacroCollectionId} from '@core/schema/common/ids';
 import {
@@ -11,7 +11,7 @@ import {
 import {Icon} from '@renderer/ui/Icon';
 import {Select} from '@renderer/ui/choices/Select';
 import {classNames} from '@renderer/ui/classNames';
-import {Popover} from '@renderer/ui/popups/Popover';
+import {Popover, PopoverFocus} from '@renderer/ui/popups/Popover';
 import {isInPopoverOrDialog} from '@renderer/ui/popups/layers';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
@@ -80,9 +80,10 @@ function CollectionPopover({
   ...props
 }: CollectionProps & {
   readonly anchor: HTMLElement;
-  readonly onClose: (restore: boolean) => void;
+  readonly onClose: () => void;
 }): JSX.Element {
   const {collections, value, onChange, onDelete} = props;
+  const workspaceFocus = useContext(PopoverFocus);
   const {busy, run} = useCollectionEditing(props.onProblem);
   const locked = props.locked || busy || window.llp === undefined;
   const [context, setContext] = useState<{
@@ -111,7 +112,7 @@ function CollectionPopover({
     anchor,
     selectList: true,
     onClose,
-    onEscape: () => onClose(true),
+    onEscape: onClose,
   });
   useLayoutEffect(() => {
     surface.current
@@ -125,13 +126,13 @@ function CollectionPopover({
     if (action.kind === 'rename') setRenaming(action.item.id);
     else {
       onDelete(action.item);
-      onClose(false);
+      onClose();
     }
   });
   const target = collections.find(item => item.id === context?.id);
   const choose = (id: MacroCollection['id'] | undefined): void => {
     onChange(id);
-    onClose(true);
+    onClose();
   };
   const save = (edit: MacroCollectionEdit, after?: () => void): void => {
     run(edit).then(
@@ -170,7 +171,7 @@ function CollectionPopover({
   };
   return (
     <>
-      <Popover>
+      <Popover returnTo={workspaceFocus ? undefined : anchor}>
         <div className={menuStyles.layer}>
           <div
             ref={surface}
@@ -185,7 +186,7 @@ function CollectionPopover({
                 !anchor.contains(event.relatedTarget) &&
                 !isInPopoverOrDialog(event.relatedTarget)
               ) {
-                onClose(false);
+                onClose();
               }
             }}
           >
@@ -278,10 +279,7 @@ export function MacroCollectionPicker(props: CollectionProps): JSX.Element {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const collection = props.collections.find(item => item.id === props.value);
-  const close = (restore: boolean): void => {
-    setAnchor(null);
-    if (restore) anchor?.focus();
-  };
+  const close = (): void => setAnchor(null);
   return (
     <>
       <Select

@@ -1,4 +1,6 @@
 import type {SongId} from '@core/schema/common/ids';
+import {restoreShowFocus} from '@renderer/platform/restoreWorkspaceFocus';
+import {PopoverFocus} from '@renderer/ui/popups/Popover';
 import {Suspense, useEffect, useState, type JSX} from 'react';
 import {MediaBin} from '@renderer/features/media/MediaBin';
 import type {MediaApi} from '@renderer/features/media/mediaLibrary';
@@ -259,20 +261,22 @@ export function Workspace({
         />
       ) : null}
       {mediaShown ? (
-        <MediaBin
-          workspace={layoutOf(visibleId) === 'prep' ? 'prep' : 'show'}
-          open={mediaOpen}
-          onOpenChange={onMediaOpenChange}
-          onProblem={problem}
-          rowStore={store}
-          sizeClass={sizeClass}
-          columnGap={column => (
-            <ColumnGap
-              column={column === 'right' ? right : column}
-              drag={drag}
-            />
-          )}
-        />
+        <PopoverFocus value={showVisible ? restoreShowFocus : undefined}>
+          <MediaBin
+            workspace={layoutOf(visibleId) === 'prep' ? 'prep' : 'show'}
+            open={mediaOpen}
+            onOpenChange={onMediaOpenChange}
+            onProblem={problem}
+            rowStore={store}
+            sizeClass={sizeClass}
+            columnGap={column => (
+              <ColumnGap
+                column={column === 'right' ? right : column}
+                drag={drag}
+              />
+            )}
+          />
+        </PopoverFocus>
       ) : null}
     </main>
   );

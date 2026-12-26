@@ -1,6 +1,17 @@
-import {useEffect, useState, type JSX, type ReactNode} from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type JSX,
+  type ReactNode,
+} from 'react';
 import {createPortal} from 'react-dom';
 import {layerContainer} from './layers';
+
+export const PopoverFocus = createContext<
+  ((opener: HTMLElement | null) => void) | undefined
+>(undefined);
 
 /** A floating surface returns keyboard focus to the element active on opening. */
 export function Popover({
@@ -17,17 +28,15 @@ export function Popover({
         : null
       : returnTo,
   );
+  const restore = useContext(PopoverFocus);
   useEffect(
     () => () => {
       const active = document.activeElement;
-      if (
-        opener?.isConnected &&
-        (active === document.body || active?.isConnected !== true)
-      ) {
-        opener.focus({preventScroll: true});
-      }
+      if (active !== document.body && active?.isConnected) return;
+      if (restore) restore(opener);
+      else if (opener?.isConnected) opener.focus({preventScroll: true});
     },
-    [opener],
+    [opener, restore],
   );
   return createPortal(children, layerContainer('popover'));
 }

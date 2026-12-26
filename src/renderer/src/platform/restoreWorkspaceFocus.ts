@@ -1,6 +1,10 @@
 import {focusEntry, listEntry} from './focusEntry';
 import type {Workspace} from './WorkspaceNavigation';
 
+export function restoreShowFocus(previousFocus: HTMLElement | null): void {
+  restoreWorkspaceFocus({tab: 'show', previousFocus});
+}
+
 /** Returns to the shortcut opener or the active workspace's chosen row. */
 export function restoreWorkspaceFocus({
   tab,

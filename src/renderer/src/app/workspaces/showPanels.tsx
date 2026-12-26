@@ -23,6 +23,8 @@ import {useVerseSplit} from '@renderer/features/bible/split/useVerseSplit';
 import {useItemDeck} from '@renderer/features/slides/slideDeck';
 import {QuickPanel} from '@renderer/features/quick/QuickPanel';
 import {ShowToolsPanel} from '@renderer/features/tools/ShowToolsPanel';
+import {restoreShowFocus} from '@renderer/platform/restoreWorkspaceFocus';
+import {PopoverFocus} from '@renderer/ui/popups/Popover';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {isBibleSource, tilesForView} from '@renderer/session/show/showLibrary';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -125,10 +127,12 @@ function showPanelParts({
         size: 'rest',
         embedded: (
           <div className={notesStyles.dockHost}>
-            <ShowToolsPanel
-              sizeClass={sizeClass}
-              onProblem={onProblem ?? logPanelProblem}
-            />
+            <PopoverFocus value={restoreShowFocus}>
+              <ShowToolsPanel
+                sizeClass={sizeClass}
+                onProblem={onProblem ?? logPanelProblem}
+              />
+            </PopoverFocus>
             <NotesDockTarget detached={notesDetached} />
           </div>
         ),
