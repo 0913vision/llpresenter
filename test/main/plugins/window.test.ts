@@ -182,7 +182,27 @@ const placement = {
   maximized: false,
 };
 
-it('restores a reachable placement and remembers normal bounds on move and resize', () => {
+it('raises only a saved height below the page and header height', () => {
+  const {native} = setup('offscreen', {...placement, height: 307});
+  expect(native.options).toMatchObject({
+    x: -600,
+    y: 90,
+    width: 500,
+    height: 343,
+  });
+});
+
+it('raises only a saved width below the page width', () => {
+  const {native} = setup('offscreen', {...placement, width: 400});
+  expect(native.options).toMatchObject({
+    x: -600,
+    y: 90,
+    width: 480,
+    height: 360,
+  });
+});
+
+it('restores a larger placement and remembers normal bounds on move and resize', () => {
   const {native, remember} = setup('normal', placement);
   expect(native.options).toMatchObject({
     x: -600,
@@ -190,7 +210,7 @@ it('restores a reachable placement and remembers normal bounds on move and resiz
     width: 500,
     height: 360,
   });
-  const bounds = {x: 100, y: 100, width: 320, height: 280};
+  const bounds = {x: 100, y: 100, width: 490, height: 350};
   native.getNormalBounds.mockReturnValue(bounds);
   native.emit('moved');
   native.emit('resized');
@@ -217,6 +237,8 @@ it('starts with room for the header and never reveals an offscreen window', () =
     y: 60,
     width: 480,
     height: 343,
+    minWidth: 480,
+    minHeight: 343,
     frame: false,
     show: false,
     skipTaskbar: true,

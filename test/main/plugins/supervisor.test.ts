@@ -226,6 +226,28 @@ it('relays both ways only for the current frame and rate-limits the relay', asyn
   await stop();
 });
 
+it('runs a plugin without a page but refuses to open a window for it', async () => {
+  const {folders, supervisor, children, openWindow, start, stop} = setup();
+  folders[0] = {
+    ...clock,
+    manifest: {
+      id: 'clock',
+      name: 'Clock',
+      version: '1',
+      api: 2,
+      main: 'index.js',
+    },
+  };
+  await start();
+  children[0]?.message({kind: 'ready'});
+  expect(supervisor.state(true).entries[0]?.status).toBe('on');
+  expect(
+    (await supervisor.command({kind: 'open', key: 1})).error,
+  ).toBeDefined();
+  expect(openWindow).not.toHaveBeenCalled();
+  await stop();
+});
+
 it('focuses an existing window, rejects another window session, and closes every open window on quit', async () => {
   const {
     supervisor,

@@ -7,7 +7,6 @@ import {createToolWindow, loadToolWindow} from '../base/renderers/toolWindow';
 import type {WindowMode} from '../base/renderers/windowMode';
 import type {PluginWindowPage} from './controlWindow';
 
-const MINIMUM_SIZE = {width: 280, height: 180};
 const HEADER_HEIGHT = Number.parseInt(
   tokens.size.tokens.find(token => token.name === 'size-panel-header')?.value ??
     '34px',
@@ -39,12 +38,13 @@ export function createPluginWindow(
   {id, name, ui}: PluginWindowPage,
   {mode, log, saved, remember}: PluginWindowOptions,
 ) {
+  const minimumSize = {width: ui.width, height: ui.height + HEADER_HEIGHT};
   const {win, rememberPlacement} = createToolWindow(controlBounds, {
     title: name,
     mode,
     saved: saved(id),
-    initialSize: {width: ui.width, height: ui.height + HEADER_HEIGHT},
-    minimumSize: MINIMUM_SIZE,
+    initialSize: minimumSize,
+    minimumSize,
     fallbackWhenOffscreen: true,
     remember: bounds => remember({...bounds, id, maximized: false}),
   });
