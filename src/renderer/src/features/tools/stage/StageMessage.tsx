@@ -1,6 +1,6 @@
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
-import {useRef, useState, type JSX} from 'react';
-import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
+import {useState, type JSX} from 'react';
+import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {LIVE_STATE_LIMITS} from '@core/schema/live/liveLimits';
 import {EMPTY_MESSAGE_REASON, LONG_MESSAGE_REASON} from '@core/overlays';
 import {sendLive, useLive} from '@renderer/session/live';
@@ -31,7 +31,7 @@ export function StageMessage({
   readonly available: boolean;
 }): JSX.Element {
   const [text, setText] = useState('');
-  const previousFocus = useRef<HTMLElement | null>(null);
+  const focus = useShowFieldFocus();
   const live = useLive(view => view.state?.stageMessage);
   const reason = messageReason(text, available);
   // NOTE(0913vision): The 메시지 tab has its own 보내기 too; the buttons'
@@ -55,10 +55,7 @@ export function StageMessage({
           value={text}
           onChange={setText}
           maxLength={LIVE_STATE_LIMITS.textCharacters}
-          onFocus={event => {
-            const prior = event.relatedTarget;
-            previousFocus.current = prior instanceof HTMLElement ? prior : null;
-          }}
+          onFocusCapture={focus.onFocusCapture}
           onKeyDown={event => {
             if (
               (event.code !== 'Enter' && event.key !== 'Escape') ||
@@ -74,10 +71,7 @@ export function StageMessage({
             event.stopPropagation();
             if (event.repeat) return;
             if (event.code === 'Enter') send(text);
-            restoreWorkspaceFocus({
-              tab: 'show',
-              previousFocus: previousFocus.current,
-            });
+            focus.restore();
           }}
         />
         <Button

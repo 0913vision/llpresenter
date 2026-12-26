@@ -10,6 +10,7 @@ import {ToolAddFooter} from '../ToolAddFooter';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {useAudioSelection} from './useAudioSelection';
 import {useMemo, type JSX} from 'react';
+import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {useLive} from '@renderer/session/live';
 import {CheckRow} from '@renderer/ui/choices/Checkbox';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
@@ -69,9 +70,11 @@ function AudioPlaylists({
   const playlists = document?.value.audioPlaylists ?? [];
   const selected =
     playlists.find(playlist => playlist.id === chosen) ?? playlists[0];
-  const creation = usePlaylistCreation(media, 'audio', id =>
-    setChosen(createAudioPlaylistId(id)),
-  );
+  const focus = useShowFieldFocus();
+  const creation = usePlaylistCreation(media, 'audio', {
+    onCreated: id => setChosen(createAudioPlaylistId(id)),
+    onKeyboardClose: focus.restore,
+  });
   const rename = selected ? creation.renameOf(selected.id) : undefined;
   const audio = useLive(view => view.state?.layers.audio ?? null);
   const volume = useLive(view => view.state?.audioVolume ?? 100);
@@ -92,7 +95,10 @@ function AudioPlaylists({
   );
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
+      <div
+        className={styles.header}
+        onFocusCapture={rename ? focus.onFocusCapture : undefined}
+      >
         {selected && rename ? (
           <RenameField
             key={selected.id}
@@ -104,7 +110,6 @@ function AudioPlaylists({
         ) : (
           <SelectMenu
             aria-label="오디오 재생목록"
-            autoFocus={creation.focusAfterRename}
             block
             value={selected?.id}
             disabled={playlists.length === 0}
@@ -153,6 +158,7 @@ function AudioPlaylists({
         />
       ) : null}
       <ToolAddFooter
+        preserveClickFocus
         label={ADD_PLAYLIST}
         disabled={creation.disabledReason !== undefined}
         title={creation.disabledReason}

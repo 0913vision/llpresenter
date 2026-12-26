@@ -10,12 +10,16 @@ import type {MediaViewState} from './MediaViewProvider';
 export function usePlaylistCreation(
   {library, view, choose}: MediaViewState,
   kind: 'media' | 'audio',
-  onCreated?: (id: string) => void,
+  {
+    onCreated,
+    onKeyboardClose,
+  }: {
+    readonly onCreated?: (id: string) => void;
+    readonly onKeyboardClose?: () => void;
+  } = {},
 ) {
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [focusAfterRename, setFocusAfterRename] = useState(false);
   const startRename = (id: string): void => {
-    setFocusAfterRename(false);
     setRenaming(id);
   };
   const alive = useAlive();
@@ -59,7 +63,7 @@ export function usePlaylistCreation(
               ? false
               : library.renamePlaylist(playlist, name);
           },
-          onKeyboardClose: () => setFocusAfterRename(true),
+          onKeyboardClose,
           onClose: () => setRenaming(null),
         }
       : undefined;
@@ -70,6 +74,5 @@ export function usePlaylistCreation(
     busy: creating || view.document === null,
     renameOf,
     startRename,
-    focusAfterRename,
   };
 }

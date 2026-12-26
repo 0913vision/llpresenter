@@ -95,7 +95,7 @@ it.each([
   ['populated', 'Enter'],
   ['populated', 'Escape'],
 ] as const)(
-  'returns focus to the new playlist in the %s audio tab after %s',
+  'returns focus to the show after naming a playlist in the %s audio tab with %s',
   async (state, key) => {
     const f = fixture();
     const id = '00000000-0000-4000-8000-000000000005';
@@ -112,7 +112,17 @@ it.each([
       },
     });
     if (!next.ok) throw new Error('Invalid playlist');
-    render(<AudioTab />);
+    render(
+      <>
+        <div role="listbox" aria-label="예배 순서">
+          <div role="option" aria-selected="true" tabIndex={-1}>
+            Selected
+          </div>
+        </div>
+        <button>Slide</button>
+        <AudioTab />
+      </>,
+    );
     await screen.findByText('First');
     if (state === 'empty') {
       act(() =>
@@ -128,7 +138,14 @@ it.each([
       if (state === 'populated') f.push(next.value);
       return {ok: true, value: {id, revision: 3}};
     });
-    await userEvent.click(screen.getByRole('button', {name: '새 재생목록'}));
+    const add = screen.getByRole('button', {name: '새 재생목록'});
+    const slide = screen.getByRole('button', {name: 'Slide'});
+    if (state === 'empty') {
+      await userEvent.click(add);
+    } else {
+      slide.focus();
+      fireEvent.click(add);
+    }
     expect(f.edit).toHaveBeenCalledWith({
       type: 'media.playlist.create',
       kind: 'audio',
@@ -156,7 +173,11 @@ it.each([
     const selector = await screen.findByRole('button', {
       name: '오디오 재생목록',
     });
-    expect(document.activeElement).toBe(selector);
+    expect(document.activeElement).toBe(
+      state === 'empty'
+        ? screen.getByRole('option', {name: 'Selected'})
+        : slide,
+    );
     expect(useAudioSelection.getState().chosen).toBe(id);
     if (key === 'Escape') {
       expect(selector.textContent).toBe('New');
