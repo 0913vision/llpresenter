@@ -9,7 +9,6 @@ import {
 import type {SelectOpening} from '../choices/Select';
 import {Popover} from '../popups/Popover';
 import type {MenuCloseReason} from './menuKeys';
-import {modalStack} from '../popups/modalStack';
 import {markMenuTarget, passContextMenu} from './contextMenu';
 import {menuItems, type MenuEntry, type MenuAnchor} from './menuModel';
 import type {MenuSearch} from './MenuParts';
@@ -117,7 +116,6 @@ export function Menu({
       : null;
   });
   const [place] = useState(() => anchorPlace(anchor));
-  const [overModal] = useState(() => modalStack.isOpen);
   const close = (reason: MenuCloseReason): void => {
     if (reason === 'escape' && menubar !== null && anchor.kind === 'element') {
       anchor.element.focus({preventScroll: true});
@@ -127,10 +125,7 @@ export function Menu({
 
   return (
     <Popover returnTo={opener}>
-      <div
-        className={styles.layer}
-        data-over-modal={overModal ? '' : undefined}
-      >
+      <div className={styles.layer}>
         <div
           ref={catcher}
           className={styles.catcher}

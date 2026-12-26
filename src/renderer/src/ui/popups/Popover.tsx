@@ -8,6 +8,8 @@ import {
 } from 'react';
 import {createPortal} from 'react-dom';
 import {layerContainer} from './layers';
+import {modalStack} from './modalStack';
+import styles from './Popover.module.css';
 
 export const PopoverFocus = createContext<
   ((opener: HTMLElement | null) => void) | undefined
@@ -21,6 +23,7 @@ export function Popover({
   readonly children: ReactNode;
   readonly returnTo?: HTMLElement | null | undefined;
 }): JSX.Element {
+  const [overModal] = useState(() => modalStack.isOpen);
   const [opener] = useState(() =>
     returnTo === undefined
       ? document.activeElement instanceof HTMLElement
@@ -38,5 +41,14 @@ export function Popover({
     },
     [opener, restore],
   );
-  return createPortal(children, layerContainer('popover'));
+  return createPortal(
+    overModal ? (
+      <div className={styles.overModal} data-over-modal="">
+        {children}
+      </div>
+    ) : (
+      children
+    ),
+    layerContainer('popover'),
+  );
 }

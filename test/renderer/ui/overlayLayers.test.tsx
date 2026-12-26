@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {useState, type JSX} from 'react';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {Dialog} from '@renderer/ui/popups/Dialog';
+import {Popover} from '@renderer/ui/popups/Popover';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {MenuEntry} from '@renderer/ui/menus/menuModel';
 import {
@@ -78,6 +79,34 @@ async function openDialog(): Promise<void> {
 }
 
 describe('Overlays over a dialog', () => {
+  it('lifts a custom popover opened from a dialog without a menu', async () => {
+    function Picker(): JSX.Element {
+      const [open, setOpen] = useState(false);
+      return (
+        <Dialog
+          title="그래픽 추가"
+          size="s"
+          onCancel={() => {}}
+          primary={{label: '추가', onSelect: () => {}}}
+        >
+          <button type="button" onClick={() => setOpen(true)}>
+            글꼴
+          </button>
+          {open ? (
+            <Popover>
+              <button type="button">Pretendard</button>
+            </Popover>
+          ) : null}
+        </Dialog>
+      );
+    }
+    render(<Picker />);
+    await userEvent.click(screen.getByRole('button', {name: '글꼴'}));
+    const choice = screen.getByRole('button', {name: 'Pretendard'});
+    expect(choice.closest(OVER_MODAL)).not.toBeNull();
+    expect(choice.closest('[inert]')).toBeNull();
+  });
+
   it('keeps a menu of the main window in the popover layer', async () => {
     render(<Window />);
     await userEvent.click(screen.getByRole('button', {name: '파일'}));

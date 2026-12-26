@@ -8,6 +8,10 @@ import {
 } from '@core/schema/slides/textStyle';
 import type {Screen} from '@core/schema/screens/screens';
 import {Dialog} from '@renderer/ui/popups/Dialog';
+import {FontPicker} from '@renderer/features/screens/fonts/FontPicker';
+import {missingFontReason} from '@renderer/features/screens/fonts/fontAvailability';
+import {useFontCatalog} from '@renderer/features/screens/fonts/useFontCatalog';
+import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
 import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
@@ -52,6 +56,8 @@ export function PropDialog({
   readonly onCancel: () => void;
   readonly onSave: (prop: Prop) => void;
 }): JSX.Element {
+  const fonts = useFontCatalog();
+  const lockReason = toolMenuReason(locked);
   const [id] = useState(() => initial?.id ?? createPropId(crypto.randomUUID()));
   const [name, setName] = useState(initial?.name ?? '');
   const [kind, setKind] = useState<'text' | 'image'>(
@@ -83,7 +89,7 @@ export function PropDialog({
         : undefined;
   const prop = content ? {id, name, content, targets} : undefined;
   const reason =
-    toolMenuReason(locked) ??
+    lockReason ??
     (targets.length === 0
       ? MISSING_TARGET_REASON
       : kind === 'text' && !textStyle.font.trim()
@@ -175,17 +181,19 @@ export function PropDialog({
           <>
             <PropertyRow label="글꼴">
               {({controlId}) => (
-                <TextField
+                <FontPicker
                   id={controlId}
-                  value={textStyle.font}
-                  readOnly={locked}
+                  font={textStyle.font}
+                  state={fonts}
+                  reason={lockReason}
+                  problem={missingFontReason(textStyle.font, fonts)}
                   onChange={font =>
                     setTextStyle(current => ({...current, font}))
                   }
                 />
               )}
             </PropertyRow>
-            <PropertyRow label="글자 크기">
+            <PropertyRow label="크기">
               {({controlId}) => (
                 <NumberField
                   id={controlId}
@@ -202,19 +210,12 @@ export function PropDialog({
                 />
               )}
             </PropertyRow>
-            <PropertyRow label="글자 색">
-              {({controlId}) => (
-                <TextField
-                  id={controlId}
-                  value={textStyle.color}
-                  readOnly={locked}
-                  maxLength={7}
-                  onChange={color =>
-                    setTextStyle(current => ({...current, color}))
-                  }
-                />
-              )}
-            </PropertyRow>
+            <ColorProperty
+              label="글자색"
+              value={textStyle.color}
+              reason={lockReason}
+              commit={color => setTextStyle(current => ({...current, color}))}
+            />
           </>
         ) : null}
         <ScreenTargetsRow

@@ -13,7 +13,6 @@ import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {useButtonPress} from '@renderer/ui/buttons/press';
 import {Popover} from '@renderer/ui/popups/Popover';
-import {modalStack} from '@renderer/ui/popups/modalStack';
 import {MenuSearchField} from '@renderer/ui/menus/MenuParts';
 import menu from '@renderer/ui/menus/Menu.module.css';
 import {useChoicePopup} from '@renderer/ui/choices/useChoicePopup';
@@ -133,7 +132,6 @@ export function MediaPicker({
   onSelect,
   onClose,
 }: PickerProps): JSX.Element {
-  const [overModal] = useState(() => modalStack.isOpen);
   const specials = {allowNone, defaultChoice, explicitNone};
   const pick = (value: string) =>
     pickerChoices({items, leadingGroup, itemsLabel, query: value, specials});
@@ -233,7 +231,7 @@ export function MediaPicker({
   };
   return (
     <Popover>
-      <div className={menu.layer} data-over-modal={overModal ? '' : undefined}>
+      <div className={menu.layer}>
         <div
           ref={surface}
           className={classNames(menu.menu, styles.picker)}

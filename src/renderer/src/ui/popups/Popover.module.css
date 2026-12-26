@@ -1,0 +1,4 @@
+.overModal {
+  display: contents;
+  --z-popover: var(--z-popover-over-modal);
+}

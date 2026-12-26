@@ -1,4 +1,5 @@
 import {settingsDocument} from '@fixtures/core/settingsDocument';
+import {fontFamilyFixture} from '@fixtures/core/fontCatalog';
 import {
   cleanup,
   fireEvent,
@@ -38,6 +39,10 @@ function fixture() {
   if (!api) throw new Error('Missing API fixture');
   window.llp = {
     ...api,
+    fonts: {
+      ...api.fonts,
+      snapshot: async () => ({families: [fontFamilyFixture()], verified: true}),
+    },
     media: {
       ...api.media,
       get: async () => mediaDocument,
@@ -67,13 +72,16 @@ it('adds a text prop with a target and sends a settings edit', async () => {
   fireEvent.change(screen.getByRole('textbox', {name: '문구'}), {
     target: {value: '환영합니다'},
   });
-  fireEvent.change(screen.getByRole('textbox', {name: '글꼴'}), {
-    target: {value: 'Arial'},
-  });
-  fireEvent.change(screen.getByRole('textbox', {name: '글자 색'}), {
+  fireEvent.click(screen.getByRole('button', {name: '글꼴'}));
+  fireEvent.click(
+    await screen.findByRole('option', {name: fontFamilyFixture().label}),
+  );
+  const color = screen.getByRole('textbox', {name: '글자색'});
+  fireEvent.change(color, {
     target: {value: '#123456'},
   });
-  const size = screen.getByRole('spinbutton', {name: '글자 크기'});
+  fireEvent.blur(color);
+  const size = screen.getByRole('spinbutton', {name: '크기'});
   fireEvent.change(size, {target: {value: '72'}});
   fireEvent.blur(size);
   const targets = screen.getByRole('group', {name: '보낼 화면'});
@@ -93,7 +101,7 @@ it('adds a text prop with a target and sends a settings edit', async () => {
     content: {
       kind: 'text',
       text: '환영합니다',
-      style: {font: 'Arial', size: 72, color: '#123456'},
+      style: {font: fontFamilyFixture().family, size: 72, color: '#123456'},
     },
   });
 });

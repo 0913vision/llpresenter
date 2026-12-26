@@ -118,12 +118,7 @@ function ColorPopover({
   };
   return (
     <Popover>
-      <div
-        className={menuStyles.layer}
-        data-over-modal={
-          anchor.closest('[role="dialog"]') !== null || undefined
-        }
-      >
+      <div className={menuStyles.layer}>
         <div
           ref={surface}
           role="dialog"
