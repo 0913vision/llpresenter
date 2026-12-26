@@ -1,4 +1,4 @@
-import {writeFile, readFile} from 'node:fs/promises';
+import {mkdir, writeFile, readFile} from 'node:fs/promises';
 import {makeTempDir} from '@fixtures/tempDir';
 import {resolve} from 'node:path';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
@@ -18,6 +18,7 @@ import {recordingLogger} from '@fixtures/main/displays/testing';
 import type {DocumentFiles} from '@main/store/content/contentPersistence';
 import type {DeletionHold} from '@main/store/files/heldDeletions';
 import {MediaStore} from '@main/store/media/mediaStore';
+import {MEDIA_HISTORY_LIMIT} from '@main/store/media/mediaRevisionHistory';
 import {
   editMediaList,
   mediaRefusal,
@@ -840,6 +841,177 @@ describe('P6a catalog completion port', () => {
       ).toMatchObject({ok: false, error: {reason: 'invalid'}});
       expect(store.get().value.items).toHaveLength(3);
       expect(write).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('media edits across revisions', () => {
+  const properties = {
+    type: 'media.properties.update',
+    mediaId: VIDEO,
+    changes: {props: {volume: 50}},
+  } as const;
+  const playlist = {
+    type: 'media.playlist.update',
+    playlist: {
+      kind: 'media',
+      value: {id: LIST, name: 'Edited', items: [IMAGE]},
+    },
+  } as const;
+  const create = {
+    type: 'media.folder',
+    command: {kind: 'create', parent: 'Parent'},
+  } as const;
+
+  async function scan(store: MediaStore, folders: string[]) {
+    expect(
+      await saved(
+        store.reconcileFolder({folders}, new Map(), store.get().revision),
+      ),
+    ).toMatchObject({ok: true});
+  }
+
+  async function withParent() {
+    const folder = await makeTempDir();
+    await mkdir(resolve(folder, 'Parent'));
+    const {store} = setup('editable', undefined, {folder});
+    await scan(store, ['Parent']);
+    return store;
+  }
+
+  it.each([properties, playlist, create])(
+    'accepts $type after an unrelated import',
+    async edit => {
+      const store = await withParent();
+      const baseRevision = store.get().revision;
+      await saved(
+        store.add(
+          {
+            baseRevision,
+            items: [
+              {id: NEW, name: 'New', kind: 'image', file: 'New.png', size: 1},
+            ],
+          },
+          null,
+        ),
+      );
+      expect(await saved(store.apply({...edit, baseRevision}))).toMatchObject({
+        ok: true,
+        value: {revision: baseRevision + 2},
+      });
+    },
+  );
+
+  it.each([properties, playlist, create])(
+    'refuses $type beyond the retained revisions',
+    async edit => {
+      const store = await withParent();
+      const baseRevision = store.get().revision;
+      for (let index = 0; index <= MEDIA_HISTORY_LIMIT; index++) {
+        await scan(store, ['Parent', String(index)]);
+      }
+      expect(await saved(store.apply({...edit, baseRevision}))).toMatchObject({
+        ok: false,
+        error: {reason: 'stale'},
+      });
+      expect(
+        await saved(store.apply({...edit, baseRevision: baseRevision + 1})),
+      ).toMatchObject({ok: true});
+    },
+  );
+
+  it.each([
+    {edit: properties, change: {...properties, changes: {props: {volume: 20}}}},
+    {edit: properties, change: {type: 'media.delete', mediaId: VIDEO} as const},
+    {edit: playlist, change: playlist},
+    {
+      edit: playlist,
+      change: {
+        type: 'media.playlist.delete',
+        playlist: {kind: 'media', id: LIST},
+      } as const,
+    },
+  ])(
+    'refuses $edit.type after $change.type on its target',
+    async ({edit, change}) => {
+      const {store} = setup();
+      const baseRevision = store.get().revision;
+      const first = {...change, baseRevision};
+      expect(await apply(store, first)).toMatchObject({
+        ok: true,
+      });
+      expect(await apply(store, {...edit, baseRevision})).toMatchObject({
+        ok: false,
+        error: {reason: 'stale'},
+      });
+    },
+  );
+
+  it.each([{folders: ['Renamed']}, {folders: []}])(
+    'refuses creation after the parent is renamed or removed',
+    async ({folders}) => {
+      const store = await withParent();
+      const baseRevision = store.get().revision;
+      await scan(store, folders);
+      expect(await store.apply({...create, baseRevision})).toMatchObject({
+        ok: false,
+        error: {reason: 'stale'},
+      });
+    },
+  );
+
+  it('tracks descendants without matching similarly named folders', async () => {
+    const store = await withParent();
+    const baseRevision = store.get().revision;
+    await scan(store, ['Parent', 'ParentOther']);
+    expect(await store.apply({...create, baseRevision})).toMatchObject({
+      ok: true,
+    });
+    const current = store.get().revision;
+    await scan(store, [...(store.get().folders ?? []), 'Parent/Child']);
+    expect(await store.apply({...create, baseRevision: current})).toMatchObject(
+      {
+        ok: false,
+        error: {reason: 'stale'},
+      },
+    );
+    expect(
+      await store.apply({
+        type: 'media.folder',
+        baseRevision: current,
+        command: {kind: 'rename', folder: 'Parent', name: 'New'},
+      }),
+    ).toMatchObject({ok: false, error: {reason: 'stale'}});
+  });
+
+  it('remembers a referenced item even after undo restores it', async () => {
+    const {store} = setup();
+    const baseRevision = store.get().revision;
+    await apply(store, {type: 'media.delete', mediaId: IMAGE});
+    await apply(store, {type: 'media.undoDelete'});
+    expect(await apply(store, {...playlist, baseRevision})).toMatchObject({
+      ok: false,
+      error: {reason: 'stale'},
+    });
+  });
+
+  it('protects the destination playlist from a delayed replacement', async () => {
+    const {store} = setup();
+    const baseRevision = store.get().revision;
+    await saved(
+      store.add(
+        {
+          baseRevision,
+          items: [
+            {id: NEW, name: 'New', kind: 'image', file: 'New.png', size: 1},
+          ],
+        },
+        {kind: 'media', id: LIST},
+      ),
+    );
+    expect(await apply(store, {...playlist, baseRevision})).toMatchObject({
+      ok: false,
+      error: {reason: 'stale'},
     });
   });
 });

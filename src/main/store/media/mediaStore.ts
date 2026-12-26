@@ -48,6 +48,7 @@ import {
 import {isInside} from '../locations/locations';
 import type {DeletionHold} from '../files/heldDeletions';
 import {buildMediaLibrary, type MediaLibrary} from './mediaLibrary';
+import {MediaRevisionHistory} from './mediaRevisionHistory';
 import {SettingsPersistence} from '../settings/settingsPersistence';
 import {InTurn} from '@core/common/inTurn';
 import {pushUndoStep} from '@core/common/undoHistory';
@@ -94,8 +95,10 @@ export class MediaStore implements MediaLibrary {
   private readonly deleteUndo: MediaDeletion[] = [];
   private deleteRedo: MediaDeletion[] = [];
   private readonly files = new InTurn();
+  private readonly history: MediaRevisionHistory;
 
   constructor(private readonly options: MediaStoreOptions) {
+    this.history = new MediaRevisionHistory(options.mediaFolder);
     this.document = options.document;
     const built = this.buildLibrary(options.document);
     this.library = built.library;
@@ -127,6 +130,7 @@ export class MediaStore implements MediaLibrary {
       file,
       text: text.value,
       publish: () => {
+        this.history.record(this.document, next.value, next.folders ?? []);
         this.document = next;
         this.library = built.library;
         this.notifyListeners(next);
@@ -173,7 +177,7 @@ export class MediaStore implements MediaLibrary {
   ): Promise<MediaEditResult> {
     return this.safely(() => {
       if (edit.type === 'media.folder') {
-        const refusal = this.refusal(edit.baseRevision);
+        const refusal = this.refusal(edit);
         if (refusal) return Promise.resolve({ok: false, error: refusal});
         return this.diskEdit(async () => {
           const command = edit.command;
@@ -232,7 +236,7 @@ export class MediaStore implements MediaLibrary {
     from: string,
     name: string,
   ): Promise<MediaEditResult> {
-    const refusal = this.refusal(edit.baseRevision);
+    const refusal = this.refusal(edit);
     if (refusal) return {ok: false, error: refusal};
     const change = editMediaList(this.document.value, edit);
     if (!change.ok) return change;
@@ -428,9 +432,7 @@ export class MediaStore implements MediaLibrary {
    * an undo link for the deleted file.
    */
   private applyListEdit(edit: MediaListEdit): Promise<MediaEditResult> {
-    const refusal = this.refusal(
-      'baseRevision' in edit ? edit.baseRevision : undefined,
-    );
+    const refusal = this.refusal('baseRevision' in edit ? edit : undefined);
     if (refusal !== null) return Promise.resolve({ok: false, error: refusal});
     const change = editMediaList(this.document.value, edit);
     if (!change.ok) return Promise.resolve(change);
@@ -699,7 +701,7 @@ export class MediaStore implements MediaLibrary {
   }
 
   private refusal(
-    revision: number | undefined,
+    base: number | Extract<MediaEdit, {baseRevision: number}> | undefined,
   ): {readonly reason: EditRefusalReason; readonly message: string} | null {
     if (this.pendingRename !== undefined) {
       return {reason: 'stale', message: 'Media rename in progress'};
@@ -713,7 +715,12 @@ export class MediaStore implements MediaLibrary {
         message: 'A newer app version wrote this file',
       };
     }
-    return revision !== undefined && revision !== this.document.revision
+    const current = this.document.revision;
+    const stale =
+      typeof base === 'object'
+        ? !this.history.accepts(current, base, this.moves)
+        : base !== undefined && base !== current;
+    return stale
       ? {
           reason: 'stale',
           message: `The media list is at revision ${this.document.revision}`,
@@ -838,6 +845,7 @@ export class MediaStore implements MediaLibrary {
       if (!keepDeleteHistory) {
         this.deleteRedo = [];
       }
+      this.history.record(this.document, change.value, next.folders ?? []);
       this.document = next;
       this.library = built.library;
       const written = options.atomic
