@@ -1,5 +1,6 @@
 import {useState, type JSX} from 'react';
 import type {PluginCommand, PluginEntry} from '@core/schema/plugins/state';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {Button} from '@renderer/ui/buttons/Button';
 import {
   PLUGIN_STARTING,
@@ -38,6 +39,11 @@ export function PluginsPage(): JSX.Element {
   };
   return (
     <PropertyGroup>
+      {entries.length === 0 ? (
+        <div className={styles.empty}>
+          <EmptyState compact text="플러그인 없음" />
+        </div>
+      ) : null}
       {entries.map(entry => (
         <PropertyCheckRow
           key={entry.key}

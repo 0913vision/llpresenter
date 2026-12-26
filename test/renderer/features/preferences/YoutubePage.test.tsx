@@ -477,9 +477,7 @@ it('keeps refused options editable after a partial save', async () => {
   await screen.findByText('‘방송 A’ 및 새 방송 기본값');
   const settings = within(screen.getByRole('group', {name: '방송 설정'}));
   await userEvent.click(settings.getByRole('checkbox', {name: 'DVR 사용'}));
-  await userEvent.click(
-    settings.getByRole('checkbox', {name: '아동용 영상인가요?'}),
-  );
+  await userEvent.click(settings.getByRole('checkbox', {name: '아동용 영상'}));
   command.mockResolvedValueOnce({
     ok: false,
     reason: '일부 설정을 저장했습니다. 아동용 영상 변경이 거부되었습니다.',

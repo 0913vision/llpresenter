@@ -26,7 +26,7 @@ function typedSizes(text: string): number[] {
 /** Rejects the whole entry even when only one step is too large. */
 export function stepProblem(text: string, size: number): string | undefined {
   return typedSizes(text).some(step => step >= size)
-    ? '크기보다 작은 값을 입력하세요.'
+    ? '크기보다 작은 값을 입력하십시오.'
     : undefined;
 }
 

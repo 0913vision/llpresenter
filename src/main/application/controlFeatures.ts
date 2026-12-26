@@ -57,10 +57,15 @@ function watchReadiness(
   });
 }
 
-function startUpdates(foundation: Foundation, control: ControlOwner): void {
+function startUpdates(
+  foundation: Foundation,
+  control: ControlOwner,
+  settingsContents: () => Electron.WebContents | undefined,
+): void {
   const {store, data, launchIdle, recoveryFolder, windowMode, log, shutdown} =
     foundation;
   const stop = registerUpdates({
+    settingsContents,
     control,
     store,
     log,
@@ -118,7 +123,7 @@ export function startControlFeatures(
       (await settingsWindow.close(requireSaved)) &&
       (await control.confirmClose(requireSaved)),
   );
-  startUpdates(foundation, control);
+  startUpdates(foundation, control, () => settingsWindow.webContents);
   const stopYoutube = registerYoutube(control, log, {
     settings: data.settings,
     apply: data.applySettingsEdit,

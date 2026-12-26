@@ -20,6 +20,7 @@ interface RegisterOptions extends InstallHandoffOptions {
         })
       | null;
   };
+  readonly settingsContents: () => object | undefined;
   readonly store: Pick<LiveStore, 'state' | 'subscribe'>;
   readonly log: Logger;
   readonly ready: Promise<boolean>;
@@ -39,7 +40,7 @@ export function updatesAllowed(options: {
   return options.packaged && options.platform === 'win32' && !options.testing;
 }
 
-/** Registers the control-only IPC boundary and defers the launch check. */
+/** Registers the update IPC boundary and defers the launch check. */
 export function registerUpdates(options: RegisterOptions): () => void {
   const {control, log, store} = options;
   const outputsOn = (): boolean => isAnyOutputOn(store.state);
@@ -67,7 +68,9 @@ export function registerUpdates(options: RegisterOptions): () => void {
     return controller.get();
   });
   ipc.signal(updateEndpoints.check, caller => {
-    if (!isControl(caller)) {
+    const fromSettings =
+      caller.isMainFrame && caller.contents === options.settingsContents();
+    if (!isControl(caller) && !fromSettings) {
       log.warn(
         'Refused an update check of another window',
         contentsForLog(caller.contents),

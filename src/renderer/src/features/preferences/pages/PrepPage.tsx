@@ -60,7 +60,7 @@ function TransitionDefaults({edits}: PageProps): JSX.Element | null {
           ['sermonTitle', '설교 제목'],
           ['creed', '사도신경'],
           ['prayer', '주기도문'],
-          ['bible', '성경 말씀'],
+          ['bible', '성경 구절'],
         ] as const satisfies ReadonlyArray<
           readonly [TransitionDefaultKind, string]
         >

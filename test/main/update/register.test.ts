@@ -49,7 +49,9 @@ function setup(enabled = true) {
   const shutdown = {
     quitForUpdate: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
   };
+  const settings = {...contents, id: 2, mainFrame: {}};
   const stop = registerUpdates({
+    settingsContents: () => settings,
     prepareRestart: () => Promise.resolve(true),
     cancelRestart: () => Promise.resolve(),
     savePending: () => Promise.resolve(true),
@@ -65,6 +67,7 @@ function setup(enabled = true) {
   });
   return {
     ready,
+    settings,
     stop,
     contents,
     shutdown,
@@ -114,14 +117,29 @@ describe('update registration', () => {
     await Promise.resolve();
     expect(fake.updater.check).not.toHaveBeenCalled();
   });
+  it('allows only the check command from the settings main frame', () => {
+    const {settings, stop} = setup();
+    try {
+      ipc.send(updateEndpoints.check, undefined, settings);
+      expect(fake.updater.check).toHaveBeenCalledOnce();
+      expect(() =>
+        ipc.answer(updateEndpoints.get, undefined, settings),
+      ).toThrow();
+      ipc.send(updateEndpoints.act, {revision: 0, action: 'install'}, settings);
+      expect(fake.updater.install).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+
   it('rejects another window, a frame inside the page, and malformed actions', () => {
     const {stop, contents} = setup();
     const install = {revision: 0, action: 'install'};
     const frame = {sender: contents, senderFrame: {}};
-    ipc.send(updateEndpoints.check, undefined, {id: 2});
-    ipc.send(updateEndpoints.act, install, {id: 2});
+    ipc.send(updateEndpoints.check, undefined, {id: 3});
+    ipc.send(updateEndpoints.act, install, {id: 3});
     ipc.send(updateEndpoints.act, {...install, action: 'erase'}, contents);
-    expect(() => ipc.answer(updateEndpoints.get, undefined, {id: 2})).toThrow();
+    expect(() => ipc.answer(updateEndpoints.get, undefined, {id: 3})).toThrow();
     expect(() =>
       ipc.handlers.get(updateEndpoints.get.channel)?.(frame),
     ).toThrow();

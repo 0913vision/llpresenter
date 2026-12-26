@@ -650,8 +650,15 @@ describe('PreferencesView', () => {
           diagnostics: () => Promise.resolve('LoveLight 9.8.7'),
         },
       });
+      if (!window.llp) throw new Error('Missing mock API');
+      const check = vi.spyOn(window.llp.update, 'check');
       await openPage('정보');
       expect(await screen.findByText('9.8.7')).toBeDefined();
+      expect(check).not.toHaveBeenCalled();
+      await userEvent.click(
+        screen.getByRole('button', {name: '업데이트 확인'}),
+      );
+      expect(check).toHaveBeenCalledOnce();
       await userEvent.click(screen.getByRole('button', {name: '폴더 열기'}));
       expect(openLogFolder).toHaveBeenCalledOnce();
       await userEvent.click(screen.getByRole('button', {name: '복사'}));
@@ -697,7 +704,7 @@ describe('PreferencesView', () => {
   it('edits a new-slide default without writing the other kinds', async () => {
     await mount();
     await openPage('준비');
-    await userEvent.click(screen.getByRole('button', {name: '성경 말씀 효과'}));
+    await userEvent.click(screen.getByRole('button', {name: '성경 구절 효과'}));
     await userEvent.click(screen.getByRole('menuitemradio', {name: '디졸브'}));
     await waitFor(() =>
       expect(written().show?.slideDefaults?.bible).toEqual({

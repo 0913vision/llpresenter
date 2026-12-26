@@ -11,7 +11,7 @@ import {parseEditResult} from '@core/schema/services/contentEdit';
 import {parseSong} from '@core/schema/songs/song';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {installMockClock} from '@fixtures/mockClock';
 import {DATA_FOLDER_NAME} from '@main/store/locations/locations';
 import {HYMN_ONE_ID, hymnOne, writeJson} from '@fixtures/main/store/testFiles';
@@ -40,17 +40,23 @@ async function savedInsideWriteDelay() {
   const store = await register(mockLog(), context);
   const current = (await songDocument(HYMN_ONE_ID)).song;
   const clock = installMockClock();
-  const answer = parseEditResult(
-    await ask(contentEndpoints.edit.channel, {
-      type: 'song.update',
-      song: {...current, title: NEW_TITLE},
-      baseRevision: 1,
-    }),
-  );
-  expect(answer).toMatchObject({ok: true, value: {ok: true}});
-  await clock.advance(100);
-  expect(await titleOn(file)).toBe(hymnOne()['title']);
-  return {store, file, clock};
+  try {
+    const answer = parseEditResult(
+      await ask(contentEndpoints.edit.channel, {
+        type: 'song.update',
+        song: {...current, title: NEW_TITLE},
+        baseRevision: 1,
+      }),
+    );
+    expect(answer).toMatchObject({ok: true, value: {ok: true}});
+    await clock.advance(100);
+    expect(await titleOn(file)).toBe(hymnOne()['title']);
+  } finally {
+    // NOTE(0913vision): Flush still owns the pending save. Let Windows rename
+    // retries run during the handshake and the fixture's disposal.
+    vi.useRealTimers();
+  }
+  return {store, file};
 }
 
 describe('quitting right after a song save', () => {

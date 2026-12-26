@@ -23,6 +23,7 @@ import {defaultPreferences} from '@core/schema/app/preferences';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {
   hoverForTooltip,
+  pointAway,
   resetTooltips,
 } from '@fixtures/renderer/ui/tooltipTesting';
 import {PreferencesHarness} from '@fixtures/renderer/features/preferences/PreferencesHarness';
@@ -221,7 +222,7 @@ describe('일반 > 화면 확대', () => {
 });
 
 describe('저장 > 폴더 and 백업', () => {
-  it('shows the three folders in read-only fields with the note while a change waits', async () => {
+  it('shows the full paths in read-only fields and tooltips', async () => {
     install({});
     await mount('저장');
 
@@ -237,7 +238,7 @@ describe('저장 > 폴더 and 백업', () => {
           screen.getByDisplayValue(MEDIA).parentElement ?? document.body,
         )
       )?.textContent,
-    ).toBe('다음에 켤 때부터 씁니다. 있던 파일은 옮기지 않습니다.');
+    ).toBe(MEDIA);
   });
 
   it.each([
@@ -281,7 +282,7 @@ describe('저장 > 폴더 and 백업', () => {
     );
   });
 
-  it('shows the reason of an overlapping folder in the tooltip of its row', async () => {
+  it('shows the overlap reason on 바꾸기 and keeps the full path on the field', async () => {
     const choose = vi.fn<LlpApi['locations']['choose']>(() =>
       Promise.resolve<ChooseLocationResult>({
         ok: false,
@@ -297,15 +298,17 @@ describe('저장 > 폴더 and 백업', () => {
     await userEvent.click(backup);
 
     await waitFor(() => expect(onProblem).toHaveBeenCalledOnce());
+    expect((await hoverForTooltip(backup))?.textContent).toBe(
+      '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
+    );
+    pointAway(backup);
     expect(
       (
         await hoverForTooltip(
           screen.getByDisplayValue(BACKUPS).parentElement ?? document.body,
         )
       )?.textContent,
-    ).toBe(
-      '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
-    );
+    ).toBe(BACKUPS);
   });
 
   it('shows 없음 when there is no backup', async () => {

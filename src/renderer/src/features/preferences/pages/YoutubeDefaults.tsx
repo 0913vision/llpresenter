@@ -42,7 +42,7 @@ const COMMENTS = [
   {value: 'off', label: '꺼짐'},
 ] as const;
 const CHECK_OPTIONS = [
-  ['madeForKids', '아동용 영상인가요?'],
+  ['madeForKids', '아동용 영상'],
   ['autoStart', '자동 시작 사용'],
   ['autoStop', '자동 중단 사용'],
   ['dvr', 'DVR 사용'],

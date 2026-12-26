@@ -1,4 +1,5 @@
 import {useContext, useEffect, useState, type JSX} from 'react';
+import {Button} from '@renderer/ui/buttons/Button';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import {PropertyGroup, PropertyValue} from '@renderer/ui/panels/PropertyRow';
@@ -57,6 +58,11 @@ export function AboutPage(): JSX.Element {
       <PropertyGroup>
         <PropertyValue
           label="버전"
+          action={
+            <Button size="md" onClick={() => window.llp?.update.check()}>
+              업데이트 확인
+            </Button>
+          }
           value={
             version ??
             (window.llp === undefined ? null : (

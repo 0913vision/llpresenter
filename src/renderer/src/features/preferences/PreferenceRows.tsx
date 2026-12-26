@@ -1,4 +1,5 @@
-import type {JSX} from 'react';
+import {useState, type JSX} from 'react';
+import {useFolderPath} from './folderPath';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {Button} from '@renderer/ui/buttons/Button';
 import {
@@ -159,6 +160,8 @@ export function PathRow({
   readonly path: string;
   readonly onChange: () => void;
 }): JSX.Element {
+  const {ref, fitted} = useFolderPath(path);
+  const [focused, setFocused] = useState(false);
   return (
     <PropertyRow label={label}>
       {({controlId}) => (
@@ -168,11 +171,20 @@ export function PathRow({
             block
             readOnly
             icon="folder"
-            value={path}
-            title={title}
+            ref={ref}
+            className={styles.path}
+            value={focused ? path : fitted}
+            title={path}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={noChange}
           />
-          <Button size="md" disabled={disabled} onClick={onChange}>
+          <Button
+            size="md"
+            disabled={disabled}
+            title={title}
+            onClick={onChange}
+          >
             바꾸기
           </Button>
         </>

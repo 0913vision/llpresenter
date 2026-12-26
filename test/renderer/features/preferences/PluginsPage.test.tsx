@@ -10,6 +10,18 @@ afterEach(() => {
   delete window.llp;
 });
 
+it('shows the empty state with the folder and refresh actions', async () => {
+  window.llp = mockLlpApi({
+    plugins: {state: async () => ({entries: [], panel: null})},
+  });
+  render(<PluginsPage />);
+  expect((await screen.findByRole('status')).textContent).toBe('플러그인 없음');
+  expect(
+    screen.getByRole('button', {name: '플러그인 폴더 열기'}),
+  ).toBeDefined();
+  expect(screen.getByRole('button', {name: '새로 고침'})).toBeDefined();
+});
+
 it('shows all states with the version, description, and available actions', async () => {
   const state: PluginState = {
     entries: [
@@ -54,6 +66,7 @@ it('shows all states with the version, description, and available actions', asyn
   const user = userEvent.setup();
   render(<PluginsPage />);
   expect(await screen.findByText('Clock tools')).toBeDefined();
+  expect(screen.queryByText('플러그인 없음')).toBeNull();
   expect(screen.getByText('1')).toBeDefined();
   expect(screen.getByText('꺼짐')).toBeDefined();
   expect(screen.getByText('켜짐')).toBeDefined();
