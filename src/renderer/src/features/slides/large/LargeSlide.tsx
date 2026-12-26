@@ -650,7 +650,6 @@ function EditablePicture({
         {selectedObjects.map(value => (
           <BoxHandles
             key={value.id}
-            host={host}
             frame={
               gesture.draft?.object.id === value.id
                 ? gesture.draft.frame

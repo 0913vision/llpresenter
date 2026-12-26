@@ -14,7 +14,9 @@ export function canvasPlane(host: HTMLElement) {
   const canvas = host
     .querySelector<HTMLElement>('[data-theme-canvas]:not([hidden])')
     ?.getBoundingClientRect();
-  if (canvas === undefined || canvas.width <= 0) return undefined;
+  if (canvas === undefined || canvas.width <= 0 || canvas.height <= 0) {
+    return undefined;
+  }
   const root = host.getBoundingClientRect();
   return {
     scale: canvas.width / THEME_CANVAS.width,
