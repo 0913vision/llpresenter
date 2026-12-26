@@ -13,7 +13,12 @@ export function LiveBadge({
   readonly className?: string | undefined;
 }): JSX.Element {
   return (
-    <span className={classNames(styles.badge, className)}>{LIVE_TEXT}</span>
+    <span
+      data-inactive-indicator
+      className={classNames(styles.badge, className)}
+    >
+      {LIVE_TEXT}
+    </span>
   );
 }
 

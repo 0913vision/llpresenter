@@ -57,3 +57,7 @@
   [role='tab'][aria-selected='true'] {
   background: var(--selection);
 }
+
+.app[data-inactive-draft='z'] {
+  --inactive-frame: var(--line-control);
+}
