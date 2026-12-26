@@ -1,5 +1,6 @@
 import {useLayoutEffect, useRef, type FocusEvent} from 'react';
 import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
+import {useShow} from '@renderer/session/show/showStore';
 import {focusEntry, listEntry} from '../../useWindowKeyboard';
 import {
   designRowHeight,
@@ -102,6 +103,8 @@ function placeFocus({
   readonly order: boolean;
 }): boolean {
   if (frame.closest('[inert]')) return false;
+  const newService = frame.querySelector<HTMLElement>('[data-new-service]');
+  if (newService) return focusEntry(newService);
   const active = document.activeElement;
   if (!order && active && frame.contains(active)) return true;
   const previous = remembered(frame, last);
@@ -119,6 +122,10 @@ export function useWorkspaceEntry(
   const frame = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLElement | null>(null);
   const previous = useRef(orderFocus);
+  const noService = useShow(
+    view =>
+      (workspace === 'show' || workspace === 'prep') && view.serviceId === null,
+  );
   useLayoutEffect(() => {
     const order = previous.current !== orderFocus;
     previous.current = orderFocus;
@@ -154,7 +161,7 @@ export function useWorkspaceEntry(
       document.removeEventListener('pointerdown', stop);
       document.removeEventListener('keydown', stop);
     };
-  }, [visible, workspace, orderFocus]);
+  }, [visible, workspace, orderFocus, noService]);
   return {
     frame,
     onFocus: (event: FocusEvent<HTMLDivElement>) => {

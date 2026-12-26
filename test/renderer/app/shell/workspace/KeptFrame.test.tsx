@@ -7,8 +7,45 @@ import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import type {Workspace} from '@renderer/platform/WorkspaceNavigation';
 import {afterEach, expect, it} from 'vitest';
 import {KeptFrame} from '@renderer/app/shell/workspace/KeptFrame';
+import {useShow} from '@renderer/session/show/showStore';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useShow.setState({serviceId: null});
+});
+
+it.each(['show', 'prep'] as const)(
+  'focuses 새 예배… on entering $workspace without a service and after closing one',
+  workspace => {
+    function Order({visible}: {readonly visible: boolean}): JSX.Element {
+      const serviceId = useShow(view => view.serviceId);
+      return (
+        <KeptFrame workspace={workspace} visible={visible}>
+          <button type="button" aria-label="항목 추가" />
+          <div role="listbox" aria-label="슬라이드" tabIndex={0} />
+          {serviceId === null && (
+            <button type="button" data-new-service>
+              새 예배…
+            </button>
+          )}
+        </KeptFrame>
+      );
+    }
+    const view = render(<Order visible />);
+    const newService = (): HTMLElement =>
+      screen.getByRole('button', {name: '새 예배…'});
+    expect(document.activeElement).toBe(newService());
+    screen.getByRole('listbox').focus();
+    view.rerender(<Order visible={false} />);
+    view.rerender(<Order visible />);
+    expect(document.activeElement).toBe(newService());
+
+    act(() => useShow.setState({serviceId: 'open'}));
+    screen.getByRole('button', {name: '항목 추가'}).focus();
+    act(() => useShow.setState({serviceId: null}));
+    expect(document.activeElement).toBe(newService());
+  },
+);
 
 const entries = [
   {workspace: 'prep', label: '예배 순서', add: '항목 추가', code: 'Digit2'},

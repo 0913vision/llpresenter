@@ -13,6 +13,7 @@ export function NoServiceState({
       text="예배 없음"
       action={
         <Button
+          data-new-service
           icon="plus"
           disabled={window.llp === undefined}
           onClick={onNewService}
