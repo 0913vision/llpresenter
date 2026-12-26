@@ -7,6 +7,7 @@ import {
   chosenPlaylist,
   durationText,
   mediaEntries,
+  mediaMoveTitle,
   fileSizeText,
   totalText,
   type MediaEntry,
@@ -19,6 +20,18 @@ import {
   mediaItem,
   playlistId,
 } from '@fixtures/renderer/features/media/mediaTesting';
+
+it('names a single moved item and counts a batch', () => {
+  const items = [
+    {id: mediaId(1), name: 'Dawn'},
+    {id: mediaId(2), name: 'Dusk'},
+  ];
+  expect(mediaMoveTitle([mediaId(2)], items)).toBe('Dusk 옮김');
+  expect(mediaMoveTitle([mediaId(1), mediaId(2)], items)).toBe(
+    '미디어 2개 옮김',
+  );
+  expect(mediaMoveTitle(['missing'], items)).toBe('미디어 1개 옮김');
+});
 
 function view(
   document: MediaDocument | null,

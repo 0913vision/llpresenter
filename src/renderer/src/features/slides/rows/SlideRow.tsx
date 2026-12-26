@@ -97,7 +97,7 @@ export const SlideRow = memo(
     const band = (
       <SlideThumbnailBand
         number={number}
-        label={slide.label}
+        label={tile.caption ?? undefined}
         labelColor={labelColor}
         transition={slide.transition}
       />

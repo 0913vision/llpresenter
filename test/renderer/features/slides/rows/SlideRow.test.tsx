@@ -1,7 +1,7 @@
 import {render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
-import {lyricsSlide} from '@fixtures/core/slides';
-import {slideTiles} from '@core/slides';
+import {lyricsSlide, slideOf, verseOf} from '@fixtures/core/slides';
+import {slideTiles, type SlideSource} from '@core/slides';
 import {SlideRow} from '@renderer/features/slides/rows/SlideRow';
 import {ShowTiles} from '@renderer/features/presentation/grid/ShowTiles';
 import styles from '@renderer/ui/tiles/SlideThumbnail.module.css';
@@ -58,40 +58,66 @@ describe('per-slide transitions', () => {
   });
 
   it.each(['grid', 'list'])('marks the number band in the Prep %s', view => {
-    render(
-      <>
-        {tiles.map((tile, index) => (
-          <SlideRow
-            key={tile.slide.id}
-            tile={tile}
-            tiles={tiles}
-            index={index}
-            deck={{
-              id: 'deck',
-              source,
-              slides,
-              item: undefined,
-              readOnly: true,
-              canUndo: false,
-              canRedo: false,
-              edit: vi.fn(),
-              replay: vi.fn(),
-            }}
-            theme={undefined}
-            boxes={[]}
-            selected={false}
-            focused={false}
-            caret={false}
-            grid={view === 'grid'}
-            column={0}
-            style={{}}
-            labelOpen={false}
-            onLabel={vi.fn()}
-            onHeight={vi.fn()}
-          />
-        ))}
-      </>,
-    );
+    renderPrep(view, tiles, source);
     expectSingleBadge();
   });
 });
+
+it('shows an automatic verse caption and respects an explicit label in Prep', () => {
+  const bible = {kind: 'bible', title: '창세기 1:1-2'} as const;
+  renderPrep(
+    'grid',
+    slideTiles(
+      [
+        slideOf(1, 'scripture', {verse: verseOf(1)}),
+        slideOf(2, 'scripture', {verse: verseOf(2), label: '봉독'}),
+      ],
+      bible,
+    ),
+    bible,
+  );
+  expect(screen.getByText('창1:1')).toBeTruthy();
+  expect(screen.getByText('봉독')).toBeTruthy();
+  expect(screen.queryByText('창1:2')).toBeNull();
+});
+
+function renderPrep(
+  view: string,
+  tiles: ReturnType<typeof slideTiles>,
+  source: SlideSource,
+) {
+  render(
+    <>
+      {tiles.map((tile, index) => (
+        <SlideRow
+          key={tile.slide.id}
+          tile={tile}
+          tiles={tiles}
+          index={index}
+          deck={{
+            id: 'deck',
+            source,
+            slides: tiles.map(tile => tile.slide),
+            item: undefined,
+            readOnly: true,
+            canUndo: false,
+            canRedo: false,
+            edit: vi.fn(),
+            replay: vi.fn(),
+          }}
+          theme={undefined}
+          boxes={[]}
+          selected={false}
+          focused={false}
+          caret={false}
+          grid={view === 'grid'}
+          column={0}
+          style={{}}
+          labelOpen={false}
+          onLabel={vi.fn()}
+          onHeight={vi.fn()}
+        />
+      ))}
+    </>,
+  );
+}

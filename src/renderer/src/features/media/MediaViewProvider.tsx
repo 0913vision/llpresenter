@@ -29,6 +29,7 @@ import {
   ALL_MEDIA,
   chosenPlaylist,
   mediaEntries,
+  mediaMoveTitle,
   type MediaListChoice,
 } from './mediaEntries';
 import {
@@ -276,7 +277,10 @@ export function MediaViewProvider({
             kind: 'info',
             icon: 'folder',
             time: noticeTime(),
-            title: '미디어를 옮겼습니다.',
+            title: mediaMoveTitle(
+              command.ids,
+              previous.document?.value.items ?? [],
+            ),
             meta: [command.folder || '모든 미디어'],
             actions: [{icon: 'undo', label: '되돌리기', onSelect: undo}],
             subscribeUntilResolved,

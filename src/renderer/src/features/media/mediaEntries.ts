@@ -39,6 +39,17 @@ export function mediaName(media: Pick<MediaItem, 'name'>): string {
   return media.name === '' ? UNNAMED_MEDIA : media.name;
 }
 
+export function mediaMoveTitle(
+  ids: readonly string[],
+  items: ReadonlyArray<Pick<MediaItem, 'id' | 'name'>>,
+): string {
+  if (ids.length === 1) {
+    const item = items.find(item => item.id === ids[0]);
+    if (item !== undefined) return mediaName(item).concat(' 옮김');
+  }
+  return `미디어 ${ids.length}개 옮김`;
+}
+
 /** A playlist as the media view shows it, with the list's own ids. */
 export type ChosenPlaylist = (
   | {readonly kind: 'media'; readonly id: MediaPlaylistId}
