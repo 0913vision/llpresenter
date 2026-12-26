@@ -56,6 +56,21 @@ export function withBoxOverride(
     : {...slide, boxOverrides: {...slide.boxOverrides, [name]: entry}};
 }
 
+/** Whether the slide has any local box styling or object positions. */
+export function hasSlideLook(slide: Slide): boolean {
+  return (
+    Object.keys(slide.boxOverrides ?? {}).length > 0 ||
+    Object.keys(slide.elementFrames ?? {}).length > 0
+  );
+}
+
+/** Releases all boxes and objects on a slide back to their theme. */
+export function resetSlideLook(slide: Slide): Slide {
+  if (!hasSlideLook(slide)) return slide;
+  const {boxOverrides: _boxes, elementFrames: _frames, ...rest} = slide;
+  return rest;
+}
+
 /** Returns one box to its theme's properties. */
 export function resetBoxOverride(slide: Slide, name: string): Slide {
   const {boxOverrides, ...rest} = slide;

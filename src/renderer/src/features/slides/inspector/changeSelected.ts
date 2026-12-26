@@ -1,5 +1,5 @@
 import type {Slide} from '@core/schema/slides/slide';
-import {changeSlides} from '@core/slides';
+import {changeSlides, resetSlideLook, hasSlideLook} from '@core/slides';
 import {selectionOf} from '../deckSelection';
 import type {SlideDeck} from '../slideDeck';
 
@@ -16,4 +16,11 @@ export function changeSelected(
 export interface ChosenSlides {
   readonly deck: SlideDeck;
   readonly chosen: readonly Slide[];
+}
+
+/** Resets the chosen slides in a single history step. */
+export function resetChosenLooks({deck, chosen}: ChosenSlides): void {
+  if (deck.readOnly || !chosen.some(hasSlideLook)) return;
+  const ids = new Set(chosen.map(slide => slide.id));
+  deck.edit(slides => changeSlides(slides, ids, resetSlideLook));
 }

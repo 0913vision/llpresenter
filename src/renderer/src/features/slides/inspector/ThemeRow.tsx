@@ -6,13 +6,14 @@ import {useThemes} from '@renderer/platform/documents/themes';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
 import {openTheme} from '@renderer/session/themeRequests';
 import {Button} from '@renderer/ui/buttons/Button';
-import {PropertyControl} from '@renderer/ui/panels/PropertyRow';
+import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {changeSelected, type ChosenSlides} from './changeSelected';
+import {ResetSlideLook} from './ResetSlideLook';
 import styles from './SlideInspector.module.css';
 
 /** The theme of the selected slides, among the ones for the same purpose. */
-export function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
+function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
   const themes = useThemes(view => view.themes);
   const navigate = useContext(WorkspaceNavigation);
   const own = chosen.map(slide => themeOfSlide(themes, slide));
@@ -50,5 +51,15 @@ export function ThemeRow({deck, chosen}: ChosenSlides): JSX.Element {
         </Button>
       </span>
     </PropertyControl>
+  );
+}
+
+/** Theme controls shared by the slide and single-box inspectors. */
+export function ThemeGroup({deck, chosen}: ChosenSlides): JSX.Element {
+  return (
+    <PropertyGroup title="테마">
+      <ThemeRow deck={deck} chosen={chosen} />
+      <ResetSlideLook deck={deck} chosen={chosen} />
+    </PropertyGroup>
   );
 }

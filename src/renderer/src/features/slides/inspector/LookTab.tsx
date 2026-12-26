@@ -10,7 +10,6 @@ import {OwnTextButton} from '../texts/OwnTextButton';
 import {ApplyToAll} from './ApplyToAll';
 import {changeSelected, type ChosenSlides} from './changeSelected';
 import {SlideBackgroundControl} from './SlideBackgroundControl';
-import {ThemeRow} from './ThemeRow';
 
 type Picture = Extract<SlideBackground, {readonly kind: 'media'}>;
 
@@ -88,9 +87,6 @@ export function LookTab({deck, chosen}: ChosenSlides): JSX.Element {
   );
   return (
     <>
-      <PropertyGroup title="테마">
-        <ThemeRow deck={deck} chosen={chosen} />
-      </PropertyGroup>
       <PropertyGroup title="배경">
         <PropertyControl>
           <SlideBackgroundControl

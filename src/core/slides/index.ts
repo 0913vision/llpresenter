@@ -14,6 +14,8 @@ export {
   canAddElementFrames,
   elementFrameKey,
   resetBoxOverride,
+  hasSlideLook,
+  resetSlideLook,
   resetElementFrame,
   slideScreenOf,
   withBoxOverride,

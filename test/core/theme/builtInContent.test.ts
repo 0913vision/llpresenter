@@ -15,6 +15,28 @@ function textElements(screen: OwnThemeScreen) {
   return screen.elements.filter(element => element.kind === 'text');
 }
 
+it.each(['scripture', 'blank', 'creed'] as const)(
+  'joins excess typed rows only on the broadcast body of %s',
+  purpose => {
+    const {audience, stage, broadcast} = builtIn(
+      BUILT_IN_THEME_IDS[purpose],
+    ).screens;
+    if (broadcast.mode !== 'own') throw new Error('Missing broadcast layout');
+    const body = textElements(broadcast).find(element =>
+      element.content.includes('{본문}'),
+    );
+    expect(body).toMatchObject({joinRows: 3, fit: {rows: 3}});
+    for (const screen of [audience, stage]) {
+      if (screen.mode !== 'own') continue;
+      for (const element of textElements(screen)) {
+        if (element.content.includes('{본문}')) {
+          expect(element.joinRows).toBeUndefined();
+        }
+      }
+    }
+  },
+);
+
 it('uses the scripture address override only on its own slide across screens', () => {
   const theme = builtIn(BUILT_IN_THEME_IDS.scripture);
   const auto = {구절: 'John 1:1'};

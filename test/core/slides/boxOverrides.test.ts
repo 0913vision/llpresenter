@@ -2,6 +2,8 @@ import {expect, it} from 'vitest';
 import {
   boxOverrideOf,
   elementFrameKey,
+  hasSlideLook,
+  resetSlideLook,
   resetBoxOverride,
   slideScreenOf,
   withBoxOverride,
@@ -53,6 +55,19 @@ it('merges only edited properties of the named box and inherits later theme edit
   expect(applied?.stacks).toEqual([]);
   expect(slideScreenOf(later, audience, slide)).toBe(grouped);
   expect(withBoxOverride(patched, '가사', {size: 91})).toBe(patched);
+});
+
+it('returns every box and frame to the theme while keeping the rest of the slide', () => {
+  const slide = lyricsSlide(1, 'Lyrics', {theme: theme.id});
+  const changed = {
+    ...slide,
+    boxOverrides: {a: {bold: true}, b: {frame}},
+    elementFrames: {'theme:stage:a': frame, 'theme:broadcast:b': frame},
+  };
+  expect(hasSlideLook(changed)).toBe(true);
+  expect(resetSlideLook(changed)).toStrictEqual(slide);
+  expect(hasSlideLook(slide)).toBe(false);
+  expect(resetSlideLook(slide)).toBe(slide);
 });
 
 it('resets only the chosen box and removes the record after its last entry', () => {

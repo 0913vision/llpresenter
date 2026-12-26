@@ -29,11 +29,11 @@ export type PropEdit =
     }
   | {readonly kind: 'delete'; readonly id: Prop['id']};
 
+export const MISSING_TARGET_REASON = '그래픽을 표시할 화면을 선택하십시오.';
+
 /** Why a 그래픽 can't be saved, or undefined when it can. */
 export function propReason(prop: Prop): string | undefined {
-  const named = nameReason(prop.name, NAME_LIMIT);
-  if (named !== undefined) return named;
-  if (prop.targets.length === 0) return '그래픽을 표시할 화면을 선택하십시오.';
+  if (prop.targets.length === 0) return MISSING_TARGET_REASON;
   if (prop.content.kind === 'text') {
     if (!prop.content.text.trim()) {
       return '그래픽에 표시할 내용을 입력하십시오.';
@@ -42,7 +42,7 @@ export function propReason(prop: Prop): string | undefined {
       return '내용이 너무 깁니다. 글자 수를 줄이십시오.';
     }
   }
-  return undefined;
+  return nameReason(prop.name, NAME_LIMIT);
 }
 
 function apply(file: PropsFile, edit: PropEdit): PropsFile {

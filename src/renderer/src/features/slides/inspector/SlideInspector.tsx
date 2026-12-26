@@ -45,6 +45,7 @@ import {
   useInspectorTab,
 } from './inspectorTab';
 import {LookTab} from './LookTab';
+import {ThemeGroup} from './ThemeRow';
 import {BoxLook} from './BoxLook';
 import styles from './SlideInspector.module.css';
 import {TextsTab} from './TextsTab';
@@ -198,6 +199,7 @@ export function SlideInspector({
                         onAlign={open.align}
                       />
                     )}
+                    <ThemeGroup deck={properties} chosen={chosen} />
                     {boxName !== undefined &&
                     boxElement !== undefined &&
                     only !== undefined ? (

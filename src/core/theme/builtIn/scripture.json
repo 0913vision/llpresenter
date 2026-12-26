@@ -214,6 +214,7 @@
             "align": "left",
             "vAlign": "top"
           },
+          "joinRows": 3,
           "fit": {
             "sizes": [48],
             "rows": 3,
