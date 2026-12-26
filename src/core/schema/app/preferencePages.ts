@@ -4,7 +4,6 @@ export const PREFERENCE_PAGE_IDS = [
   'show',
   'prep',
   'output',
-  'serviceOrder',
   'storage',
   'labels',
   'media',

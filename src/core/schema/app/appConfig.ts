@@ -161,7 +161,9 @@ const appConfigSchema = jsonObject({
   preferencesWindow: v.exactOptional(windowPlacementSchema),
   notesWindow: v.exactOptional(notesWindowPlacementSchema),
   pluginWindows: v.exactOptional(pluginWindowsSchema),
-  preferencesPage: v.exactOptional(v.picklist(PREFERENCE_PAGE_IDS)),
+  preferencesPage: v.exactOptional(
+    v.fallback(v.picklist(PREFERENCE_PAGE_IDS), 'general'),
+  ),
   ...rememberedViewEntries,
   mediaImportFolder: v.exactOptional(v.string()),
   mediaRelinkFolder: v.exactOptional(v.string()),

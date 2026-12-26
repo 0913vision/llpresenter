@@ -359,7 +359,6 @@ describe('PreferencesView', () => {
       '진행',
       '준비',
       '출력',
-      '예배 순서',
       '저장',
       '이름표',
       '미디어',
@@ -399,7 +398,7 @@ describe('PreferencesView', () => {
     await mount({
       stored: {...STORED, show: {atLastSlide: 'nextItem'}},
     });
-    await openPage('예배 순서');
+    await openPage('진행');
     const checkbox = screen.getByRole('checkbox', {name: '지난 순서 흐리게'});
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
     await userEvent.click(checkbox);
@@ -427,7 +426,7 @@ describe('PreferencesView', () => {
   it('keeps the last-slide choice and menu check in sync in both directions', async () => {
     await mount();
     renderWithScreenSummaries(<MenuBar title="" />);
-    await openPage('예배 순서');
+    await openPage('진행');
     const choice = screen.getByRole('radiogroup', {
       name: '마지막 슬라이드에서',
     });
@@ -469,7 +468,7 @@ describe('PreferencesView', () => {
       access: 'readOnly',
       stored: {...STORED, show: {dimPastItems: true}},
     });
-    await openPage('예배 순서');
+    await openPage('진행');
     const checkbox = screen.getByRole('checkbox', {name: '지난 순서 흐리게'});
     expect(checkbox.getAttribute('aria-checked')).toBe('true');
     expect(checkbox.getAttribute('aria-disabled')).toBe('true');

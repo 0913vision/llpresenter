@@ -6,7 +6,6 @@ export const preferencePages = [
   {id: 'show', label: '진행', icon: 'slides'},
   {id: 'prep', label: '준비', icon: 'edit'},
   {id: 'output', label: '출력', icon: 'mplay'},
-  {id: 'serviceOrder', label: '예배 순서', icon: 'listplus'},
   {id: 'storage', label: '저장', icon: 'folder'},
   {id: 'labels', label: '이름표', icon: 'bookmark'},
   {id: 'media', label: '미디어', icon: 'film'},

@@ -19,7 +19,6 @@ import {GeneralPage} from './pages/GeneralPage';
 import {MediaPage} from './pages/MediaPage';
 import {OutputPage} from './pages/OutputPage';
 import {PrepPage} from './pages/PrepPage';
-import {ServiceOrderPage} from './pages/ServiceOrderPage';
 import {ShowPage} from './pages/ShowPage';
 import {StoragePage} from './pages/StoragePage';
 import {useLibraryLocations} from './useLibraryLocations';
@@ -203,7 +202,6 @@ function PreferencesContent({
         >
           {page === 'general' ? <GeneralPage edits={edits} /> : null}
           {page === 'show' ? <ShowPage edits={edits} /> : null}
-          {page === 'serviceOrder' ? <ServiceOrderPage edits={edits} /> : null}
           {page === 'output' ? <OutputPage edits={edits} /> : null}
           {page === 'prep' ? <PrepPage edits={edits} /> : null}
           {page === 'storage' ? (

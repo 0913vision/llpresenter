@@ -90,16 +90,16 @@ describe('window text edit action', () => {
 });
 
 describe('the 환경설정 page request', () => {
-  it.each(['general', 'serviceOrder', 'labels', 'shortcuts'])(
-    'accepts %s',
-    page => {
-      expect(parsePreferencePage(page)).toEqual({ok: true, value: page});
+  it.each(['general', 'show', 'labels', 'shortcuts'])('accepts %s', page => {
+    expect(parsePreferencePage(page)).toEqual({ok: true, value: page});
+  });
+
+  it.each(['', 'serviceOrder', 'Shortcuts', 3, null, undefined])(
+    'rejects %j',
+    value => {
+      expect(parsePreferencePage(value)).toMatchObject({ok: false});
     },
   );
-
-  it.each(['', 'Shortcuts', 3, null, undefined])('rejects %j', value => {
-    expect(parsePreferencePage(value)).toMatchObject({ok: false});
-  });
 });
 
 describe('the app info', () => {

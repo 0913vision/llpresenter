@@ -381,3 +381,17 @@ it.each(['true', 0, null, [], {}])(
     expect(error).toMatchObject({field: 'layout.narrow.leftCollapsed'});
   },
 );
+
+it.each([
+  ['show', 'show'],
+  ['serviceOrder', 'general'],
+  ['unknown', 'general'],
+])(
+  'opens the saved page %s as %s and keeps the other settings',
+  (preferencesPage, expected) => {
+    const config = fullConfig();
+    const loaded = expectSuccess(parse({...config, preferencesPage}));
+    expect(loaded.data.preferencesPage).toBe(expected);
+    expect(loaded.data.dataRoot).toBe(config.dataRoot);
+  },
+);
