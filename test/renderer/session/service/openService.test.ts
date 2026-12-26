@@ -2,6 +2,7 @@ import {expect, it, vi} from 'vitest';
 import type {ServiceItem} from '@core/schema/services/service';
 import {changeSlides, withText} from '@core/slides/edits';
 import {
+  insertionUndo,
   editItem,
   editItemSlides,
   editOpenService,
@@ -158,4 +159,19 @@ it('forgets its steps when another service opens', async () => {
   expect(
     (await editOpenService(({order}) => ({ok: true, value: order}))).ok,
   ).toBe(true);
+});
+
+it('undoes just the insertion and ignores a repeated action after another edit', async () => {
+  openServiceFixture([song(1)]);
+  await editOpenService(({order}) => ({ok: true, value: [...order, song(2)]}));
+  const action = insertionUndo(itemId(2), vi.fn())?.[0];
+  expect(action?.label).toBe('되돌리기');
+  action?.onSelect();
+  await vi.waitFor(() =>
+    expect(useOpenService.getState().past).toHaveLength(0),
+  );
+  expect(shown()).toEqual(['가사']);
+  await type(1, '다음');
+  action?.onSelect();
+  expect(shown()).toEqual(['다음']);
 });

@@ -20,6 +20,7 @@ import {
 import type {Slide} from '@core/schema/slides/slide';
 import {withOneSermonTitle} from '@core/slides';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
+import type {Notice} from '@renderer/ui/popups/notices';
 import {useShow} from '../show/showStore';
 import {orderSelection} from './orderHistorySelection';
 import {serviceEditNotice} from './serviceProblem';
@@ -402,6 +403,42 @@ function replay(direction: 'undo' | 'redo'): Promise<OpenServiceResult> {
 /** Takes back the last edit of the open 예배 순서. */
 export function undoService(): Promise<OpenServiceResult> {
   return replay('undo');
+}
+
+/**
+ * A notice can take back its own insertion while it is still the latest
+ * service edit. A later edit or a change of service expires the action.
+ */
+export function insertionUndo(
+  itemId: string,
+  report: (notice: Notice) => void,
+): Notice['actions'] {
+  const step = useOpenService.getState().past.at(-1);
+  if (
+    !step ||
+    step.before.some(row => row.id === itemId) ||
+    !step.after.some(row => row.id === itemId)
+  ) {
+    return [];
+  }
+  const undo = (): void => {
+    if (
+      useOpenService.getState().past.at(-1) !== step ||
+      undoTimeline.get().busy
+    ) {
+      return;
+    }
+    undoService()
+      .then(result => {
+        if (result.ok && result.value) undoTimeline.drop(serviceHistory);
+        const notice = serviceEditNotice(result);
+        if (notice) report(notice);
+      })
+      .catch((error: unknown) =>
+        console.error('Could not undo the insertion', error),
+      );
+  };
+  return [{icon: 'undo', label: '되돌리기', onSelect: undo}];
 }
 
 /** Makes the last undone edit of the open 예배 순서 again. */

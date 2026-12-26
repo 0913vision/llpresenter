@@ -48,7 +48,7 @@ it('opens the name of a new 구역 for typing as soon as it is put in', async ()
 it('takes the rename back when the 구역 was not put in', async () => {
   edits.insertItem.mockResolvedValue(NOT_FOUND);
   const report = vi.fn();
-  insertNewItem(HEADER, null, {report});
+  insertNewItem(HEADER, null, {report, announcement: HEADER.name});
   await vi.waitFor(() =>
     expect(useHeaderRename.getState().requested).toBeNull(),
   );

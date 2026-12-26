@@ -183,6 +183,7 @@ function useResultChooser(
   const chooseVerse = async (
     request: BibleLookupRequest,
     add: boolean,
+    announce: boolean,
   ): Promise<void> => {
     const api = window.llp;
     if (!api || !enabled) return;
@@ -198,7 +199,10 @@ function useResultChooser(
       if (add) {
         const item = await newBibleItem(passage, defaults);
         if (item && current() && serviceId === useShow.getState().serviceId) {
-          insertNewItem(item, before, {report: onProblem});
+          insertNewItem(item, before, {
+            report: onProblem,
+            announcement: announce ? passage.ref : undefined,
+          });
         }
       } else {
         const display = passageSettingsOf(passage, defaults);
@@ -267,7 +271,11 @@ export function useToolbarSearch(
     failed: answered && reply.failed,
     choose,
     dialog: palette.dialog,
-    openVerse: (request: BibleLookupRequest, add: boolean): void => {
+    openVerse: (
+      request: BibleLookupRequest,
+      add: boolean,
+      announce: boolean,
+    ): void => {
       if (onOpenPrepSong !== undefined && !add) {
         supersede();
         palette.insert('bible', {
@@ -275,7 +283,9 @@ export function useToolbarSearch(
         });
         return;
       }
-      chooseVerse(request, add).catch((error: unknown) => console.error(error));
+      chooseVerse(request, add, announce).catch((error: unknown) =>
+        console.error(error),
+      );
     },
   };
 }

@@ -31,7 +31,7 @@ export function useLibraryServices(
     pending.current = true;
     setBusy(true);
     try {
-      const result = await insertSelectedSong(api, song);
+      const result = await insertSelectedSong(api, song, onProblem);
       if (!result.ok) {
         onProblem(
           orderFailureNotice(

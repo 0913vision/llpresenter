@@ -176,6 +176,7 @@ export function ToolbarSearch({
   const addReason = useOrderAddReason();
   const addTooltip = useTooltip(addReason ? {text: addReason} : undefined);
   const root = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [pointedId, setPointedId] = useState<string | null>(null);
@@ -199,7 +200,7 @@ export function ToolbarSearch({
       : undefined;
   const openVerse = (request: BibleLookupRequest, add: boolean): void => {
     setOpen(false);
-    search.openVerse(request, add);
+    search.openVerse(request, add, tab === 'library');
   };
   const chooseVerse = (hit: BibleSearchHit, add = false): void =>
     openVerse({translation: verses.translation, input: hit.ref}, add);
@@ -230,25 +231,32 @@ export function ToolbarSearch({
   };
   const searchShortcut = useShortcutText('search.focus');
   const addShortcut = useShortcutText('search.addToService');
+  const firstReady = addsToOrder && !search.loading && !verses.pending;
+  const songToAdd =
+    selected ?? (firstReady && !verse ? search.matches[0] : undefined);
+  const verseToAdd =
+    verse ?? (firstReady && !songToAdd ? verses.hits[0] : undefined);
   useWindowShortcuts([
     {
       id: 'search.addToService',
       context: 'search',
       when: event =>
-        (addsToOrder || verse !== undefined) &&
+        (addsToOrder || verseToAdd !== undefined) &&
         expanded &&
-        (selected !== undefined || verse !== undefined) &&
+        (songToAdd !== undefined || verseToAdd !== undefined) &&
         event.target instanceof HTMLInputElement &&
         root.current?.contains(event.target) === true,
       run: () => {
         if (addReason !== undefined) return;
-        if (verse) {
-          chooseVerse(verse, true);
+        root.current?.querySelector('input')?.select();
+        if (verseToAdd) {
+          chooseVerse(verseToAdd, true);
           return;
         }
-        if (!selected) return;
-        insertLibrarySong(selected.songId, rowAfterSelected(), {
+        if (!songToAdd) return;
+        insertLibrarySong(songToAdd.songId, rowAfterSelected(), {
           report: onProblem,
+          announce: tab === 'library',
         });
         setOpen(false);
       },
@@ -277,7 +285,8 @@ export function ToolbarSearch({
       showSearchResults({
         query: search.query.trim(),
         tab,
-        openVerse,
+        previousFocus: previousFocus.current,
+        openVerse: (request, add) => search.openVerse(request, add, true),
         open: match => {
           choose(match);
         },
@@ -348,7 +357,14 @@ export function ToolbarSearch({
             setPointedId(null);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={event => {
+            const prior = event.relatedTarget;
+            if (!(prior instanceof Node && root.current?.contains(prior))) {
+              previousFocus.current =
+                prior instanceof HTMLElement ? prior : null;
+            }
+            setOpen(true);
+          }}
           onKeyDown={keys}
         />
         {expanded ? (

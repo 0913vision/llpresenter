@@ -28,9 +28,11 @@ export function insertNewItem(
   {
     report,
     edit = false,
+    announcement,
     focus = false,
   }: {
     readonly report: Report;
+    readonly announcement?: string | undefined;
     /** Opens the item in 준비 to be filled in. */
     readonly edit?: boolean;
     readonly focus?: boolean;
@@ -40,23 +42,24 @@ export function insertNewItem(
   // shows, so the rename is asked before the row comes; one that never comes
   // takes the request back.
   if (item.kind === 'header') useHeaderRename.getState().request(item.id);
-  const done = insertItem(item, before, focus && item.kind !== 'header').then(
-    result => {
-      if (!result.ok && result.error.reason !== 'write-failed') {
-        const rename = useHeaderRename.getState();
-        if (rename.requested === item.id) rename.clear();
-        return result;
-      }
-      if (hasSlides(item) && 'passage' in item) {
-        rememberBiblePassage({
-          ref: item.passage.ref,
-          translation: item.passage.translation,
-        });
-      }
-      if (edit) openInPrep({kind: 'item', itemId: item.id});
+  const done = insertItem(item, before, {
+    focus: focus && item.kind !== 'header',
+    announcement: announcement ? {name: announcement, report} : undefined,
+  }).then(result => {
+    if (!result.ok && result.error.reason !== 'write-failed') {
+      const rename = useHeaderRename.getState();
+      if (rename.requested === item.id) rename.clear();
       return result;
-    },
-  );
+    }
+    if (hasSlides(item) && 'passage' in item) {
+      rememberBiblePassage({
+        ref: item.passage.ref,
+        translation: item.passage.translation,
+      });
+    }
+    if (edit) openInPrep({kind: 'item', itemId: item.id});
+    return result;
+  });
   runEdit(done, report);
 }
 
@@ -64,11 +67,26 @@ export function insertNewItem(
 export function insertLibrarySong(
   songId: SongId,
   before: ServiceItemId | null,
-  {report, focus = false}: {readonly report: Report; readonly focus?: boolean},
+  {
+    report,
+    focus = false,
+    announce = false,
+  }: {
+    readonly report: Report;
+    readonly focus?: boolean;
+    readonly announce?: boolean;
+  },
 ): void {
   const api = window.llp;
   if (api !== undefined) {
-    runEdit(insertSong(api, songId, {before, focus}), report);
+    runEdit(
+      insertSong(api, songId, {
+        before,
+        focus,
+        announce: announce ? report : undefined,
+      }),
+      report,
+    );
   }
 }
 
@@ -79,6 +97,7 @@ export function insertLibrarySong(
 export function insertSelectedSong(
   api: Pick<LlpApi, 'songs'>,
   songId: SongId,
+  announce?: Report,
 ): Promise<OpenServiceResult> {
-  return insertSong(api, songId, {before: rowAfterSelected()});
+  return insertSong(api, songId, {before: rowAfterSelected(), announce});
 }

@@ -132,7 +132,7 @@ beforeEach(() => {
   });
 });
 
-function setupAdding(addsToOrder = true) {
+function setupAdding(addsToOrder = true, tab: 'prep' | 'library' = 'prep') {
   const fixture = itemFixture();
   const song = fixture.second.song;
   const api = {
@@ -186,10 +186,97 @@ function setupAdding(addsToOrder = true) {
   const send = vi.spyOn(api.live, 'send');
   const open = vi.spyOn(api.library, 'showSong');
   render(
-    <ToolbarSearch enabled addsToOrder={addsToOrder} onProblem={report} />,
+    <ToolbarSearch
+      enabled
+      tab={tab}
+      addsToOrder={addsToOrder}
+      onProblem={report}
+    />,
   );
   return {...fixture, api, report, send, open};
 }
+
+it('adds the first answered song and selects the query for replacement', async () => {
+  const {service, second, report} = setupAdding();
+  const field = screen.getByRole<HTMLInputElement>('combobox');
+  await userEvent.type(field, '노래');
+  await screen.findByRole('option', {name: new RegExp(second.song.title)});
+  await waitFor(() =>
+    expect(screen.getByRole('listbox').getAttribute('aria-busy')).toBe('false'),
+  );
+  fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', ctrlKey: true});
+  await waitFor(() => expect(service().service.order).toHaveLength(6));
+  expect(service().service.order[2]).toMatchObject({song: second.song.id});
+  expect(report).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(field);
+  expect([field.selectionStart, field.selectionEnd]).toEqual([
+    0,
+    field.value.length,
+  ]);
+  expect(screen.queryByRole('listbox')).toBeNull();
+});
+
+it('chooses the first passage when the answered list has no songs', async () => {
+  const {api, search, mount} = setup();
+  search.mockImplementation(async ({query}) => ({query, matches: []}));
+  vi.spyOn(api.bible, 'search').mockImplementation(async request => ({
+    ...request,
+    count: 2,
+    hits: [
+      {ref: '요한복음 1:1', text: 'First'},
+      {ref: '요한복음 1:2', text: 'Second'},
+    ],
+  }));
+  const lookup = vi
+    .spyOn(api.bible, 'lookup')
+    .mockImplementation(() => new Promise(() => undefined));
+  mount();
+  const field = screen.getByRole<HTMLInputElement>('combobox');
+  await userEvent.type(field, 'Invented');
+  await screen.findByRole('option', {name: /First/});
+  await waitFor(() =>
+    expect(screen.getByRole('listbox').getAttribute('aria-busy')).toBe('false'),
+  );
+  fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', ctrlKey: true});
+  expect(lookup).toHaveBeenCalledWith(
+    expect.objectContaining({input: '요한복음 1:1'}),
+  );
+  expect(field.selectionStart).toBe(0);
+  expect(field.selectionEnd).toBe(field.value.length);
+});
+
+it('announces an addition in the library with its undo action', async () => {
+  const {second, report} = setupAdding(true, 'library');
+  const field = screen.getByRole('combobox');
+  await userEvent.type(field, '노래');
+  await screen.findByRole('option', {name: new RegExp(second.song.title)});
+  await userEvent.keyboard('{ArrowDown}{Control>}{Enter}{/Control}');
+  await waitFor(() =>
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: `${second.song.title} 예배 순서에 추가함`,
+        actions: [expect.objectContaining({label: '되돌리기'})],
+      }),
+    ),
+  );
+  expect(report).toHaveBeenCalledOnce();
+});
+
+it('leaves a stale first song alone while the next query runs', async () => {
+  const {service, api, second} = setupAdding();
+  const field = screen.getByRole<HTMLInputElement>('combobox');
+  await userEvent.type(field, '노래');
+  await screen.findByRole('option', {name: new RegExp(second.song.title)});
+  const get = vi.spyOn(api.songs, 'get');
+  vi.spyOn(api.library, 'search').mockImplementation(
+    () => new Promise(() => undefined),
+  );
+  fireEvent.change(field, {target: {value: '다음'}});
+  fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', ctrlKey: true});
+  expect(service().service.order).toHaveLength(5);
+  expect(get).not.toHaveBeenCalled();
+  expect(field.selectionStart).toBe(field.value.length);
+});
 
 it.each(['section', 'end'])(
   'adds the pointed song at the %s insertion point with Ctrl Enter only once',

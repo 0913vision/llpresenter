@@ -1,4 +1,6 @@
 import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
+import {useLayoutEffect, useRef} from 'react';
+import {focusEntry, listEntry} from '../../useWindowKeyboard';
 import {create} from 'zustand';
 import type {LibrarySearchMatch} from '@core/schema/songs/librarySearch';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
@@ -10,6 +12,7 @@ import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
  */
 export interface ShownSearch {
   readonly query: string;
+  readonly previousFocus?: HTMLElement | null;
   /** The tab whose center column shows the results. */
   readonly tab: WorkspaceTab;
   /** Opens a result as the search field opens it in that tab. */
@@ -35,7 +38,38 @@ export function closeSearchResults(): void {
 
 /** The search shown in `tab`, if any. */
 export function useShownSearch(tab: WorkspaceTab): ShownSearch | null {
-  return useSearchResults(view =>
+  const shown = useSearchResults(view =>
     view.shown?.tab === tab ? view.shown : null,
   );
+  const previous = useRef<ShownSearch | null>(null);
+  useLayoutEffect(() => {
+    const closed = previous.current;
+    previous.current = shown;
+    if (!shown && closed && !useSearchResults.getState().shown) {
+      restoreSearchFocus(closed);
+    }
+  }, [shown]);
+  return shown;
+}
+
+function restoreSearchFocus({tab, previousFocus}: ShownSearch): void {
+  if (
+    previousFocus?.isConnected &&
+    !previousFocus.closest('[hidden], [inert]') &&
+    focusEntry(previousFocus)
+  ) {
+    return;
+  }
+  const selector =
+    tab === 'library'
+      ? '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]'
+      : '[aria-label="예배 순서"]';
+  const list = [...document.querySelectorAll<HTMLElement>(selector)].find(
+    element =>
+      element.matches('[role="listbox"]') &&
+      !element.closest('[hidden], [inert]'),
+  );
+  const row = list && listEntry(list);
+  if (row && focusEntry(row)) return;
+  document.querySelector<HTMLElement>('input[aria-label="검색"]')?.focus();
 }

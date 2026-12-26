@@ -30,10 +30,13 @@ import {
 } from '@renderer/platform/documents/themes';
 import {
   editOpenService,
+  insertionUndo,
   type EditOptions,
   type OpenServiceResult,
   type OrderChange,
 } from './openService';
+import {noticeTime} from '@renderer/ui/popups/notices';
+import type {Report} from './serviceEdit';
 import {selectAddedItem} from './selectAddedItem';
 import {useShow} from '../show/showStore';
 
@@ -222,8 +225,18 @@ export function renameItem(
 export function insertItem(
   item: ServiceItem,
   beforeId: ServiceItemId | null,
-  focus = false,
+  options:
+    | boolean
+    | {
+        readonly focus: boolean;
+        readonly announcement?:
+          {readonly name: string; readonly report: Report} | undefined;
+      } = false,
 ): Promise<OpenServiceResult> {
+  const {focus, announcement} =
+    typeof options === 'boolean'
+      ? {focus: options, announcement: undefined}
+      : options;
   return add(
     ({order}) => {
       const index = insertionIndex(order, beforeId);
@@ -235,7 +248,20 @@ export function insertItem(
     },
     () => item.id,
     focus,
-  );
+  ).then(result => {
+    if (result.ok && result.value && announcement) {
+      const {name, report} = announcement;
+      report({
+        key: `order:add:${item.id}`,
+        kind: 'info',
+        icon: 'plus',
+        title: `${name} 예배 순서에 추가함`,
+        time: noticeTime(),
+        actions: insertionUndo(item.id, report),
+      });
+    }
+    return result;
+  });
 }
 
 /** Inserts a library song, with slides of its own. */
@@ -245,14 +271,22 @@ export async function insertSong(
   {
     before,
     focus = false,
-  }: {readonly before: ServiceItemId | null; readonly focus?: boolean},
+    announce,
+  }: {
+    readonly before: ServiceItemId | null;
+    readonly focus?: boolean;
+    readonly announce?: Report | undefined;
+  },
 ): Promise<OpenServiceResult> {
   const song = await api.songs.get(songId);
   return song?.song.id === songId
     ? insertItem(
         songItem(song.song, slideMaking(), songItemOptions()),
         before,
-        focus,
+        {
+          focus,
+          announcement: announce && {name: song.song.title, report: announce},
+        },
       )
     : refuse('not-found', 'The song no longer exists');
 }

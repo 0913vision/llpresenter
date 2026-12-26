@@ -8,6 +8,7 @@ import {
   useState,
   type FocusEvent,
   type JSX,
+  type MouseEvent,
 } from 'react';
 import {createPortal} from 'react-dom';
 import {Button} from '../buttons/Button';
@@ -31,22 +32,41 @@ const META_ARROW_LABEL = '에서';
 const WARNING = '[data-state="warning"]';
 
 function useHeld(): {
+  readonly restoreFocus: () => void;
   readonly held: boolean;
   readonly holdProps: {
     readonly onPointerEnter: () => void;
     readonly onPointerLeave: () => void;
-    readonly onFocus: () => void;
+    readonly onFocus: (event: FocusEvent<HTMLElement>) => void;
+    readonly onMouseDownCapture: (event: MouseEvent<HTMLElement>) => void;
     readonly onBlur: (event: FocusEvent<HTMLElement>) => void;
   };
 } {
+  const previousFocus = useRef<HTMLElement | null>(null);
   const [pointerInside, setPointerInside] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
   return {
+    restoreFocus: () => {
+      if (focusInside && previousFocus.current?.isConnected) {
+        previousFocus.current.focus({preventScroll: true});
+      }
+    },
     held: pointerInside || focusInside,
     holdProps: {
       onPointerEnter: () => setPointerInside(true),
       onPointerLeave: () => setPointerInside(false),
-      onFocus: () => setFocusInside(true),
+      onFocus: event => {
+        const prior = event.relatedTarget;
+        if (!(prior instanceof Node && event.currentTarget.contains(prior))) {
+          previousFocus.current = prior instanceof HTMLElement ? prior : null;
+        }
+        setFocusInside(true);
+      },
+      onMouseDownCapture: event => {
+        if (event.target instanceof Element && event.target.closest('button')) {
+          event.preventDefault();
+        }
+      },
       onBlur: event => {
         const next = event.relatedTarget;
         if (!(next instanceof Node && event.currentTarget.contains(next))) {
@@ -120,7 +140,13 @@ export function NotificationCard({
   readonly onClose: (key: string) => void;
 }): JSX.Element {
   const titleId = useId();
-  const {held, holdProps} = useHeld();
+  const {held, holdProps, restoreFocus} = useHeld();
+  // NOTE(0913vision): Restore before the action can remove the card or open another surface.
+  const activate =
+    (action: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) restoreFocus();
+      action();
+    };
   useLifetime(notice, held, () => onClose(notice.key));
   const closeResolved = useEffectEvent(() => onClose(notice.key));
   useEffect(() => notice.subscribeUntilResolved?.(closeResolved), [notice]);
@@ -155,7 +181,7 @@ export function NotificationCard({
               <Button
                 key={action.label}
                 icon={action.icon}
-                onClick={action.onSelect}
+                onClick={activate(action.onSelect)}
               >
                 {action.label}
               </Button>
@@ -167,7 +193,7 @@ export function NotificationCard({
         icon="x"
         label={CLOSE_LABEL}
         className={styles.close}
-        onClick={() => onClose(notice.key)}
+        onClick={activate(() => onClose(notice.key))}
       />
     </section>
   );

@@ -92,6 +92,49 @@ describe('NotificationCard', () => {
     ).toBeDefined();
   });
 
+  it.each(['창 보기', '알림 닫기'])(
+    'keeps focus on the row when clicking %s',
+    async name => {
+      render(
+        <>
+          <button type="button">Row</button>
+          <NotificationCard notice={lost} onClose={vi.fn()} />
+        </>,
+      );
+      const row = screen.getByRole('button', {name: 'Row'});
+      row.focus();
+      await userEvent.click(screen.getByRole('button', {name}));
+      expect(document.activeElement).toBe(row);
+    },
+  );
+
+  it.each(['창 보기', '알림 닫기'])(
+    'returns focus to the row after keyboard activation of %s',
+    async name => {
+      const activated = vi.fn();
+      render(
+        <>
+          <button type="button">Row</button>
+          <NotificationCard
+            notice={{
+              ...lost,
+              actions: [{icon: 'open', label: '창 보기', onSelect: activated}],
+            }}
+            onClose={activated}
+          />
+        </>,
+      );
+      const row = screen.getByRole('button', {name: 'Row'});
+      row.focus();
+      await userEvent.tab();
+      if (name === '알림 닫기') await userEvent.tab();
+      expect(document.activeElement).toBe(screen.getByRole('button', {name}));
+      await userEvent.keyboard('{Enter}');
+      expect(activated).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(row);
+    },
+  );
+
   it('runs an action and closes from its close button', async () => {
     const onSelect = vi.fn<() => void>();
     const onClose = vi.fn<(key: string) => void>();

@@ -110,6 +110,7 @@ export function SearchResultsPanel({
       if (match !== undefined) {
         insertLibrarySong(match.songId, rowAfterSelected(), {
           report: onProblem,
+          announce: true,
         });
       }
       return;
