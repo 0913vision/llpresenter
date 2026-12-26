@@ -17,8 +17,12 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 const PICKER_WIDTH = 300;
 
 /** The service picker shared by the order heading and File menu. */
-export function useServicePickerMenu(onProblem: (notice: Notice) => void) {
+export function useServicePickerMenu(
+  onProblem: (notice: Notice) => void,
+  restoreFocus: ((previousFocus: HTMLElement | null) => void) | undefined,
+) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const opener = useRef<HTMLElement | null | undefined>(undefined);
   const anchorRef = useRef<HTMLElement>(null);
   useUndoKeys(anchorRef, onProblem);
   const picker = useServicePicker(onProblem);
@@ -36,9 +40,18 @@ export function useServicePickerMenu(onProblem: (notice: Notice) => void) {
   const openAt = (element: HTMLElement): void => {
     anchorRef.current = element;
     setAnchor(element);
-    if (!picker.open) picker.toggle();
+    if (picker.open) return;
+    const active = document.activeElement;
+    opener.current = active?.closest('[role="menu"], [role="menubar"]')
+      ? undefined
+      : active instanceof HTMLElement && active !== document.body
+        ? active
+        : null;
+    element.focus();
+    picker.toggle();
   };
   const toggleAt = (element: HTMLElement): void => {
+    opener.current = undefined;
     anchorRef.current = element;
     setAnchor(element);
     picker.toggle();
@@ -50,10 +63,15 @@ export function useServicePickerMenu(onProblem: (notice: Notice) => void) {
           label="예배 선택"
           anchor={{kind: 'element', element: anchor}}
           width={PICKER_WIDTH}
-          onClose={() => {
+          onClose={reason => {
             if (document.activeElement instanceof HTMLInputElement) {
               document.activeElement.blur();
             }
+            if (reason !== 'outside' && opener.current !== undefined) {
+              if (restoreFocus) restoreFocus(opener.current);
+              else if (opener.current?.isConnected) opener.current.focus();
+            }
+            opener.current = undefined;
             rows.cancelRename();
             picker.close();
           }}

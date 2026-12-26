@@ -107,7 +107,7 @@ function placeFocus({
   if (newService) return focusEntry(newService);
   const active = document.activeElement;
   if (!order && active && frame.contains(active)) return true;
-  const previous = remembered(frame, last);
+  const previous = order ? null : remembered(frame, last);
   if (previous && focusEntry(previous)) return true;
   const target = initialTarget(frame, workspace, order);
   return target !== null && focusEntry(target);
@@ -134,10 +134,13 @@ export function useWorkspaceEntry(
     if (order) last.current = null;
     const place = (): boolean =>
       placeFocus({frame: root, workspace, last: last.current, order});
-    if (place()) return undefined;
-    const observer = new MutationObserver(() => {
-      if (place()) observer.disconnect();
-    });
+    const afterDialog = order && workspace === 'prep';
+    if (!afterDialog && place()) return undefined;
+    let stopped = false;
+    const tryPlace = (): void => {
+      if (!stopped && place()) stop();
+    };
+    const observer = new MutationObserver(tryPlace);
     observer.observe(root, {
       subtree: true,
       childList: true,
@@ -153,7 +156,13 @@ export function useWorkspaceEntry(
     if (inert) {
       observer.observe(inert, {attributes: true, attributeFilter: ['inert']});
     }
-    const stop = (): void => observer.disconnect();
+    const stop = (): void => {
+      stopped = true;
+      observer.disconnect();
+    };
+    // NOTE(0913vision): A closing dialog restores its opener in effect cleanup.
+    // Place focus on the new order after that cleanup.
+    if (afterDialog) queueMicrotask(tryPlace);
     document.addEventListener('pointerdown', stop, {once: true});
     document.addEventListener('keydown', stop, {once: true});
     return () => {

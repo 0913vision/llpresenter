@@ -52,9 +52,14 @@ export function useShownSearch(tab: WorkspaceTab): ShownSearch | null {
   return shown;
 }
 
-function restoreSearchFocus({tab, previousFocus}: ShownSearch): void {
+/** Returns to the shortcut opener or the active workspace's chosen row. */
+export function restoreSearchFocus({
+  tab,
+  previousFocus,
+}: Pick<ShownSearch, 'tab' | 'previousFocus'>): void {
   if (
     previousFocus?.isConnected &&
+    previousFocus !== document.body &&
     !previousFocus.closest('[hidden], [inert]') &&
     focusEntry(previousFocus)
   ) {
@@ -71,5 +76,11 @@ function restoreSearchFocus({tab, previousFocus}: ShownSearch): void {
   );
   const row = list && listEntry(list);
   if (row && focusEntry(row)) return;
+  if (tab === 'show') {
+    const grid = document.querySelector<HTMLElement>(
+      '[data-show-slide-grid] [role="listbox"]',
+    );
+    if (grid && !grid.closest('[hidden], [inert]') && focusEntry(grid)) return;
+  }
   document.querySelector<HTMLElement>('input[aria-label="검색"]')?.focus();
 }

@@ -27,10 +27,13 @@ function logProblem(notice: Notice): void {
 /** The chosen service and its service picker. */
 export function ServiceOrderHeader({
   onProblem = logProblem,
+  restoreFocus,
 }: {
+  readonly restoreFocus?:
+    ((previousFocus: HTMLElement | null) => void) | undefined;
   readonly onProblem?: ((notice: Notice) => void) | undefined;
 }): JSX.Element {
-  const picker = useServicePickerMenu(onProblem);
+  const picker = useServicePickerMenu(onProblem, restoreFocus);
   const name = useShow(view =>
     view.serviceId === null ? null : view.serviceName,
   );
@@ -42,9 +45,6 @@ export function ServiceOrderHeader({
       const title = button.current;
       if (title === null || disabled) return false;
       if (isHiddenWorkspace(workspaceFrame(title))) return false;
-      // NOTE(0913vision): The title takes focus first, so closing the picker
-      // returns there, as it does after a click on the title.
-      title.focus();
       picker.openAt(title);
       return true;
     };

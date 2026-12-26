@@ -1,3 +1,4 @@
+import {restoreSearchFocus} from '../shell/toolbar/searchResults';
 import type {ReactNode} from 'react';
 import type {SongId} from '@core/schema/common/ids';
 import {ReadOnlyMark} from '@renderer/features/service/order/ReadOnlyMark';
@@ -38,7 +39,14 @@ export function serviceOrderParts({
   readonly table?: boolean | undefined;
 }): PanelParts {
   return {
-    header: <ServiceOrderHeader onProblem={onProblem} />,
+    header: (
+      <ServiceOrderHeader
+        onProblem={onProblem}
+        restoreFocus={previousFocus =>
+          restoreSearchFocus({tab: workspace, previousFocus})
+        }
+      />
+    ),
     body:
       !table || navigator ? (
         <ServiceOrderList

@@ -496,7 +496,43 @@ it.each([
   },
 );
 
-it('leaves Esc clear and empty Esc to the field', async () => {
+it.each(['prep', 'show'] as const)(
+  'returns to the prior row on empty Esc in %s',
+  async tab => {
+    setup();
+    const view = render(
+      <>
+        <button>Prior row</button>
+        <ToolbarSearch enabled addsToOrder={tab === 'prep'} tab={tab} />
+      </>,
+    );
+    const row = screen.getByText('Prior row');
+    row.focus();
+    view.rerender(
+      <>
+        <button>Prior row</button>
+        <ToolbarSearch
+          enabled
+          addsToOrder={tab === 'prep'}
+          tab={tab}
+          focusSearch
+        />
+      </>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole('combobox'));
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(row);
+  },
+);
+
+it('clears the query before returning to the selected order row', async () => {
+  render(
+    <div role="listbox" aria-label="예배 순서">
+      <button role="option" aria-selected>
+        Chosen row
+      </button>
+    </div>,
+  );
   const {mount} = setup();
   mount();
   const field = screen.getByRole('combobox', {name: '검색'});
@@ -507,7 +543,7 @@ it('leaves Esc clear and empty Esc to the field', async () => {
   expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
   expect(document.activeElement).toBe(field);
   await userEvent.keyboard('{Escape}');
-  expect(document.activeElement).not.toBe(field);
+  expect(document.activeElement).toBe(screen.getByText('Chosen row'));
 });
 
 it('keeps the pointed song when a refresh reorders the results', async () => {

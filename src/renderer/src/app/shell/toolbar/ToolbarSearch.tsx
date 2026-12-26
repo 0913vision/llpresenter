@@ -27,7 +27,7 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {MatchedText} from '@renderer/ui/text/MatchedText';
 import {useToolbarSearch, TOOLBAR_SEARCH_LIMIT} from './useToolbarSearch';
 import styles from './ToolbarSearch.module.css';
-import {showSearchResults} from './searchResults';
+import {restoreSearchFocus, showSearchResults} from './searchResults';
 import type {WorkspaceTab} from '@renderer/app/useWorkspaceTabs';
 import {useOrderAddReason} from '@renderer/session/service/orderReasons';
 import {
@@ -279,6 +279,16 @@ export function ToolbarSearch({
       return;
     }
     if (hasModifier(event)) return;
+    if (
+      event.key === 'Escape' &&
+      search.query === '' &&
+      !event.defaultPrevented
+    ) {
+      event.preventDefault();
+      setOpen(false);
+      restoreSearchFocus({tab, previousFocus: previousFocus.current});
+      return;
+    }
     if (event.code === 'Enter' && expanded && !selected && !verse) {
       event.preventDefault();
       setOpen(false);

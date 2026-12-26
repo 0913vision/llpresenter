@@ -1,6 +1,6 @@
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {useState, type JSX} from 'react';
+import {useEffect, useState, type JSX} from 'react';
 import {workspaceShortcuts} from '@renderer/app/shell/menubar/workspaceShortcuts';
 import {ToolbarTabs} from '@renderer/ui/buttons/ToolbarTabs';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
@@ -201,6 +201,38 @@ function Frames({shown}: {readonly shown: 'prep' | 'show'}): JSX.Element {
     </>
   );
 }
+
+it('focuses the chosen row after a new service dialog restores its opener', async () => {
+  function Dialog(): null {
+    useEffect(
+      () => () => {
+        screen.getByText('Title').focus();
+      },
+      [],
+    );
+    return null;
+  }
+  const frame = (opened: boolean) => (
+    <>
+      <KeptFrame workspace="prep" visible orderFocus={opened ? 1 : 0}>
+        <button>Title</button>
+        <div role="listbox" aria-label="예배 순서">
+          <button role="option" aria-selected={false}>
+            Other
+          </button>
+          <button role="option" aria-selected>
+            Chosen
+          </button>
+        </div>
+      </KeptFrame>
+      {!opened && <Dialog />}
+    </>
+  );
+  const view = render(frame(false));
+  screen.getByText('Title').focus();
+  await act(async () => view.rerender(frame(true)));
+  expect(document.activeElement).toBe(screen.getByText('Chosen'));
+});
 
 it('returns to the first order row after the opening dialog releases the frame', async () => {
   const frame = (orderFocus: number, inert: boolean): JSX.Element => (

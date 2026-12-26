@@ -1,12 +1,35 @@
 import {act, cleanup, render, renderHook, screen} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {
+  restoreSearchFocus,
   closeSearchResults,
   showSearchResults,
   useShownSearch,
 } from '@renderer/app/shell/toolbar/searchResults';
 
 afterEach(cleanup);
+
+it.each(['hidden', 'inert'])(
+  'skips a prior control inside a %s frame',
+  attribute => {
+    render(
+      <>
+        <div>
+          <button>Previous</button>
+        </div>
+        <div role="listbox" aria-label="예배 순서">
+          <button role="option" aria-selected>
+            Chosen
+          </button>
+        </div>
+      </>,
+    );
+    const previousFocus = screen.getByText('Previous');
+    previousFocus.parentElement?.setAttribute(attribute, '');
+    restoreSearchFocus({tab: 'show', previousFocus});
+    expect(document.activeElement).toBe(screen.getByText('Chosen'));
+  },
+);
 
 it.each([true, false])(
   'returns focus to the prior control when present (%s), otherwise the selected order row',

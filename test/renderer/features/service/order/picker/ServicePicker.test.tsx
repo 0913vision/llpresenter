@@ -17,6 +17,7 @@ import {ServiceOrderHeader} from '@renderer/features/service/order/picker/Servic
 import {useShow} from '@renderer/session/show/showStore';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 
+import {requestServicePicker} from '@renderer/features/service/order/picker/servicePickerRequests';
 import {installMenuTestHooks} from '@fixtures/renderer/ui/menuTesting';
 
 installMenuTestHooks();
@@ -39,7 +40,7 @@ function projection(id: string = first): ShowService {
     tiles: {},
   };
 }
-function setup() {
+function setup(restoreFocus?: (previousFocus: HTMLElement | null) => void) {
   applyService(null);
   applyService(projection());
   const live = emptyLiveState();
@@ -67,7 +68,9 @@ function setup() {
   });
   window.llp = api;
   const onProblem = vi.fn();
-  const view = render(<ServiceOrderHeader onProblem={onProblem} />);
+  const view = render(
+    <ServiceOrderHeader onProblem={onProblem} restoreFocus={restoreFocus} />,
+  );
   return {
     api,
     view,
@@ -94,6 +97,34 @@ afterEach(() => {
 });
 
 describe('service picker', () => {
+  it('returns to the control that opened the picker by shortcut', async () => {
+    const restoreFocus = vi.fn((previous: HTMLElement | null) =>
+      previous?.focus(),
+    );
+    const {user} = setup(restoreFocus);
+    render(<button>Prior row</button>);
+    const prior = screen.getByText('Prior row');
+    prior.focus();
+    act(() => requestServicePicker());
+    await screen.findByRole('combobox');
+    await user.keyboard('{Escape}');
+    expect(restoreFocus).toHaveBeenCalledExactlyOnceWith(prior);
+    expect(document.activeElement).toBe(prior);
+  });
+
+  it('returns to the title after a mouse click', async () => {
+    const restoreFocus = vi.fn();
+    const {user} = setup(restoreFocus);
+    render(<button>Prior row</button>);
+    screen.getByText('Prior row').focus();
+    await openMenu(user);
+    await user.keyboard('{Escape}');
+    expect(restoreFocus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', {name: '주일 예배'}),
+    );
+  });
+
   it('waits for the list before showing the picker', async () => {
     const {api, user} = setup();
     let answer: (value: readonly ServiceEntry[]) => void = () => undefined;
