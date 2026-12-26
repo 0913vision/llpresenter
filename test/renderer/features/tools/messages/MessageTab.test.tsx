@@ -69,6 +69,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('shows the empty message list until a template arrives', async () => {
+  const fixture = messageFixture([]);
+  render(<MessageTab />);
+  await screen.findByText('메시지 없음');
+  fixture.pushMessages([first], 2);
+  expect(screen.queryByText('메시지 없음')).toBeNull();
+});
+
 it('shows each sent message time and clears only that message', async () => {
   const clock = installMockClock();
   const fixture = messageFixture();

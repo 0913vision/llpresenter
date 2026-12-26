@@ -377,7 +377,9 @@ it('adds a standalone timer from an empty list, without adding a quick row', asy
   await waitFor(() =>
     expect(add.getAttribute('aria-disabled')).not.toBe('true'),
   );
+  expect(screen.getByText('타이머 없음')).toBeDefined();
   fireEvent.click(add);
+  expect(screen.queryByText('타이머 없음')).toBeNull();
   const editor = screen.getByRole('form', {name: '새 타이머'});
   fireEvent.change(within(editor).getByRole('textbox', {name: '이름'}), {
     target: {value: '안내 시간'},

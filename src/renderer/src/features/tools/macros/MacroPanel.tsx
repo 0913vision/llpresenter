@@ -48,6 +48,7 @@ export function MacroPanel({
     <>
       <div className={styles.panel} ref={root} tabIndex={-1}>
         <MacroView
+          loaded={model.loaded}
           macros={macros}
           collections={collections}
           collectionId={currentCollection}

@@ -38,7 +38,7 @@ export function AudioTab({
   if (!api) {
     return (
       <div className={styles.root}>
-        <EmptyState compact text="오디오 재생목록이 없습니다." />
+        <EmptyState compact text="오디오 재생목록 없음" />
         <ToolAddFooter
           label={ADD_PLAYLIST}
           disabled
@@ -135,10 +135,12 @@ function AudioPlaylists({
           }}
         />
       </div>
-      {api && selected ? (
+      {api && selected && tracks.length === 0 ? (
+        <EmptyState compact text="곡 없음" />
+      ) : api && selected ? (
         <WindowedAudioTracks key={selected.id} api={api} tracks={tracks} />
       ) : (
-        <EmptyState compact text="오디오 재생목록이 없습니다." />
+        <EmptyState compact text="오디오 재생목록 없음" />
       )}
       {api ? (
         <AudioTransport

@@ -55,6 +55,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it.each(['grid', 'list'] as const)(
+  'shows the same empty text for all macros and an empty collection in %s mode',
+  mode => {
+    const view = {
+      collections: [{...group, macroIds: []}],
+      mode,
+      onCollection: vi.fn(),
+      onMode: vi.fn(),
+      onRun: vi.fn(),
+      onMenu: vi.fn(),
+    };
+    const {rerender} = render(
+      <MacroView {...view} macros={[]} collectionId={undefined} />,
+    );
+    expect(screen.getByText('매크로 없음')).toBeDefined();
+    rerender(<MacroView {...view} macros={macros} collectionId={group.id} />);
+    expect(screen.getByText('매크로 없음')).toBeDefined();
+    rerender(<MacroView {...view} macros={macros} collectionId={undefined} />);
+    expect(screen.queryByText('매크로 없음')).toBeNull();
+  },
+);
+
 it('moves keyboard focus without running and activates the chosen macro', () => {
   const run = vi.fn();
   const menu = vi.fn();

@@ -7,6 +7,7 @@ import {createTimerId, type TimerId} from '@core/schema/common/ids';
 import {MAX_TIMER_DEFINITIONS, type Timer} from '@core/schema/tools/timers';
 import {nextTimerName, type TimerConfiguration} from '@core/timers';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {deleteTimer, renameTimer, saveNewTimer} from './timerEdits';
@@ -115,7 +116,9 @@ export function TimerTab({
       {api && document === null ? (
         <DelayedBusyMark label="타이머 불러오는 중" />
       ) : null}
-      {api ? (
+      {document !== null && timers.length === 0 && !active ? (
+        <EmptyState compact text="타이머 없음" />
+      ) : api ? (
         <WindowedTimers
           api={api}
           historyFocus={focused}

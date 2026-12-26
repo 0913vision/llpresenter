@@ -51,6 +51,7 @@ interface MacroMenu {
  * every action, each saved against the file revision it was made on.
  */
 export interface MacroPanelModel {
+  readonly loaded: boolean;
   readonly macros: readonly Macro[];
   readonly collections: readonly MacroCollection[];
   readonly currentCollection: MacroCollection['id'] | undefined;
@@ -296,6 +297,7 @@ export function useMacroPanel({
     if (item !== undefined) editNewAction(item, actionKind);
   };
   return {
+    loaded: document !== null,
     macros,
     collections,
     currentCollection,

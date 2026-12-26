@@ -122,7 +122,7 @@ it.each([
           value: {...f.doc.value, audioPlaylists: []},
         }),
       );
-      expect(screen.getByText('오디오 재생목록이 없습니다.')).toBeDefined();
+      expect(screen.getByText('오디오 재생목록 없음')).toBeDefined();
     }
     f.edit.mockImplementationOnce(async () => {
       if (state === 'populated') f.push(next.value);
@@ -135,6 +135,8 @@ it.each([
     });
     if (state === 'empty') act(() => f.push(next.value));
     const field = await screen.findByRole('textbox', {name: 'New 이름'});
+    expect(screen.getByText('곡 없음')).toBeDefined();
+    expect(screen.queryByText('오디오 재생목록 없음')).toBeNull();
     expect(document.activeElement).toBe(field);
     await userEvent.clear(field);
     f.edit.mockImplementationOnce(async () => {
@@ -283,5 +285,5 @@ it('updates and clears a deleted selection without retaining old tracks', async 
     }),
   );
   expect(screen.queryByRole('list', {name: '오디오 트랙 목록'})).toBeNull();
-  expect(screen.getByText('오디오 재생목록이 없습니다.')).toBeDefined();
+  expect(screen.getByText('오디오 재생목록 없음')).toBeDefined();
 });

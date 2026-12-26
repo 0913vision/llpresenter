@@ -17,6 +17,7 @@ import {
 } from '@core/overlays';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {sendLive, useLive} from '@renderer/session/live';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {Button} from '@renderer/ui/buttons/Button';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {ListRow} from '@renderer/ui/lists/ListRow';
@@ -198,6 +199,9 @@ export function MessageTab({
             selected={selected?.id}
             onSelect={setSelectedId}
           >
+            {messages !== null && templates.length === 0 ? (
+              <EmptyState compact text="메시지 없음" />
+            ) : null}
             {templates.map(template => {
               const shown = active.find(
                 message => message.templateId === template.id,

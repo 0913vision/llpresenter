@@ -29,6 +29,7 @@ import {ViewModeSwitch} from '@renderer/ui/choices/ViewModeSwitch';
 import {ToolAddFooter} from '../ToolAddFooter';
 import {modalStack} from '@renderer/ui/popups/modalStack';
 import styles from './MacroView.module.css';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 
 /** Whether the macros are drawn as tiles or as rows. */
@@ -61,6 +62,7 @@ function optionsOf(root: HTMLElement | null): readonly HTMLElement[] {
  * menus and the drops of 동작.
  */
 export function MacroView({
+  loaded = true,
   macros,
   collections,
   collectionId,
@@ -83,6 +85,7 @@ export function MacroView({
   onCollectionDelete = () => undefined,
   onProblem,
 }: {
+  readonly loaded?: boolean;
   readonly macros: readonly Macro[];
   readonly collections: readonly MacroCollection[];
   readonly collectionId: MacroCollection['id'] | undefined;
@@ -251,6 +254,9 @@ export function MacroView({
         />
       </div>
       <div className={styles.content}>
+        {loaded && shown.length === 0 ? (
+          <EmptyState compact text="매크로 없음" />
+        ) : null}
         {mode === 'grid' ? (
           <MacroGrid {...props}>
             {shown.map(item => (
