@@ -1,4 +1,4 @@
-import {deleteNotice} from '../../deleteNotice';
+import {settingsDeleteNotice} from '../../settingsDeleteNotice';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {Result} from '@core/common/result';
 import {sameJson} from '@core/common/sameJson';
@@ -137,7 +137,7 @@ export function useThemeDraft({
     if (!theme || !neighbor) return;
     focusRow(neighbor.id);
     notify(
-      deleteNotice('theme', theme, () => {
+      settingsDeleteNotice('theme', theme, () => {
         if (history.busy) return;
         if (history.next('undo') === entry) {
           step('undo');

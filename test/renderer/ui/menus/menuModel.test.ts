@@ -57,7 +57,11 @@ describe('menuItems', () => {
 
 describe('hasIconColumn', () => {
   it('is needed when any item has an icon, never for a check mark', () => {
-    expect(hasIconColumn([item('a'), item('b')])).toBe(false);
+    const divider = {kind: 'separator', id: 'divider'} as const;
+    expect(hasIconColumn([item('a'), divider, item('b')])).toBe(false);
+    expect(
+      hasIconColumn([item('a'), divider, item('b', {icon: 'filetext'})]),
+    ).toBe(true);
     expect(hasIconColumn([item('a'), item('b', {icon: 'filetext'})])).toBe(
       true,
     );

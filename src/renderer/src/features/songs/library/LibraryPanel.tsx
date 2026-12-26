@@ -38,6 +38,7 @@ import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {SONG_TITLE_LIMIT, songTitleReason} from '@core/songs';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
+import {useLibraryFocus} from './useLibraryFocus';
 import {LibraryList} from './LibraryList';
 import {useLibrary, type LibraryApi, type LibrarySelection} from './useLibrary';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
@@ -105,8 +106,10 @@ export function LibraryPanel({
   useLayoutEffect(() => {
     onScoreChange?.(score);
   }, [score, onScoreChange]);
-  const library = useLibrary(api, onOpenSong, {onProblem, score});
+  const focus = useLibraryFocus();
+  const library = useLibrary(api, onOpenSong, {onProblem, score, focus});
   const folders = useLibraryFolders({
+    focus,
     api,
     songs: library.songs,
     selected: library.selected,
@@ -195,9 +198,11 @@ export function LibraryPanel({
     scope: 'library',
   });
   const songDelete = useSongDelete({
-    list: listArea,
+    focus,
     library,
     history,
+    api,
+    onProblem,
     menuOpen: menu !== null,
   });
   const deleteAfterMenu = songDelete.afterMenu;
@@ -206,6 +211,7 @@ export function LibraryPanel({
     library,
     serviceBusy: serviceMenu.busy,
     remove: songDelete.remove,
+    folders: score ? undefined : folders,
   });
   const menuSong = library.songs.find(song => song.id === menu?.id);
   const newFolder: MenuItem = {
@@ -309,13 +315,14 @@ export function LibraryPanel({
               />
             ) : null}
             <LibraryList
-              deleteHistory={history}
+              focus={focus}
               rows={library.visible}
               score={score}
               {...(score
                 ? {}
                 : {folders: {...folders, onMenu: openFolderMenu}})}
               searching={library.query !== ''}
+              loading={library.searching}
               selected={library.selected}
               onSelect={id => {
                 if (navigating) open(id, undefined, 'preview');
@@ -520,6 +527,7 @@ function folderMenuEntries(
     {
       kind: 'item',
       id: 'delete-folder',
+      command: 'edit.delete',
       label: '삭제',
       icon: 'trash',
       danger: true,

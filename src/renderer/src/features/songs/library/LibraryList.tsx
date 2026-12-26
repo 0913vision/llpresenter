@@ -1,10 +1,11 @@
 import {useBundleSelection} from '@renderer/session/bundleSelection';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
-import type {UndoOwner} from '@renderer/platform/undo/undoTimeline';
+import {focusTarget, type LibraryFocus} from './useLibraryFocus';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
 import {
   useId,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useMemo,
@@ -87,7 +88,7 @@ export type TreeRow =
   | {readonly kind: 'edit'; readonly id: string; readonly name: string};
 
 interface LibraryListProps {
-  readonly deleteHistory?: UndoOwner;
+  readonly focus?: LibraryFocus;
   readonly rows: readonly LibraryRow[];
   readonly score?: true | undefined;
   readonly selected: SongId | null;
@@ -100,13 +101,14 @@ interface LibraryListProps {
   readonly onContextMenu: (event: ContextMenuEvent, id: SongId) => void;
   readonly folders?: FolderList;
   readonly searching?: boolean;
+  readonly loading?: boolean;
 }
 
 /** Keeps the full library scrollable while mounting only the visible rows. */
 export function LibraryList({
   rows,
   score,
-  deleteHistory,
+  focus,
   selected,
   onSelect,
   onOpen,
@@ -116,6 +118,7 @@ export function LibraryList({
   onContextMenu,
   folders,
   searching = false,
+  loading = false,
 }: LibraryListProps): JSX.Element {
   const canMove =
     !searching && folders !== undefined && folders.names.length > 0;
@@ -123,6 +126,7 @@ export function LibraryList({
     () => treeRows(rows, searching ? undefined : folders),
     [rows, searching, folders],
   );
+  const [selectedFolder, setSelectedFolder] = useState<string>();
   const [batch, setBatch] = useState(NO_BATCH);
   const {tree, reorder, owner} = useLibraryOrder(sorted);
   const songIds = useMemo(
@@ -156,6 +160,7 @@ export function LibraryList({
         ? NO_BATCH
         : new Set(songIds.filter(item => ids.includes(item))),
     );
+    setSelectedFolder(undefined);
     onNavigate(song);
     focusLater(song);
     show(tree.findIndex(row => row.id === song));
@@ -193,13 +198,6 @@ export function LibraryList({
     root: viewport,
     chosen,
   });
-  useHistoryRows(deleteHistory ?? null, {
-    rows: tree,
-    selected,
-    select: restore,
-    root: viewport,
-    chosen,
-  });
   const listId = useId();
   const ownsRow = (event: globalThis.KeyboardEvent): boolean =>
     !searching &&
@@ -218,33 +216,58 @@ export function LibraryList({
       const index = reorder(row, chosen, direction);
       if (index === undefined) return;
       setBatch(chosen.size === 1 ? NO_BATCH : chosen);
+      setSelectedFolder(undefined);
       if (selected !== row.id) onNavigate(row.id);
       focusLater(row.id);
       show(index);
     }),
   );
-  const returnFolder = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    if (folders?.draft || returnFolder.current === null) return;
-    const id = returnFolder.current;
-    const index = tree.findIndex(row => row.id === id);
-    if (index >= 0) {
-      show(index);
-      const option = [
-        ...(viewport.current?.querySelectorAll<HTMLElement>(
-          '[role="option"]',
-        ) ?? []),
-      ].find(row => row.dataset['value'] === id);
-      if (option) {
-        returnFolder.current = null;
-        // NOTE(0913vision): The new row mounts before the list's tab stop observer runs.
-        if (!option.hasAttribute('tabindex')) option.tabIndex = -1;
-        option.focus({preventScroll: true});
+  const applyFocus = useEffectEvent(() => {
+    if (!focus) return;
+    const request = focus.request;
+    if (!request || folders?.draft || renaming || loading) return;
+    const index = focusTarget(tree, request);
+    const row = tree[index];
+    if (!row) {
+      if (tree.length === 0 && request.removedAt !== undefined) {
+        viewport.current
+          ?.querySelector<HTMLElement>('[role="listbox"]')
+          ?.focus({preventScroll: true});
+        setSelectedFolder(undefined);
+        focus.clear();
       }
+      return;
     }
-  }, [folders?.draft, tree, show, viewport, start, end]);
+    show(index);
+    const option = Array.from(
+      viewport.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [],
+    ).find(node => node.dataset['value'] === row.id);
+    if (!option) return;
+    setBatch(NO_BATCH);
+    setSelectedFolder(row.kind === 'folder' ? row.id : undefined);
+    if (row.kind === 'song' && selected !== row.id) onNavigate(row.id);
+    if (!option.hasAttribute('tabindex')) option.setAttribute('tabindex', '-1');
+    option.focus({preventScroll: true});
+    focus.clear();
+  });
+  useLayoutEffect(() => {
+    focus?.updateRows(tree);
+    if (!focus?.request) return;
+    // NOTE(0913vision): Let the list's tab stops settle before choosing a newly mounted option.
+    let active = true;
+    queueMicrotask(() => {
+      if (active) applyFocus();
+    });
+    return () => {
+      active = false;
+    };
+  }, [focus, tree, start, end, folders?.draft, renaming, loading]);
   const editIndex = tree.findIndex(row => row.kind === 'edit');
-  const selectedIndex = tree.findIndex(row => row.id === selected);
+  const selectedId =
+    selectedFolder && tree.some(row => row.id === selectedFolder)
+      ? selectedFolder
+      : selected;
+  const selectedIndex = tree.findIndex(row => row.id === selectedId);
   useShowSelected(editIndex >= 0 ? editIndex : selectedIndex, view.row, show);
 
   const navigate = (event: KeyboardEvent): void => {
@@ -259,7 +282,7 @@ export function LibraryList({
     const target = optionKeyTarget(
       event,
       tree.filter(row => row.kind !== 'edit').map(row => row.id),
-      selected,
+      selectedId,
     );
     const index = tree.findIndex(row => row.id === target?.id);
     const next = tree[index];
@@ -268,6 +291,7 @@ export function LibraryList({
     event.stopPropagation();
     focusLater(target.id);
     show(index);
+    setSelectedFolder(next.kind === 'folder' ? next.id : undefined);
     if (next.kind === 'song') {
       setBatch(NO_BATCH);
       onNavigate(next.id);
@@ -314,10 +338,12 @@ export function LibraryList({
     >
       <ListBox
         label={score ? '라이브러리 악보' : '라이브러리 곡'}
-        selected={selected ?? undefined}
+        selected={selectedId ?? undefined}
+        focusableWhenEmpty={tree.length === 0}
         multiple={batch.size > 0}
         onSelect={id => {
           const row = tree.find(row => row.id === id);
+          setSelectedFolder(row?.kind === 'folder' ? row.id : undefined);
           if (row?.kind === 'song') {
             setBatch(NO_BATCH);
             onSelect(row.id);
@@ -350,12 +376,7 @@ export function LibraryList({
               <LibraryFolderName
                 key={item.id}
                 name={item.name}
-                rename={{
-                  ...folders.editor,
-                  onKeyboardClose: name => {
-                    returnFolder.current = `folder:${name}`;
-                  },
-                }}
+                rename={folders.editor}
                 sort={
                   folders.draft?.folder === null
                     ? (folders.draft.sort ?? 'title')
@@ -477,8 +498,13 @@ function treeRows(
   }
   if (folders === undefined) return root;
   const tree: TreeRow[] = [];
-  if (folders.draft?.folder === null) {
-    tree.push({kind: 'edit', id: NEW, name: folders.draft.name});
+  if (folders.draft && !names.has(folders.draft.folder ?? '')) {
+    tree.push({
+      kind: 'edit',
+      id:
+        folders.draft.folder === null ? NEW : `folder:${folders.draft.folder}`,
+      name: folders.draft.name,
+    });
   }
   for (const folder of folders.names) {
     const id = `folder:${folder}`;

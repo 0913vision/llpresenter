@@ -16,8 +16,8 @@ import {
 } from '@fixtures/renderer/features/songs/library/libraryPanelFixtures';
 
 describe('library panel', () => {
-  it('deletes immediately without a confirmation or notice', async () => {
-    const {fixture, user} = await setup();
+  it('closes the deletion notice when Ctrl Z restores the song', async () => {
+    const {fixture, user, onProblem} = await setup();
     const edit = vi.spyOn(fixture.api.content, 'edit');
     fireEvent.contextMenu(screen.getByRole('option', {name: '찬송 10'}));
     await user.click(screen.getByRole('menuitem', {name: '삭제'}));
@@ -29,16 +29,77 @@ describe('library panel', () => {
       songId: fixtureSong(1, '찬송 10').song.id,
     });
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    const notice = onProblem.mock.calls.at(-1)?.[0];
+    expect(notice?.title).toBe('찬송 10 삭제함');
+    const close = vi.fn();
+    const stop = notice?.subscribeUntilResolved?.(close);
+    expect(close).not.toHaveBeenCalled();
     await user.keyboard('{Control>}z{/Control}');
     await waitFor(() =>
       expect(screen.getByRole('option', {name: '찬송 10'})).toBeDefined(),
     );
+    expect(close).toHaveBeenCalledOnce();
+    stop?.();
     await user.keyboard('{Control>}y{/Control}');
     await waitFor(() =>
       expect(screen.queryByRole('option', {name: '찬송 10'})).toBeNull(),
     );
   });
+
+  it('restores a score through the notice action and closes the notice', async () => {
+    const score = fixtureSong(2, '악보 제목');
+    const fixture = libraryFixture([
+      fixtureSong(1, '곡'),
+      {...score, song: {...score.song, score: true}},
+    ]);
+    const {user, onProblem} = await setup(fixture);
+    await user.click(screen.getByText('악보'));
+    fireEvent.contextMenu(
+      await screen.findByRole('option', {name: '악보 제목'}),
+    );
+    await user.click(screen.getByRole('menuitem', {name: '삭제'}));
+    await waitFor(() =>
+      expect(onProblem.mock.lastCall?.[0].title).toBe('악보 제목 삭제함'),
+    );
+    const notice = onProblem.mock.lastCall?.[0];
+    const close = vi.fn();
+    const stop = notice?.subscribeUntilResolved?.(close);
+    expect(notice?.actions?.[0]?.label).toBe('되돌리기');
+    await act(async () => notice?.actions?.[0]?.onSelect());
+    expect(await screen.findByRole('option', {name: '악보 제목'})).toBeTruthy();
+    expect(close).toHaveBeenCalledOnce();
+    stop?.();
+  });
+
+  it.each([true, false])(
+    'keeps the last deletion in the list with a folder present %s',
+    async hasFolder => {
+      const fixture = libraryFixture([fixtureSong(1, '한 곡')]);
+      if (hasFolder) {
+        vi.spyOn(fixture.api.library, 'folders').mockResolvedValue(['hymns']);
+      }
+      const {user} = await setup(fixture);
+      const song = screen.getByRole('option', {name: '한 곡'});
+      if (hasFolder) await screen.findByRole('option', {name: '찬송가 (접힘)'});
+      await user.click(song);
+      await user.keyboard('{Delete}');
+      const remaining = hasFolder
+        ? screen.getByRole('option', {name: '찬송가 (접힘)'})
+        : screen.getByRole('listbox', {name: '라이브러리 곡'});
+      await waitFor(() => expect(document.activeElement).toBe(remaining));
+      if (hasFolder) {
+        expect(remaining.getAttribute('aria-selected')).toBe('true');
+      }
+      await user.keyboard('{Control>}z{/Control}');
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('option', {name: '한 곡'}),
+        ),
+      );
+      await user.keyboard('{Control>}y{/Control}');
+      await waitFor(() => expect(document.activeElement).toBe(remaining));
+    },
+  );
 
   it('disables deletion of read-only songs', async () => {
     const fixture = libraryFixture([fixtureSong(1, 'Read only')]);

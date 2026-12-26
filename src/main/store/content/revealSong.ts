@@ -7,7 +7,7 @@ import type {WindowMode} from '../../base/renderers/windowMode';
 /**
  * Shows a 라이브러리 song's file in the file manager when a window asks by id.
  * A window names only a song id. Main finds the song's file among the songs it
- * loaded, so 탐색기에서 보기 can't open any other path. An offscreen check
+ * loaded, so 파일 위치 열기 can't open any other path. An offscreen check
  * never opens it.
  *
  * @returns A function that stops listening.

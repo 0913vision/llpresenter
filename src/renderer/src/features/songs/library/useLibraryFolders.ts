@@ -11,9 +11,12 @@ import {
   libraryFolderNameFault,
 } from '@core/schema/songs/libraryFolders';
 import type {ContentEdit} from '@core/schema/services/contentEdit';
+import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
+import {recordLibraryStep} from './libraryHistory';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {useApiSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import type {LibraryFocus} from './useLibraryFocus';
 import type {LibraryApi} from './useLibrary';
 
 export const NEW_FOLDER = '새 폴더';
@@ -32,7 +35,10 @@ interface FolderDraft {
   readonly sort?: FolderSort;
 }
 
+type FolderEdit = Extract<ContentEdit, {type: `library.folder.${string}`}>;
+
 interface FolderOptions {
+  readonly focus: LibraryFocus;
   readonly api: LibraryApi;
   readonly songs: readonly LibrarySong[];
   readonly selected: SongId | null;
@@ -42,6 +48,7 @@ interface FolderOptions {
 
 /** Follows main's folders and owns the panel's expansion and edit controls. */
 export function useLibraryFolders({
+  focus,
   api,
   songs,
   selected,
@@ -95,17 +102,39 @@ export function useLibraryFolders({
   );
 
   const selectedFolder = songs.find(song => song.id === selected)?.folder;
+  const requestedFolder = songs.find(
+    song => song.id === focus.request?.id,
+  )?.folder;
+  useEffect(() => {
+    if (requestedFolder !== undefined) expand(setExpanded, requestedFolder);
+  }, [requestedFolder]);
   useEffect(() => {
     if (selectedFolder !== undefined) expand(setExpanded, selectedFolder);
   }, [selected, selectedFolder]);
 
-  const edit = async (command: ContentEdit): Promise<boolean> => {
+  const edit = async (
+    command: FolderEdit,
+    inverse?: FolderEdit,
+  ): Promise<boolean> => {
     if (pending.current) return false;
+    const after = focusAfter(command, focus);
     pending.current = true;
     setBusy(true);
     try {
       const result = await api.content.edit(command);
-      if (result.ok) return true;
+      if (result.ok || result.error.reason === 'write-failed') {
+        if (!result.ok) {
+          onProblem(
+            warningNotice(
+              'library:folder-save',
+              '폴더 설정을 저장하지 못했습니다.',
+            ),
+          );
+        }
+        record(command, inverse);
+        after();
+        return true;
+      }
       console.error('Could not change a library folder:', result.error);
     } catch (error: unknown) {
       console.error('Could not change a library folder:', error);
@@ -119,11 +148,39 @@ export function useLibraryFolders({
     return false;
   };
 
+  const record = (command: FolderEdit, inverse?: FolderEdit): void => {
+    if (!inverse) return;
+    const undo = recordLibraryStep(kind =>
+      edit(kind === 'undo' ? inverse : command),
+    );
+    if (command.type !== 'library.folder.delete') return;
+    const name = command.folder;
+    onProblem(
+      deleteNotice(
+        {key: `folder:deleted:${name}`, name},
+        () => undo(onProblem),
+        close =>
+          api.library.subscribeFolders(next => {
+            if (next.includes(name)) close();
+          }),
+      ),
+    );
+  };
+
   const remove = (folder: string, confirmed: boolean): void => {
     setConfirm(null);
-    edit({type: 'library.folder.delete', folder, confirmed}).catch(
-      (error: unknown) =>
-        console.error('Could not finish deleting a library folder:', error),
+    edit(
+      {type: 'library.folder.delete', folder, confirmed},
+      {
+        type: 'library.folder.restore',
+        name: folder,
+        sort: sortOf(folder),
+        songs: songs
+          .filter(song => song.folder === folder)
+          .map(song => song.id),
+      },
+    ).catch((error: unknown) =>
+      console.error('Could not finish deleting a library folder:', error),
     );
   };
 
@@ -145,20 +202,29 @@ export function useLibraryFolders({
             );
             return full ? '같은 이름의 폴더가 있습니다.' : undefined;
           },
+          onKeyboardClose: name => {
+            if (draft.folder !== null) focus.choose(`folder:${name}`);
+          },
           onClose: () => setDraft(null),
           onCommit: async name => {
             if (draft.folder === null) {
-              return edit({
-                type: 'library.folder.create',
-                name,
-                sort: draft.sort ?? 'title',
-              });
+              return edit(
+                {
+                  type: 'library.folder.create',
+                  name,
+                  sort: draft.sort ?? 'title',
+                },
+                {type: 'library.folder.delete', folder: name, confirmed: false},
+              );
             }
-            const saved = await edit({
-              type: 'library.folder.rename',
-              folder: draft.folder,
-              name,
-            });
+            const saved = await edit(
+              {
+                type: 'library.folder.rename',
+                folder: draft.folder,
+                name,
+              },
+              {type: 'library.folder.rename', folder: name, name: draft.folder},
+            );
             if (saved && expanded.has(draft.folder)) expand(setExpanded, name);
             return saved;
           },
@@ -170,9 +236,13 @@ export function useLibraryFolders({
     setDraftSort: (sort: FolderSort) =>
       setDraft(current => (current === null ? null : {...current, sort})),
     setSort: (folder: string, sort: FolderSort) => {
-      edit({type: 'library.folder.sort', folder, sort}).catch(
-        (error: unknown) =>
-          console.error('Could not finish sorting library songs:', error),
+      const previous = sortOf(folder);
+      if (previous === sort) return;
+      edit(
+        {type: 'library.folder.sort', folder, sort},
+        {type: 'library.folder.sort', folder, sort: previous},
+      ).catch((error: unknown) =>
+        console.error('Could not finish sorting library songs:', error),
       );
     },
     expanded,
@@ -211,9 +281,20 @@ export function useLibraryFolders({
     },
     move: (folder: string | null, ids: readonly SongId[]) => {
       if (folder !== null) expand(setExpanded, folder);
-      edit({type: 'library.folder.move', folder, songs: ids}).catch(
-        (error: unknown) =>
-          console.error('Could not finish moving library songs:', error),
+      const moves = songs
+        .filter(
+          song => ids.includes(song.id) && (song.folder ?? null) !== folder,
+        )
+        .map(song => ({id: song.id, folder: song.folder ?? null}));
+      if (moves.length === 0) return;
+      edit(
+        {type: 'library.folder.move', folder, songs: ids},
+        {
+          type: 'library.folder.distribute',
+          moves,
+        },
+      ).catch((error: unknown) =>
+        console.error('Could not finish moving library songs:', error),
       );
     },
   };
@@ -228,6 +309,27 @@ function expand(
   setExpanded(current =>
     current.has(name) ? current : new Set([...current, name]),
   );
+}
+
+function focusAfter(command: FolderEdit, focus: LibraryFocus): () => void {
+  switch (command.type) {
+    case 'library.folder.delete':
+      return focus.removal(`folder:${command.folder}`);
+    case 'library.folder.create':
+    case 'library.folder.rename':
+    case 'library.folder.restore':
+      return () => focus.choose(`folder:${command.name}`);
+    case 'library.folder.sort':
+      return () => focus.choose(`folder:${command.folder}`);
+    case 'library.folder.move':
+      return () => {
+        if (command.songs[0]) focus.choose(command.songs[0]);
+      };
+    case 'library.folder.distribute':
+      return () => {
+        if (command.moves[0]) focus.choose(command.moves[0].id);
+      };
+  }
 }
 
 export type LibraryFolders = ReturnType<typeof useLibraryFolders>;

@@ -50,6 +50,23 @@ export class SongFolderEdits {
     pending: readonly string[],
   ): Promise<EditResult> {
     switch (edit.type) {
+      case 'library.folder.distribute': {
+        const moves: SongPaths[] = [];
+        for (const {id, folder} of edit.moves) {
+          const song = this.songs.get(id);
+          if (!song || song.data.score) {
+            return refuse('invalid', 'Cannot move this song');
+          }
+          const destination =
+            folder === null ? this.root : await this.directory(folder);
+          if (relative(dirname(song.file), destination) !== '') {
+            moves.push({song, to: join(destination, basename(song.file))});
+          }
+        }
+        await this.applyMoves(moves, pending);
+        return done('songs');
+      }
+      case 'library.folder.restore':
       case 'library.folder.create':
         if (isHymnFolder(edit.name)) {
           return refuse('invalid', 'The hymn folder is fixed');
@@ -61,6 +78,28 @@ export class SongFolderEdits {
         await mkdir(this.root, {recursive: true});
         await mkdir(join(this.root, edit.name));
         this.folders.add(edit.name);
+        if (edit.type === 'library.folder.restore') {
+          try {
+            const songs = edit.songs.map(id => {
+              const song = this.songs.get(id);
+              if (
+                !song ||
+                song.data.score ||
+                relative(this.root, dirname(song.file)) !== ''
+              ) {
+                throw new Error(
+                  'A displaced song is no longer at the library root',
+                );
+              }
+              return song;
+            });
+            await this.moveSongs(songs, join(this.root, edit.name), pending);
+          } catch (error: unknown) {
+            await rmdir(join(this.root, edit.name));
+            this.folders.delete(edit.name);
+            throw error;
+          }
+        }
         return done(edit.name);
       case 'library.folder.sort':
         if (isHymnFolder(edit.folder)) {
@@ -187,16 +226,32 @@ export class SongFolderEdits {
     const moves = songs
       .filter(song => relative(dirname(song.file), destination) !== '')
       .map(song => ({song, to: join(destination, basename(song.file))}));
+    await this.applyMoves(moves, pending);
+  }
+
+  private async applyMoves(
+    moves: readonly SongPaths[],
+    pending: readonly string[],
+  ): Promise<void> {
     checkPending(
       moves.flatMap(({song, to}) => [song.file, to]),
       pending,
     );
     await this.checkMoves(moves);
-    for (const {song, to} of moves) {
-      await checkDestination(to);
-      await rename(song.file, to);
-      this.songs.relocate(song, to);
+    const completed: SongPaths[] = [];
+    try {
+      for (const {song, to} of moves) {
+        await checkDestination(to);
+        await rename(song.file, to);
+        completed.push({song, to});
+      }
+    } catch (error: unknown) {
+      for (const {song, to} of completed.reverse()) {
+        await rename(to, song.file);
+      }
+      throw error;
     }
+    for (const {song, to} of completed) this.songs.relocate(song, to);
   }
 
   private async checkMoves(moves: readonly SongPaths[]): Promise<void> {

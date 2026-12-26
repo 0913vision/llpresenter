@@ -13,6 +13,9 @@ import {
   type Notice,
   type NoticeAction,
 } from '@renderer/ui/popups/notices';
+import type {LibraryFocus} from './useLibraryFocus';
+import {recordAddedSong, recordLibraryStep} from './libraryHistory';
+import {normalizeSongTitle} from '@core/songs';
 import {useLibrarySearch} from './useLibrarySearch';
 import {
   createSong,
@@ -132,9 +135,11 @@ export function useLibrary(
   {
     onProblem,
     score,
+    focus,
   }: {
     readonly onProblem: (notice: Notice) => void;
     readonly score?: true | undefined;
+    readonly focus?: LibraryFocus;
   },
 ) {
   const [songs, setSongs] = useState<readonly LibrarySong[]>([]);
@@ -308,7 +313,14 @@ export function useLibrary(
       );
       if (copyId === null) return;
       const created = await api.songs.get(copyId);
-      if (created !== null && isActive()) setSelected(created.song.id);
+      if (created !== null && isActive()) {
+        recordAddedSong(api, focus, {
+          source: id,
+          copy: created.song.id,
+        });
+        setSelected(created.song.id);
+        focus?.choose(created.song.id);
+      }
     });
   };
 
@@ -323,7 +335,26 @@ export function useLibrary(
 
   const rename = async (id: SongId, title: string): Promise<boolean> =>
     editable(id) &&
-    runEdit('change', false, () => renameSong(commands, id, title));
+    runEdit('change', false, async () => {
+      const old = rows.current.find(song => song.id === id)?.title;
+      if (old === undefined || !(await renameSong(commands, id, title))) {
+        return false;
+      }
+      const next = normalizeSongTitle(title);
+      if (old !== next) {
+        recordLibraryStep(async kind => {
+          const saved = await renameSong(
+            commands,
+            id,
+            kind === 'undo' ? old : next,
+          );
+          if (saved) focus?.choose(id);
+          return saved;
+        });
+        focus?.choose(id);
+      }
+      return true;
+    });
 
   return {
     songs: songs.filter(song => song.score === score),

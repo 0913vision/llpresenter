@@ -32,6 +32,10 @@ describe('library panel menu rows', () => {
       expect(screen.queryByRole('textbox', {name: '찬송 10 이름'})).toBeNull(),
     );
     expect(fixture.list().some(song => song.title === '새 제목')).toBe(true);
+    await user.keyboard('{Control>}z{/Control}');
+    expect(await screen.findByRole('option', {name: '찬송 10'})).toBeTruthy();
+    await user.keyboard('{Control>}y{/Control}');
+    expect(await screen.findByRole('option', {name: '새 제목'})).toBeTruthy();
   });
 
   it('returns to the focused song on cancel and saves inline on Enter', async () => {
@@ -67,7 +71,7 @@ describe('library panel menu rows', () => {
     const {fixture, user} = await setup();
     const reveal = vi.spyOn(fixture.api.library, 'revealSong');
     fireEvent.contextMenu(screen.getByRole('option', {name: '찬송 10'}));
-    await user.click(screen.getByRole('menuitem', {name: '탐색기에서 보기'}));
+    await user.click(screen.getByRole('menuitem', {name: '파일 위치 열기'}));
     const song = fixture.list().find(value => value.title === '찬송 10');
     expect(reveal).toHaveBeenCalledExactlyOnceWith(song?.id);
   });

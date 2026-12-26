@@ -16,6 +16,7 @@ import {
   type JSX,
   type ReactNode,
 } from 'react';
+import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
 import type {
@@ -235,53 +236,56 @@ export function MediaViewProvider({
         },
       };
       undoTimeline.record(owner);
-      const notice: Notice = {
-        key: 'media-view:folder:'.concat(id),
-        kind: 'info',
-        icon: moving ? 'folder' : 'trash',
-        time: noticeTime(),
-        title: moving
-          ? '미디어를 옮겼습니다.'
-          : (command.folder.split('/').at(-1) ?? '').concat(' 삭제함'),
-        meta: moving ? [command.folder || '모든 미디어'] : [],
-        actions: [
-          {
-            icon: 'undo',
-            label: '되돌리기',
-            onSelect: () => {
-              if (undone) return;
-              owner
-                .replay('undo', () => undefined)
-                .then(done => {
-                  if (done) undoTimeline.drop(owner);
-                })
-                .catch((error: unknown) =>
-                  console.error('Undoing a folder change failed', error),
-                );
-            },
-          },
-        ],
-        subscribeUntilResolved: close =>
-          library.subscribe(() => {
-            const current = library.getSnapshot().document;
-            if (!current) return;
-            if (command.kind === 'delete') {
-              if (current.folders?.includes(command.folder)) close();
-              return;
-            }
-            const paths = new Map(
-              current.value.items.map(item => [item.id, item.file]),
-            );
-            const moved = new Set(command.ids);
-            if (
-              previous.document?.value.items.every(
-                item => !moved.has(item.id) || paths.get(item.id) === item.file,
-              )
-            ) {
-              close();
-            }
-          }),
+      const key = 'media-view:folder:'.concat(id);
+      const undo = (): void => {
+        if (undone) return;
+        owner
+          .replay('undo', () => undefined)
+          .then(done => {
+            if (done) undoTimeline.drop(owner);
+          })
+          .catch((error: unknown) =>
+            console.error('Undoing a folder change failed', error),
+          );
       };
+      const subscribeUntilResolved: NonNullable<
+        Notice['subscribeUntilResolved']
+      > = close =>
+        library.subscribe(() => {
+          const current = library.getSnapshot().document;
+          if (!current) return;
+          if (command.kind === 'delete') {
+            if (current.folders?.includes(command.folder)) close();
+            return;
+          }
+          const paths = new Map(
+            current.value.items.map(item => [item.id, item.file]),
+          );
+          const moved = new Set(command.ids);
+          if (
+            previous.document?.value.items.every(
+              item => !moved.has(item.id) || paths.get(item.id) === item.file,
+            )
+          ) {
+            close();
+          }
+        });
+      const notice: Notice = moving
+        ? {
+            key,
+            kind: 'info',
+            icon: 'folder',
+            time: noticeTime(),
+            title: '미디어를 옮겼습니다.',
+            meta: [command.folder || '모든 미디어'],
+            actions: [{icon: 'undo', label: '되돌리기', onSelect: undo}],
+            subscribeUntilResolved,
+          }
+        : deleteNotice(
+            {key, name: command.folder.split('/').at(-1) ?? ''},
+            undo,
+            subscribeUntilResolved,
+          );
       onProblem(notice);
       return true;
     },

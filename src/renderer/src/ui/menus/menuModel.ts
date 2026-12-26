@@ -91,12 +91,14 @@ export function hasSubmenu(item: MenuItem | undefined): boolean {
 }
 
 /**
- * Whether the items between two dividers line up behind an icon column,
+ * Whether the items in a menu line up behind an icon column,
  * because at least one of them has an icon. Check marks sit in the left
  * padding and never need a column.
  */
-export function hasIconColumn(items: readonly MenuItem[]): boolean {
-  return items.some(item => item.icon !== undefined);
+export function hasIconColumn(entries: readonly MenuEntry[]): boolean {
+  return entries.some(
+    entry => entry.kind === 'item' && entry.icon !== undefined,
+  );
 }
 
 /**

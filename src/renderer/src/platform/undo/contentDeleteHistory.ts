@@ -12,6 +12,7 @@ type Area = 'song' | 'service' | 'template';
 interface Entry {
   readonly area: Area;
   readonly id: string;
+  readonly onReplay?: ((kind: 'undo' | 'redo') => void) | undefined;
 }
 interface State {
   readonly undo: number;
@@ -34,11 +35,18 @@ class ContentDeleteHistory implements UndoOwner {
     this.state = {undo: this.undo.length, redo: this.redo.length, busy};
     for (const listener of this.listeners) listener();
   }
-  record(area: Area, id: string, before?: ListSelection): void {
-    pushUndoStep(this.undo, {area, id});
+  record(
+    area: Area,
+    id: string,
+    before?: ListSelection | Entry['onReplay'],
+  ): void {
+    const onReplay = typeof before === 'function' ? before : undefined;
+    pushUndoStep(this.undo, {area, id, onReplay});
     this.redo = [];
     this.publish(false);
-    undoTimeline.record(this, undefined, {before});
+    undoTimeline.record(this, undefined, {
+      before: typeof before === 'function' ? undefined : before,
+    });
   }
   /**
    * Brings back one deleted song, 예배 or 템플릿 wherever it is in the history,
@@ -58,7 +66,8 @@ class ContentDeleteHistory implements UndoOwner {
         id,
       });
       if (!result.ok && result.error.reason !== 'write-failed') return false;
-      this.undo.splice(index, 1);
+      const [entry] = this.undo.splice(index, 1);
+      entry?.onReplay?.('undo');
       undoTimeline.drop(this);
       return true;
     } finally {
@@ -74,7 +83,9 @@ class ContentDeleteHistory implements UndoOwner {
     const entry = (kind === 'undo' ? this.undo : this.redo).at(-1);
     const done = await this.run(kind, report);
     if (!done) report?.(undoFailure(kind, '삭제'));
-    this.restored = done && kind === 'undo' ? entry : undefined;
+    if (done) entry?.onReplay?.(kind);
+    this.restored =
+      done && kind === 'undo' && !entry?.onReplay ? entry : undefined;
     return done;
   };
   readonly place = (): UndoPlace | undefined =>
@@ -93,7 +104,8 @@ class ContentDeleteHistory implements UndoOwner {
     try {
       const result = await this.content.edit({
         type: kind === 'undo' ? 'content.undoDelete' : 'content.redoDelete',
-        ...entry,
+        area: entry.area,
+        id: entry.id,
       });
       if (!result.ok && result.error.reason !== 'write-failed') return false;
       from.pop();

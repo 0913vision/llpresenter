@@ -293,6 +293,49 @@ describe('song folders in the store', () => {
       expect.arrayContaining(['one.llsong', 'two.llsong']),
     );
     expect(await listFolders()).toEqual(['hymns', SOURCE_FOLDER]);
+    const restore = {
+      type: 'library.folder.restore',
+      name: RENAMED_FOLDER,
+      sort: 'title',
+      songs: [OTHER_ID],
+    };
+    expect(await edit({...restore, songs: [OTHER_ID, OTHER_ID]})).toMatchObject(
+      {ok: false},
+    );
+    expect(await listFolders()).toEqual(['hymns', SOURCE_FOLDER]);
+    expect(await edit(restore)).toMatchObject({ok: true});
+    expect(await readdir(join(root, RENAMED_FOLDER))).toEqual(['two.llsong']);
+    expect(await edit(restore)).toMatchObject({ok: false});
+    expect(
+      await edit({
+        type: 'library.folder.distribute',
+        moves: [
+          {id: OTHER_ID, folder: null},
+          {id: HYMN_ONE_ID, folder: 'missing'},
+        ],
+      }),
+    ).toMatchObject({ok: false});
+    expect(await readdir(join(root, RENAMED_FOLDER))).toEqual(['two.llsong']);
+    expect(
+      await edit({
+        type: 'library.folder.distribute',
+        moves: [
+          {id: OTHER_ID, folder: null},
+          {id: HYMN_ONE_ID, folder: RENAMED_FOLDER},
+        ],
+      }),
+    ).toMatchObject({ok: true});
+    expect(await readdir(join(root, RENAMED_FOLDER))).toEqual(['one.llsong']);
+    expect(
+      await edit({...move, folder: null, songs: [HYMN_ONE_ID]}),
+    ).toMatchObject({ok: true});
+    expect(
+      await edit({
+        type: 'library.folder.delete',
+        folder: RENAMED_FOLDER,
+        confirmed: false,
+      }),
+    ).toMatchObject({ok: true});
     expect(
       await edit({type: 'library.folder.create', name: OTHER_FOLDER}),
     ).toMatchObject({ok: true});

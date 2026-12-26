@@ -70,6 +70,7 @@ export function libraryMenuEntries({
     {
       kind: 'item',
       id: 'duplicate',
+      command: 'edit.duplicate',
       contextGroup: 'clipboard',
       label: '복제',
       icon: 'duplicate',
@@ -87,6 +88,7 @@ export function libraryMenuEntries({
     {
       kind: 'item',
       id: 'delete',
+      command: 'edit.delete',
       contextGroup: 'delete',
       label: '삭제',
       danger: true,
@@ -98,7 +100,7 @@ export function libraryMenuEntries({
       kind: 'item',
       id: 'reveal',
       contextGroup: 'library',
-      label: '탐색기에서 보기',
+      label: '파일 위치 열기',
       onSelect: reveal,
     },
     {

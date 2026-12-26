@@ -210,6 +210,8 @@ function useFocusFollowsSelection(
 export interface ListBoxProps {
   readonly id?: string | undefined;
   readonly multiple?: boolean;
+  /** Keeps an empty list available as a programmatic focus target. */
+  readonly focusableWhenEmpty?: boolean;
   /** The list name for assistive technology, such as 예배 순서. */
   readonly label: string;
   readonly selected: string | undefined;
@@ -235,6 +237,7 @@ export interface ListBoxProps {
 export function ListBox({
   id,
   multiple = false,
+  focusableWhenEmpty = false,
   label,
   selected,
   onSelect,
@@ -267,6 +270,7 @@ export function ListBox({
         {...clickFocusProps}
         ref={listRef}
         role="listbox"
+        tabIndex={focusableWhenEmpty ? -1 : undefined}
         id={id}
         aria-multiselectable={multiple || undefined}
         data-workspace={workspace}

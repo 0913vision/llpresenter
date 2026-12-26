@@ -60,7 +60,7 @@ it('turns 복제 on for an editable song and runs the copy', () => {
       reveal: vi.fn(),
     }),
   ).find(entry => entry.id === 'duplicate');
-  expect(row).toMatchObject({disabled: false});
+  expect(row).toMatchObject({disabled: false, command: 'edit.duplicate'});
   row?.onSelect?.();
   expect(duplicate).toHaveBeenCalledOnce();
 });
@@ -81,6 +81,9 @@ it('adds to the open service with one command and no submenu', () => {
     remove: vi.fn(),
     rename: vi.fn(),
     reveal: vi.fn(),
+  });
+  expect(menuItems(rows).find(row => row.id === 'delete')).toMatchObject({
+    command: 'edit.delete',
   });
   const add = rows[0];
   expect(menuItems(rows).map(row => row.id)).toEqual([
@@ -106,7 +109,7 @@ it('adds to the open service with one command and no submenu', () => {
   expect(exportBundle).toHaveBeenCalledExactlyOnceWith();
 });
 
-it('runs 이름 바꾸기 and 탐색기에서 보기 as commands, and protects a newer file', () => {
+it('runs 이름 바꾸기 and 파일 위치 열기 as commands, and protects a newer file', () => {
   const song = libraryFixture().list()[0];
   if (!song) throw new Error('Missing fixture');
   const rename = vi.fn();
@@ -126,7 +129,7 @@ it('runs 이름 바꾸기 and 탐색기에서 보기 as commands, and protects a
   const renameRow = rows.find(row => row.id === 'rename');
   const revealRow = rows.find(row => row.id === 'reveal');
   expect(renameRow).toMatchObject({label: '이름 바꾸기', disabled: false});
-  expect(revealRow).toMatchObject({label: '탐색기에서 보기'});
+  expect(revealRow).toMatchObject({label: '파일 위치 열기'});
   expect(revealRow?.disabled).not.toBe(true);
   renameRow?.onSelect?.();
   revealRow?.onSelect?.();

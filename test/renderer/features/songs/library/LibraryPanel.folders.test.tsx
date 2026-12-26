@@ -1,15 +1,87 @@
-import {fireEvent, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, screen, waitFor} from '@testing-library/react';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {expect, it, vi} from 'vitest';
 import {setup} from '@fixtures/renderer/features/songs/library/libraryPanelFixtures';
 import {libraryFixture} from '@fixtures/renderer/features/songs/library/libraryFixture';
 import {LIBRARY_SONGS_DRAG_MIME} from '@core/schema/songs/libraryFolders';
 
-it('creates a folder inline and retains an invalid Windows name for correction', async () => {
+function mockFolderFeed(initial: string[]) {
   const fixture = libraryFixture();
+  let names = initial;
+  const listeners = new Set<(next: readonly string[]) => void>();
+  vi.spyOn(fixture.api.library, 'folders').mockImplementation(
+    async () => names,
+  );
+  vi.spyOn(fixture.api.library, 'subscribeFolders').mockImplementation(
+    listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  );
+  const edit = vi
+    .spyOn(fixture.api.content, 'edit')
+    .mockImplementation(async command => {
+      if (command.type === 'library.folder.create') {
+        names = [...names, command.name];
+      } else if (command.type === 'library.folder.delete') {
+        names = names.filter(name => name !== command.folder);
+      } else if (command.type === 'library.folder.rename') {
+        names = names.map(name =>
+          name === command.folder ? command.name : name,
+        );
+      } else {
+        throw new Error('Unexpected folder edit');
+      }
+      for (const listener of listeners) listener(names);
+      return {ok: true, value: {id: 'folder', revision: null}};
+    });
+  return {fixture, edit};
+}
+
+function expectFocused(name: string) {
+  const row = screen.getByRole('option', {name});
+  expect(document.activeElement).toBe(row);
+  expect(row.getAttribute('aria-selected')).toBe('true');
+  expect(screen.queryByRole('textbox', {name: '폴더 이름'})).toBeNull();
+}
+
+it('restores an empty folder from its notice and closes only when it returns', async () => {
+  const fixture = libraryFixture();
+  const folder = '우리 곡';
+  vi.spyOn(fixture.api.library, 'folders').mockResolvedValue([folder]);
+  const subscribe = vi.spyOn(fixture.api.library, 'subscribeFolders');
   const edit = vi.spyOn(fixture.api.content, 'edit').mockResolvedValue({
     ok: true,
-    value: {id: '우리 곡', revision: null},
+    value: {id: folder, revision: null},
   });
+  const {user, onProblem} = await setup(fixture);
+  fireEvent.contextMenu(
+    await screen.findByRole('option', {name: '우리 곡 (접힘)'}),
+  );
+  await user.click(screen.getByRole('menuitem', {name: '삭제'}));
+  await waitFor(() =>
+    expect(onProblem.mock.lastCall?.[0].title).toBe('우리 곡 삭제함'),
+  );
+  const notice = onProblem.mock.lastCall?.[0];
+  const close = vi.fn();
+  const stop = notice?.subscribeUntilResolved?.(close);
+  const push = subscribe.mock.lastCall?.[0];
+  push?.([]);
+  expect(close).not.toHaveBeenCalled();
+  await act(async () => notice?.actions?.[0]?.onSelect());
+  expect(edit).toHaveBeenLastCalledWith({
+    type: 'library.folder.restore',
+    name: folder,
+    sort: 'title',
+    songs: [],
+  });
+  push?.([folder]);
+  expect(close).toHaveBeenCalledOnce();
+  stop?.();
+});
+
+it('creates a folder inline and retains an invalid Windows name for correction', async () => {
+  const {fixture, edit} = mockFolderFeed([]);
   const {user} = await setup(fixture);
   await user.click(screen.getByRole('button', {name: '추가'}));
   await user.click(screen.getByRole('menuitem', {name: '새 폴더'}));
@@ -27,15 +99,26 @@ it('creates a folder inline and retains an invalid Windows name for correction',
       sort: 'title',
     }),
   );
+  await waitFor(() => expectFocused('우리 곡 (접힘)'));
+  await act(async () => undoTimeline.replay('undo', vi.fn()));
+  await waitFor(() => expectFocused('만복의 근원 하나님'));
+
+  expect(edit).toHaveBeenLastCalledWith({
+    type: 'library.folder.delete',
+    folder: '우리 곡',
+    confirmed: false,
+  });
+  await act(async () => undoTimeline.replay('redo', vi.fn()));
+  await waitFor(() => expectFocused('우리 곡 (접힘)'));
+  expect(edit).toHaveBeenLastCalledWith({
+    type: 'library.folder.create',
+    name: '우리 곡',
+    sort: 'title',
+  });
 });
 
 it('renames a folder from the keyboard and restores focus on cancel', async () => {
-  const fixture = libraryFixture();
-  vi.spyOn(fixture.api.library, 'folders').mockResolvedValue(['우리 곡']);
-  const edit = vi.spyOn(fixture.api.content, 'edit').mockResolvedValue({
-    ok: true,
-    value: {id: '새 폴더', revision: null},
-  });
+  const {fixture, edit} = mockFolderFeed(['우리 곡']);
   await setup(fixture);
   const row = await screen.findByRole('option', {name: '우리 곡 (접힘)'});
   fireEvent.keyDown(row, {key: 'Enter'});
@@ -43,7 +126,7 @@ it('renames a folder from the keyboard and restores focus on cancel', async () =
     key: 'Escape',
   });
   const restored = screen.getByRole('option', {name: '우리 곡 (접힘)'});
-  expect(document.activeElement).toBe(restored);
+  await waitFor(() => expect(document.activeElement).toBe(restored));
   fireEvent.keyDown(restored, {key: 'Enter'});
   const field = screen.getByRole('textbox', {name: '폴더 이름'});
   fireEvent.change(field, {target: {value: '새 폴더'}});
@@ -55,6 +138,16 @@ it('renames a folder from the keyboard and restores focus on cancel', async () =
       name: '새 폴더',
     }),
   );
+  await waitFor(() => expectFocused('새 폴더 (접힘)'));
+  await act(async () => undoTimeline.replay('undo', vi.fn()));
+  await waitFor(() => expectFocused('우리 곡 (접힘)'));
+  expect(edit).toHaveBeenLastCalledWith({
+    type: 'library.folder.rename',
+    folder: '새 폴더',
+    name: '우리 곡',
+  });
+  await act(async () => undoTimeline.replay('redo', vi.fn()));
+  await waitFor(() => expectFocused('새 폴더 (접힘)'));
 });
 
 it('drags a song selection as one batch and ignores a malformed drop', async () => {
@@ -93,6 +186,14 @@ it('drags a song selection as one batch and ignores a malformed drop', async () 
     type: 'library.folder.move',
     folder: '우리 곡',
     songs: [first.dataset['value'], second.dataset['value']],
+  });
+  await act(async () => undoTimeline.replay('undo', vi.fn()));
+  expect(edit).toHaveBeenLastCalledWith({
+    type: 'library.folder.distribute',
+    moves: [
+      {id: first.dataset['value'], folder: null},
+      {id: second.dataset['value'], folder: null},
+    ],
   });
 });
 

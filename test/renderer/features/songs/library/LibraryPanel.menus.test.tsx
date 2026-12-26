@@ -132,7 +132,7 @@ describe('library panel', () => {
   it.each([false, true])(
     'copies the focused song with Ctrl D with shift=%s',
     async shiftKey => {
-      await setup();
+      const {user} = await setup();
       const song = screen.getByRole('option', {name: '찬송 10'});
       act(() => song.focus());
       fireEvent.keyDown(song, {
@@ -141,6 +141,19 @@ describe('library panel', () => {
         ctrlKey: true,
         shiftKey,
       });
+      expect(
+        await screen.findByRole('option', {name: '찬송 10 복사본'}),
+      ).toBeTruthy();
+      if (shiftKey) await user.keyboard('{Escape}');
+      await user.keyboard('{Control>}z{/Control}');
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('option', {name: '찬송 10 복사본'}),
+        ).toBeNull();
+        expect(song.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(song);
+      });
+      await user.keyboard('{Control>}y{/Control}');
       expect(
         await screen.findByRole('option', {name: '찬송 10 복사본'}),
       ).toBeTruthy();
@@ -158,11 +171,11 @@ describe('library panel', () => {
     const rows = screen.getAllByRole('option');
     const next = rows[rows.indexOf(song) + 1] ?? rows[rows.indexOf(song) - 1];
     fireEvent.keyDown(song, {key: 'Delete', code: 'Delete'});
-    await waitFor(() =>
-      expect(screen.queryByRole('option', {name: '찬송 10'})).toBeNull(),
-    );
-    expect(next?.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(next);
+    await waitFor(() => {
+      expect(screen.queryByRole('option', {name: '찬송 10'})).toBeNull();
+      expect(next?.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(next);
+    });
   });
 
   it('hands deletion failures to the host without a reload action', async () => {

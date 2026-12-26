@@ -303,6 +303,8 @@ export class ContentStore {
 
   private async applyEdit(edit: ContentEdit): Promise<EditResult> {
     if (
+      edit.type === 'library.folder.restore' ||
+      edit.type === 'library.folder.distribute' ||
       edit.type === 'library.folder.create' ||
       edit.type === 'library.folder.rename' ||
       edit.type === 'library.folder.delete' ||
@@ -315,16 +317,26 @@ export class ContentStore {
           edit,
           this.writes.pendingPaths(),
         );
-        if (!result.ok || edit.type === 'library.folder.move') return result;
+        if (
+          !result.ok ||
+          edit.type === 'library.folder.move' ||
+          edit.type === 'library.folder.distribute'
+        ) {
+          return result;
+        }
         const settings = this.options.settings;
         const current = settings?.get('preferences');
         if (!settings || current?.name !== 'preferences') return result;
         const sorts = current.value.libraryFolderSorts ?? [];
         const folder =
-          edit.type === 'library.folder.create' ? edit.name : edit.folder;
+          edit.type === 'library.folder.create' ||
+          edit.type === 'library.folder.restore'
+            ? edit.name
+            : edit.folder;
         const oldSort = sorts.find(row => row.folder === folder)?.sort;
         const sort =
           edit.type === 'library.folder.create' ||
+          edit.type === 'library.folder.restore' ||
           edit.type === 'library.folder.sort'
             ? edit.sort
             : oldSort;

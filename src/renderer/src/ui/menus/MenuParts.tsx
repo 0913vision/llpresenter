@@ -289,8 +289,8 @@ export function MenuBlocks({
   readonly baseId: string;
   readonly renderItem: (item: MenuItem, iconColumn: boolean) => JSX.Element;
 }): JSX.Element {
+  const iconColumn = hasIconColumn(entries);
   const render = (items: readonly MenuItem[]): JSX.Element[] => {
-    const iconColumn = hasIconColumn(items);
     return items.map(item => renderItem(item, iconColumn));
   };
   return (

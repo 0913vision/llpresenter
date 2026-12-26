@@ -51,6 +51,31 @@ const movedSongsSchema = v.pipe(
 
 export const libraryFolderEditSchemas = [
   v.object({
+    type: v.literal('library.folder.restore'),
+    name: libraryFolderNameSchema,
+    sort: folderSortSchema,
+    songs: v.pipe(
+      v.array(songIdSchema),
+      v.check(ids => new Set(ids).size === ids.length),
+    ),
+  }),
+  v.object({
+    type: v.literal('library.folder.distribute'),
+    moves: v.pipe(
+      v.array(
+        v.object({
+          id: songIdSchema,
+          folder: v.nullable(libraryFolderNameSchema),
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(LIBRARY_MOVE_LIMIT),
+      v.check(
+        moves => new Set(moves.map(move => move.id)).size === moves.length,
+      ),
+    ),
+  }),
+  v.object({
     type: v.literal('library.folder.create'),
     name: libraryFolderNameSchema,
     sort: v.exactOptional(folderSortSchema),

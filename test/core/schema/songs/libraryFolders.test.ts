@@ -97,6 +97,25 @@ describe('library folder payloads', () => {
 
   it('validates the batch for drag and move, including moves to the root', () => {
     const id = createSongId('00000000-0000-4000-8000-000000000001');
+    const restore = {
+      type: 'library.folder.restore',
+      name: 'Folder',
+      sort: 'title',
+      songs: [id],
+    };
+    const distribute = {
+      type: 'library.folder.distribute',
+      moves: [{id, folder: null}],
+    };
+    expect(parseContentEdit(restore).ok).toBe(true);
+    expect(parseContentEdit({...restore, songs: [id, id]}).ok).toBe(false);
+    expect(parseContentEdit(distribute).ok).toBe(true);
+    expect(
+      parseContentEdit({
+        ...distribute,
+        moves: [...distribute.moves, ...distribute.moves],
+      }).ok,
+    ).toBe(false);
     const move = {type: 'library.folder.move', folder: null, songs: [id]};
     expect(parseContentEdit(move)).toEqual({ok: true, value: move});
     expect(readLibrarySongsDrag(JSON.stringify([id]))).toEqual({

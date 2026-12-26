@@ -1,4 +1,4 @@
-import {deleteNotice} from '../deleteNotice';
+import {settingsDeleteNotice} from '../settingsDeleteNotice';
 import {logFailure} from '@renderer/platform/logFailure';
 import {
   NOT_IN_THIS_WINDOW,
@@ -90,7 +90,7 @@ export function useScreenRowActions(
         if (current.selection === previous) current.selectAndFocus(neighbor.id);
         if (!history) return;
         onProblem?.(
-          deleteNotice('screen', screen, () => {
+          settingsDeleteNotice('screen', screen, () => {
             if (history.isLatest(revision)) {
               undoTimeline.replay('undo', onProblem).catch(failed);
             }

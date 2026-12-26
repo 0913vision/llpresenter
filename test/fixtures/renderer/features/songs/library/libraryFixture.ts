@@ -50,6 +50,7 @@ export function libraryFixture(
     [...documents.values()].map(document => ({
       id: document.song.id,
       title: document.song.title,
+      ...(document.song.score ? {score: true as const} : {}),
       slideCount: document.song.slides.length,
       access: document.access,
       usedBy:
