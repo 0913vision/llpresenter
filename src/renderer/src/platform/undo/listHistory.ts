@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
 import {
   recordSelection,
@@ -112,12 +113,14 @@ export function useHistoryFocus(
         (node.dataset['reflowId'] ?? node.dataset['value']) === pending.current,
     );
     if (row === undefined) return;
-    (row.matches('[role="option"]')
-      ? row
-      : (row.querySelector<HTMLElement>('button, input, [tabindex]') ?? row)
+    const target = orderFocusTarget(row);
+    (target.matches('[role="option"]')
+      ? target
+      : (target.querySelector<HTMLElement>('button, input, [tabindex]') ??
+        target)
     ).focus({preventScroll: true});
-    if (typeof row.scrollIntoView === 'function') {
-      row.scrollIntoView({block: 'nearest'});
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({block: 'nearest'});
     }
     pending.current = undefined;
   });

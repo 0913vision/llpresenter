@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {createPortal} from 'react-dom';
 import {layerContainer} from './layers';
+import {orderFocusTarget} from '../lists/orderEntry';
 import {modalStack} from './modalStack';
 import styles from './Popover.module.css';
 
@@ -37,7 +38,9 @@ export function Popover({
       const active = document.activeElement;
       if (active !== document.body && active?.isConnected) return;
       if (restore) restore(opener);
-      else if (opener?.isConnected) opener.focus({preventScroll: true});
+      else if (opener?.isConnected) {
+        orderFocusTarget(opener).focus({preventScroll: true});
+      }
     },
     [opener, restore],
   );

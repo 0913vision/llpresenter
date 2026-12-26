@@ -73,6 +73,7 @@ export function useServiceItemSelection({
       ids.includes(id),
     ),
   );
+  const active = current?.cursor ?? cursor;
   const remember = (values: readonly string[], next: string): void => {
     setChoice({
       serviceId,
@@ -87,12 +88,7 @@ export function useServiceItemSelection({
     watchOrderSelection(rows => {
       const node = list?.current;
       if (node == null || node.closest('[inert]')) return undefined;
-      const held =
-        document.activeElement?.closest<HTMLElement>('[role="option"]');
-      const focus = node.contains(held ?? null)
-        ? held?.dataset['value']
-        : (current?.cursor ?? cursor);
-      return recordSelection(rows, selected, focus);
+      return recordSelection(rows, selected, active);
     }),
   );
   const setRestore = useHistoryFocus(list);
@@ -115,7 +111,9 @@ export function useServiceItemSelection({
     }
     pending.current = null;
     const values = place.itemIds ?? [place.itemId];
-    const last = place.selection?.focus ?? values.at(-1);
+    const focus = place.selection?.focus;
+    const last =
+      focus !== undefined && values.includes(focus) ? focus : values.at(-1);
     if (last !== undefined) {
       remember(values, last);
       if (
@@ -189,6 +187,7 @@ export function useServiceItemSelection({
   };
   return {
     selected,
+    active,
     replace,
     select: (id: string): void => {
       const keys = modifiers.current;

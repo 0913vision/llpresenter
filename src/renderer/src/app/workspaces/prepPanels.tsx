@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import type {ListSelection} from '@core/common/undoHistory';
 import {songSlidesOf} from '@core/schema/songs/song';
@@ -207,8 +208,10 @@ function useReturnFocus(
     const row =
       list?.querySelector<HTMLElement>(`[data-value="${before}"]`) ??
       list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    row?.focus({preventScroll: true});
-    row?.scrollIntoView({block: 'nearest'});
+    if (!row) return;
+    const target = orderFocusTarget(row);
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'nearest'});
   }, [workspace, openId]);
 }
 

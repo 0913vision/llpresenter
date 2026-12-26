@@ -1,4 +1,5 @@
 import {focusEntry, listEntry} from './focusEntry';
+import {ORDER_LIST} from '../ui/lists/orderEntry';
 import type {Workspace} from './WorkspaceNavigation';
 
 export function restoreShowFocus(previousFocus: HTMLElement | null): void {
@@ -24,7 +25,7 @@ export function restoreWorkspaceFocus({
   const selector =
     tab === 'library'
       ? '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]'
-      : '[aria-label="예배 순서"]';
+      : ORDER_LIST;
   const list = [...document.querySelectorAll<HTMLElement>(selector)].find(
     element =>
       element.matches('[role="listbox"]') &&

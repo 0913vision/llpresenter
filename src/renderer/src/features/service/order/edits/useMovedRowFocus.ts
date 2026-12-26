@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useLayoutEffect, useRef, type RefObject} from 'react';
 import type {ServiceRow} from '@core/presentation';
 
@@ -48,7 +49,7 @@ export function useMovedRowFocus(
     // NOTE(0913vision): The list box gives a new row its tab stop in a
     // microtask, so a row that was just mounted has none yet.
     if (!option.hasAttribute('tabindex')) option.tabIndex = -1;
-    option.focus();
+    orderFocusTarget(option).focus();
   }, [list, rows]);
   return {
     /** Starts waiting for the rows of a move; the answer cancels the wait. */

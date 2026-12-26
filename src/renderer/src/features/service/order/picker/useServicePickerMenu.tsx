@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useRef, useState} from 'react';
 import {Menu} from '@renderer/ui/menus/Menu';
@@ -69,7 +70,9 @@ export function useServicePickerMenu(
             }
             if (reason !== 'outside' && opener.current !== undefined) {
               if (restoreFocus) restoreFocus(opener.current);
-              else if (opener.current?.isConnected) opener.current.focus();
+              else if (opener.current?.isConnected) {
+                orderFocusTarget(opener.current).focus();
+              }
             }
             opener.current = undefined;
             rows.cancelRename();

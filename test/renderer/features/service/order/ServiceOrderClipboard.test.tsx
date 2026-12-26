@@ -28,6 +28,24 @@ function selectedIds(): Array<string | null> {
 }
 
 describe('service order clipboard commands', () => {
+  it('undoes an insertion with focus on the recorded choice even if another row held focus', async () => {
+    const {ids} = setup('prep');
+    const user = userEvent.setup();
+    const first = screen.getByRole('option', {name: '첫 곡'});
+    await user.click(first);
+    screen.getByRole('option', {name: '다음 곡'}).focus();
+    await user.keyboard('{Control>}d{/Control}');
+    await waitFor(() => expect(ids()).toHaveLength(4));
+    await waitFor(() => expect(selectedIds()).toEqual([ids()[2]]));
+    await user.click(first);
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(ids()).toHaveLength(3));
+    await waitFor(() => {
+      expect(selectedIds()).toEqual([firstId]);
+      expect(document.activeElement).toBe(first);
+    });
+  });
+
   it.each(['x', 'c'])(
     'takes the whole section with Ctrl+%s on a header',
     async key => {

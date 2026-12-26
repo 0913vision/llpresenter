@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {
   useCallback,
   useLayoutEffect,
@@ -57,7 +58,7 @@ export function useSliderPointer({
           ) !== null ||
             document.querySelector('[data-workspace-layout="show"]') === null)
         ) {
-          previous.focus({preventScroll: true});
+          orderFocusTarget(previous).focus({preventScroll: true});
         } else {
           returnFocus(null);
           if (document.activeElement === input) input.blur();

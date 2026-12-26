@@ -1,16 +1,20 @@
+import {orderFocusTarget, selectedOrderRow} from '../ui/lists/orderEntry';
+
 export const LIST_ENTRY =
   '[role="listbox"] [role="option"]:not([aria-disabled="true"])';
 
 /** The chosen row, or the first row of a list with no selection. */
 export function listEntry(root: HTMLElement): HTMLElement | null {
   return (
+    selectedOrderRow(root) ??
     root.querySelector<HTMLElement>(`${LIST_ENTRY}[aria-selected="true"]`) ??
     root.querySelector<HTMLElement>(LIST_ENTRY)
   );
 }
 
 /** Keep the viewport still unless the row needs to be revealed. */
-export function focusEntry(entry: HTMLElement): boolean {
+export function focusEntry(target: HTMLElement): boolean {
+  const entry = orderFocusTarget(target);
   const field =
     entry instanceof HTMLInputElement || entry instanceof HTMLTextAreaElement
       ? entry

@@ -238,6 +238,7 @@ export function ServiceOrderList({
       {...clickFocusProps}
       ref={listRef}
       data-service-order=""
+      data-order-cursor={selection.active}
       tabIndex={-1}
       className={styles.list}
       {...drop.dragProps}

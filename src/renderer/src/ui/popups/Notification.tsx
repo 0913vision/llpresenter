@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {
   Fragment,
   useEffect,
@@ -48,7 +49,7 @@ function useHeld(): {
   return {
     restoreFocus: () => {
       if (focusInside && previousFocus.current?.isConnected) {
-        previousFocus.current.focus({preventScroll: true});
+        orderFocusTarget(previousFocus.current).focus({preventScroll: true});
       }
     },
     held: pointerInside || focusInside,

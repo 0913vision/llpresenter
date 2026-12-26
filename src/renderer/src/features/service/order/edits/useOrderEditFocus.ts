@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useLayoutEffect, useRef, type RefObject} from 'react';
 import {
   undoTimeline,
@@ -119,7 +120,7 @@ export function useOrderEditFocus({
     // NOTE(0913vision): New options get their tab stop in a later microtask.
     // An empty list needs a named focus target that can still receive Undo.
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
-    target.focus({preventScroll: true});
+    orderFocusTarget(target).focus({preventScroll: true});
   }, [list, rows, serviceId, cursor, busy]);
   return {
     arm: (deleted?: readonly string[]): (() => void) => {

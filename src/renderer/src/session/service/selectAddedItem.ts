@@ -1,3 +1,4 @@
+import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useShow} from '../show/showStore';
 
 /** Reveals an inserted row after React has rendered the service projection. */
@@ -26,7 +27,7 @@ export function revealAddedItem(itemId: string, focus = false): void {
     if (!target) return;
     // NOTE(0913vision): New options get their tab stop in a microtask.
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
-    target.focus({preventScroll: true});
+    orderFocusTarget(target).focus({preventScroll: true});
   });
 }
 

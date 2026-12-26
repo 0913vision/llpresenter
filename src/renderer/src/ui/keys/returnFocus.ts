@@ -1,4 +1,5 @@
 import {isInTextEntry} from '../fields/textEntry';
+import {orderFocusTarget} from '../lists/orderEntry';
 
 function isTypingTarget(target: HTMLElement | null): boolean {
   return (
@@ -40,5 +41,7 @@ export function returnFocus(opener: HTMLElement | null): void {
     }
     return;
   }
-  if (opener?.isConnected === true) opener.focus({preventScroll: true});
+  if (opener?.isConnected === true) {
+    orderFocusTarget(opener).focus({preventScroll: true});
+  }
 }
