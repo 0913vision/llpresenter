@@ -46,7 +46,13 @@ export function useMediaActions({
   readonly workspace: 'show' | 'prep';
   readonly onProblem: (notice: Notice) => void;
 }) {
-  const {library, view, choice, select: setSelected} = useMediaView();
+  const {
+    library,
+    view,
+    choice,
+    changeFolder,
+    select: setSelected,
+  } = useMediaView();
   const addReason = useOrderAddReason();
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const menuTarget = useRef<HTMLElement | undefined>(undefined);
@@ -195,6 +201,20 @@ export function useMediaActions({
     },
     reveal: mediaId => library.reveal(mediaId),
     rename: renameAfterMenu,
+    folders: view.document?.folders ?? [],
+    move: folder => {
+      if (entry.kind !== 'media') return;
+      const ids = picks.picked.has(entry.id)
+        ? entries.flatMap(row =>
+            row.kind === 'media' && picks.picked.has(row.id)
+              ? [row.item.id]
+              : [],
+          )
+        : [entry.item.id];
+      changeFolder({kind: 'move', folder, ids}).catch((error: unknown) =>
+        console.error('Changing media folders failed', error),
+      );
+    },
   });
   /** Opens the menu of tile `at`, selecting it unless it is one of the picks. */
   const openMenu = (at: number, anchor: MenuAnchor): void => {

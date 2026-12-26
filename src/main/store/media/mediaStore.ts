@@ -16,12 +16,15 @@ import {
   type MediaList,
   type RemovedMedia,
 } from '@core/schema/media/mediaList';
+import {managedFile, namedFile, renamedPath} from './mediaFileNames';
 import {
-  managedFile,
-  namedFile,
-  renameFile,
-  renamedPath,
-} from './mediaFileNames';
+  fileChanges,
+  planFolderChange,
+  type Move,
+  type DiskChange,
+} from './folderChanges';
+import {readdir} from 'node:fs/promises';
+import {ioFailureDetails} from '@core/common/ioFailure';
 import {isAbsolute, join} from 'node:path';
 import type {Logger} from '../../base/log';
 import type {DocumentFiles} from '../content/contentPersistence';
@@ -78,7 +81,12 @@ export interface MediaItemsCommit {
 export class MediaStore implements MediaLibrary {
   readonly startupProblems: readonly FileError[];
   private document: MediaDocument;
-  private pendingRename: Promise<void> | undefined;
+  private pendingRename: Promise<MediaEditResult> | undefined;
+  private readonly moves = new Map<string, readonly Move[]>();
+
+  async waitForFiles(): Promise<void> {
+    await this.pendingRename;
+  }
   private library: MediaLibrary;
   private readonly listeners = new Set<MediaListener>();
   private readonly saves: SettingsPersistence;
@@ -144,7 +152,7 @@ export class MediaStore implements MediaLibrary {
     return this.library.fileOf(mediaId);
   }
   backgroundOf(mediaId: string): Promise<MediaChoice | null> {
-    return this.library.backgroundOf(mediaId);
+    return this.waitForFiles().then(() => this.library.backgroundOf(mediaId));
   }
 
   subscribe(listener: MediaListener): () => void {
@@ -158,9 +166,49 @@ export class MediaStore implements MediaLibrary {
   apply(
     edit:
       | MediaListEdit
-      | Extract<MediaEdit, {type: 'media.undoDelete' | 'media.redoDelete'}>,
+      | Extract<
+          MediaEdit,
+          {type: 'media.undoDelete' | 'media.redoDelete' | 'media.folder'}
+        >,
   ): Promise<MediaEditResult> {
     return this.safely(() => {
+      if (edit.type === 'media.folder') {
+        const refusal = this.refusal(edit.baseRevision);
+        if (refusal) return Promise.resolve({ok: false, error: refusal});
+        return this.diskEdit(async () => {
+          const command = edit.command;
+          const plan = await planFolderChange(this.folder, this.document, {
+            command,
+            history: this.moves,
+            trash: async path => {
+              if (!this.options.held?.trashFolder) {
+                throw new Error('Recycle bin unavailable');
+              }
+              await this.options.held.trashFolder(path);
+            },
+          });
+          if (!plan) return null;
+          const folders = new Set(this.document.folders);
+          if (command.kind === 'delete') folders.delete(command.folder);
+          if (command.kind === 'create' || command.kind === 'restore') {
+            folders.add(plan.change.id);
+          }
+          if (command.kind === 'rename') {
+            for (const folder of this.document.folders ?? []) {
+              if (
+                folder === command.folder ||
+                folder.startsWith(`${command.folder}/`)
+              ) {
+                folders.delete(folder);
+                folders.add(
+                  plan.change.id + folder.slice(command.folder.length),
+                );
+              }
+            }
+          }
+          return {...plan, folders: [...folders].sort()};
+        });
+      }
       if (edit.type === 'media.undoDelete') return this.undoDeletion();
       if (edit.type === 'media.redoDelete') return this.replayDeletion(false);
       if (
@@ -188,49 +236,99 @@ export class MediaStore implements MediaLibrary {
     if (refusal) return {ok: false, error: refusal};
     const change = editMediaList(this.document.value, edit);
     if (!change.ok) return change;
-    try {
+    return this.diskEdit(() => {
       const to = renamedPath(from, name);
-      const items = change.value.value.items.map(item =>
-        managedFile(this.folder, item)?.toLowerCase() === from.toLowerCase()
-          ? namedFile(this.folder, item, to)
-          : item,
-      );
       if (
-        items.some(
+        change.value.value.items.some(
           item =>
-            managedFile(this.folder, item) === to &&
-            this.options.inUse?.(item.id),
+            managedFile(this.folder, item)?.toLowerCase() ===
+              from.toLowerCase() && this.options.inUse?.(item.id),
         )
       ) {
-        return mediaRefusal('invalid', 'Media file is in use');
+        throw new Error('Media file is in use');
       }
-      return await this.commit(
-        {...change.value, value: {...change.value.value, items}},
-        false,
-        {
-          beforePublish: async () => {
-            this.pendingRename = renameFile(this.folder, from, to);
-            await this.pendingRename;
-            this.pendingRename = undefined;
+      return fileChanges(this.folder, change.value, [{from, to}]);
+    });
+  }
+
+  private diskEdit(
+    prepare: () =>
+      | (DiskChange & {folders?: readonly string[]})
+      | Promise<(DiskChange & {folders?: readonly string[]}) | null>,
+  ): Promise<MediaEditResult> {
+    const run = this.files
+      .run(async (): Promise<MediaEditResult> => {
+        await this.saves.flush();
+        const plan = await prepare();
+        if (!plan) return {ok: true, value: null};
+        const folders = plan.folders ?? this.document.folders;
+        const occupied: string[] = [];
+        try {
+          await plan.apply();
+          for (const folder of folders ?? []) {
+            if ((await readdir(join(this.folder, folder))).length) {
+              occupied.push(folder);
+            }
+          }
+          const result = await this.commit(plan.change, false, {
+            folders,
+            occupied,
+            atomic: true,
+          });
+          if (result.ok) {
+            this.rememberMove(plan);
+            return result;
+          }
+          await plan.rollback();
+          return result;
+        } catch (error: unknown) {
+          await plan.rollback();
+          throw error;
+        }
+      })
+      .catch((error: unknown) => {
+        this.options.log.warn('could not change media files', error);
+        return {
+          ok: false as const,
+          error: {
+            reason: 'invalid' as const,
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Could not change media files',
+            ...ioFailureDetails(error),
           },
-        },
-      );
-    } catch (error: unknown) {
-      this.pendingRename = undefined;
-      this.options.log.warn('could not rename media file', error);
-      return mediaRefusal('invalid', 'Could not rename media file');
-    }
+        };
+      })
+      .finally(() => {
+        this.pendingRename = undefined;
+      });
+    this.pendingRename = run;
+    return run;
+  }
+
+  private rememberMove(plan: DiskChange & {folders?: readonly string[]}): void {
+    if (!plan.inverse || !plan.folders) return;
+    this.moves.set(plan.change.id, plan.inverse);
+    const oldest = this.moves.keys().next().value;
+    if (this.moves.size > 200 && oldest) this.moves.delete(oldest);
   }
 
   reconcileFolder(
-    folders: readonly string[],
+    scan: {
+      folders: readonly string[];
+      occupied?: readonly string[] | undefined;
+    },
     paths: ReadonlyMap<string, string>,
     revision: number,
   ): Promise<MediaEditResult> {
+    const {folders} = scan;
+    const occupied = scan.occupied ?? this.document.occupied;
     const refusal = this.refusal(revision);
     if (refusal) return Promise.resolve({ok: false, error: refusal});
     const previous = this.document.folders ?? [];
     const changed =
+      JSON.stringify(occupied) !== JSON.stringify(this.document.occupied) ||
       previous.length !== folders.length ||
       previous.some((path, index) => path !== folders[index]);
     const items = this.document.value.items.map(item => {
@@ -247,6 +345,7 @@ export class MediaStore implements MediaLibrary {
     }
     return this.commit({id: '', value: {...this.document.value, items}}, true, {
       folders,
+      occupied,
     });
   }
 
@@ -680,13 +779,19 @@ export class MediaStore implements MediaLibrary {
     change: MediaChange,
     keepDeleteHistory = false,
     options: {
-      beforePublish?: () => Promise<void>;
-      folders?: readonly string[];
+      atomic?: boolean;
+      occupied?: readonly string[] | undefined;
+      folders?: readonly string[] | undefined;
     } = {},
   ): Promise<MediaEditResult> {
-    const {folders = this.document.folders, beforePublish} = options;
+    const {folders = this.document.folders, occupied = this.document.occupied} =
+      options;
     const parsed = mergeMediaDocument(
-      {...this.document, ...(folders === undefined ? {} : {folders})},
+      {
+        ...this.document,
+        ...(occupied === undefined ? {} : {occupied}),
+        ...(folders === undefined ? {} : {folders}),
+      },
       change.value,
     );
     if (!parsed.ok) {
@@ -725,16 +830,19 @@ export class MediaStore implements MediaLibrary {
     if (!text.ok) {
       return Promise.resolve(mediaRefusal('invalid', text.error.message));
     }
+    const request = {
+      target: {file: this.options.file, kind: 'settings' as const, id: 'media'},
+      text: text.value,
+    };
     const publish = (): Promise<MediaEditResult> => {
       if (!keepDeleteHistory) {
         this.deleteRedo = [];
       }
       this.document = next;
       this.library = built.library;
-      const written = this.saves.save({
-        target: {file: this.options.file, kind: 'settings', id: 'media'},
-        text: text.value,
-      });
+      const written = options.atomic
+        ? Promise.resolve({ok: true as const})
+        : this.saves.save(request);
       this.notifyListeners(next);
       const applied = {id: change.id, revision: next.revision};
       return written.then(result =>
@@ -751,7 +859,28 @@ export class MediaStore implements MediaLibrary {
             },
       );
     };
-    return beforePublish ? beforePublish().then(publish) : publish();
+    if (
+      !options.atomic ||
+      change.value.items.every(
+        (item, index) => item === this.document.value.items[index],
+      )
+    ) {
+      return publish();
+    }
+    return this.options.files.write(request).then(result =>
+      result.ok
+        ? publish()
+        : {
+            ok: false as const,
+            error: {
+              reason: 'invalid' as const,
+              message: result.error.message,
+              ...(result.error.reasonKind
+                ? {reasonKind: result.error.reasonKind}
+                : {}),
+            },
+          },
+    );
   }
 
   private notifyListeners(next: MediaDocument) {

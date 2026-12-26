@@ -1,3 +1,4 @@
+import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {MediaFolders} from './MediaFolders';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
@@ -251,11 +252,10 @@ export function MediaListsPanel(): JSX.Element {
     'media',
     editing.startRename,
   );
-  const items =
-    view.document?.value.items.filter(item => item.internal !== true).length ??
-    0;
+  const [plus, setPlus] = useState<MenuAnchor | null>(null);
   const playlists = view.document?.value.playlists ?? [];
   const list = useRef<HTMLDivElement>(null);
+  useUndoKeys(list);
   const rows = playlists.map(playlist => ({
     id: keyOf({kind: 'media', id: playlist.id}),
   }));
@@ -295,10 +295,12 @@ export function MediaListsPanel(): JSX.Element {
           ) : null}
           <IconButton
             icon="plus"
-            label="새 재생목록"
+            label="미디어 추가"
             disabled={disabledReason !== undefined}
             title={disabledReason}
-            onClick={create}
+            onClick={event =>
+              setPlus({kind: 'element', element: event.currentTarget})
+            }
           />
         </PanelActions>
       </PanelHeader>
@@ -316,13 +318,11 @@ export function MediaListsPanel(): JSX.Element {
             onSelect={key => choose(choiceOf(key))}
           >
             <ListGroup label="보관함">
-              <ListRow
-                value={ALL}
-                title="모든 미디어"
-                icon="grid"
-                meta={String(items)}
+              <MediaFolders
+                plus={plus}
+                closePlus={() => setPlus(null)}
+                createPlaylist={create}
               />
-              <MediaFolders />
             </ListGroup>
             <ListGroup label="재생목록">
               {playlists.map(playlist => (

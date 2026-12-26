@@ -34,6 +34,10 @@ export function pictureFileName(title: string): string {
         : clean;
 }
 
+export function reservedFolder(path: string): boolean {
+  return path.split('/')[0]?.toLowerCase() === 'imported';
+}
+
 export function mediaParent(file: string): string {
   const path = file.replaceAll('\\', '/');
   return path.slice(0, Math.max(0, path.lastIndexOf('/')));

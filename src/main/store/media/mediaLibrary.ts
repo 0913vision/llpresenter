@@ -14,6 +14,7 @@ const LEAVES_MEDIA_FOLDER =
 
 /** Where the file of each media item is, and the folders media come from. */
 export interface MediaLibrary {
+  waitForFiles?(): Promise<void>;
   /** A user media or bundled picture file, or `null` for an unknown ID. */
   fileOf(mediaId: string): string | null;
   /** A playable visual background, or null for a missing or refused file. */
@@ -73,6 +74,7 @@ export class LoadingMediaLibrary {
   /** The file of a media id, once the data is read. */
   readonly findFile = async (mediaId: string): Promise<string | null> => {
     await this.ready;
+    await this.library.waitForFiles?.();
     return (
       this.bundled.find(picture => picture.id === mediaId)?.file ??
       this.library.fileOf(mediaId) ??

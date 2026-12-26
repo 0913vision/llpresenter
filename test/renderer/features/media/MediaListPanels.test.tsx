@@ -1,3 +1,4 @@
+import type {Notice} from '@renderer/ui/popups/notices';
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import {afterEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {
@@ -40,13 +41,14 @@ function setup(
     LISTS,
   ),
   fixture = mediaFixture(document),
+  onProblem = vi.fn<(notice: Notice) => void>(),
 ) {
   window.llp = fixture.api;
   onTestFinished(() => {
     delete window.llp;
   });
   render(
-    <MediaViewProvider api={fixture.api} onProblem={vi.fn()}>
+    <MediaViewProvider api={fixture.api} onProblem={onProblem}>
       <MediaListsPanel />
       <AudioListsPanel />
       <MediaView onProblem={vi.fn()} />
@@ -63,6 +65,74 @@ async function row(list: string, name: RegExp | string): Promise<HTMLElement> {
 }
 
 describe('media list panels', () => {
+  it('keeps the current folder, focuses the next tile and dismisses the move notice on undo', async () => {
+    const first = mediaItem(1, {name: 'Dawn', file: 'A/Dawn.png'});
+    const next = mediaItem(2, {name: 'Waves', file: 'A/Waves.png'});
+    const initial = {...mediaDocument([first, next]), folders: ['A', 'B']};
+    const fixture = mediaFixture(initial);
+    const report = vi.fn<(notice: Notice) => void>();
+    setup(initial, fixture, report);
+    fixture.edit.mockImplementation(async change => {
+      const undo =
+        change.type === 'media.folder' && change.command.kind === 'replay';
+      const revision = undo ? 3 : 2;
+      fixture.pushDocument({
+        ...initial,
+        revision,
+        value: {
+          ...initial.value,
+          items: [undo ? first : {...first, file: 'B/Dawn.png'}, next],
+        },
+      });
+      return {ok: true, value: {id: mediaId(1), revision}};
+    });
+    fireEvent.click(await row('미디어 목록', 'A'));
+    fireEvent.contextMenu(await row('A', 'Dawn'));
+    fireEvent.click(screen.getByRole('menuitem', {name: '폴더로 옮기기'}));
+    fireEvent.click(await screen.findByRole('menuitem', {name: 'B'}));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: 'Waves'}),
+      ),
+    );
+    expect((await row('미디어 목록', 'A')).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    const notice = report.mock.calls[0]?.[0];
+    const close = vi.fn();
+    const unsubscribe = notice?.subscribeUntilResolved?.(close);
+    expect(notice?.actions?.[0]?.label).toBe('되돌리기');
+    await act(async () => {
+      notice?.actions?.[0]?.onSelect();
+    });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    unsubscribe?.();
+  });
+
+  it('offers folder creation from the plus menu and protects occupied folders', async () => {
+    const fixture = setup({
+      ...mediaDocument([]),
+      folders: ['Pictures'],
+      occupied: ['Pictures'],
+    });
+    fireEvent.contextMenu(await row('미디어 목록', 'Pictures'));
+    expect(
+      screen
+        .getByRole('menuitem', {name: '삭제'})
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+    fireEvent.keyDown(screen.getByRole('menu'), {key: 'Escape'});
+    fireEvent.click(screen.getByRole('button', {name: '미디어 추가'}));
+    expect(fixture.edit).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('menuitem', {name: '새 폴더'}));
+    await vi.waitFor(() =>
+      expect(fixture.edit).toHaveBeenCalledWith({
+        type: 'media.folder',
+        baseRevision: 1,
+        command: {kind: 'create', parent: ''},
+      }),
+    );
+  });
   it('shows direct counts, opens a child and chooses its folder for imports', async () => {
     const fixture = setup({
       ...mediaDocument([
@@ -232,7 +302,7 @@ describe('media list panels', () => {
     },
   );
 
-  it.each(['새 재생목록', '새 오디오 재생목록'])(
+  it.each(['미디어 추가', '새 오디오 재생목록'])(
     'explains why %s is unavailable while loading',
     async name => {
       const document = mediaDocument([]);
@@ -251,7 +321,7 @@ describe('media list panels', () => {
     },
   );
 
-  it.each(['새 재생목록', '새 오디오 재생목록'])(
+  it.each(['미디어 추가', '새 오디오 재생목록'])(
     'explains why %s is unavailable for a read-only list',
     async name => {
       setup({...mediaDocument([], 1), access: 'readOnly'});
@@ -264,7 +334,7 @@ describe('media list panels', () => {
     },
   );
 
-  it.each(['새 재생목록', '새 오디오 재생목록'])(
+  it.each(['미디어 추가', '새 오디오 재생목록'])(
     'explains why %s is unavailable while creating and enables it after completion',
     async name => {
       const {edit} = setup();
@@ -277,6 +347,11 @@ describe('media list panels', () => {
       await row('미디어 목록', /모든 미디어/);
       const button = screen.getByRole('button', {name});
       fireEvent.click(button);
+      if (name === '미디어 추가') {
+        fireEvent.click(
+          await screen.findByRole('menuitem', {name: '새 재생목록'}),
+        );
+      }
       fireEvent.click(button);
       expect(edit).toHaveBeenCalledOnce();
       expect(button.getAttribute('aria-disabled')).toBe('true');
@@ -330,7 +405,8 @@ describe('media list panels', () => {
     const {edit, pushDocument} = setup();
     edit.mockResolvedValue({ok: true, value: {id: playlistId(3), revision: 2}});
     await row('미디어 목록', /모든 미디어/);
-    fireEvent.click(screen.getByRole('button', {name: '새 재생목록'}));
+    fireEvent.click(screen.getByRole('button', {name: '미디어 추가'}));
+    fireEvent.click(await screen.findByRole('menuitem', {name: '새 재생목록'}));
     expect(edit).toHaveBeenCalledWith({
       type: 'media.playlist.create',
       kind: 'media',
@@ -353,7 +429,7 @@ describe('media list panels', () => {
   it('can add no playlist to a list a newer version wrote', async () => {
     const {edit} = setup({...mediaDocument([], 1), access: 'readOnly'});
     await row('미디어 목록', /모든 미디어/);
-    for (const name of ['새 재생목록', '새 오디오 재생목록']) {
+    for (const name of ['미디어 추가', '새 오디오 재생목록']) {
       const button = screen.getByRole('button', {name});
       expect(button.getAttribute('aria-disabled')).toBe('true');
       fireEvent.click(button);
@@ -427,7 +503,8 @@ describe('media list panels', () => {
     const {edit, pushDocument} = setup();
     edit.mockResolvedValue({ok: true, value: {id: playlistId(3), revision: 2}});
     await row('미디어 목록', /모든 미디어/);
-    fireEvent.click(screen.getByRole('button', {name: '새 재생목록'}));
+    fireEvent.click(screen.getByRole('button', {name: '미디어 추가'}));
+    fireEvent.click(await screen.findByRole('menuitem', {name: '새 재생목록'}));
     await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
     act(() => {
       pushDocument(
@@ -442,10 +519,14 @@ describe('media list panels', () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it('offers no menu on 모든 미디어', async () => {
+  it('offers a new root folder on 모든 미디어', async () => {
     setup();
     fireEvent.contextMenu(await row('미디어 목록', /모든 미디어/));
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(
+      screen
+        .getByRole('menuitem', {name: '새 폴더'})
+        .getAttribute('aria-disabled'),
+    ).not.toBe('true');
   });
 
   it('takes media out of the chosen playlist from its tile', async () => {
@@ -465,7 +546,7 @@ describe('media list panels', () => {
       '끝나면',
       '이름 바꾸기',
       '복제',
-      '탐색기에서 보기',
+      '파일 위치 열기',
       '재생목록에서 빼기',
       '삭제',
     ]);

@@ -18,6 +18,7 @@ export interface FolderFile {
 }
 
 export interface MediaScan {
+  readonly occupied?: string[];
   readonly folders: string[];
   readonly files: Map<string, FolderFile>;
 }
@@ -26,13 +27,15 @@ export async function scanMedia(
   root: string,
   writing: ReadonlySet<string>,
 ): Promise<MediaScan> {
-  const scan: MediaScan = {folders: [], files: new Map()};
+  const occupied: string[] = [];
+  const scan: MediaScan = {folders: [], files: new Map(), occupied};
   async function read(
     folder: string,
     relative: string,
     depth: number,
   ): Promise<void> {
     const entries = await readdir(folder, {withFileTypes: true});
+    if (relative && entries.length) occupied.push(relative);
     const parent = await stat(folder, {bigint: true});
     for (const entry of entries) {
       if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
@@ -86,6 +89,7 @@ export async function scanMedia(
   }
   await read(root, '', 0);
   scan.folders.sort();
+  occupied.sort();
   return scan;
 }
 

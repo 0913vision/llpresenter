@@ -293,7 +293,7 @@ describe('media view', () => {
       '|',
       '복제',
       '|',
-      '탐색기에서 보기',
+      '파일 위치 열기',
       '|',
       '삭제',
     ]);
@@ -726,12 +726,13 @@ describe('media view', () => {
         .map(item => item.textContent),
     ).toEqual([
       '출력',
+      '폴더로 옮기기',
       '속성',
       '맞춤',
       '끝나면',
       '이름 바꾸기',
       '복제',
-      '탐색기에서 보기',
+      '파일 위치 열기',
       '삭제',
     ]);
     fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
@@ -828,7 +829,7 @@ describe('media view', () => {
     fixture.api.media.reveal = reveal;
     const {edit} = setup(fixture);
     fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '탐색기에서 보기'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: '파일 위치 열기'}));
     expect(reveal).toHaveBeenCalledExactlyOnceWith(mediaId(1));
 
     fireEvent.contextMenu(await tile('Dawn'));
@@ -896,6 +897,6 @@ describe('media view', () => {
         .getAllByRole('menuitem')
         .filter(item => item.getAttribute('aria-disabled') !== 'true')
         .map(item => item.textContent),
-    ).toEqual(['출력', '속성', '탐색기에서 보기']);
+    ).toEqual(['출력', '속성', '파일 위치 열기']);
   });
 });

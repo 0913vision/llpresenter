@@ -5,6 +5,7 @@ import {
   MEDIA_DRAG_MIME,
   type MediaDragData,
   readMediaDrag,
+  readMediaSelection,
   writeMediaDrag,
 } from '@renderer/features/media/mediaDrag';
 
@@ -26,6 +27,17 @@ describe('media drag', () => {
     writeMediaDrag(out, fixtureMedia.dawn);
     expect(data[MEDIA_DRAG_MIME]).toBe(fixtureMedia.dawn);
     expect(out.effectAllowed).toBe('copy');
+  });
+
+  it('keeps the dragged tile for slides and carries the full selection for folders', () => {
+    const data: Record<string, string> = {};
+    const out = transfer(data);
+    const ids = [fixtureMedia.warm, fixtureMedia.dawn];
+    writeMediaDrag(out, fixtureMedia.dawn, ids);
+    expect(readMediaDrag(out)).toBe(fixtureMedia.dawn);
+    expect(readMediaSelection(out)).toEqual(ids);
+    data[MEDIA_DRAG_MIME.concat('-selection')] = '["invalid"]';
+    expect(readMediaSelection(out)).toEqual([]);
   });
 
   it('reads back only a valid media id', () => {

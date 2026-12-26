@@ -91,6 +91,20 @@ it('keeps output in the default group and service insertion beside library comma
   expect(addToService).toHaveBeenCalledWith(item.id);
 });
 
+it('offers the root and nested folders while excluding imported pictures', () => {
+  const move = vi.fn();
+  const row = mediaTileMenuEntries(
+    entry,
+    actions({move, folders: ['A', 'A/B', 'imported']}),
+  ).find(value => value.id === 'move');
+  if (row?.kind !== 'item') throw new Error('Missing move command');
+  const choices = row.loadSubmenu?.() ?? [];
+  expect(rows(choices)).toEqual(['모든 미디어', 'A', 'A/B']);
+  const nested = choices[2];
+  if (nested?.kind === 'item') nested.onSelect?.();
+  expect(move).toHaveBeenCalledWith('A/B');
+});
+
 it('lists the media tile rows and icons in ProPresenter order', () => {
   const entries = mediaTileMenuEntries(entry, actions());
   expect(rows(entries)).toEqual([
@@ -103,13 +117,13 @@ it('lists the media tile rows and icons in ProPresenter order', () => {
     '이름 바꾸기',
     '삭제',
     '|',
-    '탐색기에서 보기',
+    '파일 위치 열기',
   ]);
   expect(
     entries
       .filter(row => row.kind === 'item' && row.icon !== undefined)
       .map(row => row.id),
-  ).toEqual(['duplicate', 'delete']);
+  ).toEqual([]);
   for (const row of entries) {
     if (
       row.kind === 'item' &&
@@ -137,7 +151,7 @@ it('lists the audio playlist item rows without icons', () => {
     actions({audioPlaylist: true, inPlaylist: true}),
   );
   expect(rows(entries)).toEqual([
-    '탐색기에서 보기',
+    '파일 위치 열기',
     '|',
     '속성',
     '복제',
@@ -158,7 +172,7 @@ it('keeps relink first, removal before delete, and only cancellation while copyi
     '재생목록에서 빼기',
     '삭제',
     '|',
-    '탐색기에서 보기',
+    '파일 위치 열기',
   ]);
   for (const id of ['relink', 'leave', 'delete']) {
     const row = entries.find(value => value.id === id);
@@ -196,7 +210,7 @@ it('lists playlist commands in ProPresenter order and protects read-only lists',
 });
 
 it.each([false, true])(
-  'runs 탐색기에서 보기 and 이름 바꾸기 as commands (audio list %s)',
+  'runs 파일 위치 열기 and 이름 바꾸기 as commands (audio list %s)',
   audioPlaylist => {
     const reveal = vi.fn();
     const rename = vi.fn();

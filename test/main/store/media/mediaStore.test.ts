@@ -168,7 +168,7 @@ describe('media list edits and saves', () => {
     expect(store.get().value.items.at(-1)?.name).toBe('External');
   });
 
-  it('pushes revisions before disk I/O, debounces edits, preserves unknown fields, and rejects stale revisions', async () => {
+  it('saves a rename before publishing, debounces properties, preserves unknown fields, and rejects stale revisions', async () => {
     const folder = await makeTempDir();
     await writeFile(resolve(folder, 'video.webm'), 'video');
     const {store, write} = setup('editable', undefined, {folder});
@@ -185,7 +185,8 @@ describe('media list edits and saves', () => {
       else store.subscribe(() => resolve());
     });
     expect(listener).toHaveBeenCalledOnce();
-    expect(write).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledOnce();
+    write.mockClear();
     await vi.advanceTimersByTimeAsync(400);
     const second = store.apply({
       type: 'media.properties.update',
@@ -218,6 +219,37 @@ describe('media list edits and saves', () => {
       'video',
     );
     stop();
+  });
+
+  it('rolls back every moved file when the list write fails', async () => {
+    const folder = await makeTempDir();
+    const {store, write} = setup('editable', undefined, {folder});
+    await writeFile(resolve(folder, 'video.webm'), 'video');
+    await writeFile(resolve(folder, 'image.png'), 'image');
+    const created = await store.apply({
+      type: 'media.folder',
+      baseRevision: 1,
+      command: {kind: 'create', parent: ''},
+    });
+    if (!created.ok || !created.value) {
+      throw new Error('Folder creation failed');
+    }
+    const before = store.get();
+    write.mockResolvedValueOnce({
+      ok: false,
+      error: {file: FILE, message: 'Disk full'},
+    });
+    expect(
+      await store.apply({
+        type: 'media.folder',
+        baseRevision: before.revision,
+        command: {kind: 'move', folder: created.value.id, ids: [VIDEO, IMAGE]},
+      }),
+    ).toMatchObject({ok: false});
+    expect(store.get()).toBe(before);
+    expect(await readFile(resolve(folder, 'video.webm'), 'utf8')).toBe('video');
+    expect(await readFile(resolve(folder, 'image.png'), 'utf8')).toBe('image');
+    expect(write).toHaveBeenCalledOnce();
   });
 
   it.each([

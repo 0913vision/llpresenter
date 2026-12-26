@@ -18,3 +18,11 @@
   inset-block-start: var(--space-2);
   inset-inline-start: var(--panel-inset);
 }
+
+.library {
+  min-height: var(--size-row-double);
+}
+.library [data-drop-target] [role='option'] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

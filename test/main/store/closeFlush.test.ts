@@ -171,6 +171,7 @@ it.each([
     });
     onTestFinished(() => closing.dispose());
     const replies: boolean[] = [];
+    const firstReply = Promise.withResolvers<undefined>();
     const answerFlush = async (value: unknown): Promise<void> => {
       const parsed = parseAppFlushRequest(value);
       if (!parsed.ok) throw new Error('Invalid flush request');
@@ -202,9 +203,10 @@ it.each([
       }
     };
     requestFlush = value => {
-      answerFlush(value).catch((error: unknown) => {
-        log.error('could not answer the test flush request', error);
-      });
+      answerFlush(value).then(
+        () => firstReply.resolve(undefined),
+        firstReply.reject,
+      );
     };
     await currentService(serviceId);
     const clock = slow ? installMockClock() : undefined;
@@ -216,7 +218,8 @@ it.each([
       expect(replies).toEqual([]);
       finish({ok: false, error: {file, message: 'EPERM: rename'}});
     }
-    await vi.waitFor(() => expect(replies).toEqual([false]));
+    await firstReply.promise;
+    expect(replies).toEqual([false]);
     expect(destroyed).toBe(false);
     expect((await currentService(serviceId)).service.order).toContainEqual(
       expect.objectContaining({id: target.itemId, name: newestName}),

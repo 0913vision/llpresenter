@@ -54,8 +54,9 @@ export interface FolderSyncStore {
   revive(mediaIds: readonly MediaId[]): Promise<MediaEditResult> | null;
   removedFiles(): ReadonlyMap<string, MediaId>;
   holdsDeleted(file: string): boolean;
+  waitForFiles?(): Promise<void>;
   reconcileFolder?(
-    folders: readonly string[],
+    scan: Pick<MediaScan, 'folders' | 'occupied'>,
     paths: ReadonlyMap<string, string>,
     revision: number,
   ): Promise<MediaEditResult>;
@@ -242,6 +243,7 @@ export class MediaFolderSync {
    */
   private async once(): Promise<void> {
     if (this.disposed) return;
+    await this.options.store.waitForFiles?.();
     const revision = this.options.store.get().revision;
     const {store} = this.options;
     const scan = await scanMedia(
@@ -271,9 +273,19 @@ export class MediaFolderSync {
     for (const file of files) {
       if (!reserved.has(key(file.path))) moves.set(key(file.path), file.path);
     }
-    const result = await store.reconcileFolder?.(scan.folders, moves, revision);
+    const result = await store.reconcileFolder?.(scan, moves, revision);
     if (result && !result.ok && result.error.reason !== 'write-failed') {
       if (result.error.reason === 'stale') this.schedule(0);
+      return;
+    }
+    await store.waitForFiles?.();
+    if (
+      store.get().revision !==
+      (result?.ok && result.value?.revision != null
+        ? result.value.revision
+        : revision)
+    ) {
+      this.schedule(0);
       return;
     }
     await this.retireGone(files);

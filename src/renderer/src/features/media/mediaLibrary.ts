@@ -13,6 +13,7 @@ import {
 } from '@contracts/ipc/thumbnailRevisions';
 import type {MediaId} from '@core/schema/common/ids';
 import type {
+  FolderCommand,
   MediaDocument,
   MediaEdit,
   MediaImportProgress,
@@ -50,6 +51,7 @@ import {
   mediaImportFailureNotice,
   requestMediaImport,
 } from './import/mediaImport';
+import {ioFailureText} from '@core/app';
 import {withFailureReason} from '@renderer/platform/problemReasons';
 
 /** What the media view uses of the window API. */
@@ -719,12 +721,35 @@ export class MediaLibrary {
       return null;
     }
     this.refused(refusal.log, result.error.message);
-    this.onProblem(withFailureReason(refusal.notice, result.error.reason));
+    const kind =
+      'reasonKind' in result.error ? result.error.reasonKind : undefined;
+    this.onProblem(
+      kind
+        ? {...refusal.notice, detail: ioFailureText(kind, 'write')}
+        : withFailureReason(refusal.notice, result.error.reason),
+    );
     return null;
   }
 
   private refused(message: string, detail: string): void {
     this.api.log.write({level: 'warn', message, detail});
+  }
+
+  async changeFolder(command: FolderCommand): Promise<string | null> {
+    const document = this.view.document;
+    if (!document) return null;
+    const result = await this.send(
+      {type: 'media.folder', command, baseRevision: document.revision},
+      {
+        log: 'Changing media folders failed',
+        notice: warningNotice(
+          'media-view:folder',
+          '미디어 폴더를 변경하지 못했습니다.',
+        ),
+      },
+    );
+    if (!result?.ok || !result.value) return null;
+    return result.value.id;
   }
 
   private accept(document: MediaDocument): void {

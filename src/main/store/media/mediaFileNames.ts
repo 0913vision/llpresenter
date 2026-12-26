@@ -32,23 +32,32 @@ export function namedFile(
 
 export async function renameFile(
   root: string,
-  from: string,
-  to: string,
+  {
+    from,
+    to,
+    directory = false,
+  }: {from: string; to: string; directory?: boolean},
 ): Promise<void> {
   if (basename(to).length > 255) {
     throw new Error('Invalid media filename');
   }
   if (
-    !(await lstat(from)).isFile() ||
+    !(directory
+      ? (await lstat(from)).isDirectory()
+      : (await lstat(from)).isFile()) ||
     (await realPathInside(from, [root])) === null
   ) {
     throw new Error('Unsafe media file');
   }
-  const names = await readdir(dirname(from));
+  const parent = dirname(to);
+  if (parent !== root && (await realPathInside(parent, [root])) === null) {
+    throw new Error('Unsafe destination');
+  }
+  const names = await readdir(parent);
   if (
     names.some(
       name =>
-        name !== basename(from) &&
+        (parent !== dirname(from) || name !== basename(from)) &&
         name.toLowerCase() === basename(to).toLowerCase(),
     )
   ) {

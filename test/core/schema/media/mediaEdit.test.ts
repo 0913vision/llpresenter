@@ -21,6 +21,17 @@ const progress = {
 
 describe('media list edits', () => {
   it.each([
+    [{kind: 'create', parent: ''}, true],
+    [{kind: 'rename', folder: 'A', name: 'CON'}, false],
+    [{kind: 'delete', folder: '../A'}, false],
+    [{kind: 'move', folder: 'A/B', ids: [ID]}, true],
+    [{kind: 'move', folder: '', ids: []}, false],
+  ] as const)('checks folder commands %j', (command, valid) => {
+    expect(
+      parseMediaEdit({type: 'media.folder', command, baseRevision: 1}).ok,
+    ).toBe(valid);
+  });
+  it.each([
     {type: 'media.playlist.create', kind: 'media'},
     {type: 'media.playlist.create', kind: 'audio'},
     {

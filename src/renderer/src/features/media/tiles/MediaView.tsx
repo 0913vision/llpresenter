@@ -65,6 +65,7 @@ function EntryTile({
   missing,
   live,
   selected,
+  chosen,
   display,
 }: {
   readonly entry: MediaEntry;
@@ -72,6 +73,7 @@ function EntryTile({
   readonly missing: boolean;
   readonly live: boolean;
   readonly selected: boolean;
+  readonly chosen: ReadonlyArray<import('@core/schema/common/ids').MediaId>;
 }): JSX.Element {
   if (entry.kind === 'copy') {
     return (
@@ -99,7 +101,12 @@ function EntryTile({
       selected={selected}
       onDragStart={
         copying === undefined
-          ? event => writeMediaDrag(event.dataTransfer, item.id)
+          ? event =>
+              writeMediaDrag(
+                event.dataTransfer,
+                item.id,
+                selected ? chosen : [],
+              )
           : undefined
       }
     />
@@ -118,12 +125,25 @@ export function MediaView({
   workspace = 'prep',
   onCollapse,
 }: MediaViewProps): JSX.Element {
-  const {library, view, choice, selected, select: setSelected} = useMediaView();
+  const {
+    library,
+    view,
+    choice,
+    selected,
+    tileFocus,
+    select: setSelected,
+  } = useMediaView();
   const imported = useMediaImportCompletion();
   const {display, columns, changeDisplay, changeColumns} = useMediaLayout();
   const entries = useMemo(() => mediaEntries(view, choice), [view, choice]);
   const picks = useMediaPicks({entries, selected, setSelected});
   const [reveal, setReveal] = useState(0);
+  const [handled, setHandled] = useState<typeof tileFocus>(null);
+  if (tileFocus !== handled && tileFocus) {
+    setHandled(tileFocus);
+    setReveal(value => value + 1);
+    picks.setPicked(new Set(tileFocus.ids));
+  }
   useHistoryRows(library.history, {
     rows: entries,
     selected,
@@ -142,6 +162,9 @@ export function MediaView({
   const items = entries.flatMap(entry =>
     entry.kind === 'media' ? [entry.item] : [],
   );
+  const chosen = items
+    .filter(item => picks.isChosen(item.id))
+    .map(item => item.id);
   const {index, select} = picks;
   const selectedItem =
     entries[index]?.kind === 'media' ? entries[index].item : undefined;
@@ -278,6 +301,7 @@ export function MediaView({
                   missing={missing(entry)}
                   live={liveId === entry.id}
                   selected={picks.isChosen(entry.id)}
+                  chosen={chosen}
                 />
               );
             }}

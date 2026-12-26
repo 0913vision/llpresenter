@@ -32,7 +32,7 @@ export interface HeldDeletionsOptions {
 
 /** What a store needs to hold the file of a deletion and to bring it back. */
 export type DeletionHold = Pick<HeldDeletions, 'hold' | 'holds' | 'restore'> &
-  Partial<Pick<HeldDeletions, 'inPlace'>>;
+  Partial<Pick<HeldDeletions, 'inPlace' | 'trashFolder'>>;
 
 /** Keeps undo links for trashed files and defers files still in use. */
 export class HeldDeletions {
@@ -106,6 +106,11 @@ export class HeldDeletions {
         });
       }
     }
+  }
+
+  async trashFolder(path: string): Promise<void> {
+    if (process.env.LLP_TEST_TRASH === 'remove') await rmdir(path);
+    else await this.options.trash(path);
   }
 
   /** Whether a deleted file is held for this path. */

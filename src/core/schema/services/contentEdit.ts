@@ -1,3 +1,4 @@
+import {IO_FAILURE_KINDS} from '@core/common/ioFailure';
 import * as v from 'valibot';
 import type {Result} from '@core/common/result';
 import {revisionSchema} from './contentDocuments';
@@ -115,7 +116,11 @@ export const editSuccessSchema = payloadObject({
  * was applied and the files left unchanged.
  */
 export const editFailureSchema = v.variant('reason', [
-  v.object({reason: v.picklist(editRefusalReasons), message: v.string()}),
+  v.object({
+    reason: v.picklist(editRefusalReasons),
+    message: v.string(),
+    reasonKind: v.exactOptional(v.picklist(IO_FAILURE_KINDS)),
+  }),
   v.object({
     reason: v.literal('write-failed'),
     message: v.string(),

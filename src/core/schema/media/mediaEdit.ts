@@ -26,7 +26,7 @@ import {nonBlankText, percent} from '../common/primitives';
 import {settingsDocumentSchema} from '../app/settingsDocuments';
 import {preserveUnknownFields} from '../common/preserveUnknown';
 
-import {MEDIA_FOLDER_LIMIT, mediaFolderPath} from './mediaPath';
+import {MEDIA_FOLDER_LIMIT, mediaFolderPath, validMediaName} from './mediaPath';
 
 const playlistRefSchema = v.pipe(
   plainObject,
@@ -54,6 +54,29 @@ const propertiesChangeSchema = v.pipe(
     'Expected a name, playback properties, or both',
   ),
 );
+
+const destination = v.union([v.literal(''), mediaFolderPath]);
+const folderCommand = v.variant('kind', [
+  v.object({kind: v.literal('create'), parent: destination}),
+  v.object({
+    kind: v.literal('rename'),
+    folder: mediaFolderPath,
+    name: v.pipe(v.string(), v.check(validMediaName)),
+  }),
+  v.object({kind: v.literal('delete'), folder: mediaFolderPath}),
+  v.object({kind: v.literal('restore'), folder: mediaFolderPath}),
+  v.object({
+    kind: v.literal('move'),
+    folder: destination,
+    ids: v.pipe(
+      v.array(mediaIdSchema),
+      v.minLength(1),
+      v.maxLength(MEDIA_LIMITS.items),
+    ),
+  }),
+  v.object({kind: v.literal('replay'), token: v.pipe(v.string(), v.uuid())}),
+]);
+export type FolderCommand = ReadonlyKnown<v.InferOutput<typeof folderCommand>>;
 
 const mediaEditSchema = v.pipe(
   plainObject,
@@ -84,6 +107,11 @@ const mediaEditSchema = v.pipe(
     }),
     v.object({type: v.literal('media.relink'), mediaId: mediaIdSchema}),
     v.object({type: v.literal('media.delete'), mediaId: mediaIdSchema}),
+    v.object({
+      type: v.literal('media.folder'),
+      command: folderCommand,
+      baseRevision: revisionSchema,
+    }),
     v.object({type: v.literal('media.undoDelete')}),
     v.object({type: v.literal('media.redoDelete')}),
     v.object({type: v.literal('media.import.cancel'), mediaId: mediaIdSchema}),
@@ -135,6 +163,9 @@ const mediaDocument = v.pipe(
   plainObject,
   v.object({
     ...settingsDocumentSchema('media', mediaListSchema).entries,
+    occupied: v.exactOptional(
+      v.pipe(v.array(mediaFolderPath), v.maxLength(MEDIA_FOLDER_LIMIT)),
+    ),
     folders: v.exactOptional(
       v.pipe(v.array(mediaFolderPath), v.maxLength(MEDIA_FOLDER_LIMIT)),
     ),

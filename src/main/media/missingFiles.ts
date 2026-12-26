@@ -18,6 +18,7 @@ export interface MissingFilesSource {
   get(): MediaDocument;
   /** The item's absolute file, or null when its path is refused. */
   fileOf(mediaId: string): string | null;
+  waitForFiles?(): Promise<void>;
   subscribe(listener: (document: MediaDocument) => void): () => void;
 }
 
@@ -173,6 +174,7 @@ export class MissingFiles {
       file !== null && exists
         ? await (this.options.modified ?? fileModified)(file)
         : null;
+    await this.options.source.waitForFiles?.();
     if (
       this.disposed ||
       check === undefined ||

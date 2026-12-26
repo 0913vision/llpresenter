@@ -27,6 +27,7 @@ export type MediaListEdit = Exclude<
     readonly type:
       | 'media.relink'
       | 'media.import.cancel'
+      | 'media.folder'
       | 'media.undoDelete'
       | 'media.redoDelete';
   }

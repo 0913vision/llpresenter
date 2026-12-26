@@ -205,6 +205,7 @@ export function VirtualMediaGrid({
     if (previousReveal.current === historyReveal) return;
     previousReveal.current = historyReveal;
     focusNext.current = selected ?? null;
+    if (selected === undefined) viewport.current?.focus({preventScroll: true});
   }, [historyReveal, selected]);
   useLayoutEffect(() => {
     const target = focusNext.current;
@@ -266,6 +267,7 @@ export function VirtualMediaGrid({
   return (
     <div
       ref={viewport}
+      tabIndex={-1}
       className={styles.viewport}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
       onKeyDownCapture={navigate}

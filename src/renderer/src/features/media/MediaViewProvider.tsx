@@ -1,4 +1,8 @@
-import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
+import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
+import {
+  undoTimeline,
+  type UndoOwner,
+} from '@renderer/platform/undo/undoTimeline';
 import {
   createContext,
   use,
@@ -12,12 +16,20 @@ import {
   type JSX,
   type ReactNode,
 } from 'react';
-import type {Notice} from '@renderer/ui/popups/notices';
+import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
-import type {MediaImportProgress} from '@core/schema/media/mediaEdit';
+import type {
+  FolderCommand,
+  MediaImportProgress,
+} from '@core/schema/media/mediaEdit';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
 import {mediaParent} from '@core/schema/media/mediaPath';
-import {ALL_MEDIA, chosenPlaylist, type MediaListChoice} from './mediaEntries';
+import {
+  ALL_MEDIA,
+  chosenPlaylist,
+  mediaEntries,
+  type MediaListChoice,
+} from './mediaEntries';
 import {
   MediaLibrary,
   type MediaApi,
@@ -26,6 +38,13 @@ import {
 
 interface MediaViewContextValue {
   readonly library: MediaLibrary;
+  readonly tileFocus: {ids: readonly string[]} | null;
+  readonly folderFocus: {path: string; rename: boolean} | null;
+  readonly finishFolderRename: () => void;
+  readonly changeFolder: (
+    command: FolderCommand,
+    neighbor?: string,
+  ) => Promise<boolean>;
   readonly choice: MediaListChoice;
   readonly expanded: ReadonlySet<string>;
   readonly toggleFolder: (path: string) => void;
@@ -143,7 +162,131 @@ export function MediaViewProvider({
     },
     [library],
   );
+  const [folderFocus, setFolderFocus] = useState<{
+    path: string;
+    rename: boolean;
+  } | null>(null);
+  const focusFolder = useCallback((path: string, rename = false) => {
+    setExpanded(previous => {
+      const next = new Set(previous);
+      let parent = mediaParent(path);
+      while (parent) {
+        next.add(parent);
+        parent = mediaParent(parent);
+      }
+      return next;
+    });
+    choose(path ? {kind: 'folder', id: path} : ALL_MEDIA);
+    setFolderFocus({path, rename});
+  }, []);
   const [selected, select] = useState<string | null>(null);
+  const [tileFocus, setTileFocus] =
+    useState<MediaViewContextValue['tileFocus']>(null);
+  const changeFolder = useCallback(
+    async (command: FolderCommand, neighbor = '') => {
+      const previous = library.getSnapshot();
+      const before = mediaEntries(previous, choice);
+      const id = await library.changeFolder(command);
+      if (!id) return false;
+      if (command.kind === 'create' || command.kind === 'rename') {
+        focusFolder(id, command.kind === 'create');
+        return true;
+      }
+      if (command.kind !== 'move' && command.kind !== 'delete') return true;
+      const moving = command.kind === 'move';
+      const focus = (undo: boolean) => {
+        if (command.kind === 'delete') {
+          focusFolder(undo ? command.folder : neighbor);
+          return;
+        }
+        const moved = new Set<string>(command.ids);
+        const available = undo
+          ? before
+          : mediaEntries(library.getSnapshot(), choice);
+        const ids = available
+          .filter(row => moved.has(row.id))
+          .map(row => row.id);
+        const next = ids.includes(selected ?? '')
+          ? selected
+          : (ids[0] ??
+            rowAfterDeletion(before, command.ids, available) ??
+            null);
+        select(next);
+        setTileFocus({ids});
+      };
+      focus(false);
+      let token = id;
+      let undone = false;
+      const owner: UndoOwner = {
+        effect: 'show-list',
+        replay: async kind => {
+          const next: FolderCommand = moving
+            ? {kind: 'replay', token}
+            : {
+                kind: kind === 'undo' ? 'restore' : 'delete',
+                folder: command.folder,
+              };
+          const result = await library.changeFolder(next);
+          if (!result) return false;
+          token = result;
+          undone = kind === 'undo';
+          focus(undone);
+          return true;
+        },
+      };
+      undoTimeline.record(owner);
+      const notice: Notice = {
+        key: 'media-view:folder:'.concat(id),
+        kind: 'info',
+        icon: moving ? 'folder' : 'trash',
+        time: noticeTime(),
+        title: moving
+          ? '미디어를 옮겼습니다.'
+          : (command.folder.split('/').at(-1) ?? '').concat(' 삭제함'),
+        meta: moving ? [command.folder || '모든 미디어'] : [],
+        actions: [
+          {
+            icon: 'undo',
+            label: '되돌리기',
+            onSelect: () => {
+              if (undone) return;
+              owner
+                .replay('undo', () => undefined)
+                .then(done => {
+                  if (done) undoTimeline.drop(owner);
+                })
+                .catch((error: unknown) =>
+                  console.error('Undoing a folder change failed', error),
+                );
+            },
+          },
+        ],
+        subscribeUntilResolved: close =>
+          library.subscribe(() => {
+            const current = library.getSnapshot().document;
+            if (!current) return;
+            if (command.kind === 'delete') {
+              if (current.folders?.includes(command.folder)) close();
+              return;
+            }
+            const paths = new Map(
+              current.value.items.map(item => [item.id, item.file]),
+            );
+            const moved = new Set(command.ids);
+            if (
+              previous.document?.value.items.every(
+                item => !moved.has(item.id) || paths.get(item.id) === item.file,
+              )
+            ) {
+              close();
+            }
+          }),
+      };
+      onProblem(notice);
+      return true;
+    },
+    [choice, focusFolder, library, selected, onProblem],
+  );
   const navigate = use(WorkspaceNavigation);
   const imported = useImportCompletion(api, (mediaId, destination) => {
     choose(destination);
@@ -180,8 +323,23 @@ export function MediaViewProvider({
       imported,
       expanded,
       toggleFolder,
+      folderFocus,
+      tileFocus,
+      finishFolderRename: () =>
+        setFolderFocus(current => (current?.rename ? null : current)),
+      changeFolder,
     }),
-    [library, choice, selected, imported, expanded, toggleFolder],
+    [
+      library,
+      choice,
+      selected,
+      imported,
+      expanded,
+      toggleFolder,
+      folderFocus,
+      tileFocus,
+      changeFolder,
+    ],
   );
   return <MediaViewContext value={value}>{children}</MediaViewContext>;
 }

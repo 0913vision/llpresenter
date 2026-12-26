@@ -1,3 +1,4 @@
+import {reservedFolder} from '@core/schema/media/mediaPath';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
@@ -17,6 +18,8 @@ import {shownProps, type MediaProps} from '../properties/mediaProps';
  * tile.
  */
 export interface MediaTileActions {
+  readonly folders?: readonly string[];
+  readonly move?: (folder: string) => void;
   readonly output?: () => void;
   readonly missing: boolean;
   readonly editable: boolean;
@@ -51,7 +54,6 @@ function duplicateRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
     id: 'duplicate',
     contextGroup: 'clipboard',
     label: '복제',
-    icon: actions.audioPlaylist ? undefined : 'duplicate',
     ...menuAvailability(actions.editable ? undefined : NEWER_FILE_REASON),
     onSelect: () => actions.duplicate(item.id),
   };
@@ -63,7 +65,6 @@ function deleteRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
     id: 'delete',
     contextGroup: 'delete',
     label: '삭제',
-    icon: actions.audioPlaylist ? undefined : 'trash',
     danger: true,
     ...menuAvailability(actions.editable ? undefined : NEWER_FILE_REASON),
     onSelect: () => actions.remove(item),
@@ -75,7 +76,7 @@ function revealRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
     kind: 'item',
     id: 'reveal',
     contextGroup: 'library',
-    label: '탐색기에서 보기',
+    label: '파일 위치 열기',
     onSelect: () => actions.reveal(item.id),
   };
 }
@@ -251,6 +252,33 @@ export function mediaTileMenuEntries(
             onSelect: () => actions.relink(item.id),
           },
           menuSeparator('relink-separator'),
+        ]
+      : []),
+    ...(actions.move &&
+    !actions.missing &&
+    !actions.inPlaylist &&
+    !item.internal
+      ? [
+          {
+            kind: 'item' as const,
+            id: 'move',
+            label: '폴더로 옮기기',
+            ...menuAvailability(
+              actions.editable ? undefined : NEWER_FILE_REASON,
+            ),
+            loadSubmenu: () =>
+              [
+                '',
+                ...(actions.folders ?? []).filter(
+                  path => !reservedFolder(path),
+                ),
+              ].map(folder => ({
+                kind: 'item' as const,
+                id: `move:${folder}`,
+                label: folder || '모든 미디어',
+                onSelect: () => actions.move?.(folder),
+              })),
+          },
         ]
       : []),
     ...(actions.audioPlaylist
