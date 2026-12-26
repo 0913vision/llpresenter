@@ -251,6 +251,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.launch,
     },
     service: {
+      bundle: async () => ({kind: 'cancelled'}),
       get: () => Promise.resolve(null),
       open: () => Promise.resolve({ok: false, error: {reason: 'missing'}}),
       subscribe: () => () => undefined,

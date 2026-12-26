@@ -167,6 +167,64 @@ export class SettingsStore implements SettingsReader {
     return document;
   }
 
+  prepareBundleSettings(additions: {
+    readonly themes: ReadonlyArray<
+      import('@core/schema/screens/theme').ThemeFile
+    >;
+    readonly labels: ReadonlyArray<
+      import('@core/schema/services/labels').Label
+    >;
+  }) {
+    const current = this.get('themes');
+    const labels = this.get('labels');
+    const folder = this.options.saving?.folder;
+    if (
+      current.name !== 'themes' ||
+      labels.name !== 'labels' ||
+      current.access !== 'editable' ||
+      labels.access !== 'editable' ||
+      !folder
+    ) {
+      throw new Error('Themes unavailable');
+    }
+    const changes: SettingsDocument[] = [];
+    if (additions.themes.length) {
+      const next = parseSettingsDocument({
+        ...current,
+        revision: current.revision + 1,
+        value: {
+          ...current.value,
+          themes: [...current.value.themes, ...additions.themes],
+        },
+      });
+      if (!next.ok) throw new Error('Invalid themes');
+      changes.push(next.value);
+    }
+    if (additions.labels.length) {
+      const next = parseSettingsDocument({
+        ...labels,
+        revision: labels.revision + 1,
+        value: {
+          ...labels.value,
+          labels: [...labels.value.labels, ...additions.labels],
+        },
+      });
+      if (!next.ok) throw new Error('Invalid labels');
+      changes.push(next.value);
+    }
+    const writes = settingsWrites(this.documents, changes, folder);
+    if (!writes.ok) throw new Error('Invalid settings files');
+    return {
+      writes: writes.value.requests,
+      publish: () => {
+        for (const document of changes) {
+          this.documents.set(document.name, document);
+        }
+        for (const document of changes) this.announce(document);
+      },
+    };
+  }
+
   preferences(): Preferences {
     const document = this.documents.get('preferences');
     return document?.name === 'preferences'

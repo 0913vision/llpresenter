@@ -5,6 +5,7 @@ import {VIEW_TASK_IDS} from '@core/schema/app/launch';
 import {IpcHost, type Caller} from '../base/ipcHost';
 import {registerRemote} from './remote';
 import {registerFonts} from '../fonts/register';
+import {registerBundle} from '../import/bundle/register';
 import {registerTextImport} from '../import/text/registerTextImport';
 import {registerPowerPointImport} from '../import/powerpoint/registerPowerPoint';
 import {registerMediaBackend} from '../media/register';
@@ -169,6 +170,7 @@ export function startControlFeatures(
     windowMode,
     log,
   });
+  const stopBundle = registerBundle(foundation, control);
   const stopTextImport = registerTextImport({
     uiState: appConfig,
     get control() {
@@ -194,6 +196,7 @@ export function startControlFeatures(
     stopFonts,
     stopMediaBackend,
     stopSongReveal,
+    stopBundle,
     stopTextImport,
     stopPowerPointImport,
   };

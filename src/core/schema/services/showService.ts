@@ -69,6 +69,7 @@ const showServiceSchema = payloadObject({
   id,
   name: v.string(),
   readOnly: v.boolean(),
+  nextItemPreview: v.exactOptional(v.boolean()),
   rows: v.array(showRowSchema),
   tiles: v.pipe(
     plainObject,

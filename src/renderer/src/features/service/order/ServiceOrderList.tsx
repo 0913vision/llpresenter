@@ -24,6 +24,7 @@ import {useOrderDrop} from './edits/useOrderDrop';
 import {useOrderEdits} from './edits/useOrderEdits';
 import {useOrderListEvents} from './useOrderListEvents';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
+import {transferBundle} from '@renderer/session/bundle';
 import {useOrderMenu} from './menu/useOrderMenu';
 import {useOrderRename} from './edits/useOrderRename';
 import {useOrderRowStates} from './rows/useOrderRowStates';
@@ -304,6 +305,9 @@ export function ServiceOrderList({
             edits,
             clipboard,
             songMenu: menu.songMenu,
+            exportBundle: () => {
+              transferBundle({kind: 'service'}, onProblem).catch(console.error);
+            },
             table,
             openOrderEditor,
             renameAfterMenu: rename.afterMenu,

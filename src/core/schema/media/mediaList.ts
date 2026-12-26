@@ -80,6 +80,7 @@ export const mediaPropsSchema = v.pipe(
 const mediaItemSchema = v.pipe(
   jsonObject({
     id: mediaIdSchema,
+    bundleSource: v.exactOptional(mediaIdSchema),
     name: mediaName,
     kind: v.picklist(['video', 'image', 'audio']),
     internal: v.exactOptional(v.literal(true)),

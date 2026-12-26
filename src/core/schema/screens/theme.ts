@@ -384,6 +384,7 @@ export const themeFileSchema = v.pipe(
     format: v.literal('lltheme'),
     schemaVersion: positiveInteger,
     id: themeIdSchema,
+    bundleSource: v.exactOptional(themeIdSchema),
     name: v.pipe(nonBlankText, v.maxLength(THEME_FILE_LIMITS.name)),
     purpose: v.picklist(slidePurposes),
     boxes: v.pipe(v.array(boxSchema), v.maxLength(THEME_FILE_LIMITS.boxes)),

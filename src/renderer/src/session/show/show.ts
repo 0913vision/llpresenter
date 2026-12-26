@@ -196,7 +196,10 @@ function outsideItem(
 /** The slide that outputting a tile sends, with what comes after it. */
 export function outputSlideOf(cursor: TileCursor): SlideLayer | null {
   const view = useShow.getState();
-  const following = followingLiveTile(view, cursor);
+  const preview = view.rows.some(row => row.id === cursor.itemId)
+    ? view.nextItemPreview
+    : undefined;
+  const following = followingLiveTile(view, cursor, preview);
   const slide = slideLayerOf(cursor, tilesOf, {theme: themeOfTile, following});
   return slide === null
     ? null
@@ -213,6 +216,7 @@ export function outputSlideOf(cursor: TileCursor): SlideLayer | null {
 function followingLiveTile(
   view: ShowView,
   cursor: TileCursor,
+  preview?: boolean,
 ): TileCursor | null {
   return nextTileAtLast(
     {
@@ -221,7 +225,7 @@ function followingLiveTile(
       tilesOf: itemId => tilesForView(view, itemId),
     },
     view.rows,
-    view.atLastSlide,
+    preview === undefined ? view.atLastSlide : preview ? 'nextItem' : 'stop',
   );
 }
 
@@ -564,6 +568,7 @@ export function applyService(service: ShowService | null): void {
     serviceId: service.id,
     serviceEpoch: view.serviceEpoch + (changed ? 1 : 0),
     serviceName: service.name,
+    nextItemPreview: service.nextItemPreview,
     readOnly: service.readOnly,
     rows: service.rows,
     tiles: service.tiles,

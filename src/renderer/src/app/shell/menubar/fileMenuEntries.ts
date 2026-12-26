@@ -18,6 +18,15 @@ type ImportText = (
 ) => void;
 
 interface FileMenuInput {
+  readonly bundle:
+    | {
+        songs: Array<import('@core/schema/common/ids').SongId>;
+        hasService: boolean;
+        run: (
+          operation: import('@core/schema/services/bundle').BundleOperation,
+        ) => void;
+      }
+    | undefined;
   readonly service: ServiceActionEntries;
   readonly onImportText: ImportText | undefined;
   readonly onNewSong: (() => void) | undefined;
@@ -102,6 +111,13 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       label: '가져오기',
       submenu: [
         textImportRow(input, 'file'),
+        {
+          kind: 'item',
+          id: 'import-bundle',
+          label: '묶음 파일…',
+          ...menuAvailability(input.bundle ? undefined : NOT_IN_THIS_WINDOW),
+          onSelect: () => input.bundle?.run({kind: 'import'}),
+        },
         {...media, command: 'media.import'},
         textImportRow(input, 'clipboard'),
         {
@@ -142,7 +158,33 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
         },
       ],
     },
-    menuSeparator('template'),
+    menuSeparator('export'),
+    {
+      kind: 'item',
+      id: 'export',
+      label: '내보내기',
+      submenu: [
+        {
+          kind: 'item',
+          id: 'export-service',
+          label: '예배…',
+          ...menuAvailability(
+            input.bundle?.hasService ? undefined : '열린 예배가 없습니다.',
+          ),
+          onSelect: () => input.bundle?.run({kind: 'service'}),
+        },
+        {
+          kind: 'item',
+          id: 'export-songs',
+          label: '곡…',
+          ...menuAvailability(
+            input.bundle?.songs.length ? undefined : '곡을 선택하십시오.',
+          ),
+          onSelect: () =>
+            input.bundle?.run({kind: 'songs', songs: input.bundle.songs}),
+        },
+      ],
+    },
     {
       ...service.saveTemplate,
       command: 'service.saveAsTemplate',

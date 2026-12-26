@@ -125,6 +125,8 @@ export const serviceSchema = jsonObject({
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
   youtube: v.exactOptional(youtubeTemplate),
   order: orderSchema,
+  /** A transferred service keeps the source's cross-item preview behavior. */
+  nextItemPreview: v.exactOptional(v.boolean()),
 });
 
 /** A 템플릿 as its file holds it, checked like {@link serviceSchema}. */

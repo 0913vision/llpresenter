@@ -24,6 +24,7 @@ export interface ShowView {
   readonly tiles: Readonly<Record<ItemId, readonly SlideTile[]>>;
   readonly openItemId: ItemId | null;
   readonly selectedTile: number;
+  readonly nextItemPreview?: boolean | undefined;
   readonly atLastSlide: Preferences['show']['atLastSlide'];
 }
 
@@ -32,6 +33,7 @@ export const noService = {
   revision: null,
   serviceId: null,
   serviceName: '',
+  nextItemPreview: undefined,
   readOnly: false,
   rows: [],
   tiles: {},

@@ -99,6 +99,33 @@ export class MediaStore implements MediaLibrary {
     );
   }
 
+  prepareBundleMedia(items: readonly MediaItem[]) {
+    if (this.refusal(undefined)) throw new Error('Media unavailable');
+    const value = this.document.value;
+    const parsed = mergeMediaDocument(this.document, {
+      ...value,
+      items: [...value.items, ...items],
+    });
+    if (!parsed.ok) throw new Error('Invalid media');
+    const next = parsed.value;
+    const built = this.buildLibrary(next);
+    if (items.some(item => !built.library.fileOf(item.id))) {
+      throw new Error('Invalid media file');
+    }
+    const file = this.options.file;
+    const text = serializeMediaList(next.value, file);
+    if (!text.ok) throw new Error('Invalid media list');
+    return {
+      file,
+      text: text.value,
+      publish: () => {
+        this.document = next;
+        this.library = built.library;
+        this.notifyListeners(next);
+      },
+    };
+  }
+
   get pictures(): readonly BundledPicture[] {
     return this.options.pictures ?? [];
   }
@@ -708,14 +735,7 @@ export class MediaStore implements MediaLibrary {
         target: {file: this.options.file, kind: 'settings', id: 'media'},
         text: text.value,
       });
-      for (const listener of this.listeners) {
-        if (this.closing !== null) break;
-        try {
-          listener(next);
-        } catch (error: unknown) {
-          this.options.log.error('media change listener failed', error);
-        }
-      }
+      this.notifyListeners(next);
       const applied = {id: change.id, revision: next.revision};
       return written.then(result =>
         result.ok
@@ -732,6 +752,17 @@ export class MediaStore implements MediaLibrary {
       );
     };
     return beforePublish ? beforePublish().then(publish) : publish();
+  }
+
+  private notifyListeners(next: MediaDocument) {
+    for (const listener of this.listeners) {
+      if (this.closing !== null) break;
+      try {
+        listener(next);
+      } catch (error: unknown) {
+        this.options.log.error('media change listener failed', error);
+      }
+    }
   }
 }
 

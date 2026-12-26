@@ -519,6 +519,25 @@ describe('the next text', () => {
     expect(updates()[0]?.next).toBe('나');
   });
 
+  it('preserves a transferred next-item preview while the next key still stops', () => {
+    const service = serviceOf({
+      one: [lyricsSlide(1, '가')],
+      two: [lyricsSlide(2, '나')],
+    });
+    applyService({...service, nextItemPreview: true});
+    openItem('one');
+    expect(goLive('one', 0).next).toBe('나');
+    outputNext();
+    expect(shown()).toEqual([]);
+    setAtLastSlide('nextItem');
+    applyService({
+      ...service,
+      revision: service.revision + 1,
+      nextItemPreview: false,
+    });
+    expect(goLive('one', 0).next).toBeNull();
+  });
+
   it('is the own text of the next slide when it has one', () => {
     applyService(
       serviceOf({

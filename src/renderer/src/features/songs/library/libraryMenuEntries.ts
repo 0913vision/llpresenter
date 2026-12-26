@@ -32,6 +32,7 @@ export function libraryMenuEntries({
   remove,
   rename,
   reveal,
+  exportBundle,
 }: {
   readonly song: LibrarySong;
   readonly appendDisabledReason: string | undefined;
@@ -42,6 +43,7 @@ export function libraryMenuEntries({
   readonly remove: () => void;
   readonly rename: () => void;
   readonly reveal: () => void;
+  readonly exportBundle?: () => void;
 }): readonly MenuEntry[] {
   return [
     {
@@ -98,6 +100,15 @@ export function libraryMenuEntries({
       contextGroup: 'library',
       label: '탐색기에서 보기',
       onSelect: reveal,
+    },
+    {
+      kind: 'item',
+      id: 'export-bundle',
+      label: '내보내기…',
+      onSelect: exportBundle,
+      ...menuAvailability(
+        exportBundle ? undefined : '이 창에서는 사용할 수 없습니다.',
+      ),
     },
   ];
 }

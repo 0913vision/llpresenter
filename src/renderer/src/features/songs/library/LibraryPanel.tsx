@@ -1,3 +1,5 @@
+import {useBundleSelection} from '@renderer/session/bundleSelection';
+import {transferBundle} from '@renderer/session/bundle';
 import {
   use,
   useEffect,
@@ -385,6 +387,16 @@ export function LibraryPanel({
               remove: () => deleteAfterMenu(menuSong),
               rename: () => renameAfterMenu(menuSong.id),
               reveal: () => api.library.revealSong(menuSong.id),
+              exportBundle: () => {
+                const {songs} = useBundleSelection.getState();
+                transferBundle(
+                  {
+                    kind: 'songs',
+                    songs: songs.includes(menuSong.id) ? songs : [menuSong.id],
+                  },
+                  onProblem,
+                ).catch(console.error);
+              },
             }),
             ...(score ? [] : [newFolder]),
           ]}

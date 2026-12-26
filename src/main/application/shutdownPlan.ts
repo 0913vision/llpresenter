@@ -45,6 +45,7 @@ export function shutdownSteps({
     // "output off", so they are destroyed before Electron closes windows to
     // quit.
     {name: 'stop the soak scenario', run: show.stopSoakScenario},
+    {name: 'stop bundle transfer', run: features.stopBundle},
     {name: 'stop text import', run: features.stopTextImport},
     {name: 'stop PowerPoint import', run: features.stopPowerPointImport},
     {name: 'stop the settings window', run: features.settingsWindow.dispose},

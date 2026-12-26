@@ -31,6 +31,7 @@ import {EMPTY_CLIPBOARD} from '../edits/useServiceItemClipboard';
 /** What the 예배 순서 item menu can ask the list to do. */
 export interface ServiceOrderMenuInput {
   readonly row: ServiceRow;
+  readonly exportBundle?: (() => void) | undefined;
   readonly editable: boolean;
   readonly mediaEnd?:
     | {
@@ -196,6 +197,13 @@ function libraryRows(input: ServiceOrderMenuInput): readonly MenuEntry[] {
             : undefined),
       ),
       onSelect: input.song?.showInLibrary,
+    },
+    {
+      kind: 'item',
+      id: 'export-bundle',
+      label: '내보내기…',
+      onSelect: input.exportBundle,
+      ...menuAvailability(input.exportBundle ? undefined : NOT_IN_THIS_WINDOW),
     },
   ];
 }

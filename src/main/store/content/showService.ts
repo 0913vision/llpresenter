@@ -52,6 +52,9 @@ export function buildShowService(sources: ShowServiceSources): ShowService {
     id,
     name,
     readOnly: service.access === 'readOnly',
+    ...(service.data.nextItemPreview === undefined
+      ? {}
+      : {nextItemPreview: service.data.nextItemPreview}),
     rows: order.map(item => rowOf(item, sources)),
     tiles,
   };

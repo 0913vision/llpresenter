@@ -590,6 +590,34 @@ export class ContentStore {
     return new Map(this.songs.all().map(song => [song.data.id, song]));
   }
 
+  get bundleLocations() {
+    return this.options.locations;
+  }
+  get bundleSettings() {
+    return this.options.settings;
+  }
+  inContentTurn<T>(work: () => Promise<T>) {
+    return this.serial(work);
+  }
+  publishBundle(
+    songs: ReadonlyArray<{data: Song; file: string}>,
+    service: {data: Service; file: string} | null,
+  ) {
+    for (const {data, file} of songs) this.songs.add(data, file);
+    if (service) this.services.add(service.data, service.file);
+    for (const {data} of songs) {
+      this.announcements.announceSongDocument(data.id);
+    }
+    if (songs.length) {
+      this.announcements.announceList(
+        'songs',
+        this.songList(),
+        this.options.events.songsListChanged,
+      );
+    }
+    if (service) this.announcements.announceService(service.data.id);
+  }
+
   /** Saves every change that waits, for quitting. */
   async flush(): Promise<void> {
     await this.editing.idle();

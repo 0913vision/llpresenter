@@ -69,7 +69,9 @@ it('adds to the open service with one command and no submenu', () => {
   const song = libraryFixture().list()[0];
   if (!song) throw new Error('Missing fixture');
   const append = vi.fn();
+  const exportBundle = vi.fn();
   const rows = libraryMenuEntries({
+    exportBundle,
     song,
     appendDisabledReason: undefined,
     busy: false,
@@ -88,12 +90,20 @@ it('adds to the open service with one command and no submenu', () => {
     'rename',
     'delete',
     'reveal',
+    'export-bundle',
   ]);
   if (add?.kind !== 'item') throw new Error('Missing command');
   expect(add.submenu).toBeUndefined();
   expect(add.disabled).toBe(false);
   add.onSelect?.();
   expect(append).toHaveBeenCalledExactlyOnceWith();
+  const exportRow = rows.find(
+    row => row.kind === 'item' && row.id === 'export-bundle',
+  );
+  if (exportRow?.kind !== 'item') throw new Error('Missing export command');
+  expect(exportRow).toMatchObject({label: '내보내기…', disabled: false});
+  exportRow.onSelect?.();
+  expect(exportBundle).toHaveBeenCalledExactlyOnceWith();
 });
 
 it('runs 이름 바꾸기 and 탐색기에서 보기 as commands, and protects a newer file', () => {

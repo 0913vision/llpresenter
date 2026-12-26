@@ -8,10 +8,21 @@ import {
   parseShowService,
   type ShowService,
 } from '@core/schema/services/showService';
+import {
+  parseBundleOperation,
+  parseBundleReply,
+  type BundleOperation,
+  type BundleReply,
+} from '@core/schema/services/bundle';
 import {push, query, request, type IpcPort} from './endpoint';
 
 /** The calls about the open 예배 순서 as 진행 shows it. */
 export const serviceEndpoints = {
+  bundle: request<BundleOperation, BundleReply>('service:bundle', {
+    request: parseBundleOperation,
+    reply: parseBundleReply,
+    refuse: () => ({kind: 'failed', reason: 'invalid'}),
+  }),
   get: query<ShowService | null>('service:get', parseShowService),
   open: request<ServiceOpenRequest, ServiceOpenResult>('service:open', {
     request: parseServiceOpenRequest,
@@ -30,6 +41,7 @@ export function serviceApi(port: IpcPort) {
      * logging, when the call fails or the answer is malformed, so a failed
      * read is never taken for "no 예배 순서".
      */
+    bundle: port.request(serviceEndpoints.bundle),
     get: port.query(serviceEndpoints.get),
     /** Saves the current service and opens another; a changed service returns output to standby. */
     open: port.request(serviceEndpoints.open),

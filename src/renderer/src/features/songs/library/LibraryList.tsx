@@ -1,3 +1,4 @@
+import {useBundleSelection} from '@renderer/session/bundleSelection';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import type {UndoOwner} from '@renderer/platform/undo/undoTimeline';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
@@ -159,6 +160,31 @@ export function LibraryList({
     focusLater(song);
     show(tree.findIndex(row => row.id === song));
   };
+  const published = useRef<SongId[] | null>(null);
+  useLayoutEffect(() => {
+    const songs = batch.size
+      ? songIds.filter(id => batch.has(id))
+      : selected && songIds.includes(selected)
+        ? [selected]
+        : [];
+    const current = useBundleSelection.getState().songs;
+    if (
+      current.length === songs.length &&
+      songs.every((id, index) => current[index] === id)
+    ) {
+      return;
+    }
+    published.current = songs;
+    useBundleSelection.setState({songs});
+  }, [batch, selected, songIds]);
+  useLayoutEffect(
+    () => () => {
+      if (useBundleSelection.getState().songs === published.current) {
+        useBundleSelection.setState({songs: []});
+      }
+    },
+    [],
+  );
   const chosen = batch.size === 0 ? undefined : batch;
   useHistoryRows(owner, {
     rows: tree,

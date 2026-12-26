@@ -1,3 +1,6 @@
+import {useBundleSelection} from '@renderer/session/bundleSelection';
+import {useOpenService} from '@renderer/session/service/openService';
+import {transferBundle} from '@renderer/session/bundle';
 import {logFailure} from '@renderer/platform/logFailure';
 import {HistoryButtons} from './HistoryButtons';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
@@ -181,7 +184,18 @@ function FileMenu({
   const {anchor} = control;
   const actions = useServiceActions({onProblem, onOpen: control.close});
   const media = useFileMediaImport(onProblem);
+  const songs = useBundleSelection(state => state.songs);
+  const hasService = useOpenService(state => state.service !== null);
   const entries = fileMenuEntries({
+    bundle: window.llp?.service.bundle
+      ? {
+          songs,
+          hasService,
+          run: operation => {
+            transferBundle(operation, onProblem).catch(console.error);
+          },
+        }
+      : undefined,
     service: actions.entries,
     onImportText,
     onNewSong,

@@ -34,6 +34,7 @@ export const songSchema = v.pipe(
     format: v.literal('llsong'),
     schemaVersion: positiveInteger,
     id: songIdSchema,
+    bundleSource: v.exactOptional(songIdSchema),
     title: v.pipe(nonBlankText, v.maxLength(SONG_NAME_MAX_LENGTH)),
     score: v.exactOptional(v.literal(true)),
     hymn: v.exactOptional(hymnSchema),

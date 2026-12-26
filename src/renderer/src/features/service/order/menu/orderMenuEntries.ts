@@ -41,6 +41,7 @@ export function orderMenuEntries(
     edits,
     clipboard,
     songMenu,
+    exportBundle,
     table,
     openOrderEditor,
     renameAfterMenu,
@@ -56,6 +57,7 @@ export function orderMenuEntries(
     readonly serviceId: string | null;
     readonly edits: ReturnType<typeof useOrderEdits>;
     readonly clipboard: ReturnType<typeof useServiceItemClipboard>;
+    readonly exportBundle?: () => void;
     readonly songMenu: ReturnType<typeof useServiceSongMenu>;
     readonly table: ServiceTableParts | undefined;
     readonly openOrderEditor: (id: string | null) => boolean;
@@ -90,6 +92,7 @@ export function orderMenuEntries(
   const entries: readonly MenuEntry[] = [
     ...serviceOrderMenuEntries({
       row,
+      exportBundle,
       editable,
       mediaEnd:
         media?.kind === 'video' || media?.kind === 'image'

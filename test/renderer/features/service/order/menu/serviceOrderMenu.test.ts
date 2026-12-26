@@ -58,6 +58,7 @@ it('omits the unavailable editor group without an empty separator in prep', () =
     'delete',
     '|',
     'show-in-library',
+    'export-bundle',
   ]);
 });
 
