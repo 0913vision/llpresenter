@@ -1,4 +1,9 @@
-import {startOpenServiceSync} from '@renderer/session/service/openService';
+import {
+  startOpenServiceSync,
+  undoService,
+  useOpenService,
+} from '@renderer/session/service/openService';
+import {isItemOfKind} from '@core/schema/services/service';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
 import {
@@ -157,6 +162,73 @@ describe('media view', () => {
     fireEvent.change(slider, {target: {value: '6'}});
     expect(save).toHaveBeenCalledWith({mediaBrowser: {columns: 4}});
   });
+
+  it.each([
+    {chosen: [2], expected: [2]},
+    {chosen: [2, 1, 3], expected: [3, 1, 2]},
+    {chosen: [2, 4, 3], expected: [3, 2]},
+  ])(
+    'adds the chosen tiles $chosen in drawer order in one undo step',
+    async ({chosen, expected}) => {
+      const items = itemFixture();
+      const original = items.service().service.order;
+      const media = mediaFixture(
+        mediaDocument([
+          mediaItem(3, {kind: 'image', file: 'three.png'}),
+          mediaItem(4, {kind: 'audio', file: 'four.mp3'}),
+          mediaItem(1, {kind: 'image', file: 'one.png'}),
+          mediaItem(2),
+        ]),
+      );
+      useShow.setState({
+        serviceId: fixtureServiceId,
+        readOnly: false,
+        openItemId: null,
+        rows: [],
+      });
+      onTestFinished(() =>
+        useShow.setState({serviceId: null, openItemId: null, rows: []}),
+      );
+      const {problems} = setup({
+        ...media,
+        api: {
+          ...media.api,
+          services: items.api.services,
+          content: items.api.content,
+        },
+      });
+      await waitFor(() =>
+        expect(useOpenService.getState().service?.id).toBe(fixtureServiceId),
+      );
+      for (const id of chosen) {
+        fireEvent.click(await tile(`Invented ${id}`), {ctrlKey: true});
+      }
+      fireEvent.contextMenu(await tile('Invented 2'));
+      fireEvent.click(
+        await screen.findByRole('menuitem', {name: '예배 순서에 추가'}),
+      );
+      await waitFor(() =>
+        expect(items.service().service.order).toHaveLength(
+          original.length + expected.length,
+        ),
+      );
+      const added = items.service().service.order.slice(original.length);
+      expect(
+        added.map(item => (isItemOfKind(item, 'media') ? item.media : null)),
+      ).toEqual(expected.map(mediaId));
+      if (chosen.includes(4)) {
+        expect(problems).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: '오디오를 배경으로 사용할 수 없습니다.',
+          }),
+        );
+      }
+      await act(async () => {
+        await undoService();
+      });
+      expect(items.service().service.order).toEqual(original);
+    },
+  );
 
   it('refuses a stale add callback when the media file becomes missing', async () => {
     const items = itemFixture();

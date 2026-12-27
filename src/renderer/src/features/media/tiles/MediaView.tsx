@@ -33,7 +33,7 @@ import {
 } from '../mediaEntries';
 import {useMediaImportCompletion, useMediaView} from '../MediaViewProvider';
 import {VirtualMediaGrid} from './VirtualMediaGrid';
-import {writeMediaDrag} from '../mediaDrag';
+import {writeMediaDrag, writeVisualDrag} from '../mediaDrag';
 import {useMediaImportAction} from '../import/useMediaImportAction';
 import {useMediaFileDrop} from '../import/useMediaFileDrop';
 import {
@@ -67,6 +67,7 @@ function EntryTile({
   live,
   selected,
   chosen,
+  visualCount,
   display,
 }: {
   readonly entry: MediaEntry;
@@ -74,6 +75,7 @@ function EntryTile({
   readonly missing: boolean;
   readonly live: boolean;
   readonly selected: boolean;
+  readonly visualCount: number;
   readonly chosen: ReadonlyArray<import('@core/schema/common/ids').MediaId>;
 }): JSX.Element {
   if (entry.kind === 'copy') {
@@ -102,12 +104,19 @@ function EntryTile({
       selected={selected}
       onDragStart={
         copying === undefined
-          ? event =>
+          ? event => {
+              const background = item.kind !== 'audio' && !missing;
               writeMediaDrag(
                 event.dataTransfer,
                 item.id,
                 selected ? chosen : [],
-              )
+              );
+              writeVisualDrag(
+                event.dataTransfer,
+                selected ? visualCount : Number(background),
+                missing ? null : item,
+              );
+            }
           : undefined
       }
     />
@@ -165,9 +174,10 @@ export function MediaView({
   const items = entries.flatMap(entry =>
     entry.kind === 'media' ? [entry.item] : [],
   );
-  const chosen = items
-    .filter(item => picks.isChosen(item.id))
-    .map(item => item.id);
+  const chosen = picks.chosen.map(item => item.id);
+  const visualCount = picks.chosen.filter(
+    item => item.kind !== 'audio' && !view.missing.has(item.id),
+  ).length;
   const {index, select} = picks;
   const selectedItem =
     entries[index]?.kind === 'media' ? entries[index].item : undefined;
@@ -297,6 +307,7 @@ export function MediaView({
                   live={liveId === entry.id}
                   selected={picks.isChosen(entry.id)}
                   chosen={chosen}
+                  visualCount={visualCount}
                 />
               );
             }}

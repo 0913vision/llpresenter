@@ -25,6 +25,8 @@ export interface MediaTileActions {
   readonly editable: boolean;
   readonly inPlaylist: boolean;
   readonly audioPlaylist: boolean;
+  readonly addSelection?: boolean;
+  readonly selectionMissing?: boolean;
   readonly addToService?: ((id: MediaId) => void) | undefined;
   readonly addReason?: string | undefined;
   readonly properties: (id: MediaId) => void;
@@ -231,14 +233,18 @@ export function mediaTileMenuEntries(
             onSelect: actions.output,
           },
         ]),
-    ...(item.kind !== 'audio' && actions.addToService !== undefined
+    ...((item.kind !== 'audio' || actions.addSelection) &&
+    actions.addToService !== undefined
       ? [
           {
             kind: 'item' as const,
             id: 'add-to',
             contextGroup: 'library' as const,
             label: '예배 순서에 추가',
-            ...mediaAddAvailability(actions.missing, actions.addReason),
+            ...mediaAddAvailability(
+              actions.selectionMissing ?? actions.missing,
+              actions.addReason,
+            ),
             onSelect: () => actions.addToService?.(item.id),
           },
         ]

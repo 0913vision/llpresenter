@@ -3,11 +3,7 @@ import {useRef, useState} from 'react';
 import {mediaLoops} from '@core/media';
 import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
-import {mediaItem} from '@renderer/platform/documents/media';
-import {
-  insertNewItem,
-  rowAfterSelected,
-} from '@renderer/session/service/insertIntoOrder';
+import {rowAfterSelected} from '@renderer/session/service/insertIntoOrder';
 import {sendMediaOutput} from '@renderer/session/show/itemOutput';
 import {useOrderAddReason} from '@renderer/session/service/orderReasons';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
@@ -18,7 +14,7 @@ import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {chosenPlaylist, mediaName, type MediaEntry} from '../mediaEntries';
 import {mediaTileMenuEntries, type MediaTileActions} from './mediaMenuEntries';
 import {useMediaView} from '../MediaViewProvider';
-import {newMediaItem} from '../newMediaItem';
+import {addMediaToOrder} from '../addMediaSelection';
 import type {useMediaPicks} from './useMediaPicks';
 
 interface OpenMenu {
@@ -151,76 +147,87 @@ export function useMediaActions({
         console.error('Copying media failed:', cause);
       });
   };
-  const tileActions = (entry: MediaEntry): MediaTileActions => ({
-    output: () => output(entries.findIndex(row => row.id === entry.id)),
-    missing: missing(entry),
-    editable: view.document?.access === 'editable',
-    inPlaylist: playlist !== null,
-    audioPlaylist: playlist?.kind === 'audio',
-    addReason,
-    addToService:
-      workspace === 'show'
-        ? undefined
-        : mediaId => {
-            if (
-              addReason !== undefined ||
-              library.getSnapshot().missing.has(mediaId)
-            ) {
-              return;
-            }
-            const media = mediaItem(mediaId);
-            if (media === undefined) return;
-            insertNewItem(newMediaItem(media), rowAfterSelected(), {
-              report: onProblem,
-            });
-          },
-    properties: setSelected,
-    cancel: mediaId => {
-      library.cancel(mediaId, entryName(entry)).catch((cause: unknown) => {
-        console.error('Stopping a media copy failed:', cause);
-      });
-    },
-    relink: mediaId => relink(mediaId, entryName(entry)),
-    leave: mediaId => {
-      if (playlist === null) return;
-      library
-        .removeFromPlaylist(playlist, mediaId, entryName(entry))
-        .catch((cause: unknown) => {
-          console.error('Removing media from a playlist failed:', cause);
+  const tileActions = (entry: MediaEntry): MediaTileActions => {
+    const chosen =
+      entry.kind === 'media' && picks.isChosen(entry.id) ? picks.chosen : [];
+    const hasVisual = chosen.some(item => item.kind !== 'audio');
+    return {
+      addSelection: hasVisual && chosen.length > 1,
+      selectionMissing:
+        hasVisual &&
+        chosen.every(
+          item => item.kind === 'audio' || view.missing.has(item.id),
+        ),
+      output: () => output(entries.findIndex(row => row.id === entry.id)),
+      missing: missing(entry),
+      editable: view.document?.access === 'editable',
+      inPlaylist: playlist !== null,
+      audioPlaylist: playlist?.kind === 'audio',
+      addReason,
+      addToService:
+        workspace === 'show'
+          ? undefined
+          : mediaId => {
+              if (addReason !== undefined) return;
+              const ids =
+                chosen.length > 0 ? chosen.map(item => item.id) : [mediaId];
+              const {document, missing} = library.getSnapshot();
+              addMediaToOrder(ids, rowAfterSelected(), {
+                report: onProblem,
+                snapshot: {
+                  items: document?.value.items ?? [],
+                  missing,
+                },
+              });
+            },
+      properties: setSelected,
+      cancel: mediaId => {
+        library.cancel(mediaId, entryName(entry)).catch((cause: unknown) => {
+          console.error('Stopping a media copy failed:', cause);
         });
-    },
-    duplicate: duplicateMedia,
-    setProps: (id, change) => {
-      library.updateProps(id, change).catch((cause: unknown) => {
-        console.error('Changing media properties failed:', cause);
-      });
-    },
-    remove: item => {
-      deleteAfterMenu({item, target: menuTarget.current});
-      setMenu(null);
-    },
-    reveal: mediaId => library.reveal(mediaId),
-    rename: renameAfterMenu,
-    folders: view.document?.folders ?? [],
-    move: folder => {
-      if (entry.kind !== 'media') return;
-      const ids = picks.picked.has(entry.id)
-        ? entries.flatMap(row =>
-            row.kind === 'media' && picks.picked.has(row.id)
-              ? [row.item.id]
-              : [],
-          )
-        : [entry.item.id];
-      changeFolder({kind: 'move', folder, ids}).catch((error: unknown) =>
-        console.error('Changing media folders failed', error),
-      );
-    },
-  });
+      },
+      relink: mediaId => relink(mediaId, entryName(entry)),
+      leave: mediaId => {
+        if (playlist === null) return;
+        library
+          .removeFromPlaylist(playlist, mediaId, entryName(entry))
+          .catch((cause: unknown) => {
+            console.error('Removing media from a playlist failed:', cause);
+          });
+      },
+      duplicate: duplicateMedia,
+      setProps: (id, change) => {
+        library.updateProps(id, change).catch((cause: unknown) => {
+          console.error('Changing media properties failed:', cause);
+        });
+      },
+      remove: item => {
+        deleteAfterMenu({item, target: menuTarget.current});
+        setMenu(null);
+      },
+      reveal: mediaId => library.reveal(mediaId),
+      rename: renameAfterMenu,
+      folders: view.document?.folders ?? [],
+      move: folder => {
+        if (entry.kind !== 'media') return;
+        const ids = picks.picked.has(entry.id)
+          ? entries.flatMap(row =>
+              row.kind === 'media' && picks.picked.has(row.id)
+                ? [row.item.id]
+                : [],
+            )
+          : [entry.item.id];
+        changeFolder({kind: 'move', folder, ids}).catch((error: unknown) =>
+          console.error('Changing media folders failed', error),
+        );
+      },
+    };
+  };
   /** Opens the menu of tile `at`, selecting it unless it is one of the picks. */
   const openMenu = (at: number, anchor: MenuAnchor): void => {
     menuTarget.current = anchor.target;
     const entry = entries[at];
-    if (entry !== undefined && !picks.picked.has(entry.id)) {
+    if (entry !== undefined && !picks.isChosen(entry.id)) {
       picks.select(entry.id);
     }
     const choices =

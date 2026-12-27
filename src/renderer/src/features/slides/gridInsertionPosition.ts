@@ -57,6 +57,16 @@ export function slideDropPosition(
   return Number(node.dataset.slideIndex) + (after ? 1 : 0);
 }
 
+/** The insertion line shared by slide moves and media drops. */
+export function markSlideGap(
+  surface: HTMLElement,
+  index: number,
+): HTMLElement | null {
+  const gap = surface.querySelector<HTMLElement>(`[data-slide-gap="${index}"]`);
+  gap?.setAttribute('data-slide-drop', '');
+  return gap;
+}
+
 /** Finds the insertion gap nearest a click in a slide viewport's empty space. */
 export function emptySlideGap(
   viewport: HTMLElement,

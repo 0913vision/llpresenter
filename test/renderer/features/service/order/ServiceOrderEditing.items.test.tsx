@@ -9,6 +9,11 @@ import {
   setup,
   transfer,
 } from '@fixtures/renderer/features/service/order/serviceOrderEditingFixtures';
+import {mediaTransfer} from '@fixtures/renderer/features/media/mediaTesting';
+import {writeMediaDrag} from '@renderer/features/media/mediaDrag';
+import {useMedia} from '@renderer/platform/documents/media';
+import {fixtureMedia, itemMedia} from '@fixtures/core/mediaList';
+import {undoService} from '@renderer/session/service/openService';
 import {useShow} from '@renderer/session/show/showStore';
 import {usePrepTarget} from '@renderer/session/prepTarget';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
@@ -21,6 +26,44 @@ import {
 import {lyricsSlide, slideOf} from '@fixtures/core/slides';
 
 describe('service panel editing', () => {
+  it('inserts the dropped media at the line beside the editor, selects all and undoes once', async () => {
+    const {document, ids, onProblem} = setup('prep', false, {navigator: true});
+    const original = ids();
+    const {warm, dawn, hymn} = fixtureMedia;
+    const previous = useMedia.getState();
+    useMedia.setState({items: itemMedia().value.items, missing: new Set()});
+    try {
+      const dataTransfer = mediaTransfer();
+      writeMediaDrag(dataTransfer, warm, [dawn, hymn, warm]);
+      const target = screen.getByText('다음 곡');
+      fireEvent.dragOver(target, {dataTransfer});
+      expect(dataTransfer.dropEffect).toBe('copy');
+      fireEvent.drop(target, {dataTransfer});
+      await waitFor(() => expect(ids()).toHaveLength(original.length + 2));
+      const order = document().service.order;
+      expect(
+        order
+          .slice(2, 4)
+          .map(item => (isItemOfKind(item, 'media') ? item.media : null)),
+      ).toEqual([dawn, warm]);
+      expect(order.at(-1)?.id).toBe(lastId);
+      expect(onProblem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: '오디오를 배경으로 사용할 수 없습니다.',
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole('option', {selected: true})).toHaveLength(2),
+      );
+      await act(async () => {
+        await undoService();
+      });
+      expect(ids()).toEqual(original);
+    } finally {
+      useMedia.setState(previous);
+    }
+  });
+
   it('drops a song without a row target immediately after the selected item', async () => {
     const {ids, send} = setup('prep');
     fireEvent.click(screen.getByRole('option', {name: '첫 곡'}));

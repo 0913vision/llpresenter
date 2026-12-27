@@ -7,7 +7,12 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {BUILT_IN_THEME_IDS, SONG_THEME_IDS} from '@core/theme/builtIn/ids';
 import {elementFrameKey} from '@core/slides';
 import {builtIn} from '@fixtures/core/themeOutput';
-import {MEDIA_DRAG_MIME} from '@renderer/features/media/mediaDrag';
+import {mediaTransfer} from '@fixtures/renderer/features/media/mediaTesting';
+import {
+  MEDIA_DRAG_MIME,
+  writeMediaDrag,
+  writeVisualDrag,
+} from '@renderer/features/media/mediaDrag';
 import {seedCanvasGrid} from '@renderer/platform/canvasGrid';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {useMedia} from '@renderer/platform/documents/media';
@@ -2226,6 +2231,103 @@ describe('the background of a slide', () => {
         .getByRole('checkbox', {name: '소리 켜기'})
         .getAttribute('aria-disabled'),
     ).toBe('true');
+  });
+
+  function selectionTransfer() {
+    const transfer = mediaTransfer();
+    writeMediaDrag(transfer, dawn, [warm, dawn]);
+    return transfer;
+  }
+
+  it.each([0, 1, 3])(
+    'inserts picture and video at gap %i and undoes both',
+    index => {
+      const original = song();
+      const {current} = renderEditor(original, {
+        source: {kind: 'notice', title: 'Notice'},
+        grid: index === 3,
+      });
+      const gap = surface().querySelector(`[data-slide-gap="${index}"]`);
+      if (!gap) throw new Error('Missing gap');
+      const dataTransfer = selectionTransfer();
+      fireEvent.dragOver(gap, {dataTransfer});
+      expect(gap.hasAttribute('data-slide-drop')).toBe(true);
+      fireEvent.drop(gap, {dataTransfer});
+      expect(gap.hasAttribute('data-slide-drop')).toBe(false);
+      expect(
+        current.slides.slice(index, index + 2).map(slide => slide.background),
+      ).toEqual([
+        {kind: 'media', media: warm},
+        {kind: 'media', media: dawn},
+      ]);
+      expect(current.slides.filter(slide => !slide.background)).toEqual(
+        original,
+      );
+      key('z', {code: 'KeyZ', ctrlKey: true});
+      expect(current.slides).toEqual(original);
+    },
+  );
+
+  it('names a missing file and inserts the rest into an empty deck', () => {
+    const report = vi.fn();
+    const {current} = renderEditor([], {
+      source: {kind: 'blank', title: 'Blank'},
+      grid: true,
+      report,
+    });
+    useMedia.setState({missing: new Set([warm])});
+    const viewport = screen.getByRole('group', {name: '슬라이드'});
+    const dataTransfer = selectionTransfer();
+    fireEvent.dragOver(viewport, {dataTransfer});
+    expect(viewport.querySelector('[data-slide-drop]')).not.toBeNull();
+    fireEvent.drop(viewport, {dataTransfer});
+    expect(current.slides).toHaveLength(1);
+    expect(current.slides[0]?.background).toEqual({kind: 'media', media: dawn});
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({meta: ['따뜻한 빛']}),
+    );
+  });
+
+  it('keeps a multi-file drop on the slide to the grabbed background alone', () => {
+    const {current} = renderEditor(song(), {
+      source: {kind: 'notice', title: 'Notice'},
+    });
+    fireEvent.drop(row(1), {dataTransfer: selectionTransfer()});
+    expect(current.slides.map(slide => slide.background)).toEqual([
+      undefined,
+      {kind: 'media', media: dawn},
+      undefined,
+    ]);
+  });
+
+  it('refuses the gap of a song', () => {
+    const {current} = renderEditor(song());
+    const dataTransfer = selectionTransfer();
+    const gap = screen.getByRole('button', {name: '슬라이드 2 앞에 삽입'});
+    fireEvent.dragOver(gap, {dataTransfer});
+    expect(dataTransfer.dropEffect).toBe('none');
+    fireEvent.drop(gap, {dataTransfer});
+    expect(current.slides).toEqual(song());
+  });
+
+  it('refuses an audio-only drag into a blank item', () => {
+    const report = vi.fn();
+    const {current} = renderEditor([], {
+      source: {kind: 'blank', title: 'Blank'},
+      report,
+    });
+    const dataTransfer = mediaTransfer();
+    writeMediaDrag(dataTransfer, hymn);
+    writeVisualDrag(dataTransfer, 0, {kind: 'audio'});
+    const viewport = screen.getByRole('group', {name: '슬라이드'});
+    fireEvent.dragEnter(viewport, {dataTransfer});
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({title: '오디오를 배경으로 사용할 수 없습니다.'}),
+    );
+    expect(fireEvent.dragOver(viewport, {dataTransfer})).toBe(true);
+    expect(dataTransfer.dropEffect).toBe('none');
+    fireEvent.drop(viewport, {dataTransfer});
+    expect(current.slides).toEqual([]);
   });
 
   it('is a media file dropped on it', () => {

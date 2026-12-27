@@ -36,7 +36,13 @@ export function useMediaPicks({
     setPicked(base);
     setSelected(entry.id);
   };
+  const isChosen = (id: string): boolean =>
+    picked.size === 0 ? selected === id : picked.has(id);
+  const chosen = entries.flatMap(entry =>
+    entry.kind === 'media' && isChosen(entry.id) ? [entry.item] : [],
+  );
   return {
+    chosen,
     picked,
     setPicked,
     index,
@@ -47,7 +53,6 @@ export function useMediaPicks({
     },
     pick,
     clear: (): void => setPicked(new Set()),
-    isChosen: (id: string): boolean =>
-      picked.size === 0 ? selected === id : picked.has(id),
+    isChosen,
   };
 }

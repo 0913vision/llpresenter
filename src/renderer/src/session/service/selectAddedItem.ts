@@ -1,4 +1,5 @@
 import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
+import {chooseInsertedRows} from './orderHistorySelection';
 import {useShow} from '../show/showStore';
 
 /** Reveals an inserted row after React has rendered the service projection. */
@@ -38,7 +39,12 @@ export function selectAddedItem(
   {
     cursor,
     focus = false,
-  }: {readonly cursor: string | null; readonly focus?: boolean},
+    inserted,
+  }: {
+    readonly cursor: string | null;
+    readonly focus?: boolean;
+    readonly inserted?: readonly string[] | undefined;
+  },
 ): void {
   let stop = (): void => undefined;
   const cancel = (): void => {
@@ -52,7 +58,9 @@ export function selectAddedItem(
       return;
     }
     if (!view.rows.some(row => row.id === itemId)) return;
+    if (inserted?.some(id => !view.rows.some(row => row.id === id))) return;
     cancel();
+    if (inserted && inserted.length > 1) chooseInsertedRows(inserted, itemId);
     useShow.setState({openItemId: itemId, selectedTile: 0});
     revealAddedItem(itemId, focus);
   };

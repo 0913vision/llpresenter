@@ -86,11 +86,19 @@ export function useServiceItemSelection({
     });
   };
   useLayoutEffect(() =>
-    watchOrderSelection(rows => {
-      const node = list?.current;
-      if (node == null || node.closest('[inert]')) return undefined;
-      return recordSelection(rows, selected, active);
-    }),
+    watchOrderSelection(
+      rows => {
+        const node = list?.current;
+        if (node == null || node.closest('[inert]')) return undefined;
+        return recordSelection(rows, selected, active);
+      },
+      (values, next) => {
+        const node = list?.current;
+        if (node == null || node.closest('[inert], [hidden]')) return false;
+        remember(values, next);
+        return true;
+      },
+    ),
   );
   const setRestore = useHistoryFocus(list);
   const pending = useRef<{

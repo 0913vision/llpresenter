@@ -136,6 +136,7 @@ export function ServiceOrderList({
     workspace,
     editable,
     takesNewItems: besidePalette,
+    takesMedia: (besidePalette || navigator) && !full,
     selection,
     runFocusedEdit: edits.runFocusedEdit,
     onProblem,

@@ -1,3 +1,4 @@
+import type {MediaItem} from '@core/schema/media/mediaList';
 import {parseMediaId, type MediaId} from '@core/schema/common/ids';
 
 /** Native drag format shared by media tiles and the slides that take a dropped media file. */
@@ -22,9 +23,38 @@ export function writeMediaDrag(
   transfer.effectAllowed = 'copy';
 }
 
+/** Native dragover exposes the types, but keeps the payload private until drop. */
+export function writeVisualDrag(
+  transfer: MediaDragData,
+  count: number,
+  grabbed: Pick<MediaItem, 'kind'> | null,
+): void {
+  transfer.setData(`${MEDIA_DRAG_MIME}-visual-${count}`, '');
+  if (grabbed?.kind === 'audio') {
+    transfer.setData(`${MEDIA_DRAG_MIME}-audio`, '');
+  }
+  if (!grabbed || grabbed.kind === 'audio') {
+    transfer.setData(`${MEDIA_DRAG_MIME}-no-background`, '');
+  }
+}
+
 /** Whether a drag carries a media file; readable before the drop. */
 export function hasMediaDrag(transfer: MediaDragData): boolean {
   return transfer.types.includes(MEDIA_DRAG_MIME);
+}
+
+export function visualDragCount(transfer: MediaDragData): number {
+  const prefix = `${MEDIA_DRAG_MIME}-visual-`;
+  const type = transfer.types.find(value => value.startsWith(prefix));
+  return type === undefined ? 1 : Number(type.slice(prefix.length));
+}
+
+export function isAudioDrag(transfer: MediaDragData): boolean {
+  return transfer.types.includes(`${MEDIA_DRAG_MIME}-audio`);
+}
+
+export function canDropBackground(transfer: MediaDragData): boolean {
+  return !transfer.types.includes(`${MEDIA_DRAG_MIME}-no-background`);
 }
 
 /** The media file a drop carries, if it carries a valid one. */

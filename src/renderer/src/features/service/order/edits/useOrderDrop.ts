@@ -1,12 +1,16 @@
+import {SERVICE_LIMITS} from '@core/schema/services/service';
 import type {ServiceRow} from '@core/presentation';
 import {createServiceItemId} from '@core/schema/common/ids';
 import {insertLibrarySong} from '@renderer/session/service/insertIntoOrder';
 import {moveItems} from '@renderer/session/service/serviceOrderEdits';
 import type {useOrderEdits} from './useOrderEdits';
-import type {Notice} from '@renderer/ui/popups/notices';
+import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import type {ListWorkspace} from '@renderer/ui/lists/workspace';
 import {usePaletteInsert} from '../../items/usePaletteInsert';
-import {dropMediaInOrder} from './dropMediaInOrder';
+import {
+  AUDIO_BACKGROUND_REASON,
+  addMediaToOrder,
+} from '@renderer/features/media/addMediaSelection';
 import type {useServiceItemSelection} from '../useServiceItemSelection';
 import {useServiceOrderDrag} from './useServiceOrderDrag';
 
@@ -24,6 +28,7 @@ export function useOrderDrop({
   workspace,
   editable,
   takesNewItems,
+  takesMedia,
   selection,
   runFocusedEdit,
   onProblem,
@@ -33,6 +38,7 @@ export function useOrderDrop({
   readonly editable: boolean;
   /** The 준비 table with 예배 요소 beside it takes elements and media. */
   readonly takesNewItems: boolean;
+  readonly takesMedia: boolean;
   readonly selection: ReturnType<typeof useServiceItemSelection>;
   readonly runFocusedEdit: ReturnType<typeof useOrderEdits>['runFocusedEdit'];
   readonly onProblem: (notice: Notice) => void;
@@ -40,6 +46,9 @@ export function useOrderDrop({
   const palette = usePaletteInsert(onProblem);
   const drag = useServiceOrderDrag({
     enabled: editable,
+    onAudio: () =>
+      onProblem(warningNotice('media:add-audio', AUDIO_BACKGROUND_REASON)),
+    availableSlots: SERVICE_LIMITS.items - rows.length,
     allowReorder: workspace === 'prep',
     rows,
     selected: selection.selected,
@@ -51,8 +60,9 @@ export function useOrderDrop({
     onElement: takesNewItems
       ? (key, before) => palette.insert(key, {before})
       : undefined,
-    onMedia: takesNewItems
-      ? (media, before) => dropMediaInOrder(media, before, onProblem)
+    onMedia: takesMedia
+      ? (media, before) =>
+          addMediaToOrder(media, itemIdOrEnd(before), {report: onProblem})
       : undefined,
     onCopy: (songId, before) =>
       insertLibrarySong(songId, itemIdOrEnd(before), {report: onProblem}),

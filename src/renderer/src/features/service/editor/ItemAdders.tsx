@@ -2,9 +2,13 @@ import {useState, type JSX} from 'react';
 import {parseMediaId} from '@core/schema/common/ids';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {SlidesItem} from '@core/schema/services/service';
-import {pictureSlide, makeSlide, namedTitleSlide} from '@core/slides';
+import {namedTitleSlide} from '@core/slides';
 import {themeOfSlide} from '@core/theme';
 import {makePassageSlides} from '@renderer/features/bible/makePassageSlides';
+import {
+  mediaSlide,
+  takesPictureSlides,
+} from '@renderer/features/slides/mediaSlide';
 import {MediaPicker} from '@renderer/features/media/picker/MediaPicker';
 import {addReason, addSlides} from '@renderer/features/slides/deckCommands';
 import type {SlideDeck} from '@renderer/features/slides/slideDeck';
@@ -27,13 +31,8 @@ function addTitle(deck: SlideDeck): void {
 function addPicture(deck: SlideDeck, choice: string | undefined): void {
   const id = choice === undefined ? null : parseMediaId(choice);
   if (id?.ok !== true) return;
-  const making = slideMaking();
   addSlides(deck, [
-    mediaItem(id.value)?.kind === 'video'
-      ? makeSlide(making, 'media', {
-          background: {kind: 'media', media: id.value},
-        })
-      : pictureSlide(making, id.value),
+    mediaSlide(slideMaking(), id.value, mediaItem(id.value)?.kind),
   ]);
 }
 
@@ -71,7 +70,7 @@ export function ItemAdders({
   const first = deck.slides[0];
   const titled =
     first !== undefined && themeOfSlide(themes, first).purpose === 'title';
-  const free = item.kind === 'blank' || item.kind === 'notice';
+  const free = takesPictureSlides(item.kind);
   return (
     <>
       {titled || item.kind === 'media' ? null : (

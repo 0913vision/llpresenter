@@ -1,5 +1,10 @@
 import {ELEMENT_DRAG_MIME, isPaletteKey} from '../../items/newItems';
-import {hasMediaDrag, readMediaDrag} from '@renderer/features/media/mediaDrag';
+import {
+  hasMediaDrag,
+  isAudioDrag,
+  readMediaSelection,
+  visualDragCount,
+} from '@renderer/features/media/mediaDrag';
 import type {MediaId, SongId} from '@core/schema/common/ids';
 import {
   isUnchangedSelectionMove,
@@ -24,7 +29,10 @@ interface DragOptions {
   readonly onCopy: (songId: SongId, before: string | null) => void;
   readonly onElement?:
     ((key: string, before: string | null) => void) | undefined;
-  readonly onMedia?: ((id: MediaId, before: string | null) => void) | undefined;
+  readonly availableSlots: number;
+  readonly onAudio: () => void;
+  readonly onMedia?:
+    ((ids: readonly MediaId[], before: string | null) => void) | undefined;
 }
 
 function rowElement(target: EventTarget): HTMLElement | null {
@@ -49,6 +57,8 @@ export function useServiceOrderDrag({
   onCopy,
   onElement,
   onMedia,
+  availableSlots,
+  onAudio,
 }: DragOptions) {
   const dragged = useRef<string | null>(null);
   const sourceRows = useRef<readonly ServiceRow[] | null>(null);
@@ -155,8 +165,31 @@ export function useServiceOrderDrag({
         click.markDragged();
       },
       onDragEnd: clear,
+      onDragEnter: (event: DragEvent): void => {
+        if (
+          enabled &&
+          onMedia &&
+          isAudioDrag(event.dataTransfer) &&
+          visualDragCount(event.dataTransfer) === 0
+        ) {
+          onAudio();
+        }
+      },
       onDragOver: (event: DragEvent): void => {
-        if (!accepts(event)) return;
+        if (!accepts(event)) {
+          if (hasMediaDrag(event.dataTransfer)) {
+            event.dataTransfer.dropEffect = 'none';
+          }
+          return;
+        }
+        if (hasMediaDrag(event.dataTransfer)) {
+          const count = visualDragCount(event.dataTransfer);
+          if (count < 1 || count > availableSlots) {
+            event.dataTransfer.dropEffect = 'none';
+            setInsertBefore(undefined);
+            return;
+          }
+        }
         event.preventDefault();
         event.dataTransfer.dropEffect =
           dragged.current === null ? 'copy' : 'move';
@@ -186,8 +219,8 @@ export function useServiceOrderDrag({
           return;
         }
         if (onMedia && hasMediaDrag(event.dataTransfer)) {
-          const media = readMediaDrag(event.dataTransfer);
-          if (media !== undefined) onMedia(media, before);
+          const media = readMediaSelection(event.dataTransfer);
+          if (media.length > 0) onMedia(media, before);
           return;
         }
         if (onElement && event.dataTransfer.types.includes(ELEMENT_DRAG_MIME)) {

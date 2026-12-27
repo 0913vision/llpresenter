@@ -89,13 +89,16 @@ function within(change: OrderChange): OrderChange {
 async function add(
   change: OrderChange,
   added: () => string | undefined,
-  focus = false,
+  {
+    focus = false,
+    inserted,
+  }: {readonly focus?: boolean; readonly inserted?: readonly string[]} = {},
 ): Promise<OpenServiceResult> {
   const {serviceId, openItemId} = useShow.getState();
   const result = await editOpenService(within(change), {selectInserted: true});
   const id = added();
   if (result.ok && result.value && serviceId !== null && id !== undefined) {
-    selectAddedItem(serviceId, id, {cursor: openItemId, focus});
+    selectAddedItem(serviceId, id, {cursor: openItemId, focus, inserted});
   }
   return result;
 }
@@ -237,18 +240,7 @@ export function insertItem(
     typeof options === 'boolean'
       ? {focus: options, announcement: undefined}
       : options;
-  return add(
-    ({order}) => {
-      const index = insertionIndex(order, beforeId);
-      if (index < 0) return refuse('not-found', 'The drop target is gone');
-      return {
-        ok: true,
-        value: [...order.slice(0, index), item, ...order.slice(index)],
-      };
-    },
-    () => item.id,
-    focus,
-  ).then(result => {
+  return insertBefore([item], beforeId, focus).then(result => {
     if (result.ok && result.value && announcement) {
       const {name, report} = announcement;
       report({
@@ -262,6 +254,26 @@ export function insertItem(
     }
     return result;
   });
+}
+
+/** Inserts a selection at the indicated line in one edit. */
+export function insertBefore(
+  items: readonly ServiceItem[],
+  beforeId: ServiceItemId | null,
+  focus = false,
+): Promise<OpenServiceResult> {
+  return add(
+    ({order}) => {
+      const index = insertionIndex(order, beforeId);
+      if (index < 0) return refuse('not-found', 'The drop target is gone');
+      return {
+        ok: true,
+        value: [...order.slice(0, index), ...items, ...order.slice(index)],
+      };
+    },
+    () => items.at(-1)?.id,
+    {focus, inserted: items.map(item => item.id)},
+  );
 }
 
 /** Inserts a library song, with slides of its own. */

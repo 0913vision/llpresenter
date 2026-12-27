@@ -59,6 +59,7 @@ export function setup(
     firstItem?: ServiceItem;
     order?: readonly ServiceItem[];
     deferRows?: boolean;
+    navigator?: boolean;
   } = {},
 ) {
   let document: ServiceDocument = {
@@ -160,6 +161,7 @@ export function setup(
   const view = render(
     <ServiceOrderList
       workspace={workspace}
+      navigator={extra.navigator}
       onProblem={onProblem}
       onOpenPrep={onOpenPrep}
       onShowInLibrary={onShowInLibrary}

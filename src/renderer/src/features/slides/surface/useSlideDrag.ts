@@ -4,7 +4,7 @@ import {selectionDragImage} from '@renderer/ui/lists/drag/selectionDrag';
 import {isInTextEntry} from '@renderer/ui/fields/textEntry';
 import {moveSelected} from '../deckCommands';
 import {selectInDeck, selectionOf} from '../deckSelection';
-import {slideDropPosition} from '../gridInsertionPosition';
+import {markSlideGap, slideDropPosition} from '../gridInsertionPosition';
 import type {SlideDeck} from '../slideDeck';
 import {slideIdAt, slideRow} from './slideKeys';
 
@@ -87,9 +87,7 @@ export function useSlideDrag({
       clearDrop();
       const index = dropIndex(event);
       if (index === null || staysInPlace(index)) return;
-      surface.current
-        ?.querySelector(`[data-slide-gap="${index}"]`)
-        ?.setAttribute('data-slide-drop', '');
+      if (surface.current) markSlideGap(surface.current, index);
     },
     onDrop: event => {
       if (deck.readOnly || event.dataTransfer.getData(SLIDE_DRAG) !== deck.id) {

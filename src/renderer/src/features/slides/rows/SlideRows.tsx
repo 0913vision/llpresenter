@@ -254,7 +254,7 @@ export function SlideRows({
       tabIndex={-1}
       aria-label="마지막 슬라이드 뒤에 삽입"
       style={
-        grid
+        grid && last > 0
           ? visibleGridInsertionPosition({
               index: last,
               count: last,
@@ -315,14 +315,14 @@ export function SlideRows({
             />
           );
         })}
-        {grid ? endGap : null}
+        {grid && last > 0 ? endGap : null}
         {grid
           ? decoration?.(
               `${cellWidth}:${indices.join(',')}:${offsets.join(',')}`,
             )
           : null}
       </div>
-      {grid ? null : endGap}
+      {grid && last > 0 ? null : endGap}
       {label === null || catalog === null ? null : (
         <LabelMenu
           store={catalog}

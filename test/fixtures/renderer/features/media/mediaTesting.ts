@@ -144,3 +144,18 @@ export function mediaFixture(document = mediaDocument([])) {
     },
   };
 }
+
+export function mediaTransfer() {
+  const data = new Map<string, string>();
+  return {
+    get types() {
+      return [...data.keys()];
+    },
+    getData: (type: string) => data.get(type) ?? '',
+    setData: (type: string, value: string) => {
+      data.set(type, value);
+    },
+    effectAllowed: 'none' as const,
+    dropEffect: 'none',
+  };
+}
