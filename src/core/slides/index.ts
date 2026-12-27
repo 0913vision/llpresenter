@@ -104,6 +104,7 @@ export {
 export {
   type PassageSplit,
   cutBy,
+  departingEdits,
   isCutOfVerse,
   slidesOfVerse,
   splitPassage,

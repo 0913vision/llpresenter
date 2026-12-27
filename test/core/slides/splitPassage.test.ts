@@ -1,6 +1,7 @@
 import {expect, it} from 'vitest';
 import {
   cutBy,
+  departingEdits,
   isCutOfVerse,
   slidesOfVerse,
   splitPassage,
@@ -124,4 +125,22 @@ it('knows a verse that was changed by hand beyond its cuts', () => {
 
 it('leaves a verse whole that it has no parts for', () => {
   expect(cutBy({parts: []})('본문', verseOf(3))).toEqual(['본문']);
+});
+
+it('asks only for altered fragments of departing verses', () => {
+  const original = [verse(1), verse(2)];
+  const changed = [part(4, 1, '1 짧은 절 추가'), part(5, 1, '새 글')];
+  const slides = [
+    part(1, 1, '1 짧은 절'),
+    part(2, 1, '1 짧은 절'),
+    part(3, 1, '짧은 절'),
+    ...changed,
+    {...part(6, 1, '짧은'), continued: true as const},
+    part(7, 1, '절'),
+    part(8, 1, '짧은 (계속)'),
+    part(9, 2, '고친 글'),
+  ];
+  expect(departingEdits(slides, original, [verse(2)])).toEqual(changed);
+  expect(departingEdits(slides, original, original)).toEqual([]);
+  expect(departingEdits(slides, original, [])).toEqual([...changed, slides[8]]);
 });

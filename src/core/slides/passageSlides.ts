@@ -38,6 +38,11 @@ export function verseKey({
   return `${book}:${chapter}:${verse}`;
 }
 
+/** Identifies the exact verse block whose slides can be reused. */
+export function passageVerseKey(verse: VerseReference): string {
+  return `${verse.translation}:${verseKey(verse)}:${verse.endVerse ?? ''}`;
+}
+
 /** Cuts the text of a verse into the texts of its slides. */
 export type CutVerse = (
   text: string,
@@ -81,12 +86,10 @@ export function passageSlides(
       ? passageAddress(passage)
       : undefined);
   const slides = versesOfPassage(passage).flatMap(({reference, text}) => {
-    const key = verseKey(reference);
+    const key = passageVerseKey(reference);
     const kept = before.filter(
       slide =>
-        slide.verse?.translation === reference.translation &&
-        slide.verse.endVerse === reference.endVerse &&
-        verseKey(slide.verse) === key,
+        slide.verse !== undefined && passageVerseKey(slide.verse) === key,
     );
     if (kept.length > 0) return withNumber(kept, {reference, text, numbered});
     return verseSlides(making, {

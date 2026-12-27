@@ -130,19 +130,50 @@ export function replaceVerse(
   return insertSlides(rest, at, replacement);
 }
 
-/** Puts the slides of another passage where the verses are. */
+/** Anchor each run of ordinary slides to its nearest surviving neighbour. */
 export function replacePassage(
   slides: readonly Slide[],
   passage: readonly Slide[],
+  keep: readonly Slide[] = [],
 ): readonly Slide[] {
-  const first = slides.findIndex(slide => slide.verse !== undefined);
-  const kept = slides.filter(slide => slide.verse === undefined);
-  const at =
-    first < 0
-      ? Math.min(1, kept.length)
-      : slides.slice(0, first).filter(slide => slide.verse === undefined)
-          .length;
-  return insertSlides(kept, at, passage);
+  if (!slides.some(slide => slide.verse !== undefined)) {
+    return insertSlides(slides, Math.min(1, slides.length), passage);
+  }
+  const positions = new Map<Slide['id'], number>();
+  passage.forEach((slide, index) => positions.set(slide.id, index));
+  const gaps = new Map<number, Slide[]>();
+  const retained = new Set(keep.map(slide => slide.id));
+  const trailing: Slide[] = [];
+  gaps.set(passage.length, trailing);
+
+  let left: Slide | undefined;
+  let start = 0;
+  for (const [index, right] of slides.entries()) {
+    if (right.verse === undefined) continue;
+    const after = left === undefined ? undefined : positions.get(left.id);
+    const before = positions.get(right.id);
+    const gap =
+      left === undefined
+        ? 0
+        : after !== undefined
+          ? after + 1
+          : (before ?? passage.length);
+    const group = gaps.get(gap) ?? [];
+    group.push(...slides.slice(start, index));
+    gaps.set(gap, group);
+    if (retained.has(right.id)) {
+      const {verse: _verse, ...ordinary} = right;
+      trailing.push(ordinary);
+    }
+    start = index + 1;
+    left = right;
+  }
+  const result: Slide[] = [];
+  passage.forEach((slide, index) => {
+    result.push(...(gaps.get(index) ?? []), slide);
+  });
+  result.push(...trailing, ...slides.slice(start));
+  return result;
 }
 
 /** Whether the slide shows this verse. */

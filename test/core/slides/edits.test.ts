@@ -147,6 +147,61 @@ describe('passage slides', () => {
     expect(replaceVerse(list, verseOf(99), [])).toBe(list);
   });
 
+  it('keeps ordinary slides beside surviving neighbours and moves orphaned runs to the end', () => {
+    const a = of(1, '1');
+    const b = of(2, '2');
+    const c = of(3, '3');
+    const d = of(4, '4');
+    const notes = [lyricsSlide(2, 'x'), lyricsSlide(3, 'y')];
+    const tail = lyricsSlide(4, 'z');
+    const list = [title, a, ...notes, b, c, tail];
+    expect(replacePassage(list, [a, b, c, d])).toEqual([
+      title,
+      a,
+      ...notes,
+      b,
+      c,
+      d,
+      tail,
+    ]);
+    expect(replacePassage(list, [b, c])).toEqual([title, ...notes, b, c, tail]);
+    expect(replacePassage(list, [a, d])).toEqual([title, a, ...notes, d, tail]);
+    expect(replacePassage(list, [d], [b])).toEqual([
+      title,
+      d,
+      ...notes,
+      lyricsSlide(12, '2'),
+      tail,
+    ]);
+  });
+
+  it('keeps both ends outside the expanded passage and interleaves kept edits with orphaned slides', () => {
+    const first = of(10, 'a');
+    const last = of(20, 'b');
+    const before = of(8, 'before');
+    const after = of(22, 'after');
+    const note = lyricsSlide(2, 'note');
+    const closing = [lyricsSlide(3, 'end'), lyricsSlide(4, 'title')];
+    const list = [title, first, note, last, ...closing];
+    expect(replacePassage(list, [before, first, last, after])).toEqual([
+      title,
+      before,
+      first,
+      note,
+      last,
+      after,
+      ...closing,
+    ]);
+    expect(replacePassage(list, [after], [first, last])).toEqual([
+      title,
+      after,
+      lyricsSlide(20, 'a'),
+      note,
+      lyricsSlide(30, 'b'),
+      ...closing,
+    ]);
+  });
+
   it('puts another passage where the verses are, after the title', () => {
     const list = [title, of(16, 'a')];
     expect(

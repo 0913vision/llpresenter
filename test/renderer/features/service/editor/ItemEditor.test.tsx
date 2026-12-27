@@ -386,6 +386,70 @@ it('changes the passage of an item, cut to fit', async () => {
   expect(slides()[0]?.texts['본문']).toContain('고친 글');
 });
 
+it.each(['취소', '남기기', '지우기'])(
+  'handles %s before replacing a passage with edited slides',
+  async answer => {
+    onTestFinished(
+      installPassageSplitter(
+        new PassageSplitter({themes: themes(), saved: undefined, canvas}),
+      ),
+    );
+    const edited = slideOf(1, 'scripture', {
+      texts: {본문: '고친 글'},
+      verse: {translation: SAMPLE, book: 43, chapter: 3, verse: 16},
+    });
+    const original = [
+      edited,
+      slideOf(2, 'scripture', {
+        verse: {translation: SAMPLE, book: 43, chapter: 3, verse: 16},
+        texts: {본문: '다른 글'},
+      }),
+    ];
+    const {item, slides} = open({
+      id: ITEM,
+      kind: 'sermon',
+      name: '설교',
+      passage: {
+        translation: SAMPLE,
+        ref: '요한복음 3:16',
+        verseNumbers: false,
+        translationName: false,
+      },
+      slides: original,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', {name: '본문 변경…'}));
+    const dialog = within(screen.getByRole('dialog', {name: '성경 구절'}));
+    const start = dialog.getByRole('textbox', {name: '시작절'});
+    const end = dialog.getByRole('textbox', {name: '끝절'});
+    fireEvent.change(start, {target: {value: '17'}});
+    fireEvent.change(end, {target: {value: '18'}});
+    fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
+    const alert = await screen.findByRole('alertdialog', {
+      name: '직접 고친 슬라이드 2장이 있습니다.',
+    });
+    expect(slides()).toEqual(original);
+    await user.click(within(alert).getByRole('button', {name: answer}));
+    if (answer === '취소') {
+      expect(screen.getByRole('dialog', {name: '성경 구절'})).toBeTruthy();
+      expect(slides()).toEqual(original);
+      return;
+    }
+    await waitFor(() =>
+      expect(item(ITEM)).toMatchObject({passage: {ref: '요한복음 3:17-18'}}),
+    );
+    expect(
+      slides()
+        .filter(slide => slide.verse === undefined)
+        .map(slide => slide.id),
+    ).toEqual(answer === '남기기' ? original.map(slide => slide.id) : []);
+    screen.getByRole('group', {name: '슬라이드 편집 명령'}).focus();
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(slides()).toEqual(original));
+    expect(item(ITEM)).toMatchObject({passage: {ref: '요한복음 3:16'}});
+  },
+);
+
 it('says why a verse that was changed by hand cannot be cut', async () => {
   open({
     id: ITEM,

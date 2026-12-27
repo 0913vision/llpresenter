@@ -2,9 +2,9 @@ import type {BibleCutsFile} from '@core/schema/bible/bibleCuts';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import type {Slide, VerseReference} from '@core/schema/slides/slide';
 import {
+  passageVerseKey,
   showsVerseNumbers,
   versesOfPassage,
-  verseKey,
   type CutVerse,
 } from './passageSlides';
 import {
@@ -33,8 +33,8 @@ export function slidesOfVerse(
 ): readonly Slide[] {
   return slides.filter(
     slide =>
-      slide.verse?.translation === verse.translation &&
-      verseKey(slide.verse) === verseKey(verse),
+      slide.verse !== undefined &&
+      passageVerseKey(slide.verse) === passageVerseKey(verse),
   );
 }
 
@@ -69,6 +69,34 @@ export function isCutOfVerse(
   );
 }
 
+/** A duplicate or a fragment of the original verse needs no confirmation. */
+export function departingEdits(
+  slides: readonly Slide[],
+  original: readonly VerseInput[],
+  next: readonly VerseInput[],
+): readonly Slide[] {
+  const staying = new Set(
+    next.map(({reference}) => passageVerseKey(reference)),
+  );
+  const texts = new Map(
+    original.map(({reference, text}) => [
+      passageVerseKey(reference),
+      normalizeVerse(text),
+    ]),
+  );
+  return slides.filter(({verse, texts: fields}) => {
+    if (verse === undefined || staying.has(passageVerseKey(verse))) {
+      return false;
+    }
+    const body = normalizeVerse(fields['본문'] ?? '').replace(
+      / ?\(계속\)$/,
+      '',
+    );
+    const part = withoutNumber(body, verse);
+    return part !== '' && !texts.get(passageVerseKey(verse))?.includes(part);
+  });
+}
+
 /** Keeps the slides a verse already has, and cuts the others to fit. */
 export function splitPassage(
   passage: BibleLookupPassage,
@@ -88,7 +116,7 @@ export function splitPassage(
   const numbered = verseNumbers && showsVerseNumbers(passage);
   const kept = new Map(
     verses.map(({reference}) => [
-      verseKey(reference),
+      passageVerseKey(reference),
       keptTexts(slides, reference),
     ]),
   );
@@ -96,7 +124,7 @@ export function splitPassage(
     layout,
     numbered,
     verses: verses.map(({reference, text}) => {
-      const texts = kept.get(verseKey(reference)) ?? [];
+      const texts = kept.get(passageVerseKey(reference)) ?? [];
       return {
         reference,
         text:
@@ -106,7 +134,7 @@ export function splitPassage(
       };
     }),
     parts: verses.flatMap(verse => {
-      const texts = kept.get(verseKey(verse.reference)) ?? [];
+      const texts = kept.get(passageVerseKey(verse.reference)) ?? [];
       return texts.length > 0
         ? texts.map((text, index): VersePart => ({
             reference: verse.reference,
@@ -130,9 +158,7 @@ export function cutBy({parts}: Pick<PassageSplit, 'parts'>): CutVerse {
   return (text, verse) => {
     const texts = parts
       .filter(
-        part =>
-          part.reference.translation === verse.translation &&
-          verseKey(part.reference) === verseKey(verse),
+        part => passageVerseKey(part.reference) === passageVerseKey(verse),
       )
       .map(part => part.text);
     return texts.length === 0 ? [text] : texts;

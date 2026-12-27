@@ -1,9 +1,17 @@
 import type {SongId} from '@core/schema/common/ids';
-import {useMemo, useState, type JSX} from 'react';
+import {useMemo, useRef, useState, type JSX} from 'react';
 import {displayReference} from '@core/bible';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {isItemOfKind, type ServiceItemOf} from '@core/schema/services/service';
-import {withLiturgyTranslation, replacePassage} from '@core/slides';
+import {
+  withLiturgyTranslation,
+  replacePassage,
+  departingEdits,
+  versesOfPassage,
+} from '@core/slides';
+import type {Slide} from '@core/schema/slides/slide';
+import {passageText} from '@renderer/features/bible/passageText';
+import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {BiblePassageDialog} from '@renderer/features/bible/finder/BiblePassageDialog';
 import {makePassageSlides} from '@renderer/features/bible/makePassageSlides';
 import {useVerseSplit} from '@renderer/features/bible/split/useVerseSplit';
@@ -63,7 +71,7 @@ type PassageItem = ServiceItemOf<'bible'> | ServiceItemOf<'sermon'>;
 
 async function changePassage(
   item: PassageItem,
-  passage: BibleLookupPassage,
+  {passage, keep}: {passage: BibleLookupPassage; keep: readonly Slide[]},
   report: Report,
 ): Promise<void> {
   const api = window.llp;
@@ -82,7 +90,7 @@ async function changePassage(
             name:
               current.kind === 'bible' ? displayReference(ref) : current.name,
             passage: {...current.passage, ref, translation},
-            slides: replacePassage(current.slides, slides),
+            slides: replacePassage(current.slides, slides, keep),
           }
         : null,
     ),
@@ -102,14 +110,46 @@ function PassageTools({
 }): JSX.Element {
   const split = useVerseSplit(deck, report);
   const [choosing, setChoosing] = useState(false);
-  const choose = (passage: BibleLookupPassage): void => {
+  const [pending, setPending] = useState<{
+    passage: BibleLookupPassage;
+    edits: readonly Slide[];
+  } | null>(null);
+  const request = useRef(0);
+  const close = (): void => {
+    request.current += 1;
+    setPending(null);
     setChoosing(false);
-    changePassage(item, passage, report).catch((error: unknown) => {
+  };
+  const apply = (passage: BibleLookupPassage, keep: readonly Slide[]): void => {
+    close();
+    changePassage(item, {passage, keep}, report).catch((error: unknown) => {
       console.error('Could not change a passage', error);
       report(
         warningNotice('bible-passage', '성경 구절을 변경하지 못했습니다.'),
       );
     });
+  };
+  const choose = (passage: BibleLookupPassage): void => {
+    const current = ++request.current;
+    passageText(item.passage).then(
+      original => {
+        if (current !== request.current) return;
+        const edits = departingEdits(
+          item.slides,
+          original === null ? [] : versesOfPassage(original),
+          versesOfPassage(passage),
+        );
+        if (edits.length === 0) apply(passage, []);
+        else setPending({passage, edits});
+      },
+      (error: unknown) => {
+        if (current !== request.current) return;
+        console.error('Could not read the original passage', error);
+        report(
+          warningNotice('bible-passage', '성경 구절을 변경하지 못했습니다.'),
+        );
+      },
+    );
   };
   return (
     <>
@@ -131,9 +171,28 @@ function PassageTools({
           translation={item.passage.translation}
           action="변경"
           onChoose={choose}
-          onClose={() => setChoosing(false)}
+          onClose={close}
         />
       ) : null}
+      {pending === null ? null : (
+        <AlertDialog
+          icon="warning"
+          title={`직접 고친 슬라이드 ${pending.edits.length}장이 있습니다.`}
+          meta={['본문을 바꾸면 함께 지워집니다.']}
+          onCancel={() => setPending(null)}
+          actions={[
+            {
+              label: '남기기',
+              onSelect: () => apply(pending.passage, pending.edits),
+            },
+            {
+              label: '지우기',
+              primary: true,
+              onSelect: () => apply(pending.passage, []),
+            },
+          ]}
+        />
+      )}
     </>
   );
 }
