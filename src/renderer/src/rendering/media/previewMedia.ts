@@ -64,7 +64,7 @@ export interface PreviewMediaSource {
   /** The picture's address, when this window already knows it. */
   readonly peek: (mediaId: string) => string | undefined;
   readonly url: (mediaId: string) => Promise<string>;
-  /** Retries a failed picture when its item returns to the list. */
+  /** Retries a failed picture when its item returns or its thumbnail is ready. */
   readonly onReturn?: (
     mediaId: string,
     draw: (url: string) => void,
@@ -75,7 +75,7 @@ export interface PreviewMediaSource {
 /** Images keep their original pixels; a video shows its still. */
 class PreviewMediaLibrary implements PreviewMediaSource {
   private readonly retries = new Set<
-    (previous: ReadonlyMap<string, MediaItem>) => void
+    (previous: ReadonlyMap<string, MediaItem>, completed?: string) => void
   >();
   private items = new Map<string, MediaItem>();
   private revision = -1;
@@ -88,6 +88,10 @@ class PreviewMediaLibrary implements PreviewMediaSource {
   private following = false;
 
   constructor(private readonly api: LlpApi) {
+    api.media.subscribeThumbnailWork(({mediaId, phase}) => {
+      if (phase !== 'done' || this.items.get(mediaId)?.kind !== 'video') return;
+      for (const retry of this.retries) retry(this.items, mediaId);
+    });
     api.media.subscribe(document => this.accept(document));
     api.media.get().then(
       document => this.accept(document),
@@ -123,8 +127,15 @@ class PreviewMediaLibrary implements PreviewMediaSource {
   }
 
   onReturn(mediaId: string, draw: (url: string) => void): () => void {
-    const retry = (previous: ReadonlyMap<string, MediaItem>): void => {
-      if (previous.has(mediaId)) return;
+    const retry = (
+      previous: ReadonlyMap<string, MediaItem>,
+      completed?: string,
+    ): void => {
+      if (
+        completed === undefined ? previous.has(mediaId) : completed !== mediaId
+      ) {
+        return;
+      }
       const url = this.peek(mediaId);
       if (url === undefined) return;
       this.retries.delete(retry);

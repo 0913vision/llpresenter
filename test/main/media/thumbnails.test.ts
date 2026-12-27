@@ -12,7 +12,11 @@ import {recordingLogger} from '@fixtures/main/displays/testing';
 import {EMPTY_MEDIA_LIST} from '@main/store/settings/defaults';
 import type {Analysis, AnalysisRequest} from '@main/media/mediaAnalyser';
 import type {BundledPicture} from '@main/store/pictures/bundledPicture';
-import {Thumbnails, type ThumbnailSource} from '@main/media/thumbnails';
+import {
+  THUMBNAIL_RETRY_MS,
+  Thumbnails,
+  type ThumbnailSource,
+} from '@main/media/thumbnails';
 
 function mediaId(index: number): MediaId {
   return createMediaId(
@@ -101,7 +105,9 @@ function setup(
   const analyse = vi.fn<(request: AnalysisRequest) => Promise<Analysis>>(() =>
     Promise.resolve({kind: 'read', facts: {thumbnail: JPEG}}),
   );
+  const report = vi.fn();
   const thumbnails = new Thumbnails({
+    report,
     cache,
     analyse,
     source: Promise.resolve(source),
@@ -110,7 +116,7 @@ function setup(
   onTestFinished(() => {
     thumbnails.dispose();
   });
-  return {thumbnails, cache, kept, stamps, analyse, change, listeners};
+  return {thumbnails, cache, kept, stamps, analyse, change, listeners, report};
 }
 
 describe('media thumbnails', () => {
@@ -180,6 +186,47 @@ describe('media thumbnails', () => {
     expect(analyse).toHaveBeenCalledOnce();
     change(new Map([[VIDEO, {kind: 'video', file: 'D:/found/dawn.mp4'}]]));
     await thumbnails.thumbnailOf(VIDEO);
+    expect(analyse).toHaveBeenCalledTimes(2);
+  });
+
+  it('stores the video thumbnail on a delayed retry and reports completion', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const {thumbnails, cache, analyse, report} = setup();
+    analyse.mockResolvedValueOnce({kind: 'read', facts: {duration: 12}});
+    expect(await thumbnails.thumbnailOf(VIDEO)).toBeNull();
+    expect(cache.put).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(THUMBNAIL_RETRY_MS);
+    await vi.waitFor(() =>
+      expect(report).toHaveBeenLastCalledWith({mediaId: VIDEO, phase: 'done'}),
+    );
+    expect(cache.put).toHaveBeenCalledOnce();
+    expect(analyse).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops after one automatic retry when the frame stays unavailable', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const {thumbnails, analyse, report} = setup();
+    analyse.mockResolvedValue({kind: 'read', facts: {duration: 12}});
+    await thumbnails.thumbnailOf(VIDEO);
+    await vi.advanceTimersByTimeAsync(THUMBNAIL_RETRY_MS);
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(4));
+    await vi.advanceTimersByTimeAsync(THUMBNAIL_RETRY_MS);
+    expect(analyse).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries once on the next request after reading a video without a thumbnail', async () => {
+    const {thumbnails, cache, analyse} = setup();
+    analyse.mockResolvedValueOnce({kind: 'read', facts: {duration: 12}});
+    expect(await thumbnails.thumbnailOf(VIDEO)).toBeNull();
+    expect(cache.put).not.toHaveBeenCalled();
+    expect(analyse).toHaveBeenCalledOnce();
+    expect(await thumbnails.thumbnailOf(VIDEO)).toContain('.jpg');
     expect(analyse).toHaveBeenCalledTimes(2);
   });
 
@@ -279,7 +326,7 @@ describe('a thumbnail and a file replaced in place', () => {
 
   it('keeps the thumbnail made from this very file', async () => {
     const {thumbnails, cache, analyse} = await made(
-      (size, modified) => `${size}:${modified}`,
+      (size, modified) => `1:${size}:${modified}`,
     );
     expect(await thumbnails.thumbnailOf(VIDEO)).toContain('thumb.jpg');
     expect(cache.remove).not.toHaveBeenCalled();
@@ -289,15 +336,19 @@ describe('a thumbnail and a file replaced in place', () => {
   it.each([
     [
       'an older time',
-      (size: number, modified: number) => `${size}:${modified - 5000}`,
+      (size: number, modified: number) => `1:${size}:${modified - 5000}`,
     ],
     [
       'a newer time, as after a replacement by an older-dated file',
-      (size: number, modified: number) => `${size}:${modified + 5000}`,
+      (size: number, modified: number) => `1:${size}:${modified + 5000}`,
     ],
     [
       'another size at the same time',
-      (size: number, modified: number) => `${size + 1}:${modified}`,
+      (size: number, modified: number) => `1:${size + 1}:${modified}`,
+    ],
+    [
+      'an unversioned stamp',
+      (size: number, modified: number) => `${size}:${modified}`,
     ],
     ['no stamp', () => ''],
   ])(
@@ -324,7 +375,7 @@ describe('a thumbnail and a file replaced in place', () => {
     expect(cache.put).toHaveBeenCalledWith(
       VIDEO,
       JPEG,
-      `${size}:${Math.floor(mtimeMs)}`,
+      `1:${size}:${Math.floor(mtimeMs)}`,
     );
   });
 });

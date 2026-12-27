@@ -21,6 +21,7 @@ const SONG = mediaItem(3, {kind: 'audio', file: 'invented-3.mp3'});
 function setup(
   document: MediaDocument = mediaDocument([VIDEO, PICTURE, SONG]),
 ) {
+  let complete: (id: typeof VIDEO.id) => void = () => undefined;
   let progress: MediaProgress | null = null;
   const progressListeners = new Set<(value: MediaProgress | null) => void>();
   const listeners = new Set<(value: MediaDocument) => void>();
@@ -31,6 +32,10 @@ function setup(
   const api: LlpApi = mockLlpApi({
     media: {
       get: () => answered,
+      subscribeThumbnailWork: listener => {
+        complete = mediaId => listener({mediaId, phase: 'done'});
+        return () => undefined;
+      },
       subscribe: listener => {
         listeners.add(listener);
         return () => listeners.delete(listener);
@@ -46,6 +51,7 @@ function setup(
   });
   return {
     api,
+    complete: (id: typeof VIDEO.id) => complete(id),
     read: () => answer(document),
     push: (next: MediaDocument) => {
       for (const listener of listeners) listener(next);
@@ -85,6 +91,27 @@ it('waits for the media list before it answers, and follows a newer list only', 
   window.read();
   window.push(mediaDocument([], 1));
   expect(source?.peek(PICTURE.id)).toBe(mediaUrl(PICTURE.id));
+});
+
+it('redraws a failed video background when its thumbnail is ready', async () => {
+  const window = setup();
+  const source = previewMediaOf(window.api);
+  window.read();
+  await source?.url(VIDEO.id);
+  const parent = document.createElement('div');
+  const view = new StillBackgroundLayerView(parent, {
+    mediaUrl,
+    previewMedia: source,
+    onError: vi.fn(),
+  });
+  view.show({mediaId: VIDEO.id, loop: false, startedAt: 0});
+  const image = parent.querySelector('img');
+  image?.dispatchEvent(new Event('error'));
+  window.complete(PICTURE.id);
+  expect(image?.getAttribute('src')).toBeNull();
+  window.complete(VIDEO.id);
+  expect(image?.getAttribute('src')).toBe(thumbnailUrl(VIDEO.id));
+  view.dispose();
 });
 
 it('redraws a slide that asked for its picture while the item was deleted', async () => {

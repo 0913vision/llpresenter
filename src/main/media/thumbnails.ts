@@ -12,6 +12,9 @@ import type {ThumbnailCache} from './thumbnailCache';
 /** How many thumbnails may be made at once; one import batch. */
 export const MAX_THUMBNAILS_IN_PROGRESS = MEDIA_LIMITS.importBatch;
 
+/** Let the decoder settle after startup before trying a missing frame once. */
+export const THUMBNAIL_RETRY_MS = 500;
+
 /** What thumbnails use of the media store. */
 export interface ThumbnailSource {
   readonly pictures?: readonly BundledPicture[];
@@ -34,14 +37,16 @@ function samePath(current: string | null, file: string): boolean {
 }
 
 // NOTE(0913vision): A thumbnail is kept with a stamp of the file it was made
-// from, its size and last-changed time, and made again whenever either
-// differs: a file replaced by one of the same size, or by one with an older
+// from, its size and last-changed time, and the maker version. A change to any
+// makes it stale: a file replaced by one of the same size, or by one with an older
 // date (copied from an archive), counts too. A file that can't be read has no
 // stamp, and its thumbnail stays.
+const MAKER_VERSION = 1;
+
 async function stampOf(file: string): Promise<string | null> {
   try {
     const {size, mtimeMs} = await stat(file);
-    return `${size}:${Math.floor(mtimeMs)}`;
+    return `${MAKER_VERSION}:${size}:${Math.floor(mtimeMs)}`;
   } catch {
     return null;
   }
@@ -63,6 +68,7 @@ export interface ThumbnailsOptions {
  * file that analysis refused isn't tried again until its path changes.
  */
 export class Thumbnails {
+  private readonly retries = new Map<MediaId, ReturnType<typeof setTimeout>>();
   private readonly making = new Map<MediaId, Promise<string | null>>();
   private readonly failed = new Map<MediaId, string>();
   private readonly files = new Map<MediaId, string | null>();
@@ -85,7 +91,13 @@ export class Thumbnails {
   async thumbnailOf(value: string): Promise<string | null> {
     const id = parseMediaId(value);
     if (!id.ok || this.disposed) return null;
-    const mediaId = id.value;
+    return this.request(id.value, false);
+  }
+
+  private async request(
+    mediaId: MediaId,
+    retry: boolean,
+  ): Promise<string | null> {
     const picture = await this.picture(mediaId);
     if (picture === null) return null;
     const cached = await this.options.cache.fileOf(mediaId);
@@ -100,7 +112,8 @@ export class Thumbnails {
     const running = this.making.get(mediaId);
     if (running !== undefined) return running;
     if (this.making.size >= MAX_THUMBNAILS_IN_PROGRESS) return null;
-    const made = this.make(mediaId).finally(() => {
+    this.cancelRetry(mediaId);
+    const made = this.make(mediaId, retry).finally(() => {
       this.making.delete(mediaId);
     });
     this.making.set(mediaId, made);
@@ -121,6 +134,7 @@ export class Thumbnails {
 
   dispose(): void {
     this.disposed = true;
+    for (const id of this.retries.keys()) this.cancelRetry(id);
     this.stopSource?.();
     this.stopSource = null;
   }
@@ -140,6 +154,7 @@ export class Thumbnails {
   }
 
   private forget(mediaId: MediaId): void {
+    this.cancelRetry(mediaId);
     this.files.delete(mediaId);
     this.failed.delete(mediaId);
     this.options.cache.remove(mediaId).catch((error: unknown) => {
@@ -169,7 +184,7 @@ export class Thumbnails {
     return {source, kind: item.kind, file};
   }
 
-  private async make(mediaId: MediaId): Promise<string | null> {
+  private async make(mediaId: MediaId, retry: boolean): Promise<string | null> {
     const picture = await this.picture(mediaId);
     if (picture === null || this.failed.get(mediaId) === picture.file) {
       return null;
@@ -177,7 +192,7 @@ export class Thumbnails {
     this.options.report?.({mediaId, phase: 'running'});
     let phase: ThumbnailWork['phase'] = 'failed';
     try {
-      const thumbnail = await this.makePicture(picture, mediaId);
+      const thumbnail = await this.makePicture(picture, mediaId, retry);
       phase = thumbnail === null ? 'failed' : 'done';
       return thumbnail;
     } finally {
@@ -195,6 +210,7 @@ export class Thumbnails {
   private async makePicture(
     picture: Picture,
     mediaId: MediaId,
+    retry: boolean,
   ): Promise<string | null> {
     const stamp = await stampOf(picture.file);
     const analysis = await this.options.analyse({
@@ -214,8 +230,32 @@ export class Thumbnails {
         stamp,
       });
     }
-    if (analysis.kind !== 'unavailable') this.remember(mediaId, picture.file);
+    if (analysis.kind === 'read' && picture.kind === 'video' && !retry) {
+      this.scheduleRetry(mediaId, picture);
+    }
+    if (
+      analysis.kind === 'cant-play' ||
+      (analysis.kind === 'read' && picture.kind === 'image')
+    ) {
+      this.remember(mediaId, picture.file);
+    }
     return null;
+  }
+
+  private scheduleRetry(mediaId: MediaId, picture: Picture): void {
+    const timer = setTimeout(() => {
+      this.retries.delete(mediaId);
+      if (!samePath(picture.source.fileOf(mediaId), picture.file)) return;
+      this.request(mediaId, true).catch((error: unknown) => {
+        this.options.log.warn('could not retry a video thumbnail', error);
+      });
+    }, THUMBNAIL_RETRY_MS);
+    this.retries.set(mediaId, timer);
+  }
+
+  private cancelRetry(mediaId: MediaId): void {
+    clearTimeout(this.retries.get(mediaId));
+    this.retries.delete(mediaId);
   }
 
   // NOTE(0913vision): The file can change while the thumbnail is written, so

@@ -1,9 +1,11 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {
   MAX_ANALYSIS_MESSAGE_LENGTH,
   type AnalysisJob,
 } from '@core/schema/media/mediaAnalysis';
 import {
+  FRAME_STEP_MS,
+  FRAME_TIMEOUT_MS,
   THUMBNAIL_FRAME_SECONDS,
   analyseMedia,
   drawOnCanvas,
@@ -36,7 +38,10 @@ function mockDom() {
   const videos: HTMLVideoElement[] = [];
   const audios: HTMLAudioElement[] = [];
   const images: HTMLImageElement[] = [];
-  const drawThumbnail = vi.fn<AnalysisDom['drawThumbnail']>(() => THUMBNAIL);
+  const drawThumbnail = vi.fn<AnalysisDom['drawThumbnail']>(() => ({
+    jpeg: THUMBNAIL,
+    dark: false,
+  }));
   const dom: AnalysisDom = {
     createVideo: () => {
       const video = document.createElement('video');
@@ -92,6 +97,74 @@ describe('media analysis page', () => {
     );
     expect(video?.hasAttribute('src')).toBe(false);
     expect(HTMLMediaElement.prototype.load).toHaveBeenCalled();
+  });
+
+  it('waits for a painted frame after seeked without seeking again', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const {dom, videos, drawThumbnail} = mockDom();
+    drawThumbnail.mockReturnValueOnce(null).mockReturnValueOnce(null);
+    const reply = analyseMedia(job('video'), dom);
+    define(videos[0] ?? {}, {duration: 10, videoWidth: 640, videoHeight: 360});
+    fire(videos[0], 'loadedmetadata');
+    await Promise.resolve();
+    fire(videos[0], 'seeked');
+    await vi.advanceTimersByTimeAsync(FRAME_STEP_MS * 2);
+    expect(await reply).toMatchObject({thumbnail: THUMBNAIL});
+    expect(drawThumbnail).toHaveBeenCalledTimes(3);
+    expect(seeks).toEqual([1]);
+  });
+
+  it('returns only facts when the sought frame never arrives', async () => {
+    vi.useFakeTimers();
+    try {
+      const {dom, videos, drawThumbnail} = mockDom();
+      drawThumbnail.mockReturnValue(null);
+      const reply = analyseMedia(job('video'), dom);
+      define(videos[0] ?? {}, {
+        duration: 10,
+        videoWidth: 640,
+        videoHeight: 360,
+      });
+      fire(videos[0], 'loadedmetadata');
+      await Promise.resolve();
+      fire(videos[0], 'seeked');
+      await vi.advanceTimersByTimeAsync(FRAME_TIMEOUT_MS);
+      expect(await reply).toEqual({
+        ok: true,
+        duration: 10,
+        width: 640,
+        height: 360,
+      });
+      expect(drawThumbnail).toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['the first bright frame', [1, 6]],
+    ['the last frame when all are dark', [1, 6, 8]],
+  ] as const)('keeps %s after a dark opening', async (_name, times) => {
+    const {dom, videos, drawThumbnail} = mockDom();
+    drawThumbnail.mockImplementation(() => ({
+      jpeg: `frame-${seeks.length}`,
+      dark: seeks.length === 1 || times.length === 3,
+    }));
+    const reply = analyseMedia(job('video'), dom);
+    define(videos[0] ?? {}, {duration: 10, videoWidth: 640, videoHeight: 360});
+    fire(videos[0], 'loadedmetadata');
+    for (const time of times) {
+      await Promise.resolve();
+      expect(seeks.at(-1)).toBe(time);
+      fire(videos[0], 'seeked');
+      await Promise.resolve();
+    }
+    expect(await reply).toMatchObject({thumbnail: `frame-${times.length}`});
+    expect(seeks).toEqual(times);
   });
 
   it('takes a short video thumbnail half way through', async () => {
@@ -198,6 +271,63 @@ describe('media analysis page', () => {
 });
 
 describe('thumbnail drawing', () => {
+  it.each([
+    [0, true],
+    [15, true],
+    [16, false],
+  ] as const)(
+    'checks the brightness of the drawn video at %i',
+    (value, dark) => {
+      const context = {
+        drawImage: vi.fn(),
+        getImageData: () => ({
+          data: Uint8ClampedArray.of(value, value, value, 255),
+        }),
+      };
+      const prototype = HTMLCanvasElement.prototype;
+      const original = prototype.getContext;
+      Object.defineProperty(prototype, 'getContext', {value: () => context});
+      onTestFinished(() => {
+        prototype.getContext = original;
+      });
+      vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+        THUMBNAIL,
+      );
+      const size = {width: 1, height: 1};
+      expect(
+        drawOnCanvas(
+          document.createElement('video'),
+          {x: 0, y: 0, ...size},
+          size,
+        ),
+      ).toEqual({jpeg: THUMBNAIL, dark});
+    },
+  );
+
+  it('discards an unpainted canvas before encoding', () => {
+    const prototype = HTMLCanvasElement.prototype;
+    const original = prototype.getContext;
+    Object.defineProperty(prototype, 'getContext', {
+      value: () => ({
+        drawImage: vi.fn(),
+        getImageData: () => ({data: Uint8ClampedArray.of(0, 0, 0, 0)}),
+      }),
+    });
+    onTestFinished(() => {
+      prototype.getContext = original;
+    });
+    const encode = vi.spyOn(prototype, 'toDataURL');
+    const size = {width: 1, height: 1};
+    expect(
+      drawOnCanvas(
+        document.createElement('video'),
+        {x: 0, y: 0, ...size},
+        size,
+      ),
+    ).toBeNull();
+    expect(encode).not.toHaveBeenCalled();
+  });
+
   it('draws nothing when the canvas has no 2D context', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     expect(
