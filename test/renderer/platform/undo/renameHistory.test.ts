@@ -37,6 +37,8 @@ describe('rename history', () => {
   });
 
   it('tells the operator when the name could not be given back', async () => {
+    const names: string[] = [];
+    renameHistory.record({before: 'Old', after: 'New', rename: renamed(names)});
     renameHistory.record({
       before: '주일 예배',
       after: '2부',
@@ -48,5 +50,7 @@ describe('rename history', () => {
         title: '이름 바꾸기 작업을 되돌리지 못했습니다.',
       }),
     );
+    expect(await undoTimeline.replay('undo', report)).toBe(true);
+    expect(names).toEqual(['Old']);
   });
 });

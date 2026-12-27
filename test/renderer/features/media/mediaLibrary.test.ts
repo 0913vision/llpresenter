@@ -1,4 +1,7 @@
-import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
+import {
+  mediaRenameHistory,
+  playlistRenameHistory,
+} from '@renderer/platform/undo/renameHistory';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
 import type {MediaId} from '@core/schema/common/ids';
@@ -27,6 +30,70 @@ function setup(fixture = mediaFixture(mediaDocument([mediaItem(1)]))) {
 const JOB = {mediaId: mediaId(9), fileName: 'Invented.mp4'} as const;
 
 describe('media library for the media view', () => {
+  describe('media item names in 진행', () => {
+    const item = mediaItem(1, {internal: true, name: 'Old'});
+
+    async function setupRename() {
+      undoTimeline.showTab('show');
+      onTestFinished(() => {
+        mediaRenameHistory.forget();
+        undoTimeline.showTab('prep');
+      });
+      const fixture = setup(mediaFixture(mediaDocument([item])));
+      await vi.waitFor(() =>
+        expect(fixture.library.getSnapshot().document).not.toBeNull(),
+      );
+      fixture.edit.mockResolvedValue({
+        ok: true,
+        value: {id: item.id, revision: 2},
+      });
+      return fixture;
+    }
+
+    it('undoes and redoes one rename against the current document', async () => {
+      const {library, edit, pushDocument} = await setupRename();
+      expect(await library.rename(item.id, ' New ')).toBe(true);
+      pushDocument(mediaDocument([{...item, name: 'New'}], 2));
+      const report = vi.fn();
+      expect(await undoTimeline.replay('undo', report)).toBe(true);
+      expect(await undoTimeline.replay('undo', report)).toBe(false);
+      pushDocument(mediaDocument([item], 3));
+      expect(await undoTimeline.replay('redo', report)).toBe(true);
+      expect(edit.mock.calls.map(([change]) => change)).toEqual(
+        ['New', 'Old', 'New'].map((name, index) => ({
+          type: 'media.properties.update',
+          mediaId: item.id,
+          changes: {name},
+          baseRevision: index + 1,
+        })),
+      );
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('skips unchanged and refused names', async () => {
+      const {library, edit, problems} = await setupRename();
+      expect(await library.rename(item.id, ' Old ')).toBe(true);
+      expect(edit).not.toHaveBeenCalled();
+      edit.mockResolvedValueOnce({
+        ok: false,
+        error: {reason: 'stale', message: 'Refused'},
+      });
+      expect(await library.rename(item.id, 'New')).toBe(false);
+      expect(problems).toHaveBeenCalledTimes(1);
+      expect(await undoTimeline.replay('undo', vi.fn())).toBe(false);
+    });
+
+    it('reports a missing item through undo without writing', async () => {
+      const {library, edit, pushDocument} = await setupRename();
+      await library.rename(item.id, 'New');
+      pushDocument(mediaDocument([], 2));
+      const report = vi.fn();
+      expect(await undoTimeline.replay('undo', report)).toBe(false);
+      expect(report).toHaveBeenCalledTimes(1);
+      expect(edit).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('reports initial readiness after the media document and auxiliary reads answer', async () => {
     const document = mediaDocument([mediaItem(1)]);
     const fixture = mediaFixture(document);

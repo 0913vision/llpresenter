@@ -202,12 +202,17 @@ export function VirtualMediaGrid({
   useLayoutEffect(() => {
     if (previousReveal.current === historyReveal) return;
     previousReveal.current = historyReveal;
+    if (textBoxHasKey(document.activeElement)) return;
     focusNext.current = selected ?? null;
     if (selected === undefined) viewport.current?.focus({preventScroll: true});
   }, [historyReveal, selected]);
   useLayoutEffect(() => {
     const target = focusNext.current;
     if (target === null || target < start || target >= end) return;
+    if (textBoxHasKey(document.activeElement)) {
+      focusNext.current = null;
+      return;
+    }
     const options = viewport.current?.querySelectorAll<HTMLElement>(OPTION);
     options?.[target - start]?.focus({preventScroll: true});
     focusNext.current = null;

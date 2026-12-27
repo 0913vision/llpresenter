@@ -4,7 +4,7 @@ import {pushUndoStep, type ListSelection} from '@core/common/undoHistory';
 
 /**
  * One rename that 실행 취소 can run back: the names before and after, and how
- * to give the renamed 예배, 템플릿 or playlist a name again.
+ * to give the renamed item a name again.
  */
 export interface RenameStep {
   readonly before: string;
@@ -14,8 +14,7 @@ export interface RenameStep {
 }
 
 /**
- * The renames of 예배, 템플릿 and playlists in this window, as one history of
- * its 실행 취소.
+ * Renames of one kind in the window's 실행 취소 timeline.
  */
 class RenameHistory implements UndoOwner {
   private undo: RenameStep[] = [];
@@ -24,11 +23,15 @@ class RenameHistory implements UndoOwner {
   constructor(readonly effect?: UndoOwner['effect']) {}
 
   /** A rename that went through; an unchanged name is no step. */
-  record(step: RenameStep, before?: ListSelection): void {
+  record(
+    step: RenameStep,
+    before?: ListSelection,
+    after?: ListSelection,
+  ): void {
     if (step.before === step.after) return;
     pushUndoStep(this.undo, step);
     this.redo = [];
-    undoTimeline.record(this, undefined, {before});
+    undoTimeline.record(this, undefined, {before, after});
   }
 
   readonly replay = async (
@@ -39,11 +42,11 @@ class RenameHistory implements UndoOwner {
     const step = from.at(-1);
     if (step === undefined) return false;
     const done = await step.rename(kind === 'undo' ? step.before : step.after);
+    from.pop();
     if (!done) {
       report(undoFailure(kind, '이름 바꾸기'));
       return false;
     }
-    from.pop();
     (kind === 'undo' ? this.redo : this.undo).push(step);
     return true;
   };
@@ -61,3 +64,6 @@ export const renameHistory = new RenameHistory();
 
 /** Playlist renames can also be replayed in 진행. */
 export const playlistRenameHistory = new RenameHistory('show-list');
+
+/** Media items have their own rows in the media grid. */
+export const mediaRenameHistory = new RenameHistory('show-list');

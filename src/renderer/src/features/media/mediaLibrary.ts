@@ -29,7 +29,10 @@ import {
   trashedNotice,
   warningNotice,
 } from '@renderer/ui/popups/notices';
-import {playlistRenameHistory} from '@renderer/platform/undo/renameHistory';
+import {
+  mediaRenameHistory,
+  playlistRenameHistory,
+} from '@renderer/platform/undo/renameHistory';
 import {chosenPlaylist, type ChosenPlaylist} from './mediaEntries';
 import {
   createdId,
@@ -621,21 +624,46 @@ export class MediaLibrary {
       return false;
     }
     if (trimmed === item.name) return true;
+    const notice = warningNotice(
+      `media-view:rename:${mediaId}`,
+      '미디어 이름을 바꾸지 못했습니다.',
+      [item.name],
+    );
+    if (!(await this.writeMediaName(mediaId, trimmed, notice))) return false;
+    const selection = {ids: [mediaId], focus: mediaId};
+    mediaRenameHistory.record(
+      {
+        before: item.name,
+        after: trimmed,
+        rename: next => this.writeMediaName(mediaId, next),
+      },
+      selection,
+      selection,
+    );
+    return true;
+  }
+
+  private async writeMediaName(
+    mediaId: MediaId,
+    name: string,
+    notice?: Notice,
+  ): Promise<boolean> {
+    const document = this.view.document;
+    const item = document?.value.items.find(({id}) => id === mediaId);
+    if (!document || !item) return false;
+    if (item.name === name) return true;
     const result = await this.send(
       {
         type: 'media.properties.update',
         mediaId,
-        changes: {name: trimmed},
+        changes: {name},
         baseRevision: document.revision,
       },
       {
         log: 'Renaming media was refused',
-        notice: warningNotice(
-          `media-view:rename:${mediaId}`,
-          '미디어 이름을 바꾸지 못했습니다.',
-          [item.name],
-        ),
+        notice,
       },
+      outcome => outcome.ok && outcome.value !== null,
     );
     return result !== null;
   }
@@ -711,16 +739,17 @@ export class MediaLibrary {
    */
   private async send(
     edit: MediaEdit,
-    refusal: Refusal,
+    refusal: {log: string; notice: Notice | undefined},
     accepted: (result: MediaEditOutcome) => boolean = written,
   ): Promise<MediaEditOutcome | null> {
     const result = await this.api.media.edit(edit).catch(rejected);
     if (accepted(result)) return result;
     if (result.ok) {
-      this.onProblem(refusal.notice);
+      if (refusal.notice) this.onProblem(refusal.notice);
       return null;
     }
     this.refused(refusal.log, result.error.message);
+    if (!refusal.notice) return null;
     const kind =
       'reasonKind' in result.error ? result.error.reasonKind : undefined;
     this.onProblem(
