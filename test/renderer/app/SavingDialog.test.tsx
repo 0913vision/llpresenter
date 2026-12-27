@@ -42,7 +42,7 @@ it('shows nothing, then 저장 중 with 다시 시도 off, then 저장할 수 �
   expect(screen.getByRole('alertdialog', {name: '저장 중'})).toBeTruthy();
   const waiting = screen.getByRole('button', {name: '다시 시도'});
   expect(waiting.getAttribute('aria-disabled')).toBe('true');
-  expect(document.activeElement).toBe(waiting);
+  expect(document.activeElement).toBe(screen.getByRole('alertdialog'));
   await act(async () => {
     finish(false);
     await Promise.resolve();

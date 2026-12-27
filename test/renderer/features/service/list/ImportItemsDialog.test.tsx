@@ -15,7 +15,7 @@ import type {
   TemplateDocument,
   TemplateEntry,
 } from '@core/schema/services/contentDocuments';
-import type {ContentEdit, EditResult} from '@core/schema/services/contentEdit';
+import {importServiceItems} from '@renderer/session/service/openService';
 import {createServiceId, createTemplateId} from '@core/schema/common/ids';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {applyService, openItem} from '@renderer/session/show/show';
@@ -47,26 +47,38 @@ const current: ServiceEntry = {
 
   access: 'editable',
 };
-const REFUSED: EditResult = {
-  ok: false,
-  error: {reason: 'invalid', message: 'Refused in the test'},
-};
-const ACCEPTED: EditResult = {ok: true, value: {id: currentId, revision: 2}};
+vi.mock('@renderer/session/service/openService', async importOriginal => ({
+  ...(await importOriginal<
+    typeof import('@renderer/session/service/openService')
+  >()),
+  importServiceItems: vi.fn(),
+}));
+const imported = 'imported';
 
 function setup({
-  answer = () => ACCEPTED,
+  answer = () => Promise.resolve(imported),
   templates = templateEntries,
   services = [...serviceEntries, current],
   sourceTemplate = templateDocument,
   handoff = false,
 }: {
-  readonly answer?: (edit: ContentEdit) => EditResult | Error;
+  readonly answer?: () => Promise<string | undefined>;
   readonly templates?: typeof templateEntries;
   readonly services?: readonly ServiceEntry[];
   readonly sourceTemplate?: TemplateDocument;
   readonly handoff?: boolean;
 } = {}) {
-  const edits: ContentEdit[] = [];
+  const edits: Array<{
+    serviceId: string;
+    itemIds: readonly string[];
+    order: unknown;
+  }> = [];
+  vi.mocked(importServiceItems).mockImplementation(
+    async (serviceId, itemIds, read) => {
+      edits.push({serviceId, itemIds, order: await read()});
+      return answer();
+    },
+  );
   const sent: LiveCommand[] = [];
   let pushTemplates: (entries: readonly TemplateEntry[]) => void = () =>
     undefined;
@@ -85,13 +97,8 @@ function setup({
     },
     songs: {list: () => Promise.resolve(librarySongs)},
     content: {
-      edit: edit => {
-        edits.push(edit);
-        const result = answer(edit);
-        return result instanceof Error
-          ? Promise.reject(result)
-          : Promise.resolve(result);
-      },
+      edit: () =>
+        Promise.resolve({ok: true, value: {id: ids.template, revision: 2}}),
     },
     live: {send: command => sent.push(command)},
   });
@@ -150,11 +157,6 @@ describe('ImportItemsDialog', () => {
       if (previous === undefined) throw new Error('Missing previous item');
       openItem(previous);
       const selectionAtGuard: Array<string | null> = [];
-      const imported = pastDocument.service.order[0]?.id;
-      vi.spyOn(f.api.services, 'get').mockResolvedValue({
-        ...pastDocument,
-        service: {...pastDocument.service, id: currentId},
-      });
       f.onOpenItem.mockImplementation((itemId: string) => {
         selectionAtGuard.push(useShow.getState().openItemId);
         if (answer === 'accept') openItem(itemId);
@@ -174,19 +176,13 @@ describe('ImportItemsDialog', () => {
   );
   it('hands the imported item to the guarded prep editor only after applying', async () => {
     const f = setup({handoff: true});
-    vi.spyOn(f.api.services, 'get').mockResolvedValue({
-      ...pastDocument,
-      service: {...pastDocument.service, id: currentId},
-    });
     await userEvent.click(
       await screen.findByRole('treeitem', {name: titles.first}),
     );
     expect(f.onOpenItem).not.toHaveBeenCalled();
     await userEvent.click(importButton());
     await waitFor(() =>
-      expect(f.onOpenItem).toHaveBeenCalledExactlyOnceWith(
-        pastDocument.service.order[0]?.id,
-      ),
+      expect(f.onOpenItem).toHaveBeenCalledExactlyOnceWith(imported),
     );
     expect(f.navigate).not.toHaveBeenCalled();
   });
@@ -201,6 +197,9 @@ describe('ImportItemsDialog', () => {
       screen.getByRole('region', {name: '템플릿 주일 예배'}),
     ).toBeDefined();
     expect(screen.queryByRole('option', {name: '빈 예배'})).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('option', {name: /^주일 예배/}),
+    );
     expect(screen.queryByRole('option', {name: /이번 주일 예배/})).toBeNull();
     expect(screen.getByRole('option', {name: /지난 주일 예배/})).toBeDefined();
     expect(importButton().getAttribute('aria-disabled')).toBe('true');
@@ -209,25 +208,18 @@ describe('ImportItemsDialog', () => {
   });
 
   it('appends the checked items to the open service without an output command', async () => {
-    const {api, edits, sent, onClose, onProblem, navigate} = setup();
-    vi.spyOn(api.services, 'get').mockResolvedValue({
-      ...pastDocument,
-      service: {...pastDocument.service, id: currentId},
-    });
+    const {edits, sent, onClose, onProblem, navigate} = setup();
     expect(navigate).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('treeitem', {name: '광고'}));
     await userEvent.click(row(titles.first));
     await userEvent.click(importButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(navigate).toHaveBeenCalledExactlyOnceWith('prep');
-    expect(useShow.getState().openItemId).toBe(
-      pastDocument.service.order[0]?.id,
-    );
+    expect(useShow.getState().openItemId).toBe(imported);
     expect(edits).toEqual([
       {
-        type: 'service.importItems',
         serviceId: currentId,
-        from: {kind: 'template', id: ids.template},
+        order: templateDocument.template.order,
         itemIds: [ids.doxology, ids.closing],
       },
     ]);
@@ -257,7 +249,7 @@ describe('ImportItemsDialog', () => {
     await userEvent.click(importButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(edits[0]).toMatchObject({
-      from: {kind: 'service', id: ids.past},
+      order: pastDocument.service.order,
       itemIds: [ids.pastSong],
     });
   });
@@ -283,7 +275,7 @@ describe('ImportItemsDialog', () => {
       await user.click(importButton());
       await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
       expect(edits[0]).toMatchObject({
-        from: {kind: 'service', id: ids.past},
+        order: pastDocument.service.order,
         itemIds: [ids.pastSong],
       });
     },
@@ -352,32 +344,20 @@ describe('ImportItemsDialog', () => {
     expect(screen.queryByRole('treeitem', {name: '다른 순서'})).toBeNull();
     await userEvent.click(importButton());
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(edits.at(-1)).toEqual({
-      type: 'service.importItems',
+    expect(edits.at(-1)).toMatchObject({
       serviceId: currentId,
-      from: {kind: 'template', id: ids.template},
       itemIds: [ids.doxology, ids.closing],
     });
   });
 
   it('stays open while an import is on its way, then closes', async () => {
-    let answer: (result: EditResult) => void = () => undefined;
-    const onClose = vi.fn();
-    window.llp = mockLlpApi({
-      templates: {
-        list: () => Promise.resolve(templateEntries),
-        get: () => Promise.resolve(templateDocument),
-      },
-      services: {list: () => Promise.resolve(serviceEntries)},
-      songs: {list: () => Promise.resolve(librarySongs)},
-      content: {
-        edit: () =>
-          new Promise(resolve => {
-            answer = resolve;
-          }),
-      },
+    let answer: (result: string) => void = () => undefined;
+    const {onClose} = setup({
+      answer: () =>
+        new Promise(resolve => {
+          answer = resolve;
+        }),
     });
-    render(<ImportItemsDialog onClose={onClose} onProblem={() => undefined} />);
     await userEvent.click(
       await screen.findByRole('treeitem', {name: titles.first}),
     );
@@ -388,7 +368,7 @@ describe('ImportItemsDialog', () => {
     await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
     await act(async () => {
-      answer(ACCEPTED);
+      answer(imported);
       await Promise.resolve();
     });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -399,7 +379,9 @@ describe('ImportItemsDialog', () => {
     const {edits, onClose, onProblem, navigate} = setup({
       answer: () => {
         attempt++;
-        return attempt === 1 ? REFUSED : new Error('Import failed in the test');
+        return attempt === 1
+          ? Promise.resolve(undefined)
+          : Promise.reject(new Error('Import failed in the test'));
       },
     });
     await userEvent.click(

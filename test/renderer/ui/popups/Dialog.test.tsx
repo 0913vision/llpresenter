@@ -229,6 +229,48 @@ describe('Dialog', () => {
     );
   });
 
+  it.each([true, false])(
+    'uses the first list tab stop when disabled is %s',
+    disabled => {
+      render(
+        <Dialog
+          title="Edit"
+          size="s"
+          initialFocus="primary"
+          onCancel={vi.fn()}
+          primary={{label: 'Save', disabled, onSelect: vi.fn()}}
+        >
+          <button type="button">Other</button>
+          <div role="listbox">
+            <div role="option" aria-selected={false} tabIndex={-1}>
+              First
+            </div>
+            <div role="option" aria-selected tabIndex={0}>
+              Selected
+            </div>
+          </div>
+        </Dialog>,
+      );
+      expect(document.activeElement).toBe(
+        screen.getByText(disabled ? 'Selected' : 'Save'),
+      );
+    },
+  );
+
+  it('skips the close button when there is no list and the primary is disabled', () => {
+    render(
+      <Dialog
+        title="Edit"
+        size="s"
+        onCancel={vi.fn()}
+        primary={{label: 'Save', disabled: true, onSelect: vi.fn()}}
+      >
+        <button type="button">Other</button>
+      </Dialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByText('Other'));
+  });
+
   it('ignores Enter while the primary button is disabled', async () => {
     const onCreate = vi.fn();
     render(<NewService onCreate={onCreate} createDisabled />);

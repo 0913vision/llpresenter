@@ -20,6 +20,8 @@ export interface AlertAction {
   readonly onSelect: () => void;
   /** The one primary button, at the far right; Enter presses it. */
   readonly primary?: boolean | undefined;
+  /** A close action is skipped when the primary is disabled. */
+  readonly close?: boolean | undefined;
   /** Esc presses it when there is no [취소], as 새로 시작 in recovery. */
   readonly escape?: boolean | undefined;
   readonly disabled?: boolean | undefined;
@@ -161,6 +163,7 @@ export function AlertDialog({
       <div
         ref={surface}
         role="alertdialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={hasMeta ? metaId : undefined}
@@ -211,6 +214,7 @@ export function AlertDialog({
           {actions.map(action => (
             <Button
               key={action.label}
+              data-modal-close={action.close ? '' : undefined}
               size="md"
               variant={action.primary === true ? 'primary' : 'secondary'}
               disabled={action.disabled}

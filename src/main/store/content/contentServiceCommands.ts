@@ -12,7 +12,8 @@ import {
   type Template,
 } from '@core/schema/services/service';
 import {limitReason} from '@core/common/limitReason';
-import {copiedItems, pickedItems} from './contentEdits';
+import {pickedItems} from '@core/services';
+import {copiedItems} from './contentEdits';
 import type {ContentCommandContext, ContentHandlers} from './contentCommands';
 
 const SCHEMA_VERSION = 1;

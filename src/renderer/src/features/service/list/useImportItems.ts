@@ -1,10 +1,11 @@
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {useMemo, useState} from 'react';
-import {asServiceId, editApplied} from './serviceEdits';
+import {asServiceId} from './serviceEdits';
 import {selectedIds, type TreeSelection} from './serviceTree';
 import {logFailure} from '@renderer/platform/logFailure';
-import {useSourceLists} from './useServiceSources';
+import {importServiceItems} from '@renderer/session/service/openService';
+import {readSource, useSourceLists} from './useServiceSources';
 import {useSourcePick} from './useSourcePick';
 import {useAlive} from '@renderer/ui/useAlive';
 import {useShow} from '@renderer/session/show/showStore';
@@ -70,46 +71,19 @@ export function useImportItems({
   const importItems = (): void => {
     if (api === undefined || serviceId === null || !canImport) return;
     if (source === null || source.kind === 'empty') return;
-    const previous = new Set(useShow.getState().rows.map(row => row.id));
     setBusy(true);
-    api.content
-      .edit({
-        type: 'service.importItems',
-        serviceId,
-        from: source,
-        itemIds: [...itemIds],
-      })
-      .then(editApplied, (cause: unknown) => {
+    importServiceItems(serviceId, itemIds, async () => {
+      const latest = await readSource(api, source);
+      return latest?.order ?? null;
+    })
+      .catch((cause: unknown) => {
         logFailure(api, 'Could not import service items', cause);
-        return false;
+        return undefined;
       })
-      .then(async done => {
+      .then(imported => {
         if (!isAlive()) return;
-        let imported: string | undefined;
-        if (done) {
-          const document = await api.services
-            .get(serviceId)
-            .catch((cause: unknown) => {
-              logFailure(
-                api,
-                'Could not select the imported service item',
-                cause,
-              );
-              return null;
-            });
-          if (!isAlive()) return;
-          const added = document?.service.order.find(
-            item => !previous.has(item.id),
-          );
-          if (
-            added !== undefined &&
-            useShow.getState().serviceId === serviceId
-          ) {
-            imported = added.id;
-          }
-        }
         setBusy(false);
-        if (done) onDone(imported);
+        if (imported !== undefined) onDone(imported);
         else onProblem(warningNotice('import-items:failed', FAILED));
       })
       .catch((cause: unknown) => {

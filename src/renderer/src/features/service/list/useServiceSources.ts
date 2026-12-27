@@ -64,7 +64,7 @@ export function sourceKey(source: ServiceSource): string {
   return source.kind === 'empty' ? 'empty' : `${source.kind}:${source.id}`;
 }
 
-async function readSource(
+export async function readSource(
   api: SourcesApi,
   source: ServiceSource,
 ): Promise<SourceDocument | null> {

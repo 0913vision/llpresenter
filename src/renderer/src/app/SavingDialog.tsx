@@ -25,6 +25,7 @@ export function SavingDialog({
   const actions: readonly AlertAction[] = [
     {
       label: '닫기',
+      close: true,
       onSelect: closeFlush.forceClose,
       title: '저장하지 못한 편집은 사라집니다.',
     },

@@ -86,7 +86,19 @@ function focusInitial(surface: HTMLElement, initialFocus: InitialFocus): void {
     return;
   }
   const primary = surface.querySelector<HTMLElement>(`[${PRIMARY_ATTRIBUTE}]`);
-  (primary ?? tabbableElements(surface)[0] ?? surface).focus();
+  if (!primary?.matches(':disabled, [aria-disabled="true"]')) {
+    (primary ?? tabbableElements(surface)[0] ?? surface).focus();
+    return;
+  }
+  const candidates = tabbableElements(surface).filter(
+    element =>
+      !element.matches('[data-modal-close], :disabled, [aria-disabled="true"]'),
+  );
+  const list = surface.querySelector(
+    '[role="listbox"], [role="tree"], [role="grid"]',
+  );
+  const row = candidates.find(element => list?.contains(element));
+  (row ?? candidates[0] ?? surface).focus();
 }
 
 // NOTE(0913vision): The notification cards stay live above a modal and come

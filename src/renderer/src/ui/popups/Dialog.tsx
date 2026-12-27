@@ -129,7 +129,13 @@ export function keepFocusInModal(event: MouseEvent<HTMLDivElement>): void {
   // NOTE(0913vision): A press on the scrim, or on text in the modal, would
   // move focus to the body, out of reach of the modal's Esc and focus trap.
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest(FOCUSABLE) === null) event.preventDefault();
+  const control = target?.closest(FOCUSABLE);
+  if (
+    control === null ||
+    control?.matches('[role="dialog"], [role="alertdialog"]')
+  ) {
+    event.preventDefault();
+  }
 }
 
 /**
@@ -205,7 +211,7 @@ export function Dialog({
       <div
         ref={surface}
         role="dialog"
-        tabIndex={initialFocus === 'surface' ? -1 : undefined}
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby={titleId}
         className={classNames(styles.dialog, sizeClass[size])}
@@ -237,6 +243,7 @@ export function Dialog({
               label={CLOSE_LABEL}
               shortcut={CLOSE_SHORTCUT}
               size="md"
+              data-modal-close=""
               className={styles.close}
               onClick={onCancel}
             />

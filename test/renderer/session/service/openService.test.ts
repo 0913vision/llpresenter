@@ -1,7 +1,9 @@
 import {expect, it, vi} from 'vitest';
+import {applyService} from '@renderer/session/show/show';
 import type {ServiceItem} from '@core/schema/services/service';
 import {changeSlides, withText} from '@core/slides/edits';
 import {
+  importServiceItems,
   insertionUndo,
   editItem,
   editItemSlides,
@@ -12,6 +14,7 @@ import {
 } from '@renderer/session/service/openService';
 import {lyricsSlide, slideId} from '@fixtures/core/slides';
 import {
+  SERVICE,
   itemId,
   openServiceFixture,
 } from '@fixtures/renderer/session/openServiceFixture';
@@ -43,6 +46,62 @@ function type(number: number, text: string, key?: string) {
     key === undefined ? {} : {key},
   );
 }
+
+it('undoes a whole import and redoes the same ids with the first copy selected', async () => {
+  const service = openServiceFixture([song(1)]);
+  const source = [
+    {kind: 'header', id: itemId(2), name: '찬양'} as const,
+    song(3),
+  ];
+  const first = await importServiceItems(
+    SERVICE,
+    [itemId(3)],
+    async () => source,
+  );
+  const order = service.order();
+  expect(order.map(row => row.kind)).toEqual(['song', 'header', 'song']);
+  expect(first).toBe(order[1]?.id);
+  expect(order[1]?.id).not.toBe(itemId(2));
+  expect(order[2]?.id).not.toBe(itemId(3));
+  expect(useOpenService.getState().past).toHaveLength(1);
+  expect(useOpenService.getState().past[0]?.afterSelection).toMatchObject({
+    ids: [first],
+    focus: first,
+  });
+  await undoService();
+  expect(service.order()).toEqual([song(1)]);
+  await redoService();
+  expect(service.order()).toEqual(order);
+  await undoService();
+  expect(service.order()).toEqual([song(1)]);
+});
+
+it('refuses an import if the open service changes while the source is read', async () => {
+  const service = openServiceFixture([song(1)]);
+  const pending = importServiceItems(SERVICE, [itemId(2)], async () => [
+    song(2),
+  ]);
+  applyService(null);
+  expect(await pending).toBeUndefined();
+  expect(service.edit).not.toHaveBeenCalled();
+  expect(useOpenService.getState().past).toEqual([]);
+});
+
+it('records nothing for a missing source, missing row or refused save', async () => {
+  const service = openServiceFixture([song(1)]);
+  const run = (source: readonly ServiceItem[] | null) =>
+    importServiceItems(SERVICE, [itemId(2)], async () => source);
+  expect(await run(null)).toBeUndefined();
+  expect(await run([song(3)])).toBeUndefined();
+  expect(service.edit).not.toHaveBeenCalled();
+  service.edit.mockResolvedValueOnce({
+    ok: false,
+    error: {reason: 'read-only', message: 'Read only'},
+  });
+  expect(await run([song(2)])).toBeUndefined();
+  expect(useOpenService.getState().past).toEqual([]);
+  expect(service.order()).toEqual([song(1)]);
+});
 
 it('shows an edit at once and sends it', async () => {
   const service = openServiceFixture([song(1), song(2)]);

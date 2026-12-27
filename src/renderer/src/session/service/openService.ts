@@ -12,6 +12,7 @@ import {
 import type {ServiceDocument} from '@core/schema/services/contentDocuments';
 import type {EditFailure} from '@core/schema/services/contentEdit';
 import {
+  SERVICE_LIMITS,
   hasSlides,
   type Service,
   type ServiceItem,
@@ -29,7 +30,9 @@ import {
   type UndoOwner,
   type UndoPlace,
 } from '@renderer/platform/undo/undoTimeline';
-import {changedPlace} from '@core/services';
+import {createServiceItemId} from '@core/schema/common/ids';
+import {limitReason} from '@core/common/limitReason';
+import {changedPlace, pickedItems} from '@core/services';
 
 type Order = Service['order'];
 type EditApi = Pick<LlpApi, 'services' | 'content' | 'log'>;
@@ -154,9 +157,11 @@ class OpenServiceEditor {
     if (sameJson(service.order, result.value)) {
       return Promise.resolve({ok: true, value: false});
     }
+    const previous = useOpenService.getState();
     if (options.replay !== true) {
       this.record(service, result.value, options);
     }
+    const recorded = useOpenService.getState().past;
     const last = this.waiting.at(-1);
     const joins =
       options.key !== undefined &&
@@ -167,7 +172,28 @@ class OpenServiceEditor {
         last.change = change;
         last.done.push(resolve);
       } else {
-        this.waiting.push({change, key: options.key, done: [resolve]});
+        this.waiting.push({
+          change,
+          key: options.key,
+          done: [
+            result => {
+              if (
+                !result.ok &&
+                recorded !== previous.past &&
+                options.key === undefined &&
+                useOpenService.getState().past === recorded &&
+                result.error.reason !== 'write-failed'
+              ) {
+                useOpenService.setState({
+                  past: previous.past,
+                  future: previous.future,
+                });
+                undoTimeline.drop(serviceHistory);
+              }
+              resolve(result);
+            },
+          ],
+        });
       }
       this.show();
       this.send().catch((error: unknown) => this.fail(error));
@@ -236,6 +262,7 @@ class OpenServiceEditor {
         next = this.waiting[0]
       ) {
         const result = await this.sendOne(next.change);
+        if (this.waiting[0] !== next) continue;
         this.waiting.shift();
         this.show();
         for (const answer of next.done) answer(result);
@@ -243,6 +270,10 @@ class OpenServiceEditor {
     } finally {
       this.sending = false;
     }
+  }
+
+  private isCurrent(base: ServiceDocument): boolean {
+    return this.base?.service.id === base.service.id;
   }
 
   private async sendOne(change: OrderChange): Promise<OpenServiceResult> {
@@ -257,6 +288,9 @@ class OpenServiceEditor {
         baseRevision: base.revision,
         service,
       });
+      if (!this.isCurrent(base)) {
+        return refuse('not-found', 'Another service opened');
+      }
       const applied = saved.ok
         ? saved.value
         : saved.error.reason === 'write-failed'
@@ -272,6 +306,9 @@ class OpenServiceEditor {
       if (saved.error.reason !== 'stale') return saved;
       const fresh = await this.api.services.get(base.service.id);
       if (fresh === null) return refuse('not-found', 'The service is gone');
+      if (!this.isCurrent(base)) {
+        return refuse('not-found', 'Another service opened');
+      }
       this.base = fresh;
     }
     return refuse('stale', 'The service keeps changing');
@@ -324,6 +361,51 @@ export function editOpenService(
     },
     sent: result => result.ok || result.error.reason === 'write-failed',
   });
+}
+
+/** Reads the source again at confirmation and appends one undoable selection. */
+export async function importServiceItems(
+  serviceId: Service['id'],
+  itemIds: readonly string[],
+  read: () => Promise<Order | null>,
+): Promise<string | undefined> {
+  const source = await read();
+  if (source === null || itemIds.length === 0) return undefined;
+  const wanted = new Set(itemIds);
+  if (source.filter(item => wanted.has(item.id)).length !== wanted.size) {
+    return undefined;
+  }
+  const copies = pickedItems(source, wanted).map(item => ({
+    ...item,
+    id: createServiceItemId(crypto.randomUUID()),
+  }));
+  const first = copies[0];
+  if (first === undefined) return undefined;
+  const result = await editOpenService(
+    service => {
+      if (
+        service.id !== serviceId ||
+        useShow.getState().serviceId !== serviceId
+      ) {
+        return refuse('not-found', 'Another service opened');
+      }
+      if (service.order.length + copies.length > SERVICE_LIMITS.items) {
+        return {
+          ok: false,
+          error: {
+            reason: 'full',
+            message: limitReason('예배 순서 항목', SERVICE_LIMITS.items),
+          },
+        };
+      }
+      return {ok: true, value: [...service.order, ...copies]};
+    },
+    {afterSelection: {ids: [first.id], focus: first.id}},
+  );
+  return (result.ok ? result.value : result.error.reason === 'write-failed') &&
+    useShow.getState().serviceId === serviceId
+    ? first.id
+    : undefined;
 }
 
 /** Changes one item of the open 예배 순서; null refuses. */
