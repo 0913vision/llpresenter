@@ -1,4 +1,20 @@
 .app {
+  --ll-bg-panel: var(--bg-panel);
+  --ll-bg-sunken: var(--bg-sunken);
+  --ll-bg-well: var(--bg-well);
+  --ll-bg-inset: var(--bg-inset);
+  --ll-bg-raised: var(--bg-raised);
+  --ll-bg-control: var(--bg-control);
+  --ll-bg-control-hover: var(--bg-control-hover);
+  --ll-line: var(--line);
+  --ll-line-strong: var(--line-strong);
+  --ll-line-control: var(--line-control);
+  --ll-text: var(--text);
+  --ll-text-2: var(--text-2);
+  --ll-text-3: var(--text-3);
+  --ll-text-off: var(--text-off);
+  --ll-selection: var(--selection);
+  --ll-focus: var(--focus);
   --ll-toolbar-height: var(--size-toolbar);
   display: flex;
   flex-direction: column;
@@ -21,15 +37,12 @@
   min-height: 0;
 }
 
-.frame {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-inactive-frame);
-  box-shadow: inset 0 0 0 var(--size-inactive-frame) var(--inactive-frame);
-  pointer-events: none;
-}
-
 .app[data-window-active='false'] {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-app) var(--inactive-dim),
+    var(--output-black)
+  );
   --selection: var(--inactive-selection);
   --text-on-selection: var(--text-2);
   --focus: var(--inactive-focus);
@@ -38,6 +51,95 @@
   --picture-caret: var(--inactive-caret);
   --picture-selection: var(--inactive-focus);
   caret-color: var(--inactive-caret);
+}
+
+.app[data-window-active='false']
+  > :is([data-window-menu-bar], [data-workspace-toolbar], footer) {
+  filter: brightness(var(--inactive-dim));
+}
+
+.app[data-window-active='false'] > main {
+  --ll-tile-filter: brightness(var(--inactive-dim));
+  --bg-panel: color-mix(
+    in srgb,
+    var(--ll-bg-panel) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-sunken: color-mix(
+    in srgb,
+    var(--ll-bg-sunken) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-well: color-mix(
+    in srgb,
+    var(--ll-bg-well) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-inset: color-mix(
+    in srgb,
+    var(--ll-bg-inset) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-raised: color-mix(
+    in srgb,
+    var(--ll-bg-raised) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-control: color-mix(
+    in srgb,
+    var(--ll-bg-control) var(--inactive-dim),
+    var(--output-black)
+  );
+  --bg-control-hover: color-mix(
+    in srgb,
+    var(--ll-bg-control-hover) var(--inactive-dim),
+    var(--output-black)
+  );
+  --line: color-mix(
+    in srgb,
+    var(--ll-line) var(--inactive-dim),
+    var(--output-black)
+  );
+  --line-strong: color-mix(
+    in srgb,
+    var(--ll-line-strong) var(--inactive-dim),
+    var(--output-black)
+  );
+  --line-control: color-mix(
+    in srgb,
+    var(--ll-line-control) var(--inactive-dim),
+    var(--output-black)
+  );
+  --text: color-mix(
+    in srgb,
+    var(--ll-text) var(--inactive-dim),
+    var(--output-black)
+  );
+  --text-2: color-mix(
+    in srgb,
+    var(--ll-text-2) var(--inactive-dim),
+    var(--output-black)
+  );
+  --text-3: color-mix(
+    in srgb,
+    var(--ll-text-3) var(--inactive-dim),
+    var(--output-black)
+  );
+  --text-off: color-mix(
+    in srgb,
+    var(--ll-text-off) var(--inactive-dim),
+    var(--output-black)
+  );
+  --selection: color-mix(
+    in srgb,
+    var(--ll-selection) var(--inactive-dim),
+    var(--output-black)
+  );
+  --focus: color-mix(
+    in srgb,
+    var(--ll-focus) var(--inactive-dim),
+    var(--output-black)
+  );
 }
 
 .app[data-window-active='false'] ::selection {

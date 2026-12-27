@@ -270,13 +270,24 @@ replaced by a system font except for the bottom clock, which uses Segoe UI.
 
 ## Control window focus
 
-When another window takes keyboard focus, draw a 3px inset frame with
-`inactive-frame` and `size-inactive-frame` above the control window. Let pointer
-events pass through it. Use `bg-panel` and `text-3` for both top bars,
-`inactive-selection` for selected rows and the workspace tab, `inactive-focus`
-for focus outlines and `inactive-caret` for the editing caret. Keep live, output,
-warning, error and label colours. Apply both changes within one frame of each
-focus change.
+When another window takes keyboard focus, draw the control window at
+`inactive-dim` (75% brightness) with no frame. Keep the congregation, stage and
+broadcast preview pictures, the live slide tile and its LIVE mark at full
+brightness. Apply the brightness filter to the surrounding content so the
+pictures and live tile stay bright as they move.
+
+Use `bg-panel` and `text-3` for both top bars, `inactive-selection` for selected
+rows and the workspace tab, `inactive-focus` for focus outlines and
+`inactive-caret` for the editing caret. Keep live, output, warning, error and
+label colours. Apply the changes within one frame of each focus change, without
+a fade or layout shift.
+
+Start only after the native window first shows. Use three fixed filters on the
+menu bar, toolbar and status bar. Mix workspace colors with black. In each
+thumbnail grid, use the tile's own live state to dim ordinary tiles. Keep
+preview pictures, live tiles and LIVE badges outside filtered ancestors.
+Never search descendants to decide what to dim. On large continuous grids,
+both focus changes must reach the next frame within 100 ms.
 
 ## Window sizes and layout
 

@@ -155,6 +155,9 @@ describe('PreviewFrame', () => {
       '방송 화면 크게 보기, 출력 꺼짐',
     ]);
     expect(container.querySelectorAll('[data-screen]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-preview-picture]')).toHaveLength(
+      3,
+    );
     const large = container.querySelector('[data-role="large"]');
     expect(large?.getAttribute('data-screen')).toBe('main');
     expect(container.querySelectorAll('[data-role="small"]')).toHaveLength(2);

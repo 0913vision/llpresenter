@@ -5,6 +5,7 @@ import {appIconPath} from '@main/base/renderers/appIcon';
 import {loadPage} from '@main/base/renderers/page';
 import {CRASH_LIMIT, CRASH_PERIOD_MS} from '@main/base/renderers/restartBudget';
 import {audioMutedByDefault} from '@main/base/renderers/audioPolicy';
+import {windowEndpoints} from '@contracts/ipc/window';
 import {launchEndpoints} from '@contracts/ipc/launch';
 
 const ipc = await vi.hoisted(async () =>
@@ -16,6 +17,8 @@ const electron = await vi.hoisted(async () => {
     readonly webContents = Object.assign(new EventEmitter(), {
       id: 1,
       setAudioMuted: vi.fn(),
+      isDestroyed: vi.fn(() => false),
+      send: vi.fn(),
       mainFrame: {},
     });
     readonly maximize = vi.fn();
@@ -95,6 +98,7 @@ describe('createControlWindow', () => {
     });
     win.emit('ready-to-show');
     expect(win.show).not.toHaveBeenCalled();
+    expect(win.webContents.send).not.toHaveBeenCalled();
     expect(win.maximize).not.toHaveBeenCalled();
   });
 
@@ -119,6 +123,12 @@ describe('createControlWindow', () => {
     await Promise.resolve();
     expect(win.maximize).toHaveBeenCalledOnce();
     expect(win.show).toHaveBeenCalledOnce();
+    expect(win.webContents.send).not.toHaveBeenCalled();
+    win.emit('show');
+    expect(win.webContents.send).toHaveBeenCalledExactlyOnceWith(
+      windowEndpoints.shown.channel,
+      true,
+    );
   });
 
   it('opens without maximizing when startup maximization is disabled', async () => {

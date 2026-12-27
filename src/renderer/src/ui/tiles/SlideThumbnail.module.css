@@ -13,6 +13,10 @@
   );
 }
 
+.grid > .thumb:not([data-live-slide]) {
+  filter: var(--ll-tile-filter, none);
+}
+
 .thumb {
   display: flex;
   flex-direction: column;

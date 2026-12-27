@@ -25,6 +25,7 @@ const electron = vi.hoisted(() => ({
     isMaximized: vi.fn(() => false),
     isFullScreen: vi.fn(() => false),
     isMinimized: vi.fn(() => false),
+    isVisible: vi.fn(() => false),
     setFullScreen: vi.fn(),
     close: vi.fn(),
   },
@@ -57,6 +58,18 @@ function sendWindowAction(value: unknown): void {
 beforeEach(() => {
   vi.clearAllMocks();
   electron.window.isMaximized.mockReturnValue(false);
+});
+
+it('reports native visibility for a page that mounts after the window shows', () => {
+  const dispose = registerWindowChannels(mockLog(), {
+    windowMode: 'normal',
+    app: FACTS,
+    isControlWindow: () => true,
+  });
+  expect(ipc.answer(windowEndpoints.visible)).toBe(false);
+  electron.window.isVisible.mockReturnValueOnce(true);
+  expect(ipc.answer(windowEndpoints.visible)).toBe(true);
+  dispose();
 });
 
 describe('the user manual', () => {

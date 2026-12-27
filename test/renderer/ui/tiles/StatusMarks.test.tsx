@@ -12,7 +12,7 @@ import {
 describe('LiveBadge', () => {
   it('reads LIVE', () => {
     render(<LiveBadge />);
-    expect(screen.getByText('LIVE')).toBeDefined();
+    expect(screen.getByText('LIVE').hasAttribute('data-live-badge')).toBe(true);
   });
 });
 

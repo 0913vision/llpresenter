@@ -14,6 +14,16 @@ import {
   parseSettingsRequest,
 } from '@contracts/ipc/window';
 
+it('checks the native visibility read and show notification', () => {
+  expect(windowEndpoints.visible.reply(false)).toEqual({
+    ok: true,
+    value: false,
+  });
+  expect(windowEndpoints.visible.reply(null).ok).toBe(false);
+  expect(windowEndpoints.shown.value(true)).toEqual({ok: true, value: true});
+  expect(windowEndpoints.shown.value('true').ok).toBe(false);
+});
+
 describe('the shared settings request', () => {
   it.each(['screens', 'preferences'])(
     'accepts %s with a bounded identity and strips extra fields',

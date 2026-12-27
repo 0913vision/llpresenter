@@ -312,6 +312,7 @@ export const SlideThumbnail = memo(
           text,
           hotKey,
         })}
+        data-live-slide={live || undefined}
         data-state={thumbnailState(live, missingFile !== undefined)}
         data-reflow-id={reflowId}
         data-selection-style={selectionStyle}

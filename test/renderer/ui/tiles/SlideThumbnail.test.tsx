@@ -219,9 +219,15 @@ describe('SlideThumbnail', () => {
   it('marks live, the missing file, and both in data-state', () => {
     const {rerender} = render(<SlideThumbnail number={1} live />);
     expect(screen.getByRole('option').getAttribute('data-state')).toBe('live');
+    expect(screen.getByRole('option').hasAttribute('data-live-slide')).toBe(
+      true,
+    );
     rerender(<SlideThumbnail number={1} missingFile="D:\\광고.png" />);
     expect(screen.getByRole('option').getAttribute('data-state')).toBe(
       'warning',
+    );
+    expect(screen.getByRole('option').hasAttribute('data-live-slide')).toBe(
+      false,
     );
     rerender(<SlideThumbnail number={1} live missingFile="D:\\광고.png" />);
     expect(screen.getByRole('option').getAttribute('data-state')).toBe(

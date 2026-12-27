@@ -75,6 +75,11 @@ export function createControlWindow(
   win.removeMenu();
   logWindowResponsiveness(win, 'control', log);
   watchFullScreen(win, log);
+  if (mode === 'normal') {
+    win.on('show', () => {
+      pushToWindow(win.webContents, windowEndpoints.shown, {value: true, log});
+    });
+  }
   discardTestFrames(win.webContents, mode);
   zoom.attachControl(win.webContents);
   blockNavigation(win);

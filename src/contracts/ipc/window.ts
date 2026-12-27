@@ -218,6 +218,8 @@ export const windowEndpoints = {
   setToolAlwaysOnTop: message('window:tool-always-on-top:set', parseOnOff),
   fullScreen: query<boolean>('window:full-screen:get', parseOnOff),
   fullScreenChanged: push<boolean>('window:full-screen:changed', parseOnOff),
+  visible: query<boolean>('window:visible:get', parseOnOff),
+  shown: push<boolean>('window:shown', parseOnOff),
   minimized: query<boolean>('window:minimized:get', parseOnOff),
   minimizedChanged: push<boolean>('window:minimized:changed', parseOnOff),
   editText: message<TextEditAction>('window:edit-text', parseTextEditAction),
@@ -278,6 +280,9 @@ export function windowApi(port: IpcPort) {
      * @returns A function that removes the listener. Always call it.
      */
     onFullScreen: port.subscribe(windowEndpoints.fullScreenChanged),
+    /** Reads native visibility and follows show events. */
+    visible: port.query(windowEndpoints.visible),
+    onShown: port.subscribe(windowEndpoints.shown),
     /** Reads and follows the calling window's native minimized state. */
     minimized: port.query(windowEndpoints.minimized),
     onMinimized: port.subscribe(windowEndpoints.minimizedChanged),

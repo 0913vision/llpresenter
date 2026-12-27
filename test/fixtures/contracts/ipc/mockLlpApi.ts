@@ -169,6 +169,8 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       fullScreen: () => Promise.resolve(false),
       onFullScreen: () => () => undefined,
       minimized: () => Promise.resolve(false),
+      visible: () => Promise.resolve(false),
+      onShown: () => () => undefined,
       onMinimized: () => () => undefined,
       editText: () => undefined,
       openScreens: () => undefined,

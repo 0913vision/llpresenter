@@ -68,6 +68,12 @@ export function registerWindowChannels(
       BrowserWindow.fromWebContents(contents)?.isFullScreen() ?? false,
   );
   ipc.query(
+    windowEndpoints.visible,
+    ({contents}) =>
+      windowMode === 'normal' &&
+      (BrowserWindow.fromWebContents(contents)?.isVisible() ?? false),
+  );
+  ipc.query(
     windowEndpoints.minimized,
     ({contents}) =>
       BrowserWindow.fromWebContents(contents)?.isMinimized() ?? false,
