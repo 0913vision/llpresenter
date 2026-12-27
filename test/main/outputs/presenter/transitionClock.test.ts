@@ -13,6 +13,8 @@ interface TransitionClock {
     readonly taken: number;
     readonly frames: number;
     readonly late: number;
+    readonly frameMs: number;
+    readonly longestMs: number;
   } | null;
 }
 
@@ -110,7 +112,14 @@ function play(
 it('lasts its time on a monitor that shows half the frames it reports', () => {
   const {clock, now} = measured(120);
   expect(play(clock, 4, frames(now))).toHaveLength(240);
-  expect(clock.finish()?.set).toBe(4000);
+  expect(clock.finish()).toEqual({
+    set: 4000,
+    taken: 4000,
+    frames: 240,
+    late: 0,
+    frameMs: 16.67,
+    longestMs: 16.7,
+  });
 });
 
 it('moves the same amount in every frame although frames are timed unevenly', () => {
@@ -132,6 +141,7 @@ it('keeps its time when frames are late, and says so', () => {
   expect(steps.length).toBeLessThan(60);
   const report = clock.finish();
   expect(report?.late).toBeGreaterThan(3);
+  expect(report?.longestMs).toBe(33.3);
   expect(report?.taken).toBeGreaterThan(900);
   expect(report?.taken).toBeLessThan(1050);
 });

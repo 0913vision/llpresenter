@@ -3,9 +3,8 @@ const {setImmediate, setTimeout} = require('node:timers');
 const {performance} = require('node:perf_hooks');
 const {createPresenter} = require('./d3dPresenter.cjs');
 
-// NOTE(0913vision): One output monitor per utility process. Present(1)
-// blocks until that monitor takes the frame, so the loop runs at its refresh;
-// messages are handled between frames.
+// NOTE(0913vision): One output monitor per utility process. The next tick is
+// scheduled only after this frame, even while the worker waits for vblank.
 
 const IDLE_MS = 16;
 const REOPEN_LIMIT = 3;
@@ -26,6 +25,7 @@ let showId = null;
 let picture = 'waiting';
 let onTop = true;
 let timer = null;
+let waitingForFrame = false;
 let mirrorEnabled = false;
 let mirrorInFlight = false;
 let mirrorDue = 0;
@@ -47,7 +47,7 @@ function fail(error) {
 }
 
 function schedule() {
-  if (timer !== null) return;
+  if (timer !== null || waitingForFrame) return;
   const visible = presenter !== null && presenter.visible;
   timer = visible ? setImmediate(tick) : setTimeout(tick, IDLE_MS);
 }
@@ -170,9 +170,24 @@ function finishCopy() {
 function tick() {
   timer = null;
   if (presenter === null) return;
+  if (!presenter.visible) return drawFrame(1);
+  const current = presenter;
+  waitingForFrame = true;
+  current.waitForFrame(interval => {
+    waitingForFrame = false;
+    if (presenter !== current) return schedule();
+    drawFrame(interval);
+  });
+}
+
+function drawFrame(interval) {
   try {
     const wasBusy = presenter.busy;
-    if (presenter.frame() && picture === 'copied') {
+    if (
+      presenter.visible &&
+      presenter.frame(interval) &&
+      picture === 'copied'
+    ) {
       picture = 'shown';
       post({type: 'shown', showId});
     }
@@ -220,7 +235,11 @@ function open(bounds) {
   mirrorDue = 0;
   mirrorDirty = mirrorEnabled;
   opened = bounds;
-  presenter = createPresenter({...bounds, topmost: onTop});
+  presenter = createPresenter({
+    ...bounds,
+    topmost: onTop,
+    reportPacing: event => post({type: 'output-pacing', ...event}),
+  });
   if (mirrorEnabled) applyMirror();
 }
 

@@ -35,7 +35,12 @@ function createTransitionClock(hz) {
       }
       recent.push(interval);
       if (recent.length > SAMPLES) recent.shift();
-      if (running !== null) running.intervals.push(interval);
+      if (running !== null) {
+        running.taken += interval;
+        running.frames += 1;
+        if (interval > running.frame * 1.5) running.late += 1;
+        running.longest = Math.max(running.longest, interval);
+      }
     },
     /** Forgets the last frame, so a pause is not measured as one. */
     pause() {
@@ -47,7 +52,10 @@ function createTransitionClock(hz) {
         frame: recent.length < MINIMUM_SAMPLES ? reported : frameLength(recent),
         started: null,
         steps: 0,
-        intervals: [],
+        taken: 0,
+        frames: 0,
+        late: 0,
+        longest: 0,
       };
     },
     stop() {
@@ -66,14 +74,15 @@ function createTransitionClock(hz) {
     /** What the transition that just ended took, for the log. */
     finish() {
       if (running === null) return null;
-      const {duration, frame, intervals} = running;
+      const {duration, frame, taken, frames, late, longest} = running;
       running = null;
-      const taken = intervals.reduce((sum, value) => sum + value, 0);
       return {
         set: Math.round(duration),
         taken: Math.round(taken),
-        frames: intervals.length,
-        late: intervals.filter(value => value > frame * 1.5).length,
+        frames,
+        late,
+        frameMs: Number(frame.toFixed(2)),
+        longestMs: Number(longest.toFixed(1)),
       };
     },
   };

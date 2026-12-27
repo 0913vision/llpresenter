@@ -63,6 +63,7 @@ export default defineConfig({
           for (const file of [
             'presenter-utility.cjs',
             'd3dPresenter.cjs',
+            'outputPacing.cjs',
             'transitionClock.cjs',
           ]) {
             copyFileSync(

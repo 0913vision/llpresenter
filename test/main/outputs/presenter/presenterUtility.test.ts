@@ -3,6 +3,10 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {expect, it, vi} from 'vitest';
 
+function waitForFrame(done: (interval: number) => void) {
+  done(0);
+}
+
 it('mirrors changed presenter frames at most ten times per second', () => {
   const port = new EventEmitter();
   const postMessage = vi.fn<(value: {type: string}) => void>();
@@ -20,6 +24,7 @@ it('mirrors changed presenter frames at most ten times per second', () => {
     busy: false,
     setOnTop: vi.fn(),
     transition: vi.fn(),
+    waitForFrame,
     frame: vi.fn(),
     copied: () => {
       const done = copying;
@@ -127,7 +132,7 @@ function runUtility(presenter: object, onCreate: () => void = () => undefined) {
         return {
           createPresenter: () => {
             onCreate();
-            return presenter;
+            return Object.assign(presenter, {waitForFrame});
           },
         };
       }
@@ -189,6 +194,7 @@ it('tells the main process when it put a moved or hidden window back', () => {
   const presenter = {
     visible: true,
     busy: false,
+    waitForFrame,
     frame: vi.fn(),
     copied: () => false,
     takeEnded: () => null,
@@ -272,6 +278,22 @@ it('gives back the frame it was copying when its window goes away, and keeps one
     {type: 'copied', id: 3},
   ]);
   expect(postMessage).toHaveBeenLastCalledWith({type: 'reopened', openId: 1});
+});
+
+it('skips drawing and waiting for vertical blank on a hidden tick', () => {
+  const presenter = {
+    visible: false,
+    frame: vi.fn(),
+    copied: () => false,
+    lastPresent: 0,
+    takeEnded: () => null,
+    takeFrameless: () => false,
+    keepPlaced: () => null,
+  };
+  const {ticks} = runUtility(presenter);
+  ticks.shift()?.();
+  expect(presenter.frame).not.toHaveBeenCalled();
+  expect(ticks).toHaveLength(1);
 });
 
 it('confirms a show only after a current frame is copied and successfully presented', () => {

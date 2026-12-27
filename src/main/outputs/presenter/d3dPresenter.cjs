@@ -1,6 +1,7 @@
 const {Buffer} = require('node:buffer');
 const {performance} = require('node:perf_hooks');
 const k = require('koffi');
+const {createOutputPacing} = require('./outputPacing.cjs');
 const {
   createTransitionClock,
   shaderProgress,
@@ -210,6 +211,8 @@ const SLOT = {
   dxgiDeviceSetMaximumFrameLatency: 12,
   swapPresent: 8,
   swapGetBuffer: 9,
+  swapGetContainingOutput: 15,
+  outputWaitForVBlank: 10,
   contextPSSetShaderResources: 8,
   contextPSSetShader: 9,
   contextPSSetSamplers: 10,
@@ -311,11 +314,33 @@ const DIRECTIONS = {left: 0, right: 1, up: 2, down: 3};
 
 let classRegistered = false;
 
+const waitForVBlank = k.proto('LLPWaitForVBlank', 'int32', ['void *']);
+
+function containingOutput(chain) {
+  const out = [null];
+  check(
+    call(chain, SLOT.swapGetContainingOutput, 'int32', [outPtr], out),
+    'GetContainingOutput',
+  );
+  const output = out[0];
+  const table = k.decode(output, 'void *');
+  const method = k.decode(
+    table,
+    SLOT.outputWaitForVBlank * POINTER_SIZE,
+    'void *',
+  );
+  const wait = k.decode(method, waitForVBlank);
+  return {
+    wait: done => wait.async(output, done),
+    release: () => release(output),
+  };
+}
+
 /**
  * Creates the presenter for one output monitor. `bounds` are in physical
  * pixels; `hz` is the monitor's refresh rate.
  */
-function createPresenter({x, y, width, height, hz, topmost}) {
+function createPresenter({x, y, width, height, hz, topmost, reportPacing}) {
   const instance = GetModuleHandleW(null);
   if (!classRegistered) {
     RegisterClassExW({
@@ -736,6 +761,12 @@ function createPresenter({x, y, width, height, hz, topmost}) {
   const samplerList = [sampler[0]];
   const noResources = [null, null];
   const doneFlag = Buffer.alloc(4);
+  const pacing = createOutputPacing({
+    hz,
+    now: () => performance.now(),
+    acquire: () => containingOutput(swapChain[0]),
+    report: reportPacing,
+  });
 
   function draw(
     target,
@@ -1015,8 +1046,9 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       blend = {mode, dir: DIRECTIONS[dir] ?? 0, progress: 0, curve};
       waiting = {sec, since: performance.now()};
     },
-    /** Draws and presents one frame; blocks until the monitor takes it. */
-    frame() {
+    waitForFrame: pacing.waitForFrame,
+    /** Draws and presents one frame at the chosen sync interval. */
+    frame(interval) {
       while (PeekMessageW(message, null, 0, 0, PM_REMOVE)) {
         TranslateMessage(message);
         DispatchMessageW(message);
@@ -1057,7 +1089,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
           mirrorFailure = error;
         }
       }
-      const result = frameCalls.present(1, 0);
+      const result = frameCalls.present(interval, 0);
       check(result, 'Present');
       lastPresent = result;
       clock.presented(performance.now());
@@ -1083,6 +1115,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       );
       ShowWindow(hwnd, SW_SHOWNOACTIVATE);
       clock.pause();
+      pacing.refresh();
       visible = true;
       return true;
     },
@@ -1108,6 +1141,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
         height,
         SWP_NOACTIVATE | (visible ? SWP_SHOWWINDOW : 0),
       );
+      pacing.refresh();
       return true;
     },
     setOnTop(onTop) {
@@ -1164,6 +1198,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
         SWP_NOACTIVATE | SWP_SHOWWINDOW,
       );
       ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+      pacing.refresh();
       return {lost: false, was: {...rect, shown}};
     },
     get visible() {
@@ -1206,6 +1241,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       releaseTexture(black);
       for (const obj of created.reverse()) release(obj);
       release(device1[0]);
+      pacing.close();
       release(swapChain[0]);
       release(context[0]);
       release(device[0]);

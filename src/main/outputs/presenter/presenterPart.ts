@@ -699,6 +699,12 @@ class Presenter implements PresenterPart {
         });
         this.recoverPicture();
         break;
+      case 'output-pacing':
+        log.info('output presenter pacing changed', {
+          screen: this.current.id,
+          ...message,
+        });
+        break;
       case 'present-status':
         log.warn('output presenter present status changed', {
           screen: this.current.id,
