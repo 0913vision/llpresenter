@@ -166,7 +166,7 @@ export function TextFieldSection(): JSX.Element {
           <Stateful initial={10}>
             {(value, setValue) => (
               <NumberField
-                aria-label="복구 사본"
+                aria-label="백업"
                 min={1}
                 max={50}
                 unit="개"

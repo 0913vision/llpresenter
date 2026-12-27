@@ -78,7 +78,7 @@ function setup(
   return {
     user: userEvent.setup(),
     copy,
-    trigger: screen.getByRole('button', {name: '이전 판…'}),
+    trigger: screen.getByRole('button', {name: '백업에서 열기…'}),
   };
 }
 
@@ -93,7 +93,7 @@ it('shows only close when there are no versions and restores focus on Escape', a
   applyService({...sampleService, id: ids.past});
   const {user, trigger} = setup([]);
   await user.click(trigger);
-  await screen.findByText('이전 판 없음');
+  await screen.findByText('백업 없음');
   expect(screen.queryByText('사본으로 열기')).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole('dialog'));
   await user.keyboard('{Escape}');
@@ -122,6 +122,8 @@ it('selects the newest, previews a different version and opens it on Enter', asy
   expect(document.activeElement).toBe(
     screen.getByRole('option', {selected: true}),
   );
+  expect(screen.getByRole('dialog', {name: '백업'})).toBeDefined();
+  expect(screen.getByText('항목 0개')).toBeDefined();
   expect(screen.getAllByText('항목 1개')).toHaveLength(2);
   await user.keyboard('{ArrowDown}');
   await waitFor(() => expect(screen.queryByText('찬양')).toBeNull());

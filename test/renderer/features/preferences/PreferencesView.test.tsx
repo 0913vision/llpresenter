@@ -780,29 +780,73 @@ describe('PreferencesView', () => {
     },
   );
 
-  it('writes the 저장 backup rows', async () => {
+  it('locks both backup schedules when automatic backup is off', async () => {
     await mount();
     await openPage('저장');
+    const fields = screen.getAllByRole('spinbutton');
+    expect(fields).toHaveLength(3);
+    expect(fields.map(field => field.hasAttribute('readonly'))).toEqual([
+      false,
+      false,
+      false,
+    ]);
     await userEvent.click(screen.getByRole('checkbox', {name: '자동 백업'}));
     await waitFor(() =>
       expect(written()).toMatchObject({backup: {auto: false, keep: 30}}),
     );
+    act(() =>
+      pushed({
+        name: 'preferences',
+        value: written(),
+        revision: 6,
+        access: 'editable',
+      }),
+    );
+    expect(
+      screen
+        .getAllByRole('spinbutton')
+        .map(field => field.hasAttribute('readonly')),
+    ).toEqual([true, true, true]);
+  });
 
-    edit.mockClear();
-    const keep = screen.getByRole('spinbutton', {name: '보관'});
+  it.each([
+    {
+      name: '수정 중 백업 간격',
+      min: 1,
+      max: 60,
+      initial: 10,
+      key: 'backupIntervalMinutes',
+    },
+    {
+      name: '수정 중 백업 개수',
+      min: 3,
+      max: 100,
+      initial: 30,
+      key: 'backupCopies',
+    },
+  ] as const)(
+    'limits $name to its backup range',
+    async ({name, min, max, initial, key}) => {
+      await mount();
+      await openPage('저장');
+      const field = screen.getByRole('spinbutton', {name});
+      expect(field.getAttribute('aria-valuemin')).toBe(String(min));
+      expect(field.getAttribute('aria-valuemax')).toBe(String(max));
+      expect(field.getAttribute('aria-valuenow')).toBe(String(initial));
+      fireEvent.change(field, {target: {value: '101'}});
+      fireEvent.keyDown(field, {key: 'Enter'});
+
+      await waitFor(() => expect(written()).toMatchObject({[key]: max}));
+    },
+  );
+
+  it('saves the daily backup count', async () => {
+    await mount();
+    await openPage('저장');
+    const keep = screen.getByRole('spinbutton', {name: '매일'});
     fireEvent.change(keep, {target: {value: '12'}});
     fireEvent.keyDown(keep, {key: 'Enter'});
     await waitFor(() => expect(written()).toMatchObject({backup: {keep: 12}}));
-  });
-
-  it('writes a committed count and keeps it within its range', async () => {
-    await mount();
-    await openPage('저장');
-    const copies = screen.getByRole('spinbutton', {name: '파일마다'});
-    fireEvent.change(copies, {target: {value: '99'}});
-    fireEvent.keyDown(copies, {key: 'Enter'});
-
-    await waitFor(() => expect(written()).toMatchObject({backupCopies: 50}));
   });
 
   it('shows the save failure when the write is refused or throws', async () => {

@@ -171,7 +171,7 @@ it('names the recovery record and the earlier versions apart when they cannot be
     '진행 복구 기록을 저장하지 못했습니다.',
   );
   expect(protectionWriteCard('k', 'copies').title).toBe(
-    '이전 판을 저장하지 못했습니다.',
+    '백업을 저장하지 못했습니다.',
   );
 });
 

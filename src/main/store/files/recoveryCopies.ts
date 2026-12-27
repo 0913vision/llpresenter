@@ -2,12 +2,15 @@ import {copyFile, mkdir, readdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import type {Result} from '@core/common/result';
 import {ioFailureDetails} from '@core/common/ioFailure';
-import {PREFERENCE_LIMITS} from '@core/schema/app/preferences';
+import {
+  defaultPreferences,
+  PREFERENCE_LIMITS,
+} from '@core/schema/app/preferences';
 import type {WriteProblem} from '../../base/files/atomicWrite';
 import {isMissingFile} from '../../base/files/fsErrors';
 
 const COPY_EXTENSION = '.json';
-const MIN_INTERVAL_MS = 5 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 const MIN_COPIES = 1;
 
 /** The file about to be overwritten, and where its copies belong. */
@@ -26,15 +29,17 @@ export interface RecoveryTarget {
 export interface RecoveryCopiesOptions {
   /** The `.recovery` folder of the data folder. */
   readonly folder: string;
-  /** How many copies to keep per file: 환경설정 복구 사본, 10 by default. */
+  /** How many copies to keep per file. */
   readonly keep: () => number;
+  readonly auto?: () => boolean;
+  readonly intervalMinutes?: () => number | undefined;
   readonly now?: () => number;
 }
 
 /**
  * Keeps the previous version of a file before it is overwritten, as
  * `.recovery/<kind>/<id>/<time>.json`. It keeps at most one copy of the same
- * file every 5 minutes, so typing doesn't make a copy per keystroke, and
+ * file per configured interval, so typing doesn't make a copy per keystroke, and
  * deletes the oldest copies past the count to keep.
  */
 export class RecoveryCopies {
@@ -49,6 +54,9 @@ export class RecoveryCopies {
   async keepPrevious(
     target: RecoveryTarget,
   ): Promise<Result<void, WriteProblem>> {
+    if (this.options.auto?.() === false) {
+      return {ok: true, value: undefined};
+    }
     const now = this.now();
     this.forgetOldCopies(now);
     if (this.lastCopyAt.has(target.file)) {
@@ -113,8 +121,16 @@ export class RecoveryCopies {
   }
 
   private forgetOldCopies(now: number): void {
+    const minutes =
+      this.options.intervalMinutes?.() ??
+      defaultPreferences.backupIntervalMinutes;
+    const {min, max} = PREFERENCE_LIMITS.backupIntervalMinutes;
+    const interval =
+      Number.isInteger(minutes) && minutes >= min && minutes <= max
+        ? minutes
+        : defaultPreferences.backupIntervalMinutes;
     for (const [file, copiedAt] of this.lastCopyAt) {
-      if (now - copiedAt >= MIN_INTERVAL_MS) {
+      if (now - copiedAt >= interval * MINUTE_MS) {
         this.lastCopyAt.delete(file);
       }
     }

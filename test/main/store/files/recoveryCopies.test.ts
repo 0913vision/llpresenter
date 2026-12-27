@@ -7,14 +7,17 @@ import {RecoveryCopies} from '@main/store/files/recoveryCopies';
 const MINUTE_MS = 60 * 1000;
 const START = Date.UTC(2026, 9, 25, 10, 0, 0);
 
-async function setUp(keep = 10) {
+async function setUp(keep = 30, interval?: number) {
   const folder = await makeTempDir();
   const file = join(folder, 'song.llsong');
   const recovery = join(folder, '.recovery');
   let now = START;
+  let auto = true;
   const copies = new RecoveryCopies({
     folder: recovery,
     keep: () => keep,
+    auto: () => auto,
+    intervalMinutes: () => interval,
     now: () => now,
   });
   const target = {file, kind: 'song', id: 'song-1'};
@@ -24,6 +27,12 @@ async function setUp(keep = 10) {
     copies,
     target,
     copyFolder,
+    setAuto: (enabled: boolean) => {
+      auto = enabled;
+    },
+    setIntervalMinutes: (minutes: number) => {
+      interval = minutes;
+    },
     advance: (ms: number) => {
       now += ms;
     },
@@ -69,16 +78,54 @@ describe('RecoveryCopies', () => {
     expect(await readdir(copyFolder)).toEqual([]);
   });
 
-  it('makes at most one copy of a file every 5 minutes', async () => {
-    const {file, copies, target, copyFolder, advance} = await setUp();
+  it.each([
+    [1, 1],
+    [10, 10],
+    [60, 60],
+    [undefined, 10],
+    [0, 10],
+    [1.5, 10],
+    [61, 10],
+  ] as const)(
+    'uses %s minutes as a %s-minute interval',
+    async (minutes, expected) => {
+      const {file, copies, target, copyFolder, advance} = await setUp(
+        30,
+        minutes,
+      );
+      await writeFile(file, 'version 1');
+
+      await copies.keepPrevious(target);
+      advance(expected * MINUTE_MS - 1);
+      await copies.keepPrevious(target);
+      expect(await readdir(copyFolder)).toHaveLength(1);
+
+      advance(1);
+      await copies.keepPrevious(target);
+      expect(await readdir(copyFolder)).toHaveLength(2);
+    },
+  );
+
+  it('skips editing backups while automatic backup is off but still copies before deletion', async () => {
+    const {file, copies, target, copyFolder, setAuto, advance} = await setUp();
     await writeFile(file, 'version 1');
-
-    await copies.keepPrevious(target);
-    advance(4 * MINUTE_MS);
-    await copies.keepPrevious(target);
+    setAuto(false);
+    expect((await copies.keepPrevious(target)).ok).toBe(true);
+    await copies.keepBeforeDelete(target);
     expect(await readdir(copyFolder)).toHaveLength(1);
+    setAuto(true);
+    advance(10 * MINUTE_MS);
+    await copies.keepPrevious(target);
+    expect(await readdir(copyFolder)).toHaveLength(2);
+  });
 
+  it('uses the changed interval on the next save', async () => {
+    const {file, copies, target, copyFolder, advance, setIntervalMinutes} =
+      await setUp(30, 60);
+    await writeFile(file, 'version 1');
+    await copies.keepPrevious(target);
     advance(MINUTE_MS);
+    setIntervalMinutes(1);
     await copies.keepPrevious(target);
     expect(await readdir(copyFolder)).toHaveLength(2);
   });
@@ -88,26 +135,26 @@ describe('RecoveryCopies', () => {
     for (const version of ['1', '2', '3']) {
       await writeFile(file, `version ${version}`);
       await copies.keepPrevious(target);
-      advance(5 * MINUTE_MS);
+      advance(10 * MINUTE_MS);
     }
 
-    const left = await readdir(copyFolder);
+    const left = (await readdir(copyFolder)).sort();
 
     expect(left).toEqual([
-      '2026-10-25T10-05-00.000Z.json',
       '2026-10-25T10-10-00.000Z.json',
+      '2026-10-25T10-20-00.000Z.json',
     ]);
   });
 
-  it('keeps at most 50 copies whatever the count says', async () => {
+  it('keeps at most 100 copies whatever the count says', async () => {
     const {file, copies, target, copyFolder, advance} = await setUp(1000);
-    for (let version = 0; version < 52; version++) {
+    for (let version = 0; version < 102; version++) {
       await writeFile(file, `version ${version}`);
       await copies.keepPrevious(target);
-      advance(5 * MINUTE_MS);
+      advance(10 * MINUTE_MS);
     }
 
-    expect(await readdir(copyFolder)).toHaveLength(50);
+    expect(await readdir(copyFolder)).toHaveLength(100);
   });
 
   it('reports a copy it cannot make', async () => {

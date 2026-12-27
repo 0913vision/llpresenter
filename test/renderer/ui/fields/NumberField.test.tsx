@@ -21,7 +21,7 @@ function Copies({
   return (
     <>
       <NumberField
-        aria-label="복구 사본"
+        aria-label="백업"
         min={1}
         max={50}
         unit="개"
@@ -63,7 +63,7 @@ it('keeps stored precision independent of formatting for commits and arrow incre
 });
 
 function spin(): HTMLInputElement {
-  const input = screen.getByRole('spinbutton', {name: '복구 사본'});
+  const input = screen.getByRole('spinbutton', {name: '백업'});
   if (!(input instanceof HTMLInputElement)) throw new Error('No input');
   return input;
 }
@@ -88,7 +88,7 @@ function DecimalField({
     <>
       <NumberField
         {...props}
-        aria-label="복구 사본"
+        aria-label="백업"
         min={min}
         max={max}
         value={value}
@@ -450,7 +450,7 @@ describe('NumberField', () => {
     const onChange = vi.fn();
     render(
       <NumberField
-        aria-label="복구 사본"
+        aria-label="백업"
         min={1}
         max={50}
         value={10}
@@ -458,7 +458,7 @@ describe('NumberField', () => {
         onChange={onChange}
       />,
     );
-    await userEvent.click(screen.getByRole('spinbutton', {name: '복구 사본'}));
+    await userEvent.click(screen.getByRole('spinbutton', {name: '백업'}));
     await userEvent.keyboard('{ArrowUp}{Shift>}{ArrowDown}{/Shift}{Enter}');
     expect(onChange).not.toHaveBeenCalled();
   });

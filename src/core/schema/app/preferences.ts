@@ -28,7 +28,8 @@ const PREFERENCES_FORMAT = 'llsettings.preferences';
 
 /** The counts 환경설정 allows (`docs/spec/10-shortcuts-and-settings.md`). */
 export const PREFERENCE_LIMITS = {
-  backupCopies: {min: 3, max: 50},
+  backupIntervalMinutes: {min: 1, max: 60},
+  backupCopies: {min: 3, max: 100},
   backupKeep: {min: 1, max: 365},
 } as const;
 
@@ -104,10 +105,14 @@ const remotePortSchema = v.pipe(
   v.minValue(1024),
   v.maxValue(65535),
 );
+const backupIntervalSchema = countWithin(
+  PREFERENCE_LIMITS.backupIntervalMinutes,
+);
 const backupCopiesSchema = countWithin(PREFERENCE_LIMITS.backupCopies);
 const backupKeepSchema = countWithin(PREFERENCE_LIMITS.backupKeep);
 
 const topLevelRanges = {
+  backupIntervalMinutes: backupIntervalSchema,
   backupCopies: backupCopiesSchema,
 };
 
@@ -167,6 +172,7 @@ export const preferencesSchema = jsonObject({
       port: v.exactOptional(remotePortSchema),
     }),
   ),
+  backupIntervalMinutes: v.exactOptional(backupIntervalSchema),
   backupCopies: v.exactOptional(backupCopiesSchema),
   showOnLaunch: optionalBoolean,
   clearKeys: v.exactOptional(
@@ -306,7 +312,8 @@ export const defaultPreferences: Preferences = {
     clockPosition: 'toolbar',
   },
   remote: {enabled: true, port: 52301},
-  backupCopies: 10,
+  backupIntervalMinutes: 10,
+  backupCopies: 30,
   showOnLaunch: false,
   show: {
     atLastSlide: 'stop',

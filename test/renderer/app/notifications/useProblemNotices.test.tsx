@@ -104,7 +104,7 @@ describe('useProblemNotices', () => {
     push({kind: 'protection-write', target: 'copies', failed: true});
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
       '진행 복구 기록을 저장하지 못했습니다.',
-      '이전 판을 저장하지 못했습니다.',
+      '백업을 저장하지 못했습니다.',
     ]);
     push({kind: 'protection-write', target: 'record', failed: false});
     expect(target.dismiss).toHaveBeenCalledExactlyOnceWith(

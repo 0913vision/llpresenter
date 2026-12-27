@@ -179,8 +179,15 @@ describe('parsePreferences', () => {
 
 describe('the ranges of 환경설정', () => {
   it.each([
+    ['zero minutes', {backupIntervalMinutes: 0}, 'backupIntervalMinutes'],
+    [
+      'fractional minutes',
+      {backupIntervalMinutes: 1.5},
+      'backupIntervalMinutes',
+    ],
+    ['61 minutes', {backupIntervalMinutes: 61}, 'backupIntervalMinutes'],
     ['zero recovery copies', {backupCopies: 0}, 'backupCopies'],
-    ['51 recovery copies', {backupCopies: 51}, 'backupCopies'],
+    ['101 recovery copies', {backupCopies: 101}, 'backupCopies'],
     ['366 kept backups', {backup: {auto: false, keep: 366}}, 'backup.keep'],
   ])('drops %s alone and keeps the rest', (_name, change, field) => {
     const loaded = expectSuccess(
@@ -193,19 +200,31 @@ describe('the ranges of 환경설정', () => {
     expect(loaded.dropped).toEqual([expect.objectContaining({field})]);
     expect(loaded.data.showOnLaunch).toBe(true);
     expect(withPreferenceDefaults(loaded.data)).toMatchObject({
-      backupCopies: defaultPreferences.backupCopies,
+      backupIntervalMinutes: 10,
+      backupCopies: 30,
       backup: {keep: defaultPreferences.backup.keep},
     });
+  });
+
+  it('defaults the interval without changing a saved count', () => {
+    expect(withPreferenceDefaults({...HEADER, backupCopies: 10})).toMatchObject(
+      {
+        backupIntervalMinutes: 10,
+        backupCopies: 10,
+      },
+    );
   });
 
   it('accepts both ends of every range', () => {
     for (const ends of [
       {
+        backupIntervalMinutes: 1,
         backupCopies: 3,
         backup: {keep: 1},
       },
       {
-        backupCopies: 50,
+        backupIntervalMinutes: 60,
+        backupCopies: 100,
         backup: {keep: 365},
       },
     ]) {
@@ -234,7 +253,7 @@ describe('the ranges of 환경설정', () => {
 
   it('refuses to write a count outside its range', () => {
     const written = serializePreferences(
-      {...defaultPreferences, backupCopies: 51},
+      {...defaultPreferences, backupCopies: 101},
       'preferences.json',
     );
 

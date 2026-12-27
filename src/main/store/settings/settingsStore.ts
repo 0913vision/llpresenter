@@ -552,6 +552,11 @@ export async function openSettingsStore(
     folder: store.locations.recovery,
     keep: () =>
       opened?.preferences().backupCopies ?? startupPreferences.backupCopies,
+    auto: () =>
+      opened?.preferences().backup.auto ?? startupPreferences.backup.auto,
+    intervalMinutes: () =>
+      opened?.preferences().backupIntervalMinutes ??
+      startupPreferences.backupIntervalMinutes,
   });
   const saver = new Saver({
     copies,

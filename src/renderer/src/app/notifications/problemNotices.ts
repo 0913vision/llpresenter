@@ -171,7 +171,7 @@ export function ndiCard(
   }
 }
 
-/** The card of a 진행 복구 기록 or 이전 판 that could not be saved, under `key`. */
+/** The card of a 진행 복구 기록 or 백업 that could not be saved, under `key`. */
 export function protectionWriteCard(
   key: string,
   target: AppProblemOf<'protection-write'>['target'],
@@ -180,7 +180,7 @@ export function protectionWriteCard(
     key,
     target === 'record'
       ? '진행 복구 기록을 저장하지 못했습니다.'
-      : '이전 판을 저장하지 못했습니다.',
+      : '백업을 저장하지 못했습니다.',
   );
 }
 

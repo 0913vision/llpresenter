@@ -88,6 +88,11 @@ function createContent(
     folder: store.locations.recovery,
     keep: () =>
       settings?.preferences().backupCopies ?? defaultPreferences.backupCopies,
+    auto: () =>
+      settings?.preferences().backup.auto ?? defaultPreferences.backup.auto,
+    intervalMinutes: () =>
+      settings?.preferences().backupIntervalMinutes ??
+      defaultPreferences.backupIntervalMinutes,
   });
   const saver = new Saver({
     copies,

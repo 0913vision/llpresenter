@@ -163,7 +163,7 @@ export function VersionsDialog({
   return (
     <>
       <Dialog
-        title="이전 판"
+        title="백업"
         subtitle={{text: name}}
         size="l"
         height={700}
@@ -206,10 +206,10 @@ export function VersionsDialog({
                 }
               }}
             >
-              <ListBox inset label="이전 판" selected={key} onSelect={setKey}>
+              <ListBox inset label="백업" selected={key} onSelect={setKey}>
                 {versions?.map(row => {
                   const title = relativeTimeText(row.time, now);
-                  const count = `항목 ${row.count}개${row.backup ? ', 백업' : ''}`;
+                  const count = `항목 ${row.count}개`;
                   return (
                     <ListRow
                       key={row.key}
@@ -226,7 +226,7 @@ export function VersionsDialog({
         }
       >
         {empty ? (
-          <p className={styles.empty}>이전 판 없음</p>
+          <p className={styles.empty}>백업 없음</p>
         ) : preview && selected?.key === preview.key ? (
           <Preview
             service={preview.service}
