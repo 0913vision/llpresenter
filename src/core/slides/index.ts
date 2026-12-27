@@ -115,6 +115,7 @@ export {
   slideSourceOf,
   slideTiles,
   songTiles,
+  tileCaption,
   tileContent,
 } from './tiles';
 export {namedTitleSlide} from './titles';

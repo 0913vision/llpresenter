@@ -151,6 +151,7 @@ export interface SlideThumbnailProps {
   readonly number: number;
   /** The 이름표 name; leave it out for a 슬라이드 without an 이름표. */
   readonly label?: string | undefined;
+  readonly versePart?: string | undefined;
   /** Describes an unlabeled slide to assistive technology without changing its band. */
   readonly accessibleLabel?: string | undefined;
   /** The 이름표 color; `none` paints the band `label-none`. */
@@ -246,11 +247,13 @@ function Canvas({
 export function SlideThumbnailBand({
   number,
   label,
+  versePart,
   labelColor = NO_LABEL_COLOR,
   transition,
 }: {
   readonly number: number;
   readonly label?: string | undefined;
+  readonly versePart?: string | undefined;
   readonly labelColor?: LabelColor | undefined;
   readonly transition?: SlideThumbnailProps['transition'];
 }): JSX.Element {
@@ -262,10 +265,22 @@ export function SlideThumbnailBand({
       <span className={styles.number}>{number}</span>
       {label ? (
         <span
-          className={styles.label}
+          className={classNames(
+            styles.label,
+            versePart !== undefined && styles.split,
+          )}
           data-chip={labelColor !== NO_LABEL_COLOR || undefined}
         >
-          {label}
+          {versePart === undefined ? (
+            label
+          ) : (
+            <>
+              <span className={styles.reference}>
+                {label.slice(0, -versePart.length)}
+              </span>
+              <span className={styles.part}>{versePart}</span>
+            </>
+          )}
         </span>
       ) : null}
       <SlideTransitionMark transition={transition} />
@@ -282,6 +297,7 @@ export const SlideThumbnail = memo(
     number,
     canvas,
     label,
+    versePart,
     accessibleLabel,
     labelColor = NO_LABEL_COLOR,
     text,
@@ -329,6 +345,7 @@ export const SlideThumbnail = memo(
         <SlideThumbnailBand
           number={number}
           label={label}
+          versePart={versePart}
           labelColor={labelColor}
           transition={transition}
         />

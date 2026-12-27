@@ -13,7 +13,7 @@ it('draws only the initial window of a long item and selects without output', as
       selected={0}
       onSelect={select}
       onEdit={vi.fn()}
-      labelAt={() => undefined}
+      captionAt={() => ({label: undefined})}
       colorAt={() => 'none'}
       transitionAt={() => undefined}
       picture={draw}
@@ -75,7 +75,7 @@ it.each([
           selected={0}
           onSelect={select}
           onEdit={vi.fn()}
-          labelAt={() => undefined}
+          captionAt={() => ({label: undefined})}
           colorAt={() => 'none'}
           transitionAt={() => undefined}
           picture={draw}

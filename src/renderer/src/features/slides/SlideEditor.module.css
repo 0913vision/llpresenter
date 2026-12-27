@@ -63,6 +63,7 @@
 }
 
 .thumbnail {
+  container-type: inline-size;
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -162,6 +163,7 @@
 }
 
 .block[data-grid] .thumbnail {
+  container-type: inline-size;
   position: relative;
 }
 

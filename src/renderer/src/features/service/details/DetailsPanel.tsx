@@ -5,7 +5,7 @@ import type {LlpApi} from '@contracts/ipc/api';
 import type {ServiceItemId, SongId} from '@core/schema/common/ids';
 import {hasSlides, isItemOfKind} from '@core/schema/services/service';
 import type {ShowLibrarySong} from '@core/schema/songs/showLibrarySong';
-import {itemTiles, type ThumbnailGridMeasure} from '@core/slides';
+import {itemTiles, tileCaption, type ThumbnailGridMeasure} from '@core/slides';
 import {useLabelColors} from '@renderer/features/labels/labels';
 import type {Report} from '@renderer/session/service/serviceEdit';
 import {detailsScale} from '@renderer/platform/thumbnailScale';
@@ -199,7 +199,7 @@ export function DetailsPanel({
           }
         }}
         onEdit={edit}
-        labelAt={index => tiles[index]?.caption ?? undefined}
+        captionAt={index => tileCaption(tiles[index])}
         colorAt={index => tiles[index]?.labelColor ?? 'none'}
         transitionAt={index => tiles[index]?.slide.transition}
         picture={index => (

@@ -1,4 +1,5 @@
 import {type JSX} from 'react';
+import {tileCaption} from '@core/slides';
 import type {ShowTile} from '@core/schema/services/showService';
 import type {Slide} from '@core/schema/slides/slide';
 import {unavailableMedia, useMedia} from '@renderer/platform/documents/media';
@@ -53,7 +54,7 @@ export function useMissingFileOf(): (
 export function tileProps(tile: ShowTile) {
   const text = Object.values(tile.slide.texts).join('\n');
   return {
-    label: tile.caption ?? undefined,
+    ...tileCaption(tile),
     labelColor: tile.labelColor,
     accessibleLabel: tile.caption === null ? text : undefined,
     text,

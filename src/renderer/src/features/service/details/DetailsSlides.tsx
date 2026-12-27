@@ -8,7 +8,7 @@ import {
 import type {LabelColor} from '@core/labels';
 import {SlideThumbnail, ThumbnailGrid} from '@renderer/ui/tiles/SlideThumbnail';
 import {detailsGridGeometry} from './detailsGridGeometry';
-import type {ThumbnailGridMeasure} from '@core/slides';
+import type {tileCaption, ThumbnailGridMeasure} from '@core/slides';
 import styles from './DetailsSlides.module.css';
 import {scrollParent} from '@renderer/ui/lists/measure/scrollParent';
 import {useReflow} from '@renderer/ui/panels/useReflow';
@@ -40,7 +40,7 @@ export function DetailsSlides({
   selected,
   onSelect,
   onEdit,
-  labelAt,
+  captionAt,
   colorAt,
   transitionAt,
   picture,
@@ -53,7 +53,7 @@ export function DetailsSlides({
   readonly selected: number;
   readonly onSelect: (index: number) => void;
   readonly onEdit: (index: number) => void;
-  readonly labelAt: (index: number) => string | undefined;
+  readonly captionAt: (index: number) => ReturnType<typeof tileCaption>;
   readonly colorAt: (index: number) => LabelColor;
   readonly transitionAt: (
     index: number,
@@ -225,7 +225,7 @@ export function DetailsSlides({
               key={reflowIds[index] ?? index}
               reflowId={reflowIds[index]}
               number={index + 1}
-              label={labelAt(index)}
+              {...captionAt(index)}
               labelColor={colorAt(index)}
               canvas={picture(index)}
               selected={index === selected}

@@ -127,6 +127,15 @@ export function slideTiles(
   }));
 }
 
+/** The full caption and the verse part that must stay visible when space is short. */
+export function tileCaption(tile: ShowTile | undefined) {
+  const label = tile?.caption ?? undefined;
+  const slide = tile?.slide;
+  if (slide?.verse === undefined || slide.label !== undefined) return {label};
+  const versePart = label?.match(/ \(\d+\)$/u)?.[0];
+  return {label, versePart};
+}
+
 /** The texts of a tile, as its theme draws them. */
 export function tileContent({slide, auto}: ShowTile): SlideContent {
   return {

@@ -17,6 +17,7 @@ import {
 import {ignore, Section, SpecGroup, SpecItem, type SpecPin} from './Spec';
 
 const STATE_WIDTH = 200;
+const NARROW_WIDTH = 120;
 const COLOR_WIDTH = 160;
 const GRID_PANEL_WIDTH = 920;
 const sizeSamples: ReadonlyArray<{
@@ -42,6 +43,7 @@ interface ThumbnailState {
   readonly label: string;
   readonly thumbnail: SlideThumbnailProps;
   readonly pin?: SpecPin;
+  readonly width?: number;
 }
 
 const thumbnailStates: readonly ThumbnailState[] = [
@@ -81,6 +83,31 @@ const thumbnailStates: readonly ThumbnailState[] = [
       transition: {kind: 'dissolve', sec: 0.5},
     },
   },
+  {
+    label: '120px, live chip, hot key and transition',
+    width: NARROW_WIDTH,
+    thumbnail: {
+      number: 5,
+      label: '프리코러스',
+      labelColor: '#8FBF7A',
+      text: preChorus,
+      live: true,
+      hotKey: 'KeyA',
+      transition: {kind: 'dissolve', sec: 0.5},
+    },
+  },
+  ...['에8:9 (1)', '눅2:10 (1)', '시119:105 (2)'].map(
+    (label, index): ThumbnailState => ({
+      label,
+      width: NARROW_WIDTH,
+      thumbnail: {
+        number: index + 1,
+        label,
+        versePart: index === 2 ? ' (2)' : ' (1)',
+        transition: {kind: 'dissolve', sec: 0.5},
+      },
+    }),
+  ),
   {
     label: 'Focus, no 이름표',
     thumbnail: {number: 4, text: verseTwo},
@@ -229,7 +256,7 @@ export function ThumbnailSection(): JSX.Element {
             key={state.label}
             label={state.label}
             pin={state.pin}
-            width={STATE_WIDTH}
+            width={state.width ?? STATE_WIDTH}
           >
             <OneThumbnail name={state.label} thumbnail={state.thumbnail} />
           </SpecItem>

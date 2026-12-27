@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {slideTiles} from '@core/slides/tiles';
+import {slideTiles, tileCaption} from '@core/slides/tiles';
 import type {Slide} from '@core/schema/slides/slide';
 import {AUTO_TOKENS} from '@core/schema/slides/slideContent';
 import {lyricsSlide, slideOf, verseOf} from '@fixtures/core/slides';
@@ -45,6 +45,20 @@ describe('slideTiles', () => {
     expect(tiles.map(tile => tile.caption)).toEqual(['광고', '하나', '둘']);
   });
 
+  it('keeps parenthesized numbers in ordinary text and custom labels', () => {
+    const tiles = slideTiles(
+      [
+        slideOf(1, 'scripture', {verse: verseOf(1), label: '창1:1 (1)'}),
+        slideOf(2, 'scripture', {texts: {본문: '안내 (2)'}}),
+      ],
+      {kind: 'bible', title: '창세기'},
+    );
+    expect(tiles.map(tileCaption)).toEqual([
+      {label: '창1:1 (1)'},
+      {label: '안내 (2)'},
+    ]);
+  });
+
   it('names the parts of a verse', () => {
     const tiles = slideTiles(
       [
@@ -54,6 +68,11 @@ describe('slideTiles', () => {
       ],
       {kind: 'bible', title: '창세기 1:1-2', passage: '창세기 1:1-2'},
     );
+    expect(tiles.map(tileCaption)).toEqual([
+      {label: '창1:1 (1)', versePart: ' (1)'},
+      {label: '창1:1 (2)', versePart: ' (2)'},
+      {label: '창1:2'},
+    ]);
     expect(tiles.map(tile => tile.caption)).toEqual([
       '창1:1 (1)',
       '창1:1 (2)',

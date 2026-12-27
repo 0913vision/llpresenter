@@ -1,4 +1,5 @@
 import {memo, type JSX} from 'react';
+import {tileCaption} from '@core/slides';
 import {sameJson} from '@core/common/sameJson';
 import type {ShowTile} from '@core/schema/services/showService';
 import {TilePicture, useMissingFileOf} from '@renderer/pictures/TilePicture';
@@ -28,7 +29,7 @@ export const EditorThumbnail = memo(
     const band = (
       <SlideThumbnailBand
         number={number}
-        label={tile.caption ?? undefined}
+        {...tileCaption(tile)}
         labelColor={labelColor}
         transition={slide.transition}
       />

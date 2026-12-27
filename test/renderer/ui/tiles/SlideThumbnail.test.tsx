@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import styles from '@renderer/ui/tiles/SlideThumbnail.module.css';
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState, type JSX} from 'react';
@@ -137,6 +139,29 @@ describe('thumbnailName', () => {
 });
 
 describe('SlideThumbnail', () => {
+  it('keeps the verse part outside the shortening reference and reads the whole caption', () => {
+    const css = readFileSync(
+      'src/renderer/src/ui/tiles/SlideThumbnail.module.css',
+      'utf8',
+    ).replaceAll('.part', `.${styles.part}`);
+    render(
+      <>
+        <style>{css}</style>
+        <SlideThumbnail number={1} label="마9:9 (2)" versePart=" (2)" />
+      </>,
+    );
+    screen.getByRole('option', {name: '1 마9:9 (2)'});
+    const reference = screen.getByText('마9:9');
+    const part = reference.nextElementSibling;
+    expect(part?.textContent).toBe(' (2)');
+    expect(getComputedStyle(part ?? reference).whiteSpace).toBe('pre');
+  });
+
+  it('keeps a numbered name in a single caption', () => {
+    render(<SlideThumbnail number={1} label="안내 (2)" />);
+    expect(screen.getByText('안내 (2)').children).toHaveLength(0);
+  });
+
   function renderOne(element: JSX.Element): HTMLElement {
     render(
       <ThumbnailGrid

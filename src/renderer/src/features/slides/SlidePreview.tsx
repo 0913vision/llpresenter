@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import {create} from 'zustand';
 import {nextTextOfTile} from '@core/presentation';
-import {hidesNext} from '@core/slides';
+import {hidesNext, tileCaption} from '@core/slides';
 import type {ScreenId} from '@core/schema/common/ids';
 import type {ShowTile} from '@core/schema/services/showService';
 import {KIND_NAMES} from '@core/screens';
@@ -122,7 +122,7 @@ export function SlidePreview({
         <SlideThumbnailBand
           transition={tile.slide.transition}
           number={index + 1}
-          label={tile.caption ?? undefined}
+          {...tileCaption(tile)}
           labelColor={tile.labelColor}
         />
       )}
