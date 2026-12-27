@@ -1,5 +1,9 @@
 import {type JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
+import {isComposing} from '@renderer/ui/fields/ime';
+import {hasModifier} from '@renderer/ui/keys/modifierKeys';
+import {optionValueAt} from '@renderer/ui/lists/optionValue';
+import {sourceKey} from './useServiceSources';
 import {Dialog, DialogField} from '@renderer/ui/popups/Dialog';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -39,6 +43,17 @@ export function NewServiceDialog({
   const guard = useServiceSwitchGuard();
   const actions = useSourceActions({onProblem});
   if (!state.ready) return <></>;
+  const requestCreate = (): void => {
+    if (state.canCreate) guard.request({kind: 'create'}, state.create);
+  };
+  const confirmSource = (target: EventTarget | null): void => {
+    if (
+      state.source !== null &&
+      optionValueAt(target) === sourceKey(state.source)
+    ) {
+      requestCreate();
+    }
+  };
   return (
     <>
       <div style={{display: 'contents'}} onKeyDown={actions.onHistoryKey}>
@@ -51,24 +66,42 @@ export function NewServiceDialog({
           }}
           primary={{
             label: '만들기',
-            onSelect: () => guard.request({kind: 'create'}, state.create),
+            onSelect: requestCreate,
             disabled: !state.canCreate,
             title: state.name.trim() === '' ? NAME_NEEDED : undefined,
           }}
           aside={
-            <SourceList
-              templates={state.lists.templates}
-              services={state.lists.services}
-              selected={state.source}
-              onSelect={state.choose}
-              withEmpty
-              onRetry={state.lists.failed ? state.lists.retry : undefined}
-              onDelete={actions.deleteFromKey}
-              onRowMenu={(event, row) => {
-                state.choose(row.source);
-                actions.openMenu(event, row);
+            <div
+              style={{display: 'contents'}}
+              onDoubleClick={event => confirmSource(event.target)}
+              onKeyDownCapture={event => {
+                if (
+                  event.key !== 'Enter' ||
+                  isComposing(event) ||
+                  hasModifier(event) ||
+                  optionValueAt(event.target) === undefined
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (!event.repeat) confirmSource(event.target);
               }}
-            />
+            >
+              <SourceList
+                templates={state.lists.templates}
+                services={state.lists.services}
+                selected={state.source}
+                onSelect={state.choose}
+                withEmpty
+                onRetry={state.lists.failed ? state.lists.retry : undefined}
+                onDelete={actions.deleteFromKey}
+                onRowMenu={(event, row) => {
+                  state.choose(row.source);
+                  actions.openMenu(event, row);
+                }}
+              />
+            </div>
           }
           asideFoot={
             saveTemplate === undefined ? undefined : (
@@ -77,7 +110,9 @@ export function NewServiceDialog({
                 icon="plus"
                 disabled={saveTemplate.disabled}
                 title={saveTemplate.reason}
-                onClick={saveTemplate.onSave}
+                onClick={event => {
+                  if (event.detail <= 1) saveTemplate.onSave();
+                }}
               >
                 지금 예배를 템플릿으로 저장
               </Button>

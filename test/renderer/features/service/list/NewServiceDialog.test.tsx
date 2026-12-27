@@ -104,8 +104,15 @@ function setup(
   });
   const onClose = vi.fn();
   const onProblem = vi.fn();
-  render(<NewServiceDialog onClose={onClose} onProblem={onProblem} />);
-  return {edits, sent, open, onClose, onProblem};
+  const onSave = vi.fn();
+  render(
+    <NewServiceDialog
+      onClose={onClose}
+      onProblem={onProblem}
+      saveTemplate={{disabled: false, onSave}}
+    />,
+  );
+  return {edits, sent, open, onClose, onProblem, onSave};
 }
 
 function row(name: string): HTMLElement {
@@ -141,6 +148,88 @@ afterEach(() => {
 });
 
 describe('NewServiceDialog', () => {
+  function putOutputOnAir(): void {
+    useLive.setState({
+      state: {
+        ...emptyLiveState(),
+        outputs: {screen: true},
+        stageMessage: 'Live message',
+      },
+    });
+  }
+
+  it.each(['빈 예배', '주일 예배', '지난 주일 예배'])(
+    'asks to create from %s on Enter after a single click selects it',
+    async name => {
+      const {edits} = setup();
+      putOutputOnAir();
+      const source = await screen.findByRole('option', {name});
+      await userEvent.click(source);
+      await waitFor(() =>
+        expect(source.getAttribute('aria-selected')).toBe('true'),
+      );
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(edits).toEqual([]);
+      await userEvent.keyboard('{Enter}');
+      expect(
+        await screen.findByRole('alertdialog', {
+          name: '새 예배를 만드시겠습니까?',
+        }),
+      ).toBeDefined();
+      expect(edits).toEqual([]);
+    },
+  );
+
+  it('confirms a double click on the template and creates once after approval', async () => {
+    const {edits, onClose} = setup();
+    putOutputOnAir();
+    await userEvent.dblClick(
+      await screen.findByRole('option', {name: '주일 예배'}),
+    );
+    const question = await screen.findByRole('alertdialog', {
+      name: '새 예배를 만드시겠습니까?',
+    });
+    await userEvent.click(
+      within(question).getByRole('button', {name: '만들기'}),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(edits.map(edit => edit.type)).toEqual([
+      'service.create',
+      'service.importItems',
+    ]);
+  });
+
+  it('ignores Enter and double click on a source with an empty name', async () => {
+    const {edits, onProblem} = setup();
+    putOutputOnAir();
+    await userEvent.clear(await screen.findByRole('textbox', {name: '이름'}));
+    const source = screen.getByRole('option', {name: '주일 예배'});
+    await userEvent.click(source);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.dblClick(source);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(edits).toEqual([]);
+    expect(onProblem).not.toHaveBeenCalled();
+  });
+
+  it.each(['click', 'Enter', 'double click'])(
+    'saves the template once on %s',
+    async method => {
+      const {edits, onSave} = setup();
+      const button = await screen.findByRole('button', {
+        name: '지금 예배를 템플릿으로 저장',
+      });
+      if (method === 'Enter') {
+        act(() => button.focus());
+        await userEvent.keyboard('{Enter}');
+      } else if (method === 'double click') await userEvent.dblClick(button);
+      else await userEvent.click(button);
+      expect(onSave).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(edits).toEqual([]);
+    },
+  );
+
   it('starts from the open service and distinguishes sources of the same name', async () => {
     const service = {
       ...pastDocument.service,
