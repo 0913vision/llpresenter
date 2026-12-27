@@ -1,3 +1,4 @@
+import {parseMacroId} from '@core/schema/common/ids';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {act, cleanup, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
@@ -265,4 +266,42 @@ it('does not reset a newer selection after a cancelled pending deletion', async 
     await pending.promise;
   });
   expect(result.current.currentCollection).toBe(selected.id);
+});
+
+it('starts an unsaved macro with the chosen action and discards it on cancel', async () => {
+  const f = mockMacroPanel();
+  const {result} = await mount();
+  act(() => result.current.palette.show());
+  act(() => result.current.choosePaletteAction('clearAll'));
+  expect(result.current.editor).toMatchObject({
+    kind: 'create-macro',
+    item: {actions: [{kind: 'clearAll'}]},
+  });
+  act(() => result.current.close());
+  expect(f.edit).not.toHaveBeenCalled();
+  expect(result.current.macros).toHaveLength(1);
+  act(() => result.current.choosePaletteAction('prop'));
+  expect(result.current.editor).toMatchObject({
+    kind: 'create-macro',
+    pendingAction: 'prop',
+  });
+});
+
+it('edits the targeted macro and ignores a missing target', async () => {
+  mockMacroPanel();
+  const {result} = await mount();
+  const item = firstMacro(result.current);
+  act(() => result.current.palette.show(item.id));
+  act(() => result.current.choosePaletteAction('prop'));
+  expect(result.current.editor).toMatchObject({
+    kind: 'action',
+    item,
+    actionKind: 'prop',
+  });
+  act(() => result.current.close());
+  const missing = parseMacroId(crypto.randomUUID());
+  if (!missing.ok) throw new Error('Invalid macro ID');
+  act(() => result.current.palette.show(missing.value));
+  act(() => result.current.choosePaletteAction('clearAll'));
+  expect(result.current.editor).toBeNull();
 });

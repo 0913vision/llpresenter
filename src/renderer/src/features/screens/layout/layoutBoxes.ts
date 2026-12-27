@@ -1,5 +1,5 @@
 import type {MonitorInfo, MonitorList} from '@core/schema/screens/monitors';
-import type {Screen} from '@core/schema/screens/screens';
+import {inScreenOrder, type Screen} from '@core/schema/screens/screens';
 import {monitorPixelSize, pixelSizeText, targetSize} from '../displaySizes';
 import {monitorAssignment, targetByMethod} from '@core/screens';
 
@@ -123,13 +123,14 @@ export function displayLayout(
 ): DisplayLayoutModel {
   const selected = screens.find(screen => screen.id === selectedId);
   const assignment = monitorAssignment(monitors);
-  const targets = targetBoxes(screens, selected, assignment);
+  const ordered = inScreenOrder(screens);
+  const targets = targetBoxes(ordered, selected, assignment);
   if (monitors.length === 0) return {aspectRatio: 1, monitors: [], targets};
   const whole = arrangement(monitors);
   return {
     aspectRatio: whole.width / whole.height,
     monitors: monitors.map(monitor =>
-      monitorBox(monitor, {whole, assignment, screens, selected}),
+      monitorBox(monitor, {whole, assignment, screens: ordered, selected}),
     ),
     targets,
   };

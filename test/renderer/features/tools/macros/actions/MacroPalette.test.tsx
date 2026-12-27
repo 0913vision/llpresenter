@@ -68,3 +68,44 @@ it('writes a recognized drag kind and rejects unknown external values', () => {
   expect(readMacroActionDrag('prop\nother')).toBeUndefined();
   expect(readMacroActionDrag('unrecognized')).toBeUndefined();
 });
+
+it('returns to the opener on empty Escape or close and chooses the first match', async () => {
+  const choose = vi.fn();
+  const close = vi.fn();
+  const opener = document.createElement('button');
+  document.body.append(opener);
+  try {
+    opener.focus();
+    render(<MacroPalette onChoose={choose} onClose={close} />);
+    const field = screen.getByRole('textbox');
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard('zzzz{Enter}');
+    expect(choose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(close).not.toHaveBeenCalled();
+    await userEvent.keyboard('그래픽{Enter}');
+    expect(choose).toHaveBeenCalledExactlyOnceWith('prop');
+    await userEvent.keyboard('{Escape}{Escape}');
+    expect(close).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(opener);
+    field.focus();
+    await userEvent.click(
+      screen.getByRole('button', {name: '동작 팔레트 닫기'}),
+    );
+    expect(document.activeElement).toBe(opener);
+  } finally {
+    opener.remove();
+  }
+});
+
+it('blocks keyboard and click selection when creation is unavailable', async () => {
+  const choose = vi.fn();
+  render(
+    <MacroPalette onChoose={choose} onClose={vi.fn()} disabledReason="잠김" />,
+  );
+  await userEvent.keyboard('{Enter}');
+  const row = screen.getByRole('button', {name: '그래픽'});
+  expect(row.getAttribute('aria-disabled')).toBe('true');
+  await userEvent.click(row);
+  expect(choose).not.toHaveBeenCalled();
+});

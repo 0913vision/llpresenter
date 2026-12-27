@@ -83,6 +83,9 @@ export function MacroPanel({
             onDragEnd={() => setPaletteDragging(false)}
           >
             <MacroPalette
+              disabledReason={
+                palette.target === undefined ? newDisabledReason : undefined
+              }
               onClose={palette.close}
               onChoose={choosePaletteAction}
             />

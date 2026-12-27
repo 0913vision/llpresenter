@@ -1,3 +1,4 @@
+import {prepareMacroAction} from '@core/macros';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {limitReason} from '@core/common/limitReason';
 import {logFailure} from '@renderer/platform/logFailure';
@@ -174,15 +175,24 @@ export function useMacroPanel({
     setSelected(undefined);
     sendLive({type: 'macro.run', macroId: item.id});
   };
-  const create = (): void => {
+  const create = (actionKind?: MacroActionKind): void => {
     if (newDisabledReason !== undefined) return;
     const item = newMacro(
       crypto.randomUUID(),
       new Set(macros.map(macro => macro.name)),
     );
     if (item === null) return;
+    const draft: Extract<MacroEditor, {kind: 'create-macro'}> = {
+      kind: 'create-macro',
+      item,
+      collection: currentCollection,
+    };
+    if (actionKind !== undefined) {
+      editNewAction(item, actionKind, draft);
+      return;
+    }
     writes.moved();
-    setEditor({kind: 'create-macro', item, collection: currentCollection});
+    setEditor(draft);
   };
   const saveMacro = (details: MacroDetails): void => {
     if (locked) return;
@@ -207,7 +217,7 @@ export function useMacroPanel({
     );
   };
   useWindowShortcuts([
-    {id: 'macro.new', run: create},
+    {id: 'macro.new', run: () => create()},
     ...macros.map(item => ({id: `macro.${item.id}`, run: () => start(item)})),
   ]);
   const createCollection = (): void => {
@@ -284,15 +294,32 @@ export function useMacroPanel({
   };
   const closeMenu = (): void => setMenu(null);
   /** Opens the editor of a new action of `actionKind` in `item`, below the cap. */
-  const editNewAction = (item: Macro, actionKind: MacroActionKind): void => {
+  const editNewAction = (
+    item: Macro,
+    actionKind: MacroActionKind,
+    draft?: Extract<MacroEditor, {kind: 'create-macro'}>,
+  ): void => {
     if (locked || item.actions.length >= MACRO_FILE_LIMITS.actions) return;
     writes.moved();
-    setEditor({kind: 'action', item, actionKind});
+    if (draft === undefined) {
+      setEditor({kind: 'action', item, actionKind});
+      return;
+    }
+    const action = prepareMacroAction({kind: actionKind});
+    setEditor(
+      action === undefined
+        ? {...draft, pendingAction: actionKind}
+        : {...draft, item: {...item, actions: [action]}},
+    );
   };
   const dropAction: MacroPanelModel['dropAction'] = locked
     ? undefined
     : editNewAction;
   const choosePaletteAction = (actionKind: MacroActionKind): void => {
+    if (paletteFor === undefined) {
+      create(actionKind);
+      return;
+    }
     const item = document?.value.macros.find(macro => macro.id === paletteFor);
     if (item !== undefined) editNewAction(item, actionKind);
   };
@@ -314,7 +341,7 @@ export function useMacroPanel({
     lockReason: toolMenuReason(locked, busy),
     onProblem,
     newDisabledReason,
-    create,
+    create: () => create(),
     editMacro,
     saveMacro,
     ...deleteConfirmation,

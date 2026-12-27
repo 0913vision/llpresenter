@@ -134,6 +134,9 @@ export function MacroEditors({
           key={editor.item.id}
           item={editor.item}
           mode={editor.kind}
+          pendingAction={
+            editor.kind === 'create-macro' ? editor.pendingAction : undefined
+          }
           locked={locked}
           onProblem={onProblem}
           onCancel={close}

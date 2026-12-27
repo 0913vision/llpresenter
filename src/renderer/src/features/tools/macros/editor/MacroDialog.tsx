@@ -10,6 +10,7 @@ import {
   isKnownMacroAction,
   type Macro,
   type MacroAction,
+  type MacroActionKind,
   type KnownMacroAction,
 } from '@core/schema/tools/macros';
 import {limitReason} from '@core/common/limitReason';
@@ -131,12 +132,14 @@ function ActionRow({
 export function MacroDialog({
   item,
   mode,
+  pendingAction,
   locked,
   onProblem,
   onCancel,
   onSave,
 }: {
   readonly item: Macro;
+  readonly pendingAction?: MacroActionKind | undefined;
   readonly mode: 'create-macro' | 'edit-macro';
   readonly locked: boolean;
   readonly onProblem: ((notice: Notice) => void) | undefined;
@@ -152,7 +155,7 @@ export function MacroDialog({
   const [menu, setMenu] = useState<HTMLButtonElement | null>(null);
   const [iconOpen, setIconOpen] = useState(false);
   const [actionSettings, setActionSettings] = useState<ActionSettings | null>(
-    null,
+    pendingAction === undefined ? null : {draft: {kind: pendingAction}},
   );
   const configureAfterMenu = useMenuHandoff<ActionSettings>(
     menu !== null,

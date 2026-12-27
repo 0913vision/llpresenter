@@ -14,6 +14,7 @@ import type {ShowTool} from '../../showTools';
 export type MacroEditor =
   | {
       kind: 'create-macro';
+      pendingAction?: MacroActionKind | undefined;
       item: Macro;
       collection: MacroCollection['id'] | undefined;
     }

@@ -132,8 +132,8 @@ describe('displayLayout', () => {
     const model = displayLayout(twoMonitors, screens(), CAPTIONS_ID);
 
     expect(model.targets.map(target => [target.id, target.selected])).toEqual([
-      [CAPTIONS_ID, true],
       [STAGE_ID, false],
+      [CAPTIONS_ID, true],
     ]);
     expect(model.targets.find(target => target.id === STAGE_ID)?.detail).toBe(
       '모니터 미지정',
@@ -166,4 +166,17 @@ describe('displayLayout', () => {
     ).toBeCloseTo(1920 / 1080);
     expect(secondary.screenIds).toEqual([MAIN_ID]);
   });
+});
+
+it('orders separate cards and monitor labels by screen kind', () => {
+  const saved = screens();
+  const order = [MAIN_ID, STAGE_ID, CAPTIONS_ID];
+  const separate = displayLayout([], saved, undefined);
+  expect(separate.targets.map(box => box.id)).toEqual(order);
+  const shared = displayLayout(
+    [{...monitor(2, 0), screenIds: order}],
+    saved.map(screen => ({...screen, method: 'fullscreen'})),
+    undefined,
+  );
+  expect(shared.monitors[0]?.screenIds).toEqual(order);
 });
