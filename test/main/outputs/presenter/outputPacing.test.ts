@@ -17,6 +17,7 @@ function setup() {
   let status = 0;
   let available = true;
   let stalled = false;
+  let throws = false;
   let returned: (() => void) | undefined;
   let timer: {at: number; fire: () => void} | undefined;
   const calls: string[] = [];
@@ -26,7 +27,11 @@ function setup() {
         hz: number;
         now: () => number;
         acquire: () => Output;
-        report: (event: {fallback: boolean; reason: string}) => void;
+        report: (event: {
+          fallback: boolean;
+          reason?: string;
+          durationMs?: number;
+        }) => void;
       }) => Pacing;
     };
   } = {exports: {}};
@@ -65,6 +70,7 @@ function setup() {
       return {
         wait(done) {
           calls.push('wait');
+          if (throws) throw Error('wait failed');
           if (stalled) {
             returned = () => done(null, status);
             return;
@@ -77,18 +83,24 @@ function setup() {
         },
       };
     },
-    report({fallback, reason}) {
-      calls.push(`${fallback} ${reason}`);
+    report({fallback, reason, durationMs}) {
+      calls.push(`${fallback} ${reason ?? durationMs}`);
     },
   });
   return {
     pacing,
     calls,
-    frame() {
-      pacing.waitForFrame(interval => calls.push(`present ${interval} 0`));
+    frame(presentMs = 0) {
+      pacing.waitForFrame(interval => {
+        calls.push(`present ${interval} 0`);
+        now += presentMs;
+      });
     },
     stall() {
       stalled = true;
+    },
+    blockLoop(ms: number) {
+      now += ms;
     },
     resume() {
       stalled = false;
@@ -107,7 +119,10 @@ function setup() {
       status = -1;
     },
     slow() {
-      delay = 90;
+      delay = 68;
+    },
+    throwOnWait() {
+      throws = true;
     },
     recover() {
       delay = 16;
@@ -134,11 +149,17 @@ it('paces the failed frame and retries without repeated reports', () => {
   mock.fail();
   mock.frame();
   mock.frame();
+  mock.frame();
+  mock.frame();
   mock.recover();
   mock.advance(1000);
   mock.frame();
   expect(mock.calls).toEqual([
     'acquire',
+    'wait',
+    'present 0 0',
+    'wait',
+    'present 0 0',
     'wait',
     'release',
     'true WaitForVBlank HRESULT -1',
@@ -146,27 +167,86 @@ it('paces the failed frame and retries without repeated reports', () => {
     'present 1 0',
     'acquire',
     'wait',
-    'false WaitForVBlank HRESULT -1',
+    'false 1016',
     'present 0 0',
   ]);
 });
 
-it('falls back on a slow wait and retries immediately on a move', () => {
+it('clears consecutive failures after a good wait or a move', () => {
   const mock = setup();
   mock.slow();
   mock.frame();
+  mock.frame();
   mock.recover();
+  mock.frame();
+  mock.slow();
+  mock.frame();
+  mock.frame();
   mock.pacing.refresh();
+  mock.frame();
+  expect(mock.calls.filter(call => call.startsWith('present'))).toEqual(
+    Array(6).fill('present 0 0'),
+  );
+  expect(mock.calls.some(call => call.startsWith('true'))).toBe(false);
+});
+
+it('does not count a late deadline when the timer runs first', () => {
+  const mock = setup();
+  mock.fail();
+  mock.frame();
+  mock.frame();
+  mock.recover();
+  mock.stall();
+  mock.frame();
+  mock.advance(90);
+  expect(mock.calls.at(-1)).toBe('present 0 0');
+  mock.resume();
+  mock.frame();
+  expect(mock.calls.some(call => call.startsWith('true'))).toBe(false);
+});
+
+it('does not count a late callback when it runs before the overdue timer', () => {
+  const mock = setup();
+  mock.slow();
+  mock.frame();
+  mock.frame();
+  mock.stall();
+  mock.frame();
+  mock.blockLoop(90);
+  mock.resume();
+  mock.advance(0);
+  expect(mock.calls.at(-1)).toBe('present 0 0');
+  expect(mock.calls.some(call => call.startsWith('true'))).toBe(false);
+});
+
+it('handles a throwing wait as a failure and reports fallback only once', () => {
+  const mock = setup();
+  mock.throwOnWait();
+  mock.frame();
+  mock.frame();
+  mock.frame();
+  mock.frame();
+  expect(mock.calls.filter(call => call.startsWith('true'))).toEqual([
+    'true Error: wait failed',
+  ]);
+  expect(mock.calls.at(-1)).toBe('present 1 0');
+});
+
+it('waits for every vertical blank even after consecutive slow presents', () => {
+  const mock = setup();
+  mock.frame(16);
+  mock.frame(16);
+  mock.frame(16);
   mock.frame();
   expect(mock.calls).toEqual([
     'acquire',
     'wait',
-    'release',
-    'true WaitForVBlank took 90.0 ms',
-    'present 1 0',
-    'acquire',
+    'present 0 0',
     'wait',
-    'false WaitForVBlank took 90.0 ms',
+    'present 0 0',
+    'wait',
+    'present 0 0',
+    'wait',
     'present 0 0',
   ]);
 });
@@ -197,32 +277,24 @@ it('keeps presenting after four frames even when the worker never returns', () =
   expect(mock.calls).toEqual([
     'acquire',
     'wait',
-    'true WaitForVBlank timed out',
-    'present 1 0',
+    'present 0 0',
     'present 1 0',
     'present 1 0',
   ]);
 });
 
-it('ignores a late result and recovers only after the retry time', () => {
+it('draws once at the deadline and waits again after the worker returns', () => {
   const mock = setup();
   mock.stall();
   mock.frame();
   mock.advance(67);
   mock.resume();
   mock.frame();
-  mock.advance(1000);
-  mock.frame();
   expect(mock.calls).toEqual([
     'acquire',
     'wait',
-    'true WaitForVBlank timed out',
-    'present 1 0',
-    'release',
-    'present 1 0',
-    'acquire',
+    'present 0 0',
     'wait',
-    'false WaitForVBlank timed out',
     'present 0 0',
   ]);
 });

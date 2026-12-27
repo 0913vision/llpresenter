@@ -26,8 +26,11 @@ function createTransitionClock(hz) {
   let running = null;
 
   return {
-    /** Records that the monitor took a frame. */
-    presented(now) {
+    /** Counts slow calls independently of the interval between frames. */
+    presented(now, presentMs = 0) {
+      if (running !== null && presentMs > running.frame / 2) {
+        running.slowPresents += 1;
+      }
       const interval = last === null ? null : now - last;
       last = now;
       if (interval === null || interval <= 0 || interval > LONGEST_FRAME_MS) {
@@ -55,6 +58,7 @@ function createTransitionClock(hz) {
         taken: 0,
         frames: 0,
         late: 0,
+        slowPresents: 0,
         longest: 0,
       };
     },
@@ -74,13 +78,15 @@ function createTransitionClock(hz) {
     /** What the transition that just ended took, for the log. */
     finish() {
       if (running === null) return null;
-      const {duration, frame, taken, frames, late, longest} = running;
+      const {duration, frame, taken, frames, late, longest, slowPresents} =
+        running;
       running = null;
       return {
         set: Math.round(duration),
         taken: Math.round(taken),
         frames,
         late,
+        slowPresents,
         frameMs: Number(frame.toFixed(2)),
         longestMs: Number(longest.toFixed(1)),
       };

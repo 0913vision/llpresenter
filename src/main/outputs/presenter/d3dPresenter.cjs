@@ -1089,10 +1089,12 @@ function createPresenter({x, y, width, height, hz, topmost, reportPacing}) {
           mirrorFailure = error;
         }
       }
+      const before = performance.now();
       const result = frameCalls.present(interval, 0);
+      const after = performance.now();
       check(result, 'Present');
       lastPresent = result;
-      clock.presented(performance.now());
+      clock.presented(after, after - before);
       if (waiting === null && blend !== cut && blend.progress >= 1) {
         blend = cut;
         const finished = clock.finish();

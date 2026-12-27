@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import {expect, it} from 'vitest';
 
 interface TransitionClock {
-  presented(now: number): void;
+  presented(now: number, presentMs?: number): void;
   pause(): void;
   start(seconds: number): void;
   stop(): void;
@@ -13,6 +13,7 @@ interface TransitionClock {
     readonly taken: number;
     readonly frames: number;
     readonly late: number;
+    readonly slowPresents: number;
     readonly frameMs: number;
     readonly longestMs: number;
   } | null;
@@ -117,9 +118,21 @@ it('lasts its time on a monitor that shows half the frames it reports', () => {
     taken: 4000,
     frames: 240,
     late: 0,
+    slowPresents: 0,
     frameMs: 16.67,
     longestMs: 16.7,
   });
+});
+
+it('counts only calls over half a measured frame in each transition', () => {
+  const {clock, now} = measured(120);
+  clock.start(1);
+  clock.presented(now, 8);
+  clock.presented(now + 16, 9);
+  clock.presented(now + 32, 16);
+  expect(clock.finish()?.slowPresents).toBe(2);
+  clock.start(1);
+  expect(clock.finish()?.slowPresents).toBe(0);
 });
 
 it('moves the same amount in every frame although frames are timed unevenly', () => {
