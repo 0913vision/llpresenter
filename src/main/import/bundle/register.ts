@@ -93,12 +93,18 @@ export function registerBundle(
         : `곡 ${source.songs.length}개`);
     const file = await choose(control, windowMode === 'offscreen', name);
     if (!file) return {kind: 'cancelled'};
-    const bytes = await encodeBundle(source, app.getVersion(), id =>
-      media.fileOf(id),
+    const {bytes, missingMedia} = await encodeBundle(
+      source,
+      app.getVersion(),
+      id => media.fileOf(id),
     );
     const result = await writeFileAtomically(file, bytes);
     return result.ok
-      ? {kind: 'exported', name: basename(file)}
+      ? {
+          kind: 'exported',
+          name: basename(file),
+          ...(missingMedia ? {missingMedia} : {}),
+        }
       : {kind: 'failed', reason: 'file'};
   }
   ipc.request(serviceEndpoints.bundle, async (operation, caller) => {

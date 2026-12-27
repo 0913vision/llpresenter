@@ -23,6 +23,7 @@ import {openContent} from '@main/store/content/openContent';
 import {SaveFailures} from '@main/store/files/saveFailures';
 import {exportContents, importContents} from '@main/import/bundle/transfer';
 import {decodeBundle, encodeBundle} from '@main/import/bundle/contents';
+import {readArchive, writeArchive} from '@main/import/bundle/archive';
 
 vi.mock('electron', () => ({BrowserWindow: {getAllWindows: () => []}}));
 
@@ -32,7 +33,7 @@ const themeId = createThemeId(itemId(72));
 const folder = '가져온 미디어/예배';
 const picture = Buffer.from('picture');
 
-async function library(seed = false) {
+async function library(seed: boolean | 'service-only' = false) {
   const root = await makeTempDir();
   const log = recordingLogger();
   const appConfig = await openAppConfig({file: join(root, 'app.json'), log});
@@ -64,8 +65,24 @@ async function library(seed = false) {
     ];
     const service = serviceFile(SUNDAY, [
       {id: itemId(1), name: song.title, kind: 'song', song: SONG, slides},
+      ...(seed === 'service-only'
+        ? [
+            {
+              id: itemId(2),
+              kind: 'media',
+              name: 'Video',
+              media: mediaId,
+              slides: [],
+            },
+          ]
+        : []),
     ]).data;
-    await writeJson(join(locations.songs, `${SONG}.llsong`), {...song, slides});
+    if (seed === true) {
+      await writeJson(join(locations.songs, `${SONG}.llsong`), {
+        ...song,
+        slides,
+      });
+    }
     await writeJson(join(locations.services, `${SUNDAY}.llservice`), service);
     await writeJson(join(locations.settings, 'themes', `${themeId}.lltheme`), {
       ...theme,
@@ -86,34 +103,36 @@ async function library(seed = false) {
         {name: '미사용', color: 'none'},
       ],
     });
-    await writeJson(join(locations.settings, 'media.json'), {
-      format: 'llmedia',
-      schemaVersion: 1,
-      items: [
-        {
-          id: internalId,
-          internal: true,
-          name: '',
-          kind: 'image',
-          size: picture.length,
-          file: importedSlideFile(internalId, '.jpg'),
-        },
-        {
-          id: mediaId,
-          name: '사진',
-          kind: 'image',
-          size: picture.length,
-          file: '사진.png',
-        },
-      ],
-      playlists: [],
-      audioPlaylists: [],
-    });
-    await writeJson(join(locations.media, '사진.png'), picture.toString());
-    await writeJson(
-      join(locations.media, importedSlideFile(internalId, '.jpg')),
-      picture.toString(),
-    );
+    if (seed === true) {
+      await writeJson(join(locations.settings, 'media.json'), {
+        format: 'llmedia',
+        schemaVersion: 1,
+        items: [
+          {
+            id: internalId,
+            internal: true,
+            name: '',
+            kind: 'image',
+            size: picture.length,
+            file: importedSlideFile(internalId, '.jpg'),
+          },
+          {
+            id: mediaId,
+            name: '사진',
+            kind: 'image',
+            size: picture.length,
+            file: '사진.png',
+          },
+        ],
+        playlists: [],
+        audioPlaylists: [],
+      });
+      await writeJson(join(locations.media, '사진.png'), picture.toString());
+      await writeJson(
+        join(locations.media, importedSlideFile(internalId, '.jpg')),
+        picture.toString(),
+      );
+    }
   }
   const store = await load();
   const settings = await openSettingsStore(store, log);
@@ -142,11 +161,47 @@ async function exportService(source: Awaited<ReturnType<typeof library>>) {
   const contents = exportContents(source.content, source.media, {
     kind: 'service',
   });
-  const bytes = await encodeBundle(contents, '1.0.0', id =>
+  const {bytes} = await encodeBundle(contents, '1.0.0', id =>
     source.media.fileOf(id),
   );
   return decodeBundle(bytes, new Set());
 }
+
+it('imports service-only slides and deleted media references with or without a local song', async () => {
+  const source = await library('service-only');
+  const bundle = await exportService(source);
+  expect(bundle.songs).toEqual([]);
+  expect(bundle.media).toEqual([]);
+  expect(bundle.labels).toHaveLength(2);
+  for (const target of [await library(), await library(true)]) {
+    const localSong = target.content.storedSongs().get(SONG);
+    const reply = await importContents(target, bundle, folder);
+    if (reply.kind !== 'imported' || !reply.service) {
+      throw new Error('Missing service');
+    }
+    expect(reply).toMatchObject({songs: 0, media: 0});
+    const order = target.content.storedService(reply.service)?.data.order;
+    expect(order?.map(({id, ...item}) => item)).toEqual(
+      bundle.service?.order.map(({id, ...item}) => item),
+    );
+    expect(target.content.storedSongs().get(SONG)).toEqual(localSong);
+  }
+});
+
+it('rejects a missing listed file even with declared omissions', async () => {
+  const source = await library(true);
+  const contents = exportContents(source.content, source.media, {
+    kind: 'service',
+  });
+  const {bytes, missingMedia} = await encodeBundle(contents, '1', id =>
+    id === mediaId ? null : source.media.fileOf(id),
+  );
+  expect(missingMedia).toBe(1);
+  expect(decodeBundle(bytes, new Set()).media).toHaveLength(1);
+  const files = readArchive(bytes);
+  files.delete(`Media/${internalId}.jpg`);
+  expect(() => decodeBundle(writeArchive(files), new Set())).toThrow();
+});
 
 it('preserves the service slides, linked song, custom theme and picture in an empty library', async () => {
   const source = await library(true);

@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import {labelSchema} from './labels';
 import {uniqueNames} from '../common/uniqueNames';
 import {validMediaName} from '../media/mediaPath';
-import {serviceIdSchema, songIdSchema} from '../common/ids';
+import {mediaIdSchema, serviceIdSchema, songIdSchema} from '../common/ids';
 import {parsePayload} from '../common/payload';
 
 /** Bound the directory scan, the in-memory archive and each inflation independently.
@@ -35,6 +35,16 @@ export const bundleManifest = v.pipe(
     appVersion: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
     service: v.nullable(serviceIdSchema),
     songs: ids,
+    missing: v.exactOptional(
+      v.strictObject({
+        songs: ids,
+        media: v.pipe(
+          v.array(mediaIdSchema),
+          v.maxLength(BUNDLE_LIMITS.entries),
+          v.check(list => new Set(list).size === list.length),
+        ),
+      }),
+    ),
     labels: v.exactOptional(
       v.pipe(
         v.array(labelSchema),
@@ -44,6 +54,14 @@ export const bundleManifest = v.pipe(
     ),
   }),
   v.check(value => value.service !== null || value.songs.length > 0),
+  v.check(({service, songs, missing}) => {
+    if (!missing) return true;
+    const included = new Set(songs);
+    return (
+      (service !== null || !missing.songs.length) &&
+      missing.songs.every(id => !included.has(id))
+    );
+  }),
 );
 
 const operation = v.variant('kind', [
@@ -60,7 +78,11 @@ const reply = v.variant('kind', [
     kind: v.literal('failed'),
     reason: v.picklist(['invalid', 'size', 'file']),
   }),
-  v.strictObject({kind: v.literal('exported'), name}),
+  v.strictObject({
+    kind: v.literal('exported'),
+    name,
+    missingMedia: v.exactOptional(count),
+  }),
   v.strictObject({
     kind: v.literal('imported'),
     service: v.nullable(serviceIdSchema),

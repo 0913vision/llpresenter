@@ -2,6 +2,7 @@ import {basename, extname} from 'node:path';
 import {open} from 'node:fs/promises';
 
 import {sameJson} from '@core/common/sameJson';
+import type {MediaId, SongId} from '@core/schema/common/ids';
 import {builtInTheme} from '@core/theme';
 import {BUNDLE_LIMITS, parseBundleManifest} from '@core/schema/services/bundle';
 import {
@@ -35,6 +36,10 @@ import type {Result} from '@core/common/result';
 import {readArchive, writeArchive, BundleSizeError} from './archive';
 
 export interface Contents {
+  readonly missing?: {
+    readonly songs: readonly SongId[];
+    readonly media: readonly MediaId[];
+  };
   readonly service: Service | null;
   readonly labels: readonly Label[];
   readonly songs: readonly Song[];
@@ -77,8 +82,13 @@ export function dependencies(
   const neededSongs = new Set<Song>();
   const neededThemes = new Set<ThemeFile>();
   const neededMedia = new Set<MediaItem>();
+  const missingSongs = new Set<SongId>();
+  const missingMedia = new Set<MediaId>();
   function picture(id: MediaItem['id']) {
-    if (!bundled.has(id)) neededMedia.add(required(media.get(id)));
+    if (bundled.has(id)) return;
+    const item = media.get(id);
+    if (item) neededMedia.add(item);
+    else missingMedia.add(id);
   }
   function slides(list: readonly Slide[]) {
     for (const slide of list) {
@@ -93,11 +103,14 @@ export function dependencies(
       );
     }
   }
+  function includeSong(id: SongId) {
+    const song = songs.get(id);
+    if (song) neededSongs.add(song);
+    else missingSongs.add(id);
+  }
   if (source.service) {
     for (const item of source.service.order) {
-      if (isItemOfKind(item, 'song')) {
-        neededSongs.add(required(songs.get(item.song)));
-      }
+      if (isItemOfKind(item, 'song')) includeSong(item.song);
       if (isItemOfKind(item, 'media')) picture(item.media);
       if (hasSlides(item)) {
         slides(item.slides);
@@ -128,6 +141,9 @@ export function dependencies(
     }
   }
   return {
+    ...(missingSongs.size || missingMedia.size
+      ? {missing: {songs: [...missingSongs], media: [...missingMedia]}}
+      : {}),
     service: source.service,
     labels: source.labels.filter(label => neededLabels.has(label.name)),
     songs: [...neededSongs],
@@ -153,23 +169,23 @@ export async function readBounded(file: string, limit: number) {
   }
 }
 
+async function readMedia(path: string, limit: number) {
+  try {
+    return await readBounded(path, limit);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function encodeBundle(
   source: Contents,
   appVersion: string,
   fileOf: (id: string) => string | null,
 ) {
   const files = new Map<string, Buffer>();
-  const manifest = checked(
-    parseBundleManifest({
-      format: 'llbundle',
-      schemaVersion: 1,
-      appVersion,
-      service: source.service?.id ?? null,
-      songs: source.songs.map(song => song.id),
-      labels: source.labels,
-    }),
-  );
-  files.set('bundle.json', Buffer.from(JSON.stringify(manifest)));
   if (source.service) {
     const path = `Services/${source.service.id}.llservice`;
     files.set(
@@ -186,15 +202,21 @@ export async function encodeBundle(
     files.set(path, Buffer.from(checked(serializeTheme(theme, path))));
   }
   const items: MediaItem[] = [];
+  const missing = {
+    songs: source.missing?.songs ?? [],
+    media: [...(source.missing?.media ?? [])],
+  };
   let remaining = BUNDLE_LIMITS.inflatedBytes;
   for (const item of source.media) {
     const path = fileOf(item.id);
-    if (!path) throw new Error('Missing media');
+    const data = path
+      ? await readMedia(path, Math.min(BUNDLE_LIMITS.file, remaining))
+      : null;
+    if (!path || !data) {
+      missing.media.push(item.id);
+      continue;
+    }
     const file = item.id + extname(basename(path));
-    const data = await readBounded(
-      path,
-      Math.min(BUNDLE_LIMITS.file, remaining),
-    );
     remaining -= data.length;
     files.set(`Media/${file}`, data);
     items.push({...item, file, size: data.length});
@@ -210,7 +232,27 @@ export async function encodeBundle(
     'media.json',
     Buffer.from(checked(serializeMediaList(list, 'media.json'))),
   );
-  return writeArchive(files);
+  const manifest = checked(
+    parseBundleManifest({
+      format: 'llbundle',
+      schemaVersion: 1,
+      appVersion,
+      service: source.service?.id ?? null,
+      songs: source.songs.map(song => song.id),
+      labels: source.labels,
+      ...(missing.songs.length || missing.media.length ? {missing} : {}),
+    }),
+  );
+  files.set('bundle.json', Buffer.from(JSON.stringify(manifest)));
+  return {bytes: writeArchive(files), missingMedia: missing.media.length};
+}
+
+function sameIds(
+  actual: readonly string[] = [],
+  declared: readonly string[] = [],
+) {
+  const ids = new Set(declared);
+  return actual.length === ids.size && actual.every(id => ids.has(id));
 }
 
 export function decodeBundle(
@@ -282,6 +324,8 @@ export function decodeBundle(
     list.playlists.length ||
     list.audioPlaylists.length ||
     list.removed?.length ||
+    !sameIds(used.missing?.songs, manifest.missing?.songs) ||
+    !sameIds(used.missing?.media, manifest.missing?.media) ||
     used.labels.length !== contents.labels.length ||
     used.songs.length !== songs.length ||
     used.themes.length !== themes.length ||

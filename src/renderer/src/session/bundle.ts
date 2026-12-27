@@ -40,6 +40,9 @@ export async function transferBundle(
     icon: 'download',
     time: noticeTime(),
     title,
+    ...(reply.kind === 'exported' && reply.missingMedia
+      ? {detail: `없는 미디어 ${reply.missingMedia}개는 빠졌습니다.`}
+      : {}),
     ...(serviceId
       ? {
           actions: [
