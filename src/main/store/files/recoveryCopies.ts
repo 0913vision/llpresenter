@@ -133,6 +133,6 @@ function copiesToKeep(keep: number): number {
 
 // NOTE(0913vision): A copy's name is its time with the colons replaced, so the
 // names are valid on Windows and sort in time order.
-function copyName(time: number): string {
+export function copyName(time: number): string {
   return `${new Date(time).toISOString().replaceAll(':', '-')}${COPY_EXTENSION}`;
 }

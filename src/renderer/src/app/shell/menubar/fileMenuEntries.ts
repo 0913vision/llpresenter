@@ -106,6 +106,7 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
       ),
       onSelect: () => input.onOpenService?.(),
     },
+    service.versions,
     {
       kind: 'item',
       id: 'import',

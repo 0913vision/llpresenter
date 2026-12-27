@@ -96,17 +96,27 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
     setQuery('');
     setOpen(true);
   };
-  const choose = async (entry: ServiceEntry): Promise<void> => {
+  const choose = async (
+    entry: Pick<ServiceEntry, 'id' | 'name'>,
+    create?: () => Promise<ServiceEntry['id'] | null>,
+    onOpened?: () => void,
+  ): Promise<void> => {
     const api = window.llp;
     if (pending.current || api === undefined) return;
     close();
-    if (entry.id === useShow.getState().serviceId) return;
+    if (!create && entry.id === useShow.getState().serviceId) return;
     pending.current = true;
     setBusy(true);
     const changes = serviceChanges.current;
     const job = runningWork.start('serviceOpen');
     try {
-      const answer = await api.service.open({serviceId: entry.id});
+      const id = create ? await create() : entry.id;
+      if (id === null) {
+        job.fail();
+        if (alive.current) report('open');
+        return;
+      }
+      const answer = await api.service.open({serviceId: id});
       if (!answer.ok) {
         job.fail();
         if (alive.current) {
@@ -117,13 +127,14 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
         return;
       }
       const next = answer.value;
-      if (next.id !== entry.id) {
+      if (next.id !== id) {
         job.fail();
         if (alive.current) report('open');
         return;
       }
       job.done();
       if (!alive.current) return;
+      onOpened?.();
       if (
         changes === serviceChanges.current ||
         useShow.getState().serviceId === next.id
@@ -139,14 +150,18 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
       if (alive.current) setBusy(false);
     }
   };
-  const select = (entry: ServiceEntry): void => {
-    if (entry.id === useShow.getState().serviceId) {
+  const select = (
+    entry: Pick<ServiceEntry, 'id' | 'name'>,
+    create?: () => Promise<ServiceEntry['id'] | null>,
+    onOpened?: () => void,
+  ): void => {
+    if (!create && entry.id === useShow.getState().serviceId) {
       close();
       return;
     }
     close();
     guard.request({kind: 'open', name: entry.name}, () => {
-      choose(entry).catch((cause: unknown) => {
+      choose(entry, create, onOpened).catch((cause: unknown) => {
         console.error('Failed to report a service selection:', cause);
       });
     });

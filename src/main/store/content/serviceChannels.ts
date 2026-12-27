@@ -18,7 +18,8 @@ import type {OpenServiceFeed} from './openServiceFeed';
  * the feed that publishes it.
  */
 export interface ServiceSession {
-  readonly content: Pick<ContentStore, 'openService'>;
+  readonly content: Pick<ContentStore, 'openService'> &
+    Partial<Pick<ContentStore, 'versions'>>;
   readonly feed: Pick<OpenServiceFeed, 'current' | 'refresh'>;
 }
 
@@ -135,6 +136,17 @@ export function registerServiceChannels(
     opened.feed.refresh();
     const service = opened.feed.current();
     return isOutputPage(contents) ? serviceForOutput(service) : service;
+  });
+  ipc.request(serviceEndpoints.versions, async (request, {contents}) => {
+    const opened = await ready;
+    if (
+      disposed ||
+      isOutputPage(contents) ||
+      opened?.content.versions === undefined
+    ) {
+      return {kind: 'failed'};
+    }
+    return opened.content.versions(request);
   });
   ipc.request(serviceEndpoints.open, async (request, {contents}) => {
     if (isOutputPage(contents)) return refused('failed');

@@ -14,10 +14,21 @@ import {
   type BundleOperation,
   type BundleReply,
 } from '@core/schema/services/bundle';
+import {
+  parseVersionRequest,
+  parseVersionReply,
+  type VersionRequest,
+  type VersionReply,
+} from '@core/schema/services/serviceVersions';
 import {push, query, request, type IpcPort} from './endpoint';
 
 /** The calls about the open 예배 순서 as 진행 shows it. */
 export const serviceEndpoints = {
+  versions: request<VersionRequest, VersionReply>('service:versions', {
+    request: parseVersionRequest,
+    reply: parseVersionReply,
+    refuse: () => ({kind: 'failed'}),
+  }),
   bundle: request<BundleOperation, BundleReply>('service:bundle', {
     request: parseBundleOperation,
     reply: parseBundleReply,
@@ -41,6 +52,7 @@ export function serviceApi(port: IpcPort) {
      * logging, when the call fails or the answer is malformed, so a failed
      * read is never taken for "no 예배 순서".
      */
+    versions: port.request(serviceEndpoints.versions),
     bundle: port.request(serviceEndpoints.bundle),
     get: port.query(serviceEndpoints.get),
     /** Saves the current service and opens another; a changed service returns output to standby. */

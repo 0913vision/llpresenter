@@ -4,9 +4,16 @@ import type {
   ServiceEntry,
   TemplateEntry,
 } from '@core/schema/services/contentDocuments';
+import {ServiceVersions} from './serviceVersions';
+import {copiedItems} from './contentEdits';
+import {versionName} from '@core/services';
+import type {
+  VersionReply,
+  VersionRequest,
+} from '@core/schema/services/serviceVersions';
 import type {ContentEdit, EditResult} from '@core/schema/services/contentEdit';
 import {serializeSong, type Song} from '@core/schema/songs/song';
-import {type ServiceId} from '@core/schema/common/ids';
+import {createServiceId, type ServiceId} from '@core/schema/common/ids';
 import {
   serializeService,
   serializeTemplate,
@@ -39,7 +46,10 @@ import {
   templateEntries,
 } from './contentLists';
 import {type DocumentFiles} from './contentPersistence';
-import {createServiceContentCommands} from './contentServiceCommands';
+import {
+  addService,
+  createServiceContentCommands,
+} from './contentServiceCommands';
 import {createSongContentCommands} from './contentSongCommands';
 import {
   answer,
@@ -236,6 +246,43 @@ export class ContentStore {
     )
       .then(prepared => ('saved' in prepared ? prepared.saved : prepared))
       .catch((error: unknown) => this.editFailure(error));
+  }
+
+  versions(request: VersionRequest): Promise<VersionReply> {
+    return this.serial(async (): Promise<VersionReply> => {
+      const current = this.services.get(request.serviceId);
+      if (
+        current === undefined ||
+        this.currentServiceId !== request.serviceId
+      ) {
+        return {kind: 'failed'};
+      }
+      const history = new ServiceVersions(
+        this.options.locations,
+        this.options.log,
+      );
+      if (request.kind === 'list') {
+        return {kind: 'list', versions: await history.list(current)};
+      }
+      const version = await history.read(current, request.key);
+      if (version === null) return {kind: 'failed'};
+      const name = versionName(
+        current.data.name,
+        version.time,
+        this.serviceList().map(entry => entry.name),
+      );
+      if (request.kind === 'read') {
+        return {kind: 'read', service: version.service, copyName: name};
+      }
+      const id = createServiceId(this.commandContext.newId());
+      const created = await addService(this.commandContext, {
+        ...version.service,
+        id,
+        name,
+        order: copiedItems(version.service.order),
+      });
+      return created.ok ? {kind: 'copy', id} : {kind: 'failed'};
+    });
   }
 
   get openServiceId(): string | null {

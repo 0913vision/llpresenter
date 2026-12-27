@@ -1,20 +1,21 @@
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
-import {useState, type ReactNode} from 'react';
+import {useCallback, useState, type ReactNode} from 'react';
 import {menuAvailability, type MenuItem} from '@renderer/ui/menus/menuModel';
 import type {Notice} from '@renderer/ui/popups/notices';
+import {VersionsDialog} from './VersionsDialog';
 import {ImportItemsDialog} from './ImportItemsDialog';
 import {NewServiceDialog} from './NewServiceDialog';
 import {TemplateSaveDialogs} from './TemplateSaveDialogs';
 import {useSaveTemplate} from './useSaveTemplate';
 import {useShow} from '@renderer/session/show/showStore';
 
-type ServiceDialog = 'new' | 'import';
+type ServiceDialog = 'new' | 'import' | 'versions';
 /**
  * The menu rows of the service picker that start 새 예배, importing items, and
  * saving a template.
  */
 export type ServiceActionEntries = Readonly<
-  Record<'newService' | 'importItems' | 'saveTemplate', MenuItem>
+  Record<'versions' | 'newService' | 'importItems' | 'saveTemplate', MenuItem>
 >;
 
 const NO_SERVICE = '열린 예배가 없습니다. 예배를 먼저 여십시오.';
@@ -37,7 +38,7 @@ export function useServiceActions({
     onOpen();
     setDialog(next);
   };
-  const close = (): void => setDialog(null);
+  const close = useCallback(() => setDialog(null), []);
   const entries: ServiceActionEntries = {
     newService: {
       kind: 'item',
@@ -45,6 +46,19 @@ export function useServiceActions({
       label: '새 예배',
       icon: 'plus',
       onSelect: () => open('new'),
+    },
+    versions: {
+      kind: 'item',
+      id: 'service-versions',
+      label: '이전 판…',
+      ...menuAvailability(
+        !hasService
+          ? '열린 예배가 없습니다.'
+          : window.llp === undefined
+            ? NOT_IN_THIS_WINDOW
+            : undefined,
+      ),
+      onSelect: () => open('versions'),
     },
     importItems: {
       kind: 'item',
@@ -88,6 +102,9 @@ export function useServiceActions({
         />
       ) : dialog === 'import' ? (
         <ImportItemsDialog onClose={close} onProblem={onProblem} />
+      ) : null}
+      {dialog === 'versions' ? (
+        <VersionsDialog onClose={close} onProblem={onProblem} />
       ) : null}
       <TemplateSaveDialogs saver={saver} />
     </>

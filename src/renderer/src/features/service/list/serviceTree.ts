@@ -16,6 +16,7 @@ import {songListHymn} from '@core/hymns';
 export interface TreeRow {
   readonly id: ServiceItemId;
   readonly header: boolean;
+  readonly slides?: number;
   readonly label: string;
   /** The item's 16px kind icon, as the 예배 순서 list draws it. */
   readonly icon?: string | undefined;
@@ -72,6 +73,7 @@ export function treeRows(
     return {
       id: item.id,
       header,
+      ...(hasSlides(item) ? {slides: item.slides.length} : {}),
       ...rowOf(item, songTitles),
       ...(header || headerId === undefined ? {} : {headerId}),
     };

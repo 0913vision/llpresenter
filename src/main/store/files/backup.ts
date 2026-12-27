@@ -390,7 +390,7 @@ async function deleteOldBackups(
 // a file, a link, or a folder the operator put in the backup location is never
 // read as a backup or deleted. Every leftover `.partial` is from a backup cut
 // off earlier, because backups run one at a time.
-async function backupFolders(
+export async function backupFolders(
   backupsFolder: string,
 ): Promise<Result<BackupFolders, WriteProblem>> {
   try {
@@ -440,7 +440,7 @@ function isPartialName(name: string): boolean {
 // how the name was written. A name like 2026-13-40 makes an invalid date, and a
 // valid date that doesn't write back to the same name is refused by
 // `isBackupName`.
-function backupTime(name: string): Date | null {
+export function backupTime(name: string): Date | null {
   if (!BACKUP_NAME.test(name)) {
     return null;
   }

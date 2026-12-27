@@ -63,19 +63,7 @@ class ServiceContentCommands {
         : {youtube: template.data.youtube}),
       order: template === null ? [] : copiedItems(template.data.order),
     };
-    const file = join(
-      this.context.locations.services,
-      `${id}${SERVICE_EXTENSION}`,
-    );
-    const full = this.context.savesFull([file]);
-    if (full !== null) return full;
-    const stored = this.context.services.add(service, file);
-    const written = await this.context.write(
-      this.context.kinds.service,
-      stored,
-    );
-    this.context.announceService(id);
-    return this.context.answer({id, revision: stored.revision}, [written]);
+    return addService(this.context, service);
   }
 
   private updateService(service: Service, baseRevision: number): EditResult {
@@ -268,4 +256,18 @@ export function createServiceContentCommands(
   context: ContentCommandContext,
 ): ServiceContentCommandsHandlers {
   return new ServiceContentCommands(context).handlers;
+}
+
+export async function addService(
+  context: ContentCommandContext,
+  service: Service,
+): Promise<EditResult> {
+  const {id} = service;
+  const file = join(context.locations.services, `${id}${SERVICE_EXTENSION}`);
+  const full = context.savesFull([file]);
+  if (full !== null) return full;
+  const stored = context.services.add(service, file);
+  const written = await context.write(context.kinds.service, stored);
+  context.announceService(id);
+  return context.answer({id, revision: stored.revision}, [written]);
 }

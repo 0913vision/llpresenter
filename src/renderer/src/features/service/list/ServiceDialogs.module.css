@@ -57,3 +57,9 @@
   color: var(--text-3);
   font: var(--type-caption);
 }
+
+.count {
+  margin-inline-start: auto;
+  color: var(--text-3);
+  font: var(--type-caption);
+}
