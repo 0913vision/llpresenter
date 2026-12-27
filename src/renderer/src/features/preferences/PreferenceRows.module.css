@@ -1,4 +1,4 @@
-:has(> .path) {
+:has(> .path, > span > .valueAction) {
   max-width: none;
 }
 

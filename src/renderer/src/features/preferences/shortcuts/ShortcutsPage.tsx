@@ -87,7 +87,7 @@ function ShortcutSearchBar({
             value: 'conflict',
             label: '겹침',
             count: counts.conflict,
-            warning: true,
+            warning: counts.conflict > 0,
           },
         ]}
         value={filter}

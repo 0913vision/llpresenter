@@ -27,6 +27,7 @@ import {MISSING_DEVICE_REASON} from '@renderer/features/preferences/DeviceRow';
 import {PreferencesHarness} from '@fixtures/renderer/features/preferences/PreferencesHarness';
 import {PreferencesView} from '@renderer/features/preferences/PreferencesView';
 import styles from '@renderer/features/preferences/pages/PrepPage.module.css';
+import rowStyles from '@renderer/features/preferences/PreferenceRows.module.css';
 import {MenuBar} from '@renderer/app/shell/menubar/MenuBar';
 import {renderWithScreenSummaries} from '@fixtures/renderer/platform/screenSummaries';
 
@@ -762,6 +763,22 @@ describe('PreferencesView', () => {
       show: {closingSongTitle: false, atLastSlide: 'nextItem'},
     });
   });
+
+  it.each([
+    ['저장', '마지막 백업', '지금 백업'],
+    ['정보', '버전', '업데이트 확인'],
+  ])(
+    'extends the %s value action to the right edge',
+    async (page, label, action) => {
+      await mount();
+      await openPage(page);
+      const group = screen.getByRole('group', {name: label});
+      const button = within(group).getByRole('button', {name: action});
+      expect(
+        button.classList.contains(rowStyles.valueAction ?? 'valueAction'),
+      ).toBe(true);
+    },
+  );
 
   it('writes the 저장 backup rows', async () => {
     await mount();

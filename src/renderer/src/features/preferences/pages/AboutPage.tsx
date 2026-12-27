@@ -1,9 +1,8 @@
 import {useContext, useEffect, useState, type JSX} from 'react';
-import {Button} from '@renderer/ui/buttons/Button';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
-import {PropertyGroup, PropertyValue} from '@renderer/ui/panels/PropertyRow';
-import {ActionRow, CheckboxRow} from '../PreferenceRows';
+import {PropertyGroup} from '@renderer/ui/panels/PropertyRow';
+import {ActionRow, CheckboxRow, ValueActionRow} from '../PreferenceRows';
 
 const VERSION_LOADING = '확인 중';
 
@@ -56,13 +55,10 @@ export function AboutPage(): JSX.Element {
   return (
     <>
       <PropertyGroup>
-        <PropertyValue
+        <ValueActionRow
           label="버전"
-          action={
-            <Button size="md" onClick={() => window.llp?.update.check()}>
-              업데이트 확인
-            </Button>
-          }
+          action="업데이트 확인"
+          onAction={() => window.llp?.update.check()}
           value={
             version ??
             (window.llp === undefined ? null : (

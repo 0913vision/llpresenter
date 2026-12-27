@@ -126,6 +126,13 @@ describe('ShortcutsPage', () => {
     expect(within(rowOf(/가사 지우기/)).getByText('F3')).toBeTruthy();
   });
 
+  it('uses the same muted count for zero conflicts and changes', async () => {
+    await mount();
+    const count = (name: RegExp) =>
+      within(screen.getByRole('radio', {name})).getByText('0');
+    expect(count(/겹침/).className).toBe(count(/바꿈/).className);
+  });
+
   it('filters by the search text and by the 바꾼 것 and 겹침 counts', async () => {
     await mount({'clear.slide': [{code: 'F2', mods: []}]});
 
@@ -137,6 +144,11 @@ describe('ShortcutsPage', () => {
         '2',
       );
     });
+    const conflicts = within(screen.getByRole('radio', {name: /겹침/}));
+    const changes = within(screen.getByRole('radio', {name: /바꿈/}));
+    expect(conflicts.getByText('2').className).not.toBe(
+      changes.getByText('1').className,
+    );
     await userEvent.click(screen.getByRole('radio', {name: /겹침/}));
     expect(screen.getAllByRole('option')).toHaveLength(2);
 

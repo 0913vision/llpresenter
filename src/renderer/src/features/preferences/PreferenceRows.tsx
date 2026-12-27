@@ -6,6 +6,7 @@ import {
   PropertyCheckRow,
   PropertyRow,
   PropertyValue,
+  type PropertyValueProps,
 } from '@renderer/ui/panels/PropertyRow';
 import styles from './PreferenceRows.module.css';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -202,7 +203,7 @@ export function ValueActionRow({
   title,
   onAction,
 }: RowProps & {
-  readonly value: string;
+  readonly value: PropertyValueProps['value'];
   readonly action: string;
   readonly onAction: () => void;
 }): JSX.Element {
@@ -211,7 +212,13 @@ export function ValueActionRow({
       label={label}
       value={value}
       action={
-        <Button size="md" disabled={disabled} title={title} onClick={onAction}>
+        <Button
+          className={styles.valueAction}
+          size="md"
+          disabled={disabled}
+          title={title}
+          onClick={onAction}
+        >
           {action}
         </Button>
       }
