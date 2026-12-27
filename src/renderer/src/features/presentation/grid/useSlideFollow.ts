@@ -35,9 +35,19 @@ export function useSlideFollow({
   readonly onCommit?: (followsMove: boolean) => void;
 }): void {
   const move = useLive(view => view.state?.slideMove);
-  const handled = useRef(move?.version);
+  const handled = useRef(move);
   useLayoutEffect(() => {
-    const pending = move !== undefined && move.version !== handled.current;
+    const previous = handled.current;
+    // NOTE(0913vision): Starting an item batches its first slide with the
+    // start. The batch compresses the state version, so the next slide can
+    // share the move version. In the continuous grid the destination matters
+    // too, even when both slides occupy the same row.
+    const pending =
+      move !== undefined &&
+      (move.version !== previous?.version ||
+        (shownItem === undefined &&
+          (move.to.itemId !== previous.to.itemId ||
+            move.to.slideId !== previous.to.slideId)));
     onCommit?.(pending && move.to.itemId === shownItem);
     if (!pending) return;
     const slide = useLive.getState().state?.layers.slide;
@@ -55,7 +65,7 @@ export function useSlideFollow({
     ) {
       return;
     }
-    handled.current = move.version;
+    handled.current = move;
     if (!matches || !visible || tile === null) return;
     const top = slideFollowTop(
       tile,

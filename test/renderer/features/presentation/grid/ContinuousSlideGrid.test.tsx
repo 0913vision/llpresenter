@@ -355,12 +355,13 @@ it('lets the grid go once the operator clicks elsewhere', () => {
   expect(document.activeElement).toBe(document.body);
 });
 
-/** Puts the first slide of an item of the service live. */
+/** Puts a slide live, optionally with the move version inside an item start. */
 function goLive(
   itemId: string,
   origin: LiveSlideMove['origin'] = 'navigation',
+  {position = 0, startsItem = false} = {},
 ): void {
-  const slideId = useShow.getState().tiles[itemId]?.[0]?.slide.id;
+  const slideId = useShow.getState().tiles[itemId]?.[position]?.slide.id;
   if (slideId === undefined) throw new Error(`No slide in ${itemId}`);
   const state = useLive.getState().state ?? emptyLiveState();
   const version = state.version + 1;
@@ -370,19 +371,56 @@ function goLive(
         ...state,
         version,
         slideMove: {
-          version,
+          version: startsItem ? version + 1 : version,
           from: state.slideMove?.to ?? null,
-          to: {itemId, slideId, position: 0},
+          to: {itemId, slideId, position},
           origin,
         },
         layers: {
           ...state.layers,
-          slide: {...shownText(['Live']), itemId, position: 0, slideId},
+          slide: {...shownText(['Live']), itemId, position, slideId},
         },
       },
     }),
   );
 }
+
+it('returns to the live row on the next key after starting by key and looking ahead', () => {
+  applyLongService();
+  const viewport = measuredViewport();
+  goLive('a', 'navigation', {startsItem: true});
+  goLive('b', 'navigation', {startsItem: true});
+  const firstTarget = vi.mocked(viewport.scrollTo).mock.lastCall;
+  expect(firstTarget).toBeDefined();
+  act(() => scrollGridToItem('f'));
+  viewport.scrollTop = 900;
+  fireEvent.scroll(viewport);
+  expect(liveReturn.get()).toBe('away');
+  vi.mocked(viewport.scrollTo).mockClear();
+
+  goLive('b', 'navigation', {position: 1});
+  expect(vi.mocked(viewport.scrollTo).mock.lastCall).toEqual(firstTarget);
+  expect(liveReturn.get()).toBe('here');
+});
+
+it('keeps the picked item when a later state repeats the same move', () => {
+  applyLongService();
+  const viewport = measuredViewport();
+  goLive('a', 'navigation', {startsItem: true});
+  act(() => scrollGridToItem('f'));
+  viewport.scrollTop = 900;
+  fireEvent.scroll(viewport);
+  vi.mocked(viewport.scrollTo).mockClear();
+  const state = useLive.getState().state;
+  if (!state) throw new Error('Missing live state');
+  act(() =>
+    useLive.setState({
+      state: {...structuredClone(state), version: state.version + 1},
+    }),
+  );
+  expect(viewport.scrollTo).not.toHaveBeenCalled();
+  expect(pickedSlideItem()?.id).toBe('f');
+});
 
 it('keeps the live slide in sight while the grid itself scrolls to it', () => {
   applyLongService();
