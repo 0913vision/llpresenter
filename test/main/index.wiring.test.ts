@@ -79,6 +79,9 @@ describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
     expect(mocks.remoteStop.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.storeDispose.mock.invocationCallOrder[0] ?? Infinity,
     );
+    await vi.waitFor(() =>
+      expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
+    );
   });
   it('defers the updater until launch readiness and disposes it during shutdown', async () => {
     const control = await startMain();

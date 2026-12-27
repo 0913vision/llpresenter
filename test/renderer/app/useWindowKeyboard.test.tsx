@@ -102,6 +102,36 @@ describe('secondary window keyboard', () => {
     expect(document.activeElement?.textContent).toBe('second');
   });
 
+  it('moves focus from a just-hidden view to the new list', () => {
+    const previous = render(
+      <section>
+        <button type="button">navigation</button>
+      </section>,
+    );
+    const navigation = screen.getByRole('button', {name: 'navigation'});
+    navigation.focus();
+    previous.rerender(
+      <section hidden>
+        <button type="button">navigation</button>
+      </section>,
+    );
+    expect(document.activeElement).toBe(navigation);
+
+    render(<Listed />);
+    expect(document.activeElement).toBe(
+      screen.getByRole('option', {name: 'second'}),
+    );
+  });
+
+  it('keeps focus on a visible control outside the new list', () => {
+    render(<button type="button">navigation</button>);
+    const navigation = screen.getByRole('button', {name: 'navigation'});
+    navigation.focus();
+
+    render(<Listed />);
+    expect(document.activeElement).toBe(navigation);
+  });
+
   it('focuses the selected entry again when a mounted window receives a new request', () => {
     const view = render(<Listed requestId={1} />);
     const selected = screen.getByRole('option', {name: 'second'});

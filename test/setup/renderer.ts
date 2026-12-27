@@ -22,6 +22,14 @@ Object.defineProperty(document, 'fonts', {
 });
 
 // NOTE(0913vision): jsdom lays nothing out.
+Object.defineProperty(Element.prototype, 'checkVisibility', {
+  configurable: true,
+  writable: true,
+  value(this: Element): boolean {
+    return this.closest('[hidden]') === null;
+  },
+});
+
 Object.defineProperties(Range.prototype, {
   getClientRects: {configurable: true, writable: true, value: () => []},
   getBoundingClientRect: {

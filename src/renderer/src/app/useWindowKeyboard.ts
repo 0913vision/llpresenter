@@ -42,7 +42,7 @@ export function useCloseKeys(close: () => void): void {
  * Puts focus on the first list entry of a window when it opens, so a
  * keyboard or screen reader user starts inside the content instead of on
  * `body`. It waits for the content to appear, and gives up as soon as focus
- * has gone anywhere else or the user presses a key or the pointer. A new
+ * has gone to a visible element or the user presses a key or the pointer. A new
  * request also initializes a prepared window that stayed mounted while closed.
  */
 export function useInitialListFocus(
@@ -53,7 +53,10 @@ export function useInitialListFocus(
     const element = root.current;
     if (element === null) return undefined;
     const placed = (): boolean => {
-      if (document.activeElement !== document.body) return true;
+      const active = document.activeElement;
+      if (active && active !== document.body && active.checkVisibility()) {
+        return true;
+      }
       const entry =
         element.querySelector<HTMLElement>(`${LIST_ENTRY}[tabindex="0"]`) ??
         listEntry(element);
