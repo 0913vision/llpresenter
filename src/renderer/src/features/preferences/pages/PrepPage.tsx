@@ -13,6 +13,7 @@ import {
 } from '@renderer/ui/choices/slideTransitionChoices';
 import {CheckboxRow} from '../PreferenceRows';
 import type {PageProps} from './pageProps';
+import styles from './PrepPage.module.css';
 
 /**
  * 준비: how a song goes into the 예배 순서, and the defaults for newly created
@@ -80,6 +81,7 @@ function TransitionDefaults({edits}: PageProps): JSX.Element | null {
               <>
                 <SelectMenu
                   id={controlId}
+                  className={styles.effect}
                   aria-label={`${label} 효과`}
                   value={value.kind}
                   options={SLIDE_EFFECTS.map(([value, label]) => ({
@@ -99,6 +101,7 @@ function TransitionDefaults({edits}: PageProps): JSX.Element | null {
                 />
                 <SelectMenu
                   aria-label={`${label} 방향`}
+                  style={{flexShrink: 0}}
                   value={value.dir ?? 'left'}
                   options={SLIDE_DIRECTIONS.map(([value, label]) => ({
                     value,

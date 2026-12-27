@@ -26,6 +26,7 @@ import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {MISSING_DEVICE_REASON} from '@renderer/features/preferences/DeviceRow';
 import {PreferencesHarness} from '@fixtures/renderer/features/preferences/PreferencesHarness';
 import {PreferencesView} from '@renderer/features/preferences/PreferencesView';
+import styles from '@renderer/features/preferences/pages/PrepPage.module.css';
 import {MenuBar} from '@renderer/app/shell/menubar/MenuBar';
 import {renderWithScreenSummaries} from '@fixtures/renderer/platform/screenSummaries';
 
@@ -698,6 +699,21 @@ describe('PreferencesView', () => {
     await mount();
     await openPage('출력');
     expect(screen.queryByRole('group', {name: '전환'})).toBeNull();
+  });
+
+  it('aligns all nine slide defaults without shrinking the direction buttons', async () => {
+    await mount();
+    await openPage('준비');
+    const effects = screen.getAllByRole('button', {name: / 효과$/});
+    expect(effects).toHaveLength(9);
+    for (const effect of effects) {
+      expect(effect.classList.contains(styles.effect ?? 'effect')).toBe(true);
+    }
+    const directions = screen.getAllByRole('button', {name: / 방향$/});
+    expect(directions).toHaveLength(9);
+    for (const direction of directions) {
+      expect(direction.style.flexShrink).toBe('0');
+    }
   });
 
   it('edits a new-slide default without writing the other kinds', async () => {
