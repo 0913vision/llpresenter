@@ -21,6 +21,10 @@ interface UpdateOptions {
   readonly log: Logger;
 }
 
+// NOTE(0913vision): Services can run for hours. Check within an hour of a
+// release without repeatedly contacting GitHub during a service.
+const RECHECK_INTERVAL_MS = 60 * 60 * 1000;
+
 /** Owns one check/download and one deferred question, never an unbounded queue. */
 export class UpdateController {
   private status: UpdateStatus = {kind: 'idle'};
@@ -29,6 +33,9 @@ export class UpdateController {
   private busy = false;
   private manual = false;
   private launched = false;
+  private timer?: NodeJS.Timeout;
+  private rechecking = false;
+  private dismissedVersion?: string;
   private disposed = false;
   private lastOutputsOn: boolean;
   private retry: {stage: 'check' | 'download' | 'install'; version?: string} = {
@@ -53,6 +60,20 @@ export class UpdateController {
   launch(): void {
     if (this.launched || this.disposed) return;
     this.launched = true;
+    if (this.options.updater === null) return;
+    this.timer = setInterval(() => {
+      if (this.visible || this.rechecking) return;
+      const {kind} = this.status;
+      if (
+        kind === 'idle' ||
+        kind === 'latest' ||
+        kind === 'error' ||
+        kind === 'available'
+      ) {
+        this.check(false).catch((error: unknown) => this.failed(error));
+      }
+    }, RECHECK_INTERVAL_MS);
+    this.timer.unref();
     if (this.status.kind === 'idle') {
       this.check(false).catch((error: unknown) => this.failed(error));
     }
@@ -60,6 +81,14 @@ export class UpdateController {
 
   async check(manual = true): Promise<void> {
     if (this.disposed) return;
+    if (this.rechecking) {
+      if (manual) {
+        this.rechecking = false;
+        this.manual = true;
+        this.set({kind: 'checking'}, true);
+      }
+      return;
+    }
     if (
       ['checking', 'downloading', 'installing', 'restarting'].includes(
         this.status.kind,
@@ -74,22 +103,41 @@ export class UpdateController {
       return;
     }
     const updater = this.options.updater;
-    this.manual = manual;
     if (updater === null) {
-      if (manual) this.set({kind: 'unsupported'}, true);
+      if (manual) {
+        this.manual = true;
+        this.set({kind: 'unsupported'}, true);
+      }
       return;
     }
-    this.set({kind: 'checking'}, manual);
+    this.rechecking = this.launched && !manual && this.status.kind !== 'idle';
+    if (!this.rechecking) {
+      this.manual = manual;
+      this.set({kind: 'checking'}, manual);
+    }
     try {
       const version = await updater.check();
       if (this.isDisposed()) return;
+      if (
+        this.rechecking &&
+        (version === null || version === this.dismissedVersion)
+      ) {
+        return;
+      }
+      if (this.rechecking) this.manual = false;
       if (version === null) {
         this.set({kind: 'latest', version: this.options.version}, this.manual);
       } else {
         this.set({kind: 'available', version}, true);
       }
     } catch (error) {
-      this.failed(error);
+      if (this.rechecking) {
+        this.options.log.warn('Could not recheck for updates', error);
+      } else {
+        this.failed(error);
+      }
+    } finally {
+      this.rechecking = false;
     }
   }
 
@@ -114,6 +162,9 @@ export class UpdateController {
   }
 
   private hide(): void {
+    if (this.status.kind === 'available') {
+      this.dismissedVersion = this.status.version;
+    }
     this.visible = false;
     this.busy = false;
     this.publish();
@@ -160,6 +211,7 @@ export class UpdateController {
 
   dispose(): void {
     this.disposed = true;
+    clearInterval(this.timer);
     this.options.updater?.dispose();
   }
 
