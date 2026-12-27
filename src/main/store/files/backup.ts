@@ -27,7 +27,7 @@ export interface BackupDone {
 }
 
 /**
- * Why a backup did not run: automatic backup is off, an output is on, one is
+ * Why a backup did not run: automatic backup is off, a service is on screen, one is
  * done today, or one is running.
  */
 export type BackupSkipReason =
@@ -59,7 +59,7 @@ export interface BackupRun {
 
 /**
  * What the backups use: the data folders, the development folder, the backup
- * preferences, whether any output is on, and optionally the clock and the gate
+ * preferences, whether a service is on screen, and optionally the clock and the gate
  * shared by all backups.
  */
 export interface BackupsOptions {
@@ -68,7 +68,7 @@ export interface BackupsOptions {
   readonly developmentFolder: string | null;
   /** 자동 백업 and 보관 from 환경설정, read when a backup starts. */
   readonly preferences: () => Preferences['backup'];
-  readonly isAnyOutputOn: () => boolean;
+  readonly isServiceOnScreen: () => boolean;
   readonly now?: () => Date;
   /** The gate shared with every other backup; the app's own by default. */
   readonly gate?: BackupGate;
@@ -127,7 +127,7 @@ export class BackupGate {
 export const backupGate = new BackupGate();
 
 /**
- * Starts backups one at a time, and never while an output is on, because
+ * Starts backups one at a time, and never while a service is on screen, because
  * backups don't run during a service.
  */
 export class Backups {
@@ -138,8 +138,8 @@ export class Backups {
   }
 
   /**
-   * The backup at launch: once a day, when 자동 백업 is on and no output is
-   * on. The caller runs it once per launch, so a failure waits for the next
+   * The backup at launch: once a day, when 자동 백업 is on and no service is
+   * on screen. A failure waits for the next
    * launch or 지금 백업 instead of retrying.
    */
   async atLaunch(): Promise<BackupOutcome> {
@@ -156,13 +156,13 @@ export class Backups {
     return this.run();
   }
 
-  /** 지금 백업: a backup now, unless an output is on. */
+  /** 지금 백업: a backup now, unless a service is on screen. */
   backUpNow(): Promise<BackupOutcome> {
     return this.run();
   }
 
   private async run(): Promise<BackupOutcome> {
-    if (this.options.isAnyOutputOn()) {
+    if (this.options.isServiceOnScreen()) {
       return {kind: 'skipped', reason: 'output-on'};
     }
     const gate = this.options.gate ?? backupGate;

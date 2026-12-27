@@ -1,7 +1,7 @@
 import {app, BrowserWindow} from 'electron';
 import {mediaEndpoints} from '@contracts/ipc/media';
 import {join} from 'node:path';
-import {isAnyOutputOn} from '@core/schema/live/live';
+import {isServiceOnScreen} from '@core/schema/live/live';
 import {registerWindowLog} from '../base/windowLog';
 import {pushToWindow} from '../base/ipcHost';
 import {registerBible} from '../bible/register';
@@ -68,7 +68,7 @@ export function startServices(
   const stopLocations = registerLibraryLocations({
     config: appConfig,
     settings: data,
-    isAnyOutputOn: () => isAnyOutputOn(store.state),
+    isServiceOnScreen: () => isServiceOnScreen(store.state),
     log,
   });
   const record = startRecoveryRecord(foundation);
@@ -89,9 +89,7 @@ export function startServices(
   });
   const score = startScoreVision({
     log,
-    isLive: () =>
-      isAnyOutputOn(store.state) &&
-      (store.state.layers.slide !== null || store.state.layers.media !== null),
+    isLive: () => isServiceOnScreen(store.state),
     subscribe: changed => store.subscribe(changed),
   });
   shutdown.add({name: 'stop score vision', run: score.stop});

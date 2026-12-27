@@ -31,6 +31,7 @@ type LoggedStore = Pick<
 export interface UpkeepReport {
   readonly log: Logger;
   readonly launchIdle?: Promise<boolean>;
+  readonly waitForBackupRetry?: (() => Promise<boolean>) | undefined;
   /** Called with the backup folder when the launch backup could not be made. */
   readonly onBackupFailed?:
     ((folder: string, reasonKind?: IoFailureKind) => void) | undefined;
@@ -40,13 +41,13 @@ export interface UpkeepReport {
 }
 
 /**
- * Removes stale temporary files before the launch backup, retaining output-on
+ * Removes stale temporary files before the launch backup, retaining service
  * protection. The caller awaits completion during shutdown; this function does
  * not register a recurring job.
  */
 export async function upkeepAtLaunch(
   loading: Promise<UpkeepStore | null>,
-  isAnyOutputOn: () => boolean,
+  isServiceOnScreen: () => boolean,
   report: UpkeepReport,
 ): Promise<void> {
   const {log} = report;
@@ -60,7 +61,7 @@ export async function upkeepAtLaunch(
     ...dataFileFolders.map(name => store.locations[name]),
     store.locations.media,
   ]);
-  await backUpAtLaunch(store, isAnyOutputOn, report);
+  await backUpAtLaunch(store, isServiceOnScreen, report);
 }
 
 async function removeLeftoverTempFiles(
@@ -76,18 +77,27 @@ async function removeLeftoverTempFiles(
 
 async function backUpAtLaunch(
   store: UpkeepStore,
-  isAnyOutputOn: () => boolean,
-  {log, onBackupFailed}: UpkeepReport,
+  isServiceOnScreen: () => boolean,
+  {log, onBackupFailed, waitForBackupRetry}: UpkeepReport,
 ): Promise<void> {
   try {
     const backups = new Backups({
       locations: store.locations,
       developmentFolder: store.developmentFolder,
       preferences: () => store.preferences.backup,
-      isAnyOutputOn,
+      isServiceOnScreen,
     });
-    const outcome = await backups.atLaunch();
+    let outcome = await backups.atLaunch();
     logBackupOutcome(outcome, log);
+    if (
+      outcome.kind === 'skipped' &&
+      outcome.reason === 'output-on' &&
+      waitForBackupRetry !== undefined &&
+      (await waitForBackupRetry())
+    ) {
+      outcome = await backups.atLaunch();
+      logBackupOutcome(outcome, log);
+    }
     if (outcome.kind === 'failed') {
       onBackupFailed?.(store.locations.backups, outcome.problem.reasonKind);
     }

@@ -206,7 +206,7 @@ export function emptyLiveState(): LiveState {
   return {version: 0, layers: emptyLayers(), outputs: {}, canUndo: false};
 }
 
-/** Whether any screen's output is on, which pauses backups and updates. */
+/** Whether any screen's output is on, which pauses updates. */
 export function isAnyOutputOn({outputs}: LiveState): boolean {
   return Object.values(outputs).some(on => on);
 }
@@ -214,4 +214,21 @@ export function isAnyOutputOn({outputs}: LiveState): boolean {
 /** Whether any layer has content. */
 export function hasAnyLayer(layers: LiveLayers): boolean {
   return layerKinds.some(kind => layers[kind] !== null);
+}
+
+/** A slide or service media is visible on an enabled output. */
+export function isServiceOnScreen(state: LiveState): boolean {
+  if (!isAnyOutputOn(state)) return false;
+  const {slide, media} = state.layers;
+  if (slide !== null) return true;
+  if (media === null) return false;
+  // NOTE(0913vision): Standby backgrounds share the media layer with deliberately shown media.
+  const background = state.themeOutput?.background;
+  return (
+    state.item != null ||
+    media.chosen === true ||
+    media.itemId !== undefined ||
+    background?.kind !== 'media' ||
+    background.media !== media.mediaId
+  );
 }

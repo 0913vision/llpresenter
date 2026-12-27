@@ -21,6 +21,9 @@ import {
 import {themes as sampleThemes} from '@fixtures/core/themeOutput';
 import {defaultPreferences} from '@core/schema/app/preferences';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
+import {emptyLiveState} from '@core/schema/live/live';
+import {useLive} from '@renderer/session/live';
+import {shownText} from '@fixtures/core/liveSlide';
 import {
   hoverForTooltip,
   pointAway,
@@ -150,6 +153,7 @@ async function changeButtons(): Promise<HTMLElement[]> {
 
 afterEach(() => {
   cleanup();
+  useLive.setState({state: null});
   resetTooltips();
   onProblem.mockReset();
   onDismiss.mockReset();
@@ -349,6 +353,46 @@ describe('저장 > 폴더 and 백업', () => {
       expect(button.getAttribute('aria-disabled')).not.toBe('true'),
     );
     expect(onProblem).not.toHaveBeenCalled();
+  });
+
+  it('disables backup while a slide is on screen and explains how to retry', async () => {
+    install({});
+    const state = {...emptyLiveState(), outputs: {main: true}};
+    useLive.setState({state});
+    await mount('저장');
+    const button = await screen.findByRole('button', {name: '지금 백업'});
+    await waitFor(() =>
+      expect(button.getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    const slide = {itemId: 'song', position: 0, ...shownText('Verse')};
+    act(() =>
+      useLive.setState({state: {...state, layers: {...state.layers, slide}}}),
+    );
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect((await hoverForTooltip(button))?.textContent).toBe(
+      '화면의 내용을 지운 뒤 다시 시도하십시오.',
+    );
+    act(() => useLive.setState({state}));
+    expect(button.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('explains a service refusal when the output changes during the request', async () => {
+    install({
+      backUpNow: () =>
+        Promise.resolve({ok: false, error: {reason: 'output-on'}}),
+    });
+    await mount('저장');
+    await userEvent.click(
+      await screen.findByRole('button', {name: '지금 백업'}),
+    );
+    await waitFor(() =>
+      expect(onProblem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title:
+            '백업하지 못했습니다. 화면의 내용을 지운 뒤 다시 시도하십시오.',
+        }),
+      ),
+    );
   });
 
   it('shows the warning of a failed backup', async () => {

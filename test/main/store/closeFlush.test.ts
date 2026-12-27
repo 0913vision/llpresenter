@@ -95,7 +95,7 @@ it.each([
       log,
       appConfig,
       context: () => ({documents: folder, developmentFolder: folder}),
-      isAnyOutputOn: () => true,
+      isServiceOnScreen: () => true,
       problems: {
         report: vi.fn(),
         push: vi.fn(),

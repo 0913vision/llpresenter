@@ -120,7 +120,7 @@ export function parseBackUpNowRequest(
 }
 
 /**
- * The reasons 지금 백업 makes no backup: one is already running, an output is on,
+ * The reasons 지금 백업 makes no backup: one is already running, a service is on screen,
  * or it failed.
  */
 export const backUpNowFailures = ['running', 'output-on', 'failed'] as const;

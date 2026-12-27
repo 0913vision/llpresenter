@@ -1,7 +1,7 @@
 import {app, type BrowserWindow} from 'electron';
 import {join} from 'node:path';
 import {mediaInUse} from '@core/live';
-import {isAnyOutputOn} from '@core/schema/live/live';
+import {isAnyOutputOn, isServiceOnScreen} from '@core/schema/live/live';
 import type {createLogger} from '../base/log';
 import {registerProblemFeed} from '../base/problemFeed';
 import type {ShutdownCoordinator} from '../base/shutdown';
@@ -82,7 +82,12 @@ export async function openFoundation({
     log,
     launchIdle: launchIdle.ready,
     mediaInUse: id => mediaInUse(store.state, id),
-    isAnyOutputOn: () => isAnyOutputOn(store.state),
+    isServiceOnScreen: () => isServiceOnScreen(store.state),
+    waitForBackupRetry: () =>
+      launchIdle.waitAfterOutputsOff(
+        () => isAnyOutputOn(store.state),
+        changed => store.subscribe(changed),
+      ),
     onServiceChanged: () => serviceStandby(store, log),
     appConfig,
     problems: problems.feed,

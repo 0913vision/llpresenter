@@ -19,7 +19,7 @@ const FOLDER_REFUSALS: Readonly<
   'settings-locked': NEWER_FILE_REASON,
 };
 const BACKUP_FAILED = '백업하지 못했습니다.';
-const BACKUP_OUTPUT_ON = '백업하지 못했습니다. 출력을 끈 뒤 다시 시도하십시오.';
+export const BACKUP_SERVICE_ON = '화면의 내용을 지운 뒤 다시 시도하십시오.';
 
 /** What the 저장 page can read and ask for about the library folders. */
 export interface LibraryLocationsState {
@@ -104,7 +104,7 @@ export function useLibraryLocations(
         }
         const title =
           result.error.reason === 'output-on'
-            ? BACKUP_OUTPUT_ON
+            ? `백업하지 못했습니다. ${BACKUP_SERVICE_ON}`
             : BACKUP_FAILED;
         report.current(warningNotice('preferences:backup', title));
       })

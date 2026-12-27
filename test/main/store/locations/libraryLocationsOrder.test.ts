@@ -37,7 +37,7 @@ function watched() {
     inUse: resolveLocations({}, context).locations,
     context: () => context,
     backupPreferences: () => Promise.resolve(defaultPreferences.backup),
-    isAnyOutputOn: () => false,
+    isServiceOnScreen: () => false,
     onChange,
     log: {
       info: vi.fn(),

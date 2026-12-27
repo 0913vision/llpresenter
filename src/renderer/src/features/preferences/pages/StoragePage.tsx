@@ -8,7 +8,12 @@ import {
   CheckboxRow,
   ValueActionRow,
 } from '../PreferenceRows';
-import type {LibraryLocationsState} from '../useLibraryLocations';
+import {isServiceOnScreen} from '@core/schema/live/live';
+import {useLive} from '@renderer/session/live';
+import {
+  BACKUP_SERVICE_ON,
+  type LibraryLocationsState,
+} from '../useLibraryLocations';
 import type {PageProps} from './pageProps';
 
 const FOLDER_NOTE = '다음에 켤 때부터 씁니다. 있던 파일은 옮기지 않습니다.';
@@ -26,6 +31,9 @@ export function StoragePage({
   readonly locations: LibraryLocationsState;
 }): JSX.Element | null {
   const {preferences, lockedReason, change} = edits;
+  const serviceOnScreen = useLive(
+    ({state}) => state !== null && isServiceOnScreen(state),
+  );
   if (preferences === null) return null;
   const disabled = lockedReason !== undefined;
   const {view} = locations;
@@ -80,8 +88,14 @@ export function StoragePage({
           label="마지막 백업"
           value={lastBackupText(view?.lastBackup ?? null, new Date())}
           action="지금 백업"
-          disabled={view === null || view.backingUp}
-          title={view?.backingUp ? '백업 중' : undefined}
+          disabled={view === null || view.backingUp || serviceOnScreen}
+          title={
+            view?.backingUp
+              ? '백업 중'
+              : serviceOnScreen
+                ? BACKUP_SERVICE_ON
+                : undefined
+          }
           onAction={locations.backUpNow}
         />
       </PropertyGroup>

@@ -61,6 +61,32 @@ function setup(outcome?: () => Promise<BackupOutcome>) {
 }
 
 describe('upkeepAtLaunch', () => {
+  it('rechecks the daily backup once after a service, even if the retry is refused', async () => {
+    const log = setup(() =>
+      Promise.resolve({kind: 'skipped', reason: 'output-on'}),
+    );
+    const waitForBackupRetry = vi.fn(() => Promise.resolve(true));
+    await upkeepAtLaunch(Promise.resolve(store()), () => true, {
+      log,
+      waitForBackupRetry,
+    });
+    expect(waitForBackupRetry).toHaveBeenCalledOnce();
+    expect(backups.order.filter(step => step === 'backup')).toHaveLength(2);
+  });
+
+  it('drops the retry at quit and never schedules one for a completed day', async () => {
+    const waitForBackupRetry = vi.fn(() => Promise.resolve(false));
+    for (const reason of ['output-on', 'done-today'] as const) {
+      const log = setup(() => Promise.resolve({kind: 'skipped', reason}));
+      await upkeepAtLaunch(Promise.resolve(store()), () => true, {
+        log,
+        waitForBackupRetry,
+      });
+      expect(backups.order.filter(step => step === 'backup')).toHaveLength(1);
+    }
+    expect(waitForBackupRetry).toHaveBeenCalledOnce();
+  });
+
   it('defers all upkeep to readiness and waits for an already started backup', async () => {
     let release: (ready: boolean) => void = () => undefined;
     const launchIdle = new Promise<boolean>(resolve => {
@@ -154,16 +180,16 @@ describe('upkeepAtLaunch', () => {
     expect(backups.options).toHaveLength(1);
   });
 
-  it('gives the backup the folders, the output check, and the backup preferences', async () => {
+  it('gives the backup the folders, the service check, and the backup preferences', async () => {
     const log = setup();
-    const isAnyOutputOn = vi.fn(() => true);
+    const isServiceOnScreen = vi.fn(() => true);
 
-    await upkeepAtLaunch(Promise.resolve(store()), isAnyOutputOn, {log});
+    await upkeepAtLaunch(Promise.resolve(store()), isServiceOnScreen, {log});
 
     const [options] = backups.options;
     expect(options).toMatchObject({locations, developmentFolder: null});
     expect(options?.preferences()).toEqual({auto: true, keep: 7});
-    expect(options?.isAnyOutputOn()).toBe(true);
+    expect(options?.isServiceOnScreen()).toBe(true);
   });
 
   it.each<[BackupOutcome, string, string[]]>([

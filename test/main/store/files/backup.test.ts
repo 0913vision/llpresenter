@@ -54,7 +54,7 @@ function backups(
     locations,
     developmentFolder: developmentFolderOf(locations),
     preferences: () => ({auto: true, keep: 30}),
-    isAnyOutputOn: () => false,
+    isServiceOnScreen: () => false,
     now: () => NOW,
     ...options,
   });
@@ -65,7 +65,7 @@ it('announces completed backups but not skips or failures, and unsubscribes', as
   const gate = new BackupGate();
   const completed = vi.fn();
   const stop = gate.subscribeCompleted(completed);
-  await backups(locations, {gate, isAnyOutputOn: () => true}).backUpNow();
+  await backups(locations, {gate, isServiceOnScreen: () => true}).backUpNow();
   expect(completed).not.toHaveBeenCalled();
   expect((await backups(locations, {gate}).backUpNow()).kind).toBe('done');
   expect(completed).toHaveBeenCalledOnce();
@@ -358,10 +358,29 @@ describe('Backups', () => {
       recursive: true,
     });
 
-    expect(await backups(locations).atLaunch()).toEqual({
+    expect(
+      await backups(locations, {isServiceOnScreen: () => true}).atLaunch(),
+    ).toEqual({
       kind: 'skipped',
       reason: 'done-today',
     });
+  });
+
+  it('checks again after a service and counts a manual backup made during the wait', async () => {
+    const locations = await dataLocations();
+    let live = true;
+    const daily = backups(locations, {isServiceOnScreen: () => live});
+    expect(await daily.atLaunch()).toEqual({
+      kind: 'skipped',
+      reason: 'output-on',
+    });
+    live = false;
+    expect((await daily.backUpNow()).kind).toBe('done');
+    expect(await daily.atLaunch()).toEqual({
+      kind: 'skipped',
+      reason: 'done-today',
+    });
+    expect(await backupNames(locations)).toEqual([NOW_NAME]);
   });
 
   it('skips the launch backup when 자동 백업 is off, without reading the location', async () => {
@@ -375,9 +394,9 @@ describe('Backups', () => {
     expect(outcome).toEqual({kind: 'skipped', reason: 'auto-off'});
   });
 
-  it('never starts a backup while an output is on', async () => {
+  it('never starts a backup while a service is on screen', async () => {
     const locations = await dataLocations();
-    const onAir = backups(locations, {isAnyOutputOn: () => true});
+    const onAir = backups(locations, {isServiceOnScreen: () => true});
 
     expect(await onAir.atLaunch()).toEqual({
       kind: 'skipped',

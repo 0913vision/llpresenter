@@ -33,7 +33,7 @@ export interface LocationsConfig {
 
 /**
  * What the library locations use: the `app.json` fields, the folders in use,
- * the default folders, the backup preferences, and whether any output is on.
+ * the default folders, the backup preferences, and whether a service is on screen.
  */
 export interface LibraryLocationsOptions {
   readonly config: LocationsConfig;
@@ -41,7 +41,7 @@ export interface LibraryLocationsOptions {
   readonly inUse: DataLocations;
   readonly context: () => LocationContext;
   readonly backupPreferences: () => Promise<Preferences['backup']>;
-  readonly isAnyOutputOn: () => boolean;
+  readonly isServiceOnScreen: () => boolean;
   /** Called with the new view after every change of what `view` reads. */
   readonly onChange: (view: LocationsView) => void;
   readonly log: Logger;
@@ -140,7 +140,7 @@ export class LibraryLocations {
       locations: {...options.inUse, backups: this.resolved().backups},
       developmentFolder: options.context().developmentFolder,
       preferences: () => preferences,
-      isAnyOutputOn: options.isAnyOutputOn,
+      isServiceOnScreen: options.isServiceOnScreen,
       gate: this.gate,
       ...(options.now === undefined ? {} : {now: options.now}),
     });

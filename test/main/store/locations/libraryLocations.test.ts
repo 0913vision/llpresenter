@@ -23,8 +23,8 @@ const NOW = new Date(2026, 10, 2, 7, 58, 0);
 
 async function setUp({
   readOnly = false,
-  outputOn = false,
-}: {readonly readOnly?: boolean; readonly outputOn?: boolean} = {}) {
+  serviceOnScreen = false,
+}: {readonly readOnly?: boolean; readonly serviceOnScreen?: boolean} = {}) {
   const root = await makeTempDir();
   const context = {documents: join(root, 'unused'), developmentFolder: root};
   const inUse = resolveLocations({}, context).locations;
@@ -51,7 +51,7 @@ async function setUp({
     inUse,
     context: () => context,
     backupPreferences: () => Promise.resolve(defaultPreferences.backup),
-    isAnyOutputOn: () => outputOn,
+    isServiceOnScreen: () => serviceOnScreen,
     onChange,
     log,
     now: () => NOW,
@@ -292,8 +292,8 @@ describe('지금 백업', () => {
     expect(onChange.mock.calls.some(([next]) => next.backingUp)).toBe(true);
   });
 
-  it('does not back up while an output is on', async () => {
-    const {locations} = await setUp({outputOn: true});
+  it('does not back up while a service is on screen', async () => {
+    const {locations} = await setUp({serviceOnScreen: true});
 
     expect(await locations.backUpNow()).toEqual({
       ok: false,

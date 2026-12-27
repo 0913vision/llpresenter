@@ -102,7 +102,7 @@ export const disposers: Array<() => Promise<void>> = [];
 export async function register(
   log: Logger,
   {appDataFolder, developmentFolder, documents}: TestFolders,
-  isAnyOutputOn: () => boolean = () => false,
+  isServiceOnScreen: () => boolean = () => false,
 ): Promise<DataStore> {
   electron.paths.set('userData', appDataFolder);
   const appConfig = await openAppConfig({
@@ -112,7 +112,7 @@ export async function register(
   const store = registerStore({
     problems: mockProblems(),
     log,
-    isAnyOutputOn,
+    isServiceOnScreen,
     appConfig,
     context: () => ({developmentFolder, documents}),
   });

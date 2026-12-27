@@ -61,7 +61,7 @@ describe('registerStore', () => {
         },
       },
       log: mockLog(),
-      isAnyOutputOn: () => false,
+      isServiceOnScreen: () => false,
       appConfig: await openAppConfig({
         file: join(context.appDataFolder, 'app.json'),
         log: mockLog(),
@@ -147,7 +147,7 @@ describe('registerStore', () => {
     const store = registerStore({
       problems: mockProblems(),
       log,
-      isAnyOutputOn: () => false,
+      isServiceOnScreen: () => false,
       appConfig,
       context: () => {
         throw new Error('no documents folder');

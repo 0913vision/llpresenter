@@ -9,7 +9,9 @@ export class LaunchIdle {
   private service = false;
   private outputs = false;
   private settled = false;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private disposed = false;
+  private cancelQuiet?: () => void;
+  private cancelRetry?: () => void;
   private prepare: (prepared: boolean) => void = () => undefined;
   private finish: (ready: boolean) => void = () => undefined;
   /** The control window and the outputs are prepared. */
@@ -30,9 +32,39 @@ export class LaunchIdle {
     this.schedule();
   }
 
+  /** Wait for the last output to turn off and stay off through a quiet interval. */
+  waitAfterOutputsOff(
+    outputsOn: () => boolean,
+    subscribe: (changed: () => void) => () => void,
+  ): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
+    return new Promise(resolve => {
+      let cancel: (() => void) | undefined;
+      const finish = (ready: boolean): void => {
+        stop();
+        cancel?.();
+        delete this.cancelRetry;
+        resolve(ready);
+      };
+      const changed = (): void => {
+        if (outputsOn()) {
+          cancel?.();
+          cancel = undefined;
+        } else {
+          cancel ??= whenQuiet(() => finish(true));
+        }
+      };
+      const stop = subscribe(changed);
+      this.cancelRetry = () => finish(false);
+      changed();
+    });
+  }
+
   /** Cancels a not-yet-started backup; a running backup is still awaited by store shutdown. */
   dispose(): void {
-    clearTimeout(this.timer);
+    this.disposed = true;
+    this.cancelQuiet?.();
+    this.cancelRetry?.();
     if (!this.settled) {
       this.settled = true;
       this.prepare(false);
@@ -43,22 +75,32 @@ export class LaunchIdle {
   private schedule(): void {
     if (
       this.settled ||
-      this.timer !== undefined ||
+      this.cancelQuiet !== undefined ||
       !this.service ||
       !this.outputs
     ) {
       return;
     }
     this.prepare(true);
-    const due = performance.now() + IDLE_DELAY_MS;
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      if (performance.now() - due > BUSY_DELAY_MS) {
-        this.schedule();
-        return;
-      }
+    this.cancelQuiet = whenQuiet(() => {
       this.settled = true;
       this.finish(true);
-    }, IDLE_DELAY_MS);
+    });
   }
+}
+
+function whenQuiet(ready: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const schedule = (): void => {
+    const due = performance.now() + IDLE_DELAY_MS;
+    timer = setTimeout(() => {
+      if (performance.now() - due > BUSY_DELAY_MS) {
+        schedule();
+      } else {
+        ready();
+      }
+    }, IDLE_DELAY_MS);
+  };
+  schedule();
+  return () => clearTimeout(timer);
 }

@@ -65,12 +65,12 @@ export function registerLocationsChannels(
 export function registerLibraryLocations({
   config,
   settings,
-  isAnyOutputOn,
+  isServiceOnScreen,
   log,
 }: {
   readonly config: LocationsConfig & {readonly locationFields: LocationFields};
   readonly settings: Pick<SettingsAccess, 'readSettings'>;
-  readonly isAnyOutputOn: () => boolean;
+  readonly isServiceOnScreen: () => boolean;
   readonly log: Logger;
 }): () => void {
   const locations = new LibraryLocations({
@@ -84,7 +84,7 @@ export function registerLibraryLocations({
         ? withPreferenceDefaults(document.value).backup
         : defaultPreferences.backup;
     },
-    isAnyOutputOn,
+    isServiceOnScreen,
     onChange: view => {
       pushToWindows(locationsEndpoints.changed, view, log);
     },

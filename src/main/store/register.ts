@@ -63,15 +63,15 @@ import {HeldDeletions, trashFor} from './files/heldDeletions';
 
 /**
  * What the data store registers with: the log, the app config, the problem
- * feed, whether any output is on, and optional hooks for launch and service
+ * feed, whether a service is on screen, and optional hooks for launch and service
  * changes.
  */
 export interface StoreRegistration {
   readonly log: Logger;
   readonly launchIdle?: Promise<boolean>;
-  /** Whether any output is on. A backup never starts while one is. */
+  readonly waitForBackupRetry?: () => Promise<boolean>;
   readonly mediaInUse?: ((id: string) => boolean) | undefined;
-  readonly isAnyOutputOn: () => boolean;
+  readonly isServiceOnScreen: () => boolean;
   readonly onServiceChanged?: () => void;
   /** `app.json`, opened once at launch with `openAppConfig`. */
   readonly appConfig: AppConfigView &
@@ -126,7 +126,8 @@ export interface DataStore extends SettingsAccess {
 export function registerStore({
   log,
   launchIdle,
-  isAnyOutputOn,
+  waitForBackupRetry,
+  isServiceOnScreen,
   mediaInUse,
   onServiceChanged,
   appConfig,
@@ -179,9 +180,10 @@ export function registerStore({
       ? null
       : {...store, preferences: ready?.preferences() ?? defaultPreferences},
   );
-  const upkeep = upkeepAtLaunch(upkeepStore, isAnyOutputOn, {
+  const upkeep = upkeepAtLaunch(upkeepStore, isServiceOnScreen, {
     log,
     ...(launchIdle === undefined ? {} : {launchIdle}),
+    waitForBackupRetry,
     onBackupFailed: backupCard.failed,
     sweepDeleted: folders => held.sweep(folders),
   });
