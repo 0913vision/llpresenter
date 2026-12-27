@@ -1,3 +1,4 @@
+import {PUSH_EASING} from '@core/output';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
 
 type Direction = NonNullable<SlideTransition['dir']>;
@@ -42,7 +43,7 @@ export class SlideAnimation {
     const direction = effect.dir ?? 'left';
     const timing: KeyframeAnimationOptions = {
       duration: effect.sec * 1000,
-      easing: 'linear',
+      easing: effect.kind === 'push' ? PUSH_EASING : 'linear',
       fill: 'both',
     };
     switch (effect.kind) {

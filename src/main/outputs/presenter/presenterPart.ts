@@ -1,4 +1,5 @@
 import {screen as displays, type WebContents} from 'electron';
+import {PUSH_CURVE} from '@core/output';
 import type {LiveState} from '@core/schema/live/live';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
 import type {Rect, Size} from '../../displays/rect';
@@ -203,6 +204,7 @@ class Presenter implements PresenterPart {
       kind: effect.kind,
       dir: effect.dir ?? 'left',
       sec: effect.sec,
+      ...(effect.kind === 'push' ? {curve: PUSH_CURVE} : {}),
     });
   }
 

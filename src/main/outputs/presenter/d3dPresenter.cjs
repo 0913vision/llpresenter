@@ -1,7 +1,10 @@
 const {Buffer} = require('node:buffer');
 const {performance} = require('node:perf_hooks');
 const k = require('koffi');
-const {createTransitionClock} = require('./transitionClock.cjs');
+const {
+  createTransitionClock,
+  shaderProgress,
+} = require('./transitionClock.cjs');
 
 // NOTE(0913vision): Chromium paces every window by the primary display's
 // vblank on Windows, so an output on a monitor with another refresh rate
@@ -747,7 +750,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
     viewport.writeFloatLE(drawWidth, 8);
     viewport.writeFloatLE(drawHeight, 12);
     params.writeFloatLE(state.progress >= 1 ? MODES.cut : state.mode, 0);
-    params.writeFloatLE(state.progress, 4);
+    params.writeFloatLE(shaderProgress(state), 4);
     params.writeFloatLE(state.dir, 8);
     params.writeFloatLE(drawWidth, 12);
     params.writeFloatLE(drawHeight, 16);
@@ -994,7 +997,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       return copyDone();
     },
     /** Ends a running transition and starts this one from the whole slide. */
-    transition({kind, dir, sec}) {
+    transition({kind, dir, sec, curve}) {
       const mode = MODES[kind] ?? MODES.cut;
       clock.stop();
       waiting = null;
@@ -1004,7 +1007,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       // NOTE(0913vision): The page is about to paint the new slide. Until that
       // frame is here the shown slide stays, so the new one never jumps in.
       draw(held.target, cut);
-      blend = {mode, dir: DIRECTIONS[dir] ?? 0, progress: 0};
+      blend = {mode, dir: DIRECTIONS[dir] ?? 0, progress: 0, curve};
       waiting = {sec, since: performance.now()};
     },
     /** Draws and presents one frame; blocks until the monitor takes it. */
@@ -1021,7 +1024,7 @@ function createPresenter({x, y, width, height, hz, topmost}) {
         begin();
       }
       if (blend !== cut && waiting === null) {
-        blend = {...blend, progress: clock.progress(started)};
+        blend.progress = clock.progress(started);
       }
       draw(backTarget[0], blend);
       if (mirror !== null && mirror.requested) {

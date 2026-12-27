@@ -56,6 +56,10 @@ export default defineConfig({
           }
           const presenter = resolve(mainOutputDir, 'presenter');
           mkdirSync(presenter, {recursive: true});
+          copyFileSync(
+            resolve('src/core/output/pushEasing.mjs'),
+            resolve(presenter, 'pushEasing.mjs'),
+          );
           for (const file of [
             'presenter-utility.cjs',
             'd3dPresenter.cjs',

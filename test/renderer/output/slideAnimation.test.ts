@@ -71,6 +71,13 @@ it.each([
 ] as const)('pushes both slides %s', (dir, from, to) => {
   const {view, old, next} = setup();
   view.play(old, next, {kind: 'push', dir, sec: 1});
+  for (const {timing} of played) {
+    expect(timing).toEqual({
+      duration: 1000,
+      easing: 'cubic-bezier(0.46, 0, 0.56, 1)',
+      fill: 'both',
+    });
+  }
   expect(played.map(({frames, on}) => ({frames, on}))).toEqual([
     {frames: [{transform: 'none'}, {transform: to}], on: old},
     {frames: [{transform: from}, {transform: 'none'}], on: next},
@@ -85,6 +92,7 @@ it.each(['left', 'right', 'up', 'down'] as const)(
     const [mask, slide] = played;
     expect(mask?.on).toBe(next.parentElement);
     expect(slide?.on).toBe(next);
+    expect(slide?.timing).toEqual(mask?.timing);
     expect(mask?.timing).toEqual({
       duration: 4000,
       easing: 'linear',

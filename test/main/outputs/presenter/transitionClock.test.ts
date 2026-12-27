@@ -16,9 +16,32 @@ interface TransitionClock {
   } | null;
 }
 
+interface Blend {
+  readonly progress: number;
+  readonly curve?: readonly number[];
+}
+
+const mockCurve = [1, 0, 1, 1];
 const loaded: {
-  module: {exports: {createTransitionClock?: (hz: number) => TransitionClock}};
-} = {module: {exports: {}}};
+  module: {
+    exports: {
+      createTransitionClock?: (hz: number) => TransitionClock;
+      shaderProgress?: (blend: Blend) => number;
+    };
+  };
+  require: (name: string) => unknown;
+} = {
+  module: {exports: {}},
+  require(name) {
+    if (name !== './pushEasing.mjs') throw new Error(name);
+    return {
+      easePush(progress: number, curve: readonly number[]) {
+        expect(curve).toBe(mockCurve);
+        return progress ** 2;
+      },
+    };
+  },
+};
 runInNewContext(
   readFileSync(
     new URL(
@@ -37,6 +60,20 @@ function createTransitionClock(hz: number): TransitionClock {
 }
 
 const FRAME = 1000 / 60;
+
+it('eases only the push offset on each frame and ends on linear time', () => {
+  const {shaderProgress} = loaded.module.exports;
+  if (shaderProgress === undefined) throw new Error('Missing shader progress');
+  const clock = createTransitionClock(60);
+  const steps = play(clock, 2, frames(0));
+  expect(steps).toHaveLength(120);
+  for (const progress of steps) {
+    expect(shaderProgress({progress, curve: mockCurve})).toBe(progress ** 2);
+    expect(shaderProgress({progress})).toBe(progress);
+  }
+  expect(steps.at(-1)).toBe(1);
+  expect(clock.finish()?.set).toBe(2000);
+});
 
 /** A clock of a monitor that has shown frames for a while. */
 function measured(reportedHz: number) {

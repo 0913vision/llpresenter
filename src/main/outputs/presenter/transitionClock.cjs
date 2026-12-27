@@ -3,6 +3,8 @@
 // so every step is the same size. Frames are never counted against the refresh
 // rate the monitor reports: one that reports 120 a second can show 60.
 
+const {easePush} = require('./pushEasing.mjs');
+
 const SAMPLES = 120;
 const MINIMUM_SAMPLES = 5;
 const LONGEST_FRAME_MS = 100;
@@ -77,4 +79,9 @@ function createTransitionClock(hz) {
   };
 }
 
-module.exports = {createTransitionClock};
+/** Maps the clock's linear progress to the offset sent to the shader. */
+function shaderProgress({progress, curve}) {
+  return curve ? easePush(progress, curve) : progress;
+}
+
+module.exports = {createTransitionClock, shaderProgress};
