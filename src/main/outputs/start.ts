@@ -115,8 +115,10 @@ function hearOutputs(
     }
     reported(screenId);
   });
-  ipc.message(outputEndpoints.presenterTransition, ({screenId, transition}) =>
-    presentTransition(screenId, transition),
+  ipc.message(
+    outputEndpoints.presenterTransition,
+    ({screenId, transition, page}) =>
+      presentTransition(screenId, transition, page),
   );
 }
 

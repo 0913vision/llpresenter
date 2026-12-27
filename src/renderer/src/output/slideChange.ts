@@ -2,12 +2,19 @@ import {sameJson} from '@core/common/sameJson';
 import {slideTransitionFor} from '@core/output';
 import type {LiveState} from '@core/schema/live/live';
 import type {SlideTransition} from '@core/schema/slides/slideTransition';
+import type {RenderScreen} from '@renderer/rendering/layer';
+import {liveDrawing} from '@renderer/rendering/theme/drawing';
+import {resolveBackdrop} from '@renderer/rendering/theme/themeBackdrop';
 import {CUT} from './slideSwitch';
 
 /** How a new live state reaches one output. */
 export type SlideChange =
   /** Out of sight first, then in: a transition, or a cut to a new background. */
-  | {readonly kind: 'change'; readonly effect: SlideTransition}
+  | {
+      readonly kind: 'change';
+      readonly effect: SlideTransition;
+      readonly route?: 'contents';
+    }
   /** Drawn at once; a change still running ends first when `end` is set. */
   | {readonly kind: 'draw'; readonly end: boolean};
 
@@ -35,6 +42,9 @@ export function slideChangeOf(
     readonly on: boolean;
     /** The screen still waits for its first frame to be revealed. */
     readonly revealing: boolean;
+    readonly screen?: RenderScreen | undefined;
+    readonly presenter?: boolean;
+    readonly playingVideo?: boolean;
     readonly decodedBackground?: string | undefined;
   },
 ): SlideChange {
@@ -52,9 +62,19 @@ export function slideChangeOf(
     (moved || uncovered);
   // NOTE(0913vision): A cut to another background also waits out of sight,
   // so the texts and what is behind them change in one frame.
-  const cuts =
-    moved &&
-    !sameJson(shown?.themeOutput?.background, next.themeOutput?.background);
+  const sameTheme = sameJson(
+    shown?.themeOutput?.background,
+    next.themeOutput?.background,
+  );
+  const same =
+    sameTheme &&
+    (!moved ||
+      slide === null ||
+      sameJson(
+        backdropOf(shown, screen.screen),
+        backdropOf(next, screen.screen),
+      ));
+  const cuts = moved && !same;
   const media = next.layers.media;
   const reloadsClearedBackground =
     before === null &&
@@ -68,7 +88,25 @@ export function slideChangeOf(
     slide !== null &&
     (animates || cuts || reloadsClearedBackground)
   ) {
-    return {kind: 'change', effect: animates ? effect : CUT};
+    const contents =
+      animates &&
+      moved &&
+      before !== null &&
+      !uncovered &&
+      !next.blackScreen &&
+      screen.screen !== undefined &&
+      !next.testPatterns?.includes(screen.screen.id) &&
+      !shown?.testPatterns?.includes(screen.screen.id) &&
+      same &&
+      next.themeOutput !== undefined &&
+      shown?.themeOutput !== undefined &&
+      (effect.kind === 'wipe' || effect.kind === 'dissolve') &&
+      (!screen.presenter || screen.playingVideo);
+    return {
+      kind: 'change',
+      effect: animates ? effect : CUT,
+      ...(contents ? {route: 'contents' as const} : {}),
+    };
   }
   // NOTE(0913vision): A picture or video that takes the slide's place, or
   // 대기 화면 on its own background, waits out of sight too, so the lyrics
@@ -77,7 +115,7 @@ export function slideChangeOf(
   // A clear (F2 to F7) never changes the 테마, so its fade still draws at once.
   const backdropChanged =
     next.layers.media === null
-      ? !sameJson(shown?.themeOutput?.background, next.themeOutput?.background)
+      ? !sameTheme
       : next.layers.media.mediaId !== shown?.layers.media?.mediaId;
   const replaced = before !== null && slide === null && backdropChanged;
   if (stillOn && !screen.revealing && replaced) {
@@ -93,5 +131,22 @@ export function slideChangeOf(
   return {
     kind: 'draw',
     end: moved || covered || uncovered || turnedOff || again,
+  };
+}
+
+function backdropOf(state: LiveState | null, screen: RenderScreen | undefined) {
+  const theme = state?.themeOutput;
+  if (screen === undefined || theme === undefined || state === null) {
+    return null;
+  }
+  const drawing = liveDrawing(state.layers, {theme, screen}, false);
+  if (drawing === null) return null;
+  const {element, media, fit, area} = resolveBackdrop(drawing);
+  return {
+    base: drawing.screen.backdrop ?? drawing.emptyColor,
+    box: element?.frame,
+    media: media?.mediaId,
+    fit,
+    area,
   };
 }

@@ -77,7 +77,18 @@ const frameRateReportSchema = payloadObject({
 const presenterTransitionSchema = payloadObject({
   screenId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
   transition: slideTransitionSchema,
+  page: v.exactOptional(v.literal(true)),
 });
+const checkedPresenterTransition = v.pipe(
+  presenterTransitionSchema,
+  v.check(
+    value =>
+      value.page !== true ||
+      value.transition.kind === 'wipe' ||
+      value.transition.kind === 'dissolve',
+    'Only wipes and dissolves can run on the page',
+  ),
+);
 
 /** A slide transition an output page hands to the presenter of its monitor. */
 export type PresenterTransition = Readonly<
@@ -88,7 +99,7 @@ export type PresenterTransition = Readonly<
 export function parsePresenterTransition(
   value: unknown,
 ): Result<PresenterTransition, PayloadError> {
-  return parsePayload(presenterTransitionSchema, value);
+  return parsePayload(checkedPresenterTransition, value);
 }
 
 const outputHealthReportSchema = payloadObject({

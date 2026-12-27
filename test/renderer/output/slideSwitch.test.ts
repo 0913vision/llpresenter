@@ -4,6 +4,8 @@ import type {SlideTransition} from '@core/schema/slides/slideTransition';
 import {CUT, SlideSwitch} from '@renderer/output/slideSwitch';
 import {OutputRenderer} from '@renderer/rendering/outputRenderer';
 import {startTransitionLog} from '@renderer/output/transitionLog';
+import {themeOutput, themeScreens} from '@fixtures/core/themeOutput';
+import {emptyLayers} from '@core/schema/live/live';
 import {MAIN_SCREEN} from '@fixtures/core/screenIds';
 import type {RendererLogEntry} from '@core/schema/app/ipcPayloads';
 
@@ -224,4 +226,77 @@ it('frees both slides', () => {
   change(DISSOLVE);
   slides.dispose();
   for (const page of pages) expect(page.dispose).toHaveBeenCalledOnce();
+});
+
+it('keeps the same backdrop through a timed page change, interruption and clear', () => {
+  const present = vi.fn();
+  const {slides, pages} = setup(present);
+  const first = slides.renderer().transitionSurface();
+  const backdrop = first.querySelector('[data-theme-backdrop]');
+  expect(backdrop).not.toBeNull();
+  const change = (ready: boolean) =>
+    slides.change(DISSOLVE, {
+      route: 'contents',
+      draw: () => undefined,
+      complete: () => ready,
+    });
+  change(false);
+  expect(first.contains(backdrop)).toBe(true);
+  change(true);
+  expect(pages[1]?.dispose).toHaveBeenCalledOnce();
+  expect(present).toHaveBeenLastCalledWith(DISSOLVE, true);
+  expect(slides.changing).toBe(true);
+  change(true);
+  slides.end();
+  expect(slides.renderer().transitionSurface().contains(backdrop)).toBe(true);
+  expect(slides.changing).toBe(false);
+  expect(present).toHaveBeenLastCalledWith(CUT);
+  slides.dispose();
+});
+
+it('never pauses, replaces or reloads the playing background during a shared wipe', async () => {
+  using play = vi
+    .spyOn(HTMLMediaElement.prototype, 'play')
+    .mockResolvedValue(undefined);
+  using pause = vi
+    .spyOn(HTMLMediaElement.prototype, 'pause')
+    .mockReturnValue(undefined);
+  using load = vi
+    .spyOn(HTMLMediaElement.prototype, 'load')
+    .mockReturnValue(undefined);
+  const {slides} = setup();
+  const screen = themeScreens[0];
+  if (screen === undefined) throw new Error('Missing screen');
+  const draw = () =>
+    slides
+      .renderer()
+      .render(
+        {...emptyLayers(), media: {mediaId: 'video', loop: true, startedAt: 1}},
+        {screen, theme: themeOutput()},
+      );
+  draw();
+  const video = slides
+    .renderer()
+    .transitionSurface()
+    .querySelector('video[src]');
+  expect(video).not.toBeNull();
+  pause.mockClear();
+  load.mockClear();
+  slides.change(
+    {kind: 'wipe', sec: 2},
+    {route: 'contents', draw, complete: () => true},
+  );
+  expect(
+    slides.renderer().transitionSurface().querySelector('video[src]'),
+  ).toBe(video);
+  finish.forEach(done => done());
+  await vi.advanceTimersByTimeAsync(0);
+  expect(slides.changing).toBe(false);
+  expect(
+    slides.renderer().transitionSurface().querySelector('video[src]'),
+  ).toBe(video);
+  expect(play).toHaveBeenCalledOnce();
+  expect(pause).not.toHaveBeenCalled();
+  expect(load).not.toHaveBeenCalled();
+  slides.dispose();
 });

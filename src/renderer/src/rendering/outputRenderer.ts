@@ -49,6 +49,8 @@ function createLayerBox(
  * area keeps the screen's empty color.
  */
 export class OutputRenderer {
+  private surface = document.createElement('div');
+  private group = document.createElement('div');
   private readonly root = document.createElement('div');
   private readonly blackScreen = document.createElement('div');
   private readonly layers: readonly ActiveLayer[];
@@ -71,22 +73,33 @@ export class OutputRenderer {
     parent: HTMLElement,
     private readonly options: OutputRendererOptions,
   ) {
+    this.surface.className = classes.root;
     this.root.className = classes.root;
+    this.root.style.background = 'transparent';
+    Object.assign(this.group.style, {position: 'absolute', inset: '0'});
+    const background = document.createElement('div');
+    background.className = classes.layer;
+    this.surface.append(background, this.group);
+    this.group.append(this.root);
     if (options.transparent) this.setBackground('transparent');
     this.themeBox = document.createElement('div');
     this.themeBox.className = classes.layer;
     this.themeBox.dataset['layer'] = 'theme';
     this.themeBox.style.zIndex = String(THEME_ORDER);
     this.root.append(this.themeBox);
-    this.theme = new ThemeView(this.themeBox, {
-      mediaUrl: options.mediaUrl,
-      previewMedia: options.previewMedia,
-      onError: options.onError,
-      ...(options.mode === undefined ? {} : {mode: options.mode}),
-      ...(options.transparent === undefined
-        ? {}
-        : {transparent: options.transparent}),
-    });
+    this.theme = new ThemeView(
+      this.themeBox,
+      {
+        mediaUrl: options.mediaUrl,
+        previewMedia: options.previewMedia,
+        onError: options.onError,
+        ...(options.mode === undefined ? {} : {mode: options.mode}),
+        ...(options.transparent === undefined
+          ? {}
+          : {transparent: options.transparent}),
+      },
+      background,
+    );
     document.fonts.addEventListener('loadingdone', this.onFonts);
     this.layers = renderLayers.flatMap((layer, index) =>
       this.createLayer(layer, THEME_ORDER + 1 + index),
@@ -101,7 +114,7 @@ export class OutputRenderer {
     this.blackScreen.dataset['blackScreen'] = '';
     this.blackScreen.hidden = true;
     this.root.append(this.blackScreen);
-    parent.append(this.root);
+    parent.append(this.surface);
     this.resizeObserver =
       typeof ResizeObserver === 'undefined'
         ? null
@@ -217,6 +230,7 @@ export class OutputRenderer {
       this.attempt(kind, 'dispose', () => view.dispose());
     }
     this.root.remove();
+    this.surface.remove();
   }
 
   ready(): boolean {
@@ -245,14 +259,40 @@ export class OutputRenderer {
 
   /** The single full-screen surface used for picture transitions. */
   transitionSurface(): HTMLElement {
+    return this.surface;
+  }
+
+  get playingVideo(): boolean {
+    return this.theme.playingVideo;
+  }
+
+  get preparingContents(): boolean {
+    return this.theme.preparingContents;
+  }
+
+  prepareContents(): void {
+    this.theme.deferBackdrop();
+  }
+
+  /** Keep the backdrop in its original DOM position while the contents change. */
+  takeBackdrop(from: OutputRenderer): void {
+    this.theme.takeBackdrop(from.theme);
+    [this.surface, from.surface] = [from.surface, this.surface];
+    [this.group, from.group] = [from.group, this.group];
+    this.group.append(this.root);
+  }
+
+  contentSurface(): HTMLElement {
     return this.root;
   }
 
   /** Keep the current composition in place while a new slide is revealed. */
-  freeze(): void {
+  freeze(route: 'whole' | 'contents' = 'whole'): void {
     if (this.fadeFrame !== null) cancelAnimationFrame(this.fadeFrame);
     this.fadeFrame = null;
-    this.theme.hold();
+    if (route === 'whole') this.theme.hold();
+    const surface = route === 'whole' ? this.surface : this.root;
+    for (const video of surface.querySelectorAll('video')) video.pause();
     const animations =
       typeof this.root.getAnimations === 'function'
         ? this.root.getAnimations({subtree: true})
@@ -260,7 +300,6 @@ export class OutputRenderer {
     for (const animation of animations) {
       animation.pause();
     }
-    for (const video of this.root.querySelectorAll('video')) video.pause();
   }
 
   /** Whether frame-rate sampling has moving content to measure. */
@@ -271,7 +310,8 @@ export class OutputRenderer {
         : [];
     return (
       !this.disposed &&
-      (this.fadeFrame !== null ||
+      (this.theme.playingVideo ||
+        this.fadeFrame !== null ||
         animations.some(
           animation => animation.playState === 'running' || animation.pending,
         ) ||
@@ -285,8 +325,8 @@ export class OutputRenderer {
     if (background === this.background) return;
     this.background = background;
     if (background === null) {
-      this.root.style.removeProperty('--output-background');
-    } else this.root.style.setProperty('--output-background', background);
+      this.surface.style.removeProperty('--output-background');
+    } else this.surface.style.setProperty('--output-background', background);
   }
 
   private setScreen(screen: RenderScreen | undefined): void {
@@ -304,8 +344,8 @@ export class OutputRenderer {
     if (transform === this.transform) return;
     this.transform = transform;
     if (transform === null) {
-      this.root.style.removeProperty(PICTURE_TRANSFORM);
-    } else this.root.style.setProperty(PICTURE_TRANSFORM, transform);
+      this.surface.style.removeProperty(PICTURE_TRANSFORM);
+    } else this.surface.style.setProperty(PICTURE_TRANSFORM, transform);
   }
 
   private createLayer(layer: LayerDefinition, order: number): ActiveLayer[] {

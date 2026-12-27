@@ -12,7 +12,8 @@ export const CUT: SlideTransition = {kind: 'none', sec: 0.1};
 interface SlideSwitchOptions {
   readonly create: () => OutputRenderer;
   /** Blends transitions at the monitor's own refresh; absent animates here. */
-  readonly present?: ((effect: SlideTransition) => void) | undefined;
+  readonly present?:
+    ((effect: SlideTransition, page?: true) => void) | undefined;
   readonly transitionStarted?: (
     effect: SlideTransition,
   ) => (() => void) | undefined;
@@ -47,8 +48,24 @@ export class SlideSwitch {
     return this.outgoing !== null;
   }
 
+  get waiting(): boolean {
+    return this.cancelReady !== null;
+  }
+
+  get playingVideo(): boolean {
+    return (this.waiting ? this.outgoing : this.current)?.playingVideo ?? false;
+  }
+
   /** Ends a running transition; the slide it was going to is shown whole. */
   end(): void {
+    if (
+      this.waiting &&
+      this.current !== null &&
+      this.outgoing !== null &&
+      this.current.preparingContents
+    ) {
+      this.current.takeBackdrop(this.outgoing);
+    }
     this.stopWaiting();
     this.options.present?.(CUT);
     this.settle();
@@ -59,13 +76,15 @@ export class SlideSwitch {
     effect: SlideTransition,
     {
       draw,
+      route = 'whole',
       complete,
     }: {
+      readonly route?: 'whole' | 'contents';
       readonly draw: () => void;
       readonly complete: (renderer: OutputRenderer) => boolean;
     },
   ): void {
-    const waiting = this.cancelReady !== null;
+    const waiting = this.waiting;
     this.stopWaiting();
     this.options.present?.(CUT);
     // NOTE(0913vision): A slide that was never shown must not replace the
@@ -77,10 +96,11 @@ export class SlideSwitch {
     }
     this.settle();
     const outgoing = this.renderer();
-    outgoing.freeze();
+    outgoing.freeze(route);
     this.outgoing = outgoing;
     const incoming = this.options.create();
     this.current = incoming;
+    if (route === 'contents') incoming.prepareContents();
     incoming.transitionSurface().style.visibility = 'hidden';
     draw();
     const show = (): void => {
@@ -111,17 +131,24 @@ export class SlideSwitch {
     incoming: OutputRenderer,
     effect: SlideTransition,
   ): void {
-    const surface = incoming.transitionSurface();
+    const route = incoming.preparingContents ? 'contents' : 'whole';
     try {
-      if (this.options.present !== undefined) {
+      if (route === 'contents') {
+        incoming.takeBackdrop(outgoing);
+        this.options.present?.(effect, true);
+      } else if (this.options.present !== undefined) {
         this.options.present(effect);
         this.settle();
         return;
       }
-      const animation = new SlideAnimation();
+      const animation = new SlideAnimation(route);
       this.animation = animation;
-      animation.play(outgoing.transitionSurface(), surface, effect);
-      surface.style.visibility = '';
+      const surface = (renderer: OutputRenderer) =>
+        route === 'contents'
+          ? renderer.contentSurface()
+          : renderer.transitionSurface();
+      animation.play(surface(outgoing), surface(incoming), effect);
+      incoming.transitionSurface().style.visibility = '';
       if (effect.kind !== 'none') {
         this.transitionEnded = this.options.transitionStarted?.(effect) ?? null;
       }
@@ -143,6 +170,7 @@ export class SlideSwitch {
       style.visibility = '';
       style.opacity = '';
       style.zIndex = '';
+      this.current.contentSurface().style.zIndex = '';
     }
     this.outgoing?.dispose();
     this.outgoing = null;

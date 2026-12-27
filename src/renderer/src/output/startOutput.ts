@@ -23,7 +23,7 @@ export interface OutputContext {
   readonly screenId: string;
   readonly ndi?: boolean;
   /** Blends slide transitions outside the page, when a presenter shows it. */
-  readonly presentTransition?: (effect: SlideTransition) => void;
+  readonly presentTransition?: (effect: SlideTransition, page?: true) => void;
 }
 
 type ErrorReport = (message: string, error: unknown) => void;
@@ -124,6 +124,7 @@ export function startOutput({
   let preloader: MediaPreloader | null = null;
   let hasFrame = false;
   let latest: LiveState | null = null;
+  let beforeWait: LiveState | null = null;
   let drawCount = 0;
   let drawnState = '';
   let fontsReady = typeof document.fonts === 'undefined';
@@ -255,24 +256,31 @@ export function startOutput({
     api.live,
     state => {
       const slide = state.layers.slide;
-      if (slideMoved(latest, state) && slide !== null) {
+      const moved = slideMoved(latest, state);
+      if (moved && slide !== null) {
         preloader?.request({itemId: slide.itemId, index: slide.position});
       }
-      const change = slideChangeOf(latest, state, {
+      const shown = slides.waiting && moved ? beforeWait : latest;
+      const change = slideChangeOf(shown, state, {
         id: screenId,
-        kind: frames.screenKind(),
+        kind: frames.destination?.kind,
         on: enabled(),
         revealing: reveal.isPending,
+        screen: ndi ? undefined : frames.destination,
+        presenter: presentTransition !== undefined,
+        playingVideo: slides.playingVideo,
         decodedBackground: slides.renderer().decodedBackground,
       });
       if (change.kind === 'change') {
+        if (!slides.waiting) beforeWait = latest;
         slides.change(change.effect, {
+          ...(change.route === undefined ? {} : {route: change.route}),
           draw: () => applyState(state),
           complete,
         });
         return;
       }
-      if (change.end) slides.end();
+      if (change.end || (slides.waiting && moved)) slides.end();
       applyState(state);
     },
     report,

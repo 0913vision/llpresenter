@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {
   isFrameRateReport,
   isRendererLogEntry,
+  parsePresenterTransition,
   parseFrameRateReport,
   parseOutputHealthReport,
   parseRendererLogEntry,
@@ -209,4 +210,18 @@ describe('parseFrameRateReport', () => {
     expect(isFrameRateReport(null)).toBe(false);
     expect(isFrameRateReport([60])).toBe(false);
   });
+});
+
+it('accepts a timed page wipe and rejects invalid page signals', () => {
+  const message = {
+    screenId: MAIN_SCREEN,
+    transition: {kind: 'wipe', sec: 2},
+    page: true,
+  };
+  expect(parsePresenterTransition(message)).toEqual({ok: true, value: message});
+  expect(parsePresenterTransition({...message, page: false}).ok).toBe(false);
+  expect(
+    parsePresenterTransition({...message, transition: {kind: 'push', sec: 2}})
+      .ok,
+  ).toBe(false);
 });

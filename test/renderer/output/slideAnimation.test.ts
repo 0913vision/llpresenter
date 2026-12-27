@@ -30,12 +30,12 @@ afterEach(() => {
   cancel.mockClear();
 });
 
-function setup() {
+function setup(route: 'whole' | 'contents' = 'whole') {
   const parent = document.createElement('div');
   const old = document.createElement('div');
   const next = document.createElement('div');
   parent.append(old, next);
-  return {parent, old, next, view: new SlideAnimation()};
+  return {parent, old, next, view: new SlideAnimation(route)};
 }
 
 function shiftOf(frame: Keyframe | undefined): number {
@@ -141,4 +141,36 @@ it('puts the slide back in its place when a wipe ends', () => {
   expect(next.parentElement).toBe(parent);
   expect(next.style.width).toBe('80%');
   expect(next.style.willChange).toBe('');
+});
+
+it('crossfades only the contents with complementary opacity', () => {
+  const {view, old, next, parent} = setup('contents');
+  view.play(old, next, {kind: 'dissolve', sec: 2});
+  expect(played.map(entry => entry.frames)).toEqual([
+    [{opacity: 1}, {opacity: 0}],
+    [{opacity: 0}, {opacity: 1}],
+  ]);
+  expect(played.map(entry => entry.on)).toEqual([old, next]);
+  expect(played[0]?.timing).toEqual({
+    duration: 2000,
+    easing: 'linear',
+    fill: 'both',
+  });
+  expect(parent.style.isolation).toBe('isolate');
+  view.cancel();
+  expect(next.style.mixBlendMode).toBe('');
+  expect(parent.style.isolation).toBe('');
+});
+
+it('wipes both contents with complementary masks', () => {
+  const {view, old, next, parent} = setup('contents');
+  view.play(old, next, {kind: 'wipe', sec: 2, dir: 'up'});
+  expect(played).toHaveLength(4);
+  expect(old.parentElement?.style.maskComposite).toBe('exclude');
+  expect(old.parentElement?.style.maskImage).toContain(
+    next.parentElement?.style.maskImage,
+  );
+  expect(played[0]?.frames).toEqual(played[2]?.frames);
+  view.cancel();
+  expect(parent.children).toHaveLength(2);
 });

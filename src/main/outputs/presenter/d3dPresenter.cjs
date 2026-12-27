@@ -997,13 +997,18 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       return copyDone();
     },
     /** Ends a running transition and starts this one from the whole slide. */
-    transition({kind, dir, sec, curve}) {
+    transition({kind, dir, sec, curve, page}) {
       const mode = MODES[kind] ?? MODES.cut;
       clock.stop();
       waiting = null;
       frameless = false;
       blend = cut;
       if (mode === MODES.cut) return;
+      if (page === true) {
+        blend = {mode: MODES.cut, dir: 0, progress: 0};
+        clock.start(sec);
+        return;
+      }
       // NOTE(0913vision): The page is about to paint the new slide. Until that
       // frame is here the shown slide stays, so the new one never jumps in.
       draw(held.target, cut);

@@ -102,13 +102,12 @@ describe('drawing a slide', () => {
     const {parent, view, texts} = setup();
     view.draw(lyrics('첫 줄'));
     const backdrop = parent.querySelector<HTMLElement>(
-      '[data-theme-view] > div',
+      '[data-theme-backdrop] > div',
     );
     expect(backdrop?.style.background).toContain('rgb(18, 52, 86)');
     view.draw(null);
     expect(
-      parent.querySelector<HTMLElement>('[data-theme-view] > div + div')
-        ?.hidden,
+      parent.querySelector<HTMLElement>('[data-theme-canvas]')?.hidden,
     ).toBe(true);
     expect(backdrop?.style.background).toBe('transparent');
     view.draw(lyrics('첫 줄'));
@@ -119,7 +118,7 @@ describe('drawing a slide', () => {
     const {parent, view} = setup({transparent: true});
     view.draw(lyrics('첫 줄'));
     expect(
-      parent.querySelector<HTMLElement>('[data-theme-view] > div')?.style
+      parent.querySelector<HTMLElement>('[data-theme-backdrop] > div')?.style
         .background,
     ).toBe('transparent');
   });

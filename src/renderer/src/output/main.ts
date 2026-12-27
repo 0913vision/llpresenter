@@ -28,9 +28,10 @@ if (root !== null && audio !== null && api !== undefined) {
     ndi,
     ...(parameters.get('presenter') === '1'
       ? {
-          presentTransition: ({kind, dir, sec}) =>
+          presentTransition: ({kind, dir, sec}, page) =>
             api.output.presentTransition({
               screenId,
+              ...(page === true ? {page} : {}),
               transition:
                 dir !== undefined && (kind === 'push' || kind === 'wipe')
                   ? {kind, dir, sec}

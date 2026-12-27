@@ -1,26 +1,18 @@
 import {
   type OwnThemeScreen,
-  type SlideBackground,
   type ThemeFill,
-  type ThemeFrame,
   type ThemeShape,
 } from '@core/schema/screens/theme';
-import type {MediaLayer} from '@core/schema/live/live';
-import type {
-  PictureArea,
-  PictureFit,
-  PicturePlace,
-} from '@core/schema/media/picturePlace';
 import {
   type ShapePlacement,
   type ThemePlacement,
   templateTokens,
 } from '@core/theme';
 import {mediaObjectFit} from '@core/media';
-import {BackgroundLayerView} from '../media/backgroundLayer';
+import {ThemeBackdrop, frameAt} from './themeBackdrop';
 import {cssGradientAngle} from './gradientAngle';
 import type {PreviewMediaSource} from '../media/previewMedia';
-import {backgroundPaint} from './themeBackground';
+
 import {measuredText} from './measureRows';
 import {placeTexts} from './placement';
 import {isText, type ShownText, type ThemeDrawing} from './shownTexts';
@@ -44,21 +36,6 @@ export interface ThemeOpacity {
   readonly slide: number;
   readonly media: number;
   readonly pictures?: number;
-}
-
-/** The media a background shows: the one that plays, or its first picture. */
-function shownMedia(
-  background: SlideBackground,
-  media: MediaLayer | null | undefined,
-): MediaLayer | null {
-  if (media !== undefined) return media;
-  return background.kind === 'media'
-    ? {
-        mediaId: background.media,
-        loop: background.loop ?? true,
-        startedAt: 0,
-      }
-    : null;
 }
 
 function usesSameNodes(
@@ -86,14 +63,12 @@ function usesSameNodes(
  */
 export class ThemeView {
   private readonly root = document.createElement('div');
-  private readonly backdrop = document.createElement('div');
+  private backdrop: ThemeBackdrop;
+  private deferred = false;
   private readonly canvas = document.createElement('div');
-  private readonly backgroundBox = document.createElement('div');
-  private readonly paint = document.createElement('div');
-  private readonly mediaBox = document.createElement('div');
   private readonly nodes = new Map<string, HTMLElement>();
   private readonly images = new Set<HTMLImageElement>();
-  private media: BackgroundLayerView | null = null;
+
   private drawing: ThemeDrawing | null = null;
   private built: OwnThemeScreen | null = null;
   private opacity: ThemeOpacity = {slide: 1, media: 1};
@@ -101,21 +76,16 @@ export class ThemeView {
   constructor(
     parent: HTMLElement,
     private readonly options: ThemeViewOptions,
+    backgroundParent?: HTMLElement,
   ) {
     this.root.className = styles.layer ?? '';
     this.root.dataset['themeView'] = '';
-    this.backdrop.className = styles.layer ?? '';
+    this.backdrop = new ThemeBackdrop(backgroundParent ?? this.root, options);
     this.canvas.className = styles.canvas ?? '';
     this.canvas.dataset['themeCanvas'] = '';
     this.canvas.style.width = `${THEME_CANVAS.width}px`;
     this.canvas.style.height = `${THEME_CANVAS.height}px`;
-    this.backgroundBox.className = styles.element ?? '';
-    this.paint.className = styles.layer ?? '';
-    this.mediaBox.className = styles.layer ?? '';
-    this.backgroundBox.classList.add(styles.background ?? '');
-    this.backgroundBox.append(this.paint, this.mediaBox);
-    this.canvas.append(this.backgroundBox);
-    this.root.append(this.backdrop, this.canvas);
+    this.root.append(this.canvas);
     parent.append(this.root);
     this.rescale();
   }
@@ -124,24 +94,10 @@ export class ThemeView {
   draw(drawing: ThemeDrawing | null, retainStill = false): void {
     this.drawing = drawing;
     this.canvas.hidden = drawing === null;
-    if (drawing === null) {
-      this.showBackground(null, false, retainStill);
-      this.backdrop.style.background = 'transparent';
-      return;
-    }
+    if (!this.deferred) this.backdrop.draw(drawing, retainStill);
+    if (drawing === null) return;
     if (!usesSameNodes(this.built, drawing.screen)) this.build(drawing.screen);
     this.built = drawing.screen;
-    this.backdrop.style.background =
-      this.options.transparent === true
-        ? 'transparent'
-        : (drawing.screen.backdrop ?? drawing.emptyColor);
-    this.mediaBox.style.setProperty(
-      '--output-background',
-      drawing.screen.backdrop !== undefined && this.options.transparent !== true
-        ? 'transparent'
-        : '',
-    );
-    this.drawBackground(drawing, retainStill);
     this.layout(drawing);
   }
 
@@ -173,26 +129,42 @@ export class ThemeView {
             Math.min(width / THEME_CANVAS.width, height / THEME_CANVAS.height),
           );
     this.canvas.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    this.backdrop.scale(this.canvas.style.transform);
   }
 
   ready(): boolean {
     return (
-      (this.media?.ready() ?? true) &&
-      [...this.images].every(image => image.complete)
+      this.backdrop.ready() && [...this.images].every(image => image.complete)
     );
   }
 
   get decodedBackground(): string | undefined {
-    return this.media?.decodedStill;
+    return this.backdrop.decodedBackground;
+  }
+
+  get playingVideo() {
+    return this.backdrop.playingVideo;
+  }
+
+  get preparingContents(): boolean {
+    return this.deferred;
+  }
+
+  deferBackdrop(): void {
+    this.deferred = true;
+  }
+
+  takeBackdrop(from: ThemeView): void {
+    [this.backdrop, from.backdrop] = [from.backdrop, this.backdrop];
+    this.deferred = false;
   }
 
   hold(): void {
-    this.media?.hold();
+    this.backdrop.hold();
   }
 
   dispose(): void {
-    this.media?.dispose();
-    this.media = null;
+    this.backdrop.dispose();
     this.root.remove();
   }
 
@@ -227,67 +199,6 @@ export class ThemeView {
     }
   }
 
-  private drawBackground(drawing: ThemeDrawing, retainStill: boolean): void {
-    const {screen, background, standby} = drawing;
-    const element = screen.elements.find(entry => entry.kind === 'background');
-    this.backgroundBox.hidden = element === undefined;
-    if (element === undefined) {
-      delete this.backgroundBox.dataset['themeBackground'];
-    } else this.backgroundBox.dataset['themeBackground'] = element.id;
-    if (element === undefined) {
-      this.showBackground(null, false, false);
-      return;
-    }
-    frameAt(this.backgroundBox, element.frame);
-    Object.assign(this.paint.style, backgroundPaint(background));
-    const media = shownMedia(background, drawing.media);
-    if (media !== null && this.media === null) {
-      this.media = new BackgroundLayerView(this.mediaBox, {
-        mediaUrl: this.options.mediaUrl,
-        previewMedia: this.options.previewMedia,
-        onError: this.options.onError,
-        muted: true,
-        ...(this.options.mode === undefined ? {} : {mode: this.options.mode}),
-      });
-    }
-    const own =
-      background.kind === 'media' && background.media === media?.mediaId
-        ? background
-        : undefined;
-    const {fit, area} = pictureOf(own, media, element.fit);
-    this.mediaBox.style.transform = placeOf(area);
-    this.showBackground(
-      media === null
-        ? null
-        : {
-            ...media,
-            properties: {
-              ...(media.properties ?? {speed: 1, volume: 100, audio: false}),
-              fit,
-            },
-          },
-      standby ?? false,
-      retainStill,
-    );
-  }
-
-  private showBackground(
-    media: MediaLayer | null,
-    standby: boolean,
-    retainStill: boolean,
-  ): void {
-    const decoded = this.decodedBackground;
-    if (media === null && retainStill && decoded !== undefined) {
-      this.mediaBox.hidden = true;
-      return;
-    }
-    if (this.mediaBox.hidden && media !== null && media.mediaId !== decoded) {
-      this.media?.show(null);
-    }
-    this.mediaBox.hidden = false;
-    this.media?.show(media, standby);
-  }
-
   private layout(drawing: ThemeDrawing): void {
     const {texts, placement} = placeTexts(drawing);
     for (const element of drawing.screen.elements) {
@@ -309,7 +220,7 @@ export class ThemeView {
     const {drawing} = this;
     if (drawing === null) return;
     const {slide, media, pictures = 1} = this.opacity;
-    this.mediaBox.style.opacity = media === 1 ? '' : String(media);
+    if (!this.deferred) this.backdrop.setOpacity(media);
     for (const element of drawing.screen.elements) {
       const node = this.nodes.get(element.id);
       if (node === undefined) continue;
@@ -323,41 +234,6 @@ export class ThemeView {
       node.style.opacity = opacity === 1 ? '' : String(opacity);
     }
   }
-}
-
-/**
- * The fit and the place of the picture a background shows. The nearest owner
- * decides all of it: the slide whose background it is, or else 미디어 속성 of
- * media the operator showed by itself. With neither, a slide's media takes
- * the theme's fit and shown media fills the screen.
- */
-function pictureOf(
-  own: PicturePlace | undefined,
-  media: MediaLayer | null,
-  themeFit: PictureFit,
-): {readonly fit: PictureFit; readonly area: PictureArea | undefined} {
-  const shown = media?.chosen === true;
-  const place = own ?? (shown ? media.properties : undefined);
-  return {
-    fit: place?.fit ?? (shown ? 'fill' : themeFit),
-    area: place?.area,
-  };
-}
-
-/** Moves and scales a background picture from the whole of its box. */
-function placeOf(area: PictureArea | undefined): string {
-  return area === undefined
-    ? ''
-    : `translate(${area.x * 100}%, ${area.y * 100}%) scale(${area.scale})`;
-}
-
-function frameAt(node: HTMLElement, frame: ThemeFrame): void {
-  Object.assign(node.style, {
-    left: `${frame.x}px`,
-    top: `${frame.y}px`,
-    width: `${frame.w}px`,
-    height: `${frame.h}px`,
-  });
 }
 
 function drawText(

@@ -171,10 +171,11 @@ describe('startOutput', () => {
       });
       expect(unready).toHaveBeenCalledOnce();
       expect(play).toHaveBeenCalledOnce();
-      const incoming = root.lastElementChild;
+      const incoming = play.mock.calls[0]?.[1];
       if (!(incoming instanceof HTMLElement)) {
         throw new Error('Missing incoming surface');
       }
+      expect(root.contains(incoming)).toBe(true);
       expect(incoming.style.visibility).toBe('');
       vi.advanceTimersByTime(3000);
       expect(logs.filter(entry => entry.level === 'warn')).toHaveLength(1);

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {emptyLiveState, type LiveState} from '@core/schema/live/live';
 import {shownText} from '@fixtures/core/liveSlide';
-import {themeOutput} from '@fixtures/core/themeOutput';
+import {themeScreens, themeOutput} from '@fixtures/core/themeOutput';
 import {slideChangeOf, slideMoved} from '@renderer/output/slideChange';
 import {CUT} from '@renderer/output/slideSwitch';
 
@@ -199,4 +199,74 @@ it('tells whether the live slide is another one', () => {
   expect(slideMoved(live(1), live(1))).toBe(false);
   expect(slideMoved(live(1), live(2))).toBe(true);
   expect(slideMoved(null, live(null))).toBe(false);
+});
+
+it('keeps one backdrop only for matching slide wipes and dissolves', () => {
+  const screen = themeScreens[0];
+  if (screen === undefined) throw new Error('Missing screen');
+  const theme = themeOutput();
+  const before = {...live(1), themeOutput: theme};
+  const next = {...live(2), themeOutput: theme};
+  const context = {...audience, screen};
+  expect(slideChangeOf(before, next, context)).toMatchObject({
+    route: 'contents',
+  });
+  expect(slideChangeOf(before, next, {...context, presenter: true})).toEqual({
+    kind: 'change',
+    effect: WIPE,
+  });
+  expect(
+    slideChangeOf(before, next, {
+      ...context,
+      presenter: true,
+      playingVideo: true,
+    }),
+  ).toMatchObject({route: 'contents'});
+  const slide = next.layers.slide;
+  if (slide === null) throw new Error('Missing slide');
+  const withEffect = (kind: 'push' | 'dissolve'): LiveState => ({
+    ...next,
+    layers: {...next.layers, slide: {...slide, transition: {kind, sec: 2}}},
+  });
+  expect(slideChangeOf(before, withEffect('dissolve'), context)).toMatchObject({
+    route: 'contents',
+  });
+  expect(slideChangeOf(before, withEffect('push'), context)).toEqual({
+    kind: 'change',
+    effect: {kind: 'push', sec: 2},
+  });
+  const different = {
+    ...next,
+    themeOutput: themeOutput(undefined, {
+      background: {kind: 'color', color: '#123456'},
+    }),
+  };
+  expect(slideChangeOf(before, different, context)).toEqual({
+    kind: 'change',
+    effect: WIPE,
+  });
+  const layout = theme.theme.screens.audience;
+  if (layout.mode !== 'own') throw new Error('Missing layout');
+  const resized = {
+    ...layout,
+    elements: layout.elements.map(element =>
+      element.kind === 'background'
+        ? {...element, frame: {...element.frame, w: 100}}
+        : element,
+    ),
+  };
+  const changed = {
+    ...next,
+    themeOutput: {
+      ...theme,
+      theme: {
+        ...theme.theme,
+        screens: {...theme.theme.screens, audience: resized},
+      },
+    },
+  };
+  expect(slideChangeOf(before, changed, context)).toEqual({
+    kind: 'change',
+    effect: WIPE,
+  });
 });

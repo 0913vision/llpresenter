@@ -47,8 +47,9 @@ export function presenterLiveChanged(before: LiveState, next: LiveState): void {
 export function presentTransition(
   screenId: string,
   effect: SlideTransition,
+  page?: true,
 ): void {
-  presenters.get(screenId)?.transition(effect);
+  presenters.get(screenId)?.transition(effect, page);
 }
 
 /** One screen's page drawn offscreen and shown by its presenter process. */
@@ -196,11 +197,12 @@ class Presenter implements PresenterPart {
     );
   }
 
-  transition(effect: SlideTransition): void {
+  transition(effect: SlideTransition, page?: true): void {
     if (this.rebuilding) return;
     this.watchPicture();
     this.post({
       type: 'transition',
+      ...(page === true ? {page} : {}),
       kind: effect.kind,
       dir: effect.dir ?? 'left',
       sec: effect.sec,

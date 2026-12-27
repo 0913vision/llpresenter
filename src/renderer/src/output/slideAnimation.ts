@@ -34,12 +34,25 @@ function wipeMask(direction: Direction): string {
 /** The transition of one slide change on a page; it runs once. */
 export class SlideAnimation {
   private animations: Animation[] = [];
-  private unwrap: (() => void) | null = null;
+  private readonly cleanup: Array<() => void> = [];
+
+  constructor(private readonly route: 'whole' | 'contents' = 'whole') {}
 
   play(old: HTMLElement, next: HTMLElement, effect: SlideTransition): void {
     old.style.zIndex = '0';
     next.style.zIndex = '1';
     if (effect.kind === 'none') return;
+    if (this.route === 'contents') {
+      const group = next.parentElement;
+      if (group !== null) {
+        group.style.isolation = 'isolate';
+        next.style.mixBlendMode = 'plus-lighter';
+        this.cleanup.push(() => {
+          group.style.isolation = '';
+          next.style.mixBlendMode = '';
+        });
+      }
+    }
     const direction = effect.dir ?? 'left';
     const timing: KeyframeAnimationOptions = {
       duration: effect.sec * 1000,
@@ -48,7 +61,14 @@ export class SlideAnimation {
     };
     switch (effect.kind) {
       case 'dissolve':
-        this.animations = [next.animate([{opacity: 0}, {opacity: 1}], timing)];
+        if (this.route === 'contents') {
+          this.animations.push(
+            old.animate([{opacity: 1}, {opacity: 0}], timing),
+          );
+        }
+        this.animations.push(
+          next.animate([{opacity: 0}, {opacity: 1}], timing),
+        );
         return;
       case 'push': {
         const [from, to] = TRAVEL[direction];
@@ -59,7 +79,10 @@ export class SlideAnimation {
         return;
       }
       case 'wipe':
-        this.wipe(next, direction, timing);
+        if (this.route === 'contents') {
+          this.wipe(old, {direction, timing}, 'outgoing');
+        }
+        this.wipe(next, {direction, timing}, 'incoming');
     }
   }
 
@@ -70,15 +93,21 @@ export class SlideAnimation {
   cancel(): void {
     for (const animation of this.animations) animation.cancel();
     this.animations = [];
-    this.unwrap?.();
-    this.unwrap = null;
+    for (const restore of this.cleanup.reverse()) restore();
+    this.cleanup.length = 0;
   }
 
   /** Moves a mask across the new slide while the slide itself stays in place. */
   private wipe(
     next: HTMLElement,
-    direction: Direction,
-    timing: KeyframeAnimationOptions,
+    {
+      direction,
+      timing,
+    }: {
+      readonly direction: Direction;
+      readonly timing: KeyframeAnimationOptions;
+    },
+    side: 'outgoing' | 'incoming',
   ): void {
     const horizontal = direction === 'left' || direction === 'right';
     const axis = horizontal ? 'X' : 'Y';
@@ -90,28 +119,34 @@ export class SlideAnimation {
       left: '0',
       width: horizontal ? `${MASK_SCREENS * 100}%` : '100%',
       height: horizontal ? '100%' : `${MASK_SCREENS * 100}%`,
-      zIndex: '1',
+      zIndex: next.style.zIndex,
+      mixBlendMode: next.style.mixBlendMode,
       maskImage: wipeMask(direction),
       willChange: 'transform',
       pointerEvents: 'none',
     });
-    const {width, height, willChange} = next.style;
+    if (side === 'outgoing') {
+      wrapper.style.maskImage += ',linear-gradient(black,black)';
+      wrapper.style.maskComposite = 'exclude';
+    }
+    const {width, height, willChange, mixBlendMode} = next.style;
+    next.style.mixBlendMode = '';
     next.parentNode?.insertBefore(wrapper, next);
     wrapper.append(next);
     next.style.width = horizontal ? `${100 / MASK_SCREENS}%` : '100%';
     next.style.height = horizontal ? '100%' : `${100 / MASK_SCREENS}%`;
     next.style.willChange = 'transform';
-    this.unwrap = () => {
-      Object.assign(next.style, {width, height, willChange});
+    this.cleanup.push(() => {
+      Object.assign(next.style, {width, height, willChange, mixBlendMode});
       wrapper.replaceWith(next);
-    };
+    });
     // NOTE(0913vision): The ramp starts this many screens into the mask. It
     // travels from just past the far side of the screen to just past the near one.
     const ramp = MASK_SCREENS / 2 - RAMP / 2;
     const shifts = [ramp - 1, ramp + RAMP].map(value =>
       backward ? MASK_SCREENS - 1 - value : value,
     );
-    this.animations = [
+    this.animations.push(
       wrapper.animate(
         shifts.map(value => ({
           transform: `translate${axis}(${(-value / MASK_SCREENS) * 100}%)`,
@@ -124,6 +159,6 @@ export class SlideAnimation {
         })),
         timing,
       ),
-    ];
+    );
   }
 }

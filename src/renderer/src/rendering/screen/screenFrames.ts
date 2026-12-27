@@ -86,9 +86,9 @@ export class ScreenFrames {
     ];
   }
 
-  /** Current destination kind without evaluating a live frame. */
-  screenKind(): RenderScreen['kind'] | undefined {
-    return this.screen?.kind;
+  /** Current destination without evaluating a live frame. */
+  get destination(): RenderScreen | undefined {
+    return this.screen;
   }
 
   /** The frame for a live state, or undefined until the screen is known. */
