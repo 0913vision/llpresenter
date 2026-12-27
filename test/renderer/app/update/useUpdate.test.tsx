@@ -195,32 +195,44 @@ describe('update presentation', () => {
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'download'});
   });
-  it('shows the automatic offer as a dialog once outputs are off', async () => {
+  it('keeps the automatic offer in a notice until the operator opens it', async () => {
     const snapshot: UpdateSnapshot = {
       revision: 1,
       status: {kind: 'available', version: '1.2.3'},
       visible: true,
-      outputsOn: true,
+      outputsOn: false,
       busy: false,
       notice: true,
     };
     const view = setup(snapshot);
-    await screen.findByRole('status');
-    view.push({...snapshot, revision: 2, outputsOn: false});
-    expect(screen.getByRole('alertdialog').textContent).toContain('1.2.3');
+    expect((await screen.findByRole('status')).textContent).toContain(
+      '새 버전이 있습니다. (1.2.3)',
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    view.push({...snapshot, revision: 2, outputsOn: true});
+    view.push({...snapshot, revision: 3, outputsOn: false});
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    view.push({...snapshot, revision: 4, outputsOn: true});
+    fireEvent.click(screen.getByRole('button', {name: '업데이트 확인'}));
+    expect(view.send).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      '화면이 꺼지고',
+    );
+    expect(screen.getByRole('button', {name: '나중에'})).toBeTruthy();
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));
-    expect(view.send).toHaveBeenCalledWith({revision: 2, action: 'download'});
+    expect(view.send).toHaveBeenCalledWith({revision: 4, action: 'download'});
     view.push({
       ...snapshot,
-      revision: 3,
+      revision: 5,
       notice: false,
       outputsOn: false,
       status: {kind: 'downloaded', version: '1.2.3'},
     });
     fireEvent.click(screen.getByRole('button', {name: '다시 시작'}));
-    expect(view.send).toHaveBeenCalledWith({revision: 3, action: 'install'});
+    expect(view.send).toHaveBeenCalledWith({revision: 5, action: 'install'});
   });
-  it('shows a dismissible launch notice without an update action', async () => {
+  it('keeps a dismissed version quiet until a newer version arrives', async () => {
     const snapshot: UpdateSnapshot = {
       revision: 1,
       status: {kind: 'available', version: '1.2.3'},
@@ -235,5 +247,17 @@ describe('update presentation', () => {
     expect(screen.queryByRole('button', {name: '업데이트'})).toBeNull();
     fireEvent.click(screen.getByRole('button', {name: '알림 닫기'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'dismiss'});
+    view.push({...snapshot, revision: 2, visible: false});
+    view.push({...snapshot, revision: 3});
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    view.push({...snapshot, revision: 4, notice: false});
+    expect(screen.getByRole('alertdialog').textContent).toContain('1.2.3');
+    view.push({
+      ...snapshot,
+      revision: 5,
+      status: {kind: 'available', version: '1.2.4'},
+    });
+    expect(screen.getByRole('status').textContent).toContain('1.2.4');
   });
 });

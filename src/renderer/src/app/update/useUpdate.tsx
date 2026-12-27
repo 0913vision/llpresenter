@@ -1,4 +1,4 @@
-import type {JSX} from 'react';
+import {useState, type JSX} from 'react';
 import type {UpdateApi} from '@contracts/ipc/update';
 import type {UpdateAction, UpdateStatus} from '@core/schema/app/update';
 import {AlertDialog, type AlertAction} from '@renderer/ui/popups/AlertDialog';
@@ -33,7 +33,7 @@ function updateIcon(status: UpdateStatus): string {
 
 /**
  * What the update shows: a dialog that asks or reports, a notice while it
- * checks or while an offer waits for the outputs to go off, or nothing. One
+ * checks or while an offer waits for the operator, or nothing. One
  * result serves the app's notice stack and its dialog.
  */
 export function useUpdate(
@@ -45,10 +45,21 @@ export function useUpdate(
   readonly dismiss: () => void;
 } {
   const snapshot = useUpdateSnapshot(api, resumeEdits);
+  const [reviewing, setReviewing] = useState<string>();
+  const [dismissed, setDismissed] = useState<string>();
   const outputs = useOutputs();
   const live = Object.values(outputs).some(Boolean);
   const act = (action: UpdateAction['action']): void => {
-    if (snapshot !== null) api?.act({action, revision: snapshot.revision});
+    if (snapshot === null) return;
+    if (
+      snapshot.notice &&
+      snapshot.status.kind === 'available' &&
+      (action === 'dismiss' || action === 'later')
+    ) {
+      setDismissed(snapshot.status.version);
+      setReviewing(undefined);
+    }
+    api?.act({action, revision: snapshot.revision});
   };
   const dismiss = (): void => act('dismiss');
   if (
@@ -67,17 +78,16 @@ export function useUpdate(
     };
   }
   const outputsOn = live || snapshot.outputsOn;
-  const asNotice = snapshot.notice === true;
+  const automatic = snapshot.notice === true && status.kind === 'available';
+  if (automatic && status.version === dismissed) {
+    return {dialog: null, notice: null, dismiss};
+  }
+  const asNotice = automatic && status.version !== reviewing;
   const title = snapshot.busy
     ? '업데이트를 확인 중이거나 내려받는 중입니다. 작업이 끝난 뒤 다시 시도하십시오.'
     : updateTitle(status);
   const facts = updateFacts(status, {outputsOn, asNotice});
-  // NOTE(0913vision): An offer that comes while the outputs are on waits as a
-  // notice, so it never covers the screens' control during a service.
-  if (
-    (asNotice && status.kind === 'available' && outputsOn) ||
-    status.kind === 'checking'
-  ) {
+  if (asNotice || status.kind === 'checking') {
     return {
       dialog: null,
       dismiss,
@@ -91,6 +101,16 @@ export function useUpdate(
             : title,
         time: noticeTime(),
         meta: facts,
+        actions:
+          status.kind === 'available'
+            ? [
+                {
+                  icon: 'download',
+                  label: '업데이트 확인',
+                  onSelect: () => setReviewing(status.version),
+                },
+              ]
+            : undefined,
       },
     };
   }
