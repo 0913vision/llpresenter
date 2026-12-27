@@ -25,7 +25,7 @@ export const logLevels = ['info', 'warn', 'error'] as const;
 
 const transitionTiming = {
   screen: screenIdSchema,
-  kind: v.picklist(['dissolve', 'push', 'wipe']),
+  kind: v.picklist(['dissolve', 'fadeThrough', 'push', 'wipe']),
   dir: v.exactOptional(transitionDirectionSchema),
   set: v.pipe(
     nonNegativeInteger,
@@ -83,10 +83,12 @@ const checkedPresenterTransition = v.pipe(
   presenterTransitionSchema,
   v.check(
     value =>
-      value.page !== true ||
-      value.transition.kind === 'wipe' ||
-      value.transition.kind === 'dissolve',
-    'Only wipes and dissolves can run on the page',
+      value.transition.kind === 'fadeThrough'
+        ? value.page === true
+        : value.page !== true ||
+          value.transition.kind === 'wipe' ||
+          value.transition.kind === 'dissolve',
+    'Fade through requires a page animation. Wipes and dissolves may use one.',
   ),
 );
 

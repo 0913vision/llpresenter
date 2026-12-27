@@ -298,7 +298,7 @@ const SHADER = [
   '  return all(moved >= 0) && all(moved < 1) ? at(shownTexture, moved) : at(liveTexture, uv - axis * (1 - progress)); }',
 ].join('\n');
 
-const MODES = {cut: 0, wipe: 1, dissolve: 2, push: 3};
+const MODES = {cut: 0, wipe: 1, dissolve: 2, fadeThrough: 0, push: 3};
 /** How long a transition waits for the page to paint the new slide. */
 const FIRST_FRAME_WAIT_MS = 200;
 // NOTE(0913vision): When a monitor comes or goes, Windows may move or hide the
@@ -1003,12 +1003,12 @@ function createPresenter({x, y, width, height, hz, topmost}) {
       waiting = null;
       frameless = false;
       blend = cut;
-      if (mode === MODES.cut) return;
       if (page === true) {
         blend = {mode: MODES.cut, dir: 0, progress: 0};
         clock.start(sec);
         return;
       }
+      if (mode === MODES.cut) return;
       // NOTE(0913vision): The page is about to paint the new slide. Until that
       // frame is here the shown slide stays, so the new one never jumps in.
       draw(held.target, cut);

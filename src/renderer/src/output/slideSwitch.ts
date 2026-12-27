@@ -135,6 +135,8 @@ export class SlideSwitch {
     try {
       if (route === 'contents') {
         incoming.takeBackdrop(outgoing);
+      }
+      if (route === 'contents' || effect.kind === 'fadeThrough') {
         this.options.present?.(effect, true);
       } else if (this.options.present !== undefined) {
         this.options.present(effect);

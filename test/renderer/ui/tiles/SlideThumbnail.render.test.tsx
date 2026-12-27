@@ -96,7 +96,7 @@ describe('slide transition mark', () => {
       />,
     );
     expect(screen.queryByRole('img')).toBeNull();
-    for (const kind of ['dissolve', 'push', 'wipe'] as const) {
+    for (const kind of ['dissolve', 'fadeThrough', 'push', 'wipe'] as const) {
       rerender(
         <SlideThumbnail
           number={1}

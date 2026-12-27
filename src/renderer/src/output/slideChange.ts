@@ -100,8 +100,9 @@ export function slideChangeOf(
       same &&
       next.themeOutput !== undefined &&
       shown?.themeOutput !== undefined &&
-      (effect.kind === 'wipe' || effect.kind === 'dissolve') &&
-      (!screen.presenter || screen.playingVideo);
+      (effect.kind === 'fadeThrough' ||
+        ((effect.kind === 'wipe' || effect.kind === 'dissolve') &&
+          (!screen.presenter || screen.playingVideo)));
     return {
       kind: 'change',
       effect: animates ? effect : CUT,

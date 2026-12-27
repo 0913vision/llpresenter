@@ -291,6 +291,7 @@ describe('a full screen output drawn by a presenter', () => {
     presentTransition('main', {kind: 'wipe', dir: 'right', sec: 2});
     presentTransition('main', {kind: 'push', dir: 'up', sec: 2});
     presentTransition('main', {kind: 'dissolve', sec: 2});
+    presentTransition('main', {kind: 'fadeThrough', sec: 2}, true);
     presentTransition('main', {kind: 'wipe', sec: 2}, true);
     presentTransition('other', {kind: 'wipe', sec: 2});
     expect(
@@ -305,6 +306,13 @@ describe('a full screen output drawn by a presenter', () => {
         curve: [0.46, 0, 0.56, 1],
       },
       {type: 'transition', kind: 'dissolve', dir: 'left', sec: 2},
+      {
+        type: 'transition',
+        kind: 'fadeThrough',
+        dir: 'left',
+        sec: 2,
+        page: true,
+      },
       {type: 'transition', kind: 'wipe', dir: 'left', sec: 2, page: true},
     ]);
     handle.destroy();

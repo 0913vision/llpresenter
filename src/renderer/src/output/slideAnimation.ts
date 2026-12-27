@@ -42,7 +42,7 @@ export class SlideAnimation {
     old.style.zIndex = '0';
     next.style.zIndex = '1';
     if (effect.kind === 'none') return;
-    if (this.route === 'contents') {
+    if (this.route === 'contents' && effect.kind !== 'fadeThrough') {
       const group = next.parentElement;
       if (group !== null) {
         group.style.isolation = 'isolate';
@@ -70,6 +70,9 @@ export class SlideAnimation {
           next.animate([{opacity: 0}, {opacity: 1}], timing),
         );
         return;
+      case 'fadeThrough':
+        this.fadeThrough(old, next, timing);
+        return;
       case 'push': {
         const [from, to] = TRAVEL[direction];
         this.animations = [
@@ -95,6 +98,33 @@ export class SlideAnimation {
     this.animations = [];
     for (const restore of this.cleanup.reverse()) restore();
     this.cleanup.length = 0;
+  }
+
+  private fadeThrough(
+    old: HTMLElement,
+    next: HTMLElement,
+    timing: KeyframeAnimationOptions,
+  ): void {
+    const parent = next.parentElement;
+    if (this.route === 'whole' && parent !== null) {
+      const {backgroundColor} = parent.style;
+      parent.style.backgroundColor =
+        next.style.getPropertyValue('--output-background') ||
+        'var(--output-black)';
+      this.cleanup.push(() => {
+        parent.style.backgroundColor = backgroundColor;
+      });
+    }
+    this.animations.push(
+      old.animate(
+        [{opacity: 1}, {opacity: 0, offset: 0.5}, {opacity: 0}],
+        timing,
+      ),
+      next.animate(
+        [{opacity: 0}, {opacity: 0, offset: 0.5}, {opacity: 1}],
+        timing,
+      ),
+    );
   }
 
   /** Moves a mask across the new slide while the slide itself stays in place. */

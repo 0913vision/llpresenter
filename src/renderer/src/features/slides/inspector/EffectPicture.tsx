@@ -8,6 +8,37 @@ export function EffectPicture({
 }: {
   readonly kind: SlideTransition['kind'];
 }): JSX.Element {
+  if (kind === 'fadeThrough') {
+    return (
+      <svg viewBox="0 0 44 30" aria-hidden="true">
+        <rect
+          x="1"
+          y="9"
+          width="12"
+          height="12"
+          rx="2"
+          className={styles.old}
+        />
+        <rect
+          x="16"
+          y="9"
+          width="12"
+          height="12"
+          rx="2"
+          className={styles.old}
+          opacity=".2"
+        />
+        <rect
+          x="31"
+          y="9"
+          width="12"
+          height="12"
+          rx="2"
+          className={styles.next}
+        />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 44 30" aria-hidden="true">
       <rect x="4" y="5" width="36" height="20" rx="2" className={styles.old} />

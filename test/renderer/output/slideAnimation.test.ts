@@ -51,6 +51,34 @@ it('shows a slide without a transition at once', () => {
   expect(next.style.zIndex).toBe('1');
 });
 
+it.each(['whole', 'contents'] as const)(
+  'fades %s out and then in with an empty midpoint',
+  route => {
+    const {view, parent, old, next} = setup(route);
+    next.style.setProperty('--output-background', '#123456');
+    view.play(old, next, {kind: 'fadeThrough', sec: 2});
+    const timing = {duration: 2000, easing: 'linear', fill: 'both'};
+    expect(played).toEqual([
+      {
+        on: old,
+        timing,
+        frames: [{opacity: 1}, {opacity: 0, offset: 0.5}, {opacity: 0}],
+      },
+      {
+        on: next,
+        timing,
+        frames: [{opacity: 0}, {opacity: 0, offset: 0.5}, {opacity: 1}],
+      },
+    ]);
+    expect(parent.style.backgroundColor).toBe(
+      route === 'whole' ? 'rgb(18, 52, 86)' : '',
+    );
+    view.cancel();
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(parent.style.backgroundColor).toBe('');
+  },
+);
+
 it('fades the next slide in over the whole old one', () => {
   const {view, old, next} = setup();
   view.play(old, next, {kind: 'dissolve', sec: 1.5});

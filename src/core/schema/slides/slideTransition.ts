@@ -4,10 +4,11 @@ import type {ReadonlyKnown} from '../common/fileFormat';
 
 /** The length of a transition in seconds, with the step the editor uses. */
 export const SLIDE_TRANSITION_LIMITS = {min: 0.1, max: 10, step: 0.01} as const;
-/** The kinds of transition: none, dissolve, push, or wipe. */
+/** The kinds of transition: none, dissolve, fadeThrough, push, or wipe. */
 export const slideTransitionKindSchema = v.picklist([
   'none',
   'dissolve',
+  'fadeThrough',
   'push',
   'wipe',
 ]);

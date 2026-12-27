@@ -109,6 +109,7 @@ export function TransitionTab({deck, chosen}: ChosenSlides): JSX.Element {
                   key={kind}
                   type="button"
                   className={styles.effect}
+                  data-effect={kind}
                   disabled={locked}
                   aria-pressed={!mixed && value.kind === kind}
                   onClick={() => {

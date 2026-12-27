@@ -87,6 +87,13 @@ describe('parseRendererLogEntry', () => {
       },
     };
     expect(parseRendererLogEntry(entry)).toEqual({ok: true, value: entry});
+    const {screen, set, type, taken, frames, late} = entry.transition;
+    const fade = {screen, set, type, taken, frames, late, kind: 'fadeThrough'};
+    expect(parseRendererLogEntry({...entry, transition: fade}).ok).toBe(true);
+    expect(
+      parseRendererLogEntry({...entry, transition: {...fade, kind: 'unknown'}})
+        .ok,
+    ).toBe(false);
     expect(
       parseRendererLogEntry({
         ...entry,
@@ -210,6 +217,22 @@ describe('parseFrameRateReport', () => {
     expect(isFrameRateReport(null)).toBe(false);
     expect(isFrameRateReport([60])).toBe(false);
   });
+});
+
+it('requires a timed page animation for fade through', () => {
+  const message = {
+    screenId: MAIN_SCREEN,
+    transition: {kind: 'fadeThrough', sec: 2},
+  };
+  expect(parsePresenterTransition({...message, page: true}).ok).toBe(true);
+  expect(parsePresenterTransition(message).ok).toBe(false);
+  expect(
+    parsePresenterTransition({
+      ...message,
+      page: true,
+      transition: {...message.transition, dir: 'up'},
+    }).ok,
+  ).toBe(false);
 });
 
 it('accepts a timed page wipe and rejects invalid page signals', () => {

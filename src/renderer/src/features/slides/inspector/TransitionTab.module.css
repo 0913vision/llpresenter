@@ -48,6 +48,10 @@
   font: var(--type-caption);
 }
 
+.effect[data-effect='fadeThrough'] {
+  grid-column: 1 / -1;
+}
+
 .effect svg {
   width: var(--size-panel-header);
   height: var(--space-24);

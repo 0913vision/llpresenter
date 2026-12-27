@@ -5,7 +5,7 @@ import {slideSchema} from '@core/schema/slides/slide';
 import {lyricsSlide} from '@fixtures/core/slides';
 
 describe('slide transitions', () => {
-  it.each(['none', 'dissolve', 'push', 'wipe'])(
+  it.each(['none', 'dissolve', 'fadeThrough', 'push', 'wipe'])(
     'accepts %s at both caps',
     kind => {
       for (const sec of [0.1, 10]) {
@@ -23,7 +23,7 @@ describe('slide transitions', () => {
           v.safeParse(slideTransitionSchema, {kind, dir, sec: 0.5}).success,
         ).toBe(true);
       }
-      for (const kind of ['none', 'dissolve']) {
+      for (const kind of ['none', 'dissolve', 'fadeThrough']) {
         expect(
           v.safeParse(slideTransitionSchema, {kind, dir, sec: 0.5}).success,
         ).toBe(false);
@@ -33,6 +33,8 @@ describe('slide transitions', () => {
   it.each([
     {},
     {kind: 'zoom', sec: 1},
+    {kind: 'fadeThrough', sec: 0},
+    {kind: 'fadeThrough', sec: 10.01},
     {kind: 'wipe', dir: 'in', sec: 1},
     {kind: 'wipe', sec: 0},
     {kind: 'none', sec: 10.1},

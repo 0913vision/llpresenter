@@ -1,5 +1,8 @@
 import {expect, it} from 'vitest';
-import {slideTransitionFor} from '@core/output/transitions';
+import {
+  reverseSlideTransition,
+  slideTransitionFor,
+} from '@core/output/transitions';
 import {serviceItemIdSchema} from '@core/schema/common/ids';
 import * as v from 'valibot';
 
@@ -13,7 +16,7 @@ it('cuts to a slide without a transition', () => {
   expect(slideTransitionFor(null).kind).toBe('none');
 });
 
-it.each(['none', 'dissolve', 'push', 'wipe'] as const)(
+it.each(['none', 'dissolve', 'fadeThrough', 'push', 'wipe'] as const)(
   'brings a slide in with its own %s',
   kind => {
     const transition = {kind, sec: 1.5};
@@ -34,6 +37,11 @@ it.each([
       reverseTransition: {kind: 'wipe', dir, sec: 2},
     }),
   ).toEqual({kind: 'wipe', dir: opposite, sec: 2});
+});
+
+it('keeps a fade through unchanged on the way back', () => {
+  const effect = {kind: 'fadeThrough', sec: 2} as const;
+  expect(reverseSlideTransition(effect)).toEqual(effect);
 });
 
 it('cuts on the way back from a slide without a transition', () => {

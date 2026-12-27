@@ -4,6 +4,7 @@ import type {SlideTransition} from '@core/schema/slides/slideTransition';
 export const SLIDE_EFFECTS = [
   ['none', '없음'],
   ['dissolve', '디졸브'],
+  ['fadeThrough', '사라지고 나타나기'],
   ['push', '밀어내기'],
   ['wipe', '닦아내기'],
 ] as const;

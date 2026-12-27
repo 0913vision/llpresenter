@@ -224,7 +224,9 @@ it('keeps one backdrop only for matching slide wipes and dissolves', () => {
   ).toMatchObject({route: 'contents'});
   const slide = next.layers.slide;
   if (slide === null) throw new Error('Missing slide');
-  const withEffect = (kind: 'push' | 'dissolve'): LiveState => ({
+  const withEffect = (
+    kind: 'push' | 'dissolve' | 'fadeThrough',
+  ): LiveState => ({
     ...next,
     layers: {...next.layers, slide: {...slide, transition: {kind, sec: 2}}},
   });
@@ -245,6 +247,23 @@ it('keeps one backdrop only for matching slide wipes and dissolves', () => {
     kind: 'change',
     effect: WIPE,
   });
+  const fade = withEffect('fadeThrough');
+  for (const presenter of [false, true]) {
+    const output = {...context, presenter};
+    expect(slideChangeOf(before, fade, output)).toMatchObject({
+      route: 'contents',
+    });
+    expect(
+      slideChangeOf(
+        before,
+        {...fade, themeOutput: different.themeOutput},
+        output,
+      ),
+    ).toEqual({
+      kind: 'change',
+      effect: {kind: 'fadeThrough', sec: 2},
+    });
+  }
   const layout = theme.theme.screens.audience;
   if (layout.mode !== 'own') throw new Error('Missing layout');
   const resized = {

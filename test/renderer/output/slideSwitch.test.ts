@@ -111,6 +111,25 @@ it('logs exactly one pair for each animation that starts, including an interrupt
   expect(write).toHaveBeenCalledTimes(2);
 });
 
+it.each(['settle', 'interrupt'])('ends a timed page fade on %s', async end => {
+  const present = vi.fn();
+  const {slides, pages, change} = setup(present);
+  const effect = {kind: 'fadeThrough', sec: 2} as const;
+  change(effect);
+  expect(present).toHaveBeenLastCalledWith(effect, true);
+  expect(slides.changing).toBe(true);
+  if (end === 'interrupt') slides.end();
+  finish.forEach(done => done());
+  await vi.advanceTimersByTimeAsync(0);
+  expect(slides.changing).toBe(false);
+  expect(pages[0]?.dispose).toHaveBeenCalledOnce();
+  expect(slides.renderer()).toBe(pages[1]?.renderer);
+  expect(pages[1]?.surface.style.zIndex).toBe('');
+  expect(pages[1]?.surface.style.visibility).toBe('');
+  expect(pages[1]?.surface.style.opacity).toBe('');
+  slides.dispose();
+});
+
 it('shows the next slide with its transition over the one that shows', async () => {
   const {slides, pages, change} = setup();
   slides.renderer();
