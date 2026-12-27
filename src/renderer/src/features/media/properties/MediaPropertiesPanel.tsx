@@ -8,16 +8,13 @@ import {
   PanelTabs,
 } from '@renderer/ui/panels/Panel';
 import {
-  PropertyCheckRow,
   Properties,
   PropertyGroup,
   PropertyRow,
   PropertyValue,
 } from '@renderer/ui/panels/PropertyRow';
 import type {PicturePlace} from '@core/schema/media/picturePlace';
-import {MEDIA_END_OPTIONS} from '@renderer/ui/choices/mediaChoices';
 import {PicturePlaceRows} from '@renderer/ui/choices/PicturePlace';
-import {SegmentedControl} from '@renderer/ui/choices/SegmentedControl';
 import {Slider} from '@renderer/ui/choices/Slider';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -34,6 +31,7 @@ import {
   type ShownProps,
 } from './mediaProps';
 import {useMediaView} from '../MediaViewProvider';
+import {VideoEndRow, VideoSoundRow} from './VideoRows';
 import styles from './MediaPropertiesPanel.module.css';
 
 const SPEED_STEP = 0.05;
@@ -106,19 +104,11 @@ function PlaybackGroup({shown, duration, disabled, change, isAudio}: Editing) {
   return (
     <PropertyGroup title="재생">
       {!isAudio && (
-        <PropertyRow label="끝나면">
-          {({controlId, labelId}) => (
-            <SegmentedControl
-              id={controlId}
-              labelledBy={labelId}
-              fill
-              disabled={disabled}
-              options={MEDIA_END_OPTIONS}
-              value={shown.end}
-              onChange={end => change({end})}
-            />
-          )}
-        </PropertyRow>
+        <VideoEndRow
+          value={shown.end}
+          disabled={disabled}
+          onChange={end => change({end})}
+        />
       )}
       <PropertyRow label="구간">
         {({controlId}) => (
@@ -188,9 +178,8 @@ function SoundGroup({
   return (
     <PropertyGroup title="소리">
       {!isAudio && (
-        <PropertyCheckRow
-          label="소리 켜기"
-          checked={shown.audio}
+        <VideoSoundRow
+          value={shown.audio}
           disabled={disabled}
           onChange={audio => change({audio})}
         />

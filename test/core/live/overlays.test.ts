@@ -12,6 +12,7 @@ import {
   storedOverlays,
 } from '@core/live/overlays';
 import {CAPTIONS, MAIN, overlayUuid} from '@fixtures/core/overlays';
+import {shownText} from '@fixtures/core/liveSlide';
 import {lyricsSlide, slideId} from '@fixtures/core/slides';
 
 const MR = createMediaId(overlayUuid(40));
@@ -118,6 +119,62 @@ it('protects the media playing on an enabled output only', () => {
 
 describe('backgroundAudible', () => {
   const media = songItem({id: 'media-1', kind: 'media', overlays: []});
+
+  it('hears only the opted-in background that is actually on output', () => {
+    const background = {kind: 'media', media: MR} as const;
+    const slide = {
+      ...shownText('Verse'),
+      itemId: 'song-1',
+      position: 0,
+      background,
+    };
+    const shown = {
+      mediaId: MR,
+      loop: true,
+      startedAt: 0,
+      properties: {audio: true, volume: 40, speed: 1, fit: 'fill'} as const,
+    };
+    const layers = {...emptyLiveState().layers, slide, media: shown};
+    const live = state({item: songItem(), layers});
+    expect(backgroundAudible(live)).toBe(false);
+    const enabled = {
+      ...layers,
+      slide: {...slide, background: {...background, sound: true}},
+    };
+    const playing = {...live, layers: enabled};
+    expect(backgroundAudible(playing)).toBe(true);
+    expect(backgroundAudible({...playing, outputs: {[MAIN]: false}})).toBe(
+      false,
+    );
+    expect(
+      backgroundAudible({...playing, layers: {...enabled, media: null}}),
+    ).toBe(false);
+    expect(
+      backgroundAudible({
+        ...playing,
+        layers: {...enabled, media: {...shown, mediaId: 'other'}},
+      }),
+    ).toBe(false);
+    expect(
+      backgroundAudible({
+        ...playing,
+        layers: {...enabled, media: {...shown, chosen: true}},
+      }),
+    ).toBe(false);
+    expect(
+      backgroundAudible({
+        ...playing,
+        layers: {...enabled, slide: {...slide, background: {kind: 'none'}}},
+      }),
+    ).toBe(false);
+    expect(
+      backgroundAudible({
+        ...playing,
+        layers: {...enabled, slide: null, media: null},
+        item: null,
+      }),
+    ).toBe(false);
+  });
 
   it('hears a live media item while a screen is on and its media is not cleared', () => {
     expect(backgroundAudible(state({item: media}))).toBe(true);

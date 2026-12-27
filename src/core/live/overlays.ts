@@ -99,19 +99,30 @@ export function liveOverlay(
   );
 }
 
-/**
- * Whether the sound of the live background is heard: a media item's is while a
- * screen is on, and fades when its media is cleared.
- */
-export function backgroundAudible({item, layers, outputs}: LiveState): boolean {
-  if (item?.kind !== 'media' || !Object.values(outputs).includes(true)) {
+/** A slide background opts into sound independently of the media item. */
+export function backgroundAudible({
+  item,
+  layers,
+  outputs,
+  themeOutput,
+}: LiveState): boolean {
+  if (!Object.values(outputs).includes(true)) return false;
+  const {media, slide} = layers;
+  if (item?.kind === 'media') {
+    return (
+      media === null ||
+      media.itemId === item.id ||
+      (item.source === 'external' && media.mediaId === item.id)
+    );
+  }
+  if (media === null || media.chosen || (slide === null && item == null)) {
     return false;
   }
-  const {media} = layers;
+  const background = slide?.background ?? themeOutput?.background;
   return (
-    media === null ||
-    media.itemId === item.id ||
-    (item.source === 'external' && media.mediaId === item.id)
+    background?.kind === 'media' &&
+    background.media === media.mediaId &&
+    background.sound === true
   );
 }
 

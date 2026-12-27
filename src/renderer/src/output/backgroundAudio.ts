@@ -1,12 +1,13 @@
 import type {LlpApi} from '@contracts/ipc/api';
 import type {LiveState, MediaLayer} from '@core/schema/live/live';
+import {DEFAULT_CLEAR_FADE} from '@core/schema/live/clearFade';
 import {mediaUrl} from '@contracts/ipc/mediaUrls';
 import {BackgroundLayerView} from '@renderer/rendering/media/backgroundLayer';
 import {fadeAudio} from '@renderer/rendering/media/audioFade';
 import {backgroundAudible, overlayAudio} from '@core/live';
 import type {MediaDocument} from '@core/schema/media/mediaEdit';
 
-/** Plays media-item and overlay sound once, independently of screen windows. */
+/** Plays background, media-item and overlay sound once, independently of screen windows. */
 export class BackgroundAudio {
   private readonly view: BackgroundLayerView;
   private overlay: BackgroundLayerView | null = null;
@@ -20,6 +21,7 @@ export class BackgroundAudio {
   private readonly stopMedia: () => void;
   private sinkId = '';
   private previous: MediaLayer | null = null;
+  private previousWasBackground = false;
   private fade: {since: number; durationMs: number; cancel: () => void} | null =
     null;
 
@@ -130,31 +132,58 @@ export class BackgroundAudio {
       }
       this.overlayStartedAt = overlay?.startedAt ?? null;
       this.overlay?.show(overlay);
-      const audible = backgroundAudible(state);
-      const media = state.layers.media;
-      if (!audible) {
+      const {media, slide} = state.layers;
+      const background = state.item?.kind !== 'media';
+      const properties = media?.properties;
+      const next =
+        media !== null &&
+        properties !== undefined &&
+        backgroundAudible(state) &&
+        (background || properties.audio)
+          ? this.sound(
+              background
+                ? {...media, properties: {...properties, audio: true}}
+                : media,
+            )
+          : null;
+      const on = Object.values(state.outputs).includes(true);
+      const clear =
+        media === null
+          ? state.clearEffects?.find(
+              item =>
+                item.target.kind === 'layer' && item.target.layer === 'media',
+            )
+          : undefined;
+      // NOTE(0913vision): A slide change has no clear effect. Fade the old soundtrack once,
+      // then join the latest background at its shared clock position.
+      const leaving =
+        this.previousWasBackground &&
+        slide !== null &&
+        this.previous?.mediaId !== media?.mediaId &&
+        (media !== null ||
+          (slide.background ?? state.themeOutput?.background)?.kind !==
+            'media');
+      const effect =
+        clear ??
+        (leaving
+          ? (this.fade ?? {
+              since: this.now(),
+              durationMs: DEFAULT_CLEAR_FADE.durationMs,
+            })
+          : undefined);
+      const now = this.now();
+      if (
+        !on ||
+        effect === undefined ||
+        this.previous === null ||
+        effect.since + effect.durationMs <= now
+      ) {
+        /** A restored picture kept its position, so sound must seek again. */
+        if (this.fade !== null) this.view.show(null);
         this.stopFade();
-        this.previous = null;
-        this.view.show(null);
-        return;
-      }
-      if (media !== null) {
-        /** The picture held its position, so sound must seek on restore. */
-        if (this.fade !== null) {
-          this.view.show(null);
-        }
-        this.stopFade();
-        this.previous =
-          media.properties?.audio === true ? this.sound(media) : null;
-        this.view.show(this.previous);
-        return;
-      }
-      const effect = state.clearEffects?.find(
-        item => item.target.kind === 'layer' && item.target.layer === 'media',
-      );
-      if (effect === undefined || this.previous === null) {
-        this.stopFade();
-        this.view.show(null);
+        this.previous = next;
+        this.previousWasBackground = background;
+        this.view.show(next);
         return;
       }
       if (
@@ -164,15 +193,7 @@ export class BackgroundAudio {
         return;
       }
       this.stopFade();
-      const remaining = Math.max(
-        0,
-        effect.since + effect.durationMs - this.now(),
-      );
-      if (remaining === 0) {
-        this.previous = null;
-        this.view.show(null);
-        return;
-      }
+      const remaining = effect.since + effect.durationMs - now;
       const startGain = Math.min(1, remaining / effect.durationMs);
       this.view.setAudioGain(startGain);
       const cancel = fadeAudio({
@@ -187,6 +208,7 @@ export class BackgroundAudio {
           } finally {
             this.view.setAudioGain(1);
           }
+          if (leaving) this.draw();
         },
         onError: error => this.report('could not fade background audio', error),
       });

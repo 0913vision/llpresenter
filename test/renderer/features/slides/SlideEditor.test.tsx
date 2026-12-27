@@ -2148,6 +2148,86 @@ describe('the background of a slide', () => {
     });
   }
 
+  it('edits only the slide background, undoes each choice and copies both to all slides', async () => {
+    const items = useMedia
+      .getState()
+      .items.map(item =>
+        item.id === dawn
+          ? {...item, props: {audio: true, end: 'stop' as const}}
+          : item,
+      );
+    useMedia.setState({items});
+    const {current} = renderEditor(song());
+    drop(0, dawn);
+    await openTab('디자인');
+    const background = {kind: 'media', media: dawn};
+    const stop = inspector().getByRole('radio', {name: '정지'});
+    const sound = inspector().getByRole('checkbox', {name: '소리 켜기'});
+    expect(current.slides[0]?.background).toEqual(background);
+    expect(
+      inspector()
+        .getByRole('radio', {name: '반복'})
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(sound.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(stop);
+    expect(current.slides[0]?.background).toEqual({...background, loop: false});
+    fireEvent.click(sound);
+    const changed = {...background, loop: false, sound: true};
+    expect(current.slides[0]?.background).toEqual(changed);
+    key('z', {code: 'KeyZ', ctrlKey: true});
+    expect(current.slides[0]?.background).toEqual({...background, loop: false});
+    key('z', {code: 'KeyZ', ctrlKey: true});
+    expect(current.slides[0]?.background).toEqual(background);
+    fireEvent.click(stop);
+    fireEvent.click(sound);
+    fireEvent.click(
+      inspector().getByRole('button', {name: '배경을 전체 슬라이드에 적용'}),
+    );
+    expect(current.slides.map(slide => slide.background)).toEqual([
+      changed,
+      changed,
+      changed,
+    ]);
+    expect(useMedia.getState().items).toEqual(items);
+  });
+
+  it('hides the video rows for mixed backgrounds and a picture', async () => {
+    renderEditor(song());
+    drop(0, dawn);
+    drop(1, warm);
+    fireEvent.click(row(0));
+    await openTab('디자인');
+    expect(inspector().getByRole('radio', {name: '정지'})).toBeTruthy();
+    fireEvent.click(row(1), {shiftKey: true});
+    expect(inspector().queryByRole('radiogroup', {name: '끝나면'})).toBeNull();
+    expect(inspector().queryByRole('checkbox', {name: '소리 켜기'})).toBeNull();
+    fireEvent.click(row(1));
+    expect(inspector().queryByRole('radiogroup', {name: '끝나면'})).toBeNull();
+    expect(inspector().queryByRole('checkbox', {name: '소리 켜기'})).toBeNull();
+  });
+
+  it('disables both video rows on read-only slides', async () => {
+    renderEditor(
+      song().map(slide => ({
+        ...slide,
+        background: {kind: 'media' as const, media: dawn},
+      })),
+      {readOnly: true},
+    );
+    await openTab('디자인');
+    expect(
+      inspector()
+        .getByRole('radio', {name: '정지'})
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+    expect(
+      inspector()
+        .getByRole('checkbox', {name: '소리 켜기'})
+        .getAttribute('aria-disabled'),
+    ).toBe('true');
+  });
+
   it('is a media file dropped on it', () => {
     const {current} = renderEditor(song());
     drop(1, warm);

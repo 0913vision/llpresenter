@@ -367,6 +367,7 @@ export const slideBackgroundSchema = v.pipe(
       kind: v.literal('media'),
       media: mediaIdSchema,
       loop: v.exactOptional(v.boolean()),
+      sound: v.exactOptional(v.boolean()),
       autoplay: v.exactOptional(v.boolean()),
       fit: v.exactOptional(pictureFitSchema),
       area: v.exactOptional(pictureAreaSchema),

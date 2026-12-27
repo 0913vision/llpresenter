@@ -1,5 +1,5 @@
 import type {MediaChoice, SlideLayer} from '@core/schema/live/live';
-import {backgroundProgress, mediaLoops} from '@core/media';
+import {backgroundProgress} from '@core/media';
 import {sameJson} from '@core/common/sameJson';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import {
@@ -182,14 +182,9 @@ function backgroundChoice(
   ) {
     return null;
   }
-  const item = context
-    .audioMedia?.()
-    .items.find(entry => entry.id === background.media);
   return {
     mediaId: background.media,
-    loop:
-      background.loop ??
-      (!orderMedia && (item === undefined || mediaLoops(item))),
+    loop: background.loop ?? !orderMedia,
   };
 }
 

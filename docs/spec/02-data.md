@@ -133,7 +133,9 @@ safeStorage로 암호화된 비밀번호 필드를 보관합니다. 플러그인
 
 예배 순서의 미디어 항목은 슬라이드의 `background.loop`에 끝나면 설정을
 저장합니다. 새 항목과 이 필드가 없는 기존 항목은 `false`(정지)로 재생합니다. 곡
-등 다른 슬라이드의 생략된 값은 미디어 파일의 설정을 따릅니다.
+등 다른 슬라이드와 테마의 영상 배경은 `loop`가 없으면 반복합니다. 영상 배경의
+선택적 부울 필드 `background.sound`는 `true`일 때만 소리를 재생합니다. 두 필드는
+배경에 저장하며 미디어 항목의 속성은 그대로 둡니다.
 
 Order video slide backgrounds may store optional `autoplay`. False or absent
 waits paused at the media start; true plays immediately. Other slide backgrounds

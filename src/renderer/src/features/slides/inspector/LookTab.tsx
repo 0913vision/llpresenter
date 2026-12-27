@@ -3,6 +3,11 @@ import {sameJson} from '@core/common/sameJson';
 import {isPlaced} from '@core/schema/media/picturePlace';
 import type {SlideBackground} from '@core/schema/screens/theme';
 import {withBackground} from '@core/slides';
+import {
+  VideoEndRow,
+  VideoSoundRow,
+} from '@renderer/features/media/properties/VideoRows';
+import {useMedia} from '@renderer/platform/documents/media';
 import {PicturePlaceRows} from '@renderer/ui/choices/PicturePlace';
 import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import {focusSlides} from '../deckSelection';
@@ -77,6 +82,11 @@ function chosenBackground(chosen: ChosenSlides['chosen']): {
 export function LookTab({deck, chosen}: ChosenSlides): JSX.Element {
   const {value, mixed} = chosenBackground(chosen);
   const placed = !mixed && value?.kind === 'media' ? value : null;
+  const video = useMedia(
+    ({items}) =>
+      placed !== null &&
+      items.some(item => item.id === placed.media && item.kind === 'video'),
+  );
   const applyToAll = (
     <ApplyToAll
       deck={deck}
@@ -98,6 +108,28 @@ export function LookTab({deck, chosen}: ChosenSlides): JSX.Element {
             }
           />
         </PropertyControl>
+        {video && placed !== null ? (
+          <>
+            <VideoEndRow
+              value={placed.loop === false ? 'stop' : 'loop'}
+              disabled={deck.readOnly}
+              onChange={end =>
+                changeSelected(deck, slide =>
+                  withBackground(slide, {...placed, loop: end === 'loop'}),
+                )
+              }
+            />
+            <VideoSoundRow
+              value={placed.sound === true}
+              disabled={deck.readOnly}
+              onChange={sound =>
+                changeSelected(deck, slide =>
+                  withBackground(slide, {...placed, sound}),
+                )
+              }
+            />
+          </>
+        ) : null}
         {placed === null ? applyToAll : null}
       </PropertyGroup>
       {placed === null ? null : (

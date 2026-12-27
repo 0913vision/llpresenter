@@ -4,8 +4,9 @@ import {
   emptyLayers,
   emptyLiveState,
   type LiveLayers,
+  type SlideLayer,
 } from '@core/schema/live/live';
-import {liveOverlay} from '@core/live/overlays';
+import {backgroundAudible, liveOverlay} from '@core/live/overlays';
 import {
   createItemOverlayId,
   createMediaId,
@@ -92,7 +93,7 @@ function setup(
     store,
     dispatch,
     onMissingTheme,
-    slide: (position = 0, more: Partial<ReturnType<typeof shownText>> = {}) =>
+    slide: (position = 0, more: Partial<SlideLayer> = {}) =>
       dispatch({
         type: 'slide.show',
         slide: {
@@ -321,6 +322,29 @@ it('clears the theme background, restores it, and keeps it cleared within the it
   slide(2, {background: {kind: 'media', media: PICTURE}});
   expect(store.state.layers.media?.mediaId).toBe(PICTURE);
 });
+
+it.each(['media', 'all', 'standby'] as const)(
+  'ends opted-in background sound on %s',
+  target => {
+    const {store, dispatch, slide} = setup();
+    const background = {kind: 'media', media: PICTURE, sound: true} as const;
+    const audible = () =>
+      backgroundAudible({...store.state, outputs: {[THEME_MAIN]: true}});
+    slide(0, {background});
+    const startedAt = store.state.layers.media?.startedAt;
+    expect(audible()).toBe(true);
+    slide(1, {background});
+    expect(store.state.layers.media?.startedAt).toBe(startedAt);
+    expect(audible()).toBe(true);
+    if (target === 'standby') dispatch({type: 'item.stop'});
+    else dispatch({type: 'layer.clear', target});
+    expect(audible()).toBe(false);
+    if (target === 'media') {
+      slide(2, {background});
+      expect(audible()).toBe(false);
+    }
+  },
+);
 
 it('clears and restores the standby theme background through the media layer', () => {
   const {store, dispatch, slide} = setup();

@@ -129,10 +129,28 @@ it.each([
   ['media', true, true],
   ['media', false, false],
   ['song', undefined, true],
+  ['song', false, false],
+  ['song', true, true],
 ] as const)(
   'uses the end behavior of %s with loop %s',
   (kind, loop, expected) => {
     const {store} = setup();
+    store.connectAudioMedia(() => ({
+      format: 'llmedia',
+      schemaVersion: 1,
+      items: [
+        {
+          id: video,
+          name: 'Video',
+          kind: 'video',
+          file: 'video.mp4',
+          size: 1,
+          props: {end: 'stop'},
+        },
+      ],
+      playlists: [],
+      audioPlaylists: [],
+    }));
     store.dispatch({
       type: 'slide.show',
       slide: {
