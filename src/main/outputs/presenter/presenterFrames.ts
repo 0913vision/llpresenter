@@ -45,20 +45,22 @@ export interface PresenterFramesOptions {
 }
 
 /**
- * The page frames on their way to one presenter. At most one is with the
- * presenter at a time, under an id; the presenter gives that id back as
+ * The page frames on their way to one presenter. One frame can travel while the
+ * presenter copies another. It gives each id back as
  * 'copied' once the frame can be freed, also when it dropped the frame with a
  * window that went away. Frames painted meanwhile wait, the newest replacing
  * the one before. A frame not taken in time means the presenter has stopped.
  */
 export class PresenterFrames {
   private lastId = 0;
-  private sent: {
-    readonly id: number;
-    readonly texture: PageTexture;
-  } | null = null;
+  private readonly sent = new Map<
+    number,
+    {
+      readonly texture: PageTexture;
+      readonly stall: ReturnType<typeof setTimeout>;
+    }
+  >();
   private waiting: PageTexture | null = null;
-  private stall: ReturnType<typeof setTimeout> | null = null;
   private sentCount = 0;
   private copiedCount = 0;
   private discardedCount = 0;
@@ -67,7 +69,7 @@ export class PresenterFrames {
 
   /** Whether no frame is with the presenter or waiting for it. */
   get idle(): boolean {
-    return this.sent === null && this.waiting === null;
+    return this.sent.size === 0 && this.waiting === null;
   }
 
   counts(): FrameCounts {
@@ -75,7 +77,7 @@ export class PresenterFrames {
       sent: this.sentCount,
       copied: this.copiedCount,
       discarded: this.discardedCount,
-      withPresenter: this.sent !== null,
+      withPresenter: this.sent.size > 0,
       waiting: this.waiting !== null,
     };
   }
@@ -88,41 +90,30 @@ export class PresenterFrames {
     this.waiting = null;
   }
 
-  /**
-   * A frame the page painted: it goes now when `canSend` and no other frame
-   * is with the presenter, else it waits.
-   */
+  /** Keep only the newest paint when both slots are full or sending is paused. */
   take(texture: PageTexture, canSend: boolean): void {
-    if (canSend && this.sent === null) {
-      this.discardWaiting();
-      this.send(texture);
-      return;
-    }
     this.discardWaiting();
     this.waiting = texture;
+    if (canSend) this.sendWaiting();
   }
 
-  /**
-   * Sends the waiting frame when no frame is with the presenter.
-   *
-   * @returns Whether the presenter has a frame now.
-   */
+  /** Returns whether the presenter has a frame now. */
   sendWaiting(): boolean {
-    if (this.sent !== null) return true;
+    if (this.sent.size >= 2) return true;
     const next = this.waiting;
     this.waiting = null;
-    if (next === null) return false;
-    this.send(next);
-    return true;
+    if (next !== null) this.send(next);
+    return this.sent.size > 0;
   }
 
   /** The presenter is done with frame `id`; the waiting one goes next. */
   copied(id: unknown, canSend = true): boolean {
-    const {sent} = this;
-    if (sent === null || sent.id !== id) return false;
-    this.stopStall();
+    if (typeof id !== 'number') return false;
+    const sent = this.sent.get(id);
+    if (sent === undefined) return false;
+    this.sent.delete(id);
+    clearTimeout(sent.stall);
     sent.texture.release();
-    this.sent = null;
     this.copiedCount += 1;
     if (canSend) this.sendWaiting();
     return true;
@@ -130,10 +121,12 @@ export class PresenterFrames {
 
   /** Frees every frame; the presenter is gone. */
   close(): void {
-    this.stopStall();
-    this.sent?.texture.release();
+    for (const {texture, stall} of this.sent.values()) {
+      clearTimeout(stall);
+      texture.release();
+    }
+    this.sent.clear();
     this.discardWaiting();
-    this.sent = null;
   }
 
   private send(texture: PageTexture): void {
@@ -145,21 +138,16 @@ export class PresenterFrames {
     }
     this.lastId += 1;
     this.sentCount += 1;
-    this.sent = {id: this.lastId, texture};
-    this.stall = setTimeout(() => {
-      this.stall = null;
+    const stall = setTimeout(() => {
+      this.close();
       this.options.stalled();
     }, PRESENTER_STALL_MS);
+    this.sent.set(this.lastId, {texture, stall});
     this.options.post({
       type: 'frame',
       pid: process.pid,
       handle: handle.readBigUInt64LE(0).toString(16),
       id: this.lastId,
     });
-  }
-
-  private stopStall(): void {
-    if (this.stall !== null) clearTimeout(this.stall);
-    this.stall = null;
   }
 }

@@ -29,26 +29,63 @@ function setup() {
 }
 
 describe('PresenterFrames', () => {
-  it('keeps one frame with the presenter, the newest painted one waiting, and frees each when done', () => {
+  it.each([1, 4])(
+    'hands over each paint at one paint every %i ticks with a two-tick copy',
+    interval => {
+      const {frames, posted} = setup();
+      const paintTicks = 120;
+      const paints = Array.from({length: paintTicks / interval}, () =>
+        texture(),
+      );
+      for (let tick = 0; tick <= paintTicks; tick += 1) {
+        if (tick < paintTicks && tick % interval === 0) {
+          const index = tick / interval;
+          const paint = paints[index];
+          if (!paint) throw new Error('Missing paint');
+          frames.take(paint.value, true);
+          expect(posted.at(-1)?.id).toBe(index + 1);
+        }
+        if (tick > 0 && (tick - 1) % interval === 0) {
+          frames.copied((tick - 1) / interval + 1);
+        }
+      }
+      expect(posted).toHaveLength(paints.length);
+      expect(frames.idle).toBe(true);
+      for (const paint of paints) expect(paint.release).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('keeps two sent frames and only the newest waiting paint', () => {
     const {frames, posted} = setup();
-    const first = texture();
-    const second = texture();
-    const third = texture();
-
-    frames.take(first.value, true);
-    frames.take(second.value, true);
-    frames.take(third.value, true);
-
+    const paints = Array.from({length: 12}, () => texture());
+    for (const paint of paints) frames.take(paint.value, true);
     expect(posted).toEqual([
       {type: 'frame', pid: process.pid, handle: 'abc', id: 1},
+      {type: 'frame', pid: process.pid, handle: 'abc', id: 2},
     ]);
-    expect(second.release).toHaveBeenCalledOnce();
-    frames.copied(7);
-    expect(first.release).not.toHaveBeenCalled();
-    frames.copied(1);
-    expect(first.release).toHaveBeenCalledOnce();
-    expect(posted.at(-1)).toMatchObject({id: 2});
-    expect(third.release).not.toHaveBeenCalled();
+    expect(
+      paints.filter(paint => paint.release.mock.calls.length === 0),
+    ).toEqual([paints[0], paints[1], paints[11]]);
+    expect(frames.copied(7)).toBe(false);
+    expect(frames.copied(2)).toBe(true);
+    expect(frames.copied(2)).toBe(false);
+    expect(posted.at(-1)?.id).toBe(3);
+    expect(paints[11]?.release).not.toHaveBeenCalled();
+    frames.close();
+    frames.close();
+    for (const paint of paints) expect(paint.release).toHaveBeenCalledOnce();
+  });
+
+  it('frees both slots and the waiting paint when the oldest copy stalls', () => {
+    vi.useFakeTimers();
+    const {frames, stalled} = setup();
+    const paints = [texture(), texture(), texture()];
+    for (const paint of paints) frames.take(paint.value, true);
+    vi.advanceTimersByTime(PRESENTER_STALL_MS);
+    expect(stalled).toHaveBeenCalledOnce();
+    expect(frames.copied(1)).toBe(false);
+    frames.close();
+    for (const paint of paints) expect(paint.release).toHaveBeenCalledOnce();
   });
 
   it('holds frames while the presenter cannot take them and sends the newest once it can', () => {

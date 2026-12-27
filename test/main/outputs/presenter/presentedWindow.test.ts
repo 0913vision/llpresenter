@@ -405,17 +405,18 @@ describe('a full screen output drawn by a presenter', () => {
     ready(child);
     const dropped = texture();
     mocks.windows[0]?.contents.emit('paint', {texture: dropped}, {});
+    mocks.windows[0]?.contents.emit('paint', {texture: texture()}, {});
     const next = texture();
     mocks.windows[0]?.contents.emit('paint', {texture: next}, {});
     ready(child);
     expect(
       child.posted.filter(message => message['type'] === 'frame'),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
 
     child.emitter.emit('message', {type: 'copied', id: 1});
 
     expect(dropped.release).toHaveBeenCalledOnce();
-    expect(child.posted.at(-1)).toMatchObject({type: 'frame', id: 2});
+    expect(child.posted.at(-1)).toMatchObject({type: 'frame', id: 3});
     expect(next.release).not.toHaveBeenCalled();
     handle.destroy();
   });

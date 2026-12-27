@@ -447,3 +447,110 @@ it('tells the main process when a transition began without its frame and when Pr
     {type: 'present-status', code: 0x087a0001, was: 0},
   ]);
 });
+
+it('submits the next paint before each draw when Present flushes the previous copy', () => {
+  const frames = 120;
+  const calls: string[] = [];
+  let justPresented = false;
+  let copying = false;
+  let flushed = false;
+  let draws = 0;
+  const {message, ticks, postMessage} = runUtility({
+    visible: true,
+    busy: false,
+    lastPresent: 0,
+    frame: () => {
+      calls.push('frame');
+      draws += 1;
+      justPresented = true;
+      flushed = copying;
+      return true;
+    },
+    copied: () => {
+      if (justPresented) {
+        justPresented = false;
+        return false;
+      }
+      if (!flushed) return false;
+      flushed = false;
+      copying = false;
+      return true;
+    },
+    takeEnded: () => (draws === frames ? {frames} : null),
+    takeFrameless: () => false,
+    keepPlaced: () => null,
+    setOnTop: vi.fn(),
+    transition: vi.fn(),
+    submit: (_pid: number, handle: string) => {
+      copying = true;
+      calls.push(handle);
+    },
+  });
+  message({type: 'show', showId: 1});
+  const paint = (id: number) =>
+    message({type: 'frame', pid: 1, handle: String(id), id, showId: 1});
+  paint(1);
+  ticks.shift()?.();
+  ticks.shift()?.();
+  expect(postMessage).toHaveBeenCalledWith({type: 'shown', showId: 1});
+  calls.length = 0;
+  draws = 0;
+  message({type: 'transition', page: true});
+  for (let id = 2; id <= frames + 1; id += 1) {
+    paint(id);
+    ticks.shift()?.();
+    expect(calls.splice(0)).toEqual([String(id), 'frame']);
+  }
+  expect(postMessage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'transitioned',
+      frames,
+      pageFrames: frames - 1,
+    }),
+  );
+});
+
+it('counts completed page copies separately for each transition', () => {
+  let copying = false;
+  let ended = false;
+  const {message, ticks, postMessage} = runUtility({
+    visible: true,
+    busy: false,
+    lastPresent: 0,
+    frame: () => true,
+    copied: () => {
+      const done = copying;
+      copying = false;
+      return done;
+    },
+    takeEnded: () => (ended ? {frames: 4} : null),
+    takeFrameless: () => false,
+    keepPlaced: () => null,
+    setOnTop: vi.fn(),
+    transition: vi.fn(),
+    submit: () => {
+      copying = true;
+    },
+  });
+  message({type: 'show', showId: 1});
+  const paint = (id: number) =>
+    message({type: 'frame', pid: 1, handle: 'a', id, showId: 1});
+  paint(1);
+  ticks.shift()?.();
+  message({type: 'transition', page: true});
+  paint(2);
+  paint(3);
+  ticks.shift()?.();
+  ended = true;
+  ticks.shift()?.();
+  message({type: 'transition', page: true});
+  ticks.shift()?.();
+  expect(
+    postMessage.mock.calls
+      .map(([value]) => value)
+      .filter(value => value.type === 'transitioned'),
+  ).toMatchObject([
+    {frames: 4, pageFrames: 2, copiedFrames: 3},
+    {frames: 4, pageFrames: 0, copiedFrames: 3},
+  ]);
+});

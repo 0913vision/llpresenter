@@ -802,7 +802,7 @@ function createPresenter({x, y, width, height, hz, topmost, reportPacing}) {
   }
 
   // NOTE(0913vision): A page frame stays open until the GPU has copied it;
-  // the copy is checked once per frame, so the loop never waits for it.
+  // the loop polls before and after drawing without waiting for the GPU.
   let copying = null;
   function copyDone() {
     if (copying === null) return false;

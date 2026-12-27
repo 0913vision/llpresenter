@@ -35,6 +35,7 @@ let mirrorPending = false;
 // frames copied, the frames given back without a copy and why, and what the
 // last Present returned.
 let copiedFrames = 0;
+let copiedAtTransition = 0;
 const droppedFrames = {noWindow: 0, notShown: 0, oldShow: 0};
 let presentStatus = 0;
 
@@ -182,6 +183,9 @@ function tick() {
 
 function drawFrame(interval) {
   try {
+    // NOTE(0913vision): Present can flush the copy just before the last poll.
+    // Check again before drawing so the queued frame can appear this tick.
+    if (presenter.copied()) finishCopy();
     const wasBusy = presenter.busy;
     if (
       presenter.visible &&
@@ -202,10 +206,17 @@ function drawFrame(interval) {
     if (presenter.takeFrameless()) post({type: 'frameless', ...frameState()});
     if (wasBusy || presenter.busy) mirrorDirty = true;
     captureMirror();
+    // NOTE(0913vision): A copy that finished during the draw can free its
+    // texture now and give the next copy a head start before the next tick.
     if (presenter.copied()) finishCopy();
     const ended = presenter.takeEnded();
     if (ended !== null) {
-      post({type: 'transitioned', ...ended, ...frameState()});
+      post({
+        type: 'transitioned',
+        ...ended,
+        ...frameState(),
+        pageFrames: copiedFrames - copiedAtTransition,
+      });
     }
     const placed = presenter.keepPlaced(performance.now());
     if (placed?.lost === true) {
@@ -229,7 +240,6 @@ function drawFrame(interval) {
 /** Opens the presenter window at `bounds`, the one before closed first. */
 function open(bounds) {
   close();
-  dropFrames();
   mirrorInFlight = false;
   mirrorPending = false;
   mirrorDue = 0;
@@ -276,6 +286,7 @@ function reopen() {
 function close() {
   if (presenter === null) return;
   presenter.close();
+  dropFrames();
   presenter = null;
 }
 
@@ -314,6 +325,7 @@ process.parentPort.on('message', event => {
         presenter?.hide();
         break;
       case 'transition':
+        copiedAtTransition = copiedFrames;
         presenter?.transition(message);
         mirrorDirty = true;
         break;
