@@ -1,3 +1,4 @@
+import {historyFocusRequest, useHistoryInput} from './historyFocus';
 import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
 import {
@@ -98,10 +99,19 @@ export function useHistoryRows(
 export function useHistoryFocus(
   root?: RefObject<HTMLElement | null>,
 ): (id: string) => void {
-  const pending = useRef<string | undefined>(undefined);
+  useHistoryInput();
+  const pending = useRef<{id: string; current: () => boolean} | undefined>(
+    undefined,
+  );
   const [, setRequest] = useState(0);
   useLayoutEffect(() => {
-    if (pending.current === undefined || root?.current?.closest('[inert]')) {
+    const request = pending.current;
+    if (request === undefined) return;
+    if (!request.current()) {
+      pending.current = undefined;
+      return;
+    }
+    if (root?.current?.closest('[inert]')) {
       return;
     }
     const row = [
@@ -110,7 +120,7 @@ export function useHistoryFocus(
       ) ?? []),
     ].find(
       node =>
-        (node.dataset['reflowId'] ?? node.dataset['value']) === pending.current,
+        (node.dataset['reflowId'] ?? node.dataset['value']) === request.id,
     );
     if (row === undefined) return;
     const target = orderFocusTarget(row);
@@ -126,7 +136,7 @@ export function useHistoryFocus(
   });
   return id => {
     if (root === undefined) return;
-    pending.current = id;
+    pending.current = {id, current: historyFocusRequest()};
     setRequest(value => value + 1);
   };
 }

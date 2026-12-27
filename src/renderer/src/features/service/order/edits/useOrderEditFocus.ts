@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {useLayoutEffect, useRef, type RefObject} from 'react';
 import {
@@ -9,6 +10,7 @@ import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
 
 /** What an edit of the list remembers until the list shows its result. */
 interface PendingFocus {
+  readonly current: () => boolean;
   /** What had the focus when the edit was sent. */
   readonly held: Element | null;
   readonly rows: readonly ServiceRow[];
@@ -73,7 +75,7 @@ export function useOrderEditFocus({
   useLayoutEffect(() => {
     const token = pending.current;
     if (token === null) return;
-    if (token.serviceId !== serviceId) {
+    if (!token.current() || token.serviceId !== serviceId) {
       pending.current = null;
       return;
     }
@@ -125,6 +127,7 @@ export function useOrderEditFocus({
   return {
     arm: (deleted?: readonly string[]): (() => void) => {
       const token = {
+        current: historyFocusRequest(),
         held: document.activeElement,
         rows,
         serviceId,

@@ -1,5 +1,6 @@
 import {useShow} from '@renderer/session/show/showStore';
 import {openItem} from '@renderer/session/show/show';
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {useHistoryFocus} from '@renderer/platform/undo/listHistory';
 import {
   useLayoutEffect,
@@ -92,10 +93,18 @@ export function useServiceItemSelection({
     }),
   );
   const setRestore = useHistoryFocus(list);
-  const pending = useRef<Extract<UndoPlace, {kind: 'service'}> | null>(null);
+  const pending = useRef<{
+    place: Extract<UndoPlace, {kind: 'service'}>;
+    current: () => boolean;
+  } | null>(null);
   const restoreRows = useEffectEvent(() => {
-    const place = pending.current;
-    if (place === null) return;
+    const request = pending.current;
+    if (request === null) return;
+    if (!request.current()) {
+      pending.current = null;
+      return;
+    }
+    const {place} = request;
     const expected = place.orderIds;
     const {rows: shown, serviceId: active} = useShow.getState();
     if (active !== serviceId || list?.current?.closest('[inert]')) {
@@ -129,7 +138,7 @@ export function useServiceItemSelection({
   useLayoutEffect(() => {
     const stop = undoTimeline.onPlace(place => {
       if (place.kind !== 'service' || place.slideId !== undefined) return;
-      pending.current = place;
+      pending.current = {place, current: historyFocusRequest()};
       restoreRows();
     });
     const unsubscribe = useShow.subscribe((view, previous) => {

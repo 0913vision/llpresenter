@@ -1,4 +1,8 @@
 import {
+  cancelHistoryFocus,
+  historyFocusRequest,
+} from '@renderer/platform/undo/historyFocus';
+import {
   useHistoryFocus,
   useHistoryRows,
 } from '@renderer/platform/undo/listHistory';
@@ -159,6 +163,7 @@ export function SourceList({
   const [request, setRequest] = useState<{
     readonly id: string;
     readonly before: typeof rows;
+    readonly current: () => boolean;
     readonly kind: 'undo' | 'redo';
   } | null>(null);
   const handled = useRef<typeof request>(null);
@@ -170,13 +175,19 @@ export function SourceList({
     name: entry.name,
     access: entry.access,
     focusAfterDelete: kind =>
-      setRequest({id: sourceKey(source), before: rows, kind}),
+      setRequest({
+        id: sourceKey(source),
+        before: rows,
+        kind,
+        current: historyFocusRequest(),
+      }),
   });
   // NOTE(0913vision): Main can publish the list before or after the edit answers. Wait for
   // the matching change before choosing a row in the displayed order.
   useLayoutEffect(() => {
     const previous = previousSources.current;
     previousSources.current = sources;
+    if (request !== null && !request.current()) handled.current = request;
     if (root.current?.closest('[inert]')) return;
     if (
       document.activeElement === document.body &&
@@ -221,6 +232,7 @@ export function SourceList({
         label="시작할 예배"
         selected={selected === null ? undefined : sourceKey(selected)}
         onSelect={value => {
+          cancelHistoryFocus();
           const source = sources.get(value);
           if (source !== undefined) onSelect(source);
         }}

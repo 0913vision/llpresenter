@@ -5,6 +5,7 @@ import {
   type Notice,
 } from '@renderer/ui/popups/notices';
 import {undoReason, undoTimeline} from '@renderer/platform/undo/undoTimeline';
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import type {MenuAnchor} from '@renderer/ui/menus/menuModel';
 import {sourceMenuEntries} from './sourceMenuEntries';
@@ -163,10 +164,11 @@ export function useSourceActions({
       1,
       () => !busy && row.access === 'editable' && !isOpen(row),
       () => {
+        const current = historyFocusRequest();
         focusHistorySurface(root.current);
         run('delete', async next => {
           const done = await deleteSource(next, row.source);
-          if (done) row.focusAfterDelete?.('redo');
+          if (done && current()) row.focusAfterDelete?.('redo');
           if (done === 'no-undo') {
             onProblem(trashedNotice(row.source.id, row.name));
             return true;

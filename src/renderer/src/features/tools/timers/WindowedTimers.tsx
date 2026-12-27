@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {
   useLayoutEffect,
   useRef,
@@ -92,18 +93,29 @@ export function WindowedTimers({
     attribute: 'data-reflow-id',
     scope: 'timers',
   });
-  const pendingFocus = useRef<number | null>(null);
+  const pendingFocus = useRef<{index: number; current: () => boolean} | null>(
+    null,
+  );
   const previousFocus = useRef(historyFocus);
   const historyIndex = timers.findIndex(timer => timer.id === historyFocus);
   useLayoutEffect(() => {
     if (historyIndex < 0 || previousFocus.current === historyFocus) return;
     previousFocus.current = historyFocus;
-    pendingFocus.current = historyIndex;
+    pendingFocus.current = {
+      index: historyIndex,
+      current: historyFocusRequest(),
+    };
     show(historyIndex);
   }, [historyIndex, historyFocus, show]);
   useLayoutEffect(() => {
-    const index = pendingFocus.current;
-    if (index === null || index < start || index >= end) return;
+    const request = pendingFocus.current;
+    if (!request) return;
+    if (!request.current()) {
+      pendingFocus.current = null;
+      return;
+    }
+    const {index} = request;
+    if (index < start || index >= end) return;
     const row = viewport.current?.querySelector<HTMLElement>(
       `[data-timer-row="${index}"]`,
     );
@@ -134,7 +146,7 @@ export function WindowedTimers({
     if (target === undefined || !node) return;
     event.preventDefault();
     event.stopPropagation();
-    pendingFocus.current = target;
+    pendingFocus.current = {index: target, current: historyFocusRequest()};
     show(target);
     const rendered = node.querySelector<HTMLElement>(
       `[data-timer-row="${target}"]`,

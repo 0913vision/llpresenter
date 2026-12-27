@@ -12,6 +12,7 @@ import {
 } from '@core/schema/songs/libraryFolders';
 import type {ContentEdit} from '@core/schema/services/contentEdit';
 import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {recordLibraryStep} from './libraryHistory';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
@@ -115,6 +116,7 @@ export function useLibraryFolders({
   const edit = async (
     command: FolderEdit,
     inverse?: FolderEdit,
+    current = historyFocusRequest(),
   ): Promise<boolean> => {
     if (pending.current) return false;
     const after = focusAfter(command, focus);
@@ -132,7 +134,7 @@ export function useLibraryFolders({
           );
         }
         record(command, inverse);
-        after();
+        if (current()) after();
         return true;
       }
       console.error('Could not change a library folder:', result.error);
@@ -150,8 +152,8 @@ export function useLibraryFolders({
 
   const record = (command: FolderEdit, inverse?: FolderEdit): void => {
     if (!inverse) return;
-    const undo = recordLibraryStep(kind =>
-      edit(kind === 'undo' ? inverse : command),
+    const undo = recordLibraryStep((kind, current) =>
+      edit(kind === 'undo' ? inverse : command, undefined, current),
     );
     if (command.type !== 'library.folder.delete') return;
     const name = command.folder;

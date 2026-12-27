@@ -1,5 +1,6 @@
 import {useBundleSelection} from '@renderer/session/bundleSelection';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
+import {cancelHistoryFocus} from '@renderer/platform/undo/historyFocus';
 import {focusTarget, type LibraryFocus} from './useLibraryFocus';
 import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {takeRowEnter} from '@renderer/ui/lists/rowEnter';
@@ -163,7 +164,6 @@ export function LibraryList({
     );
     setSelectedFolder(undefined);
     onNavigate(song);
-    focusLater(song);
     show(tree.findIndex(row => row.id === song));
   };
   const published = useRef<SongId[] | null>(null);
@@ -226,6 +226,10 @@ export function LibraryList({
   const applyFocus = useEffectEvent(() => {
     if (!focus) return;
     const request = focus.request;
+    if (request && !request.current()) {
+      focus.clear();
+      return;
+    }
     if (!request || folders?.draft || renaming || loading) return;
     const index = focusTarget(tree, request);
     const row = tree[index];
@@ -253,7 +257,7 @@ export function LibraryList({
   });
   useLayoutEffect(() => {
     focus?.updateRows(tree);
-    if (!focus?.request) return;
+    if (!focus?.request?.current()) return;
     // NOTE(0913vision): Let the list's tab stops settle before choosing a newly mounted option.
     let active = true;
     queueMicrotask(() => {
@@ -343,6 +347,7 @@ export function LibraryList({
         focusableWhenEmpty={tree.length === 0}
         multiple={batch.size > 0}
         onSelect={id => {
+          cancelHistoryFocus();
           const row = tree.find(row => row.id === id);
           setSelectedFolder(row?.kind === 'folder' ? row.id : undefined);
           if (row?.kind === 'song') {

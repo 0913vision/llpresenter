@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {
   useLayoutEffect,
   useRef,
@@ -149,7 +150,9 @@ export function VirtualMediaGrid({
   workspace = 'prep',
 }: VirtualMediaGridProps): JSX.Element {
   const viewport = useRef<HTMLDivElement>(null);
-  const focusNext = useRef<number | null>(null);
+  const focusNext = useRef<{index: number; current: () => boolean} | null>(
+    null,
+  );
   const measure = useMeasure(viewport);
   const [scrollTop, setScrollTop] = useState(0);
   const grid = mediaGridLayout({
@@ -203,16 +206,21 @@ export function VirtualMediaGrid({
     if (previousReveal.current === historyReveal) return;
     previousReveal.current = historyReveal;
     if (textBoxHasKey(document.activeElement)) return;
-    focusNext.current = selected ?? null;
+    focusNext.current =
+      selected === undefined
+        ? null
+        : {index: selected, current: historyFocusRequest()};
     if (selected === undefined) viewport.current?.focus({preventScroll: true});
   }, [historyReveal, selected]);
   useLayoutEffect(() => {
-    const target = focusNext.current;
-    if (target === null || target < start || target >= end) return;
-    if (textBoxHasKey(document.activeElement)) {
+    const request = focusNext.current;
+    if (!request) return;
+    if (!request.current() || textBoxHasKey(document.activeElement)) {
       focusNext.current = null;
       return;
     }
+    const target = request.index;
+    if (target < start || target >= end) return;
     const options = viewport.current?.querySelectorAll<HTMLElement>(OPTION);
     options?.[target - start]?.focus({preventScroll: true});
     focusNext.current = null;
@@ -251,7 +259,10 @@ export function VirtualMediaGrid({
     event.stopPropagation();
     const next = Math.max(0, Math.min(count - 1, proposed));
     const target = options[next - start];
-    focusNext.current = target === undefined ? next : null;
+    focusNext.current =
+      target === undefined
+        ? {index: next, current: historyFocusRequest()}
+        : null;
     setScrollTop(reveal(node, next, {columns, stride, inset: measure.inset}));
     target?.focus({preventScroll: true});
     if (arrowsMove === 'selection') onSelect(next);

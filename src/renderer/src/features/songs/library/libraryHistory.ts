@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import type {SongId} from '@core/schema/common/ids';
 import type {LibraryFocus} from './useLibraryFocus';
 import {
@@ -10,16 +11,16 @@ import type {LibraryApi} from './useLibrary';
 
 /** Each list edit owns one timeline entry, including a whole drag or folder removal. */
 export function recordLibraryStep(
-  replay: (kind: 'undo' | 'redo') => Promise<boolean>,
+  replay: (kind: 'undo' | 'redo', current: () => boolean) => Promise<boolean>,
 ) {
   let applied = true;
   let running = false;
   const owner: UndoOwner = {
-    replay: async (kind, report) => {
+    replay: async (kind, report, current = historyFocusRequest()) => {
       if (running || applied !== (kind === 'undo')) return false;
       running = true;
       try {
-        if (await replay(kind)) {
+        if (await replay(kind, current)) {
           applied = kind === 'redo';
           return true;
         }
@@ -48,7 +49,7 @@ export function recordAddedSong(
   focus: LibraryFocus | undefined,
   {source, copy}: {readonly source: SongId; readonly copy: SongId},
 ) {
-  recordLibraryStep(async kind => {
+  recordLibraryStep(async (kind, current) => {
     const result = await api.content.edit(
       kind === 'undo'
         ? {type: 'song.delete', songId: copy}
@@ -57,7 +58,7 @@ export function recordAddedSong(
     const done = result.ok
       ? !result.value.noUndo
       : result.error.reason === 'write-failed';
-    if (done) focus?.choose(kind === 'undo' ? source : copy);
+    if (done && current()) focus?.choose(kind === 'undo' ? source : copy);
     return done;
   });
 }

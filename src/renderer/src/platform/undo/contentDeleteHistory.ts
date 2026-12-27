@@ -6,6 +6,7 @@ import {
   type UndoOwner,
   type UndoPlace,
 } from './undoTimeline';
+import {historyFocusRequest} from './historyFocus';
 import {pushUndoStep, type ListSelection} from '@core/common/undoHistory';
 
 type Area = 'song' | 'service' | 'template';
@@ -54,6 +55,7 @@ class ContentDeleteHistory implements UndoOwner {
    * main refused.
    */
   readonly restore = async (area: Area, id: string): Promise<boolean> => {
+    const current = historyFocusRequest();
     const index = this.undo.findIndex(
       entry => entry.area === area && entry.id === id,
     );
@@ -67,7 +69,7 @@ class ContentDeleteHistory implements UndoOwner {
       });
       if (!result.ok && result.error.reason !== 'write-failed') return false;
       const [entry] = this.undo.splice(index, 1);
-      entry?.onReplay?.('undo');
+      if (current()) entry?.onReplay?.('undo');
       undoTimeline.drop(this);
       return true;
     } finally {
@@ -79,11 +81,12 @@ class ContentDeleteHistory implements UndoOwner {
   readonly replay = async (
     kind: 'undo' | 'redo',
     report?: (notice: Notice) => void,
+    current = historyFocusRequest(),
   ): Promise<boolean> => {
     const entry = (kind === 'undo' ? this.undo : this.redo).at(-1);
     const done = await this.run(kind, report);
     if (!done) report?.(undoFailure(kind, '삭제'));
-    if (done) entry?.onReplay?.(kind);
+    if (done && current()) entry?.onReplay?.(kind);
     this.restored =
       done && kind === 'undo' && !entry?.onReplay ? entry : undefined;
     return done;

@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {settingsDeleteNotice} from '../settingsDeleteNotice';
 import {logFailure} from '@renderer/platform/logFailure';
 import {
@@ -46,6 +47,7 @@ export function useScreenRowActions(
   const [renaming, setRenaming] = useState<string | null>(null);
   const select = useScreensSelection(view => view.select);
   const pendingDelete = useRef<{
+    current: () => boolean;
     selection: ScreensSelection;
     neighbor: string;
   } | null>(null);
@@ -53,6 +55,7 @@ export function useScreenRowActions(
   const restoreRemovedRow = useCallback((id: string, fallback?: string) => {
     const current = useScreensSelection.getState();
     const pending = pendingDelete.current;
+    if (pending?.selection === current.selection && !pending.current()) return;
     const target =
       pending?.selection === current.selection && pending.selection.id === id
         ? pending.neighbor
@@ -92,6 +95,7 @@ export function useScreenRowActions(
     const neighbor = rows[index + 1] ?? rows[index - 1];
     if (index < 0 || !neighbor) return;
     const deletion = {
+      current: historyFocusRequest(),
       selection: useScreensSelection.getState().selection,
       neighbor: neighbor.id,
     };

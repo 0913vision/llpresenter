@@ -1,8 +1,11 @@
-import {render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 import type {ServiceEntry} from '@core/schema/services/contentDocuments';
 import {createServiceId} from '@core/schema/common/ids';
+import {useState, type JSX} from 'react';
+import type {SourceRow} from '@renderer/features/service/list/useSourceActions';
+import type {ServiceSource} from '@renderer/features/service/list/serviceSource';
 import {SourceList} from '@renderer/features/service/list/SourceList';
 import {ids, serviceEntries, templateEntries} from '@fixtures/core/serviceList';
 
@@ -116,5 +119,52 @@ describe('SourceList', () => {
       />,
     );
     expect(screen.queryByRole('button', {name: '다시 시도'})).toBeNull();
+  });
+});
+
+describe('delayed source restoration', () => {
+  function openList() {
+    let restore: SourceRow['focusAfterDelete'];
+    function List({restored}: {readonly restored: boolean}): JSX.Element {
+      const [selected, select] = useState<ServiceSource>({kind: 'empty'});
+      return (
+        <SourceList
+          templates={restored ? templateEntries : []}
+          services={serviceEntries}
+          selected={selected}
+          onSelect={select}
+          withEmpty
+          onRowMenu={(_, row) => {
+            restore = row.focusAfterDelete;
+          }}
+        />
+      );
+    }
+    const view = render(<List restored />);
+    const template = screen.getAllByRole('option')[1];
+    if (!template) throw new Error('Missing template');
+    fireEvent.contextMenu(template);
+    view.rerender(<List restored={false} />);
+    if (!restore) throw new Error('Missing restore action');
+    act(() => restore?.('undo'));
+    return () => view.rerender(<List restored />);
+  }
+
+  it('keeps the row clicked while waiting for the restored template', async () => {
+    const publish = openList();
+    const service = screen.getAllByRole('option').at(-1);
+    if (!service) throw new Error('Missing service');
+    await userEvent.click(service);
+    publish();
+    expect(service.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(service);
+  });
+
+  it('selects and focuses the restored template without further input', () => {
+    const publish = openList();
+    publish();
+    const template = screen.getAllByRole('option')[1];
+    expect(template?.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(template);
   });
 });

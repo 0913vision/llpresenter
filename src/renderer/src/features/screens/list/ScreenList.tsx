@@ -132,7 +132,11 @@ export function ScreenList({
   const request = useScreensSelection(view => view.focusRequest);
   const handled = useRef(request);
   useLayoutEffect(() => {
-    if (request !== handled.current && request?.id != null) {
+    if (
+      request !== handled.current &&
+      request?.id != null &&
+      request.current()
+    ) {
       focusRow(request.id);
     }
     handled.current = request;

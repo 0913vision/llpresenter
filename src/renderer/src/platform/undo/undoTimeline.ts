@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react';
+import {historyFocusRequest} from './historyFocus';
 import {captureRows, revealRows} from './listHistory';
 import type {ListSelection} from '@core/common/undoHistory';
 import {InTurn} from '@core/common/inTurn';
@@ -40,6 +41,7 @@ export interface UndoOwner {
   readonly replay: (
     kind: 'undo' | 'redo',
     report: (notice: Notice) => void,
+    current?: () => boolean,
   ) => Promise<boolean>;
   /** Where its latest step that ran shows, if anywhere. */
   readonly place?: (() => UndoPlace | undefined) | undefined;
@@ -176,12 +178,14 @@ class UndoTimeline {
     kind: 'undo' | 'redo',
     report: (notice: Notice) => void,
   ): Promise<boolean> {
-    return this.running.run(() => this.replayNow(kind, report));
+    const current = historyFocusRequest();
+    return this.running.run(() => this.replayNow(kind, report, current));
   }
 
   private async replayNow(
     kind: 'undo' | 'redo',
     report: (notice: Notice) => void,
+    current: () => boolean,
   ): Promise<boolean> {
     const from = kind === 'undo' ? this.undo : this.redo;
     const index = from.findLastIndex(this.canReplay);
@@ -194,12 +198,13 @@ class UndoTimeline {
     const {owner} = entry;
     let done = false;
     try {
-      done = await owner.replay(kind, report);
+      done = await owner.replay(kind, report, current);
     } finally {
       if (done && kind === 'undo') this.redo = [...this.redo, entry];
       if (done && kind === 'redo') this.undo = [...this.undo, entry];
       this.publish(false);
     }
+    if (!current()) return done;
     if (
       done &&
       revealRows(owner, kind === 'undo' ? entry.before : entry.after)

@@ -1,3 +1,7 @@
+import {
+  cancelHistoryFocus,
+  historyFocusRequest,
+} from '@renderer/platform/undo/historyFocus';
 import {create} from 'zustand';
 import type {Screen} from '@core/schema/screens/screens';
 
@@ -9,7 +13,7 @@ export interface ScreensSelection {
 
 interface SelectionView {
   readonly selection: ScreensSelection;
-  readonly focusRequest: ScreensSelection | null;
+  readonly focusRequest: (ScreensSelection & {current: () => boolean}) | null;
   readonly selectAndFocus: (id: string) => void;
   readonly select: (id: string) => void;
 }
@@ -20,10 +24,13 @@ const initialSelection: ScreensSelection = {id: null};
 export const useScreensSelection = create<SelectionView>(set => ({
   selection: initialSelection,
   focusRequest: null,
-  select: id => set({selection: {id}, focusRequest: null}),
+  select: id => {
+    cancelHistoryFocus();
+    set({selection: {id}, focusRequest: null});
+  },
   selectAndFocus: id => {
     const selection = {id};
-    set({selection, focusRequest: selection});
+    set({selection, focusRequest: {id, current: historyFocusRequest()}});
   },
 }));
 

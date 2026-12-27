@@ -1,3 +1,4 @@
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {rowAfterDeletion} from '@renderer/ui/lists/selection/rowAfterDeletion';
 import {
   undoTimeline,
@@ -186,6 +187,7 @@ export function MediaViewProvider({
     useState<MediaViewContextValue['tileFocus']>(null);
   const changeFolder = useCallback(
     async (command: FolderCommand, neighbor = '') => {
+      const current = historyFocusRequest();
       const previous = library.getSnapshot();
       const before = mediaEntries(previous, choice);
       const id = await library.changeFolder(command);
@@ -216,12 +218,12 @@ export function MediaViewProvider({
         select(next);
         setTileFocus({ids});
       };
-      focus(false);
+      if (current()) focus(false);
       let token = id;
       let undone = false;
       const owner: UndoOwner = {
         effect: 'show-list',
-        replay: async kind => {
+        replay: async (kind, _report, current = historyFocusRequest()) => {
           const next: FolderCommand = moving
             ? {kind: 'replay', token}
             : {
@@ -232,7 +234,7 @@ export function MediaViewProvider({
           if (!result) return false;
           token = result;
           undone = kind === 'undo';
-          focus(undone);
+          if (current()) focus(undone);
           return true;
         },
       };

@@ -7,6 +7,7 @@ import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {songChangeReason} from './libraryMenuEntries';
+import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import type {LibraryFocus} from './useLibraryFocus';
 import type {LibraryFolders} from './useLibraryFolders';
 import {isHymnFolder} from '@core/schema/songs/libraryFolders';
@@ -124,12 +125,13 @@ export function useSongDelete({
       song.access === 'editable' &&
       library.songs.some(row => row.id === song.id);
     deleteSelection(1, stillThere, () => {
+      const current = historyFocusRequest();
       const removedFocus = focus.removal(song.id);
       library
         .remove(song.id)
         .then(removed => {
           if (!removed) return;
-          removedFocus();
+          if (current()) removedFocus();
           history.record('song', song.id, kind => {
             if (kind === 'undo') focus.choose(song.id);
             else removedFocus();

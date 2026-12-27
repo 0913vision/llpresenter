@@ -1,4 +1,3 @@
-import type {KeyboardEvent} from 'react';
 import {isInTextEntry} from '../../fields/textEntry';
 
 /**
