@@ -11,7 +11,10 @@ interface Options {
   readonly scope: string | null;
 }
 
-function position(element: HTMLElement): Point {
+function position(
+  element: HTMLElement,
+  scroll: Map<HTMLElement, Point>,
+): Point {
   const rect = element.getBoundingClientRect();
   let x = rect.left,
     y = rect.top;
@@ -20,8 +23,13 @@ function position(element: HTMLElement): Point {
     parent;
     parent = parent.parentElement
   ) {
-    x += parent.scrollLeft;
-    y += parent.scrollTop;
+    let offset = scroll.get(parent);
+    if (!offset) {
+      offset = {x: parent.scrollLeft, y: parent.scrollTop};
+      scroll.set(parent, offset);
+    }
+    x += offset.x;
+    y += offset.y;
   }
   return {x, y};
 }
@@ -76,35 +84,41 @@ export function useReflow(
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const positions = new Map<string, Point>();
+    const rows = [];
     for (const element of node.querySelectorAll<HTMLElement>(
       options.selector,
     )) {
       const id = element.getAttribute(options.attribute);
       if (id === null) continue;
       const active = animations.current.get(element);
-      const gliding = active?.playState === 'running';
       const recorded = before?.positions.get(id);
       const old =
-        changed && recorded && gliding
+        changed && recorded && active?.playState === 'running'
           ? shownPosition(element, recorded)
           : recorded;
-      if (changed || scopeChanged || reduced) active?.cancel();
-      const next = position(element);
+      rows.push({element, id, active, recorded, old});
+    }
+    if (changed || scopeChanged || reduced) {
+      for (const {active} of rows) active?.cancel();
+    }
+    const positions = new Map<string, Point>();
+    const scroll = new Map<HTMLElement, Point>();
+    for (const {element, id, active, recorded} of rows) {
       // NOTE(0913vision): A row still gliding without a new edit keeps the
       // place it glides to; a glide cancelled above no longer runs.
-      const stillGliding = active?.playState === 'running';
-      positions.set(id, !changed && stillGliding ? (recorded ?? next) : next);
-      if (
-        !changed ||
-        reduced ||
-        !old ||
-        typeof element.animate !== 'function'
-      ) {
-        continue;
+      const keepTarget = !changed && active?.playState === 'running';
+      positions.set(
+        id,
+        (keepTarget ? recorded : undefined) ?? position(element, scroll),
+      );
+    }
+    if (changed && !reduced) {
+      for (const {element, id, old} of rows) {
+        const next = positions.get(id);
+        if (!old || !next || typeof element.animate !== 'function') continue;
+        const animation = glide(element, old, next);
+        if (animation) animations.current.set(element, animation);
       }
-      const animation = glide(element, old, next);
-      if (animation) animations.current.set(element, animation);
     }
     previous.current = {key, scope: options.scope, positions};
   });
