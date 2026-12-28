@@ -157,6 +157,8 @@ const membershipSchema = jsonObject({
  */
 export const removedMediaSchema = jsonObject({
   item: mediaItemSchema,
+  /** The file left the folder without an in-app deletion. */
+  retired: v.exactOptional(v.literal(true)),
   index: nonNegativeInteger,
   next: v.nullable(mediaIdSchema),
   memberships: v.pipe(

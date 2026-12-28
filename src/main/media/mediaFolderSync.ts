@@ -1,14 +1,10 @@
 import {realpathSync, watch} from 'node:fs';
 import {readdir, readFile, stat} from 'node:fs/promises';
-import {
-  scanMedia,
-  renamedFiles,
-  type MediaScan,
-  type FolderFile,
-} from './mediaScan';
+import {scanMedia, type MediaScan, type FolderFile} from './mediaScan';
 import {parseMediaImportJournal} from '@core/schema/media/mediaImportJournal';
 import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
+import {mediaMatches} from './mediaMatches';
 import type {MediaId} from '@core/schema/common/ids';
 import type {
   MediaDocument,
@@ -51,8 +47,10 @@ export interface FolderSyncStore {
   readonly folder: string;
   fileOf(mediaId: string): string | null;
   retire(mediaIds: readonly MediaId[]): Promise<MediaEditResult>;
-  revive(mediaIds: readonly MediaId[]): Promise<MediaEditResult> | null;
-  removedFiles(): ReadonlyMap<string, MediaId>;
+  revive(
+    mediaIds: readonly MediaId[],
+    paths?: ReadonlyMap<MediaId, string>,
+  ): Promise<MediaEditResult> | null;
   holdsDeleted(file: string): boolean;
   waitForFiles?(): Promise<void>;
   reconcileFolder?(
@@ -99,7 +97,9 @@ export interface MediaFolderSyncOptions {
  * and is looked for again every {@link REFOLLOW_MS} until it is back.
  */
 export class MediaFolderSync {
-  private previous: MediaScan = {folders: [], files: new Map()};
+  private previous: MediaScan | undefined;
+  /** Returning files still waiting for their writes to finish. */
+  private readonly settling = new Set<string>();
   private running: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private refollowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -246,10 +246,10 @@ export class MediaFolderSync {
     await this.options.store.waitForFiles?.();
     const revision = this.options.store.get().revision;
     const {store} = this.options;
-    const scan = await scanMedia(
-      store.folder,
-      await importsWriting(store.folder),
-    ).catch((error: unknown) => ({error}));
+    const writing = await importsWriting(store.folder);
+    const scan = await scanMedia(store.folder, writing).catch(
+      (error: unknown) => ({error}),
+    );
     if ('error' in scan) {
       this.lose('could not read the media folder', scan.error);
       return;
@@ -262,18 +262,29 @@ export class MediaFolderSync {
     const now = (this.options.now ?? Date.now)();
     this.forgetListedAdoptions(now);
     const files = [...scan.files.values()];
-    const reserved = new Set([...store.removedFiles().keys()].map(key));
-    for (const file of files) {
-      if (store.holdsDeleted(file.path)) reserved.add(key(file.path));
-    }
-    const moves = renamedFiles(this.previous, scan, {
-      listed: this.listedFiles(),
-      reserved,
+    const {items, removed = []} = store.get().value;
+    const listed = items.flatMap(item => {
+      const path = store.fileOf(item.id);
+      return path && isInside(path, store.folder) ? [{path, item}] : [];
     });
-    for (const file of files) {
-      if (!reserved.has(key(file.path))) moves.set(key(file.path), file.path);
+    const records = removed.flatMap(record => {
+      const path = resolve(store.folder, record.item.file);
+      return isInside(path, store.folder) ? [{path, ...record}] : [];
+    });
+    const blocked = new Set(
+      [...writing].map(file => key(join(store.folder, file))),
+    );
+    for (const {path} of [...listed, ...records, ...files]) {
+      if (store.holdsDeleted(path)) blocked.add(key(path));
     }
-    const result = await store.reconcileFolder?.(scan, moves, revision);
+    for (const path of this.adopting.keys()) blocked.add(path);
+    const {paths, returns} = mediaMatches(this.previous, scan, {
+      listed,
+      removed: records,
+      blocked,
+      settling: this.settling,
+    });
+    const result = await store.reconcileFolder?.(scan, paths, revision);
     if (result && !result.ok && result.error.reason !== 'write-failed') {
       if (result.error.reason === 'stale') this.schedule(0);
       return;
@@ -288,11 +299,17 @@ export class MediaFolderSync {
       this.schedule(0);
       return;
     }
-    await this.retireGone(files);
-    const {revive, adopt, waiting} = this.newcomers(files, now);
+    await this.retireGone(files, blocked);
+    const {revive, adopt, waiting} = this.newcomers(files, now, {
+      returns,
+      blocked,
+    });
     this.previous = scan;
-    await this.reviveInOrder(revive);
-    if (revive.length) this.schedule(0);
+    if (revive.size) {
+      const restored = store.revive([...revive.keys()], revive);
+      if (restored) await logged(restored, this.options.log);
+      this.schedule(0);
+    }
     for (const file of adopt) this.adopting.set(key(file), now);
     if (adopt.length > 0) await this.options.adopt(adopt);
     if (waiting) {
@@ -324,7 +341,10 @@ export class MediaFolderSync {
   }
 
   /** Takes out the items whose files are no longer in the folder. */
-  private async retireGone(files: readonly FolderFile[]): Promise<void> {
+  private async retireGone(
+    files: readonly FolderFile[],
+    blocked: ReadonlySet<string>,
+  ): Promise<void> {
     const {store, log} = this.options;
     const present = new Set(files.map(file => key(file.path)));
     const gone = store
@@ -335,7 +355,7 @@ export class MediaFolderSync {
           file !== null &&
           isInside(file, store.folder) &&
           !present.has(key(file)) &&
-          !store.holdsDeleted(file)
+          !blocked.has(key(file))
         );
       })
       .map(item => item.id);
@@ -350,69 +370,51 @@ export class MediaFolderSync {
   private newcomers(
     files: readonly FolderFile[],
     now: number,
-  ): {
-    readonly revive: ReadonlyArray<{
-      readonly id: MediaId;
-      readonly order: number;
-    }>;
-    readonly adopt: readonly string[];
-    readonly waiting: boolean;
-  } {
-    const {store} = this.options;
+    {
+      returns,
+      blocked,
+    }: {
+      returns: ReadonlyMap<MediaId, string>;
+      blocked: ReadonlySet<string>;
+    },
+  ) {
     const listed = this.listedFiles();
-    const records = new Map(
-      [...store.removedFiles()].map(([file, id], order) => [
-        key(file),
-        {id, order},
-      ]),
-    );
+    const reserved = new Set(returns.values());
+    this.settling.clear();
+    const ready = new Map<string, string>();
     const adopt: string[] = [];
-    const revive: Array<{id: MediaId; order: number}> = [];
     let waiting = false;
     const observed = new Map(this.changed);
     this.changed.clear();
     for (const file of files) {
-      if (
-        listed.has(key(file.path)) ||
-        this.adopting.has(key(file.path)) ||
-        store.holdsDeleted(file.path)
-      ) {
+      if (listed.has(key(file.path)) || blocked.has(key(file.path))) {
         continue;
       }
       const path = key(file.path);
-      const earlier = this.previous.files.get(path);
+      const earlier = this.previous?.files.get(path);
       const since = observed.get(path);
       const stable =
         since !== undefined &&
         now - since >= FOLDER_SYNC_DELAY_MS &&
-        earlier?.signature === file.signature &&
+        earlier?.kind === file.kind &&
+        earlier.size === file.size &&
+        earlier.modified === file.modified &&
         earlier.changed === file.changed;
       if (!stable && now - file.changed < SETTLE_MS) {
         if (since !== undefined) this.changed.set(path, now);
+        if (reserved.has(path)) this.settling.add(path);
         waiting = true;
         continue;
       }
-      const record = records.get(key(file.path));
-      if (record === undefined) adopt.push(file.path);
-      else revive.push(record);
+      if (reserved.has(path)) ready.set(path, file.path);
+      else adopt.push(file.path);
+    }
+    const revive = new Map<MediaId, string>();
+    for (const [id, path] of returns) {
+      const file = ready.get(path);
+      if (file) revive.set(id, file);
     }
     return {revive, adopt, waiting};
-  }
-
-  /**
-   * Brings back the items of records whose files came back, in one change.
-   * Records are kept oldest first, each with its place in the list as it was
-   * when it left; bringing them back newest first undoes the removals in
-   * reverse, so items that left together come back in their order.
-   */
-  private async reviveInOrder(
-    revive: ReadonlyArray<{readonly id: MediaId; readonly order: number}>,
-  ): Promise<void> {
-    if (revive.length === 0) return;
-    const {store, log} = this.options;
-    const ids = [...revive].sort((a, b) => b.order - a.order).map(({id}) => id);
-    const revived = store.revive(ids);
-    if (revived !== null) await logged(revived, log);
   }
 
   /** The files of the items in the list, as Windows compares them. */

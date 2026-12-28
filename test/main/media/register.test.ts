@@ -153,7 +153,6 @@ async function mediaStore(): Promise<MediaBackendStore> {
       }),
     retire: () => Promise.resolve({ok: true, value: null}),
     revive: () => null,
-    removedFiles: () => new Map(),
     holdsDeleted: () => false,
   };
 }

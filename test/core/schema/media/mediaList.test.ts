@@ -191,6 +191,12 @@ describe('removed items', () => {
   it('reads the items that left the list with their places', () => {
     const {list, record} = removed();
     expectRoundTrip(codec, {...list, removed: [record]});
+    expectRoundTrip(codec, {...list, removed: [{...record, retired: true}]});
+    expectInvalidField(
+      codec,
+      {...list, removed: [{...record, retired: false}]},
+      'removed.0.retired',
+    );
   });
 
   it('rejects a record whose playlist place holds a path instead of an id', () => {

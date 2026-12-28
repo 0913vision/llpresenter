@@ -468,7 +468,7 @@ describe('media list edits and saves', () => {
       ok: false,
       error: {reason: 'not-found'},
     });
-    expect(store.removedFiles().size).toBe(1);
+    expect(store.get().value.removed).toHaveLength(1);
   });
 
   it('revives a trashed item with the same settings and playlist places', async () => {
@@ -502,7 +502,10 @@ describe('media list edits and saves', () => {
     expect(store.get().value.items.map(item => item.id)).toEqual([IMAGE]);
     expect(store.get().value.playlists[0]?.items).toEqual([IMAGE]);
     expect(store.get().value.removed).toHaveLength(2);
-    expect(store.removedFiles().get(resolve(FOLDER, 'video.webm'))).toBe(VIDEO);
+    expect(store.get().value.removed?.[0]).toMatchObject({
+      retired: true,
+      item: {id: VIDEO, file: 'video.webm'},
+    });
     const revived = store.revive([VIDEO]);
     if (revived === null) throw new Error('No record of the video');
     expect((await saved(revived)).ok).toBe(true);

@@ -13,7 +13,9 @@ import {mediaKindOf} from './mediaKinds';
 export interface FolderFile {
   readonly path: string;
   readonly changed: number;
-  readonly signature: string;
+  readonly kind: NonNullable<ReturnType<typeof mediaKindOf>>;
+  readonly size: number;
+  readonly modified: number;
   readonly parent: string;
 }
 
@@ -79,7 +81,9 @@ export async function scanMedia(
       scan.files.set(path.toLowerCase(), {
         path,
         changed: Math.max(info.birthtimeMs, info.ctimeMs, info.mtimeMs),
-        signature: JSON.stringify([kind, info.size, info.mtimeMs]),
+        kind,
+        size: info.size,
+        modified: info.mtimeMs,
         parent:
           parent.ino === 0n
             ? dirname(path).toLowerCase()
@@ -91,45 +95,4 @@ export async function scanMedia(
   scan.folders.sort();
   occupied.sort();
   return scan;
-}
-
-function candidates(
-  files: Iterable<FolderFile>,
-): Map<string, FolderFile | null> {
-  const result = new Map<string, FolderFile | null>();
-  for (const file of files) {
-    const key = `${file.parent}:${file.signature}`;
-    result.set(key, result.has(key) ? null : file);
-  }
-  return result;
-}
-
-/** A directory keeps its disk identity across a rename. Ambiguous pairs stay separate. */
-export function renamedFiles(
-  previous: MediaScan,
-  current: MediaScan,
-  {
-    listed,
-    reserved,
-  }: {listed: ReadonlySet<string>; reserved: ReadonlySet<string>},
-): Map<string, string> {
-  const gone = candidates(
-    [...previous.files]
-      .filter(([path]) => listed.has(path) && !current.files.has(path))
-      .map(([, file]) => file),
-  );
-  const arrived = candidates(
-    [...current.files]
-      .filter(
-        ([path]) =>
-          !listed.has(path) && !reserved.has(path) && !previous.files.has(path),
-      )
-      .map(([, file]) => file),
-  );
-  const moves = new Map<string, string>();
-  for (const [key, old] of gone) {
-    const next = arrived.get(key);
-    if (old && next) moves.set(old.path.toLowerCase(), next.path);
-  }
-  return moves;
 }

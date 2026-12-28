@@ -76,6 +76,10 @@ function mockStore(
       value: {
         ...DOCUMENT.value,
         items: DOCUMENT.value.items.filter(item => shown.has(item.id)),
+        removed: [...records.values()].flatMap(id => {
+          const item = DOCUMENT.value.items.find(row => row.id === id);
+          return item ? [{item, index: 0, next: null, memberships: []}] : [];
+        }),
       },
     }),
     fileOf: (id: string) => (shown.has(id) ? fileOf(id) : null),
@@ -86,17 +90,20 @@ function mockStore(
       }
       return done();
     }),
-    revive: vi.fn((ids: readonly MediaId[]) => {
+    revive: vi.fn<FolderSyncStore['revive']>(ids => {
       const back = ids.filter(id => records.delete(fileOf(id)));
       if (back.length === 0) return null;
       for (const id of back) shown.add(id);
       return done();
     }),
-    removedFiles: () => records,
+    records,
     holdsDeleted: (file: string) => held.has(file),
     /** Lists an item as an import does once its file is analysed. */
     list: (id: MediaId) => shown.add(id),
-  } satisfies FolderSyncStore & {list: (id: MediaId) => unknown};
+  } satisfies FolderSyncStore & {
+    list: (id: MediaId) => unknown;
+    records: Map<string, MediaId>;
+  };
 }
 
 async function setup(options?: Parameters<typeof mockStore>[1]) {
@@ -122,7 +129,7 @@ function listedIds(store: ReturnType<typeof mockStore>): string[] {
   return store.get().value.items.map(item => item.id);
 }
 
-it('follows nested file and folder renames and restores playlist places', async () => {
+async function nestedStore() {
   const folder = await makeTempDir();
   const path = join(folder, 'A', 'B');
   await mkdir(path, {recursive: true});
@@ -160,6 +167,63 @@ it('follows nested file and folder renames and restores playlist places', async 
     log: recordingLogger(),
     now: () => Date.now() + SETTLE_MS * 2,
   });
+  return {folder, path, store, sync, adopt};
+}
+
+it.each([
+  {running: true, name: 'video.webm'},
+  {running: false, name: 'video.webm'},
+  {running: false, name: 'new.webm'},
+])('follows a move to $name with running=$running', async ({running, name}) => {
+  const {folder, path, store, sync, adopt} = await nestedStore();
+  try {
+    if (running) await sync.sync();
+    await rename(join(path, 'video.webm'), join(folder, name));
+    await sync.sync();
+    expect(store.get().value.items).toMatchObject([
+      {id: VIDEO, file: name, name: name.split('.')[0], props: {end: 'loop'}},
+    ]);
+    expect(store.get().value.playlists[0]?.items).toEqual([VIDEO]);
+    expect(adopt).not.toHaveBeenCalled();
+  } finally {
+    await sync.dispose();
+    await store.dispose();
+  }
+});
+
+it.each(['A/B/video.webm', 'video.webm'])(
+  'restores both items sharing a file at %s after a third was deleted',
+  async destination => {
+    const {folder, path, store, sync, adopt} = await nestedStore();
+    try {
+      await sync.sync();
+      await store.apply({type: 'media.duplicate', mediaId: VIDEO});
+      const deleted = store.get().value.items[1];
+      if (!deleted) throw new Error('Expected a duplicate');
+      await store.apply({type: 'media.delete', mediaId: deleted.id});
+      await store.apply({type: 'media.duplicate', mediaId: VIDEO});
+      const before = store.get().value;
+      expect(before.items).toHaveLength(2);
+      const away = join(await makeTempDir(), 'video.webm');
+      await rename(join(path, 'video.webm'), away);
+      await sync.sync();
+      expect(store.get().value.items).toEqual([]);
+      await rename(away, join(folder, destination));
+      await sync.sync();
+      expect(store.get().value.items).toEqual(
+        before.items.map(item => ({...item, file: destination})),
+      );
+      expect(store.get().value.playlists).toEqual(before.playlists);
+      expect(adopt).not.toHaveBeenCalled();
+    } finally {
+      await sync.dispose();
+      await store.dispose();
+    }
+  },
+);
+
+it('follows nested file and folder renames and restores playlist places', async () => {
+  const {folder, path, store, sync, adopt} = await nestedStore();
   try {
     await sync.sync();
     expect(store.get().folders).toEqual(['A', 'A/B']);
@@ -220,12 +284,15 @@ it('skips retirement after an app delete and revives the returned file', async (
   const file = join(folder, 'video.webm');
   const away = join(await makeTempDir(), 'video.webm');
   await rename(file, away);
-  store.removedFiles().set(file, VIDEO);
+  store.records.set(file, VIDEO);
   await sync.sync();
   expect(store.retire).not.toHaveBeenCalled();
   await rename(away, file);
   await sync.sync();
-  expect(store.revive).toHaveBeenCalledExactlyOnceWith([VIDEO]);
+  expect(store.revive).toHaveBeenCalledExactlyOnceWith(
+    [VIDEO],
+    new Map([[VIDEO, join(folder, 'video.webm')]]),
+  );
   expect(adopt).not.toHaveBeenCalled();
 });
 
@@ -239,7 +306,10 @@ it('takes an item whose file left the folder out of the list, and brings it back
 
   await rename(join(away, 'video.webm'), join(folder, 'video.webm'));
   await sync.sync();
-  expect(store.revive).toHaveBeenCalledExactlyOnceWith([VIDEO]);
+  expect(store.revive).toHaveBeenCalledExactlyOnceWith(
+    [VIDEO],
+    new Map([[VIDEO, join(folder, 'video.webm')]]),
+  );
   expect(listedIds(store)).toEqual([VIDEO, IMAGE]);
 });
 
@@ -421,7 +491,13 @@ it('brings items back newest first, so items that left one after another come ba
     await rename(join(away, name), join(folder, name));
   }
   await sync.sync();
-  expect(store.revive.mock.calls).toEqual([[[VIDEO, IMAGE]]]);
+  expect(store.revive).toHaveBeenCalledExactlyOnceWith(
+    [VIDEO, IMAGE],
+    new Map([
+      [VIDEO, join(folder, 'video.webm')],
+      [IMAGE, join(folder, 'image.png')],
+    ]),
+  );
 });
 
 it('brings back a file that was just put into the list, left and came back, without waiting for the import to time out', async () => {
@@ -435,7 +511,10 @@ it('brings back a file that was just put into the list, left and came back, with
   expect(store.retire).toHaveBeenCalledExactlyOnceWith([VIDEO]);
   await rename(join(away, 'video.webm'), join(folder, 'video.webm'));
   await sync.sync();
-  expect(store.revive).toHaveBeenCalledExactlyOnceWith([VIDEO]);
+  expect(store.revive).toHaveBeenCalledExactlyOnceWith(
+    [VIDEO],
+    new Map([[VIDEO, join(folder, 'video.webm')]]),
+  );
 });
 
 it('reads the folder again at once on 새로 고침, hearing it anew', async () => {

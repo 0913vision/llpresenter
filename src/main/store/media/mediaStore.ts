@@ -496,7 +496,7 @@ export class MediaStore implements MediaLibrary {
         const step = captureMediaDeletion(value, edit);
         const change = editMediaList(value, edit);
         if (step?.kind !== 'item' || !change.ok) continue;
-        value = withRecord(change.value.value, step);
+        value = withRecord(change.value.value, step, true);
       }
       return value === this.document.value
         ? Promise.resolve({ok: true, value: null})
@@ -510,10 +510,14 @@ export class MediaStore implements MediaLibrary {
    * media folder again: one change and one save for all of them, as `retire`
    * takes them out. Null when the list keeps no record of any of them.
    */
-  revive(mediaIds: readonly MediaId[]): Promise<MediaEditResult> | null {
+  revive(
+    mediaIds: readonly MediaId[],
+    paths?: ReadonlyMap<MediaId, string>,
+  ): Promise<MediaEditResult> | null {
     const removed = this.document.value.removed ?? [];
+    const byId = new Map(removed.map(row => [row.item.id, row]));
     const records = mediaIds.flatMap(id => {
-      const record = removed.find(row => row.item.id === id);
+      const record = byId.get(id);
       return record === undefined ? [] : [record];
     });
     const first = records[0];
@@ -535,21 +539,20 @@ export class MediaStore implements MediaLibrary {
             );
         }
         const without = withoutRecord(value, record.item.id);
-        const change = undoMediaDeletion(without, {kind: 'item', ...record});
+        const path = paths?.get(record.item.id);
+        const item =
+          path && record.retired && isInside(path, this.folder)
+            ? namedFile(this.folder, record.item, path)
+            : record.item;
+        const change = undoMediaDeletion(without, {
+          kind: 'item',
+          ...record,
+          item,
+        });
         value = change.ok ? change.value.value : without;
       }
       return this.commit({id: first.item.id, value}, true);
     });
-  }
-
-  /** The absolute file of each removed item the list keeps a record of. */
-  removedFiles(): ReadonlyMap<string, MediaId> {
-    return new Map(
-      (this.document.value.removed ?? []).map(row => [
-        this.recordFile(row),
-        row.item.id,
-      ]),
-    );
   }
 
   /** Whether a deleted item's file waits in its place for the 휴지통. */
@@ -905,18 +908,24 @@ export class MediaStore implements MediaLibrary {
 
 /**
  * The list with a removed item's record, newest last and within
- * `MEDIA_LIMITS.removed`; an older record of the same item or file goes.
+ * `MEDIA_LIMITS.removed`; a retirement keeps all the items that shared the file.
  */
 function withRecord(
   value: MediaList,
   {kind: _kind, ...record}: Extract<MediaDeletion, {kind: 'item'}>,
+  retired = false,
 ): MediaList {
   const others = (value.removed ?? []).filter(
-    row => row.item.id !== record.item.id && row.item.file !== record.item.file,
+    row =>
+      row.item.id !== record.item.id &&
+      (row.item.file !== record.item.file || (retired && row.retired)),
   );
   return {
     ...value,
-    removed: [...others, record].slice(-MEDIA_LIMITS.removed),
+    removed: [
+      ...others,
+      retired ? {...record, retired: true as const} : record,
+    ].slice(-MEDIA_LIMITS.removed),
   };
 }
 
