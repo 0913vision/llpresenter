@@ -342,6 +342,14 @@ describe('lastBackupTime', () => {
 });
 
 describe('Backups', () => {
+  it('does not start copying if shutdown begins during the folder check', async () => {
+    const locations = await dataLocations();
+    const stop = new AbortController();
+    const pending = backups(locations, {signal: stop.signal}).atLaunch();
+    stop.abort();
+    expect(await pending).toEqual({kind: 'skipped', reason: 'closing'});
+  });
+
   it('backs up at launch when the last backup is from an earlier day', async () => {
     const locations = await dataLocations();
     await mkdir(join(locations.backups, YESTERDAY_NAME), {recursive: true});

@@ -3,12 +3,15 @@ import type {FileError} from '@core/schema/common/fileFormat';
 import {classifyIoFailure, type IoFailureKind} from '@core/common/ioFailure';
 import {settingsNames} from '@core/schema/app/settingsDocuments';
 import type {Logger} from '../base/log';
-import {Backups, type BackupOutcome} from './files/backup';
+import {waitForQuiet, waitUntil} from './launchIdle';
+import {Backups, isSameDay, type BackupOutcome} from './files/backup';
 import {type LoadedStore} from './locations/fileStore';
 import {dataFileFolders} from './locations/locations';
 import {settingsLocation} from './settings/settingsFile';
 import {removeStaleTempFiles} from '../base/files/staleTempFiles';
 
+// NOTE(0913vision): A minute bounds the delay after waking without frequent wakeups.
+const DAY_CHECK_MS = 60_000;
 const MAX_LOGGED_PROBLEMS = 50;
 
 /** The parts of a loaded store that launch upkeep reads. */
@@ -27,12 +30,14 @@ type LoggedStore = Pick<
 
 // NOTE(0913vision): Leftover temporary files go before the backup, so a backup
 // never copies them.
-/** Where upkeep writes its log, and who hears that the launch backup failed. */
+/** Where upkeep writes its log, and who hears that the daily backup failed. */
 export interface UpkeepReport {
   readonly log: Logger;
+  readonly signal: AbortSignal;
   readonly launchIdle?: Promise<boolean>;
-  readonly waitForBackupRetry?: (() => Promise<boolean>) | undefined;
-  /** Called with the backup folder when the launch backup could not be made. */
+  readonly waitForBackupRetry?:
+    ((signal: AbortSignal) => Promise<boolean>) | undefined;
+  /** Called with the backup folder when the daily backup could not be made. */
   readonly onBackupFailed?:
     ((folder: string, reasonKind?: IoFailureKind) => void) | undefined;
   /** Cleans up deletion links left by a run that did not close. */
@@ -40,11 +45,7 @@ export interface UpkeepReport {
     ((folders: readonly string[]) => Promise<void>) | undefined;
 }
 
-/**
- * Removes stale temporary files before the launch backup, retaining service
- * protection. The caller awaits completion during shutdown; this function does
- * not register a recurring job.
- */
+/** Runs startup cleanup once and owns daily backups until store shutdown. */
 export async function upkeepAtLaunch(
   loading: Promise<UpkeepStore | null>,
   isServiceOnScreen: () => boolean,
@@ -61,7 +62,35 @@ export async function upkeepAtLaunch(
     ...dataFileFolders.map(name => store.locations[name]),
     store.locations.media,
   ]);
-  await backUpAtLaunch(store, isServiceOnScreen, report);
+  const backups = new Backups({
+    locations: store.locations,
+    developmentFolder: store.developmentFolder,
+    preferences: () => store.preferences.backup,
+    isServiceOnScreen,
+    signal: report.signal,
+  });
+  let checked = await checkDailyBackup(
+    backups,
+    store.locations.backups,
+    report,
+  );
+  while (await waitForDayCheck(report.signal)) {
+    const auto = store.preferences.backup.auto;
+    if (!auto || (checked.auto && isSameDay(checked.day, new Date()))) {
+      checked.auto = auto;
+      continue;
+    }
+    await waitForQuiet(report.signal);
+    checked = await checkDailyBackup(backups, store.locations.backups, report);
+  }
+}
+
+async function waitForDayCheck(signal: AbortSignal): Promise<boolean> {
+  await waitUntil(signal, finish => {
+    const timer = setTimeout(finish, DAY_CHECK_MS);
+    return () => clearTimeout(timer);
+  });
+  return !signal.aborted;
 }
 
 async function removeLeftoverTempFiles(
@@ -75,36 +104,46 @@ async function removeLeftoverTempFiles(
   }
 }
 
-async function backUpAtLaunch(
-  store: UpkeepStore,
-  isServiceOnScreen: () => boolean,
-  {log, onBackupFailed, waitForBackupRetry}: UpkeepReport,
-): Promise<void> {
+function attemptBackup(
+  backups: Backups,
+  signal: AbortSignal,
+): Promise<BackupOutcome> {
+  if (signal.aborted) {
+    return Promise.resolve({kind: 'skipped', reason: 'closing'});
+  }
+  return backups.atLaunch();
+}
+
+async function checkDailyBackup(
+  backups: Backups,
+  folder: string,
+  {log, onBackupFailed, waitForBackupRetry, signal}: UpkeepReport,
+): Promise<{day: Date; auto: boolean}> {
+  let day = new Date();
+  let auto = true;
   try {
-    const backups = new Backups({
-      locations: store.locations,
-      developmentFolder: store.developmentFolder,
-      preferences: () => store.preferences.backup,
-      isServiceOnScreen,
-    });
-    let outcome = await backups.atLaunch();
+    let outcome = await attemptBackup(backups, signal);
     logBackupOutcome(outcome, log);
     if (
       outcome.kind === 'skipped' &&
       outcome.reason === 'output-on' &&
+      !signal.aborted &&
       waitForBackupRetry !== undefined &&
-      (await waitForBackupRetry())
+      (await waitForBackupRetry(signal))
     ) {
-      outcome = await backups.atLaunch();
+      day = new Date();
+      outcome = await attemptBackup(backups, signal);
       logBackupOutcome(outcome, log);
     }
+    auto = outcome.kind !== 'skipped' || outcome.reason !== 'auto-off';
     if (outcome.kind === 'failed') {
-      onBackupFailed?.(store.locations.backups, outcome.problem.reasonKind);
+      onBackupFailed?.(folder, outcome.problem.reasonKind);
     }
   } catch (error: unknown) {
-    log.error('the launch backup failed', error);
-    onBackupFailed?.(store.locations.backups, classifyIoFailure(error));
+    log.error('the daily backup failed', error);
+    onBackupFailed?.(folder, classifyIoFailure(error));
   }
+  return {day, auto};
 }
 
 // NOTE(0913vision): The songs, 예배 순서, 템플릿, labels, and preferences files
@@ -155,10 +194,10 @@ function logBackupOutcome(outcome: BackupOutcome, log: Logger): void {
       }
       return;
     case 'skipped':
-      log.info('skipped the launch backup', {reason: outcome.reason});
+      log.info('skipped the daily backup', {reason: outcome.reason});
       return;
     case 'failed':
-      log.warn('the launch backup failed', outcome.problem);
+      log.warn('the daily backup failed', outcome.problem);
       return;
   }
 }

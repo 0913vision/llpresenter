@@ -1,11 +1,16 @@
 import {resolve} from 'node:path';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {FileError} from '@core/schema/common/fileFormat';
 import type {BackupOutcome, BackupsOptions} from '@main/store/files/backup';
 import {resolveLocations} from '@main/store/locations/locations';
 import {settingsLocation} from '@main/store/settings/settingsFile';
 import {removeStaleTempFiles} from '@main/base/files/staleTempFiles';
-import {logLoadedStore, upkeepAtLaunch} from '@main/store/storeUpkeep';
+import {
+  logLoadedStore,
+  upkeepAtLaunch,
+  type UpkeepReport,
+} from '@main/store/storeUpkeep';
+import {LaunchIdle} from '@main/store/launchIdle';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 
 const backups = vi.hoisted(() => {
@@ -21,7 +26,10 @@ const backups = vi.hoisted(() => {
   return state;
 });
 
-vi.mock('@main/store/files/backup', () => ({
+vi.mock('@main/store/files/backup', async () => ({
+  ...(await vi.importActual<typeof import('@main/store/files/backup')>(
+    '@main/store/files/backup',
+  )),
   Backups: class {
     constructor(options: BackupsOptions) {
       backups.options.push(options);
@@ -60,13 +68,31 @@ function setup(outcome?: () => Promise<BackupOutcome>) {
   return recordingLogger();
 }
 
+async function launchOnce(
+  loading: Parameters<typeof upkeepAtLaunch>[0],
+  isServiceOnScreen: () => boolean,
+  report: Omit<UpkeepReport, 'signal'>,
+) {
+  const controller = new AbortController();
+  const work = upkeepAtLaunch(loading, isServiceOnScreen, {
+    ...report,
+    signal: controller.signal,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  controller.abort();
+  await work;
+}
+
 describe('upkeepAtLaunch', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   it('rechecks the daily backup once after a service, even if the retry is refused', async () => {
     const log = setup(() =>
       Promise.resolve({kind: 'skipped', reason: 'output-on'}),
     );
     const waitForBackupRetry = vi.fn(() => Promise.resolve(true));
-    await upkeepAtLaunch(Promise.resolve(store()), () => true, {
+    await launchOnce(Promise.resolve(store()), () => true, {
       log,
       waitForBackupRetry,
     });
@@ -78,7 +104,7 @@ describe('upkeepAtLaunch', () => {
     const waitForBackupRetry = vi.fn(() => Promise.resolve(false));
     for (const reason of ['output-on', 'done-today'] as const) {
       const log = setup(() => Promise.resolve({kind: 'skipped', reason}));
-      await upkeepAtLaunch(Promise.resolve(store()), () => true, {
+      await launchOnce(Promise.resolve(store()), () => true, {
         log,
         waitForBackupRetry,
       });
@@ -100,7 +126,7 @@ describe('upkeepAtLaunch', () => {
         }),
     );
     const done = vi.fn();
-    const work = upkeepAtLaunch(Promise.resolve(store()), () => false, {
+    const work = launchOnce(Promise.resolve(store()), () => false, {
       log,
       launchIdle,
     });
@@ -108,7 +134,8 @@ describe('upkeepAtLaunch', () => {
     await Promise.resolve();
     expect(backups.order).toEqual([]);
     release(true);
-    await vi.waitFor(() => expect(backups.order).toContain('backup'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backups.order).toContain('backup');
     expect(done).not.toHaveBeenCalled();
     finish({kind: 'skipped', reason: 'auto-off'});
     await work;
@@ -119,7 +146,7 @@ describe('upkeepAtLaunch', () => {
 
   it('cancels a deferred backup on early shutdown', async () => {
     const log = setup();
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {
+    await launchOnce(Promise.resolve(store()), () => false, {
       log,
       launchIdle: Promise.resolve(false),
     });
@@ -128,7 +155,7 @@ describe('upkeepAtLaunch', () => {
   it('does nothing without a loaded store', async () => {
     const log = setup();
 
-    await upkeepAtLaunch(Promise.resolve(null), () => false, {log});
+    await launchOnce(Promise.resolve(null), () => false, {log});
 
     expect(backups.order).toEqual([]);
   });
@@ -136,7 +163,7 @@ describe('upkeepAtLaunch', () => {
   it('removes leftover temporary files in every data folder before the backup', async () => {
     const log = setup();
 
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {log});
+    await launchOnce(Promise.resolve(store()), () => false, {log});
 
     expect(backups.order).toEqual([
       locations.songs,
@@ -155,7 +182,7 @@ describe('upkeepAtLaunch', () => {
       return Promise.resolve();
     });
 
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {
+    await launchOnce(Promise.resolve(store()), () => false, {
       log,
       sweepDeleted,
     });
@@ -172,7 +199,7 @@ describe('upkeepAtLaunch', () => {
       {file: 'a.tmp', message: 'busy'},
     ]);
 
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {log});
+    await launchOnce(Promise.resolve(store()), () => false, {log});
 
     expect(log.messages('warn')).toEqual([
       'could not remove a leftover temporary file',
@@ -184,7 +211,7 @@ describe('upkeepAtLaunch', () => {
     const log = setup();
     const isServiceOnScreen = vi.fn(() => true);
 
-    await upkeepAtLaunch(Promise.resolve(store()), isServiceOnScreen, {log});
+    await launchOnce(Promise.resolve(store()), isServiceOnScreen, {log});
 
     const [options] = backups.options;
     expect(options).toMatchObject({locations, developmentFolder: null});
@@ -201,22 +228,22 @@ describe('upkeepAtLaunch', () => {
       'backed up the data',
       ['could not delete an old backup'],
     ],
-    [{kind: 'skipped', reason: 'output-on'}, 'skipped the launch backup', []],
+    [{kind: 'skipped', reason: 'output-on'}, 'skipped the daily backup', []],
     [
       {kind: 'failed', problem: {file: 'copy', message: 'x'}},
       '',
-      ['the launch backup failed'],
+      ['the daily backup failed'],
     ],
   ])('logs the backup outcome %j', async (outcome, info, warnings) => {
     const log = setup(() => Promise.resolve(outcome));
 
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {log});
+    await launchOnce(Promise.resolve(store()), () => false, {log});
 
     expect(log.messages('info')).toEqual(info === '' ? [] : [info]);
     expect(log.messages('warn')).toEqual(warnings);
   });
 
-  it('reports the backup folder when the launch backup fails or throws, and not when it works or is skipped', async () => {
+  it('reports the backup folder when the daily backup fails or throws, and not when it works or is skipped', async () => {
     const failed = vi.fn();
     const outcomes: BackupOutcome[] = [
       {kind: 'failed', problem: {file: 'copy', message: 'x'}},
@@ -225,7 +252,7 @@ describe('upkeepAtLaunch', () => {
     ];
     for (const outcome of outcomes) {
       const log = setup(() => Promise.resolve(outcome));
-      await upkeepAtLaunch(Promise.resolve(store()), () => false, {
+      await launchOnce(Promise.resolve(store()), () => false, {
         log,
         onBackupFailed: failed,
       });
@@ -239,7 +266,7 @@ describe('upkeepAtLaunch', () => {
     const log = setup(() =>
       Promise.reject(Object.assign(new Error('disk'), {code: 'ENOSPC'})),
     );
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {
+    await launchOnce(Promise.resolve(store()), () => false, {
       log,
       onBackupFailed: failed,
     });
@@ -252,9 +279,145 @@ describe('upkeepAtLaunch', () => {
   it('logs a backup that throws as an error', async () => {
     const log = setup(() => Promise.reject(new Error('disk')));
 
-    await upkeepAtLaunch(Promise.resolve(store()), () => false, {log});
+    await launchOnce(Promise.resolve(store()), () => false, {log});
 
-    expect(log.messages('error')).toEqual(['the launch backup failed']);
+    expect(log.messages('error')).toEqual(['the daily backup failed']);
+  });
+});
+
+describe('daily backups while the app stays open', () => {
+  const minute = 60_000;
+  const quiet = 1000;
+  let stop: AbortController;
+  let idle: LaunchIdle;
+  let work: Promise<void>;
+  let onScreen: boolean;
+  const listeners = new Set<() => void>();
+
+  function turnOutputsOff() {
+    onScreen = false;
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 28, 23, 59));
+    stop = new AbortController();
+    idle = new LaunchIdle();
+    work = Promise.resolve();
+    onScreen = false;
+    listeners.clear();
+  });
+
+  afterEach(async () => {
+    stop.abort();
+    idle.dispose();
+    await work;
+    vi.useRealTimers();
+  });
+
+  async function begin(data = store()) {
+    const log = setup(async () => {
+      if (!data.preferences.backup.auto) {
+        return {kind: 'skipped', reason: 'auto-off'};
+      }
+      if (onScreen) return {kind: 'skipped', reason: 'output-on'};
+      return {kind: 'done', backup: {folder: 'today', problems: []}};
+    });
+    work = upkeepAtLaunch(Promise.resolve(data), () => onScreen, {
+      log,
+      signal: stop.signal,
+      waitForBackupRetry: signal =>
+        idle.waitAfterOutputsOff(
+          () => onScreen,
+          listener => {
+            listeners.add(listener);
+            return () => {
+              listeners.delete(listener);
+            };
+          },
+          signal,
+        ),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    return log;
+  }
+
+  function attempts() {
+    return backups.order.filter(step => step === 'backup').length;
+  }
+
+  it('waits for quiet on the new local day and leaves the folders alone for the rest of it', async () => {
+    await begin();
+    await vi.advanceTimersByTimeAsync(minute);
+    expect(attempts()).toBe(1);
+    await vi.advanceTimersByTimeAsync(quiet + 3 * minute);
+    expect(attempts()).toBe(2);
+    expect(backups.options).toHaveLength(1);
+  });
+
+  it('checks only the current day after two days asleep', async () => {
+    await begin();
+    vi.setSystemTime(new Date(2026, 11, 30, 12));
+    await vi.advanceTimersByTimeAsync(minute + quiet);
+    expect(attempts()).toBe(2);
+  });
+
+  it('waits for outputs to turn off and for quiet after a new day begins during a service', async () => {
+    const log = await begin();
+    onScreen = true;
+    await vi.advanceTimersByTimeAsync(2 * minute);
+    expect(attempts()).toBe(2);
+    expect(log.messages('info')).toContain('skipped the daily backup');
+    turnOutputsOff();
+    await vi.advanceTimersByTimeAsync(quiet - 1);
+    expect(attempts()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(attempts()).toBe(3);
+  });
+
+  it('checks once when automatic backup is enabled on the same day', async () => {
+    vi.setSystemTime(new Date(2026, 11, 28, 12));
+    const data = store();
+    data.preferences.backup.auto = false;
+    await begin(data);
+    await vi.advanceTimersByTimeAsync(2 * minute);
+    expect(attempts()).toBe(1);
+    data.preferences.backup.auto = true;
+    await vi.advanceTimersByTimeAsync(2 * minute);
+    expect(attempts()).toBe(2);
+  });
+
+  it('cancels the new day wait on quit', async () => {
+    await begin();
+    await vi.advanceTimersByTimeAsync(minute);
+    stop.abort();
+    await work;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(attempts()).toBe(1);
+  });
+
+  it('releases the output wait when the store closes during a service', async () => {
+    onScreen = true;
+    await begin();
+    stop.abort();
+    await work;
+    expect(listeners.size).toBe(0);
+    turnOutputsOff();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(attempts()).toBe(1);
+  });
+
+  it('counts the retry after midnight for the new day', async () => {
+    onScreen = true;
+    await begin();
+    await vi.advanceTimersByTimeAsync(2 * minute);
+    expect(attempts()).toBe(1);
+    turnOutputsOff();
+    await vi.advanceTimersByTimeAsync(2 * minute);
+    expect(attempts()).toBe(2);
   });
 });
 

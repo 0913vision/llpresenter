@@ -31,7 +31,7 @@ export interface BackupDone {
  * done today, or one is running.
  */
 export type BackupSkipReason =
-  'auto-off' | 'output-on' | 'done-today' | 'running';
+  'closing' | 'auto-off' | 'output-on' | 'done-today' | 'running';
 
 /** What a request for a backup did. */
 export type BackupOutcome =
@@ -70,12 +70,13 @@ export interface BackupsOptions {
   readonly preferences: () => Preferences['backup'];
   readonly isServiceOnScreen: () => boolean;
   readonly now?: () => Date;
+  readonly signal?: AbortSignal;
   /** The gate shared with every other backup; the app's own by default. */
   readonly gate?: BackupGate;
 }
 
 /**
- * Owns "a backup is running" for the whole app, so the launch backup and
+ * Owns "a backup is running" for the whole app, so the daily backup and
  * 지금 백업 never copy into the backup location at once.
  */
 export class BackupGate {
@@ -138,11 +139,14 @@ export class Backups {
   }
 
   /**
-   * The backup at launch: once a day, when 자동 백업 is on and no service is
+   * The automatic backup: once a day, when 자동 백업 is on and no service is
    * on screen. A failure waits for the next
    * launch or 지금 백업 instead of retrying.
    */
   async atLaunch(): Promise<BackupOutcome> {
+    if (this.options.signal?.aborted) {
+      return {kind: 'skipped', reason: 'closing'};
+    }
     if (!this.options.preferences().auto) {
       return {kind: 'skipped', reason: 'auto-off'};
     }
@@ -152,6 +156,12 @@ export class Backups {
     }
     if (lastBackup.value !== null && isSameDay(lastBackup.value, this.now())) {
       return {kind: 'skipped', reason: 'done-today'};
+    }
+    if (this.options.signal?.aborted) {
+      return {kind: 'skipped', reason: 'closing'};
+    }
+    if (!this.options.preferences().auto) {
+      return {kind: 'skipped', reason: 'auto-off'};
     }
     return this.run();
   }
@@ -448,7 +458,7 @@ export function backupTime(name: string): Date | null {
   return Number.isNaN(time.getTime()) ? null : time;
 }
 
-function isSameDay(a: Date, b: Date): boolean {
+export function isSameDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&

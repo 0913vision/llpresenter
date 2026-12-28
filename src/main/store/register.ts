@@ -69,7 +69,7 @@ import {HeldDeletions, trashFor} from './files/heldDeletions';
 export interface StoreRegistration {
   readonly log: Logger;
   readonly launchIdle?: Promise<boolean>;
-  readonly waitForBackupRetry?: () => Promise<boolean>;
+  readonly waitForBackupRetry?: (signal: AbortSignal) => Promise<boolean>;
   readonly mediaInUse?: ((id: string) => boolean) | undefined;
   readonly isServiceOnScreen: () => boolean;
   readonly onServiceChanged?: () => void;
@@ -101,7 +101,7 @@ export interface DataStore extends SettingsAccess {
     listener: SettingsProblemListener,
   ) => () => void;
   /**
-   * Removes the handlers and resolves once the launch backup has ended and
+   * Removes the handlers and resolves once the daily backup has ended and
    * every change that waits is saved, so quitting never cuts a backup off or
    * loses an edit.
    */
@@ -118,7 +118,7 @@ export interface DataStore extends SettingsAccess {
 /**
  * Reads the data at launch, answers `service:get` with the open 예배 순서 and
  * pushes it again when it changes, answers content and normalized-preferences
- * reads, finds media files by id, and then runs the launch backup once. A
+ * reads, finds media files by id, and then schedules daily backups. A
  * window that asks before the data is read waits for it. Never throws: a failure, or a
  * data folder that a link leads outside `LLP_USER_DATA`, is logged, and the
  * service answer is `null` and preferences fall back to their defaults.
@@ -178,11 +178,18 @@ export function registerStore({
   const upkeepStore = Promise.all([loading, settings]).then(([store, ready]) =>
     store === null
       ? null
-      : {...store, preferences: ready?.preferences() ?? defaultPreferences},
+      : {
+          ...store,
+          get preferences() {
+            return ready?.preferences() ?? defaultPreferences;
+          },
+        },
   );
+  const stopUpkeep = new AbortController();
   const upkeep = upkeepAtLaunch(upkeepStore, isServiceOnScreen, {
     log,
     ...(launchIdle === undefined ? {} : {launchIdle}),
+    signal: stopUpkeep.signal,
     waitForBackupRetry,
     onBackupFailed: backupCard.failed,
     sweepDeleted: folders => held.sweep(folders),
@@ -207,6 +214,7 @@ export function registerStore({
     subscribeSettingsChanges: settingsAccess.subscribeSettingsChanges,
     subscribeSettingsProblems: settingsChannels.subscribe,
     dispose: async () => {
+      stopUpkeep.abort();
       settingsAccess.dispose();
       const serviceClosing = serviceChannels.dispose();
       const mediaClosing = mediaChannels.dispose();
@@ -364,7 +372,7 @@ function openStores({
 }
 
 /**
- * The 백업 실패 card: shown when the launch backup fails, and followed by
+ * The 백업 실패 card: shown when the daily backup fails, and followed by
  * 백업 복구됨 once a later backup completes.
  */
 function trackBackupProblem(problems: ProblemFeed): {

@@ -83,10 +83,11 @@ export async function openFoundation({
     launchIdle: launchIdle.ready,
     mediaInUse: id => mediaInUse(store.state, id),
     isServiceOnScreen: () => isServiceOnScreen(store.state),
-    waitForBackupRetry: () =>
+    waitForBackupRetry: signal =>
       launchIdle.waitAfterOutputsOff(
         () => isAnyOutputOn(store.state),
         changed => store.subscribe(changed),
+        signal,
       ),
     onServiceChanged: () => serviceStandby(store, log),
     appConfig,

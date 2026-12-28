@@ -36,13 +36,15 @@ export class LaunchIdle {
   waitAfterOutputsOff(
     outputsOn: () => boolean,
     subscribe: (changed: () => void) => () => void,
+    signal?: AbortSignal,
   ): Promise<boolean> {
-    if (this.disposed) return Promise.resolve(false);
+    if (this.disposed || signal?.aborted) return Promise.resolve(false);
     return new Promise(resolve => {
       let cancel: (() => void) | undefined;
       const finish = (ready: boolean): void => {
         stop();
         cancel?.();
+        signal?.removeEventListener('abort', cancelRetry);
         delete this.cancelRetry;
         resolve(ready);
       };
@@ -55,7 +57,9 @@ export class LaunchIdle {
         }
       };
       const stop = subscribe(changed);
-      this.cancelRetry = () => finish(false);
+      const cancelRetry = (): void => finish(false);
+      this.cancelRetry = cancelRetry;
+      signal?.addEventListener('abort', cancelRetry, {once: true});
       changed();
     });
   }
@@ -87,6 +91,28 @@ export class LaunchIdle {
       this.finish(true);
     });
   }
+}
+
+/** Wait for the same quiet interval as launch, or stop when the store closes. */
+export function waitForQuiet(signal: AbortSignal): Promise<void> {
+  return waitUntil(signal, whenQuiet);
+}
+
+/** Owns one cancellable wait and releases it on completion or shutdown. */
+export function waitUntil(
+  signal: AbortSignal,
+  schedule: (finish: () => void) => () => void,
+): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise(resolve => {
+    const finish = (): void => {
+      cancel();
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const cancel = schedule(finish);
+    signal.addEventListener('abort', finish, {once: true});
+  });
 }
 
 function whenQuiet(ready: () => void): () => void {
