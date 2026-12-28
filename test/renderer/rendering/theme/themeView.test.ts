@@ -52,7 +52,9 @@ function lyrics(text: string) {
   });
 }
 
-function setup(options: {readonly transparent?: boolean} = {}) {
+function setup(
+  options: {readonly transparent?: boolean; readonly cssScale?: boolean} = {},
+) {
   const parent = document.createElement('div');
   const view = new ThemeView(parent, {
     mediaUrl: id => `https://media.test/${id}`,
@@ -70,6 +72,39 @@ function setup(options: {readonly transparent?: boolean} = {}) {
     );
   return {parent, view, nodes, texts};
 }
+
+describe('scaling a slide', () => {
+  it('uses the picture scale without reading layout on construction or rescale', () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get');
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get');
+    try {
+      const {parent, view} = setup({cssScale: true});
+      view.rescale();
+      expect(width).not.toHaveBeenCalled();
+      expect(height).not.toHaveBeenCalled();
+      expect(
+        parent.querySelector<HTMLElement>('[data-theme-canvas]')?.style
+          .transform,
+      ).toBe('translate(-50%, -50%) scale(var(--picture-scale))');
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
+  });
+
+  it('fits the output to the smaller ratio and respects supplied dimensions', () => {
+    const {parent, view} = setup();
+    const root = parent.querySelector<HTMLElement>('[data-theme-view]');
+    if (!root) throw new Error('Missing theme view');
+    vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(960);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(1080);
+    const canvas = root.querySelector<HTMLElement>('[data-theme-canvas]');
+    view.rescale();
+    expect(canvas?.style.transform).toBe('translate(-50%, -50%) scale(0.5)');
+    view.rescale(1920, 270);
+    expect(canvas?.style.transform).toBe('translate(-50%, -50%) scale(0.25)');
+  });
+});
 
 describe('drawing a slide', () => {
   it('shows the rows of its texts', () => {

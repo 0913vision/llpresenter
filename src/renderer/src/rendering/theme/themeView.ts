@@ -118,15 +118,15 @@ export class ThemeView {
     this.applyOpacity();
   }
 
-  rescale(
-    width = this.root.clientWidth,
-    height = this.root.clientHeight,
-  ): void {
+  rescale(width?: number, height?: number): void {
     const scale =
       this.options.cssScale === true
         ? 'var(--picture-scale)'
         : String(
-            Math.min(width / THEME_CANVAS.width, height / THEME_CANVAS.height),
+            Math.min(
+              (width ?? this.root.clientWidth) / THEME_CANVAS.width,
+              (height ?? this.root.clientHeight) / THEME_CANVAS.height,
+            ),
           );
     this.canvas.style.transform = `translate(-50%, -50%) scale(${scale})`;
     this.backdrop.scale(this.canvas.style.transform);
