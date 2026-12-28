@@ -20,7 +20,16 @@ import {
   waitFor,
 } from '@testing-library/react';
 import * as v from 'valibot';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
 import {translationIdSchema} from '@core/schema/common/ids';
 import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
 import {emptyLiveState} from '@core/schema/live/live';
@@ -794,9 +803,11 @@ describe('BibleQuickField', () => {
     },
   );
 
-  it('updates the submitted range on the third arrow without adding a typing undo', async () => {
+  it('keeps the submitted range on a failed arrow and extends it on retry without a typing undo', async () => {
     const fixture = panelApi();
     window.llp = fixture.api;
+    const report = vi.fn();
+    onTestFinished(connectVerseNotices({report, dismiss: vi.fn()}));
     const replay = vi.spyOn(undoTimeline, 'replay').mockResolvedValue(false);
     try {
       render(<BibleQuickField api={fixture.api} />);
@@ -816,7 +827,7 @@ describe('BibleQuickField', () => {
         screen.getByRole<HTMLInputElement>('textbox', {name: '끝절'});
       act(() => end().focus());
       fireEvent.keyDown(end(), {key: 'Enter', code: 'Enter'});
-      for (const expected of ['18', '18', '19']) {
+      for (const expected of ['18', '18', 'failed', '19']) {
         const command = lastLiveCommand(fixture.send.mock.calls.at(-1)?.[0]);
         if (command?.type !== 'slide.show') {
           throw Error('Expected Bible output');
@@ -827,7 +838,19 @@ describe('BibleQuickField', () => {
             state: {...state, layers: {...state.layers, slide: command.slide}},
           }),
         );
+        if (expected === 'failed') {
+          fixture.lookup.mockRejectedValueOnce(
+            new Error('Invented read failure'),
+          );
+        }
         fireEvent.keyDown(end(), {key: 'ArrowRight', code: 'ArrowRight'});
+        if (expected === 'failed') {
+          await waitFor(() => expect(report).toHaveBeenCalledOnce());
+          expect(end().value).toBe('18');
+          expect(currentRef()).toBe('요한복음 3:16-18');
+          expect(document.activeElement).toBe(end());
+          continue;
+        }
         await waitFor(() => expect(end().value).toBe(expected));
         expect(document.activeElement).toBe(end());
       }

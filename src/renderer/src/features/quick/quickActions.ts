@@ -1,3 +1,4 @@
+import {readVerse} from '../bible/adjacent/verseLookup';
 import {logFailure} from '@renderer/platform/logFailure';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {LiveState} from '@core/schema/live/live';
@@ -96,22 +97,24 @@ export function quickRunner(api: LlpApi, onProblem: (notice: Notice) => void) {
           return;
         }
         case 'bible': {
-          const reply = await withinLookupTimeout(() =>
-            api.bible.lookup({
-              translation: item.ref.translation,
-              input: item.ref.ref,
-            }),
+          const passage = await readVerse(
+            () =>
+              api.bible.lookup({
+                translation: item.ref.translation,
+                input: item.ref.ref,
+              }),
+            current,
+            onProblem,
           );
-          if (!current()) return;
-          if (!reply.result.ok) throw new Error(reply.result.error.message);
+          if (passage === null) return;
           const display = quickDisplay({
             verseNumbers: item.ref.verseNumbers,
             translationName: item.ref.translationName,
           });
           beginQuickPassage();
-          openBiblePassage(reply.result.value, display);
+          openBiblePassage(passage, display);
           selectTile(0);
-          showBiblePassage(reply.result.value, display);
+          showBiblePassage(passage, display);
           finishQuickPassage();
           return;
         }

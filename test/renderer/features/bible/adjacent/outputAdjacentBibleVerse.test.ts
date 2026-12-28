@@ -1,11 +1,27 @@
 import {act, waitFor} from '@testing-library/react';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
+import {LOOKUP_TIMEOUT_MS} from '@renderer/session/lookupTimeout';
+import {
+  addNotice,
+  removeNotice,
+  type Notice,
+} from '@renderer/ui/popups/notices';
 import {emptyLiveState} from '@core/schema/live/live';
 import type {BibleLookupReply} from '@core/schema/bible/bibleLookup';
 import {openBiblePassage} from '@renderer/features/bible/passageActions';
 import {
   extendQuickBible,
   outputAdjacentBibleVerse,
+  stepLiveQuickBible,
 } from '@renderer/features/bible/adjacent/outputAdjacentBibleVerse';
 import {
   finishQuickPassage,
@@ -55,9 +71,96 @@ beforeEach(() => {
   useLive.setState({state: emptyLiveState(), lastStartedItemId: null});
 });
 afterEach(() => {
+  vi.useRealTimers();
   forgetQuickPassage();
   delete window.llp;
 });
+
+function mockNotices() {
+  let notices: readonly Notice[] = [];
+  const report = vi.fn((notice: Notice) => {
+    notices = addNotice(notices, notice);
+  });
+  onTestFinished(
+    connectVerseNotices({
+      report,
+      dismiss: key => {
+        notices = removeNotice(notices, key);
+      },
+    }),
+  );
+  return {report, cards: () => notices};
+}
+
+it.each(['show', 'quick', 'quick field'] as const)(
+  'replaces the %s warning on timeout and clears it on a successful retry',
+  async key => {
+    const fixture = await setup(ends.next);
+    const mock = mockNotices();
+    if (key !== 'show') finishQuickPassage();
+    const press = async () => {
+      if (key === 'show') await outputAdjacentBibleVerse('next');
+      else if (key === 'quick') {
+        expect(extendQuickBible('next', 'quick-step')).toBe(true);
+      } else expect(stepLiveQuickBible('next')).toBe(true);
+    };
+    fixture.lookup
+      .mockImplementationOnce(formLookupReply)
+      .mockResolvedValueOnce({
+        ...lookupRequest(),
+        suggestions: [],
+        result: {
+          ok: false,
+          error: {code: 'translation', message: '역본을 사용할 수 없습니다.'},
+        },
+      });
+    await press();
+    await waitFor(() => expect(mock.cards()).toHaveLength(1));
+    expect(mock.cards()[0]).toMatchObject({
+      kind: 'warning',
+      title: '구절을 불러오지 못했습니다.',
+      detail: '역본을 사용할 수 없습니다.',
+    });
+    vi.useFakeTimers();
+    fixture.lookup.mockReturnValueOnce(new Promise(() => undefined));
+    const pending = press();
+    await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS);
+    await pending;
+    vi.useRealTimers();
+    expect(mock.report).toHaveBeenCalledTimes(2);
+    expect(mock.cards()).toHaveLength(1);
+    expect(mock.cards()[0]?.detail).toBeUndefined();
+    expect(open()).toBe(fixture.source);
+    expect(fixture.send).not.toHaveBeenCalled();
+    await press();
+    await waitFor(() => expect(open()?.passage.ref).toBe('요한복음 3:16-19'));
+    expect(mock.cards()).toHaveLength(0);
+  },
+);
+
+it.each(['book', 'chapter'] as const)(
+  'stays silent at the end of the %s',
+  async scope => {
+    const fixture = await setup(ends.next);
+    const mock = mockNotices();
+    const source = openBiblePassage({
+      ...fixture.source.passage,
+      ref: '요한복음 21:8',
+      verses: [{chapter: 21, verse: 8, text: 'Invented last verse'}],
+    });
+    goLive(source.id, 0);
+    if (scope === 'book') await outputAdjacentBibleVerse('next');
+    else {
+      finishQuickPassage();
+      vi.useFakeTimers();
+      expect(extendQuickBible('next', 'quick-step')).toBe(true);
+      await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS);
+    }
+    expect(fixture.lookup).toHaveBeenCalledOnce();
+    expect(mock.report).not.toHaveBeenCalled();
+    expect(fixture.send).not.toHaveBeenCalled();
+  },
+);
 
 describe('quick Bible keyboard extension', () => {
   it.each([
@@ -147,6 +250,7 @@ describe('the verse beside the live one', () => {
     'drops an answer that comes after %s',
     async cancel => {
       const fixture = await setup(ends.next);
+      const mock = mockNotices();
       let finish: (reply: BibleLookupReply) => void = () => undefined;
       fixture.lookup.mockImplementationOnce(
         () =>
@@ -157,8 +261,16 @@ describe('the verse beside the live one', () => {
       const pending = outputAdjacentBibleVerse('next');
       if (cancel === 'another item') openItem('song-morning');
       else beginOutputRequest();
-      finish(await formLookupReply(lookupRequest('요한복음')));
+      finish({
+        ...lookupRequest(),
+        suggestions: [],
+        result: {
+          ok: false,
+          error: {code: 'translation', message: '역본을 사용할 수 없습니다.'},
+        },
+      });
       await pending;
+      expect(mock.report).not.toHaveBeenCalled();
       expect(fixture.send).not.toHaveBeenCalled();
     },
   );

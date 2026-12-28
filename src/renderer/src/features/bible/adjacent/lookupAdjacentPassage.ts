@@ -1,3 +1,4 @@
+import {verseFailed, verseLoaded} from './verseLookup';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
 import {
@@ -27,16 +28,26 @@ export async function lookupAdjacentPassage({
     withinLookupTimeout(() =>
       lookup({translation: passage.translation, input}),
     );
-  const {bounds} = await read(book.korean);
-  if (!current()) return null;
-  if (!bounds) throw new Error('Bible chapter counts are unavailable');
-  const input = adjacentVerseRange(passage, bounds, {
-    direction,
-    scope,
-  });
-  if (input === null) return null;
-  const reply = await read(input);
-  if (!current()) return null;
-  if (!reply.result.ok) throw new Error(reply.result.error.message);
-  return reply.result.value;
+  let reason: string | undefined;
+  try {
+    const {bounds, result} = await read(book.korean);
+    if (!current()) return null;
+    if (!bounds) {
+      if (!result.ok) reason = result.error.message;
+      throw new Error('Bible chapter counts are unavailable');
+    }
+    const input = adjacentVerseRange(passage, bounds, {direction, scope});
+    if (input === null) return null;
+    const reply = await read(input);
+    if (!current()) return null;
+    if (!reply.result.ok) {
+      reason = reply.result.error.message;
+      throw new Error(reason);
+    }
+    verseLoaded();
+    return reply.result.value;
+  } catch (cause) {
+    if (current()) verseFailed(reason);
+    throw cause;
+  }
 }

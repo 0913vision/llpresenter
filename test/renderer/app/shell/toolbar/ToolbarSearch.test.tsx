@@ -59,7 +59,17 @@ import {
   nextPointed,
   ToolbarSearch,
 } from '@renderer/app/shell/toolbar/ToolbarSearch';
-import {TOOLBAR_SEARCH_LIMIT} from '@renderer/app/shell/toolbar/useToolbarSearch';
+import {
+  TOOLBAR_SEARCH_LIMIT,
+  useToolbarSearch,
+} from '@renderer/app/shell/toolbar/useToolbarSearch';
+import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
+import {lookupRequest} from '@fixtures/core/bibleLookups';
+import {
+  addNotice,
+  removeNotice,
+  type Notice,
+} from '@renderer/ui/popups/notices';
 import {
   fixtureItems,
   fixtureServiceId,
@@ -228,6 +238,68 @@ it('adds the first answered song and selects the query for replacement', async (
     field.value.length,
   ]);
   expect(screen.queryByRole('listbox')).toBeNull();
+});
+
+it('replaces a failed verse search warning on timeout and clears it on retry', async () => {
+  const {api} = setup();
+  const get = api.settings.get;
+  vi.spyOn(api.settings, 'get').mockImplementation(request =>
+    request.name === 'bible'
+      ? Promise.resolve(
+          settingsDocument('bible', {
+            translations: [DEFAULT_BIBLE],
+            recents: [],
+          }),
+        )
+      : get(request),
+  );
+  const request = lookupRequest('요한복음 1:1');
+  vi.spyOn(api.bible, 'lookup')
+    .mockResolvedValueOnce({
+      ...request,
+      suggestions: [],
+      result: {
+        ok: false,
+        error: {code: 'translation', message: '역본을 사용할 수 없습니다.'},
+      },
+    })
+    .mockReturnValueOnce(new Promise(() => undefined))
+    .mockImplementation(formLookupReply);
+  let cards: readonly Notice[] = [];
+  const target = {
+    report: (notice: Notice) => {
+      cards = addNotice(cards, notice);
+    },
+    dismiss: (key: string) => {
+      cards = removeNotice(cards, key);
+    },
+  };
+  onTestFinished(connectVerseNotices(target));
+  const {result} = renderHook(() => useToolbarSearch(true, target.report));
+  const choose = () => result.current.openVerse(request, false, false);
+  const initial = useShow.getState().openItemId;
+  await act(async () => choose());
+  expect(cards).toMatchObject([
+    {
+      title: '구절을 불러오지 못했습니다.',
+      detail: '역본을 사용할 수 없습니다.',
+    },
+  ]);
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      choose();
+      await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(cards).toHaveLength(1);
+  expect(cards[0]?.detail).toBeUndefined();
+  expect(useShow.getState().openItemId).toBe(initial);
+  await act(async () => choose());
+  expect(cards).toHaveLength(0);
+  await waitFor(() => expect(useShow.getState().openItemId).not.toBe(initial));
 });
 
 it('chooses the first passage when the answered list has no songs', async () => {

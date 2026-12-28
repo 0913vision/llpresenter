@@ -1,3 +1,4 @@
+import {readVerse, verseLoaded} from '../bible/adjacent/verseLookup';
 import {
   defaultTranslationOf,
   QUICK_BIBLE_TRANSITION,
@@ -263,6 +264,7 @@ export function BibleQuickField({
   ): void => {
     const own = displayFor(passage);
     if (own === null) return;
+    verseLoaded();
     const keepsInput = reusePreview && input.afterSubmit();
     const view = useShow.getState();
     const prepared = bibleSourceFor(view, view.openItemId);
@@ -299,21 +301,15 @@ export function BibleQuickField({
     const version = useLive.getState().commandVersion;
     const fromFinder = finderOpen;
     const finderAtStart = finder.generation();
-    try {
-      const reply = await api.bible.lookup({
-        input: recent.ref,
-        translation: recent.translation,
-      });
-      const stillWanted =
+    const passage = await readVerse(
+      () =>
+        api.bible.lookup({input: recent.ref, translation: recent.translation}),
+      () =>
         mounted.current &&
         (!fromFinder || finder.generation() === finderAtStart) &&
-        isOutputRequestCurrent(request, version);
-      if (stillWanted && reply.result.ok) {
-        show(reply.result.value, {reusePreview: false});
-      }
-    } catch (error) {
-      console.error('Could not read recent Bible passage', error);
-    }
+        isOutputRequestCurrent(request, version),
+    );
+    if (passage !== null) show(passage, {reusePreview: false});
   };
 
   const inlineTranslation =

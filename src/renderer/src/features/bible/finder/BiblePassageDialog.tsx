@@ -1,3 +1,4 @@
+import {readVerse} from '../adjacent/verseLookup';
 import {
   useEffect,
   useLayoutEffect,
@@ -69,18 +70,16 @@ export function BiblePassageDialog({
   const pick = (value: RecentPassage): void => {
     onReferenceEdit?.();
     const request = ++generation.current;
-    api
-      .lookup({input: value.ref, translation: value.translation})
-      .then(reply => {
-        if (generation.current === request && reply.result.ok) {
-          choose(reply.result.value);
-        }
+    readVerse(
+      () => api.lookup({input: value.ref, translation: value.translation}),
+      () => generation.current === request,
+    )
+      .then(passage => {
+        if (passage !== null && generation.current === request) choose(passage);
       })
-      .catch((error: unknown) => {
-        if (generation.current === request) {
-          console.error('Could not read recent Bible passage', error);
-        }
-      });
+      .catch((error: unknown) =>
+        console.error('Could not choose a recent passage', error),
+      );
   };
   return (
     <PassageDialog

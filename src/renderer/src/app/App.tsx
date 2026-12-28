@@ -1,3 +1,4 @@
+import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
 import {
   PanelBoundary,
   PanelFailureContext,
@@ -196,6 +197,7 @@ function ControlApp({
   useClearKeys();
   useLiveStateShortcuts();
   useUiZoomKeys();
+  useEffect(() => connectVerseNotices(session), [session]);
   useEffect(() => watchInputModality(window), []);
   useOutputNotices(session.api, session);
   usePlaybackNotices(session.api, session);

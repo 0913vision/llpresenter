@@ -1,16 +1,20 @@
 import {useEffect, useState} from 'react';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
-import type {BibleLookupPassage} from '@core/schema/bible/bibleLookup';
+import type {
+  BibleLookupPassage,
+  BibleLookupReply,
+} from '@core/schema/bible/bibleLookup';
+import {withinLookupTimeout} from '@renderer/session/lookupTimeout';
 
 type Reference = Pick<BiblePassage, 'translation' | 'ref'>;
 
-const texts = new Map<string, Promise<BibleLookupPassage | null>>();
+const texts = new Map<string, Promise<BibleLookupReply | null>>();
 
-/** What a passage says in its translation; null when it can't be read. */
-export function passageText({
+/** Shares the read with previews, retaining the reason for an explicit request. */
+export function passageReply({
   translation,
   ref,
-}: Reference): Promise<BibleLookupPassage | null> {
+}: Reference): Promise<BibleLookupReply | null> {
   const api = window.llp;
   if (api === undefined) return Promise.resolve(null);
   const key = `${translation}:${ref}`;
@@ -21,8 +25,13 @@ export function passageText({
       texts.delete(key);
       return null;
     };
-    text = api.bible.lookup({translation, input: ref}).then(
-      reply => (reply.result.ok ? reply.result.value : unread()),
+    text = withinLookupTimeout(() =>
+      api.bible.lookup({translation, input: ref}),
+    ).then(
+      reply => {
+        if (!reply.result.ok) unread();
+        return reply;
+      },
       (error: unknown) => {
         console.error('Could not read a Bible passage', error);
         return unread();
@@ -31,6 +40,14 @@ export function passageText({
     texts.set(key, text);
   }
   return text;
+}
+
+/** What a passage says in its translation; null when it can't be read. */
+export async function passageText(
+  reference: Reference,
+): Promise<BibleLookupPassage | null> {
+  const reply = await passageReply(reference);
+  return reply?.result.ok ? reply.result.value : null;
 }
 
 /** The text of the passage of an item, once it is read. */

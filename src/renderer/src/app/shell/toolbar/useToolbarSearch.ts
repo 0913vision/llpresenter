@@ -1,3 +1,9 @@
+import {readVerse} from '@renderer/features/bible/adjacent/verseLookup';
+import {useLive} from '@renderer/session/live';
+import {
+  beginOutputRequest,
+  isOutputRequestCurrent,
+} from '@renderer/session/show/showOutput';
 import {logFailure} from '@renderer/platform/logFailure';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import type {SongId} from '@core/schema/common/ids';
@@ -190,12 +196,19 @@ function useResultChooser(
     const version = ++selection.current.version;
     const serviceId = useShow.getState().serviceId;
     const before = add ? rowAfterSelected() : null;
+    const output = beginOutputRequest();
+    const command = useLive.getState().commandVersion;
     const current = () =>
-      alive.current && version === selection.current.version;
+      alive.current &&
+      version === selection.current.version &&
+      isOutputRequestCurrent(output, command);
     try {
-      const reply = await withinLookupTimeout(() => api.bible.lookup(request));
-      if (!current() || !reply.result.ok || defaults === null) return;
-      const passage = reply.result.value;
+      const passage = await readVerse(
+        () => api.bible.lookup(request),
+        current,
+        onProblem,
+      );
+      if (passage === null || defaults === null) return;
       if (add) {
         const item = await newBibleItem(passage, defaults);
         if (item && current() && serviceId === useShow.getState().serviceId) {

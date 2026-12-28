@@ -1,3 +1,4 @@
+import {verseFailed} from './verseLookup';
 import {logFailure} from '@renderer/platform/logFailure';
 import type {VerseDirection} from '@core/bible';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
@@ -23,12 +24,13 @@ import {
 } from '@renderer/session/show/showOutput';
 import {openBiblePassage} from '../passageActions';
 import {lookupAdjacentPassage} from './lookupAdjacentPassage';
-import {passageText} from '../passageText';
+import {passageReply} from '../passageText';
 
 /** The passage an item shows, as if it had been opened by itself. */
 async function openedPassage(
   view: ShowView,
   itemId: string,
+  current: () => boolean,
 ): Promise<BibleSource | null> {
   const source = bibleSourceFor(view, itemId);
   if (source !== null) return source;
@@ -36,9 +38,16 @@ async function openedPassage(
   const passage: BiblePassage | undefined =
     row !== undefined && 'passage' in row ? row.passage : undefined;
   if (passage === undefined) return null;
-  const text = await passageText(passage);
-  if (text === null) return null;
-  return bibleSource(`bible:${crypto.randomUUID()}`, text, {
+  const reply = await passageReply(passage);
+  if (!reply?.result.ok) {
+    if (current()) {
+      verseFailed(
+        reply?.result.ok === false ? reply.result.error.message : undefined,
+      );
+    }
+    return null;
+  }
+  return bibleSource(`bible:${crypto.randomUUID()}`, reply.result.value, {
     verseNumbers: passage.verseNumbers,
     translationName: passage.translationName,
     transition: passage.transition,
@@ -174,7 +183,7 @@ async function extendLivePassage(
     );
   };
   try {
-    const source = await openedPassage(initial, itemId);
+    const source = await openedPassage(initial, itemId, current);
     if (source === null || !current()) return;
     const expanded = await lookupAdjacentPassage({
       passage: source.passage,
