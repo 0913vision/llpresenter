@@ -16,6 +16,7 @@ import {BUILT_IN_THEME_IDS} from '@core/theme/builtIn/ids';
 import {ThemeLeaveGuard} from '@renderer/features/screens/themes/saving/themeLeaveGuard';
 import {useThemePanels} from '@renderer/features/screens/themes/useThemePanels';
 import {probeCommand} from '@renderer/ui/keys/commandProbe';
+import {useThemeRequest} from '@renderer/session/themeRequests';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
@@ -791,6 +792,109 @@ describe('the list', () => {
     );
   }
 
+  function expectOpen(id: ThemeFile['id']) {
+    const row = themeRow(id);
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(row);
+    expect(useThemeRequest.getState().current?.themeId).toBe(id);
+  }
+
+  it.each(['copy', 'new', 'failure'])(
+    'opens the added row before the write settles: %s',
+    async action => {
+      const {user, api} = await setup();
+      const original = BUILT_IN_THEME_IDS.lyrics;
+      await user.click(themeRow(original));
+      const pending = Promise.withResolvers<undefined>();
+      const saveEdit = api.settings.edit;
+      const mockEdit = vi
+        .spyOn(api.settings, 'edit')
+        .mockImplementationOnce(async edit => {
+          await pending.promise;
+          if (action === 'failure') throw new Error('Write failed');
+          return saveEdit(edit);
+        });
+      if (action === 'new') {
+        await user.click(screen.getByRole('button', {name: '새 테마'}));
+        await user.click(screen.getByRole('menuitem', {name: '광고'}));
+      } else {
+        await user.keyboard('{Control>}d{/Control}');
+      }
+      await waitFor(() =>
+        expect(useThemeRequest.getState().current?.themeId).not.toBe(original),
+      );
+      const added = useThemeRequest.getState().current?.themeId;
+      if (!added || added === original) throw new Error('Missing added theme');
+      expectOpen(added);
+      await act(async () => pending.resolve(undefined));
+      mockEdit.mockRestore();
+      if (action === 'failure') {
+        expectOpen(original);
+        expect(
+          screen
+            .getByRole('listbox', {name: '테마'})
+            .querySelector(`[data-value="${added}"]`),
+        ).toBeNull();
+        expect(report).toHaveBeenCalledWith(
+          expect.objectContaining({title: '테마를 저장하지 못했습니다.'}),
+        );
+        return;
+      }
+      await user.keyboard('{Control>}z{/Control}');
+      await waitFor(() => expectOpen(original));
+      await user.keyboard('{Control>}y{/Control}');
+      await waitFor(() => expectOpen(added));
+    },
+  );
+
+  it('asks before copying a changed theme and leaves the draft alone on cancel', async () => {
+    const {user, api} = await setup();
+    const id = BUILT_IN_THEME_IDS.lyrics;
+    await user.click(themeRow(id));
+    await user.click(screen.getByRole('button', {name: '사각형'}));
+    const mockEdit = vi.spyOn(api.settings, 'edit');
+    await menu(user, themeRow(id), '복제');
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(mockEdit).not.toHaveBeenCalled();
+    expect(save().getAttribute('aria-disabled')).toBeNull();
+    expect(useThemeRequest.getState().current?.themeId).toBe(id);
+    mockEdit.mockRestore();
+  });
+
+  it.each(['move', 'rename'])(
+    'opens the affected theme on undo and redo of a %s',
+    async action => {
+      const {user, list} = await setup();
+      const id = BUILT_IN_THEME_IDS.lyrics;
+      const other = BUILT_IN_THEME_IDS.songTitle;
+      await user.click(themeRow(id));
+      if (action === 'move') {
+        const dataTransfer = {
+          effectAllowed: '',
+          dropEffect: '',
+          setData: vi.fn(),
+        };
+        fireEvent.dragStart(themeRow(id), {dataTransfer});
+        fireEvent.drop(themeRow(other), {dataTransfer});
+        await waitFor(() => expect(list().themes[0]?.id).toBe(id));
+      } else {
+        fireEvent.keyDown(themeRow(id), {key: 'Enter'});
+        const field = within(themeRow(id)).getByRole('textbox');
+        fireEvent.change(field, {target: {value: 'Renamed'}});
+        fireEvent.keyDown(field, {key: 'Enter'});
+        await waitFor(() =>
+          expect(list().themes.some(row => row.name === 'Renamed')).toBe(true),
+        );
+      }
+      for (const key of ['z', 'y']) {
+        await user.click(themeRow(other));
+        await user.keyboard(`{Control>}${key}{/Control}`);
+        await waitFor(() => expectOpen(id));
+      }
+    },
+  );
+
   it('makes a theme for a purpose, and the one new slides get', async () => {
     const {user, list} = await setup();
     await user.click(screen.getByRole('button', {name: '새 테마'}));
@@ -862,7 +966,7 @@ describe('the list', () => {
       if (!copy) throw new Error('Missing copy');
       const focused = async (id: ThemeFile['id']) => {
         await waitFor(() => expect(document.activeElement).toBe(themeRow(id)));
-        expect(themeRow(id).getAttribute('aria-selected')).toBe('true');
+        expectOpen(id);
       };
       await focused(copy.id);
       await user.keyboard('{Delete}');

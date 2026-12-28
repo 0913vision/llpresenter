@@ -6,16 +6,15 @@ import {
   restoreSelection,
   type ListSelection,
 } from '@core/common/undoHistory';
-import type {UndoOwner} from './undoTimeline';
 
 type Rows = ReadonlyArray<{readonly id: string}>;
 interface List {
   readonly read: () => ListSelection;
   readonly restore: (selection: ListSelection) => boolean;
 }
-const lists = new WeakMap<UndoOwner, Set<List>>();
+const lists = new WeakMap<object, Set<List>>();
 
-export function captureRows(owner: UndoOwner): ListSelection | undefined {
+export function captureRows(owner: object): ListSelection | undefined {
   for (const list of lists.get(owner) ?? []) {
     const selection = list.read();
     if (selection.ids.length > 0) return selection;
@@ -24,7 +23,7 @@ export function captureRows(owner: UndoOwner): ListSelection | undefined {
 }
 
 export function revealRows(
-  owner: UndoOwner,
+  owner: object,
   selection: ListSelection | undefined,
 ): boolean {
   if (selection === undefined) return false;
@@ -36,7 +35,7 @@ export function revealRows(
 
 /** A mounted list supplies its current choice and handles its own virtual window. */
 export function useHistoryRows(
-  owner: UndoOwner | null,
+  owner: object | null,
   {
     rows,
     selected,

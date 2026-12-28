@@ -2,7 +2,13 @@ import {logFailure} from '@renderer/platform/logFailure';
 import {useLayoutEffect, useRef, useState} from 'react';
 import type {ThemeId} from '@core/schema/common/ids';
 import type {Themes} from '@core/schema/screens/themes';
-import type {ThemeListResult} from '@core/theme';
+import {captureRows, revealRows} from '@renderer/platform/undo/listHistory';
+import {recordSelection, type FieldPositions} from '@core/common/undoHistory';
+import {
+  editThemeList,
+  type ThemeListEdit,
+  type ThemeListResult,
+} from '@core/theme';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {THEME_READ_ONLY} from '../themeNames';
 import {ThemesEditor} from './themesEditor';
@@ -77,21 +83,50 @@ export function useThemeWrites(
 
   /** Changes the list itself at once, as a step of the same history. */
   const change = async (
-    transform: (list: Themes) => ThemeListResult,
-    completion: 'applied' | 'saved' = 'applied',
+    makeEdit: (list: Themes) => ThemeListEdit,
+    completion: 'saved' | 'applied' = 'applied',
   ) => {
-    let before: Themes | undefined;
-    let after: Themes | undefined;
+    let step:
+      {before: Themes; after: Themes; selection: FieldPositions} | undefined;
     const result = await write(list => {
-      const changed = transform(list);
-      if (changed.ok) {
-        before = list;
-        after = changed.value;
+      const edit = makeEdit(list);
+      const changed = editThemeList(list, edit);
+      if (!changed.ok || !mounted.current) return changed;
+      const after = changed.value;
+      const id =
+        edit.kind === 'add' || edit.kind === 'replace'
+          ? edit.theme.id
+          : edit.id;
+      const index = list.themes.findIndex(row => row.id === id);
+      const target =
+        edit.kind === 'delete'
+          ? (after.themes[index] ?? after.themes[index - 1])?.id
+          : id;
+      if (!target) return changed;
+      const source = edit.kind === 'add' ? edit.after : id;
+      const previous =
+        edit.kind === 'add' ? captureRows(draft.history) : undefined;
+      const before =
+        previous ?? recordSelection(list.themes, new Set([source]), source);
+      const selection = {
+        before,
+        after: recordSelection(after.themes, new Set([target]), target),
+      };
+      step = {before: list, after, selection};
+      if (edit.kind === 'add' || edit.kind === 'delete') {
+        revealRows(draft.history, selection.after);
       }
       return changed;
     }, completion);
-    if (mounted.current && result.ok && result.value && before && after) {
-      draft.recordSaved(before, after);
+    if (mounted.current && step) {
+      if (result.ok && result.value) {
+        draft.recordSaved(step.before, step.after, step.selection);
+      } else {
+        if (step.after.themes.length > step.before.themes.length) {
+          draft.discardIfOpen(step.selection.after.focus);
+        }
+        revealRows(draft.history, step.selection.before);
+      }
     }
     return result;
   };

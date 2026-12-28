@@ -6,7 +6,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type {ScreenId, ThemeId} from '@core/schema/common/ids';
+import {useHistoryRows} from '@renderer/platform/undo/listHistory';
+import {
+  createThemeId,
+  type ScreenId,
+  type ThemeId,
+} from '@core/schema/common/ids';
 import type {ThemeFile, ThemeScreen} from '@core/schema/screens/theme';
 import {ownScreenOf, withScreen, themeScreenOf} from '@core/theme';
 import {
@@ -54,6 +59,11 @@ export function useThemeEditor(
   const {screens} = resources;
   const theme =
     list?.themes.find(entry => entry.id === themeId) ?? list?.themes[0];
+  useHistoryRows(writes.history, {
+    rows: list?.themes ?? [],
+    selected: theme?.id,
+    restoreFocus: id => focusRow(createThemeId(id)),
+  });
   const screen = screens.find(entry => entry.id === screenId) ?? screens[0];
   const currentTheme = theme?.id;
   const currentScreen = screen?.id;
@@ -220,7 +230,7 @@ export function useThemeEditor(
     discardAndLeave: flow.discardAndLeave,
     focusCreated,
     chooseSaved: (id: ThemeId) => choose(id, true),
-    chooseAdded: (id: ThemeId) => chooseTheme(id, undefined, true),
+    askLeave: flow.askLeave,
     chooseTheme,
     chooseScreen: (id: ScreenId) => {
       setScreenId(id);

@@ -1,3 +1,5 @@
+import {captureRows, revealRows} from '@renderer/platform/undo/listHistory';
+import {recordSelection, type FieldPositions} from '@core/common/undoHistory';
 import {settingsDeleteNotice} from '../../settingsDeleteNotice';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {Result} from '@core/common/result';
@@ -120,8 +122,12 @@ export function useThemeDraft({
     return true;
   };
 
-  const recordSaved = (before: Themes, after: Themes): void => {
-    const entry = history.saved(before, after);
+  const recordSaved = (
+    before: Themes,
+    after: Themes,
+    selection: FieldPositions,
+  ): void => {
+    const entry = history.saved(before, after, selection);
     setHistoryVersion(value => value + 1);
     if (before.themes.length > after.themes.length) deleted(entry);
   };
@@ -133,9 +139,8 @@ export function useThemeDraft({
       theme => !after.themes.some(other => other.id === theme.id),
     );
     const theme = before.themes[index];
-    const neighbor = after.themes[index] ?? after.themes[index - 1];
-    if (!theme || !neighbor) return;
-    focusRow(neighbor.id);
+    if (!theme) return;
+
     notify(
       settingsDeleteNotice('theme', theme, () => {
         if (history.busy) return;
@@ -186,7 +191,15 @@ export function useThemeDraft({
     }, 'saved');
     if (!result.ok) report(themeProblems[result.error]);
     else if (result.value && previous && restored) {
-      recordSaved(previous, restored);
+      const after = recordSelection(
+        restored.themes,
+        new Set([theme.id]),
+        theme.id,
+      );
+      recordSaved(previous, restored, {
+        before: captureRows(history) ?? after,
+        after,
+      });
       focusRow(theme.id);
     }
   };
@@ -209,35 +222,34 @@ export function useThemeDraft({
     const replacement = direction === 'undo' ? entry.before : entry.after;
     history.setWriting(true);
     setHistoryVersion(value => value + 1);
-    write(
-      value =>
-        sameJson(value, expected)
-          ? {ok: true, value: replacement}
-          : {ok: false, error: 'missing'},
-      'saved',
-    )
+    write(value => {
+      if (!sameJson(value, expected)) return {ok: false, error: 'missing'};
+      revealRows(
+        history,
+        direction === 'undo' ? entry.selection?.before : entry.selection?.after,
+      );
+      return {ok: true, value: replacement};
+    }, 'saved')
       .then(result => {
         if (!result.ok) {
           report(themeProblems[result.error]);
           return;
         }
-        if (!result.value) return;
-        history.tookSaved(direction, entry);
-        if (replacement.themes.length < expected.themes.length) {
-          if (direction === 'redo') deleted(entry);
-          else {
-            const index = expected.themes.findIndex(
-              theme => !themeIn(replacement, theme.id),
-            );
-            const neighbor =
-              replacement.themes[index] ?? replacement.themes[index - 1];
-            if (neighbor) focusRow(neighbor.id);
-          }
-        } else if (replacement.themes.length > expected.themes.length) {
-          const restored = replacement.themes.find(
-            theme => !themeIn(expected, theme.id),
+        if (!result.value) {
+          revealRows(
+            history,
+            direction === 'undo'
+              ? entry.selection?.after
+              : entry.selection?.before,
           );
-          if (restored) focusRow(restored.id);
+          return;
+        }
+        history.tookSaved(direction, entry);
+        if (
+          direction === 'redo' &&
+          replacement.themes.length < expected.themes.length
+        ) {
+          deleted(entry);
         }
       })
       .catch((cause: unknown) => {
@@ -299,6 +311,11 @@ export function useThemeDraft({
     return copy;
   };
 
+  const discard = (): void => {
+    history.forget();
+    keep(null);
+  };
+
   return {
     list,
     dirtyThemeId,
@@ -307,6 +324,7 @@ export function useThemeDraft({
     edit,
     steps,
     beginEditGroup: (): (() => void) => history.beginGroup(),
+    history,
     recordSaved,
     save,
     saveAs,
@@ -314,9 +332,9 @@ export function useThemeDraft({
     redo: (): void => step('redo'),
     canUndo: (): boolean => history.can('undo'),
     canRedo: (): boolean => history.can('redo'),
-    discard: (): void => {
-      history.forget();
-      keep(null);
+    discard,
+    discardIfOpen: (id: string | undefined): void => {
+      if (draftRef.current !== null && draftRef.current.id === id) discard();
     },
   };
 }

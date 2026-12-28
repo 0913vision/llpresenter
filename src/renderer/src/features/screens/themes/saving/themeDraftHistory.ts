@@ -1,4 +1,7 @@
-import {UNDO_HISTORY_LIMIT} from '@core/common/undoHistory';
+import {
+  UNDO_HISTORY_LIMIT,
+  type FieldPositions,
+} from '@core/common/undoHistory';
 import type {ThemeFile} from '@core/schema/screens/theme';
 import type {Themes} from '@core/schema/screens/themes';
 
@@ -18,7 +21,12 @@ export type ThemeStep =
       readonly value: ThemeFile | null;
       readonly cut?: ThemeCut | undefined;
     }
-  | {readonly kind: 'saved'; readonly before: Themes; readonly after: Themes};
+  | {
+      readonly kind: 'saved';
+      readonly before: Themes;
+      readonly after: Themes;
+      readonly selection?: FieldPositions;
+    };
 
 /** Which way a step goes: 실행 취소 or 다시 실행. */
 export type ThemeStepDirection = 'undo' | 'redo';
@@ -73,9 +81,14 @@ export class ThemeDraftHistory {
   }
 
   /** A save: going back writes the list as it was before it. */
-  saved(before: Themes, after: Themes): ThemeStep {
+  saved(before: Themes, after: Themes, selection?: FieldPositions): ThemeStep {
     this.lastStep = undefined;
-    const step = {kind: 'saved', before, after} as const;
+    const step = {
+      kind: 'saved',
+      before,
+      after,
+      ...(selection && {selection}),
+    } as const;
     this.remember(step);
     return step;
   }
