@@ -28,7 +28,7 @@ export function useServicePickerMenu(
   useUndoKeys(anchorRef, onProblem);
   const picker = useServicePicker(onProblem);
   const actions = useServiceActions({onProblem, onOpen: picker.close});
-  const rows = useServiceRowMenu(onProblem, picker.close, picker.select);
+  const rows = useServiceRowMenu(onProblem, picker);
   const currentId = useShow(view => view.serviceId);
   const api = window.llp;
   // NOTE(0913vision): Closing the picker empties its list, so the service to
@@ -78,7 +78,11 @@ export function useServicePickerMenu(
             rows.cancelRename();
             picker.close();
           }}
-          search={{value: picker.query, onChange: picker.setQuery}}
+          search={{
+            value: picker.query,
+            onChange: picker.setQuery,
+            point: picker.point,
+          }}
           entries={[
             ...picker.visible.map((entry): MenuEntry => ({
               kind: 'item',

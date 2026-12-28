@@ -22,6 +22,7 @@ import {menuItems} from '@renderer/ui/menus/menuModel';
 import {useShow} from '@renderer/session/show/showStore';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 
+const copyId = createServiceId('40000000-0000-4000-8000-000000000003');
 const pastName = pastDocument.service.name;
 
 it('explains busy commands without hiding read-only and open-service protections', () => {
@@ -72,7 +73,7 @@ afterEach(() => {
   applyService(null);
 });
 
-function setup() {
+function setup(name = pastName) {
   let entries: readonly ServiceEntry[] = [
     {
       id: ids.created,
@@ -82,7 +83,7 @@ function setup() {
     },
     {
       id: ids.past,
-      name: pastName,
+      name,
 
       access: 'editable',
     },
@@ -104,7 +105,12 @@ function setup() {
       return {ok: true, value: {id: change.service.id, revision: 8}};
     }
     if (change.type === 'service.create') {
-      return {ok: true, value: {id: ids.template, revision: 1}};
+      entries = [
+        ...entries,
+        {id: copyId, name: change.name, access: 'editable'},
+      ];
+      push(entries);
+      return {ok: true, value: {id: copyId, revision: 1}};
     }
     if (change.type === 'service.saveAsTemplate') {
       return {ok: true, value: {id: ids.template, revision: 1}};
@@ -147,16 +153,19 @@ function setup() {
   return {api, edit, open, onProblem, document};
 }
 
-async function openPicker() {
+async function openPicker(name = pastName) {
   fireEvent.click(
     screen.getByRole('button', {
       name: useShow.getState().serviceId === null ? '예배 순서' : '열린 예배',
     }),
   );
-  return screen.findByRole('menuitemradio', {name: new RegExp(`^${pastName}`)});
+  return screen.findByRole('menuitemradio', {name: new RegExp(`^${name}`)});
 }
-async function context() {
-  const contextTarget = await openPicker();
+async function context(query = '', name = pastName) {
+  const contextTarget = await openPicker(name);
+  if (query) {
+    fireEvent.change(screen.getByRole('combobox'), {target: {value: query}});
+  }
   fireEvent.contextMenu(contextTarget, {clientX: 80, clientY: 120});
   expect(contextTarget.hasAttribute('data-menu-target')).toBe(true);
   return screen.getByRole('menu', {name: '예배 메뉴'});
@@ -184,6 +193,73 @@ it('lists the service menu rows and groups in spec order without opening the ser
   expect(edit).not.toHaveBeenCalled();
 });
 
+async function expectMarked(
+  open: ReturnType<typeof setup>['open'],
+  {
+    name,
+    query,
+    serviceId,
+  }: {name: string; query: string; serviceId: ServiceEntry['id']},
+) {
+  const search = screen.getByRole('combobox');
+  expect(document.activeElement).toBe(search);
+  expect(search).toHaveProperty('value', query);
+  const row = screen.getByRole('menuitemradio', {name: new RegExp(`^${name}`)});
+  expect(row.getAttribute('data-pointed')).toBe('true');
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.keyDown(search, {key: 'Enter', code: 'Enter'});
+  await waitFor(() =>
+    expect(open).toHaveBeenCalledExactlyOnceWith({serviceId}),
+  );
+}
+
+it.each([
+  {name: pastName, query: '주일', retained: '주일'},
+  {name: `${'가'.repeat(NAME_LIMIT - 1)}나`, query: '나', retained: ''},
+])(
+  'marks the copy and restores search with "$retained" after copying under "$query"',
+  async ({name, query, retained}) => {
+    const {edit, open} = setup(name);
+    fireEvent.click(
+      within(await context(query, name)).getByRole('menuitem', {name: '복제'}),
+    );
+    const surface = screen
+      .getByRole('combobox')
+      .closest<HTMLElement>('[role="menu"]');
+    surface?.focus();
+    expect(document.activeElement).toBe(surface);
+    await waitFor(() => expect(edit).toHaveBeenCalledTimes(2));
+    const copy = edit.mock.calls[0]?.[0];
+    if (copy?.type !== 'service.create') throw new Error('Expected a copy');
+    await expectMarked(open, {
+      name: copy.name,
+      query: retained,
+      serviceId: copyId,
+    });
+  },
+);
+
+it('reports a failed copy and returns Enter to the source service', async () => {
+  const {edit, open, onProblem} = setup();
+  edit.mockResolvedValueOnce({
+    ok: false,
+    error: {reason: 'invalid', message: 'Invalid service'},
+  });
+  fireEvent.click(
+    within(await context('주일')).getByRole('menuitem', {name: '복제'}),
+  );
+  await waitFor(() =>
+    expect(onProblem).toHaveBeenCalledWith(
+      expect.objectContaining({key: 'service-row:duplicate'}),
+    ),
+  );
+  await expectMarked(open, {
+    name: pastName,
+    query: '주일',
+    serviceId: ids.past,
+  });
+});
+
 it('copies the clicked service as a new service file with the copy name and new item ids', async () => {
   const {edit, document: source} = setup();
   fireEvent.click(
@@ -199,7 +275,7 @@ it('copies the clicked service as a new service file with the copy name and new 
   const fill = edit.mock.calls[1]?.[0];
   if (fill?.type !== 'service.update') throw new Error('Expected the fill');
   expect(fill.service).toMatchObject({
-    id: ids.template,
+    id: copyId,
     name: `${pastName} 복사본`,
     future: {keep: true},
   });
@@ -211,9 +287,9 @@ it('copies the clicked service as a new service file with the copy name and new 
 });
 
 it('renames inline through the existing service revision/save path and preserves unknown fields', async () => {
-  const {edit, document: source} = setup();
+  const {edit, open, document: source} = setup();
   fireEvent.click(
-    within(await context()).getByRole('menuitem', {name: '이름 바꾸기'}),
+    within(await context('주일')).getByRole('menuitem', {name: '이름 바꾸기'}),
   );
   const field = await screen.findByRole('textbox', {name: `${pastName} 이름`});
   expect(document.activeElement).toBe(field);
@@ -232,6 +308,11 @@ it('renames inline through the existing service revision/save path and preserves
     screen.getByRole('menuitemradio', {name: /^새 예배 이름/}),
   ).toBeTruthy();
   expect(useShow.getState().serviceId).toBe(ids.created);
+  await expectMarked(open, {
+    name: '새 예배 이름',
+    query: '',
+    serviceId: ids.past,
+  });
 });
 
 it('cancels an inline rename with Escape without closing the picker', async () => {

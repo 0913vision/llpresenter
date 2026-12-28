@@ -90,6 +90,7 @@ export function focusMenu(surface: HTMLElement | null): void {
 export function useMenuNavigation({
   entries,
   searchValue,
+  point,
   surface,
   onClose,
   onBack,
@@ -98,6 +99,7 @@ export function useMenuNavigation({
   selectOpening,
 }: {
   readonly entries: readonly MenuEntry[];
+  readonly point?: {readonly id: string} | undefined;
   readonly searchValue: string | undefined;
   readonly surface: RefObject<HTMLDivElement | null>;
   readonly onClose: (reason: MenuCloseReason) => void;
@@ -133,17 +135,39 @@ export function useMenuNavigation({
   // NOTE(0913vision): In a searched menu, a new search term or a new set of
   // results points to the first item again.
   const results = searchValue === undefined ? '' : items.map(i => i.id).join();
-  const [seen, setSeen] = useState({searchValue, results});
-  if (seen.searchValue !== searchValue || seen.results !== results) {
-    setSeen({searchValue, results});
-    setPointed(firstRunnable(items));
+  const request = renaming ? undefined : point;
+  const [seen, setSeen] = useState({searchValue, results, request});
+  if (
+    seen.searchValue !== searchValue ||
+    seen.results !== results ||
+    seen.request !== request
+  ) {
+    setSeen({searchValue, results, request});
+    const index =
+      request && request !== seen.request
+        ? items.findIndex(item => item.id === request.id)
+        : -1;
+    if (index >= 0) setPointed(index);
+    else if (seen.searchValue !== searchValue || seen.results !== results) {
+      setPointed(firstRunnable(items));
+    }
     setPointedByKeyboard(true);
   }
   useLayoutEffect(() => {
     if (searchValue === undefined) return;
     pointing.current = 'keyboard';
     hovered.current = null;
-  }, [searchValue, results]);
+  }, [searchValue, results, request]);
+  const restorePoint = useEffectEvent(() => {
+    if (!request) return;
+    surface.current?.querySelector('input')?.focus({preventScroll: true});
+    const row =
+      itemElements.current[items.findIndex(item => item.id === request.id)];
+    row?.scrollIntoView({block: 'nearest'});
+  });
+  useLayoutEffect(() => {
+    restorePoint();
+  }, [request]);
   const [submenu, setSubmenu] = useState<OpenSubmenu | null>(null);
   if (renaming && submenu !== null) setSubmenu(null);
   const stopTimers = useEffectEvent(() => timers.stop('open', 'close'));

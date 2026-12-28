@@ -111,7 +111,7 @@ function attemptBackup(
   if (signal.aborted) {
     return Promise.resolve({kind: 'skipped', reason: 'closing'});
   }
-  return backups.atLaunch();
+  return backups.atLaunchOrNewDay();
 }
 
 async function checkDailyBackup(

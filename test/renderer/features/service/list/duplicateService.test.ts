@@ -42,7 +42,7 @@ function setup(fill: 'refused' | 'applied') {
 
 it('deletes the empty new service again when filling the copy is refused', async () => {
   const {api, edit} = setup('refused');
-  expect(await duplicateService(api, ids.past)).toBe(false);
+  expect(await duplicateService(api, ids.past)).toBeNull();
   expect(edit.mock.calls.map(call => call[0].type)).toEqual([
     'service.create',
     'service.update',
@@ -56,7 +56,7 @@ it('deletes the empty new service again when filling the copy is refused', async
 
 it('keeps the copy when it was filled', async () => {
   const {api, edit} = setup('applied');
-  expect(await duplicateService(api, ids.past)).toBe(true);
+  expect(await duplicateService(api, ids.past)).toBe(created);
   expect(edit.mock.calls.map(call => call[0].type)).toEqual([
     'service.create',
     'service.update',

@@ -138,14 +138,14 @@ async function writeTemplateName(
 export async function duplicateService(
   api: Pick<LlpApi, 'services' | 'content' | 'log'>,
   serviceId: ServiceId,
-): Promise<boolean> {
+): Promise<ServiceId | null> {
   const source = await settle(api, 'Could not read a service', () =>
     api.services.get(serviceId),
   );
   const entries = await settle(api, 'Could not list the services', () =>
     api.services.list(),
   );
-  if (!source || !entries) return false;
+  if (!source || !entries) return null;
   const name = copyName(
     source.service.name,
     entries.map(entry => entry.name),
@@ -160,7 +160,7 @@ export async function duplicateService(
   );
   const copyId = created === undefined ? null : appliedId(created);
   const id = asServiceId(copyId);
-  if (id === null) return false;
+  if (id === null) return null;
   const fresh = await settle(api, 'Could not read the copy of a service', () =>
     api.services.get(id),
   );
@@ -181,9 +181,9 @@ export async function duplicateService(
         }),
       )
     : undefined;
-  if (result !== undefined && editApplied(result)) return true;
+  if (result !== undefined && editApplied(result)) return id;
   await settle(api, 'Could not remove the empty copy of a service', () =>
     api.content.edit({type: 'service.delete', serviceId: id}),
   );
-  return false;
+  return null;
 }

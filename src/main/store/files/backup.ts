@@ -143,7 +143,7 @@ export class Backups {
    * on screen. A failure waits for the next
    * launch or 지금 백업 instead of retrying.
    */
-  async atLaunch(): Promise<BackupOutcome> {
+  async atLaunchOrNewDay(): Promise<BackupOutcome> {
     if (this.options.signal?.aborted) {
       return {kind: 'skipped', reason: 'closing'};
     }

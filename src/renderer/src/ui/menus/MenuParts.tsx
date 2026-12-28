@@ -32,6 +32,8 @@ const SEARCH_PLACEHOLDER = '검색';
 /** A search field at the top of the menu; the caller filters the entries. */
 export interface MenuSearch {
   readonly value: string;
+  /** A one-time request to focus the search and point to a result by ID. */
+  readonly point?: {readonly id: string} | undefined;
   readonly onChange: (value: string) => void;
   readonly placeholder?: string | undefined;
   readonly invalidReason?: string | undefined;

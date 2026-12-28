@@ -25,8 +25,15 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
  */
 export function useServiceRowMenu(
   onProblem: (notice: Notice) => void,
-  closePicker: () => void,
-  open?: (entry: ServiceEntry) => void,
+  {
+    close: closePicker,
+    mark,
+    select,
+  }: {
+    readonly close: () => void;
+    readonly mark: (id: ServiceEntry['id']) => void;
+    readonly select: (entry: ServiceEntry) => void;
+  },
 ) {
   const currentId = useShow(view => view.serviceId);
   const [menu, setMenu] = useState<{
@@ -54,6 +61,7 @@ export function useServiceRowMenu(
         sent: done => done,
       })
       .then(done => {
+        if (alive.current && done) mark(entry.id);
         if (alive.current && !done) {
           onProblem(warningNotice('service-row:rename', RENAME_FAILED));
         }
@@ -74,11 +82,13 @@ export function useServiceRowMenu(
     pendingWritesOf(api)
       .run({
         write: () => duplicateService(api, entry.id),
-        refused: false,
-        sent: done => done,
+        refused: null,
+        sent: id => id !== null,
       })
-      .then(done => {
-        if (!done) {
+      .then(id => {
+        if (!alive.current) return;
+        mark(id ?? entry.id);
+        if (id === null) {
           onProblem(
             warningNotice(
               'service-row:duplicate',
@@ -88,10 +98,11 @@ export function useServiceRowMenu(
         }
       })
       .catch((cause: unknown) => {
+        if (alive.current) mark(entry.id);
         console.error('Could not copy a service:', cause);
       })
       .finally(() => {
-        setBusy(false);
+        if (alive.current) setBusy(false);
       });
   };
   const renameFor = (entry: ServiceEntry): RenameContract | undefined =>
@@ -112,7 +123,7 @@ export function useServiceRowMenu(
           onClose={() => setMenu(null)}
           entries={serviceRowMenuEntries({
             entry: menu.entry,
-            activate: open === undefined ? undefined : () => open(menu.entry),
+            activate: () => select(menu.entry),
             currentId,
             busy: busy || saver.busy,
             rename: () => renameAfterMenu(menu.entry),

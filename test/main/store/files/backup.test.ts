@@ -345,7 +345,9 @@ describe('Backups', () => {
   it('does not start copying if shutdown begins during the folder check', async () => {
     const locations = await dataLocations();
     const stop = new AbortController();
-    const pending = backups(locations, {signal: stop.signal}).atLaunch();
+    const pending = backups(locations, {
+      signal: stop.signal,
+    }).atLaunchOrNewDay();
     stop.abort();
     expect(await pending).toEqual({kind: 'skipped', reason: 'closing'});
   });
@@ -354,7 +356,7 @@ describe('Backups', () => {
     const locations = await dataLocations();
     await mkdir(join(locations.backups, YESTERDAY_NAME), {recursive: true});
 
-    const outcome = await backups(locations).atLaunch();
+    const outcome = await backups(locations).atLaunchOrNewDay();
 
     expect(outcome.kind).toBe('done');
     expect(await backupNames(locations)).toEqual([YESTERDAY_NAME, NOW_NAME]);
@@ -367,7 +369,9 @@ describe('Backups', () => {
     });
 
     expect(
-      await backups(locations, {isServiceOnScreen: () => true}).atLaunch(),
+      await backups(locations, {
+        isServiceOnScreen: () => true,
+      }).atLaunchOrNewDay(),
     ).toEqual({
       kind: 'skipped',
       reason: 'done-today',
@@ -378,13 +382,13 @@ describe('Backups', () => {
     const locations = await dataLocations();
     let live = true;
     const daily = backups(locations, {isServiceOnScreen: () => live});
-    expect(await daily.atLaunch()).toEqual({
+    expect(await daily.atLaunchOrNewDay()).toEqual({
       kind: 'skipped',
       reason: 'output-on',
     });
     live = false;
     expect((await daily.backUpNow()).kind).toBe('done');
-    expect(await daily.atLaunch()).toEqual({
+    expect(await daily.atLaunchOrNewDay()).toEqual({
       kind: 'skipped',
       reason: 'done-today',
     });
@@ -397,7 +401,7 @@ describe('Backups', () => {
 
     const outcome = await backups(locations, {
       preferences: () => ({auto: false, keep: 30}),
-    }).atLaunch();
+    }).atLaunchOrNewDay();
 
     expect(outcome).toEqual({kind: 'skipped', reason: 'auto-off'});
   });
@@ -406,7 +410,7 @@ describe('Backups', () => {
     const locations = await dataLocations();
     const onAir = backups(locations, {isServiceOnScreen: () => true});
 
-    expect(await onAir.atLaunch()).toEqual({
+    expect(await onAir.atLaunchOrNewDay()).toEqual({
       kind: 'skipped',
       reason: 'output-on',
     });
@@ -451,7 +455,7 @@ describe('Backups', () => {
     const now = backups(locations, {gate});
 
     expect(gate.enter()).toBe(true);
-    const launchRefused = await launch.atLaunch();
+    const launchRefused = await launch.atLaunchOrNewDay();
     const nowRefused = await now.backUpNow();
     gate.leave();
     const afterwards = await now.backUpNow();
@@ -467,7 +471,7 @@ describe('Backups', () => {
     const gate = new BackupGate();
     const running = backups(locations, {gate}).backUpNow();
 
-    const launch = await backups(locations, {gate}).atLaunch();
+    const launch = await backups(locations, {gate}).atLaunchOrNewDay();
 
     expect(launch).toMatchObject({kind: 'skipped'});
     expect((await running).kind).toBe('done');

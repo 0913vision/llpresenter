@@ -38,6 +38,8 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
   const guard = useServiceSwitchGuard();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [target, setTarget] = useState<ServiceEntry['id'] | null>(null);
+  const [point, setPoint] = useState<{id: ServiceEntry['id']} | undefined>();
   const [entries, setEntries] = useState<readonly ServiceEntry[]>([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,6 +83,8 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
   }, [open, onProblem]);
 
   const close = (): void => {
+    setTarget(null);
+    setPoint(undefined);
     setOpen(false);
     setReady(false);
     setEntries([]);
@@ -172,11 +176,23 @@ export function useServicePicker(onProblem: (notice: Notice) => void) {
       entry.name.normalize('NFC').toLocaleLowerCase('ko').includes(text),
     );
   }, [entries, query]);
+  // NOTE(0913vision): The list push can arrive before or after the edit reply.
+  if (target !== null && entries.some(entry => entry.id === target)) {
+    if (!visible.some(entry => entry.id === target)) setQuery('');
+    setPoint({id: target});
+    setTarget(null);
+  }
   return {
+    mark: (id: ServiceEntry['id']) => setTarget(id),
+    point,
     open,
     ready,
     query,
-    setQuery,
+    setQuery: (value: string) => {
+      setTarget(null);
+      setPoint(undefined);
+      setQuery(value);
+    },
     entries,
     visible,
     busy,

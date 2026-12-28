@@ -34,7 +34,7 @@ vi.mock('@main/store/files/backup', async () => ({
     constructor(options: BackupsOptions) {
       backups.options.push(options);
     }
-    atLaunch() {
+    atLaunchOrNewDay() {
       backups.order.push('backup');
       return backups.outcome();
     }

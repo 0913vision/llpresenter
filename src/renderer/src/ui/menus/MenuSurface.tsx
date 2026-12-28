@@ -75,6 +75,7 @@ export function MenuSurface(props: MenuSurfaceProps): JSX.Element {
   const nav = useMenuNavigation({
     entries,
     searchValue: search?.value,
+    point: search?.point,
     surface,
     onClose,
     onBack,
