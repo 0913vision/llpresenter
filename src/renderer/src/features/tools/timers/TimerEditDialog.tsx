@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {Timer} from '@core/schema/tools/timers';
-import {localDateText, timerEditDraft} from '@core/timers';
+import {timerEditDraft} from '@core/timers';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {TimerDialog} from './TimerDialog';
 import {saveTimerEdit} from './timerEdits';
@@ -34,7 +34,7 @@ export function TimerEditDialog({
   return (
     <TimerDialog
       locked={locked || editing.busy}
-      initial={timerEditDraft(timer, localDateText(new Date()))}
+      initial={timerEditDraft(timer)}
       onClose={onClose}
       onSave={draft => editing.run({id: timer.id, draft}, 'saved')}
     />

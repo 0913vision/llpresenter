@@ -14,7 +14,7 @@ export type TimerConfiguration =
     }
   | {
       readonly kind: 'countdownTo';
-      readonly date: string;
+      readonly date?: string;
       readonly time: string;
       readonly overrun: boolean;
     }
@@ -22,7 +22,8 @@ export type TimerConfiguration =
   | {readonly kind: 'clock'};
 
 /** Why a date text is not valid, or undefined when it is. */
-export function timerDateReason(date: string): string | undefined {
+export function timerDateReason(date: string | undefined): string | undefined {
+  if (date === undefined) return undefined;
   return checkPart(calendarDate, date).ok
     ? undefined
     : '날짜를 연-월-일 형식으로 입력하십시오.';
@@ -36,7 +37,7 @@ export function timerTimeReason(time: string): string | undefined {
 }
 
 /**
- * Whether the settings can be saved: a valid date and time, or a length or
+ * Whether the settings can be saved: a valid time and optional date, or a length or
  * start in whole seconds within the timer limit.
  */
 export function validTimerConfiguration(timer: TimerConfiguration): boolean {
@@ -61,13 +62,4 @@ export function validTimerConfiguration(timer: TimerConfiguration): boolean {
         timer.start <= MAX_TIMER_SECONDS
       );
   }
-}
-
-/** The local date as `YYYY-MM-DD`. */
-export function localDateText(date: Date): string {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
 }

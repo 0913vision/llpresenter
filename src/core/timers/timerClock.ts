@@ -4,6 +4,7 @@ import type {TimerRun} from '@core/schema/tools/timerState';
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
+const MAX_OVERRUN_MS = 12 * SECONDS_PER_HOUR * MS_PER_SECOND;
 const TIME_PART_WIDTH = 2;
 
 /** A 타이머 that counts down, to a length or to a time of day. */
@@ -91,8 +92,7 @@ export function isTimerTicking(
  * for a clock. Counted durations use the monotonic clock, so a wall-clock
  * correction never moves them. A 타이머 that reads the time of day follows the
  * wall clock, corrections included, so it reaches its set time when the clock
- * does. Its target uses the configured date, or the day its run started for
- * legacy undated targets. A pause holds its wall-clock reading.
+ * does. A run holds its target day. A pause holds its wall-clock reading.
  */
 export function timerText(
   saved: Timer,
@@ -125,32 +125,59 @@ function wallReading(run: TimerRun | undefined, now: TimerNow): number {
   return run?.state === 'paused' ? run.wallAt : now.wall;
 }
 
-/**
- * The wall clock time, in epoch ms, that a count-down-to timer ends at: its
- * time of day on its date, or on the day of the run.
- */
+type TimeTarget = Extract<Timer, {kind: 'countdownTo'}>;
+
+/** Keep an explicit date on a row edit only while its original target is ahead. */
+export function futureTimerDate(
+  timer: TimeTarget,
+  wall: number,
+): string | undefined {
+  if (timer.date === undefined) return undefined;
+  return targetOnDay(timer, {wall}) > wall ? timer.date : undefined;
+}
+
+/** Resolve an idle target once at start. Running and paused timers hold that day. */
 export function timerTargetTime(
-  timer: Extract<Timer, {kind: 'countdownTo'}>,
+  timer: TimeTarget,
   run: TimerRun | undefined,
   now: TimerNow,
 ): number {
-  const [hours = 0, minutes = 0] = timer.time.split(':').map(Number);
-  if (now.timeZone !== undefined) {
-    const parts = zonedParts(run?.day ?? now.wall, now.timeZone);
-    const [year = parts.year, month = parts.month, day = parts.day] =
-      timer.date === undefined ? [] : timer.date.split('-').map(Number);
-    return zonedTime(
-      Date.UTC(year, month - 1, day, hours, minutes),
-      now.timeZone,
-    );
+  const {wall, timeZone} = now;
+  if (run !== undefined) {
+    return targetOnDay({time: timer.time}, {wall: run.day, timeZone});
   }
-  const date = new Date(run?.day ?? localDay(now.wall));
+  const cutoff = wall - MAX_OVERRUN_MS;
   if (timer.date !== undefined) {
-    const [year = 0, month = 1, day = 1] = timer.date.split('-').map(Number);
-    date.setFullYear(year, month - 1, day);
+    const dated = targetOnDay(timer, now);
+    if (dated >= cutoff) return dated;
   }
-  date.setHours(hours, minutes, 0, 0);
-  return date.getTime();
+  const today = targetOnDay({time: timer.time}, now);
+  if (today >= cutoff) return today;
+  return targetOnDay({time: timer.time}, now, 1);
+}
+
+function targetOnDay(
+  {time, date}: Pick<TimeTarget, 'time' | 'date'>,
+  {wall, timeZone}: Pick<TimerNow, 'wall' | 'timeZone'>,
+  daysAhead = 0,
+): number {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  const target = new Date(wall);
+  const parts = date === undefined ? undefined : date.split('-').map(Number);
+  if (timeZone !== undefined) {
+    const local = zonedParts(wall, timeZone);
+    const [year = local.year, month = local.month, day = local.day] =
+      parts ?? [];
+    target.setUTCFullYear(year, month - 1, day);
+    target.setUTCDate(target.getUTCDate() + daysAhead);
+    return zonedTime(target.setUTCHours(hours, minutes, 0, 0), timeZone);
+  }
+  if (parts !== undefined) {
+    const [year = 0, month = 1, day = 1] = parts;
+    target.setFullYear(year, month - 1, day);
+  }
+  target.setDate(target.getDate() + daysAhead);
+  return target.setHours(hours, minutes, 0, 0);
 }
 
 function zonedParts(

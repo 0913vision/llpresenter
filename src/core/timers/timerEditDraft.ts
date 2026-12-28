@@ -5,13 +5,9 @@ import type {TimerConfiguration} from './timerConfiguration';
 export type TimerEditDraft = TimerConfiguration;
 
 /**
- * The edit settings of a saved 타이머. A count-down-to timer without a date gets
- * `undatedDate`, and an unset `overrun` reads as true.
+ * The edit settings of a saved 타이머. An unset `overrun` reads as true.
  */
-export function timerEditDraft(
-  timer: Timer,
-  undatedDate: string,
-): TimerEditDraft {
+export function timerEditDraft(timer: Timer): TimerEditDraft {
   switch (timer.kind) {
     case 'countdown':
       return {
@@ -22,7 +18,7 @@ export function timerEditDraft(
     case 'countdownTo':
       return {
         kind: timer.kind,
-        date: timer.date ?? undatedDate,
+        ...(timer.date === undefined ? {} : {date: timer.date}),
         time: timer.time,
         overrun: timer.overrun ?? true,
       };

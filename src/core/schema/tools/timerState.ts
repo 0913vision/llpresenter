@@ -47,7 +47,8 @@ export const timerRunsSchema = v.pipe(
 /**
  * One started 타이머: running since a time on main's monotonic 타이머 clock,
  * or paused at one, with the milliseconds it counted before that. `day` is
- * the local midnight, on the wall clock, of the day it started, and `wallAt`
+ * the local midnight, on the wall clock, of the target day for a countdown to a time
+ * or the start day for other timers. `wallAt` is
  * the wall-clock moment of a pause, so a 타이머 that reads the time of day
  * keeps its day across midnight. `completed` holds a stop-at-zero countdown
  * at zero until reset or restarted, separately from an operator pause. `timer`

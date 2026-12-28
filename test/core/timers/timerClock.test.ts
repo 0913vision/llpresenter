@@ -152,6 +152,76 @@ describe('timerText', () => {
     );
   });
 
+  it.each([
+    ['22:00', 0, '12:00:00'],
+    ['22:00', -HOUR, '13:00:00'],
+    ['10:30', 35 * MINUTE, '-5:00'],
+    ['00:00', 2 * HOUR, '-12:00:00'],
+    ['00:00', 2 * HOUR + SECOND, '11:59:59'],
+    ['00:00', 12 * HOUR + 49 * MINUTE + 12 * SECOND, '1:10:48'],
+  ] as const)('reads %s at offset %i as %s', (time, offset, expected) => {
+    expect(
+      timerText(timer({kind: 'countdownTo', time}), undefined, after(offset)),
+    ).toBe(expected);
+  });
+
+  it.each([
+    ['2026-10-27', '25:00:00'],
+    ['2026-10-26', '1:00:00'],
+    ['2026-10-19', '1:00:00'],
+  ])('resolves a dated target on %s', (date, expected) => {
+    const target = timer({kind: 'countdownTo', date, time: '11:00'});
+    expect(timerText(target, undefined, after(0))).toBe(expected);
+  });
+
+  it('keeps a dated target through twelve hours of overrun', () => {
+    const target = timer({
+      kind: 'countdownTo',
+      date: '2026-10-25',
+      time: '22:00',
+    });
+    expect(timerText(target, undefined, after(0))).toBe('-12:00:00');
+    expect(timerText(target, undefined, after(SECOND))).toBe('11:59:59');
+  });
+
+  it.each([
+    {
+      timeZone: 'Asia/Seoul',
+      wall: Date.UTC(2026, 11, 31, 14, 50),
+      time: '00:00',
+      expected: '10:00',
+    },
+    {
+      timeZone: 'Asia/Seoul',
+      wall: Date.UTC(2026, 3, 30, 14, 50),
+      time: '00:00',
+      expected: '10:00',
+    },
+    {
+      timeZone: 'America/New_York',
+      wall: Date.UTC(2026, 2, 8, 4, 50),
+      time: '03:30',
+      expected: '2:40:00',
+    },
+    {
+      timeZone: 'America/New_York',
+      wall: Date.UTC(2026, 10, 1, 3, 50),
+      time: '03:30',
+      expected: '4:40:00',
+    },
+  ])(
+    'uses calendar days in $timeZone at $wall',
+    ({timeZone, wall, time, expected}) => {
+      expect(
+        timerText(timer({kind: 'countdownTo', time}), undefined, {
+          timer: TIMER,
+          wall,
+          timeZone,
+        }),
+      ).toBe(expected);
+    },
+  );
+
   it('keeps the day a run started when it runs past midnight', () => {
     const lastMinute = timer({kind: 'countdownTo', time: '23:59'});
     const beforeMidnight = new Date(2026, 9, 26, 23, 59, 59).getTime();
@@ -188,21 +258,29 @@ describe('timerText', () => {
     );
   });
 
-  it('counts down to the configured date across midnight, regardless of its start day', () => {
+  it('counts down to the configured date across midnight, with the target day held', () => {
     const target = timer({
       kind: 'countdownTo',
       date: '2026-10-28',
       time: '00:01',
     });
     const wall = new Date(2026, 9, 27, 23, 59, 30).getTime();
+    const day = localDay(wall + MINUTE);
     expect(timerText(target, undefined, {timer: TIMER, wall})).toBe('1:30');
-    expect(timerText(target, running(), {timer: TIMER, wall})).toBe('1:30');
+    expect(timerText(target, running(0, day), {timer: TIMER, wall})).toBe(
+      '1:30',
+    );
     expect(
-      timerText(target, running(), {timer: TIMER, wall: wall + 2 * MINUTE}),
+      timerText(target, running(0, day), {
+        timer: TIMER,
+        wall: wall + 2 * MINUTE,
+      }),
     ).toBe('-0:30');
-    expect(timerText(target, paused(wall, 0), after(72 * HOUR))).toBe('1:30');
+    expect(timerText(target, paused(wall, 0, day), after(72 * HOUR))).toBe(
+      '1:30',
+    );
     expect(
-      timerText(target, running(), {timer: TIMER, wall: wall - SECOND}),
+      timerText(target, running(0, day), {timer: TIMER, wall: wall - SECOND}),
     ).toBe('1:31');
   });
 

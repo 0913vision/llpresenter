@@ -28,6 +28,15 @@ it('accepts zero for an elapsed start', () => {
   });
 });
 
+it('accepts a daily time and rejects an invalid supplied date', () => {
+  expect(parseTimerField('countdownTo', '00:00', {overrun: true})).toEqual({
+    configuration: {kind: 'countdownTo', time: '00:00', overrun: true},
+  });
+  expect(
+    parseTimerField('countdownTo', '00:00', {...defaults, date: ''}),
+  ).toHaveProperty('reason');
+});
+
 it('uses a clock time with the supplied date', () => {
   expect(parseTimerField('countdownTo', ' 09:30 ', defaults)).toEqual({
     configuration: {

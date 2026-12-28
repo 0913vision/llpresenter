@@ -6,7 +6,6 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {TimerDurationFields} from './TimerDurationFields';
 import {TimerOverrunField} from './TimerOverrunField';
 import {
-  localDateText,
   parseTimerDuration,
   timerDateReason,
   timerTimeReason,
@@ -48,7 +47,7 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
       : true,
   );
   const [date, setDate] = useState(() =>
-    initial.kind === 'countdownTo' ? initial.date : localDateText(new Date()),
+    initial.kind === 'countdownTo' ? (initial.date ?? '') : '',
   );
   const [time, setTime] = useState(
     initial.kind === 'countdownTo' ? initial.time : '12:00',
@@ -58,7 +57,7 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
     seconds,
     kind === 'elapsed' ? 0 : 1,
   );
-  const dateReason = timerDateReason(date);
+  const dateReason = timerDateReason(date || undefined);
   const timeReason = timerTimeReason(time);
   const configuration = (): TimerEditDraft | undefined => {
     switch (kind) {
@@ -67,7 +66,7 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
       case 'countdownTo':
         return dateReason || timeReason
           ? undefined
-          : {kind, date, time, overrun};
+          : {kind, ...(date ? {date} : {}), time, overrun};
       case 'countdown':
         return duration.duration === undefined
           ? undefined

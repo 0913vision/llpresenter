@@ -14,7 +14,7 @@ import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {
-  localDateText,
+  futureTimerDate,
   parseTimerField,
   stepTimerTime,
   timerFieldText,
@@ -64,11 +64,6 @@ export function TimerRowEditor({
   const [originalTime] = useState(() => initialTime(kind, timer));
   const [time, setTime] = useState(originalTime);
   const lastValidTime = useRef(originalTime);
-  const [date] = useState(
-    () =>
-      (timer?.kind === 'countdownTo' ? timer.date : undefined) ??
-      localDateText(new Date()),
-  );
   const form = useRef<HTMLFormElement>(null);
   const focus = useShowFieldFocus();
   const timeField = useRef<HTMLInputElement>(null);
@@ -78,8 +73,7 @@ export function TimerRowEditor({
     timer?.kind === 'countdown' || timer?.kind === 'countdownTo'
       ? (timer.overrun ?? true)
       : true;
-  const parse = (value: string) =>
-    parseTimerField(kind, value, {date, overrun});
+  const parse = (value: string) => parseTimerField(kind, value, {overrun});
   const {reason} = parse(time);
   const changeTime = (value: string): void => {
     if (parse(value).configuration) lastValidTime.current = value;
@@ -102,8 +96,12 @@ export function TimerRowEditor({
     if (locked || pending.current || nameReason) return;
     if (reason && restoreFocus) return;
     const value = lastValidTime.current;
-    const timeUnchanged = kind === timer?.kind && value === originalTime;
-    const {configuration} = parse(value);
+    const timeUnchanged = kind === timer?.kind && value.trim() === originalTime;
+    const date =
+      timer?.kind === 'countdownTo'
+        ? futureTimerDate(timer, Date.now())
+        : undefined;
+    const {configuration} = parseTimerField(kind, value, {date, overrun});
     if (timeUnchanged && trimmedName === timer.name) {
       close(restoreFocus);
       return;
@@ -167,10 +165,7 @@ export function TimerRowEditor({
       text: input.value,
       caret: input.selectionStart,
     };
-    const {configuration} = parseTimerField(kind, field.text, {
-      date,
-      overrun,
-    });
+    const {configuration} = parse(field.text);
     if (!configuration || configuration.kind === 'clock') return false;
     const next = stepTimerTime(configuration, field, direction);
     if (next.text === time) {

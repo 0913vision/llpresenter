@@ -21,6 +21,7 @@ it('accepts a bounded targeted rename and normalizes its name', () => {
 
 it.each([
   {kind: 'countdown', duration: 60, overrun: false},
+  {kind: 'countdownTo', time: '12:00', overrun: true},
   {kind: 'countdownTo', date: '2028-02-29', time: '12:00', overrun: true},
   {kind: 'elapsed', start: 0},
   {kind: 'clock'},
@@ -35,6 +36,7 @@ it.each([
   {kind: 'countdown', duration: 0, overrun: true},
   {kind: 'countdown', duration: 1.5, overrun: true},
   {kind: 'countdown', duration: MAX_TIMER_SECONDS + 1, overrun: true},
+  {kind: 'countdownTo', date: '', time: '12:00', overrun: false},
   {kind: 'countdownTo', date: '2027-02-29', time: '12:00', overrun: false},
   {kind: 'countdownTo', date: '2028-02-29', time: '24:00', overrun: false},
   {kind: 'elapsed', start: -1},

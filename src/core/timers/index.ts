@@ -5,12 +5,13 @@ export {
   heldTimer,
   isTimerTicking,
   localDay,
+  timerTargetTime,
+  futureTimerDate,
   stopsAtZero,
   timerText,
 } from './timerClock';
 export {
   type TimerConfiguration,
-  localDateText,
   timerDateReason,
   timerTimeReason,
   validTimerConfiguration,

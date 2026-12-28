@@ -22,7 +22,7 @@ const timerConfiguration = v.variant('kind', [
   }),
   v.object({
     kind: v.literal('countdownTo'),
-    date: calendarDate,
+    date: v.exactOptional(calendarDate),
     time: timeOfDay,
     overrun: v.boolean(),
   }),

@@ -6,6 +6,7 @@ import {
   heldTimer,
   localDay,
   stopsAtZero,
+  timerTargetTime,
 } from '@core/timers';
 import {MissingLiveTargetError} from '../commandErrors';
 import type {LiveHistory} from '../history';
@@ -46,14 +47,19 @@ function start(
     return reject({field: 'timers', message: 'Too many 타이머 are started'});
   }
   const completed = run?.state === 'paused' && run.completed === true;
+  const starting = completed ? undefined : run;
+  const target =
+    timer.kind === 'countdownTo' && starting === undefined
+      ? timerTargetTime(timer, undefined, {wall: now, timer: timerNow})
+      : now;
   return withRuns(history, {
     ...runs,
     [timerId]: {
       state: 'running',
       since: timerNow,
-      countedMs: completed ? 0 : (run?.countedMs ?? 0),
-      day: completed ? localDay(now) : (run?.day ?? localDay(now)),
-      timer: completed ? timer : heldTimer(timer, run),
+      countedMs: starting?.countedMs ?? 0,
+      day: starting?.day ?? localDay(target),
+      timer: heldTimer(timer, starting),
     },
   });
 }

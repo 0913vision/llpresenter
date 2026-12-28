@@ -57,7 +57,7 @@ function configurationFields(draft: TimerEditDraft): TimerEditDraft {
     case 'countdownTo':
       return {
         kind: draft.kind,
-        date: draft.date,
+        ...(draft.date === undefined ? {} : {date: draft.date}),
         time: draft.time,
         overrun: draft.overrun,
       };

@@ -1,7 +1,6 @@
 import {expect, it} from 'vitest';
 import {MAX_TIMER_SECONDS} from '@core/schema/tools/timers';
 import {
-  localDateText,
   timerDateReason,
   timerTimeReason,
   validTimerConfiguration,
@@ -20,7 +19,14 @@ it('checks real calendar dates and strict 24-hour times with the persisted schem
   for (const time of ['', '24:00', '12:60', '1:00']) {
     expect(timerTimeReason(time)).toBeDefined();
   }
-  expect(localDateText(new Date(2026, 9, 28, 0, 1))).toBe('2026-10-28');
+  expect(timerDateReason(undefined)).toBeUndefined();
+  expect(
+    validTimerConfiguration({
+      kind: 'countdownTo',
+      time: '00:00',
+      overrun: true,
+    }),
+  ).toBe(true);
 });
 
 it('bounds elapsed starts and refuses a countdown to a date that does not exist', () => {

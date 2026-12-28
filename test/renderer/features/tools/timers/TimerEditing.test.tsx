@@ -9,6 +9,7 @@ import {
 import {afterEach, expect, it, vi} from 'vitest';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
+import {TimerRowEditor} from '@renderer/features/tools/timers/TimerRowEditor';
 import {QuickRowEditor} from '@renderer/features/quick/QuickEditing';
 import {quickItem} from '@fixtures/renderer/features/tools/quickTesting';
 import {renderedToolMenuRows} from '@fixtures/renderer/features/tools/toolMenuTesting';
@@ -27,9 +28,9 @@ const timers = [
   {id, name: '점검', kind: 'countdown', duration: 60},
   {id: other, name: '시계', kind: 'clock'},
 ];
-function setup() {
+function setup(items: readonly object[] = timers) {
   const f = stageFixture();
-  const d = settingsDocument('timers', {timers});
+  const d = settingsDocument('timers', {timers: items});
   f.documents.set('timers', d);
   f.edit.mockImplementation(edit => {
     if (edit.type !== 'settings.update' || edit.name !== 'timers') {
@@ -67,6 +68,38 @@ function quickRow(api: LlpApi, timer: Timer | undefined) {
     </QuickRowEditor>
   );
 }
+
+it.each([undefined, '2028-02-29'])(
+  'saves a daily target from quick editing with initial date %s',
+  async date => {
+    const timer: Timer = {
+      id: createTimerId(id),
+      name: 'Target',
+      kind: 'countdownTo',
+      time: '12:00',
+      ...(date ? {date} : {}),
+    };
+    const f = setup([timer]);
+    render(quickRow(window.llp ?? mockLlpApi(), timer));
+    fireEvent.keyDown(screen.getByRole('button', {name: '항목'}), {
+      key: 'F10',
+      shiftKey: true,
+    });
+    fireEvent.click(screen.getByRole('menuitem', {name: '수정…'}));
+    const field = await screen.findByRole('textbox', {name: '날짜'});
+    expect(field).toHaveProperty('value', date ?? '');
+    fireEvent.change(field, {target: {value: ''}});
+    fireEvent.change(screen.getByRole('textbox', {name: '시각'}), {
+      target: {value: '00:00'},
+    });
+    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(written(f)).toEqual([
+      {id, name: 'Target', kind: 'countdownTo', time: '00:00', overrun: true},
+    ]);
+    expect(written(f)[0]).not.toHaveProperty('date');
+  },
+);
 
 it('opens the timer a 빠른 실행 row refers to and saves it under the same id', async () => {
   const f = setup();
@@ -108,4 +141,62 @@ it('says why a 빠른 실행 timer row cannot be edited when its timer is missin
   expect(row.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(row);
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it.each([
+  [undefined, undefined],
+  ['2026-10-19', undefined],
+  ['2026-10-27', '2026-10-27'],
+  ['2026-10-26', '2026-10-26'],
+] as const)('saves a changed row time with date %s as %s', (date, expected) => {
+  vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 9, 26, 10).getTime());
+  const save = vi.fn().mockResolvedValue(true);
+  const timer: Timer = {
+    id: createTimerId(id),
+    name: 'Target',
+    kind: 'countdownTo',
+    time: '11:00',
+    ...(date ? {date} : {}),
+  };
+  render(
+    <TimerRowEditor
+      name={timer.name}
+      timer={timer}
+      locked={false}
+      onSave={save}
+      onClose={vi.fn()}
+    />,
+  );
+  const field = screen.getByRole('textbox', {name: '시간'});
+  fireEvent.change(field, {target: {value: '00:00'}});
+  fireEvent.keyDown(field, {key: 'Enter'});
+  expect(save).toHaveBeenCalledExactlyOnceWith('Target', {
+    kind: 'countdownTo',
+    time: '00:00',
+    overrun: true,
+    ...(expected ? {date: expected} : {}),
+  });
+  if (!expected) expect(save.mock.calls[0]?.[1]).not.toHaveProperty('date');
+});
+
+it('creates a daily row without a date', () => {
+  const save = vi.fn().mockResolvedValue(true);
+  render(
+    <TimerRowEditor
+      name="Target"
+      kind="countdownTo"
+      locked={false}
+      onSave={save}
+      onClose={vi.fn()}
+    />,
+  );
+  fireEvent.keyDown(screen.getByRole('textbox', {name: '시간'}), {
+    key: 'Enter',
+  });
+  expect(save).toHaveBeenCalledExactlyOnceWith('Target', {
+    kind: 'countdownTo',
+    time: '12:00',
+    overrun: true,
+  });
+  expect(save.mock.calls[0]?.[1]).not.toHaveProperty('date');
 });

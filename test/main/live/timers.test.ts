@@ -6,7 +6,8 @@ import {
   type SingleLiveCommand,
   parseLiveCommand,
 } from '@core/schema/live/liveCommand';
-import {MAX_LIVE_TIMERS} from '@core/schema/tools/timerState';
+import {parse} from 'valibot';
+import {MAX_LIVE_TIMERS, timerRunsSchema} from '@core/schema/tools/timerState';
 import {localDay, timerText} from '@core/timers/timerClock';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {dispatchLogged, LiveStore} from '@main/live/store';
@@ -96,6 +97,39 @@ describe('timer slice', () => {
       'running',
     ]);
     expect([toggle('reset'), toggle('reset')]).toEqual(['stopped', 'running']);
+  });
+
+  it('holds the next midnight through a pause and a long overrun', () => {
+    const target = {
+      id: createTimerId(overlayUuid(93)),
+      name: 'Midnight',
+      kind: 'countdownTo',
+      time: '00:00',
+      date: '2026-10-19',
+    } as const;
+    const {store, advance, timer, wall} = setup([target]);
+    const read = () =>
+      timerText(target, runOf(store, target.id), {
+        timer: timer(),
+        wall: wall(),
+      });
+    advance(830 * 60 * SECOND);
+    store.dispatch(command('timer.start', target.id));
+    expect(read()).toBe('10:00');
+    advance(12 * 60 * SECOND);
+    expect(read()).toBe('-2:00');
+    store.dispatch(command('timer.pause', target.id));
+    advance(24 * 60 * 60 * SECOND);
+    expect(read()).toBe('-2:00');
+    store.dispatch(command('timer.start', target.id));
+    expect(read()).toBe('-24:02:00');
+    const restored = parse(
+      timerRunsSchema,
+      structuredClone(store.state.timers),
+    );
+    expect(
+      timerText(target, restored[target.id], {timer: timer(), wall: wall()}),
+    ).toBe('-24:02:00');
   });
 
   it('starts, pauses with the counted time, and resumes from it on its first day', () => {

@@ -64,7 +64,10 @@ export function timerFieldText(seconds: number): string {
 export function parseTimerField(
   kind: TimerConfiguration['kind'],
   text: string,
-  {date, overrun}: {readonly date: string; readonly overrun: boolean},
+  {
+    date,
+    overrun,
+  }: {readonly date?: string | undefined; readonly overrun: boolean},
 ): {
   readonly configuration?: TimerConfiguration;
   readonly reason?: string;
@@ -73,7 +76,16 @@ export function parseTimerField(
   if (kind === 'countdownTo') {
     const time = text.trim();
     const reason = timerDateReason(date) ?? timerTimeReason(time);
-    return reason ? {reason} : {configuration: {kind, date, time, overrun}};
+    return reason
+      ? {reason}
+      : {
+          configuration: {
+            kind,
+            ...(date === undefined ? {} : {date}),
+            time,
+            overrun,
+          },
+        };
   }
   const [minutes = '', seconds = '00', extra] = text.trim().split(':');
   if (extra !== undefined || !/^\d{2}$/u.test(seconds)) {

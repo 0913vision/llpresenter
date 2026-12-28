@@ -57,6 +57,23 @@ it('requires a positive countdown and saves its overrun choice', async () => {
   await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
 });
 
+it('starts with an empty date and saves a daily target', async () => {
+  const f = setup();
+  choose('날짜와 시각');
+  expect(screen.getByRole('textbox', {name: '날짜'})).toHaveProperty(
+    'value',
+    '',
+  );
+  change('시각', '00:00');
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  expect(f.save).toHaveBeenCalledExactlyOnceWith({
+    kind: 'countdownTo',
+    time: '00:00',
+    overrun: true,
+  });
+  await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
+});
+
 it('rejects nonexistent dates and invalid local times before saving a dated target', async () => {
   const f = setup();
   choose('날짜와 시각');
@@ -163,12 +180,12 @@ it('starts an edit with the configured countdown and overrun choice', async () =
 });
 
 it('prefills a dated target and validates changes before saving', () => {
-  const initial: TimerConfiguration = {
+  const initial = {
     kind: 'countdownTo',
     date: '2028-02-29',
     time: '23:59',
     overrun: true,
-  };
+  } satisfies TimerConfiguration;
   const save = vi.fn().mockResolvedValue(false);
   render(
     <TimerDialog

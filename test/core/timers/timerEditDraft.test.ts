@@ -28,12 +28,10 @@ it('preserves each saved timer kind and its settings in an edit draft', () => {
     ),
   );
   const before = structuredClone(file.data);
-  expect(
-    file.data.timers.map(timer => timerEditDraft(timer, '2026-10-28')),
-  ).toEqual([
+  expect(file.data.timers.map(timer => timerEditDraft(timer))).toEqual([
     {kind: 'countdown', duration: 90, overrun: true},
     {kind: 'countdown', duration: 1.5, overrun: false},
-    {kind: 'countdownTo', time: '23:59', date: '2026-10-28', overrun: true},
+    {kind: 'countdownTo', time: '23:59', overrun: true},
     {kind: 'countdownTo', time: '08:30', date: '2028-02-29', overrun: false},
     {kind: 'elapsed', start: 0},
     {kind: 'clock'},
