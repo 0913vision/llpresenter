@@ -647,3 +647,30 @@ it.each(['duplicate', 'delete', 'move'])(
     });
   },
 );
+
+it.each([true, undefined])(
+  'uses the current kind in overwrite and leave questions (score: %s)',
+  async score => {
+    await setup();
+    const document = editorSong(3);
+    act(() => {
+      openSongDraft({
+        ...document,
+        song: {...document.song, ...(score ? {score} : {})},
+      });
+      editSongTitle('언덕');
+      useSongDraft.setState({question: {kind: 'overwrite'}});
+    });
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      score
+        ? '‘언덕’ 악보를 덮어쓰시겠습니까?'
+        : '‘언덕’ 곡을 덮어쓰시겠습니까?',
+    );
+    act(() => requestLeaveSong(vi.fn()));
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      score
+        ? '‘언덕’ 악보의 변경을 저장하시겠습니까?'
+        : '‘언덕’ 곡의 변경을 저장하시겠습니까?',
+    );
+  },
+);

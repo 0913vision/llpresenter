@@ -6,6 +6,7 @@ import {
   normalizeSongTitle,
   SONG_TITLE_LIMIT,
   songTitleReason,
+  songWords,
 } from '@core/songs';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
@@ -61,14 +62,15 @@ function TakenDialog({
   );
   const close = (): void => ask(null);
   const readOnly = document.access === 'readOnly';
+  const words = songWords(document.song.score);
   const {updatedAt} = document.song;
   const slides = songSlidesOf(document.song);
   return (
     <AlertDialog
-      icon="song"
-      title={`‘${title}’ 곡이 이미 있습니다. 덮어쓰시겠습니까?`}
+      icon={words.icon}
+      title={`‘${title}’ ${words.subject} 이미 있습니다. 덮어쓰시겠습니까?`}
       meta={[
-        '곡',
+        words.name,
         ...countedMeta(slides.length, `슬라이드 ${slides.length}개`),
         ...(other === null ? [] : [`새 제목: ‘${other}’`]),
         ...(updatedAt === undefined
@@ -80,11 +82,11 @@ function TakenDialog({
       onCancel={close}
       actions={[
         {
-          label: '새 곡으로 저장',
+          label: `새 ${words.as} 저장`,
           disabled: saving || other === null,
           title:
             other === null
-              ? '새 곡 제목이 너무 깁니다. 제목을 줄이십시오.'
+              ? `새 ${words.name} 제목이 너무 깁니다. 제목을 줄이십시오.`
               : undefined,
           onSelect: () => {
             if (other === null) return;
@@ -118,6 +120,7 @@ export function SongDraftDialogs(): JSX.Element | null {
   if (question === null || draft === null) return null;
   const close = (): void => ask(null);
   const title = draft.song.title;
+  const words = songWords(draft.song.score);
   switch (question.kind) {
     case 'taken':
       return <TakenDialog document={question.document} />;
@@ -125,7 +128,7 @@ export function SongDraftDialogs(): JSX.Element | null {
       return (
         <RenameDialog
           title="다른 이름으로 저장"
-          label="곡 제목"
+          label={`${words.name} 제목`}
           name={suggestedCopyTitle()}
           rename={{
             maxLength: SONG_TITLE_LIMIT,
@@ -135,7 +138,7 @@ export function SongDraftDialogs(): JSX.Element | null {
             validate: name =>
               songTitleReason(
                 name,
-                '',
+                {id: '', score: draft.song.score},
                 library.filter(entry => entry.score === draft.song.score),
               ),
             onCommit: saveSongAs,
@@ -149,8 +152,8 @@ export function SongDraftDialogs(): JSX.Element | null {
         library.find(entry => entry.id === draft.song.id)?.usedBy.length ?? 0;
       return (
         <AlertDialog
-          icon="song"
-          title={`‘${title}’ 곡을 덮어쓰시겠습니까?`}
+          icon={words.icon}
+          title={`‘${title}’ ${words.object} 덮어쓰시겠습니까?`}
           meta={usageMeta(used, '예배')}
           onCancel={close}
           actions={[
@@ -172,10 +175,11 @@ export function SongDraftDialogs(): JSX.Element | null {
       // NOTE(0913vision): 저장 here follows the title rule of the editor's
       // 저장, so a song with a title it refuses is never sent to be saved.
       const refused = songTitleProblem(draft, library);
-      const song = title.trim() === '' ? '이 곡' : `‘${title}’ 곡`;
+      const song =
+        title.trim() === '' ? `이 ${words.name}` : `‘${title}’ ${words.name}`;
       return (
         <AlertDialog
-          icon="song"
+          icon={words.icon}
           title={`${song}의 변경을 저장하시겠습니까?`}
           onCancel={close}
           actions={[

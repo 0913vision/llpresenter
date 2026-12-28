@@ -17,7 +17,7 @@ import {
 } from '@renderer/ui/popups/notices';
 import type {LibraryFocus} from './useLibraryFocus';
 import {recordAddedSong, recordLibraryStep} from './libraryHistory';
-import {SONG_TITLE_LIMIT, normalizeSongTitle} from '@core/songs';
+import {SONG_TITLE_LIMIT, normalizeSongTitle, songWords} from '@core/songs';
 import {useLibrarySearch} from './useLibrarySearch';
 import {
   createSong,
@@ -28,7 +28,6 @@ import {
   type SongCommandContext,
 } from './songCommands';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
-import {SONG_OPEN_FAILED} from './readLibrarySong';
 
 /** The parts of the app API that the library uses. */
 export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> &
@@ -50,26 +49,30 @@ export interface LibrarySelection {
   readonly position?: number | undefined;
 }
 
-const problemTitles = {
-  load: '라이브러리를 불러오지 못했습니다.',
-  search: '라이브러리에서 검색하지 못했습니다.',
-  open: SONG_OPEN_FAILED,
-  missing: '곡을 열지 못했습니다.',
-  create: '새 곡을 만들지 못했습니다.',
-  delete: '곡을 삭제하지 못했습니다.',
-  save: '곡 파일을 저장하지 못했습니다.',
-  change: '곡을 변경하지 못했습니다.',
-} as const;
+function problemTitles(score?: true) {
+  const words = songWords(score);
+  return {
+    load: '라이브러리를 불러오지 못했습니다.',
+    search: '라이브러리에서 검색하지 못했습니다.',
+    open: `${words.object} 열지 못했습니다.`,
+    missing: `${words.object} 열지 못했습니다.`,
+    create: `새 ${words.object} 만들지 못했습니다.`,
+    delete: `${words.object} 삭제하지 못했습니다.`,
+    save: `${words.name} 파일을 저장하지 못했습니다.`,
+    change: `${words.object} 변경하지 못했습니다.`,
+  };
+}
 
 function loadAction(onSelect: () => void): NoticeAction {
   return {icon: 'refresh', label: '다시 불러오기', onSelect};
 }
 
-type LibraryProblem = keyof typeof problemTitles;
+type LibraryProblem = keyof ReturnType<typeof problemTitles>;
 
 /** Reports a library problem as a warning card, with an action when given. */
 function useLibraryReport(
   onProblem: (notice: Notice) => void,
+  score?: true,
 ): (cause: LibraryProblem, action?: NoticeAction, reason?: string) => void {
   const problemHandler = useRef(onProblem);
   useEffect(() => {
@@ -81,10 +84,10 @@ function useLibraryReport(
       // so a failure that ends after the panel is gone still gets its card.
       const notice = warningNotice(
         `library:${cause}`,
-        problemTitles[cause],
+        problemTitles(score)[cause],
         cause === 'missing'
           ? [
-              '선택한 곡이 라이브러리에 없습니다. 라이브러리에서 다시 고르십시오.',
+              `선택한 ${songWords(score).subject} 라이브러리에 없습니다. 라이브러리에서 다시 고르십시오.`,
             ]
           : reason === undefined
             ? undefined
@@ -94,7 +97,7 @@ function useLibraryReport(
         action === undefined ? notice : {...notice, actions: [action]},
       );
     },
-    [],
+    [score],
   );
 }
 
@@ -158,7 +161,7 @@ export function useLibrary(
   const requests = useRef({list: 0, open: 0});
   const opening = useRef<string | null>(null);
   const isActive = useCallback(() => alive.current, []);
-  const report = useLibraryReport(onProblem);
+  const report = useLibraryReport(onProblem, score);
   const {busy, isEditing, runEdit} = useEditLock(report, isActive);
 
   const {again: searchAgain, ...search} = useLibrarySearch({

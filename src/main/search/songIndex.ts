@@ -139,6 +139,7 @@ export class SongSearchIndex {
   search({
     query,
     score,
+    includeScores,
     offset = 0,
     limit = LIBRARY_SEARCH_LIMITS.default,
   }: LibrarySearchRequest): LibrarySearchResult {
@@ -149,11 +150,20 @@ export class SongSearchIndex {
     const hymnQuery = hymnQueryOf(normalized);
     const results: LibrarySearchMatch[] = [];
     let skipped = 0;
+    let count = 0;
+    let kind = score;
     for (const song of this.ordered) {
-      if (song.score !== score) continue;
+      if (song.score !== kind) {
+        if (!includeScores || !song.score) continue;
+        kind = true;
+        skipped = 0;
+        count = 0;
+      }
+      if (count === maximum) continue;
       const hymnNumber = hymnQuery !== undefined && song.hymn !== undefined;
       if (hymnNumber && !matchesHymn(song.hymn, hymnQuery)) continue;
       const summary = {
+        ...(song.score ? {score: song.score} : {}),
         songId: song.songId,
         title: song.title.original,
         slideCount: song.slideCount,
@@ -172,7 +182,8 @@ export class SongSearchIndex {
       }
       if (match === undefined || skipped++ < offset) continue;
       results.push({...summary, match});
-      if (results.length === maximum) break;
+      count++;
+      if (count === maximum && (!includeScores || kind)) break;
     }
     return {query, matches: results};
   }

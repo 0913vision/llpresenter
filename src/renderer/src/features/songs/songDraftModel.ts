@@ -11,8 +11,7 @@ import type {
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {
   importLimitReason,
-  EMPTY_TITLE_REASON,
-  LONG_TITLE_REASON,
+  songTitleFaultReason,
   normalizeSongTitle,
   SONG_TITLE_LIMIT,
   songTitleReason,
@@ -88,14 +87,14 @@ export function songTitleProblem(
   if (draft.document !== null) {
     return songTitleReason(
       draft.song.title,
-      draft.song.id,
+      draft.song,
       library.filter(entry => entry.score === draft.song.score),
     );
   }
   const title = normalizeSongTitle(draft.song.title);
-  if (title === '') return EMPTY_TITLE_REASON;
+  if (title === '') return songTitleFaultReason('blank', draft.song.score);
   return title.length > SONG_TITLE_LIMIT
-    ? LONG_TITLE_REASON
+    ? songTitleFaultReason('long', draft.song.score)
     : importLimitReason(draft.song);
 }
 

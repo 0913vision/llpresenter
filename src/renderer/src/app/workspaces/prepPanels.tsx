@@ -110,21 +110,24 @@ function Library({
 }): ReactNode {
   const [tab, setTab] = useState<'elements' | 'songs'>('elements');
   const request = useRef(0);
+  const library = useSongDraft(view => view.library);
   const selectSong = (songId: SongId): void => {
     const turn = ++request.current;
     const before = useShow.getState().openItemId;
     editorTask(
-      readLibrarySong(prep.api, songId, {key: 'details:library', report}).then(
-        song => {
-          if (
-            song &&
-            turn === request.current &&
-            before === useShow.getState().openItemId
-          ) {
-            openLibrarySong(song);
-          }
-        },
-      ),
+      readLibrarySong(prep.api, songId, {
+        key: 'details:library',
+        report,
+        score: library.find(entry => entry.id === songId)?.score,
+      }).then(song => {
+        if (
+          song &&
+          turn === request.current &&
+          before === useShow.getState().openItemId
+        ) {
+          openLibrarySong(song);
+        }
+      }),
     );
   };
   // NOTE(0913vision): 실행 취소 of a song deleted here brings this screen

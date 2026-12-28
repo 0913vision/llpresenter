@@ -20,6 +20,7 @@ export {
   copyTitle,
   normalizeSongTitle,
   songTitleFault,
+  songTitleFaultReason,
   songTitleReason,
 } from './songTitle';
 export {
@@ -27,3 +28,4 @@ export {
   convertTextImport,
   textImportHeaders,
 } from './textImport';
+export {songWords} from './songWords';

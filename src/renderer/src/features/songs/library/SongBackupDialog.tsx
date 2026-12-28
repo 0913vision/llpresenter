@@ -1,6 +1,7 @@
 import {useEffect, useState, type JSX} from 'react';
 import type {LibrarySong} from '@core/schema/services/contentDocuments';
 import type {Song} from '@core/schema/songs/song';
+import {songWords} from '@core/songs';
 import {songTiles} from '@core/slides';
 import {useLabelColors} from '@renderer/features/labels/labels';
 import {BackupDialog} from '@renderer/platform/BackupDialog';
@@ -60,7 +61,12 @@ export function SongBackupDialog({
       busy={busy}
       onClose={onClose}
       failed={() => {
-        onProblem(warningNotice('song-versions', '곡을 열지 못했습니다.'));
+        onProblem(
+          warningNotice(
+            'song-versions',
+            `${songWords(song.score).object} 열지 못했습니다.`,
+          ),
+        );
         onClose();
       }}
       list={() => list(api, song.id)}

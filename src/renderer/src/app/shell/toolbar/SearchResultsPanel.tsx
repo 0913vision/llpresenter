@@ -3,9 +3,17 @@ import {
   type BibleSearchHit,
 } from '@core/schema/bible/bibleSearch';
 import {useVerseSearch} from './useVerseSearch';
+import {ResultHeading} from './ResultHeading';
 import {VerseResults} from './VerseResults';
 import {useOrderAddReason} from '@renderer/session/service/orderReasons';
-import {useEffect, useRef, useState, type JSX, type KeyboardEvent} from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent,
+} from 'react';
 import {LIBRARY_SEARCH_LIMITS} from '@core/schema/songs/librarySearch';
 import {hymnListLabel} from '@core/schema/songs/hymn';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
@@ -35,7 +43,7 @@ import styles from './SearchResultsPanel.module.css';
 const SONG_ICON_SIZE = 16;
 
 /**
- * All the songs a toolbar search found, in the center column: each with the
+ * All the songs and scores a toolbar search found, in the center column: each with the
  * lyric line it was found by. Arrows choose, Enter or a click opens, Ctrl
  * Enter adds to the 예배 순서 where that is possible, and Escape or × closes.
  */
@@ -56,6 +64,7 @@ export function SearchResultsPanel({
   // NOTE(0913vision): A new search keeps the last matches until it answers.
   const matches = reply.matches;
   const verses = useVerseSearch(shown.query, BIBLE_SEARCH_LIMIT);
+  const scoreCount = matches.filter(match => match.score).length;
   const count = matches.length + verses.hits.length;
   const addReason = useOrderAddReason();
   const verseId = (hit: BibleSearchHit) =>
@@ -138,7 +147,7 @@ export function SearchResultsPanel({
       <PanelHeader>
         <PanelTitle
           title="검색 결과"
-          meta={`"${shown.query}" ${answered ? `${matches.length}곡` : ''}`}
+          meta={`"${shown.query}" ${answered ? `${matches.length - scoreCount}곡${scoreCount ? ` 악보 ${scoreCount}개` : ''}` : ''}`}
         />
         <PanelActions>
           <IconButton
@@ -167,34 +176,43 @@ export function SearchResultsPanel({
           onKeyDown={keys}
         >
           {matches.map((match, index) => (
-            <div
-              key={match.songId}
-              id={`search-result-${match.songId}`}
-              role="option"
-              aria-selected={index === pointed}
-              className={classNames(styles.row, ROW_POINTER_CLASS)}
-              onMouseMove={() => setPointed(index)}
-              onClick={() => open(index)}
-            >
-              <Icon name="song" size={SONG_ICON_SIZE} />
-              <span className={styles.lines}>
-                <TitleWithSuffix suffix={hymnListLabel(match.hymn)}>
-                  <MatchedText
-                    text={match.title}
-                    query={shown.query}
-                    className={styles.title}
-                  />
-                </TitleWithSuffix>
-                {match.match.kind === 'lyrics' ? (
-                  <MatchedText
-                    text={match.match.line}
-                    query={shown.query}
-                    className={styles.sub}
-                  />
-                ) : null}
-              </span>
-              <span className={styles.meta}>슬라이드 {match.slideCount}개</span>
-            </div>
+            <Fragment key={match.songId}>
+              {index === matches.length - scoreCount ? (
+                <ResultHeading label="악보" count={scoreCount} />
+              ) : null}
+              <div
+                id={`search-result-${match.songId}`}
+                role="option"
+                aria-selected={index === pointed}
+                className={classNames(styles.row, ROW_POINTER_CLASS)}
+                onMouseMove={() => setPointed(index)}
+                onClick={() => open(index)}
+              >
+                <Icon
+                  name={match.score ? 'score' : 'song'}
+                  size={SONG_ICON_SIZE}
+                />
+                <span className={styles.lines}>
+                  <TitleWithSuffix suffix={hymnListLabel(match.hymn)}>
+                    <MatchedText
+                      text={match.title}
+                      query={shown.query}
+                      className={styles.title}
+                    />
+                  </TitleWithSuffix>
+                  {match.match.kind === 'lyrics' ? (
+                    <MatchedText
+                      text={match.match.line}
+                      query={shown.query}
+                      className={styles.sub}
+                    />
+                  ) : null}
+                </span>
+                <span className={styles.meta}>
+                  슬라이드 {match.slideCount}개
+                </span>
+              </div>
+            </Fragment>
           ))}
           {verses.busy ? (
             <div role="status" className={styles.meta}>

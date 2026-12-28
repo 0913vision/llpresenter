@@ -4,6 +4,7 @@ import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {useShortcutText} from '@renderer/ui/keys/commandBindings';
 import {ariaShortcut, useTooltip} from '@renderer/ui/popups/Tooltip';
 import {
+  Fragment,
   useEffect,
   useEffectEvent,
   useId,
@@ -14,6 +15,7 @@ import {
   type RefObject,
 } from 'react';
 import {useVerseSearch} from './useVerseSearch';
+import {ResultHeading} from './ResultHeading';
 import {VerseResults} from './VerseResults';
 import type {BibleSearchHit} from '@core/schema/bible/bibleSearch';
 import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
@@ -129,7 +131,7 @@ function ResultRow({
       onMouseMove={onPoint}
       onClick={onChoose}
     >
-      <Icon name="song" size={SONG_ICON_SIZE} />
+      <Icon name={match.score ? 'score' : 'song'} size={SONG_ICON_SIZE} />
       <span className={styles.lines}>
         <TitleWithSuffix suffix={hymnListLabel(match.hymn)}>
           <MatchedText
@@ -193,6 +195,7 @@ export function ToolbarSearch({
   const selected = search.matches[pointed];
   const verseIndex = verses.hits.findIndex(hit => hit.ref === pointedId);
   const verse = verses.hits[verseIndex];
+  const scoreCount = search.matches.filter(match => match.score).length;
   const count = search.matches.length + verses.hits.length;
   const verseId = (hit: BibleSearchHit) =>
     `${listId}-verse-${hit.ref.replaceAll(' ', '-')}`;
@@ -295,7 +298,7 @@ export function ToolbarSearch({
       event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey;
     if (event.code === 'Enter' && altOnly && expanded && first) {
       // NOTE(0913vision): The list may still show the last answer; only a
-      // finished search opens its first song.
+      // finished search opens its first match.
       if (search.loading) {
         event.preventDefault();
         return;
@@ -372,7 +375,7 @@ export function ToolbarSearch({
           clearable
           icon="search"
           block
-          placeholder="곡, 가사, 초성, 말씀"
+          placeholder="곡, 악보, 가사, 초성, 말씀"
           aria-label="검색"
           aria-keyshortcuts={
             searchShortcut === undefined
@@ -402,19 +405,23 @@ export function ToolbarSearch({
               role="listbox"
               id={listId}
               className={styles.list}
-              aria-label="곡 검색 결과"
+              aria-label="곡 및 악보 검색 결과"
               aria-busy={search.loading || verses.busy}
             >
-              {search.matches.map(match => (
-                <ResultRow
-                  key={match.songId}
-                  match={match}
-                  query={search.query}
-                  id={optionIdOf(listId, match)}
-                  selected={match.songId === pointedId}
-                  onPoint={() => setPointedId(match.songId)}
-                  onChoose={() => chooseFromField(match)}
-                />
+              {search.matches.map((match, index) => (
+                <Fragment key={match.songId}>
+                  {index === search.matches.length - scoreCount ? (
+                    <ResultHeading label="악보" count={scoreCount} />
+                  ) : null}
+                  <ResultRow
+                    match={match}
+                    query={search.query}
+                    id={optionIdOf(listId, match)}
+                    selected={match.songId === pointedId}
+                    onPoint={() => setPointedId(match.songId)}
+                    onChoose={() => chooseFromField(match)}
+                  />
+                </Fragment>
               ))}
               <VerseResults
                 query={search.query}
@@ -439,7 +446,11 @@ export function ToolbarSearch({
             {count > 0 ? (
               <div className={styles.footer}>
                 <span>Enter 검색 결과</span>
-                <span>Alt Enter 첫 곡 열기</span>
+                {search.matches.length ? (
+                  <span>
+                    Alt Enter 첫 {search.matches[0]?.score ? '악보' : '곡'} 열기
+                  </span>
+                ) : null}
                 {addsToOrder ? (
                   <span
                     {...addTooltip.targetProps}

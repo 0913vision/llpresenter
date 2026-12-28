@@ -27,11 +27,11 @@ import {
 import type {BibleLookupRequest} from '@core/schema/bible/bibleLookup';
 import {workspaceJump} from '@renderer/session/navigationHistory';
 import {
-  SONG_LOAD_FAILED,
-  SONG_NOT_FOUND,
+  songLoadFailed,
+  songNotFound,
 } from '@renderer/features/songs/library/readLibrarySong';
 
-/** The most matches the toolbar search shows at once. */
+/** The most matches per kind the toolbar search shows at once. */
 export const TOOLBAR_SEARCH_LIMIT = 20;
 
 /** A search's answer: its query, the matches, and whether it failed or runs. */
@@ -86,11 +86,18 @@ export function useSearchReply({
       const request = ++version;
       const isCurrent = (): boolean => active && request === version;
       try {
-        const found = await api.library.search({query: term, limit});
+        const found = await api.library.search({
+          query: term,
+          limit,
+          includeScores: true,
+        });
         if (!isCurrent() || found.query !== term) return;
         setReply({
           query,
-          matches: found.matches.slice(0, limit),
+          matches: [
+            ...found.matches.filter(match => !match.score).slice(0, limit),
+            ...found.matches.filter(match => match.score).slice(0, limit),
+          ],
           failed: false,
           loading: false,
         });
@@ -170,7 +177,7 @@ function useResultChooser(
       );
       if (!isCurrent()) return;
       if (song === null) {
-        onProblem(problem(SONG_NOT_FOUND, match.title));
+        onProblem(problem(songNotFound(match.score), match.title));
       } else {
         workspaceJump('show', () => openLibrarySong(song));
       }
@@ -180,7 +187,9 @@ function useResultChooser(
         'Could not open the toolbar library result',
         cause,
       );
-      if (isCurrent()) onProblem(problem(SONG_LOAD_FAILED, match.title));
+      if (isCurrent()) {
+        onProblem(problem(songLoadFailed(match.score), match.title));
+      }
     }
   };
   const supersede = (): void => {

@@ -424,7 +424,9 @@ it.each([{readOnly: true}, {serviceId: null}])(
     fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', ctrlKey: true});
     expect(get).not.toHaveBeenCalled();
     expect(showSong).not.toHaveBeenCalled();
-    expect(screen.getByRole('listbox', {name: '곡 검색 결과'})).toBeDefined();
+    expect(
+      screen.getByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+    ).toBeDefined();
   },
 );
 
@@ -496,6 +498,7 @@ it('opens the chosen song in the library without edits or output', async () => {
   expect(search).toHaveBeenLastCalledWith({
     query: '새벽',
     limit: TOOLBAR_SEARCH_LIMIT,
+    includeScores: true,
   });
   await userEvent.keyboard('{ArrowDown}');
   expect(document.activeElement).toBe(field);
@@ -569,6 +572,7 @@ it.each([
     expect(search).toHaveBeenLastCalledWith({
       query,
       limit: TOOLBAR_SEARCH_LIMIT,
+      includeScores: true,
     });
     fireEvent.keyDown(field, {
       key: 'ArrowDown',
@@ -578,7 +582,9 @@ it.each([
     expect(field.getAttribute('aria-activedescendant')).toBeNull();
     fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', isComposing: true});
     expect(showSong).not.toHaveBeenCalled();
-    expect(screen.getByRole('listbox', {name: '곡 검색 결과'})).toBeDefined();
+    expect(
+      screen.getByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+    ).toBeDefined();
   },
 );
 
@@ -643,7 +649,9 @@ it.each(['{ArrowDown}{Enter}', '{Alt>}{Enter}{/Alt}', 'click'])(
     await waitFor(() => expect(showSong).toHaveBeenCalledWith({songId}));
     await waitFor(() => expect(document.activeElement).toBe(row));
     expect(field).toHaveProperty('value', '새벽');
-    expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+    expect(
+      screen.queryByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+    ).toBeNull();
   },
 );
 
@@ -696,7 +704,9 @@ it('returns from a searched passage to the live row so Space advances the item',
   );
   await user.keyboard('{Escape}');
   expect(document.activeElement).toBe(row);
-  expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  expect(
+    screen.queryByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+  ).toBeNull();
   await user.keyboard(' ');
   await waitFor(() =>
     expect(lastLiveCommand(send.mock.calls.at(-1)?.[0])).toMatchObject({
@@ -738,7 +748,9 @@ it('clears the query before returning to the selected order row', async () => {
   await screen.findByRole('option', {name: /새벽빛/});
   await userEvent.keyboard('{Escape}');
   expect(field).toHaveProperty('value', '');
-  expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  expect(
+    screen.queryByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+  ).toBeNull();
   expect(document.activeElement).toBe(field);
   await userEvent.keyboard('{Escape}');
   expect(document.activeElement).toBe(screen.getByText('Chosen row'));
@@ -782,9 +794,13 @@ it('reopens the results with Down after an outside pointer closed them', async (
   await userEvent.type(field, '새벽');
   await screen.findByRole('option', {name: /새벽빛/});
   fireEvent.pointerDown(screen.getByRole('button', {name: '밖'}));
-  expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  expect(
+    screen.queryByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+  ).toBeNull();
   await userEvent.keyboard('{ArrowDown}');
-  expect(screen.getByRole('listbox', {name: '곡 검색 결과'})).toBeDefined();
+  expect(
+    screen.getByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+  ).toBeDefined();
   await userEvent.keyboard('{ArrowUp}');
   expect(field.getAttribute('aria-activedescendant')).toBe(
     screen.getByRole('option', {name: /아침길/}).id,
@@ -945,7 +961,9 @@ it('closes the results on an outside pointer without opening or sending anything
   await userEvent.type(screen.getByRole('combobox', {name: '검색'}), '새벽');
   await screen.findByRole('option', {name: /새벽빛/});
   fireEvent.pointerDown(screen.getByRole('button', {name: '밖'}));
-  expect(screen.queryByRole('listbox', {name: '곡 검색 결과'})).toBeNull();
+  expect(
+    screen.queryByRole('listbox', {name: '곡 및 악보 검색 결과'}),
+  ).toBeNull();
   expect(showSong).not.toHaveBeenCalled();
   expect(send).not.toHaveBeenCalled();
 });
@@ -1093,6 +1111,7 @@ describe('Enter with no result chosen', () => {
     expect(search).toHaveBeenLastCalledWith({
       query: '창작',
       limit: LIBRARY_SEARCH_LIMITS.max,
+      includeScores: true,
     });
     const lyricRow = within(results).getByRole('option', {name: /아침길/});
     expect(lyricRow.textContent).toContain('창작한 후렴 줄');
@@ -1233,7 +1252,7 @@ it('preloads on focus and shows the busy row inside the list after 300 ms of typ
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
-    const list = screen.getByRole('listbox', {name: '곡 검색 결과'});
+    const list = screen.getByRole('listbox', {name: '곡 및 악보 검색 결과'});
     expect(within(list).getByRole('status').textContent).toBe('검색 중');
     await act(async () => finish.get('본문 검색')?.());
     expect(within(list).getByRole('status').textContent).toBe('검색 결과 없음');
@@ -1241,3 +1260,105 @@ it('preloads on focus and shows the busy row inside the list after 300 ms of typ
     vi.useRealTimers();
   }
 });
+
+it.each(['list', 'panel'])(
+  'groups scores between songs and verses in the %s',
+  async surface => {
+    const {mount, search, api, showSong} = setup();
+    const source = matches[1];
+    if (!source) throw new Error('Missing fixture');
+    const score = {
+      ...source,
+      score: true as const,
+      hymn: {hymnal: 'new' as const, number: 305},
+    };
+    search.mockImplementation(async ({query}) => ({
+      query,
+      matches: [...matches.slice(0, 1), score],
+    }));
+    vi.spyOn(api.bible, 'search').mockImplementation(async request => ({
+      ...request,
+      count: 1,
+      hits: [{ref: '요한복음 1:1', text: 'Invented verse'}],
+    }));
+    mount();
+    const field = screen.getByRole('combobox', {name: '검색'});
+    await userEvent.type(field, 'Invented');
+    await screen.findByText('말씀 1');
+    if (surface === 'panel') {
+      await userEvent.keyboard('{Enter}');
+      const shown = renderHook(() => useShownSearch('show')).result.current;
+      if (!shown) throw new Error('No results shown');
+      render(<SearchResultsPanel shown={shown} onProblem={vi.fn()} />);
+    }
+    const list = screen.getByRole('listbox', {
+      name: surface === 'panel' ? '검색 결과' : '곡 및 악보 검색 결과',
+    });
+    await within(list).findByText('악보 1');
+    await within(list).findByText('말씀 1');
+    expect(list.textContent).toMatch(
+      /새벽빛.*악보 1.*아침길 305장.*말씀 1.*요한복음/,
+    );
+    if (surface === 'panel') list.focus();
+    await userEvent.keyboard(
+      surface === 'panel'
+        ? '{ArrowDown}{Enter}'
+        : '{ArrowDown}{ArrowDown}{Enter}',
+    );
+    await waitFor(() =>
+      expect(showSong).toHaveBeenCalledWith({songId: score.songId}),
+    );
+  },
+);
+
+it.each([true, false])(
+  'opens the first available kind with Alt Enter (song: %s)',
+  async hasSong => {
+    const {mount, search, showSong} = setup();
+    const source = matches[1];
+    if (!source) throw new Error('Missing fixture');
+    const score = {...source, score: true as const};
+    search.mockImplementation(async ({query}) => ({
+      query,
+      matches: [...matches.slice(0, hasSong ? 1 : 0), score],
+    }));
+    mount();
+    await userEvent.type(screen.getByRole('combobox', {name: '검색'}), '아침');
+    await screen.findByText('악보 1');
+    await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+    await waitFor(() =>
+      expect(showSong).toHaveBeenCalledWith({
+        songId: hasSong ? songId : score.songId,
+      }),
+    );
+  },
+);
+
+it.each([true, false])(
+  'adds the score with Ctrl Enter (pointed: %s)',
+  async pointed => {
+    const {service, second} = setupAdding();
+    if (!window.llp) throw new Error('Missing API');
+    const score = {
+      songId: second.song.id,
+      title: second.song.title,
+      score: true as const,
+      slideCount: 1,
+      match: {kind: 'title' as const},
+    };
+    vi.spyOn(window.llp.library, 'search').mockImplementation(
+      async ({query}) => ({
+        query,
+        matches: [...matches.slice(0, pointed ? 1 : 0), score],
+      }),
+    );
+    const field = screen.getByRole('combobox', {name: '검색'});
+    await userEvent.type(field, '노래');
+    await screen.findByText('악보 1');
+    if (pointed) await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    fireEvent.keyDown(field, {key: 'Enter', code: 'Enter', ctrlKey: true});
+    await waitFor(() =>
+      expect(service().service.order[2]).toMatchObject({song: second.song.id}),
+    );
+  },
+);

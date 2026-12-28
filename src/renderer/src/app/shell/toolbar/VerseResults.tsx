@@ -1,6 +1,7 @@
 import type {JSX} from 'react';
 import {verseQuery, verseSnippet} from '@core/bible';
 import type {BibleSearchHit} from '@core/schema/bible/bibleSearch';
+import {ResultHeading} from './ResultHeading';
 import styles from './VerseResults.module.css';
 
 export function VerseResults({
@@ -26,7 +27,7 @@ export function VerseResults({
   const {words} = verseQuery(query);
   return (
     <>
-      <div className={styles.heading}>말씀 {count}</div>
+      <ResultHeading label="말씀" count={count} />
       {hits.map(hit => (
         <button
           key={hit.ref}

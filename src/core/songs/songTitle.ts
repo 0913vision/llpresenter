@@ -1,15 +1,15 @@
+import {songWords} from './songWords';
 import {copyName} from '@core/common/copyName';
 
 /** The longest song title, in characters. */
 export const SONG_TITLE_LIMIT = 200;
 
 /** Why a song with a blank title cannot be saved. */
-export const EMPTY_TITLE_REASON = '곡 제목을 입력하십시오.';
+export const EMPTY_TITLE_REASON = titleReasons().blank;
 /** Why a song whose title is already in the 라이브러리 cannot be saved. */
-export const DUPLICATE_TITLE_REASON =
-  '라이브러리에 같은 제목의 곡이 있습니다. 다른 제목을 입력하십시오.';
+export const DUPLICATE_TITLE_REASON = titleReasons().taken;
 /** Why a song with a title longer than {@link SONG_TITLE_LIMIT} cannot be saved. */
-export const LONG_TITLE_REASON = '곡 제목이 너무 깁니다. 글자 수를 줄이십시오.';
+export const LONG_TITLE_REASON = titleReasons().long;
 
 /** Matches main's title identity before duplicate checks and persistence. */
 export function normalizeSongTitle(value: string): string {
@@ -47,11 +47,14 @@ export function songTitleFault(
     : undefined;
 }
 
-const TITLE_FAULT_REASONS: Readonly<Record<SongTitleFault, string>> = {
-  blank: EMPTY_TITLE_REASON,
-  long: LONG_TITLE_REASON,
-  taken: DUPLICATE_TITLE_REASON,
-};
+function titleReasons(score?: true) {
+  const words = songWords(score);
+  return {
+    blank: `${words.name} 제목을 입력하십시오.`,
+    long: `${words.name} 제목이 너무 깁니다. 글자 수를 줄이십시오.`,
+    taken: `라이브러리에 같은 제목의 ${words.subject} 있습니다. 다른 제목을 입력하십시오.`,
+  };
+}
 
 /**
  * Why `value` cannot be the title of song `songId`, in the window's words, by
@@ -59,9 +62,19 @@ const TITLE_FAULT_REASONS: Readonly<Record<SongTitleFault, string>> = {
  */
 export function songTitleReason(
   value: string,
-  songId: string,
+  target: string | {readonly id: string; readonly score?: true | undefined},
   songs: ReadonlyArray<{readonly id: string; readonly title: string}>,
 ): string | undefined {
+  const songId = typeof target === 'string' ? target : target.id;
+  const score = typeof target === 'string' ? undefined : target.score;
   const fault = songTitleFault(value, songId, songs);
-  return fault === undefined ? undefined : TITLE_FAULT_REASONS[fault];
+  return fault === undefined ? undefined : songTitleFaultReason(fault, score);
+}
+
+/** The message for a known title fault, including a refusal from main. */
+export function songTitleFaultReason(
+  fault: SongTitleFault,
+  score?: true,
+): string {
+  return titleReasons(score)[fault];
 }

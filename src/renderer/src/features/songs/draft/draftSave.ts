@@ -5,7 +5,8 @@ import type {Song} from '@core/schema/songs/song';
 import {withSongTitle} from '@core/slides';
 import {
   copyTitle,
-  DUPLICATE_TITLE_REASON,
+  songWords,
+  songTitleFaultReason,
   normalizeSongTitle,
 } from '@core/songs';
 import {isUnsaved, songTitleProblem, type SongDraft} from '../songDraftModel';
@@ -63,7 +64,7 @@ async function guarded(work: () => Promise<boolean>): Promise<boolean> {
 async function reopen(id: SongId, saved: Song): Promise<boolean> {
   const document = (await songDraftApi()?.songs.get(id)) ?? null;
   if (document === null) {
-    problem('저장한 곡을 불러오지 못했습니다.');
+    problem(`저장한 ${songWords(saved.score).object} 불러오지 못했습니다.`);
     return false;
   }
   settleSongDraft(document, saved);
@@ -90,12 +91,20 @@ export function overwriteSong(): Promise<boolean> {
     const id = savedId(result);
     if (id === undefined) {
       if (result?.ok === false && result.error.reason === 'duplicate-title') {
-        problem(DUPLICATE_TITLE_REASON);
-      } else problem('곡을 저장하지 못했습니다.', why(result));
+        problem(songTitleFaultReason('taken', draft.song.score));
+      } else {
+        problem(
+          `${songWords(draft.song.score).object} 저장하지 못했습니다.`,
+          why(result),
+        );
+      }
       return false;
     }
     if (result?.ok === false) {
-      problem('곡 파일을 저장하지 못했습니다.', why(result));
+      problem(
+        `${songWords(draft.song.score).name} 파일을 저장하지 못했습니다.`,
+        why(result),
+      );
     }
     return reopen(id, draft.song);
   });
@@ -129,11 +138,17 @@ export function saveNewSong(
     });
     const id = savedId(result);
     if (id === undefined) {
-      problem('곡을 저장하지 못했습니다.', why(result));
+      problem(
+        `${songWords(draft.song.score).object} 저장하지 못했습니다.`,
+        why(result),
+      );
       return false;
     }
     if (result?.ok === false) {
-      problem('곡 파일을 저장하지 못했습니다.', why(result));
+      problem(
+        `${songWords(draft.song.score).name} 파일을 저장하지 못했습니다.`,
+        why(result),
+      );
     }
     return reopen(id, draft.song);
   });

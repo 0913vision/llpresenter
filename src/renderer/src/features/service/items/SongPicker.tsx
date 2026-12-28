@@ -19,6 +19,7 @@ import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
 import styles from './SongPicker.module.css';
 import {useReflow} from '@renderer/ui/panels/useReflow';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 
 /** Chooses an existing library song for a service order. */
@@ -67,6 +68,7 @@ export function SongPicker({
       ) {
         const result = await api.library.search({
           query: term,
+          ...(score ? {score: true as const} : {}),
           offset,
           limit: LIBRARY_SEARCH_LIMITS.max,
         });
@@ -83,7 +85,7 @@ export function SongPicker({
     return () => {
       active = false;
     };
-  }, [query, songs]);
+  }, [query, songs, score]);
   const matchingIds = new Set(
     matches?.query === query.trim() ? matches.ids : [],
   );
@@ -189,6 +191,11 @@ export function SongPicker({
             }
           }}
         >
+          {query.trim() !== '' &&
+          matches?.query === query.trim() &&
+          shown.length === 0 ? (
+            <EmptyState text="검색 결과 없음" />
+          ) : null}
           <ListBox
             id={listId}
             label={score ? '라이브러리 악보 선택' : '라이브러리 곡 선택'}

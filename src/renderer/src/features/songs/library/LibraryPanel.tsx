@@ -351,7 +351,7 @@ export function LibraryPanel({
                         cancelBlank: true,
                         maxLength: SONG_TITLE_LIMIT,
                         validate: value =>
-                          songTitleReason(value, renamed.id, library.songs),
+                          songTitleReason(value, renamed, library.songs),
                         onClose: () => setRenaming(null),
                         onCommit: title => library.rename(renamed.id, title),
                       },

@@ -66,3 +66,15 @@ it('only logs a failure whose answer is no longer wanted', async () => {
   expect(failing.write).toHaveBeenCalled();
   expect(failing.report).not.toHaveBeenCalled();
 });
+
+it('names the score when a score read fails', async () => {
+  const failing = setup(() => Promise.reject(new Error('main is busy')));
+  await readLibrarySong(failing.api, SONG_ID, {
+    key: 'k',
+    report: failing.report,
+    score: true,
+  });
+  expect(failing.report).toHaveBeenCalledWith(
+    expect.objectContaining({title: '악보를 불러오지 못했습니다.'}),
+  );
+});

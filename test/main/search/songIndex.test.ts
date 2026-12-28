@@ -320,3 +320,32 @@ it('searches scores and songs independently, including after an update', async (
   index.remove(score.id);
   expect(index.search({query: 'Shared', score: true}).matches).toEqual([]);
 });
+
+it('keeps the full page of each kind in its own order', async () => {
+  const songs = [song(1, 'Shared B'), song(2, 'Shared A'), song(3, 'Shared C')];
+  const scores = [3, 1, 2].map(number => ({
+    ...song(number + 3, `Shared ${4 - number}`),
+    score: true as const,
+    hymn: {hymnal: 'new' as const, number},
+  }));
+  const index = await buildSongSearchIndex([...scores, ...songs]);
+  const query = 'Shared';
+  const request = {query, limit: 2, offset: 1};
+  const mixed = index.search({...request, includeScores: true}).matches;
+  expect(mixed.map(match => match.songId)).toEqual([
+    songs[0]?.id,
+    songs[2]?.id,
+    scores[2]?.id,
+    scores[0]?.id,
+  ]);
+  expect(mixed).toEqual([
+    ...index.search(request).matches,
+    ...index.search({...request, score: true}).matches,
+  ]);
+  expect(mixed.map(match => match.score)).toEqual([
+    undefined,
+    undefined,
+    true,
+    true,
+  ]);
+});

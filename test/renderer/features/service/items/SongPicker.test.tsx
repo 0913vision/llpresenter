@@ -209,7 +209,7 @@ it('does not add when there are no results and closes on Escape', async () => {
   const user = userEvent.setup();
   const field = screen.getByRole('combobox', {name: '곡 검색'});
   await user.type(field, '없는 곡');
-  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  expect(await screen.findByText('검색 결과 없음')).toBeDefined();
   expect(
     screen.getByRole('button', {name: '추가'}).getAttribute('aria-disabled'),
   ).toBe('true');
@@ -219,4 +219,54 @@ it('does not add when there are no results and closes on Escape', async () => {
   expect(choose).not.toHaveBeenCalled();
   await user.keyboard('{Escape}');
   expect(close).toHaveBeenCalledOnce();
+});
+
+it('searches scores by number and adds the first match with Enter', async () => {
+  const search = vi.fn(
+    async ({query, score}: {query: string; score?: true}) => ({
+      query,
+      matches:
+        score && query === '305'
+          ? [
+              {
+                songId: id,
+                title: '푸른 언덕',
+                slideCount: 1,
+                match: {kind: 'title' as const},
+              },
+            ]
+          : [],
+    }),
+  );
+  window.llp = mockLlpApi({
+    songs: {
+      list: async () => [
+        {
+          id,
+          title: '푸른 언덕',
+          score: true,
+          slideCount: 1,
+          access: 'editable',
+          usedBy: [],
+        },
+      ],
+    },
+    library: {search},
+  });
+  const choose = vi.fn();
+  render(<SongPicker score onChoose={choose} onClose={vi.fn()} />);
+  await screen.findByRole('option');
+  const user = userEvent.setup();
+  const field = screen.getByRole('combobox', {name: '악보 검색'});
+  await user.type(field, '305');
+  await waitFor(() =>
+    expect(field.getAttribute('aria-activedescendant')).toBeTruthy(),
+  );
+  expect(search).toHaveBeenLastCalledWith(
+    expect.objectContaining({query: '305', score: true}),
+  );
+  await user.keyboard('{Enter}');
+  expect(choose).toHaveBeenCalledExactlyOnceWith(id);
+  await user.type(field, '0');
+  expect(await screen.findByText('검색 결과 없음')).toBeDefined();
 });

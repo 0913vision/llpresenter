@@ -143,3 +143,34 @@ it('accepts only the score marker for score searches', () => {
     false,
   );
 });
+
+it('accepts a combined request and rejects conflicting or invalid kinds', () => {
+  const request = {query: '305', includeScores: true, limit: 20};
+  expect(expectSuccess(parseLibrarySearchRequest(request))).toEqual(request);
+  expect(parseLibrarySearchRequest({...request, score: true}).ok).toBe(false);
+  expect(parseLibrarySearchRequest({...request, includeScores: false}).ok).toBe(
+    false,
+  );
+});
+
+it('bounds each kind and validates the score marker', () => {
+  const scores = Array.from(
+    {length: LIBRARY_SEARCH_LIMITS.max},
+    (_, index) => ({
+      ...hit,
+      songId: SONG_ID.slice(0, -4) + String(index).padStart(4, '0'),
+      score: true,
+    }),
+  );
+  const result = {query: '', matches: [hit, ...scores]};
+  expect(expectSuccess(parseLibrarySearchResult(result))).toEqual(result);
+  expect(
+    parseLibrarySearchResult({
+      query: '',
+      matches: [...scores, {...hit, score: true}],
+    }).ok,
+  ).toBe(false);
+  expect(
+    parseLibrarySearchResult({query: '', matches: [{...hit, score: false}]}).ok,
+  ).toBe(false);
+});
