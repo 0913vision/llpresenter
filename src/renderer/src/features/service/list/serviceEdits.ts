@@ -10,7 +10,7 @@ import {
 } from '@core/schema/common/ids';
 import {parsePayload} from '@core/schema/common/payload';
 import {renameHistory} from '@renderer/platform/undo/renameHistory';
-import {logFailure} from '@renderer/platform/logFailure';
+import {settle} from '@renderer/platform/settle';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 
 /**
@@ -34,23 +34,6 @@ export function asServiceId(id: string | null): ServiceId | null {
   if (id === null) return null;
   const parsed = parsePayload(serviceIdSchema, id);
   return parsed.ok ? parsed.value : null;
-}
-
-/**
- * Runs one step of a flow. A rejected call is logged with `what` and answers
- * `undefined`, so each step can tell its own failure apart.
- */
-export async function settle<T>(
-  api: Pick<LlpApi, 'log'>,
-  what: string,
-  run: () => Promise<T>,
-): Promise<T | undefined> {
-  try {
-    return await run();
-  } catch (cause) {
-    logFailure(api, what, cause);
-    return undefined;
-  }
 }
 
 /** Renames a service, resolving false when it could not be read or saved. */

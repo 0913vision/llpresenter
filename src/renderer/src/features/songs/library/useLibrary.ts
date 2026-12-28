@@ -1,3 +1,5 @@
+import type {Song} from '@core/schema/songs/song';
+import {versionName} from '@core/common/versionName';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {compareSongTitles, compareSongList} from '@core/hymns';
 import type {LlpApi} from '@contracts/ipc/api';
@@ -15,12 +17,13 @@ import {
 } from '@renderer/ui/popups/notices';
 import type {LibraryFocus} from './useLibraryFocus';
 import {recordAddedSong, recordLibraryStep} from './libraryHistory';
-import {normalizeSongTitle} from '@core/songs';
+import {SONG_TITLE_LIMIT, normalizeSongTitle} from '@core/songs';
 import {useLibrarySearch} from './useLibrarySearch';
 import {
   createSong,
   deleteSong,
   duplicateSong,
+  saveCopy,
   renameSong,
   type SongCommandContext,
 } from './songCommands';
@@ -32,7 +35,7 @@ export type LibraryApi = Pick<LlpApi, 'songs' | 'content' | 'services'> &
   Partial<Pick<LlpApi, 'settings'>> & {
     readonly library: Pick<
       LlpApi['library'],
-      'search' | 'revealSong' | 'folders' | 'subscribeFolders'
+      'versions' | 'search' | 'revealSong' | 'folders' | 'subscribeFolders'
     >;
   };
 
@@ -136,10 +139,14 @@ export function useLibrary(
     onProblem,
     score,
     focus,
+    navigating,
+    beforeOpen,
   }: {
     readonly onProblem: (notice: Notice) => void;
     readonly score?: true | undefined;
     readonly focus?: LibraryFocus;
+    readonly navigating?: boolean;
+    readonly beforeOpen?: ((proceed: () => void) => void) | undefined;
   },
 ) {
   const [songs, setSongs] = useState<readonly LibrarySong[]>([]);
@@ -238,16 +245,18 @@ export function useLibrary(
   const openDocument = async (
     songId: string,
     version: number,
-    selection: Omit<LibrarySelection, 'document'>,
+    selection: Omit<LibrarySelection, 'document'> & {
+      readonly document?: SongDocument | undefined;
+    },
   ): Promise<void> => {
-    const document = await api.songs.get(songId);
+    const document = selection.document ?? (await api.songs.get(songId));
     if (!isActive() || version !== requests.current.open) return;
     if (document === null) {
       report('missing');
       return;
     }
     setSelected(document.song.id);
-    onOpenSong({document, ...selection});
+    onOpenSong({...selection, document});
   };
 
   const open = async (
@@ -303,25 +312,54 @@ export function useLibrary(
       if (id !== null) await openDocument(id, version, {focusTitle: true});
     });
 
-  const duplicate = async (id: SongId): Promise<void> => {
-    if (!editable(id)) return;
-    await runEdit('create', undefined, async () => {
-      const copyId = await duplicateSong(
-        commands,
-        id,
-        rows.current.map(song => song.title),
-      );
-      if (copyId === null) return;
-      const created = await api.songs.get(copyId);
-      if (created !== null && isActive()) {
-        recordAddedSong(api, focus, {
-          source: id,
-          copy: created.song.id,
-        });
-        setSelected(created.song.id);
-        focus?.choose(created.song.id);
-      }
-    });
+  const chooseCopyRow = async (
+    id: SongId,
+    created?: SongDocument,
+  ): Promise<void> => {
+    if (!isActive()) return;
+    search.change('');
+    if (navigating) {
+      const version = ++requests.current.open;
+      opening.current = id;
+      await openDocument(id, version, {
+        focusTitle: false,
+        preview: true,
+        document: created,
+      });
+      if (!isActive() || version !== requests.current.open) return;
+    } else setSelected(id);
+    focus?.choose(id);
+  };
+
+  const copy = (id: SongId, backup?: {song: Song; time: number}): void => {
+    if (isEditing() || (!backup && !editable(id))) return;
+    const proceed = (): void => {
+      if (!isActive()) return;
+      runEdit('create', undefined, async () => {
+        const titles = rows.current.map(song => song.title);
+        const copyId = backup
+          ? await saveCopy(
+              commands,
+              backup.song,
+              versionName(backup.song.title, backup.time, {
+                taken: titles,
+                maxLength: SONG_TITLE_LIMIT,
+              }),
+            )
+          : await duplicateSong(commands, id, titles);
+        if (copyId === null) return;
+        const created = await api.songs.get(copyId);
+        if (created !== null && isActive()) {
+          recordAddedSong(api, chooseCopyRow, {
+            source: id,
+            copy: created.song.id,
+          });
+          await chooseCopyRow(created.song.id, created);
+        }
+      }).catch(() => report('create'));
+    };
+    if (navigating && beforeOpen) beforeOpen(proceed);
+    else proceed();
   };
 
   const remove = async (id: SongId): Promise<boolean> =>
@@ -378,7 +416,8 @@ export function useLibrary(
     report,
     open,
     create,
-    duplicate,
+    duplicate: (id: SongId) => copy(id),
+    copyBackup: (song: Song, time: number) => copy(song.id, {song, time}),
     remove,
     rename,
   };

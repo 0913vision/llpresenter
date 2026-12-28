@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {describe, expect, it, onTestFinished, vi} from 'vitest';
@@ -262,6 +263,116 @@ describe('library panel', () => {
 });
 
 describe('library panel in 라이브러리', () => {
+  it('opens a backup copy in preview with the list row focused', async () => {
+    const fixture = libraryFixture();
+    const onOpenSong = vi.fn();
+    const user = userEvent.setup();
+    const original = fixtureSong(1, '찬송 10');
+    vi.spyOn(fixture.api.library, 'versions').mockImplementation(
+      async request =>
+        request.kind === 'list'
+          ? {
+              kind: 'list',
+              versions: [
+                {
+                  key: '2026-12-27_140500',
+                  time: new Date(2026, 11, 27, 14, 5).getTime(),
+                  backup: true,
+                  count: 1,
+                },
+              ],
+            }
+          : {kind: 'read', song: {...original.song, schemaVersion: 2}},
+    );
+    render(
+      <LibraryPanel
+        api={fixture.api}
+        navigating
+        onOpenSong={onOpenSong}
+        onProblem={vi.fn()}
+      />,
+    );
+    fireEvent.contextMenu(
+      await screen.findByRole('option', {name: original.song.title}),
+    );
+    await user.click(screen.getByRole('menuitem', {name: '백업에서 열기…'}));
+    await screen.findByRole('img', {name: /Invented words 1/});
+    await user.keyboard('{Enter}');
+    const row = await screen.findByRole('option', {
+      name: '찬송 10 (12월 27일 14:05)',
+      selected: true,
+    });
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    const created = fixture
+      .list()
+      .find(song => song.title === '찬송 10 (12월 27일 14:05)');
+    if (!created) throw new Error('Missing copy');
+    expect(onOpenSong).toHaveBeenCalledWith({
+      preview: true,
+      focusTitle: false,
+      document: await fixture.api.songs.get(created.id),
+    });
+  });
+
+  it('asks before copying and opens the selected row on duplicate, undo and redo', async () => {
+    const fixture = libraryFixture();
+    const onOpenSong = vi.fn();
+    const beforeOpen = vi.fn<(proceed: () => void) => void>();
+    const user = userEvent.setup();
+    render(
+      <LibraryPanel
+        api={fixture.api}
+        navigating
+        onOpenSong={onOpenSong}
+        beforeOpen={beforeOpen}
+        onProblem={vi.fn()}
+      />,
+    );
+    const source = await screen.findByRole('option', {name: '찬송 10'});
+    act(() => source.focus());
+    await user.keyboard('{Control>}d{/Control}');
+    expect(beforeOpen).toHaveBeenCalledOnce();
+    expect(fixture.list()).toHaveLength(3);
+    expect(onOpenSong).not.toHaveBeenCalled();
+    beforeOpen.mockImplementation(proceed => proceed());
+    await user.keyboard('{Control>}d{/Control}');
+    const copy = await screen.findByRole('option', {
+      name: '찬송 10 복사본',
+      selected: true,
+    });
+    await waitFor(() => expect(document.activeElement).toBe(copy));
+    const copied = fixture.list().find(song => song.title === '찬송 10 복사본');
+    if (!copied) throw new Error('Missing copy');
+    const documentCopy = await fixture.api.songs.get(copied.id);
+    expect(onOpenSong).toHaveBeenLastCalledWith({
+      document: documentCopy,
+      focusTitle: false,
+      preview: true,
+    });
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() =>
+      expect(onOpenSong).toHaveBeenLastCalledWith({
+        document: fixtureSong(1, '찬송 10'),
+        focusTitle: false,
+        preview: true,
+      }),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(source));
+    await user.keyboard('{Control>}y{/Control}');
+    await waitFor(() =>
+      expect(onOpenSong).toHaveBeenLastCalledWith({
+        document: documentCopy,
+        focusTitle: false,
+        preview: true,
+      }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: '찬송 10 복사본', selected: true}),
+      ),
+    );
+  });
+
   it('chooses the song the editor has open, however it was opened', async () => {
     const fixture = libraryFixture();
     render(
@@ -313,5 +424,85 @@ it.each([
     expect(document.activeElement).toBe(row);
     fireEvent.keyDown(row, {key: 'z', code: 'KeyZ', ctrlKey: true});
     await waitFor(() => expect(rows()).toEqual(original));
+  },
+);
+
+it('previews the earlier song, selects a uniquely named copy and removes it with one undo', async () => {
+  const time = new Date(2026, 11, 27, 14, 5).getTime();
+  const original = fixtureSong(1, '찬송 10');
+  const title = '찬송 10 (12월 27일 14:05)';
+  const fixture = libraryFixture([original, fixtureSong(2, title)]);
+  const first = original.song.slides[0];
+  if (!first) throw new Error('Missing slide');
+  const backup = {
+    ...original.song,
+    titleSlide: {...first, texts: {제목: original.song.title}},
+    schemaVersion: 2,
+    slides: fixtureSong(3, 'Earlier').song.slides,
+  };
+  vi.spyOn(fixture.api.library, 'versions').mockImplementation(async request =>
+    request.kind === 'list'
+      ? {
+          kind: 'list',
+          versions: [{key: '2026-12-27_140500', time, backup: true, count: 2}],
+        }
+      : {kind: 'read', song: backup},
+  );
+  const {user, onOpenSong} = await setup(fixture);
+  fireEvent.contextMenu(
+    screen.getByRole('option', {name: original.song.title}),
+  );
+  await user.click(screen.getByRole('menuitem', {name: '백업에서 열기…'}));
+  await screen.findByText('슬라이드 2장');
+  await screen.findByRole('img', {name: /Invented words 3/});
+  await user.dblClick(
+    screen.getByRole('option', {selected: true, name: /슬라이드 2장/}),
+  );
+  const copy = await screen.findByRole('option', {
+    name: `${title} 복사본`,
+    selected: true,
+  });
+  const created = fixture.list().find(row => row.title === `${title} 복사본`);
+  if (!created) throw new Error('Missing copy');
+  expect(created.id).not.toBe(original.song.id);
+  expect(onOpenSong).not.toHaveBeenCalled();
+  expect(await fixture.api.songs.get(created.id)).toMatchObject({
+    song: {slides: [{texts: {제목: `${title} 복사본`}}, ...backup.slides]},
+  });
+  await user.keyboard('{Control>}z{/Control}');
+  await waitFor(() => expect(copy.isConnected).toBe(false));
+  expect(await fixture.api.songs.get(original.song.id)).toEqual(original);
+});
+
+it('shows only close for an empty song history', async () => {
+  const {user} = await setup();
+  fireEvent.contextMenu(screen.getByRole('option', {name: '찬송 10'}));
+  await user.click(screen.getByRole('menuitem', {name: '백업에서 열기…'}));
+  await screen.findByText('백업 없음');
+  expect(screen.queryByText('사본으로 열기')).toBeNull();
+  await user.keyboard('{Enter}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it.each([false, true])(
+  'allows a newer song only when a readable backup exists: %s',
+  async readable => {
+    const original = fixtureSong(1, 'Newer');
+    const fixture = libraryFixture([{...original, access: 'readOnly'}]);
+    const request = vi
+      .spyOn(fixture.api.library, 'versions')
+      .mockResolvedValue({
+        kind: 'list',
+        versions: readable
+          ? [{key: '2026-12-27_140500', time: 0, backup: true, count: 1}]
+          : [],
+      });
+    await setup(fixture);
+    fireEvent.contextMenu(screen.getByRole('option', {name: 'Newer'}));
+    const row = screen.getByRole('menuitem', {name: '백업에서 열기…'});
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(row.getAttribute('aria-disabled')).toBe(readable ? null : 'true'),
+    );
   },
 );

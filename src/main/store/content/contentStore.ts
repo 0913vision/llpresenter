@@ -4,7 +4,12 @@ import type {
   ServiceEntry,
   TemplateEntry,
 } from '@core/schema/services/contentDocuments';
-import {ServiceVersions} from './serviceVersions';
+import {DocumentVersions} from './documentVersions';
+import type {
+  SongVersionReply,
+  SongVersionRequest,
+} from '@core/schema/songs/songVersions';
+import {scanSongFolders} from '../files/songFolders';
 import {copiedItems} from './contentEdits';
 import {versionName} from '@core/services';
 import type {
@@ -12,9 +17,15 @@ import type {
   VersionRequest,
 } from '@core/schema/services/serviceVersions';
 import type {ContentEdit, EditResult} from '@core/schema/services/contentEdit';
-import {serializeSong, type Song} from '@core/schema/songs/song';
+import {
+  parseSong,
+  songSlidesOf,
+  serializeSong,
+  type Song,
+} from '@core/schema/songs/song';
 import {createServiceId, type ServiceId} from '@core/schema/common/ids';
 import {
+  parseService,
   serializeService,
   serializeTemplate,
   type Service,
@@ -23,7 +34,7 @@ import {
 import type {LabelRename} from '@core/schema/app/settingsDocuments';
 import {randomUUID} from 'node:crypto';
 import {normalizeSongTitle} from '@core/songs';
-import {dirname, extname, join} from 'node:path';
+import {basename, dirname, extname, join} from 'node:path';
 import type {Logger} from '../../base/log';
 import {fileExists} from '../../base/files/fileExists';
 import {
@@ -62,7 +73,7 @@ import {
 import {DocumentCollection, type StoredDocument} from '../files/documents';
 import {prepareLabelRename} from '../settings/labelRenameTransaction';
 import type {StoredFile} from '../files/library';
-import type {DataLocations} from '../locations/locations';
+import {FOLDER_NAMES, type DataLocations} from '../locations/locations';
 import type {SettingsStore} from '../settings/settingsStore';
 import {pushUndoStep} from '@core/common/undoHistory';
 import {SongFolderEdits, type SongFolderEdit} from './songFolderEdits';
@@ -257,9 +268,18 @@ export class ContentStore {
       ) {
         return {kind: 'failed'};
       }
-      const history = new ServiceVersions(
+      const history = new DocumentVersions(
         this.options.locations,
         this.options.log,
+        {
+          kind: 'service',
+          parse: parseService,
+          count: service =>
+            service.order.filter(item => item.kind !== 'header').length,
+          backupFiles: root => [
+            join(root, FOLDER_NAMES.services, basename(current.file)),
+          ],
+        },
       );
       if (request.kind === 'list') {
         return {kind: 'list', versions: await history.list(current)};
@@ -272,16 +292,57 @@ export class ContentStore {
         this.serviceList().map(entry => entry.name),
       );
       if (request.kind === 'read') {
-        return {kind: 'read', service: version.service, copyName: name};
+        return {kind: 'read', service: version.data, copyName: name};
       }
       const id = createServiceId(this.commandContext.newId());
       const created = await addService(this.commandContext, {
-        ...version.service,
+        ...version.data,
         id,
         name,
-        order: copiedItems(version.service.order),
+        order: copiedItems(version.data.order),
       });
       return created.ok ? {kind: 'copy', id} : {kind: 'failed'};
+    });
+  }
+
+  songVersions(request: SongVersionRequest): Promise<SongVersionReply> {
+    return this.serial(async (): Promise<SongVersionReply> => {
+      const current = this.songs.get(request.songId);
+      if (!current) return {kind: 'failed'};
+      const history = new DocumentVersions(
+        this.options.locations,
+        this.options.log,
+        {
+          kind: 'song',
+          parse: parseSong,
+          count: song => songSlidesOf(song).length,
+          backupFiles: async root => {
+            const folder = join(
+              root,
+              current.data.score ? FOLDER_NAMES.scores : FOLDER_NAMES.songs,
+            );
+            const {files, problems} = await scanSongFolders(
+              folder,
+              [],
+              basename(current.file),
+            );
+            for (const error of problems) {
+              this.options.log.warn('Could not list backup songs', error);
+            }
+            return files;
+          },
+          accepts: file =>
+            file.access === 'editable' &&
+            file.data.score === current.data.score,
+        },
+      );
+      if (request.kind === 'list') {
+        return {kind: 'list', versions: await history.list(current)};
+      }
+      const version = await history.read(current, request.key);
+      return version === null
+        ? {kind: 'failed'}
+        : {kind: 'read', song: version.data};
     });
   }
 

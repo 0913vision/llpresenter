@@ -25,5 +25,8 @@
   border: 0;
   background: none;
   text-align: left;
+}
+
+.tile[data-selectable] {
   cursor: pointer;
 }

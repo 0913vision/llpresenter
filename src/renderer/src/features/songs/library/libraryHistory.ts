@@ -1,6 +1,5 @@
 import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import type {SongId} from '@core/schema/common/ids';
-import type {LibraryFocus} from './useLibraryFocus';
 import {
   undoTimeline,
   undoFailure,
@@ -46,7 +45,7 @@ export function recordLibraryStep(
 
 export function recordAddedSong(
   api: LibraryApi,
-  focus: LibraryFocus | undefined,
+  choose: (id: SongId) => Promise<void>,
   {source, copy}: {readonly source: SongId; readonly copy: SongId},
 ) {
   recordLibraryStep(async (kind, current) => {
@@ -58,7 +57,7 @@ export function recordAddedSong(
     const done = result.ok
       ? !result.value.noUndo
       : result.error.reason === 'write-failed';
-    if (done && current()) focus?.choose(kind === 'undo' ? source : copy);
+    if (done && current()) await choose(kind === 'undo' ? source : copy);
     return done;
   });
 }

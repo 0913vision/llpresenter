@@ -30,11 +30,20 @@ export async function listSongFolders(root: string) {
       ...ioFailureDetails(error),
     });
   }
+  return scanSongFolders(root, problems);
+}
+
+/** Lists an existing library without creating the fixed folder in a backup. */
+export async function scanSongFolders(
+  root: string,
+  problems: FileError[] = [],
+  filename?: string,
+) {
   const top = await readDirectory(root);
   const folders: string[] = [];
   const files: string[] = [];
   if (!top.ok) return {folders, files, problems: [...problems, top.error]};
-  files.push(...songFiles(root, top.value));
+  files.push(...songFiles(root, top.value, filename));
   for (const entry of [...top.value].sort(
     (a, b) => Number(isHymnFolder(b.name)) - Number(isHymnFolder(a.name)),
   )) {
@@ -60,16 +69,28 @@ export async function listSongFolders(root: string) {
       continue;
     }
     folders.push(entry.name);
-    for (const file of songFiles(folder, listed.value)) files.push(file);
+    for (const file of songFiles(folder, listed.value, filename)) {
+      files.push(file);
+    }
   }
   return {folders, files, problems};
 }
 
 type NamedEntry = Awaited<ReturnType<typeof readEntries>>[number];
 
-function songFiles(folder: string, entries: readonly NamedEntry[]): string[] {
+function songFiles(
+  folder: string,
+  entries: readonly NamedEntry[],
+  filename?: string,
+): string[] {
   return entries
-    .filter(entry => entry.isFile() && extname(entry.name) === SONG_EXTENSION)
+    .filter(
+      entry =>
+        entry.isFile() &&
+        (filename === undefined
+          ? extname(entry.name) === SONG_EXTENSION
+          : entry.name === filename),
+    )
     .map(entry => join(folder, entry.name));
 }
 

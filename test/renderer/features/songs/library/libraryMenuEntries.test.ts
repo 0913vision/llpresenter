@@ -12,13 +12,21 @@ it('retains specific reasons ahead of busy state and explains busy commands', ()
     busy: true,
     append: vi.fn(),
     open: vi.fn(),
+    backup: vi.fn(),
     duplicate: vi.fn(),
     remove: vi.fn(),
     rename: vi.fn(),
     reveal: vi.fn(),
   };
   const busy = menuItems(libraryMenuEntries(input));
-  for (const id of ['add-to', 'lyrics', 'duplicate', 'rename', 'delete']) {
+  for (const id of [
+    'add-to',
+    'lyrics',
+    'duplicate',
+    'rename',
+    'delete',
+    'backup',
+  ]) {
     expect(busy.find(row => row.id === id)).toMatchObject({
       disabled: true,
       title: '작업 중',
@@ -54,6 +62,7 @@ it('turns 복제 on for an editable song and runs the copy', () => {
       busy: false,
       append: vi.fn(),
       open: vi.fn(),
+      backup: vi.fn(),
       duplicate,
       remove: vi.fn(),
       rename: vi.fn(),
@@ -77,6 +86,7 @@ it('adds to the open service with one command and no submenu', () => {
     busy: false,
     append,
     open: vi.fn(),
+    backup: vi.fn(),
     duplicate: vi.fn(),
     remove: vi.fn(),
     rename: vi.fn(),
@@ -92,6 +102,7 @@ it('adds to the open service with one command and no submenu', () => {
     'duplicate',
     'rename',
     'delete',
+    'backup',
     'reveal',
     'export-bundle',
   ]);
@@ -120,12 +131,17 @@ it('runs 이름 바꾸기 and 파일 위치 열기 as commands, and protects a n
     busy: false,
     append: vi.fn(),
     open: vi.fn(),
+    backup: vi.fn(),
     duplicate: vi.fn(),
     remove: vi.fn(),
     rename,
     reveal,
   };
   const rows = menuItems(libraryMenuEntries(input));
+  expect(rows.find(row => row.id === 'backup')).toMatchObject({
+    label: '백업에서 열기…',
+    disabled: false,
+  });
   const renameRow = rows.find(row => row.id === 'rename');
   const revealRow = rows.find(row => row.id === 'reveal');
   expect(renameRow).toMatchObject({label: '이름 바꾸기', disabled: false});
@@ -154,6 +170,7 @@ it('names a newer file, which can be changed in no tab', () => {
       busy: false,
       append: vi.fn(),
       open: vi.fn(),
+      backup: vi.fn(),
       duplicate: vi.fn(),
       remove: vi.fn(),
       rename: vi.fn(),

@@ -1,0 +1,6 @@
+.empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-14);
+  color: var(--text-3);
+  font: var(--type-caption);
+}

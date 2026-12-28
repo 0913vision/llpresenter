@@ -1,3 +1,4 @@
+import {settle} from '@renderer/platform/settle';
 import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
 import {
   trashedNotice,
@@ -19,12 +20,7 @@ import {historyKey} from '@renderer/ui/lists/selection/historyKey';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {
-  editApplied,
-  renameService,
-  renameTemplate,
-  settle,
-} from './serviceEdits';
+import {editApplied, renameService, renameTemplate} from './serviceEdits';
 import {
   contextMenuAnchor,
   type ContextMenuEvent,

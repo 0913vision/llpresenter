@@ -1,9 +1,10 @@
+import {settle} from '@renderer/platform/settle';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useMemo, useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {useShow} from '@renderer/session/show/showStore';
 import {openServiceOrder} from '@renderer/session/show/show';
-import {appliedId, asServiceId, editApplied, settle} from './serviceEdits';
+import {appliedId, asServiceId, editApplied} from './serviceEdits';
 import {checkAll, selectedIds} from './serviceTree';
 import {
   EMPTY_SOURCE,

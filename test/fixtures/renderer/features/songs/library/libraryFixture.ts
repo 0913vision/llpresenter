@@ -97,6 +97,7 @@ export function libraryFixture(
       },
     },
     library: {
+      versions: async () => ({kind: 'list', versions: []}),
       folders: () => Promise.resolve([]),
       subscribeFolders: () => () => undefined,
       revealSong: () => undefined,

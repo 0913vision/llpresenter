@@ -1,3 +1,4 @@
+import {settle} from '@renderer/platform/settle';
 import {useState} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {copyName} from '@core/common/copyName';
@@ -7,7 +8,7 @@ import {
   noticeTime,
   warningNotice,
 } from '@renderer/ui/popups/notices';
-import {appliedId, asServiceId, editApplied, settle} from './serviceEdits';
+import {appliedId, asServiceId, editApplied} from './serviceEdits';
 import {useAlive} from '@renderer/ui/useAlive';
 import {useShow} from '@renderer/session/show/showStore';
 import {NAME_LIMIT} from '@core/schema/common/primitives';

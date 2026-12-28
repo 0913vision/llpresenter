@@ -7,7 +7,7 @@ import {
 } from 'react';
 import type {ShowTile} from '@core/schema/services/showService';
 import {TilePicture, tileProps} from '@renderer/pictures/TilePicture';
-import {SlideThumbnail} from '@renderer/ui/tiles/SlideThumbnail';
+import {SlideThumbnail, thumbnailName} from '@renderer/ui/tiles/SlideThumbnail';
 import styles from './SlidePreviewGrid.module.css';
 
 const COLUMNS = 3;
@@ -33,8 +33,8 @@ export function SlidePreviewGrid({
 }: {
   readonly tiles: readonly ShowTile[];
   readonly numberOf: (index: number) => number;
-  readonly isSelected: (index: number) => boolean;
-  readonly onSelect: (index: number, shift: boolean) => void;
+  readonly isSelected?: (index: number) => boolean;
+  readonly onSelect?: (index: number, shift: boolean) => void;
 }): JSX.Element {
   const viewport = useRef<HTMLDivElement>(null);
   const [measure, setMeasure] = useState(EMPTY);
@@ -94,18 +94,31 @@ export function SlidePreviewGrid({
         <div className={styles.grid} style={offset}>
           {tiles.slice(begin, finish).map((tile, local) => {
             const index = begin + local;
+            const props = tileProps(tile);
+            const number = numberOf(index);
             return (
               <div
                 key={index}
                 className={styles.tile}
-                onClick={event => onSelect(index, event.shiftKey)}
+                data-selectable={onSelect ? true : undefined}
+                role={onSelect ? undefined : 'img'}
+                aria-label={
+                  onSelect ? undefined : thumbnailName({...props, number})
+                }
+                onClick={
+                  onSelect
+                    ? event => onSelect(index, event.shiftKey)
+                    : undefined
+                }
               >
-                <SlideThumbnail
-                  {...tileProps(tile)}
-                  number={numberOf(index)}
-                  canvas={<TilePicture tile={tile} tiles={tiles} />}
-                  selected={isSelected(index)}
-                />
+                <div inert={!onSelect}>
+                  <SlideThumbnail
+                    {...props}
+                    number={number}
+                    canvas={<TilePicture tile={tile} tiles={tiles} />}
+                    selected={isSelected?.(index) ?? false}
+                  />
+                </div>
               </div>
             );
           })}

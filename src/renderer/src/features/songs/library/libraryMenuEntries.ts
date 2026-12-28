@@ -32,6 +32,8 @@ export function libraryMenuEntries({
   remove,
   rename,
   reveal,
+  backup,
+  backupReason,
   exportBundle,
 }: {
   readonly song: LibrarySong;
@@ -42,6 +44,8 @@ export function libraryMenuEntries({
   readonly duplicate: () => void;
   readonly remove: () => void;
   readonly rename: () => void;
+  readonly backup: () => void;
+  readonly backupReason?: string | undefined;
   readonly reveal: () => void;
   readonly exportBundle?: () => void;
 }): readonly MenuEntry[] {
@@ -96,6 +100,14 @@ export function libraryMenuEntries({
       onSelect: remove,
     },
     menuSeparator('reveal-separator'),
+    {
+      kind: 'item',
+      id: 'backup',
+      contextGroup: 'library',
+      label: '백업에서 열기…',
+      ...menuAvailability(busy ? '작업 중' : backupReason),
+      onSelect: backup,
+    },
     {
       kind: 'item',
       id: 'reveal',

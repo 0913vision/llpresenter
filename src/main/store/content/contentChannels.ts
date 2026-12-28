@@ -20,7 +20,8 @@ type ChannelStore = Pick<
   | 'song'
   | 'service'
   | 'template'
->;
+> &
+  Partial<Pick<ContentStore, 'songVersions'>>;
 
 /** Reading one kind of document. */
 interface DocumentReads<TEntry, TDocument> {
@@ -48,6 +49,11 @@ export function registerContentChannels(
     libraryEndpoints.folders,
     async () => (await content)?.folderList() ?? [],
   );
+  ipc.request(libraryEndpoints.versions, async (request, {contents}) => {
+    const store = await content;
+    if (isOutputPage(contents) || !store?.songVersions) return {kind: 'failed'};
+    return store.songVersions(request);
+  });
   ipc.request(contentEndpoints.edit, async edit => {
     const store = await content;
     return store === null ? NO_DATA : store.apply(edit);

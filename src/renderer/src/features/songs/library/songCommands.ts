@@ -1,4 +1,4 @@
-import {songSlidesOf} from '@core/schema/songs/song';
+import {songSlidesOf, type Song} from '@core/schema/songs/song';
 import {withSongTitle} from '@core/slides';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import type {SongId} from '@core/schema/common/ids';
@@ -47,19 +47,30 @@ export async function duplicateSong(
     context.missing();
     return null;
   }
-  const title = copyTitle(source.song.title, takenTitles);
+  return saveCopy(
+    context,
+    source.song,
+    copyTitle(source.song.title, takenTitles),
+  );
+}
+
+export async function saveCopy(
+  context: SongCommandContext,
+  song: Song,
+  title: string,
+): Promise<string | null> {
   // NOTE(0913vision): The copy goes as the editor sends a song, title slide
   // first among the slides; main keeps it apart again.
-  const {titleSlide: _titleSlide, ...copied} = source.song;
+  const {titleSlide: _titleSlide, ...copied} = song;
   const copyId = context.applied(
     await context.api.content.edit({
       type: 'song.saveAs',
       song: {
         ...copied,
         title,
-        slides: source.song.score
-          ? source.song.slides
-          : withSongTitle(songSlidesOf(source.song), source.song.title, title),
+        slides: song.score
+          ? song.slides
+          : withSongTitle(songSlidesOf(song), song.title, title),
       },
     }),
   );

@@ -70,7 +70,7 @@ export function useSongKeys({
       run: event => {
         const song = target(event);
         if (song !== undefined && reason(song) === undefined) {
-          library.duplicate(song.id).catch(() => library.report('create'));
+          library.duplicate(song.id);
         }
       },
     },

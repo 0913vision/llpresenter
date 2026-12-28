@@ -44,6 +44,7 @@ import {useLibrary, type LibraryApi, type LibrarySelection} from './useLibrary';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import styles from './LibraryPanel.module.css';
 import {libraryMenuEntries, songChangeReason} from './libraryMenuEntries';
+import {SongBackupDialog, useBackupReason} from './SongBackupDialog';
 import {useLibraryServices} from './useLibraryServices';
 import {useSongDelete, useSongKeys} from './useSongCommands';
 import {useSongDraft} from '../draft';
@@ -107,7 +108,13 @@ export function LibraryPanel({
     onScoreChange?.(score);
   }, [score, onScoreChange]);
   const focus = useLibraryFocus();
-  const library = useLibrary(api, onOpenSong, {onProblem, score, focus});
+  const library = useLibrary(api, onOpenSong, {
+    onProblem,
+    score,
+    focus,
+    navigating,
+    beforeOpen,
+  });
   const folders = useLibraryFolders({
     focus,
     api,
@@ -214,6 +221,8 @@ export function LibraryPanel({
     folders: score ? undefined : folders,
   });
   const menuSong = library.songs.find(song => song.id === menu?.id);
+  const [backup, setBackup] = useState<typeof menuSong>();
+  const backupReason = useBackupReason(api, menuSong);
   const newFolder: MenuItem = {
     kind: 'item',
     id: 'new-folder',
@@ -386,13 +395,11 @@ export function LibraryPanel({
                     console.error('Could not append the library song:', cause),
                   );
               },
-              duplicate: () => {
-                library
-                  .duplicate(menuSong.id)
-                  .catch(() => library.report('create'));
-              },
+              duplicate: () => afterMenu(() => library.duplicate(menuSong.id)),
               remove: () => deleteAfterMenu(menuSong),
               rename: () => renameAfterMenu(menuSong.id),
+              backupReason,
+              backup: () => afterMenu(() => setBackup(menuSong)),
               reveal: () => api.library.revealSong(menuSong.id),
               exportBundle: () => {
                 const {songs} = useBundleSelection.getState();
@@ -407,6 +414,19 @@ export function LibraryPanel({
             }),
             ...(score ? [] : [newFolder]),
           ]}
+        />
+      ) : null}
+      {backup ? (
+        <SongBackupDialog
+          api={api}
+          song={backup}
+          busy={library.busy}
+          onClose={() => setBackup(undefined)}
+          onOpen={(song, time) => {
+            setBackup(undefined);
+            library.copyBackup(song, time);
+          }}
+          onProblem={onProblem}
         />
       ) : null}
       {folderMenu === null ? null : (
