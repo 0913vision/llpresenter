@@ -1,4 +1,8 @@
-import {useState, type JSX} from 'react';
+import type {Timer} from '@core/schema/tools/timers';
+import {ValueButton, textWithValue} from '@renderer/ui/fields/ValueButton';
+import field from '@renderer/ui/fields/ValueField.module.css';
+import {timerNames} from './timerNames';
+import {useRef, useLayoutEffect, useState, type JSX} from 'react';
 import {createPropId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import type {Prop} from '@core/schema/tools/props';
@@ -43,12 +47,14 @@ const DEFAULT_STYLE = {
  */
 export function PropDialog({
   initial,
+  timers = [],
   screens,
   media,
   locked,
   onCancel,
   onSave,
 }: {
+  readonly timers?: readonly Timer[];
   readonly initial?: Prop | undefined;
   readonly screens: readonly Screen[];
   readonly media: readonly MediaItem[];
@@ -63,9 +69,37 @@ export function PropDialog({
   const [kind, setKind] = useState<'text' | 'image'>(
     initial?.content.kind ?? 'text',
   );
-  const [text, setText] = useState(
-    initial?.content.kind === 'text' ? initial.content.text : '',
-  );
+  /** Keep the same aliases once editing begins, even if a timer is renamed. */
+  const [draft, setDraft] = useState<{
+    names: ReturnType<typeof timerNames>;
+    text: string;
+  }>();
+  const names = draft?.names ?? timerNames(timers);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<number | null>(null);
+  const text =
+    draft?.text ??
+    (initial?.content.kind === 'text'
+      ? names.display(initial.content.text)
+      : '');
+  const setText = (value: string): void => setDraft({names, text: value});
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    area.current?.focus();
+    area.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [text]);
+  const insert = (value: string): void => {
+    const next = textWithValue(text, area.current, value);
+    if (names.store(next).length > LIVE_STATE_LIMITS.textCharacters) return;
+    const end = (area.current?.selectionStart ?? text.length) + value.length;
+    if (next === text) {
+      area.current?.setSelectionRange(end, end);
+      return;
+    }
+    caret.current = end;
+    setText(next);
+  };
   const [textStyle, setTextStyle] = useState(() =>
     initial?.content.kind === 'text' ? initial.content.style : DEFAULT_STYLE,
   );
@@ -81,7 +115,7 @@ export function PropDialog({
     kind === 'text'
       ? {
           kind: 'text',
-          text,
+          text: names.store(text),
           style: textStyle,
         }
       : selectedMedia
@@ -144,13 +178,28 @@ export function PropDialog({
         {kind === 'text' ? (
           <PropertyRow label="문구" alignTop>
             {({controlId}) => (
-              <TextArea
-                id={controlId}
-                value={text}
-                onChange={setText}
-                maxLength={LIVE_STATE_LIMITS.textCharacters}
-                readOnly={locked}
-              />
+              <div className={field.template}>
+                <TextArea
+                  ref={area}
+                  id={controlId}
+                  value={text}
+                  onChange={setText}
+                  readOnly={locked}
+                />
+                <div className={field.templateTools}>
+                  <ValueButton
+                    values={names.values}
+                    returnTo={area.current}
+                    reason={
+                      lockReason ??
+                      (names.values.length === 0
+                        ? '타이머가 없습니다.'
+                        : undefined)
+                    }
+                    onPick={insert}
+                  />
+                </div>
+              </div>
             )}
           </PropertyRow>
         ) : (

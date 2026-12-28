@@ -1,3 +1,4 @@
+import {hasTimerToken} from '@renderer/rendering/timerTokens';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
@@ -77,6 +78,16 @@ export function PropTab({
   const root = useRef<HTMLDivElement>(null);
   useUndoKeys(root);
   const props = document?.value.props ?? [];
+  const needsTimers =
+    editor !== null ||
+    props.some(
+      prop => prop.content.kind === 'text' && hasTimerToken(prop.content.text),
+    );
+  const timers = useSettingsDocument(
+    needsTimers ? 'timers' : null,
+    '타이머',
+    onProblem,
+  );
   useLayoutEffect(() => {
     root.current
       ?.querySelectorAll<HTMLElement>('[role="option"]')
@@ -128,6 +139,7 @@ export function PropTab({
             <EmptyState compact text="그래픽 없음" />
           ) : null}
           <PropGrid
+            timers={timers?.value.timers ?? []}
             history={editing.history}
             root={root}
             props={props}
@@ -188,6 +200,7 @@ export function PropTab({
       ) : null}
       {editor ? (
         <PropDialog
+          timers={timers?.value.timers ?? []}
           initial={editor.kind === 'edit' ? editor.prop : undefined}
           screens={screens ?? []}
           media={media?.value.items ?? []}

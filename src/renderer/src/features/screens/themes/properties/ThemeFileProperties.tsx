@@ -31,7 +31,8 @@ import {StringProperty} from '@renderer/ui/panels/StringProperty';
 import {ThemeBackgroundProperties} from './ThemeBackgroundProperties';
 import {ThemeTextArea} from './ThemePropertyFields';
 import {ThemeTemplates} from './ThemeTemplates';
-import {textWithValue, ThemeValueButton} from './ThemeValueButton';
+import {textWithValue, ValueButton} from '@renderer/ui/fields/ValueButton';
+import field from '@renderer/ui/fields/ValueField.module.css';
 import {purposeNames} from '../themeNames';
 import type {ThemeModel} from '../useThemeEditor';
 import styles from '../Themes.module.css';
@@ -221,7 +222,7 @@ function BoxProperties({
       />
       <PropertyRow label="처음 글" alignTop>
         {({controlId}) => (
-          <div className={styles.template}>
+          <div className={field.template}>
             <ThemeTextArea
               compact
               id={controlId}
@@ -234,8 +235,9 @@ function BoxProperties({
                 defaultArea.current = element;
               }}
             />
-            <div className={styles.templateTools}>
-              <ThemeValueButton
+            <div className={field.templateTools}>
+              <ValueButton
+                brackets
                 values={Object.values(AUTO_TOKENS)}
                 reason={reason}
                 onPick={text =>

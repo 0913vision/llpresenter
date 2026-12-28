@@ -59,6 +59,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('loads timer choices on opening the editor and releases them on cancel', async () => {
+  const f = fixture();
+  render(<PropTab />);
+  const add = await screen.findByRole('button', {name: '새 그래픽'});
+  await waitFor(() => expect(add.hasAttribute('disabled')).toBe(false));
+  const idle = f.count();
+  expect(f.get).not.toHaveBeenCalledWith({name: 'timers'});
+  fireEvent.click(add);
+  const insert = screen.getByRole('button', {name: '값 넣기'});
+  await waitFor(() =>
+    expect(insert.getAttribute('aria-disabled')).not.toBe('true'),
+  );
+  fireEvent.click(insert);
+  fireEvent.click(screen.getByRole('menuitem', {name: '예배 시작'}));
+  expect(
+    screen.getByRole<HTMLTextAreaElement>('textbox', {name: '문구'}).value,
+  ).toBe('{예배 시작}');
+  fireEvent.click(screen.getByRole('button', {name: '취소'}));
+  expect(f.count()).toBe(idle);
+});
+
 it('adds a text prop with a target and sends a settings edit', async () => {
   const f = fixture();
   render(<PropTab />);

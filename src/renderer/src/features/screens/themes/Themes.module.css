@@ -130,22 +130,6 @@
   gap: var(--space-8);
   min-width: 0;
 }
-.template {
-  display: flex;
-  flex: 1;
-  align-self: stretch;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.template > :first-child {
-  align-self: flex-start;
-  flex: 1;
-  min-width: 0;
-}
-.templateTools {
-  display: flex;
-  flex-direction: column;
-}
 .boxTools {
   display: flex;
   gap: var(--space-4);

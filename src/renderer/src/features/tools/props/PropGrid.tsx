@@ -1,3 +1,6 @@
+import type {Timer} from '@core/schema/tools/timers';
+import {TIMER_TOKEN} from '@renderer/rendering/timerTokens';
+import {PropText} from './PropText';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {toggleProp} from '../toolCommands';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
@@ -17,6 +20,7 @@ import {useMedia} from '@renderer/platform/documents/media';
 /** The 그래픽 as tiles; `onMenu` opens the menu of one. */
 export function PropGrid({
   props,
+  timers = [],
   screens,
   media,
   history,
@@ -26,6 +30,7 @@ export function PropGrid({
   readonly history?:
     import('@renderer/platform/undo/undoTimeline').UndoOwner | null;
   readonly root?: import('react').RefObject<HTMLElement | null>;
+  readonly timers?: readonly Timer[];
   readonly props: readonly Prop[];
   readonly screens: readonly Screen[];
   /**
@@ -111,7 +116,17 @@ export function PropGrid({
               prop.content.kind === 'image' ? (
                 mediaUrl(prop.content.media)
               ) : (
-                <span className={styles.text}>{prop.content.text}</span>
+                <span className={styles.text}>
+                  {window.llp === undefined ? (
+                    prop.content.text.replace(TIMER_TOKEN, '')
+                  ) : (
+                    <PropText
+                      text={prop.content.text}
+                      timers={timers}
+                      api={window.llp}
+                    />
+                  )}
+                </span>
               )
             }
             live={isOn(prop)}

@@ -10,9 +10,17 @@ export interface RenderTimers {
   readonly now: () => TimerNow;
 }
 
-const TIMER_TOKEN = /\{timer:([0-9a-f-]{36})\}/g;
+export const TIMER_TOKEN = /\{timer:([0-9a-f-]{36})\}/g;
 
-function runOf(timers: RenderTimers, id: string) {
+const tokenPattern = new RegExp(TIMER_TOKEN.source);
+
+export function hasTimerToken(text: string): boolean {
+  return tokenPattern.test(text);
+}
+
+type TimerValues = Pick<RenderTimers, 'list' | 'runs'>;
+
+function runOf(timers: TimerValues, id: string) {
   return Object.entries(timers.runs ?? {}).find(([key]) => key === id)?.[1];
 }
 
@@ -23,7 +31,7 @@ function runOf(timers: RenderTimers, id: string) {
  */
 export function fillTimerTokens(
   text: string,
-  timers: RenderTimers,
+  timers: TimerValues,
   now: TimerNow,
 ): string {
   return text.replace(TIMER_TOKEN, (_token, id: string) => {
@@ -33,7 +41,7 @@ export function fillTimerTokens(
 }
 
 /** Whether the text shows a value that changes by itself. */
-export function hasTickingToken(text: string, timers: RenderTimers): boolean {
+export function hasTickingToken(text: string, timers: TimerValues): boolean {
   for (const [, id] of text.matchAll(TIMER_TOKEN)) {
     const timer = timers.list.find(item => item.id === id);
     if (timer !== undefined && isTimerTicking(timer, runOf(timers, id ?? ''))) {

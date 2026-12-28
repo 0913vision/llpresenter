@@ -11,15 +11,17 @@ function valueText(value: string, bracketed: boolean): string {
 /** The values as they are, then under 괄호로 감싸기 in brackets. */
 function valueEntries(
   values: readonly string[],
+  brackets: boolean,
   pick: (text: string) => void,
 ): readonly MenuEntry[] {
   const rows = (bracketed: boolean): MenuEntry[] =>
-    values.map(value => ({
+    values.map((value, index) => ({
       kind: 'item',
-      id: bracketed ? `(${value})` : value,
+      id: `value-${bracketed}-${index}`,
       label: bracketed ? `(${value})` : value,
       onSelect: () => pick(valueText(value, bracketed)),
     }));
+  if (!brackets) return rows(false);
   return [
     ...rows(false),
     {kind: 'separator', id: 'brackets'},
@@ -40,12 +42,16 @@ export function textWithValue(
 }
 
 /** The + beside a phrase that puts one of the values in. */
-export function ThemeValueButton({
+export function ValueButton({
   values,
+  brackets = false,
+  returnTo,
   reason,
   onPick,
 }: {
   readonly values: readonly string[];
+  readonly brackets?: boolean;
+  readonly returnTo?: HTMLElement | null;
   readonly reason: string | undefined;
   /** Takes the text to put in, such as `{제목}` or `{(이름표)}`. */
   readonly onPick: (text: string) => void;
@@ -64,7 +70,8 @@ export function ThemeValueButton({
         <Menu
           label="값 넣기"
           anchor={{kind: 'element', element: anchor}}
-          entries={valueEntries(values, onPick)}
+          returnTo={returnTo}
+          entries={valueEntries(values, brackets, onPick)}
           onClose={() => setAnchor(null)}
         />
       )}

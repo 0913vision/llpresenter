@@ -19,7 +19,9 @@ export function useQuickTimers(
 ) {
   const needed =
     quick?.value.items.some(
-      item => isKnownQuickItem(item) && item.kind === 'timer',
+      item =>
+        isKnownQuickItem(item) &&
+        (item.kind === 'timer' || item.kind === 'prop'),
     ) ?? false;
   const runs = useLive(view => view.state?.timers);
   const full = Object.keys(runs ?? {}).length >= MAX_LIVE_TIMERS;
@@ -37,6 +39,7 @@ export function useQuickTimers(
   );
   return {
     definitions,
+    list: timers?.value.timers ?? [],
     reason: (item: QuickItem): string | undefined => {
       if (!isKnownQuickItem(item) || item.kind !== 'timer') return undefined;
       if (timers === null) return '타이머 불러오는 중';

@@ -5,7 +5,8 @@ import {Button} from '@renderer/ui/buttons/Button';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {ThemeTextArea} from './ThemePropertyFields';
-import {textWithValue, ThemeValueButton} from './ThemeValueButton';
+import {textWithValue, ValueButton} from '@renderer/ui/fields/ValueButton';
+import field from '@renderer/ui/fields/ValueField.module.css';
 import type {ThemeModel} from '../useThemeEditor';
 import styles from '../Themes.module.css';
 
@@ -49,7 +50,7 @@ export function ThemeTemplates({
           alignTop
         >
           {({controlId}) => (
-            <div className={styles.template}>
+            <div className={field.template}>
               <ThemeTextArea
                 id={controlId}
                 label={`${label} ${index + 1}`}
@@ -62,8 +63,9 @@ export function ThemeTemplates({
                   else areas.current.set(index, element);
                 }}
               />
-              <div className={styles.templateTools}>
-                <ThemeValueButton
+              <div className={field.templateTools}>
+                <ValueButton
+                  brackets
                   values={values}
                   reason={reason}
                   onPick={text => insert(index, text)}

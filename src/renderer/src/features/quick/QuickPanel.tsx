@@ -53,6 +53,11 @@ export function QuickPanel({
   );
   const document = initialDocument === undefined ? loaded : initialDocument;
   const timers = useQuickTimers(document, onProblem);
+  const props = useSettingsDocument(
+    document?.value.items.some(item => item.kind === 'prop') ? 'props' : null,
+    '그래픽',
+    onProblem,
+  );
   const editing = useQuickEditing(api, onProblem);
   const locked = document?.access !== 'editable' || editing.busy;
   const full = (document?.value.items.length ?? 0) >= MAX_QUICK_ITEMS;
@@ -118,6 +123,7 @@ export function QuickPanel({
   });
   if (api === undefined) return null;
   const rowContext: QuickRowContext = {
+    props: props?.value.props ?? [],
     api,
     live,
     timers,

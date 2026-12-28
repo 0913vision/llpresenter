@@ -1,3 +1,6 @@
+import {PropText} from '../tools/props/PropText';
+import type {Prop} from '@core/schema/tools/props';
+import {hasTimerToken} from '@renderer/rendering/timerTokens';
 import type {JSX} from 'react';
 import type {LlpApi} from '@contracts/ipc/api';
 import {displayReference, parseReference} from '@core/bible';
@@ -48,6 +51,7 @@ function quickLabel(item: QuickItem): string {
 export interface QuickRowContext {
   readonly api: LlpApi;
   readonly live: LiveState | null;
+  readonly props: readonly Prop[];
   readonly timers: ReturnType<typeof useQuickTimers>;
   readonly locked: boolean;
   readonly full: boolean;
@@ -83,6 +87,10 @@ export function QuickRow({
     known && item.kind === 'timer'
       ? timers.definitions.get(item.ref)
       : undefined;
+  const content =
+    known && item.kind === 'prop'
+      ? context.props.find(prop => prop.id === item.ref)?.content
+      : undefined;
   const activate = (): void => {
     if (available) context.run(item);
   };
@@ -112,6 +120,8 @@ export function QuickRow({
               timer={timer}
               run={available ? live?.timers?.[timer.id] : undefined}
             />
+          ) : content?.kind === 'text' && hasTimerToken(content.text) ? (
+            <PropText api={api} text={content.text} timers={timers.list} />
           ) : undefined
         }
         icon={known ? icons[item.kind] : 'warning'}

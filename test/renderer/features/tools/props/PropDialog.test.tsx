@@ -1,6 +1,10 @@
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
-import {createPropId, createScreenId} from '@core/schema/common/ids';
+import {
+  createPropId,
+  createScreenId,
+  createTimerId,
+} from '@core/schema/common/ids';
 import type {Prop} from '@core/schema/tools/props';
 import {FontPicker} from '@renderer/features/screens/fonts/FontPicker';
 import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
@@ -47,11 +51,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderEditor(locked: boolean) {
+function renderEditor(
+  locked: boolean,
+  timers: ReadonlyArray<import('@core/schema/tools/timers').Timer> = [],
+) {
   const onSave = vi.fn<(prop: Prop) => void>();
   render(
     <PropDialog
       initial={initial}
+      timers={timers}
       screens={[]}
       media={[]}
       locked={locked}
@@ -100,4 +108,30 @@ it('shows the saved values and locks both controls and saving', () => {
   expect(save.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(save);
   expect(onSave).not.toHaveBeenCalled();
+});
+
+it('disables value insertion without timers', () => {
+  renderEditor(false);
+  expect(
+    screen.getByRole('button', {name: '값 넣기'}).getAttribute('aria-disabled'),
+  ).toBe('true');
+});
+
+it('replaces the selection and saves the chosen timer ID', () => {
+  const id = createTimerId('00000000-0000-4000-8000-000000000003');
+  const {onSave} = renderEditor(false, [{id, name: '자정', kind: 'clock'}]);
+  const area = screen.getByRole<HTMLTextAreaElement>('textbox', {name: '문구'});
+  fireEvent.change(area, {target: {value: '앞 공지 뒤'}});
+  area.setSelectionRange(2, 4);
+  fireEvent.click(screen.getByRole('button', {name: '값 넣기'}));
+  expect(screen.queryByText('괄호로 감싸기')).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', {name: '자정'}));
+  expect(area.value).toBe('앞 {자정} 뒤');
+  expect(document.activeElement).toBe(area);
+  expect(area.selectionStart).toBe(6);
+  expect(area.selectionEnd).toBe(6);
+  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  expect(onSave.mock.calls[0]?.[0].content).toMatchObject({
+    text: `앞 {timer:${id}} 뒤`,
+  });
 });

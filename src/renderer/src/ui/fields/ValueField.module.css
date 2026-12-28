@@ -1,0 +1,16 @@
+.template {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.template > :first-child {
+  align-self: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+.templateTools {
+  display: flex;
+  flex-direction: column;
+}
