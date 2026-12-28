@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react';
+import {PendingDelete} from './pendingDelete';
 import {historyFocusRequest} from './historyFocus';
 import {captureRows, revealRows} from './listHistory';
 import type {ListSelection} from '@core/common/undoHistory';
@@ -83,6 +84,17 @@ const LIMIT = 200;
  * which could no longer run in their order.
  */
 class UndoTimeline {
+  private readonly deletes = new Map<UndoTab, PendingDelete>();
+
+  trackDelete(save: Promise<boolean>): void {
+    const pending = this.deletes.get(this.tab) ?? new PendingDelete();
+    this.deletes.set(this.tab, pending);
+    pending.track(save);
+    this.publish(this.state.busy);
+    const refresh = (): void => this.publish(this.state.busy);
+    save.then(refresh, refresh);
+  }
+
   private undo: Entry[] = [];
   private redo: Entry[] = [];
   private tab: UndoTab = 'prep';
@@ -179,7 +191,12 @@ class UndoTimeline {
     report: (notice: Notice) => void,
   ): Promise<boolean> {
     const current = historyFocusRequest();
-    return this.running.run(() => this.replayNow(kind, report, current));
+    const tab = this.tab;
+    const pending = kind === 'undo' ? this.deletes.get(tab)?.take() : undefined;
+    return this.running.run(async () => {
+      if (pending && (!(await pending) || this.tab !== tab)) return false;
+      return this.replayNow(kind, report, current);
+    });
   }
 
   private async replayNow(
@@ -223,7 +240,9 @@ class UndoTimeline {
 
   private publish(busy: boolean): void {
     this.state = {
-      undo: this.undo.filter(this.canReplay).length,
+      undo:
+        this.undo.filter(this.canReplay).length +
+        Number(this.deletes.get(this.tab)?.available ?? false),
       redo: this.redo.filter(this.canReplay).length,
       busy,
     };

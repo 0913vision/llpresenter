@@ -938,6 +938,38 @@ describe('the list', () => {
     );
   });
 
+  it('undoes a pending theme deletion once and focuses the restored row after each undo', async () => {
+    const {user, api, saved} = await setup();
+    const original = BUILT_IN_THEME_IDS.lyrics;
+    await user.click(themeRow(original));
+    await user.keyboard('{Control>}d{/Control}');
+    await waitFor(() =>
+      expect(useThemeRequest.getState().current?.themeId).not.toBe(original),
+    );
+    const copy = useThemeRequest.getState().current?.themeId;
+    if (!copy) throw new Error('Missing copy');
+    const save = Promise.withResolvers<undefined>();
+    const write = api.settings.edit;
+    const mockEdit = vi
+      .spyOn(api.settings, 'edit')
+      .mockImplementationOnce(async edit => {
+        await save.promise;
+        return write(edit);
+      });
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(mockEdit).toHaveBeenCalledOnce());
+    await user.keyboard('{Control>}z{/Control}');
+    await act(async () => save.resolve(undefined));
+    await waitFor(() => expectOpen(copy));
+    expect(mockEdit).toHaveBeenCalledTimes(2);
+    await user.keyboard('{Control>}y{/Control}');
+    await waitFor(() => expect(saved(copy)).toBeUndefined());
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expectOpen(copy));
+    expect(mockEdit).toHaveBeenCalledTimes(4);
+    mockEdit.mockRestore();
+  });
+
   it.each([false, true])(
     'focuses the neighbor, restored row and neighbor again after deletion at the end: %s',
     async last => {

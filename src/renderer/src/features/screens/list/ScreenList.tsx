@@ -2,6 +2,7 @@ import {
   useHistoryRows,
   useHistoryFocus,
 } from '@renderer/platform/undo/listHistory';
+import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {limitReason} from '@core/common/limitReason';
@@ -182,6 +183,7 @@ export function ScreenList({
       !screens.some(screen => screen.id === focusedId) &&
       owner?.activeElement === owner?.body
     ) {
+      focusHistorySurface(listRoot.current);
       restoreRemovedRow(focusedId, selected);
     }
   }, [focusedId, selected, screens, restoreRemovedRow]);

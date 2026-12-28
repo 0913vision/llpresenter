@@ -162,7 +162,8 @@ export function useSourceActions({
       () => {
         const current = historyFocusRequest();
         focusHistorySurface(root.current);
-        run('delete', async next => {
+        let recorded = false;
+        const removal = run('delete', async next => {
           const done = await deleteSource(next, row.source);
           if (done && current()) row.focusAfterDelete?.('redo');
           if (done === 'no-undo') {
@@ -172,6 +173,7 @@ export function useSourceActions({
           if (done) {
             const {kind, id} = row.source;
             history?.record(kind, id, row.focusAfterDelete);
+            recorded = history !== null;
             onProblem(
               deleteNotice(
                 {key: `source-actions:deleted:${kind}:${id}`, name: row.name},
@@ -190,9 +192,8 @@ export function useSourceActions({
             );
           }
           return done;
-        }).catch((cause: unknown) =>
-          console.error('Could not finish deleting a service source:', cause),
-        );
+        });
+        undoTimeline.trackDelete(removal.then(() => recorded));
       },
     );
   };

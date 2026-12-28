@@ -157,6 +157,7 @@ export function LabelManager({
           actions.current().filter(label => label.name !== name),
           revision => history.record(revision, {ids: [name], focus: name}),
         );
+        undoTimeline.trackDelete(removal);
       },
     );
     const removed = removal !== undefined && (await removal);

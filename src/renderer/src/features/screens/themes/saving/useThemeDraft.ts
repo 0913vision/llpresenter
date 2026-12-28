@@ -1,3 +1,4 @@
+import {PendingDelete} from '@renderer/platform/undo/pendingDelete';
 import {captureRows, revealRows} from '@renderer/platform/undo/listHistory';
 import {recordSelection, type FieldPositions} from '@core/common/undoHistory';
 import {settingsDeleteNotice} from '../../settingsDeleteNotice';
@@ -73,6 +74,7 @@ export function useThemeDraft({
     savedRef.current = saved;
   });
   const [steps] = useState(() => new PropertySteps());
+  const [pendingDelete] = useState(() => new PendingDelete());
   const [history] = useState(() => new ThemeDraftHistory());
 
   const keep = (next: ThemeFile | null): void => {
@@ -209,6 +211,17 @@ export function useThemeDraft({
    * save step writes the theme list back as it was.
    */
   const step = (direction: ThemeStepDirection): void => {
+    if (direction === 'undo') {
+      const pending = pendingDelete.take();
+      if (pending) {
+        pending
+          .then(done => {
+            if (done) step('undo');
+          })
+          .catch(() => report(THEME_CHANGE_FAILED));
+        return;
+      }
+    }
     steps.reset();
     const entry = history.next(direction);
     if (reason !== undefined || history.busy || entry === undefined) return;
@@ -224,10 +237,14 @@ export function useThemeDraft({
     setHistoryVersion(value => value + 1);
     write(value => {
       if (!sameJson(value, expected)) return {ok: false, error: 'missing'};
-      revealRows(
-        history,
-        direction === 'undo' ? entry.selection?.before : entry.selection?.after,
-      );
+      if (replacement.themes.length <= expected.themes.length) {
+        revealRows(
+          history,
+          direction === 'undo'
+            ? entry.selection?.before
+            : entry.selection?.after,
+        );
+      }
       return {ok: true, value: replacement};
     }, 'saved')
       .then(result => {
@@ -245,6 +262,14 @@ export function useThemeDraft({
           return;
         }
         history.tookSaved(direction, entry);
+        if (replacement.themes.length > expected.themes.length) {
+          revealRows(
+            history,
+            direction === 'undo'
+              ? entry.selection?.before
+              : entry.selection?.after,
+          );
+        }
         if (
           direction === 'redo' &&
           replacement.themes.length < expected.themes.length
@@ -330,7 +355,8 @@ export function useThemeDraft({
     saveAs,
     undo: (): void => step('undo'),
     redo: (): void => step('redo'),
-    canUndo: (): boolean => history.can('undo'),
+    pendingDelete,
+    canUndo: (): boolean => pendingDelete.available || history.can('undo'),
     canRedo: (): boolean => history.can('redo'),
     discard,
     discardIfOpen: (id: string | undefined): void => {

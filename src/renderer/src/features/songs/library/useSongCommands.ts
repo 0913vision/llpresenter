@@ -7,6 +7,7 @@ import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {songChangeReason} from './libraryMenuEntries';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import type {LibraryFocus} from './useLibraryFocus';
 import type {LibraryFolders} from './useLibraryFolders';
@@ -127,10 +128,10 @@ export function useSongDelete({
     deleteSelection(1, stillThere, () => {
       const current = historyFocusRequest();
       const removedFocus = focus.removal(song.id);
-      library
+      const removal = library
         .remove(song.id)
         .then(removed => {
-          if (!removed) return;
+          if (!removed) return false;
           if (current()) removedFocus();
           history.record('song', song.id, kind => {
             if (kind === 'undo') focus.choose(song.id);
@@ -153,8 +154,13 @@ export function useSongDelete({
                 }),
             ),
           );
+          return true;
         })
-        .catch(() => library.report('delete'));
+        .catch(() => {
+          library.report('delete');
+          return false;
+        });
+      undoTimeline.trackDelete(removal);
     });
   };
   return {remove, afterMenu: useMenuHandoff<LibrarySong>(menuOpen, remove)};

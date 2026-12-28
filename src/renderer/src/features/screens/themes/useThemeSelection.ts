@@ -1,3 +1,4 @@
+import {historyKey} from '@renderer/ui/lists/selection/historyKey';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {ThemeElement} from '@core/schema/screens/theme';
 import {useAlive} from '@renderer/ui/useAlive';
@@ -39,7 +40,13 @@ export function useThemeSelection(
   const interactionEpoch = useRef(0);
 
   useEffect(() => {
-    const interacted = (): void => {
+    const interacted = (event: Event): void => {
+      if (
+        event instanceof KeyboardEvent &&
+        (event.key === 'Control' || historyKey(event) === 'undo')
+      ) {
+        return;
+      }
       interactionEpoch.current++;
     };
     const events = ['pointerdown', 'click', 'keydown'] as const;

@@ -100,7 +100,7 @@ export function useScreenRowActions(
       neighbor: neighbor.id,
     };
     pendingDelete.current = deletion;
-    editor
+    const removal = editor
       .remove(screen.id, revision => {
         history?.record(
           revision,
@@ -108,7 +108,9 @@ export function useScreenRowActions(
           {ids: [neighbor.id], focus: neighbor.id},
         );
         if (!alive.current) return;
-        restoreRemovedRow(screen.id);
+        if (useScreensSelection.getState().selection === deletion.selection) {
+          restoreRemovedRow(screen.id);
+        }
         if (!history) return;
         onProblem?.(
           settingsDeleteNotice('screen', screen, () => {
@@ -122,6 +124,7 @@ export function useScreenRowActions(
         if (pendingDelete.current === deletion) pendingDelete.current = null;
       })
       .catch(failed);
+    if (history) undoTimeline.trackDelete(removal.then(done => done === true));
   };
   const handoff = useMenuHandoff(menu !== null, run);
   const onKey = (id: string, event: KeyboardEvent): void => {

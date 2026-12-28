@@ -520,6 +520,31 @@ describe('screen creation and group outputs', () => {
     ).toEqual(['이름 바꾸기', '사용', '삭제']);
   });
 
+  it('undoes a pending screen deletion once and focuses the restored row after each undo', async () => {
+    const save = Promise.withResolvers<undefined>();
+    const {edit} = setup(withExtraAudience(), save.promise);
+    const row = () => screen.getByRole('option', {name: '회중 화면'});
+    await userEvent.click(
+      await screen.findByRole('option', {name: '회중 화면'}),
+    );
+    await userEvent.keyboard('{Delete}{Control>}z{/Control}');
+    expect(edit).toHaveBeenCalledOnce();
+    await act(async () => save.resolve(undefined));
+    const restored = async () => {
+      await waitFor(() => expect(document.activeElement).toBe(row()));
+      expect(row().getAttribute('aria-selected')).toBe('true');
+    };
+    await restored();
+    expect(edit).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard('{Control>}y{/Control}');
+    await waitFor(() =>
+      expect(screen.queryByRole('option', {name: '회중 화면'})).toBeNull(),
+    );
+    await userEvent.keyboard('{Control>}z{/Control}');
+    await restored();
+    expect(edit).toHaveBeenCalledTimes(4);
+  });
+
   it('deletes immediately without a confirmation and preserves the other screens', async () => {
     const {edit, send} = setup(withExtraAudience());
     const row = await screen.findByRole('option', {name: '회중 화면'});

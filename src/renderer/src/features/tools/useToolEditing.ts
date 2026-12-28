@@ -1,4 +1,5 @@
 import type {ListSelection} from '@core/common/undoHistory';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {captureRows} from '@renderer/platform/undo/listHistory';
 import {logFailure} from '@renderer/platform/logFailure';
 import {objectParticle} from '@core/common/korean';
@@ -64,7 +65,7 @@ export function useToolEditing<Edit>({
   const pending = useRef(false);
   const active = useAlive();
   const isActive = (): boolean => active.current;
-  const run = async (
+  const writeEdit = async (
     edit: Edit,
     completion: 'applied' | 'saved' = 'applied',
     selection?: ListSelection,
@@ -114,6 +115,13 @@ export function useToolEditing<Edit>({
       pending.current = false;
       if (isActive()) setBusy(false);
     }
+  };
+  const run = (...args: Parameters<typeof writeEdit>): Promise<boolean> => {
+    const deleting =
+      history !== null && !pending.current && area.deletions?.of(args[0]);
+    const result = writeEdit(...args);
+    if (deleting) undoTimeline.trackDelete(result);
+    return result;
   };
   return {busy: busy || historyState.busy, run, history};
 }

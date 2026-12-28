@@ -423,7 +423,8 @@ export class MediaLibrary {
     failure: Refusal,
     before = captureRows(this.history),
   ): Promise<boolean> {
-    return this.deleting.run(async () => {
+    let recorded = false;
+    const removal = this.deleting.run(async () => {
       this.deletes.begin();
       let result: MediaEditOutcome | null;
       try {
@@ -433,10 +434,12 @@ export class MediaLibrary {
       }
       if (result === null) return false;
       if (!this.reportNoUndo(result, failure.notice.meta?.[0])) {
-        this.recordDelete(result, before);
+        recorded = this.recordDelete(result, before);
       }
       return true;
     });
+    undoTimeline.trackDelete(removal.then(() => recorded));
+    return removal;
   }
 
   private async historyDelete(step: HistoryStep): Promise<boolean> {
@@ -487,13 +490,15 @@ export class MediaLibrary {
   private recordDelete(
     result: MediaEditOutcome,
     before: ListSelection | undefined,
-  ): void {
-    if (this.deletes.recordDelete(this.writtenRevision(result))) {
+  ): boolean {
+    const recorded = this.deletes.recordDelete(this.writtenRevision(result));
+    if (recorded) {
       undoTimeline.record(this.history, undefined, {before});
     } else {
       undoTimeline.forget(this.history);
     }
     this.update({});
+    return recorded;
   }
 
   /**

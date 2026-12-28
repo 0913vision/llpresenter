@@ -29,6 +29,18 @@ afterEach(() => {
 });
 
 describe('undo timeline', () => {
+  it('does not undo an older step when a pending deletion fails', async () => {
+    const log: string[] = [];
+    undoTimeline.record(made('older', log));
+    const save = Promise.withResolvers<boolean>();
+    undoTimeline.trackDelete(save.promise);
+    const undo = undoTimeline.replay('undo', report);
+    save.resolve(false);
+    expect(await undo).toBe(false);
+    expect(log).toEqual([]);
+    expect(undoTimeline.get().undo).toBe(1);
+  });
+
   it('runs back the latest step of whichever history made it', async () => {
     const log: string[] = [];
     const service = made('service', log);

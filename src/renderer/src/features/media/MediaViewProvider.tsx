@@ -185,7 +185,7 @@ export function MediaViewProvider({
   const [selected, select] = useState<string | null>(null);
   const [tileFocus, setTileFocus] =
     useState<MediaViewContextValue['tileFocus']>(null);
-  const changeFolder = useCallback(
+  const writeFolder = useCallback(
     async (command: FolderCommand, neighbor = '') => {
       const current = historyFocusRequest();
       const previous = library.getSnapshot();
@@ -296,6 +296,14 @@ export function MediaViewProvider({
       return true;
     },
     [choice, focusFolder, library, selected, onProblem],
+  );
+  const changeFolder = useCallback(
+    (command: FolderCommand, neighbor = '') => {
+      const result = writeFolder(command, neighbor);
+      if (command.kind === 'delete') undoTimeline.trackDelete(result);
+      return result;
+    },
+    [writeFolder],
   );
   const navigate = use(WorkspaceNavigation);
   const imported = useImportCompletion(api, (mediaId, destination) => {
