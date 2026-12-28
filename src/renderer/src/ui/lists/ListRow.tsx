@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import {WarningMark} from './WarningMark';
 import {classNames} from '../classNames';
 import {Icon} from '../Icon';
 import {hasModifier} from '../keys/modifierKeys';
@@ -24,7 +25,7 @@ import {ROW_POINTER_CLASS} from './rowPointer';
 import {type RenameContract} from '../fields/renameContract';
 
 const ROW_ICON_SIZE = 16;
-const WARN_ICON_SIZE = 14;
+
 const ADD_ICON_SIZE = 12;
 const MODIFIED_LABEL = '저장하지 않은 변경';
 
@@ -81,21 +82,6 @@ function rowState(
     state => typeof state === 'string',
   );
   return states.length === 0 ? undefined : states.join(' ');
-}
-
-function WarningMark({reason}: {readonly reason: string}): JSX.Element {
-  const {targetProps, tooltip} = useTooltip({text: reason});
-  return (
-    <span
-      {...targetProps}
-      className={styles.warn}
-      aria-label={reason}
-      role="img"
-    >
-      <Icon name="warning" size={WARN_ICON_SIZE} />
-      {tooltip}
-    </span>
-  );
 }
 
 /**

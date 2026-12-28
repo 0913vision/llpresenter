@@ -33,7 +33,9 @@ function problem(reason: MacroProblem['reason']): MacroProblem {
 function setup(macros = [macro()]) {
   const env = environment(macros);
   const supports = vi.fn(() => true);
+  const report = vi.fn();
   const runner = new MacroRunner({
+    report,
     settings: env.settings,
     media: () => env.media,
     supports,
@@ -52,7 +54,7 @@ function setup(macros = [macro()]) {
     for (const effect of effects.splice(0)) effect();
   };
   vi.mocked(compileMacro).mockReturnValue(plan());
-  return {...env, runner, context, flush, applied, supports};
+  return {...env, report, runner, context, flush, applied, supports};
 }
 
 describe('MacroRunner', () => {
@@ -159,4 +161,46 @@ describe('MacroRunner', () => {
 
     expect(runner.startupIds()).toEqual([IDS.macro, uuid(22)]);
   });
+});
+
+it('reports the missing kinds once per committed press, including nested actions', () => {
+  const {runner, context, flush, report} = setup();
+  const missing = {
+    ...problem('missing-target'),
+    target: {kind: 'prop', id: IDS.prop},
+    macroId: expectSuccess(parseMacroId(uuid(21))),
+  };
+  vi.mocked(compileMacro).mockReturnValue(
+    plan([
+      missing,
+      missing,
+      problem('cycle'),
+      problem('unsupported-command'),
+      problem('action-limit'),
+    ]),
+  );
+  const press = () =>
+    runner.run(history(), {type: 'macro.run', macroId: MACRO}, context);
+  press();
+  expect(report).not.toHaveBeenCalled();
+  flush();
+  expect(report).toHaveBeenCalledExactlyOnceWith({
+    kind: 'macro-missing-target',
+    macroId: MACRO,
+    name: `Macro ${IDS.macro}`,
+    targets: ['prop'],
+  });
+  press();
+  flush();
+  expect(report).toHaveBeenCalledTimes(2);
+  vi.mocked(compileMacro).mockReturnValue(
+    plan([
+      problem('cycle'),
+      problem('unsupported-command'),
+      problem('depth-limit'),
+    ]),
+  );
+  press();
+  flush();
+  expect(report).toHaveBeenCalledTimes(2);
 });

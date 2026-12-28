@@ -1,3 +1,4 @@
+import {MACRO_TARGET_KINDS, type MacroTargetKind} from '../tools/macroTargets';
 import * as v from 'valibot';
 import {IO_FAILURE_KINDS, type IoFailureKind} from '@core/common/ioFailure';
 import {macroIdSchema, type MacroId} from '../common/ids';
@@ -22,6 +23,16 @@ const appProblemSchema = v.pipe(
     v.object({kind: v.literal('ndi-runtime-missing')}),
     v.object({kind: v.literal('ndi-failed')}),
     v.object({kind: v.literal('ndi-gpu-fallback')}),
+    v.object({
+      kind: v.literal('macro-missing-target'),
+      macroId: macroIdSchema,
+      name: nameSchema,
+      targets: v.pipe(
+        v.array(v.picklist(MACRO_TARGET_KINDS)),
+        v.minLength(1),
+        v.maxLength(MACRO_TARGET_KINDS.length),
+      ),
+    }),
     v.object({
       kind: v.literal('macro-dropped'),
       macroId: macroIdSchema,
@@ -79,6 +90,7 @@ const appProblemListSchema = v.pipe(
  * A problem that main reports to the windows for a notification card, one
  * kind at a time.
  *
+ * - `macro-missing-target`: a committed run skipped actions with missing targets.
  * - `macro-dropped`: a dispatch that ran this 매크로 was dropped whole,
  *   because its result would break the live state limits (spec 08, 매크로
  *   적용 실패); `name` is the 매크로's name when it ran.
@@ -153,6 +165,19 @@ export function macroDroppedProblem(
     kind: 'macro-dropped',
     macroId,
     name: clipped(name, APP_PROBLEM_LIMITS.nameCharacters),
+  };
+}
+
+export function macroMissingTargetProblem(
+  macroId: MacroId,
+  name: string,
+  targets: MacroTargetKind[],
+): AppProblemOf<'macro-missing-target'> {
+  return {
+    kind: 'macro-missing-target',
+    macroId,
+    name: clipped(name, APP_PROBLEM_LIMITS.nameCharacters),
+    targets,
   };
 }
 

@@ -10,6 +10,7 @@ import {
 } from '@core/schema/tools/macros';
 import type {MacroId} from '@core/schema/common/ids';
 import {parseActiveProps} from '@core/schema/live/overlayState';
+import {MACRO_DEPTH_LIMIT, missingMacroTarget} from '@core/macros';
 import {MissingLiveTargetError} from '../live/commandErrors';
 import {macroActions} from './actions';
 import type {MacroActionRegistry} from './actionRegistry';
@@ -25,7 +26,7 @@ import type {
  * and of problems, and the length of a problem message.
  */
 export const MACRO_EXECUTION_LIMITS = {
-  depth: 4,
+  depth: MACRO_DEPTH_LIMIT,
   actions: MAX_LIVE_BATCH_COMMANDS,
   problems: MAX_LIVE_BATCH_COMMANDS,
   message: 200,
@@ -154,6 +155,12 @@ class MacroCompiler {
     location: ActionLocation,
     chain: readonly string[],
   ): void {
+    const missing = missingMacroTarget(
+      action,
+      this.context.catalog,
+      this.context.props,
+    );
+    if (missing) throw new MissingLiveTargetError(missing);
     const resolution = isKnownMacroAction(action)
       ? this.registry.compile(action, this.context)
       : null;

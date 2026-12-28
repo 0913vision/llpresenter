@@ -27,16 +27,17 @@ const READERS = {
 /** The media document as it changes, or null until it was read. */
 export function useMediaDocument(
   onProblem: ((notice: Notice) => void) | undefined,
-  reader: keyof typeof READERS,
+  reader: keyof typeof READERS | null,
 ): MediaDocument | null {
   const [document, setDocument] = useState<MediaDocument | null>(null);
+  if (reader === null && document !== null) setDocument(null);
   const report = useRef(onProblem);
   useLayoutEffect(() => {
     report.current = onProblem;
   });
   useEffect(() => {
     const api = window.llp;
-    if (!api) return undefined;
+    if (!api || reader === null) return undefined;
     const {key, log, title} = READERS[reader];
     return subscribeMediaDocument(api.media, setDocument, (cause: unknown) => {
       logFailure(api, log, cause);

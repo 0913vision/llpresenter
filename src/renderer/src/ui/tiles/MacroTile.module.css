@@ -199,3 +199,10 @@
 .row:focus-visible {
   outline-offset: calc(-1 * var(--space-2));
 }
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+}

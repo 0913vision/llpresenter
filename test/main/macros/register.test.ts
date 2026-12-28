@@ -4,6 +4,9 @@ import type {SettingsReader} from '@core/schema/app/settingsReader';
 import type {LiveStore} from '@main/live/store';
 import {registerMacros} from '@main/macros/register';
 import type {MacroRunnerOptions} from '@main/macros/runner';
+import {macroMissingTargetProblem} from '@core/schema/app/appProblem';
+import {parseMacroId} from '@core/schema/common/ids';
+import {expectSuccess} from '@fixtures/core/schema/testHelpers';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 
 const runners = vi.hoisted(() => {
@@ -173,4 +176,29 @@ describe('registerMacros', () => {
     store.handles.mockReturnValueOnce(false);
     expect(options.supports('clear.undo')).toBe(false);
   });
+});
+
+it('warns once during startup and again for a later manual press', async () => {
+  const options = setup(['a', 'b']);
+  const report = vi.fn();
+  const problem = macroMissingTargetProblem(
+    expectSuccess(parseMacroId('00000000-0000-4000-8000-000000000001')),
+    '찬양',
+    ['prop'],
+  );
+  options.store.dispatch.mockImplementation(() => {
+    runners.options[0]?.report?.(problem);
+    return true;
+  });
+  const registration = registerMacros({
+    store: options.store,
+    data: options.data,
+    log: options.log,
+    report,
+  });
+  onTestFinished(registration.dispose);
+  await registration.ready;
+  expect(report).toHaveBeenCalledOnce();
+  options.store.dispatch({type: 'macro.run', macroId: problem.macroId});
+  expect(report).toHaveBeenCalledTimes(2);
 });

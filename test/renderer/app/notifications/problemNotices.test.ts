@@ -8,6 +8,7 @@ import {
   graphicsRecoveredCard,
   launchFailedCard,
   macroDroppedCard,
+  macroMissingTargetCard,
   ndiCard,
   protectionWriteCard,
   skippedFilesCard,
@@ -182,5 +183,23 @@ it('says the window was drawn again, as information', () => {
     icon: 'refresh',
     title: '화면을 다시 그렸습니다.',
     time: TIME,
+  });
+});
+
+it('names the macro and each missing kind once below the warning', () => {
+  expect(
+    macroMissingTargetCard(
+      {
+        kind: 'macro-missing-target',
+        macroId: MACRO_ID,
+        name: '찬양',
+        targets: ['prop', 'prop', 'media'],
+      },
+      TIME,
+    ),
+  ).toMatchObject({
+    kind: 'warning',
+    title: '일부 동작을 실행하지 못했습니다.',
+    meta: ['찬양, 그래픽을 찾을 수 없습니다. 미디어 파일을 찾을 수 없습니다.'],
   });
 });

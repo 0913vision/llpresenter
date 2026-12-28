@@ -26,6 +26,8 @@ import {Dialog, DialogBox} from '@renderer/ui/popups/Dialog';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {MACRO_ACTIONS} from '../actions/macroActionCatalog';
 import {MACRO_OPERATIONS} from '../actions/macroActionChoices';
+import {macroTargetText} from '@renderer/platform/macroTargetText';
+import {WarningMark} from '@renderer/ui/lists/WarningMark';
 import {useMacroTargets} from '../actions/useMacroTargets';
 import {
   macroActionName,
@@ -74,6 +76,7 @@ interface ActionRowProps {
   readonly index: number;
   readonly count: number;
   readonly targets: MacroActionChoices | undefined;
+  readonly warning: string | undefined;
   readonly locked: boolean;
   readonly onMove: (index: number, to: number) => void;
   readonly onEdit: (settings: ActionSettings) => void;
@@ -85,6 +88,7 @@ function ActionRow({
   index,
   count,
   targets,
+  warning,
   locked,
   onMove,
   onEdit,
@@ -98,6 +102,7 @@ function ActionRow({
         <span>{name}</span>
         {settings ? <span className={styles.settings}>{settings}</span> : null}
       </div>
+      {warning ? <WarningMark reason={warning} /> : null}
       {isKnownMacroAction(action) ? (
         <IconButton
           icon="edit"
@@ -164,6 +169,7 @@ export function MacroDialog({
   const targets = useMacroTargets(onProblem);
   const problem = nameReason(name, NAME_LIMIT);
   const draftActions = actions.map(row => row.action);
+  const warnings = targets?.warnings({...item, actions: draftActions});
   const full = actions.length >= MACRO_FILE_LIMITS.actions;
   const addAction = (action: KnownMacroAction): void => {
     if (full) return;
@@ -261,6 +267,7 @@ export function MacroDialog({
               <ActionRow
                 key={key}
                 action={action}
+                warning={macroTargetText(warnings?.[index] ?? [])}
                 index={index}
                 count={actions.length}
                 targets={targets?.choices}

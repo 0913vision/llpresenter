@@ -1,3 +1,4 @@
+import {macroTargetText} from '@renderer/platform/macroTargetText';
 import {ioFailureText, launchTaskName} from '@core/app';
 import type {IoFailureKind} from '@core/common/ioFailure';
 import type {AppProblemOf} from '@core/schema/app/appProblem';
@@ -192,5 +193,19 @@ export function graphicsRecoveredCard(time: string): Notice {
     icon: 'refresh',
     title: '화면을 다시 그렸습니다.',
     time,
+  };
+}
+
+export function macroMissingTargetCard(
+  {macroId, name, targets}: AppProblemOf<'macro-missing-target'>,
+  time: string,
+): Notice {
+  return {
+    key: `macro-missing-target:${macroId}`,
+    kind: 'warning',
+    icon: 'warning',
+    title: '일부 동작을 실행하지 못했습니다.',
+    time,
+    meta: [`${name || UNNAMED_MACRO}, ${macroTargetText(targets)}`],
   };
 }

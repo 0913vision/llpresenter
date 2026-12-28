@@ -3,7 +3,7 @@ import type {MediaList} from '@core/schema/media/mediaList';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import {dispatchLogged, type LiveStore} from '../live/store';
 import type {Logger} from '../base/log';
-import {MacroRunner} from './runner';
+import {MacroRunner, type MacroRunnerOptions} from './runner';
 import type {MacroPlan} from './types';
 
 /**
@@ -28,6 +28,7 @@ interface RegisterMacrosOptions {
   readonly store: Pick<LiveStore, 'handles' | 'dispatch' | 'connectMacros'>;
   readonly data: MacroData;
   readonly log: Logger;
+  readonly report?: MacroRunnerOptions['report'];
   readonly launch?: 'normal' | 'restore';
 }
 
@@ -37,18 +38,27 @@ export function registerMacros({
   data,
   log,
   launch = 'normal',
+  report,
 }: RegisterMacrosOptions): MacroRegistration {
   let disposed = false;
   let release: (() => void) | undefined;
   let runner: MacroRunner | null = null;
   let starting: Promise<void> | null = null;
   const isDisposed = (): boolean => disposed;
+  let startupDispatch = false;
+  let reportedAtStartup = false;
   const runStartup = async (): Promise<void> => {
     if (isDisposed()) return;
     if (runner === null) throw new Error('Macro runtime is unavailable');
+    reportedAtStartup = false;
     for (const macroId of runner.startupIds()) {
       if (isDisposed()) return;
-      dispatchLogged(store, {type: 'macro.run', macroId}, log);
+      startupDispatch = true;
+      try {
+        dispatchLogged(store, {type: 'macro.run', macroId}, log);
+      } finally {
+        startupDispatch = false;
+      }
       await setImmediate();
     }
   };
@@ -68,6 +78,13 @@ export function registerMacros({
         settings,
         media: () => media.get().value,
         supports: type => store.handles(type),
+        report: problem => {
+          if (startupDispatch) {
+            if (reportedAtStartup) return;
+            reportedAtStartup = true;
+          }
+          report?.(problem);
+        },
         log,
       });
       release = store.connectMacros(runner);

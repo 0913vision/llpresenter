@@ -203,3 +203,20 @@ describe('backup failed problem', () => {
     expect(parseAppProblem({kind: 'backup-failed', name: ''}).ok).toBe(false);
   });
 });
+
+it('accepts only a bounded nonempty list of known missing macro targets', () => {
+  const problem = {
+    kind: 'macro-missing-target',
+    macroId: MACRO_ID,
+    name: '찬양',
+    targets: ['prop', 'timer'],
+  };
+  expect(parseAppProblem(problem)).toEqual({ok: true, value: problem});
+  for (const targets of [
+    [],
+    ['unknown'],
+    Array.from({length: 9}, () => 'prop'),
+  ]) {
+    expect(parseAppProblem({...problem, targets}).ok).toBe(false);
+  }
+});

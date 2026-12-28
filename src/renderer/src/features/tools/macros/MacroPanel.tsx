@@ -6,6 +6,7 @@ import {MacroPalette} from './actions/MacroPalette';
 import {MacroMenu} from './menu/MacroMenu';
 import {MacroEditors} from './editor/MacroEditors';
 import {macroDuplicateReason} from './menu/macroMenuEntries';
+import {useMacroTargets} from './actions/useMacroTargets';
 import {useMacroPanel} from './useMacroPanel';
 import styles from './MacroPanel.module.css';
 
@@ -19,6 +20,7 @@ export function MacroPanel({
 }): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
   const model = useMacroPanel({onProblem, root});
+  const targets = useMacroTargets(onProblem, model.macros);
   const {
     macros,
     collections,
@@ -50,6 +52,7 @@ export function MacroPanel({
         <MacroView
           loaded={model.loaded}
           macros={macros}
+          warnings={targets?.warnings}
           collections={collections}
           collectionId={currentCollection}
           mode={mode}

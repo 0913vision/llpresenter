@@ -1,10 +1,13 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   type DragEvent,
   type JSX,
 } from 'react';
+import type {MacroTargetKind} from '@core/schema/tools/macroTargets';
+import {macroTargetText} from '@renderer/platform/macroTargetText';
 import {useReflow} from '@renderer/ui/panels/useReflow';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
 import type {
@@ -64,6 +67,7 @@ function optionsOf(root: HTMLElement | null): readonly HTMLElement[] {
 export function MacroView({
   loaded = true,
   macros,
+  warnings,
   collections,
   collectionId,
   mode,
@@ -87,6 +91,8 @@ export function MacroView({
 }: {
   readonly loaded?: boolean;
   readonly macros: readonly Macro[];
+  readonly warnings?:
+    ((macro: Macro) => ReadonlyArray<readonly MacroTargetKind[]>) | undefined;
   readonly collections: readonly MacroCollection[];
   readonly collectionId: MacroCollection['id'] | undefined;
   readonly mode: MacroViewMode;
@@ -123,6 +129,16 @@ export function MacroView({
       timers.clear();
     };
   }, []);
+  const problems = useMemo(
+    () =>
+      new Map(
+        macros.map(item => [
+          item.id,
+          macroTargetText(warnings?.(item).flat() ?? []) || undefined,
+        ]),
+      ),
+    [macros, warnings],
+  );
   const collection = collections.find(item => item.id === collectionId);
   const members = collection ? new Set(collection.macroIds) : undefined;
   const shown = members ? macros.filter(item => members.has(item.id)) : macros;
@@ -263,6 +279,7 @@ export function MacroView({
               <MacroTile
                 key={item.id}
                 name={item.name}
+                warning={problems.get(item.id)}
                 icon={item.icon}
                 color={item.color}
                 selected={item.id === selectedId}
@@ -277,6 +294,7 @@ export function MacroView({
               <MacroRow
                 key={item.id}
                 name={item.name}
+                warning={problems.get(item.id)}
                 icon={item.icon}
                 color={item.color}
                 selected={item.id === selectedId}

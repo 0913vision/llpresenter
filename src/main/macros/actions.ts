@@ -3,7 +3,7 @@ import {mediaLoops} from '@core/media';
 import {MissingLiveTargetError} from '../live/commandErrors';
 import {defineMacroAction, MacroActionRegistry} from './actionRegistry';
 import {fillMessageText} from '@core/overlays';
-import type {ActionContext, ActionResolution} from './types';
+import type {ActionResolution} from './types';
 
 function command(value: SingleLiveCommand): ActionResolution {
   return {kind: 'commands', commands: [value]};
@@ -22,14 +22,6 @@ export function requireMacroTarget<T>(
   return target;
 }
 
-function screenExists(context: ActionContext, id: string): void {
-  requireMacroTarget(
-    context.catalog.screens.screens.find(screen => screen.id === id),
-    'screen',
-    id,
-  );
-}
-
 /** The handlers of every kind of action that a 매크로 can hold. */
 export const macroActionHandlers = [
   defineMacroAction({
@@ -45,7 +37,7 @@ export const macroActionHandlers = [
   }),
   defineMacroAction({
     kind: 'clearLayer',
-    compile: (action, {catalog}) => {
+    compile: action => {
       if ('layer' in action) {
         return command({
           type: 'layer.clear',
@@ -55,11 +47,6 @@ export const macroActionHandlers = [
             : {transition: action.transition}),
         });
       }
-      requireMacroTarget(
-        catalog.props.props.find(item => item.id === action.prop),
-        'prop',
-        action.prop,
-      );
       return command({
         type: 'overlay.clear',
         target: {kind: 'prop', propId: action.prop},
@@ -73,9 +60,7 @@ export const macroActionHandlers = [
     kind: 'media',
     compile: (action, {catalog}) => {
       const item = requireMacroTarget(
-        catalog.media.items.find(
-          item => item.id === action.media && item.kind !== 'audio',
-        ),
+        catalog.media.items.find(item => item.id === action.media),
         'media',
         action.media,
       );
@@ -87,26 +72,11 @@ export const macroActionHandlers = [
   }),
   defineMacroAction({
     kind: 'prop',
-    compile: (action, {catalog, props}) => {
-      const prop = requireMacroTarget(
-        catalog.props.props.find(item => item.id === action.prop),
-        'prop',
-        action.prop,
-      );
+    compile: (action, {props}) => {
       const on =
         action.mode === 'toggle'
           ? !props.has(action.prop)
           : action.mode === 'on';
-      const {content} = prop;
-      // NOTE(0913vision): An image that can't be shown is a missing target, so
-      // only this action is skipped (spec 07), not the whole run.
-      if (on && !props.has(action.prop) && content.kind === 'image') {
-        requireMacroTarget(
-          catalog.media.items.find(item => item.id === content.media),
-          'media',
-          content.media,
-        );
-      }
       return command({type: 'prop.set', propId: action.prop, on});
     },
   }),
@@ -120,9 +90,6 @@ export const macroActionHandlers = [
         'message-template',
         action.template,
       );
-      if (action.targets !== 'all') {
-        for (const id of action.targets) screenExists(context, id);
-      }
       return command({
         type: 'message.send',
         templateId: template.id,
@@ -134,15 +101,8 @@ export const macroActionHandlers = [
   }),
   defineMacroAction({
     kind: 'audio',
-    compile: (action, {catalog}) => {
+    compile: action => {
       if (action.operation === 'play') {
-        requireMacroTarget(
-          catalog.media.items.find(
-            item => item.id === action.media && item.kind === 'audio',
-          ),
-          'audio',
-          action.media,
-        );
         return command({
           type: 'audio.play',
           source: {kind: 'media', mediaId: action.media},
@@ -161,17 +121,9 @@ export const macroActionHandlers = [
         'audio-playlist',
         action.playlist,
       );
-      const first = playlist.items[0];
-      if (first === undefined) throw new Error('Audio playlist is empty');
-      // NOTE(0913vision): Main skips the tracks that can't play,
-      // so the playlist needs only one that can.
-      requireMacroTarget(
-        catalog.media.items.find(
-          item => item.kind === 'audio' && playlist.items.includes(item.id),
-        ),
-        'audio',
-        first,
-      );
+      if (playlist.items.length === 0) {
+        throw new Error('Audio playlist is empty');
+      }
       return command({
         type: 'audio.play',
         source: {kind: 'playlist', playlistId: action.playlist, position: 0},
@@ -180,12 +132,7 @@ export const macroActionHandlers = [
   }),
   defineMacroAction({
     kind: 'timer',
-    compile: (action, {catalog}) => {
-      requireMacroTarget(
-        catalog.timers.timers.find(item => item.id === action.timer),
-        'timer',
-        action.timer,
-      );
+    compile: action => {
       return command({
         type: `timer.${action.operation}`,
         timerId: action.timer,

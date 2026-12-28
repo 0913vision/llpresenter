@@ -15,6 +15,7 @@ import {
   graphicsRecoveredCard,
   launchFailedCard,
   macroDroppedCard,
+  macroMissingTargetCard,
   ndiCard,
   protectionWriteCard,
   skippedFilesCard,
@@ -70,6 +71,9 @@ export function useProblemNotices(
         }
         case 'backup-recovered':
           close(BACKUP_FAILED_KEY);
+          return;
+        case 'macro-missing-target':
+          show(macroMissingTargetCard(problem, noticeTime()));
           return;
         case 'macro-dropped':
           show(macroDroppedCard(problem, noticeTime()));

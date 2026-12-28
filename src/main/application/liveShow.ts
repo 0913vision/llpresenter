@@ -56,6 +56,7 @@ export function startLiveShow(
     store,
     data,
     log,
+    report: problem => foundation.problems.feed.push(problem),
     launch: session.crashed ? 'restore' : 'normal',
   });
   // NOTE(0913vision): Registered after the overlays, so the store has its

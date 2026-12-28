@@ -2,6 +2,7 @@ import {memo, type JSX, type ReactNode} from 'react';
 import type {MacroColor} from '@core/labels';
 import type {LabelInkStyle} from '../labels/labelInk';
 import {classNames} from '../classNames';
+import {WarningMark} from '../lists/WarningMark';
 import {Icon} from '../Icon';
 import {hasIcon} from '../iconAssets';
 import {gridMoves, rowMoves, TileList} from '../lists/TileList';
@@ -74,6 +75,7 @@ export interface MacroProps {
   /** Being edited or under its right-click menu. */
   readonly selected?: boolean | undefined;
   readonly schedule?: MacroSchedule | undefined;
+  readonly warning?: string | undefined;
 }
 
 function macroState(lastRun: boolean): string | undefined {
@@ -83,18 +85,17 @@ function macroState(lastRun: boolean): string | undefined {
 /** A 매크로 in the grid view: a 64px color tile with the name under it. */
 export const MacroTile = memo((props: MacroProps): JSX.Element => {
   const {name, icon, color, lastRun = false, selected = false} = props;
-  const {schedule} = props;
+  const {schedule, warning} = props;
+  const label = macroName(name, schedule);
   const {targetProps, tooltip} = useTooltip(
-    titleTooltip(
-      schedule === undefined ? undefined : macroName(name, schedule),
-    ),
+    titleTooltip(warning ?? (schedule === undefined ? undefined : label)),
   );
   return (
     <button
       {...targetProps}
       type="button"
       role="option"
-      aria-label={macroName(name, schedule)}
+      aria-label={warning ? `${label}, ${warning}` : label}
       aria-selected={selected}
       data-color={color}
       data-state={macroState(lastRun)}
@@ -108,7 +109,10 @@ export const MacroTile = memo((props: MacroProps): JSX.Element => {
           </span>
         )}
       </span>
-      <span className={styles.name}>{name}</span>
+      <span className={styles.caption}>
+        <span className={styles.name}>{name}</span>
+        {warning ? <WarningMark reason={warning} /> : null}
+      </span>
       {tooltip}
     </button>
   );
@@ -121,12 +125,15 @@ export interface MacroRowProps extends MacroProps {
 /** A 매크로 in the list view: a 30px row with a 20px color cell. */
 export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
   const {name, icon, color, lastRun = false, selected = false} = props;
-  const {schedule, actionCount} = props;
+  const {schedule, actionCount, warning} = props;
+  const label = macroName(name, schedule);
+  const {targetProps, tooltip} = useTooltip(titleTooltip(warning));
   return (
     <button
+      {...targetProps}
       type="button"
       role="option"
-      aria-label={macroName(name, schedule)}
+      aria-label={warning ? `${label}, ${warning}` : label}
       aria-selected={selected}
       data-color={color}
       data-state={macroState(lastRun)}
@@ -136,6 +143,7 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
         <Icon name={macroIcon(icon)} size={ROW_ICON_SIZE} />
       </span>
       <span className={styles.rowName}>{name}</span>
+      {warning ? <WarningMark reason={warning} /> : null}
       {schedule === undefined ? null : (
         <span className={styles.meta}>
           <Icon name="clock" size={CLOCK_ICON_SIZE} />
@@ -143,6 +151,7 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
         </span>
       )}
       <span className={styles.meta}>{`동작 ${actionCount}개`}</span>
+      {tooltip}
     </button>
   );
 });

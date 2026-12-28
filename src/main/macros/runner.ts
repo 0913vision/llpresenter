@@ -1,3 +1,8 @@
+import {
+  macroMissingTargetProblem,
+  type AppProblemOf,
+} from '@core/schema/app/appProblem';
+import {MACRO_TARGET_KINDS} from '@core/schema/tools/macroTargets';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import type {MacroId} from '@core/schema/common/ids';
 import type {MediaList} from '@core/schema/media/mediaList';
@@ -21,6 +26,8 @@ export interface MacroRunnerOptions {
   readonly media: () => MediaList;
   readonly supports: ActionContext['supports'];
   readonly log: Logger;
+  readonly report?:
+    ((problem: AppProblemOf<'macro-missing-target'>) => void) | undefined;
 }
 
 /**
@@ -69,7 +76,7 @@ export class MacroRunner implements MacroCommandPort {
       supports: this.options.supports,
     });
     context.defer(() => {
-      this.report(plan);
+      this.report(plan, macro.name);
     });
     const next = context.apply(history, {
       type: 'live.batch',
@@ -86,11 +93,22 @@ export class MacroRunner implements MacroCommandPort {
     };
   }
 
-  private report(plan: MacroPlan): void {
+  private report(plan: MacroPlan, name: string): void {
     this.latest = plan;
     const problems = plan.problems.filter(
       problem => problem.reason !== 'unsupported-command',
     );
+    const missing = new Set(
+      problems
+        .filter(problem => problem.reason === 'missing-target')
+        .map(problem => problem.target?.kind),
+    );
+    const targets = MACRO_TARGET_KINDS.filter(kind => missing.has(kind));
+    if (targets.length > 0) {
+      this.options.report?.(
+        macroMissingTargetProblem(plan.macroId, name, targets),
+      );
+    }
     if (problems.length > 0) {
       this.options.log.warn('skipped macro actions', {
         macroId: plan.macroId,

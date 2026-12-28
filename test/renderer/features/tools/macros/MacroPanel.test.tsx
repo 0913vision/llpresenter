@@ -594,3 +594,50 @@ it('appends a timer operation from nested target menus', async () => {
   ]);
   expect(f.send).not.toHaveBeenCalled();
 });
+
+it('marks both views and the affected editor rows until the missing graphic returns', async () => {
+  const f = fixture([
+    {kind: 'prop', prop: id},
+    {kind: 'clearLayer', prop: id},
+    {kind: 'clearAll'},
+  ]);
+  render(<MacroPanel />);
+  const reason = '그래픽을 찾을 수 없습니다.';
+  const tile = await screen.findByRole('option', {name: `찬양, ${reason}`});
+  expect(f.count()).toBe(5);
+  expect(within(tile).getByRole('img', {name: reason})).toBeDefined();
+  fireEvent.click(screen.getByRole('button', {name: '목록 보기'}));
+  const row = screen.getByRole('option', {name: `찬양, ${reason}`});
+  expect(within(row).getByRole('img', {name: reason})).toBeDefined();
+  fireEvent.doubleClick(row);
+  const dialog = await screen.findByRole('dialog', {name: '매크로 편집'});
+  await waitFor(() =>
+    expect(within(dialog).getAllByRole('img', {name: reason})).toHaveLength(2),
+  );
+  act(() =>
+    f.push(
+      settingsDocument(
+        'props',
+        {
+          props: [
+            {
+              id,
+              name: 'Logo',
+              content: {kind: 'image', media: id},
+              targets: [],
+            },
+          ],
+        },
+        2,
+      ),
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      within(dialog).getAllByRole('img', {
+        name: '미디어 파일을 찾을 수 없습니다.',
+      }),
+    ).toHaveLength(1),
+  );
+  expect(within(dialog).queryByRole('img', {name: reason})).toBeNull();
+});
