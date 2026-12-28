@@ -386,7 +386,7 @@ it('changes the passage of an item, cut to fit', async () => {
   expect(slides()[0]?.texts['본문']).toContain('고친 글');
 });
 
-it.each(['취소', '남기기', '지우기'])(
+it.each(['취소', '남기기', '삭제'])(
   'handles %s before replacing a passage with edited slides',
   async answer => {
     onTestFinished(
@@ -426,8 +426,11 @@ it.each(['취소', '남기기', '지우기'])(
     fireEvent.change(end, {target: {value: '18'}});
     fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
     const alert = await screen.findByRole('alertdialog', {
-      name: '직접 고친 슬라이드 2장이 있습니다.',
+      name: '직접 고친 슬라이드 2장을 삭제하시겠습니까?',
     });
+    expect(
+      within(alert).queryByText('본문을 바꾸면 함께 지워집니다.'),
+    ).toBeNull();
     expect(slides()).toEqual(original);
     await user.click(within(alert).getByRole('button', {name: answer}));
     if (answer === '취소') {

@@ -177,8 +177,7 @@ function PassageTools({
       {pending === null ? null : (
         <AlertDialog
           icon="warning"
-          title={`직접 고친 슬라이드 ${pending.edits.length}장이 있습니다.`}
-          meta={['본문을 바꾸면 함께 지워집니다.']}
+          title={`직접 고친 슬라이드 ${pending.edits.length}장을 삭제하시겠습니까?`}
           onCancel={() => setPending(null)}
           actions={[
             {
@@ -186,7 +185,7 @@ function PassageTools({
               onSelect: () => apply(pending.passage, pending.edits),
             },
             {
-              label: '지우기',
+              label: '삭제',
               primary: true,
               onSelect: () => apply(pending.passage, []),
             },
