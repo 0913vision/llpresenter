@@ -6,6 +6,65 @@ import {
   layerKinds,
 } from '@core/schema/live/live';
 import {LiveStore} from '@main/live/store';
+import {createMediaId} from '@core/schema/common/ids';
+
+it.each(['layer.clear', 'layer.clear.toggle'] as const)(
+  '%s restores a score and its picture together, keeping independent media',
+  type => {
+    const picture = createMediaId('00000000-0000-4000-8000-000000000601');
+    const slide = {
+      itemId: 'score',
+      position: 0,
+      ...shownText('Current'),
+      background: {kind: 'media', media: picture} as const,
+    };
+    for (const variant of ['score', 'chosen', 'song']) {
+      const store = new LiveStore(
+        {
+          ...emptyLiveState(),
+          item: {
+            id: slide.itemId,
+            kind: 'song',
+            source: 'service',
+            ...(variant === 'song' ? {} : {score: true}),
+          },
+        },
+        {wall: () => 1000, timer: () => 1000},
+      );
+      store.dispatch({type: 'slide.show', slide});
+      if (variant === 'chosen') {
+        store.dispatch({
+          type: 'media.show',
+          media: {mediaId: picture, loop: true},
+        });
+      }
+      const layers = store.state.layers;
+      expect(layers.media).not.toBeNull();
+      const clear = {type, target: 'slide'} as const;
+      store.dispatch(clear);
+      expect(store.state.layers.slide).toBeNull();
+      expect(store.state.layers.media).toEqual(
+        variant === 'score' ? null : layers.media,
+      );
+      if (variant === 'score') {
+        expect(store.state.item?.contentCleared).toBe(true);
+        expect(
+          store.dispatch({type: 'layer.clear.toggle', target: 'media'}),
+        ).toBe(false);
+      }
+      store.dispatch(type === 'layer.clear' ? {type: 'clear.undo'} : clear);
+      expect(store.state.layers).toEqual(layers);
+      expect(store.state.item?.contentCleared).toBeUndefined();
+      store.dispatch(clear);
+      store.dispatch({
+        type: 'slide.show',
+        slide: {...slide, position: 1, ...shownText('Next', 2)},
+      });
+      expect(store.state.layers.media?.mediaId).toBe(picture);
+      expect(store.state.item?.contentCleared).toBeUndefined();
+    }
+  },
+);
 
 const slide = {itemId: 'fixture', position: 0, ...shownText(['Current'])};
 function setup() {

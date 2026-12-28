@@ -25,6 +25,11 @@ function slidePosition({
 }
 
 function setSlide(history: LiveHistory, slide: SlideLayer): LiveHistory {
+  const {item} = history.state;
+  if (item?.score && item.contentCleared && item.id === slide.itemId) {
+    const {contentCleared: _cleared, ...live} = item;
+    history = {...history, state: {...history.state, item: live}};
+  }
   const shown = setLayer(history, 'slide', slide);
   if (history.state.themePicturesCleared !== true) return shown;
   const capture = history.clearSnapshots?.media ?? history.clearSnapshots?.all;

@@ -178,9 +178,15 @@ export class OutputRenderer {
         fading.layers.slide === null &&
         fading.layers.media === null &&
         !picturesFading;
+      // NOTE(0913vision): The score's white backdrop fades with its picture.
+      const scoreFade =
+        itemCleared && frame.item?.score && fading.layers.slide !== null
+          ? fading.opacity.slide
+          : undefined;
       this.theme.setOpacity({
+        whole: scoreFade ?? 1,
         slide: fading.opacity.slide ?? 1,
-        media: fading.opacity.media ?? 1,
+        media: scoreFade === undefined ? (fading.opacity.media ?? 1) : 1,
         pictures,
       });
       if (fading.opacity.media !== undefined) this.theme.hold();

@@ -33,6 +33,7 @@ export interface ThemeViewOptions {
 
 /** How much of each part a clear leaves visible. */
 export interface ThemeOpacity {
+  readonly whole?: number;
   readonly slide: number;
   readonly media: number;
   readonly pictures?: number;
@@ -109,6 +110,7 @@ export class ThemeView {
   setOpacity(opacity: ThemeOpacity): void {
     if (
       opacity.slide === this.opacity.slide &&
+      opacity.whole === this.opacity.whole &&
       opacity.media === this.opacity.media &&
       opacity.pictures === this.opacity.pictures
     ) {
@@ -220,7 +222,7 @@ export class ThemeView {
     const {drawing} = this;
     if (drawing === null) return;
     const {slide, media, pictures = 1} = this.opacity;
-    if (!this.deferred) this.backdrop.setOpacity(media);
+    if (!this.deferred) this.backdrop.setOpacity(media, this.opacity.whole);
     for (const element of drawing.screen.elements) {
       const node = this.nodes.get(element.id);
       if (node === undefined) continue;

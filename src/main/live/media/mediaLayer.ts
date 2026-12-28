@@ -89,7 +89,15 @@ export function showBackground(
     (previous?.itemId ?? history.state.slideMove?.to.itemId) === slide.itemId &&
     (history.state.item == null || history.state.item.id === slide.itemId) &&
     sameJson(previousBackground, background);
-  if (history.state.layers.media === null && sameBackground) {
+  if (
+    history.state.layers.media === null &&
+    sameBackground &&
+    !(
+      entering &&
+      history.state.item?.score &&
+      history.state.item.contentCleared
+    )
+  ) {
     return history;
   }
   if (!sameBackground) history = endThemePictureClear(history);

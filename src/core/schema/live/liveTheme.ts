@@ -30,6 +30,7 @@ export type LiveItemKind = (typeof liveItemKinds)[number];
 export const liveItemSchema = payloadObject({
   id: liveNonBlankTextSchema,
   kind: v.picklist(liveItemKinds),
+  score: v.exactOptional(v.literal(true)),
   source: v.picklist(['service', 'external']),
   title: v.exactOptional(liveTextSchema),
   overlays: v.exactOptional(

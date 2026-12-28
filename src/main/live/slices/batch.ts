@@ -22,6 +22,8 @@ function groupedUndo(
       ];
   return {
     ...snapshot,
+    ...(next.item === undefined ? {} : {item: previous.item ?? next.item}),
+    ...(next.scoreClear ? {scoreClear: true as const} : {}),
     ...(next.themePicturesCleared === undefined
       ? {}
       : {

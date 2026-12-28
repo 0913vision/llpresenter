@@ -43,7 +43,13 @@ function librarySong(
   const song = songId.ok ? content.song(songId.value)?.song : undefined;
   return song === undefined
     ? undefined
-    : {id, kind: 'song', source: 'external', title: short(song.title)};
+    : {
+        id,
+        kind: 'song',
+        source: 'external',
+        title: short(song.title),
+        ...(song.score ? {score: true} : {}),
+      };
 }
 
 function serviceItem(
@@ -62,6 +68,7 @@ function serviceItem(
   return {
     id,
     kind: item.kind,
+    ...(item.kind === 'song' && item.score ? {score: true} : {}),
     source: 'service',
     title: short(itemTitle(item)),
     ...(item.overlays === undefined

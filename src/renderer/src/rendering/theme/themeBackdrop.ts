@@ -78,7 +78,8 @@ export class ThemeBackdrop {
     this.canvas.style.transform = transform;
   }
 
-  setOpacity(media: number) {
+  setOpacity(media: number, whole = 1) {
+    this.root.style.opacity = whole === 1 ? '' : String(whole);
     this.mediaBox.style.opacity = media === 1 ? '' : String(media);
   }
 

@@ -13,6 +13,7 @@ import {
   TEXT_STYLE,
 } from '@fixtures/core/overlays';
 import {MAX_CLEAR_EFFECTS} from '@core/schema/live/clearFade';
+import {createMediaId} from '@core/schema/common/ids';
 
 const slide = {
   itemId: 'fade-check',
@@ -20,6 +21,28 @@ const slide = {
   ...shownText(['Invented clear frame']),
 };
 const transition = {fade: true, durationMs: 1200};
+
+it('uses one fade interval for a library score and its picture', () => {
+  const picture = createMediaId('00000000-0000-4000-8000-000000000601');
+  const store = new LiveStore(
+    {
+      ...emptyLiveState(),
+      item: {id: slide.itemId, kind: 'song', score: true, source: 'external'},
+    },
+    {wall: () => 500, timer: () => 1000},
+  );
+  store.dispatch({
+    type: 'slide.show',
+    slide: {...slide, background: {kind: 'media', media: picture}},
+  });
+  store.dispatch({type: 'layer.clear', target: 'slide', transition});
+  expect(store.state.clearEffects).toEqual([
+    {target: {kind: 'layer', layer: 'media'}, since: 1000, durationMs: 1200},
+    {target: {kind: 'layer', layer: 'slide'}, since: 1000, durationMs: 1200},
+  ]);
+  store.dispatch({type: 'clear.undo'});
+  expect(store.state.clearEffects).toEqual([]);
+});
 
 function setup() {
   const settings = overlaySettings();

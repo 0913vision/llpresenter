@@ -376,7 +376,14 @@ function clearAll(toggle: boolean, current: ItemStep): ItemStep {
       item: resumed(restored.item, now - restored.clearedAt),
     };
   }
-  if (restored !== undefined || item.contentCleared) return current;
+  if (
+    restored !== undefined ||
+    (item.contentCleared &&
+      !before.clearSnapshots?.slide?.scoreClear &&
+      !before.undo?.scoreClear)
+  ) {
+    return current;
+  }
   let {after} = current;
   const undo = {
     ...(after === before || after.undo === null

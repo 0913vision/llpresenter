@@ -11,6 +11,7 @@ import type {LiveItem} from '@core/schema/live/liveTheme';
 
 /** What the last clear took down, and when, so it can be undone. */
 export interface UndoEntry {
+  readonly scoreClear?: true;
   readonly itemOnly?: true;
   readonly themePicturesCleared?: boolean;
   readonly item?: LiveItem | null;

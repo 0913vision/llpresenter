@@ -29,7 +29,17 @@ function clear(
   {now, timerNow = now}: SliceContext,
 ): LiveHistory {
   if (!hasSomethingToClear(history.state, target)) return history;
-  const {layers, stageMessage} = history.state;
+  const {layers, stageMessage, item} = history.state;
+  const {slide, media} = layers;
+  const score =
+    target === 'slide' &&
+    item?.score &&
+    item.id === slide?.itemId &&
+    slide.background?.kind === 'media' &&
+    media?.mediaId === slide.background.media &&
+    !media.chosen
+      ? item
+      : undefined;
   const clearsStage =
     (target === 'all' || target === 'message') && stageMessage != null;
   const clearsPictures =
@@ -37,6 +47,7 @@ function clear(
     history.state.themePicturesCleared !== true &&
     hasThemePictures(history.state);
   const undo = {
+    ...(score === undefined ? {} : {item: score, scoreClear: true as const}),
     ...(clearsPictures ? {themePicturesCleared: false} : {}),
     ...(clearsStage ? {stageMessage} : {}),
     layers,
@@ -48,9 +59,21 @@ function clear(
   };
   const cleared = withLayers(
     history,
-    target === 'all' ? emptyLayers() : {...layers, [target]: null},
+    target === 'all'
+      ? emptyLayers()
+      : {
+          ...layers,
+          [target]: null,
+          ...(score === undefined ? {} : {media: null}),
+        },
     undo,
   );
+  if (score !== undefined) {
+    return {
+      ...cleared,
+      state: {...cleared.state, item: {...score, contentCleared: true}},
+    };
+  }
   const pictures = clearsPictures
     ? withThemePicturesCleared(cleared, true)
     : cleared;
@@ -90,7 +113,10 @@ function toggleClear(
   }
   const current = history.state.layers;
   const restore = <K extends LayerKind>(kind: K): LiveLayers[K] =>
-    (target === 'all' || target === kind) && current[kind] === null
+    (target === 'all' ||
+      target === kind ||
+      (kind === 'media' && target === 'slide' && saved.scoreClear)) &&
+    current[kind] === null
       ? saved.layers[kind]
       : current[kind];
   const restored = undoClear(
@@ -131,6 +157,9 @@ function undoClear(
 ): LiveHistory {
   const {undo} = history;
   if (undo === null) return history;
+  if (undo.scoreClear && undo.item && history.state.item?.contentCleared) {
+    history = {...history, state: {...history.state, item: undo.item}};
+  }
   if (undo.themePicturesCleared !== undefined) {
     history = withThemePicturesCleared(history, undo.themePicturesCleared);
   }

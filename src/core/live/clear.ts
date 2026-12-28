@@ -93,13 +93,14 @@ export function hasThemePictures({
 export function hasSomethingToClear(
   state: Pick<
     LiveState,
-    'layers' | 'stageMessage' | 'themeOutput' | 'themePicturesCleared'
+    'layers' | 'stageMessage' | 'themeOutput' | 'themePicturesCleared' | 'item'
   >,
   target: ClearTarget,
 ): boolean {
   const {layers, stageMessage} = state;
   return (
     ((target === 'all' || target === 'media') &&
+      !(state.item?.score && state.item.contentCleared) &&
       state.themePicturesCleared !== true &&
       hasThemePictures(state)) ||
     ((target === 'all' || target === 'message') && stageMessage != null) ||
