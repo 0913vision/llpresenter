@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import {labelSchema} from './labels';
+import {nonBlankText} from '../common/primitives';
 import {uniqueNames} from '../common/uniqueNames';
 import {validMediaName} from '../media/mediaPath';
 import {mediaIdSchema, serviceIdSchema, songIdSchema} from '../common/ids';
@@ -88,6 +89,7 @@ const reply = v.variant('kind', [
     service: v.nullable(serviceIdSchema),
     songs: count,
     themes: count,
+    themeFonts: v.exactOptional(v.array(nonBlankText)),
     media: count,
   }),
 ]);

@@ -89,3 +89,4 @@ export {
   themeScreenOf,
   resolveThemeScreen,
 } from './themes';
+export {themeFonts} from './themeFonts';

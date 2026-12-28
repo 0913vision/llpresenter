@@ -156,7 +156,11 @@ it('keeps each warning on its matching row when the list is windowed', async () 
     ]),
   });
   const first = screen.getByRole('option', {name: 'Layout 1'});
-  expect(within(first).getByRole('img', {name: 'Missing font'})).toBeDefined();
+  const mark = within(first).getByRole('img', {name: 'Missing font'});
+  expect(
+    mark.compareDocumentPosition(within(first).getByText('LIVE')) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(first.dataset['state']).toContain('warning');
   const zero = screen.getByRole('option', {name: 'Layout 0'});
   expect(within(zero).queryByRole('img')).toBeNull();

@@ -1,4 +1,5 @@
 import {join, basename, dirname, relative, sep} from 'node:path';
+import {themeFonts} from '@core/theme';
 import {IMPORTED_FOLDER} from '@core/media';
 import {lstatSync} from 'node:fs';
 import {freePath} from '../../base/files/freePath';
@@ -179,6 +180,8 @@ export function importContents(
       service: service?.data.id ?? null,
       songs: songs.length,
       themes: added.themes.length,
+      // NOTE(0913vision): The archive also contains themes reused from the library.
+      themeFonts: [...new Set(bundle.themes.flatMap(themeFonts))],
       media: added.media.length,
     };
   });

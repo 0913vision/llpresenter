@@ -3,7 +3,7 @@ import {
   installedFamily,
   isBundledFont,
   normalizeFontName,
-} from './fontAvailability';
+} from '@renderer/platform/screens/missingFonts';
 import type {FontCatalogState} from './useFontCatalog';
 
 /**

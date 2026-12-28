@@ -45,17 +45,16 @@ describe('usePlaybackNotices', () => {
         source: 'audience',
         name: '회중 화면',
         renderer: 'running',
-        kinds: ['font-missing', 'theme-missing', 'media-missing'],
+        kinds: ['theme-missing', 'media-missing'],
       },
     ]);
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '회중 화면 글꼴을 찾지 못했습니다.',
       '회중 화면의 테마를 찾지 못했습니다.',
       '회중 화면의 테마 미디어를 찾지 못했습니다.',
     ]);
-    expect(useOutputWarnings.getState().warnings.size).toBe(3);
+    expect(useOutputWarnings.getState().warnings.size).toBe(2);
     push([]);
-    expect(target.dismiss).toHaveBeenCalledTimes(3);
+    expect(target.dismiss).toHaveBeenCalledTimes(2);
     expect(useOutputWarnings.getState().warnings.size).toBe(0);
   });
   it('shows Korean failures with retry, retains dismissed warnings for the output menu, and clears on recovery', () => {

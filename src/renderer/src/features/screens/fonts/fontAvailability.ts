@@ -1,4 +1,8 @@
-import type {FontCatalog, FontFamily} from '@core/schema/screens/fontCatalog';
+import {
+  installedFamily,
+  isBundledFont,
+  missingFonts,
+} from '@renderer/platform/screens/missingFonts';
 import type {SelectOption} from '@renderer/ui/choices/SelectMenu';
 import {menuAvailability} from '@renderer/ui/menus/menuModel';
 import type {FontCatalogState} from './useFontCatalog';
@@ -6,47 +10,15 @@ import type {FontCatalogState} from './useFontCatalog';
 const BUNDLED_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 const BUNDLED_WEIGHT_MIN = 45;
 const BUNDLED_WEIGHT_MAX = 920;
-const BUNDLED_NAMES = ['pretendard', 'pretendard variable'];
-/** Normalizes family names for comparison without changing saved values. */
-export function normalizeFontName(name: string): string {
-  return name.trim().normalize('NFC').toLowerCase();
-}
-
-/** Identifies the bundled family by either supported name. */
-export function isBundledFont(name: string): boolean {
-  return BUNDLED_NAMES.includes(normalizeFontName(name));
-}
-
-function namesOf(family: FontFamily): readonly string[] {
-  return [family.family, family.label, ...family.aliases].map(
-    normalizeFontName,
-  );
-}
-
-/** Matches localized names and aliases without rewriting the saved family. */
-export function installedFamily(
-  font: string,
-  families: FontCatalog,
-): FontFamily | undefined {
-  return families.find(family =>
-    namesOf(family).includes(normalizeFontName(font)),
-  );
-}
-
-/** Shows a fallback warning only after successful native enumeration. */
 export function missingFontReason(
-  font: string,
+  font: string | readonly string[],
   state: FontCatalogState,
 ): string | undefined {
-  if (
-    state.status !== 'ready' ||
-    !state.verified ||
-    isBundledFont(font) ||
-    installedFamily(font, state.families) !== undefined
-  ) {
-    return undefined;
-  }
-  return `글꼴이 없어 Pretendard로 표시 중: ${font}`;
+  if (state.status !== 'ready') return undefined;
+  const missing = missingFonts(typeof font === 'string' ? [font] : font, state);
+  return missing.length
+    ? `글꼴이 없어 Pretendard로 표시 중: ${missing.join(', ')}`
+    : undefined;
 }
 
 /** Keeps unsupported saved weights visible while offering the family's real weights. */

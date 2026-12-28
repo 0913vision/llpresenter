@@ -20,6 +20,8 @@ import {
   PanelFooter,
 } from '@renderer/ui/panels/Panel';
 import {contextMenuAnchor, takeMenuKey} from '@renderer/ui/menus/contextMenu';
+import {missingFontReason} from '../../fonts/fontAvailability';
+import {useFontCatalog} from '../../fonts/useFontCatalog';
 import type {ThemeModel} from '../useThemeEditor';
 import {addableNames, elementName} from '../themeNames';
 import styles from '../Themes.module.css';
@@ -160,6 +162,7 @@ export function ThemeElements({
     },
     [model.theme?.id, model.screen?.id],
   );
+  const fonts = useFontCatalog();
   const topFirst = [...elements].reverse();
   const list = useRef<HTMLDivElement>(null);
   useReflow(list, {
@@ -294,6 +297,11 @@ export function ThemeElements({
                   value={element.id}
                   selected={model.selectedIds.includes(element.id)}
                   title={elementName(element)}
+                  warning={
+                    element.kind === 'text' || element.kind === 'next'
+                      ? missingFontReason(element.style.font, fonts)
+                      : undefined
+                  }
                   icon="grip"
                   end={
                     <span className={styles.trash}>

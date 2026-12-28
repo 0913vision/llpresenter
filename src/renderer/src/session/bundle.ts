@@ -1,3 +1,5 @@
+import {missingFonts} from '@renderer/platform/screens/missingFonts';
+import {logFailure} from '@renderer/platform/logFailure';
 import type {BundleOperation, BundleReply} from '@core/schema/services/bundle';
 import {
   noticeTime,
@@ -15,9 +17,10 @@ export async function transferBundle(
   operation: BundleOperation,
   report: (notice: Notice) => void,
 ) {
-  const api = window.llp?.service;
+  const llp = window.llp;
+  const api = llp?.service;
   const failure = () => report(warningNotice('bundle', reasons.file));
-  if (!api) {
+  if (!llp || !api) {
     failure();
     return;
   }
@@ -34,15 +37,29 @@ export async function transferBundle(
     reply.kind === 'exported'
       ? `내보냄: ${reply.name}`
       : `가져옴: 예배 ${serviceId ? 1 : 0}, 곡 ${reply.songs}, 미디어 ${reply.media}, 테마 ${reply.themes}`;
+  let detail: string | undefined;
+  if (reply.kind === 'exported' && reply.missingMedia) {
+    detail = `없는 미디어 ${reply.missingMedia}개는 빠졌습니다.`;
+  } else if (reply.kind === 'imported' && reply.themeFonts?.length) {
+    try {
+      const missing = missingFonts(
+        reply.themeFonts,
+        await llp.fonts.snapshot(),
+      );
+      if (missing.length) {
+        detail = `이 컴퓨터에 없는 글꼴: ${missing.join(', ')}. Pretendard로 표시합니다.`;
+      }
+    } catch (cause) {
+      logFailure(llp, 'Could not check imported theme fonts', cause);
+    }
+  }
   report({
     key: 'bundle',
     kind: 'info',
     icon: 'download',
     time: noticeTime(),
     title,
-    ...(reply.kind === 'exported' && reply.missingMedia
-      ? {detail: `없는 미디어 ${reply.missingMedia}개는 빠졌습니다.`}
-      : {}),
+    ...(detail ? {detail} : {}),
     ...(serviceId
       ? {
           actions: [

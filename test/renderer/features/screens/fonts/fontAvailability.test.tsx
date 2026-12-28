@@ -6,8 +6,8 @@ import type {
 } from '@core/schema/screens/fontCatalog';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {fontFamilyFixture} from '@fixtures/core/fontCatalog';
+import {installedFamily} from '@renderer/platform/screens/missingFonts';
 import {
-  installedFamily,
   missingFontReason,
   weightChoices,
 } from '@renderer/features/screens/fonts/fontAvailability';
@@ -15,6 +15,27 @@ import {useFontCatalog} from '@renderer/features/screens/fonts/useFontCatalog';
 
 const family = fontFamilyFixture();
 const ready = {status: 'ready', verified: true, families: [family]} as const;
+
+it('lists missing families once and clears the warning when the catalog changes', () => {
+  const fonts = [
+    'Pretendard',
+    'Pretendard Variable',
+    family.label,
+    'Morning',
+    'morning',
+    'Evening',
+  ];
+  expect(missingFontReason(fonts, {...ready, verified: false})).toBeUndefined();
+  expect(missingFontReason(fonts, ready)).toBe(
+    '글꼴이 없어 Pretendard로 표시 중: Morning, Evening',
+  );
+  expect(
+    missingFontReason(fonts, {
+      ...ready,
+      families: [{...family, aliases: ['Morning', 'Evening']}],
+    }),
+  ).toBeUndefined();
+});
 
 it('uses cached choices without missing warnings, accepts refreshes, and ignores an older reply', async () => {
   let reply: (value: FontCatalogSnapshot) => void = () => undefined;

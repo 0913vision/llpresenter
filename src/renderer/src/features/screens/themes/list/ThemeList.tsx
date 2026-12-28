@@ -1,4 +1,7 @@
-import {useState, type JSX} from 'react';
+import {themeFonts} from '@core/theme';
+import {missingFontReason} from '../../fonts/fontAvailability';
+import {useFontCatalog} from '../../fonts/useFontCatalog';
+import {useMemo, useState, type JSX} from 'react';
 import {
   slidePurposes,
   THEME_FILE_LIMITS,
@@ -50,6 +53,15 @@ export function ThemeList({
   readonly liveId: string | undefined;
 }): JSX.Element {
   const {list, reason} = model;
+  const fonts = useFontCatalog();
+  const warnings = useMemo(() => {
+    const reasons = new Map<string, string>();
+    for (const theme of list?.themes ?? []) {
+      const warning = missingFontReason(themeFonts(theme), fonts);
+      if (warning) reasons.set(theme.id, warning);
+    }
+    return reasons;
+  }, [list, fonts]);
   const [menu, setMenu] = useState<{
     readonly theme: ThemeFile;
     readonly anchor: MenuAnchor;
@@ -87,6 +99,7 @@ export function ThemeList({
         </PanelHeader>
         <ChoiceRows
           choices={choices}
+          warnings={warnings}
           selected={model.theme?.id}
           focusCreated={model.dialog === null ? model.focusCreated : undefined}
           inUse={new Set(liveId === undefined ? [] : [liveId])}

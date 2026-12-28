@@ -20,7 +20,6 @@ export const playbackProblemKinds = [
   'playback',
   'device-missing',
   'device-failed',
-  'font-missing',
   'theme-missing',
   'media-missing',
 ] as const;
