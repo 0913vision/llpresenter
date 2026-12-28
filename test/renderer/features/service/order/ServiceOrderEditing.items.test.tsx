@@ -190,6 +190,24 @@ describe('service panel editing', () => {
     act(() => closeSongDraft());
   });
 
+  it('warns that reloading discards service edits and keeps them on Escape', async () => {
+    const {api} = setup('prep');
+    fireEvent.contextMenu(screen.getByRole('option', {name: '첫 곡'}));
+    await userEvent.click(
+      await screen.findByRole('menuitem', {
+        name: '라이브러리에서 다시 불러오기',
+      }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    expect(
+      within(dialog).getByText('이 예배에서 이 곡에 한 수정은 사라집니다.'),
+    ).toBeTruthy();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.content.edit).not.toHaveBeenCalled();
+  });
+
   it('reloads an item from the library as an order edit that 실행 취소 runs back', async () => {
     const {api} = setup('prep');
     fireEvent.contextMenu(screen.getByRole('option', {name: '첫 곡'}));

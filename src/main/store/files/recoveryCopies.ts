@@ -22,17 +22,17 @@ export interface RecoveryTarget {
   readonly id: string;
 }
 
-/**
- * What the recovery copies use: the `.recovery` folder, how many copies to keep
- * per file, and optionally the clock.
- */
+/** Options for keeping recovery copies. */
 export interface RecoveryCopiesOptions {
   /** The `.recovery` folder of the data folder. */
   readonly folder: string;
   /** How many copies to keep per file. */
   readonly keep: () => number;
+  /** Whether to keep automatic copies before overwriting a file. */
   readonly auto?: () => boolean;
+  /** Minimum time in minutes between automatic copies of the same file. */
   readonly intervalMinutes?: () => number | undefined;
+  /** Current time in milliseconds since the Unix epoch. */
   readonly now?: () => number;
 }
 

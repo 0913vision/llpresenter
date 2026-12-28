@@ -198,6 +198,7 @@ export function useServiceSongMenu(
         <AlertDialog
           icon="song"
           title="라이브러리에서 다시 불러오시겠습니까?"
+          meta={['이 예배에서 이 곡에 한 수정은 사라집니다.']}
           onCancel={() => {
             if (!busy) setQuestion(null);
           }}
