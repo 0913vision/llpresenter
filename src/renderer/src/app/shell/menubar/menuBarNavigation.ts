@@ -112,13 +112,14 @@ export function useMenuBarNavigation<Name extends string>(
 
 /**
  * Alt pressed and released alone, and F10, focus the menu bar (spec 10, the
- * 메뉴 막대 row; `MenuBar` README). Any other key or a press in between cancels
- * Alt, so Alt with an arrow or a click still reaches its own command.
+ * 메뉴 막대 row; `MenuBar` README). A held pointer button, a button change,
+ * a wheel turn or another key cancels Alt's menu action.
  */
 export function useMenuBarEntryKeys(focusBarNow: () => void): void {
   const armed = useRef(false);
   const focusBar = useEffectEvent(focusBarNow);
   useEffect(() => {
+    const pressedPointers = new Set<number>();
     const blocked = (event: globalThis.KeyboardEvent): boolean =>
       modalStack.isOpen ||
       isComposingKey(event) ||
@@ -127,6 +128,7 @@ export function useMenuBarEntryKeys(focusBarNow: () => void): void {
     const onKeyDown = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Alt' && !event.repeat) {
         armed.current =
+          pressedPointers.size === 0 &&
           !event.ctrlKey &&
           !event.shiftKey &&
           !event.metaKey &&
@@ -155,15 +157,33 @@ export function useMenuBarEntryKeys(focusBarNow: () => void): void {
     const disarm = (): void => {
       armed.current = false;
     };
+    const onPointerDown = (event: PointerEvent): void => {
+      pressedPointers.add(event.pointerId);
+      disarm();
+    };
+    const onPointerEnd = (event: PointerEvent): void => {
+      pressedPointers.delete(event.pointerId);
+      disarm();
+    };
+    const onBlur = (): void => {
+      pressedPointers.clear();
+      disarm();
+    };
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('pointerdown', disarm, true);
-    window.addEventListener('blur', disarm);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointerup', onPointerEnd, true);
+    window.addEventListener('pointercancel', onPointerEnd, true);
+    window.addEventListener('wheel', disarm, {capture: true, passive: true});
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('pointerdown', disarm, true);
-      window.removeEventListener('blur', disarm);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointerup', onPointerEnd, true);
+      window.removeEventListener('pointercancel', onPointerEnd, true);
+      window.removeEventListener('wheel', disarm, true);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 }

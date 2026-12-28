@@ -197,6 +197,44 @@ describe('the keys that focus the menu bar', () => {
     expect(document.activeElement).toBe(trigger('파일'));
   });
 
+  it.each(['before', 'after'])(
+    'keeps focus when a drag starts before Alt and ends %s Alt is released',
+    release => {
+      render(
+        <>
+          <input aria-label="field" />
+          <MenuBar title="" />
+        </>,
+      );
+      const field = screen.getByRole('textbox', {name: 'field'});
+      field.focus();
+      fireEvent.pointerDown(field, {buttons: 1});
+      fireEvent.keyDown(field, {key: 'Alt', altKey: true});
+      if (release === 'before') fireEvent.pointerUp(field);
+      fireEvent.keyUp(field, {key: 'Alt'});
+      expect(document.activeElement).toBe(field);
+      if (release === 'after') fireEvent.pointerUp(field);
+      fireEvent.keyDown(field, {key: 'Alt', altKey: true});
+      fireEvent.keyUp(field, {key: 'Alt'});
+      expect(document.activeElement).toBe(trigger('파일'));
+    },
+  );
+
+  it('keeps focus when the wheel turns while Alt is held', () => {
+    render(
+      <>
+        <input aria-label="field" />
+        <MenuBar title="" />
+      </>,
+    );
+    const field = screen.getByRole('textbox', {name: 'field'});
+    field.focus();
+    fireEvent.keyDown(field, {key: 'Alt', altKey: true});
+    fireEvent.wheel(field, {deltaY: 100, altKey: true});
+    fireEvent.keyUp(field, {key: 'Alt'});
+    expect(document.activeElement).toBe(field);
+  });
+
   it('focuses the first menu even when the Tab stop is on another', async () => {
     const user = userEvent.setup();
     render(<MenuBar title="" />);
