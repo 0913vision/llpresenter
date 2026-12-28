@@ -33,7 +33,7 @@ describe('text import conversion', () => {
   it('lists distinct headers in file order with the first lyric of their first use', () => {
     expect(
       textImportHeaders(
-        '\uFEFFIntro\r\n[ Chorus ]\r\n\r\n First lyric\r\nSecond lyric\r\n[chorus]\r\nLater\r\n[Tag]\r\n[Bridge]\r\nFinal\r\n[tag]\r\nNot the first use\r\n(not a header)',
+        '\uFEFFIntro\r\n\r\n[ Chorus ]\r\n\r\n First lyric\r\nSecond lyric\r\n[chorus]\r\nLater\r\n[Tag]\r\n[Bridge]\r\nFinal\r\n[tag]\r\nNot the first use\r\n(not a header)',
       ),
     ).toEqual([
       {name: 'Chorus', firstLine: 'First lyric'},
@@ -41,6 +41,76 @@ describe('text import conversion', () => {
       {name: 'Bridge', firstLine: 'Final'},
     ]);
   });
+  it.each([
+    ['1절', '1절'],
+    [' ( 후렴 ) ', '후렴'],
+    ['<브릿지>:', '브릿지'],
+    ['【Verse 1】', 'Verse 1'],
+    [' cHoRus :', 'cHoRus'],
+    ['[Unknown]', 'Unknown'],
+    ['My Label', 'My Label'],
+  ])('recognizes %s in the preview and mapping step', (line, name) => {
+    const text = `Example.song\n\n${line}\n\nFirst`;
+    const labelNames = ['My Label'];
+    expect(draft(text, {labelNames}).slides).toEqual([
+      {label: name, lines: ['First'], section: 0},
+    ]);
+    expect(textImportHeaders(request(text).source, labelNames)).toEqual([
+      {name, firstLine: 'First'},
+    ]);
+  });
+
+  it.each([
+    '전주',
+    '간주',
+    '후주',
+    'Intro',
+    'Instrumental',
+    '엔딩',
+    '<Outro>:',
+    '후렴구를 부르자',
+    '1절 다시',
+    'Chrous',
+    '(후렴>',
+    'Example.song',
+  ])('keeps %s as a lyric in a later block', line => {
+    expect(draft(`First\n\n${line}`).slides[1]?.lines).toEqual([line]);
+  });
+
+  it('keeps a title followed by lyrics and a known name inside a block', () => {
+    expect(draft('Example.song\n후렴').slides[0]?.lines).toEqual([
+      'Example.song',
+      '후렴',
+    ]);
+    expect(draft('1절\n후렴\nFirst\n\n간주\nLast').slides).toEqual([
+      {label: '후렴', lines: ['First'], section: 0},
+      {label: '간주', lines: ['Last'], section: 1},
+    ]);
+    expect(draft('후렴\nFirst', {labels: 'off'}).slides[0]?.lines).toEqual([
+      '후렴',
+      'First',
+    ]);
+  });
+
+  it('recognizes clipboard labels before selecting the title', () => {
+    expect(
+      convertTextImport({
+        source: {
+          source: 'clipboard',
+          fileName: null,
+          text: '1절\nTitle\nFirst',
+        },
+        options: {...defaults, firstLine: 'title'},
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        title: 'Title',
+        slides: [{label: '1절', lines: ['First'], section: 0}],
+      },
+    });
+  });
+
   it('counts slide JSON structure as well as lyric characters', () => {
     const line = 'a'.repeat(180);
     expect(
@@ -168,13 +238,13 @@ describe('text import conversion', () => {
     ).toEqual([{label: 'New', lines: ['One'], section: 0}]);
   });
 
-  it('treats bracket text as lyrics when detection is off and keeps other bracket forms', () => {
+  it('keeps unknown forms and treats all labels as lyrics when detection is off', () => {
     expect(draft('[후렴]\nOne', {labels: 'off'}).slides).toEqual([
       {lines: ['[후렴]', 'One'], section: 0},
     ]);
     expect(
-      draft('(후렴)\nText [후렴]\n[ ]', {unitsPerSlide: 10}).slides,
-    ).toEqual([{lines: ['(후렴)', 'Text [후렴]', '[ ]'], section: 0}]);
+      draft('(Unknown)\nText [후렴]\n[ ]', {unitsPerSlide: 10}).slides,
+    ).toEqual([{lines: ['(Unknown)', 'Text [후렴]', '[ ]'], section: 0}]);
   });
 
   it('always uses a file name stem and keeps the first lyric line', () => {

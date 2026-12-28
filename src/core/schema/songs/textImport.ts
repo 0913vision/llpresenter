@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type {Result} from '@core/common/result';
+import {TEXT_IMPORT_LIMITS} from './textImportLimits';
 import {mediaIdSchema} from '../common/ids';
 import {checkPart, type ReadonlyKnown} from '../common/fileFormat';
 import {payloadObject, plainObject, type PayloadError} from '../common/payload';
@@ -62,6 +63,12 @@ const textImportOptionsSchema = v.pipe(
     symbol: v.exactOptional(nonBlankText),
     unitsPerSlide: positiveInteger,
     labels: textImportLabelsSchema,
+    labelNames: v.exactOptional(
+      v.pipe(
+        v.array(v.pipe(nonBlankText, v.maxLength(TEXT_IMPORT_LIMITS.label))),
+        v.maxLength(TEXT_IMPORT_LIMITS.lines),
+      ),
+    ),
     firstLine: textImportFirstLineSchema,
   }),
   v.forward(
@@ -116,7 +123,7 @@ export type TextImportSource = Readonly<
  * How the text is split into slides: the split rule, its symbol, the units per
  * slide, the labels, and what the first line is.
  */
-export type TextImportOptions = Readonly<
+export type TextImportOptions = ReadonlyKnown<
   v.InferOutput<typeof textImportOptionsSchema>
 >;
 /** The text read, with the options to split it by. */

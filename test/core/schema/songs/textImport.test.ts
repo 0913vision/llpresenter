@@ -106,6 +106,7 @@ describe('text import preview boundary', () => {
           symbol: '/',
           firstLine: 'lyrics',
           labels: 'off',
+          labelNames: ['Custom'],
           unitsPerSlide: 2,
         },
       };
@@ -122,6 +123,8 @@ describe('text import preview boundary', () => {
     {...options, unitsPerSlide: 0},
     {...options, unitsPerSlide: 1.5},
     {...options, labels: true},
+    {...options, labelNames: [' ']},
+    {...options, labelNames: [42]},
     {...options, firstLine: 'other'},
   ])('rejects malformed conversion options %j', invalid => {
     expect(parseTextImportPreviewRequest({source, options: invalid}).ok).toBe(

@@ -91,8 +91,17 @@ export function TextImportDialog({
   const colors = useLabelColors();
   const [title, setTitle] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | undefined>(undefined);
-  const mapping = useImportLabelMapping(source.text, labels);
-  const preview = useImportPreview({api, source, options, onProblem});
+  const mapping = useImportLabelMapping(source, labels, options.firstLine);
+  const previewOptions = useMemo(
+    () => ({...options, labelNames: mapping.labelNames}),
+    [options, mapping.labelNames],
+  );
+  const preview = useImportPreview({
+    api,
+    source,
+    options: previewOptions,
+    onProblem,
+  });
   const draft = useMemo(
     () =>
       preview.draft === null || options.labels === 'off'

@@ -42,7 +42,32 @@ const KOREAN_ALIASES: ReadonlyArray<readonly [string, string]> = [
   ['엔딩', '후주'],
   ['브릿지', '브리지'],
 ];
+const INSTRUMENTAL_LABELS = new Set(['전주', '간주', '후주']);
 const LONG_NAME_LENGTH = 7;
+
+/** Recognizes exact names and aliases only. Typo suggestions require brackets. */
+export function knownImportLabel(
+  name: string,
+  names: ReadonlySet<string>,
+): 'instrumental' | 'label' | undefined {
+  const key = importHeaderKey(name);
+  const english = englishKey(name);
+  const canonical =
+    KOREAN_ALIASES.find(([alias]) => alias === key)?.[1] ??
+    ENGLISH_LABELS.find(([alias]) => alias === english)?.[1] ??
+    key;
+  if (INSTRUMENTAL_LABELS.has(canonical)) return 'instrumental';
+  if (
+    names.has(key) ||
+    canonical !== key ||
+    ENGLISH_LABELS.some(([, label]) => label === key) ||
+    /^\d+절$/u.test(key) ||
+    /^(?:verse|v)\d+$/u.test(english)
+  ) {
+    return 'label';
+  }
+  return undefined;
+}
 
 function editDistance(left: string, right: string): number {
   const rows = Array.from({length: left.length + 1}, (_, row) =>

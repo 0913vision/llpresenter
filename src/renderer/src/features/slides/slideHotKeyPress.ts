@@ -12,7 +12,7 @@ const MODIFIER_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Why a key can't be a slide's hot key. */
-export const SLIDE_HOT_KEY_REASON = '영문자나 숫자 키를 사용하십시오.';
+export const SLIDE_HOT_KEY_REASON = '영문자 키를 사용하십시오.';
 
 /** A recorder action, independent of the stored slide field. */
 export type SlideHotKeyPress =
@@ -29,8 +29,9 @@ export function slideHotKeyPress(event: KeyboardEvent): SlideHotKeyPress {
   if (event.code === 'Backspace' || event.code === 'Delete') {
     return {kind: 'remove'};
   }
-  const code = letterOrDigit(event);
-  return code === undefined ? {kind: 'reject'} : {kind: 'record', code};
+  return /^Key[A-Z]$/.test(event.code)
+    ? {kind: 'record', code: event.code}
+    : {kind: 'reject'};
 }
 
 function isModified(event: KeyboardEvent): boolean {
@@ -46,16 +47,4 @@ function movesInDialog(event: KeyboardEvent): boolean {
     ['Enter', 'NumpadEnter', 'Escape'].includes(event.code) &&
     !isModified(event)
   );
-}
-
-/**
- * The letter or digit key pressed, a number pad digit as the digit when Num
- * Lock is on; none for another key.
- */
-function letterOrDigit(event: KeyboardEvent): string | undefined {
-  const code =
-    /^Numpad[0-9]$/.test(event.code) && event.getModifierState('NumLock')
-      ? event.code.replace('Numpad', 'Digit')
-      : event.code;
-  return /^(Key[A-Z]|Digit[0-9])$/.test(code) ? code : undefined;
 }

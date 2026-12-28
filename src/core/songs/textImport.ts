@@ -1,13 +1,14 @@
 import {normalizeSlideText} from '@core/common/slideText';
 import type {
   TextImportDraft,
+  TextImportSource,
   TextImportOptions,
   TextImportPreviewRequest,
   TextImportPreviewResult,
 } from '@core/schema/songs/textImport';
 import {fileStem} from '@core/common/fileName';
 import {TEXT_IMPORT_LIMITS} from '@core/schema/songs/textImportLimits';
-import {importHeaderKey} from './importLabelMapping';
+import {importHeaderKey, knownImportLabel} from './importLabelMapping';
 
 type DraftSlide = TextImportDraft['slides'][number];
 type Unit = readonly string[] | null;
@@ -18,22 +19,73 @@ interface Section {
   readonly section: number;
 }
 
-type BracketMatch =
+type LabelMatch =
   | {readonly kind: 'label'; readonly name: string}
   | {readonly kind: 'oversized'}
   | {readonly kind: 'none'};
 
-function parseBracketLabel(
-  line: string,
-  labels: TextImportOptions['labels'],
-): BracketMatch {
-  if (labels === 'off') return {kind: 'none'};
+function parseBracketLabel(line: string): LabelMatch {
   const match = /^\[([^[\]]+)\]$/u.exec(line.trim());
   if (!match) return {kind: 'none'};
   const name = match[1]?.trim();
   if (name === undefined || name === '') return {kind: 'none'};
   if (name.length > TEXT_IMPORT_LIMITS.label) return {kind: 'oversized'};
   return {kind: 'label', name};
+}
+
+function plainLabel(
+  line: string,
+  names: ReadonlySet<string>,
+  standalone: boolean,
+): LabelMatch {
+  const candidate = line.trim().replace(/:$/u, '').trim();
+  const wrapped = /^(?:\((.*)\)|<(.*)>|【(.*)】)$/u.exec(candidate);
+  const name = (
+    wrapped?.[1] ??
+    wrapped?.[2] ??
+    wrapped?.[3] ??
+    candidate
+  ).trim();
+  if (name.length > TEXT_IMPORT_LIMITS.label) return {kind: 'none'};
+  const kind = knownImportLabel(name, names);
+  if (kind === undefined || (standalone && kind === 'instrumental')) {
+    return {kind: 'none'};
+  }
+  return {kind: 'label', name};
+}
+
+type ImportLine =
+  | Exclude<LabelMatch, {kind: 'none'}>
+  | {readonly kind: 'lyric' | 'title'; readonly text: string};
+
+function* importLines(
+  lines: readonly string[],
+  options: Pick<TextImportOptions, 'labels' | 'labelNames'>,
+  firstLine: TextImportOptions['firstLine'],
+): Generator<ImportLine> {
+  let clipboardTitle = firstLine === 'title';
+  const names = new Set(options.labelNames?.map(importHeaderKey));
+  let atStart = true;
+  for (const [index, line] of lines.entries()) {
+    let match: LabelMatch = {kind: 'none'};
+    if (options.labels !== 'off') {
+      match = parseBracketLabel(line);
+      if (match.kind === 'none' && atStart && line !== '') {
+        match = plainLabel(line, names, !lines[index + 1]);
+      }
+    }
+    if (match.kind !== 'none') {
+      yield match;
+      atStart = true;
+    } else if (clipboardTitle && line !== '') {
+      yield {kind: 'title', text: line.trim()};
+      clipboardTitle = false;
+      atStart = true;
+    } else {
+      yield {kind: 'lyric', text: line};
+      atStart = line === '';
+    }
+  }
 }
 
 function normalizeLines(text: string): string[] | null {
@@ -59,22 +111,39 @@ export interface ImportHeader {
 }
 
 /** Lists distinct headers in file order, with the first use's first lyric line. */
-export function textImportHeaders(text: string): readonly ImportHeader[] {
+export function textImportHeaders(
+  input: string | TextImportSource,
+  labelNames: readonly string[] = [],
+  firstLine?: TextImportOptions['firstLine'],
+): readonly ImportHeader[] {
   const headers = new Map<string, ImportHeader>();
   let pending: string | null = null;
-  for (const line of normalizeLines(text) ?? []) {
-    const match = parseBracketLabel(line, 'bracketLine');
-    if (match.kind !== 'none') {
+  const source =
+    typeof input === 'string'
+      ? {source: 'clipboard' as const, fileName: null, text: input}
+      : input;
+  const parsed = prepareImport(source, {
+    labels: 'bracketLine',
+    labelNames,
+    firstLine: firstLine ?? 'lyrics',
+  });
+  if (parsed === null) return [];
+  for (const match of parsed.lines) {
+    if (match.kind === 'label' || match.kind === 'oversized') {
       pending = null;
       if (match.kind === 'oversized') continue;
       const key = importHeaderKey(match.name);
       if (headers.has(key)) continue;
       headers.set(key, {name: match.name, firstLine: ''});
       pending = key;
-    } else if (pending !== null && line.trim() !== '') {
+    } else if (
+      pending !== null &&
+      match.kind === 'lyric' &&
+      match.text !== ''
+    ) {
       const header = headers.get(pending);
       if (header !== undefined) {
-        headers.set(pending, {...header, firstLine: line.trim()});
+        headers.set(pending, {...header, firstLine: match.text.trim()});
       }
       pending = null;
     }
@@ -82,21 +151,46 @@ export function textImportHeaders(text: string): readonly ImportHeader[] {
   return [...headers.values()];
 }
 
+function prepareImport(
+  source: TextImportSource,
+  options: Pick<TextImportOptions, 'labels' | 'labelNames' | 'firstLine'>,
+) {
+  const lines = normalizeLines(source.text);
+  if (lines === null) return null;
+  let title = source.source === 'file' ? fileStem(source.fileName) : '';
+  if (
+    source.source === 'file' &&
+    lines[0]?.trim() === title.trim() &&
+    !lines[1]
+  ) {
+    lines.shift();
+  }
+  const parsed = [
+    ...importLines(
+      lines,
+      options,
+      source.source === 'clipboard' ? options.firstLine : 'lyrics',
+    ),
+  ];
+  for (const line of parsed) {
+    if (line.kind === 'title') title = line.text;
+  }
+  return {title, lines: parsed};
+}
+
 function* sections(
-  lines: readonly string[],
-  labels: TextImportOptions['labels'],
+  lines: readonly ImportLine[],
 ): Generator<Section | 'oversized'> {
   let label: string | null = null;
   let content: string[] = [];
   let section = 0;
-  for (const line of lines) {
-    const match = parseBracketLabel(line, labels);
+  for (const match of lines) {
     if (match.kind === 'oversized') {
       yield 'oversized';
       return;
     }
-    if (match.kind === 'none') {
-      content.push(line);
+    if (match.kind !== 'label') {
+      if (match.kind === 'lyric') content.push(match.text);
       continue;
     }
     if (content.some(line => line !== '')) {
@@ -243,21 +337,14 @@ export function convertTextImport({
       },
     };
   }
-  const lines = normalizeLines(source.text);
-  if (lines === null) return invalidSize();
-  let title = source.source === 'file' ? fileStem(source.fileName) : '';
-  if (source.source === 'clipboard' && options.firstLine === 'title') {
-    const index = lines.findIndex(
-      line =>
-        line !== '' && parseBracketLabel(line, options.labels).kind === 'none',
-    );
-    if (index >= 0) title = lines.splice(index, 1)[0]?.trim() ?? '';
-  }
+  const parsed = prepareImport(source, options);
+  if (parsed === null) return invalidSize();
+  const {title} = parsed;
   const draft = new DraftSlides(
     options,
     JSON.stringify({title: title.trim() || '가져온 곡', slides: []}).length,
   );
-  for (const section of sections(lines, options.labels)) {
+  for (const section of sections(parsed.lines)) {
     if (section === 'oversized') return invalidSize();
     draft.startSection(section.label, section.section);
     const units = splitUnits(section.lines, options);

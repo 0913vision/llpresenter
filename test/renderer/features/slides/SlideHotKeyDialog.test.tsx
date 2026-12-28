@@ -182,12 +182,15 @@ describe('slideHotKeyPress', () => {
     },
   );
 
-  it('normalizes a numpad digit only with Num Lock', () => {
-    const event = new KeyboardEvent('keydown', {code: 'Numpad1', key: '1'});
-    expect(slideHotKeyPress(event)).toEqual({kind: 'reject'});
-    Object.defineProperty(event, 'getModifierState', {
-      value: (name: string) => name === 'NumLock',
-    });
-    expect(slideHotKeyPress(event)).toEqual({kind: 'record', code: 'Digit1'});
-  });
+  it.each(['Digit0', 'Digit9', 'Numpad1'])(
+    'rejects %s even with Num Lock',
+    code => {
+      const event = new KeyboardEvent('keydown', {code, key: code.slice(-1)});
+      expect(slideHotKeyPress(event)).toEqual({kind: 'reject'});
+      Object.defineProperty(event, 'getModifierState', {
+        value: (name: string) => name === 'NumLock',
+      });
+      expect(slideHotKeyPress(event)).toEqual({kind: 'reject'});
+    },
+  );
 });

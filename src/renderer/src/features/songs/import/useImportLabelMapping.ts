@@ -1,4 +1,8 @@
 import {useCallback, useMemo, useState} from 'react';
+import type {
+  TextImportSource,
+  TextImportOptions,
+} from '@core/schema/songs/textImport';
 import type {Label} from '@core/schema/services/labels';
 import {
   importHeaderKey,
@@ -8,12 +12,20 @@ import {
 } from '@core/songs';
 
 /**
- * Which 이름표 each bracket heading of an imported text becomes. Headings
+ * Which 이름표 each heading of an imported text becomes. Headings
  * that name a 이름표 take it at once; the others are offered in the mapping
  * dialog with a suggestion, until it is applied or kept as written.
  */
-export function useImportLabelMapping(text: string, labels: readonly Label[]) {
-  const headers = useMemo(() => textImportHeaders(text), [text]);
+export function useImportLabelMapping(
+  source: TextImportSource,
+  labels: readonly Label[],
+  firstLine: TextImportOptions['firstLine'],
+) {
+  const labelNames = useMemo(() => labels.map(label => label.name), [labels]);
+  const headers = useMemo(
+    () => textImportHeaders(source, labelNames, firstLine),
+    [source, labelNames, firstLine],
+  );
   const exact = useMemo(
     () =>
       new Map(
@@ -55,6 +67,7 @@ export function useImportLabelMapping(text: string, labels: readonly Label[]) {
   );
   return {
     headers,
+    labelNames,
     /** The 이름표 each heading becomes in the slides now. */
     inUse: applied ?? exact,
     /** What the dialog shows for each heading. */

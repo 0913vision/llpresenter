@@ -240,7 +240,17 @@ describe('timerText', () => {
 });
 
 describe('isTimerTicking', () => {
-  it('ticks for a running 타이머 and a clock only', () => {
+  it('ticks for an idle wall-clock target until paused or completed', () => {
+    const target = timer({kind: 'countdownTo', time: '11:00'});
+    expect(isTimerTicking(target, undefined)).toBe(true);
+    expect(isTimerTicking(target, running())).toBe(true);
+    expect(isTimerTicking(target, paused(WALL, 0))).toBe(false);
+    expect(isTimerTicking(target, {...paused(WALL, 0), completed: true})).toBe(
+      false,
+    );
+  });
+
+  it('ticks for running durations and clocks', () => {
     const countdown = timer({kind: 'countdown', duration: 60});
     expect(isTimerTicking(countdown, undefined)).toBe(false);
     expect(isTimerTicking(countdown, running())).toBe(true);

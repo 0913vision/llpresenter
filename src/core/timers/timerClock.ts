@@ -73,12 +73,16 @@ export function localDay(wall: number, timeZone?: string): number {
   return date.getTime();
 }
 
-/** Whether the shown value changes by itself: a running 타이머, or a clock. */
+/** Clocks and idle time-of-day targets follow wall time. A paused target holds. */
 export function isTimerTicking(
   timer: Timer,
   run: TimerRun | undefined,
 ): boolean {
-  return heldTimer(timer, run).kind === 'clock' || run?.state === 'running';
+  return (
+    heldTimer(timer, run).kind === 'clock' ||
+    run?.state === 'running' ||
+    (run === undefined && timer.kind === 'countdownTo')
+  );
 }
 
 /**
