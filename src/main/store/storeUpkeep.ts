@@ -1,3 +1,4 @@
+import {basename, dirname, extname} from 'node:path';
 import type {Preferences} from '@core/schema/app/preferences';
 import type {FileError} from '@core/schema/common/fileFormat';
 import {classifyIoFailure, type IoFailureKind} from '@core/common/ioFailure';
@@ -5,7 +6,8 @@ import {settingsNames} from '@core/schema/app/settingsDocuments';
 import type {Logger} from '../base/log';
 import {waitForQuiet, waitUntil} from './launchIdle';
 import {Backups, isSameDay, type BackupOutcome} from './files/backup';
-import {type LoadedStore} from './locations/fileStore';
+import {SONG_EXTENSION} from './files/songFolders';
+import {SERVICE_EXTENSION, type LoadedStore} from './locations/fileStore';
 import {dataFileFolders} from './locations/locations';
 import {settingsLocation} from './settings/settingsFile';
 import {removeStaleTempFiles} from '../base/files/staleTempFiles';
@@ -161,6 +163,21 @@ export function contentProblems(
       ![...settingsNames, 'media'].some(
         name => settingsLocation(store.locations, name).file === problem.file,
       ),
+  );
+}
+
+export function orderedProblems(store: LoadedStore, lastServiceId?: string) {
+  const priority = (file: string) => {
+    if (
+      dirname(file) === store.locations.services &&
+      extname(file) === SERVICE_EXTENSION
+    ) {
+      return basename(file, SERVICE_EXTENSION) === lastServiceId ? 0 : 1;
+    }
+    return extname(file) === SONG_EXTENSION ? 2 : 3;
+  };
+  return [...contentProblems(store)].sort(
+    (a, b) => priority(a.file) - priority(b.file),
   );
 }
 

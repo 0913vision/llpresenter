@@ -109,3 +109,24 @@ it('limits score history to the newest 200 candidates', async () => {
   expect(result).toHaveProperty('versions.0.key', copyName(200));
   expect(await request('read', copyName(0))).toEqual({kind: 'failed'});
 });
+
+it.each([undefined, true] as const)(
+  'offers the matching daily backup for a damaged library file with score %s',
+  async score => {
+    const {song, file, backups, request, start} = await setup(score);
+    const key = backupFolderName(new Date(2026, 11, 27, 14, 5));
+    await writeJson(
+      join(backups, key, score ? 'Scores' : 'Songs', basename(file)),
+      song,
+    );
+    await writeJson(file, '{');
+    await start();
+    await vi.waitFor(async () =>
+      expect(await request('list')).toMatchObject({
+        kind: 'list',
+        versions: [{key}],
+      }),
+    );
+    expect(await request('read', key)).toMatchObject({kind: 'read', song});
+  },
+);

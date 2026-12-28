@@ -9,7 +9,6 @@ import {type DataLocations} from '../locations/locations';
 import {backupFolders, backupTime} from '../files/backup';
 import {copyName} from '../files/recoveryCopies';
 import {listFolder} from '../files/readFiles';
-import type {StoredDocument} from '../files/documents';
 import type {Logger} from '../../base/log';
 import {isMissingFile} from '../../base/files/fsErrors';
 
@@ -64,12 +63,8 @@ export class DocumentVersions<T extends {readonly id: string}> {
     private readonly log: Logger,
     private readonly source: VersionSource<T>,
   ) {}
-  private async candidates(current: StoredDocument<T>): Promise<Candidate[]> {
-    const folder = join(
-      this.locations.recovery,
-      this.source.kind,
-      current.data.id,
-    );
+  private async candidates(id: string): Promise<Candidate[]> {
+    const folder = join(this.locations.recovery, this.source.kind, id);
     const copies = await listFolder(folder);
     const backups = await backupFolders(this.locations.backups);
     const files: Candidate[] = [];
@@ -122,11 +117,18 @@ export class DocumentVersions<T extends {readonly id: string}> {
     }
     return null;
   }
-  async list(current: StoredDocument<T>) {
+  async newest(id: string): Promise<T | null> {
+    for (const candidate of await this.candidates(id)) {
+      const data = await this.load(candidate, id);
+      if (data !== null) return data;
+    }
+    return null;
+  }
+  async list(id: string, current?: T) {
     const versions = [];
-    let newer = current.data;
-    for (const candidate of await this.candidates(current)) {
-      const data = await this.load(candidate, current.data.id);
+    let newer = current;
+    for (const candidate of await this.candidates(id)) {
+      const data = await this.load(candidate, id);
       if (data === null || isDeepStrictEqual(data, newer)) continue;
       newer = data;
       const {key, time, backup} = candidate;
@@ -139,12 +141,12 @@ export class DocumentVersions<T extends {readonly id: string}> {
     }
     return versions;
   }
-  async read(current: StoredDocument<T>, key: string) {
-    const candidate = (await this.candidates(current)).find(
+  async read(id: string, key: string) {
+    const candidate = (await this.candidates(id)).find(
       file => file.key === key,
     );
     if (candidate === undefined) return null;
-    const data = await this.load(candidate, current.data.id);
+    const data = await this.load(candidate, id);
     return data === null ? null : {data, time: candidate.time};
   }
 }

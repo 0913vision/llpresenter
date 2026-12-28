@@ -1,7 +1,12 @@
 import {MACRO_TARGET_KINDS, type MacroTargetKind} from '../tools/macroTargets';
 import * as v from 'valibot';
 import {IO_FAILURE_KINDS, type IoFailureKind} from '@core/common/ioFailure';
-import {macroIdSchema, type MacroId} from '../common/ids';
+import {
+  serviceIdSchema,
+  songIdSchema,
+  macroIdSchema,
+  type MacroId,
+} from '../common/ids';
 import {LAUNCH_TASK_IDS, launchTaskIdSchema} from './launch';
 import {parsePayload, plainObject} from '../common/payload';
 
@@ -69,6 +74,12 @@ const appProblemSchema = v.pipe(
     }),
     v.object({
       kind: v.literal('file-skipped'),
+      backup: v.exactOptional(
+        v.variant('kind', [
+          v.object({kind: v.literal('service'), id: serviceIdSchema}),
+          v.object({kind: v.picklist(['song', 'score']), id: songIdSchema}),
+        ]),
+      ),
       fileId: v.pipe(
         v.number(),
         v.integer(),
@@ -104,7 +115,7 @@ const appProblemListSchema = v.pipe(
  * - `launch-failed`: tasks of the launch failed or did not end in time.
  * - `control-reloaded`: the control window's renderer process died and the
  *   window loaded again (spec 08, "Control window crash").
- * - `file-skipped`: a data file couldn't be read at startup and was skipped
+ * - `file-skipped`: a data file could not be read and was skipped
  *   (spec 08, "File can't be read"); `fileId` tells the skipped files apart
  *   for as long as the app runs, and `name` is the file name without the
  *   folder, which two files can share.
@@ -116,6 +127,8 @@ export type AppProblemOf<TKind extends AppProblem['kind']> = Extract<
   AppProblem,
   {readonly kind: TKind}
 >;
+
+export type SkippedBackup = NonNullable<AppProblemOf<'file-skipped'>['backup']>;
 
 /** Checks an `app:problem` push. Unknown fields are dropped. Never throws. */
 export function parseAppProblem(value: unknown) {
@@ -184,18 +197,22 @@ export function macroMissingTargetProblem(
 const FOLDER_SEPARATOR = /[\\/]/;
 
 /**
- * The problem for a data file skipped at startup, with the id main gave it
- * and its file name without the folder. A name over the limit is cut at a
+ * The problem for a skipped file, with its backup name or its file name
+ * without the folder. A name over the limit is cut at a
  * whole character.
  */
 export function fileSkippedProblem(
   fileId: number,
-  file: string,
+  file: string | {readonly name: string; readonly backup: SkippedBackup},
   reasonKind?: IoFailureKind,
 ): AppProblemOf<'file-skipped'> {
-  const name = file.split(FOLDER_SEPARATOR).at(-1) ?? file;
+  const name =
+    typeof file === 'string'
+      ? (file.split(FOLDER_SEPARATOR).at(-1) ?? file)
+      : file.name;
   return {
     kind: 'file-skipped',
+    ...(typeof file === 'string' ? {} : {backup: file.backup}),
     fileId,
     name: clipped(name, APP_PROBLEM_LIMITS.nameCharacters),
     ...(reasonKind === undefined ? {} : {reasonKind}),

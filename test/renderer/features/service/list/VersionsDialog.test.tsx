@@ -1,3 +1,5 @@
+import type {LlpApi} from '@contracts/ipc/api';
+import {VersionsDialog} from '@renderer/features/service/list/VersionsDialog';
 import {emptyLiveState} from '@core/schema/live/live';
 import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -144,4 +146,35 @@ it('names the proposed copy in the output confirmation before creating it', asyn
   await user.keyboard('{Enter}');
   await screen.findByText(/주일 예배 \(12월 28일 00:52\)/);
   expect(copy).not.toHaveBeenCalled();
+});
+
+it('lists and reads the named service while a different service is open', async () => {
+  applyService(sampleService);
+  const versions = vi.fn<LlpApi['service']['versions']>();
+  window.llp = mockLlpApi({service: {versions}});
+  versions
+    .mockResolvedValueOnce({
+      kind: 'list',
+      versions: [{key: 'copy', time: 0, count: 1, backup: false}],
+    })
+    .mockResolvedValueOnce({
+      kind: 'read',
+      service: pastDocument.service,
+      copyName: '주일 예배',
+    });
+  render(
+    <VersionsDialog
+      target={{id: ids.past, name: '주일 예배'}}
+      onClose={vi.fn()}
+      onProblem={vi.fn()}
+    />,
+  );
+  await waitFor(() =>
+    expect(versions).toHaveBeenCalledWith({
+      kind: 'read',
+      serviceId: ids.past,
+      key: 'copy',
+    }),
+  );
+  expect(versions).toHaveBeenCalledWith({kind: 'list', serviceId: ids.past});
 });

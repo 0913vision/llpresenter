@@ -58,7 +58,11 @@ import {useRecovery} from './recovery/useRecovery';
 import {SavingDialog} from './SavingDialog';
 import {useOutputNotices} from './notifications/useOutputNotices';
 import {usePlaybackNotices} from './notifications/usePlaybackNotices';
-import {useProblemNotices} from './notifications/useProblemNotices';
+import {SkippedBackupDialog} from './notifications/SkippedBackupDialog';
+import {
+  useProblemNotices,
+  type SkippedSelection,
+} from './notifications/useProblemNotices';
 import {ControlWindow} from './ControlWindow';
 import {useLaunchReady} from './useLaunchReady';
 import {UPDATE_NOTICE_KEY, useUpdate} from './update/useUpdate';
@@ -119,8 +123,9 @@ function AppContent(
  */
 function useSaveState(
   session: ControlSession,
+  openBackup: (selection: SkippedSelection) => void,
 ): 'saving' | 'failed' | undefined {
-  const saveFailed = useProblemNotices(session.api, session);
+  const saveFailed = useProblemNotices(session.api, session, openBackup);
   const closeView = useSyncExternalStore(
     session.closeFlush?.subscribe ?? noSubscription,
     session.closeFlush?.getSnapshot ?? (() => 'hidden' as const),
@@ -203,7 +208,8 @@ function ControlApp({
   usePlaybackNotices(session.api, session);
   useLaunchReady(session.api, readiness);
   useRunningWork(session.api);
-  const saveState = useSaveState(session);
+  const [backup, setBackup] = useState<SkippedSelection>();
+  const saveState = useSaveState(session, setBackup);
   const preferences = useApiSettingsDocument({
     api: session.api,
     name: 'preferences',
@@ -318,6 +324,16 @@ function ControlApp({
       </PanelBoundary>
       {prepActions.surface}
       {backDialog}
+      {backup && session.api ? (
+        <SkippedBackupDialog
+          key={backup.backup.id}
+          selection={backup}
+          api={session.api}
+          onProblem={session.report}
+          onClose={() => setBackup(undefined)}
+          showSong={prepActions.showSong}
+        />
+      ) : null}
       <RecoveryPrompt recovery={recovery} />
       <NotificationStack
         notices={

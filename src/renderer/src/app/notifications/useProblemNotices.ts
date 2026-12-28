@@ -8,6 +8,8 @@ import {
 import {noticeTime} from '@renderer/ui/popups/notices';
 import type {NoticeTarget} from './useOutputNotices';
 import {
+  SKIPPED_FILES_KEY,
+  backupCard,
   WAITING_SAVES_KEY,
   BACKUP_FAILED_KEY,
   backupFailedCard,
@@ -35,6 +37,12 @@ function problemGroup(problem: AppProblem): string {
   return problem.kind;
 }
 
+export interface SkippedSelection {
+  readonly name: string;
+  readonly backup: NonNullable<AppProblemOf<'file-skipped'>['backup']>;
+  readonly opened: () => void;
+}
+
 /**
  * Shows the cards for the problems main reports: the standing ones listed
  * once (files skipped before the window loaded, files waiting to be saved)
@@ -45,6 +53,7 @@ function problemGroup(problem: AppProblem): string {
 export function useProblemNotices(
   api: Pick<LlpApi, 'problems' | 'window'> | undefined,
   target: Pick<NoticeTarget, 'report' | 'dismiss'>,
+  openBackup?: (selection: SkippedSelection) => void,
 ): boolean {
   const [saveFailed, setSaveFailed] = useState(false);
   const show = useEffectEvent(target.report);
@@ -55,6 +64,38 @@ export function useProblemNotices(
     const skipped = new Map<number, AppProblemOf<'file-skipped'>>();
     let stopped = false;
     const pushed = new Set<string>();
+    const handled = new Set<number>();
+    const showSkipped = () => {
+      const files = [...skipped.values()].sort((a, b) => a.fileId - b.fileId);
+      const first = files[0];
+      if (!first) {
+        close(SKIPPED_FILES_KEY);
+        return;
+      }
+      const {backup, name, fileId} = first;
+      if (backup && openBackup) {
+        show(
+          backupCard(first, files.length, () =>
+            openBackup({
+              name,
+              backup,
+              opened: () => {
+                if (stopped || !skipped.delete(fileId)) return;
+                handled.add(fileId);
+                showSkipped();
+              },
+            }),
+          ),
+        );
+        return;
+      }
+      const card = skippedFilesCard(
+        files.map(file => file.name),
+        noticeTime(),
+        first.reasonKind,
+      );
+      if (card) show(card);
+    };
     const take = (problem: AppProblem): void => {
       if (stopped) return;
       switch (problem.kind) {
@@ -119,18 +160,12 @@ export function useProblemNotices(
           close(WAITING_SAVES_KEY);
           return;
         case 'file-skipped': {
-          if (skipped.has(problem.fileId)) return;
+          if (handled.has(problem.fileId) || skipped.has(problem.fileId)) {
+            return;
+          }
           if (skipped.size >= APP_PROBLEM_LIMITS.listed) return;
           skipped.set(problem.fileId, problem);
-          const files = [...skipped.values()].sort(
-            (a, b) => a.fileId - b.fileId,
-          );
-          const card = skippedFilesCard(
-            files.map(file => file.name),
-            noticeTime(),
-            files[0]?.reasonKind,
-          );
-          if (card !== null) show(card);
+          showSkipped();
           return;
         }
       }
@@ -163,6 +198,6 @@ export function useProblemNotices(
       stopped = true;
       unsubscribe();
     };
-  }, [api]);
+  }, [api, openBackup]);
   return saveFailed;
 }

@@ -1,3 +1,5 @@
+import type {SkippedFiles} from '../files/skippedFiles';
+import {SERVICE_EXTENSION} from '../locations/fileStore';
 import {InTurn} from '@core/common/inTurn';
 import type {
   LibrarySong,
@@ -9,7 +11,7 @@ import type {
   SongVersionReply,
   SongVersionRequest,
 } from '@core/schema/songs/songVersions';
-import {scanSongFolders} from '../files/songFolders';
+import {SONG_EXTENSION, scanSongFolders} from '../files/songFolders';
 import {copiedItems} from './contentEdits';
 import {versionName} from '@core/services';
 import type {
@@ -23,7 +25,13 @@ import {
   serializeSong,
   type Song,
 } from '@core/schema/songs/song';
-import {createServiceId, type ServiceId} from '@core/schema/common/ids';
+import {
+  parseSongId,
+  parseServiceId,
+  createServiceId,
+  type ServiceId,
+  type SongId,
+} from '@core/schema/common/ids';
 import {
   parseService,
   serializeService,
@@ -83,6 +91,7 @@ import {SongFolderEdits, type SongFolderEdit} from './songFolderEdits';
  * songs, 예배 순서 and templates read at launch, and the writer of their files.
  */
 export interface ContentStoreOptions {
+  readonly skipped?: Pick<SkippedFiles, 'backupFor'> | undefined;
   readonly settings?: SettingsStore | null;
   readonly locations: DataLocations;
   readonly songs: ReadonlyMap<string, StoredFile<Song>>;
@@ -259,35 +268,115 @@ export class ContentStore {
       .catch((error: unknown) => this.editFailure(error));
   }
 
+  private serviceHistory(filename: string) {
+    return new DocumentVersions(this.options.locations, this.options.log, {
+      kind: 'service',
+      parse: parseService,
+      count: service =>
+        service.order.filter(item => item.kind !== 'header').length,
+      backupFiles: root => [join(root, FOLDER_NAMES.services, filename)],
+    });
+  }
+  private songHistory(filename: string, score: true | undefined) {
+    return new DocumentVersions(this.options.locations, this.options.log, {
+      kind: 'song',
+      parse: parseSong,
+      count: song => songSlidesOf(song).length,
+      backupFiles: async root => {
+        const folder = join(
+          root,
+          score ? FOLDER_NAMES.scores : FOLDER_NAMES.songs,
+        );
+        const {files, problems} = await scanSongFolders(folder, [], filename);
+        for (const error of problems) {
+          this.options.log.warn('Could not list backup songs', error);
+        }
+        return files;
+      },
+      accepts: file => file.access === 'editable' && file.data.score === score,
+    });
+  }
+
+  async skippedBackup(file: string) {
+    const filename = basename(file);
+    const stem = basename(file, extname(file));
+    if (
+      dirname(file) === this.options.locations.services &&
+      extname(file) === SERVICE_EXTENSION
+    ) {
+      const id = parseServiceId(stem);
+      if (!id.ok) return;
+      if (this.services.get(id.value)) return;
+      const data = await this.serviceHistory(filename).newest(id.value);
+      if (!data?.name) return;
+      const backup = {kind: 'service', id: id.value} as const;
+      return {backup, name: data.name};
+    }
+    if (extname(file) !== SONG_EXTENSION) return;
+    const root = this.options.locations.songs;
+    if (
+      dirname(file) !== this.options.locations.scores &&
+      dirname(file) !== root &&
+      dirname(dirname(file)) !== root
+    ) {
+      return;
+    }
+    const id = parseSongId(stem);
+    if (!id.ok) return;
+    if (this.songs.get(id.value)) return;
+    const score =
+      dirname(file) === this.options.locations.scores ? true : undefined;
+    const data = await this.songHistory(filename, score).newest(id.value);
+    if (!data?.title) return;
+    const backup = {kind: score ? 'score' : 'song', id: id.value} as const;
+    return {backup, name: data.title};
+  }
+
+  private serviceTarget(id: ServiceId) {
+    const current = this.services.get(id);
+    if (current) {
+      if (this.currentServiceId !== id) return;
+      return {id, filename: basename(current.file), current: current.data};
+    }
+    if (!this.options.skipped?.backupFor(id, 'service')) return;
+    return {id, filename: id + SERVICE_EXTENSION, current: undefined};
+  }
+
+  private songTarget(id: SongId) {
+    const current = this.songs.get(id);
+    if (current) {
+      return {
+        id,
+        filename: basename(current.file),
+        score: current.data.score,
+        current: current.data,
+      };
+    }
+    const backup = this.options.skipped?.backupFor(id, 'song');
+    if (!backup) return;
+    return {
+      id,
+      filename: id + SONG_EXTENSION,
+      score: backup.kind === 'score' ? (true as const) : undefined,
+      current: undefined,
+    };
+  }
+
   versions(request: VersionRequest): Promise<VersionReply> {
     return this.serial(async (): Promise<VersionReply> => {
-      const current = this.services.get(request.serviceId);
-      if (
-        current === undefined ||
-        this.currentServiceId !== request.serviceId
-      ) {
-        return {kind: 'failed'};
-      }
-      const history = new DocumentVersions(
-        this.options.locations,
-        this.options.log,
-        {
-          kind: 'service',
-          parse: parseService,
-          count: service =>
-            service.order.filter(item => item.kind !== 'header').length,
-          backupFiles: root => [
-            join(root, FOLDER_NAMES.services, basename(current.file)),
-          ],
-        },
-      );
+      const target = this.serviceTarget(request.serviceId);
+      if (!target) return {kind: 'failed'};
+      const history = this.serviceHistory(target.filename);
       if (request.kind === 'list') {
-        return {kind: 'list', versions: await history.list(current)};
+        return {
+          kind: 'list',
+          versions: await history.list(target.id, target.current),
+        };
       }
-      const version = await history.read(current, request.key);
+      const version = await history.read(target.id, request.key);
       if (version === null) return {kind: 'failed'};
       const name = versionName(
-        current.data.name,
+        target.current?.name ?? version.data.name,
         version.time,
         this.serviceList().map(entry => entry.name),
       );
@@ -307,39 +396,16 @@ export class ContentStore {
 
   songVersions(request: SongVersionRequest): Promise<SongVersionReply> {
     return this.serial(async (): Promise<SongVersionReply> => {
-      const current = this.songs.get(request.songId);
-      if (!current) return {kind: 'failed'};
-      const history = new DocumentVersions(
-        this.options.locations,
-        this.options.log,
-        {
-          kind: 'song',
-          parse: parseSong,
-          count: song => songSlidesOf(song).length,
-          backupFiles: async root => {
-            const folder = join(
-              root,
-              current.data.score ? FOLDER_NAMES.scores : FOLDER_NAMES.songs,
-            );
-            const {files, problems} = await scanSongFolders(
-              folder,
-              [],
-              basename(current.file),
-            );
-            for (const error of problems) {
-              this.options.log.warn('Could not list backup songs', error);
-            }
-            return files;
-          },
-          accepts: file =>
-            file.access === 'editable' &&
-            file.data.score === current.data.score,
-        },
-      );
+      const target = this.songTarget(request.songId);
+      if (!target) return {kind: 'failed'};
+      const history = this.songHistory(target.filename, target.score);
       if (request.kind === 'list') {
-        return {kind: 'list', versions: await history.list(current)};
+        return {
+          kind: 'list',
+          versions: await history.list(target.id, target.current),
+        };
       }
-      const version = await history.read(current, request.key);
+      const version = await history.read(target.id, request.key);
       return version === null
         ? {kind: 'failed'}
         : {kind: 'read', song: version.data};

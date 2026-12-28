@@ -48,7 +48,7 @@ export function SongBackupDialog({
   onProblem,
 }: {
   readonly api: LibraryApi;
-  readonly song: LibrarySong;
+  readonly song: Pick<LibrarySong, 'id' | 'title' | 'score'>;
   readonly busy: boolean;
   readonly onClose: () => void;
   readonly onOpen: (song: Song, time: number) => void;

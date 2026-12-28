@@ -1,3 +1,4 @@
+import type {SkippedFiles} from '../files/skippedFiles';
 import {DEFAULT_LABELS} from '../settings/defaults';
 import type {SongChange} from '@core/schema/services/contentDocuments';
 import {defaultPreferences} from '@core/schema/app/preferences';
@@ -46,6 +47,7 @@ export async function openContent(
   readers: {
     readonly settings: Promise<SettingsStore | null>;
     readonly media: Promise<MediaStore | null>;
+    readonly skipped?: SkippedFiles | undefined;
     readonly failures: SaveFailureSink;
     /** Holds the file of a deleted song, 예배 or 템플릿 for undo. */
     readonly held?: DeletionHold | undefined;
@@ -59,6 +61,7 @@ export async function openContent(
     return createContent(store, log, {
       settings: await readers.settings,
       media: await readers.media,
+      skipped: readers.skipped,
       failures: readers.failures,
       held: readers.held,
     });
@@ -75,10 +78,12 @@ function createContent(
     settings,
     media,
     failures,
+    skipped,
     held,
   }: {
     readonly settings: SettingsStore | null;
     readonly media: MediaStore | null;
+    readonly skipped?: SkippedFiles | undefined;
     readonly failures: SaveFailureSink;
     readonly held?: DeletionHold | undefined;
   },
@@ -105,6 +110,7 @@ function createContent(
     feed?.refresh();
   });
   const content = new ContentStore({
+    skipped,
     settings,
     locations: store.locations,
     songs: store.songs,

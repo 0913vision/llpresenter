@@ -50,12 +50,18 @@ function Preview({
 export function VersionsDialog({
   onClose,
   onProblem,
+  target,
+  onOpened,
 }: {
   readonly onClose: () => void;
+  readonly target?: {readonly id: Service['id']; readonly name: string};
+  readonly onOpened?: () => void;
   readonly onProblem: (notice: Notice) => void;
 }): JSX.Element {
-  const [serviceId] = useState(() => asServiceId(useShow.getState().serviceId));
-  const [name] = useState(() => useShow.getState().serviceName);
+  const [serviceId] = useState(
+    () => target?.id ?? asServiceId(useShow.getState().serviceId),
+  );
+  const [name] = useState(() => target?.name ?? useShow.getState().serviceName);
   const picker = useServicePicker(onProblem);
   const api = window.llp;
   return (
@@ -104,7 +110,10 @@ export function VersionsDialog({
               });
               return result.kind === 'copy' ? result.id : null;
             },
-            onClose,
+            () => {
+              onClose();
+              onOpened?.();
+            },
           );
         }}
       />

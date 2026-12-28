@@ -57,7 +57,7 @@ import {
   type SettingsStore,
 } from './settings/settingsStore';
 import {SkippedFiles, startSkippedFileProblems} from './files/skippedFiles';
-import {contentProblems, logLoadedStore, upkeepAtLaunch} from './storeUpkeep';
+import {orderedProblems, logLoadedStore, upkeepAtLaunch} from './storeUpkeep';
 import {defaultPreferences} from '@core/schema/app/preferences';
 import {HeldDeletions, trashFor} from './files/heldDeletions';
 
@@ -140,7 +140,9 @@ export function registerStore({
   const removeSaveProblems = registerSaveProblems(saveFailures, problems, log);
   const skippedFiles = new SkippedFiles(log);
   const removeSkippedFiles = problems.addStanding(() => skippedFiles.list());
+  const lastServiceId = appConfig.lastServiceId;
   const stores = openStores({
+    skippedFiles,
     mediaInUse,
     context,
     appConfig,
@@ -158,8 +160,9 @@ export function registerStore({
     sources: {
       settings: settingsChannels.subscribe,
       content: loading.then(store =>
-        store === null ? [] : contentProblems(store),
+        store === null ? [] : orderedProblems(store, lastServiceId),
       ),
+      recover: async file => (await opened)?.content.skippedBackup(file),
     },
     announce: problem => problems.push(problem),
     log,
@@ -294,6 +297,7 @@ interface OpenedStores {
  * A store that can't be read is logged and is null.
  */
 function openStores({
+  skippedFiles,
   mediaInUse,
   context,
   appConfig,
@@ -301,6 +305,7 @@ function openStores({
   launch,
   saveFailures,
 }: {
+  readonly skippedFiles: SkippedFiles;
   readonly mediaInUse: StoreRegistration['mediaInUse'];
   readonly context: () => LocationContext;
   readonly appConfig: StoreRegistration['appConfig'];
@@ -362,6 +367,7 @@ function openStores({
   const opened = launch.track(
     'content',
     openContent(loading, log, {
+      skipped: skippedFiles,
       settings,
       media,
       failures: saveFailures,

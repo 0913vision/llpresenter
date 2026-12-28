@@ -1,3 +1,4 @@
+import {backupAction} from '@renderer/platform/backupAction';
 import {fixedKeyText} from '@renderer/ui/keys/fixedKeys';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {windowCommandLabels} from '@renderer/ui/keys/windowCommandLabels';
@@ -104,7 +105,7 @@ export function libraryMenuEntries({
       kind: 'item',
       id: 'backup',
       contextGroup: 'library',
-      label: '백업에서 열기…',
+      ...backupAction,
       ...menuAvailability(busy ? '작업 중' : backupReason),
       onSelect: backup,
     },

@@ -1,5 +1,5 @@
 import {parseService} from '@core/schema/services/service';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {
@@ -127,4 +127,21 @@ it('limits the search to the newest 200 files', async () => {
   });
   expect(result).toHaveProperty('versions.length', 200);
   expect(await request('read', copyName(0))).toEqual({kind: 'failed'});
+});
+
+it('opens a readable older copy of a skipped service without replacing its file', async () => {
+  const {current, file, copies, request, start} = await setup();
+  const key = copyName(0);
+  await writeJson(file, '{');
+  await writeJson(join(copies, key), current);
+  await writeJson(join(copies, copyName(1000)), '{');
+  await start();
+  await vi.waitFor(async () =>
+    expect(await request('list')).toMatchObject({
+      kind: 'list',
+      versions: [{key}],
+    }),
+  );
+  expect(await request('copy', key)).toMatchObject({kind: 'copy'});
+  expect(await readFile(file, 'utf8')).toBe('{');
 });

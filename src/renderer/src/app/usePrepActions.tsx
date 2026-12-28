@@ -41,6 +41,11 @@ export interface PrepActions {
   /** 새 곡: opens 준비 and makes a song, as the library's plus does. */
   readonly newSong: () => void;
   readonly newHymn: () => void;
+  readonly showSong: (
+    document: SongDocument,
+    position?: number,
+    onOpened?: () => void,
+  ) => void;
   readonly openSong: (songId: SongId, position?: number) => void;
   readonly revealSong: (songId: SongId) => Promise<void>;
   readonly onOpenPrep: (itemId: string, position?: number) => void;
@@ -66,10 +71,15 @@ export function usePrepActions(
     logFailure(api, `Could not open song ${songId} in 준비`, cause);
     report(warningNotice('prep:song-open', SONG_OPEN_FAILED));
   };
-  const showSong = (document: SongDocument, position = 0): void => {
+  const showSong = (
+    document: SongDocument,
+    position = 0,
+    onOpened?: () => void,
+  ): void => {
     openInLibrary(() => {
       openSongDraft(document);
       openDeckAt(document.song.id, songSlidesOf(document.song)[position]?.id);
+      onOpened?.();
     }, requestLeaveSong);
   };
   const openSong = (songId: SongId, position = 0): void => {
@@ -138,6 +148,7 @@ export function usePrepActions(
     newSong,
     newHymn,
     openSong,
+    showSong,
     revealSong,
     onOpenPrep,
     surface:

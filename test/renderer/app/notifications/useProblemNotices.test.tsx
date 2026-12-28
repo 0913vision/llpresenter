@@ -13,7 +13,11 @@ import {
   skippedFilesCard,
   waitingSavesCard,
 } from '@renderer/app/notifications/problemNotices';
-import {useProblemNotices} from '@renderer/app/notifications/useProblemNotices';
+import {createServiceId, createSongId} from '@core/schema/common/ids';
+import {
+  useProblemNotices,
+  type SkippedSelection,
+} from '@renderer/app/notifications/useProblemNotices';
 import type {NoticeTarget} from '@renderer/app/notifications/useOutputNotices';
 
 vi.mock('@renderer/app/notifications/problemNotices', async importOriginal => {
@@ -48,9 +52,11 @@ function setup(
     report: vi.fn<NoticeTarget['report']>(),
     dismiss: vi.fn<NoticeTarget['dismiss']>(),
   };
-  const {result} = renderHook(() => useProblemNotices(api, target));
+  const openBackup = vi.fn<(selection: SkippedSelection) => void>();
+  const {result} = renderHook(() => useProblemNotices(api, target, openBackup));
   return {
     result,
+    openBackup,
     target,
     retrySaves,
     push: (problem: AppProblem): void => act(() => push(problem)),
@@ -246,4 +252,62 @@ describe('useProblemNotices', () => {
       expect.objectContaining({key: 'control-reloaded', kind: 'info'}),
     );
   });
+});
+
+it('opens the first damaged document and advances only after a copy opens', () => {
+  const {push, target, openBackup} = setup();
+  const id = '00000000-0000-4000-8000-000000000001';
+  const service = fileSkippedProblem(
+    1,
+    {
+      name: '주일',
+      backup: {kind: 'service', id: createServiceId(id)},
+    },
+    'invalid-content',
+  );
+  const song = fileSkippedProblem(
+    2,
+    {
+      name: '찬양',
+      backup: {kind: 'song', id: createSongId(id)},
+    },
+    undefined,
+  );
+  const score = fileSkippedProblem(
+    3,
+    {
+      name: '기쁨',
+      backup: {
+        kind: 'score',
+        id: createSongId('00000000-0000-4000-8000-000000000002'),
+      },
+    },
+    undefined,
+  );
+  push(score);
+  push(song);
+  push(service);
+  const card = () => target.report.mock.lastCall?.[0];
+  expect(card()).toMatchObject({
+    title: '‘주일’ 예배를 읽지 못했습니다.',
+    meta: ['외 2개'],
+    actions: [{label: '백업에서 열기…', icon: 'history'}],
+  });
+  card()?.actions?.[0]?.onSelect();
+  expect(openBackup).toHaveBeenCalledWith(
+    expect.objectContaining({backup: service.backup}),
+  );
+  expect(card()?.title).toBe('‘주일’ 예배를 읽지 못했습니다.');
+  openBackup.mock.lastCall?.[0].opened();
+  push(service);
+  expect(card()).toMatchObject({
+    title: '‘찬양’ 곡을 읽지 못했습니다.',
+    meta: ['외 1개'],
+  });
+  card()?.actions?.[0]?.onSelect();
+  openBackup.mock.lastCall?.[0].opened();
+  expect(card()?.title).toBe('‘기쁨’ 악보를 읽지 못했습니다.');
+  card()?.actions?.[0]?.onSelect();
+  openBackup.mock.lastCall?.[0].opened();
+  expect(target.dismiss).toHaveBeenCalledWith('file-skipped');
 });

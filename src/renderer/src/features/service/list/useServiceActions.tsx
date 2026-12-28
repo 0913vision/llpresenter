@@ -1,3 +1,4 @@
+import {backupAction} from '@renderer/platform/backupAction';
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
 import {useCallback, useState, type ReactNode} from 'react';
 import {menuAvailability, type MenuItem} from '@renderer/ui/menus/menuModel';
@@ -50,7 +51,7 @@ export function useServiceActions({
     versions: {
       kind: 'item',
       id: 'service-versions',
-      label: '백업에서 열기…',
+      ...backupAction,
       ...menuAvailability(
         !hasService
           ? '열린 예배가 없습니다.'

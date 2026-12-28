@@ -140,6 +140,14 @@ export function createMessageStyleId(uuid: string): MessageStyleId {
   return v.parse(messageStyleIdSchema, uuid);
 }
 
+export function parseSongId(value: unknown) {
+  return parsePayload(songIdSchema, value);
+}
+
+export function parseServiceId(value: unknown) {
+  return parsePayload(serviceIdSchema, value);
+}
+
 /** Brands a generated song UUID; throws unless it is lowercase version 4. */
 export function createSongId(uuid: string): SongId {
   return v.parse(songIdSchema, uuid);

@@ -30,7 +30,7 @@ import {
 import {readSettingsFile, settingsLocation} from '../settings/settingsFile';
 
 const MEDIA_AREA = 'media';
-const SERVICE_EXTENSION = '.llservice';
+export const SERVICE_EXTENSION = '.llservice';
 const IGNORED_FOLDER_MESSAGE =
   'Ignored: the folder is not absolute, or it is outside LLP_USER_DATA';
 

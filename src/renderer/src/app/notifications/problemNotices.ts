@@ -1,8 +1,14 @@
+import {songWords} from '@core/songs';
+import {backupAction} from '@renderer/platform/backupAction';
 import {macroTargetText} from '@renderer/platform/macroTargetText';
 import {ioFailureText, launchTaskName} from '@core/app';
 import type {IoFailureKind} from '@core/common/ioFailure';
 import type {AppProblemOf} from '@core/schema/app/appProblem';
-import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
+import {
+  noticeTime,
+  warningNotice,
+  type Notice,
+} from '@renderer/ui/popups/notices';
 
 /** One card stands for every data file skipped so far. */
 export const SKIPPED_FILES_KEY = 'file-skipped';
@@ -20,6 +26,30 @@ export const CONTROL_RELOADED_KEY = 'control-reloaded';
 export const LAUNCH_FAILED_KEY = 'launch-failed';
 
 const UNNAMED_MACRO = '이름 없는 매크로';
+
+export function backupCard(
+  first: AppProblemOf<'file-skipped'>,
+  count: number,
+  open: () => void,
+): Notice {
+  const kind = first.backup?.kind;
+  const object =
+    kind === 'service'
+      ? '예배를'
+      : songWords(kind === 'score' ? true : undefined).object;
+  return {
+    key: SKIPPED_FILES_KEY,
+    kind: 'warning',
+    icon: 'filex',
+    title: `‘${first.name}’ ${object} 읽지 못했습니다.`,
+    time: noticeTime(),
+    ...(first.reasonKind
+      ? {detail: ioFailureText(first.reasonKind, 'read')}
+      : {}),
+    ...(count > 1 ? {meta: [`외 ${count - 1}개`]} : {}),
+    actions: [{...backupAction, onSelect: open}],
+  };
+}
 
 /**
  * The card for the skipped files, in the order they came:

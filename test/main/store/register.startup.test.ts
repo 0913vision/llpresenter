@@ -1,3 +1,5 @@
+import {pastDocument} from '@fixtures/core/serviceList';
+import {copyName} from '@main/store/files/recoveryCopies';
 import {
   ask,
   askForService,
@@ -18,7 +20,7 @@ import {makeTempDir} from '@fixtures/tempDir';
 import {openAppConfig} from '@main/store/locations/appConfigFile';
 import {DATA_FOLDER_NAME} from '@main/store/locations/locations';
 import {electronLocationContext, registerStore} from '@main/store/register';
-import {writeJson} from '@fixtures/main/store/testFiles';
+import {writeJson, itemId} from '@fixtures/main/store/testFiles';
 
 describe('registerStore', () => {
   it('warns once about a broken app.json, naming the file and the field', async () => {
@@ -185,4 +187,54 @@ describe('electronLocationContext', () => {
     vi.stubEnv('LLP_USER_DATA', '');
     expect(electronLocationContext().developmentFolder).toBeNull();
   });
+});
+
+it('prioritizes the last service and uses the newest readable name, falling back to the filename', async () => {
+  const context = await developmentContext();
+  const root = join(context.appDataFolder, DATA_FOLDER_NAME);
+  const id = pastDocument.service.id;
+  const other = itemId(1);
+  const song = itemId(2);
+  await writeJson(join(context.appDataFolder, 'app.json'), {
+    format: 'llapp',
+    schemaVersion: 1,
+    lastServiceId: id,
+  });
+  for (const serviceId of [other, id]) {
+    await writeJson(join(root, 'Services', `${serviceId}.llservice`), '{');
+  }
+  await writeJson(join(root, 'Songs', `${song}.llsong`), '{');
+  const folder = join(root, '.recovery', 'service', id);
+  await writeJson(join(folder, copyName(0)), pastDocument.service);
+  await writeJson(join(folder, copyName(1000)), {
+    ...pastDocument.service,
+    name: 'New name',
+  });
+  await writeJson(join(folder, copyName(2000)), '{');
+  const problems = {
+    ...mockProblems(),
+    push: vi.fn<(problem: AppProblem) => void>(),
+  };
+  const log = mockLog();
+  const store = registerStore({
+    problems,
+    log,
+    isServiceOnScreen: () => false,
+    appConfig: await openAppConfig({
+      file: join(context.appDataFolder, 'app.json'),
+      log,
+    }),
+    context: () => context,
+  });
+  disposers.push(store.dispose);
+  await vi.waitFor(() => expect(problems.push).toHaveBeenCalledTimes(3));
+  expect(problems.push.mock.calls.map(([problem]) => problem)).toMatchObject([
+    {
+      name: 'New name',
+      backup: {kind: 'service', id},
+      reasonKind: 'invalid-content',
+    },
+    {name: `${other}.llservice`},
+    {name: `${song}.llsong`},
+  ]);
 });

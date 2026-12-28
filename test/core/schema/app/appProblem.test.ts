@@ -220,3 +220,17 @@ it('accepts only a bounded nonempty list of known missing macro targets', () => 
     expect(parseAppProblem({...problem, targets}).ok).toBe(false);
   }
 });
+
+it('checks the recoverable document kind and id of a skipped file', () => {
+  const problem = fileSkippedProblem(1, 'broken.llservice', 'invalid-content');
+  const id = '00000000-0000-4000-8000-000000000001';
+  expect(
+    parseAppProblem({...problem, backup: {kind: 'score', id}}),
+  ).toMatchObject({ok: true, value: {backup: {kind: 'score', id}}});
+  expect(
+    parseAppProblem({...problem, backup: {kind: 'service', id: '../other'}}).ok,
+  ).toBe(false);
+  expect(parseAppProblem({...problem, backup: {kind: 'template', id}}).ok).toBe(
+    false,
+  );
+});
