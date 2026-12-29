@@ -63,7 +63,7 @@ function setup(
           300,
           element.style.height
             ? parseFloat(element.style.height)
-            : element.dataset['resizeContent'] !== undefined
+            : id === 'show.notes' || (!id && !notes)
               ? contentHeight
               : ((minimum ? minimums[index] : initial[index]) ?? 0),
         ),
@@ -134,23 +134,26 @@ function setup(
 }
 
 describe('useRowLayout', () => {
-  it('refits the neighbors when an unsized content row grows or collapses', () => {
-    const h = setup(true, false, {naturalContent: true});
-    const drag = h.result.current.begin(0);
-    if (!drag) throw new Error('Missing drag');
-    act(() => {
-      drag.move(30);
-      drag.end();
-    });
-    expect(h.heights()).toEqual([280, NaN, 270]);
+  it.each([false, true])(
+    'refits neighbors as a fixed row grows or collapses (explicit content sizing: %s)',
+    naturalContent => {
+      const h = setup(true, false, {naturalContent});
+      const drag = h.result.current.begin(0);
+      if (!drag) throw new Error('Missing drag');
+      act(() => {
+        drag.move(30);
+        drag.end();
+      });
+      expect(h.heights()).toEqual([280, NaN, 270]);
 
-    h.resizeContent(108);
-    expect(h.heights()).toEqual([230, NaN, 270]);
+      h.resizeContent(108);
+      expect(h.heights()).toEqual([230, NaN, 270]);
 
-    h.resizeContent(34);
-    expect(h.heights()).toEqual([304, NaN, 270]);
-    h.unmount();
-  });
+      h.resizeContent(34);
+      expect(h.heights()).toEqual([304, NaN, 270]);
+      h.unmount();
+    },
+  );
 
   it('restores and saves the default row heights on reset', () => {
     const h = setup(true);
@@ -163,7 +166,7 @@ describe('useRowLayout', () => {
       'show.preview': 250,
       'show.tools': 300,
     });
-    expect(h.heights()).toEqual([250, 58, 300]);
+    expect(h.heights()).toEqual([250, NaN, 300]);
     h.unmount();
   });
   it('keeps a dragged preview height when opening the media bin', () => {
@@ -210,7 +213,7 @@ describe('useRowLayout', () => {
       const drag = h.result.current.begin(index);
       if (!drag) throw new Error('Missing drag');
       act(() => drag.move(100));
-      expect(h.heights()).toEqual([310, 58, 240]);
+      expect(h.heights()).toEqual([310, NaN, 240]);
       act(() => drag.end());
       expect(h.store.saveRows).toHaveBeenCalledWith('normal', {
         'show.preview': 310,
@@ -275,7 +278,7 @@ it.each([0, 1, 2])(
       drag.move(20);
       drag.end();
     });
-    const expected = index === 2 ? [200, 58, 116, 230] : [220, 58, 76, 250];
+    const expected = index === 2 ? [200, NaN, 116, 230] : [220, NaN, 76, 250];
     expect(h.heights()).toEqual(expected);
     h.resizeContent(120);
     expect(h.heights()).toEqual(expected);

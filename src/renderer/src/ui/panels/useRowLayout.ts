@@ -124,11 +124,10 @@ function readRows(container: HTMLElement): Row[] {
       {
         element,
         id: isPanelRowId(id) ? id : undefined,
-        natural: element.dataset['resizeContent'] !== undefined,
-        minimum:
-          element.dataset['resizeFixed'] === undefined
-            ? parseFloat(getComputedStyle(element).minHeight) || 0
-            : element.getBoundingClientRect().height,
+        natural:
+          element.dataset['resizeFixed'] !== undefined ||
+          element.dataset['resizeContent'] !== undefined,
+        minimum: parseFloat(getComputedStyle(element).minHeight) || 0,
       },
     ];
   });
@@ -148,7 +147,9 @@ function writeRows(
   });
   if (getComputedStyle(container).display !== 'grid') return;
   container.style.gridTemplateRows = heights
-    .map(height => `${height}px`)
+    .map((height, index) =>
+      rows[index]?.natural ? 'max-content' : `${height}px`,
+    )
     .join(' var(--panel-gap) ');
 }
 
@@ -188,7 +189,7 @@ function movableGaps(rows: readonly Row[]): boolean[] {
 
 /**
  * The height each row asks for: its saved height, or its height now when
- * none is saved; a fixed row keeps its minimum.
+ * none is saved. Fixed rows follow their current content height.
  */
 function preferredHeights(rows: readonly Row[], saved: PanelRows): number[] {
   return rows.map(row =>
