@@ -906,11 +906,11 @@ describe('media view', () => {
     fireEvent.change(field, {target: {value: ''}});
     expect(
       within(dialog)
-        .getByRole('button', {name: '저장'})
+        .getByRole('button', {name: '확인'})
         .getAttribute('aria-disabled'),
     ).toBe('true');
     fireEvent.change(field, {target: {value: '새벽'}});
-    fireEvent.click(within(dialog).getByRole('button', {name: '저장'}));
+    fireEvent.click(within(dialog).getByRole('button', {name: '확인'}));
     await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
     const [sent] = edit.mock.calls[0] ?? [];
     expect(sent).toMatchObject({
@@ -935,7 +935,7 @@ describe('media view', () => {
     });
     expect(
       within(dialog)
-        .getByRole('button', {name: '저장'})
+        .getByRole('button', {name: '확인'})
         .getAttribute('aria-disabled'),
     ).toBe('true');
     expect(edit).not.toHaveBeenCalled();

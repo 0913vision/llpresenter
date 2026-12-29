@@ -52,13 +52,27 @@ it('uses the shared ghost button for adding a title', () => {
   expect([...add.classList]).toContain(buttonStyles.ghost);
 });
 
+it('confirms an existing title and creates a new title', async () => {
+  render(<OwnTitles disabled={false} insert={vi.fn()} />);
+  fireEvent.contextMenu(screen.getByRole('button', {name: OPENING.name}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 수정'}));
+  expect(screen.getByRole('dialog', {name: '타이틀 수정'})).toBeDefined();
+  expect(screen.getByRole('button', {name: '확인'})).toBeDefined();
+  fireEvent.click(screen.getByRole('button', {name: '취소'}));
+  fireEvent.click(screen.getByRole('button', {name: '타이틀'}));
+  expect(screen.getByRole('dialog', {name: '새 타이틀'})).toBeDefined();
+  expect(
+    screen.getByRole('button', {name: '만들기'}).getAttribute('aria-disabled'),
+  ).toBe('true');
+});
+
 function addTitle(name: string): void {
   render(<OwnTitles disabled={false} insert={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', {name: '타이틀'}));
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: name},
   });
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
 }
 
 it('says why a title could not be saved, in the standard words, and logs the cause', async () => {

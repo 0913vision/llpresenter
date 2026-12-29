@@ -33,7 +33,7 @@ function CollectionDialog({
       size="s"
       onCancel={close}
       primary={{
-        label: '추가',
+        label: '만들기',
         disabled: locked || problem !== undefined,
         title: problem,
         onSelect: () => save(name.trim()),
@@ -73,11 +73,11 @@ function ActionDialog({
   if (!targets) {
     return (
       <Dialog
-        title={'동작 설정'}
+        title={editor.index === undefined ? '동작 추가' : '동작 수정'}
         size="s"
         onCancel={close}
         primary={{
-          label: '완료',
+          label: editor.index === undefined ? '추가' : '확인',
           disabled: true,
           onSelect: () => undefined,
         }}
@@ -89,6 +89,7 @@ function ActionDialog({
   return (
     <MacroActionDialog
       kind={editor.actionKind}
+      editing={editor.index !== undefined}
       choices={targets.choices}
       screens={targets.screens}
       initial={

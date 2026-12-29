@@ -76,7 +76,7 @@ export function SlideHotKeyDialog({
         },
       ]}
       primary={{
-        label: '저장',
+        label: '확인',
         disabled: reason !== undefined || code === value,
         title: reason ?? (code === value ? '같은 단축키' : undefined),
         onSelect: () => {

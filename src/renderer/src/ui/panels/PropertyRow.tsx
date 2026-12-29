@@ -125,6 +125,7 @@ export interface PropertyControlIds {
 }
 
 export interface PropertyRowProps {
+  readonly className?: string | undefined;
   /** A short noun, such as 배경 or 연결이 끊기면. */
   readonly label: string;
   /** Draws the control with the ids that tie it to the name. */
@@ -145,6 +146,7 @@ function focusGroupControl(
 
 /** One name and one control side by side. */
 export function PropertyRow({
+  className,
   label,
   children,
   alignTop = false,
@@ -152,7 +154,7 @@ export function PropertyRow({
   const controlId = useId();
   const labelId = useId();
   return (
-    <div className={classNames(styles.row, alignTop && styles.top)}>
+    <div className={classNames(styles.row, alignTop && styles.top, className)}>
       <label
         id={labelId}
         htmlFor={controlId}

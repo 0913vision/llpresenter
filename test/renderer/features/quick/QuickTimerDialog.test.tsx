@@ -39,7 +39,7 @@ it('requires a positive whole duration and focuses minutes with inline errors', 
   expect(
     screen.getByRole('textbox', {name: '분'}).getAttribute('aria-invalid'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   expect(save).not.toHaveBeenCalled();
   fill('초', '60');
   expect(
@@ -59,7 +59,7 @@ it('creates one fresh timer with duration and overrun, closing only after accept
   fill('분', '1');
   fill('초', '30');
   fireEvent.click(screen.getByRole('radio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
   expect(save).toHaveBeenCalledExactlyOnceWith({
     kind: 'timer-add',
@@ -79,13 +79,13 @@ it('keeps stable identities after refusal and prevents writes while locked', asy
     <QuickTimerDialog locked={false} save={save} onClose={close} />,
   );
   fill('초', '10');
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   expect(close).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(save.mock.calls[0]).toEqual(save.mock.calls[1]);
   rerender(<QuickTimerDialog locked save={save} onClose={close} />);
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   expect(save).toHaveBeenCalledTimes(2);
 });

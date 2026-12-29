@@ -124,11 +124,12 @@ it('draws a bar for each row of slides that an overlay covers', () => {
 it('adds a text from the menu of a slide, up to the next overlay', async () => {
   const {current, run} = setup([clip(1, 4, 5)]);
   run(2, '오버레이 추가…');
+  expect(screen.getByRole('dialog', {name: '오버레이 추가'})).toBeDefined();
   await userEvent.type(
     screen.getByRole('textbox', {name: '오버레이 글자'}),
     '자막',
   );
-  await userEvent.click(screen.getByRole('button', {name: '적용'}));
+  await userEvent.click(screen.getByRole('button', {name: '추가'}));
   await waitFor(() => expect(current.overlays).toHaveLength(2));
   expect(current.overlays[1]).toMatchObject({
     from: 2,
@@ -145,10 +146,11 @@ it('replaces or removes the overlay of a slide that has one', async () => {
     '오버레이 삭제',
   ]);
   run(2, '오버레이 바꾸기…');
+  expect(screen.getByRole('dialog', {name: '오버레이 수정'})).toBeDefined();
   await userEvent.click(screen.getByRole('radio', {name: '미디어'}));
   await userEvent.click(screen.getByRole('button', {name: '오버레이 미디어'}));
   fireEvent.click(screen.getByRole('option', {name: '특송 반주'}));
-  await userEvent.click(screen.getByRole('button', {name: '적용'}));
+  await userEvent.click(screen.getByRole('button', {name: '확인'}));
   await waitFor(() =>
     expect(current.overlays[0]?.content).toEqual({
       media: VIDEO,

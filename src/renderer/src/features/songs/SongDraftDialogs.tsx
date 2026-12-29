@@ -128,6 +128,7 @@ export function SongDraftDialogs(): JSX.Element | null {
       return (
         <RenameDialog
           title="다른 이름으로 저장"
+          primaryLabel="저장"
           label={`${words.name} 제목`}
           name={suggestedCopyTitle()}
           rename={{

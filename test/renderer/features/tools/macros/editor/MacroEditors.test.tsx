@@ -121,7 +121,7 @@ it('creates a new collection containing the selected macro', async () => {
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: 'Team'},
   });
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing edit');
@@ -156,18 +156,18 @@ it('opens the message dialog with the picked template before saving', async () =
       .menuHandlers(firstMacro(host.model))
       .chooseAction({kind: 'message', target: id}),
   );
-  await screen.findByRole('dialog', {name: '동작 설정'});
+  await screen.findByRole('dialog', {name: '동작 추가'});
   await waitFor(() =>
     expect(screen.getByRole('button', {name: '대상'}).textContent).toContain(
       '안내',
     ),
   );
   expect(f.edit).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
 });
 
-it('keeps 적용 off until every blank of the message has some text', async () => {
+it('keeps 추가 off until every blank of the message has some text', async () => {
   const f = mockMacroPanel();
   f.documents.set(
     'messages',
@@ -181,8 +181,8 @@ it('keeps 적용 off until every blank of the message has some text', async () =
       .menuHandlers(firstMacro(host.model))
       .chooseAction({kind: 'message', target: id}),
   );
-  await screen.findByRole('dialog', {name: '동작 설정'});
-  const apply = await screen.findByRole('button', {name: '적용'});
+  await screen.findByRole('dialog', {name: '동작 추가'});
+  const apply = await screen.findByRole('button', {name: '추가'});
   const blank = await screen.findByRole('textbox', {name: '이름'});
   expect(apply.getAttribute('aria-disabled')).toBe('true');
   const user = userEvent.setup();

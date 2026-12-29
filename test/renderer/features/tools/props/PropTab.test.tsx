@@ -111,7 +111,7 @@ it('adds a text prop with a target and sends a settings edit', async () => {
     throw new Error('Missing target');
   }
   fireEvent.click(target);
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const request = f.edit.mock.calls[0]?.[0];
   if (request?.name !== 'props') {
@@ -177,7 +177,7 @@ it('adds an image prop only after choosing an image and target', async () => {
   });
   fireEvent.click(screen.getByRole('button', {name: '내용'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '이미지'}));
-  const save = screen.getByRole('button', {name: '추가'});
+  const save = screen.getByRole('button', {name: '만들기'});
   expect(save.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(screen.getByRole('button', {name: '이미지'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '로고 그림'}));
@@ -214,7 +214,7 @@ it('locks every draft control until an outstanding save finishes', async () => {
   fireEvent.click(screen.getByRole('button', {name: '이미지'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '로고 그림'}));
   fireEvent.click(screen.getByRole('button', {name: '회중 화면'}));
-  fireEvent.click(screen.getByRole('button', {name: '추가'}));
+  fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   expect(
     screen.getByRole('textbox', {name: '이름'}).hasAttribute('readonly'),

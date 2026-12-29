@@ -38,6 +38,7 @@ export function OwnTitles({
   const ready = useThemes(view => view.themes !== null);
   const sections = useThemes(view => view.themes?.titles ?? NO_TITLES);
   const [editing, setEditing] = useState<SavedTitle | null>(null);
+  const existing = sections.some(section => section.id === editing?.id);
   const [menu, setMenu] = useState<{
     section: SavedTitle;
     anchor: MenuAnchor;
@@ -159,11 +160,11 @@ export function OwnTitles({
       ) : null}
       {editing ? (
         <Dialog
-          title="타이틀"
+          title={existing ? '타이틀 수정' : '새 타이틀'}
           size="s"
           onCancel={() => setEditing(null)}
           primary={{
-            label: '저장',
+            label: existing ? '확인' : '만들기',
             disabled: busy || editing.name.trim() === '',
             onSelect: () => {
               editorTask(

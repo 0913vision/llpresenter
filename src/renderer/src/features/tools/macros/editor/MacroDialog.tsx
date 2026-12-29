@@ -206,12 +206,12 @@ export function MacroDialog({
   return (
     <>
       <Dialog
-        title={mode === 'create-macro' ? '새 매크로' : '매크로 편집'}
+        title={mode === 'create-macro' ? '새 매크로' : '매크로 수정'}
         size="m"
         onCancel={onCancel}
         bodyClassName={styles.body}
         primary={{
-          label: mode === 'create-macro' ? '만들기' : '저장',
+          label: mode === 'create-macro' ? '만들기' : '확인',
           disabled: locked || problem !== undefined,
           title: problem,
           onSelect: () => {
@@ -321,6 +321,7 @@ export function MacroDialog({
       {actionSettings === null || targets === null ? null : (
         <MacroActionDialog
           kind={actionSettings.draft.kind}
+          editing={actionSettings.index !== undefined}
           initial={actionSettings.draft}
           choices={targets.choices}
           screens={targets.screens}

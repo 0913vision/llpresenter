@@ -49,6 +49,7 @@ export function MacroActionDialog({
   kind,
   choices,
   screens,
+  editing,
   initial,
   locked,
   onCancel,
@@ -57,6 +58,7 @@ export function MacroActionDialog({
   readonly kind: MacroActionKind;
   readonly choices: MacroActionChoices;
   readonly screens: readonly MacroActionChoice[];
+  readonly editing: boolean;
   readonly initial?: MacroActionDraft | undefined;
   readonly locked: boolean;
   readonly onCancel: () => void;
@@ -102,11 +104,11 @@ export function MacroActionDialog({
       : prepareMacroAction(draft);
   return (
     <Dialog
-      title="동작 설정"
+      title={editing ? '동작 수정' : '동작 추가'}
       size="s"
       onCancel={onCancel}
       primary={{
-        label: '적용',
+        label: editing ? '확인' : '추가',
         disabled: locked || !action,
         title: action ? undefined : '동작 설정을 확인하십시오.',
         onSelect: () => {

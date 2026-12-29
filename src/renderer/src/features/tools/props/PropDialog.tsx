@@ -135,11 +135,11 @@ export function PropDialog({
             : '그래픽에 사용할 이미지를 선택하십시오.');
   return (
     <Dialog
-      title={initial ? '그래픽 수정' : '그래픽 추가'}
+      title={initial ? '그래픽 수정' : '새 그래픽'}
       size="s"
       onCancel={onCancel}
       primary={{
-        label: initial ? '저장' : '추가',
+        label: initial ? '확인' : '만들기',
         disabled: reason !== undefined,
         title: reason,
         onSelect: () => {

@@ -16,11 +16,13 @@ import {LIVE_STATE_LIMITS} from '@core/schema/live/liveLimits';
  * it with `onSave`.
  */
 export function ItemOverlayContent({
+  creating,
   overlay,
   media,
   onSave,
   onClose,
 }: {
+  readonly creating: boolean;
   readonly overlay: PlacedOverlay;
   readonly media: readonly MediaItem[];
   readonly onSave: (content: PlacedOverlay['content']) => Promise<boolean>;
@@ -50,11 +52,11 @@ export function ItemOverlayContent({
   };
   return (
     <Dialog
-      title="오버레이 내용"
+      title={creating ? '오버레이 추가' : '오버레이 수정'}
       size="m"
       onCancel={onClose}
       primary={{
-        label: '적용',
+        label: creating ? '추가' : '확인',
         disabled: saving || (kind === 'media' && selected === undefined),
         title: saving
           ? '저장 중'

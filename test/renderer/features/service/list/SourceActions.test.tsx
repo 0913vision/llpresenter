@@ -225,7 +225,7 @@ describe('the service source menu', () => {
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     expect(field).toHaveProperty('value', '주일 예배');
-    const rename = screen.getByRole('button', {name: '저장'});
+    const rename = screen.getByRole('button', {name: '확인'});
     expect(rename.getAttribute('aria-disabled')).not.toBe('true');
     await userEvent.clear(field);
     await userEvent.type(field, ' 저녁 예배 ');
@@ -250,7 +250,7 @@ describe('the service source menu', () => {
     if (field === undefined) throw new Error('No name field');
     await userEvent.clear(field);
     await userEvent.type(field, '추수감사 예배');
-    await userEvent.click(screen.getByRole('button', {name: '저장'}));
+    await userEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() => expect(edits).toHaveLength(1));
     expect(edits[0]).toEqual({
       type: 'service.update',
@@ -272,7 +272,7 @@ describe('the service source menu', () => {
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     await userEvent.type(field, ' 2');
-    await userEvent.click(screen.getByRole('button', {name: '저장'}));
+    await userEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() => expect(onProblem).toHaveBeenCalled());
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
       title: '이름을 바꿀 수 없습니다.',
@@ -464,7 +464,7 @@ describe('the service source menu', () => {
     if (field === undefined) throw new Error('No name field');
     await userEvent.clear(field);
     await userEvent.type(field, '하늘 예배');
-    await userEvent.click(screen.getByRole('button', {name: '저장'}));
+    await userEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() =>
       expect(screen.queryByRole('dialog', {name: /이름 바꾸기$/})).toBeNull(),
     );
@@ -533,7 +533,7 @@ describe('the service source menu', () => {
             answerEdit = resolve;
           }),
       );
-      await userEvent.click(screen.getByRole('button', {name: '저장'}));
+      await userEvent.click(screen.getByRole('button', {name: '확인'}));
       const flushed = vi.fn();
       const flushing = pendingWritesOf(api).flush().then(flushed);
       await act(async () => {
@@ -575,7 +575,7 @@ describe('the service source menu', () => {
       const readTemplate = vi.spyOn(api.templates, 'get');
       const readService = vi.spyOn(api.services, 'get');
       expect(await pendingWritesOf(api).flush()).toBe(true);
-      await userEvent.click(screen.getByRole('button', {name: '저장'}));
+      await userEvent.click(screen.getByRole('button', {name: '확인'}));
       await waitFor(() => expect(onProblem).toHaveBeenCalled());
       expect(readTemplate).not.toHaveBeenCalled();
       expect(readService).not.toHaveBeenCalled();

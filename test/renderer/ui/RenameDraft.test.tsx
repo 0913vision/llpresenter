@@ -33,7 +33,7 @@ it('lets a valid modal draft retry from its save button after failure', async ()
     />,
   );
   fireEvent.change(screen.getByRole('textbox'), {target: {value: '새 이름'}});
-  const button = screen.getByRole('button', {name: '저장'});
+  const button = screen.getByRole('button', {name: '확인'});
   fireEvent.click(button);
   await waitFor(() =>
     expect(screen.getByRole('textbox').getAttribute('aria-invalid')).toBe(
@@ -155,6 +155,7 @@ it('commits a suggested name that the user left unchanged when the contract asks
     <RenameDialog
       name="찬양 복사본"
       title="다른 이름으로 저장"
+      primaryLabel="저장"
       rename={{
         maxLength: 256,
         onCommit: save,

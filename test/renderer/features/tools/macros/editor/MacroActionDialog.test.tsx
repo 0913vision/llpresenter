@@ -38,6 +38,7 @@ it.each(kinds)('requires a valid target for %s and builds its action', kind => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   render(
     <MacroActionDialog
+      editing={false}
       kind={kind}
       choices={choices}
       screens={screens}
@@ -46,7 +47,7 @@ it.each(kinds)('requires a valid target for %s and builds its action', kind => {
       onSave={save}
     />,
   );
-  const done = screen.getByRole('button', {name: '적용'});
+  const done = screen.getByRole('button', {name: '추가'});
   expect(done.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(screen.getByRole('button', {name: '대상'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
@@ -70,6 +71,7 @@ it('supports a clear action and audio stop without a target', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   const view = render(
     <MacroActionDialog
+      editing={false}
       kind="clearAll"
       choices={{}}
       screens={screens}
@@ -79,10 +81,11 @@ it('supports a clear action and audio stop without a target', () => {
     />,
   );
   expect(screen.getByText('모두 지우기')).toBeDefined();
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   expect(save).toHaveBeenCalledWith({kind: 'clearAll'});
   view.rerender(
     <MacroActionDialog
+      editing={false}
       key="audio"
       kind="audio"
       choices={{}}
@@ -94,7 +97,7 @@ it('supports a clear action and audio stop without a target', () => {
   );
   fireEvent.click(screen.getByRole('button', {name: '동작'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   expect(save).toHaveBeenLastCalledWith({kind: 'audio', operation: 'stop'});
 });
 
@@ -102,6 +105,7 @@ it('can clear one prop without treating it as a layer', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   render(
     <MacroActionDialog
+      editing={false}
       kind="clearLayer"
       choices={{clearLayer: [{...target, clearTarget: 'prop'}]}}
       screens={screens}
@@ -112,7 +116,7 @@ it('can clear one prop without treating it as a layer', () => {
   );
   fireEvent.click(screen.getByRole('button', {name: '대상'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   expect(save).toHaveBeenCalledWith({kind: 'clearLayer', prop: id});
 });
 
@@ -120,6 +124,7 @@ it('requires message blanks and at least one selected screen', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   render(
     <MacroActionDialog
+      editing={false}
       kind="message"
       choices={{message: [{...target, blanks: ['이름'], text: '{이름}'}]}}
       screens={screens}
@@ -130,7 +135,7 @@ it('requires message blanks and at least one selected screen', () => {
   );
   fireEvent.click(screen.getByRole('button', {name: '대상'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
-  const done = screen.getByRole('button', {name: '적용'});
+  const done = screen.getByRole('button', {name: '추가'});
   expect(done.getAttribute('aria-disabled')).toBe('true');
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: '안내'},
@@ -153,6 +158,7 @@ it('blocks a removed choice and locks all draft controls during save', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   const view = render(
     <MacroActionDialog
+      editing={false}
       kind="prop"
       choices={choices}
       screens={screens}
@@ -165,6 +171,7 @@ it('blocks a removed choice and locks all draft controls during save', () => {
   fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
   view.rerender(
     <MacroActionDialog
+      editing={false}
       kind="prop"
       choices={{}}
       screens={screens}
@@ -174,10 +181,11 @@ it('blocks a removed choice and locks all draft controls during save', () => {
     />,
   );
   expect(
-    screen.getByRole('button', {name: '적용'}).getAttribute('aria-disabled'),
+    screen.getByRole('button', {name: '추가'}).getAttribute('aria-disabled'),
   ).toBe('true');
   view.rerender(
     <MacroActionDialog
+      editing={false}
       kind="prop"
       choices={{}}
       screens={screens}
@@ -192,7 +200,7 @@ it('blocks a removed choice and locks all draft controls during save', () => {
   expect(
     screen.getByRole('button', {name: '대상'}).getAttribute('aria-disabled'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   expect(save).not.toHaveBeenCalled();
 });
 
@@ -200,6 +208,7 @@ it('handles prototype-named blanks and rejects oversized expanded messages', () 
   const save = vi.fn<(action: KnownMacroAction) => void>();
   render(
     <MacroActionDialog
+      editing={false}
       kind="message"
       choices={{
         message: [
@@ -218,7 +227,7 @@ it('handles prototype-named blanks and rejects oversized expanded messages', () 
   );
   fireEvent.click(screen.getByRole('button', {name: '대상'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
-  const done = screen.getByRole('button', {name: '적용'});
+  const done = screen.getByRole('button', {name: '추가'});
   expect(done.getAttribute('aria-disabled')).toBe('true');
   fireEvent.change(screen.getByRole('textbox', {name: 'constructor'}), {
     target: {value: 'a'.repeat(2000)},
@@ -240,6 +249,7 @@ it.each(['', '  \n\t '])(
     const save = vi.fn<(action: KnownMacroAction) => void>();
     render(
       <MacroActionDialog
+        editing={false}
         kind="message"
         choices={{message: [{...target, text}]}}
         screens={screens}
@@ -250,7 +260,7 @@ it.each(['', '  \n\t '])(
     );
     fireEvent.click(screen.getByRole('button', {name: '대상'}));
     fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
-    const done = screen.getByRole('button', {name: '적용'});
+    const done = screen.getByRole('button', {name: '추가'});
     expect(done.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(done);
     expect(save).not.toHaveBeenCalled();
@@ -261,6 +271,7 @@ it('preserves an existing clear transition when the dialog saves', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();
   render(
     <MacroActionDialog
+      editing
       kind="clearAll"
       initial={{kind: 'clearAll', transition: {fade: true, durationMs: 1200}}}
       choices={{}}
@@ -270,7 +281,8 @@ it('preserves an existing clear transition when the dialog saves', () => {
       onSave={save}
     />,
   );
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  expect(screen.getByRole('dialog', {name: '동작 수정'})).toBeDefined();
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).toHaveBeenCalledWith({
     kind: 'clearAll',
     transition: {fade: true, durationMs: 1200},

@@ -39,7 +39,7 @@ function setup(locked = false) {
 it('requires a positive countdown and saves its overrun choice', async () => {
   const f = setup();
   change('분', '0');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).not.toHaveBeenCalled();
   change('초', '60');
   expect(
@@ -48,7 +48,7 @@ it('requires a positive countdown and saves its overrun choice', async () => {
   change('분', '2');
   change('초', '5');
   fireEvent.click(screen.getByRole('radio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdown',
     duration: 125,
@@ -65,7 +65,7 @@ it('starts with an empty date and saves a daily target', async () => {
     '',
   );
   change('시각', '00:00');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdownTo',
     time: '00:00',
@@ -85,12 +85,12 @@ it('rejects nonexistent dates and invalid local times before saving a dated targ
   expect(
     screen.getByRole('textbox', {name: '시각'}).getAttribute('aria-invalid'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).not.toHaveBeenCalled();
   change('날짜', '2028-02-29');
   change('시각', '23:59');
   fireEvent.click(screen.getByRole('radio', {name: '정지'}));
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdownTo',
     date: '2028-02-29',
@@ -105,10 +105,10 @@ it('allows elapsed zero, blocks invalid duration and preserves a draft across ki
   choose('경과');
   expect(screen.queryByRole('radio', {name: '계속'})).toBeNull();
   expect(
-    screen.getByRole('button', {name: '저장'}).getAttribute('aria-disabled'),
+    screen.getByRole('button', {name: '확인'}).getAttribute('aria-disabled'),
   ).not.toBe('true');
   change('초', '-1');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).not.toHaveBeenCalled();
   change('분', '1');
   change('초', '15');
@@ -121,7 +121,7 @@ it('allows elapsed zero, blocks invalid duration and preserves a draft across ki
   );
   change('분', '0');
   change('초', '0');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({kind: 'elapsed', start: 0});
   await waitFor(() => expect(f.close).toHaveBeenCalledOnce());
 });
@@ -130,7 +130,7 @@ it('saves a clock without hidden duration fields and leaves a refused save open'
   const f = setup();
   f.save.mockResolvedValue(false);
   choose('시계');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).toHaveBeenCalledExactlyOnceWith({kind: 'clock'});
   await Promise.resolve();
   expect(f.close).not.toHaveBeenCalled();
@@ -140,7 +140,7 @@ it('blocks saving and kind changes when locked and cancels without saving', () =
   const f = setup(true);
   fireEvent.click(screen.getByRole('button', {name: '타이머 종류'}));
   expect(screen.queryByRole('menu')).toBeNull();
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   expect(f.close).toHaveBeenCalledOnce();
@@ -174,7 +174,7 @@ it('starts an edit with the configured countdown and overrun choice', async () =
   expect(
     screen.getByRole('radio', {name: '정지'}).getAttribute('aria-checked'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).toHaveBeenCalledExactlyOnceWith(initial);
   await waitFor(() => expect(close).toHaveBeenCalledOnce());
 });
@@ -207,10 +207,10 @@ it('prefills a dated target and validates changes before saving', () => {
     screen.getByRole('radio', {name: '계속'}).getAttribute('aria-checked'),
   ).toBe('true');
   change('날짜', '2027-02-29');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).not.toHaveBeenCalled();
   change('날짜', initial.date);
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).toHaveBeenCalledExactlyOnceWith(initial);
 });
 
@@ -242,7 +242,7 @@ it.each([
     } else {
       expect(screen.queryByRole('textbox')).toBeNull();
     }
-    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
     expect(save).toHaveBeenCalledExactlyOnceWith(initial);
   },
 );
@@ -260,10 +260,10 @@ it('does not silently round a saved fractional countdown', () => {
   const seconds = screen.getByRole('textbox', {name: '초'});
   expect(seconds).toHaveProperty('value', '1.5');
   expect(seconds.getAttribute('aria-invalid')).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).not.toHaveBeenCalled();
   change('초', '2');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(save).toHaveBeenCalledExactlyOnceWith({
     kind: 'countdown',
     duration: 2,

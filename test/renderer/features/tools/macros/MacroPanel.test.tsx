@@ -84,7 +84,7 @@ it('shows and closes the palette requested from View without a macro target', as
       getData: () => 'clearAll',
     },
   });
-  await screen.findByRole('dialog', {name: '동작 설정'});
+  await screen.findByRole('dialog', {name: '동작 추가'});
   expect(f.send).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   fireEvent.click(screen.getByRole('button', {name: '동작 팔레트 닫기'}));
@@ -194,12 +194,12 @@ it('opens edit on double-click without running the macro and saves action order'
   fireEvent.click(tile, {detail: 1});
   fireEvent.click(tile, {detail: 2});
   fireEvent.doubleClick(tile, {detail: 2});
-  const dialog = screen.getByRole('dialog', {name: '매크로 편집'});
+  const dialog = screen.getByRole('dialog', {name: '매크로 수정'});
   fireEvent.click(
     within(dialog).getByRole('button', {name: '오디오, 정지 위로 이동'}),
   );
   expect(f.edit).not.toHaveBeenCalled();
-  fireEvent.click(within(dialog).getByRole('button', {name: '저장'}));
+  fireEvent.click(within(dialog).getByRole('button', {name: '확인'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing edit');
@@ -215,7 +215,7 @@ it('opens the same editor from the macro menu and discards changes on cancel', a
   render(<MacroPanel />);
   await openMenu();
   fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
-  const dialog = await screen.findByRole('dialog', {name: '매크로 편집'});
+  const dialog = await screen.findByRole('dialog', {name: '매크로 수정'});
   fireEvent.click(
     within(dialog).getByRole('button', {name: '모두 지우기 삭제'}),
   );
@@ -226,7 +226,7 @@ it('opens the same editor from the macro menu and discards changes on cancel', a
   fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
   expect(
     within(
-      await screen.findByRole('dialog', {name: '매크로 편집'}),
+      await screen.findByRole('dialog', {name: '매크로 수정'}),
     ).getAllByRole('listitem'),
   ).toHaveLength(1);
 });
@@ -472,13 +472,13 @@ it('opens the palette and drops an action on the target macro without running it
   fireEvent.drop(target, {dataTransfer});
   fireEvent.dragEnd(source, {dataTransfer});
   expect(palette.hasAttribute('data-dragging')).toBe(false);
-  await screen.findByRole('dialog', {name: '동작 설정'});
+  await screen.findByRole('dialog', {name: '동작 추가'});
   await waitFor(() =>
     expect(
-      screen.getByRole('button', {name: '적용'}).getAttribute('aria-disabled'),
+      screen.getByRole('button', {name: '추가'}).getAttribute('aria-disabled'),
     ).not.toBe('true'),
   );
-  fireEvent.click(screen.getByRole('button', {name: '적용'}));
+  fireEvent.click(screen.getByRole('button', {name: '추가'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing edit');
@@ -639,7 +639,7 @@ it('marks both views and the affected editor rows until the missing graphic retu
   const row = screen.getByRole('option', {name: `찬양, ${reason}`});
   expect(within(row).getByRole('img', {name: reason})).toBeDefined();
   fireEvent.doubleClick(row);
-  const dialog = await screen.findByRole('dialog', {name: '매크로 편집'});
+  const dialog = await screen.findByRole('dialog', {name: '매크로 수정'});
   await waitFor(() =>
     expect(within(dialog).getAllByRole('img', {name: reason})).toHaveLength(2),
   );

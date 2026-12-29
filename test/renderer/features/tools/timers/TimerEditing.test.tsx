@@ -92,7 +92,7 @@ it.each([undefined, '2028-02-29'])(
     fireEvent.change(screen.getByRole('textbox', {name: '시각'}), {
       target: {value: '00:00'},
     });
-    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(written(f)).toEqual([
       {id, name: 'Target', kind: 'countdownTo', time: '00:00', overrun: true},
@@ -121,7 +121,7 @@ it('opens the timer a 빠른 실행 row refers to and saves it under the same id
   await screen.findByRole('dialog', {name: '타이머 수정'});
   fireEvent.click(screen.getByRole('button', {name: '타이머 종류'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '경과'}));
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(f.edit).toHaveBeenCalledOnce();
   expect(written(f)).toEqual([

@@ -45,7 +45,7 @@ describe('quick editing', () => {
     fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
       target: {value: '적용된 이름'},
     });
-    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() =>
       expect(
         screen
@@ -241,10 +241,10 @@ describe('quick editing', () => {
     const name = screen.getByRole('textbox', {name: '이름'});
     fireEvent.change(name, {target: {value: '  '}});
     expect(
-      screen.getByRole('button', {name: '저장'}).getAttribute('aria-disabled'),
+      screen.getByRole('button', {name: '확인'}).getAttribute('aria-disabled'),
     ).toBe('true');
     fireEvent.change(name, {target: {value: '  새 이름  '}});
-    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
     const row = await screen.findByRole('button', {name: '새 이름'});
     expect(fixture.current().value.items.at(-1)).toMatchObject({
       name: '새 이름',
@@ -343,7 +343,7 @@ describe('quick editing', () => {
     fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
       target: {value: '새 이름'},
     });
-    const save = screen.getByRole('button', {name: '저장'});
+    const save = screen.getByRole('button', {name: '확인'});
     act(() => {
       fireEvent.click(save);
       fireEvent.click(save);

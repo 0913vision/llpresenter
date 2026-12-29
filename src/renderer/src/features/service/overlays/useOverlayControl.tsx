@@ -152,6 +152,7 @@ export function useOverlayControl(editing: OverlayEditing): OverlayControl {
   const dialog =
     open === null || target === undefined ? null : (
       <ItemOverlayContent
+        creating={open.kind === 'add'}
         overlay={target}
         media={editing.media}
         onClose={() => setOpen(null)}

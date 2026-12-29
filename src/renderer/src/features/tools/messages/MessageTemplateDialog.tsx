@@ -13,7 +13,7 @@ import {DisplayTimeRow} from '../DisplayTimeRow';
 import {ScreenTargetsRow} from '../ScreenTargetsRow';
 import {messageTextReason, type MessageFields} from './messageEdits';
 
-/** Which dialog is open: 메시지 추가, or 메시지 수정 of one template. */
+/** Which dialog is open: 새 메시지, or 메시지 수정 of one template. */
 export type MessageEditor =
   | {readonly kind: 'add'}
   | {readonly kind: 'edit'; readonly item: MessageTemplate};
@@ -37,7 +37,7 @@ function startFields(editor: MessageEditor): DialogFields {
   };
 }
 
-/** The 메시지 추가 and 메시지 수정 dialog. */
+/** The 새 메시지 and 메시지 수정 dialog. */
 export function MessageTemplateDialog({
   editor,
   screens,
@@ -56,17 +56,17 @@ export function MessageTemplateDialog({
     setFields(current => ({...current, ...patch}));
   const nameProblem = nameReason(fields.name, NAME_LIMIT);
   const textReason = messageTextReason(fields.text);
-  // NOTE(0913vision): A blank field is not marked; 추가 stays off and says
-  // why, as in the other 추가 dialogs.
+  // NOTE(0913vision): A blank field is not marked; 만들기 stays off and says
+  // why, as in the other creation dialogs.
   const nameShown = fields.name.trim() === '' ? undefined : nameProblem;
   const textShown = fields.text.trim() === '' ? undefined : textReason;
   return (
     <Dialog
-      title={editor.kind === 'add' ? '메시지 추가' : '메시지 수정'}
+      title={editor.kind === 'add' ? '새 메시지' : '메시지 수정'}
       size="s"
       onCancel={onCancel}
       primary={{
-        label: '확인',
+        label: editor.kind === 'add' ? '만들기' : '확인',
         disabled:
           locked || nameProblem !== undefined || textReason !== undefined,
         title: nameProblem ?? textReason,

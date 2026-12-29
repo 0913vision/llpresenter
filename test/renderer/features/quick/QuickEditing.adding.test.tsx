@@ -209,12 +209,12 @@ describe('quick editing', () => {
     failPersistedEdit(fixture.edit);
     fixture.mount();
     await openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', {name: '타이머…'}));
-    await screen.findByRole('dialog', {name: '타이머 추가'});
+    fireEvent.click(screen.getByRole('menuitem', {name: '새 타이머…'}));
+    await screen.findByRole('dialog', {name: '새 타이머'});
     fireEvent.change(screen.getByRole('textbox', {name: '초'}), {
       target: {value: '30'},
     });
-    fireEvent.click(screen.getByRole('button', {name: '추가'}));
+    fireEvent.click(screen.getByRole('button', {name: '만들기'}));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fixture.current().value.items).toHaveLength(7);
     expect(fixture.edit).toHaveBeenCalledOnce();
@@ -261,8 +261,8 @@ describe('quick editing', () => {
     const fixture = setup();
     fixture.mount();
     await openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', {name: '타이머…'}));
-    const dialog = await screen.findByRole('dialog', {name: '타이머 추가'});
+    fireEvent.click(screen.getByRole('menuitem', {name: '새 타이머…'}));
+    const dialog = await screen.findByRole('dialog', {name: '새 타이머'});
     expect(dialog).toBeTruthy();
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(
@@ -271,7 +271,7 @@ describe('quick editing', () => {
     fireEvent.change(screen.getByRole('textbox', {name: '초'}), {
       target: {value: '30'},
     });
-    fireEvent.click(screen.getByRole('button', {name: '추가'}));
+    fireEvent.click(screen.getByRole('button', {name: '만들기'}));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fixture.edit).toHaveBeenCalledExactlyOnceWith({
       type: 'quick.timer.create',
@@ -292,8 +292,8 @@ describe('quick editing', () => {
     const fixture = setup();
     fixture.mount();
     await openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', {name: '타이머…'}));
-    await screen.findByRole('dialog', {name: '타이머 추가'});
+    fireEvent.click(screen.getByRole('menuitem', {name: '새 타이머…'}));
+    await screen.findByRole('dialog', {name: '새 타이머'});
     fireEvent.click(screen.getByRole('button', {name: '취소'}));
     expect(fixture.edit).not.toHaveBeenCalled();
     expect(fixture.current().value.items).toHaveLength(6);
@@ -311,7 +311,7 @@ describe('quick editing', () => {
     fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
       target: {value: '  예배 타이머  '},
     });
-    fireEvent.click(screen.getByRole('button', {name: '저장'}));
+    fireEvent.click(screen.getByRole('button', {name: '확인'}));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fixture.edit).toHaveBeenCalledExactlyOnceWith({
       type: 'quick.timer.rename',

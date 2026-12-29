@@ -101,7 +101,7 @@ export function TimerDialog(props: TimerDialogProps): JSX.Element {
       size="s"
       onCancel={onClose}
       primary={{
-        label: '저장',
+        label: '확인',
         disabled: locked || fields === undefined,
         title: reason,
         onSelect: save,

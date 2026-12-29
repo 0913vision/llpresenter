@@ -76,6 +76,7 @@ export function ThemeSaveDialogs({
     return (
       <RenameDialog
         title="다른 이름으로 저장"
+        primaryLabel="저장"
         label="테마 이름"
         name={copiedThemeName(list, theme.name)}
         rename={{

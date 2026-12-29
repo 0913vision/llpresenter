@@ -189,7 +189,7 @@ function QuickAddMenu({
           reason: props === null ? '그래픽 불러오는 중' : '그래픽 없음',
           busyLabel: props === null ? '그래픽 불러오는 중' : undefined,
         }),
-        {kind: 'item', id: 'timer', label: '타이머…', onSelect: onAddTimer},
+        {kind: 'item', id: 'timer', label: '새 타이머…', onSelect: onAddTimer},
         group({
           id: 'macros',
           label: '매크로',

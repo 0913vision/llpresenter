@@ -73,7 +73,7 @@ it('renames by ID, retains an unsaved draft and keeps the current run unchanged'
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: ' 설교 '},
   });
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   await waitFor(() =>
     expect(
       screen.getByRole('textbox', {name: '이름'}).getAttribute('aria-invalid'),
@@ -107,7 +107,7 @@ it('closes an unchanged name without saving and leaves a refused rename open', a
   });
   render(<TimerTab />);
   await open();
-  const save = screen.getByRole('button', {name: '저장'});
+  const save = screen.getByRole('button', {name: '확인'});
   fireEvent.click(save);
   expect(f.edit).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -118,12 +118,12 @@ it('closes an unchanged name without saving and leaves a refused rename open', a
   expect(
     screen.getByRole('textbox', {name: '이름'}).getAttribute('aria-invalid'),
   ).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.edit).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: '설교'},
   });
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   await waitFor(() => expect(f.log).toHaveBeenCalledOnce());
   expect(screen.getByRole('dialog')).toBeDefined();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
@@ -163,7 +163,7 @@ it('keeps the menu visible and disabled during a pending rename', async () => {
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: '새 이름'},
   });
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   fireEvent.contextMenu(screen.getByRole('group', {name: '기존'}));
@@ -198,7 +198,7 @@ it('locks an open draft when a newer read-only document arrives', async () => {
     }),
   );
   expect(input).toHaveProperty('readOnly', true);
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.edit).not.toHaveBeenCalled();
 });
 
@@ -215,7 +215,7 @@ it('keeps an oversized legacy name intact and requires a shorter name before sav
   const input = screen.getByRole('textbox', {name: '이름'});
   expect(input).toHaveProperty('value', name);
   expect(input.getAttribute('aria-invalid')).toBe('true');
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(f.edit).not.toHaveBeenCalled();
 });
 

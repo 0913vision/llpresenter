@@ -9,6 +9,7 @@ export function RenameDialog({
   name,
   title,
   label = '이름',
+  primaryLabel = '확인',
   locked = false,
   rename,
   subtitle,
@@ -16,6 +17,7 @@ export function RenameDialog({
   readonly name: string;
   readonly title: string;
   readonly label?: string;
+  readonly primaryLabel?: '확인' | '저장';
   readonly locked?: boolean;
   readonly subtitle?: string;
   readonly rename: RenameContract;
@@ -28,7 +30,7 @@ export function RenameDialog({
       subtitle={subtitle === undefined ? undefined : {text: subtitle}}
       onCancel={draft.cancel}
       primary={{
-        label: '저장',
+        label: primaryLabel,
         disabled: draft.busy || !draft.valid,
         title: draft.problem,
         onSelect: () => draft.commit(),

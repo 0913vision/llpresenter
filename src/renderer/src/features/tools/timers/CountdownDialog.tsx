@@ -37,11 +37,11 @@ export function CountdownDialog({
   };
   return (
     <Dialog
-      title="타이머 추가"
+      title="새 타이머"
       size="s"
       onCancel={onClose}
       primary={{
-        label: '추가',
+        label: '만들기',
         disabled: locked || draft.duration === undefined,
         title: draft.minutesReason ?? draft.secondsReason,
         onSelect: save,

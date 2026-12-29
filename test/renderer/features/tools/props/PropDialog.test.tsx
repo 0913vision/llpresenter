@@ -83,7 +83,7 @@ it('saves the chosen font and color together on the edited graphic', () => {
     font.onChange('Pretendard');
     color.commit('#ABCDEF');
   });
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(onSave).toHaveBeenCalledOnce();
   expect(onSave.mock.calls[0]?.[0]).toMatchObject({
     ...initial,
@@ -104,7 +104,7 @@ it('shows the saved values and locks both controls and saving', () => {
   expect(color.value).toBe('#123456');
   expect(font.reason).toBeTruthy();
   expect(color.reason).toBe(font.reason);
-  const save = screen.getByRole('button', {name: '저장'});
+  const save = screen.getByRole('button', {name: '확인'});
   expect(save.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(save);
   expect(onSave).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ it('replaces the selection and saves the chosen timer ID', () => {
   expect(document.activeElement).toBe(area);
   expect(area.selectionStart).toBe(6);
   expect(area.selectionEnd).toBe(6);
-  fireEvent.click(screen.getByRole('button', {name: '저장'}));
+  fireEvent.click(screen.getByRole('button', {name: '확인'}));
   expect(onSave.mock.calls[0]?.[0].content).toMatchObject({
     text: `앞 {timer:${id}} 뒤`,
   });

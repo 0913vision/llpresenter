@@ -157,7 +157,8 @@ it('adds a validated template and selects it without sending', async () => {
   render(<MessageTab />);
   await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.click(button('새 메시지'));
-  expect(button('확인').getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('dialog', {name: '새 메시지'})).toBeDefined();
+  expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
   const text = screen.getByRole('textbox', {name: '문구'});
   const confirm = {key: 'Enter', ctrlKey: true};
   fireEvent.keyDown(text, confirm);
@@ -167,7 +168,7 @@ it('adds a validated template and selects it without sending', async () => {
   expect(
     screen.getByRole('textbox', {name: '문구'}).getAttribute('aria-invalid'),
   ).toBeNull();
-  expect(button('확인').getAttribute('aria-disabled')).toBe('true');
+  expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
   fill('문구', '{이름} 안내석으로 와 주세요');
   expect(fireEvent.keyDown(text, {key: 'Enter'})).toBe(true);
   fireEvent.keyDown(text, {...confirm, isComposing: true});
@@ -211,7 +212,7 @@ it('saves message target defaults', async () => {
   const fixture = setup();
   render(<MessageTab />);
   await openRow('수정…');
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('dialog', {name: '메시지 수정'});
   const targets = dialog.querySelector(
     '[role="group"][aria-label="보낼 화면"]',
   );
@@ -306,8 +307,8 @@ it('keeps an applied addition with a disk warning and prevents duplicate clicks'
   fireEvent.click(button('새 메시지'));
   fill('이름', '새 안내');
   fill('문구', '안내석으로 와 주세요');
-  fireEvent.click(button('확인'));
-  fireEvent.click(button('확인'));
+  fireEvent.click(button('만들기'));
+  fireEvent.click(button('만들기'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fixture.edit).toHaveBeenCalledOnce();
   expect(fixture.current().value.templates).toHaveLength(2);

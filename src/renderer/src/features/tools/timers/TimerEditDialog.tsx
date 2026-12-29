@@ -7,7 +7,7 @@ import {TimerDialog} from './TimerDialog';
 import {saveTimerEdit} from './timerEdits';
 import {useToolEditing} from '../useToolEditing';
 
-/** 타이머 수정 for one saved 타이머: 저장 keeps its id, so every use stays linked. */
+/** 타이머 수정 for one saved 타이머: 확인 keeps its id, so every use stays linked. */
 export function TimerEditDialog({
   api,
   timer,
