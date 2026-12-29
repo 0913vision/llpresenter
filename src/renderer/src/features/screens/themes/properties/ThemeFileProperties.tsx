@@ -129,12 +129,12 @@ export function ThemeFileProperties({
             title={
               reason ??
               (full
-                ? limitReason('글 상자', THEME_FILE_LIMITS.boxes)
+                ? limitReason('글상자', THEME_FILE_LIMITS.boxes)
                 : undefined)
             }
             onClick={() => model.themeChange(current => addBox(current)?.theme)}
           >
-            글 상자 추가
+            글상자 추가
           </Button>
         </div>
       </PropertyGroup>
@@ -176,12 +176,12 @@ function BoxProperties({
     });
   return (
     <PropertyGroup
-      title={`글 상자: ${box.name}`}
+      title={`글상자: ${box.name}`}
       action={
         <>
           <IconButton
             icon="up"
-            label={`${box.name} 글 상자 위로`}
+            label={`${box.name} 글상자 위로`}
             disabled={reason !== undefined || index === 0}
             title={reason}
             onClick={() =>
@@ -190,7 +190,7 @@ function BoxProperties({
           />
           <IconButton
             icon="down"
-            label={`${box.name} 글 상자 아래로`}
+            label={`${box.name} 글상자 아래로`}
             disabled={reason !== undefined || index === theme.boxes.length - 1}
             title={reason}
             onClick={() =>
@@ -199,7 +199,7 @@ function BoxProperties({
           />
           <IconButton
             icon="trash"
-            label={`${box.name} 글 상자 삭제`}
+            label={`${box.name} 글상자 삭제`}
             disabled={reason !== undefined}
             title={reason}
             onClick={() =>

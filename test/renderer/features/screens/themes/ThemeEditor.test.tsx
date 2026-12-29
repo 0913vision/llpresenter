@@ -394,8 +394,8 @@ describe('elements', () => {
   it('adds a box with a name of its own, whose name field stops at the longest a theme file takes, and removes it again', async () => {
     const {user} = await setup();
     await user.click(themeRow(BUILT_IN_THEME_IDS.lyrics));
-    await user.click(screen.getByRole('button', {name: '글 상자'}));
-    const added = elementRow(/글 상자|상자/u);
+    await user.click(screen.getByRole('button', {name: '글상자'}));
+    const added = elementRow(/글상자|상자/u);
     expect(added).toBeTruthy();
     await openTab(user, '테마');
     const names = properties().getAllByRole('textbox', {name: '이름'});

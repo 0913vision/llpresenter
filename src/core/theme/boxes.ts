@@ -14,7 +14,7 @@ import {removeElements} from './elements';
 import {templateTokens} from './template';
 import {builtInTheme} from './themes';
 
-const NEW_BOX_NAME = '글 상자';
+const NEW_BOX_NAME = '글상자';
 
 /** Changes one template; undefined leaves it out. */
 type TemplateChange = (template: string) => string | undefined;

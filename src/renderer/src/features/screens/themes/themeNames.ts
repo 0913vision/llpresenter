@@ -36,7 +36,7 @@ const kindNames: Readonly<Record<ThemeElementKind, string>> = {
 
 /** The name of each kind of element the palette can add. */
 export const addableNames: Readonly<Record<AddableKind, string>> = {
-  box: '글 상자',
+  box: '글상자',
   text: '글',
   next: '미리 보여줄 내용',
   picture: '이미지',

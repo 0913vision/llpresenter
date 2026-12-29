@@ -148,7 +148,7 @@ export function NotificationSection(): JSX.Element {
               key: 'media:copy',
               kind: 'warning',
               icon: 'warning',
-              title: '미디어를 가져오지 못했습니다.',
+              title: '미디어를 가져올 수 없습니다.',
               time: '11:29',
               meta: [
                 'notice-sample-with-a-long-file-name.webm',
