@@ -271,9 +271,8 @@ export function PropDialog({
         <ScreenTargetsRow
           screens={screens}
           targets={targets}
-          all={false}
           locked={locked}
-          onChange={next => setTargets(next === 'all' ? [] : next)}
+          onChange={setTargets}
         />
       </Properties>
     </Dialog>

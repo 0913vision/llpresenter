@@ -18,7 +18,7 @@ import {
   selectedScreens,
 } from '@core/overlays';
 import {MACRO_OPERATIONS} from '../actions/macroActionChoices';
-import {ScreenTargetsRow} from '../../ScreenTargetsRow';
+import {ScreenTargetsRow, screenTargetsOrAll} from '../../ScreenTargetsRow';
 import {DisplayTimeRow} from '../../DisplayTimeRow';
 
 /** One target a 동작 dialog offers for the kind it edits. */
@@ -186,7 +186,9 @@ export function MacroActionDialog({
               screens={screens}
               targets={currentTargets}
               locked={locked}
-              onChange={setTargets}
+              onChange={targets =>
+                setTargets(screenTargetsOrAll(targets, screens))
+              }
             />
             <DisplayTimeRow
               duration={duration}

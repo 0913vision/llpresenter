@@ -170,12 +170,11 @@ it('adds a validated template and selects it without sending', async () => {
   ).toBeNull();
   expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
   fill('문구', '{이름} 안내석으로 와 주세요');
-  const all = screen.getByRole('checkbox', {name: '모든 화면'});
-  expect(all.getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(all);
+  const boxes = screen.getAllByRole('checkbox');
+  expect(boxes).toHaveLength(3);
+  for (const box of boxes) fireEvent.click(box);
   expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
-  expect(screen.getByText('화면을 하나 이상 선택하십시오.')).toBeDefined();
-  fireEvent.click(all);
+  for (const box of boxes) fireEvent.click(box);
   expect(button('만들기').getAttribute('aria-disabled')).toBeNull();
   expect(fireEvent.keyDown(text, {key: 'Enter'})).toBe(true);
   fireEvent.keyDown(text, {...confirm, isComposing: true});
@@ -223,9 +222,14 @@ it('saves message target defaults', async () => {
   const targets = dialog.querySelector(
     '[role="group"][aria-label="보낼 화면"]',
   );
-  const all = targets?.querySelector('button');
-  if (!all) throw new Error('Missing target controls');
-  fireEvent.click(all);
+  if (!targets) throw new Error('Missing target controls');
+  const boxes = targets.querySelectorAll('[role="checkbox"]');
+  expect(boxes).toHaveLength(3);
+  for (const box of boxes) {
+    if (box.getAttribute('aria-checked') === 'false') {
+      fireEvent.click(box);
+    }
+  }
   fireEvent.click(button('확인'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fixture.current().value.templates[0]?.targets).toBe('all');

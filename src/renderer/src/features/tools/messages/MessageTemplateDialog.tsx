@@ -14,7 +14,7 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {DisplayTimeRow} from '../DisplayTimeRow';
-import {ScreenTargetsRow} from '../ScreenTargetsRow';
+import {ScreenTargetsRow, screenTargetsOrAll} from '../ScreenTargetsRow';
 import {messageTextReason, type MessageFields} from './messageEdits';
 
 /** Which dialog is open: 새 메시지, or 메시지 수정 of one template. */
@@ -131,7 +131,9 @@ export function MessageTemplateDialog({
           screens={screens}
           targets={fields.targets}
           locked={locked}
-          onChange={targets => change({targets})}
+          onChange={targets =>
+            change({targets: screenTargetsOrAll(targets, screens)})
+          }
         />
         <DisplayTimeRow
           duration={fields.duration}

@@ -14,33 +14,19 @@ export function ScreenTargetsRow<Id extends string>({
   screens,
   targets,
   onChange,
-  all = true,
   locked = false,
 }: {
   readonly screens: ReadonlyArray<{readonly id: Id; readonly name: string}>;
   readonly targets: ScreenTargets<Id>;
-  readonly onChange: (targets: ScreenTargets<Id>) => void;
-  readonly all?: boolean;
+  readonly onChange: (targets: readonly Id[]) => void;
   readonly locked?: boolean;
 }): JSX.Element {
   const selected = selectedScreens(targets, screens);
-  const everyScreen =
-    targets === 'all' ||
-    (screens.length > 0 &&
-      screens.every(screen => selected.includes(screen.id)));
   return (
     <PropertyRow label="보낼 화면" alignTop>
       {({controlId}) => (
         <span id={controlId} role="group" aria-label="보낼 화면">
           <span className={styles.targets}>
-            {all ? (
-              <PropertyCheckbox
-                label="모든 화면"
-                checked={everyScreen}
-                onChange={checked => onChange(checked ? 'all' : [])}
-                disabled={locked}
-              />
-            ) : null}
             {screens.map(screen => (
               <PropertyCheckbox
                 key={screen.id}
@@ -57,11 +43,22 @@ export function ScreenTargetsRow<Id extends string>({
               />
             ))}
           </span>
-          {selected.length === 0 && !everyScreen ? (
+          {selected.length === 0 ? (
             <span className={styles.warning}>{MISSING_TARGET_REASON}</span>
           ) : null}
         </span>
       )}
     </PropertyRow>
   );
+}
+
+/** Stores a complete screen selection as all. */
+export function screenTargetsOrAll<Id extends string>(
+  targets: readonly Id[],
+  screens: ReadonlyArray<{readonly id: Id}>,
+): ScreenTargets<Id> {
+  return screens.length > 0 &&
+    screens.every(screen => targets.includes(screen.id))
+    ? 'all'
+    : targets;
 }

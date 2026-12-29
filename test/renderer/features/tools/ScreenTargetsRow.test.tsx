@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
-import {ScreenTargetsRow} from '@renderer/features/tools/ScreenTargetsRow';
+import {
+  ScreenTargetsRow,
+  screenTargetsOrAll,
+} from '@renderer/features/tools/ScreenTargetsRow';
 import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 
 const screens = [
@@ -11,7 +14,7 @@ const screens = [
 ];
 
 describe('ScreenTargetsRow', () => {
-  it('keeps the all selection and explicit screen lists distinct', () => {
+  it('shows individual screens and updates the selected list', () => {
     const onChange = vi.fn();
     const row = (targets: readonly string[] | 'all') => (
       <ScreenTargetsRow
@@ -21,47 +24,25 @@ describe('ScreenTargetsRow', () => {
       />
     );
     const view = render(row([]));
-    const warning = '화면을 하나 이상 선택하십시오.';
-    expect(screen.getByText(warning)).toBeDefined();
     const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(4);
-    const all = screen.getByRole('checkbox', {name: '모든 화면'});
-    expect(boxes[0]).toBe(all);
-    fireEvent.click(all);
-    expect(onChange).toHaveBeenLastCalledWith('all');
+    expect(boxes).toHaveLength(3);
+    expect(screen.getByText('화면을 하나 이상 선택하십시오.')).toBeDefined();
+    fireEvent.click(screen.getByRole('checkbox', {name: '회중 화면'}));
+    expect(onChange).toHaveBeenLastCalledWith(['main']);
     view.rerender(row('all'));
-    expect(screen.queryByText(warning)).toBeNull();
     for (const box of boxes) {
       expect(box.getAttribute('aria-checked')).toBe('true');
     }
-    const stage = screen.getByRole('checkbox', {name: '무대 화면'});
-    fireEvent.click(stage);
+    fireEvent.click(screen.getByRole('checkbox', {name: '무대 화면'}));
     expect(onChange).toHaveBeenLastCalledWith(['main', 'broadcast']);
-    view.rerender(row(['main', 'broadcast']));
-    expect(all.getAttribute('aria-checked')).toBe('false');
-    expect(stage.getAttribute('aria-checked')).toBe('false');
-    expect(screen.queryByText(warning)).toBeNull();
-    fireEvent.click(stage);
-    expect(onChange).toHaveBeenLastCalledWith(['main', 'broadcast', 'stage']);
-    view.rerender(row(['main', 'broadcast', 'stage']));
-    expect(all.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(all);
-    expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
-  it('offers only individual screens for graphics', () => {
-    const onChange = vi.fn();
-    render(
-      <ScreenTargetsRow
-        screens={screens}
-        targets={[]}
-        all={false}
-        onChange={onChange}
-      />,
+  it('stores complete selections as all and subsets as lists', () => {
+    expect(screenTargetsOrAll(['main', 'stage', 'broadcast'], screens)).toBe(
+      'all',
     );
-    expect(screen.queryByRole('checkbox', {name: '모든 화면'})).toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', {name: '회중 화면'}));
-    expect(onChange).toHaveBeenCalledWith(['main']);
+    expect(screenTargetsOrAll(['main'], screens)).toEqual(['main']);
+    expect(screenTargetsOrAll([], [])).toEqual([]);
   });
 
   it('leaves twice the checkbox label gap between screen choices', () => {
