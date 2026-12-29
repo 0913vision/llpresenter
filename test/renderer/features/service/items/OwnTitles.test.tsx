@@ -55,7 +55,7 @@ it('uses the shared ghost button for adding a title', () => {
 it('confirms an existing title and creates a new title', async () => {
   render(<OwnTitles disabled={false} insert={vi.fn()} />);
   fireEvent.contextMenu(screen.getByRole('button', {name: OPENING.name}));
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 수정'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '수정…'}));
   expect(screen.getByRole('dialog', {name: '타이틀 수정'})).toBeDefined();
   expect(screen.getByRole('button', {name: '확인'})).toBeDefined();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));

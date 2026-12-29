@@ -141,7 +141,7 @@ export function OwnTitles({
             {
               kind: 'item',
               id: 'edit',
-              label: '이름 수정',
+              label: '수정…',
               onSelect: () => {
                 setEditing(menu.section);
                 setMenu(null);

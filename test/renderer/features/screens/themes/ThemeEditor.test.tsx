@@ -904,6 +904,17 @@ describe('the list', () => {
     await waitFor(() => expect(list().defaults.notice).toBe(added.id));
   });
 
+  it('shows the duplicate and delete shortcuts on theme rows', async () => {
+    await setup();
+    fireEvent.contextMenu(themeRow(BUILT_IN_THEME_IDS.lyrics));
+    expect(screen.getByRole('menuitem', {name: '복제'}).textContent).toContain(
+      'Ctrl D',
+    );
+    const remove = screen.getByRole('menuitem', {name: '삭제'});
+    expect(remove.textContent).toContain('Delete');
+    expect(remove.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('duplicates and deletes a theme of the operator, and not one of the app', async () => {
     const {user, list} = await setup();
     await menu(user, themeRow(BUILT_IN_THEME_IDS.lyrics), '복제');
@@ -938,6 +949,7 @@ describe('the list', () => {
     );
     const copy = useThemeRequest.getState().current?.themeId;
     if (!copy) throw new Error('Missing copy');
+    await waitFor(() => expect(document.activeElement).toBe(themeRow(copy)));
     const save = Promise.withResolvers<undefined>();
     const write = api.settings.edit;
     const mockEdit = vi

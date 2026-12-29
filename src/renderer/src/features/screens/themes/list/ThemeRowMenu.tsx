@@ -47,6 +47,7 @@ export function themeRowMenuEntries(
     {
       kind: 'item',
       id: 'duplicate',
+      command: 'edit.duplicate',
       contextGroup: 'clipboard',
       label: '복제',
       ...menuAvailability(actions.addReason),
@@ -75,6 +76,7 @@ export function themeRowMenuEntries(
     {
       kind: 'item',
       id: 'delete',
+      command: 'edit.delete',
       contextGroup: 'delete',
       label: '삭제',
       ...menuAvailability(
