@@ -8,6 +8,7 @@
   background: var(--scrim);
 }
 .dialog {
+  --passage-inset: var(--space-20);
   width: var(--size-passage-dialog);
   max-width: 100%;
   max-height: calc(100vh - var(--size-passage-window-gap));
@@ -25,7 +26,7 @@
 }
 .accessory {
   position: absolute;
-  right: var(--space-20);
+  right: var(--passage-inset);
   top: var(--space-16);
 }
 .footer {
@@ -34,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-16);
-  padding: 0 var(--space-20);
+  padding: 0 var(--passage-inset);
   border-top: 1px solid var(--line);
   color: var(--text);
   font: 400 13px/1 var(--font-ui);

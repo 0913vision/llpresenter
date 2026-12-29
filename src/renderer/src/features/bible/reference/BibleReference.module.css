@@ -96,7 +96,7 @@
   align-items: center;
   gap: var(--space-6);
   min-height: var(--size-passage-header);
-  padding: 0 var(--space-20);
+  padding: 0 var(--passage-inset);
   border-bottom: 1px solid var(--line);
 }
 .dialogForm {
@@ -105,6 +105,7 @@
 /* NOTE(0913vision): A field written straight on a header row, with no box
    and the large text and icon of the book field. */
 .headerField > span {
+  padding-inline: 0;
   background: transparent;
   box-shadow: none !important;
   outline: none !important;
