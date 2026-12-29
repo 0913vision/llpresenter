@@ -22,7 +22,8 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
-import {MISSING_TARGET_REASON, propReason} from './propEdits';
+import {MISSING_TARGET_REASON, selectedScreens} from '@core/overlays';
+import {propReason} from './propEdits';
 import {toolMenuReason} from '../toolMenuEntries';
 import {ScreenTargetsRow} from '../ScreenTargetsRow';
 import {LIVE_STATE_LIMITS} from '@core/schema/live/liveLimits';
@@ -124,7 +125,7 @@ export function PropDialog({
   const prop = content ? {id, name, content, targets} : undefined;
   const reason =
     lockReason ??
-    (targets.length === 0
+    (selectedScreens(targets, screens).length === 0
       ? MISSING_TARGET_REASON
       : kind === 'text' && !textStyle.font.trim()
         ? '그래픽에 사용할 글꼴을 선택하십시오.'

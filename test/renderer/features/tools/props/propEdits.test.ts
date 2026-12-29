@@ -124,7 +124,7 @@ it('returns a persistence failure as applied and rejects invalid input', async (
   );
   expect(propReason({...prop, name: ' '})).toBeDefined();
   expect(propReason({...prop, name: '', targets: []})).toBe(
-    '그래픽을 표시할 화면을 선택하십시오.',
+    '화면을 하나 이상 선택하십시오.',
   );
   expect(propReason(prop)).toBeUndefined();
   await expect(

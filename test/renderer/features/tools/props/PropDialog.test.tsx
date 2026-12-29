@@ -8,6 +8,7 @@ import {
 import type {Prop} from '@core/schema/tools/props';
 import {FontPicker} from '@renderer/features/screens/fonts/FontPicker';
 import {ColorProperty} from '@renderer/ui/panels/ColorProperty';
+import {screensDocument} from '@fixtures/core/screenDocuments';
 import {PropDialog} from '@renderer/features/tools/props/PropDialog';
 
 vi.mock('@renderer/features/screens/fonts/FontPicker', () => ({
@@ -56,11 +57,13 @@ function renderEditor(
   timers: ReadonlyArray<import('@core/schema/tools/timers').Timer> = [],
 ) {
   const onSave = vi.fn<(prop: Prop) => void>();
+  const document = screensDocument();
+  if (document.name !== 'screens') throw new Error('Invalid screen fixture');
   render(
     <PropDialog
       initial={initial}
       timers={timers}
-      screens={[]}
+      screens={document.value.screens}
       media={[]}
       locked={locked}
       onCancel={vi.fn()}

@@ -2,7 +2,11 @@ import {useState, type JSX} from 'react';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import type {Screen} from '@core/schema/screens/screens';
 import type {MessageTemplate} from '@core/schema/tools/messages';
-import {MAX_MESSAGE_CHARACTERS} from '@core/overlays';
+import {
+  MAX_MESSAGE_CHARACTERS,
+  MISSING_TARGET_REASON,
+  selectedScreens,
+} from '@core/overlays';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {nameReason} from '@renderer/ui/fields/nameReason';
 import {TextArea} from '@renderer/ui/fields/TextArea';
@@ -54,6 +58,11 @@ export function MessageTemplateDialog({
   const [fields, setFields] = useState(() => startFields(editor));
   const change = (patch: Partial<DialogFields>): void =>
     setFields(current => ({...current, ...patch}));
+  const targetProblem =
+    fields.targets !== 'all' &&
+    selectedScreens(fields.targets, screens).length === 0
+      ? MISSING_TARGET_REASON
+      : undefined;
   const nameProblem = nameReason(fields.name, NAME_LIMIT);
   const textReason = messageTextReason(fields.text);
   // NOTE(0913vision): A blank field is not marked; 만들기 stays off and says
@@ -68,8 +77,11 @@ export function MessageTemplateDialog({
       primary={{
         label: editor.kind === 'add' ? '만들기' : '확인',
         disabled:
-          locked || nameProblem !== undefined || textReason !== undefined,
-        title: nameProblem ?? textReason,
+          locked ||
+          targetProblem !== undefined ||
+          nameProblem !== undefined ||
+          textReason !== undefined,
+        title: targetProblem ?? nameProblem ?? textReason,
         onSelect: () => onSave(fields),
       }}
     >

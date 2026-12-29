@@ -1,21 +1,10 @@
 import type {JSX} from 'react';
-import {Button} from '@renderer/ui/buttons/Button';
-import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {MISSING_TARGET_REASON, selectedScreens} from '@core/overlays';
+import {PropertyCheckbox, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './ScreenTargetsRow.module.css';
 
 /** The screens a message or graphic goes to: every screen, or the ones named. */
 export type ScreenTargets<Id extends string> = readonly Id[] | 'all';
-
-/** Turns one screen on or off; from 모든 화면 it leaves that screen alone on. */
-function toggled<Id extends string>(
-  targets: ScreenTargets<Id>,
-  id: Id,
-): ScreenTargets<Id> {
-  if (targets === 'all') return [id];
-  return targets.includes(id)
-    ? targets.filter(value => value !== id)
-    : [...targets, id];
-}
 
 /**
  * 보낼 화면: a toggle for each screen, and first 모든 화면 when `all` is on,
@@ -34,35 +23,44 @@ export function ScreenTargetsRow<Id extends string>({
   readonly all?: boolean;
   readonly locked?: boolean;
 }): JSX.Element {
+  const selected = selectedScreens(targets, screens);
+  const everyScreen =
+    targets === 'all' ||
+    (screens.length > 0 &&
+      screens.every(screen => selected.includes(screen.id)));
   return (
     <PropertyRow label="보낼 화면" alignTop>
       {({controlId}) => (
-        <div
-          id={controlId}
-          role="group"
-          aria-label="보낼 화면"
-          className={styles.targets}
-        >
-          {all ? (
-            <Button
-              disabled={locked}
-              aria-pressed={targets === 'all'}
-              onClick={() => onChange(targets === 'all' ? [] : 'all')}
-            >
-              모든 화면
-            </Button>
+        <span id={controlId} role="group" aria-label="보낼 화면">
+          <span className={styles.targets}>
+            {all ? (
+              <PropertyCheckbox
+                label="모든 화면"
+                checked={everyScreen}
+                onChange={checked => onChange(checked ? 'all' : [])}
+                disabled={locked}
+              />
+            ) : null}
+            {screens.map(screen => (
+              <PropertyCheckbox
+                key={screen.id}
+                label={screen.name || '이름 없음'}
+                checked={selected.includes(screen.id)}
+                onChange={checked =>
+                  onChange(
+                    checked
+                      ? [...selected, screen.id]
+                      : selected.filter(id => id !== screen.id),
+                  )
+                }
+                disabled={locked}
+              />
+            ))}
+          </span>
+          {selected.length === 0 && !everyScreen ? (
+            <span className={styles.warning}>{MISSING_TARGET_REASON}</span>
           ) : null}
-          {screens.map(screen => (
-            <Button
-              key={screen.id}
-              disabled={locked}
-              aria-pressed={targets !== 'all' && targets.includes(screen.id)}
-              onClick={() => onChange(toggled(targets, screen.id))}
-            >
-              {screen.name || '이름 없음'}
-            </Button>
-          ))}
-        </div>
+        </span>
       )}
     </PropertyRow>
   );

@@ -12,7 +12,11 @@ import {
   prepareMacroAction,
   type MacroActionDraft,
 } from '@core/macros';
-import {MAX_MESSAGE_CHARACTERS} from '@core/overlays';
+import {
+  MAX_MESSAGE_CHARACTERS,
+  MISSING_TARGET_REASON,
+  selectedScreens,
+} from '@core/overlays';
 import {MACRO_OPERATIONS} from '../actions/macroActionChoices';
 import {ScreenTargetsRow} from '../../ScreenTargetsRow';
 import {DisplayTimeRow} from '../../DisplayTimeRow';
@@ -81,9 +85,7 @@ export function MacroActionDialog({
   const needsTarget =
     kind !== 'clearAll' && !(kind === 'audio' && operation !== 'play');
   const currentTargets =
-    targets === 'all'
-      ? 'all'
-      : targets.filter(id => screens.some(screen => screen.id === id));
+    targets === 'all' ? 'all' : selectedScreens(targets, screens);
   const blanks = selected?.blanks ?? [];
   const valueOf = (name: string): string =>
     Object.hasOwn(values, name) ? (values[name] ?? '') : '';
@@ -105,12 +107,16 @@ export function MacroActionDialog({
   return (
     <Dialog
       title={editing ? '동작 수정' : '동작 추가'}
-      size="s"
+      size={kind === 'message' ? 'm' : 's'}
       onCancel={onCancel}
       primary={{
         label: editing ? '확인' : '추가',
         disabled: locked || !action,
-        title: action ? undefined : '동작 설정을 확인하십시오.',
+        title: action
+          ? undefined
+          : kind === 'message' && currentTargets.length === 0
+            ? MISSING_TARGET_REASON
+            : '동작 설정을 확인하십시오.',
         onSelect: () => {
           if (action) onSave(action);
         },

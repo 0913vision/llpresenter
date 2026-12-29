@@ -2,6 +2,8 @@ export {
   type DraftTargets,
   EMPTY_MESSAGE_REASON,
   LONG_MESSAGE_REASON,
+  MISSING_TARGET_REASON,
+  selectedScreens,
   currentMessageTargets,
   prepareMessage,
   toggleMessageScreen,

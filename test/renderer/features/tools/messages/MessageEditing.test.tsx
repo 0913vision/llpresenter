@@ -170,6 +170,13 @@ it('adds a validated template and selects it without sending', async () => {
   ).toBeNull();
   expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
   fill('문구', '{이름} 안내석으로 와 주세요');
+  const all = screen.getByRole('checkbox', {name: '모든 화면'});
+  expect(all.getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(all);
+  expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByText('화면을 하나 이상 선택하십시오.')).toBeDefined();
+  fireEvent.click(all);
+  expect(button('만들기').getAttribute('aria-disabled')).toBeNull();
   expect(fireEvent.keyDown(text, {key: 'Enter'})).toBe(true);
   fireEvent.keyDown(text, {...confirm, isComposing: true});
   expect(fixture.edit).not.toHaveBeenCalled();

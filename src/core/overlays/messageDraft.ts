@@ -15,6 +15,18 @@ export const LONG_MESSAGE_REASON = '메시지가 너무 깁니다.';
 /** The screens a message is sent to: every screen, or a list of screen ids. */
 export type DraftTargets = Exclude<MessageTemplate['targets'], undefined>;
 
+/** Why a screen selection is empty. */
+export const MISSING_TARGET_REASON = '화면을 하나 이상 선택하십시오.';
+
+/** The selected IDs among the screens offered by a dialog. */
+export function selectedScreens<Id extends string>(
+  targets: readonly Id[] | 'all',
+  screens: ReadonlyArray<{readonly id: Id}>,
+): readonly Id[] {
+  const ids = screens.map(screen => screen.id);
+  return targets === 'all' ? ids : targets.filter(id => ids.includes(id));
+}
+
 /**
  * Adds or removes one screen. Starting from every screen, it leaves only that
  * screen.
@@ -75,7 +87,7 @@ export function prepareMessage({
   }
   const count = targets === 'all' ? screenCount : targets.length;
   if (count === 0) {
-    return {reason: '메시지를 보낼 화면을 선택하십시오.', text};
+    return {reason: MISSING_TARGET_REASON, text};
   }
   if (count > MAX_TARGET_SCREENS) {
     return {

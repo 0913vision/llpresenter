@@ -175,20 +175,30 @@ export interface PropertyCheckRowProps extends Pick<
   readonly children?: ReactNode;
 }
 
+/** A checkbox and its name in a property field. */
+export function PropertyCheckbox({
+  label,
+  ...checkbox
+}: Omit<PropertyCheckRowProps, 'children'>): JSX.Element {
+  const labelId = useId();
+  return (
+    <label className={styles.checkLabel}>
+      <Checkbox {...checkbox} aria-labelledby={labelId} />
+      <span id={labelId}>{label}</span>
+    </label>
+  );
+}
+
 /** A checkbox and its name start together in the value column. */
 export function PropertyCheckRow({
   label,
   children,
   ...checkbox
 }: PropertyCheckRowProps): JSX.Element {
-  const labelId = useId();
   return (
     <div className={styles.row}>
       <div className={classNames(styles.control, styles.checkControl)}>
-        <label className={styles.checkLabel}>
-          <Checkbox {...checkbox} aria-labelledby={labelId} />
-          <span id={labelId}>{label}</span>
-        </label>
+        <PropertyCheckbox label={label} {...checkbox} />
         {children}
       </div>
     </div>

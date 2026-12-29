@@ -141,9 +141,9 @@ it('requires message blanks and at least one selected screen', () => {
     target: {value: '안내'},
   });
   const targets = screen.getByRole('group', {name: '보낼 화면'});
-  fireEvent.click(within(targets).getByRole('button', {name: '모든 화면'}));
+  fireEvent.click(within(targets).getByRole('checkbox', {name: '모든 화면'}));
   expect(done.getAttribute('aria-disabled')).toBe('true');
-  fireEvent.click(within(targets).getByRole('button', {name: '회중 화면'}));
+  fireEvent.click(within(targets).getByRole('checkbox', {name: '회중 화면'}));
   fireEvent.click(done);
   expect(save).toHaveBeenCalledWith({
     kind: 'message',

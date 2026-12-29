@@ -7,6 +7,7 @@ import {
   type Prop,
   type PropsFile,
 } from '@core/schema/tools/props';
+import {MISSING_TARGET_REASON} from '@core/overlays';
 import {nameReason} from '@renderer/ui/fields/nameReason';
 import {
   editableSettings,
@@ -28,8 +29,6 @@ export type PropEdit =
       readonly copyId: Prop['id'];
     }
   | {readonly kind: 'delete'; readonly id: Prop['id']};
-
-export const MISSING_TARGET_REASON = '그래픽을 표시할 화면을 선택하십시오.';
 
 /** Why a 그래픽 can't be saved, or undefined when it can. */
 export function propReason(prop: Prop): string | undefined {
