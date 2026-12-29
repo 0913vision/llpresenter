@@ -184,24 +184,26 @@ export function OwnTitles({
             },
           }}
         >
-          <DialogField label="이름">
-            <TextField
-              aria-label="이름"
-              block
-              maxLength={128}
-              value={editing.name}
-              onChange={name => setEditing({...editing, name})}
-            />
-          </DialogField>
-          <DialogField label="영어">
-            <TextField
-              aria-label="영어"
-              block
-              maxLength={256}
-              value={editing.english}
-              onChange={english => setEditing({...editing, english})}
-            />
-          </DialogField>
+          <div className={styles.titleFields}>
+            <DialogField label="이름">
+              <TextField
+                aria-label="이름"
+                block
+                maxLength={128}
+                value={editing.name}
+                onChange={name => setEditing({...editing, name})}
+              />
+            </DialogField>
+            <DialogField label="영어">
+              <TextField
+                aria-label="영어"
+                block
+                maxLength={256}
+                value={editing.english}
+                onChange={english => setEditing({...editing, english})}
+              />
+            </DialogField>
+          </div>
           {error ? <p role="alert">{error}</p> : null}
         </Dialog>
       ) : null}

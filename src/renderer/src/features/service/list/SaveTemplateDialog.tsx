@@ -35,6 +35,7 @@ export function SaveTemplateDialog({
     >
       <DialogField label="이름">
         <TextField
+          block
           aria-label="이름"
           value={text}
           maxLength={NAME_LIMIT}
