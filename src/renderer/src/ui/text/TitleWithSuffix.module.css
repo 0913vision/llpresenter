@@ -1,13 +1,17 @@
 .line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  column-gap: var(--space-8);
   min-width: 0;
+  height: var(--size-control-xs);
+  overflow: hidden;
 }
 
 .line > :first-child {
-  flex: 0 1 auto;
+  flex: 1 0 max-content;
   min-width: 0;
+  max-width: 100%;
 }
 
 .suffix {

@@ -8,7 +8,7 @@ export interface TitleSuffix {
   readonly tooltip: string;
 }
 
-/** Keeps the suffix visible as the title runs out of space. */
+/** Shows the suffix when it fits beside the complete title. */
 export function TitleWithSuffix({
   children,
   suffix,

@@ -80,9 +80,18 @@
 
 .inlineTitle {
   display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-10);
+  column-gap: var(--space-10);
   min-width: 0;
+  height: var(--size-control-xs);
+  overflow: hidden;
+}
+
+.inlineTitle > :first-child {
+  flex: 1 0 max-content;
+  max-width: 100%;
 }
 
 .meta {
@@ -103,13 +112,6 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-}
-
-.row:not([aria-disabled='true'], [aria-selected='true']):active .inlineTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
 }
 
 .meta {
@@ -155,17 +157,6 @@
   color: var(--text);
 }
 
-.row[aria-pressed='true'] .inlineTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-}
-
-.meta {
-  color: var(--text-2);
-}
-
 .row[aria-disabled='true'] {
   background: transparent;
   color: var(--text-2);
@@ -173,17 +164,6 @@
 
 .row[aria-disabled='true'] .icon {
   color: var(--text-off);
-}
-
-.row[aria-disabled='true'] .inlineTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-}
-
-.meta {
-  color: var(--text-2);
 }
 
 .group {

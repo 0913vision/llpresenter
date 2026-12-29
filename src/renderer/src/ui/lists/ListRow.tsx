@@ -169,17 +169,19 @@ function RowContent({
       {titleText}
     </TitleWithSuffix>
   );
-  const titleLine =
-    inlineMeta === undefined ? (
-      titled
-    ) : (
-      <span className={styles.inlineTitle}>
-        {titled}
+  const titleLine = (
+    <span className={styles.inlineTitle}>
+      {titled}
+      {inlineMeta === undefined ? null : (
         <span id={`${titleId}-meta`} className={styles.meta}>
           {inlineMeta}
         </span>
-      </span>
-    );
+      )}
+      {live || meta === undefined ? null : (
+        <span className={styles.meta}>{meta}</span>
+      )}
+    </span>
+  );
   const name = (
     <>
       {sub === undefined ? (
@@ -209,9 +211,6 @@ function RowContent({
         <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
       )}
       {name}
-      {live || meta === undefined ? null : (
-        <span className={styles.meta}>{meta}</span>
-      )}
       {end === undefined ? null : <RowEnd>{end}</RowEnd>}
     </>
   );
