@@ -235,14 +235,13 @@ describe('the 편집 menu', () => {
       '삭제Delete',
       '모두 선택Ctrl A',
       '찾기Ctrl F',
-      '단축키…',
     ]);
     expect(await reasonOf(rowOf(menu, '실행 취소'))).toBe(NOTHING_TO_UNDO);
     expect(await reasonOf(rowOf(menu, '다시 실행'))).toBe(NOTHING_TO_REDO);
     expect(await reasonOf(rowOf(menu, '복사'))).toBe(
       '글자 입력란에서만 쓸 수 있습니다.',
     );
-    expect(isOff(rowOf(menu, '단축키…'))).toBe(false);
+    expect(menu.lastElementChild?.getAttribute('role')).not.toBe('separator');
     expect(await reasonOf(rowOf(menu, '복제'))).toBe(NOT_HERE);
   });
 
@@ -251,7 +250,7 @@ describe('the 편집 menu', () => {
     window.llp = mockLlpApi({window: {openPreferences}});
     const user = userEvent.setup();
     render(<MenuBar title="" />);
-    const menu = await openMenu(user, '편집');
+    const menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '단축키…'));
     expect(openPreferences).toHaveBeenCalledExactlyOnceWith('shortcuts');
   });
@@ -388,10 +387,15 @@ describe('the help menu', () => {
     expect(rows[0]?.previousElementSibling).toBeNull();
     expect(rows.map(row => row.textContent)).toEqual([
       '사용 설명서',
+      '단축키…',
       '기록 폴더 열기',
       '업데이트 확인',
       '버전 정보',
     ]);
+    expect(isOff(rowOf(menu, '단축키…'))).toBe(false);
+    expect(
+      rowOf(menu, '단축키…').nextElementSibling?.getAttribute('role'),
+    ).toBe('separator');
     expect(
       shortcutCommands.find(command => command.id === 'app.openLogs')?.name,
     ).toBe(rowOf(menu, '기록 폴더 열기').textContent);

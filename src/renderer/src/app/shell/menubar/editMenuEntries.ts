@@ -143,12 +143,5 @@ export function editMenuEntries(place: Element | null): readonly MenuEntry[] {
     textRow('selectAll', '모두 선택', place),
     menuSeparator('search'),
     commandRow({id: 'search', label: '찾기', command: 'search.focus'}, place),
-    menuSeparator('keys'),
-    {
-      kind: 'item',
-      id: 'shortcuts',
-      label: '단축키…',
-      onSelect: () => window.llp?.window.openPreferences('shortcuts'),
-    },
   ];
 }

@@ -25,6 +25,12 @@ export function helpMenuEntries(actions: {
       label: '사용 설명서',
       onSelect: () => window.llp?.window.openManual(),
     },
+    {
+      kind: 'item',
+      id: 'shortcuts',
+      label: '단축키…',
+      onSelect: () => window.llp?.window.openPreferences('shortcuts'),
+    },
     menuSeparator('about'),
     {
       kind: 'item',
