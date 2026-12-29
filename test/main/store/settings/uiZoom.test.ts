@@ -64,6 +64,25 @@ async function setUp(percent = 120) {
 }
 
 describe('control UI zoom', () => {
+  it('keeps a tool in step with control zoom without giving it zoom commands', async () => {
+    const {zoom, control} = await setUp(120);
+    const child = new Control(2);
+    zoom.attachTool(child);
+    expect(child.setZoomFactor).toHaveBeenCalledWith(1.2);
+    await expect(
+      ipc.invoke(uiEndpoints.changeZoom, {type: 'ui.zoomIn'}, child),
+    ).rejects.toThrow('Only control windows');
+    await ipc.invoke(
+      uiEndpoints.changeZoom,
+      {type: 'ui.zoomSet', percent: 150},
+      control,
+    );
+    expect(child.setZoomFactor).toHaveBeenLastCalledWith(1.5);
+    child.emit('destroyed');
+    await ipc.invoke(uiEndpoints.changeZoom, {type: 'ui.zoomReset'}, control);
+    expect(child.setZoomFactor).toHaveBeenCalledTimes(2);
+  });
+
   it('sets a chosen step, applies it, and tells every window', async () => {
     const {control, config} = await setUp(100);
 

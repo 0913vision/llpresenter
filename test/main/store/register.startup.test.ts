@@ -211,9 +211,12 @@ it('prioritizes the last service and uses the newest readable name, falling back
     name: 'New name',
   });
   await writeJson(join(folder, copyName(2000)), '{');
+  const published = Promise.withResolvers<undefined>();
   const problems = {
     ...mockProblems(),
-    push: vi.fn<(problem: AppProblem) => void>(),
+    push: vi.fn<(problem: AppProblem) => void>(() => {
+      if (problems.push.mock.calls.length === 3) published.resolve(undefined);
+    }),
   };
   const log = mockLog();
   const store = registerStore({
@@ -227,7 +230,8 @@ it('prioritizes the last service and uses the newest readable name, falling back
     context: () => context,
   });
   disposers.push(store.dispose);
-  await vi.waitFor(() => expect(problems.push).toHaveBeenCalledTimes(3));
+  await published.promise;
+  expect(problems.push).toHaveBeenCalledTimes(3);
   expect(problems.push.mock.calls.map(([problem]) => problem)).toMatchObject([
     {
       name: 'New name',

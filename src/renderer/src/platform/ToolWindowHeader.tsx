@@ -5,6 +5,10 @@ import {PanelActions, PanelHeader, PanelTitle} from '@renderer/ui/panels/Panel';
 import styles from './toolWindowHeader.module.css';
 
 interface ToolWindowHeaderProps {
+  readonly pin?: {
+    readonly value: boolean | null;
+    readonly set: (value: boolean) => void;
+  };
   readonly title: string;
   readonly closeLabel: string;
   readonly onClose: () => void;
@@ -13,13 +17,17 @@ interface ToolWindowHeaderProps {
 
 /** The title, pin and close controls shared by the detached tool windows. */
 export function ToolWindowHeader({
+  pin,
   title,
   closeLabel,
   onClose,
   onPointerDown,
 }: ToolWindowHeaderProps): JSX.Element {
-  const [pinned, setPinned] = useState<boolean | null>(null);
+  const [localPin, setPinned] = useState<boolean | null>(null);
+  const pinned = pin ? pin.value : localPin;
+  const shared = pin !== undefined;
   useEffect(() => {
+    if (shared) return;
     const api = window.llp;
     if (api === undefined) return;
     let active = true;
@@ -33,7 +41,7 @@ export function ToolWindowHeader({
     return () => {
       active = false;
     };
-  }, []);
+  }, [shared]);
   return (
     <PanelHeader
       className={onPointerDown === undefined ? styles.nativeDrag : styles.drag}
@@ -52,6 +60,10 @@ export function ToolWindowHeader({
           disabled={pinned === null}
           onMouseDown={event => event.preventDefault()}
           onPressedChange={value => {
+            if (pin) {
+              pin.set(value);
+              return;
+            }
             window.llp?.window.setToolAlwaysOnTop(value);
             setPinned(value);
           }}

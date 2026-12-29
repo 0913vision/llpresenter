@@ -1,4 +1,4 @@
-import {useEffect, useState, type JSX, type ReactNode} from 'react';
+import {useState, type JSX, type ReactNode} from 'react';
 import {useShallow} from 'zustand/react/shallow';
 import {
   EMPTY_SLIDE_NOTES,
@@ -42,9 +42,5 @@ export function SlideNotesProvider({
   }
 
   const notes = projected ?? (sameSlide ? last.notes : EMPTY_SLIDE_NOTES);
-  const {current, next} = notes;
-  useEffect(() => {
-    window.llp?.window.setSlideNotes({current, next});
-  }, [current, next]);
   return <SlideNotesContext value={notes}>{children}</SlideNotesContext>;
 }

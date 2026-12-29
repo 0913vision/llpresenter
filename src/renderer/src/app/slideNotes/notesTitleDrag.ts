@@ -4,8 +4,7 @@ import type {NotesDrag, NotesPoint} from '@core/schema/app/slideNotes';
 
 interface TitleDragOptions {
   readonly update: (drag: NotesDrag) => void;
-  readonly onThreshold?: () => void;
-  readonly tearOff?: (offset: NotesPoint) => void;
+  readonly tearOff?: (offset: NotesPoint) => boolean;
 }
 
 function screenPoint(
@@ -15,11 +14,7 @@ function screenPoint(
 }
 
 /** Captures the title gesture without taking over child controls. */
-export function useNotesTitleDrag({
-  update,
-  tearOff,
-  onThreshold,
-}: TitleDragOptions) {
+export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
   const active = useRef<(() => void) | null>(null);
   useEffect(() => () => active.current?.(), []);
   return {
@@ -27,12 +22,15 @@ export function useNotesTitleDrag({
       if (
         event.button !== 0 ||
         active.current !== null ||
-        (event.target instanceof Element &&
-          event.target.closest('button') !== null)
+        Array.from(event.currentTarget.querySelectorAll('button')).some(
+          button => event.nativeEvent.composedPath().includes(button),
+        )
       ) {
         return;
       }
       const {pointerId, currentTarget: title} = event;
+      const source = title.ownerDocument.defaultView;
+      if (!source) return;
       const start = screenPoint(event);
       const bounds = title.getBoundingClientRect();
       const offset = {
@@ -50,12 +48,12 @@ export function useNotesTitleDrag({
         if (capture.hasPointerCapture(pointerId)) {
           capture.releasePointerCapture(pointerId);
         }
-        update({phase, point});
+        if (started) update({phase, point});
       };
       const cancel = (): void => finish('cancel', lastPoint);
       capture.setPointerCapture(pointerId);
       active.current = cancel;
-      window.addEventListener(
+      source.addEventListener(
         'pointermove',
         move => {
           if (move.pointerId !== pointerId) return;
@@ -66,33 +64,36 @@ export function useNotesTitleDrag({
           }
           if (!started) {
             if (!isNotesDrag(start, lastPoint)) return;
-            started = true;
             if (tearOff !== undefined) {
               // NOTE(0913vision): The header unmounts during the handoff.
-              capture = document.body;
+              capture = title.ownerDocument.body;
               capture.setPointerCapture(pointerId);
-              onThreshold?.();
+              if (!tearOff(offset)) {
+                cancel();
+                return;
+              }
             }
+            started = true;
           }
           update({phase: 'move', point: lastPoint});
         },
         options,
       );
-      window.addEventListener(
+      source.addEventListener(
         'pointerup',
         up => {
           if (up.pointerId === pointerId) finish('drop', screenPoint(up));
         },
         options,
       );
-      window.addEventListener(
+      source.addEventListener(
         'pointercancel',
         lost => {
           if (lost.pointerId === pointerId) cancel();
         },
         options,
       );
-      window.addEventListener(
+      source.addEventListener(
         'lostpointercapture',
         lost => {
           if (
@@ -104,8 +105,8 @@ export function useNotesTitleDrag({
         },
         options,
       );
-      window.addEventListener('blur', cancel, {signal: listeners.signal});
-      window.addEventListener(
+      source.addEventListener('blur', cancel, {signal: listeners.signal});
+      source.addEventListener(
         'keydown',
         key => {
           if (key.key !== 'Escape' || !started) return;
@@ -115,29 +116,35 @@ export function useNotesTitleDrag({
         },
         options,
       );
-      tearOff?.(offset);
-      update({phase: 'start', point: start});
+      if (started) update({phase: 'start', point: start});
     },
   };
 }
 
 /** Keeps the original control window in charge of an undocking gesture. */
-export function useDockedNotesTitleDrag(onThreshold: () => void) {
+export function useDockedNotesTitleDrag(open: () => boolean) {
   return useNotesTitleDrag({
-    onThreshold,
-    tearOff: offset => window.llp?.window.beginSlideNotesTearOff(offset),
+    tearOff: offset => {
+      const threshold = Date.now();
+      if (!open()) return false;
+      window.llp?.window.beginSlideNotesTearOff({offset, threshold});
+      return true;
+    },
     update: drag => window.llp?.window.dragSlideNotes(drag),
   });
 }
 
 /** Runs a handoff after the receiving surface has had a chance to paint. */
-export function afterNotesPaint(handoff: () => void): () => void {
+export function afterNotesPaint(
+  handoff: () => void,
+  surface: Window = window,
+): () => void {
   let secondFrame: number | undefined;
-  const firstFrame = requestAnimationFrame(() => {
-    secondFrame = requestAnimationFrame(handoff);
+  const firstFrame = surface.requestAnimationFrame(() => {
+    secondFrame = surface.requestAnimationFrame(handoff);
   });
   return () => {
-    cancelAnimationFrame(firstFrame);
-    if (secondFrame !== undefined) cancelAnimationFrame(secondFrame);
+    surface.cancelAnimationFrame(firstFrame);
+    if (secondFrame !== undefined) surface.cancelAnimationFrame(secondFrame);
   };
 }

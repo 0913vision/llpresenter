@@ -1,46 +1,53 @@
-import {useEffect, useState, type JSX} from 'react';
-import {followLatest} from '@core/common/followLatest';
-import type {NotesSnapshot} from '@core/schema/app/slideNotes';
+import {useLayoutEffect, type JSX} from 'react';
 import {ToolWindowHeader} from '@renderer/platform/ToolWindowHeader';
 import {afterNotesPaint, useNotesTitleDrag} from './notesTitleDrag';
-import {logFailure} from '@renderer/platform/logFailure';
+import {waitForNotesStyles} from './notesDocument';
+import {useSlideNotes} from './slideNotesContext';
 import {SlideNotesCues} from './SlideNotesCues';
 import styles from './slideNotes.module.css';
 
 /** The detached operator notes window. */
-export function SlideNotesWindow(): JSX.Element {
-  const [notes, setNotes] = useState<NotesSnapshot | null>(null);
-  const ready = notes !== null;
+export function SlideNotesWindow({
+  child,
+  pinned,
+}: {
+  readonly child: Window;
+  readonly pinned: boolean | null;
+}): JSX.Element {
+  const notes = useSlideNotes();
   const titleDrag = useNotesTitleDrag({
     update: drag => window.llp?.window.dragSlideNotes(drag),
   });
   const dock = (): void => window.llp?.window.dockSlideNotes();
-  useEffect(() => {
-    if (!ready) return;
-    return afterNotesPaint(() => window.llp?.window.slideNotesReady());
-  }, [ready]);
-  useEffect(() => {
-    const api = window.llp?.window;
-    if (api === undefined) return;
-    return followLatest(
-      {read: api.slideNotes, subscribe: api.onSlideNotes},
-      {
-        apply: setNotes,
-        failed: cause =>
-          logFailure(window.llp, 'Could not read the slide note', cause),
-      },
-    );
-  }, []);
+  useLayoutEffect(() => {
+    let cancelPaint: (() => void) | undefined;
+    const stop = waitForNotesStyles(child, () => {
+      cancelPaint = afterNotesPaint(
+        () => window.llp?.window.slideNotesReady(),
+        child,
+      );
+    });
+    return () => {
+      stop();
+      cancelPaint?.();
+    };
+  }, [child]);
   return (
     <div className={styles.windowFrame}>
       <ToolWindowHeader
         title="슬라이드 노트"
         closeLabel="노트 창 닫기"
         onClose={dock}
+        pin={{
+          value: pinned,
+          set: value => {
+            window.llp?.window.setSlideNotesPin(value);
+          },
+        }}
         {...titleDrag}
       />
       <main className={styles.window} aria-label="슬라이드 노트">
-        {notes === null ? null : <SlideNotesCues {...notes} />}
+        <SlideNotesCues {...notes} />
       </main>
     </div>
   );

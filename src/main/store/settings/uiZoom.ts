@@ -25,10 +25,12 @@ export interface ZoomControl {
 export interface UiZoomRegistration {
   /** Only control windows attach here, before their page begins loading. */
   attachControl(contents: ZoomControl): void;
+  attachTool(contents: ZoomControl): void;
   dispose(): void;
 }
 
 interface AttachedControl {
+  readonly canChange: boolean;
   readonly apply: () => void;
   readonly dispose: () => void;
 }
@@ -41,7 +43,7 @@ export function registerUiZoom(
   const ipc = new IpcHost(log);
   const controls = new Map<number, AttachedControl>();
   const requireControl = ({contents: {id}}: Caller): void => {
-    if (controls.has(id)) return;
+    if (controls.get(id)?.canChange) return;
     log.warn('dropped a UI zoom request from a non-control window', {
       senderId: id,
     });
@@ -63,34 +65,36 @@ export function registerUiZoom(
     return percent;
   });
 
-  return {
-    attachControl: contents => {
-      controls.get(contents.id)?.dispose();
+  const attach = (contents: ZoomControl, canChange: boolean): void => {
+    controls.get(contents.id)?.dispose();
+    if (contents.isDestroyed()) return;
+    try {
+      contents.setZoomMode('isolated');
+    } catch (error: unknown) {
+      log.error('could not isolate control window zoom', error);
+      return;
+    }
+    const apply = (): void => {
       if (contents.isDestroyed()) return;
       try {
-        contents.setZoomMode('isolated');
+        contents.setZoomFactor(uiZoomFactor(config.uiZoomPercent));
       } catch (error: unknown) {
-        log.error('could not isolate control window zoom', error);
-        return;
+        log.error('could not apply control window zoom', error);
       }
-      const apply = (): void => {
-        if (contents.isDestroyed()) return;
-        try {
-          contents.setZoomFactor(uiZoomFactor(config.uiZoomPercent));
-        } catch (error: unknown) {
-          log.error('could not apply control window zoom', error);
-        }
-      };
-      const dispose = (): void => {
-        contents.removeListener('did-finish-load', apply);
-        contents.removeListener('destroyed', dispose);
-        controls.delete(contents.id);
-      };
-      controls.set(contents.id, {apply, dispose});
-      contents.on('did-finish-load', apply);
-      contents.on('destroyed', dispose);
-      apply();
-    },
+    };
+    const dispose = (): void => {
+      contents.removeListener('did-finish-load', apply);
+      contents.removeListener('destroyed', dispose);
+      controls.delete(contents.id);
+    };
+    controls.set(contents.id, {apply, dispose, canChange});
+    contents.on('did-finish-load', apply);
+    contents.on('destroyed', dispose);
+    apply();
+  };
+  return {
+    attachControl: contents => attach(contents, true),
+    attachTool: contents => attach(contents, false),
     dispose: () => {
       ipc.close();
       for (const control of [...controls.values()]) control.dispose();

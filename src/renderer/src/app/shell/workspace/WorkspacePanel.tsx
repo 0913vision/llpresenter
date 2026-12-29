@@ -32,6 +32,7 @@ export interface PanelParts {
 
 /** One workspace's panels: their titles by column, and each one's parts. */
 export interface WorkspacePanels {
+  readonly notesPortal?: ReactNode;
   readonly columns: ReadonlyArray<readonly string[]>;
   readonly partsOf: (title: string) => PanelParts;
   /** The item the panels show; null for none, undefined to leave the app's. */

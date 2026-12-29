@@ -253,6 +253,7 @@ export function Workspace({
           {columnFrame('screens', screens, {visible: visibleId === 'screens'})}
         </KeptFrame>
       </div>
+      {show.notesPortal}
       {screens.questions}
       {mediaOpen ? (
         <ResizeGap

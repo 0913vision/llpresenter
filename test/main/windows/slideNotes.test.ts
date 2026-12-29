@@ -1,10 +1,14 @@
-import type {BrowserWindowConstructorOptions} from 'electron';
+import type {
+  BrowserWindowConstructorOptions,
+  HandlerDetails,
+  WindowOpenHandlerResponse,
+} from 'electron';
 import {beforeEach, expect, it, vi} from 'vitest';
-import {slideNotesEndpoints as endpoints} from '@contracts/ipc/slideNotes';
-import {windowEndpoints} from '@contracts/ipc/window';
+import {
+  NOTES_CHILD_NAME,
+  slideNotesEndpoints as endpoints,
+} from '@contracts/ipc/slideNotes';
 import type {WindowMode} from '@main/base/renderers/windowMode';
-import {IpcHost} from '@main/base/ipcHost';
-import {registerToolWindowChannels} from '@main/base/renderers/toolWindow';
 import type {AppConfig} from '@core/schema/app/appConfig';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {registerSlideNotes} from '@main/windows/slideNotes';
@@ -23,12 +27,21 @@ const {area, opened, NotesWindow} = await vi.hoisted(async () => {
       id: opened.length + 1,
       send: vi.fn(),
       getZoomFactor: () => 1,
-      on: vi.fn(),
+      setWindowOpenHandler:
+        vi.fn<
+          (
+            handler: (details: HandlerDetails) => WindowOpenHandlerResponse,
+          ) => void
+        >(),
+      on: vi.fn<
+        (event: string, listener: (win: NotesWindow) => void) => void
+      >(),
       once: vi.fn(),
       removeListener: vi.fn(),
       isDestroyed: () => this.isDestroyed(),
     };
     readonly showInactive = vi.fn();
+    readonly moveTop = vi.fn();
     readonly isMinimized = vi.fn(() => false);
     readonly isVisible = vi.fn(() => true);
     readonly focus = vi.fn();
@@ -104,7 +117,6 @@ beforeEach(() => {
 function setup(
   placement?: AppConfig['notesWindow'],
   mode: WindowMode = 'normal',
-  idle = Promise.resolve(false),
 ) {
   let saved = placement;
   const setNotesWindow = vi.fn(
@@ -112,410 +124,171 @@ function setup(
       saved = value;
     },
   );
+  const attachTool = vi.fn();
+  const debug = vi.fn();
   const stop = registerSlideNotes({
-    idle,
+    zoom: {attachTool},
     config: {
       get notesWindow() {
         return saved;
       },
       setNotesWindow,
     },
-    log: recordingLogger(),
+    log: {...recordingLogger(), debug},
     mode,
     isControlWindow: win => win.webContents.id === control.webContents.id,
   });
-  return {setNotesWindow, stop};
-}
-
-it('opens a single window, publishes both cues privately, and redocks on close', async () => {
-  const {stop} = setup();
-  const other = new NotesWindow({});
-  const cues = {current: 'Current cue', next: 'Next cue'};
-  const empty = {current: null, next: null};
-  ipc.send(endpoints.open, undefined, other.webContents);
-  expect(opened).toHaveLength(2);
-
-  ipc.send(endpoints.set, cues, control.webContents);
-  ipc.send(endpoints.open, undefined, control.webContents);
-  const notes = opened[2];
-  if (notes === undefined) throw new Error('Notes window was not opened');
-  expect(control.webContents.send).not.toHaveBeenCalled();
-  ipc.send(endpoints.ready, undefined, other.webContents);
-  expect(control.webContents.send).not.toHaveBeenCalled();
-  ipc.send(endpoints.ready, undefined, notes.webContents);
-  expect(notes.showInactive).toHaveBeenCalledOnce();
-  ipc.send(endpoints.open, undefined, control.webContents);
-  expect(opened).toHaveLength(3);
-  expect(notes.focus).toHaveBeenCalledOnce();
-  expect(control.webContents.send).toHaveBeenLastCalledWith(
-    endpoints.detachedChanged.channel,
-    true,
-  );
-  expect(
-    await ipc.invoke(endpoints.detached, undefined, control.webContents),
-  ).toBe(true);
-  expect(await ipc.invoke(endpoints.get, undefined, notes.webContents)).toEqual(
-    cues,
-  );
-  expect(await ipc.invoke(endpoints.get, undefined, other.webContents)).toEqual(
-    empty,
-  );
-
   ipc.send(
-    endpoints.set,
-    {current: 'Unauthorized', next: null},
-    other.webContents,
-  );
-  ipc.send(
-    endpoints.set,
-    {current: cues.current, next: 'Changed next cue'},
+    endpoints.dockZone,
+    {x: 1000, y: 100, width: 200, height: 600},
     control.webContents,
   );
-  expect(notes.webContents.send).toHaveBeenCalledExactlyOnceWith(
-    endpoints.changed.channel,
-    {current: cues.current, next: 'Changed next cue'},
-  );
-  notes.close();
-  expect(control.webContents.send).toHaveBeenLastCalledWith(
-    endpoints.detachedChanged.channel,
-    false,
-  );
-  expect(
-    await ipc.invoke(endpoints.detached, undefined, control.webContents),
-  ).toBe(false);
-  stop();
-  expect(ipc.open()).toBe(0);
-});
+  const allow = control.webContents.setWindowOpenHandler.mock.calls[0]?.[0];
+  if (!allow) throw new Error('Missing notes open handler');
+  const details: HandlerDetails = {
+    url: 'about:blank',
+    frameName: NOTES_CHILD_NAME,
+    features: '',
+    disposition: 'new-window',
+    referrer: {url: '', policy: 'default'},
+  };
+  const open = () => {
+    const result = allow(details);
+    if (result.action !== 'allow') throw new Error('Notes child denied');
+    const notes = new NotesWindow(result.overrideBrowserWindowOptions ?? {});
+    const listener = control.webContents.on.mock.calls.find(
+      ([event]) => event === 'did-create-window',
+    )?.[1];
+    if (!listener) throw new Error('Missing child listener');
+    listener(notes);
+    return notes;
+  };
+  return {setNotesWindow, stop, allow, details, open, attachTool, debug};
+}
 
-it('clamps unreachable bounds and reopens at the last recorded move and size', () => {
-  const {setNotesWindow, stop} = setup({
-    x: -3000,
-    y: -400,
-    width: 1900,
-    height: 140,
-    maximized: false,
-  });
-  ipc.send(endpoints.open, undefined, control.webContents);
-  const notes = opened[1];
-  if (notes === undefined) throw new Error('Notes window was not opened');
+const grab = {offset: {x: 30, y: 12}, threshold: 1000};
+const outside = {x: 510, y: 330};
+const inside = {x: -400, y: 350};
+
+it('keeps launch free of a notes renderer and allows only one named blank child', () => {
+  const {allow, details, open, attachTool, stop} = setup();
+  expect(opened).toEqual([control]);
+  expect(attachTool).not.toHaveBeenCalled();
+  for (const change of [
+    {url: 'https://example.org'},
+    {frameName: 'other'},
+    {features: 'noopener'},
+  ]) {
+    expect(allow({...details, ...change})).toEqual({action: 'deny'});
+  }
+  const notes = open();
   expect(notes.options).toMatchObject({
-    x: -1600,
-    y: 0,
-    width: 1600,
-    height: 180,
+    frame: false,
+    show: false,
+    backgroundColor: '#1c1c1c',
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
   });
-
-  const bounds = {x: -900, y: 110, width: 550, height: 370};
-  notes.getNormalBounds.mockReturnValue(bounds);
-  notes.emit('moved');
-  expect(setNotesWindow).toHaveBeenLastCalledWith({
-    ...bounds,
-    maximized: false,
-  });
-  notes.close();
-  ipc.send(endpoints.open, undefined, control.webContents);
-  expect(opened[2]?.options).toMatchObject(bounds);
+  expect(notes.options.webPreferences).not.toHaveProperty('preload');
+  expect(attachTool).toHaveBeenCalledWith(notes.webContents);
+  expect(allow(details)).toEqual({action: 'deny'});
   stop();
 });
 
-it('uses the release display and waits for the destination to paint before each handoff', async () => {
-  const {stop} = setup(undefined, 'offscreen');
-  try {
-    ipc.send(endpoints.tearOff, {x: 500, y: 320}, control.webContents);
-    const notes = opened[1];
-    if (notes === undefined) throw new Error('Notes window was not opened');
-    expect(notes.setBounds).toHaveBeenCalledWith({
-      x: 484,
-      y: 304,
-      width: 480,
-      height: 360,
-    });
-    expect(
-      await ipc.invoke(endpoints.detached, undefined, control.webContents),
-    ).toBe(false);
-
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    expect(
-      await ipc.invoke(endpoints.detached, undefined, control.webContents),
-    ).toBe(true);
-
-    ipc.send(
-      endpoints.dockZone,
-      {x: 1000, y: 100, width: 200, height: 600},
-      control.webContents,
-    );
-    ipc.send(
-      endpoints.drag,
-      {phase: 'start', point: {x: 510, y: 330}},
-      notes.webContents,
-    );
-    const point = {x: -400, y: 350};
-    ipc.send(endpoints.drag, {phase: 'move', point}, notes.webContents);
-    expect(control.webContents.send).toHaveBeenLastCalledWith(
-      endpoints.dockHover.channel,
-      true,
-    );
-    expect(notes.setPosition).toHaveBeenLastCalledWith(-426, 324);
-    expect(
-      await ipc.invoke(endpoints.detached, undefined, control.webContents),
-    ).toBe(true);
-
-    ipc.send(endpoints.drag, {phase: 'drop', point}, notes.webContents);
-    expect(
-      await ipc.invoke(endpoints.detached, undefined, control.webContents),
-    ).toBe(false);
-    expect(notes.isDestroyed()).toBe(false);
-    ipc.send(endpoints.dockedReady, undefined, notes.webContents);
-    expect(notes.isDestroyed()).toBe(false);
-    ipc.send(endpoints.dockedReady, undefined, control.webContents);
-    expect(notes.isDestroyed()).toBe(true);
-  } finally {
-    stop();
-  }
+it('positions at the grab offset and raises the window only after the control reports a painted portal', () => {
+  const {open, stop, debug} = setup();
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1050);
+  const notes = open();
+  const source = control.webContents;
+  ipc.send(endpoints.beginTearOff, grab, source);
+  ipc.send(endpoints.drag, {phase: 'move', point: outside}, source);
+  expect(notes.setPosition).toHaveBeenLastCalledWith(-434, 338);
+  ipc.send(endpoints.ready, undefined, notes.webContents);
+  expect(notes.showInactive).not.toHaveBeenCalled();
+  ipc.send(endpoints.ready, undefined, source);
+  expect(notes.showInactive).toHaveBeenCalledOnce();
+  expect(notes.moveTop).toHaveBeenCalledOnce();
+  expect(debug).toHaveBeenCalledWith('Slide notes drag threshold', {
+    time: 1000,
+  });
+  expect(debug).toHaveBeenCalledWith('Slide notes shown', {
+    time: 1050,
+    elapsedMs: 50,
+  });
+  now.mockRestore();
+  stop();
 });
 
-it('moves a tear-off at its grab offset while held and restores the dock on cancel', async () => {
-  const {setNotesWindow, stop} = setup(undefined, 'offscreen');
+it('follows the pointer, remembers an outside drop, and docks the same window after the dock paints', () => {
+  const {open, stop, setNotesWindow} = setup(undefined, 'offscreen');
+  const notes = open();
   const source = control.webContents;
-  const offset = {x: 30, y: 12};
-  ipc.send(
-    endpoints.dockZone,
-    {x: 1000, y: 100, width: 200, height: 600},
-    source,
+  vi.spyOn(source, 'getZoomFactor').mockReturnValue(1.5);
+  ipc.send(endpoints.beginTearOff, grab, source);
+  ipc.send(endpoints.drag, {phase: 'move', point: outside}, source);
+  expect(notes.setPosition).toHaveBeenLastCalledWith(465, 312);
+  ipc.send(endpoints.ready, undefined, source);
+  const point = {x: 620, y: 360};
+  ipc.send(endpoints.drag, {phase: 'move', point}, source);
+  expect(notes.setPosition).toHaveBeenLastCalledWith(575, 342);
+  expect(setNotesWindow).not.toHaveBeenCalled();
+  ipc.send(endpoints.drag, {phase: 'drop', point}, source);
+  expect(setNotesWindow).toHaveBeenCalledOnce();
+  ipc.send(endpoints.pin, true, source);
+  expect(setNotesWindow).toHaveBeenLastCalledWith(
+    expect.objectContaining({alwaysOnTop: true}),
   );
-  const detached = () => ipc.invoke(endpoints.detached, undefined, source);
-  try {
-    ipc.send(endpoints.beginTearOff, offset, source);
+  vi.mocked(source.getZoomFactor).mockReturnValue(1);
+  ipc.send(endpoints.drag, {phase: 'start', point}, source);
+  ipc.send(endpoints.drag, {phase: 'move', point: inside}, source);
+  expect(source.send).toHaveBeenLastCalledWith(
+    endpoints.dockHover.channel,
+    true,
+  );
+  ipc.send(endpoints.drag, {phase: 'drop', point: inside}, source);
+  expect(source.send).toHaveBeenCalledWith(endpoints.redock.channel, true);
+  expect(notes.isDestroyed()).toBe(false);
+  ipc.send(endpoints.dockedReady, undefined, source);
+  expect(notes.isDestroyed()).toBe(true);
+  expect(opened).toHaveLength(2);
+  stop();
+});
+
+it.each(['cancel', 'drop'] as const)(
+  'redocks on %s before paint without saving or showing',
+  phase => {
+    const {open, stop, setNotesWindow} = setup(undefined, 'offscreen');
+    const notes = open();
+    const source = control.webContents;
+    ipc.send(endpoints.beginTearOff, grab, source);
+    ipc.send(endpoints.drag, {phase: 'move', point: inside}, source);
     ipc.send(
       endpoints.drag,
-      {phase: 'start', point: {x: -400, y: 350}},
+      {phase, point: phase === 'cancel' ? outside : inside},
       source,
     );
-    const notes = opened[1];
-    if (notes === undefined) throw new Error('Notes window was not prepared');
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -403, y: 350}}, source);
-    expect(await detached()).toBe(false);
-    expect(notes.setPosition).not.toHaveBeenCalled();
-
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -404, y: 350}}, source);
-    expect(await detached()).toBe(true);
-    expect(notes.setPosition).toHaveBeenLastCalledWith(-434, 338);
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -400, y: 400}}, source);
-    expect(notes.setPosition).toHaveBeenLastCalledWith(-430, 388);
-    expect(
-      control.webContents.send.mock.calls.filter(
-        ([channel]) => channel === endpoints.detachedChanged.channel,
-      ),
-    ).toEqual([[endpoints.detachedChanged.channel, true]]);
-    expect(control.webContents.send).toHaveBeenCalledWith(
-      endpoints.dockHover.channel,
-      true,
-    );
-    expect(await detached()).toBe(true);
-
-    ipc.send(
-      endpoints.drag,
-      {phase: 'cancel', point: {x: -400, y: 400}},
-      source,
-    );
-    expect(await detached()).toBe(false);
-    expect(notes.isDestroyed()).toBe(false);
-    ipc.send(endpoints.dockedReady, undefined, source);
     expect(notes.isDestroyed()).toBe(true);
     expect(setNotesWindow).not.toHaveBeenCalled();
-  } finally {
+    expect(source.send).toHaveBeenCalledWith(endpoints.redock.channel, true);
     stop();
-  }
-});
+  },
+);
 
-it('keeps the last drag position and waits for the first ready frame on a quick drop', async () => {
-  const pinHost = new IpcHost(recordingLogger());
-  registerToolWindowChannels(pinHost);
-  const {setNotesWindow, stop} = setup(
-    {
-      x: -650,
-      y: 30,
-      width: 480,
-      height: 360,
-      maximized: false,
-      alwaysOnTop: true,
-    },
-    'offscreen',
+it('releases the child on either close order without replenishing it', () => {
+  const {open, stop} = setup();
+  const first = open();
+  first.close();
+  expect(control.webContents.send).toHaveBeenLastCalledWith(
+    endpoints.redock.channel,
+    true,
   );
-  const source = control.webContents;
-  ipc.send(
-    endpoints.dockZone,
-    {x: 1000, y: 100, width: 200, height: 600},
-    source,
-  );
-  try {
-    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-    const first = opened[1];
-    ipc.send(endpoints.drag, {phase: 'drop', point: {x: -400, y: 350}}, source);
-    expect(first?.isDestroyed()).toBe(false);
-    expect(setNotesWindow).not.toHaveBeenCalled();
-
-    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-    const notes = opened[1];
-    if (notes === undefined) throw new Error('Notes window was not prepared');
-    ipc.send(
-      endpoints.drag,
-      {phase: 'start', point: {x: -400, y: 350}},
-      source,
-    );
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -550, y: 350}}, source);
-    expect(notes.setPosition).not.toHaveBeenCalled();
-    ipc.send(endpoints.drag, {phase: 'drop', point: {x: -500, y: 400}}, source);
-    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(false);
-    expect(notes.setPosition).toHaveBeenLastCalledWith(-530, 388);
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(true);
-    expect(notes.isDestroyed()).toBe(false);
-    expect(setNotesWindow).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({alwaysOnTop: true}),
-    );
-    expect(
-      ipc.answer(windowEndpoints.toolAlwaysOnTop, undefined, notes.webContents),
-    ).toBe(true);
-    expect(notes.setAlwaysOnTop).not.toHaveBeenCalled();
-
-    ipc.send(endpoints.dock, undefined, notes.webContents);
-    ipc.send(endpoints.dockedReady, undefined, source);
-    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-    const reopened = opened[2];
-    if (reopened === undefined) {
-      throw new Error('Notes window was not reopened');
-    }
-    expect(
-      ipc.answer(
-        windowEndpoints.toolAlwaysOnTop,
-        undefined,
-        reopened.webContents,
-      ),
-    ).toBe(true);
-  } finally {
-    stop();
-    pinHost.close();
-  }
-});
-
-it('shows a delayed pull at the latest point and docks on release inside the sidebar', async () => {
-  const {stop, setNotesWindow} = setup(undefined, 'offscreen');
-  const source = control.webContents;
-  try {
-    ipc.send(
-      endpoints.dockZone,
-      {x: 1000, y: 100, width: 200, height: 600},
-      source,
-    );
-    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-    const notes = opened[1];
-    if (!notes) throw Error('Missing notes');
-    ipc.send(
-      endpoints.drag,
-      {phase: 'start', point: {x: -400, y: 350}},
-      source,
-    );
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -392, y: 350}}, source);
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -380, y: 360}}, source);
-    expect(notes.setPosition).not.toHaveBeenCalled();
-    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(false);
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    expect(notes.setPosition).toHaveBeenCalledExactlyOnceWith(-410, 348);
-    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(true);
-    ipc.send(endpoints.drag, {phase: 'drop', point: {x: -380, y: 360}}, source);
-    expect(await ipc.invoke(endpoints.detached, undefined, source)).toBe(false);
-    expect(setNotesWindow).not.toHaveBeenCalled();
-    ipc.send(endpoints.dockedReady, undefined, source);
-    expect(notes.isDestroyed()).toBe(true);
-  } finally {
-    stop();
-  }
-});
-
-it('warms one hidden window after idle and reveals it on the threshold move', async () => {
-  vi.useFakeTimers();
-  const {stop, setNotesWindow} = setup(
-    undefined,
-    'normal',
-    Promise.resolve(true),
-  );
-  const source = control.webContents;
-  try {
-    expect(opened).toHaveLength(1);
-    await vi.runOnlyPendingTimersAsync();
-    const notes = opened[1];
-    if (!notes) throw Error('Missing warm window');
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    expect(notes.options.show).toBe(false);
-    expect(notes.setSkipTaskbar).toHaveBeenCalledWith(true);
-    expect(notes.showInactive).not.toHaveBeenCalled();
-    expect(notes.focus).not.toHaveBeenCalled();
-    ipc.send(
-      endpoints.dockZone,
-      {x: 1000, y: 100, width: 200, height: 600},
-      source,
-    );
-    ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-    ipc.send(
-      endpoints.drag,
-      {phase: 'start', point: {x: -400, y: 350}},
-      source,
-    );
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -403, y: 350}}, source);
-    expect(notes.showInactive).not.toHaveBeenCalled();
-    ipc.send(endpoints.drag, {phase: 'move', point: {x: -404, y: 350}}, source);
-    expect(notes.showInactive).toHaveBeenCalledOnce();
-    expect(notes.setSkipTaskbar).toHaveBeenLastCalledWith(false);
-    expect(notes.setPosition).toHaveBeenCalledWith(-434, 338);
-    expect(opened).toHaveLength(2);
-    notes.close();
-    await vi.runOnlyPendingTimersAsync();
-    expect(opened).toHaveLength(3);
-    expect(setNotesWindow).not.toHaveBeenCalled();
-    control.close();
-    expect(opened[2]?.isDestroyed()).toBe(true);
-    await vi.runOnlyPendingTimersAsync();
-    expect(opened).toHaveLength(3);
-  } finally {
-    stop();
-    vi.useRealTimers();
-  }
-});
-
-it('keeps a hidden window on click and cancels a pending pull before paint', () => {
-  const {stop} = setup();
-  const source = control.webContents;
-  try {
-    ipc.send(
-      endpoints.dockZone,
-      {x: 1000, y: 100, width: 200, height: 600},
-      source,
-    );
-    const start = {x: -400, y: 350};
-    const press = () => {
-      ipc.send(endpoints.beginTearOff, {x: 30, y: 12}, source);
-      ipc.send(endpoints.drag, {phase: 'start', point: start}, source);
-    };
-    press();
-    ipc.send(endpoints.drag, {phase: 'drop', point: start}, source);
-    press();
-    const notes = opened[1];
-    if (!notes) throw Error('Missing notes');
-    expect(opened).toHaveLength(2);
-    const point = {x: -404, y: 350};
-    ipc.send(endpoints.drag, {phase: 'move', point}, source);
-    ipc.send(endpoints.drag, {phase: 'cancel', point}, source);
-    expect(source.send).toHaveBeenLastCalledWith(
-      endpoints.detachedChanged.channel,
-      false,
-    );
-    ipc.send(endpoints.ready, undefined, notes.webContents);
-    expect(notes.showInactive).not.toHaveBeenCalled();
-    stop();
-    expect(notes.isDestroyed()).toBe(true);
-  } finally {
-    stop();
-  }
+  expect(opened).toHaveLength(2);
+  const second = open();
+  control.close();
+  expect(second.isDestroyed()).toBe(true);
+  expect(opened).toHaveLength(3);
+  stop();
 });

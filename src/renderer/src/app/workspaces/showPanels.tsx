@@ -42,6 +42,8 @@ import {useDockedNotesTitleDrag} from '../slideNotes/notesTitleDrag';
 import notesStyles from '../slideNotes/slideNotes.module.css';
 import {SlideNotesPanel} from '../slideNotes/SlideNotesPanel';
 import {useNotesDetached} from '../slideNotes/useNotesDetached';
+import {createPortal} from 'react-dom';
+import {SlideNotesWindow} from '../slideNotes/SlideNotesWindow';
 
 const DOCKED_RIGHT_COLUMN = ['미리보기', '지우기', '노트', '진행 도구'];
 const DETACHED_RIGHT_COLUMN = ['미리보기', '지우기', '진행 도구'];
@@ -190,7 +192,12 @@ export function useShowPanels({
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
   readonly sidebarAction: ReactNode;
 }): WorkspacePanels {
-  const {detached: notesDetached, showDockTarget} = useNotesDetached();
+  const {
+    detached: notesDetached,
+    showDockTarget,
+    child,
+    pinned,
+  } = useNotesDetached();
   const [notesExpanded, setNotesExpanded] = useState(true);
   const notesTitleDrag = useDockedNotesTitleDrag(showDockTarget);
   const [bibleSelection, setBibleSelection] = useState(0);
@@ -199,6 +206,12 @@ export function useShowPanels({
   const bibleOpen = useShow(view => active && isBibleSource(view, shownItemId));
   const shownSearch = useShownSearch('show');
   return {
+    notesPortal: child
+      ? createPortal(
+          <SlideNotesWindow child={child} pinned={pinned} />,
+          child.document.body,
+        )
+      : null,
     columns: notesDetached ? DETACHED_COLUMNS : SHOW_COLUMNS,
     partsOf: title =>
       title === SERVICE_ORDER

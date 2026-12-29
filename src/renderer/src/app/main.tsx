@@ -117,13 +117,6 @@ async function startWindowPage(
 
 async function start(container: HTMLElement): Promise<void> {
   const view = new URLSearchParams(window.location.search).get('window');
-  if (view === 'notes') {
-    return startStandaloneWindow(container, {
-      title: '슬라이드 노트',
-      load: async () =>
-        (await import('./slideNotes/SlideNotesWindow')).SlideNotesWindow,
-    });
-  }
   if (view === 'plugin') {
     return startStandaloneWindow(container, {
       title: '플러그인',

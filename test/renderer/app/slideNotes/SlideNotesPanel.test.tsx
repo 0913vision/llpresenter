@@ -17,8 +17,7 @@ afterEach(() => {
 
 it('starts a title drag and offers only the collapse button', () => {
   const onPointerDown = vi.fn();
-  const openSlideNotes = vi.fn();
-  vi.stubGlobal('llp', mockLlpApi({window: {openSlideNotes}}));
+  vi.stubGlobal('llp', mockLlpApi());
   render(
     <SlideNotesPanel
       expanded
@@ -32,14 +31,13 @@ it('starts a title drag and offers only the collapse button', () => {
   ]);
   const title = screen.getByText('노트', {exact: true});
   fireEvent.doubleClick(title);
-  expect(openSlideNotes).not.toHaveBeenCalled();
   expect(onPointerDown).not.toHaveBeenCalled();
 
   fireEvent.pointerDown(title, {button: 0, pointerId: 1});
   expect(onPointerDown).toHaveBeenCalledOnce();
 });
 
-const showDockTarget = vi.fn();
+const showDockTarget = vi.fn(() => true);
 
 function DockedNotes() {
   const drag = useDockedNotesTitleDrag(showDockTarget);
@@ -82,13 +80,9 @@ it('starts a tear-off from header padding only after movement and leaves the col
     expect(header.setPointerCapture).not.toHaveBeenCalled();
     down(header);
     fireEvent.pointerUp(window, {pointerId: 1, screenX: 20, screenY: 10});
-    expect(beginSlideNotesTearOff).toHaveBeenCalledOnce();
-    expect(dragSlideNotes).toHaveBeenLastCalledWith({
-      phase: 'drop',
-      point: {x: 20, y: 10},
-    });
+    expect(beginSlideNotesTearOff).not.toHaveBeenCalled();
+    expect(dragSlideNotes).not.toHaveBeenCalled();
     expect(capture).not.toHaveBeenCalled();
-    beginSlideNotesTearOff.mockClear();
 
     down(header);
     fireEvent.pointerMove(window, {
@@ -98,6 +92,7 @@ it('starts a tear-off from header padding only after movement and leaves the col
       buttons: 1,
     });
     expect(capture).not.toHaveBeenCalled();
+    expect(beginSlideNotesTearOff).not.toHaveBeenCalled();
     fireEvent.pointerMove(window, {
       pointerId: 1,
       screenX: 24,
@@ -111,7 +106,11 @@ it('starts a tear-off from header padding only after movement and leaves the col
       phase: 'move',
       point: {x: 24, y: 10},
     });
-    fireEvent.pointerUp(window, {pointerId: 1, screenX: 40, screenY: 10});
+    fireEvent.keyDown(window, {key: 'Escape'});
+    expect(dragSlideNotes).toHaveBeenLastCalledWith({
+      phase: 'cancel',
+      point: {x: 24, y: 10},
+    });
   } finally {
     if (ownCapture === undefined) {
       Reflect.deleteProperty(document.body, 'setPointerCapture');

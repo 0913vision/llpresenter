@@ -1,21 +1,13 @@
 import * as v from 'valibot';
-import {slideNotesSchema} from '../slides/slide';
 import {parsePayload, payloadObject} from '../common/payload';
 
-const notesSnapshotSchema = payloadObject({
-  current: v.nullable(slideNotesSchema),
-  next: v.nullable(slideNotesSchema),
-});
-
 /** The current and next notes shown to the operator. */
-export type NotesSnapshot = Readonly<v.InferOutput<typeof notesSnapshotSchema>>;
+export interface NotesSnapshot {
+  readonly current: string | null;
+  readonly next: string | null;
+}
 
 export const EMPTY_SLIDE_NOTES: NotesSnapshot = {current: null, next: null};
-
-/** Checks the notes passed between the control and notes windows. */
-export function parseNotesSnapshot(value: unknown) {
-  return parsePayload(notesSnapshotSchema, value);
-}
 
 /** Checks whether the notes window is detached. */
 export function parseNotesDetached(value: unknown) {
@@ -37,6 +29,20 @@ const length = v.pipe(
 );
 
 const pointSchema = payloadObject({x: position, y: position});
+const tearOffSchema = payloadObject({
+  offset: pointSchema,
+  threshold: v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(0),
+    v.maxValue(Number.MAX_SAFE_INTEGER),
+  ),
+});
+
+export function parseNotesTearOff(value: unknown) {
+  return parsePayload(tearOffSchema, value);
+}
+
 const zoneSchema = v.nullable(
   payloadObject({
     x: position,

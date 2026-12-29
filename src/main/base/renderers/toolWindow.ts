@@ -1,6 +1,7 @@
 import {
   BrowserWindow,
   screen,
+  type BrowserWindowConstructorOptions,
   type Point,
   type Rectangle,
   type Size,
@@ -10,7 +11,7 @@ import {windowEndpoints} from '@contracts/ipc/window';
 import type {Caller, IpcHost} from '../ipcHost';
 import type {Logger} from '../log';
 import {blockNavigation, startLoading, type PageRequest} from './page';
-import {APP_PAGE} from './pagePreferences';
+import {APP_PAGE, SANDBOXED_PAGE} from './pagePreferences';
 import {appIconPath} from './appIcon';
 import {overlapsPinnedOutput, watchPinnedOutputBounds} from './pinnedOutputs';
 import {
@@ -32,7 +33,8 @@ interface ToolWindowPlacement {
   readonly fallbackWhenOffscreen?: boolean;
 }
 
-interface ToolWindowOptions extends ToolWindowPlacement {
+export interface ToolWindowOptions extends ToolWindowPlacement {
+  readonly backgroundColor?: string;
   readonly title: string;
   readonly mode: WindowMode;
   readonly remember: (placement: SavedToolWindowPlacement) => void;
@@ -116,26 +118,43 @@ function toolWindowBounds(
   };
 }
 
-/** Creates a hidden, independent app window and remembers its normal bounds. */
-export function createToolWindow(
+/** The renderer-created child shares its opener's sandbox and needs no preload. */
+export function toolWindowOptions(
   control: Rectangle,
-  {title, mode, remember, ...placement}: ToolWindowOptions,
-) {
+  {title, mode, backgroundColor, ...placement}: ToolWindowOptions,
+  page: 'app' | 'child',
+): BrowserWindowConstructorOptions {
   const {webPreferences, ...testOptions} = windowTestOptions(mode);
-  const win = new BrowserWindow({
+  return {
     ...toolWindowBounds(control, placement),
     frame: false,
     show: false,
     title,
     icon: appIconPath,
-    backgroundColor: '#0e0e0e',
+    backgroundColor: backgroundColor ?? '#0e0e0e',
     ...testOptions,
     webPreferences: {
-      ...APP_PAGE,
+      ...(page === 'app' ? APP_PAGE : SANDBOXED_PAGE),
       ...webPreferences,
       backgroundThrottling: false,
     },
-  });
+  };
+}
+
+/** Creates a hidden, independent app window and remembers its normal bounds. */
+export function createToolWindow(
+  control: Rectangle,
+  options: ToolWindowOptions,
+) {
+  const win = new BrowserWindow(toolWindowOptions(control, options, 'app'));
+  return configureToolWindow(win, control, options);
+}
+
+export function configureToolWindow(
+  win: BrowserWindow,
+  control: Rectangle,
+  {mode, remember, ...placement}: ToolWindowOptions,
+) {
   win.removeMenu();
   blockNavigation(win);
   discardTestFrames(win.webContents, mode);
@@ -162,7 +181,7 @@ export function createToolWindow(
       ...(alwaysOnTop === undefined ? {} : {alwaysOnTop}),
     });
   const contents = win.webContents;
-  pins.set(contents, {
+  const pin: ToolWindowPin = {
     get: () => alwaysOnTop ?? false,
     set: value => {
       if (value === (alwaysOnTop ?? false)) return;
@@ -170,7 +189,8 @@ export function createToolWindow(
       applyPin();
       rememberPlacement();
     },
-  });
+  };
+  pins.set(contents, pin);
   if (alwaysOnTop === true) applyPin();
   if (mode === 'normal' && process.platform === 'win32') {
     const refreshPin = (): void => applyPin();
@@ -194,7 +214,7 @@ export function createToolWindow(
     });
     win.setBounds({x, y, width, height});
   };
-  return {win, rememberPlacement, placeAt};
+  return {win, rememberPlacement, placeAt, pin};
 }
 
 /** Starts loading after the caller has installed the window's event handlers. */

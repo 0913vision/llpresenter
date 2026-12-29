@@ -14,13 +14,16 @@ describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
   it('registers slide notes in the packaged app and disposes their channels', async () => {
     const {ipcMain} = mocks.electron;
     await startMain();
-    const {channel} = slideNotesEndpoints.get;
-    expect(ipcMain.handle).toHaveBeenCalledWith(channel, expect.any(Function));
+    const {channel} = slideNotesEndpoints.dockZone;
+    expect(ipcMain.on).toHaveBeenCalledWith(channel, expect.any(Function));
     beforeQuit();
     await vi.waitFor(() =>
       expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
     );
-    expect(ipcMain.removeHandler).toHaveBeenCalledWith(channel);
+    expect(ipcMain.removeListener).toHaveBeenCalledWith(
+      channel,
+      expect.any(Function),
+    );
   });
 
   it('requires strict renderer confirmation and durable stores before update disposal', async () => {
