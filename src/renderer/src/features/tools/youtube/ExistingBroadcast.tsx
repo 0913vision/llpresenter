@@ -176,7 +176,7 @@ export function ExistingBroadcast({
               {state.studioChat?.status === 'signed-out' &&
               state.studioAccount !== 'signed-in' ? (
                 <BroadcastButton
-                  label="스튜디오 로그인"
+                  label="스튜디오 로그인…"
                   pending={pending === 'signInStudio'}
                   disabled={busy || state.studioAccount === 'signing-in'}
                   onClick={() =>

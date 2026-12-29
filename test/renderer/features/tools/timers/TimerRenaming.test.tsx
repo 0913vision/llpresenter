@@ -37,7 +37,7 @@ async function open() {
     clientY: 50,
   });
   expect(contextTarget.hasAttribute('data-menu-target')).toBe(true);
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
 }
 
 it('renames by ID, retains an unsaved draft and keeps the current run unchanged', async () => {
@@ -140,7 +140,7 @@ it('opens the complete read-only timer menu with disabled commands', async () =>
     '|',
     '종류',
     '0에 도달하면',
-    '이름 바꾸기',
+    '이름 바꾸기…',
     '|',
     '복제',
     '|',
@@ -169,7 +169,7 @@ it('keeps the menu visible and disabled during a pending rename', async () => {
   fireEvent.contextMenu(screen.getByRole('group', {name: '기존'}));
   expect(
     screen
-      .getByRole('menuitem', {name: '이름 바꾸기'})
+      .getByRole('menuitem', {name: '이름 바꾸기…'})
       .getAttribute('aria-disabled'),
   ).toBe('true');
   await act(async () => {
@@ -179,7 +179,7 @@ it('keeps the menu visible and disabled during a pending rename', async () => {
   await waitFor(() =>
     expect(
       screen
-        .getByRole('menuitem', {name: '이름 바꾸기'})
+        .getByRole('menuitem', {name: '이름 바꾸기…'})
         .getAttribute('aria-disabled'),
     ).not.toBe('true'),
   );
@@ -211,7 +211,7 @@ it('keeps an oversized legacy name intact and requires a shorter name before sav
   );
   render(<TimerTab />);
   fireEvent.contextMenu(await screen.findByRole('group', {name}));
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
   const input = screen.getByRole('textbox', {name: '이름'});
   expect(input).toHaveProperty('value', name);
   expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -232,7 +232,7 @@ it('opens a clock menu by keyboard after list navigation and releases subscripti
   fireEvent.keyDown(list, {key: 'End'});
   expect(document.activeElement).toBe(group);
   fireEvent.keyDown(group, {key: 'F10', shiftKey: true});
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
   expect(screen.getByRole('dialog')).toBeDefined();
   act(() => unmount());
   expect(f.count()).toBe(0);
@@ -253,7 +253,7 @@ it('keeps Home and End in the name field without scrolling a long timer list', a
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(164);
   render(<TimerTab />);
   fireEvent.contextMenu(await screen.findByRole('group', {name: 'Timer 0'}));
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
   const input = screen.getByRole('textbox', {name: '이름'});
   const list = screen.getByRole('list', {name: '타이머 목록'});
   fireEvent.change(input, {target: {value: '작성 중인 이름'}});

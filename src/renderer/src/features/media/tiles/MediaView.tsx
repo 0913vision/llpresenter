@@ -233,7 +233,7 @@ export function MediaView({
               title={importReason}
               onClick={() => startImport()}
             >
-              가져오기
+              가져오기…
             </Button>
             <Button
               icon="refresh"
@@ -273,7 +273,7 @@ export function MediaView({
                     title={importReason}
                     onClick={() => startImport()}
                   >
-                    가져오기
+                    가져오기…
                   </Button>
                 }
               />

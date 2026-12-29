@@ -8,6 +8,32 @@ import {
   toolMenuReason,
 } from '@renderer/features/tools/toolMenuEntries';
 
+it('marks dialog commands across tool menus and leaves immediate actions plain', () => {
+  const noop = () => undefined;
+  const actions = {
+    rename: noop,
+    duplicate: noop,
+    duplicateReason: undefined,
+    remove: noop,
+    reason: undefined,
+  };
+  for (const entries of [
+    namedToolMenuEntries({...actions, edit: noop}),
+    propMenuEntries({...actions, edit: noop}),
+    quickItemMenuEntries({
+      ...actions,
+      edit: {onSelect: noop, reason: undefined},
+    }),
+  ]) {
+    expect(menuItems(entries).map(row => row.label)).toEqual([
+      '수정…',
+      '복제',
+      '이름 바꾸기…',
+      '삭제',
+    ]);
+  }
+});
+
 it('keeps locked commands visible with a reason', () => {
   const noop = () => undefined;
   const copy = {duplicate: noop, duplicateReason: undefined};

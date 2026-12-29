@@ -36,6 +36,22 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
   };
   const rows = (changes: Partial<MacroMenuInput> = {}) =>
     menuItems(macroMenuEntries({...input, ...changes}, mockHandlers()));
+  expect(
+    ['edit-macro', 'rename', 'color', 'icon', 'startup'].map(
+      id => rows().find(row => row.id === id)?.label,
+    ),
+  ).toEqual([
+    '수정…',
+    '이름 바꾸기…',
+    '색 바꾸기…',
+    '아이콘 바꾸기…',
+    '시작할 때 실행',
+  ]);
+  const addTo = rows().find(row => row.id === 'add-to');
+  expect(menuItems(addTo?.submenu ?? []).map(row => row.label)).toEqual([
+    '모음',
+    '새 모음…',
+  ]);
   const locked = rows({locked: true, lockReason: '저장 중'});
   const readOnly = rows({locked: true});
   for (const id of [

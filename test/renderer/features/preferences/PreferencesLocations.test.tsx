@@ -148,7 +148,7 @@ async function mount(page?: string) {
 }
 
 async function changeButtons(): Promise<HTMLElement[]> {
-  return screen.findAllByRole('button', {name: '바꾸기'});
+  return screen.findAllByRole('button', {name: '바꾸기…'});
 }
 
 afterEach(() => {

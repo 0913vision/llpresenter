@@ -294,7 +294,7 @@ describe('media view', () => {
                 },
               ],
       });
-      await userEvent.click(screen.getByRole('button', {name: '가져오기'}));
+      await userEvent.click(screen.getByRole('button', {name: '가져오기…'}));
       expect(f.navigate).not.toHaveBeenCalled();
       if (outcome !== 'cancel') {
         act(() => {
@@ -361,7 +361,7 @@ describe('media view', () => {
       ),
     ).toEqual([
       '속성',
-      '이름 바꾸기',
+      '이름 바꾸기…',
       '|',
       '복제',
       '|',
@@ -440,7 +440,7 @@ describe('media view', () => {
       const {importFiles, pathForFile} = setup(fixture);
       const grid = screen.getByRole('listbox', {name: '모든 미디어'});
       await act(() => Promise.resolve());
-      const buttons = screen.getAllByRole('button', {name: '가져오기'});
+      const buttons = screen.getAllByRole('button', {name: '가져오기…'});
       for (const each of buttons) {
         expect(each.getAttribute('aria-disabled')).toBe('true');
       }
@@ -546,7 +546,7 @@ describe('media view', () => {
     const status = screen.getByRole('status');
     expect(status.textContent).toContain('미디어 없음');
     expect(
-      within(status).getByRole('button', {name: '가져오기'}),
+      within(status).getByRole('button', {name: '가져오기…'}),
     ).toBeDefined();
   });
 
@@ -576,7 +576,7 @@ describe('media view', () => {
   it('imports through the dialog and shows each copy in progress', async () => {
     const {importFiles, pushProgress} = setup();
     await tile('Dawn');
-    fireEvent.click(screen.getByRole('button', {name: '가져오기'}));
+    fireEvent.click(screen.getByRole('button', {name: '가져오기…'}));
     expect(importFiles).toHaveBeenCalledWith({
       source: {kind: 'dialog'},
       playlist: null,
@@ -802,7 +802,7 @@ describe('media view', () => {
       '속성',
       '맞춤',
       '끝나면',
-      '이름 바꾸기',
+      '이름 바꾸기…',
       '복제',
       '파일 위치 열기',
       '삭제',
@@ -898,7 +898,7 @@ describe('media view', () => {
     expect(reveal).toHaveBeenCalledExactlyOnceWith(mediaId(1));
 
     fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const dialog = await screen.findByRole('dialog', {
       name: '미디어 이름 바꾸기',
     });
@@ -925,7 +925,7 @@ describe('media view', () => {
       mediaFixture(mediaDocument([mediaItem(1, {name: 'Dawn'})])),
     );
     fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const dialog = await screen.findByRole('dialog', {
       name: '미디어 이름 바꾸기',
     });

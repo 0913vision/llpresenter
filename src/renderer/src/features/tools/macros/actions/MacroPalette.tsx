@@ -83,7 +83,7 @@ export function MacroPalette({
               }}
               onClick={() => onChoose(action.kind)}
             >
-              {action.label}
+              {action.label}…
             </Button>
           ))}
         </section>

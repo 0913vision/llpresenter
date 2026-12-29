@@ -269,7 +269,7 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
   expect(
     screen.getByRole('button', {name: 'YouTube Studio 열기'}),
   ).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', {name: '스튜디오 로그인'}));
+  await userEvent.click(screen.getByRole('button', {name: '스튜디오 로그인…'}));
   expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signInStudio'});
 });
 

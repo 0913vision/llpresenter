@@ -41,7 +41,9 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '저장된 곡'}),
     );
-    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.click(
+      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
+    );
     fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
       target: {value: '적용된 이름'},
     });
@@ -237,7 +239,9 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '새 버전 항목'}),
     );
-    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.click(
+      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
+    );
     const name = screen.getByRole('textbox', {name: '이름'});
     fireEvent.change(name, {target: {value: '  '}});
     expect(
@@ -339,7 +343,9 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '저장된 곡'}),
     );
-    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.click(
+      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
+    );
     fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
       target: {value: '새 이름'},
     });

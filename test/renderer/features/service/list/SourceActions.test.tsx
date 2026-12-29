@@ -206,7 +206,7 @@ describe('the service source menu', () => {
         [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map(
           row => row.textContent,
         ),
-      ).toEqual(['이름 바꾸기', '', '삭제Delete']);
+      ).toEqual(['이름 바꾸기…', '', '삭제Delete']);
       expect(menu.querySelector('svg')).toBeNull();
       await waitFor(() =>
         expect(opener.getAttribute('aria-selected')).toBe('true'),
@@ -221,7 +221,7 @@ describe('the service source menu', () => {
   it('renames a 템플릿 with its whole document and revision', async () => {
     const {edits} = setup();
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     expect(field).toHaveProperty('value', '주일 예배');
@@ -245,7 +245,7 @@ describe('the service source menu', () => {
   it('renames a past service the same way', async () => {
     const {edits} = setup();
     await openMenu(/지난 주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     await userEvent.clear(field);
@@ -268,7 +268,7 @@ describe('the service source menu', () => {
   it('reports a refused rename and keeps the rename dialog', async () => {
     const {onProblem} = setup(() => REFUSED);
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     await userEvent.type(field, ' 2');
@@ -459,7 +459,7 @@ describe('the service source menu', () => {
     );
     await userEvent.click(screen.getByRole('treeitem', {name: titles.first}));
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
     const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
     if (field === undefined) throw new Error('No name field');
     await userEvent.clear(field);
@@ -508,7 +508,7 @@ describe('the service source menu', () => {
       const {api} = setup();
       await openMenu(kind === 'template' ? /^주일 예배/ : /지난 주일 예배/);
       await userEvent.click(
-        screen.getByRole('menuitem', {name: '이름 바꾸기'}),
+        screen.getByRole('menuitem', {name: '이름 바꾸기…'}),
       );
       const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
       if (field === undefined) throw new Error('No name field');
@@ -567,7 +567,7 @@ describe('the service source menu', () => {
       const {api, edits, onProblem} = setup();
       await openMenu(kind === 'template' ? /^주일 예배/ : /지난 주일 예배/);
       await userEvent.click(
-        screen.getByRole('menuitem', {name: '이름 바꾸기'}),
+        screen.getByRole('menuitem', {name: '이름 바꾸기…'}),
       );
       const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
       if (field === undefined) throw new Error('No name field');

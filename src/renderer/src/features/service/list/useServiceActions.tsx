@@ -1,3 +1,4 @@
+import {serviceActionLabels} from './serviceActionLabels';
 import {backupAction} from '@renderer/platform/backupAction';
 import {NOT_IN_THIS_WINDOW} from '@renderer/platform/problemReasons';
 import {useCallback, useState, type ReactNode} from 'react';
@@ -44,7 +45,7 @@ export function useServiceActions({
     newService: {
       kind: 'item',
       id: 'new-service',
-      label: '새 예배',
+      label: serviceActionLabels.newService,
       icon: 'plus',
       onSelect: () => open('new'),
     },
@@ -64,7 +65,7 @@ export function useServiceActions({
     importItems: {
       kind: 'item',
       id: 'import-items',
-      label: '다른 예배에서 가져오기',
+      label: serviceActionLabels.importItems,
       icon: 'download',
       ...menuAvailability(hasService ? undefined : NO_SERVICE),
       onSelect: () => open('import'),
@@ -72,7 +73,7 @@ export function useServiceActions({
     saveTemplate: {
       kind: 'item',
       id: 'save-template',
-      label: '지금 예배를 템플릿으로 저장',
+      label: serviceActionLabels.saveTemplate,
       icon: 'frame',
       ...menuAvailability(
         !hasService

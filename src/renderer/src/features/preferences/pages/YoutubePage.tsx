@@ -117,7 +117,7 @@ function YoutubeAccount({
               run({kind: studioSignedIn ? 'signOutStudio' : 'signInStudio'})
             }
           >
-            {studioSignedIn ? '로그아웃' : '스튜디오 로그인'}
+            {studioSignedIn ? '로그아웃' : '스튜디오 로그인…'}
           </Button>
         }
       />
@@ -264,7 +264,7 @@ function YoutubeSignIn({
             });
           }}
         >
-          로그인
+          로그인…
         </Button>
       </PropertyControl>
     </>

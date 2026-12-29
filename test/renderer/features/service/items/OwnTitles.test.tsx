@@ -48,7 +48,7 @@ function withApi(edit: LlpApi['settings']['edit']) {
 
 it('uses the shared ghost button for adding a title', () => {
   render(<OwnTitles disabled={false} insert={vi.fn()} />);
-  const add = screen.getByRole('button', {name: '타이틀'});
+  const add = screen.getByRole('button', {name: '타이틀…'});
   expect([...add.classList]).toContain(buttonStyles.ghost);
 });
 
@@ -59,7 +59,7 @@ it('confirms an existing title and creates a new title', async () => {
   expect(screen.getByRole('dialog', {name: '타이틀 수정'})).toBeDefined();
   expect(screen.getByRole('button', {name: '확인'})).toBeDefined();
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
-  fireEvent.click(screen.getByRole('button', {name: '타이틀'}));
+  fireEvent.click(screen.getByRole('button', {name: '타이틀…'}));
   expect(screen.getByRole('dialog', {name: '새 타이틀'})).toBeDefined();
   expect(
     screen.getByRole('button', {name: '만들기'}).getAttribute('aria-disabled'),
@@ -68,7 +68,7 @@ it('confirms an existing title and creates a new title', async () => {
 
 function addTitle(name: string): void {
   render(<OwnTitles disabled={false} insert={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', {name: '타이틀'}));
+  fireEvent.click(screen.getByRole('button', {name: '타이틀…'}));
   fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
     target: {value: name},
   });

@@ -67,7 +67,7 @@ it.each(['이름', '시간'])(
       </>,
     );
     await screen.findByRole('group', {name: '설교'});
-    const add = screen.getByRole('button', {name: '새 타이머'});
+    const add = screen.getByRole('button', {name: '새 타이머…'});
     act(() => add.focus());
     fireEvent.click(add);
     const field = screen.getByRole('textbox', {name});
@@ -90,7 +90,7 @@ it('adds an inline timer at the end after validation and discards a pending row 
   );
   const slides = screen.getByText('Slides');
   await screen.findByRole('group', {name: '설교'});
-  const add = screen.getByRole('button', {name: '새 타이머'});
+  const add = screen.getByRole('button', {name: '새 타이머…'});
   act(() => slides.focus());
   fireEvent.click(add);
   const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
@@ -191,7 +191,7 @@ it('opens a fresh timer on an add press during an unreadable draft', async () =>
   const mock = writableTimerFixture();
   render(<TimerTab />);
   await screen.findByRole('group', {name: '설교'});
-  const add = screen.getByRole('button', {name: '새 타이머'});
+  const add = screen.getByRole('button', {name: '새 타이머…'});
   fireEvent.click(add);
   const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
   act(() => time.focus());
@@ -373,7 +373,7 @@ it('adds a standalone timer from an empty list, without adding a quick row', asy
     return {ok: true, value: {id: 'timers', revision: 2}};
   });
   render(<TimerTab />);
-  const add = screen.getByRole('button', {name: '새 타이머'});
+  const add = screen.getByRole('button', {name: '새 타이머…'});
   await waitFor(() =>
     expect(add.getAttribute('aria-disabled')).not.toBe('true'),
   );
@@ -403,7 +403,7 @@ it('disables definition creation on a read-only document', async () => {
   render(<TimerTab />);
   // NOTE(0913vision): The list, the 무대 타이머 picker and its screens.
   await waitFor(() => expect(f.count()).toBe(3));
-  fireEvent.click(screen.getByRole('button', {name: '새 타이머'}));
+  fireEvent.click(screen.getByRole('button', {name: '새 타이머…'}));
   expect(screen.queryByRole('form')).toBeNull();
   expect(f.edit).not.toHaveBeenCalled();
 });

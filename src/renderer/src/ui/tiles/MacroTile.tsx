@@ -20,7 +20,7 @@ const DEFAULT_MACRO_ICON = 'macro';
 function macroIcon(icon: string): string {
   return hasIcon(icon) ? icon : DEFAULT_MACRO_ICON;
 }
-const NEW_MACRO = '새 매크로';
+const NEW_MACRO = '새 매크로…';
 const ONE_COLUMN = 1;
 
 function macroInk(color: MacroColor): LabelInkStyle {

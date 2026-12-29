@@ -33,7 +33,7 @@ export function TypographySection(): JSX.Element {
           <CountBadge value={12} />
         </SpecItem>
         <SpecItem label="Tooltip: 14/20, hover to inspect">
-          <Button title="미디어 가져오기">가져오기</Button>
+          <Button title="미디어 가져오기…">가져오기…</Button>
         </SpecItem>
       </SpecGroup>
       <SpecGroup title="Standard control heights">
@@ -41,7 +41,7 @@ export function TypographySection(): JSX.Element {
           <Button size="md">만들기</Button>
         </SpecItem>
         <SpecItem label="sm: 26px">
-          <Button>가져오기</Button>
+          <Button>가져오기…</Button>
         </SpecItem>
         <SpecItem label="Text field: 30px">
           <TextField

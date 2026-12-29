@@ -92,7 +92,7 @@ export function YoutubeThumbnail({
             disabled={disabled}
             onClick={() => input.current?.click()}
           >
-            이미지 선택
+            이미지 선택…
           </Button>
           {name ? (
             <Button

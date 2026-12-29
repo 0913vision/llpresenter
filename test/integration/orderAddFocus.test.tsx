@@ -90,7 +90,7 @@ it.each(['성경 구절', '설교'])(
   async name => {
     const order = setupOrder();
     const user = userEvent.setup();
-    await user.dblClick(screen.getByRole('button', {name}));
+    await user.dblClick(screen.getByRole('button', {name: `${name}…`}));
     if (name === '설교') {
       await user.type(
         screen.getByRole('textbox', {name: '설교 제목'}),
@@ -131,7 +131,7 @@ it('focuses an element dropped from the palette onto the order table', async () 
 it('returns to the palette when the passage dialog is cancelled', async () => {
   const order = setupOrder();
   const user = userEvent.setup();
-  const button = screen.getByRole('button', {name: '성경 구절'});
+  const button = screen.getByRole('button', {name: '성경 구절…'});
   await user.dblClick(button);
   await screen.findByRole('dialog');
   await user.keyboard('{Escape}');

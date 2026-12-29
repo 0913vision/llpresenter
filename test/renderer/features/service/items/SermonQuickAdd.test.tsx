@@ -45,7 +45,7 @@ it.each(['Escape', '취소'])(
     onTestFinished(() => {
       delete window.llp;
     });
-    const {opener} = openFromPalette('설교');
+    const {opener} = openFromPalette('설교…');
     const title = screen.getByRole('textbox', {name: '설교 제목'});
     expect(document.activeElement).toBe(title);
     if (action === 'Escape') fireEvent.keyDown(title, {key: action});
@@ -65,7 +65,7 @@ it.each(['available', 'delayed'])(
     if (defaults === 'delayed') {
       vi.mocked(useBibleDefaults).mockReturnValueOnce(null);
     }
-    const {opener, refresh} = openFromPalette('성경 구절');
+    const {opener, refresh} = openFromPalette('성경 구절…');
     const book = screen.getByRole('combobox', {name: '책'});
     if (defaults === 'delayed') {
       expect(book.hasAttribute('disabled')).toBe(true);

@@ -65,7 +65,7 @@ function collectionRows(
     {
       kind: 'item',
       id: 'new',
-      label: '새 모음',
+      label: '새 모음…',
       ...menuAvailability(
         full ? limitReason('모음', MACRO_FILE_LIMITS.collections) : undefined,
       ),
@@ -124,7 +124,7 @@ function appearanceEntries(
     {
       kind: 'item',
       id: 'edit-macro',
-      label: '편집',
+      label: '수정…',
       icon: 'edit',
       ...menuAvailability(locked ? lockedReason(input) : undefined),
       onSelect: handlers.editMacro,
@@ -132,21 +132,21 @@ function appearanceEntries(
     {
       kind: 'item',
       id: 'rename',
-      label: '이름 바꾸기',
+      label: '이름 바꾸기…',
       ...menuAvailability(locked ? lockedReason(input) : undefined),
       onSelect: handlers.rename,
     },
     {
       kind: 'item',
       id: 'color',
-      label: '색 바꾸기',
+      label: '색 바꾸기…',
       ...menuAvailability(locked ? lockedReason(input) : undefined),
       onSelect: handlers.changeColor,
     },
     {
       kind: 'item',
       id: 'icon',
-      label: '아이콘 바꾸기',
+      label: '아이콘 바꾸기…',
       ...menuAvailability(locked ? lockedReason(input) : undefined),
       onSelect: handlers.changeIcon,
     },

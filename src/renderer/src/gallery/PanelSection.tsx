@@ -42,7 +42,7 @@ const MINI_BODY_HEIGHT = 12;
 const usageStates = [
   {
     label: 'Pending usage',
-    text: '예배 …',
+    text: '예배…',
     tip: '쓰는 곳 확인 중',
     failed: false,
   },

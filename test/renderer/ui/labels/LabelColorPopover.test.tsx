@@ -36,7 +36,7 @@ function setup(initial: LabelColor = '#5FB8C2', disabled = false) {
     save,
     preview,
     user: userEvent.setup(),
-    button: screen.getByRole('button', {name: '1절 색'}),
+    button: screen.getByRole('button', {name: '1절 색…'}),
   };
 }
 

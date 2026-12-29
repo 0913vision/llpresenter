@@ -217,7 +217,7 @@ describe('NewServiceDialog', () => {
     async method => {
       const {edits, onSave} = setup();
       const button = await screen.findByRole('button', {
-        name: '지금 예배를 템플릿으로 저장',
+        name: '예배를 템플릿으로 저장…',
       });
       if (method === 'Enter') {
         act(() => button.focus());

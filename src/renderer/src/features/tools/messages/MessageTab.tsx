@@ -241,7 +241,7 @@ export function MessageTab({
                         title={shown === undefined ? reason : undefined}
                         onClick={() => activate(template)}
                       >
-                        {shown ? '지우기' : '보내기'}
+                        {shown ? '지우기' : hasTokens ? '보내기…' : '보내기'}
                       </Button>
                     </>
                   }

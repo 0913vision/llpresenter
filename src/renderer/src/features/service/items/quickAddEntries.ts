@@ -29,8 +29,6 @@ export interface QuickAddChoices {
 
 /** Elements that open in the editor to be filled in at once. */
 const FILLED_IN: ReadonlySet<string> = new Set(['ad', 'blank']);
-/** Elements that ask for a passage first. */
-const ASKING: ReadonlySet<string> = new Set(['bible', 'sermon']);
 
 function mediaEntries({
   media,
@@ -96,7 +94,7 @@ export function quickAddEntries(
     return {
       kind: 'item',
       id: `other:${id}`,
-      label: ASKING.has(id) ? `${label}…` : label,
+      label,
       icon,
       onSelect: () => onElement(id, {edit: FILLED_IN.has(id)}),
     };

@@ -92,8 +92,8 @@ export function ColorProperty({
           <button
             type="button"
             className={styles.swatch}
-            aria-label={`${label} 선택`}
-            title={reason ?? `${label} 선택`}
+            aria-label={`${label} 선택…`}
+            title={reason ?? `${label} 선택…`}
             disabled={reason !== undefined}
             onClick={() =>
               setDraft(

@@ -152,7 +152,7 @@ export function PropTab({
         </div>
       </PanelBody>
       <ToolAddFooter
-        label="새 그래픽"
+        label="새 그래픽…"
         disabled={locked || full}
         onClick={() => setEditor({kind: 'add'})}
       />

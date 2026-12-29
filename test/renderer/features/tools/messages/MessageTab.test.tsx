@@ -117,7 +117,7 @@ it('shows each sent message time and clears only that message', async () => {
 
 async function openPrompt(name = first.name): Promise<void> {
   const row = await screen.findByRole('option', {name});
-  fireEvent.click(within(row).getByRole('button', {name: '보내기'}));
+  fireEvent.click(within(row).getByRole('button', {name: '보내기…'}));
 }
 
 it('prompts for required tokens only when sending and uses the saved defaults', async () => {

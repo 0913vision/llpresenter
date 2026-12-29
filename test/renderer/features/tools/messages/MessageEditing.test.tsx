@@ -156,7 +156,7 @@ it('adds a validated template and selects it without sending', async () => {
   const fixture = setup();
   render(<MessageTab />);
   await screen.findByRole('option', {name: '차량 이동'});
-  fireEvent.click(button('새 메시지'));
+  fireEvent.click(button('새 메시지…'));
   expect(screen.getByRole('dialog', {name: '새 메시지'})).toBeDefined();
   expect(button('만들기').getAttribute('aria-disabled')).toBe('true');
   const text = screen.getByRole('textbox', {name: '문구'});
@@ -304,7 +304,7 @@ it('keeps an applied addition with a disk warning and prevents duplicate clicks'
   });
   render(<MessageTab onProblem={fixture.problem} />);
   await screen.findByRole('option', {name: '차량 이동'});
-  fireEvent.click(button('새 메시지'));
+  fireEvent.click(button('새 메시지…'));
   fill('이름', '새 안내');
   fill('문구', '안내석으로 와 주세요');
   fireEvent.click(button('만들기'));

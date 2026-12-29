@@ -1,3 +1,4 @@
+import {serviceActionLabels} from '../list/serviceActionLabels';
 import type {JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
@@ -18,7 +19,7 @@ export function NoServiceState({
           disabled={window.llp === undefined}
           onClick={onNewService}
         >
-          새 예배…
+          {serviceActionLabels.newService}
         </Button>
       }
     />

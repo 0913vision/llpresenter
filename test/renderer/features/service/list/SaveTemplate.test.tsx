@@ -115,7 +115,7 @@ function setup({
 }
 
 function saveButton(): HTMLElement {
-  return screen.getByRole('button', {name: '지금 예배를 템플릿으로 저장'});
+  return screen.getByRole('button', {name: '예배를 템플릿으로 저장…'});
 }
 
 it('explains a missing service connection and a template name prompt already in progress', () => {
@@ -338,10 +338,10 @@ describe('지금 예배를 템플릿으로 저장', () => {
 
   it('saves from the 새 예배 dialog, and the new 템플릿 shows in its list', async () => {
     const {edits, push} = setup();
-    await userEvent.click(screen.getByRole('button', {name: '새 예배'}));
+    await userEvent.click(screen.getByRole('button', {name: '새 예배…'}));
     const dialog = await screen.findByRole('dialog', {name: '새 예배'});
     await userEvent.click(
-      within(dialog).getByRole('button', {name: '지금 예배를 템플릿으로 저장'}),
+      within(dialog).getByRole('button', {name: '예배를 템플릿으로 저장…'}),
     );
     await confirmName();
     await waitFor(() => expect(edits).toHaveLength(1));

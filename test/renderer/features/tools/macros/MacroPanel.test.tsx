@@ -38,13 +38,13 @@ it.each([true, false])(
     f.edit.mockReturnValueOnce(pending.promise);
     const onProblem = vi.fn();
     render(<MacroPanel onProblem={onProblem} />);
-    const add = await screen.findByRole('button', {name: '새 매크로'});
+    const add = await screen.findByRole('button', {name: '새 매크로…'});
     fireEvent.contextMenu(await screen.findByRole('option', {name: '찬양'}));
     fireEvent.click(
       screen.getByRole('menuitemcheckbox', {name: '시작할 때 실행'}),
     );
     await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
-    expect(screen.getByRole('button', {name: '새 매크로'})).toBe(add);
+    expect(screen.getByRole('button', {name: '새 매크로…'})).toBe(add);
     expect(add.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(add);
     expect(screen.queryByRole('option', {name: '새 매크로'})).toBeNull();
@@ -63,7 +63,7 @@ it.each([true, false])(
     await waitFor(() =>
       expect(add.getAttribute('aria-disabled')).not.toBe('true'),
     );
-    expect(screen.getByRole('button', {name: '새 매크로'})).toBe(add);
+    expect(screen.getByRole('button', {name: '새 매크로…'})).toBe(add);
     if (!accepted) {
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({title: '매크로를 변경할 수 없습니다.'}),
@@ -134,7 +134,7 @@ async function openActionSubmenu(name: string) {
 }
 
 async function openNewMacro() {
-  const add = await screen.findByRole('button', {name: '새 매크로'});
+  const add = await screen.findByRole('button', {name: '새 매크로…'});
   await waitFor(() => expect(add.getAttribute('aria-disabled')).toBeNull());
   fireEvent.click(add);
   return screen.getByRole('dialog', {name: '새 매크로'});
@@ -214,8 +214,11 @@ it('opens the same editor from the macro menu and discards changes on cancel', a
   const f = fixture([{kind: 'clearAll'}]);
   render(<MacroPanel />);
   await openMenu();
-  fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
+  fireEvent.click(screen.getByRole('menuitem', {name: '수정…'}));
   const dialog = await screen.findByRole('dialog', {name: '매크로 수정'});
+  expect(
+    within(dialog).getByRole('button', {name: '아이콘 바꾸기…'}),
+  ).toBeDefined();
   fireEvent.click(
     within(dialog).getByRole('button', {name: '모두 지우기 삭제'}),
   );
@@ -223,7 +226,7 @@ it('opens the same editor from the macro menu and discards changes on cancel', a
   fireEvent.click(within(dialog).getByRole('button', {name: '취소'}));
   expect(f.edit).not.toHaveBeenCalled();
   await openMenu();
-  fireEvent.click(screen.getByRole('menuitem', {name: '편집'}));
+  fireEvent.click(screen.getByRole('menuitem', {name: '수정…'}));
   expect(
     within(
       await screen.findByRole('dialog', {name: '매크로 수정'}),
@@ -460,7 +463,7 @@ it('opens the palette and drops an action on the target macro without running it
     dropEffect: '',
   };
   const source = screen.getByRole('button', {
-    name: '모두 지우기',
+    name: '모두 지우기…',
   });
   const palette = source.closest('[data-dragging], [class*="palette"]');
   if (!palette) throw new Error('Missing palette');

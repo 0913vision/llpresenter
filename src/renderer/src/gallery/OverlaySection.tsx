@@ -23,19 +23,19 @@ import {ignore, Section, SpecGroup, SpecItem, Stateful} from './Spec';
 import {ListBox} from '@renderer/ui/lists/ListBox';
 
 const fileMenu: readonly MenuEntry[] = [
-  {kind: 'item', id: 'new', label: '새 예배', meta: 'Ctrl N'},
-  {kind: 'item', id: 'open', label: '예배 열기', meta: 'Ctrl O'},
+  {kind: 'item', id: 'new', label: '새 예배…', meta: 'Ctrl N'},
+  {kind: 'item', id: 'open', label: '예배 열기…', meta: 'Ctrl O'},
   {
     kind: 'item',
     id: 'import',
     label: '가져오기',
     submenu: [
-      {kind: 'item', id: 'text', label: '텍스트 파일', icon: 'filetext'},
-      {kind: 'item', id: 'clip', label: '클립보드 텍스트', icon: 'copy'},
+      {kind: 'item', id: 'text', label: '텍스트 파일…', icon: 'filetext'},
+      {kind: 'item', id: 'clip', label: '클립보드 텍스트…', icon: 'copy'},
       {
         kind: 'item',
         id: 'ppt',
-        label: 'PowerPoint 파일',
+        label: 'PowerPoint 파일…',
         icon: 'fileppt',
         disabled: true,
         title: '아직 지원하지 않습니다.',
@@ -43,7 +43,7 @@ const fileMenu: readonly MenuEntry[] = [
     ],
   },
   {kind: 'separator', id: 'sep'},
-  {kind: 'item', id: 'prefs', label: '환경설정', meta: 'Ctrl ,'},
+  {kind: 'item', id: 'prefs', label: '환경설정…', meta: 'Ctrl ,'},
 ];
 
 const services = ['주일 예배', '수요 예배', '금요 기도회', '새벽 예배'];
@@ -66,13 +66,13 @@ function serviceEntries(query: string, current: string): readonly MenuEntry[] {
         meta: '10월 25일',
       })),
     {kind: 'separator', id: 'sep'},
-    {kind: 'item', id: 'new', label: '새 예배', icon: 'plus'},
+    {kind: 'item', id: 'new', label: '새 예배…', icon: 'plus'},
   ];
 }
 
 const macroMenu: readonly MenuEntry[] = [
   {kind: 'item', id: 'run', label: '실행'},
-  {kind: 'item', id: 'rename', label: '이름 바꾸기'},
+  {kind: 'item', id: 'rename', label: '이름 바꾸기…'},
   {kind: 'separator', id: 'sep'},
   {kind: 'item', id: 'delete', label: '삭제', danger: true},
 ];
@@ -235,7 +235,7 @@ function NewServiceDialog({
       }
       asideFoot={
         <Button variant="ghost" icon="plus">
-          지금 예배를 템플릿으로 저장
+          예배를 템플릿으로 저장…
         </Button>
       }
       bottomBar={
@@ -422,13 +422,13 @@ export function OverlaySection(): JSX.Element {
         </SpecItem>
         <SpecItem label="새 예배: dialog-l, two columns, input bar">
           <DialogButton
-            label="새 예배"
+            label="새 예배…"
             render={close => <NewServiceDialog onClose={close} />}
           />
         </SpecItem>
         <SpecItem label="텍스트 가져오기: dialog-xl, option bar">
           <DialogButton
-            label="텍스트 가져오기"
+            label="텍스트 가져오기…"
             render={close => <ImportTextDialog onClose={close} />}
           />
         </SpecItem>

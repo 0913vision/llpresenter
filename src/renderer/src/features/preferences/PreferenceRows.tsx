@@ -186,7 +186,7 @@ export function PathRow({
             title={title}
             onClick={onChange}
           >
-            바꾸기
+            바꾸기…
           </Button>
         </>
       )}

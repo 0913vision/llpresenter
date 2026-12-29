@@ -363,7 +363,7 @@ export function ScoreReviewButton({
           setPosition(0);
         }}
       >
-        가사 확인
+        가사 확인…
       </Button>
       {slide === undefined || active === undefined ? null : (
         <Dialog

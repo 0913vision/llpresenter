@@ -210,8 +210,8 @@ export function LabelColorControl({
       <Button
         ref={setButton}
         size="sm"
-        title="색"
-        aria-label={label}
+        title="색…"
+        aria-label={`${label}…`}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}

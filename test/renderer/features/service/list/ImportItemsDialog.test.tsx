@@ -311,7 +311,7 @@ describe('ImportItemsDialog', () => {
     await userEvent.click(row('광고'));
     fireEvent.contextMenu(screen.getByRole('option', {name: /^주일 예배/}));
     await userEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기'}),
+      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
     );
     const field = screen.getByRole('textbox', {name: '이름'});
     await userEvent.clear(field);

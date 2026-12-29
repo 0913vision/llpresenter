@@ -140,7 +140,7 @@ export function IconButtonSection(): JSX.Element {
         </SpecItem>
         <SpecItem label="Dialog close, md" width={DIALOG_HEADER_WIDTH}>
           <div className={styles.dialogHeader}>
-            다른 예배에서 가져오기
+            다른 예배에서 가져오기…
             <IconButton
               icon="x"
               label="닫기"

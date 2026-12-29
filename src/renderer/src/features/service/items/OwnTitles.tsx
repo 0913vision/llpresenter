@@ -128,7 +128,7 @@ export function OwnTitles({
           setEditing({id: crypto.randomUUID(), name: '', english: ''});
         }}
       >
-        타이틀
+        타이틀…
       </Button>
       {error && editing === null ? <span role="alert">{error}</span> : null}
       {menu ? (

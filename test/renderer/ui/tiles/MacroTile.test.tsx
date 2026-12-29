@@ -131,7 +131,7 @@ describe('MacroGrid', () => {
   it('ends with the 새 매크로 slot, outside the list of macros', async () => {
     const onNew = vi.fn<() => void>();
     render(<Grid onNew={onNew} />);
-    const add = screen.getByRole('button', {name: '새 매크로'});
+    const add = screen.getByRole('button', {name: '새 매크로…'});
     expect(add.closest('[role="listbox"]')).toBe(null);
     expect(screen.getAllByRole('option')).toHaveLength(macros.length);
     await userEvent.click(add);
@@ -141,14 +141,14 @@ describe('MacroGrid', () => {
   it('keeps a disabled add slot with its reason and blocks pointer and keyboard creation', async () => {
     const onNew = vi.fn();
     const view = render(<Grid onNew={onNew} newDisabledReason="저장 중" />);
-    const add = screen.getByRole('button', {name: '새 매크로'});
+    const add = screen.getByRole('button', {name: '새 매크로…'});
     expect(add.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(add);
     add.focus();
     await userEvent.keyboard('{Enter} ');
     expect(onNew).not.toHaveBeenCalled();
     view.rerender(<Grid onNew={onNew} />);
-    expect(screen.getByRole('button', {name: '새 매크로'})).toBe(add);
+    expect(screen.getByRole('button', {name: '새 매크로…'})).toBe(add);
     await userEvent.click(add);
     expect(onNew).toHaveBeenCalledOnce();
     view.rerender(<Grid onNew={onNew} newDisabledReason="저장 중" />);
@@ -157,7 +157,7 @@ describe('MacroGrid', () => {
 
   it('has no 새 매크로 slot where new 매크로 cannot be made', () => {
     render(<Grid />);
-    expect(screen.queryByRole('button', {name: '새 매크로'})).toBe(null);
+    expect(screen.queryByRole('button', {name: '새 매크로…'})).toBe(null);
   });
 });
 

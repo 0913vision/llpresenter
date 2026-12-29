@@ -107,7 +107,7 @@ it('moves keyboard focus without running and activates the chosen macro', () => 
   expect(run).toHaveBeenCalledExactlyOnceWith(second);
   fireEvent.keyDown(end, {key: 'ContextMenu'});
   expect(menu).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('button', {name: '새 매크로'}));
+  fireEvent.click(screen.getByRole('button', {name: '새 매크로…'}));
   expect(add).toHaveBeenCalledOnce();
 });
 
@@ -130,7 +130,7 @@ it('shows the chosen collection in list mode with its action count', () => {
     />,
   );
   expect(screen.getByText('1개')).toBeDefined();
-  const add = screen.getByRole('button', {name: '새 매크로'});
+  const add = screen.getByRole('button', {name: '새 매크로…'});
   expect(add.closest('footer')).not.toBeNull();
   expect(screen.queryByRole('option', {name: '새 매크로'})).toBeNull();
   expect(screen.queryByRole('option', {name: /시작/})).toBeNull();

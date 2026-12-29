@@ -1313,7 +1313,7 @@ describe('the large slide', () => {
     fireEvent.doubleClick(row(2));
     choose(drawn('빛을 따라가요'));
     await openTab('디자인');
-    await user.click(inspector().getByRole('button', {name: '글꼴 색 선택'}));
+    await user.click(inspector().getByRole('button', {name: '글꼴 색 선택…'}));
     const dialog = screen.getByRole('dialog', {name: '글꼴 색 선택'});
     await user.click(within(dialog).getByRole('slider', {name: '빨강'}));
     await user.keyboard('{ArrowLeft}{Escape}');

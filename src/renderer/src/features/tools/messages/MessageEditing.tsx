@@ -202,7 +202,7 @@ export function MessageEditing({
         </div>
       </PanelBody>
       <ToolAddFooter
-        label="새 메시지"
+        label="새 메시지…"
         disabled={locked || full}
         title={fullReason}
         onClick={() => setEditor({kind: 'add'})}

@@ -39,12 +39,12 @@ describe('preparation palette', () => {
       'true',
     );
     expect(screen.getByText('순서')).toBeTruthy();
-    expect(screen.getAllByText('타이틀')).toHaveLength(2);
+    expect(screen.getAllByText('타이틀')).toHaveLength(1);
     expect(screen.getAllByRole('button', {name: '사도신경'})).toHaveLength(1);
     expect(screen.getAllByRole('button', {name: '광고'})).toHaveLength(1);
     expect(
       screen
-        .getByRole('button', {name: '타이틀'})
+        .getByRole('button', {name: '타이틀…'})
         .hasAttribute('aria-disabled'),
     ).toBe(false);
     expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
@@ -103,7 +103,7 @@ describe('preparation palette', () => {
     });
     render(<Palette library={null} />);
     const card = screen.getByRole('button', {name: custom.name});
-    expect(card.parentElement?.textContent).toBe('타이틀 예시광고타이틀');
+    expect(card.parentElement?.textContent).toBe('타이틀 예시광고타이틀…');
     expect(screen.queryByRole('button', {name: '묵상기도'})).toBeNull();
     fireEvent.doubleClick(card);
     expect(insert).toHaveBeenCalledWith(ownTitleKey(custom.id));
@@ -112,7 +112,7 @@ describe('preparation palette', () => {
     render(<Palette library={null} />);
     const setData = vi.fn();
     const dataTransfer = {setData, effectAllowed: ''};
-    fireEvent.dragStart(screen.getByRole('button', {name: '성경 구절'}), {
+    fireEvent.dragStart(screen.getByRole('button', {name: '성경 구절…'}), {
       dataTransfer,
     });
     expect(setData).toHaveBeenCalledWith(ELEMENT_DRAG_MIME, 'bible');

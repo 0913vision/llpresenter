@@ -185,7 +185,7 @@ export function TimerTab({
         />
       ) : null}
       <ToolAddFooter
-        label="새 타이머"
+        label="새 타이머…"
         preserveClickFocus
         disabled={locked || reason !== undefined}
         title={reason}

@@ -1,3 +1,4 @@
+import {serviceActionLabels} from '../../list/serviceActionLabels';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import type {ServiceEntry} from '@core/schema/services/contentDocuments';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
@@ -56,7 +57,7 @@ export function serviceRowMenuEntries({
       kind: 'item',
       id: 'save-template',
       contextGroup: 'library',
-      label: '템플릿으로 저장…',
+      label: serviceActionLabels.saveTemplate,
       ...menuAvailability(busy ? '예배 저장 중' : undefined),
       onSelect: save,
     },

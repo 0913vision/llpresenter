@@ -125,7 +125,6 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
         {
           ...service.importItems,
           command: 'service.importItems',
-          label: '다른 예배…',
           icon: undefined,
         },
         menuSeparator('powerpoint'),
@@ -190,7 +189,6 @@ export function fileMenuEntries(input: FileMenuInput): readonly MenuEntry[] {
     {
       ...service.saveTemplate,
       command: 'service.saveAsTemplate',
-      label: '예배를 템플릿으로 저장…',
       icon: undefined,
     },
     menuSeparator('preferences'),

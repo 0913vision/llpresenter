@@ -97,7 +97,7 @@ export function ItemAdders({
               setChoosing(true);
             }}
           >
-            그림 추가
+            그림 추가…
           </Button>
           <Button
             variant="ghost"
@@ -105,7 +105,7 @@ export function ItemAdders({
             disabled={disabled}
             onClick={() => setPassage(true)}
           >
-            성경 구절
+            성경 구절…
           </Button>
         </>
       ) : null}

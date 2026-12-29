@@ -23,6 +23,17 @@ beforeEach(() => {
 });
 
 it('knows the keys the palette offers', () => {
+  expect(ORDER_ELEMENTS.map(element => element.label)).toEqual([
+    '예배 준비',
+    '사도신경',
+    '주기도문',
+    '설교…',
+    '성경 구절…',
+    '광고',
+    '빈 슬라이드',
+    '구역',
+    '대기 화면',
+  ]);
   for (const element of ORDER_ELEMENTS) {
     expect(isPaletteKey(element.id)).toBe(true);
   }

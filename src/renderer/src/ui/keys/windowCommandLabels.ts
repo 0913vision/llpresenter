@@ -1,5 +1,5 @@
 /**
- * Shared editor and settings commands. Only commands that open another window
+ * Shared editor and settings commands. Commands that open another window for input
  * end with an ellipsis (spec 11, word list).
  */
 export const windowCommandLabels = {

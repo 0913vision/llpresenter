@@ -106,7 +106,7 @@ function ActionRow({
       {isKnownMacroAction(action) ? (
         <IconButton
           icon="edit"
-          label={`${label} 설정`}
+          label={`${label} 설정…`}
           disabled={locked || targets === undefined}
           onClick={() => onEdit({draft: draftMacroAction(action), index})}
         />
@@ -254,7 +254,7 @@ export function MacroDialog({
               <IconButton
                 id={controlId}
                 icon={icon}
-                label="아이콘 바꾸기"
+                label="아이콘 바꾸기…"
                 disabled={locked}
                 onClick={() => setIconOpen(true)}
               />

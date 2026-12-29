@@ -161,7 +161,7 @@ it('edits the shared catalog from preferences while an editor dialog follows it'
   const name = within(page).getByRole('textbox', {name: '1절 이름'});
   await f.user.clear(name);
   await f.user.type(name, '새 절');
-  await f.user.click(within(page).getByRole('button', {name: '1절 색'}));
+  await f.user.click(within(page).getByRole('button', {name: '1절 색…'}));
   await f.user.click(
     within(await screen.findByRole('radiogroup', {name: '새 절 색'})).getByRole(
       'radio',
@@ -230,7 +230,7 @@ it('keeps an invalid page draft for correction before a palette action', async (
   const name = screen.getByRole('textbox', {name: '1절 이름'});
   await f.user.clear(name);
   await f.user.type(name, '후렴');
-  await f.user.click(screen.getByRole('button', {name: '1절 색'}));
+  await f.user.click(screen.getByRole('button', {name: '1절 색…'}));
   expect(name.getAttribute('aria-invalid')).toBe('true');
   expect(f.labelEdits).toHaveLength(0);
   await f.user.click(name);
@@ -252,7 +252,7 @@ it('previews a color across open catalog views without writing until release', a
     </>,
   );
   await f.user.click(
-    screen.getAllByRole('button', {name: '1절 색'})[0] ?? document.body,
+    screen.getAllByRole('button', {name: '1절 색…'})[0] ?? document.body,
   );
   const area = screen.getByRole('slider', {name: '채도와 밝기'});
   area.focus();
@@ -272,7 +272,7 @@ it('discards an active color when another window deletes its label', async () =>
     .getStoredLabels()
     .filter(label => label.name !== '1절');
   render(<LabelsPage store={f.store} />);
-  await f.user.click(screen.getByRole('button', {name: '1절 색'}));
+  await f.user.click(screen.getByRole('button', {name: '1절 색…'}));
   const area = screen.getByRole('slider', {name: '채도와 밝기'});
   area.focus();
   fireEvent.keyDown(area, {key: 'ArrowDown', shiftKey: true});
@@ -295,7 +295,7 @@ it('retries a refused hex color without changing or reopening its draft', async 
     error: {reason: 'stale', message: 'Invented catalog conflict'},
   });
   render(<LabelsPage store={f.store} />);
-  await f.user.click(screen.getByRole('button', {name: '1절 색'}));
+  await f.user.click(screen.getByRole('button', {name: '1절 색…'}));
   const field = screen.getByRole('textbox', {name: '색 코드'});
   await f.user.clear(field);
   await f.user.type(field, '#123456{Enter}');
@@ -329,7 +329,7 @@ it('keeps hex focus through persistence so Escape closes only its popover', asyn
       onPageSelect={vi.fn()}
     />,
   );
-  await user.click(await screen.findByRole('button', {name: '1절 색'}));
+  await user.click(await screen.findByRole('button', {name: '1절 색…'}));
   const field = screen.getByRole('textbox', {name: '색 코드'});
   await user.clear(field);
   await user.type(field, '#123456{Enter}');
@@ -415,7 +415,7 @@ it('reports and dismisses a label save failure in the preferences window', async
       onPageSelect={vi.fn()}
     />,
   );
-  await user.click(await screen.findByRole('button', {name: '1절 색'}));
+  await user.click(await screen.findByRole('button', {name: '1절 색…'}));
   const colors = await screen.findByRole('radiogroup', {name: '1절 색'});
   await user.click(within(colors).getByRole('radio', {name: '초록'}));
   const notice = await screen.findByRole('alert', {

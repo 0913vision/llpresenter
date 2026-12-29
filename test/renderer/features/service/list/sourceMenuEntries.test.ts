@@ -14,7 +14,7 @@ function entries(more: {readonly readOnly?: boolean; readonly open?: boolean}) {
 describe('the menu of a 템플릿 or 예배 순서 row', () => {
   it('offers 이름 바꾸기 and 삭제', () => {
     expect(entries({})).toMatchObject([
-      {id: 'rename', label: '이름 바꾸기', disabled: false},
+      {id: 'rename', label: '이름 바꾸기…', disabled: false},
       {id: 'delete', label: '삭제', danger: true, disabled: false},
     ]);
   });

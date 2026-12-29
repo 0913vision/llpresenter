@@ -179,7 +179,7 @@ describe('media list panels', () => {
     expect(screen.getByRole('option', {name: 'Waves'})).toBeTruthy();
     expect(screen.queryByRole('option', {name: 'Dawn'})).toBeNull();
     const imported = fixture.importFiles;
-    fireEvent.click(screen.getByRole('button', {name: '가져오기'}));
+    fireEvent.click(screen.getByRole('button', {name: '가져오기…'}));
     await vi.waitFor(() =>
       expect(imported).toHaveBeenCalledWith({
         source: {kind: 'dialog'},
@@ -404,7 +404,7 @@ describe('media list panels', () => {
         .getAllByRole('option')
         .map(option => option.getAttribute('aria-label')),
     ).toEqual(['Waves']);
-    fireEvent.click(screen.getByRole('button', {name: '가져오기'}));
+    fireEvent.click(screen.getByRole('button', {name: '가져오기…'}));
     expect(importFiles).toHaveBeenCalledWith({
       source: {kind: 'dialog'},
       playlist: {kind: 'media', id: playlistId(1)},
@@ -596,7 +596,7 @@ describe('media list panels', () => {
       '속성',
       '맞춤',
       '끝나면',
-      '이름 바꾸기',
+      '이름 바꾸기…',
       '복제',
       '파일 위치 열기',
       '재생목록에서 빼기',

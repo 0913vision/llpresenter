@@ -1,3 +1,4 @@
+import {serviceActionLabels} from './serviceActionLabels';
 import {type JSX} from 'react';
 import {Button} from '@renderer/ui/buttons/Button';
 import {isComposing} from '@renderer/ui/fields/ime';
@@ -114,7 +115,7 @@ export function NewServiceDialog({
                   if (event.detail <= 1) saveTemplate.onSave();
                 }}
               >
-                지금 예배를 템플릿으로 저장
+                {serviceActionLabels.saveTemplate}
               </Button>
             )
           }

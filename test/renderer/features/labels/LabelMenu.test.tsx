@@ -225,7 +225,7 @@ describe('label menu', () => {
         within(row).getByRole('textbox', {name: `${label.name} 이름`}),
       ).toHaveProperty('value', label.name);
       expect(
-        within(row).getByRole('button', {name: `${label.name} 색`}),
+        within(row).getByRole('button', {name: `${label.name} 색…`}),
       ).toBeDefined();
       expect(within(row).queryByText(`${label.name} 색`)).toBeNull();
     }
@@ -327,7 +327,7 @@ describe('label menu', () => {
   it('applies shared colors without changing legacy keys or assigning newly created labels', async () => {
     const {user, labels} = await editorSetup();
     const dialog = await openManager(user);
-    await user.click(within(dialog).getByRole('button', {name: '1절 색'}));
+    await user.click(within(dialog).getByRole('button', {name: '1절 색…'}));
     const colors = screen.getByRole('radiogroup', {name: '1절 색'});
     expect(within(colors).getAllByRole('radio')).toHaveLength(9);
     expect(
@@ -351,7 +351,7 @@ describe('label menu', () => {
     const field = screen.getByRole('textbox', {name: '1절 이름'});
     await user.clear(field);
     await user.type(field, '새 절');
-    await user.click(within(dialog).getByRole('button', {name: '1절 색'}));
+    await user.click(within(dialog).getByRole('button', {name: '1절 색…'}));
     await user.click(
       within(
         await screen.findByRole('radiogroup', {name: '새 절 색'}),
@@ -433,7 +433,7 @@ describe('label menu', () => {
     for (const label of fixture.labels().value.labels) {
       expect(
         within(dialog)
-          .getByRole('button', {name: `${label.name} 색`})
+          .getByRole('button', {name: `${label.name} 색…`})
           .getAttribute('aria-disabled'),
       ).toBe('true');
       expect(

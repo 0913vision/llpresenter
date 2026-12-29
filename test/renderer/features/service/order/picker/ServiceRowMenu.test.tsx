@@ -185,7 +185,7 @@ it('lists the service menu rows and groups in spec order without opening the ser
     '|',
     '복제',
     '|',
-    '템플릿으로 저장…',
+    '예배를 템플릿으로 저장…',
     '|',
     '삭제',
   ]);
@@ -336,7 +336,9 @@ it.each([true, false])(
     const {edit, open} = setup();
     if (!hasOpenService) act(() => applyService(null));
     fireEvent.click(
-      within(await context()).getByRole('menuitem', {name: '템플릿으로 저장…'}),
+      within(await context()).getByRole('menuitem', {
+        name: '예배를 템플릿으로 저장…',
+      }),
     );
     const naming = screen.getByRole('dialog', {name: '템플릿으로 저장'});
     expect(within(naming).getByRole('textbox', {name: '이름'})).toHaveProperty(
@@ -412,7 +414,9 @@ it('uses the existing conflict prompt and saves a new template for the clicked s
     {id: ids.template, name: pastName, access: 'editable'},
   ]);
   fireEvent.click(
-    within(await context()).getByRole('menuitem', {name: '템플릿으로 저장…'}),
+    within(await context()).getByRole('menuitem', {
+      name: '예배를 템플릿으로 저장…',
+    }),
   );
   fireEvent.click(
     within(screen.getByRole('dialog', {name: '템플릿으로 저장'})).getByRole(

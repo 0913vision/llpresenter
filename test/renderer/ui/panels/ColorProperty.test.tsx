@@ -63,7 +63,7 @@ it('takes an empty code as no color only where no color is allowed', () => {
 
 it('chooses a color in its dialog, from the color in use, and applies only a change', () => {
   const {commit} = setUp({value: '#102030'});
-  fireEvent.click(screen.getByRole('button', {name: '글자색 선택'}));
+  fireEvent.click(screen.getByRole('button', {name: '글자색 선택…'}));
   expect(screen.getByRole('slider', {name: '빨강'})).toHaveProperty(
     'value',
     String(0x10),
@@ -71,7 +71,7 @@ it('chooses a color in its dialog, from the color in use, and applies only a cha
   fireEvent.click(screen.getByRole('button', {name: '적용'}));
   expect(commit).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole('button', {name: '글자색 선택'}));
+  fireEvent.click(screen.getByRole('button', {name: '글자색 선택…'}));
   fireEvent.change(screen.getByRole('slider', {name: '파랑'}), {
     target: {value: '255'},
   });
@@ -85,7 +85,7 @@ it('starts the dialog of an empty color at the color it takes from elsewhere, an
     allowNone: true,
     inheritedColor: '#FFFF00',
   });
-  fireEvent.click(screen.getByRole('button', {name: '글자색 선택'}));
+  fireEvent.click(screen.getByRole('button', {name: '글자색 선택…'}));
   expect(screen.getByRole('slider', {name: '파랑'})).toHaveProperty(
     'value',
     '0',
@@ -96,7 +96,7 @@ it('starts the dialog of an empty color at the color it takes from elsewhere, an
 
 it('opens nothing while the color can not be changed', () => {
   setUp({reason: '기본 테마는 바꿀 수 없습니다.'});
-  const swatch = screen.getByRole('button', {name: '글자색 선택'});
+  const swatch = screen.getByRole('button', {name: '글자색 선택…'});
   expect(swatch).toHaveProperty('disabled', true);
   expect(swatch.title).toBe('기본 테마는 바꿀 수 없습니다.');
 });

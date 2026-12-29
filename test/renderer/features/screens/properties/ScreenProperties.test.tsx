@@ -160,7 +160,7 @@ describe('the screen properties', () => {
     expect(color.hasAttribute('readonly')).toBe(true);
     expect(
       screen
-        .getByRole('button', {name: '빈 화면 색 선택'})
+        .getByRole('button', {name: '빈 화면 색 선택…'})
         .hasAttribute('disabled'),
     ).toBe(true);
     expect(edits).toEqual([]);

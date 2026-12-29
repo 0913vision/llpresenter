@@ -319,7 +319,7 @@ export function MacroView({
         />
         {onNew === undefined ? null : (
           <ToolAddFooter
-            label="새 매크로"
+            label="새 매크로…"
             disabled={newDisabledReason !== undefined}
             title={newDisabledReason}
             onClick={onNew}

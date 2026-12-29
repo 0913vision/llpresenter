@@ -82,7 +82,7 @@ it('bounds a long quick list and reaches its last row by keyboard', async () => 
   );
   const first = within(list).getByRole('button', {name: 'Item 1'});
   fireEvent.contextMenu(first);
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
   const name = screen.getByRole<HTMLInputElement>('textbox', {name: '이름'});
   fireEvent.change(name, {target: {value: 'Draft'}});
   viewport.scrollTop = 14900;

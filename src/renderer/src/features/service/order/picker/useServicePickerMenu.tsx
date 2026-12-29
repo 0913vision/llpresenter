@@ -98,7 +98,7 @@ export function useServicePickerMenu(
             ...(picker.visible.length === 0
               ? []
               : [{kind: 'separator', id: 'service-actions'} as const]),
-            {...actions.entries.newService, label: '새 예배…', icon: undefined},
+            {...actions.entries.newService, icon: undefined},
             actions.entries.versions,
             {
               kind: 'item',

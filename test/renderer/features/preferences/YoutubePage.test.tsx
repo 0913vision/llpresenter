@@ -101,7 +101,7 @@ it.each([
   async ({studioAccount, status, disabled}) => {
     const {command} = mount({...SIGNED_OUT, studioAccount});
     await screen.findByText(status);
-    const button = screen.getByRole('button', {name: '스튜디오 로그인'});
+    const button = screen.getByRole('button', {name: '스튜디오 로그인…'});
     expect(button.getAttribute('aria-disabled')).toBe(disabled ? 'true' : null);
     await userEvent.click(button);
     if (disabled) {
@@ -122,7 +122,7 @@ it('signs out of Studio and offers sign-in again', async () => {
   await userEvent.click(screen.getByRole('button', {name: '로그아웃'}));
   expect(command).toHaveBeenCalledExactlyOnceWith({kind: 'signOutStudio'});
   await screen.findByText('로그인 필요');
-  expect(screen.getByRole('button', {name: '스튜디오 로그인'})).toBeDefined();
+  expect(screen.getByRole('button', {name: '스튜디오 로그인…'})).toBeDefined();
 });
 
 it('opens template help from Preferences and saves a typed variable', async () => {
@@ -248,7 +248,7 @@ it('shows credentials only before sign-in and loads streams after sign-in', asyn
   expect(secret.type).toBe('password');
   fireEvent.change(id, {target: {value: 'entered-client'}});
   fireEvent.change(secret, {target: {value: 'typed-secret'}});
-  await userEvent.click(screen.getByRole('button', {name: '로그인'}));
+  await userEvent.click(screen.getByRole('button', {name: '로그인…'}));
   await screen.findByText('Channel A');
   expect(command).toHaveBeenCalledWith({
     kind: 'signIn',
@@ -273,7 +273,7 @@ it('shows credentials only before sign-in and loads streams after sign-in', asyn
   );
   await userEvent.click(screen.getByRole('button', {name: '로그아웃'}));
   expect(command).toHaveBeenCalledWith({kind: 'signOut'});
-  expect(await screen.findByRole('button', {name: '로그인'})).toBeDefined();
+  expect(await screen.findByRole('button', {name: '로그인…'})).toBeDefined();
   expect(
     screen.getByLabelText<HTMLInputElement>('클라이언트 보안 비밀번호').value,
   ).toBe('');

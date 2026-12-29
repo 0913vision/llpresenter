@@ -102,8 +102,8 @@ describe('the 파일 menu', () => {
         const items = screen
           .getAllByRole('menuitem')
           .map(row => row.textContent);
-        expect(items[items.indexOf('새 예배') + 1]).toBe('예배 열기…Ctrl O');
-        expect(items[items.indexOf('새 예배') + 2]).toBe('백업에서 열기…');
+        expect(items[items.indexOf('새 예배…') + 1]).toBe('예배 열기…Ctrl O');
+        expect(items[items.indexOf('새 예배…') + 2]).toBe('백업에서 열기…');
         expect(
           screen
             .getByRole('menuitem', {name: '백업에서 열기…'})
@@ -210,7 +210,7 @@ describe('the 파일 menu', () => {
     const {send} = setup();
     render(<MenuBar title="" />);
     await userEvent.click(screen.getByRole('menuitem', {name: '파일'}));
-    await userEvent.click(screen.getByRole('menuitem', {name: '새 예배'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: '새 예배…'}));
     expect(screen.queryByRole('menu', {name: '파일'})).toBeNull();
     expect(await screen.findByRole('dialog', {name: '새 예배'})).toBeDefined();
     expect(
@@ -234,7 +234,9 @@ describe('the 파일 menu', () => {
     ).toBe(save.textContent.replace('…', ''));
     expect(save.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(screen.getByRole('menuitem', {name: '가져오기'}));
-    const item = screen.getByRole('menuitem', {name: '다른 예배…'});
+    const item = screen.getByRole('menuitem', {
+      name: '다른 예배에서 가져오기…',
+    });
     expect(item.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(item);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -242,7 +244,7 @@ describe('the 파일 menu', () => {
       (
         await hoverForTooltip(
           screen.getByRole('menuitem', {
-            name: '다른 예배…',
+            name: '다른 예배에서 가져오기…',
           }),
         )
       )?.textContent,
