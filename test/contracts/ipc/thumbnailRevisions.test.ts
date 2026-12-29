@@ -37,6 +37,20 @@ describe('thumbnailSrc', () => {
     expect(thumbnailSrc(id)).not.toBe(first);
   });
 
+  it('keeps the URL through a move and later edits until a relink', () => {
+    noteThumbnailItems([]);
+    noteThumbnailItems([item]);
+    noteThumbnailStamps({[id]: 5});
+    const first = thumbnailSrc(id);
+    const renamed = {...item, file: 'Renamed.mp4'};
+    noteThumbnailItems([renamed], [id]);
+    expect(thumbnailSrc(id)).toBe(first);
+    noteThumbnailItems([renamed]);
+    expect(thumbnailSrc(id)).toBe(first);
+    noteThumbnailItems([{...item, file: 'Other.mp4'}]);
+    expect(thumbnailSrc(id)).not.toBe(first);
+  });
+
   it('gives a new URL to a file replaced by one of the same size', () => {
     noteThumbnailItems([item]);
     noteThumbnailStamps({[id]: 5});

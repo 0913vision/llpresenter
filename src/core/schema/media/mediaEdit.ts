@@ -163,6 +163,10 @@ const mediaDocument = v.pipe(
   plainObject,
   v.object({
     ...settingsDocumentSchema('media', mediaListSchema).entries,
+    /** Files moved on disk in this revision retain their thumbnail identity. */
+    moved: v.exactOptional(
+      v.pipe(v.array(mediaIdSchema), v.maxLength(MEDIA_LIMITS.items)),
+    ),
     occupied: v.exactOptional(
       v.pipe(v.array(mediaFolderPath), v.maxLength(MEDIA_FOLDER_LIMIT)),
     ),
@@ -237,9 +241,14 @@ export function parseMediaDocument(value: unknown) {
 }
 
 /** Retains current unknown fields on media and playlists identified by their stable IDs. */
-export function mergeMediaDocument(current: MediaDocument, value: unknown) {
+export function mergeMediaDocument(
+  current: MediaDocument,
+  value: unknown,
+  moved: MediaDocument['moved'] = [],
+) {
   return parseMediaDocument({
     ...current,
+    ...(current.moved === undefined && moved.length === 0 ? {} : {moved}),
     value: preserveUnknownFields(mediaListSchema, current.value, value),
     revision: current.revision + 1,
   });

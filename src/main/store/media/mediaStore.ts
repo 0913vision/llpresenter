@@ -278,6 +278,7 @@ export class MediaStore implements MediaLibrary {
             folders,
             occupied,
             atomic: true,
+            moved: plan.inverse !== undefined,
           });
           if (result.ok) {
             this.rememberMove(plan);
@@ -790,12 +791,25 @@ export class MediaStore implements MediaLibrary {
     keepDeleteHistory = false,
     options: {
       atomic?: boolean;
+      moved?: boolean;
       occupied?: readonly string[] | undefined;
       folders?: readonly string[] | undefined;
     } = {},
   ): Promise<MediaEditResult> {
     const {folders = this.document.folders, occupied = this.document.occupied} =
       options;
+    const moved: MediaId[] = [];
+    if (options.moved) {
+      const previousFiles = new Map(
+        this.document.value.items.map(item => [item.id, item.file]),
+      );
+      for (const item of change.value.items) {
+        const previous = previousFiles.get(item.id);
+        if (previous !== undefined && previous !== item.file) {
+          moved.push(item.id);
+        }
+      }
+    }
     const parsed = mergeMediaDocument(
       {
         ...this.document,
@@ -803,6 +817,7 @@ export class MediaStore implements MediaLibrary {
         ...(folders === undefined ? {} : {folders}),
       },
       change.value,
+      moved,
     );
     if (!parsed.ok) {
       return Promise.resolve(

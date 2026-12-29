@@ -73,7 +73,7 @@ export function YoutubeTab(): JSX.Element {
     return () => youtube?.hideBroadcast();
   }, []);
   return (
-    <Properties className={styles.tab}>
+    <Properties>
       {!state && !reason ? (
         <PropertyControl>
           <DelayedBusyMark label="YouTube 상태를 불러오는 중입니다." />

@@ -19,6 +19,7 @@ export const THUMBNAIL_RETRY_MS = 500;
 export interface ThumbnailSource {
   readonly pictures?: readonly BundledPicture[];
   get(): MediaDocument;
+  waitForFiles?(): Promise<void>;
   /** The item's absolute file, or null when its path is refused. */
   fileOf(mediaId: string): string | null;
   subscribe(listener: (document: MediaDocument) => void): () => void;
@@ -100,6 +101,25 @@ export class Thumbnails {
   ): Promise<string | null> {
     const picture = await this.picture(mediaId);
     if (picture === null) return null;
+    const path = await this.cachedOrMake(mediaId, retry, picture);
+    if (path !== null || this.disposed) return path;
+    // NOTE(0913vision): A move can start while the decoder is opening the file.
+    await picture.source.waitForFiles?.();
+    if (
+      picture.source.fileOf(mediaId) === picture.file ||
+      !picture.source.get().moved?.includes(mediaId)
+    ) {
+      return null;
+    }
+    const current = await this.picture(mediaId);
+    return current === null ? null : this.cachedOrMake(mediaId, retry, current);
+  }
+
+  private async cachedOrMake(
+    mediaId: MediaId,
+    retry: boolean,
+    picture: Picture,
+  ): Promise<string | null> {
     const cached = await this.options.cache.fileOf(mediaId);
     if (cached !== null) {
       const [now, made] = await Promise.all([
@@ -113,7 +133,7 @@ export class Thumbnails {
     if (running !== undefined) return running;
     if (this.making.size >= MAX_THUMBNAILS_IN_PROGRESS) return null;
     this.cancelRetry(mediaId);
-    const made = this.make(mediaId, retry).finally(() => {
+    const made = this.make(mediaId, retry, picture).finally(() => {
       this.making.delete(mediaId);
     });
     this.making.set(mediaId, made);
@@ -146,9 +166,15 @@ export class Thumbnails {
     for (const id of [...this.files.keys()]) {
       if (!ids.has(id)) this.forget(id);
     }
+    const moved = new Set(document.moved);
     for (const {id} of document.value.items) {
       const file = source.fileOf(id);
-      if (this.files.has(id) && this.files.get(id) !== file) this.forget(id);
+      if (this.files.has(id) && this.files.get(id) !== file) {
+        if (moved.has(id)) {
+          this.cancelRetry(id);
+          this.failed.delete(id);
+        } else this.forget(id);
+      }
       this.files.set(id, file);
     }
   }
@@ -166,6 +192,7 @@ export class Thumbnails {
   // with an accepted path has a thumbnail, cached or not.
   private async picture(mediaId: MediaId): Promise<Picture | null> {
     const source = await this.options.source;
+    await source?.waitForFiles?.();
     const bundled = source?.pictures?.find(({id}) => id === mediaId);
     const item =
       bundled === undefined
@@ -184,9 +211,12 @@ export class Thumbnails {
     return {source, kind: item.kind, file};
   }
 
-  private async make(mediaId: MediaId, retry: boolean): Promise<string | null> {
-    const picture = await this.picture(mediaId);
-    if (picture === null || this.failed.get(mediaId) === picture.file) {
+  private async make(
+    mediaId: MediaId,
+    retry: boolean,
+    picture: Picture,
+  ): Promise<string | null> {
+    if (this.failed.get(mediaId) === picture.file) {
       return null;
     }
     this.options.report?.({mediaId, phase: 'running'});
@@ -218,6 +248,7 @@ export class Thumbnails {
       kind: picture.kind,
       thumbnail: true,
     });
+    await picture.source.waitForFiles?.();
     if (
       this.disposed ||
       !samePath(picture.source.fileOf(mediaId), picture.file)

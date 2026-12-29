@@ -236,6 +236,10 @@ describe('media documents and edit results', () => {
       },
     };
     expect(expectSuccess(parseMediaDocument(document))).toEqual(document);
+    expect(parseMediaDocument({...document, moved: [ID]}).ok).toBe(true);
+    expect(parseMediaDocument({...document, moved: ['invalid']}).ok).toBe(
+      false,
+    );
     expect(parseMediaDocument({...document, name: 'labels'}).ok).toBe(false);
     expect(parseMediaDocument({...document, revision: 0}).ok).toBe(false);
     expect(

@@ -186,6 +186,7 @@ describe('media list edits and saves', () => {
       else store.subscribe(() => resolve());
     });
     expect(listener).toHaveBeenCalledOnce();
+    expect(store.get().moved).toEqual([VIDEO]);
     expect(write).toHaveBeenCalledOnce();
     write.mockClear();
     await vi.advanceTimersByTimeAsync(400);
@@ -208,6 +209,7 @@ describe('media list edits and saves', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await first).toMatchObject({ok: true, value: {revision: 2}});
     expect(await second).toMatchObject({ok: true, value: {revision: 3}});
+    expect(store.get().moved).toEqual([]);
     expect(write).toHaveBeenCalledOnce();
     const text: unknown = JSON.parse(write.mock.calls[0]?.[0].text ?? '');
     expect(text).toHaveProperty('future', 'root');

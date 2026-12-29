@@ -824,7 +824,7 @@ export class MediaLibrary {
 
   private update(change: Partial<MediaLibraryView>): void {
     if (change.document !== undefined && change.document !== null) {
-      noteThumbnailItems(change.document.value.items);
+      noteThumbnailItems(change.document.value.items, change.document.moved);
     }
     this.view = {...this.view, ...change};
     for (const listener of this.listeners) listener();

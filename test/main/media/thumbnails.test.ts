@@ -62,8 +62,10 @@ function setup(
 ) {
   const state = {entries, document: documentOf(entries)};
   const listeners = new Set<(document: MediaDocument) => void>();
+  const waitForFiles = vi.fn(() => Promise.resolve());
   const source: ThumbnailSource = {
     pictures,
+    waitForFiles,
     get: () => state.document,
     fileOf: id => {
       const picture = pictures.find(picture => picture.id === id);
@@ -80,9 +82,12 @@ function setup(
       };
     },
   };
-  const change = (next: ReadonlyMap<MediaId, Entry>): void => {
+  const change = (
+    next: ReadonlyMap<MediaId, Entry>,
+    moved: MediaId[] = [],
+  ): void => {
     state.entries = next;
-    state.document = documentOf(next);
+    state.document = {...documentOf(next), moved};
     for (const listener of listeners) listener(state.document);
   };
   const kept = new Map<MediaId, Uint8Array>();
@@ -116,7 +121,17 @@ function setup(
   onTestFinished(() => {
     thumbnails.dispose();
   });
-  return {thumbnails, cache, kept, stamps, analyse, change, listeners, report};
+  return {
+    thumbnails,
+    cache,
+    kept,
+    stamps,
+    analyse,
+    change,
+    listeners,
+    report,
+    waitForFiles,
+  };
 }
 
 describe('media thumbnails', () => {
@@ -235,6 +250,52 @@ describe('media thumbnails', () => {
     analyse.mockResolvedValueOnce({kind: 'unavailable', message: 'Invented'});
     expect(await thumbnails.thumbnailOf(VIDEO)).toBeNull();
     expect(await thumbnails.thumbnailOf(VIDEO)).toBe(`cache/${VIDEO}.jpg`);
+  });
+
+  it('serves the cached thumbnail across a rename without removing it', async () => {
+    const {thumbnails, cache, change, analyse, waitForFiles} = setup(
+      new Map([[VIDEO, {kind: 'video', file: 'D:/media/dawn.mp4'}]]),
+    );
+    await thumbnails.start();
+    const before = await thumbnails.thumbnailOf(VIDEO);
+    expect(before).not.toBeNull();
+    let finishMove: () => void = () => undefined;
+    const move = new Promise<void>(resolve => {
+      finishMove = resolve;
+    });
+    waitForFiles.mockClear();
+    waitForFiles.mockReturnValueOnce(move);
+    const pending = thumbnails.thumbnailOf(VIDEO);
+    await Promise.resolve();
+    expect(waitForFiles).toHaveBeenCalledOnce();
+    expect(cache.fileOf).toHaveBeenCalledOnce();
+    change(new Map([[VIDEO, {kind: 'video', file: 'D:/media/renamed.mp4'}]]), [
+      VIDEO,
+    ]);
+    finishMove();
+    expect(await pending).toBe(before);
+    expect(cache.remove).not.toHaveBeenCalled();
+    expect(analyse).toHaveBeenCalledOnce();
+  });
+
+  it('retries a cold thumbnail when the file moves during analysis', async () => {
+    const {thumbnails, change, analyse} = setup();
+    await thumbnails.start();
+    analyse.mockImplementationOnce(() => {
+      change(
+        new Map([[VIDEO, {kind: 'video', file: 'D:/media/renamed.mp4'}]]),
+        [VIDEO],
+      );
+      return Promise.resolve({
+        kind: 'cant-play',
+        reason: 'network',
+        message: 'File moved',
+      });
+    });
+    expect(await thumbnails.thumbnailOf(VIDEO)).toBe(`cache/${VIDEO}.jpg`);
+    expect(analyse).toHaveBeenLastCalledWith(
+      expect.objectContaining({file: 'D:/media/renamed.mp4'}),
+    );
   });
 
   it('drops the thumbnail of a changed file or a removed item', async () => {

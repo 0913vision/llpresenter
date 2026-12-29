@@ -37,7 +37,7 @@ export function ShowToolsPanel({
           />
         </PanelHeader>
         <PanelBody
-          variant={selectedTab.scrolls ? 'flush' : 'fixed'}
+          variant={selectedTab.scrolls ? 'properties' : 'fixed'}
           className={selectedTab.scrolls ? undefined : styles.body}
           tab={selected}
         >
