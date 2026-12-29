@@ -208,6 +208,22 @@ function measuredViewport({withOrder = false, height = 300} = {}): HTMLElement {
   return viewport;
 }
 
+it('exposes one group to Tab, following the chosen item and then the live item', () => {
+  measuredViewport({height: 1000});
+  const groups = screen.getAllByRole('listbox', {name: '슬라이드'});
+  const stops = () => groups.filter(group => group.tabIndex === 0);
+  expect(groups).toHaveLength(2);
+  expect(stops()).toEqual([groups[0]]);
+  act(() => openItem('two'));
+  expect(stops()).toEqual([groups[1]]);
+  setLive('one');
+  expect(stops()).toEqual([groups[0]]);
+  act(() => groups[1]?.focus());
+  expect(stops()).toEqual([groups[1]]);
+  act(() => groups[1]?.blur());
+  expect(stops()).toEqual([groups[0]]);
+});
+
 it('does not follow a click after a key press even when the tile is clipped', () => {
   goLive('one');
   const viewport = measuredViewport({height: 180});

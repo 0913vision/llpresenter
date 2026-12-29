@@ -1,4 +1,5 @@
 import {Button} from '@renderer/ui/buttons/Button';
+import {usePaletteFocus} from './usePaletteFocus';
 import {useState, type JSX} from 'react';
 import type {SavedTitle} from '@core/schema/screens/themes';
 import {useThemes} from '@renderer/platform/documents/themes';
@@ -37,6 +38,7 @@ export function OwnTitles({
 }): JSX.Element {
   const ready = useThemes(view => view.themes !== null);
   const sections = useThemes(view => view.themes?.titles ?? NO_TITLES);
+  const focus = usePaletteFocus(sections);
   const [editing, setEditing] = useState<SavedTitle | null>(null);
   const existing = sections.some(section => section.id === editing?.id);
   const [menu, setMenu] = useState<{
@@ -85,9 +87,10 @@ export function OwnTitles({
   };
   return (
     <>
-      {sections.map(section => (
+      {sections.map((section, index) => (
         <button
           key={section.id}
+          {...focus(index)}
           type="button"
           className={styles.chip}
           aria-disabled={disabled}
@@ -107,6 +110,7 @@ export function OwnTitles({
             setMenu({section, anchor: contextMenuAnchor(event)});
           }}
           onKeyDown={event => {
+            focus(index).onKeyDown(event);
             if (openMenuFromKey(event, anchor => setMenu({section, anchor}))) {
               return;
             }

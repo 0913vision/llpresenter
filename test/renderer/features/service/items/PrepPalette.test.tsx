@@ -77,6 +77,35 @@ describe('preparation palette', () => {
       '라이브러리',
     );
   });
+  it('keeps one Tab stop per group and moves focus without inserting', () => {
+    useThemes.setState({
+      themes: {
+        ...themes(),
+        titles: [
+          {id: 'one', name: 'First title', english: ''},
+          {id: 'two', name: 'Second title', english: ''},
+        ],
+      },
+    });
+    render(<Palette library={null} />);
+    const buttons = screen.getAllByRole('button');
+    const first = screen.getByRole('button', {name: 'First title'});
+    const second = screen.getByRole('button', {name: 'Second title'});
+    const elements = buttons.slice(0, buttons.indexOf(first));
+    const stops = () => elements.filter(button => button.tabIndex === 0);
+    expect(stops()).toEqual([elements[0]]);
+    expect([first.tabIndex, second.tabIndex]).toEqual([0, -1]);
+    const start = screen.getByRole('button', {name: '예배 준비'});
+    fireEvent.keyDown(start, {key: 'ArrowDown'});
+    expect(document.activeElement).toBe(elements[1]);
+    expect(stops()).toEqual([elements[1]]);
+    fireEvent.keyDown(first, {key: 'ArrowRight'});
+    expect(document.activeElement).toBe(second);
+    expect([first.tabIndex, second.tabIndex]).toEqual([-1, 0]);
+    fireEvent.keyDown(second, {key: 'ArrowLeft', ctrlKey: true});
+    expect(document.activeElement).toBe(second);
+    expect(insert).not.toHaveBeenCalled();
+  });
   it('offers new and old translations and adds with Enter', () => {
     render(<Palette library={null} />);
     const creed = screen.getByRole('button', {name: '사도신경'});

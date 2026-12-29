@@ -57,10 +57,17 @@ function panelStops(panel: HTMLElement, title: string): HTMLElement[] {
 }
 
 function orderedStops(root: HTMLElement): HTMLElement[] {
-  return panels.flatMap(([, title]) => {
-    const panel = panelOf(root, title);
-    return panel ? panelStops(panel, title) : [];
-  });
+  // NOTE(0913vision): Keep the layout order except within the slide panel.
+  const stops = tabbableElements(root).filter(available);
+  const first = stops.findIndex(stop => stop.closest(SLIDES));
+  if (first < 0) return stops;
+  const slides = stops.filter(stop => stop.closest(SLIDES));
+  stops.splice(
+    first,
+    slides.length,
+    ...slides.sort((a, b) => slideRank(a) - slideRank(b)),
+  );
+  return stops;
 }
 
 function entryStop(

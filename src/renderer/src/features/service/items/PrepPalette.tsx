@@ -1,3 +1,4 @@
+import {usePaletteFocus} from './usePaletteFocus';
 import {useState, type ReactNode} from 'react';
 import type {Report} from '@renderer/session/service/serviceEdit';
 import {
@@ -49,11 +50,16 @@ export function PrepPalette({
     null,
   );
   const palette = usePaletteInsert(report);
+  const focus = usePaletteFocus(ORDER_ELEMENTS);
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const button = (id: string, label: string, icon: string) => (
+  const button = (
+    {id, label, icon}: (typeof ORDER_ELEMENTS)[number],
+    index: number,
+  ) => (
     <button
       type="button"
       key={id}
+      {...focus(index)}
       className={classNames(styles.row, ROW_POINTER_CLASS)}
       title={label}
       disabled={palette.disabled}
@@ -69,6 +75,7 @@ export function PrepPalette({
         setMenu({id, anchor: contextMenuAnchor(event)});
       }}
       onKeyDown={event => {
+        focus(index).onKeyDown(event);
         if (
           (id === 'creed' || id === 'prayer') &&
           openMenuFromKey(event, anchor => setMenu({id, anchor}))
@@ -111,7 +118,7 @@ export function PrepPalette({
       {!navigating && tab === 'elements' ? (
         <PanelBody tab="elements" variant="flush" className={styles.body}>
           <div className={styles.group}>순서</div>
-          {ORDER_ELEMENTS.map(item => button(item.id, item.label, item.icon))}
+          {ORDER_ELEMENTS.map(button)}
           <div className={styles.group}>타이틀</div>
           <div className={styles.chips}>
             <OwnTitles disabled={palette.disabled} insert={palette.insert} />

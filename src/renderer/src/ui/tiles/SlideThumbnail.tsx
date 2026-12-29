@@ -62,6 +62,8 @@ export interface ThumbnailGridBaseProps extends TileListPosition {
 export interface ShowThumbnailGridProps extends ThumbnailGridBaseProps {
   readonly workspace: 'show';
   readonly gridFocus?: boolean | undefined;
+  /** Only one grid in a continuous surface takes the Tab stop. */
+  readonly gridTabIndex?: 0 | -1 | undefined;
   /** A click or Enter outputs that 슬라이드. */
   readonly onOutput: (index: number) => void;
   /** A double click on a 슬라이드, when it does more than output it. */
@@ -118,6 +120,7 @@ export function ThumbnailGrid(props: ThumbnailGridProps): JSX.Element {
       spaceKey={workspaceSpaceKey[workspace]}
       takesClickFocus
       preventSelectionScroll={props.preventSelectionScroll}
+      gridTabIndex={workspace === 'show' ? props.gridTabIndex : undefined}
       gridFocus={props.workspace === 'show' && props.gridFocus}
       arrowsMove="selection"
       selected={props.selected}

@@ -26,6 +26,7 @@ export interface TileMenu {
  */
 export function ShowTiles({
   itemId,
+  gridTabIndex,
   tiles,
   start,
   end,
@@ -39,6 +40,7 @@ export function ShowTiles({
   className,
 }: {
   readonly itemId: string | null;
+  readonly gridTabIndex?: 0 | -1;
   readonly tiles: readonly SlideTile[];
   readonly start: number;
   readonly end: number;
@@ -60,6 +62,7 @@ export function ShowTiles({
     <ThumbnailGrid
       workspace="show"
       gridFocus
+      gridTabIndex={gridTabIndex}
       label="슬라이드"
       columns={columns}
       tileWidth={tileWidth}

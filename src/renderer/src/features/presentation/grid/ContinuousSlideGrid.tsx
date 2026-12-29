@@ -113,6 +113,7 @@ export function ContinuousSlideGrid({
   const slide = useLive(view => view.state?.layers.slide ?? null);
   const cursorIndex = useShow(view => projectedLiveCursor(view, slide)?.index);
   const cursorItem = cursorIndex === undefined ? undefined : slide?.itemId;
+  const openItemId = useShow(view => view.openItemId);
   const rows = useShow(view => view.rows);
   const tiles = useShow(view => view.tiles);
   const progress = useSlideTransitionProgress();
@@ -209,17 +210,6 @@ export function ContinuousSlideGrid({
     const frame = keeper.current ? workspaceFrame(keeper.current) : null;
     return onWorkspaceVisible(frame, () => enter('instant'));
   }, []);
-  useEffect(() => {
-    if (!entryRef) return;
-    entryRef.current = () => {
-      keeper.current
-        ?.querySelector<HTMLElement>('[role="listbox"]')
-        ?.focus({preventScroll: true});
-    };
-    return () => {
-      entryRef.current = null;
-    };
-  }, [entryRef]);
   useEffect(
     () =>
       onScrollGridToItem(itemId => {
@@ -276,9 +266,72 @@ export function ContinuousSlideGrid({
     liveReturn.report(away && !bringingLive);
   }, [liveTile, metrics.top, metrics.height, bringingLive]);
   const drawn = {top: metrics.top, height: metrics.height, stride, tracks};
+  const visible = visibleSections(sections, drawn);
+  const target =
+    sections.find(
+      section =>
+        section.row.id === (cursorItem ?? openItemId) &&
+        section.tiles.length > 0,
+    ) ?? sections.find(section => section.tiles.length > 0);
+  const groups = visible.filter(section => {
+    const {first, last} = drawnRows(section, drawn);
+    return last > first && section.tiles.length > 0;
+  });
+  const [focusedItem, setFocusedItem] = useState<string>();
+  const focused = groups.find(section => section.row.id === focusedItem);
+  const entry = target && groups.includes(target) ? target : groups[0];
+  const stop = focused ?? entry;
+  const pendingEntry = useRef(false);
+  const focusStop = useEffectEvent(() => {
+    keeper.current
+      ?.querySelector<HTMLElement>('[role="listbox"][tabindex="0"]')
+      ?.focus({preventScroll: true});
+  });
+  useLayoutEffect(() => {
+    if (pendingEntry.current && entry === target) {
+      pendingEntry.current = false;
+      keeper.current
+        ?.querySelector<HTMLElement>('[data-entry-group] [role="listbox"]')
+        ?.focus({preventScroll: true});
+    }
+  }, [entry, target]);
+  useEffect(() => {
+    if (!entryRef) return;
+    entryRef.current = focusStop;
+    return () => {
+      entryRef.current = null;
+    };
+  }, [entryRef]);
+  // NOTE(0913vision): A windowed-out group needs a mounted entry point until its rows are drawn.
+  const revealEntry = () => {
+    const viewport = keeper.current?.parentElement;
+    if (!viewport || !target || entry === target) return;
+    pendingEntry.current = true;
+    scrolling.position(viewport, target.top);
+  };
   return (
     <div
       ref={keeper}
+      onFocusCapture={event => {
+        if (event.target.getAttribute('role') !== 'listbox') return;
+        const id =
+          event.target.closest<HTMLElement>('[data-slide-group]')?.dataset[
+            'slideGroup'
+          ];
+        setFocusedItem(id);
+        if (
+          event.target.tabIndex === 0 &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          revealEntry();
+        }
+      }}
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          if (event.relatedTarget) pendingEntry.current = false;
+          setFocusedItem(undefined);
+        }
+      }}
       className={styles.keeper}
       data-show-slide-grid="true"
       data-slide-window-size={firstSlideWindowSize(
@@ -292,13 +345,15 @@ export function ContinuousSlideGrid({
         className={`${styles.measureGrid} ${styles.grid}`}
         data-continuous-measure
       />
-      {visibleSections(sections, drawn).map(section => {
+      {visible.map(section => {
         const {first, last} = drawnRows(section, drawn);
         const start = first * tracks;
         const end = Math.min(section.tiles.length, last * tracks);
         return (
           <div
             key={section.row.id}
+            data-slide-group={section.row.id}
+            data-entry-group={section === entry ? '' : undefined}
             className={styles.continuousSection}
             style={{top: section.top, height: section.height}}
           >
@@ -329,6 +384,7 @@ export function ContinuousSlideGrid({
                 }}
               >
                 <ShowTiles
+                  gridTabIndex={section === stop ? 0 : -1}
                   itemId={section.row.id}
                   tiles={section.tiles}
                   start={start}

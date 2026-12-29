@@ -82,6 +82,8 @@ export interface TileListBaseProps extends TileListPosition {
   readonly takesClickFocus?: boolean | undefined;
   /** Put the Tab stop on the whole grid instead of individual tiles. */
   readonly gridFocus?: boolean | undefined;
+  /** Only one grid in a continuous surface takes the Tab stop. */
+  readonly gridTabIndex?: 0 | -1 | undefined;
   readonly preventSelectionScroll?: boolean | undefined;
   /** The index of the selected tile. */
   readonly selected: number | undefined;
@@ -337,7 +339,7 @@ export function TileList(props: TileListProps): JSX.Element {
       {...press}
       ref={listRef}
       role="listbox"
-      tabIndex={props.gridFocus ? 0 : undefined}
+      tabIndex={props.gridFocus ? (props.gridTabIndex ?? 0) : undefined}
       onMouseDown={
         props.gridFocus
           ? event => {

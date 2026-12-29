@@ -63,6 +63,8 @@ export interface RovingItem<T> {
 /** The choices of a roving group, the chosen one, and what a change calls. */
 export interface RovingSelectionOptions<T> {
   readonly items: ReadonlyArray<RovingItem<T>>;
+  /** Also move through the choices with Up and Down. */
+  readonly vertical?: boolean;
   readonly value: T;
   readonly onChange: (value: T) => void;
   /** Turns off every move, for a group that is disabled as a whole. */
@@ -86,6 +88,7 @@ export interface RovingSelection {
  */
 export function useRovingSelection<T>({
   items,
+  vertical = false,
   value,
   onChange,
   disabled,
@@ -98,7 +101,12 @@ export function useRovingSelection<T>({
   );
 
   const onKeyDown = (index: number, event: KeyboardEvent): void => {
-    const move = keyMoves[event.key];
+    const move =
+      vertical && event.key === 'ArrowDown'
+        ? 'next'
+        : vertical && event.key === 'ArrowUp'
+          ? 'previous'
+          : keyMoves[event.key];
     if (move === undefined || hasModifier(event)) return;
     event.preventDefault();
     const target = rovingTarget(enabled, index, move);

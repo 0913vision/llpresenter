@@ -138,11 +138,11 @@ it.each([false, true])(
       byName('Toolbar'),
       byName('Service picker'),
       screen.getByRole('option', {name: 'Current row'}),
+      ...(hidden ? [] : [screen.getByLabelText('책')]),
       chosenSlide(),
       screen.getByLabelText('Size'),
       screen.getByLabelText('Percentage'),
       byName('Slide header'),
-      ...(hidden ? [] : [screen.getByLabelText('책')]),
       byName('Preview'),
       byName('Clear'),
       ...(hidden ? [] : [byName('Tools')]),
@@ -161,7 +161,7 @@ it.each([false, true])(
   },
 );
 
-it('returns from the grid to the same service row without output and respects input validation', async () => {
+it('returns through quick actions to the same service row without output and respects input validation', async () => {
   const send = vi.fn();
   window.llp = mockLlpApi({live: {send}});
   const user = userEvent.setup();
@@ -169,7 +169,11 @@ it('returns from the grid to the same service row without output and respects in
   const row = screen.getByRole('option', {name: 'Current row'});
   row.focus();
   await user.tab();
+  expect(document.activeElement).toBe(screen.getByLabelText('책'));
+  await user.tab();
   expect(document.activeElement).toBe(chosenSlide());
+  await user.tab({shift: true});
+  expect(document.activeElement).toBe(screen.getByLabelText('책'));
   await user.tab({shift: true});
   expect(document.activeElement).toBe(row);
   const field = screen.getByLabelText('책');
@@ -197,7 +201,7 @@ it('reveals an unmounted live slide on entry, without changing output', async ()
       },
     }),
   );
-  screen.getByRole('option', {name: 'Current row'}).focus();
+  screen.getByLabelText('책').focus();
   await user.tab();
   expect(document.activeElement).toBe(chosenSlide());
   expect(send).not.toHaveBeenCalled();
@@ -237,9 +241,12 @@ it.each([{selected: 2}, {selected: 65}])(
       }),
     );
     await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText('책'));
+    await user.tab();
     expect(document.activeElement).toBe(chosenSlide());
     await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText('Size'));
+    await user.tab({shift: true});
     await user.tab({shift: true});
     await user.tab({shift: true});
     expect(document.activeElement).toBe(row);
