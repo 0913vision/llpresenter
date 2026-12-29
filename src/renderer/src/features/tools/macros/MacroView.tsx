@@ -66,6 +66,7 @@ function optionsOf(root: HTMLElement | null): readonly HTMLElement[] {
  */
 export function MacroView({
   loaded = true,
+  nameEditor,
   macros,
   warnings,
   collections,
@@ -89,6 +90,7 @@ export function MacroView({
   onCollectionDelete = () => undefined,
   onProblem,
 }: {
+  readonly nameEditor?: (item: Macro) => import('react').ReactNode;
   readonly loaded?: boolean;
   readonly macros: readonly Macro[];
   readonly warnings?:
@@ -144,6 +146,7 @@ export function MacroView({
   const shown = members ? macros.filter(item => members.has(item.id)) : macros;
   /** The 매크로 of the tile or row an event happened in. */
   const macroAt = (target: EventTarget | null): Macro | undefined => {
+    if (target instanceof HTMLInputElement) return undefined;
     const option =
       target instanceof Element
         ? target.closest<HTMLElement>('[role="option"]')
@@ -279,6 +282,7 @@ export function MacroView({
               <MacroTile
                 key={item.id}
                 name={item.name}
+                nameEditor={nameEditor?.(item)}
                 warning={problems.get(item.id)}
                 icon={item.icon}
                 color={item.color}
@@ -294,6 +298,7 @@ export function MacroView({
               <MacroRow
                 key={item.id}
                 name={item.name}
+                nameEditor={nameEditor?.(item)}
                 warning={problems.get(item.id)}
                 icon={item.icon}
                 color={item.color}

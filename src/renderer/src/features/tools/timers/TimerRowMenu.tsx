@@ -1,4 +1,4 @@
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {RenameField} from '@renderer/ui/fields/RenameField';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {
   openMenuFromKey,
@@ -74,7 +74,7 @@ function kindEntry(
   };
 }
 
-function TimerNameDialog({
+function TimerNameField({
   timer,
   locked,
   save,
@@ -86,9 +86,10 @@ function TimerNameDialog({
   readonly onClose: () => void;
 }): JSX.Element {
   return (
-    <RenameDialog
+    <RenameField
+      inline
       name={timer.name}
-      title="타이머 이름 바꾸기"
+      label="타이머 이름"
       locked={locked}
       rename={{
         maxLength: NAME_LIMIT,
@@ -122,7 +123,7 @@ export function TimerRowMenu({
   readonly copyReason?: string | undefined;
   readonly onProblem: ((notice: Notice) => void) | undefined;
   readonly onRemove: ((timer: Timer) => void) | undefined;
-  readonly children: ReactNode;
+  readonly children: ReactNode | ((name: ReactNode) => ReactNode);
   readonly onEdit: (kind?: Timer['kind']) => void;
   readonly editingInline: boolean;
   readonly running: boolean;
@@ -198,6 +199,7 @@ export function TimerRowMenu({
       className={styles.row}
       data-running={running ? true : undefined}
       data-preserve-click-focus=""
+      data-rename-row=""
       role="group"
       aria-label={timer.name || '이름 없음'}
       tabIndex={-1}
@@ -205,6 +207,7 @@ export function TimerRowMenu({
         if (
           !locked &&
           !editingInline &&
+          !renaming &&
           event.target instanceof Element &&
           event.currentTarget.contains(event.target) &&
           !event.target.closest('button, form')
@@ -213,7 +216,7 @@ export function TimerRowMenu({
         }
       }}
       onContextMenu={event => {
-        if (editingInline) return;
+        if (editingInline || renaming) return;
         event.preventDefault();
         event.stopPropagation();
         setMenu(pointerMenuAnchor(event));
@@ -222,7 +225,29 @@ export function TimerRowMenu({
         if (!editingInline) openMenuFromKey(event, setMenu);
       }}
     >
-      {children}
+      {typeof children === 'function'
+        ? children(
+            renaming ? (
+              <TimerNameField
+                timer={timer}
+                locked={locked}
+                onClose={() => setRenaming(false)}
+                save={timerName =>
+                  editing.run(
+                    {
+                      type: 'timer.rename',
+                      name: 'timers',
+                      timerId: timer.id,
+                      timerName,
+                    },
+                    'saved',
+                  )
+                }
+              />
+            ) : undefined,
+          )
+        : children}
+
       {menu ? (
         <Menu
           context
@@ -252,24 +277,6 @@ export function TimerRowMenu({
                 : undefined,
             }),
           ]}
-        />
-      ) : null}
-      {renaming ? (
-        <TimerNameDialog
-          timer={timer}
-          locked={locked}
-          onClose={() => setRenaming(false)}
-          save={timerName =>
-            editing.run(
-              {
-                type: 'timer.rename',
-                name: 'timers',
-                timerId: timer.id,
-                timerName,
-              },
-              'saved',
-            )
-          }
         />
       ) : null}
     </section>

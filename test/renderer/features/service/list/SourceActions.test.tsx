@@ -206,7 +206,7 @@ describe('the service source menu', () => {
         [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map(
           row => row.textContent,
         ),
-      ).toEqual(['이름 바꾸기…', '', '삭제Delete']);
+      ).toEqual(['이름 바꾸기', '', '삭제Delete']);
       expect(menu.querySelector('svg')).toBeNull();
       await waitFor(() =>
         expect(opener.getAttribute('aria-selected')).toBe('true'),
@@ -221,17 +221,19 @@ describe('the service source menu', () => {
   it('renames a 템플릿 with its whole document and revision', async () => {
     const {edits} = setup();
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-    if (field === undefined) throw new Error('No name field');
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = screen.getByRole('textbox', {name: / 이름$/});
     expect(field).toHaveProperty('value', '주일 예배');
-    const rename = screen.getByRole('button', {name: '확인'});
-    expect(rename.getAttribute('aria-disabled')).not.toBe('true');
+    for (const key of ['Delete', 'ArrowDown', ' ', 'F1']) {
+      fireEvent.keyDown(field, {key});
+      expect(document.activeElement).toBe(field);
+    }
+    expect(edits).toHaveLength(0);
     await userEvent.clear(field);
     await userEvent.type(field, ' 저녁 예배 ');
-    await userEvent.click(rename);
+    fireEvent.keyDown(field, {key: 'Enter'});
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', {name: /이름 바꾸기$/})).toBeNull(),
+      expect(screen.queryByRole('textbox', {name: / 이름$/})).toBeNull(),
     );
     expect(edits).toEqual([
       {
@@ -245,12 +247,11 @@ describe('the service source menu', () => {
   it('renames a past service the same way', async () => {
     const {edits} = setup();
     await openMenu(/지난 주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-    if (field === undefined) throw new Error('No name field');
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = screen.getByRole('textbox', {name: / 이름$/});
     await userEvent.clear(field);
     await userEvent.type(field, '추수감사 예배');
-    await userEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(field, {key: 'Enter'});
     await waitFor(() => expect(edits).toHaveLength(1));
     expect(edits[0]).toEqual({
       type: 'service.update',
@@ -265,19 +266,18 @@ describe('the service source menu', () => {
     renameHistory.forget();
   });
 
-  it('reports a refused rename and keeps the rename dialog', async () => {
+  it('reports a refused rename and keeps the name field', async () => {
     const {onProblem} = setup(() => REFUSED);
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-    if (field === undefined) throw new Error('No name field');
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = screen.getByRole('textbox', {name: / 이름$/});
     await userEvent.type(field, ' 2');
-    await userEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(field, {key: 'Enter'});
     await waitFor(() => expect(onProblem).toHaveBeenCalled());
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
       title: '이름을 바꿀 수 없습니다.',
     });
-    expect(screen.getByRole('dialog', {name: /이름 바꾸기$/})).toBeDefined();
+    expect(screen.getByRole('textbox', {name: / 이름$/})).toBeDefined();
   });
 
   it('deletes a 템플릿 immediately, and the dialog moves on from it', async () => {
@@ -459,14 +459,13 @@ describe('the service source menu', () => {
     );
     await userEvent.click(screen.getByRole('treeitem', {name: titles.first}));
     await openMenu(/^주일 예배/);
-    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-    if (field === undefined) throw new Error('No name field');
+    await userEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = screen.getByRole('textbox', {name: / 이름$/});
     await userEvent.clear(field);
     await userEvent.type(field, '하늘 예배');
-    await userEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(field, {key: 'Enter'});
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', {name: /이름 바꾸기$/})).toBeNull(),
+      expect(screen.queryByRole('textbox', {name: / 이름$/})).toBeNull(),
     );
     changeTemplate({
       ...templateDocument,
@@ -508,10 +507,9 @@ describe('the service source menu', () => {
       const {api} = setup();
       await openMenu(kind === 'template' ? /^주일 예배/ : /지난 주일 예배/);
       await userEvent.click(
-        screen.getByRole('menuitem', {name: '이름 바꾸기…'}),
+        screen.getByRole('menuitem', {name: '이름 바꾸기'}),
       );
-      const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-      if (field === undefined) throw new Error('No name field');
+      const field = screen.getByRole('textbox', {name: / 이름$/});
       await userEvent.type(field, ' 2');
       let answerRead: () => void = () => undefined;
       const reading = new Promise<void>(resolve => {
@@ -533,7 +531,7 @@ describe('the service source menu', () => {
             answerEdit = resolve;
           }),
       );
-      await userEvent.click(screen.getByRole('button', {name: '확인'}));
+      fireEvent.keyDown(field, {key: 'Enter'});
       const flushed = vi.fn();
       const flushing = pendingWritesOf(api).flush().then(flushed);
       await act(async () => {
@@ -567,20 +565,19 @@ describe('the service source menu', () => {
       const {api, edits, onProblem} = setup();
       await openMenu(kind === 'template' ? /^주일 예배/ : /지난 주일 예배/);
       await userEvent.click(
-        screen.getByRole('menuitem', {name: '이름 바꾸기…'}),
+        screen.getByRole('menuitem', {name: '이름 바꾸기'}),
       );
-      const field = screen.getAllByRole('textbox', {name: '이름'}).at(-1);
-      if (field === undefined) throw new Error('No name field');
+      const field = screen.getByRole('textbox', {name: / 이름$/});
       await userEvent.type(field, ' 2');
       const readTemplate = vi.spyOn(api.templates, 'get');
       const readService = vi.spyOn(api.services, 'get');
       expect(await pendingWritesOf(api).flush()).toBe(true);
-      await userEvent.click(screen.getByRole('button', {name: '확인'}));
+      fireEvent.keyDown(field, {key: 'Enter'});
       await waitFor(() => expect(onProblem).toHaveBeenCalled());
       expect(readTemplate).not.toHaveBeenCalled();
       expect(readService).not.toHaveBeenCalled();
       expect(edits).toEqual([]);
-      expect(screen.getByRole('dialog', {name: /이름 바꾸기$/})).toBeDefined();
+      expect(screen.getByRole('textbox', {name: / 이름$/})).toBeDefined();
     },
   );
 

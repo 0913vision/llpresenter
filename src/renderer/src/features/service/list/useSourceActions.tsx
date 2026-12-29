@@ -1,3 +1,4 @@
+import type {RenameContract} from '@renderer/ui/fields/renameContract';
 import {settle} from '@renderer/platform/settle';
 import {deleteNotice} from '@renderer/ui/popups/deleteNotice';
 import {
@@ -18,7 +19,7 @@ import {contentDeleteHistory} from '@renderer/platform/undo/contentDeleteHistory
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {historyKey} from '@renderer/ui/lists/selection/historyKey';
 import {Menu} from '@renderer/ui/menus/Menu';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {editApplied, renameService, renameTemplate} from './serviceEdits';
 import {
@@ -81,7 +82,7 @@ async function deleteSource(
 
 /**
  * The right-click menu of the 템플릿 and 예배 순서 rows in the service dialogs:
- * 이름 바꾸기 and 삭제, with their dialogs. The open 예배 순서 can't be deleted.
+ * 이름 바꾸기 and 삭제, with an inline name and a deletion prompt. The open 예배 순서 can't be deleted.
  * `overlays` renders the menu and the dialog that is open.
  */
 export function useSourceActions({
@@ -91,6 +92,7 @@ export function useSourceActions({
 }): {
   readonly openMenu: (event: ContextMenuEvent, row: SourceRow) => void;
   readonly overlays: ReactNode;
+  readonly renameFor: (source: NamedSource) => RenameContract | undefined;
   readonly confirmDelete: (row: SourceRow) => void;
   readonly deleteFromKey: (
     event: KeyboardEvent<HTMLDivElement>,
@@ -104,15 +106,12 @@ export function useSourceActions({
     readonly row: SourceRow;
     readonly anchor: MenuAnchor;
   } | null>(null);
-  const [dialog, setDialog] = useState<{
-    readonly kind: 'rename';
-    readonly row: SourceRow;
-  } | null>(null);
+  const [renaming, setRenaming] = useState<SourceRow | null>(null);
   const [busy, setBusy] = useState(false);
   const root = useRef<HTMLElement>(null);
   const history = api ? contentDeleteHistory(api.content, 'services') : null;
   const renameAfterMenu = useMenuHandoff<SourceRow>(menu !== null, row =>
-    setDialog({kind: 'rename', row}),
+    setRenaming(row),
   );
   const alive = useAlive();
 
@@ -127,10 +126,7 @@ export function useSourceActions({
       .then(done => {
         if (!alive.current) return false;
         setBusy(false);
-        if (done) {
-          setDialog(null);
-          return true;
-        }
+        if (done) return true;
         onProblem(
           warningNotice(`source-actions:${action}`, problemTitles[action]),
         );
@@ -143,11 +139,6 @@ export function useSourceActions({
       });
   };
 
-  // NOTE(0913vision): The rename and delete dialogs stay until their edit
-  // answers, so its result is never dropped.
-  const closeDialog = (): void => {
-    if (!busy) setDialog(null);
-  };
   const openMenu = (event: ContextMenuEvent, row: SourceRow): void => {
     event.preventDefault();
     root.current = event.currentTarget.closest<HTMLElement>('[role="listbox"]');
@@ -246,29 +237,23 @@ export function useSourceActions({
           })}
         />
       )}
-      {dialog?.kind === 'rename' ? (
-        <RenameDialog
-          name={dialog.row.name}
-          title={
-            dialog.row.source.kind === 'template'
-              ? '템플릿 이름 바꾸기'
-              : '예배 이름 바꾸기'
-          }
-          locked={busy}
-          rename={{
-            maxLength: NAME_LIMIT,
-            onCommit: name =>
-              run('rename', next =>
-                renameSource(next, {source: dialog.row.source, name}),
-              ),
-            onClose: closeDialog,
-          }}
-        />
-      ) : null}
     </>
   );
   return {
     openMenu,
+    renameFor: source =>
+      renaming?.source.kind === source.kind && renaming.source.id === source.id
+        ? {
+            maxLength: NAME_LIMIT,
+            cancelBlank: true,
+            ownKeys: true,
+            onCommit: name =>
+              run('rename', next =>
+                renameSource(next, {source: renaming.source, name}),
+              ),
+            onClose: () => setRenaming(null),
+          }
+        : undefined,
     overlays,
     confirmDelete: remove,
     deleteFromKey: (event, row) => {

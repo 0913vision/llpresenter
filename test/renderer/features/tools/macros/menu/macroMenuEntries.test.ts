@@ -42,7 +42,7 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
     ),
   ).toEqual([
     '수정…',
-    '이름 바꾸기…',
+    '이름 바꾸기',
     '색 바꾸기…',
     '아이콘 바꾸기…',
     '시작할 때 실행',

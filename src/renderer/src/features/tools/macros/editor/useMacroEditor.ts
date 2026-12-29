@@ -6,8 +6,8 @@ import type {MacroEdit} from '../macroEdits';
 import type {MacroEditor} from '../menu/macroMenuHandlers';
 
 /**
- * The dialog open on one 매크로 (이름, 아이콘, 색, 동작, 새 모음) and its
- * saves; each save closes the dialog once it holds.
+ * The editor open on one 매크로 (이름, 아이콘, 색, 동작, 새 모음) and its
+ * saves; each save closes the editor once it holds.
  */
 export function useMacroEditor({
   onClose,

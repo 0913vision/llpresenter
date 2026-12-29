@@ -164,16 +164,18 @@ describe('service picker', () => {
     expect(stopList).toHaveBeenCalledOnce();
   });
 
-  it('opens the rename dialog for the open service from 이름 바꾸기, stopping at the longest name a 예배 file takes', async () => {
+  it('edits the open service in its heading from 이름 바꾸기, stopping at the longest name a 예배 file takes', async () => {
     const {user} = setup();
     await openMenu(user);
-    await user.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const dialog = await screen.findByRole('dialog', {
-      name: '예배 이름 바꾸기',
-    });
+    await user.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = await screen.findByRole('textbox', {name: '예배 이름'});
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(dialog.querySelector('input')?.value).toBe('주일 예배');
-    expect(dialog.querySelector('input')?.maxLength).toBe(NAME_LIMIT);
+    expect(field).toHaveProperty('value', '주일 예배');
+    expect(field).toHaveProperty('maxLength', NAME_LIMIT);
+    await user.keyboard('{Delete}{ArrowDown} {F1}');
+    expect(document.activeElement).toBe(field);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox', {name: '예배 이름'})).toBeNull();
   });
 
   it('opens the filtered service on Enter without starting a rename', async () => {

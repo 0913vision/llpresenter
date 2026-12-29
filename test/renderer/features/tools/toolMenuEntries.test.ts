@@ -28,7 +28,7 @@ it('marks dialog commands across tool menus and leaves immediate actions plain',
     expect(menuItems(entries).map(row => row.label)).toEqual([
       '수정…',
       '복제',
-      '이름 바꾸기…',
+      '이름 바꾸기',
       '삭제',
     ]);
   }

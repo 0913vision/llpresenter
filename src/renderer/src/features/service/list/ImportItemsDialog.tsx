@@ -65,6 +65,7 @@ export function ImportItemsDialog({
         }}
         aside={
           <SourceList
+            renameFor={actions.renameFor}
             templates={state.templates}
             services={state.services}
             selected={state.source}

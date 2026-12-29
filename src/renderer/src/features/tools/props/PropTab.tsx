@@ -2,7 +2,7 @@ import {hasTimerToken} from '@renderer/rendering/timerTokens';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {RenameField} from '@renderer/ui/fields/RenameField';
 import {useScreenList} from '@renderer/platform/screens/useScreenList';
 import {ToolAddFooter} from '../ToolAddFooter';
 import {useLayoutEffect, useRef, useState, type JSX} from 'react';
@@ -139,6 +139,25 @@ export function PropTab({
             <EmptyState compact text="그래픽 없음" />
           ) : null}
           <PropGrid
+            nameEditor={prop =>
+              renaming?.id === prop.id ? (
+                <RenameField
+                  inline
+                  name={renaming.name}
+                  label="그래픽 이름"
+                  locked={locked}
+                  rename={{
+                    maxLength: NAME_LIMIT,
+                    onCommit: name =>
+                      run({
+                        kind: 'update',
+                        prop: {...renaming, name: name.trim()},
+                      }),
+                    onClose: () => setRenaming(null),
+                  }}
+                />
+              ) : null
+            }
             timers={timers?.value.timers ?? []}
             history={editing.history}
             root={root}
@@ -183,19 +202,6 @@ export function PropTab({
               },
             }),
           ]}
-        />
-      ) : null}
-      {renaming ? (
-        <RenameDialog
-          name={renaming.name}
-          title="그래픽 이름 바꾸기"
-          locked={locked}
-          rename={{
-            maxLength: NAME_LIMIT,
-            onCommit: name =>
-              run({kind: 'update', prop: {...renaming, name: name.trim()}}),
-            onClose: () => setRenaming(null),
-          }}
         />
       ) : null}
       {editor ? (

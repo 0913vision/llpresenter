@@ -361,7 +361,7 @@ describe('media view', () => {
       ),
     ).toEqual([
       '속성',
-      '이름 바꾸기…',
+      '이름 바꾸기',
       '|',
       '복제',
       '|',
@@ -802,7 +802,7 @@ describe('media view', () => {
       '속성',
       '맞춤',
       '끝나면',
-      '이름 바꾸기…',
+      '이름 바꾸기',
       '복제',
       '파일 위치 열기',
       '삭제',
@@ -886,58 +886,54 @@ describe('media view', () => {
     },
   );
 
-  it('renames a media tile in a dialog and reveals its file', async () => {
-    const reveal = vi.fn();
-    const fixture = mediaFixture(
-      mediaDocument([mediaItem(1, {name: 'Dawn', size: 1024})]),
-    );
-    fixture.api.media.reveal = reveal;
-    const {edit} = setup(fixture);
-    fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '파일 위치 열기'}));
-    expect(reveal).toHaveBeenCalledExactlyOnceWith(mediaId(1));
+  it.each(['격자 보기', '목록 보기'])(
+    'renames in %s and reveals the file',
+    async view => {
+      const reveal = vi.fn();
+      const fixture = mediaFixture(
+        mediaDocument([mediaItem(1, {name: 'Dawn', size: 1024})]),
+      );
+      fixture.api.media.reveal = reveal;
+      const {edit} = setup(fixture);
+      fireEvent.click(screen.getByRole('button', {name: view}));
+      fireEvent.contextMenu(await tile('Dawn'));
+      fireEvent.click(screen.getByRole('menuitem', {name: '파일 위치 열기'}));
+      expect(reveal).toHaveBeenCalledExactlyOnceWith(mediaId(1));
 
-    fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const dialog = await screen.findByRole('dialog', {
-      name: '미디어 이름 바꾸기',
-    });
-    const field = within(dialog).getByRole('textbox', {name: '미디어 이름'});
-    fireEvent.change(field, {target: {value: ''}});
-    expect(
-      within(dialog)
-        .getByRole('button', {name: '확인'})
-        .getAttribute('aria-disabled'),
-    ).toBe('true');
-    fireEvent.change(field, {target: {value: '새벽'}});
-    fireEvent.click(within(dialog).getByRole('button', {name: '확인'}));
-    await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
-    const [sent] = edit.mock.calls[0] ?? [];
-    expect(sent).toMatchObject({
-      type: 'media.properties.update',
-      mediaId: mediaId(1),
-      changes: {name: '새벽'},
-    });
-  });
+      fireEvent.contextMenu(await tile('Dawn'));
+      fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+      const field = await screen.findByRole('textbox', {name: '미디어 이름'});
+      expect(field.closest('[role="option"]')).not.toBeNull();
+      for (const key of ['Delete', 'ArrowDown', ' ', 'F1']) {
+        fireEvent.keyDown(field, {key});
+        expect(document.activeElement).toBe(field);
+      }
+      fireEvent.change(field, {target: {value: ''}});
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      fireEvent.change(field, {target: {value: '새벽'}});
+      fireEvent.keyDown(field, {key: 'Enter'});
+      await vi.waitFor(() => expect(edit).toHaveBeenCalledOnce());
+      const [sent] = edit.mock.calls[0] ?? [];
+      expect(sent).toMatchObject({
+        type: 'media.properties.update',
+        mediaId: mediaId(1),
+        changes: {name: '새벽'},
+      });
+    },
+  );
 
-  it('stops a media name longer than the name limit in the rename dialog', async () => {
+  it('stops a media name longer than the name limit in the name field', async () => {
     const {edit} = setup(
       mediaFixture(mediaDocument([mediaItem(1, {name: 'Dawn'})])),
     );
     fireEvent.contextMenu(await tile('Dawn'));
-    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기…'}));
-    const dialog = await screen.findByRole('dialog', {
-      name: '미디어 이름 바꾸기',
-    });
-    const field = within(dialog).getByRole('textbox', {name: '미디어 이름'});
+    fireEvent.click(screen.getByRole('menuitem', {name: '이름 바꾸기'}));
+    const field = await screen.findByRole('textbox', {name: '미디어 이름'});
+    expect(field.closest('[role="option"]')).not.toBeNull();
     fireEvent.change(field, {
       target: {value: 'ㄱ'.repeat(MEDIA_LIMITS.name + 1)},
     });
-    expect(
-      within(dialog)
-        .getByRole('button', {name: '확인'})
-        .getAttribute('aria-disabled'),
-    ).toBe('true');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(edit).not.toHaveBeenCalled();
   });
 

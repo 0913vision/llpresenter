@@ -12,6 +12,8 @@ export interface RenameContract {
   readonly validate?: ((value: string) => string | undefined) | undefined;
   readonly onCommit: (name: string) => boolean | Promise<boolean>;
   readonly onClose: () => void;
+  /** Keep list shortcuts out of an active name editor. */
+  readonly ownKeys?: boolean;
   /** An empty name cancels a rename instead of keeping the field for correction. */
   readonly cancelBlank?: boolean | undefined;
   /** Restores focus when the editor replaces the row itself. */

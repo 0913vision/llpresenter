@@ -311,14 +311,14 @@ describe('ImportItemsDialog', () => {
     await userEvent.click(row('광고'));
     fireEvent.contextMenu(screen.getByRole('option', {name: /^주일 예배/}));
     await userEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
+      await screen.findByRole('menuitem', {name: '이름 바꾸기'}),
     );
-    const field = screen.getByRole('textbox', {name: '이름'});
+    const field = screen.getByRole('textbox', {name: / 이름$/});
     await userEvent.clear(field);
     await userEvent.type(field, '하늘 예배');
-    await userEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(field, {key: 'Enter'});
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', {name: /이름 바꾸기$/})).toBeNull(),
+      expect(screen.queryByRole('textbox', {name: / 이름$/})).toBeNull(),
     );
     selectedTemplate = {
       ...templateDocument,

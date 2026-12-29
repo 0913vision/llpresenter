@@ -1,3 +1,5 @@
+import {RenameField} from '@renderer/ui/fields/RenameField';
+import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {useRef, useState, type JSX} from 'react';
 import type {Macro} from '@core/schema/tools/macros';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -57,6 +59,22 @@ export function MacroPanel({
           collectionId={currentCollection}
           mode={mode}
           selectedId={selectedId}
+          nameEditor={item =>
+            model.editor?.kind === 'rename' &&
+            model.editor.item.id === item.id ? (
+              <RenameField
+                inline
+                name={item.name}
+                label="매크로 이름"
+                locked={locked}
+                rename={{
+                  maxLength: NAME_LIMIT,
+                  onClose: model.close,
+                  onCommit: model.rename,
+                }}
+              />
+            ) : undefined
+          }
           lastRunId={lastRunId}
           collectionLocked={locked}
           onNewCollection={createCollection}

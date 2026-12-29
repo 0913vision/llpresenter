@@ -1,3 +1,4 @@
+import styles from './MediaView.module.css';
 import {mediaRenameHistory} from '@renderer/platform/undo/renameHistory';
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
@@ -6,8 +7,8 @@ import {useMemo, useState, type JSX} from 'react';
 import {thumbnailSrc} from '@contracts/ipc/thumbnailRevisions';
 import {mediaParent} from '@core/schema/media/mediaPath';
 import {mediaLoops} from '@core/media';
-import {type MediaItem, MEDIA_LIMITS} from '@core/schema/media/mediaList';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {MEDIA_LIMITS} from '@core/schema/media/mediaList';
+import {RenameField} from '@renderer/ui/fields/RenameField';
 import {useLive} from '@renderer/session/live';
 import {Button} from '@renderer/ui/buttons/Button';
 import {MediaTile} from '@renderer/ui/tiles/MediaTile';
@@ -44,8 +45,6 @@ import {
 } from './useMediaLayout';
 import {useMediaPicks} from './useMediaPicks';
 import {useMediaShortcuts} from './useMediaShortcuts';
-import type {MediaLibrary} from '../mediaLibrary';
-import styles from './MediaView.module.css';
 import {entryName, useMediaActions} from './useMediaActions';
 
 export interface MediaViewProps {
@@ -63,6 +62,7 @@ function playlistRef(playlist: ChosenPlaylist) {
 
 function EntryTile({
   entry,
+  nameEditor,
   missing,
   live,
   selected,
@@ -71,6 +71,7 @@ function EntryTile({
   display,
 }: {
   readonly entry: MediaEntry;
+  readonly nameEditor: import('react').ReactNode;
   readonly display: 'grid' | 'list';
   readonly missing: boolean;
   readonly live: boolean;
@@ -93,6 +94,7 @@ function EntryTile({
   return (
     <MediaTile
       view={display}
+      nameEditor={nameEditor}
       name={entryName(entry)}
       pathLabel={parent ? `${parent}/${entryName(entry)}` : undefined}
       picture={showsPicture ? thumbnailSrc(item.id) : undefined}
@@ -302,6 +304,21 @@ export function MediaView({
                 <EntryTile
                   key={entry.id}
                   entry={entry}
+                  nameEditor={
+                    renaming?.id === entry.id ? (
+                      <RenameField
+                        inline
+                        name={renaming.name}
+                        label="미디어 이름"
+                        rename={{
+                          maxLength: MEDIA_LIMITS.name,
+                          preserveWhitespace: true,
+                          onClose: actions.closeRenaming,
+                          onCommit: name => library.rename(renaming.id, name),
+                        }}
+                      />
+                    ) : undefined
+                  }
                   display={display}
                   missing={missing(entry)}
                   live={liveId === entry.id}
@@ -356,37 +373,6 @@ export function MediaView({
           entries={actions.menu.entries}
         />
       )}
-      {renaming === null ? null : (
-        <MediaRenameDialog
-          item={renaming}
-          onClose={actions.closeRenaming}
-          onCommit={name => library.rename(renaming.id, name)}
-        />
-      )}
     </>
-  );
-}
-
-function MediaRenameDialog({
-  item,
-  onClose,
-  onCommit,
-}: {
-  readonly item: MediaItem;
-  readonly onClose: () => void;
-  readonly onCommit: (name: string) => ReturnType<MediaLibrary['rename']>;
-}): JSX.Element {
-  return (
-    <RenameDialog
-      title="미디어 이름 바꾸기"
-      label="미디어 이름"
-      name={item.name}
-      rename={{
-        maxLength: MEDIA_LIMITS.name,
-        preserveWhitespace: true,
-        onClose,
-        onCommit,
-      }}
-    />
   );
 }

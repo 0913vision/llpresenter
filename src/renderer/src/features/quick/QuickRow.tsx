@@ -110,26 +110,29 @@ export function QuickRow({
       onPinChange={context.pin}
       insertBefore={context.insertBefore === item.id}
     >
-      <ListActionRow
-        tabIndex={item.id === context.tabStop ? 0 : -1}
-        title={quickLabel(item)}
-        meta={
-          timer ? (
-            <TimerValue
-              api={api}
-              timer={timer}
-              run={available ? live?.timers?.[timer.id] : undefined}
-            />
-          ) : content?.kind === 'text' && hasTimerToken(content.text) ? (
-            <PropText api={api} text={content.text} timers={timers.list} />
-          ) : undefined
-        }
-        icon={known ? icons[item.kind] : 'warning'}
-        pressed={known && available ? quickItemOn(item, live) : undefined}
-        disabled={!available}
-        reason={reason}
-        onPress={activate}
-      />
+      {name => (
+        <ListActionRow
+          nameEditor={name}
+          tabIndex={item.id === context.tabStop ? 0 : -1}
+          title={quickLabel(item)}
+          meta={
+            timer ? (
+              <TimerValue
+                api={api}
+                timer={timer}
+                run={available ? live?.timers?.[timer.id] : undefined}
+              />
+            ) : content?.kind === 'text' && hasTimerToken(content.text) ? (
+              <PropText api={api} text={content.text} timers={timers.list} />
+            ) : undefined
+          }
+          icon={known ? icons[item.kind] : 'warning'}
+          pressed={known && available ? quickItemOn(item, live) : undefined}
+          disabled={!available}
+          reason={reason}
+          onPress={activate}
+        />
+      )}
     </QuickRowEditor>
   );
 }

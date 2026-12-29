@@ -1,7 +1,7 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {itemTitle} from '@core/slides';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {RenameField} from '@renderer/ui/fields/RenameField';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {
   openMenuFromKey,
@@ -299,7 +299,7 @@ export function duplicateQuickItem(item: QuickItem, save: Save): void {
 
 /**
  * Wraps one row of the 빠른 실행 panel with its context menu (run, edit a timer,
- * rename, copy, delete) and the rename dialog; `full` and `timersFull` stop the
+ * rename, copy, delete) and the name field; `full` and `timersFull` stop the
  * copies the lists have no room for.
  */
 export function QuickRowEditor({
@@ -329,7 +329,7 @@ export function QuickRowEditor({
   /** Whether the 타이머 list is full, which stops a copy of a 타이머 row. */
   readonly timersFull: boolean;
   readonly save: Save;
-  readonly children: ReactNode;
+  readonly children: ReactNode | ((name: ReactNode) => ReactNode);
   readonly activate?: (() => void) | undefined;
   readonly activateReason?: string | undefined;
   readonly onDelete: () => void;
@@ -361,14 +361,32 @@ export function QuickRowEditor({
       data-quick-id={item.id}
       onContextMenu={event => {
         event.preventDefault();
-        setMenu(pointerMenuAnchor(event));
+        if (!renaming) setMenu(pointerMenuAnchor(event));
       }}
       onKeyDown={event => {
         openMenuFromKey(event, setMenu);
       }}
     >
       {insertBefore ? <ListInsertLine /> : null}
-      {children}
+      {typeof children === 'function'
+        ? children(
+            renaming ? (
+              <RenameField
+                inline
+                label="빠른 실행 이름"
+                name={item.name}
+                locked={locked}
+                rename={{
+                  maxLength: NAME_LIMIT,
+                  onClose: () => setRenaming(false),
+                  onCommit: name =>
+                    save({kind: 'rename', id: item.id, name}, 'saved'),
+                }}
+              />
+            ) : undefined,
+          )
+        : children}
+
       {menu ? (
         <Menu
           context
@@ -409,19 +427,6 @@ export function QuickRowEditor({
         />
       ) : null}
       {change.dialog}
-      {renaming ? (
-        <RenameDialog
-          title="빠른 실행 이름 바꾸기"
-          name={item.name}
-          locked={locked}
-          rename={{
-            maxLength: NAME_LIMIT,
-            onClose: () => setRenaming(false),
-            onCommit: name =>
-              save({kind: 'rename', id: item.id, name}, 'saved'),
-          }}
-        />
-      ) : null}
     </div>
   );
 }

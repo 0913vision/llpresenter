@@ -67,7 +67,7 @@ function renameRow({
   reason,
 }: Pick<ToolRowActions, 'rename' | 'reason'>): MenuItem {
   return command(
-    {id: 'rename', label: '이름 바꾸기…', onSelect: rename},
+    {id: 'rename', label: '이름 바꾸기', onSelect: rename},
     reason,
   );
 }

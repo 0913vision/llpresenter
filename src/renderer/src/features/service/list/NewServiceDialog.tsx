@@ -48,6 +48,7 @@ export function NewServiceDialog({
     if (state.canCreate) guard.request({kind: 'create'}, state.create);
   };
   const confirmSource = (target: EventTarget | null): void => {
+    if (target instanceof HTMLInputElement) return;
     if (
       state.source !== null &&
       optionValueAt(target) === sourceKey(state.source)
@@ -77,6 +78,7 @@ export function NewServiceDialog({
               onDoubleClick={event => confirmSource(event.target)}
               onKeyDownCapture={event => {
                 if (
+                  event.target instanceof HTMLInputElement ||
                   event.key !== 'Enter' ||
                   isComposing(event) ||
                   hasModifier(event) ||
@@ -90,6 +92,7 @@ export function NewServiceDialog({
               }}
             >
               <SourceList
+                renameFor={actions.renameFor}
                 templates={state.lists.templates}
                 services={state.lists.services}
                 selected={state.source}

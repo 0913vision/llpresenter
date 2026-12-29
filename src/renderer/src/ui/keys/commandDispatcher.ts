@@ -278,6 +278,7 @@ export function dispatchShortcut(
 ): void {
   if (
     event.defaultPrevented ||
+    isInside(event.target, '[data-inline-rename]') ||
     isInside(event.target, SHORTCUT_RECORDING_SELECTOR) ||
     modifiers.isInputMethod(event)
   ) {

@@ -127,6 +127,34 @@ it('adds a text prop with a target and sends a settings edit', async () => {
   });
 });
 
+it('keeps graphic shortcuts out of the name field', async () => {
+  const f = fixture();
+  f.documents.set(
+    'props',
+    settingsDocument('props', {
+      props: [
+        {id, name: '로고', content: {kind: 'image', media: image}, targets: []},
+      ],
+    }),
+  );
+  render(
+    <div data-workspace-layout="show">
+      <PropTab />
+    </div>,
+  );
+  fireEvent.contextMenu(await screen.findByRole('option', {name: '로고'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  const field = await screen.findByRole('textbox', {name: '그래픽 이름'});
+  expect(field.closest('[role="option"]')).not.toBeNull();
+  for (const key of ['Delete', 'ArrowDown', ' ', 'F1']) {
+    fireEvent.keyDown(field, {key});
+    expect(document.activeElement).toBe(field);
+  }
+  expect(f.edit).not.toHaveBeenCalled();
+  fireEvent.keyDown(field, {key: 'Escape'});
+  expect(screen.getByRole('option', {name: '로고'})).toBeDefined();
+});
+
 it('deletes from the keyboard menu without a dialog and routes undo to the same history', async () => {
   const f = fixture();
   f.documents.set(

@@ -280,6 +280,7 @@ export function VirtualMediaGrid({
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
       onKeyDownCapture={navigate}
       onClickCapture={event => {
+        if (textBoxHasKey(event.target)) return;
         if (onPick === undefined || !(event.target instanceof Element)) return;
         if (!event.shiftKey && !event.ctrlKey && !event.metaKey) return;
         const option = event.target.closest<HTMLElement>(OPTION);

@@ -1,7 +1,7 @@
 import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {nameReason} from '@renderer/ui/fields/nameReason';
 import {useState, type JSX} from 'react';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -120,7 +120,6 @@ export function MacroEditors({
     saveColor,
     saveAction,
     saveNewCollection,
-    rename,
     saveMacro,
   } = model;
   return (
@@ -170,19 +169,6 @@ export function MacroEditors({
           locked={locked}
           close={close}
           save={saveNewCollection}
-        />
-      ) : null}
-      {editor?.kind === 'rename' ? (
-        <RenameDialog
-          key={editor.item.id}
-          name={editor.item.name}
-          title="매크로 이름 바꾸기"
-          locked={locked}
-          rename={{
-            maxLength: NAME_LIMIT,
-            onClose: close,
-            onCommit: rename,
-          }}
         />
       ) : null}
     </>

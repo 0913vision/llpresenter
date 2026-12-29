@@ -20,6 +20,7 @@ import {useMedia} from '@renderer/platform/documents/media';
 /** The 그래픽 as tiles; `onMenu` opens the menu of one. */
 export function PropGrid({
   props,
+  nameEditor,
   timers = [],
   screens,
   media,
@@ -31,6 +32,7 @@ export function PropGrid({
     import('@renderer/platform/undo/undoTimeline').UndoOwner | null;
   readonly root?: import('react').RefObject<HTMLElement | null>;
   readonly timers?: readonly Timer[];
+  readonly nameEditor?: (prop: Prop) => import('react').ReactNode;
   readonly props: readonly Prop[];
   readonly screens: readonly Screen[];
   /**
@@ -112,6 +114,7 @@ export function PropGrid({
           <MediaTile
             key={prop.id}
             name={name}
+            nameEditor={nameEditor?.(prop)}
             picture={
               prop.content.kind === 'image' ? (
                 mediaUrl(prop.content.media)

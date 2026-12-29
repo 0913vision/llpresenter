@@ -114,7 +114,7 @@ it('lists the media tile rows and icons in ProPresenter order', () => {
     '끝나면',
     '|',
     '복제',
-    '이름 바꾸기…',
+    '이름 바꾸기',
     '삭제',
     '|',
     '파일 위치 열기',
@@ -155,7 +155,7 @@ it('lists the audio playlist item rows without icons', () => {
     '|',
     '속성',
     '복제',
-    '이름 바꾸기…',
+    '이름 바꾸기',
     '|',
     '삭제',
   ]);

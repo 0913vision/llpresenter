@@ -95,6 +95,7 @@ export function useRenameDraft(
     );
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (contract.ownKeys) event.stopPropagation();
     if (
       hasModifier(event) &&
       (event.key === 'Enter' || event.key === 'Escape')
@@ -112,7 +113,9 @@ export function useRenameDraft(
     if (event.key === 'Enter' || event.key === 'Escape') {
       keyboardFocus.current = {
         field: event.currentTarget,
-        row: event.currentTarget.closest<HTMLElement>('[role="option"]'),
+        row: event.currentTarget.closest<HTMLElement>(
+          '[role="option"], [data-rename-row]',
+        ),
       };
     }
     if (event.key === 'Enter' && name.trim() === '' && contract.cancelBlank) {
@@ -144,6 +147,7 @@ export function useRenameDraft(
       onKeyDown,
       onBlur: (event?: FocusEvent<HTMLInputElement>): void => {
         if (
+          !contract.ownKeys &&
           event?.relatedTarget instanceof Element &&
           event.relatedTarget.closest('button') &&
           event.currentTarget
@@ -153,7 +157,8 @@ export function useRenameDraft(
           return;
         }
         if (locked || pending.current) return;
-        if (validation === undefined || unchanged) commit();
+        if (contract.cancelBlank && name.trim() === '') cancel();
+        else if (validation === undefined || unchanged) commit();
         else cancel();
       },
     },

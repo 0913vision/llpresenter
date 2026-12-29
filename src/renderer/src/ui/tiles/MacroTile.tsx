@@ -67,6 +67,7 @@ export function macroName(name: string, schedule?: MacroSchedule): string {
 export interface MacroProps {
   /** A short noun for a moment in the 예배 순서, such as 찬양. */
   readonly name: string;
+  readonly nameEditor?: ReactNode;
   /** The icon file name, such as `song`. */
   readonly icon: string;
   readonly color: MacroColor;
@@ -90,10 +91,11 @@ export const MacroTile = memo((props: MacroProps): JSX.Element => {
   const {targetProps, tooltip} = useTooltip(
     titleTooltip(warning ?? (schedule === undefined ? undefined : label)),
   );
+  const Option = props.nameEditor ? 'div' : 'button';
   return (
-    <button
+    <Option
       {...targetProps}
-      type="button"
+      type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={warning ? `${label}, ${warning}` : label}
       aria-selected={selected}
@@ -110,11 +112,11 @@ export const MacroTile = memo((props: MacroProps): JSX.Element => {
         )}
       </span>
       <span className={styles.caption}>
-        <span className={styles.name}>{name}</span>
+        {props.nameEditor ?? <span className={styles.name}>{name}</span>}
         {warning ? <WarningMark reason={warning} /> : null}
       </span>
       {tooltip}
-    </button>
+    </Option>
   );
 });
 
@@ -128,10 +130,11 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
   const {schedule, actionCount, warning} = props;
   const label = macroName(name, schedule);
   const {targetProps, tooltip} = useTooltip(titleTooltip(warning));
+  const Option = props.nameEditor ? 'div' : 'button';
   return (
-    <button
+    <Option
       {...targetProps}
-      type="button"
+      type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={warning ? `${label}, ${warning}` : label}
       aria-selected={selected}
@@ -142,7 +145,7 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
       <span className={styles.swatch} style={macroInk(color)}>
         <Icon name={macroIcon(icon)} size={ROW_ICON_SIZE} />
       </span>
-      <span className={styles.rowName}>{name}</span>
+      {props.nameEditor ?? <span className={styles.rowName}>{name}</span>}
       {warning ? <WarningMark reason={warning} /> : null}
       {schedule === undefined ? null : (
         <span className={styles.meta}>
@@ -152,7 +155,7 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
       )}
       <span className={styles.meta}>{`동작 ${actionCount}개`}</span>
       {tooltip}
-    </button>
+    </Option>
   );
 });
 

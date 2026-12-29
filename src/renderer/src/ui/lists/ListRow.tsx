@@ -281,6 +281,7 @@ export const ListRow = memo((props: ListRowProps): JSX.Element => {
 });
 
 export interface ListActionRowProps {
+  readonly nameEditor?: ReactNode;
   readonly tabIndex?: number | undefined;
   readonly title: string;
   readonly icon?: string | undefined;
@@ -298,6 +299,7 @@ export interface ListActionRowProps {
  * and off reports it with `aria-pressed` and a `live` bar on the left.
  */
 export function ListActionRow({
+  nameEditor,
   tabIndex,
   title,
   icon,
@@ -312,6 +314,19 @@ export function ListActionRow({
     disabled,
     onPress,
   });
+  if (nameEditor) {
+    return (
+      <div data-rename-row="" tabIndex={-1} className={styles.row}>
+        {icon === undefined ? null : (
+          <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
+        )}
+        {nameEditor}
+        {meta === undefined ? null : (
+          <span className={styles.meta}>{meta}</span>
+        )}
+      </div>
+    );
+  }
   return (
     <>
       <button
@@ -353,6 +368,19 @@ export function NameField({
       {...draft.field}
       id={id}
       aria-label={`${name} 이름`}
+      data-inline-rename={rename.ownKeys ? true : undefined}
+      onContextMenu={event => {
+        if (rename.ownKeys) event.stopPropagation();
+      }}
+      onMouseDown={event => {
+        if (rename.ownKeys) event.stopPropagation();
+      }}
+      onClick={event => {
+        if (rename.ownKeys) event.stopPropagation();
+      }}
+      onKeyUp={event => {
+        if (rename.ownKeys) event.stopPropagation();
+      }}
       className={styles.groupField}
       size="sm"
       autoFocus

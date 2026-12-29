@@ -87,7 +87,7 @@ function renameRow(item: MediaItem, actions: MediaTileActions): MenuEntry {
   return {
     kind: 'item',
     id: 'rename',
-    label: '이름 바꾸기…',
+    label: '이름 바꾸기',
     ...menuAvailability(actions.editable ? undefined : NEWER_FILE_REASON),
     onSelect: () => actions.rename(item),
   };

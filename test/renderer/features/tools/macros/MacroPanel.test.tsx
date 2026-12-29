@@ -30,6 +30,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('keeps macro commands out of the name field', async () => {
+  const f = fixture();
+  render(<MacroPanel />);
+  fireEvent.contextMenu(await screen.findByRole('option', {name: '찬양'}));
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  const field = await screen.findByRole('textbox', {name: '매크로 이름'});
+  expect(field.closest('[role="option"]')).not.toBeNull();
+  for (const key of ['Delete', 'ArrowDown', ' ', 'F1']) {
+    fireEvent.keyDown(field, {key});
+    expect(document.activeElement).toBe(field);
+  }
+  expect(f.edit).not.toHaveBeenCalled();
+  fireEvent.keyDown(field, {key: 'Escape'});
+  expect(screen.getByRole('option', {name: '찬양'})).toBeDefined();
+});
+
 it.each([true, false])(
   'keeps the add button mounted through an edit with accepted=%s',
   async accepted => {

@@ -1,6 +1,10 @@
 import type {ChildProcess} from 'node:child_process';
 import type {ElectronApplication} from 'playwright-core';
-import {killProcessTree, runHelper} from '../../scripts/process-tree.mts';
+import {
+  KILL_TIMEOUT_MS,
+  killProcessTree,
+  runHelper,
+} from '../../scripts/process-tree.mts';
 
 // NOTE(0913vision): With coverage and CI's software renderer, a loaded theme
 // close spent 0.53 s flushing, 0.38 s closing windows, then 4.47 s exiting
@@ -91,14 +95,21 @@ async function killAndWaitForMain(
     throw new Error('Invalid Electron process id');
   }
   // NOTE(0913vision): Playwright launches Electron through a shell on Windows.
-  // Stop the whole launcher tree and keep the actual main process handle until
-  // it exits, so the shell's exit cannot release the profile early.
+  // A tree walk can stall on a renderer even after the main process has
+  // exited. Bound the walk separately and finish any surviving roots through
+  // their original handles, without looking up a possibly reused PID.
   const command = [
     "$ErrorActionPreference = 'Stop'",
     `$target = Get-Process -Id ${pid} -ErrorAction Stop`,
     '$null = $target.Handle',
-    `& taskkill.exe /pid ${child.pid} /t /f | Out-Null`,
-    `if (-not $target.HasExited -and ${child.pid} -ne ${pid}) { & taskkill.exe /pid ${pid} /t /f | Out-Null }`,
+    `$launcher = Get-Process -Id ${child.pid} -ErrorAction Stop`,
+    '$null = $launcher.Handle',
+    `$tree = Start-Process -FilePath taskkill.exe -ArgumentList '/pid ${child.pid} /t /f' -WindowStyle Hidden -PassThru`,
+    `$null = $tree.WaitForExit(${KILL_TIMEOUT_MS})`,
+    'foreach ($process in @($tree, $target, $launcher)) {',
+    '  if ($process.HasExited) { continue }',
+    '  try { $process.Kill() } catch { if (-not $process.HasExited) { throw } }',
+    '}',
     '$target.WaitForExit()',
   ].join('; ');
   const result = await runHelper(

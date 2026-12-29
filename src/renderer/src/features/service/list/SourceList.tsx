@@ -102,6 +102,9 @@ interface SourceListProps {
   readonly onSelect: (source: ServiceSource) => void;
   readonly withEmpty: boolean;
   readonly onRetry?: (() => void) | undefined;
+  readonly renameFor?: (
+    source: SourceRow['source'],
+  ) => import('@renderer/ui/fields/renameContract').RenameContract | undefined;
   /** Opens the right-click menu of a 템플릿 or 예배 순서 row. */
   readonly onRowMenu?:
     ((event: ContextMenuEvent, row: SourceRow) => void) | undefined;
@@ -126,6 +129,7 @@ export function SourceList({
   withEmpty,
   onRetry,
   onRowMenu,
+  renameFor,
   onHistoryKey,
   onDelete,
 }: SourceListProps): JSX.Element {
@@ -253,6 +257,7 @@ export function SourceList({
                 {onRowMenu, onDelete},
                 <ListRow
                   key={entry.id}
+                  rename={renameFor?.(templateSource(entry))}
                   value={sourceKey(templateSource(entry))}
                   icon="frame"
                   title={entry.name}
@@ -270,6 +275,7 @@ export function SourceList({
                 {onRowMenu, onDelete},
                 <ListRow
                   key={entry.id}
+                  rename={renameFor?.(serviceSource(entry))}
                   value={sourceKey(serviceSource(entry))}
                   icon="cal"
                   title={entry.name}

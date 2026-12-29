@@ -82,15 +82,22 @@ it('bounds a long quick list and reaches its last row by keyboard', async () => 
   );
   const first = within(list).getByRole('button', {name: 'Item 1'});
   fireEvent.contextMenu(first);
-  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기…'}));
-  const name = screen.getByRole<HTMLInputElement>('textbox', {name: '이름'});
+  fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+  const name = screen.getByRole<HTMLInputElement>('textbox', {
+    name: '빠른 실행 이름',
+  });
+  for (const key of ['Delete', 'ArrowDown', ' ', 'F1']) {
+    fireEvent.keyDown(name, {key});
+    expect(document.activeElement).toBe(name);
+  }
   fireEvent.change(name, {target: {value: 'Draft'}});
   viewport.scrollTop = 14900;
   fireEvent.scroll(viewport);
   expect(
-    screen.getByRole<HTMLInputElement>('textbox', {name: '이름'}).value,
+    screen.getByRole<HTMLInputElement>('textbox', {name: '빠른 실행 이름'})
+      .value,
   ).toBe('Draft');
-  fireEvent.click(screen.getByRole('button', {name: '취소'}));
+  fireEvent.keyDown(name, {key: 'Escape'});
   viewport.scrollTop = 0;
   fireEvent.scroll(viewport);
   const firstAgain = within(list).getByRole('button', {name: 'Item 1'});

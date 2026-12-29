@@ -27,6 +27,7 @@ export function copyingText(percent: number): string {
 export interface MediaTileProps {
   /** The file name without its extension, such as 따뜻한 빛. */
   readonly name: string;
+  readonly nameEditor?: ReactNode;
   readonly pathLabel?: string | undefined;
   readonly view?: 'grid' | 'list';
   /**
@@ -51,8 +52,7 @@ export interface MediaTileProps {
   /** How far copying into the media folder has come, 0 to 100, while it copies. */
   readonly copying?: number | undefined;
   /** Makes the tile draggable; the host puts what it carries on the drag. */
-  readonly onDragStart?:
-    ((event: DragEvent<HTMLButtonElement>) => void) | undefined;
+  readonly onDragStart?: ((event: DragEvent<HTMLElement>) => void) | undefined;
 }
 
 function tileState({
@@ -244,16 +244,19 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
         props.pathLabel,
     ),
   );
+  const Option = props.nameEditor ? 'div' : 'button';
   return (
-    <button
+    <Option
       {...targetProps}
-      type="button"
+      type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={name}
       aria-selected={selected}
       aria-disabled={copying === undefined ? undefined : true}
-      draggable={props.onDragStart === undefined ? undefined : true}
-      onDragStart={props.onDragStart}
+      draggable={
+        props.nameEditor || props.onDragStart === undefined ? undefined : true
+      }
+      onDragStart={props.nameEditor ? undefined : props.onDragStart}
       data-view={props.view}
       data-state={tileState({
         live,
@@ -263,9 +266,9 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
       className={styles.tile}
     >
       <Frame {...props} />
-      <span className={styles.name}>{name}</span>
+      {props.nameEditor ?? <span className={styles.name}>{name}</span>}
       {tooltip}
-    </button>
+    </Option>
   );
 });
 

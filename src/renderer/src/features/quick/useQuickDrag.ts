@@ -194,6 +194,7 @@ export function useQuickDrag({
         const id = row?.dataset['quickId'];
         if (
           !enabled ||
+          event.target instanceof HTMLInputElement ||
           event.button !== 0 ||
           id === undefined ||
           !list.current?.contains(row)

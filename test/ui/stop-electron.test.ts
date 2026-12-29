@@ -1,6 +1,10 @@
 import {ChildProcess} from 'node:child_process';
 import {expect, it, vi} from 'vitest';
-import {killProcessTree, runHelper} from '../../scripts/process-tree.mts';
+import {
+  KILL_TIMEOUT_MS,
+  killProcessTree,
+  runHelper,
+} from '../../scripts/process-tree.mts';
 import {installMockClock} from '@fixtures/mockClock';
 import {
   CLOSE_GRACE_MS,
@@ -10,6 +14,7 @@ import {
 } from './stop-electron';
 
 vi.mock('../../scripts/process-tree.mts', () => ({
+  KILL_TIMEOUT_MS: 5000,
   killProcessTree: vi.fn(),
   runHelper: vi.fn(),
 }));
@@ -151,11 +156,17 @@ it.runIf(process.platform === 'win32')(
         '-NonInteractive',
         '-Command',
         expect.stringMatching(
-          /Get-Process -Id 4321.*\$target\.Handle.*taskkill\.exe \/pid 1234 \/t \/f.*\$target\.WaitForExit\(\)/,
+          /Get-Process -Id 4321.*\$target\.Handle.*Get-Process -Id 1234.*\$launcher\.Handle.*taskkill\.exe.*\/pid 1234 \/t \/f.*\$target\.WaitForExit\(\)/,
         ),
       ],
       CRASH_EXIT_LIMIT_MS,
     );
+    const command = helper.mock.calls[0]?.[1].at(-1);
+    expect(command).toContain(`$tree.WaitForExit(${KILL_TIMEOUT_MS})`);
+    expect(command).toContain(
+      'foreach ($process in @($tree, $target, $launcher))',
+    );
+    expect(command).toContain('$process.Kill()');
   },
 );
 

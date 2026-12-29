@@ -90,17 +90,22 @@ export const TimerRow = memo(
       toggleTimer(timer, command => api.live.send(command));
     const reset = (): void =>
       resetTimer(timer, command => api.live.send(command));
-    const fields = editor ?? (
-      <>
-        <TruncatedText
-          className={styles.name}
-          text={timer.name || '이름 없음'}
-        />
-        <div className={styles.value}>
-          <TimerValue api={api} timer={timer} run={run} paddedMinutes />
-        </div>
-      </>
-    );
+    const fields = (name: ReactNode): ReactNode =>
+      editor ?? (
+        <>
+          {name ? (
+            <div className={styles.name}>{name}</div>
+          ) : (
+            <TruncatedText
+              className={styles.name}
+              text={timer.name || '이름 없음'}
+            />
+          )}
+          <div className={styles.value}>
+            <TimerValue api={api} timer={timer} run={run} paddedMinutes />
+          </div>
+        </>
+      );
     useWindowShortcuts([
       {id: `timer.${timer.id}.toggle`, run: toggle},
       {id: `timer.${timer.id}.reset`, run: reset},
@@ -117,19 +122,21 @@ export const TimerRow = memo(
         editingInline={editor !== undefined}
         running={running}
       >
-        {timer.kind === 'clock' ? (
-          fields
-        ) : (
-          <TimerRowControls
-            running={running}
-            toggle={toggle}
-            reset={reset}
-            startReason={reason}
-            resetReason={resetReason}
-          >
-            {fields}
-          </TimerRowControls>
-        )}
+        {name =>
+          timer.kind === 'clock' ? (
+            fields(name)
+          ) : (
+            <TimerRowControls
+              running={running}
+              toggle={toggle}
+              reset={reset}
+              startReason={reason}
+              resetReason={resetReason}
+            >
+              {fields(name)}
+            </TimerRowControls>
+          )
+        }
       </TimerRowMenu>
     );
   },

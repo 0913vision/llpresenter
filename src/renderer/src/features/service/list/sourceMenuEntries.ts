@@ -25,7 +25,7 @@ export function sourceMenuEntries({
     {
       kind: 'item',
       id: 'rename',
-      label: '이름 바꾸기…',
+      label: '이름 바꾸기',
       ...menuAvailability(readOnlyReason),
       onSelect: onRename,
     },

@@ -100,7 +100,7 @@ describe('quick editing', () => {
         renderedToolMenuRows(
           screen.getByRole('menu', {name: '빠른 실행 항목'}),
         ),
-      ).toEqual(['실행', '|', '이름 바꾸기…', '|', '복제', '|', '삭제']);
+      ).toEqual(['실행', '|', '이름 바꾸기', '|', '복제', '|', '삭제']);
       const run = screen.getByRole('menuitem', {name: '실행'});
       expect(run.getAttribute('aria-disabled')).not.toBe('true');
       if (locked) {
@@ -307,13 +307,13 @@ describe('quick editing', () => {
     });
     fireEvent.contextMenu(contextTarget);
     expect(contextTarget.hasAttribute('data-menu-target')).toBe(true);
-    fireEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
-    );
-    fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
+    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.change(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
       target: {value: '  예배 타이머  '},
     });
-    fireEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
+      key: 'Enter',
+    });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fixture.edit).toHaveBeenCalledExactlyOnceWith({
       type: 'quick.timer.rename',

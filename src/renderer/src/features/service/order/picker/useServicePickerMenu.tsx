@@ -1,10 +1,11 @@
+import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 import {useRef, useState} from 'react';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {menuAvailability, type MenuEntry} from '@renderer/ui/menus/menuModel';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
-import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
+import {RenameField} from '@renderer/ui/fields/RenameField';
 import {renameService} from '@renderer/features/service/list/serviceEdits';
 import {useServiceActions} from '@renderer/features/service/list/useServiceActions';
 import {useServicePicker} from './useServicePicker';
@@ -37,6 +38,7 @@ export function useServicePickerMenu(
     ServiceEntry,
     'id' | 'name'
   > | null>(null);
+  const renameAfterMenu = useMenuHandoff(picker.open, setRenaming);
   const current = picker.entries.find(entry => entry.id === currentId);
   const openAt = (element: HTMLElement): void => {
     anchorRef.current = element;
@@ -103,7 +105,7 @@ export function useServicePickerMenu(
             {
               kind: 'item',
               id: 'rename-open',
-              label: '이름 바꾸기…',
+              label: '이름 바꾸기',
               ...menuAvailability(
                 current === undefined
                   ? '열린 예배가 없습니다.'
@@ -113,7 +115,7 @@ export function useServicePickerMenu(
               ),
               onSelect: () => {
                 if (current !== undefined) {
-                  setRenaming({id: current.id, name: current.name});
+                  renameAfterMenu({id: current.id, name: current.name});
                 }
                 picker.close();
               },
@@ -124,25 +126,33 @@ export function useServicePickerMenu(
       {picker.guardDialog}
       {actions.dialogs}
       {rows.overlays}
-      {renaming !== null && api !== undefined ? (
-        <RenameDialog
-          name={renaming.name}
-          title="예배 이름 바꾸기"
-          rename={{
-            maxLength: NAME_LIMIT,
-            onCommit: async name => {
-              const done = await renameService(api, renaming.id, name);
-              if (done) setRenaming(null);
-              else {
-                onProblem(warningNotice('service:rename', RENAME_FAILED));
-              }
-              return done;
-            },
-            onClose: () => setRenaming(null),
-          }}
-        />
-      ) : null}
     </>
   );
-  return {open: picker.open, busy: picker.busy, openAt, toggleAt, overlays};
+  const nameEditor =
+    renaming !== null && renaming.id === currentId && api !== undefined ? (
+      <RenameField
+        inline
+        name={renaming.name}
+        label="예배 이름"
+        rename={{
+          maxLength: NAME_LIMIT,
+          onCommit: async name => {
+            const done = await renameService(api, renaming.id, name);
+            if (!done) {
+              onProblem(warningNotice('service:rename', RENAME_FAILED));
+            }
+            return done;
+          },
+          onClose: () => setRenaming(null),
+        }}
+      />
+    ) : null;
+  return {
+    nameEditor,
+    open: picker.open,
+    busy: picker.busy,
+    openAt,
+    toggleAt,
+    overlays,
+  };
 }

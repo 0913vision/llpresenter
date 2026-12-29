@@ -41,17 +41,17 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '저장된 곡'}),
     );
-    fireEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
-    );
-    fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
+    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.change(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
       target: {value: '적용된 이름'},
     });
-    fireEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
+      key: 'Enter',
+    });
     await waitFor(() =>
       expect(
         screen
-          .getByRole('textbox', {name: '이름'})
+          .getByRole('textbox', {name: '빠른 실행 이름'})
           .getAttribute('aria-invalid'),
       ).toBe('true'),
     );
@@ -239,16 +239,14 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '새 버전 항목'}),
     );
-    fireEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
-    );
-    const name = screen.getByRole('textbox', {name: '이름'});
+    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    const name = screen.getByRole('textbox', {name: '빠른 실행 이름'});
     fireEvent.change(name, {target: {value: '  '}});
-    expect(
-      screen.getByRole('button', {name: '확인'}).getAttribute('aria-disabled'),
-    ).toBe('true');
+    expect(name.getAttribute('aria-invalid')).toBe('true');
     fireEvent.change(name, {target: {value: '  새 이름  '}});
-    fireEvent.click(screen.getByRole('button', {name: '확인'}));
+    fireEvent.keyDown(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
+      key: 'Enter',
+    });
     const row = await screen.findByRole('button', {name: '새 이름'});
     expect(fixture.current().value.items.at(-1)).toMatchObject({
       name: '새 이름',
@@ -343,16 +341,14 @@ describe('quick editing', () => {
     fireEvent.contextMenu(
       await screen.findByRole('button', {name: '저장된 곡'}),
     );
-    fireEvent.click(
-      await screen.findByRole('menuitem', {name: '이름 바꾸기…'}),
-    );
-    fireEvent.change(screen.getByRole('textbox', {name: '이름'}), {
+    fireEvent.click(await screen.findByRole('menuitem', {name: '이름 바꾸기'}));
+    fireEvent.change(screen.getByRole('textbox', {name: '빠른 실행 이름'}), {
       target: {value: '새 이름'},
     });
-    const save = screen.getByRole('button', {name: '확인'});
+    const save = screen.getByRole('textbox', {name: '빠른 실행 이름'});
     act(() => {
-      fireEvent.click(save);
-      fireEvent.click(save);
+      fireEvent.keyDown(save, {key: 'Enter'});
+      fireEvent.keyDown(save, {key: 'Enter'});
     });
     await waitFor(() => expect(fixture.edit).toHaveBeenCalledOnce());
     await act(async () =>
@@ -362,8 +358,6 @@ describe('quick editing', () => {
       }),
     );
     expect(fixture.problem).toHaveBeenCalledOnce();
-    expect(
-      screen.getByRole('dialog', {name: '빠른 실행 이름 바꾸기'}),
-    ).toBeTruthy();
+    expect(screen.getByRole('textbox', {name: '빠른 실행 이름'})).toBeTruthy();
   });
 });

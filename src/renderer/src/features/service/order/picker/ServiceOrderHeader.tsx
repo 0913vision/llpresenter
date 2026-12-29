@@ -79,22 +79,24 @@ export function ServiceOrderHeader({
   });
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        className={styles.heading}
-        aria-haspopup="menu"
-        aria-expanded={picker.open}
-        aria-busy={picker.busy}
-        disabled={window.llp === undefined}
-        aria-disabled={picker.busy || undefined}
-        {...press}
-      >
-        <TruncatedText text={name ?? '예배 순서'} className={styles.name} />
-        {name === null ? null : (
-          <Icon name="down" size={CHEVRON_SIZE} className={styles.chevron} />
-        )}
-      </button>
+      {picker.nameEditor ?? (
+        <button
+          ref={button}
+          type="button"
+          className={styles.heading}
+          aria-haspopup="menu"
+          aria-expanded={picker.open}
+          aria-busy={picker.busy}
+          disabled={window.llp === undefined}
+          aria-disabled={picker.busy || undefined}
+          {...press}
+        >
+          <TruncatedText text={name ?? '예배 순서'} className={styles.name} />
+          {name === null ? null : (
+            <Icon name="down" size={CHEVRON_SIZE} className={styles.chevron} />
+          )}
+        </button>
+      )}
       {picker.busy ? <DelayedBusyMark label="예배 여는 중" /> : null}
       {picker.overlays}
     </>
