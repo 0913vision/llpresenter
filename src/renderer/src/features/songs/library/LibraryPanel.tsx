@@ -452,8 +452,7 @@ export function LibraryPanel({
       {folders.confirm === null ? null : (
         <AlertDialog
           icon="folder"
-          title={`‘${folders.confirm}’ 폴더를 삭제하시겠습니까?`}
-          meta={['폴더 안의 곡은 라이브러리 최상위로 이동합니다.']}
+          title={`폴더 안의 곡을 라이브러리 최상위로 옮기고 ‘${folders.confirm}’ 폴더를 삭제하시겠습니까?`}
           initialFocus="cancel"
           onCancel={folders.cancelDelete}
           actions={[

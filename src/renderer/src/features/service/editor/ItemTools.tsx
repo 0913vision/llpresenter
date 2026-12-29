@@ -124,9 +124,7 @@ function PassageTools({
     close();
     changePassage(item, {passage, keep}, report).catch((error: unknown) => {
       console.error('Could not change a passage', error);
-      report(
-        warningNotice('bible-passage', '성경 구절을 변경하지 못했습니다.'),
-      );
+      report(warningNotice('bible-passage', '성경 구절을 변경할 수 없습니다.'));
     });
   };
   const choose = (passage: BibleLookupPassage): void => {
@@ -146,7 +144,7 @@ function PassageTools({
         if (current !== request.current) return;
         console.error('Could not read the original passage', error);
         report(
-          warningNotice('bible-passage', '성경 구절을 변경하지 못했습니다.'),
+          warningNotice('bible-passage', '성경 구절을 변경할 수 없습니다.'),
         );
       },
     );

@@ -12,7 +12,7 @@ export function ResetSlideLook({deck, chosen}: ChosenSlides): JSX.Element {
     ? NEWER_FILE_REASON
     : chosen.some(hasSlideLook)
       ? undefined
-      : '선택한 슬라이드에 변경한 상자나 개체가 없습니다.';
+      : '선택한 슬라이드에 변경한 글상자나 개체가 없습니다.';
   return (
     <PropertyControl>
       <Button

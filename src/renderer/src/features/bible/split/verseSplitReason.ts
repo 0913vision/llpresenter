@@ -13,15 +13,15 @@ export function verseSplitReason(
   text: BibleLookupPassage | null,
 ): string | undefined {
   if (deck === null || verse === undefined) {
-    return '말씀 슬라이드를 고르십시오.';
+    return '말씀 슬라이드를 선택하십시오.';
   }
-  if (deck.readOnly) return '지금은 편집할 수 없습니다.';
+  if (deck.readOnly) return '지금은 말씀 슬라이드를 편집할 수 없습니다.';
   if (text === null) return '본문을 불러오는 중입니다.';
   const original = versesOfPassage(text).find(entry =>
     sameVerse(entry.reference, verse),
   );
   if (original === undefined) {
-    return '이 절의 본문을 찾지 못했습니다. 본문이 있는 절을 선택하십시오.';
+    return '이 절의 본문을 찾을 수 없습니다.';
   }
   return isCutOfVerse(deck.slides, original)
     ? undefined

@@ -81,7 +81,7 @@ export function TextImportFlow({
   );
   const readFailed = (): void =>
     onProblem(
-      warningNotice('text-import:read', '텍스트를 가져오지 못했습니다.'),
+      warningNotice('text-import:read', '텍스트를 가져올 수 없습니다.'),
     );
   const encode = (encoding: TextEncoding): void => {
     const ticket = ++latestRead.current;
@@ -119,7 +119,7 @@ export function TextImportFlow({
     const isActive = (): boolean => active;
     const failed = (): void => {
       onProblem(
-        warningNotice('text-import:read', '텍스트를 가져오지 못했습니다.'),
+        warningNotice('text-import:read', '텍스트를 가져올 수 없습니다.'),
       );
       onDone();
     };

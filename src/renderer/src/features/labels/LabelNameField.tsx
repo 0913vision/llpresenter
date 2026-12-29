@@ -12,7 +12,7 @@ import {LONG_NAME_REASON} from '@renderer/ui/fields/nameReason';
 export const EMPTY_LABEL_NAME_REASON = '이름표 이름을 입력하십시오.';
 /** Why a label name that another label has can't be saved. */
 export const DUPLICATE_LABEL_NAME_REASON =
-  '같은 이름의 이름표가 있습니다. 다른 이름을 입력하십시오.';
+  '같은 이름의 이름표가 이미 있습니다.';
 
 /** The labels file stores unique, nonblank names without trimming old names. */
 export function labelNameReason(

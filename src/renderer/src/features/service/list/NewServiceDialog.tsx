@@ -17,7 +17,7 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 
 const DIALOG_HEIGHT = 700;
 const NAME_NEEDED = '예배 이름을 입력하십시오.';
-const MISSING = '예배를 불러오지 못했습니다.';
+const MISSING = '예배를 불러올 수 없습니다.';
 
 /**
  * The 새 예배 dialog: start empty, from a 템플릿, or from a past service. 취소,

@@ -92,7 +92,7 @@ export function useServiceRowMenu(
           onProblem(
             warningNotice(
               'service-row:duplicate',
-              '예배를 복제하지 못했습니다.',
+              '예배를 복제할 수 없습니다.',
             ),
           );
         }

@@ -396,7 +396,7 @@ describe('ImportItemsDialog', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(edits).toHaveLength(2);
     expect(onProblem.mock.calls[1]?.[0]).toMatchObject({
-      title: '항목을 가져오지 못했습니다.',
+      title: '항목을 가져올 수 없습니다.',
     });
     expect(onClose).not.toHaveBeenCalled();
   });

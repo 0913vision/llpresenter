@@ -75,6 +75,6 @@ it('names the score when a score read fails', async () => {
     score: true,
   });
   expect(failing.report).toHaveBeenCalledWith(
-    expect.objectContaining({title: '악보를 불러오지 못했습니다.'}),
+    expect.objectContaining({title: '악보를 불러올 수 없습니다.'}),
   );
 });

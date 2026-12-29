@@ -45,7 +45,7 @@ function rowOf(
   if (isItemOfKind(item, 'header')) return {label: singleLineName(item.name)};
   if (!hasSlides(item)) {
     return {
-      label: '이 항목은 현재 버전에서 지원하지 않습니다.',
+      label: '현재 버전에서는 이 항목을 지원하지 않습니다.',
       icon: iconByKind.unknown,
     };
   }

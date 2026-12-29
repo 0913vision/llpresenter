@@ -383,26 +383,19 @@ it('says so when PowerPoint cannot export the backgrounds', async () => {
   await opened();
   expect(backgrounds()).toEqual([null, null, null]);
   expect(warnings(onProblem).map(notice => notice.title)).toEqual([
-    '배경을 모두 가져오지 못했습니다.',
+    '배경을 모두 가져올 수 없습니다.',
   ]);
   log.mockRestore();
 });
 
-it('says what to do when PowerPoint does not answer', async () => {
+it('reports the cause when PowerPoint does not answer', async () => {
   const {show, onProblem} = setup({
     backgrounds: () => Promise.resolve({failure: 'unresponsive'}),
   });
   show();
   await opened();
-  expect(
-    warnings(onProblem).map(notice => [notice.title, notice.meta]),
-  ).toEqual([
-    [
-      '배경을 가져오지 못했습니다.',
-      [
-        'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
-      ],
-    ],
+  expect(warnings(onProblem).map(notice => notice.title)).toEqual([
+    'PowerPoint가 응답하지 않으므로 배경을 가져올 수 없습니다.',
   ]);
 });
 
@@ -472,9 +465,6 @@ it.each([
   show();
   if (message !== undefined) {
     expect(await screen.findByText(message)).not.toBeNull();
-    expect(
-      screen.getByText('PowerPoint 파일을 가져오지 못했습니다.'),
-    ).not.toBeNull();
     await userEvent.click(screen.getByRole('button', {name: '확인'}));
   }
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());

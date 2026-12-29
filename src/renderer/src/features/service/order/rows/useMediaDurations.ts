@@ -51,7 +51,7 @@ export function useMediaDurations(
         onProblem(
           warningNotice(
             'service-order:details',
-            '예배 정보를 불러오지 못했습니다.',
+            '예배 정보를 불러올 수 없습니다.',
           ),
         );
       }

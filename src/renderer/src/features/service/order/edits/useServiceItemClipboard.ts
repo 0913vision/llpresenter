@@ -19,8 +19,7 @@ import {liveItemReason} from '@renderer/session/service/liveGuard';
 import {useShow} from '@renderer/session/show/showStore';
 
 /** Why 붙여넣기 has nothing to put in the 예배 순서. */
-export const EMPTY_CLIPBOARD =
-  '붙여넣을 예배 순서 항목이 없습니다. 항목을 복사한 뒤 다시 붙여넣으십시오.';
+export const EMPTY_CLIPBOARD = '붙여넣을 예배 순서 항목이 없습니다.';
 const NO_ITEMS = '복사할 항목을 선택하십시오.';
 function noop(): void {
   return undefined;
@@ -122,8 +121,8 @@ export function useServiceItemClipboard({
       warningNotice(
         'service-order:copy',
         result.error === 'full'
-          ? '항목을 복사하지 못했습니다. 복사할 데이터가 너무 큽니다.'
-          : '항목을 복사하지 못했습니다.',
+          ? '복사할 데이터가 너무 크므로 항목을 복사할 수 없습니다.'
+          : '항목을 복사할 수 없습니다.',
       ),
     );
     return false;

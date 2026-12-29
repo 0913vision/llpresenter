@@ -159,7 +159,7 @@ describe('the 파일 menu', () => {
       await screen.findByRole('menuitemradio', {name: /Evening sermon/}),
     );
     const dialog = await screen.findByRole('alertdialog', {
-      name: '‘Evening sermon’을 여시겠습니까?',
+      name: '모든 화면을 대기 화면으로 바꾸고 ‘Evening sermon’을 여시겠습니까?',
     });
     expect(document.activeElement).toBe(
       within(dialog).getByRole('button', {name: '취소'}),
@@ -241,7 +241,7 @@ describe('the 파일 menu', () => {
           }),
         )
       )?.textContent,
-    ).toBe('열린 예배가 없습니다. 예배를 먼저 여십시오.');
+    ).toBe('열린 예배가 없습니다.');
   });
 
   it.each([

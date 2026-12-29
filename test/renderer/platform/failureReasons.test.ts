@@ -37,8 +37,8 @@ it('names an unsaved 예배 change and says why', () => {
   const notice = orderFailureNotice(
     'service-order:write-failed',
     {reason: 'write-failed', message: 'disk full'},
-    '예배를 변경하지 못했습니다.',
+    '예배를 변경할 수 없습니다.',
   );
-  expect(notice.title).toBe('예배를 저장하지 못했습니다.');
+  expect(notice.title).toBe('예배를 저장할 수 없습니다.');
   expect(notice.meta).toEqual(failureReasonLines('write-failed'));
 });

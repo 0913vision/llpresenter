@@ -160,11 +160,11 @@ export function TextImportDialog({
             draftReason ??
             (reading ? '파일을 다시 읽는 중' : undefined) ??
             (preview.invalidSymbol
-              ? '나누기 기호를 적어야 합니다.'
+              ? '나누기 기호를 입력하십시오.'
               : preview.pending
                 ? '미리보기 준비 중'
                 : preview.draft === null
-                  ? '가져올 슬라이드가 없습니다. 슬라이드 내용을 입력하십시오.'
+                  ? '가져올 슬라이드가 없습니다.'
                   : undefined),
           onSelect: () => {
             if (!reading && draft && draftReason === undefined) {

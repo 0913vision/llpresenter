@@ -28,7 +28,7 @@ it.each([true, false])(
     expect(report).toHaveBeenCalledOnce();
     expect(report.mock.calls[0]?.[0].detail).toBe(
       verified
-        ? '이 컴퓨터에 없는 글꼴: Morning, Evening. Pretendard로 표시합니다.'
+        ? '이 컴퓨터에 Morning, Evening 글꼴이 없으므로 Pretendard로 표시합니다.'
         : undefined,
     );
   },

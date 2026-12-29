@@ -64,7 +64,7 @@ export function SongBackupDialog({
         onProblem(
           warningNotice(
             'song-versions',
-            `${songWords(song.score).object} 열지 못했습니다.`,
+            `${songWords(song.score).object} 열 수 없습니다.`,
           ),
         );
         onClose();

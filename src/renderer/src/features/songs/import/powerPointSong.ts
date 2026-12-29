@@ -15,12 +15,11 @@ import {
 /** What the card says when backgrounds are missing, and why when PowerPoint failed. */
 function missingBackgrounds(
   failure: PowerPointBackgrounds['failure'],
-): readonly [title: string, meta: string] {
+): readonly [title: string, meta?: string] {
   if (failure === undefined) {
-    return ['배경을 모두 가져오지 못했습니다.', 'PowerPoint'];
+    return ['배경을 모두 가져올 수 없습니다.', 'PowerPoint'];
   }
-  const {title, meta} = powerPointFailureCard(failure, 'backgrounds');
-  return [title, meta];
+  return [powerPointFailureCard(failure, 'backgrounds').title];
 }
 
 /** The title the slides show, or the name of the file. */

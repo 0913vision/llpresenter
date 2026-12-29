@@ -64,7 +64,7 @@ async function guarded(work: () => Promise<boolean>): Promise<boolean> {
 async function reopen(id: SongId, saved: Song): Promise<boolean> {
   const document = (await songDraftApi()?.songs.get(id)) ?? null;
   if (document === null) {
-    problem(`저장한 ${songWords(saved.score).object} 불러오지 못했습니다.`);
+    problem(`저장한 ${songWords(saved.score).object} 불러올 수 없습니다.`);
     return false;
   }
   settleSongDraft(document, saved);
@@ -94,7 +94,7 @@ export function overwriteSong(): Promise<boolean> {
         problem(songTitleFaultReason('taken', draft.song.score));
       } else {
         problem(
-          `${songWords(draft.song.score).object} 저장하지 못했습니다.`,
+          `${songWords(draft.song.score).object} 저장할 수 없습니다.`,
           why(result),
         );
       }
@@ -102,7 +102,7 @@ export function overwriteSong(): Promise<boolean> {
     }
     if (result?.ok === false) {
       problem(
-        `${songWords(draft.song.score).name} 파일을 저장하지 못했습니다.`,
+        `${songWords(draft.song.score).name} 파일을 저장할 수 없습니다.`,
         why(result),
       );
     }
@@ -122,7 +122,7 @@ export function saveNewSong(
       song = await withPictureFiles(sent(draft));
     } catch (error) {
       console.error('Could not keep the pictures of a song', error);
-      problem('배경을 가져오지 못했습니다.');
+      problem('배경을 가져올 수 없습니다.');
       return false;
     }
     const {title, slides} = song;
@@ -139,14 +139,14 @@ export function saveNewSong(
     const id = savedId(result);
     if (id === undefined) {
       problem(
-        `${songWords(draft.song.score).object} 저장하지 못했습니다.`,
+        `${songWords(draft.song.score).object} 저장할 수 없습니다.`,
         why(result),
       );
       return false;
     }
     if (result?.ok === false) {
       problem(
-        `${songWords(draft.song.score).name} 파일을 저장하지 못했습니다.`,
+        `${songWords(draft.song.score).name} 파일을 저장할 수 없습니다.`,
         why(result),
       );
     }
@@ -172,7 +172,7 @@ export function saveSongAs(title: string): Promise<boolean> {
     });
     const id = savedId(result);
     if (id === undefined) {
-      problem('다른 이름으로 저장하지 못했습니다.', why(result));
+      problem('다른 이름으로 저장할 수 없습니다.', why(result));
       return false;
     }
     const opened = await reopen(id, song);

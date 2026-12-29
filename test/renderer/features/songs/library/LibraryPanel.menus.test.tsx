@@ -59,10 +59,7 @@ describe('library panel', () => {
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: '곡을 열지 못했습니다.',
-          meta: [
-            '선택한 곡이 라이브러리에 없습니다. 라이브러리에서 다시 고르십시오.',
-          ],
+          title: '선택한 곡이 라이브러리에 없으므로 곡을 열 수 없습니다.',
         }),
       ),
     );
@@ -70,7 +67,7 @@ describe('library panel', () => {
   });
 
   it.each([
-    {readOnly: false, reason: '열린 예배가 없습니다. 예배를 먼저 여십시오.'},
+    {readOnly: false, reason: '열린 예배가 없습니다.'},
     {readOnly: true, reason: '새 버전의 파일이라 바꿀 수 없습니다.'},
   ])('disables adding a library song: $reason', async ({readOnly, reason}) => {
     if (readOnly) applyService({...sampleService, readOnly: true});
@@ -104,7 +101,7 @@ describe('library panel', () => {
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
           key: 'library:append',
-          title: '예배 순서에 항목을 추가하지 못했습니다.',
+          title: '예배 순서에 항목을 추가할 수 없습니다.',
         }),
       ),
     );
@@ -194,7 +191,7 @@ describe('library panel', () => {
     await waitFor(() => expect(onProblem).toHaveBeenCalled());
     expect(onProblem.mock.lastCall?.[0]).toMatchObject({
       key: 'library:delete',
-      title: '곡을 삭제하지 못했습니다.',
+      title: '곡을 삭제할 수 없습니다.',
     });
     expect(onProblem.mock.lastCall?.[0]?.actions).toBeUndefined();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -216,7 +213,7 @@ describe('library panel', () => {
     const notice = onProblem.mock.lastCall?.[0];
     expect(notice).toMatchObject({
       key: 'library:load',
-      title: '라이브러리를 불러오지 못했습니다.',
+      title: '라이브러리를 불러올 수 없습니다.',
     });
     expect(screen.queryByRole('alert')).toBeNull();
     const action = notice?.actions?.[0];
@@ -250,7 +247,7 @@ describe('library panel', () => {
     await act(async () => reject(new Error('Create failed')));
     expect(onProblem.mock.lastCall?.[0]).toMatchObject({
       key: 'library:create',
-      title: '새 곡을 만들지 못했습니다.',
+      title: '새 곡을 만들 수 없습니다.',
     });
     expect(onProblem.mock.lastCall?.[0]?.actions).toBeUndefined();
     expect(

@@ -52,7 +52,7 @@ export function BibleDisplayControls({
       },
       {
         log: 'Could not change the Bible preview translation',
-        problem: '역본을 불러오지 못했습니다.',
+        problem: '역본을 불러올 수 없습니다.',
         report: problem =>
           onProblem(
             warningNotice('bible-panel:translation', problem, [
@@ -82,7 +82,7 @@ export function BibleDisplayControls({
       ? '역본 불러오는 중'
       : translations === null
         ? readFailed || failed
-          ? '역본을 불러오지 못했습니다.'
+          ? '역본을 불러올 수 없습니다.'
           : '역본 불러오는 중'
         : translations.length === 0
           ? '설치된 역본 없음'

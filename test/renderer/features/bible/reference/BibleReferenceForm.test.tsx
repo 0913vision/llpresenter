@@ -369,7 +369,7 @@ describe('shared Bible reference form', () => {
     expect(
       document.getElementById(view.book.getAttribute('aria-describedby') ?? '')
         ?.textContent,
-    ).toBe('성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.');
+    ).toBe('성경 책을 찾을 수 없습니다.');
     fireEvent.change(view.book, {target: {value: 'ckd'}});
     await view.user.tab();
     expect(view.book.value).toBe('창세기');

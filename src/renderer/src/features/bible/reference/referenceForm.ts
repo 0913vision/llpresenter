@@ -202,7 +202,7 @@ export function fieldReason(
       return undefined;
     }
     if (!bookFound) {
-      return '성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.';
+      return '성경 책을 찾을 수 없습니다.';
     }
     return blocked === 'book' && errors.book !== undefined
       ? '책 이름을 더 입력하거나 목록에서 책을 선택하십시오.'

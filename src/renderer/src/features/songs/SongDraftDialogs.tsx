@@ -68,7 +68,7 @@ function TakenDialog({
   return (
     <AlertDialog
       icon={words.icon}
-      title={`‘${title}’ ${words.subject} 이미 있습니다. 덮어쓰시겠습니까?`}
+      title={`‘${title}’ ${words.object} 덮어쓰시겠습니까?`}
       meta={[
         words.name,
         ...countedMeta(slides.length, `슬라이드 ${slides.length}개`),
@@ -86,7 +86,7 @@ function TakenDialog({
           disabled: saving || other === null,
           title:
             other === null
-              ? `새 ${words.name} 제목이 너무 깁니다. 제목을 줄이십시오.`
+              ? `새 ${words.name}의 제목이 너무 깁니다.`
               : undefined,
           onSelect: () => {
             if (other === null) return;

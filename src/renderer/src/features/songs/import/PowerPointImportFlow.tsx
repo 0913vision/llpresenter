@@ -17,9 +17,24 @@ import {songImportNotice} from './songImportNotice';
 
 const TITLE = '곡 불러오기';
 const LOADING = '곡을 불러오고 있습니다.';
-const FAILED = 'PowerPoint 파일을 가져오지 못했습니다.';
-const READ_AGAIN = '파일을 확인한 뒤 다시 가져오십시오.';
+const FAILED = 'PowerPoint 파일을 가져올 수 없습니다.';
 const PROGRESS_KEY = 'powerpoint:read';
+
+function readFailure(message: string): string {
+  if (message.includes('PowerPoint가 응답하지 않습니다.')) {
+    return 'PowerPoint가 응답하지 않으므로 파일을 가져올 수 없습니다.';
+  }
+  if (message.includes('PowerPoint를 사용할 수')) {
+    return 'PowerPoint를 사용할 수 없으므로 파일을 가져올 수 없습니다.';
+  }
+  if (message.includes('다른 PowerPoint 파일을 읽는 중입니다.')) {
+    return '다른 PowerPoint 파일을 읽는 중이므로 PowerPoint 파일을 읽을 수 없습니다.';
+  }
+  if (message.startsWith('4:3 슬라이드')) {
+    return '4:3 슬라이드는 가져올 수 없습니다.';
+  }
+  return message;
+}
 
 interface FlowProps {
   readonly api: LlpApi;
@@ -107,14 +122,14 @@ function startImport(
       background,
     });
   };
-  const failed = (meta: string): void => {
+  const failed = (title: string): void => {
     if (inBackground) {
       job?.fail();
-      onProblem(warningNotice(PROGRESS_KEY, FAILED, [meta]));
+      onProblem(warningNotice(PROGRESS_KEY, title));
       onDone();
       return;
     }
-    showDialog({kind: 'result', title: FAILED, meta, acknowledge: onDone});
+    showDialog({kind: 'result', title, meta: undefined, acknowledge: onDone});
   };
 
   const read = async () => {
@@ -133,7 +148,7 @@ function startImport(
     if (!active || cancelled) return;
     if (!result.ok) {
       running = false;
-      failed(result.message);
+      failed(readFailure(result.message));
       return;
     }
     const source = result.value;
@@ -164,7 +179,13 @@ function startImport(
     onProblem(songImportNotice(song.title, 'fileppt'));
     if (song.warning !== undefined) {
       const [title, reason] = song.warning;
-      onProblem(warningNotice('powerpoint:backgrounds', title, [reason]));
+      onProblem(
+        warningNotice(
+          'powerpoint:backgrounds',
+          title,
+          reason === undefined ? [] : [reason],
+        ),
+      );
       job?.fail();
     }
   };
@@ -174,7 +195,7 @@ function startImport(
       logFailure(api, 'Could not import the PowerPoint song', cause);
       if (!active || cancelled) return;
       running = false;
-      failed(READ_AGAIN);
+      failed(FAILED);
     })
     .finally(async () => {
       exporting = false;

@@ -64,7 +64,7 @@ describe('the reason a passage field shows', () => {
         fields: {...fields, book: '없는책'},
         bookFound: false,
       }),
-    ).toBe('성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.');
+    ).toBe('성경 책을 찾을 수 없습니다.');
     expect(fieldReason('book', {...base, fields})).toBeUndefined();
   });
 

@@ -255,7 +255,7 @@ describe('library panel', () => {
     await waitFor(() => expect(onProblem).toHaveBeenCalled());
     expect(screen.queryByRole('option', {name: song.title})).toBeNull();
     const notice = onProblem.mock.lastCall?.[0];
-    expect(notice?.title).toBe('라이브러리에서 검색하지 못했습니다.');
+    expect(notice?.title).toBe('라이브러리에서 검색할 수 없습니다.');
     expect(notice?.actions?.[0]?.label).toBe('다시 검색');
     act(() => notice?.actions?.[0]?.onSelect());
     await waitFor(() => expect(search).toHaveBeenCalledTimes(3));

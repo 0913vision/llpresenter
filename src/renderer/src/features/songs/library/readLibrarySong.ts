@@ -7,12 +7,12 @@ import {warningNotice, type Notice} from '@renderer/ui/popups/notices';
 
 /** The title of the card of a 라이브러리 song that could not be read. */
 export function songLoadFailed(score?: true): string {
-  return `${songWords(score).object} 불러오지 못했습니다.`;
+  return `${songWords(score).object} 불러올 수 없습니다.`;
 }
 
 export const SONG_LOAD_FAILED = songLoadFailed();
 /** The title of the card of a song that could not be opened in 준비. */
-export const SONG_OPEN_FAILED = '곡을 열지 못했습니다.';
+export const SONG_OPEN_FAILED = '곡을 열 수 없습니다.';
 /** What a 라이브러리 song that is not there says. */
 export function songNotFound(score?: true): string {
   return `${songWords(score).object} 찾을 수 없습니다.`;

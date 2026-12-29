@@ -83,7 +83,7 @@ export function TextImportChoices({
             onChange={symbol => setOptions(current => ({...current, symbol}))}
             maxLength={MAX_SYMBOL}
             invalid={invalidSymbol}
-            invalidReason="나누기 기호를 적어야 합니다."
+            invalidReason="나누기 기호를 입력하십시오."
           />
         </DialogField>
       ) : null}

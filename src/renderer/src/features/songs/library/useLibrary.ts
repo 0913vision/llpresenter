@@ -52,14 +52,14 @@ export interface LibrarySelection {
 function problemTitles(score?: true) {
   const words = songWords(score);
   return {
-    load: '라이브러리를 불러오지 못했습니다.',
-    search: '라이브러리에서 검색하지 못했습니다.',
-    open: `${words.object} 열지 못했습니다.`,
-    missing: `${words.object} 열지 못했습니다.`,
-    create: `새 ${words.object} 만들지 못했습니다.`,
-    delete: `${words.object} 삭제하지 못했습니다.`,
-    save: `${words.name} 파일을 저장하지 못했습니다.`,
-    change: `${words.object} 변경하지 못했습니다.`,
+    load: '라이브러리를 불러올 수 없습니다.',
+    search: '라이브러리에서 검색할 수 없습니다.',
+    open: `${words.object} 열 수 없습니다.`,
+    missing: `선택한 ${words.subject} 라이브러리에 없으므로 ${words.object} 열 수 없습니다.`,
+    create: `새 ${words.object} 만들 수 없습니다.`,
+    delete: `${words.object} 삭제할 수 없습니다.`,
+    save: `${words.name} 파일을 저장할 수 없습니다.`,
+    change: `${words.object} 변경할 수 없습니다.`,
   };
 }
 
@@ -85,13 +85,7 @@ function useLibraryReport(
       const notice = warningNotice(
         `library:${cause}`,
         problemTitles(score)[cause],
-        cause === 'missing'
-          ? [
-              `선택한 ${songWords(score).subject} 라이브러리에 없습니다. 라이브러리에서 다시 고르십시오.`,
-            ]
-          : reason === undefined
-            ? undefined
-            : failureReasonLines(reason),
+        reason === undefined ? undefined : failureReasonLines(reason),
       );
       problemHandler.current(
         action === undefined ? notice : {...notice, actions: [action]},

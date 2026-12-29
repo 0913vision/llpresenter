@@ -226,7 +226,7 @@ describe('Bible preview display controls', () => {
     await waitFor(() =>
       expect(fixture.onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: '역본을 불러오지 못했습니다.',
+          title: '역본을 불러올 수 없습니다.',
           meta: ['Alternate'],
         }),
       ),

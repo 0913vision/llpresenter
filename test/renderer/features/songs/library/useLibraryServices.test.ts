@@ -16,9 +16,7 @@ it('follows the open service access without enumerating saved service files', as
   const song = libraryFixture().list()[0];
   if (!song) throw new Error('Missing song');
   const {result} = renderHook(() => useLibraryServices(api, vi.fn()));
-  expect(result.current.disabledReason).toBe(
-    '열린 예배가 없습니다. 예배를 먼저 여십시오.',
-  );
+  expect(result.current.disabledReason).toBe('열린 예배가 없습니다.');
   await act(() => result.current.append(song.id));
   act(() => applyService({...sampleService, readOnly: true}));
   expect(result.current.disabledReason).toBe(
@@ -69,7 +67,7 @@ it('shows 예배 순서에 추가하는 중 while the write runs and reports its
   expect(onProblem).toHaveBeenCalledWith(
     expect.objectContaining({
       key: 'library:append',
-      title: '예배 순서에 항목을 추가하지 못했습니다.',
+      title: '예배 순서에 항목을 추가할 수 없습니다.',
     }),
   );
 });

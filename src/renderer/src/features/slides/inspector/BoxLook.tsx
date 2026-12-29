@@ -38,7 +38,7 @@ export function BoxLook({
   const reason = deck.readOnly
     ? NEWER_FILE_REASON
     : !canAddBoxOverride(slide, name)
-      ? '이 슬라이드에서 수정할 수 있는 글상자 수에 도달했습니다.'
+      ? '글상자를 더 수정할 수 없습니다.'
       : undefined;
   const disabled = reason !== undefined;
   const {style} = element;

@@ -192,7 +192,7 @@ export function SplitEditor(props: SplitEditorProps): JSX.Element {
           onSelect: saving.confirm,
           disabled: !plan.ok || saving.busy,
           title: !plan.ok
-            ? '한 슬라이드에 들어가지 않는 구절이 있습니다. 해당 구절을 나누십시오.'
+            ? '한 슬라이드에 들어가지 않는 구절이 있습니다.'
             : undefined,
         }}
         footerStart={

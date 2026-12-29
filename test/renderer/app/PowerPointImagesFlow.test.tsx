@@ -227,7 +227,7 @@ describe('PowerPoint image failures', () => {
     expect(JSON.stringify(write.mock.calls)).toContain('Copy failed');
   });
 
-  it('names the PowerPoint failure and what to do when the slides could not be drawn', async () => {
+  it('names the PowerPoint failure when the slides could not be drawn', async () => {
     const pending = Promise.withResolvers<PowerPointImageExportResult>();
     const images = vi.fn(() => pending.promise);
     const {choose, onDone} = setUp({images});
@@ -241,11 +241,8 @@ describe('PowerPoint image failures', () => {
       }),
     );
     expect(
-      dialog().getByText('슬라이드 그림을 가져오지 못했습니다.'),
-    ).toBeDefined();
-    expect(
       dialog().getByText(
-        'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
+        'PowerPoint가 응답하지 않으므로 슬라이드 그림을 가져올 수 없습니다.',
       ),
     ).toBeDefined();
     fireEvent.click(dialog().getByRole('button', {name: '확인'}));

@@ -45,17 +45,17 @@ it('explains when selected rows cannot move farther', () => {
       remove: vi.fn(),
       moveUp: vi.fn(),
       moveDown: vi.fn(),
-      moveUpReason: '맨 위입니다.',
-      moveDownReason: '맨 아래입니다.',
+      moveUpReason: '선택한 항목이 맨 위에 있습니다.',
+      moveDownReason: '선택한 항목이 맨 아래에 있습니다.',
     }),
   );
   expect(entries.find(row => row.id === 'move-up')).toMatchObject({
     disabled: true,
-    title: '맨 위입니다.',
+    title: '선택한 항목이 맨 위에 있습니다.',
   });
   expect(entries.find(row => row.id === 'move-down')).toMatchObject({
     disabled: true,
-    title: '맨 아래입니다.',
+    title: '선택한 항목이 맨 아래에 있습니다.',
   });
 });
 

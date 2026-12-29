@@ -194,7 +194,7 @@ export function SlideInspector({
                           deck.readOnly
                             ? NEWER_FILE_REASON
                             : open.limitReached
-                              ? '이 슬라이드에서 수정할 수 있는 개체 수에 도달했습니다'
+                              ? '개체를 더 수정할 수 없습니다.'
                               : undefined
                         }
                         onAlign={open.align}

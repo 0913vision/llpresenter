@@ -69,7 +69,7 @@ it('says why a title could not be saved, in the standard words, and logs the cau
   addTitle('봉헌');
   expect(await screen.findByRole('alert')).toHaveProperty(
     'textContent',
-    ['타이틀을 저장할 수 없습니다.', ...failureReasonLines('stale')].join(' '),
+    ['제목을 저장할 수 없습니다.', ...failureReasonLines('stale')].join(' '),
   );
   expect(write).toHaveBeenCalledWith(
     expect.objectContaining({message: 'Saving the kept titles was refused'}),
@@ -85,7 +85,7 @@ it('says a title could not be saved when the request itself failed, and logs it'
   addTitle('봉헌');
   expect(await screen.findByRole('alert')).toHaveProperty(
     'textContent',
-    '타이틀을 저장할 수 없습니다.',
+    '제목을 저장할 수 없습니다.',
   );
   expect(write).toHaveBeenCalledWith(
     expect.objectContaining({message: 'Could not save the kept titles'}),

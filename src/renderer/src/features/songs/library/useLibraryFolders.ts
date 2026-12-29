@@ -79,7 +79,7 @@ export function useLibraryFolders({
   const pending = useRef(false);
   const loadFailed = useEffectEvent(() =>
     onProblem(
-      warningNotice('library:folder-list', '폴더를 불러오지 못했습니다.'),
+      warningNotice('library:folder-list', '폴더를 불러올 수 없습니다.'),
     ),
   );
   useEffect(
@@ -129,7 +129,7 @@ export function useLibraryFolders({
           onProblem(
             warningNotice(
               'library:folder-save',
-              '폴더 설정을 저장하지 못했습니다.',
+              '폴더 설정을 저장할 수 없습니다.',
             ),
           );
         }
@@ -145,7 +145,7 @@ export function useLibraryFolders({
       setBusy(false);
     }
     onProblem(
-      warningNotice('library:folder-edit', '폴더 변경을 완료하지 못했습니다.'),
+      warningNotice('library:folder-edit', '폴더를 변경할 수 없습니다.'),
     );
     return false;
   };
@@ -202,7 +202,7 @@ export function useLibraryFolders({
                 other !== draft.folder &&
                 other.toUpperCase() === name.toUpperCase(),
             );
-            return full ? '같은 이름의 폴더가 있습니다.' : undefined;
+            return full ? '같은 이름의 폴더가 이미 있습니다.' : undefined;
           },
           onKeyboardClose: name => {
             if (draft.folder !== null) focus.choose(`folder:${name}`);
@@ -265,7 +265,7 @@ export function useLibraryFolders({
     createReason: busy
       ? '폴더를 변경하는 중입니다.'
       : names.length >= LIBRARY_FOLDER_LIMIT
-        ? '폴더 수가 한도에 도달했습니다.'
+        ? '폴더를 더 만들 수 없습니다.'
         : undefined,
     create: () => {
       clearQuery();

@@ -40,7 +40,7 @@ export function ItemOverlayRange({
         : overlayRangesOverlap(
               rows.map(row => (row.id === overlay.id ? next : row)),
             )
-          ? '다른 오버레이와 겹칩니다. 겹치지 않는 범위를 지정하십시오.'
+          ? '지정한 범위가 다른 오버레이와 겹칩니다.'
           : undefined;
     setRangeReason(failure);
     if (failure === undefined) {

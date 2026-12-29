@@ -48,7 +48,7 @@ type SourceActionsApi = Pick<
 
 const problemTitles = {
   rename: RENAME_FAILED,
-  delete: '항목을 삭제하지 못했습니다.',
+  delete: '항목을 삭제할 수 없습니다.',
 } as const;
 
 function kindName(source: NamedSource): string {
@@ -212,7 +212,7 @@ export function useSourceActions({
           onProblem(
             warningNotice(
               `source-actions:restore:${row.source.id}`,
-              '변경을 되돌리지 못했습니다.',
+              '변경을 되돌릴 수 없습니다.',
               [row.name],
             ),
           );

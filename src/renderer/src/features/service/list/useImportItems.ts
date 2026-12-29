@@ -14,7 +14,7 @@ import {type ServiceSource} from './serviceSource';
 const NOTHING: TreeSelection = new Set();
 const NONE_PICKED = '가져올 항목을 선택하십시오.';
 const READ_ONLY = NEWER_FILE_REASON;
-const FAILED = '항목을 가져오지 못했습니다.';
+const FAILED = '항목을 가져올 수 없습니다.';
 
 /**
  * The state and actions of the 다른 예배에서 가져오기 dialog. The sources are

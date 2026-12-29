@@ -19,22 +19,11 @@ const WORK_NAMES: Readonly<Record<PowerPointWork, string>> = {
 export function powerPointFailureCard(
   failure: PowerPointFailure,
   work: PowerPointWork,
-): {readonly title: string; readonly meta: string} {
+): {readonly title: string} {
   const name = WORK_NAMES[work];
-  const title = `${name}${objectParticle(name)} 가져오지 못했습니다.`;
-  switch (failure) {
-    case 'unresponsive':
-      return {
-        title,
-        meta: 'PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
-      };
-    case 'unavailable':
-      return {
-        title,
-        meta:
-          work === 'backgrounds'
-            ? 'PowerPoint를 사용할 수 없습니다. 가사는 그대로 가져왔습니다.'
-            : 'PowerPoint를 사용할 수 없습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
-      };
-  }
+  const cause =
+    failure === 'unresponsive'
+      ? 'PowerPoint가 응답하지 않으므로'
+      : 'PowerPoint를 사용할 수 없으므로';
+  return {title: `${cause} ${name}${objectParticle(name)} 가져올 수 없습니다.`};
 }

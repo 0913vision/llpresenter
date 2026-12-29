@@ -58,12 +58,12 @@ function key(
 describe('Bible split editor', () => {
   it('keeps the editor open when saving fails', async () => {
     const onConfirm = vi.fn(async () => {
-      throw Error('절 나누기를 저장하지 못했습니다.');
+      throw Error('절 나누기를 저장할 수 없습니다.');
     });
     setup({onConfirm});
     await act(async () => key('Enter'));
     expect(screen.getByRole('alert').textContent).toBe(
-      '절 나누기를 저장하지 못했습니다.',
+      '절 나누기를 저장할 수 없습니다.',
     );
     expect(screen.getByRole('dialog', {name: '절 나누기'})).toBeDefined();
   });

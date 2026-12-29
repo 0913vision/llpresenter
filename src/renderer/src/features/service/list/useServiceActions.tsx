@@ -19,7 +19,7 @@ export type ServiceActionEntries = Readonly<
   Record<'versions' | 'newService' | 'importItems' | 'saveTemplate', MenuItem>
 >;
 
-const NO_SERVICE = '열린 예배가 없습니다. 예배를 먼저 여십시오.';
+const NO_SERVICE = '열린 예배가 없습니다.';
 
 /**
  * The service commands at the end of the service picker, and the dialog the

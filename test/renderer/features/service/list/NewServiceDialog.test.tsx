@@ -173,7 +173,7 @@ describe('NewServiceDialog', () => {
       await userEvent.keyboard('{Enter}');
       expect(
         await screen.findByRole('alertdialog', {
-          name: '새 예배를 만드시겠습니까?',
+          name: '모든 화면을 대기 화면으로 바꾸고 새 예배를 만드시겠습니까?',
         }),
       ).toBeDefined();
       expect(edits).toEqual([]);
@@ -187,7 +187,7 @@ describe('NewServiceDialog', () => {
       await screen.findByRole('option', {name: '주일 예배'}),
     );
     const question = await screen.findByRole('alertdialog', {
-      name: '새 예배를 만드시겠습니까?',
+      name: '모든 화면을 대기 화면으로 바꾸고 새 예배를 만드시겠습니까?',
     });
     await userEvent.click(
       within(question).getByRole('button', {name: '만들기'}),
@@ -332,11 +332,8 @@ describe('NewServiceDialog', () => {
     await screen.findByRole('treeitem', {name: titles.first});
     await userEvent.click(createButton());
     const guard = await screen.findByRole('alertdialog', {
-      name: '새 예배를 만드시겠습니까?',
+      name: '모든 화면을 대기 화면으로 바꾸고 새 예배를 만드시겠습니까?',
     });
-    expect(
-      within(guard).getByText('모든 화면이 대기 화면으로 바뀝니다.'),
-    ).toBeTruthy();
     expect(document.activeElement).toBe(
       within(guard).getByRole('button', {name: '취소'}),
     );
@@ -484,7 +481,7 @@ describe('NewServiceDialog', () => {
       'service.delete',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배를 만들지 못했습니다.',
+      title: '새 예배를 만들 수 없습니다.',
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(createButton().getAttribute('aria-disabled')).toBeNull();
@@ -523,7 +520,7 @@ describe('NewServiceDialog', () => {
     await userEvent.click(createButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배를 열지 못했습니다.',
+      title: '새 예배를 열 수 없습니다.',
     });
     expect(useShow.getState().serviceId).toBeNull();
   });
@@ -584,7 +581,7 @@ describe('NewServiceDialog', () => {
       'service.delete',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배를 만들지 못했습니다.',
+      title: '새 예배를 만들 수 없습니다.',
     });
     expect(open).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -605,7 +602,7 @@ describe('NewServiceDialog', () => {
     expect(open).toHaveBeenCalledWith({serviceId: ids.created});
     expect(useShow.getState().serviceId).toBe(ids.created);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '항목을 가져오지 못했습니다.',
+      title: '항목을 가져올 수 없습니다.',
     });
   });
 
@@ -620,7 +617,7 @@ describe('NewServiceDialog', () => {
       'service.importItems',
     ]);
     expect(onProblem.mock.calls[0]?.[0]).toMatchObject({
-      title: '새 예배를 열지 못했습니다.',
+      title: '새 예배를 열 수 없습니다.',
     });
   });
 });

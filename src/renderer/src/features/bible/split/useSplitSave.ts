@@ -55,7 +55,7 @@ export function useSplitSave({
           setProblem(
             cause instanceof Error
               ? cause.message
-              : '절 나누기를 저장하지 못했습니다.',
+              : '절 나누기를 저장할 수 없습니다.',
           );
         }
       })

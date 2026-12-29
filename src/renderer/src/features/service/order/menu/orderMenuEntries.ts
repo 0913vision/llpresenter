@@ -156,10 +156,12 @@ export function orderMenuEntries(
         renameAfterMenu({id: target.id, serviceId: target.serviceId}),
       ),
       full,
-      moveUpReason: canMoveItems(rows, ids, 'up') ? undefined : '맨 위입니다.',
+      moveUpReason: canMoveItems(rows, ids, 'up')
+        ? undefined
+        : '선택한 항목이 맨 위에 있습니다.',
       moveDownReason: canMoveItems(rows, ids, 'down')
         ? undefined
-        : '맨 아래입니다.',
+        : '선택한 항목이 맨 아래에 있습니다.',
       clipboard: {
         cut: closing(() => editorTask(clipboard.cut(ids))),
         copy: closing(() => editorTask(clipboard.copy(new Set(ids)))),

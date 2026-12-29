@@ -72,7 +72,7 @@ export function VersionsDialog({
         onClose={onClose}
         failed={() => {
           onProblem(
-            warningNotice('service-versions', '예배를 불러오지 못했습니다.'),
+            warningNotice('service-versions', '예배를 불러올 수 없습니다.'),
           );
           onClose();
         }}

@@ -9,10 +9,10 @@ import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {useShow} from '@renderer/session/show/showStore';
 
 const problemTitles = {
-  load: '예배 목록을 불러오지 못했습니다.',
-  open: '예배를 열지 못했습니다.',
-  missing: '예배를 열지 못했습니다. 목록에서 다른 예배를 선택하십시오.',
-  busy: '다른 예배를 여는 중입니다. 잠시 후 다시 시도하십시오.',
+  load: '예배 목록을 불러올 수 없습니다.',
+  open: '예배를 열 수 없습니다.',
+  missing: '예배를 열 수 없습니다.',
+  busy: '다른 예배를 여는 중입니다.',
 };
 
 function problemNotice(cause: keyof typeof problemTitles): Notice {

@@ -22,7 +22,7 @@ const NO_TITLES: readonly SavedTitle[] = [];
 /** What the title dialog says when a save failed, and why when main said. */
 function saveFailure(reason?: string): string {
   return [
-    '타이틀을 저장할 수 없습니다.',
+    '제목을 저장할 수 없습니다.',
     ...(reason === undefined ? [] : failureReasonLines(reason)),
   ].join(' ');
 }

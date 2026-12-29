@@ -77,7 +77,7 @@ export function usePaletteInsert(report: Report): {
         report(
           warningNotice(
             'service-order:passage',
-            '성경 구절을 추가하지 못했습니다.',
+            '성경 구절을 추가할 수 없습니다.',
           ),
         );
       },

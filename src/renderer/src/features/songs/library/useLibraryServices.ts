@@ -37,7 +37,7 @@ export function useLibraryServices(
           orderFailureNotice(
             'library:append',
             result.error,
-            '예배 순서에 항목을 추가하지 못했습니다.',
+            '예배 순서에 항목을 추가할 수 없습니다.',
           ),
         );
       }

@@ -31,8 +31,8 @@ interface PendingConflict extends TemplateConflict {
 }
 
 const problemTitles = {
-  'not-saved': '템플릿을 저장하지 못했습니다.',
-  'not-replaced': '기존 템플릿을 삭제하지 못했습니다.',
+  'not-saved': '템플릿을 저장할 수 없습니다.',
+  'not-replaced': '기존 템플릿을 삭제할 수 없습니다.',
 } as const;
 
 type SaveProblem = keyof typeof problemTitles;
@@ -103,7 +103,7 @@ export function useSaveTemplate({
           key: 'save-template:success',
           kind: 'info',
           icon: 'frame',
-          title: `템플릿으로 저장했습니다. (${name})`,
+          title: `‘${name}’ 템플릿으로 저장했습니다.`,
           time: noticeTime(),
         });
       })

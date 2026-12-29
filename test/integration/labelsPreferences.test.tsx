@@ -419,14 +419,12 @@ it('reports and dismisses a label save failure in the preferences window', async
   const colors = await screen.findByRole('radiogroup', {name: '1절 색'});
   await user.click(within(colors).getByRole('radio', {name: '초록'}));
   const notice = await screen.findByRole('alert', {
-    name: '이름표를 변경하지 못했습니다.',
+    name: '이름표를 변경할 수 없습니다.',
   });
-  expect(
-    within(notice).getByText('이름표를 변경하지 못했습니다.'),
-  ).toBeTruthy();
+  expect(within(notice).getByText('이름표를 변경할 수 없습니다.')).toBeTruthy();
   await user.click(within(notice).getByRole('button', {name: '알림 닫기'}));
   expect(
-    screen.queryByRole('alert', {name: '이름표를 변경하지 못했습니다.'}),
+    screen.queryByRole('alert', {name: '이름표를 변경할 수 없습니다.'}),
   ).toBeNull();
 });
 

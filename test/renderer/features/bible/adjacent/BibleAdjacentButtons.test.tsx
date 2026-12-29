@@ -244,7 +244,7 @@ describe('adjacent Bible verses', () => {
               ok: false,
               error: {
                 code: 'translation',
-                message: '역본을 불러오지 못했습니다.',
+                message: '역본을 불러올 수 없습니다.',
               },
             },
           });

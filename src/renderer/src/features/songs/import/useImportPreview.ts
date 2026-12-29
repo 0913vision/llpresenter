@@ -39,7 +39,7 @@ export function useImportPreview({
       onProblem(
         warningNotice(
           'text-import:preview',
-          '가져올 내용을 미리 보지 못했습니다.',
+          '가져올 내용을 미리 볼 수 없습니다.',
         ),
       );
     runner.submit(async () => {

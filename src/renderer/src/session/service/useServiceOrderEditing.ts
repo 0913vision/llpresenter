@@ -29,7 +29,7 @@ export function useServiceOrderEditing(onProblem: (notice: Notice) => void) {
           orderFailureNotice(
             `service-order:${result.error.reason}`,
             result.error,
-            '예배를 변경하지 못했습니다.',
+            '예배를 변경할 수 없습니다.',
           ),
         );
       }
@@ -37,7 +37,7 @@ export function useServiceOrderEditing(onProblem: (notice: Notice) => void) {
     } catch (cause) {
       logFailure(api, 'Could not edit the service order', cause);
       onProblem(
-        warningNotice('service-order:request', '예배를 변경하지 못했습니다.'),
+        warningNotice('service-order:request', '예배를 변경할 수 없습니다.'),
       );
       return false;
     }

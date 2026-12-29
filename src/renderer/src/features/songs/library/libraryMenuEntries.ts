@@ -122,7 +122,9 @@ export function libraryMenuEntries({
       label: '내보내기…',
       onSelect: exportBundle,
       ...menuAvailability(
-        exportBundle ? undefined : '이 창에서는 사용할 수 없습니다.',
+        exportBundle
+          ? undefined
+          : '이 창에서는 묶음 내보내기를 사용할 수 없습니다.',
       ),
     },
   ];
