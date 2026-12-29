@@ -10,3 +10,16 @@
 .targets button[aria-pressed='true'] {
   box-shadow: var(--ring-field-focus);
 }
+
+.draftButtons button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--text-on-fill);
+  box-shadow: none;
+}
+.draftButtons button[aria-pressed='false'] {
+  background: transparent;
+}
+.warning {
+  color: var(--warning);
+  font: var(--type-caption);
+}

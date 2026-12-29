@@ -1,5 +1,7 @@
 import type {JSX} from 'react';
+import {Icon} from '@renderer/ui/Icon';
 import {Button} from '@renderer/ui/buttons/Button';
+import {CheckRow} from '@renderer/ui/choices/Checkbox';
 import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './ScreenTargetsRow.module.css';
 
@@ -34,34 +36,91 @@ export function ScreenTargetsRow<Id extends string>({
   readonly all?: boolean;
   readonly locked?: boolean;
 }): JSX.Element {
+  const variant = new URLSearchParams(window.location.hash.slice(1)).get(
+    'targets',
+  );
+  const checks = variant === 'a' || variant === 'c';
+  const selected = (id: Id): boolean =>
+    targets === 'all' || targets.includes(id);
+  const toggleCheck = (id: Id): void => {
+    onChange(
+      targets === 'all'
+        ? screens.filter(screen => screen.id !== id).map(screen => screen.id)
+        : toggled(targets, id),
+    );
+  };
   return (
     <PropertyRow label="보낼 화면" alignTop>
       {({controlId}) => (
-        <div
-          id={controlId}
-          role="group"
-          aria-label="보낼 화면"
-          className={styles.targets}
-        >
-          {all ? (
-            <Button
-              disabled={locked}
-              aria-pressed={targets === 'all'}
-              onClick={() => onChange(targets === 'all' ? [] : 'all')}
-            >
-              모든 화면
-            </Button>
+        <div>
+          <div
+            id={controlId}
+            role="group"
+            aria-label="보낼 화면"
+            className={
+              variant === 'b'
+                ? `${styles.targets} ${styles.draftButtons}`
+                : styles.targets
+            }
+          >
+            {all && checks ? (
+              <CheckRow
+                label="모든 화면"
+                checked={
+                  targets === 'all' ||
+                  (screens.length > 0 &&
+                    screens.every(screen => selected(screen.id)))
+                }
+                onChange={checked => onChange(checked ? 'all' : [])}
+                disabled={locked}
+              />
+            ) : all ? (
+              <Button
+                disabled={locked}
+                aria-pressed={targets === 'all'}
+                onClick={() => onChange(targets === 'all' ? [] : 'all')}
+              >
+                {variant === 'b' && targets === 'all' ? (
+                  <Icon name="check" size={12} />
+                ) : null}
+                모든 화면
+              </Button>
+            ) : null}
+            {screens.map(screen =>
+              checks ? (
+                <CheckRow
+                  key={screen.id}
+                  label={screen.name || '이름 없음'}
+                  checked={selected(screen.id)}
+                  onChange={() => toggleCheck(screen.id)}
+                  disabled={locked}
+                />
+              ) : (
+                <Button
+                  key={screen.id}
+                  disabled={locked}
+                  aria-pressed={
+                    variant === 'b'
+                      ? selected(screen.id)
+                      : targets !== 'all' && targets.includes(screen.id)
+                  }
+                  onClick={() =>
+                    variant === 'b'
+                      ? toggleCheck(screen.id)
+                      : onChange(toggled(targets, screen.id))
+                  }
+                >
+                  {variant === 'b' && selected(screen.id) ? (
+                    <Icon name="check" size={12} />
+                  ) : null}
+                  {screen.name || '이름 없음'}
+                </Button>
+              ),
+            )}
+          </div>
+          {variant === 'c' && targets !== 'all' && targets.length === 0 ? (
+            <div className={styles.warning}>화면을 하나 이상 선택하십시오.</div>
           ) : null}
-          {screens.map(screen => (
-            <Button
-              key={screen.id}
-              disabled={locked}
-              aria-pressed={targets !== 'all' && targets.includes(screen.id)}
-              onClick={() => onChange(toggled(targets, screen.id))}
-            >
-              {screen.name || '이름 없음'}
-            </Button>
-          ))}
         </div>
       )}
     </PropertyRow>
