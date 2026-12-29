@@ -108,6 +108,21 @@ describe('MacroTile', () => {
     expect(tile('말씀').getAttribute('aria-selected')).toBe('true');
   });
 
+  it.each([true, false])(
+    'shows a name tooltip only when the caption is cut: %s',
+    async cut => {
+      render(<MacroTile name="Long macro name" icon="sun" color="green" />);
+      const name = screen.getByText('Long macro name');
+      Object.defineProperties(name, {
+        clientHeight: {value: 40},
+        scrollHeight: {value: cut ? 60 : 40},
+      });
+      expect((await hoverForTooltip(name))?.textContent ?? null).toBe(
+        cut ? 'Long macro name' : null,
+      );
+    },
+  );
+
   it('shows the schedule in a tooltip only on a scheduled tile', async () => {
     render(<Grid />);
     expect(

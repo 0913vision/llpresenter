@@ -9,6 +9,13 @@ import {TextArea} from '@renderer/ui/fields/TextArea';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {enterPressesPrimary} from '@renderer/ui/popups/useModal';
 import {layerContainer} from '@renderer/ui/popups/layers';
+import {installMockClock} from '@fixtures/mockClock';
+import {
+  hoverForTooltip,
+  letTimePass,
+  resetTooltips,
+} from '@fixtures/renderer/ui/tooltipTesting';
+import {TOOLTIP_DELAY_MS} from '@renderer/ui/popups/tooltipController';
 
 interface Handlers {
   readonly onCancel?: () => void;
@@ -269,6 +276,38 @@ describe('Dialog', () => {
       </Dialog>,
     );
     expect(document.activeElement).toBe(screen.getByText('Other'));
+  });
+
+  it('shows a disabled primary action reason on hover and keyboard focus', async () => {
+    const select = vi.fn();
+    render(
+      <Dialog
+        title="Edit"
+        size="s"
+        onCancel={vi.fn()}
+        primary={{
+          label: 'Save',
+          disabled: true,
+          title: 'Choose a screen',
+          onSelect: select,
+        }}
+      >
+        <span>Content</span>
+      </Dialog>,
+    );
+    const button = screen.getByRole('button', {name: 'Save'});
+    expect((await hoverForTooltip(button))?.textContent).toBe(
+      'Choose a screen',
+    );
+    resetTooltips();
+    const clock = installMockClock();
+    vi.spyOn(button, 'matches').mockReturnValue(true);
+    fireEvent.focus(button);
+    await letTimePass(clock, TOOLTIP_DELAY_MS);
+    expect(screen.getByRole('tooltip').textContent).toBe('Choose a screen');
+    fireEvent.click(button);
+    expect(select).not.toHaveBeenCalled();
+    resetTooltips();
   });
 
   it('ignores Enter while the primary button is disabled', async () => {

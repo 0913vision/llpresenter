@@ -32,6 +32,17 @@ describe('TruncatedText', () => {
     expect(element.textContent).toContain(text);
   });
 
+  it('shows the full text when multiple lines are cut off', async () => {
+    const element = sized('A long macro name', 160);
+    Object.defineProperties(element, {
+      clientHeight: {value: 40},
+      scrollHeight: {value: 60},
+    });
+    expect((await hoverForTooltip(element))?.textContent).toBe(
+      'A long macro name',
+    );
+  });
+
   it('shows no tooltip for text that fits', async () => {
     const element = sized('주일 예배', 80);
 

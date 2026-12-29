@@ -74,4 +74,5 @@
 
 .primary[aria-disabled='true'] {
   background: var(--bg-control);
+  font-weight: 400;
 }

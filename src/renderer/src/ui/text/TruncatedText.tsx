@@ -4,11 +4,14 @@ import {useTooltip} from '../popups/Tooltip';
 
 /** Whether an element's text is cut off with an ellipsis. */
 export function isTruncated(element: HTMLElement): boolean {
-  return element.scrollWidth > element.clientWidth;
+  return (
+    element.scrollWidth > element.clientWidth ||
+    element.scrollHeight > element.clientHeight
+  );
 }
 
 /**
- * One line of text that ends in an ellipsis when it doesn't fit, and shows
+ * Text that ends in an ellipsis when it doesn't fit, and shows
  * the full text in a tooltip only then.
  */
 export function TruncatedText({

@@ -14,6 +14,7 @@ import {MissingFileMark, missingFileText} from './MissingFile';
 import {Progress, progressPercent} from './StatusMarks';
 import {gridMoves, TileList, type TileListPosition} from '../lists/TileList';
 import {titleTooltip, useTooltip} from '../popups/Tooltip';
+import {TruncatedText} from '../text/TruncatedText';
 import styles from './MediaTile.module.css';
 import type {MenuAnchor} from '../menus/menuModel';
 
@@ -266,7 +267,9 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
       className={styles.tile}
     >
       <Frame {...props} />
-      {props.nameEditor ?? <span className={styles.name}>{name}</span>}
+      {props.nameEditor ?? (
+        <TruncatedText className={styles.name} text={name} />
+      )}
       {tooltip}
     </Option>
   );

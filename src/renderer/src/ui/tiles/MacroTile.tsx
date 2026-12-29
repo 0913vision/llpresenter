@@ -3,6 +3,7 @@ import type {MacroColor} from '@core/labels';
 import type {LabelInkStyle} from '../labels/labelInk';
 import {classNames} from '../classNames';
 import {WarningMark} from '../lists/WarningMark';
+import {TruncatedText} from '../text/TruncatedText';
 import {Icon} from '../Icon';
 import {hasIcon} from '../iconAssets';
 import {gridMoves, rowMoves, TileList} from '../lists/TileList';
@@ -112,7 +113,9 @@ export const MacroTile = memo((props: MacroProps): JSX.Element => {
         )}
       </span>
       <span className={styles.caption}>
-        {props.nameEditor ?? <span className={styles.name}>{name}</span>}
+        {props.nameEditor ?? (
+          <TruncatedText className={styles.name} text={name} />
+        )}
         {warning ? <WarningMark reason={warning} /> : null}
       </span>
       {tooltip}
@@ -145,7 +148,9 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
       <span className={styles.swatch} style={macroInk(color)}>
         <Icon name={macroIcon(icon)} size={ROW_ICON_SIZE} />
       </span>
-      {props.nameEditor ?? <span className={styles.rowName}>{name}</span>}
+      {props.nameEditor ?? (
+        <TruncatedText className={styles.rowName} text={name} />
+      )}
       {warning ? <WarningMark reason={warning} /> : null}
       {schedule === undefined ? null : (
         <span className={styles.meta}>
