@@ -47,6 +47,23 @@ function expectFocused(name: string) {
   expect(screen.queryByRole('textbox', {name: '폴더 이름'})).toBeNull();
 }
 
+it('counts songs inside a collapsed folder and only matches during search', async () => {
+  const folder = '우리 곡';
+  const {fixture} = mockFolderFeed([folder]);
+  vi.spyOn(fixture.api.songs, 'list').mockResolvedValue(
+    fixture.list().map(song => ({...song, folder})),
+  );
+  const {user} = await setup(fixture);
+  await screen.findByRole('option', {name: '우리 곡 (접힘)'});
+  expect(screen.getByText('3개')).toBeDefined();
+
+  const input = screen.getByRole('textbox', {name: '라이브러리 검색'});
+  await user.type(input, '찬송');
+  await screen.findByText('2개');
+  await user.clear(input);
+  await screen.findByText('3개');
+});
+
 it('deletes a populated folder immediately and restores its songs on undo', async () => {
   const folder = '우리 곡';
   const {fixture, edit} = mockFolderFeed([folder]);

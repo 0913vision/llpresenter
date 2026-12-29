@@ -31,7 +31,7 @@ const quotaResetTime = new Intl.DateTimeFormat('ko-KR', {
 function DetailsButton(): JSX.Element {
   return (
     <BroadcastButton
-      label="자세히 보기"
+      label="환경설정…"
       onClick={() => window.llp?.window.openPreferences('youtube')}
     />
   );

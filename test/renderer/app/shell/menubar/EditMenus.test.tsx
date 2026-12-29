@@ -385,10 +385,8 @@ describe('the help menu', () => {
     render(<MenuBar title="" />);
     const menu = await openMenu(user, '도움말');
     const rows = within(menu).getAllByRole('menuitem');
+    expect(rows[0]?.previousElementSibling).toBeNull();
     expect(rows.map(row => row.textContent)).toEqual([
-      '환경설정…Ctrl ,',
-      '화면 설정…',
-      '단축키…',
       '사용 설명서',
       '기록 폴더 열기',
       '업데이트 확인',
@@ -413,24 +411,6 @@ describe('the help menu', () => {
     const menu = await openMenu(user, '도움말');
     await user.click(rowOf(menu, '사용 설명서'));
     expect(openManual).toHaveBeenCalledExactlyOnceWith();
-  });
-
-  it('opens preferences, screen settings, and shortcuts', async () => {
-    const openPreferences = vi.fn();
-    const openScreens = vi.fn();
-    window.llp = mockLlpApi({window: {openPreferences, openScreens}});
-    const user = userEvent.setup();
-    render(<MenuBar title="" />);
-    let menu = await openMenu(user, '도움말');
-    await user.click(rowOf(menu, '환경설정…'));
-    expect(openPreferences).toHaveBeenLastCalledWith();
-    menu = await openMenu(user, '도움말');
-    await user.click(rowOf(menu, '화면 설정…'));
-    expect(openScreens).toHaveBeenCalledOnce();
-    menu = await openMenu(user, '도움말');
-    await user.click(rowOf(menu, '단축키…'));
-    expect(openPreferences).toHaveBeenLastCalledWith('shortcuts');
-    expect(openPreferences).toHaveBeenCalledTimes(2);
   });
 
   it('opens the log folder', async () => {

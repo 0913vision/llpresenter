@@ -371,7 +371,7 @@ export function LibraryPanel({
             />
           </div>
         </PanelBody>
-        <PanelFooter count={library.songs.length} />
+        <PanelFooter count={library.visible.length} />
       </Panel>
       {menu && menuSong ? (
         <Menu

@@ -200,7 +200,7 @@ it.each([
   const {openPreferences, command} = mount(state);
   await screen.findByText(label);
   expect(screen.queryByRole('button', {name: '방송 생성'})).toBeNull();
-  await userEvent.click(screen.getByRole('button', {name: '자세히 보기'}));
+  await userEvent.click(screen.getByRole('button', {name: '환경설정…'}));
   expect(openPreferences).toHaveBeenCalledWith('youtube');
   expect(command).not.toHaveBeenCalled();
 });

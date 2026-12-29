@@ -19,20 +19,6 @@ export function helpMenuEntries(actions: {
   readonly showAbout: () => void;
 }): readonly MenuEntry[] {
   return [
-    preferencesEntry(),
-    {
-      kind: 'item',
-      id: 'screens',
-      label: '화면 설정…',
-      onSelect: () => window.llp?.window.openScreens(),
-    },
-    {
-      kind: 'item',
-      id: 'shortcuts',
-      label: '단축키…',
-      onSelect: () => window.llp?.window.openPreferences('shortcuts'),
-    },
-    menuSeparator('help'),
     {
       kind: 'item',
       id: 'manual',

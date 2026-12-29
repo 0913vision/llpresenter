@@ -46,6 +46,25 @@ describe('library panel', () => {
     );
   });
 
+  it('counts only scores on the score tab and updates the count for a search', async () => {
+    const first = fixtureSong(2, '악보 제목');
+    const second = fixtureSong(3, '다른 제목');
+    const fixture = libraryFixture([
+      fixtureSong(1, '곡'),
+      {...first, song: {...first.song, score: true}},
+      {...second, song: {...second.song, score: true}},
+    ]);
+    const {user} = await setup(fixture);
+    expect(screen.getByText('1개')).toBeDefined();
+    await user.click(screen.getByText('악보'));
+    await screen.findByText('2개');
+    await user.type(
+      screen.getByRole('textbox', {name: '라이브러리 검색'}),
+      '악보',
+    );
+    await screen.findByText('1개');
+  });
+
   it('restores a score through the notice action and closes the notice', async () => {
     const score = fixtureSong(2, '악보 제목');
     const fixture = libraryFixture([

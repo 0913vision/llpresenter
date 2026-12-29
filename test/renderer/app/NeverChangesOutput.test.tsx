@@ -203,10 +203,10 @@ it('leaves Ctrl L to a focused text field even for an available song', () => {
   expect(getSong).not.toHaveBeenCalled();
 });
 
-it('opens 환경설정 from the LoveLight menu without an output command', async () => {
+it('opens 환경설정 from the file menu without an output command', async () => {
   const {send, openPreferences} = mountApp();
 
-  await userEvent.click(screen.getByRole('menuitem', {name: '도움말'}));
+  await userEvent.click(screen.getByRole('menuitem', {name: '파일'}));
   await userEvent.click(screen.getByRole('menuitem', {name: /환경설정/}));
 
   expect(openPreferences).toHaveBeenCalledOnce();
