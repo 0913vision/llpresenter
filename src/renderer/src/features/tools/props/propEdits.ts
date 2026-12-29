@@ -39,7 +39,7 @@ export function propReason(prop: Prop): string | undefined {
       return '그래픽에 표시할 내용을 입력하십시오.';
     }
     if (prop.content.text.length > MAX_TEXT) {
-      return '내용이 너무 깁니다. 글자 수를 줄이십시오.';
+      return '내용이 너무 깁니다.';
     }
   }
   return nameReason(prop.name, NAME_LIMIT);

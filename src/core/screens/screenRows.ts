@@ -67,7 +67,7 @@ function problemOf(status: ScreenStatus): string | undefined {
   }
   if (status.renderer === 'restarting') return '출력 창 다시 시작 중';
   if (status.renderer === 'limited') {
-    return '다시 시작을 더는 시도하지 않습니다.';
+    return '출력 창을 더 이상 다시 시작할 수 없습니다.';
   }
   return status.fpsLow ? '프레임 속도가 낮습니다.' : undefined;
 }

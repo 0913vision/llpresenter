@@ -70,10 +70,10 @@ it('names the score in each title refusal', () => {
     '악보 제목을 입력하십시오.',
   );
   expect(songTitleReason('가'.repeat(201), target, library)).toBe(
-    '악보 제목이 너무 깁니다. 글자 수를 줄이십시오.',
+    '악보 제목이 너무 깁니다.',
   );
   expect(songTitleReason('하늘', target, library)).toBe(
-    '라이브러리에 같은 제목의 악보가 있습니다. 다른 제목을 입력하십시오.',
+    '라이브러리에 같은 제목의 악보가 이미 있습니다.',
   );
   expect(songTitleReason('언덕', target, library)).toBeUndefined();
 });

@@ -28,7 +28,7 @@ export function useAudioMissing(
           report.current?.(
             warningNotice(
               'audio:missing',
-              '오디오 파일 상태를 확인하지 못했습니다.',
+              '오디오 파일 상태를 확인할 수 없습니다.',
             ),
           );
         },

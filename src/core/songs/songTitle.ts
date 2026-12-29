@@ -51,8 +51,8 @@ function titleReasons(score?: true) {
   const words = songWords(score);
   return {
     blank: `${words.name} 제목을 입력하십시오.`,
-    long: `${words.name} 제목이 너무 깁니다. 글자 수를 줄이십시오.`,
-    taken: `라이브러리에 같은 제목의 ${words.subject} 있습니다. 다른 제목을 입력하십시오.`,
+    long: `${words.name} 제목이 너무 깁니다.`,
+    taken: `라이브러리에 같은 제목의 ${words.subject} 이미 있습니다.`,
   };
 }
 

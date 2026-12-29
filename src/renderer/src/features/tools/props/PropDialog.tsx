@@ -212,7 +212,7 @@ export function PropDialog({
                 disabled={locked}
                 valueText={
                   mediaId && !selectedMedia
-                    ? '이미지를 찾지 못했습니다. 다른 이미지를 선택하십시오.'
+                    ? '이미지를 찾을 수 없습니다.'
                     : undefined
                 }
                 options={images.map(item => ({

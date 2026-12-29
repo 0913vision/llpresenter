@@ -121,7 +121,7 @@ export function parseReference(
   const [name = '', chapterText, verseText, endChapterText, endVerseText] =
     parts ?? [];
   if (!parts || !BOOK_NAME.test(name.trim())) {
-    return error('syntax', '성경 구절을 찾지 못했습니다. 구절을 확인하십시오.');
+    return error('syntax', '성경 구절을 찾을 수 없습니다.');
   }
   const chapter = Number(chapterText);
   const verse = verseText === undefined ? null : Number(verseText);
@@ -133,18 +133,12 @@ export function parseReference(
       number => number === null || (Number.isSafeInteger(number) && number > 0),
     )
   ) {
-    return error(
-      'syntax',
-      '성경 구절을 찾지 못했습니다. 구절 주소 형식을 확인하십시오.',
-    );
+    return error('syntax', '성경 구절을 찾을 수 없습니다.');
   }
   const matches = matchBooks(name);
   const book = matches[0];
   if (book === undefined) {
-    return error(
-      'unknownBook',
-      '성경 책을 찾지 못했습니다. 책 이름을 확인하십시오.',
-    );
+    return error('unknownBook', '성경 책을 찾을 수 없습니다.');
   }
   if (matches.length > 1) {
     return {
@@ -157,10 +151,7 @@ export function parseReference(
     };
   }
   if (/\d\s*편/u.test(input) && book.id !== 19) {
-    return error(
-      'syntax',
-      '시편에서만 편을 사용할 수 있습니다. 장으로 입력하십시오.',
-    );
+    return error('syntax', '시편에서만 편을 사용할 수 있습니다.');
   }
   return {ok: true, value: {book, chapter, verse, endChapter, endVerse}};
 }
@@ -219,10 +210,7 @@ function planPassage(
         : (content.chapters[current - 1]?.verses ?? 0);
     count += end - start + 1;
     if (count > BIBLE_LOOKUP_LIMITS.verses) {
-      return error(
-        'verse',
-        '한 번에 불러올 수 있는 절 수를 넘었습니다. 범위를 줄이십시오.',
-      );
+      return error('verse', '한 번에 불러올 수 있는 절 수를 초과했습니다.');
     }
     chapters.push({chapter: current, start, end});
   }
@@ -242,10 +230,7 @@ export async function resolvePassage(
   for (const {chapter: current, start, end} of chapters) {
     const lines = await translation.readChapter(book.id, current);
     if (lines === null) {
-      return error(
-        'translation',
-        '이 역본을 불러오지 못했습니다. 다른 역본을 선택하십시오.',
-      );
+      return error('translation', '이 역본을 불러올 수 없습니다.');
     }
     for (const [index, slot] of lines.entries()) {
       const verse = index + 1;
@@ -260,10 +245,7 @@ export async function resolvePassage(
     }
   }
   if (verses.length === 0) {
-    return error(
-      'omitted',
-      '이 역본에는 해당 절이 없습니다. 다른 역본이나 절을 선택하십시오.',
-    );
+    return error('omitted', '이 역본에는 해당 절이 없습니다.');
   }
   const range = rangeText(reference, endVerse);
   const name =

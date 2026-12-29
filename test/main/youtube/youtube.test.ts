@@ -208,7 +208,7 @@ describe('YouTube account and broadcast', () => {
   it('logs one failed creation with the reason when the response lacks an ID', async () => {
     const {client, log} = clientWithResponse(Response.json({}));
     await expect(client.create(CREATE_SETTINGS)).rejects.toThrow(
-      'YouTube 응답을 읽지 못했습니다. 응답 형식이 올바르지 않습니다.',
+      '응답 형식이 올바르지 않으므로 YouTube 응답을 읽을 수 없습니다.',
     );
     expect(log.mock.calls).toEqual([
       [
@@ -246,11 +246,11 @@ describe('YouTube account and broadcast', () => {
       log: () => undefined,
     });
     await expect(client.channel()).rejects.toThrow(
-      'YouTube 요청을 처리하지 못했습니다. 요청 한도를 초과했습니다.',
+      '요청 한도를 초과했으므로 YouTube 요청을 처리할 수 없습니다.',
     );
     reason = 'forbidden';
     await expect(client.channel()).rejects.toThrow(
-      'YouTube 요청을 처리하지 못했습니다. YouTube에서 이 요청을 거부했습니다.',
+      'YouTube에서 요청을 거부했습니다.',
     );
   });
   it('signs in with PKCE, refreshes on 401, and refuses an inactive stream', async () => {
@@ -527,7 +527,7 @@ describe('YouTube account and broadcast', () => {
       },
     });
     expect(created.reason).toBe(
-      '스트림 키를 방송에 연결하지 못했습니다. YouTube에서 연결을 확인하지 못했습니다.',
+      'YouTube에서 스트림 키와 방송의 연결을 확인할 수 없습니다.',
     );
     expect(log.warn).toHaveBeenCalledWith(
       'Could not bind the YouTube broadcast to its stream',
@@ -537,7 +537,7 @@ describe('YouTube account and broadcast', () => {
     expect(bindAttempts).toBe(2);
     expect(result.ok).toBe(false);
     expect(result.reason).toBe(
-      '방송을 시작하지 못했습니다. YouTube에 들어오는 방송 신호가 없습니다. 방송 신호를 확인하십시오.',
+      'YouTube에 들어오는 방송 신호가 없으므로 방송을 시작할 수 없습니다.',
     );
     controller.dispose();
     let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;

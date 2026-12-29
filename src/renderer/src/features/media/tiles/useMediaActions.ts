@@ -126,7 +126,7 @@ export function useMediaActions({
     } catch (cause: unknown) {
       console.error('Media output failed:', cause);
       onProblem(
-        warningNotice('media-view:output', '미디어를 내보내지 못했습니다.'),
+        warningNotice('media-view:output', '미디어를 내보낼 수 없습니다.'),
       );
     }
   };

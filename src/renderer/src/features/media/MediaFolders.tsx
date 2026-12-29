@@ -154,7 +154,7 @@ export function MediaFolders({
       onSelect: () => library.revealFolder(path),
     };
     if (reservedFolder(path)) return [reveal];
-    const reason = editable ? undefined : '편집할 수 없습니다.';
+    const reason = editable ? undefined : '폴더를 편집할 수 없습니다.';
     return [
       newFolder(path),
       {
@@ -254,7 +254,7 @@ export function MediaFolders({
                                 destination.toLowerCase(),
                           )
                         ) {
-                          return '같은 이름이 이미 있습니다. 다른 이름을 입력하십시오.';
+                          return '같은 이름이 이미 있습니다.';
                         }
                         return undefined;
                       },

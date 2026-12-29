@@ -41,7 +41,7 @@ function unavailable(
   state: YoutubeState | undefined,
   service: Service | null | undefined,
 ): string | undefined {
-  if (!state) return '유튜브 상태를 불러오는 중입니다.';
+  if (!state) return 'YouTube 상태를 불러오는 중입니다.';
   if (!state.signedIn) return 'Google에 로그인하십시오.';
   if (!state.streamId) return '스트림을 선택하십시오.';
   if (!service) return '예배를 먼저 여십시오.';
@@ -53,8 +53,8 @@ function unavailable(
         : (state.title ?? state.broadcastId);
     const broadcast = title ? `‘${title}’ 방송` : '방송';
     return name
-      ? `다른 예배의 방송이 진행 중입니다. ‘${name}’의 ${broadcast}을 확인하십시오.`
-      : `다른 예배의 방송이 진행 중입니다. 해당 예배의 ${broadcast}을 확인하십시오.`;
+      ? `‘${name}’의 ${broadcast}이 진행 중입니다.`
+      : `다른 예배의 ${broadcast}이 진행 중입니다.`;
   }
   return undefined;
 }
@@ -76,7 +76,7 @@ export function YoutubeTab(): JSX.Element {
     <Properties className={styles.tab}>
       {!state && !reason ? (
         <PropertyControl>
-          <DelayedBusyMark label="유튜브 상태를 불러오는 중입니다." />
+          <DelayedBusyMark label="YouTube 상태를 불러오는 중입니다." />
         </PropertyControl>
       ) : message || !state || !service ? (
         <PropertyValue
@@ -104,7 +104,7 @@ export function YoutubeTab(): JSX.Element {
       {resetAt !== undefined ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>
-            {`YouTube 일일 요청 한도에 도달하여 ${quotaResetTime.format(resetAt)}까지 방송 상태 자동 확인을 멈춥니다.`}
+            {`YouTube 일일 요청 한도에 도달했으므로 ${quotaResetTime.format(resetAt)}까지 방송 상태를 자동으로 확인할 수 없습니다.`}
           </span>
         </PropertyControl>
       ) : null}

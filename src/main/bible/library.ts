@@ -87,7 +87,7 @@ export class BibleLibrary {
         ok: false,
         error: {
           code: 'translation',
-          message: '이 역본을 불러오지 못했습니다. 다른 역본을 선택하십시오.',
+          message: '이 역본을 불러올 수 없습니다.',
         },
       };
     }

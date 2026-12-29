@@ -40,7 +40,7 @@ export function parseTimerDuration(
     duration < minimum
       ? '시간을 0보다 크게 지정하십시오.'
       : duration > MAX_TIMER_SECONDS
-        ? '시간이 너무 깁니다. 시간을 줄이십시오.'
+        ? '시간이 너무 깁니다.'
         : undefined;
   return {
     minutesReason: minutesReason ?? totalReason,

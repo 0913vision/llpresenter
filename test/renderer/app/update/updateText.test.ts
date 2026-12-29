@@ -16,7 +16,7 @@ it('puts the failed operation in the title and the reason before version metadat
   } as const;
   expect(updateTitle(status)).toBe('업데이트를 내려받지 못했습니다.');
   expect(updateFacts(status, {outputsOn: false, asNotice: false})).toEqual([
-    '저장 공간이 부족합니다. 저장 공간을 확보한 뒤 다시 시도하십시오.',
+    '저장 공간이 부족합니다.',
     '버전 1.2.3',
   ]);
 });
@@ -48,7 +48,7 @@ it('requires a reason kind even when the reason string matches known wording', (
       {
         kind: 'error',
         stage: 'check',
-        reason: '업데이트 정보를 찾지 못했습니다.',
+        reason: '업데이트 정보를 찾을 수 없습니다.',
       },
       {outputsOn: false, asNotice: false},
     ),

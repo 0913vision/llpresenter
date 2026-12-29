@@ -53,7 +53,7 @@ export class OAuth {
       redirect_uri: code.redirectUri,
     });
     if (!token.refresh_token || !token.access_token) {
-      throw new YoutubeError('로그인 토큰을 받지 못했습니다.');
+      throw new YoutubeError('로그인 토큰을 받을 수 없습니다.');
     }
     await this.options.store.write({
       clientId,
@@ -100,7 +100,7 @@ export class OAuth {
       grant_type: 'refresh_token',
     });
     if (!token.access_token) {
-      throw new YoutubeError('로그인 토큰을 갱신하지 못했습니다.');
+      throw new YoutubeError('로그인 토큰을 갱신할 수 없습니다.');
     }
     if (token.refresh_token) {
       await this.options.store.write({
@@ -127,7 +127,7 @@ export class OAuth {
       body: new URLSearchParams(fields),
     });
     if (!response.ok) {
-      throw new YoutubeError('Google에 로그인하지 못했습니다.', {
+      throw new YoutubeError('Google에 로그인할 수 없습니다.', {
         cause: new YoutubeError(`HTTP ${response.status}`),
       });
     }
@@ -135,7 +135,7 @@ export class OAuth {
     const parsed = parseYoutubeToken(input);
     if (!parsed.ok) {
       throw new YoutubeError(
-        'Google에 로그인하지 못했습니다. 응답 형식이 올바르지 않습니다.',
+        '응답 형식이 올바르지 않으므로 Google에 로그인할 수 없습니다.',
       );
     }
     return parsed.value;
@@ -154,7 +154,7 @@ export class OAuth {
     const address = server.address();
     if (!address || typeof address === 'string') {
       server.close();
-      throw new YoutubeError('로그인 수신기를 열지 못했습니다.');
+      throw new YoutubeError('로그인 수신기를 열 수 없습니다.');
     }
     const redirectUri = `http://127.0.0.1:${address.port}/oauth`;
     const url = new URL(this.options.authorizationUrl);
@@ -176,7 +176,7 @@ export class OAuth {
           () =>
             reject(
               new YoutubeError(
-                'Google에 로그인하지 못했습니다. 로그인 시간이 초과되었습니다. 다시 로그인하십시오.',
+                '로그인 시간이 초과되어 Google에 로그인할 수 없습니다.',
               ),
             ),
           180000,
@@ -201,11 +201,11 @@ export class OAuth {
             })
             .end(
               code
-                ? '로그인이 완료되었습니다. 이 창을 닫아도 됩니다.'
-                : 'Google 로그인을 완료하지 못했습니다.',
+                ? '로그인이 완료되었습니다.'
+                : 'Google 로그인을 완료할 수 없습니다.',
             );
           if (code) resolve(code);
-          else reject(new YoutubeError('Google 로그인을 완료하지 못했습니다.'));
+          else reject(new YoutubeError('Google 로그인을 완료할 수 없습니다.'));
         });
       });
       await this.options.openBrowser(url.toString());

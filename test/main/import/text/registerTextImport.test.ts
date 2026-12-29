@@ -215,11 +215,11 @@ describe('PowerPoint import', () => {
   it.each([
     [
       'unavailable',
-      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 없습니다.',
+      'PowerPoint를 사용할 수 없으므로 파일을 가져올 수 없습니다.',
     ],
     [
       'unresponsive',
-      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
+      'PowerPoint가 응답하지 않으므로 파일을 가져올 수 없습니다.',
     ],
     ['file', 'PowerPoint 파일을 읽을 수 없습니다.'],
   ] as const)(
@@ -343,8 +343,7 @@ describe('PowerPoint import', () => {
       });
       expect(await handler(powerpointEndpoints[kind].channel)()).toEqual({
         ok: false,
-        message:
-          'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
+        message: 'PowerPoint 파일을 가져올 수 없습니다.',
         ...(kind === 'images' ? {failure: 'unavailable'} : {}),
       });
       expect(jobs.run).not.toHaveBeenCalled();

@@ -36,7 +36,7 @@ export const powerpointEndpoints = {
     reply: parsePowerPointOwnedImagesResult,
     refuse: () => ({
       ok: false,
-      message: 'PowerPoint 이미지를 가져오지 못했습니다.',
+      message: 'PowerPoint 이미지를 가져올 수 없습니다.',
     }),
   }),
   pickScores: query<number>(

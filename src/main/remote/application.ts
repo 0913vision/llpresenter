@@ -246,7 +246,7 @@ export class RemoteApplication implements RemoteServerPort {
       ? {
           ok: false,
           code: 'unavailable',
-          message: '메시지를 지우지 못했습니다. 표시 중인 메시지가 없습니다.',
+          message: '표시 중인 메시지가 없습니다.',
         }
       : this.dispatch(
           commands.length === 1 ? commands[0] : {type: 'live.batch', commands},

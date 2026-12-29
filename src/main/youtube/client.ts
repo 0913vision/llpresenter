@@ -86,7 +86,7 @@ const MAX_ERROR_CODE_LENGTH = 64;
 
 class MissingItemIdError extends YoutubeError {
   constructor() {
-    super('YouTube 응답을 읽지 못했습니다. 응답 형식이 올바르지 않습니다.', {
+    super('응답 형식이 올바르지 않으므로 YouTube 응답을 읽을 수 없습니다.', {
       cause: new YoutubeError(MISSING_ITEM_ID),
     });
   }
@@ -326,7 +326,7 @@ export class YoutubeClient {
     const current = await this.broadcast(id);
     const parsed = parseEditableContentDetails(current?.contentDetails);
     if (!parsed.ok) {
-      throw new YoutubeError('현재 방송의 설정을 불러오지 못했습니다.');
+      throw new YoutubeError('현재 방송의 설정을 불러올 수 없습니다.');
     }
     const {enableLowLatency, enableClosedCaptions, ...details} = parsed.value;
     const latency = changes.latency ?? details.latencyPreference;
@@ -368,7 +368,7 @@ export class YoutubeClient {
     const video = await this.video(id, 'snippet');
     const snippet = video.snippet;
     if (!snippet?.title) {
-      throw new YoutubeError('현재 방송의 영상 정보를 불러오지 못했습니다.');
+      throw new YoutubeError('현재 방송의 영상 정보를 불러올 수 없습니다.');
     }
     await this.call('videos', 'PUT', {
       read: readItem,
@@ -406,7 +406,7 @@ export class YoutubeClient {
     const video = await this.video(id, 'status');
     const status = video.status;
     if (!status) {
-      throw new YoutubeError('현재 방송의 영상 상태를 불러오지 못했습니다.');
+      throw new YoutubeError('현재 방송의 영상 상태를 불러올 수 없습니다.');
     }
     const {license, selfDeclaredMadeForKids} = changes;
     if (
@@ -452,7 +452,7 @@ export class YoutubeClient {
       broadcastId: id,
     });
     const video = result.items?.find(item => item.id === id);
-    if (!video) throw new YoutubeError('현재 방송의 영상을 찾지 못했습니다.');
+    if (!video) throw new YoutubeError('현재 방송의 영상을 찾을 수 없습니다.');
     return video;
   }
 
@@ -471,9 +471,7 @@ export class YoutubeClient {
   ): Promise<YoutubeItem> {
     const existing = await this.broadcast(id);
     if (!existing) {
-      throw new YoutubeError(
-        '방송을 찾지 못했습니다. 다른 방송을 선택하십시오.',
-      );
+      throw new YoutubeError('방송을 찾을 수 없습니다.');
     }
     return this.call('liveBroadcasts', 'PUT', {
       read: readItem,
@@ -566,7 +564,7 @@ export class YoutubeClient {
       }
       if (!parsed.ok && reply !== 'ignored') {
         throw new YoutubeError(
-          'YouTube 응답을 읽지 못했습니다. 응답 형식이 올바르지 않습니다.',
+          '응답 형식이 올바르지 않으므로 YouTube 응답을 읽을 수 없습니다.',
         );
       }
       const result = read(parsed.ok && reply !== 'ignored' ? parsed.value : {});
@@ -623,15 +621,15 @@ function readItem(response: YoutubeResponse): ReadResult<YoutubeItem> {
 function koreanReason(reason: string | undefined): string {
   switch (reason) {
     case 'quotaExceeded':
-      return 'YouTube 요청을 처리하지 못했습니다. 요청 한도를 초과했습니다.';
+      return '요청 한도를 초과했으므로 YouTube 요청을 처리할 수 없습니다.';
     case 'forbidden':
     case 'insufficientPermissions':
-      return 'YouTube 요청을 처리하지 못했습니다. YouTube에서 이 요청을 거부했습니다.';
+      return 'YouTube에서 요청을 거부했습니다.';
     case 'liveStreamNotReady':
     case 'errorStreamInactive':
-      return '방송 상태를 전환하지 못했습니다. YouTube에 들어오는 방송 신호가 없습니다. 방송 신호를 확인하십시오.';
+      return 'YouTube에 들어오는 방송 신호가 없으므로 방송 상태를 전환할 수 없습니다.';
     case 'invalidTransition':
-      return '방송 상태를 전환하지 못했습니다. 현재 방송 상태에서는 이 전환을 할 수 없습니다.';
+      return '현재 방송 상태에서는 이 전환을 할 수 없습니다.';
     case 'MODIFICATION_NOT_ALLOWED':
     case 'modificationNotAllowed':
     case 'closedCaptionsTypeModificationNotAllowed':
@@ -657,8 +655,8 @@ function koreanReason(reason: string | undefined): string {
     case 'videoNotFound':
       return 'YouTube에서 이 방송을 찾을 수 없습니다.';
     case undefined:
-      return 'YouTube 요청을 처리하지 못했습니다.';
+      return 'YouTube 요청을 처리할 수 없습니다.';
     default:
-      return 'YouTube 요청을 처리하지 못했습니다.';
+      return 'YouTube 요청을 처리할 수 없습니다.';
   }
 }

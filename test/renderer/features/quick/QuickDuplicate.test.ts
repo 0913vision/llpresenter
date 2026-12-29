@@ -249,7 +249,7 @@ describe('the reason a 빠른 실행 row cannot be copied', () => {
     const open = {locked: false, full: false, timersFull: false};
     expect(quickCopyReason(timer, open)).toBeUndefined();
     expect(quickCopyReason(timer, {...open, locked: true, full: true})).toBe(
-      '지금은 바꿀 수 없습니다.',
+      '지금은 설정을 바꿀 수 없습니다.',
     );
     expect(
       quickCopyReason(timer, {...open, full: true, timersFull: true}),

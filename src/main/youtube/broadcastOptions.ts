@@ -40,7 +40,7 @@ export async function applyBroadcastOptions(
       Object.assign(applied, changes);
     } catch (cause) {
       failures.push(
-        `${label}: ${cause instanceof YoutubeError ? cause.message : 'YouTube 요청을 처리하지 못했습니다.'}`,
+        `${label}: ${cause instanceof YoutubeError ? cause.message : 'YouTube 요청을 처리할 수 없습니다.'}`,
       );
     }
   }

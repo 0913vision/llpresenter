@@ -29,7 +29,7 @@ it('keeps locked commands visible with a reason', () => {
       expect(item.title).toBe('저장 중');
     }
   }
-  expect(toolMenuReason(true)).toBe('지금은 바꿀 수 없습니다.');
+  expect(toolMenuReason(true)).toBe('지금은 설정을 바꿀 수 없습니다.');
   expect(toolMenuReason(false, false)).toBeUndefined();
 });
 

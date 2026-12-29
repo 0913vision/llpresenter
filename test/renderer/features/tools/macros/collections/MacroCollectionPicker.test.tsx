@@ -145,7 +145,7 @@ it('rolls back a refused collection create and restores the previous selection',
   );
   expect(within(popup).queryByRole('option', {name: '새 모음'})).toBeNull();
   expect(f.onProblem).toHaveBeenCalledWith(
-    expect.objectContaining({title: '모음을 변경하지 못했습니다.'}),
+    expect.objectContaining({title: '모음을 변경할 수 없습니다.'}),
   );
   expect(
     within(popup)

@@ -57,7 +57,7 @@ it('explains macro locks, collection membership, caps, and unavailable action ch
     });
     expect(readOnly.find(row => row.id === id)).toMatchObject({
       disabled: true,
-      title: '지금은 바꿀 수 없습니다.',
+      title: '지금은 설정을 바꿀 수 없습니다.',
     });
   }
   const kinds = menuItems(

@@ -82,7 +82,7 @@ export function BroadcastMetadataForm({
         setEdits({});
         setResult({});
       } else {
-        setResult({error: reply.reason ?? '방송 정보를 저장하지 못했습니다.'});
+        setResult({error: reply.reason ?? '방송 정보를 저장할 수 없습니다.'});
       }
     } finally {
       setPending(false);
@@ -140,7 +140,7 @@ export function BroadcastMetadataForm({
             </span>
           ) : (
             <span role="status" className={styles.saveFeedback}>
-              {result ? '저장했습니다.' : ''}
+              {result ? '방송 정보를 저장했습니다.' : ''}
             </span>
           )}
           <BroadcastButton
@@ -164,7 +164,7 @@ export function BroadcastMetadataForm({
                   'Could not save YouTube metadata',
                   error,
                 );
-                setResult({error: '방송 정보를 저장하지 못했습니다.'});
+                setResult({error: '방송 정보를 저장할 수 없습니다.'});
               });
             }}
           />

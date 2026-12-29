@@ -7,7 +7,7 @@ import {PropertyControl, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import styles from './YoutubeTab.module.css';
 
 const CREATE_CHOICE = {value: ':new', label: '새 방송 만들기'};
-const LIST_FAILED = '방송 목록을 불러오지 못했습니다.';
+const LIST_FAILED = '방송 목록을 불러올 수 없습니다.';
 const broadcastTime = new Intl.DateTimeFormat('ko-KR', {
   month: 'long',
   day: 'numeric',

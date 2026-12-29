@@ -40,9 +40,7 @@ export class PluginRun {
   ) {
     this.activated = setTimeout(
       () =>
-        this.fail(
-          '플러그인을 시작하지 못했습니다. 시작 시간이 초과되었습니다.',
-        ),
+        this.fail('시작 시간이 초과되었으므로 플러그인을 시작할 수 없습니다.'),
       ACTIVATE_TIMEOUT_MS,
     );
   }
@@ -54,7 +52,7 @@ export class PluginRun {
         if (this.phase === 'stopping') this.finish(false);
         else {
           this.fail(
-            '플러그인 실행을 계속하지 못했습니다. 플러그인 프로세스가 종료되었습니다.',
+            '플러그인 프로세스가 종료되었으므로 플러그인 실행을 계속할 수 없습니다.',
             false,
           );
         }

@@ -144,7 +144,7 @@ export function MacroActionDialog({
                 value={selected?.id}
                 valueText={
                   target && !selected
-                    ? '동작의 대상을 찾지 못했습니다. 다른 대상을 선택하십시오.'
+                    ? '동작의 대상을 찾을 수 없습니다.'
                     : undefined
                 }
                 options={options.map(option => ({

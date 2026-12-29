@@ -116,7 +116,7 @@ export function referenceFieldsState(
   const counts = edition?.chapterVerses;
   const verseCount = chapter === undefined ? undefined : counts?.[chapter - 1];
   const errors: Record<ReferencePart, string | undefined> = {
-    book: book ? undefined : '성경 책을 골라야 합니다.',
+    book: book ? undefined : '성경 책을 선택하십시오.',
     chapter: chapterError(book, chapter, edition),
     start: startError(start, verseCount),
     end: endError(start, end, verseCount),

@@ -325,7 +325,7 @@ describe('the 파일 menu', () => {
     await userEvent.click(screen.getByRole('menuitem', {name: '미디어…'}));
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '미디어를 가져오지 못했습니다.'}),
+        expect.objectContaining({title: '미디어를 가져올 수 없습니다.'}),
       ),
     );
   });

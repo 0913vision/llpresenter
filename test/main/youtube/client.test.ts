@@ -143,8 +143,7 @@ it('includes thumbnail refusal codes and domains in the log description', async 
   const reason =
     'HTTP 403 (youtube.thumbnail: forbidden, insufficientPermissions)';
   await expect(failure.catch(describeYoutubeFailure)).resolves.toBe(
-    'YouTube 요청을 처리하지 못했습니다. YouTube에서 이 요청을 거부했습니다.' +
-      ` caused by ${reason}`,
+    'YouTube에서 요청을 거부했습니다.' + ` caused by ${reason}`,
   );
   expect(log).toHaveBeenCalledExactlyOnceWith({
     operation: '/upload/youtube/v3/thumbnails/set',

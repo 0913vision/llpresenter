@@ -17,7 +17,7 @@ export function ioFailureText(
     return '읽을 권한이 없습니다.';
   }
   if (operation === 'write' && reasonKind === 'disk-full') {
-    return `${IO_FAILURE_TEXT[reasonKind]} 저장 공간을 확보한 뒤 다시 시도하십시오.`;
+    return IO_FAILURE_TEXT[reasonKind];
   }
   return IO_FAILURE_TEXT[reasonKind];
 }

@@ -25,9 +25,9 @@ import {STUDIO_HOME, studioBroadcastUrl, studioPage} from './studioPage';
 import {StudioTimeline} from './studioTimeline';
 
 const CLOSE_TIMEOUT_MS = 1500;
-const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾지 못했습니다.';
+const BROWSER_MISSING = 'Microsoft Edge 또는 Chrome을 찾을 수 없습니다.';
 const SIGN_OUT_BUSY =
-  '스튜디오 로그아웃을 완료하지 못했습니다. 다른 스튜디오 작업이 진행 중입니다. 작업을 마치고 스튜디오 브라우저를 닫은 뒤 다시 시도하십시오.';
+  '다른 스튜디오 작업이 진행 중이므로 스튜디오에서 로그아웃할 수 없습니다.';
 const BROWSER_QUERY_TIMEOUT_MS = 5000;
 const STUDIO_BROWSER_QUERY = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -252,7 +252,7 @@ export class StudioBrowser {
   }
 
   private reserve(
-    busyReason = '스튜디오 로그인을 마치고 브라우저를 닫으십시오.',
+    busyReason = '스튜디오 로그인 후 브라우저를 닫으십시오.',
   ): AbortController {
     if (this.operation) {
       throw new YoutubeError(busyReason);
@@ -351,7 +351,7 @@ export class StudioBrowser {
     } catch (error) {
       this.operation = undefined;
       if (error instanceof YoutubeError) throw error;
-      throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
+      throw new YoutubeError('스튜디오 로그인 창을 열 수 없습니다.');
     }
   }
 
@@ -364,13 +364,13 @@ export class StudioBrowser {
         operation.signal,
       ).catch((cause: unknown) => {
         throw new YoutubeError(
-          '스튜디오 로그아웃을 완료하지 못했습니다. 브라우저 실행 여부를 확인할 수 없습니다. 앱을 다시 시작한 뒤 다시 시도하십시오.',
+          '브라우저 실행 여부를 확인할 수 없으므로 스튜디오에서 로그아웃할 수 없습니다.',
           {cause},
         );
       });
       if (running) {
         throw new YoutubeError(
-          '스튜디오 로그아웃을 완료하지 못했습니다. 스튜디오 브라우저가 열려 있습니다. 브라우저를 닫은 뒤 다시 시도하십시오.',
+          '스튜디오 브라우저가 열려 있으므로 스튜디오에서 로그아웃할 수 없습니다.',
         );
       }
       try {
@@ -378,7 +378,7 @@ export class StudioBrowser {
         await rm(this.profileRoot, {recursive: true, force: true});
       } catch (cause) {
         throw new YoutubeError(
-          '스튜디오 로그아웃을 완료하지 못했습니다. 전용 프로필 폴더를 삭제할 수 없습니다. 폴더 접근 권한을 확인한 뒤 다시 시도하십시오.',
+          '전용 프로필 폴더를 삭제할 수 없으므로 스튜디오에서 로그아웃할 수 없습니다.',
           {cause},
         );
       }

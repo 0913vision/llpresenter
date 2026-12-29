@@ -22,7 +22,7 @@ it('validates the bounded control-window request and reply', () => {
     parseRemoteControlReply({
       requestId: 'r',
       result: 'unavailable',
-      reason: '지금 실행할 수 없습니다.',
+      reason: '지금은 요청을 실행할 수 없습니다.',
     }).ok,
   ).toBe(true);
   expect(parseRemoteControlReply({requestId: 'r', result: 'other'}).ok).toBe(

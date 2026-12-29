@@ -72,7 +72,7 @@ export function useBroadcastActions() {
         report(await work());
       } catch (cause) {
         logFailure(window.llp, 'YouTube action failed', cause);
-        report(options.failure ?? 'YouTube 요청을 처리하지 못했습니다.');
+        report(options.failure ?? 'YouTube 요청을 처리할 수 없습니다.');
       } finally {
         inFlight.current = false;
         if (mounted.current) setPending(undefined);

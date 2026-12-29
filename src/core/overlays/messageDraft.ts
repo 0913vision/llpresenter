@@ -10,8 +10,7 @@ import {
 /** Why a message with no text cannot be sent, on any screen. */
 export const EMPTY_MESSAGE_REASON = '보낼 메시지를 입력하십시오.';
 /** Why a message longer than a screen holds cannot be sent. */
-export const LONG_MESSAGE_REASON =
-  '메시지가 너무 깁니다. 글자 수를 줄이십시오.';
+export const LONG_MESSAGE_REASON = '메시지가 너무 깁니다.';
 
 /** The screens a message is sent to: every screen, or a list of screen ids. */
 export type DraftTargets = Exclude<MessageTemplate['targets'], undefined>;
@@ -80,7 +79,7 @@ export function prepareMessage({
   }
   if (count > MAX_TARGET_SCREENS) {
     return {
-      reason: '보낼 화면이 너무 많습니다. 선택한 화면 수를 줄이십시오.',
+      reason: '메시지를 보낼 화면이 너무 많습니다.',
       text,
     };
   }

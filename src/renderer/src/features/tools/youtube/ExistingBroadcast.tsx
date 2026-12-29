@@ -36,9 +36,9 @@ const STUDIO_STEPS: Readonly<Record<StudioChatStep, string>> = {
 };
 
 const STUDIO_FAILURES = {
-  chat: '채팅 설정을 확인하지 못했습니다.',
-  comments: '댓글을 확인하지 못했습니다.',
-  replay: '다시보기 설정을 확인하지 못했습니다.',
+  chat: '채팅 설정을 확인할 수 없습니다.',
+  comments: '댓글을 확인할 수 없습니다.',
+  replay: '다시보기 설정을 확인할 수 없습니다.',
 };
 
 function studioSettingValue(
@@ -67,7 +67,7 @@ function studioSettingValue(
     case 'paused':
       return '일시중지';
     case 'signed-out':
-      return '스튜디오 로그인이 필요합니다.';
+      return '스튜디오에 로그인하십시오.';
     case 'failed':
       return `${STUDIO_FAILURES[kind]} (${STUDIO_STEPS[setting.step]})`;
   }
@@ -113,7 +113,7 @@ export function ExistingBroadcast({
         await navigator.clipboard.writeText(text);
         return true;
       },
-      {failure: '클립보드에 복사하지 못했습니다.'},
+      {failure: '클립보드에 복사할 수 없습니다.'},
     );
   }
 
@@ -220,7 +220,7 @@ export function ExistingBroadcast({
                   perform(
                     'openStudio',
                     () => request({kind: 'openStudio', broadcastId}),
-                    {failure: 'YouTube Studio를 열지 못했습니다.'},
+                    {failure: 'YouTube Studio를 열 수 없습니다.'},
                   )
                 }
               />

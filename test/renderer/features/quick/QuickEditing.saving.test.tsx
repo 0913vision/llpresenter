@@ -58,7 +58,7 @@ describe('quick editing', () => {
     expect(fixture.problem).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         kind: 'warning',
-        title: '빠른 실행을 저장하지 못했습니다.',
+        title: '빠른 실행을 저장할 수 없습니다.',
       }),
     );
     expect(fixture.edit).toHaveBeenCalledOnce();
@@ -89,7 +89,7 @@ describe('quick editing', () => {
     expect(fixture.problem).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         kind: 'warning',
-        title: '빠른 실행을 저장하지 못했습니다.',
+        title: '빠른 실행을 저장할 수 없습니다.',
       }),
     );
   });

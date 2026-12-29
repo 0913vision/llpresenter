@@ -86,7 +86,7 @@ it('says one file cannot be saved, with 다시 시도', () => {
     kind: 'warning',
     icon: 'warning',
     title: '변경 내용을 저장하지 못했습니다.',
-    detail: '저장 공간이 부족합니다. 저장 공간을 확보한 뒤 다시 시도하십시오.',
+    detail: '저장 공간이 부족합니다.',
     time: TIME,
     meta: ['주일 예배'],
   });

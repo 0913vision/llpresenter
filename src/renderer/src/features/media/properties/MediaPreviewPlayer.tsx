@@ -15,8 +15,7 @@ import styles from './MediaPreviewPlayer.module.css';
 
 const AUDIO_ICON_SIZE = 28;
 const MAX_VOLUME = 100;
-const MISSING_MEDIA_REASON =
-  '미디어 파일을 찾을 수 없습니다. 다시 연결하십시오.';
+const MISSING_MEDIA_REASON = '미디어 파일을 찾을 수 없습니다.';
 
 export interface MediaPreviewPlayerProps {
   readonly item: MediaItem;

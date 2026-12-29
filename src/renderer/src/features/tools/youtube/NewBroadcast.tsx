@@ -20,7 +20,7 @@ import {PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {broadcastMetadataReason, invalidMetadata} from './broadcastMetadata';
 import styles from './YoutubeTab.module.css';
 
-const SAVE_FAILED = '방송 템플릿을 저장하지 못했습니다.';
+const SAVE_FAILED = '방송 템플릿을 저장할 수 없습니다.';
 
 interface NewBroadcastProps {
   readonly service: Service;

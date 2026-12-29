@@ -140,8 +140,15 @@ it('removes only the dedicated Studio profile when its browsers are closed', asy
 });
 
 it.each([
-  {reply: 'True', reason: '브라우저가 열려 있습니다.'},
-  {reply: '', reason: '실행 여부를 확인할 수 없습니다.'},
+  {
+    reply: 'True',
+    reason: '브라우저가 열려 있으므로 스튜디오에서 로그아웃할 수 없습니다.',
+  },
+  {
+    reply: '',
+    reason:
+      '실행 여부를 확인할 수 없으므로 스튜디오에서 로그아웃할 수 없습니다.',
+  },
 ])(
   'preserves the Studio profile when the browser query returns "$reply"',
   async ({reply, reason}) => {
@@ -162,7 +169,9 @@ it('refuses sign-out while another Studio operation owns the profile', async () 
     join(await makeTempDir(), 'studio-browser'),
   );
   const check = browser.checkAccount();
-  await expect(browser.signOut()).rejects.toThrow('진행 중입니다.');
+  await expect(browser.signOut()).rejects.toThrow(
+    '진행 중이므로 스튜디오에서 로그아웃할 수 없습니다.',
+  );
   await check;
   expect(mockExec).not.toHaveBeenCalled();
 });

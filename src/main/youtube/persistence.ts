@@ -29,16 +29,16 @@ export function youtubePersistence(
   return {
     async readStream() {
       const store = await settings;
-      if (!store) throw new YoutubeError('환경설정을 불러오지 못했습니다.');
+      if (!store) throw new YoutubeError('환경설정을 불러올 수 없습니다.');
       const {youtubeStreamId, youtubeStreamName} = store.preferences();
       return {id: youtubeStreamId, name: youtubeStreamName};
     },
     async writeStream(id, name) {
       const store = await settings;
-      if (!store) throw new YoutubeError('환경설정을 저장하지 못했습니다.');
+      if (!store) throw new YoutubeError('환경설정을 저장할 수 없습니다.');
       const document = store.get('preferences');
       if (document.name !== 'preferences' || document.access !== 'editable') {
-        throw new YoutubeError('환경설정을 저장하지 못했습니다.');
+        throw new YoutubeError('환경설정을 저장할 수 없습니다.');
       }
       const value = {...document.value, youtubeStreamId: id};
       if (name) value.youtubeStreamName = name;
@@ -50,7 +50,7 @@ export function youtubePersistence(
         value,
       });
       if (!edit.ok || !(await apply(edit.value)).ok) {
-        throw new YoutubeError('스트림 선택을 저장하지 못했습니다.');
+        throw new YoutubeError('스트림 선택을 저장할 수 없습니다.');
       }
     },
     async readBroadcast() {
@@ -77,7 +77,7 @@ export function youtubePersistence(
     async writeBroadcast(value) {
       const result = await writeFileAtomically(file, JSON.stringify(value));
       if (!result.ok) {
-        throw new YoutubeError('방송 상태를 저장하지 못했습니다.');
+        throw new YoutubeError('방송 상태를 저장할 수 없습니다.');
       }
     },
   };

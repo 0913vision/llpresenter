@@ -62,7 +62,7 @@ export function broadcastDeleteReason(
     case 'live':
       return '방송을 먼저 중단하십시오.';
     case undefined:
-      return '방송 상태를 확인한 뒤 다시 시도하십시오.';
+      return '방송 상태를 확인하십시오.';
   }
 }
 

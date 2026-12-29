@@ -327,7 +327,7 @@ describe('UpdateController', () => {
             kind: 'error',
             stage: operation,
             reasonKind: 'network',
-            reason: '네트워크에 연결하지 못했습니다.',
+            reason: '네트워크에 연결할 수 없습니다.',
           },
         }),
       );

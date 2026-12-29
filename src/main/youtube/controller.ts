@@ -66,7 +66,7 @@ function studioStatus<Verified extends 'on' | 'off' | 'paused'>(
     : {status: result.status};
 }
 
-const POLL_FAILURE = '방송 상태를 불러오지 못했습니다.';
+const POLL_FAILURE = '방송 상태를 불러올 수 없습니다.';
 const CREATED_CHECK_WINDOW = 60 * 1000;
 const RECENT_STREAM_CACHE_TTL = 10 * 60 * 1000;
 /** How often and how many times 방송 시작 checks that the 테스트 step began. */
@@ -201,7 +201,7 @@ export class YoutubeController {
         'Could not read YouTube preferences',
         describeYoutubeFailure(error),
       );
-      this.state.reason = '방송 설정을 불러오지 못했습니다.';
+      this.state.reason = '방송 설정을 불러올 수 없습니다.';
     }
     try {
       this.saved = await this.options.persistence.readBroadcast();
@@ -223,7 +223,7 @@ export class YoutubeController {
           'Could not read the selected YouTube stream',
           describeYoutubeFailure(error),
         );
-        this.state.reason = '스트림 선택을 불러오지 못했습니다.';
+        this.state.reason = '스트림 선택을 불러올 수 없습니다.';
       }
       this.state.signedIn = await this.oauth.signedIn();
       if (this.state.signedIn) {
@@ -236,7 +236,7 @@ export class YoutubeController {
         'Could not restore the YouTube account or broadcast',
         describeYoutubeFailure(error),
       );
-      this.state.reason = 'YouTube 계정 정보를 불러오지 못했습니다.';
+      this.state.reason = 'YouTube 계정 정보를 불러올 수 없습니다.';
     }
     this.emit();
     const restored = this.saved;
@@ -297,8 +297,8 @@ export class YoutubeController {
         state: this.get(),
         reason:
           command.kind === 'signOutStudio'
-            ? '스튜디오 로그아웃을 완료하지 못했습니다. 다른 YouTube 요청이 진행 중입니다. 요청이 끝난 뒤 다시 시도하십시오.'
-            : 'YouTube 요청을 처리하지 못했습니다. 다른 YouTube 요청이 진행 중입니다.',
+            ? '다른 YouTube 요청이 진행 중이므로 스튜디오에서 로그아웃할 수 없습니다.'
+            : '다른 YouTube 요청이 진행 중이므로 요청을 처리할 수 없습니다.',
       };
     }
     if (
@@ -369,7 +369,7 @@ export class YoutubeController {
       const reason =
         error instanceof Error
           ? error.message.slice(0, 240)
-          : 'YouTube 요청을 처리하지 못했습니다.';
+          : 'YouTube 요청을 처리할 수 없습니다.';
       this.state.reason = reason;
       if (
         work !== undefined &&
@@ -455,7 +455,7 @@ export class YoutubeController {
       !this.isEditableBroadcast(command.broadcastId)
     ) {
       throw new YoutubeError(
-        '방송을 변경하지 못했습니다. 방송 상태가 바뀌었습니다. 현재 방송을 확인하십시오.',
+        '방송 상태가 바뀌었으므로 방송을 변경할 수 없습니다.',
       );
     }
   }
@@ -527,7 +527,7 @@ export class YoutubeController {
 
   private async signInStudio(): Promise<void> {
     if (!this.options.studio) {
-      throw new YoutubeError('스튜디오 로그인 창을 열지 못했습니다.');
+      throw new YoutubeError('스튜디오 로그인 창을 열 수 없습니다.');
     }
     await this.options.studio.signIn(status => {
       if (status !== 'signing-in') {
@@ -543,7 +543,7 @@ export class YoutubeController {
   private async signOutStudio(): Promise<void> {
     if (!this.options.studio) {
       throw new YoutubeError(
-        '스튜디오 로그아웃을 완료하지 못했습니다. 전용 브라우저를 사용할 수 없습니다. 일반 모드에서 앱을 실행한 뒤 다시 시도하십시오.',
+        '전용 브라우저를 사용할 수 없으므로 스튜디오에서 로그아웃할 수 없습니다.',
       );
     }
     await this.options.studio.signOut();
@@ -853,15 +853,13 @@ export class YoutubeController {
 
   private async openStudio(broadcastId: string): Promise<void> {
     if (!this.isEditableBroadcast(broadcastId)) {
-      throw new YoutubeError(
-        'YouTube Studio를 열지 못했습니다. 현재 방송을 확인하십시오.',
-      );
+      throw new YoutubeError('YouTube Studio를 열 수 없습니다.');
     }
     try {
       await this.options.openBrowser(studioBroadcastUrl(broadcastId));
     } catch (error) {
       throw new YoutubeError(
-        '기본 브라우저에서 YouTube Studio를 열지 못했습니다.',
+        '기본 브라우저에서 YouTube Studio를 열 수 없습니다.',
         {
           cause: error,
         },
@@ -973,13 +971,11 @@ export class YoutubeController {
   /** Saves the selected stream for future broadcasts. */
   private async pickStream(streamId: string): Promise<void> {
     if (this.hasActiveBroadcast()) {
-      throw new YoutubeError(
-        '방송 중에는 스트림을 변경할 수 없습니다. 방송을 종료한 뒤 변경하십시오.',
-      );
+      throw new YoutubeError('방송 중에는 스트림을 변경할 수 없습니다.');
     }
     const stream = this.state.streams.find(({id}) => id === streamId);
     if (!stream) {
-      throw new YoutubeError('목록에서 스트림을 고르십시오.');
+      throw new YoutubeError('목록에서 스트림을 선택하십시오.');
     }
     await this.options.persistence.writeStream(streamId, stream.title);
     this.state.streamId = streamId;
@@ -997,8 +993,8 @@ export class YoutubeController {
     if (!streamId) throw new YoutubeError('스트림을 선택하십시오.');
     const missing =
       field === 'key'
-        ? '키를 불러오지 못했습니다.'
-        : '서버 주소를 불러오지 못했습니다.';
+        ? '키를 불러올 수 없습니다.'
+        : '서버 주소를 불러올 수 없습니다.';
     const value = await this.client
       .streamIngestionValue(
         streamId,
@@ -1011,7 +1007,7 @@ export class YoutubeController {
     try {
       await this.options.writeClipboard(value);
     } catch (error) {
-      throw new YoutubeError('클립보드에 복사하지 못했습니다.', {cause: error});
+      throw new YoutubeError('클립보드에 복사할 수 없습니다.', {cause: error});
     }
   }
 
@@ -1026,16 +1022,14 @@ export class YoutubeController {
     }
     if (broadcastBlocksCreation(this.state, serviceId)) {
       throw new YoutubeError(
-        '새 방송을 만들지 못했습니다. 진행 중인 방송을 먼저 종료하십시오.',
+        '진행 중인 방송이 있으므로 새 방송을 만들 수 없습니다.',
       );
     }
     if (
       !(await timeline.time('readStream', () => this.client.stream(streamId)))
     ) {
       await this.clearStream();
-      throw new YoutubeError(
-        '스트림을 찾지 못했습니다. 스트림을 다시 선택하십시오.',
-      );
+      throw new YoutubeError('스트림을 찾을 수 없습니다.');
     }
     let startStudio = this.studioSetup
       ? undefined
@@ -1082,7 +1076,7 @@ export class YoutubeController {
   }
 
   private async listBroadcasts(): Promise<YoutubeReply> {
-    const reason = '방송 목록을 불러오지 못했습니다.';
+    const reason = '방송 목록을 불러올 수 없습니다.';
     if (!this.state.signedIn) return {ok: false, state: this.get(), reason};
     try {
       const broadcasts = await this.client.selectableBroadcasts();
@@ -1110,15 +1104,11 @@ export class YoutubeController {
     const broadcast = await this.client.broadcast(broadcastId);
     const fields = broadcastState(broadcast);
     if (!fields.lifecycle || fields.lifecycle === 'complete') {
-      throw new YoutubeError(
-        '방송을 불러오지 못했습니다. 방송 상태를 확인하십시오.',
-      );
+      throw new YoutubeError('방송을 불러올 수 없습니다.');
     }
     if (broadcast?.contentDetails?.['boundStreamId'] !== streamId) {
       if (!(await this.client.stream(streamId))) {
-        throw new YoutubeError(
-          '스트림을 찾지 못했습니다. 스트림을 다시 선택하십시오.',
-        );
+        throw new YoutubeError('스트림을 찾을 수 없습니다.');
       }
       await this.bindStream({broadcastId, streamId});
     }
@@ -1260,7 +1250,7 @@ export class YoutubeController {
 
   private reportMissedSetup(missed: string[]): void {
     if (missed.length > 0) {
-      this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣지 못했습니다.`;
+      this.state.reason = `방송은 만들었지만 ${missed.join('와 ')}를 YouTube에 넣을 수 없습니다.`;
     }
   }
 
@@ -1351,7 +1341,7 @@ export class YoutubeController {
     if (action === 'start') return this.start('live');
     if (this.state.lifecycle !== 'live' && this.state.lifecycle !== 'testing') {
       throw new YoutubeError(
-        '방송을 종료하지 못했습니다. 방송 상태가 바뀌었습니다. 현재 방송을 확인하십시오.',
+        '방송 상태가 바뀌었으므로 방송을 종료할 수 없습니다.',
       );
     }
     await this.stop();
@@ -1371,7 +1361,7 @@ export class YoutubeController {
 
   private async savePreferences(value: YoutubePreferences): Promise<void> {
     if (!this.options.preferences) {
-      throw new YoutubeError('방송 설정을 저장하지 못했습니다.');
+      throw new YoutubeError('방송 설정을 저장할 수 없습니다.');
     }
     await this.options.preferences.write(value);
     this.setPreferences(value);
@@ -1404,7 +1394,7 @@ export class YoutubeController {
       return {
         ok: false,
         state: this.get(),
-        reason: '카테고리 목록을 불러오지 못했습니다.',
+        reason: '카테고리 목록을 불러올 수 없습니다.',
       };
     } finally {
       this.emit();
@@ -1439,12 +1429,10 @@ export class YoutubeController {
         ? (this.state.broadcastId ?? null)
         : null;
       if (broadcastId !== current) {
-        throw new YoutubeError(
-          '방송이 바뀌었습니다. 적용 대상을 확인하십시오.',
-        );
+        throw new YoutubeError('방송이 바뀌었습니다.');
       }
       if (!this.options.preferences) {
-        throw new YoutubeError('방송 설정을 저장하지 못했습니다.');
+        throw new YoutubeError('방송 설정을 저장할 수 없습니다.');
       }
       const next = {...this.preferences, ...details};
       if (
@@ -1491,14 +1479,14 @@ export class YoutubeController {
             label: '댓글',
             value: details?.comments,
             status: result?.comments.status,
-            failure: '댓글 설정을 확인하지 못했습니다.',
+            failure: '댓글 설정을 확인할 수 없습니다.',
           },
           {
             key: 'unlistReplay',
             label: UNLIST_REPLAY_LABEL,
             value: details?.unlistReplay,
             status: result?.replay.status,
-            failure: '다시보기 설정을 확인하지 못했습니다.',
+            failure: '다시보기 설정을 확인할 수 없습니다.',
           },
         ] as const;
         for (const {key, label, value, status, failure} of settings) {
@@ -1525,18 +1513,20 @@ export class YoutubeController {
         } catch (cause) {
           throw new YoutubeError(
             [
-              '현재 방송의 일부 설정이 적용되었습니다. 새 방송 기본값을 저장하지 못했습니다.',
+              '현재 방송에 일부 설정을 적용했으나 새 방송 기본값을 저장할 수 없습니다.',
               ...failures,
-            ].join(' '),
+            ]
+              .join(' ')
+              .replaceAll('. ', ', '),
             {cause},
           );
         }
       }
       if (failures.length > 0) {
         const prefix =
-          Object.keys(applied).length > 0 ? '일부 설정을 저장했습니다. ' : '';
+          Object.keys(applied).length > 0 ? '일부 설정을 저장했으나 ' : '';
         throw new BroadcastOptionsPartialError(
-          prefix + failures.join(' '),
+          prefix + failures.join(' ').replaceAll('. ', ', '),
           applied.thumbnail !== undefined,
         );
       }
@@ -1545,7 +1535,7 @@ export class YoutubeController {
 
   private async deleteBroadcast(id: string): Promise<void> {
     if (!this.state.signedIn || this.state.broadcastId !== id) {
-      throw new YoutubeError('방송이 바뀌었습니다. 현재 방송을 확인하십시오.');
+      throw new YoutubeError('방송이 바뀌었습니다.');
     }
     const fields = broadcastState(await this.client.broadcast(id));
     Object.assign(this.state, fields);
@@ -1557,10 +1547,7 @@ export class YoutubeController {
       await this.forgetBroadcast();
     } catch (cause) {
       this.schedule(0);
-      throw new YoutubeError(
-        'YouTube에서 방송을 삭제했습니다. 앱의 방송 상태를 다시 확인합니다.',
-        {cause},
-      );
+      throw new YoutubeError('YouTube에서 방송을 삭제했습니다.', {cause});
     }
   }
 
@@ -1614,7 +1601,7 @@ export class YoutubeController {
       this.state.streamId && (await this.client.stream(this.state.streamId));
     if (!stream || stream.status?.streamStatus !== 'active') {
       throw new YoutubeError(
-        '방송을 시작하지 못했습니다. YouTube에 들어오는 방송 신호가 없습니다. 방송 신호를 확인하십시오.',
+        'YouTube에 들어오는 방송 신호가 없으므로 방송을 시작할 수 없습니다.',
       );
     }
     if (target === 'live') await this.testFirst(id);
@@ -1649,7 +1636,7 @@ export class YoutubeController {
     }
     if (lifecycle !== 'testing') {
       throw new YoutubeError(
-        '방송을 시작하지 못했습니다. 테스트 단계로 전환되지 않았습니다. 잠시 후 다시 시도하십시오.',
+        '테스트 단계로 전환되지 않았으므로 방송을 시작할 수 없습니다.',
       );
     }
     this.state.lifecycle = 'testing';
@@ -1717,15 +1704,13 @@ export class YoutubeController {
 
   private broadcastId(): string {
     if (!this.state.broadcastId) {
-      throw new YoutubeError(
-        '방송을 찾지 못했습니다. 현재 방송을 확인하십시오.',
-      );
+      throw new YoutubeError('방송을 찾을 수 없습니다.');
     }
     return this.state.broadcastId;
   }
   private async bind(timeline = new StudioTimeline()): Promise<void> {
     if (!this.saved) {
-      throw new YoutubeError('방송을 찾지 못했습니다. 방송을 먼저 만드십시오.');
+      throw new YoutubeError('방송을 찾을 수 없습니다.');
     }
     const saved = this.saved;
     await timeline.time('bind', () => this.bindStream(saved));
@@ -1750,7 +1735,7 @@ export class YoutubeController {
         describeYoutubeFailure(error),
       );
       throw new BroadcastBindError(
-        '스트림 키를 방송에 연결하지 못했습니다. YouTube에서 연결을 확인하지 못했습니다.',
+        'YouTube에서 스트림 키와 방송의 연결을 확인할 수 없습니다.',
         {cause: error},
       );
     }

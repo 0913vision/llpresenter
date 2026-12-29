@@ -2415,7 +2415,7 @@ describe('the background of a slide', () => {
     await openTab('디자인');
     expect(
       inspector().getByRole('img', {
-        name: '배경 파일을 찾지 못했습니다: 따뜻한 빛. 다른 배경을 선택하십시오.',
+        name: '‘따뜻한 빛’ 배경 파일을 찾을 수 없습니다.',
       }),
     ).toBeTruthy();
     expect(

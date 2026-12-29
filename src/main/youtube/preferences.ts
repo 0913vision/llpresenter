@@ -61,7 +61,7 @@ export function youtubePreferencesFile(file: string) {
       if (value.thumbnail) thumbnailBytes(value.thumbnail);
       const result = await writeFileAtomically(file, JSON.stringify(value));
       if (!result.ok) {
-        throw new YoutubeError('방송 설정을 저장하지 못했습니다.');
+        throw new YoutubeError('방송 설정을 저장할 수 없습니다.');
       }
     },
   };

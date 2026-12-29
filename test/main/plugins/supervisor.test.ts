@@ -138,7 +138,7 @@ it('waits for launch, times out activation and restarts only on request', async 
   expect(children[0]?.kill).toHaveBeenCalledOnce();
   expect(supervisor.state(true).entries[0]).toMatchObject({
     status: 'problem',
-    reason: '플러그인을 시작하지 못했습니다. 시작 시간이 초과되었습니다.',
+    reason: '시작 시간이 초과되었으므로 플러그인을 시작할 수 없습니다.',
   });
   expect(log.warn).toHaveBeenCalledTimes(1);
   await supervisor.command({kind: 'refresh'});
@@ -151,7 +151,7 @@ it('waits for launch, times out activation and restarts only on request', async 
   expect(supervisor.state(true).entries[0]).toMatchObject({
     status: 'problem',
     reason:
-      '플러그인 실행을 계속하지 못했습니다. 플러그인 프로세스가 종료되었습니다.',
+      '플러그인 프로세스가 종료되었으므로 플러그인 실행을 계속할 수 없습니다.',
   });
   expect(children[1]?.kill).not.toHaveBeenCalled();
   await stop();

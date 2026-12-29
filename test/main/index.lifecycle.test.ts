@@ -71,8 +71,8 @@ describe('main entry lifecycle', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
     expect(mocks.barEnd).toHaveBeenCalledWith('page', true);
     expect(mocks.splash.close).toHaveBeenCalledOnce();
     expect(mocks.electron.dialog.showErrorBox).toHaveBeenCalledWith(
-      '프로그램을 시작하지 못했습니다.',
-      expect.stringContaining('화면을 불러오지 못했습니다'),
+      '프로그램을 시작할 수 없습니다.',
+      expect.stringContaining('화면을 불러올 수 없습니다'),
     );
     expect(mocks.electron.app.quit).toHaveBeenCalled();
   });

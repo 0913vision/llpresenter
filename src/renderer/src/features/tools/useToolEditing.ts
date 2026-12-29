@@ -80,7 +80,7 @@ export function useToolEditing<Edit>({
           key: `${area.key}:${kind}`,
           kind: 'warning',
           icon: 'warning',
-          title: `${area.label}${objectParticle(area.label)} ${kind === 'save' ? '저장하지' : '변경하지'} 못했습니다.`,
+          title: `${area.label}${objectParticle(area.label)} ${kind === 'save' ? '저장할' : '변경할'} 수 없습니다.`,
           time: noticeTime(),
           ...(why.length === 0 ? {} : {meta: why}),
         });

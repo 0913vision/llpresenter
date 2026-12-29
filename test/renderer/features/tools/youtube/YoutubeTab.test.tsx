@@ -154,9 +154,7 @@ it.each([
   'names the other service and its broadcast while on air or transitioning (%#)',
   async state => {
     mount(state);
-    await screen.findByText(
-      '다른 예배의 방송이 진행 중입니다. ‘예배 B’의 ‘방송 B’ 방송을 확인하십시오.',
-    );
+    await screen.findByText('‘예배 B’의 ‘방송 B’ 방송이 진행 중입니다.');
     expect(screen.queryByRole('button', {name: '방송 생성'})).toBeNull();
   },
 );
@@ -168,7 +166,7 @@ it('reports when the tab opens or closes and shows one quota pause message', asy
   });
   const alert = await screen.findByRole('alert');
   expect(alert.textContent).toMatch(
-    /YouTube 일일 요청 한도에 도달하여 .+까지 방송 상태 자동 확인을 멈춥니다\./,
+    /YouTube 일일 요청 한도에 도달했으므로 .+까지 방송 상태를 자동으로 확인할 수 없습니다\./,
   );
   expect(refreshBroadcast).toHaveBeenCalledTimes(1);
   expect(hideBroadcast).not.toHaveBeenCalled();
@@ -267,7 +265,7 @@ it('offers Studio sign-in when chat could not be toggled without a session', asy
     studioChat: {status: 'signed-out'},
     studioAccount: 'signed-out',
   });
-  expect(await screen.findByText('스튜디오 로그인이 필요합니다.')).toBeTruthy();
+  expect(await screen.findByText('스튜디오에 로그인하십시오.')).toBeTruthy();
   expect(
     screen.getByRole('button', {name: 'YouTube Studio 열기'}),
   ).toBeTruthy();
@@ -280,7 +278,7 @@ it.each([
   [{status: 'on'}, '켜짐 확인'],
   [
     {status: 'failed', step: 'comments'},
-    '댓글을 확인하지 못했습니다. (댓글 설정)',
+    '댓글을 확인할 수 없습니다. (댓글 설정)',
   ],
 ] as const)(
   'shows comments status %o alongside live chat',
@@ -299,7 +297,7 @@ it.each([
   [{status: 'on'}, '켜짐 확인'],
   [
     {status: 'failed', step: 'verify'},
-    '다시보기 설정을 확인하지 못했습니다. (저장 결과 확인)',
+    '다시보기 설정을 확인할 수 없습니다. (저장 결과 확인)',
   ],
 ] as const)(
   'shows the replay status %o next to comments',
@@ -357,7 +355,7 @@ it('shows the complete chat failure and a verified comments value', async () => 
   });
   const chat = await screen.findByRole('group', {name: '실시간 채팅'});
   const failed = within(chat).getByText(
-    '채팅 설정을 확인하지 못했습니다. (저장 결과 확인)',
+    '채팅 설정을 확인할 수 없습니다. (저장 결과 확인)',
   );
   expect(failed.getAttribute('title')).toBeNull();
   expect(within(chat).queryByRole('status')).toBeNull();
@@ -411,7 +409,7 @@ it('does not create a broadcast if saving the revised template is refused', asyn
   fireEvent.change(title, {target: {value: 'Changed'}});
   await userEvent.click(screen.getByRole('button', {name: '방송 생성'}));
   expect((await screen.findByRole('alert')).textContent).toBe(
-    '방송 템플릿을 저장하지 못했습니다.',
+    '방송 템플릿을 저장할 수 없습니다.',
   );
   expect(command).not.toHaveBeenCalled();
 });
@@ -515,7 +513,7 @@ it('saves live visibility with the metadata and confirms stopping', async () => 
     description: '',
     privacy: 'private',
   });
-  expect(await screen.findByText('저장했습니다.')).toBeDefined();
+  expect(await screen.findByText('방송 정보를 저장했습니다.')).toBeDefined();
   expect(screen.queryByText('변경됨')).toBeNull();
   await userEvent.click(screen.getByRole('button', {name: '방송 중단'}));
   const dialog = screen.getByRole('alertdialog');
@@ -704,14 +702,14 @@ it('leaves the create form in place if the chosen broadcast can no longer be att
     .mockResolvedValueOnce({
       ok: false,
       state: READY,
-      reason: '방송을 불러오지 못했습니다.',
+      reason: '방송을 불러올 수 없습니다.',
     });
   await userEvent.click(await screen.findByRole('button', {name: '방송'}));
   await userEvent.click(
     await screen.findByRole('menuitemradio', {name: /방송 A/}),
   );
   expect((await screen.findByRole('alert')).textContent).toBe(
-    '방송을 불러오지 못했습니다.',
+    '방송을 불러올 수 없습니다.',
   );
   expect(screen.getByRole('button', {name: '방송 생성'})).toBeDefined();
 });
@@ -765,7 +763,7 @@ it('restores the copy label after 1.5 seconds and shows a refused copy', async (
   write.mockRejectedValueOnce(new Error('clipboard unavailable'));
   await user.click(copy);
   expect((await screen.findByRole('alert')).textContent).toBe(
-    '클립보드에 복사하지 못했습니다.',
+    '클립보드에 복사할 수 없습니다.',
   );
   expect(copy.getAttribute('aria-label')).toBe('링크 복사');
 });

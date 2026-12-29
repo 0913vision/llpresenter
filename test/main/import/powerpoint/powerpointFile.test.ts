@@ -25,22 +25,16 @@ describe('powerPointMessage', () => {
         new PowerPointError('convert', 'unavailable'),
         fallback,
       ),
-    ).toBe(
-      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 있는 PC에서 가져오십시오.',
-    );
+    ).toBe('PowerPoint 파일을 가져올 수 없습니다.');
     expect(
       powerPointMessage(new PowerPointError('export', 'unavailable'), fallback),
-    ).toBe(
-      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint를 사용할 수 없습니다.',
-    );
+    ).toBe('PowerPoint를 사용할 수 없으므로 파일을 가져올 수 없습니다.');
     expect(
       powerPointMessage(
         new PowerPointError('export', 'unresponsive'),
         fallback,
       ),
-    ).toBe(
-      'PowerPoint 파일을 가져오지 못했습니다. PowerPoint가 응답하지 않습니다. PowerPoint를 닫은 뒤 다시 가져오십시오.',
-    );
+    ).toBe('PowerPoint가 응답하지 않으므로 파일을 가져올 수 없습니다.');
     expect(
       powerPointMessage(new PowerPointError('convert', 'file'), fallback),
     ).toBe('PowerPoint 파일을 변환할 수 없습니다.');
@@ -59,9 +53,7 @@ describe('unsupportedSlideSize', () => {
     ).toBeNull();
     expect(
       unsupportedSlideSize({widescreen: false, width: 960, height: 720}),
-    ).toBe(
-      '4:3 슬라이드를 가져오지 못했습니다. PowerPoint에서 16:9로 바꾸십시오.',
-    );
+    ).toBe('4:3 슬라이드는 가져올 수 없습니다.');
   });
 
   it('throws on a reply that is not a slide size', () => {

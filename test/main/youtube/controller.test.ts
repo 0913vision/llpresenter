@@ -671,7 +671,7 @@ it('reports Studio sign-out independently of the Google account', async () => {
   const signOutGoogle = vi.spyOn(oauth, 'signOut').mockResolvedValue(undefined);
   await controller.initialize();
   try {
-    const reason = '스튜디오 로그아웃을 완료하지 못했습니다.';
+    const reason = '스튜디오에서 로그아웃할 수 없습니다.';
     studio.signOut.mockRejectedValueOnce(new YoutubeError(reason));
     expect(await controller.command({kind: 'signOutStudio'})).toMatchObject({
       ok: false,
@@ -739,7 +739,7 @@ it('rejects a stale Studio request and reports a browser launch failure', async 
     });
     expect(failed).toMatchObject({
       ok: false,
-      reason: '기본 브라우저에서 YouTube Studio를 열지 못했습니다.',
+      reason: '기본 브라우저에서 YouTube Studio를 열 수 없습니다.',
       state: {broadcastId: TRACKED.broadcastId},
     });
   } finally {
@@ -940,7 +940,7 @@ it.each([true, false])(
           expect.objectContaining({unlistReplay: true}),
         );
       } else {
-        expect(reply.reason).toContain('다시보기 설정을 확인하지 못했습니다.');
+        expect(reply.reason).toContain('다시보기 설정을 확인할 수 없습니다.');
         expect(reply.state.studioReplay).toEqual({
           status: 'failed',
           step: 'verify',
@@ -968,7 +968,7 @@ it('refuses a stale options target and an incompatible default without writes', 
       details: {embed: false},
     });
     expect(stale.ok).toBe(false);
-    expect(stale.reason).toContain('적용 대상');
+    expect(stale.reason).toBe('방송이 바뀌었습니다.');
     const incompatible = await controller.command({
       kind: 'saveBroadcastOptions',
       broadcastId: null,
@@ -1267,9 +1267,9 @@ it('reports copy failures with diagnostics that omit the stream key', async () =
   writeClipboard.mockRejectedValueOnce(new TypeError(secret));
   await controller.initialize();
   for (const reason of [
-    '키를 불러오지 못했습니다.',
-    '키를 불러오지 못했습니다.',
-    '클립보드에 복사하지 못했습니다.',
+    '키를 불러올 수 없습니다.',
+    '키를 불러올 수 없습니다.',
+    '클립보드에 복사할 수 없습니다.',
   ]) {
     const reply = await controller.command({kind: 'copyStream', field: 'key'});
     expect(reply).toMatchObject({ok: false, reason});
@@ -1277,14 +1277,14 @@ it('reports copy failures with diagnostics that omit the stream key', async () =
   }
   expect(writeClipboard).toHaveBeenCalledTimes(1);
   expect(log.warn.mock.calls).toEqual([
-    ['YouTube command failed (copyStream)', '키를 불러오지 못했습니다.'],
+    ['YouTube command failed (copyStream)', '키를 불러올 수 없습니다.'],
     [
       'YouTube command failed (copyStream)',
-      '키를 불러오지 못했습니다. caused by ECONNRESET',
+      '키를 불러올 수 없습니다. caused by ECONNRESET',
     ],
     [
       'YouTube command failed (copyStream)',
-      '클립보드에 복사하지 못했습니다. caused by TypeError',
+      '클립보드에 복사할 수 없습니다. caused by TypeError',
     ],
   ]);
   expect(
@@ -1522,8 +1522,7 @@ describe('YouTube controller 방송 시작', () => {
       await vi.advanceTimersByTimeAsync(21_000);
       expect(await reply).toMatchObject({
         ok: false,
-        reason:
-          '방송을 시작하지 못했습니다. 테스트 단계로 전환되지 않았습니다. 잠시 후 다시 시도하십시오.',
+        reason: '테스트 단계로 전환되지 않았으므로 방송을 시작할 수 없습니다.',
       });
       expect(transition).toHaveBeenCalledTimes(1);
     } finally {
@@ -2026,7 +2025,7 @@ describe('YouTube controller 방송 생성', () => {
             expect.anything(),
           );
           expect(controller.get().reason).toBe(
-            '방송은 만들었지만 미리보기 이미지를 YouTube에 넣지 못했습니다.',
+            '방송은 만들었지만 미리보기 이미지를 YouTube에 넣을 수 없습니다.',
           );
         } else {
           closing.resolve(undefined);
@@ -2336,7 +2335,7 @@ describe('YouTube controller 방송 생성', () => {
       );
       expect(controller.get()).toMatchObject({
         work: {broadcastSetup: nextWork},
-        reason: '방송은 만들었지만 카테고리를 YouTube에 넣지 못했습니다.',
+        reason: '방송은 만들었지만 카테고리를 YouTube에 넣을 수 없습니다.',
         studioChat: {status: 'pending', step: 'browser'},
       });
       nextStudio.resolve(completed);
@@ -2871,7 +2870,7 @@ describe('YouTube controller 방송 생성', () => {
             broadcastId: 'broadcast',
             link: 'https://youtu.be/broadcast',
             reason:
-              '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣지 못했습니다.',
+              '방송은 만들었지만 카테고리와 미리보기 이미지를 YouTube에 넣을 수 없습니다.',
           },
         });
         expect(
@@ -2898,7 +2897,7 @@ describe('YouTube controller failure logging', () => {
     const {controller, preferences, log} = setup();
     preferences.read.mockRejectedValue(failure());
     await controller.initialize();
-    expect(controller.get().reason).toBe('방송 설정을 불러오지 못했습니다.');
+    expect(controller.get().reason).toBe('방송 설정을 불러올 수 없습니다.');
     expectLogged(log, 'Could not read YouTube preferences');
   });
 
@@ -2908,7 +2907,7 @@ describe('YouTube controller failure logging', () => {
     await controller.initialize();
     expect(controller.get()).toMatchObject({
       signedIn: true,
-      reason: '스트림 선택을 불러오지 못했습니다.',
+      reason: '스트림 선택을 불러올 수 없습니다.',
     });
     expectLogged(log, 'Could not read the selected YouTube stream');
   });
@@ -2918,7 +2917,7 @@ describe('YouTube controller failure logging', () => {
     vi.mocked(oauth.signedIn).mockRejectedValue(failure());
     await controller.initialize();
     expect(controller.get().reason).toBe(
-      'YouTube 계정 정보를 불러오지 못했습니다.',
+      'YouTube 계정 정보를 불러올 수 없습니다.',
     );
     expectLogged(log, 'Could not restore the YouTube account or broadcast');
   });
@@ -2943,7 +2942,7 @@ describe('YouTube controller failure logging', () => {
     for (const reply of replies) {
       expect(reply).toMatchObject({
         ok: false,
-        reason: '카테고리 목록을 불러오지 못했습니다.',
+        reason: '카테고리 목록을 불러올 수 없습니다.',
       });
     }
     expectLogged(log, 'Could not load YouTube categories');
@@ -2962,8 +2961,7 @@ describe('YouTube controller failure logging', () => {
     try {
       expect(await controller.command({kind: 'start'})).toMatchObject({
         ok: false,
-        reason:
-          '스트림 키를 방송에 연결하지 못했습니다. YouTube에서 연결을 확인하지 못했습니다.',
+        reason: 'YouTube에서 스트림 키와 방송의 연결을 확인할 수 없습니다.',
         state: {broadcastId: 'broadcast'},
       });
       expectLogged(log, 'Could not bind the YouTube broadcast to its stream');
@@ -2990,7 +2988,7 @@ describe('YouTube controller failure logging', () => {
     controller.setBroadcastTabVisible(true);
     try {
       await vi.advanceTimersByTimeAsync(0);
-      expect(controller.get().reason).toBe('방송 상태를 불러오지 못했습니다.');
+      expect(controller.get().reason).toBe('방송 상태를 불러올 수 없습니다.');
       expectLogged(log, 'Could not poll the YouTube broadcast');
       controller.setBroadcastTabVisible(false);
       await vi.advanceTimersByTimeAsync(2000);

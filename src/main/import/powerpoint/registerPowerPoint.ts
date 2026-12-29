@@ -57,7 +57,7 @@ function imagesJobOptions({
 
 const NOT_STORED: PowerPointOwnedImagesResult = {
   ok: false,
-  message: 'PowerPoint 이미지를 가져오지 못했습니다.',
+  message: 'PowerPoint 이미지를 가져올 수 없습니다.',
 };
 
 async function storePictures(

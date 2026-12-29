@@ -136,9 +136,7 @@ export function quickRunner(api: LlpApi, onProblem: (notice: Notice) => void) {
       logFailure(api, 'Could not run the quick item', cause);
       if (current()) {
         onProblem(
-          warningNotice('quick:run', '항목을 실행하지 못했습니다.', [
-            item.name,
-          ]),
+          warningNotice('quick:run', '항목을 실행할 수 없습니다.', [item.name]),
         );
       }
     }

@@ -118,7 +118,7 @@ function QuickAddMenu({
         if (active) {
           setCurrent({view, choice: null});
           onProblem(
-            warningNotice('quick:source', '항목을 불러오지 못했습니다.'),
+            warningNotice('quick:source', '항목을 불러올 수 없습니다.'),
           );
         }
       },

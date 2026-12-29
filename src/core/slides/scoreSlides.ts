@@ -38,7 +38,7 @@ export function scoreImportNotice(
   if (ocr?.available !== true) {
     return {
       title: imported,
-      meta: '이 PC에서는 가사를 읽을 수 없어 비워 두었습니다.',
+      meta: '이 PC에서는 가사를 읽을 수 없습니다.',
     };
   }
   const read = slides.filter(
@@ -51,11 +51,13 @@ export function scoreImportNotice(
   );
   return {
     title: imported,
-    ...(empty === 0 ? {} : {detail: `${empty}장은 가사를 읽지 못했습니다.`}),
+    ...(empty === 0
+      ? {}
+      : {detail: `악보 ${empty}장의 가사를 읽을 수 없습니다.`}),
     ...(ocr.readings === undefined
-      ? {meta: '가사 확인이 필요합니다.'}
+      ? {meta: '가사를 확인하십시오.'}
       : doubtful === 0
         ? {}
-        : {meta: `글자 확인이 ${doubtful}곳 필요합니다.`}),
+        : {meta: `글자 ${doubtful}곳을 확인하십시오.`}),
   };
 }
