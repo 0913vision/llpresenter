@@ -18,7 +18,6 @@ import {
   type ContextMenuEvent,
 } from '@renderer/ui/menus/contextMenu';
 import {useReflow} from '@renderer/ui/panels/useReflow';
-import {Button} from '@renderer/ui/buttons/Button';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -54,6 +53,8 @@ import {
 } from '@renderer/ui/menus/menuModel';
 import {isHymnFolder, type FolderSort} from '@core/schema/songs/libraryFolders';
 import {NEW_FOLDER, useLibraryFolders} from './useLibraryFolders';
+
+const IMPORT_SCORE = '악보 가져오기…';
 
 interface FolderMenu {
   readonly anchor: MenuAnchor;
@@ -230,7 +231,24 @@ export function LibraryPanel({
     ...menuAvailability(folders.createReason),
     onSelect: () => afterMenu(folders.create),
   };
-  const addButton = (
+  const importScore: MenuItem = {
+    kind: 'item',
+    id: 'import-score',
+    label: IMPORT_SCORE,
+    icon: 'score',
+    onSelect: () => {
+      if (onImportScore) afterMenu(onImportScore);
+    },
+  };
+  const addButton = score ? (
+    <IconButton
+      data-library-add
+      icon="plus"
+      label={IMPORT_SCORE}
+      disabled={onImportScore === undefined}
+      onClick={onImportScore}
+    />
+  ) : (
     <IconButton
       icon="plus"
       label="추가"
@@ -250,11 +268,11 @@ export function LibraryPanel({
     <>
       <Panel label="라이브러리" className={styles.panel}>
         {embedded ? (
-          <PanelAction>{score ? null : addButton}</PanelAction>
+          <PanelAction>{addButton}</PanelAction>
         ) : (
           <PanelHeader>
             <PanelTitle title="라이브러리" />
-            <PanelActions>{score ? null : addButton}</PanelActions>
+            <PanelActions>{addButton}</PanelActions>
           </PanelHeader>
         )}
         <PanelTools>
@@ -269,11 +287,6 @@ export function LibraryPanel({
               setScore(value === 'scores' ? true : undefined);
             }}
           />
-          {score && onImportScore ? (
-            <Button data-library-add icon="plus" onClick={onImportScore}>
-              악보 가져오기…
-            </Button>
-          ) : null}
         </PanelTools>
         <PanelTools>
           <TextField
@@ -296,7 +309,7 @@ export function LibraryPanel({
             aria-busy={library.loading || library.searching}
             ref={listArea}
             onContextMenu={event => {
-              if (!score && !event.defaultPrevented) {
+              if (!event.defaultPrevented && (!score || onImportScore)) {
                 openFolderMenu(event, null);
               }
             }}
@@ -428,26 +441,32 @@ export function LibraryPanel({
           onProblem={onProblem}
         />
       ) : null}
-      {folderMenu === null ? null : (
+      {folderMenu && (!score || onImportScore) ? (
         <Menu
           context={folderMenu.mode === 'context'}
-          label={folderMenu.mode === 'add' ? '라이브러리 추가' : '폴더 메뉴'}
+          label={folderMenu.folder === null ? '라이브러리 추가' : '폴더 메뉴'}
           anchor={folderMenu.anchor}
           onClose={() => setFolderMenu(null)}
-          entries={folderMenuEntries(folderMenu, newFolder, {
-            createSong: () => afterMenu(createSong),
-            createHymn:
-              onNewHymn === undefined ? undefined : () => afterMenu(onNewHymn),
-            songBusy: library.busy,
-            folderBusy: folders.busy,
-            sortOf: folders.sortOf,
-            sort: (folder, sort) =>
-              afterMenu(() => folders.setSort(folder, sort)),
-            rename: folder => afterMenu(() => folders.rename(folder)),
-            remove: folder => afterMenu(() => folders.delete(folder)),
-          })}
+          entries={
+            score
+              ? [importScore]
+              : folderMenuEntries(folderMenu, newFolder, {
+                  createSong: () => afterMenu(createSong),
+                  createHymn:
+                    onNewHymn === undefined
+                      ? undefined
+                      : () => afterMenu(onNewHymn),
+                  songBusy: library.busy,
+                  folderBusy: folders.busy,
+                  sortOf: folders.sortOf,
+                  sort: (folder, sort) =>
+                    afterMenu(() => folders.setSort(folder, sort)),
+                  rename: folder => afterMenu(() => folders.rename(folder)),
+                  remove: folder => afterMenu(() => folders.delete(folder)),
+                })
+          }
         />
-      )}
+      ) : null}
     </>
   );
 }
@@ -468,7 +487,7 @@ function folderMenuEntries(
   newFolder: MenuItem,
   actions: FolderMenuActions,
 ): readonly MenuItem[] {
-  if (menu.mode === 'add') {
+  if (menu.folder === null) {
     const songBusy = actions.songBusy ? '곡을 변경하는 중입니다.' : undefined;
     const hymn: MenuItem = {
       kind: 'item',
@@ -492,7 +511,7 @@ function folderMenuEntries(
     ];
   }
   const {folder} = menu;
-  if (folder === null || isHymnFolder(folder)) return [newFolder];
+  if (isHymnFolder(folder)) return [newFolder];
   const availability = menuAvailability(
     actions.folderBusy ? '폴더를 변경하는 중입니다.' : undefined,
   );
