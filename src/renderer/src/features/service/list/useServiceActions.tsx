@@ -51,7 +51,7 @@ export function useServiceActions({
     versions: {
       kind: 'item',
       id: 'service-versions',
-      ...backupAction,
+      label: backupAction.label,
       ...menuAvailability(
         !hasService
           ? '열린 예배가 없습니다.'

@@ -1,5 +1,7 @@
 import {orderFocusTarget} from '@renderer/ui/lists/orderEntry';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
+import {Panel, PanelBody} from '@renderer/ui/panels/Panel';
+import {SlideSidePanel} from '@renderer/features/slides/SlideSidePanel';
 import type {ListSelection} from '@core/common/undoHistory';
 import {songSlidesOf} from '@core/schema/songs/song';
 import {
@@ -59,6 +61,7 @@ import {
   type NotesPaneSettings,
 } from '../slideNotes/PrepNotesLayout';
 import {editorTask} from '@renderer/platform/editorTask';
+import styles from './prepPanels.module.css';
 
 const COLUMNS = [['라이브러리'], [SERVICE_ORDER], ['세부정보']] as const;
 const ITEM_COLUMNS = [[SERVICE_ORDER], ['편집'], ['슬라이드 속성']] as const;
@@ -372,9 +375,13 @@ export function useLibraryPanels({
         return {
           embedded:
             song === null ? (
-              <EmptyState
-                text={score ? '선택한 악보 없음' : '선택한 곡 없음'}
-              />
+              <Panel label="편집" className={styles.emptyEditor}>
+                <PanelBody>
+                  <EmptyState
+                    text={score ? '선택한 악보 없음' : '선택한 곡 없음'}
+                  />
+                </PanelBody>
+              </Panel>
             ) : (
               <PrepNotesLayout {...notesPane} notes={song.notes}>
                 {song.editor}
@@ -384,7 +391,9 @@ export function useLibraryPanels({
       case '슬라이드 속성':
         return {
           embedded: song?.inspector ?? (
-            <EmptyState text="선택한 슬라이드 없음" />
+            <SlideSidePanel label="슬라이드 속성">
+              <EmptyState text="선택한 슬라이드 없음" />
+            </SlideSidePanel>
           ),
         };
       default:

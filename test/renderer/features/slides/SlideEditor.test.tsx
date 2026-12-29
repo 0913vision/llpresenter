@@ -2057,7 +2057,13 @@ describe('the transition of a slide', () => {
     const {current} = renderEditor(song());
     await userEvent.click(row(1));
     await openTab('전환');
+    expect(
+      inspector().getByRole('textbox', {name: '전환 시간'}),
+    ).toHaveProperty('disabled', true);
     await userEvent.click(inspector().getByRole('button', {name: /디졸브/u}));
+    expect(
+      inspector().getByRole('textbox', {name: '전환 시간'}),
+    ).toHaveProperty('disabled', false);
     expect(current.slides[1]?.transition).toEqual({kind: 'dissolve', sec: 0.5});
     expect(
       inspector().getByRole('button', {name: '오른쪽으로'}),

@@ -104,6 +104,11 @@ describe('the 파일 menu', () => {
           .map(row => row.textContent);
         expect(items[items.indexOf('새 예배') + 1]).toBe('예배 열기…Ctrl O');
         expect(items[items.indexOf('새 예배') + 2]).toBe('백업에서 열기…');
+        expect(
+          screen
+            .getByRole('menuitem', {name: '백업에서 열기…'})
+            .querySelector('.ll-i'),
+        ).toBeNull();
         await userEvent.click(
           screen.getByRole('menuitem', {name: /^예배 열기/}),
         );

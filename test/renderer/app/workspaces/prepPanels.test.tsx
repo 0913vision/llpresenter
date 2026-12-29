@@ -133,6 +133,14 @@ function setupEditors(initial: 'prep' | 'library' = 'prep') {
 it('shows the selected library tab and clears both placeholders on opening a song', async () => {
   const {user} = setupEditors('library');
   expect(screen.getByText('선택한 곡 없음')).toBeTruthy();
+  expect(
+    within(screen.getByRole('region', {name: '편집'})).getByText(
+      '선택한 곡 없음',
+    ),
+  ).toBeTruthy();
+  const preview = within(screen.getByRole('region', {name: '슬라이드 속성'}));
+  expect(preview.getByText('미리보기')).toBeTruthy();
+  expect(preview.getByText('선택한 슬라이드 없음')).toBeTruthy();
   expect(screen.getByText('선택한 슬라이드 없음')).toBeTruthy();
   await user.click(screen.getByText('악보'));
   expect(screen.getByText('선택한 악보 없음')).toBeTruthy();

@@ -101,7 +101,7 @@ export function TransitionTab({deck, chosen}: ChosenSlides): JSX.Element {
   return (
     <PropertyGroup title="화면 전환">
       <div className={styles.rows}>
-        <PropertyRow label="효과">
+        <PropertyRow label="효과" alignTop>
           {() => (
             <div className={styles.effects} role="group" aria-label="효과">
               {SLIDE_EFFECTS.map(([kind, label]) => (
