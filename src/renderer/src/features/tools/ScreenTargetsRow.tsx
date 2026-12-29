@@ -35,7 +35,7 @@ export function ScreenTargetsRow<Id extends string>({
   readonly locked?: boolean;
 }): JSX.Element {
   return (
-    <PropertyRow label="보낼 화면" alignTop className={styles.targetsRow}>
+    <PropertyRow label="보낼 화면" alignTop>
       {({controlId}) => (
         <div
           id={controlId}

@@ -63,7 +63,7 @@ export function MessageTemplateDialog({
   return (
     <Dialog
       title={editor.kind === 'add' ? '새 메시지' : '메시지 수정'}
-      size="s"
+      size="m"
       onCancel={onCancel}
       primary={{
         label: editor.kind === 'add' ? '만들기' : '확인',

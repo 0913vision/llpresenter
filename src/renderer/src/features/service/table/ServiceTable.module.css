@@ -1,9 +1,4 @@
 .table {
-  --table-name-inset: calc(
-    var(--size-table-number) + var(--space-10) + var(--size-icon-16) +
-      var(--space-10)
-  );
-
   min-width: 0;
 }
 
@@ -15,10 +10,6 @@
 .table
   .row:not(:hover, :active, [aria-selected='true'], [aria-pressed='true']) {
   background: var(--bg-panel);
-}
-
-.table [role='option'] {
-  scroll-margin-block-start: var(--size-table-header);
 }
 
 /* NOTE(0913vision): A section is a compact group header, not a row: a hairline
@@ -40,28 +31,6 @@
   padding-bottom: 0;
   color: var(--text-2);
   font: var(--type-caption-strong);
-}
-
-.header {
-  position: sticky;
-  top: 0;
-  /* NOTE(0913vision): Match the sticky position at the top of the list. */
-  margin-top: calc(-1 * var(--space-4));
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  height: var(--size-table-header);
-  padding: 0 var(--panel-inset);
-  color: var(--text-3);
-  font: var(--type-caption);
-  background: var(--bg-panel);
-}
-
-.headerName {
-  box-sizing: border-box;
-  min-width: 0;
-  padding-inline-start: var(--table-name-inset);
 }
 
 .footer {

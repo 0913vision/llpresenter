@@ -1,7 +1,3 @@
-.targetsRow {
-  --property-label-width: var(--size-prop-label);
-}
-
 .targets {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,6 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {ServiceOrderList} from '../order/ServiceOrderList';
 import type {ServiceTableParts} from '../order/serviceTableParts';
 import {ServiceTableFooter} from './ServiceTableFooter';
-import {ServiceTableHeader} from './ServiceTableHeader';
 import styles from './ServiceTable.module.css';
 import {useShow} from '@renderer/session/show/showStore';
 
@@ -19,7 +18,7 @@ export function ServiceTableList(
   const onProblem: (notice: Notice) => void = list.onProblem ?? noProblem;
   const table = useMemo<ServiceTableParts>(() => {
     return {
-      header: <ServiceTableHeader />,
+      header: null,
       rowClass: styles.row,
       sectionClass: styles.section,
       footer:

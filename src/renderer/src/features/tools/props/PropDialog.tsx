@@ -136,7 +136,7 @@ export function PropDialog({
   return (
     <Dialog
       title={initial ? '그래픽 수정' : '새 그래픽'}
-      size="s"
+      size="m"
       onCancel={onCancel}
       primary={{
         label: initial ? '확인' : '만들기',

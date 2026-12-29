@@ -55,9 +55,15 @@ beforeEach(() => {
 });
 
 describe('the table of the service', () => {
+  it('hides the header when the service is empty', () => {
+    openServiceFixture([]);
+    render(<ServiceTableList />);
+    expect(screen.queryByText('이름')).toBeNull();
+  });
+
   it('shows the name and how many slides an item has, and nothing else', () => {
     setup().showTable();
-    expect(screen.getByText('이름')).toBeTruthy();
+    expect(screen.queryByText('이름')).toBeNull();
     expect(screen.queryByText('슬라이드')).toBeNull();
     const song = row(/^새 노래 슬라이드 3개$/u);
     expect(row(/^빈 슬라이드 슬라이드 0개$/u)).toBeTruthy();
