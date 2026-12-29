@@ -190,9 +190,9 @@ export function useShowPanels({
   readonly onShowInLibrary: ((songId: SongId) => void) | undefined;
   readonly sidebarAction: ReactNode;
 }): WorkspacePanels {
-  const notesDetached = useNotesDetached();
+  const {detached: notesDetached, showDockTarget} = useNotesDetached();
   const [notesExpanded, setNotesExpanded] = useState(true);
-  const notesTitleDrag = useDockedNotesTitleDrag();
+  const notesTitleDrag = useDockedNotesTitleDrag(showDockTarget);
   const [bibleSelection, setBibleSelection] = useState(0);
   const quickDocument = useSettingsDocument('quick', '빠른 실행', onProblem);
   const shownItemId = useShownItemId();

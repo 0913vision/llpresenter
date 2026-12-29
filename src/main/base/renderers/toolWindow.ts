@@ -185,7 +185,16 @@ export function createToolWindow(
   win.on('moved', rememberPlacement);
   win.on('resized', rememberPlacement);
   win.on('close', rememberPlacement);
-  return {win, rememberPlacement};
+  const placeAt = (
+    anchor: NonNullable<ToolWindowPlacement['anchor']>,
+  ): void => {
+    const {x, y, width, height} = toolWindowBounds(control, {
+      ...placement,
+      anchor,
+    });
+    win.setBounds({x, y, width, height});
+  };
+  return {win, rememberPlacement, placeAt};
 }
 
 /** Starts loading after the caller has installed the window's event handlers. */

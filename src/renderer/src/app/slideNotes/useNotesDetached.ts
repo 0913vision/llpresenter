@@ -3,7 +3,7 @@ import {followLatest} from '@core/common/followLatest';
 import {logFailure} from '@renderer/platform/logFailure';
 
 /** Follows the main process's window state, including native window closes. */
-export function useNotesDetached(): boolean {
+export function useNotesDetached() {
   const [detached, setDetached] = useState(false);
   useEffect(() => {
     const api = window.llp?.window;
@@ -21,5 +21,5 @@ export function useNotesDetached(): boolean {
       },
     );
   }, []);
-  return detached;
+  return {detached, showDockTarget: () => setDetached(true)};
 }

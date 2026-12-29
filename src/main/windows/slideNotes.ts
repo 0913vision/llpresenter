@@ -26,6 +26,7 @@ const OPEN_HANDOFF_MS = 5000;
 const PAGE = {name: 'index', query: {window: 'notes'}} as const;
 
 interface NotesWindowOptions {
+  readonly idle: Promise<boolean>;
   readonly config: Pick<AppConfigFile, 'notesWindow' | 'setNotesWindow'>;
   readonly mode: WindowMode;
   readonly log: Logger;
@@ -65,6 +66,11 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
   let zone: NotesZone | null = null;
   let detached = false;
   let painted = false;
+  let requested = false;
+  let idle = false;
+  let stopped = false;
+  let warmTimer: ReturnType<typeof setTimeout> | undefined;
+  let placeAt: ReturnType<typeof createToolWindow>['placeAt'] | undefined;
   let tearOff: TearOffDrag | null = null;
   let savePlacement = false;
   let rememberPlacement: (() => void) | undefined;
@@ -114,12 +120,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     dock: beginDock,
   });
   const reveal = (): void => {
-    if (
-      win === null ||
-      detached ||
-      !painted ||
-      (tearOff !== null && tearOff.cursor === undefined)
-    ) {
+    if (win === null || detached || !painted || !requested) {
       return;
     }
     if (tearOff?.cursor !== undefined) {
@@ -127,44 +128,51 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       win.setPosition(cursor.x - tearOff.offset.x, cursor.y - tearOff.offset.y);
       drag.updateHighlight(cursor);
     }
-    if (mode === 'normal') win.showInactive();
+    if (mode === 'normal') {
+      win.setSkipTaskbar(false);
+      win.showInactive();
+    }
+    requested = false;
     setDetached(true);
   };
-  const open = (control: BrowserWindow, release?: NotesPoint): void => {
-    if (win !== null) {
-      if (detached && mode === 'normal') {
-        if (win.isMinimized()) win.restore();
-        if (win.isVisible()) win.focus();
+  const scheduleWarmup = (control: BrowserWindow): void => {
+    if (!idle || stopped || win !== null || warmTimer !== undefined) return;
+    warmTimer = setTimeout(() => {
+      warmTimer = undefined;
+      if (
+        !stopped &&
+        win === null &&
+        !control.isDestroyed() &&
+        isControlWindow(control)
+      ) {
+        prepare(control);
       }
-      return;
-    }
-    savePlacement = tearOff === null;
-    const {win: created, rememberPlacement: remember} = createToolWindow(
-      control.getBounds(),
-      {
-        title: '슬라이드 노트',
-        mode,
-        saved: options.config.notesWindow,
-        initialSize: {width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT},
-        minimumSize: {width: MIN_WIDTH, height: MIN_HEIGHT},
-        anchor:
-          release === undefined
-            ? undefined
-            : {
-                displayPoint: release,
-                origin: {
-                  x: release.x - RELEASE_INSET,
-                  y: release.y - RELEASE_INSET,
-                },
-              },
-        remember: bounds => {
-          if (savePlacement) {
-            options.config.setNotesWindow({...bounds, maximized: false});
-          }
-        },
+    }, 0);
+  };
+  const prepare = (control: BrowserWindow): void => {
+    if (win !== null) return;
+    clearTimeout(warmTimer);
+    warmTimer = undefined;
+    savePlacement = false;
+    const {
+      win: created,
+      rememberPlacement: remember,
+      placeAt: place,
+    } = createToolWindow(control.getBounds(), {
+      title: '슬라이드 노트',
+      mode,
+      saved: options.config.notesWindow,
+      initialSize: {width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT},
+      minimumSize: {width: MIN_WIDTH, height: MIN_HEIGHT},
+      remember: bounds => {
+        if (savePlacement) {
+          options.config.setNotesWindow({...bounds, maximized: false});
+        }
       },
-    );
+    });
+    if (mode === 'normal') created.setSkipTaskbar(true);
     win = created;
+    placeAt = place;
     rememberPlacement = remember;
     owner = control;
     openTimer = setTimeout(() => {
@@ -174,7 +182,7 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     const closeWithControl = (): void => {
       snapshot = EMPTY_SLIDE_NOTES;
       zone = null;
-      created.close();
+      created.destroy();
     };
     control.once('closed', closeWithControl);
     created.once('closed', () => {
@@ -184,49 +192,90 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       clearTimeout(dockTimer);
       dockTimer = undefined;
       win = null;
+      const replenish = painted;
+      requested = false;
+      placeAt = undefined;
       rememberPlacement = undefined;
       painted = false;
       tearOff = null;
       drag.clear();
-      setDetached(false);
+      if (detached) setDetached(false);
+      else toOwner(slideNotesEndpoints.detachedChanged, false);
       owner = null;
+      if (replenish) scheduleWarmup(control);
     });
     loadToolWindow(created, PAGE, {log, description: 'slide notes'});
   };
+  const open = (control: BrowserWindow, release?: NotesPoint): void => {
+    if (detached && win !== null && mode === 'normal') {
+      if (win.isMinimized()) win.restore();
+      if (win.isVisible()) win.focus();
+      return;
+    }
+    if (requested || detached || tearOff !== null || dockTimer !== undefined) {
+      return;
+    }
+    prepare(control);
+    if (release !== undefined) {
+      placeAt?.({
+        displayPoint: release,
+        origin: {x: release.x - RELEASE_INSET, y: release.y - RELEASE_INSET},
+      });
+    }
+    savePlacement = true;
+    requested = true;
+    reveal();
+  };
   const beginTearOff = (control: BrowserWindow, offset: NotesPoint): void => {
-    if (win !== null || screenZone(control, zone) === null) return;
+    if (
+      requested ||
+      detached ||
+      tearOff !== null ||
+      dockTimer !== undefined ||
+      screenZone(control, zone) === null
+    ) {
+      return;
+    }
     const zoom = control.webContents.getZoomFactor();
     tearOff = {
       offset: {x: Math.round(offset.x * zoom), y: Math.round(offset.y * zoom)},
     };
-    open(control);
+    prepare(control);
+  };
+  const cancelTearOff = (): void => {
+    tearOff = null;
+    requested = false;
+    if (detached) drag.dock();
+    else toOwner(slideNotesEndpoints.detachedChanged, false);
   };
   const updateTearOff = (
     control: BrowserWindow,
     {phase, point}: NotesDrag,
   ): void => {
     const active = tearOff;
-    if (active === null || win === null) return;
+    if (active === null || win === null) {
+      if (phase === 'move' && !detached) {
+        toOwner(slideNotesEndpoints.detachedChanged, false);
+      }
+      return;
+    }
     if (phase === 'start') {
       active.start = point;
       return;
     }
     if (phase === 'cancel' || active.start === undefined) {
-      tearOff = null;
-      if (detached) drag.dock();
-      else win.destroy();
+      cancelTearOff();
       return;
     }
     if (active.cursor === undefined && !isNotesDrag(active.start, point)) {
-      if (phase === 'drop') win.destroy();
+      if (phase === 'drop') tearOff = null;
       return;
     }
     const cursor = position(point);
     active.cursor = cursor;
+    if (!detached) requested = true;
     if (phase === 'drop' && inNotesZone(screenZone(control, zone), cursor)) {
-      tearOff = null;
-      if (detached) drag.dock();
-      else win.destroy();
+      cancelTearOff();
       return;
     }
     if (detached || phase === 'drop') {
@@ -268,7 +317,9 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     if (owner !== null && controlFor(caller) === owner) finishDock();
   });
   ipc.message(slideNotesEndpoints.dockZone, (value, caller) => {
-    if (controlFor(caller) === null) return;
+    const control = controlFor(caller);
+    if (control === null) return;
+    scheduleWarmup(control);
     zone = value;
     if (zone === null) drag.clearHighlight();
   });
@@ -276,6 +327,11 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
     const control = controlFor(caller);
     if (control !== null && control === owner) {
       updateTearOff(control, value);
+    } else if (control !== null && value.phase === 'move') {
+      pushToWindow(control.webContents, slideNotesEndpoints.detachedChanged, {
+        value: false,
+        log,
+      });
     } else if (
       fromNotes(caller) &&
       win !== null &&
@@ -304,11 +360,23 @@ export function registerSlideNotes(options: NotesWindowOptions): () => void {
       pushToWindow(win.webContents, slideNotesEndpoints.changed, {value, log});
     }
   });
+  options.idle
+    .then(ready => {
+      if (!ready || stopped) return;
+      idle = true;
+      const control = BrowserWindow.getAllWindows().find(isControlWindow);
+      if (control !== undefined) scheduleWarmup(control);
+    })
+    .catch((error: unknown) =>
+      log.error('Could not prepare slide notes', error),
+    );
   return () => {
+    stopped = true;
+    clearTimeout(warmTimer);
     ipc.close();
     clearTimeout(openTimer);
     clearTimeout(dockTimer);
     dockTimer = undefined;
-    win?.close();
+    win?.destroy();
   };
 }

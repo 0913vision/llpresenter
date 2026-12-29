@@ -39,8 +39,10 @@ it('starts a title drag and offers only the collapse button', () => {
   expect(onPointerDown).toHaveBeenCalledOnce();
 });
 
+const showDockTarget = vi.fn();
+
 function DockedNotes() {
-  const drag = useDockedNotesTitleDrag();
+  const drag = useDockedNotesTitleDrag(showDockTarget);
   return <SlideNotesPanel expanded onToggle={vi.fn()} {...drag} />;
 }
 
@@ -91,22 +93,23 @@ it('starts a tear-off from header padding only after movement and leaves the col
     down(header);
     fireEvent.pointerMove(window, {
       pointerId: 1,
-      screenX: 27,
+      screenX: 23,
       screenY: 10,
       buttons: 1,
     });
     expect(capture).not.toHaveBeenCalled();
     fireEvent.pointerMove(window, {
       pointerId: 1,
-      screenX: 28,
+      screenX: 24,
       screenY: 10,
       buttons: 1,
     });
     expect(beginSlideNotesTearOff).toHaveBeenCalledOnce();
     expect(capture).toHaveBeenCalledWith(1);
+    expect(showDockTarget).toHaveBeenCalledOnce();
     expect(dragSlideNotes).toHaveBeenLastCalledWith({
       phase: 'move',
-      point: {x: 28, y: 10},
+      point: {x: 24, y: 10},
     });
     fireEvent.pointerUp(window, {pointerId: 1, screenX: 40, screenY: 10});
   } finally {

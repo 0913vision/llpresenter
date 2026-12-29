@@ -4,6 +4,7 @@ import type {NotesDrag, NotesPoint} from '@core/schema/app/slideNotes';
 
 interface TitleDragOptions {
   readonly update: (drag: NotesDrag) => void;
+  readonly onThreshold?: () => void;
   readonly tearOff?: (offset: NotesPoint) => void;
 }
 
@@ -14,7 +15,11 @@ function screenPoint(
 }
 
 /** Captures the title gesture without taking over child controls. */
-export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
+export function useNotesTitleDrag({
+  update,
+  tearOff,
+  onThreshold,
+}: TitleDragOptions) {
   const active = useRef<(() => void) | null>(null);
   useEffect(() => () => active.current?.(), []);
   return {
@@ -66,6 +71,7 @@ export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
               // NOTE(0913vision): The header unmounts during the handoff.
               capture = document.body;
               capture.setPointerCapture(pointerId);
+              onThreshold?.();
             }
           }
           update({phase: 'move', point: lastPoint});
@@ -116,8 +122,9 @@ export function useNotesTitleDrag({update, tearOff}: TitleDragOptions) {
 }
 
 /** Keeps the original control window in charge of an undocking gesture. */
-export function useDockedNotesTitleDrag() {
+export function useDockedNotesTitleDrag(onThreshold: () => void) {
   return useNotesTitleDrag({
+    onThreshold,
     tearOff: offset => window.llp?.window.beginSlideNotesTearOff(offset),
     update: drag => window.llp?.window.dragSlideNotes(drag),
   });

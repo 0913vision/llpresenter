@@ -1,6 +1,7 @@
 import type {NotesPoint, NotesZone} from '@core/schema/app/slideNotes';
 
-const DRAG_THRESHOLD = 8;
+// NOTE(0913vision): Match the default Windows drag distance in pixels.
+const DRAG_THRESHOLD = 4;
 
 /** Whether the cursor has left the click target by a drag-sized distance. */
 export function isNotesDrag(start: NotesPoint, end: NotesPoint): boolean {

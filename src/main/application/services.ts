@@ -76,6 +76,7 @@ export function startServices(
   const stopWindowLog = registerWindowLog(log);
   const stopWindowChannels = startWindowChannels(foundation, isControlWindow);
   const stopSlideNotes = registerSlideNotes({
+    idle: foundation.launchIdle.ready,
     mode: windowMode,
     config: appConfig,
     log,

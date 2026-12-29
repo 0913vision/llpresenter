@@ -12,6 +12,6 @@ it('hits only the sidebar, including its upper-left corner on a negative display
 
 it('uses a movement threshold for title drags', () => {
   const start = {x: 100, y: 100};
-  expect(isNotesDrag(start, {x: 93, y: 100})).toBe(false);
-  expect(isNotesDrag(start, {x: 92, y: 100})).toBe(true);
+  expect(isNotesDrag(start, {x: 97, y: 100})).toBe(false);
+  expect(isNotesDrag(start, {x: 96, y: 100})).toBe(true);
 });
