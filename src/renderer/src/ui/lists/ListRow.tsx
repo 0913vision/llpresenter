@@ -313,9 +313,10 @@ export function ListActionRow({
     disabled,
     onPress,
   });
+  const id = useId();
   if (nameEditor) {
     return (
-      <div data-rename-row="" tabIndex={-1} className={styles.row}>
+      <div id={id} data-rename-row="" tabIndex={-1} className={styles.row}>
         {icon === undefined ? null : (
           <Icon name={icon} size={ROW_ICON_SIZE} className={styles.icon} />
         )}
@@ -329,6 +330,7 @@ export function ListActionRow({
   return (
     <>
       <button
+        id={id}
         tabIndex={tabIndex}
         {...withTooltipProps({onBlur: pressBlur}, targetProps)}
         type="button"

@@ -1,4 +1,4 @@
-import {memo, type JSX, type ReactNode} from 'react';
+import {memo, useId, type JSX, type ReactNode} from 'react';
 import type {MacroColor} from '@core/labels';
 import type {LabelInkStyle} from '../labels/labelInk';
 import {classNames} from '../classNames';
@@ -92,10 +92,12 @@ export const MacroTile = memo((props: MacroProps): JSX.Element => {
   const {targetProps, tooltip} = useTooltip(
     titleTooltip(warning ?? (schedule === undefined ? undefined : label)),
   );
+  const id = useId();
   const Option = props.nameEditor ? 'div' : 'button';
   return (
     <Option
       {...targetProps}
+      id={id}
       type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={warning ? `${label}, ${warning}` : label}
@@ -133,10 +135,12 @@ export const MacroRow = memo((props: MacroRowProps): JSX.Element => {
   const {schedule, actionCount, warning} = props;
   const label = macroName(name, schedule);
   const {targetProps, tooltip} = useTooltip(titleTooltip(warning));
+  const id = useId();
   const Option = props.nameEditor ? 'div' : 'button';
   return (
     <Option
       {...targetProps}
+      id={id}
       type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={warning ? `${label}, ${warning}` : label}

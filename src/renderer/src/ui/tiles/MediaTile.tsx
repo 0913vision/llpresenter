@@ -1,6 +1,7 @@
 import {
   memo,
   useLayoutEffect,
+  useId,
   useRef,
   type CSSProperties,
   type DragEvent,
@@ -245,10 +246,12 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
         props.pathLabel,
     ),
   );
+  const id = useId();
   const Option = props.nameEditor ? 'div' : 'button';
   return (
     <Option
       {...targetProps}
+      id={id}
       type={props.nameEditor ? undefined : 'button'}
       role="option"
       aria-label={name}

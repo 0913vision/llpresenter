@@ -1,4 +1,10 @@
-import {useRef, useState, type KeyboardEvent, type FocusEvent} from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type FocusEvent,
+} from 'react';
 import {isComposing} from './ime';
 import {hasModifier} from '../keys/modifierKeys';
 import {useAlive} from '@renderer/ui/useAlive';
@@ -20,6 +26,13 @@ const FIELD_COMMANDS = new Set([
   'Delete',
 ]);
 
+function focusRenameTarget(target: HTMLElement): void {
+  const hadTabIndex = target.hasAttribute('tabindex');
+  if (!hadTabIndex) target.tabIndex = -1;
+  target.focus({preventScroll: true});
+  if (!hadTabIndex) target.removeAttribute('tabindex');
+}
+
 /** Keeps a recoverable name draft until its owner accepts the save. */
 export function useRenameDraft(
   original: string,
@@ -28,6 +41,11 @@ export function useRenameDraft(
 ) {
   const [initialName] = useState(() =>
     contract.preserveWhitespace ? original : original.trim(),
+  );
+  const [previousFocus] = useState(() =>
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
   );
   const [value, setValue] = useState(original);
   const [needsPersistence, setNeedsPersistence] = useState(false);
@@ -39,7 +57,18 @@ export function useRenameDraft(
   const keyboardFocus = useRef<{
     field: HTMLInputElement;
     row: HTMLElement | null;
+    list: HTMLElement | null;
+    related: EventTarget | null;
+    blurred: boolean;
   } | null>(null);
+  useEffect(() => {
+    const clearKeyboardFocus = (): void => {
+      keyboardFocus.current = null;
+    };
+    document.addEventListener('pointerdown', clearKeyboardFocus, true);
+    return () =>
+      document.removeEventListener('pointerdown', clearKeyboardFocus, true);
+  }, []);
   const name = contract.preserveWhitespace ? value : value.trim();
   const unchanged =
     name === initialName &&
@@ -50,11 +79,46 @@ export function useRenameDraft(
   const problem = validation ?? failure;
   const close = (result: string): void => {
     const focus = keyboardFocus.current;
-    const restore = focus?.field === document.activeElement;
+    const restore =
+      focus !== null &&
+      (focus.field === document.activeElement ||
+        (focus.blurred &&
+          (document.activeElement === document.body ||
+            focus.related === document.activeElement)));
     finished.current = true;
     if (restore) contract.onKeyboardClose?.(result);
     contract.onClose();
-    if (restore) focus.row?.focus({preventScroll: true});
+    if (restore && !contract.onKeyboardClose) {
+      if (!focus.blurred && focus.row?.isConnected) {
+        focusRenameTarget(focus.row);
+      }
+      setTimeout(() => {
+        if (
+          document.activeElement !== document.body &&
+          document.activeElement !== focus.field &&
+          document.activeElement !== focus.related
+        ) {
+          return;
+        }
+        const row = focus.row?.isConnected
+          ? focus.row
+          : focus.row?.id
+            ? document.getElementById(focus.row.id)
+            : null;
+        const previous =
+          previousFocus?.isConnected &&
+          (previousFocus === focus.list || row?.contains(previousFocus))
+            ? previousFocus
+            : null;
+        const target =
+          previous ??
+          row?.querySelector<HTMLElement>('[data-rename-target]') ??
+          row ??
+          (focus.list?.isConnected ? focus.list : null);
+        if (!target) return;
+        focusRenameTarget(target);
+      }, 0);
+    }
   };
   const cancel = (): void => {
     if (pending.current || finished.current) return;
@@ -110,14 +174,16 @@ export function useRenameDraft(
       event.stopPropagation();
     }
     if (isComposing(event)) return;
-    if (event.key === 'Enter' || event.key === 'Escape') {
-      keyboardFocus.current = {
-        field: event.currentTarget,
-        row: event.currentTarget.closest<HTMLElement>(
-          '[role="option"], [data-rename-row]',
-        ),
-      };
-    }
+    const row = event.currentTarget.closest<HTMLElement>(
+      '[role="option"], [data-rename-row]',
+    );
+    keyboardFocus.current = {
+      field: event.currentTarget,
+      row,
+      list: event.currentTarget.closest<HTMLElement>('[role="listbox"]'),
+      related: null,
+      blurred: false,
+    };
     if (event.key === 'Enter' && name.trim() === '' && contract.cancelBlank) {
       cancel();
     } else if (event.key === 'Enter') commit();
@@ -155,6 +221,10 @@ export function useRenameDraft(
             ?.contains(event.relatedTarget)
         ) {
           return;
+        }
+        if (keyboardFocus.current && event) {
+          keyboardFocus.current.related = event.relatedTarget;
+          keyboardFocus.current.blurred = true;
         }
         if (locked || pending.current) return;
         if (contract.cancelBlank && name.trim() === '') cancel();

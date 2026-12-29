@@ -176,6 +176,11 @@ describe('service picker', () => {
     expect(document.activeElement).toBe(field);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('textbox', {name: '예배 이름'})).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', {name: '주일 예배'}),
+      ),
+    );
   });
 
   it('opens the filtered service on Enter without starting a rename', async () => {
