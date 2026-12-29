@@ -42,6 +42,7 @@ it('shows the empty state with the folder and refresh actions', async () => {
   const empty = await screen.findByRole('status');
   expect(empty.textContent).toBe('플러그인 없음');
   expectControlColumn(empty.parentElement ?? empty);
+  expect(getComputedStyle(empty).paddingInline).toBe('0px');
   const refresh = screen.getByRole('button', {name: '새로 고침'});
   expectControlColumn(refresh.parentElement ?? refresh);
   expect(

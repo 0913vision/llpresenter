@@ -9,6 +9,10 @@
   min-height: var(--property-row-height);
 }
 
+.empty > [role='status'] {
+  padding-inline: 0;
+}
+
 .entry,
 .actions {
   display: flex;
