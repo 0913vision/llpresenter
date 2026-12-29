@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {NOTES_CHILD_NAME} from '@contracts/ipc/slideNotes';
 import {mirrorNotesDocument} from './notesDocument';
+import {installWindowTabCycle} from '../useWindowKeyboard';
 
 /** The control owns the child document for the lifetime of its portal. */
 export function useNotesDetached() {
@@ -23,7 +24,9 @@ export function useNotesDetached() {
     const opened = window.open('about:blank', NOTES_CHILD_NAME);
     if (!opened) return false;
     const stop = mirrorNotesDocument(document, opened.document);
+    const stopTabCycle = installWindowTabCycle(opened);
     const release = (): void => {
+      stopTabCycle();
       stop();
       opened.removeEventListener('pagehide', closed);
       active.current = null;

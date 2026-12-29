@@ -3,11 +3,78 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {useRef, type JSX} from 'react';
 import {modalStack} from '@renderer/ui/popups/modalStack';
 import {
+  installWindowTabCycle,
   useCloseKeys,
   useInitialListFocus,
 } from '@renderer/app/useWindowKeyboard';
 
 afterEach(cleanup);
+
+describe('window Tab cycle', () => {
+  it('wraps in both directions across hidden, disabled and inert controls', () => {
+    const stop = installWindowTabCycle(window);
+    try {
+      render(
+        <>
+          <button hidden>Hidden</button>
+          <button>First</button>
+          <button>Middle</button>
+          <button>Last</button>
+          <button disabled>Disabled</button>
+          <div inert>
+            <button>Inert</button>
+          </div>
+        </>,
+      );
+      const first = screen.getByText('First');
+      const last = screen.getByText('Last');
+      last.focus();
+      expect(fireEvent.keyDown(last, {key: 'Tab'})).toBe(false);
+      expect(document.activeElement).toBe(first);
+      expect(fireEvent.keyDown(first, {key: 'Tab', shiftKey: true})).toBe(
+        false,
+      );
+      expect(document.activeElement).toBe(last);
+      expect(fireEvent.keyDown(last, {key: 'Tab', shiftKey: true})).toBe(true);
+      const middle = screen.getByText('Middle');
+      middle.focus();
+      expect(fireEvent.keyDown(middle, {key: 'Tab'})).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+
+  it('respects a field that consumes Tab and leaves popup navigation alone', () => {
+    const stop = installWindowTabCycle(window);
+    try {
+      const {rerender} = render(
+        <>
+          <button>First</button>
+          <textarea onKeyDown={event => event.preventDefault()} />
+        </>,
+      );
+      const field = screen.getByRole('textbox');
+      field.focus();
+      fireEvent.keyDown(field, {key: 'Tab'});
+      expect(document.activeElement).toBe(field);
+      rerender(
+        <div role="dialog">
+          <button>Close</button>
+        </div>,
+      );
+      const close = screen.getByText('Close');
+      close.focus();
+      expect(fireEvent.keyDown(close, {key: 'Tab'})).toBe(true);
+      stop();
+      rerender(<button>Only</button>);
+      const only = screen.getByText('Only');
+      only.focus();
+      expect(fireEvent.keyDown(only, {key: 'Tab'})).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+});
 
 function Closing({
   close,

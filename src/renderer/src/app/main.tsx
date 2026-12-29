@@ -27,6 +27,7 @@ import {App} from './App';
 import {ControlSession} from './controlSession';
 import {startRemoteControl} from './remoteControl';
 import {logUncaughtErrors} from './uncaughtErrors';
+import {installWindowTabCycle} from './useWindowKeyboard';
 
 const root = document.getElementById('root');
 
@@ -191,5 +192,8 @@ async function start(container: HTMLElement): Promise<void> {
 }
 
 if (root !== null) {
+  window.addEventListener('pagehide', installWindowTabCycle(window), {
+    once: true,
+  });
   start(root).catch((error: unknown) => console.error(error));
 }

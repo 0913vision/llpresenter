@@ -65,10 +65,14 @@ function Surface({
           <div>
             <SlideGrid columns={4} scalePercent={100} />
           </div>
-          <span role="group" aria-label="슬라이드 크기">
-            <input type="range" aria-label="Size" />
-            <input aria-label="Percentage" />
-          </span>
+          <footer>
+            <button disabled={hidden}>Return to live</button>
+            <span role="group" aria-label="슬라이드 크기">
+              <input type="range" aria-label="Size" />
+              <input aria-label="Percentage" />
+              <button>Fit</button>
+            </span>
+          </footer>
         </section>
         <div>
           <section data-panel="미리보기">
@@ -140,8 +144,10 @@ it.each([false, true])(
       screen.getByRole('option', {name: 'Current row'}),
       ...(hidden ? [] : [screen.getByLabelText('책')]),
       chosenSlide(),
+      ...(hidden ? [] : [byName('Return to live')]),
       screen.getByLabelText('Size'),
       screen.getByLabelText('Percentage'),
+      byName('Fit'),
       byName('Slide header'),
       byName('Preview'),
       byName('Clear'),
@@ -245,7 +251,7 @@ it.each([{selected: 2}, {selected: 65}])(
     await user.tab();
     expect(document.activeElement).toBe(chosenSlide());
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByLabelText('Size'));
+    expect(document.activeElement).toBe(byName('Return to live'));
     await user.tab({shift: true});
     await user.tab({shift: true});
     await user.tab({shift: true});

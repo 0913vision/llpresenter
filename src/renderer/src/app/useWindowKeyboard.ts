@@ -2,8 +2,47 @@ import {useEffect, type RefObject} from 'react';
 import {SHORTCUT_RECORDING_SELECTOR} from '@renderer/ui/keys/shortcutRecording';
 import {isComposingKey} from '@renderer/ui/fields/ime';
 import {modalStack} from '@renderer/ui/popups/modalStack';
+import {tabbableElements} from '@renderer/ui/popups/useModal';
 
 import {focusEntry, listEntry, LIST_ENTRY} from '@renderer/platform/focusEntry';
+
+/** Let fields and popup handlers claim Tab before wrapping the window edges. */
+export function installWindowTabCycle(surface: Window): () => void {
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const {document} = surface;
+    if (
+      event.key !== 'Tab' ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      isComposingKey(event) ||
+      modalStack.isOpen ||
+      document.querySelector(
+        '[role="menu"], [role="dialog"], [role="alertdialog"]',
+      )
+    ) {
+      return;
+    }
+    const stops = tabbableElements(document.body).filter(
+      element =>
+        element.tabIndex >= 0 &&
+        !element.matches(':disabled') &&
+        element.checkVisibility({visibilityProperty: true}),
+    );
+    const first = stops[0];
+    const last = stops.at(-1);
+    const edge = event.shiftKey ? first : last;
+    const target = event.shiftKey ? last : first;
+    if (!target || event.target !== edge || document.activeElement !== edge) {
+      return;
+    }
+    event.preventDefault();
+    target.focus();
+  };
+  surface.addEventListener('keydown', onKeyDown);
+  return () => surface.removeEventListener('keydown', onKeyDown);
+}
 
 /**
  * Esc and Ctrl W close a secondary window, unless a control already used the

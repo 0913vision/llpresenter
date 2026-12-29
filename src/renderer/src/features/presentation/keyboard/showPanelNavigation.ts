@@ -15,7 +15,6 @@ const panels = [
 ] as const;
 const SLIDES = '[data-panel="슬라이드"]';
 const GRID = '[role="listbox"][aria-label="슬라이드"]';
-const SIZE = '[role="group"][aria-label="슬라이드 크기"]';
 
 /** Lets the virtual grid take focus without shifting the viewport. */
 export const ShowSlideEntry = createContext<RefObject<
@@ -46,7 +45,8 @@ function panelOf(root: HTMLElement, title: string): HTMLElement | null {
 }
 
 function slideRank(element: HTMLElement): number {
-  return element.closest(GRID) ? 0 : element.closest(SIZE) ? 1 : 2;
+  // NOTE(0913vision): Keep the grid first and the header last. Footer controls follow DOM order.
+  return element.closest(GRID) ? 0 : element.closest('footer') ? 1 : 2;
 }
 
 function panelStops(panel: HTMLElement, title: string): HTMLElement[] {
