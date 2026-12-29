@@ -1,7 +1,7 @@
 .field {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-8) calc(var(--panel-inset) - var(--space-8));
+  padding-block: var(--space-8);
 }
 
 .field > :not(.form) {

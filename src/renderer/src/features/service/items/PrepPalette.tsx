@@ -131,7 +131,7 @@ export function PrepPalette({
       >
         <PanelBody
           tab={navigating ? undefined : 'songs'}
-          variant="flush"
+          variant="fixed"
           className={styles.library}
         >
           <PanelActionScope place={actions}>{library}</PanelActionScope>

@@ -751,7 +751,7 @@
 .ll-panel__actions { flex: none; display: flex; align-items: center; gap: var(--space-8); margin-left: auto; padding-left: var(--space-8); }
 
 /* Tool row: one search field row under the header (library, 빠른 실행) */
-.ll-panel__tools { flex: none; display: flex; gap: var(--space-8); padding: var(--space-8) var(--space-8) var(--space-6); }
+.ll-panel__tools { flex: none; display: flex; gap: var(--space-8); padding: var(--space-8) var(--panel-inset) var(--space-6); }
 .ll-panel__tools > * { flex: 1 1 auto; min-width: 0; }
 .ll-panel__tools + .ll-panel__body--list { padding-top: 0; }
 

@@ -4,9 +4,6 @@
 .body {
   overflow: auto;
 }
-.library {
-  overflow: hidden;
-}
 .group {
   padding: var(--space-12) var(--panel-inset) var(--space-4);
   color: var(--text-2);
