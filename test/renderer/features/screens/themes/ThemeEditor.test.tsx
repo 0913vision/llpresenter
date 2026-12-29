@@ -20,15 +20,8 @@ import {useThemeRequest} from '@renderer/session/themeRequests';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
-import {
-  templateDocument,
-  templateEntries,
-  pastDocument,
-  serviceEntries,
-} from '@fixtures/core/serviceList';
-import {sampleSong} from '@fixtures/core/songs/blockFixtures';
+import {themeOfSlide} from '@core/theme';
 import {slideOf} from '@fixtures/core/slides';
-import {hasSlides} from '@core/schema/services/service';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {themes, themeScreens} from '@fixtures/core/themeOutput';
 
@@ -929,10 +922,7 @@ describe('the list', () => {
     ).toBe('true');
     await user.keyboard('{Escape}');
     await menu(user, themeRow(copy.id), '삭제');
-    const confirm = screen.queryByRole('alertdialog');
-    if (confirm !== null) {
-      await user.click(within(confirm).getByRole('button', {name: '삭제'}));
-    }
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() =>
       expect(list().themes).toHaveLength(themes().themes.length),
     );
@@ -1024,8 +1014,8 @@ describe('the list', () => {
     },
   );
 
-  it('counts slides across services, templates and songs and defaults to cancelling a used theme deletion', async () => {
-    const {api, user, list} = await setup();
+  it('deletes a used theme immediately and restores the slide theme by id on Ctrl Z', async () => {
+    const {user, list, saved} = await setup();
     await menu(user, themeRow(BUILT_IN_THEME_IDS.lyrics), '복제');
     await waitFor(() =>
       expect(list().themes).toHaveLength(themes().themes.length + 1),
@@ -1034,57 +1024,19 @@ describe('the list', () => {
       theme => !themes().themes.some(known => known.id === theme.id),
     );
     if (!copy) throw new Error('Missing copy');
-    const slide = (number: number) =>
-      slideOf(number, 'lyrics', {theme: copy.id});
-    const service = pastDocument.service;
-    const template = templateDocument.template;
-    const item = service.order.find(hasSlides);
-    if (!item) throw new Error('Missing item');
-    const song = sampleSong([slide(4), slideOf(5, 'lyrics')]);
-    vi.spyOn(api.services, 'list').mockResolvedValue(serviceEntries);
-    vi.spyOn(api.services, 'get').mockResolvedValue({
-      ...pastDocument,
-      service: {...service, order: [{...item, slides: [slide(1), slide(2)]}]},
-    });
-    vi.spyOn(api.templates, 'list').mockResolvedValue(templateEntries);
-    vi.spyOn(api.templates, 'get').mockResolvedValue({
-      ...templateDocument,
-      template: {...template, order: [{...item, slides: [slide(3)]}]},
-    });
-    vi.spyOn(api.songs, 'list').mockResolvedValue([
-      {
-        id: song.id,
-        title: song.title,
-        access: 'editable',
-        usedBy: [],
-        slideCount: 2,
-      },
-    ]);
-    vi.spyOn(api.songs, 'get').mockResolvedValue({
-      song,
-      access: 'editable',
-      revision: 1,
-    });
+    const slide = slideOf(1, 'lyrics', {theme: copy.id});
+    expect(themeOfSlide(list(), slide)).toEqual(copy);
     await user.click(themeRow(copy.id));
     await user.keyboard('{Delete}');
-    const dialog = await screen.findByRole('alertdialog', {
-      name: '슬라이드 4장이 쓰는 테마를 삭제하시겠습니까?',
-    });
-    expect(dialog.textContent).toContain('슬라이드 4장이 쓰는 테마');
-    expect(document.activeElement).toBe(
-      within(dialog).getByRole('button', {name: '취소'}),
-    );
-    await user.keyboard('{Escape}');
-    expect(document.activeElement).toBe(themeRow(copy.id));
-    expect(report).not.toHaveBeenCalled();
-    await user.keyboard('{Delete}');
-    await user.click(await screen.findByRole('button', {name: '삭제'}));
-    await waitFor(() =>
-      expect(list().themes).toHaveLength(themes().themes.length),
-    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(saved(copy.id)).toBeUndefined());
+    expect(themeOfSlide(list(), slide).id).not.toBe(copy.id);
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({title: `${copy.name} 삭제함`}),
     );
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expectOpen(copy.id));
+    expect(themeOfSlide(list(), slide)).toEqual(copy);
   });
 
   it('renames the focused theme in place and returns focus after Escape and Enter', async () => {

@@ -46,9 +46,9 @@ function messageDocument(
   if (document.name !== 'messages') throw new Error('Invalid message fixture');
   return document;
 }
-function setup() {
+function setup(initial = [stored]) {
   const fixture = stageFixture();
-  let document = messageDocument();
+  let document = messageDocument(initial);
   fixture.documents.set('messages', document);
   const api = window.llp;
   const item = document.value.templates[0];
@@ -59,7 +59,9 @@ function setup() {
       edit.type === 'settings.redoDelete'
     ) {
       document = messageDocument(
-        edit.type === 'settings.undoDelete' ? [stored] : [],
+        edit.type === 'settings.undoDelete'
+          ? initial
+          : initial.filter(row => row.id !== stored.id),
         document.revision + 1,
       );
       act(() => fixture.push(document));
@@ -222,7 +224,14 @@ it('saves message target defaults', async () => {
 });
 
 it('replays a message template deletion in 진행 without touching the sent message', async () => {
-  const fixture = setup();
+  const first = {...stored, id: newId, name: '안내'};
+  const next = {
+    ...stored,
+    id: '00000000-0000-4000-8000-000000000023',
+    name: '공지',
+  };
+  const initial = [first, stored, next];
+  const fixture = setup(initial);
   undoTimeline.showTab('show');
   onTestFinished(() => {
     undoTimeline.forget(settingsDeleteHistory(fixture.api, 'messages'));
@@ -251,16 +260,27 @@ it('replays a message template deletion in 진행 without touching the sent mess
   const row = await screen.findByRole('option', {name: '차량 이동'});
   fireEvent.keyDown(row, {key: 'F10', shiftKey: true});
   fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
-  fireEvent.click(screen.getByRole('button', {name: '삭제'}));
-  await waitFor(() => expect(fixture.current().value.templates).toEqual([]));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  await waitFor(() =>
+    expect(fixture.current().value.templates).toEqual([first, next]),
+  );
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('option', {name: next.name}),
+    ),
+  );
   const list = screen.getByRole('listbox', {name: '메시지'});
   fireEvent.keyDown(list, {key: 'z', code: 'KeyZ', ctrlKey: true});
   await waitFor(() =>
-    expect(fixture.current().value.templates).toHaveLength(1),
+    expect(fixture.current().value.templates).toEqual(initial),
   );
-  expect(screen.getByRole('option', {name: '차량 이동'})).toBeDefined();
+  expect(screen.getAllByRole('option')[1]).toBe(
+    screen.getByRole('option', {name: stored.name}),
+  );
   fireEvent.keyDown(list, {key: 'y', code: 'KeyY', ctrlKey: true});
-  await waitFor(() => expect(fixture.current().value.templates).toEqual([]));
+  await waitFor(() =>
+    expect(fixture.current().value.templates).toEqual([first, next]),
+  );
   expect(screen.getByText('Sent message')).toBeDefined();
   expect(fixture.send).not.toHaveBeenCalled();
 });

@@ -15,6 +15,7 @@ import {
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {sendLive} from '@renderer/session/live';
 import {WorkspaceNavigation} from '@renderer/platform/WorkspaceNavigation';
+import {useToolDeleteFocus} from '../useToolDeleteFocus';
 import {useShowToolTab} from '../showToolTab';
 import {useMacroPalette} from './actions/useMacroPalette';
 import type {Notice} from '@renderer/ui/popups/notices';
@@ -68,10 +69,6 @@ export interface MacroPanelModel {
   readonly create: () => void;
   readonly editMacro: (item: Macro) => void;
   readonly saveMacro: (details: MacroDetails) => void;
-  readonly deleting: Macro | null;
-  readonly cancelDelete: () => void;
-  readonly confirmDelete: () => void;
-  readonly focusGrid: () => void;
   readonly createCollection: () => void;
   readonly selectCollection: (id: MacroCollection['id'] | undefined) => void;
   readonly changeMode: (value: MacroViewMode) => void;
@@ -235,16 +232,19 @@ export function useMacroPanel({
   const focusGrid = (): void => {
     focusHistorySurface(root?.current ?? null);
   };
-  const {askDelete, askRemoveActions, ...deleteConfirmation} = useMacroRemovals(
-    {
-      macros,
-      locked,
-      menuOpen: menu !== null,
-      closeMenu: () => setMenu(null),
-      focusGrid,
-      commit,
-    },
-  );
+  const visible = currentGroup
+    ? macros.filter(item => currentGroup.macroIds.includes(item.id))
+    : macros;
+  const afterDelete = useToolDeleteFocus(root, visible, setSelected);
+  const {remove, removeAction} = useMacroRemovals({
+    macros,
+    locked,
+    menuOpen: menu !== null,
+    closeMenu: () => setMenu(null),
+    focusGrid,
+    afterDelete,
+    commit,
+  });
   const menuHandlers = (item: Macro): MacroMenuHandlers =>
     macroMenuHandlers(item, {
       start,
@@ -254,8 +254,8 @@ export function useMacroPanel({
       trigger: menu?.trigger,
       shown: currentCollection,
       commit: edit => commit(edit),
-      removeActions: askRemoveActions,
-      remove: askDelete,
+      removeActions: removeAction,
+      remove,
       openPalette: id => palette.show(id),
       open: place => {
         if (place.kind === 'screens') navigate?.('screens');
@@ -329,11 +329,7 @@ export function useMacroPanel({
     collections,
     currentCollection,
     mode,
-    selectedId:
-      editor?.item.id ??
-      menu?.item.id ??
-      deleteConfirmation.deleting?.id ??
-      selected,
+    selectedId: editor?.item.id ?? menu?.item.id ?? selected,
     menu,
     editor,
     palette,
@@ -344,8 +340,6 @@ export function useMacroPanel({
     create: () => create(),
     editMacro,
     saveMacro,
-    ...deleteConfirmation,
-    focusGrid,
     createCollection,
     selectCollection,
     changeMode,

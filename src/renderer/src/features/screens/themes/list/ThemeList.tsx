@@ -7,7 +7,6 @@ import {
   THEME_FILE_LIMITS,
   type ThemeFile,
 } from '@core/schema/screens/theme';
-import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {
@@ -147,18 +146,6 @@ export function ThemeList({
           )}
         />
       </Panel>
-      {actions.question && (
-        <AlertDialog
-          icon="trash"
-          tone="error"
-          title={`슬라이드 ${actions.question.count}장이 쓰는 테마를 삭제하시겠습니까?`}
-          initialFocus="cancel"
-          onCancel={actions.cancelDelete}
-          actions={[
-            {label: '삭제', primary: true, onSelect: actions.confirmDelete},
-          ]}
-        />
-      )}
       {menu === null ? null : (
         <ThemeRowMenu
           theme={menu.theme}

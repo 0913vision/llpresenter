@@ -10,8 +10,6 @@ import {
   themeFor,
 } from '@core/theme';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
-import {useRef, useState} from 'react';
-import {countThemeSlides} from '../saving/useThemeUsage';
 import {useAlive} from '@renderer/ui/useAlive';
 import {themeProblems} from '../themeNames';
 import type {ThemeModel} from '../useThemeEditor';
@@ -27,11 +25,6 @@ function newId(): ThemeId {
 export function useThemeListActions(model: ThemeModel) {
   const {list, reason} = model;
   const alive = useAlive();
-  const checking = useRef(false);
-  const [question, setQuestion] = useState<{
-    theme: ThemeFile;
-    count: number;
-  } | null>(null);
   const execute = async (
     edit: Parameters<ThemeModel['change']>[0],
     completion?: 'saved',
@@ -86,40 +79,6 @@ export function useThemeListActions(model: ThemeModel) {
     },
   ]);
 
-  const remove = (theme: ThemeFile): Promise<boolean> => {
-    setQuestion(null);
-    if (model.dirtyThemeId === theme.id) model.discard();
-    return execute(() => ({kind: 'delete', id: theme.id}));
-  };
-  const checkDelete = async (theme: ThemeFile): Promise<boolean> => {
-    const api = window.llp;
-    if (
-      !api ||
-      checking.current ||
-      question ||
-      reason !== undefined ||
-      builtInTheme(theme.id) !== undefined
-    ) {
-      return false;
-    }
-    const unchanged = model.guardInteraction();
-    checking.current = true;
-    try {
-      const count = await countThemeSlides(api, theme.id);
-      if (!unchanged()) return false;
-      if (count === 0) return await remove(theme);
-      setQuestion({theme, count});
-      return false;
-    } finally {
-      checking.current = false;
-    }
-  };
-
-  const trackDelete = (save: Promise<boolean>): void => {
-    model.pendingDelete.track(save);
-    save.catch(model.reportError);
-  };
-
   return {
     addReason,
     duplicate,
@@ -138,13 +97,12 @@ export function useThemeListActions(model: ThemeModel) {
       run(() => ({kind: 'move', id, before})),
     rename: (id: ThemeId, name: string): Promise<boolean> =>
       execute(() => ({kind: 'rename', id, name}), 'saved'),
-    question,
-    cancelDelete: () => setQuestion(null),
-    confirmDelete: () => {
-      if (question) trackDelete(remove(question.theme));
-    },
     requestDelete: (theme: ThemeFile): void => {
-      if (!checking.current) trackDelete(checkDelete(theme));
+      if (!window.llp || reason !== undefined || builtInTheme(theme.id)) return;
+      if (model.dirtyThemeId === theme.id) model.discard();
+      const save = execute(() => ({kind: 'delete', id: theme.id}));
+      model.pendingDelete.track(save);
+      save.catch(model.reportError);
     },
     makeDefault: (id: ThemeId): void => run(() => ({kind: 'default', id})),
     /** Puts a built-in theme back as it came, dropping unsaved changes. */

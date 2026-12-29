@@ -1,5 +1,4 @@
-import {historyKey} from '@renderer/ui/lists/selection/historyKey';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import type {ThemeElement} from '@core/schema/screens/theme';
 import {useAlive} from '@renderer/ui/useAlive';
 
@@ -37,29 +36,6 @@ export function useThemeSelection(
 
   const selectionScope = useRef('');
 
-  const interactionEpoch = useRef(0);
-
-  useEffect(() => {
-    const interacted = (event: Event): void => {
-      if (
-        event instanceof KeyboardEvent &&
-        (event.key === 'Control' || historyKey(event) === 'undo')
-      ) {
-        return;
-      }
-      interactionEpoch.current++;
-    };
-    const events = ['pointerdown', 'click', 'keydown'] as const;
-    for (const event of events) {
-      window.addEventListener(event, interacted, true);
-    }
-    return () => {
-      for (const event of events) {
-        window.removeEventListener(event, interacted, true);
-      }
-    };
-  }, []);
-
   useLayoutEffect(() => {
     selectionScope.current = scope;
   }, [scope]);
@@ -87,11 +63,6 @@ export function useThemeSelection(
       selectionScope.current === capturedScope;
   };
 
-  const guardInteraction = (): (() => boolean) => {
-    const unchanged = guardSelection();
-    const epoch = interactionEpoch.current;
-    return () => unchanged() && interactionEpoch.current === epoch;
-  };
   return {
     selectedIds,
     focusRequest: focusRequest?.scope === scope ? focusRequest : null,
@@ -102,7 +73,6 @@ export function useThemeSelection(
     setTab,
     select,
     guardSelection,
-    guardInteraction,
     selectAll: () => {
       selectMany(visibleElements.map(element => element.id));
     },

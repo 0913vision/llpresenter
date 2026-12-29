@@ -35,7 +35,6 @@ import {
 import {PanelAction} from '@renderer/ui/panels/PanelActionSlot';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
-import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {SONG_TITLE_LIMIT, songTitleReason} from '@core/songs';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {useLibraryFocus} from './useLibraryFocus';
@@ -447,17 +446,6 @@ export function LibraryPanel({
             rename: folder => afterMenu(() => folders.rename(folder)),
             remove: folder => afterMenu(() => folders.delete(folder)),
           })}
-        />
-      )}
-      {folders.confirm === null ? null : (
-        <AlertDialog
-          icon="folder"
-          title={`폴더 안의 곡을 라이브러리 최상위로 옮기고 ‘${folders.confirm}’ 폴더를 삭제하시겠습니까?`}
-          initialFocus="cancel"
-          onCancel={folders.cancelDelete}
-          actions={[
-            {label: '삭제', primary: true, onSelect: folders.confirmDelete},
-          ]}
         />
       )}
     </>

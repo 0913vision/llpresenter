@@ -1,12 +1,10 @@
-import {useState} from 'react';
 import type {Macro} from '@core/schema/tools/macros';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import type {MacroEdit} from './macroEdits';
 
 /**
- * Deleting a 매크로, or one or all of its actions, after the operator agrees.
- * Asked from the menu, the question waits until the menu has closed.
+ * Removes macros and actions once their menu has closed.
  */
 export function useMacroRemovals({
   macros,
@@ -14,21 +12,24 @@ export function useMacroRemovals({
   menuOpen,
   closeMenu,
   focusGrid,
+  afterDelete,
   commit,
 }: {
   readonly macros: readonly Macro[];
   readonly locked: boolean;
   readonly menuOpen: boolean;
   readonly closeMenu: () => void;
+  readonly afterDelete: (item: Macro) => () => void;
   /** Keeps the focus in the grid while the deleted tile goes. */
   readonly focusGrid: () => void;
-  readonly commit: (edit: MacroEdit) => void;
+  readonly commit: (edit: MacroEdit, after?: () => void) => void;
 }) {
   const stillThere = (item: Macro): boolean =>
     !locked && macros.some(value => value.id === item.id);
-  const [deleting, setDeleting] = useState<Macro | null>(null);
-  const askMacro = (item: Macro): void => {
-    if (stillThere(item)) setDeleting(item);
+  const removeMacro = (item: Macro): void => {
+    if (!stillThere(item)) return;
+    focusGrid();
+    commit({kind: 'delete', id: item.id}, afterDelete(item));
   };
   const removeActions = ({
     item,
@@ -54,7 +55,7 @@ export function useMacroRemovals({
         });
       },
     );
-  const removeAfterMenu = useMenuHandoff<Macro>(menuOpen, askMacro);
+  const removeAfterMenu = useMenuHandoff<Macro>(menuOpen, removeMacro);
   const removeActionsAfterMenu = useMenuHandoff<{
     item: Macro;
     index: number | null;
@@ -71,17 +72,10 @@ export function useMacroRemovals({
     } else now(target);
   };
   return {
-    deleting,
-    cancelDelete: (): void => setDeleting(null),
-    confirmDelete: (): void => {
-      if (deleting === null || !stillThere(deleting)) return;
-      setDeleting(null);
-      commit({kind: 'delete', id: deleting.id});
-    },
-    /** Asks to delete the 매크로. */
-    askDelete: (item: Macro): void => viaMenu(removeAfterMenu, askMacro, item),
-    /** Asks to delete action `index` of the 매크로, or all of them for null. */
-    askRemoveActions: (item: Macro, index: number | null): void =>
+    /** Deletes the 매크로. */
+    remove: (item: Macro): void => viaMenu(removeAfterMenu, removeMacro, item),
+    /** Deletes action `index` of the 매크로, or all of them for null. */
+    removeAction: (item: Macro, index: number | null): void =>
       viaMenu(removeActionsAfterMenu, removeActions, {item, index}),
   };
 }

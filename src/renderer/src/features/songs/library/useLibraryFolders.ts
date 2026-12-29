@@ -74,7 +74,6 @@ export function useLibraryFolders({
   const [names, setNames] = useState<readonly string[]>([]);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [draft, setDraft] = useState<FolderDraft | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const loadFailed = useEffectEvent(() =>
@@ -169,10 +168,9 @@ export function useLibraryFolders({
     );
   };
 
-  const remove = (folder: string, confirmed: boolean): void => {
-    setConfirm(null);
+  const remove = (folder: string): void => {
     edit(
-      {type: 'library.folder.delete', folder, confirmed},
+      {type: 'library.folder.delete', folder, confirmed: true},
       {
         type: 'library.folder.restore',
         name: folder,
@@ -251,11 +249,6 @@ export function useLibraryFolders({
     draft,
     editor,
     busy,
-    confirm,
-    cancelDelete: () => setConfirm(null),
-    confirmDelete: () => {
-      if (confirm !== null) remove(confirm, true);
-    },
     toggle: (folder: string) =>
       setExpanded(current => {
         const next = new Set(current);
@@ -278,8 +271,7 @@ export function useLibraryFolders({
     },
     delete: (folder: string) => {
       if (isHymnFolder(folder)) return;
-      if (songs.some(song => song.folder === folder)) setConfirm(folder);
-      else remove(folder, false);
+      remove(folder);
     },
     move: (folder: string | null, ids: readonly SongId[]) => {
       if (folder !== null) expand(setExpanded, folder);

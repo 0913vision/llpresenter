@@ -25,6 +25,8 @@ function mockFolderFeed(initial: string[]) {
         names = [...names, command.name];
       } else if (command.type === 'library.folder.delete') {
         names = names.filter(name => name !== command.folder);
+      } else if (command.type === 'library.folder.restore') {
+        names = [...names, command.name];
       } else if (command.type === 'library.folder.rename') {
         names = names.map(name =>
           name === command.folder ? command.name : name,
@@ -44,6 +46,64 @@ function expectFocused(name: string) {
   expect(row.getAttribute('aria-selected')).toBe('true');
   expect(screen.queryByRole('textbox', {name: '폴더 이름'})).toBeNull();
 }
+
+it('deletes a populated folder immediately and restores its songs on undo', async () => {
+  const folder = '우리 곡';
+  const {fixture, edit} = mockFolderFeed([folder]);
+  const root = fixture.list();
+  const songs = root.map(song =>
+    song.title === '만복의 근원 하나님' ? song : {...song, folder},
+  );
+  vi.spyOn(fixture.api.songs, 'list').mockResolvedValue(songs);
+  const apply = edit.getMockImplementation();
+  if (!apply) throw new Error('Missing folder edits');
+  edit.mockImplementation(async command => {
+    const result = await apply(command);
+    if (command.type === 'library.folder.delete') fixture.pushList(root);
+    if (command.type === 'library.folder.restore') {
+      fixture.pushList(
+        root.map(song =>
+          command.songs.includes(song.id)
+            ? {...song, folder: command.name}
+            : song,
+        ),
+      );
+    }
+    return result;
+  });
+  const {user} = await setup(fixture);
+  fireEvent.contextMenu(
+    await screen.findByRole('option', {name: '우리 곡 (접힘)'}),
+  );
+  await user.click(screen.getByRole('menuitem', {name: '삭제'}));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  await waitFor(() =>
+    expect(edit).toHaveBeenCalledWith({
+      type: 'library.folder.delete',
+      folder,
+      confirmed: true,
+    }),
+  );
+  await screen.findByRole('option', {name: '찬송 10'});
+  await act(async () => undoTimeline.replay('undo', vi.fn()));
+  const restore = edit.mock.lastCall?.[0];
+  if (restore?.type !== 'library.folder.restore') {
+    throw new Error('Missing restore');
+  }
+  expect(restore.name).toBe(folder);
+  expect(restore.sort).toBe('title');
+  expect([...restore.songs].sort()).toEqual(
+    songs
+      .filter(song => song.folder === folder)
+      .map(song => song.id)
+      .sort(),
+  );
+  const restored = await screen.findByRole('option', {name: '우리 곡 (접힘)'});
+  expect(screen.queryByRole('option', {name: '찬송 10'})).toBeNull();
+  await user.click(restored);
+  expect(screen.getByRole('option', {name: '찬송 10'})).toBeDefined();
+  expect(screen.getByRole('option', {name: '찬송 2'})).toBeDefined();
+});
 
 it('restores an empty folder from its notice and closes only when it returns', async () => {
   const fixture = libraryFixture();

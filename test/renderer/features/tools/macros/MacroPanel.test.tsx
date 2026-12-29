@@ -1,3 +1,5 @@
+import {settingsDeleteHistory} from '@renderer/platform/undo/settingsDeleteHistory';
+import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {
   act,
@@ -8,7 +10,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import {deferred} from '@fixtures/renderer/features/tools/quickTesting';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {MacroPanel} from '@renderer/features/tools/macros/MacroPanel';
@@ -229,38 +231,65 @@ it('opens the same editor from the macro menu and discards changes on cancel', a
   ).toHaveLength(1);
 });
 
-it('asks before deleting and keeps the macro when the operator cancels', async () => {
+it('deletes a macro immediately and restores its position and collection on Ctrl Z', async () => {
   const f = fixture();
-  render(
-    <div data-workspace-layout="show">
-      <div data-show-slide-grid>
-        <div role="listbox" aria-label="슬라이드" tabIndex={-1} />
-      </div>
-      <MacroPanel />
-    </div>,
-  );
-  await openMenu();
-  fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
-  const question = await screen.findByRole('alertdialog', {
-    name: '‘찬양’ 매크로를 삭제하시겠습니까?',
+  const api = window.llp;
+  if (!api) throw new Error('Missing API');
+  undoTimeline.showTab('show');
+  onTestFinished(() => {
+    undoTimeline.forget(settingsDeleteHistory(api, 'macros'));
+    undoTimeline.showTab('prep');
   });
-  expect(f.edit).not.toHaveBeenCalled();
-  fireEvent.click(within(question).getByRole('button', {name: '취소'}));
-  expect(screen.queryByRole('alertdialog')).toBeNull();
-  expect(screen.getByRole('option', {name: '찬양'})).toBeDefined();
-  expect(f.edit).not.toHaveBeenCalled();
+  const first = {
+    ...macro,
+    id: '00000000-0000-4000-8000-000000000011',
+    name: '시작',
+  };
+  const next = {
+    ...macro,
+    id: '00000000-0000-4000-8000-000000000012',
+    name: '마침',
+  };
+  const initial = settingsDocument('macros', {
+    macros: [first, macro, next],
+    collections: [group],
+  });
+  f.push(initial);
+  f.edit.mockImplementation(async edit => {
+    if (edit.name === 'macros') {
+      f.push(settingsDocument('macros', edit.value, 2));
+    } else if (edit.type === 'settings.undoDelete') {
+      f.push(settingsDocument('macros', initial.value, 3));
+    } else {
+      throw new Error('Unexpected edit');
+    }
+    return {ok: true, value: {id: 'macros', revision: 2}};
+  });
+  render(<MacroPanel />);
   await openMenu();
   fireEvent.click(screen.getByRole('menuitem', {name: '삭제'}));
-  fireEvent.click(
-    within(await screen.findByRole('alertdialog')).getByRole('button', {
-      name: '삭제',
-    }),
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  await waitFor(() =>
+    expect(screen.queryByRole('option', {name: macro.name})).toBeNull(),
   );
-  await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
-  const focus = document.activeElement;
-  expect(focus?.contains(screen.getByRole('listbox', {name: '매크로'}))).toBe(
-    true,
-  );
+  const deletion = f.edit.mock.calls[0]?.[0];
+  if (deletion?.name !== 'macros') throw new Error('Missing edit');
+  expect(deletion.value.macros.map(item => item.id)).toEqual([
+    first.id,
+    next.id,
+  ]);
+  expect(deletion.value.collections[0]?.macroIds).toEqual([]);
+  const neighbor = screen.getByRole('option', {name: next.name});
+  await waitFor(() => expect(document.activeElement).toBe(neighbor));
+  fireEvent.keyDown(neighbor, {key: 'z', code: 'KeyZ', ctrlKey: true});
+  const restored = await screen.findByRole('option', {name: macro.name});
+  expect(screen.getAllByRole('option')[1]).toBe(restored);
+  expect(f.edit).toHaveBeenLastCalledWith({
+    type: 'settings.undoDelete',
+    name: 'delete-history',
+    area: 'macros',
+    expectedRevision: 2,
+  });
 });
 
 it('appends clear all directly from the menu without a dialog', async () => {

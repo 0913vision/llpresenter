@@ -1,7 +1,6 @@
 import {useHistoryRows} from '@renderer/platform/undo/listHistory';
 import {logFailure} from '@renderer/platform/logFailure';
 import {optionValueAt} from '@renderer/ui/lists/optionValue';
-import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {ToolAddFooter} from '../ToolAddFooter';
 import {limitReason} from '@core/common/limitReason';
 import {
@@ -11,7 +10,6 @@ import {
   takeMenuKey,
 } from '@renderer/ui/menus/contextMenu';
 import {useRef, useState, type JSX, type ReactNode} from 'react';
-import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
 import {createMessageTemplateId} from '@core/schema/common/ids';
 import type {Screen} from '@core/schema/screens/screens';
@@ -20,6 +18,7 @@ import {PanelBody} from '@renderer/ui/panels/Panel';
 import {Menu} from '@renderer/ui/menus/Menu';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {useDuplicateShortcut} from '../useDuplicateShortcut';
+import {useToolDeleteFocus} from '../useToolDeleteFocus';
 import {useToolEditing} from '../useToolEditing';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
@@ -69,7 +68,6 @@ export function MessageEditing({
     item: MessageTemplate;
   } | null>(null);
   const [editor, setEditor] = useState<MessageEditor | null>(null);
-  const [deleting, setDeleting] = useState<MessageTemplate | null>(null);
   const editAfterMenu = useMenuHandoff<MessageTemplate>(menu !== null, item =>
     setEditor({kind: 'edit', item}),
   );
@@ -119,11 +117,12 @@ export function MessageEditing({
     setMenu({anchor, item});
     return true;
   };
-  const save = (edit: MessageEdit): void => {
+  const save = (edit: MessageEdit, after?: () => void): void => {
     run(edit).then(
       saved => {
         if (!saved) return;
         setEditor(null);
+        after?.();
         if (edit.kind === 'add') onSelect(edit.item.id);
         if (edit.kind === 'duplicate') onSelect(edit.copyId);
       },
@@ -137,9 +136,23 @@ export function MessageEditing({
       id: item.id,
       copyId: createMessageTemplateId(crypto.randomUUID()),
     });
+  const afterDelete = useToolDeleteFocus(
+    root,
+    document?.value.templates ?? [],
+    onSelect,
+  );
   const deleteAfterMenu = useMenuHandoff<MessageTemplate>(
     menu !== null,
-    setDeleting,
+    item => {
+      if (
+        locked ||
+        !document.value.templates.some(value => value.id === item.id)
+      ) {
+        return;
+      }
+      focusHistorySurface(root.current);
+      save({kind: 'delete', id: item.id}, afterDelete(item));
+    },
   );
   useDuplicateShortcut({
     itemAt: event => templateAt(event.target),
@@ -212,36 +225,6 @@ export function MessageEditing({
               setMenu(null);
             },
           })}
-        />
-      ) : null}
-      {deleting ? (
-        <AlertDialog
-          icon="warning"
-          title={`‘${deleting.name}’ 메시지를 삭제하시겠습니까?`}
-          onCancel={() => setDeleting(null)}
-          initialFocus="cancel"
-          actions={[
-            {
-              label: '삭제',
-              primary: true,
-              disabled: locked,
-              onSelect: () => {
-                deleteSelection(
-                  1,
-                  () =>
-                    !locked &&
-                    document.value.templates.some(
-                      value => value.id === deleting.id,
-                    ),
-                  () => {
-                    focusHistorySurface(root.current);
-                    save({kind: 'delete', id: deleting.id});
-                  },
-                );
-                setDeleting(null);
-              },
-            },
-          ]}
         />
       ) : null}
       {editor ? (

@@ -4,7 +4,6 @@ import {useState, type JSX} from 'react';
 import {RenameDialog} from '@renderer/ui/popups/RenameDialog';
 import {DelayedBusyMark} from '@renderer/ui/tiles/BusyMark';
 import {Dialog} from '@renderer/ui/popups/Dialog';
-import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {TextField} from '@renderer/ui/fields/TextField';
 import type {Notice} from '@renderer/ui/popups/notices';
 import {isKnownMacroAction} from '@core/schema/tools/macros';
@@ -121,10 +120,6 @@ export function MacroEditors({
     saveAction,
     saveNewCollection,
     rename,
-    deleting,
-    cancelDelete,
-    confirmDelete,
-    focusGrid,
     saveMacro,
   } = model;
   return (
@@ -143,23 +138,6 @@ export function MacroEditors({
           onSave={saveMacro}
         />
       ) : null}
-      {deleting === null ? null : (
-        <AlertDialog
-          icon="trash"
-          title={`‘${deleting.name}’ 매크로를 삭제하시겠습니까?`}
-          initialFocus="cancel"
-          onCancel={cancelDelete}
-          restoreFocus={focusGrid}
-          actions={[
-            {
-              label: '삭제',
-              primary: true,
-              disabled: locked,
-              onSelect: confirmDelete,
-            },
-          ]}
-        />
-      )}
       {editor?.kind === 'icon' ? (
         <MacroIconDialog
           value={editor.item.icon}

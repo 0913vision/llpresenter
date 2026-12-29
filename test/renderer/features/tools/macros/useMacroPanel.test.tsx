@@ -191,13 +191,10 @@ it('duplicates the selected macro', async () => {
   );
 });
 
-it('deletes a macro only after confirmation', async () => {
+it('deletes a macro directly from its menu handler', async () => {
   const f = mockMacroPanel();
   const {result} = await mount();
   act(() => result.current.menuHandlers(firstMacro(result.current)).remove());
-  expect(result.current.deleting?.id).toBe(id);
-  expect(f.edit).not.toHaveBeenCalled();
-  act(() => result.current.confirmDelete());
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const edit = f.edit.mock.calls[0]?.[0];
   if (edit?.name !== 'macros') throw new Error('Missing macro edit');
