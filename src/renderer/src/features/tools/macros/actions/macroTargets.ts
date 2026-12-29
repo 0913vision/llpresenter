@@ -71,7 +71,7 @@ export function buildMacroTargets(source: MacroTargetSources): {
   readonly choices: Partial<
     Readonly<Record<MacroActionKind, readonly MacroTargetChoice[]>>
   >;
-  readonly screens: readonly MacroTargetChoice[];
+  readonly screens: MacroTargetSources['screens'];
 } {
   return {
     choices: {
@@ -100,6 +100,6 @@ export function buildMacroTargets(source: MacroTargetSources): {
       timer: choices(source.timers.timers),
       macro: choices(source.macros.macros),
     },
-    screens: choices(source.screens),
+    screens: source.screens,
   };
 }

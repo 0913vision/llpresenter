@@ -25,6 +25,7 @@ import {NAME_LIMIT} from '@core/schema/common/primitives';
 import {MISSING_TARGET_REASON, selectedScreens} from '@core/overlays';
 import {propReason} from './propEdits';
 import {toolMenuReason} from '../toolMenuEntries';
+import {initialTargets} from '../initialTargets';
 import {ScreenTargetsRow} from '../ScreenTargetsRow';
 import {LIVE_STATE_LIMITS} from '@core/schema/live/liveLimits';
 
@@ -107,7 +108,9 @@ export function PropDialog({
   const [mediaId, setMediaId] = useState(
     initial?.content.kind === 'image' ? initial.content.media : undefined,
   );
-  const [targets, setTargets] = useState(initial?.targets ?? []);
+  const [targets, setTargets] = useState(
+    () => initial?.targets ?? initialTargets('graphic', screens),
+  );
   const images = media.filter(
     item => item.kind === 'image' && item.internal !== true,
   );

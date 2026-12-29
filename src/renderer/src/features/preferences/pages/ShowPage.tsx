@@ -1,10 +1,21 @@
+import {
+  withPreferenceDefaults,
+  type TargetDefaults,
+} from '@core/schema/app/preferences';
+import {SCREEN_KIND_ORDER} from '@core/schema/screens/screens';
+import type {ScreenKind} from '@core/schema/screens/theme';
+import styles from '../PreferenceRows.module.css';
 import type {JSX} from 'react';
 import {
   CLEAR_FADE_LIMIT_MS,
   DEFAULT_CLEAR_FADE,
 } from '@core/schema/live/clearFade';
 import {clearName} from '@core/live';
-import {PropertyGroup, PropertyRow} from '@renderer/ui/panels/PropertyRow';
+import {
+  PropertyCheckbox,
+  PropertyGroup,
+  PropertyRow,
+} from '@renderer/ui/panels/PropertyRow';
 import {NumberField} from '@renderer/ui/fields/NumberField';
 import {SegmentedRow, CheckboxRow} from '../PreferenceRows';
 import type {PageProps} from './pageProps';
@@ -22,6 +33,85 @@ const CLEAR_TARGETS = [
   'audio',
   'message',
 ] as const;
+
+const SCREEN_LABELS = {
+  audience: '회중 화면',
+  stage: '무대 화면',
+  broadcast: '방송 화면',
+};
+
+const TARGET_ROWS = [
+  {key: 'message', label: '메시지'},
+  {key: 'graphic', label: '그래픽'},
+  {key: 'macro', label: '매크로 동작'},
+] as const;
+
+function TargetDefaultsGroup({edits}: PageProps): JSX.Element | null {
+  const {preferences, lockedReason, change} = edits;
+  if (!preferences) return null;
+
+  function update(
+    key: keyof TargetDefaults,
+    kind: ScreenKind,
+    checked: boolean,
+  ): void {
+    change(stored => {
+      const current = withPreferenceDefaults(stored).show.targetDefaults[key];
+      const next = checked
+        ? SCREEN_KIND_ORDER.filter(
+            value => value === kind || current.includes(value),
+          )
+        : current.filter(value => value !== kind);
+      if (next.length === 0) return stored;
+      return {
+        ...stored,
+        show: {
+          ...stored.show,
+          targetDefaults: {...stored.show?.targetDefaults, [key]: next},
+        },
+      };
+    });
+  }
+
+  return (
+    <PropertyGroup title="보낼 화면 기본값">
+      {TARGET_ROWS.map(({key, label}) => {
+        const selected = preferences.show.targetDefaults[key];
+        return (
+          <PropertyRow key={key} label={label}>
+            {({controlId, labelId}) => (
+              <span
+                id={controlId}
+                role="group"
+                aria-labelledby={labelId}
+                className={styles.targets}
+              >
+                {SCREEN_KIND_ORDER.map(kind => {
+                  const checked = selected.includes(kind);
+                  const reason =
+                    lockedReason ??
+                    (checked && selected.length === 1
+                      ? '화면을 하나 이상 선택하십시오.'
+                      : undefined);
+                  return (
+                    <PropertyCheckbox
+                      key={kind}
+                      label={SCREEN_LABELS[kind]}
+                      checked={checked}
+                      disabled={reason !== undefined}
+                      title={reason}
+                      onChange={next => update(key, kind, next)}
+                    />
+                  );
+                })}
+              </span>
+            )}
+          </PropertyRow>
+        );
+      })}
+    </PropertyGroup>
+  );
+}
 
 /** The 진행 page of the 환경설정 window; null until the preferences are read. */
 export function ShowPage({edits}: PageProps): JSX.Element | null {
@@ -116,6 +206,7 @@ export function ShowPage({edits}: PageProps): JSX.Element | null {
           );
         })}
       </PropertyGroup>
+      <TargetDefaultsGroup edits={edits} />
     </>
   );
 }

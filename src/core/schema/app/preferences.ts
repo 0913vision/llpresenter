@@ -1,4 +1,6 @@
 import {folderSortsSchema} from '../songs/libraryFolders';
+import {SCREEN_KIND_ORDER} from '../screens/screens';
+import type {ScreenKind} from '../screens/theme';
 import * as v from 'valibot';
 import {isRecord} from '@core/common/guards';
 import type {Result} from '@core/common/result';
@@ -23,6 +25,31 @@ import {
   type SlideTransition,
 } from '../slides/slideTransition';
 import {youtubeStreamNameSchema} from '../youtube/youtubeIpc';
+
+const screenKinds = v.pipe(
+  v.array(v.picklist(SCREEN_KIND_ORDER)),
+  v.minLength(1),
+  v.maxLength(SCREEN_KIND_ORDER.length),
+  v.check(kinds => new Set(kinds).size === kinds.length),
+);
+const targetDefaultsSchema = jsonObject({
+  message: v.exactOptional(screenKinds),
+  graphic: v.exactOptional(screenKinds),
+  macro: v.exactOptional(screenKinds),
+});
+
+/** Screen kinds selected when each creation dialog opens. */
+export interface TargetDefaults {
+  readonly message: readonly ScreenKind[];
+  readonly graphic: readonly ScreenKind[];
+  readonly macro: readonly ScreenKind[];
+}
+
+const DEFAULT_TARGETS: TargetDefaults = {
+  message: SCREEN_KIND_ORDER,
+  graphic: ['audience', 'broadcast'],
+  macro: SCREEN_KIND_ORDER,
+};
 
 const PREFERENCES_FORMAT = 'llsettings.preferences';
 
@@ -194,6 +221,7 @@ export const preferencesSchema = jsonObject({
       dimPastItems: v.exactOptional(v.boolean()),
       /** 진행, a double click on an item or a 슬라이드 opens it in 준비. */
       doubleClickPrep: v.exactOptional(v.boolean()),
+      targetDefaults: v.exactOptional(targetDefaultsSchema),
       slideDefaults: v.exactOptional(
         jsonObject({
           songTitle: v.exactOptional(slideTransitionSchema),
@@ -286,8 +314,9 @@ export type Preferences = Omit<
     readonly clearKeys: NonNullable<PreferencesFile['clearKeys']>;
     readonly show: Omit<
       Complete<NonNullable<PreferencesFile['show']>>,
-      'slideDefaults'
+      'slideDefaults' | 'targetDefaults'
     > & {
+      readonly targetDefaults: TargetDefaults;
       readonly slideDefaults: SlideTransitionDefaults;
     };
   };
@@ -321,6 +350,7 @@ export const defaultPreferences: Preferences = {
     closingSongTitle: true,
     dimPastItems: false,
     doubleClickPrep: false,
+    targetDefaults: DEFAULT_TARGETS,
     slideDefaults: defaultSlideTransitions,
     audio: {transitionSeconds: 0.5, fadeOutSeconds: 3},
   },
@@ -356,6 +386,7 @@ export function withPreferenceDefaults(stored: PreferencesFile): Preferences {
     show: {
       ...defaultPreferences.show,
       ...stored.show,
+      targetDefaults: {...DEFAULT_TARGETS, ...stored.show?.targetDefaults},
       slideDefaults: {
         ...defaultSlideTransitions,
         ...stored.show?.slideDefaults,

@@ -3,6 +3,8 @@ import {create} from 'zustand';
 import type {LlpApi} from '@contracts/ipc/api';
 import type {ShowTile} from '@core/schema/services/showService';
 import {
+  defaultPreferences,
+  type TargetDefaults,
   defaultSlideTransitions,
   withPreferenceDefaults,
   type SlideTransitionDefaults,
@@ -18,6 +20,7 @@ import {themeOfSlide} from '@core/theme';
 export interface ThemesView {
   readonly themes: Themes | null;
   readonly screens: readonly Screen[];
+  readonly targetDefaults: TargetDefaults;
   readonly transitions: SlideTransitionDefaults;
   /** 환경설정 준비, 끝 제목. */
   readonly closingSongTitle: boolean;
@@ -27,6 +30,7 @@ export interface ThemesView {
 export const useThemes = create<ThemesView>(() => ({
   themes: null,
   screens: [],
+  targetDefaults: defaultPreferences.show.targetDefaults,
   transitions: defaultSlideTransitions,
   closingSongTitle: true,
 }));
@@ -71,6 +75,7 @@ export function startThemesSync(api: Feeds | undefined): () => void {
     } else if (document.name === 'preferences') {
       const {show} = withPreferenceDefaults(document.value);
       useThemes.setState({
+        targetDefaults: show.targetDefaults,
         transitions: show.slideDefaults,
         closingSongTitle: show.closingSongTitle,
       });

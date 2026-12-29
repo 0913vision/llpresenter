@@ -19,6 +19,8 @@ import {
 } from '@core/overlays';
 import {MACRO_OPERATIONS} from '../actions/macroActionChoices';
 import {ScreenTargetsRow, screenTargetsOrAll} from '../../ScreenTargetsRow';
+import {initialMessageTargets} from '../../initialTargets';
+import type {MacroTargetSources} from '../actions/macroTargets';
 import {DisplayTimeRow} from '../../DisplayTimeRow';
 
 /** One target a 동작 dialog offers for the kind it edits. */
@@ -61,7 +63,7 @@ export function MacroActionDialog({
 }: {
   readonly kind: MacroActionKind;
   readonly choices: MacroActionChoices;
-  readonly screens: readonly MacroActionChoice[];
+  readonly screens: MacroTargetSources['screens'];
   readonly editing: boolean;
   readonly initial?: MacroActionDraft | undefined;
   readonly locked: boolean;
@@ -75,8 +77,10 @@ export function MacroActionDialog({
   const [values, setValues] = useState<Readonly<Record<string, string>>>(
     initial?.values ?? {},
   );
-  const [targets, setTargets] = useState<readonly string[] | 'all'>(
-    initial?.targets ?? 'all',
+  const [targets, setTargets] = useState<readonly string[] | 'all'>(() =>
+    editing
+      ? (initial?.targets ?? 'all')
+      : initialMessageTargets('macro', screens),
   );
   const [duration, setDuration] = useState(initial?.duration ?? null);
   const options = choices[kind] ?? [];

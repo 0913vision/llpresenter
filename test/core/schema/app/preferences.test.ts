@@ -24,6 +24,34 @@ function parse(json: unknown) {
 }
 
 describe('parsePreferences', () => {
+  it('fills missing screen defaults independently and preserves selected kinds', () => {
+    const stored = parse({
+      ...HEADER,
+      show: {targetDefaults: {message: ['stage']}},
+    });
+    expect(withPreferenceDefaults(stored).show.targetDefaults).toEqual({
+      message: ['stage'],
+      graphic: ['audience', 'broadcast'],
+      macro: ['audience', 'stage', 'broadcast'],
+    });
+  });
+
+  it.each(
+    [
+      [],
+      ['other'],
+      ['stage', 'stage'],
+      ['audience', 'stage', 'broadcast', 'stage'],
+    ].map(kinds => ({kinds})),
+  )('rejects invalid screen defaults %j', ({kinds}) => {
+    expect(
+      parsePreferencesValue({
+        ...HEADER,
+        show: {targetDefaults: {graphic: kinds}},
+      }).ok,
+    ).toBe(false);
+  });
+
   it('defaults the clock to the toolbar and validates both positions', () => {
     expect(withPreferenceDefaults(parse(HEADER)).general.clockPosition).toBe(
       'toolbar',

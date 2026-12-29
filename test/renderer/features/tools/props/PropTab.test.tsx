@@ -1,3 +1,5 @@
+import {useThemes} from '@renderer/platform/documents/themes';
+import {MAIN_ID, CAPTIONS_ID, STAGE_ID} from '@fixtures/core/screenDocuments';
 import {settingsDocument} from '@fixtures/core/settingsDocument';
 import {fontFamilyFixture} from '@fixtures/core/fontCatalog';
 import {
@@ -7,7 +9,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import {parseMediaDocument} from '@core/schema/media/mediaEdit';
 import {PropTab} from '@renderer/features/tools/props/PropTab';
 import {stageFixture} from '@fixtures/renderer/features/tools/stageTesting';
@@ -105,12 +107,6 @@ it('adds a text prop with a target and sends a settings edit', async () => {
   const size = screen.getByRole('spinbutton', {name: '크기'});
   fireEvent.change(size, {target: {value: '72'}});
   fireEvent.blur(size);
-  const targets = screen.getByRole('group', {name: '보낼 화면'});
-  const target = targets.querySelector('button');
-  if (!target) {
-    throw new Error('Missing target');
-  }
-  fireEvent.click(target);
   fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const request = f.edit.mock.calls[0]?.[0];
@@ -119,6 +115,7 @@ it('adds a text prop with a target and sends a settings edit', async () => {
   }
   expect(request.value.props[0]).toMatchObject({
     name: '안내',
+    targets: [MAIN_ID, CAPTIONS_ID],
     content: {
       kind: 'text',
       text: '환영합니다',
@@ -194,7 +191,10 @@ it('deletes from the keyboard menu without a dialog and routes undo to the same 
   );
 });
 
-it('adds an image prop only after choosing an image and target', async () => {
+it('adds an image prop on the preferred screen after choosing an image', async () => {
+  const {targetDefaults} = useThemes.getState();
+  onTestFinished(() => useThemes.setState({targetDefaults}));
+  useThemes.setState({targetDefaults: {...targetDefaults, graphic: ['stage']}});
   const f = fixture();
   render(<PropTab />);
   const add = await screen.findByRole('button', {name: '새 그래픽…'});
@@ -209,17 +209,13 @@ it('adds an image prop only after choosing an image and target', async () => {
   expect(save.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(screen.getByRole('button', {name: '이미지'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '로고 그림'}));
-  const target = screen
-    .getByRole('group', {name: '보낼 화면'})
-    .querySelector('button');
-  if (!target) throw new Error('Missing target');
-  fireEvent.click(target);
   fireEvent.click(save);
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   const request = f.edit.mock.calls[0]?.[0];
   if (request?.name !== 'props') {
     throw new Error('Missing prop edit');
   }
+  expect(request.value.props[0]?.targets).toEqual([STAGE_ID]);
   expect(request.value.props[0]?.content).toEqual({
     kind: 'image',
     media: image,
@@ -241,7 +237,8 @@ it('locks every draft control until an outstanding save finishes', async () => {
   fireEvent.click(screen.getByRole('menuitemradio', {name: '이미지'}));
   fireEvent.click(screen.getByRole('button', {name: '이미지'}));
   fireEvent.click(screen.getByRole('menuitemradio', {name: '로고 그림'}));
-  fireEvent.click(screen.getByRole('checkbox', {name: '회중 화면'}));
+  const target = screen.getByRole('checkbox', {name: '회중 화면'});
+  expect(target.getAttribute('aria-checked')).toBe('true');
   fireEvent.click(screen.getByRole('button', {name: '만들기'}));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   expect(
@@ -253,7 +250,6 @@ it('locks every draft control until an outstanding save finishes', async () => {
     ).toBe('true');
     fireEvent.click(screen.getByRole('button', {name}));
   }
-  const target = screen.getByRole('checkbox', {name: '회중 화면'});
   expect(target.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(target);
   expect(screen.queryByRole('menu')).toBeNull();

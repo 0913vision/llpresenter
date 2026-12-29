@@ -15,6 +15,7 @@ import {Properties, PropertyRow} from '@renderer/ui/panels/PropertyRow';
 import {Dialog} from '@renderer/ui/popups/Dialog';
 import {DisplayTimeRow} from '../DisplayTimeRow';
 import {ScreenTargetsRow, screenTargetsOrAll} from '../ScreenTargetsRow';
+import {initialMessageTargets} from '../initialTargets';
 import {messageTextReason, type MessageFields} from './messageEdits';
 
 /** Which dialog is open: 새 메시지, or 메시지 수정 of one template. */
@@ -27,9 +28,18 @@ type DialogFields = Required<Omit<MessageFields, 'duration'>> & {
   readonly duration: number | null;
 };
 
-function startFields(editor: MessageEditor): DialogFields {
+function startFields(
+  editor: MessageEditor,
+  screens: readonly Screen[],
+): DialogFields {
   if (editor.kind === 'add') {
-    return {name: '', text: '', icon: 'msg', targets: 'all', duration: null};
+    return {
+      name: '',
+      text: '',
+      icon: 'msg',
+      targets: initialMessageTargets('message', screens),
+      duration: null,
+    };
   }
   const {item} = editor;
   return {
@@ -55,7 +65,7 @@ export function MessageTemplateDialog({
   readonly onCancel: () => void;
   readonly onSave: (fields: MessageFields) => void;
 }): JSX.Element {
-  const [fields, setFields] = useState(() => startFields(editor));
+  const [fields, setFields] = useState(() => startFields(editor, screens));
   const change = (patch: Partial<DialogFields>): void =>
     setFields(current => ({...current, ...patch}));
   const targetProblem =

@@ -384,6 +384,31 @@ describe('PreferencesView', () => {
     ).toBe('password');
   });
 
+  it('locks the last graphic screen and saves only that row', async () => {
+    await mount({
+      stored: {
+        ...STORED,
+        show: {targetDefaults: {graphic: ['stage'], message: ['audience']}},
+      },
+    });
+    await openPage('진행');
+    const row = within(screen.getByRole('group', {name: '그래픽'}));
+    const stage = row.getByRole('checkbox', {name: '무대 화면'});
+    expect(stage.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(stage);
+    expect(edit).not.toHaveBeenCalled();
+    await userEvent.click(row.getByRole('checkbox', {name: '방송 화면'}));
+    await waitFor(() => expect(edit).toHaveBeenCalledOnce());
+    expect(written()).toMatchObject({
+      show: {
+        targetDefaults: {
+          graphic: ['stage', 'broadcast'],
+          message: ['audience'],
+        },
+      },
+    });
+  });
+
   it('saves the clear fade duration for the selected target', async () => {
     await mount();
     await openPage('진행');

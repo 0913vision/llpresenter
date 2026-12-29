@@ -5,7 +5,8 @@ import {
   screen,
   within,
 } from '@testing-library/react';
-import {afterEach, expect, it, vi} from 'vitest';
+import {useThemes} from '@renderer/platform/documents/themes';
+import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import type {
   KnownMacroAction,
   MacroActionKind,
@@ -17,7 +18,7 @@ import {
 
 const id = '00000000-0000-4000-8000-000000000001';
 const target = {id, name: '대상 가'};
-const screens = [{id, name: '회중 화면'}];
+const screens = [{id, name: '회중 화면', kind: 'audience'}] as const;
 const kinds: readonly MacroActionKind[] = [
   'media',
   'prop',
@@ -119,6 +120,42 @@ it('can clear one prop without treating it as a layer', () => {
   fireEvent.click(screen.getByRole('button', {name: '추가'}));
   expect(save).toHaveBeenCalledWith({kind: 'clearLayer', prop: id});
 });
+
+it.each([false, true])(
+  'uses the action screens when editing is %s',
+  editing => {
+    const {targetDefaults} = useThemes.getState();
+    onTestFinished(() => useThemes.setState({targetDefaults}));
+    useThemes.setState({
+      targetDefaults: {...targetDefaults, macro: ['audience']},
+    });
+    const save = vi.fn();
+    render(
+      <MacroActionDialog
+        editing={editing}
+        kind="message"
+        choices={{message: [{...target, text: '안내'}]}}
+        initial={
+          editing ? {kind: 'message', target: id, targets: 'all'} : undefined
+        }
+        screens={screens}
+        locked={false}
+        onCancel={vi.fn()}
+        onSave={save}
+      />,
+    );
+    if (!editing) {
+      fireEvent.click(screen.getByRole('button', {name: '대상'}));
+      fireEvent.click(screen.getByRole('menuitemradio', {name: '대상 가'}));
+    }
+    fireEvent.click(
+      screen.getByRole('button', {name: editing ? '확인' : '추가'}),
+    );
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({targets: editing ? 'all' : [id]}),
+    );
+  },
+);
 
 it('requires message blanks and at least one selected screen', () => {
   const save = vi.fn<(action: KnownMacroAction) => void>();

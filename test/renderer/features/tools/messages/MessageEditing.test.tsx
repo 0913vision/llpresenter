@@ -10,7 +10,8 @@ import {
 import {afterEach, beforeEach, expect, it, onTestFinished, vi} from 'vitest';
 import {emptyLayers} from '@core/schema/live/live';
 import type {EditResult} from '@core/schema/services/contentEdit';
-import {CAPTIONS_ID} from '@fixtures/core/screenDocuments';
+import {useThemes} from '@renderer/platform/documents/themes';
+import {CAPTIONS_ID, STAGE_ID} from '@fixtures/core/screenDocuments';
 import {pendingWritesOf} from '@renderer/platform/documents/pendingWrites';
 import {settingsDeleteHistory} from '@renderer/platform/undo/settingsDeleteHistory';
 import {undoTimeline} from '@renderer/platform/undo/undoTimeline';
@@ -150,6 +151,22 @@ it('copies a template with Ctrl D', async () => {
     id: newId,
     name: '차량 이동 복사본',
   });
+});
+
+it('starts a new message on the preferred screen', async () => {
+  const {targetDefaults} = useThemes.getState();
+  onTestFinished(() => useThemes.setState({targetDefaults}));
+  useThemes.setState({targetDefaults: {...targetDefaults, message: ['stage']}});
+  const fixture = setup();
+  render(<MessageTab />);
+  await screen.findByRole('option', {name: '차량 이동'});
+  fireEvent.click(button('새 메시지…'));
+  fill('이름', '새 안내');
+  fill('문구', '안내');
+  fireEvent.click(button('만들기'));
+  await waitFor(() =>
+    expect(fixture.current().value.templates[1]?.targets).toEqual([STAGE_ID]),
+  );
 });
 
 it('adds a validated template and selects it without sending', async () => {

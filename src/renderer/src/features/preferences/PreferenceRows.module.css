@@ -2,6 +2,12 @@
   max-width: none;
 }
 
+.targets {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-20);
+}
+
 .result {
   color: var(--text-2);
   font: var(--type-label);
