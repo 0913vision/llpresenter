@@ -58,7 +58,7 @@ const arrivals: readonly Notice[] = [
     key: 'file:song',
     kind: 'warning',
     icon: 'filex',
-    title: '파일을 읽지 못했습니다.',
+    title: '파일을 읽을 수 없습니다.',
     time: '11:27',
     meta: ['이 세상 험하고', '건너뜀'],
   },
@@ -75,7 +75,7 @@ const arrivals: readonly Notice[] = [
     key: 'save',
     kind: 'warning',
     icon: 'warning',
-    title: '변경 내용을 저장하지 못했습니다.',
+    title: '변경 내용을 저장할 수 없습니다.',
     time: '11:29',
     actions: [{icon: 'refresh', label: '다시 시도', onSelect: ignore}],
   },
@@ -152,7 +152,7 @@ export function NotificationSection(): JSX.Element {
               time: '11:29',
               meta: [
                 'notice-sample-with-a-long-file-name.webm',
-                '파일을 읽지 못했습니다.',
+                '파일을 읽을 수 없습니다.',
               ],
             }}
             onClose={ignore}

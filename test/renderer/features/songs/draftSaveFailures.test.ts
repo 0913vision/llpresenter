@@ -62,10 +62,7 @@ it('says why a save was refused and keeps the edit unsaved', async () => {
   );
   await expect(overwriteSong()).resolves.toBe(false);
   expect(notices.map(notice => [notice.title, notice.meta])).toEqual([
-    [
-      '곡을 저장할 수 없습니다.',
-      ['다른 곳에서 먼저 변경되었습니다.', '다시 시도하십시오.'],
-    ],
+    ['곡을 저장할 수 없습니다.', ['다른 곳에서 먼저 변경되었습니다.']],
   ]);
   expect(isUnsaved(draft())).toBe(true);
 });
@@ -97,10 +94,7 @@ it('says the file was not written although the song was kept, with what to check
   await overwriteSong();
   expect(notices[0]).toMatchObject({
     title: '곡 파일을 저장할 수 없습니다.',
-    meta: [
-      '변경 내용을 파일에 저장할 수 없습니다.',
-      '디스크 공간과 폴더 권한을 확인하십시오.',
-    ],
+    meta: ['변경 내용을 파일에 저장할 수 없습니다.'],
   });
 });
 

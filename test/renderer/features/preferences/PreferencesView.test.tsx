@@ -692,7 +692,7 @@ describe('PreferencesView', () => {
       });
       await openPage('정보');
       await userEvent.click(screen.getByRole('button', {name: '복사'}));
-      expect(await screen.findByText('복사하지 못했습니다.')).toBeDefined();
+      expect(await screen.findByText('복사할 수 없습니다.')).toBeDefined();
     });
   });
 
@@ -860,7 +860,7 @@ describe('PreferencesView', () => {
     );
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '환경설정을 저장하지 못했습니다.'}),
+        expect.objectContaining({title: '환경설정을 저장할 수 없습니다.'}),
       ),
     );
 
@@ -944,7 +944,7 @@ describe('PreferencesView', () => {
     );
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '기본 역본을 저장하지 못했습니다.'}),
+        expect.objectContaining({title: '기본 역본을 저장할 수 없습니다.'}),
       ),
     );
 

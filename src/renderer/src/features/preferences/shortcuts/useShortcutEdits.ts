@@ -22,7 +22,7 @@ const SAVE_FAILURE: Notice = {
   key: 'preferences:shortcuts-save',
   kind: 'warning',
   icon: 'warning',
-  title: '단축키를 저장하지 못했습니다.',
+  title: '단축키를 저장할 수 없습니다.',
   time: '',
 };
 

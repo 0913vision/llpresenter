@@ -174,7 +174,7 @@ function windowChange({
         key,
         kind: 'warning',
         icon: 'warning',
-        title: `${names.window} 출력 창을 다시 열지 못했습니다.`,
+        title: `${names.window} 출력 창을 다시 열 수 없습니다.`,
         time,
         meta: [SHOWING_EMPTY],
         actions: [

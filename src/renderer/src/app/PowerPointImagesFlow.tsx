@@ -35,10 +35,10 @@ import {
   type ImportProgressDialogState,
 } from '@renderer/ui/popups/ImportProgressDialog';
 
-const STORE_FAILED = '그림을 미디어에 저장하지 못했습니다.';
+const STORE_FAILED = '그림을 미디어에 저장할 수 없습니다.';
 const SERVICE_CHANGED =
-  '슬라이드 그림을 가져오지 못했습니다. 가져오는 동안 열린 예배가 바뀌었습니다.';
-const INSERT_FAILED = '예배 순서에 넣지 못했습니다.';
+  '가져오는 동안 열린 예배가 바뀌었으므로 슬라이드 그림을 가져올 수 없습니다.';
+const INSERT_FAILED = '예배 순서에 항목을 추가할 수 없습니다.';
 
 /** One item with a slide for each picture. */
 function imagesItem(fileName: string, media: readonly MediaId[]): ServiceItem {
@@ -85,7 +85,7 @@ function addedTitle(name: string, place: Place): string {
 const CANCELLED: Outcome = {
   title: 'PowerPoint 이미지 가져오기를 취소했습니다.',
 };
-const IMPORT_FAILED = 'PowerPoint 이미지를 가져오지 못했습니다.';
+const IMPORT_FAILED = 'PowerPoint 이미지를 가져올 수 없습니다.';
 const NOTICE_KEY = 'powerpoint:images';
 
 interface Outcome {
@@ -127,7 +127,7 @@ async function importImages(job: ImportJob): Promise<Outcome> {
       if (stopped()) return CANCELLED;
       saving(fileName);
       if (score) {
-        step = '악보를 저장하지 못했습니다.';
+        step = '악보를 저장할 수 없습니다.';
         return await importScore(job, fileName, {
           paths: slides.map(slide => slide.path),
           ocr: result.value.ocr,
@@ -170,7 +170,7 @@ async function importImages(job: ImportJob): Promise<Outcome> {
       message: 'PowerPoint images import failed',
       detail: `${step ?? 'after the import'}: ${String(error)}`,
     });
-    return {title: IMPORT_FAILED, meta: step, warning: true};
+    return {title: step ?? IMPORT_FAILED, warning: true};
   }
 }
 
@@ -267,8 +267,8 @@ function startImport(
     });
   if (!score && (serviceId === null || readOnly)) {
     notice(
-      '슬라이드 그림을 가져오지 못했습니다.',
-      {meta: ['편집할 수 있는 예배를 연 뒤 다시 가져오십시오.']},
+      '편집할 수 있는 예배가 열려 있지 않으므로 슬라이드 그림을 가져올 수 없습니다.',
+      {},
       'warning',
     );
     onDone();
@@ -516,7 +516,7 @@ export function PowerPointImagesFlow({
     return (
       <AlertDialog
         icon="image"
-        title={`‘${duplicate.song.title}’ 악보가 이미 있습니다. 덮어쓰시겠습니까?`}
+        title={`‘${duplicate.song.title}’ 악보를 덮어쓰시겠습니까?`}
         onCancel={() => settle('cancel')}
         actions={[
           {label: '새 악보로 저장', onSelect: () => settle('copy')},

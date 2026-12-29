@@ -41,7 +41,7 @@ export function backupCard(
     key: SKIPPED_FILES_KEY,
     kind: 'warning',
     icon: 'filex',
-    title: `‘${first.name}’ ${object} 읽지 못했습니다.`,
+    title: `‘${first.name}’ ${object} 읽을 수 없습니다.`,
     time: noticeTime(),
     ...(first.reasonKind
       ? {detail: ioFailureText(first.reasonKind, 'read')}
@@ -69,8 +69,8 @@ export function skippedFilesCard(
     icon: 'filex',
     title:
       names.length === 1
-        ? '파일을 읽지 못했습니다.'
-        : '일부 파일을 읽지 못했습니다.',
+        ? '파일을 읽을 수 없습니다.'
+        : '일부 파일을 읽을 수 없습니다.',
     time,
     ...(reasonKind === undefined
       ? {}
@@ -95,7 +95,7 @@ export function waitingSavesCard(
     key: WAITING_SAVES_KEY,
     kind: 'warning',
     icon: 'warning',
-    title: '변경 내용을 저장하지 못했습니다.',
+    title: '변경 내용을 저장할 수 없습니다.',
     time,
     ...(reasonKind === undefined
       ? {}
@@ -117,7 +117,7 @@ export function macroDroppedCard(
     key: `macro-dropped:${macroId}`,
     kind: 'warning',
     icon: 'macro',
-    title: '매크로를 적용하지 못했습니다.',
+    title: '매크로를 적용할 수 없습니다.',
     time,
     meta: [name === '' ? UNNAMED_MACRO : name],
   };
@@ -170,7 +170,7 @@ export function launchFailedCard(
     key: LAUNCH_FAILED_KEY,
     kind: 'warning',
     icon: 'warning',
-    title: '프로그램 시작 준비를 마치지 못했습니다.',
+    title: '프로그램 시작 준비를 마칠 수 없습니다.',
     time,
     meta: [tasks.map(launchTaskName).join(', ')],
     actions: [{icon: 'folder', label: '로그 폴더 열기', onSelect: openLogs}],
@@ -187,16 +187,18 @@ export function ndiCard(
 ): Notice {
   switch (kind) {
     case 'ndi-runtime-missing':
-      return warningNotice(kind, 'NDI로 출력하지 못했습니다.', [
-        'NDI Runtime을 찾을 수 없습니다.',
-        '캡처용 창을 사용할 수 있습니다.',
-      ]);
+      return warningNotice(
+        kind,
+        'NDI Runtime을 찾을 수 없으므로 NDI로 출력할 수 없습니다.',
+        ['캡처용 창을 사용할 수 있습니다.'],
+      );
     case 'ndi-gpu-fallback':
-      return warningNotice(kind, '하드웨어 가속으로 출력하지 못했습니다.', [
-        '일반 방식으로 보내고 있습니다.',
-      ]);
+      return warningNotice(
+        kind,
+        '하드웨어 가속으로 출력할 수 없으므로 일반 방식으로 출력합니다.',
+      );
     case 'ndi-failed':
-      return warningNotice(kind, 'NDI 출력을 시작하지 못했습니다.', [
+      return warningNotice(kind, 'NDI 출력을 시작할 수 없습니다.', [
         '캡처용 창으로 표시 중',
       ]);
   }
@@ -210,8 +212,8 @@ export function protectionWriteCard(
   return warningNotice(
     key,
     target === 'record'
-      ? '진행 복구 기록을 저장하지 못했습니다.'
-      : '백업을 저장하지 못했습니다.',
+      ? '진행 복구 기록을 저장할 수 없습니다.'
+      : '백업을 저장할 수 없습니다.',
   );
 }
 
@@ -234,7 +236,7 @@ export function macroMissingTargetCard(
     key: `macro-missing-target:${macroId}`,
     kind: 'warning',
     icon: 'warning',
-    title: '일부 동작을 실행하지 못했습니다.',
+    title: '일부 동작을 실행할 수 없습니다.',
     time,
     meta: [`${name || UNNAMED_MACRO}, ${macroTargetText(targets)}`],
   };

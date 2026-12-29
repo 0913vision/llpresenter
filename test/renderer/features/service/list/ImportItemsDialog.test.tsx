@@ -409,7 +409,9 @@ describe('ImportItemsDialog', () => {
     );
     expect(importButton().getAttribute('aria-disabled')).toBe('true');
     const tooltip = await hoverForTooltip(importButton());
-    expect(tooltip?.textContent).toBe('새 버전의 파일이라 바꿀 수 없습니다.');
+    expect(tooltip?.textContent).toBe(
+      '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
+    );
   });
 
   it('says so when there is nothing to import from', async () => {

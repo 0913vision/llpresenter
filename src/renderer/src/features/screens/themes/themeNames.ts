@@ -55,9 +55,9 @@ export function elementName(element: ThemeElement): string {
 
 /** What each problem of the theme list says. */
 export const themeProblems: Readonly<Record<ThemeListProblem, string>> = {
-  missing: '테마를 찾지 못했습니다. 목록에서 다른 테마를 선택하십시오.',
+  missing: '테마를 찾을 수 없습니다.',
   name: '이름을 확인하십시오.',
-  taken: '같은 이름의 테마가 있습니다. 다른 이름을 입력하십시오.',
+  taken: '같은 이름의 테마가 이미 있습니다.',
   full: '테마를 더 만들 수 없습니다.',
   own: '기본 테마는 삭제할 수 없습니다.',
 };

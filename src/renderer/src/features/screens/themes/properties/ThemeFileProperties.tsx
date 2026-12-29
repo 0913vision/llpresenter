@@ -38,11 +38,11 @@ import type {ThemeModel} from '../useThemeEditor';
 import styles from '../Themes.module.css';
 
 const boxNameProblems = {
-  empty: '이름을 적어야 합니다.',
-  brackets: '글 상자 이름에는 중괄호나 대괄호를 사용할 수 없습니다.',
-  taken: '같은 이름의 글 상자가 있습니다.',
+  empty: '이름을 입력하십시오.',
+  brackets: '글상자 이름에는 중괄호나 대괄호를 사용할 수 없습니다.',
+  taken: '같은 이름의 글상자가 이미 있습니다.',
 } as const;
-const APP_BOX = '앱이 글을 넣는 글 상자의 이름은 바꿀 수 없습니다.';
+const APP_BOX = '앱이 글을 넣는 글상자의 이름은 바꿀 수 없습니다.';
 const SAME_THEME = '';
 
 /** What the slides of a theme have, whatever screen they are on. */

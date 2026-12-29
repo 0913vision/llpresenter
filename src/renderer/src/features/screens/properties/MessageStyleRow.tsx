@@ -9,7 +9,7 @@ import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import type {Notice} from '@renderer/ui/popups/notices';
 
 const LABEL = '메시지 스타일';
-const LOAD_TITLE = '메시지 스타일을 불러오지 못했습니다.';
+const LOAD_TITLE = '메시지 스타일을 불러올 수 없습니다.';
 
 /** Picks the style the screen draws a 메시지 in. */
 export function MessageStyleRow({

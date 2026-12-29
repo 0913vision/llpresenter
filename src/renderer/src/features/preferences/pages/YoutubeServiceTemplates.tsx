@@ -91,7 +91,7 @@ function TemplateEditor({
       {failed ? (
         <PropertyControl>
           <span role="alert" className={styles.error}>
-            방송 템플릿을 저장하지 못했습니다.
+            방송 템플릿을 저장할 수 없습니다.
           </span>
         </PropertyControl>
       ) : null}

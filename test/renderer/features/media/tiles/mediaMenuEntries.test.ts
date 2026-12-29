@@ -241,7 +241,7 @@ it('protects a list a newer version wrote from a rename', () => {
   );
   expect(renameRow).toMatchObject({
     disabled: true,
-    title: '새 버전의 파일이라 바꿀 수 없습니다.',
+    title: '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
   });
 });
 

@@ -13,7 +13,7 @@ const SAVE_FAILURE: Notice = {
   key: 'preferences:save',
   kind: 'warning',
   icon: 'warning',
-  title: '환경설정을 저장하지 못했습니다.',
+  title: '환경설정을 저장할 수 없습니다.',
   time: '',
 };
 

@@ -154,7 +154,7 @@ describe('update presentation', () => {
     };
     const view = setup(snapshot);
     expect((await screen.findByRole('alertdialog')).textContent).toContain(
-      '업데이트를 내려받지 못했습니다.',
+      '업데이트를 내려받을 수 없습니다.',
     );
     fireEvent.click(screen.getByRole('button', {name: '다시 시도'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'retry'});
@@ -191,7 +191,7 @@ describe('update presentation', () => {
     const view = setup(snapshot);
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('1.2.3');
-    expect(dialog.textContent).toContain('화면이 꺼지고');
+    expect(dialog.textContent).toContain('업데이트 중에는 화면이 꺼집니다.');
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));
     expect(view.send).toHaveBeenCalledWith({revision: 1, action: 'download'});
   });
@@ -206,7 +206,7 @@ describe('update presentation', () => {
     };
     const view = setup(snapshot);
     expect((await screen.findByRole('status')).textContent).toContain(
-      '새 버전이 있습니다. (1.2.3)',
+      '새 버전(1.2.3)이 있습니다.',
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
     view.push({...snapshot, revision: 2, outputsOn: true});
@@ -217,7 +217,7 @@ describe('update presentation', () => {
     expect(view.send).not.toHaveBeenCalled();
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByRole('alertdialog').textContent).toContain(
-      '화면이 꺼지고',
+      '업데이트 중에는 화면이 꺼집니다.',
     );
     expect(screen.getByRole('button', {name: '나중에'})).toBeTruthy();
     fireEvent.click(screen.getByRole('button', {name: '업데이트'}));

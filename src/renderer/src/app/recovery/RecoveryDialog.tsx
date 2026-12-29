@@ -4,7 +4,7 @@ import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {CheckRow} from '@renderer/ui/choices/Checkbox';
 import {recoveryRows, recoveryTime} from './recoveryView';
 
-const NOTHING_CHECKED_TIP = '이어서 할 항목을 골라야 합니다.';
+const NOTHING_CHECKED_TIP = '이어서 할 항목을 선택하십시오.';
 
 /**
  * The 출력 상태 복구 dialog (spec 08): the rows main offers, all checked at
@@ -41,7 +41,7 @@ export function RecoveryDialog({
     <AlertDialog
       icon="history"
       title="끊긴 곳부터 이어서 하시겠습니까?"
-      meta={['앱이 갑자기 꺼졌습니다.', recoveryTime(summary.savedAt)]}
+      meta={[recoveryTime(summary.savedAt)]}
       actions={[
         {
           label: '새로 시작',

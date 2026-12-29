@@ -755,10 +755,7 @@ describe('media library for the media view', () => {
     expect(
       problems.mock.calls.map(([notice]) => [notice.title, notice.meta]),
     ).toEqual([
-      [
-        '미디어를 변경할 수 없습니다.',
-        ['다른 곳에서 먼저 변경되었습니다.', '다시 시도하십시오.'],
-      ],
+      ['미디어를 변경할 수 없습니다.', ['다른 곳에서 먼저 변경되었습니다.']],
     ]);
     const sent = edit.mock.calls.length;
     await undoTimeline.replay('undo', () => undefined);

@@ -10,7 +10,7 @@ const SAVE_FAILURE: Notice = {
   key: 'preferences:bible-save',
   kind: 'warning',
   icon: 'warning',
-  title: '기본 역본을 저장하지 못했습니다.',
+  title: '기본 역본을 저장할 수 없습니다.',
   time: '',
 };
 

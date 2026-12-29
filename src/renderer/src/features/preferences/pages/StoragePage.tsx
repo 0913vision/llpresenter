@@ -12,7 +12,8 @@ import {
 } from '../useLibraryLocations';
 import type {PageProps} from './pageProps';
 
-const FOLDER_NOTE = '다음에 켤 때부터 씁니다. 있던 파일은 옮기지 않습니다.';
+const FOLDER_NOTE =
+  '앱을 다시 켜면 이 폴더를 사용하며 기존 파일은 옮기지 않습니다.';
 
 /** 저장: 폴더, 백업. */
 export function StoragePage({

@@ -35,10 +35,10 @@ export async function prepareYoutubePage(): Promise<PreparedYoutubePage> {
       reason:
         streams.status === 'fulfilled'
           ? streams.value.reason
-          : 'YouTube 스트림을 불러오지 못했습니다.',
+          : 'YouTube 스트림을 불러올 수 없습니다.',
     };
   } catch (cause) {
     logFailure(window.llp, 'Could not load YouTube settings', cause);
-    return {reason: '유튜브 상태를 불러오지 못했습니다.'};
+    return {reason: 'YouTube 상태를 불러올 수 없습니다.'};
   }
 }

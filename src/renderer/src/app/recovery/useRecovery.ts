@@ -14,14 +14,14 @@ const READ_FAILED_NOTICE: Omit<Notice, 'time' | 'actions'> = {
   key: 'recovery:read',
   kind: 'warning',
   icon: 'history',
-  title: '복구 항목을 읽지 못했습니다.',
+  title: '복구 항목을 읽을 수 없습니다.',
 };
 
 const FAILED_NOTICE: Omit<Notice, 'time'> = {
   key: 'recovery',
   kind: 'warning',
   icon: 'history',
-  title: '출력 상태를 복구하지 못했습니다.',
+  title: '출력 상태를 복구할 수 없습니다.',
 };
 
 /**

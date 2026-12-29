@@ -225,7 +225,7 @@ describe('the screen properties', () => {
     }
     expect(edits).toEqual([]);
     expect((await hoverForTooltip(alwaysOnTop))?.textContent).toBe(
-      '새 버전의 파일이라 바꿀 수 없습니다.',
+      '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
     );
   });
 
@@ -410,7 +410,7 @@ describe('the screen properties', () => {
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: '같은 이름의 화면이 있습니다. 다른 이름을 입력하십시오.',
+          title: '같은 이름의 화면이 이미 있습니다.',
         }),
       ),
     );
@@ -576,7 +576,7 @@ describe('the screen properties', () => {
       expect(screen.queryByRole('menu')).toBeNull();
       expect(edits).toEqual([]);
       expect((await hoverForTooltip(row))?.textContent).toBe(
-        '새 버전의 파일이라 바꿀 수 없습니다.',
+        '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
       );
     });
   });

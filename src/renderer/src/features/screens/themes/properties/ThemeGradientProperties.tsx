@@ -160,7 +160,7 @@ export function ThemeGradientProperties({
                   title={
                     reason ??
                     (gradient.stops.length <= 2
-                      ? '그라데이션에는 색이 두 개 이상 있어야 합니다.'
+                      ? '그라데이션에 색을 두 개 이상 지정하십시오.'
                       : undefined)
                   }
                   onClick={remove}

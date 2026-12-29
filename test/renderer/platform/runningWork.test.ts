@@ -55,7 +55,7 @@ it('keeps start order and holds failures until acknowledgement', () => {
     {id: 1, label: '방송 설정 중', place: 'youtube', failed: false},
     {
       id: 2,
-      label: '미디어 가져오기를 완료하지 못했습니다.',
+      label: '미디어 가져오기를 완료할 수 없습니다.',
       place: 'media',
       failed: true,
     },

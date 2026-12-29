@@ -21,7 +21,7 @@ import {SettingsDocumentEditor} from './settingsDocumentEditor';
 import {addScreen, type NewScreen} from './addScreen';
 
 /** The title of the card of a screen settings change that could not be saved. */
-export const SCREEN_SAVE_FAILED = '화면 설정을 저장하지 못했습니다.';
+export const SCREEN_SAVE_FAILED = '화면 설정을 저장할 수 없습니다.';
 
 type ScreensDocument = Extract<SettingsDocument, {name: 'screens'}>;
 interface AssignmentSnapshot {
@@ -43,8 +43,8 @@ export const SCREEN_NAME_PROBLEMS: Readonly<
 > = {
   empty: EMPTY_NAME_REASON,
   long: LONG_NAME_REASON,
-  taken: '같은 이름의 화면이 있습니다. 다른 이름을 입력하십시오.',
-  missing: '화면을 찾지 못했습니다. 다른 화면을 선택하십시오.',
+  taken: '같은 이름의 화면이 이미 있습니다.',
+  missing: '화면을 찾을 수 없습니다.',
 };
 
 /**

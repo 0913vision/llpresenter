@@ -56,7 +56,7 @@ export function StatusBar({
       problems.push(`${screen.statusLabel} 출력 창 다시 시작 중`);
     }
     if (status.renderer === 'limited') {
-      problems.push(`${screen.statusLabel} 출력 창을 다시 열지 못했습니다.`);
+      problems.push(`${screen.statusLabel} 출력 창을 다시 열 수 없습니다.`);
     }
     if (status.fpsLow && status.fps !== null) {
       problems.push(
@@ -72,10 +72,10 @@ export function StatusBar({
         <div role="status" className={styles.messages}>
           {standby ? <span>대기</span> : null}
           {monitors.some(monitor => monitor.identityUnavailable) ? (
-            <span>모니터 정보를 확인하지 못했습니다.</span>
+            <span>모니터 정보를 확인할 수 없습니다.</span>
           ) : null}
           {saveState === 'failed' ? (
-            <span role="alert">변경 내용을 저장하지 못했습니다.</span>
+            <span role="alert">변경 내용을 저장할 수 없습니다.</span>
           ) : null}
           {messages.map((message, index) => (
             <span key={`${index}:${message}`}>{message}</span>

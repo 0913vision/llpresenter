@@ -118,7 +118,7 @@ it.each(['show', 'quick', 'quick field'] as const)(
     await waitFor(() => expect(mock.cards()).toHaveLength(1));
     expect(mock.cards()[0]).toMatchObject({
       kind: 'warning',
-      title: '구절을 불러오지 못했습니다.',
+      title: '구절을 불러올 수 없습니다.',
       detail: '역본을 사용할 수 없습니다.',
     });
     vi.useFakeTimers();

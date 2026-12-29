@@ -129,7 +129,7 @@ export function useApiSettingsDocument<TName extends SettingsName>({
         key: `screens:load:${name}`,
         kind: 'warning',
         icon: 'warning',
-        title: `${title}${objectParticle(title)} 불러오지 못했습니다.`,
+        title: `${title}${objectParticle(title)} 불러올 수 없습니다.`,
         time: noticeTime(),
       });
     };

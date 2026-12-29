@@ -60,7 +60,7 @@ export function startRemoteControl(api: RemoteApi): () => void {
         requestId,
         result: 'unavailable',
         reason:
-          '요청을 처리하지 못했습니다. 진행 화면이 아직 준비되지 않았습니다.',
+          '진행 화면이 아직 준비되지 않았으므로 요청을 처리할 수 없습니다.',
       });
       return;
     }
@@ -69,7 +69,7 @@ export function startRemoteControl(api: RemoteApi): () => void {
       api.reply({
         requestId,
         result: 'unavailable',
-        reason: '지금 실행할 수 없습니다.',
+        reason: '지금은 요청을 실행할 수 없습니다.',
       });
       return;
     }

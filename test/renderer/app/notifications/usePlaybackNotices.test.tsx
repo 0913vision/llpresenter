@@ -49,8 +49,8 @@ describe('usePlaybackNotices', () => {
       },
     ]);
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '회중 화면의 테마를 찾지 못했습니다.',
-      '회중 화면의 테마 미디어를 찾지 못했습니다.',
+      '회중 화면의 테마를 찾을 수 없습니다.',
+      '회중 화면의 테마 미디어를 찾을 수 없습니다.',
     ]);
     expect(useOutputWarnings.getState().warnings.size).toBe(2);
     push([]);
@@ -69,7 +69,7 @@ describe('usePlaybackNotices', () => {
     ];
     push(problems);
     const card = target.report.mock.lastCall?.[0];
-    expect(card?.title).toBe('회중 화면에서 미디어를 재생하지 못했습니다.');
+    expect(card?.title).toBe('회중 화면에서 미디어를 재생할 수 없습니다.');
     expect(card?.meta).toBeUndefined();
     expect(card?.actions?.[0]?.label).toBe('다시 시도');
     push(problems);
@@ -97,8 +97,8 @@ describe('usePlaybackNotices', () => {
     ]);
     const notices = target.report.mock.calls.map(([notice]) => notice);
     expect(notices.map(notice => notice.title)).toEqual([
-      '오디오를 재생하지 못했습니다.',
-      '오디오 출력 장치를 변경하지 못했습니다.',
+      '오디오를 재생할 수 없습니다.',
+      '오디오 출력 장치를 변경할 수 없습니다.',
     ]);
     expect(notices.every(notice => notice.meta === undefined)).toBe(true);
   });
@@ -126,7 +126,7 @@ describe('usePlaybackNotices', () => {
       },
     ]);
     expect(target.report.mock.lastCall?.[0]?.title).toBe(
-      '오디오를 다시 시작하지 못했습니다.',
+      '오디오를 다시 시작할 수 없습니다.',
     );
     expect(target.dismiss).toHaveBeenCalledWith(
       'playback:audio:device-missing',

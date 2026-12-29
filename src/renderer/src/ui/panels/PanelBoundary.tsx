@@ -95,7 +95,7 @@ function PanelFailure({
 }): JSX.Element {
   return (
     <EmptyState
-      text={`${label} 패널을 표시하지 못했습니다.`}
+      text={`${label} 패널을 표시할 수 없습니다.`}
       action={<Button onClick={retry}>다시 시도</Button>}
     />
   );

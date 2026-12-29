@@ -78,8 +78,7 @@ describe('useProblemNotices', () => {
     push({kind: 'remote-port-failed'});
     expect(target.report).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: '원격 제어를 켜지 못했습니다.',
-        meta: ['포트가 사용 중입니다. 다른 포트를 선택하십시오.'],
+        title: '원격 제어를 켤 수 없습니다.',
       }),
     );
   });
@@ -88,19 +87,15 @@ describe('useProblemNotices', () => {
     const {target} = setup([{kind: 'ndi-runtime-missing'}]);
     await waitFor(() => expect(target.report).toHaveBeenCalled());
     expect(target.report.mock.lastCall?.[0]).toMatchObject({
-      title: 'NDI로 출력하지 못했습니다.',
-      meta: [
-        'NDI Runtime을 찾을 수 없습니다.',
-        '캡처용 창을 사용할 수 있습니다.',
-      ],
+      title: 'NDI Runtime을 찾을 수 없으므로 NDI로 출력할 수 없습니다.',
+      meta: ['캡처용 창을 사용할 수 있습니다.'],
     });
   });
   it('shows the GPU fallback notice', async () => {
     const {target} = setup([{kind: 'ndi-gpu-fallback'}]);
     await waitFor(() => expect(target.report).toHaveBeenCalledOnce());
     expect(target.report.mock.lastCall?.[0]).toMatchObject({
-      title: '하드웨어 가속으로 출력하지 못했습니다.',
-      meta: ['일반 방식으로 보내고 있습니다.'],
+      title: '하드웨어 가속으로 출력할 수 없으므로 일반 방식으로 출력합니다.',
     });
   });
   it('shows protection warnings independently and clears each after recovery', async () => {
@@ -109,8 +104,8 @@ describe('useProblemNotices', () => {
     push({kind: 'protection-write', target: 'record', failed: true});
     push({kind: 'protection-write', target: 'copies', failed: true});
     expect(target.report.mock.calls.map(([notice]) => notice.title)).toEqual([
-      '진행 복구 기록을 저장하지 못했습니다.',
-      '백업을 저장하지 못했습니다.',
+      '진행 복구 기록을 저장할 수 없습니다.',
+      '백업을 저장할 수 없습니다.',
     ]);
     push({kind: 'protection-write', target: 'record', failed: false});
     expect(target.dismiss).toHaveBeenCalledExactlyOnceWith(
@@ -149,7 +144,7 @@ describe('useProblemNotices', () => {
       expect(skippedNames()).toEqual(['themes.json', 'a1.llsong']),
     );
     expect(target.report.mock.lastCall?.[0].title).toBe(
-      '일부 파일을 읽지 못했습니다.',
+      '일부 파일을 읽을 수 없습니다.',
     );
   });
 
@@ -213,7 +208,7 @@ describe('useProblemNotices', () => {
     push(saveFailedProblem('주일 예배', 1));
     expect(result.current).toBe(true);
     expect(target.report.mock.lastCall?.[0].title).toBe(
-      '변경 내용을 저장하지 못했습니다.',
+      '변경 내용을 저장할 수 없습니다.',
     );
     vi.mocked(waitingSavesCard).mock.lastCall?.[1].retry();
     expect(retrySaves).toHaveBeenCalledOnce();
@@ -289,7 +284,7 @@ it('opens the first damaged document and advances only after a copy opens', () =
   push(service);
   const card = () => target.report.mock.lastCall?.[0];
   expect(card()).toMatchObject({
-    title: '‘주일’ 예배를 읽지 못했습니다.',
+    title: '‘주일’ 예배를 읽을 수 없습니다.',
     meta: ['외 2개'],
     actions: [{label: '백업에서 열기…', icon: 'history'}],
   });
@@ -297,16 +292,16 @@ it('opens the first damaged document and advances only after a copy opens', () =
   expect(openBackup).toHaveBeenCalledWith(
     expect.objectContaining({backup: service.backup}),
   );
-  expect(card()?.title).toBe('‘주일’ 예배를 읽지 못했습니다.');
+  expect(card()?.title).toBe('‘주일’ 예배를 읽을 수 없습니다.');
   openBackup.mock.lastCall?.[0].opened();
   push(service);
   expect(card()).toMatchObject({
-    title: '‘찬양’ 곡을 읽지 못했습니다.',
+    title: '‘찬양’ 곡을 읽을 수 없습니다.',
     meta: ['외 1개'],
   });
   card()?.actions?.[0]?.onSelect();
   openBackup.mock.lastCall?.[0].opened();
-  expect(card()?.title).toBe('‘기쁨’ 악보를 읽지 못했습니다.');
+  expect(card()?.title).toBe('‘기쁨’ 악보를 읽을 수 없습니다.');
   card()?.actions?.[0]?.onSelect();
   openBackup.mock.lastCall?.[0].opened();
   expect(target.dismiss).toHaveBeenCalledWith('file-skipped');

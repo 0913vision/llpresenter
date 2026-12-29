@@ -4,7 +4,7 @@ import type {CloseFlush, CloseFlushView} from './closeFlush';
 
 const TITLES: Readonly<Record<Exclude<CloseFlushView, 'hidden'>, string>> = {
   saving: '저장 중',
-  failed: '변경 내용을 저장하지 못했습니다.',
+  failed: '변경 내용을 저장할 수 없습니다.',
 };
 
 /**
@@ -27,7 +27,7 @@ export function SavingDialog({
       label: '닫기',
       close: true,
       onSelect: closeFlush.forceClose,
-      title: '저장하지 못한 편집은 사라집니다.',
+      title: '저장하지 않은 변경 내용은 사라집니다.',
     },
     {
       label: '다시 시도',

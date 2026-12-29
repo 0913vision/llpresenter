@@ -208,7 +208,7 @@ export function useScreenRowActions(
                     'Could not toggle a screen output',
                     cause,
                   );
-                  report('화면 출력을 변경하지 못했습니다.');
+                  report('화면 출력을 변경할 수 없습니다.');
                 }
               },
             }}

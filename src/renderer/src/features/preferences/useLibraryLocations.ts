@@ -12,14 +12,12 @@ const FOLDER_REFUSALS: Readonly<
   Record<Exclude<ChooseLocationFailure, 'canceled'>, string>
 > = {
   'not-writable': '이 폴더에 파일을 저장할 수 없습니다.',
-  'outside-development':
-    '폴더를 지정하지 못했습니다. 개발용 폴더 안에서 선택하십시오.',
-  'overlaps-backup':
-    '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
+  'outside-development': '개발용 폴더 밖의 폴더는 지정할 수 없습니다.',
+  'overlaps-backup': '백업 폴더와 겹치는 폴더는 지정할 수 없습니다.',
   'settings-locked': NEWER_FILE_REASON,
 };
-const BACKUP_FAILED = '백업하지 못했습니다.';
-export const BACKUP_SERVICE_ON = '화면의 내용을 지운 뒤 다시 시도하십시오.';
+const BACKUP_FAILED = '백업할 수 없습니다.';
+export const BACKUP_SERVICE_ON = '화면의 내용을 지우십시오.';
 
 /** What the 저장 page can read and ask for about the library folders. */
 export interface LibraryLocationsState {
@@ -104,7 +102,7 @@ export function useLibraryLocations(
         }
         const title =
           result.error.reason === 'output-on'
-            ? `백업하지 못했습니다. ${BACKUP_SERVICE_ON}`
+            ? '화면에 내용이 표시되어 있으므로 백업할 수 없습니다.'
             : BACKUP_FAILED;
         report.current(warningNotice('preferences:backup', title));
       })

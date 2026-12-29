@@ -49,7 +49,7 @@ const usageStates = [
   {
     label: 'Unavailable usage',
     text: '예배 ?',
-    tip: '쓰는 곳을 확인하지 못했습니다.',
+    tip: '쓰는 곳을 확인할 수 없습니다.',
     failed: true,
   },
   {

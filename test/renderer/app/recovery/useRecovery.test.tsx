@@ -97,7 +97,7 @@ describe('useRecovery', () => {
     expect(result.current.offer).toEqual(offer);
     expect(summary).toHaveBeenCalledTimes(2);
     expect(onProblem.mock.lastCall?.[0].title).toBe(
-      '출력 상태를 복구하지 못했습니다.',
+      '출력 상태를 복구할 수 없습니다.',
     );
 
     act(() => result.current.restore(['outputs']));
@@ -119,7 +119,7 @@ describe('useRecovery', () => {
     act(() => result.current.startFresh());
     await waitFor(() => expect(result.current.offer).toBeNull());
     expect(onProblem.mock.lastCall?.[0].title).toBe(
-      '출력 상태를 복구하지 못했습니다.',
+      '출력 상태를 복구할 수 없습니다.',
     );
   });
 
@@ -132,7 +132,7 @@ describe('useRecovery', () => {
 
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(onProblem.mock.lastCall?.[0].title).toBe(
-      '출력 상태를 복구하지 못했습니다.',
+      '출력 상태를 복구할 수 없습니다.',
     );
     expect(write.mock.lastCall?.[0].message).toBe(
       'could not answer the recovery offer',
@@ -148,7 +148,7 @@ describe('useRecovery', () => {
     ]);
     await waitFor(() => expect(onProblem).toHaveBeenCalledOnce());
     const notice = onProblem.mock.lastCall?.[0];
-    expect(notice?.title).toBe('복구 항목을 읽지 못했습니다.');
+    expect(notice?.title).toBe('복구 항목을 읽을 수 없습니다.');
 
     act(() => notice?.actions?.[0]?.onSelect());
 

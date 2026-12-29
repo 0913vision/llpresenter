@@ -8,7 +8,7 @@ import type {
 import type {PreparedYoutubePage} from './prepareYoutubePage';
 import {logFailure} from '@renderer/platform/logFailure';
 
-const COMMAND_FAILED = 'YouTube 요청을 처리하지 못했습니다.';
+const COMMAND_FAILED = 'YouTube 요청을 처리할 수 없습니다.';
 
 export function useYoutube(prepared?: PreparedYoutubePage) {
   const api = window.llp?.youtube;
@@ -30,7 +30,7 @@ export function useYoutube(prepared?: PreparedYoutubePage) {
         },
         failed: (error, pushed) => {
           logFailure(window.llp, 'Could not load YouTube state', error);
-          if (!pushed) setReason('유튜브 상태를 불러오지 못했습니다.');
+          if (!pushed) setReason('YouTube 상태를 불러올 수 없습니다.');
         },
       },
     );

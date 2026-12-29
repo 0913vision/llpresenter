@@ -14,7 +14,7 @@ it('puts the failed operation in the title and the reason before version metadat
     reason: UPDATE_RETRY_REASON,
     reasonKind: 'disk-full',
   } as const;
-  expect(updateTitle(status)).toBe('업데이트를 내려받지 못했습니다.');
+  expect(updateTitle(status)).toBe('업데이트를 내려받을 수 없습니다.');
   expect(updateFacts(status, {outputsOn: false, asNotice: false})).toEqual([
     '저장 공간이 부족합니다.',
     '버전 1.2.3',
@@ -27,7 +27,7 @@ it('uses only the failed step and retry button when the cause is unknown', () =>
     stage: 'check',
     reason: UPDATE_RETRY_REASON,
   } as const;
-  expect(updateTitle(status)).toBe('업데이트를 확인하지 못했습니다.');
+  expect(updateTitle(status)).toBe('업데이트를 확인할 수 없습니다.');
   expect(updateFacts(status, {outputsOn: false, asNotice: false})).toEqual([]);
   expect(updateChoices(status).label).toBe('다시 시도');
   expect(
@@ -56,7 +56,7 @@ it('requires a reason kind even when the reason string matches known wording', (
 });
 
 it('warns that the screens go off only for an update to take while they are on', () => {
-  const warning = '업데이트 중 화면이 꺼지고 다시 시작하면 복원됩니다.';
+  const warning = '업데이트 중에는 화면이 꺼집니다.';
   const offer = {kind: 'available', version: '1.2.3'} as const;
   expect(updateFacts(offer, {outputsOn: true, asNotice: false})).toEqual([
     warning,

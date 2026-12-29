@@ -151,10 +151,7 @@ export function ThemeList({
         <AlertDialog
           icon="trash"
           tone="error"
-          title="테마를 삭제하시겠습니까?"
-          meta={[
-            `이 테마를 쓰는 슬라이드가 ${actions.question.count}장 있습니다. 삭제하면 그 슬라이드는 기본 테마로 보입니다.`,
-          ]}
+          title={`슬라이드 ${actions.question.count}장이 쓰는 테마를 삭제하시겠습니까?`}
           initialFocus="cancel"
           onCancel={actions.cancelDelete}
           actions={[

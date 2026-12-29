@@ -139,11 +139,11 @@ function BroadcastOptions({
         setResult({});
       } else {
         setEdits(changedOptions(changes, reply.state?.details ?? saved));
-        setResult({error: reply.reason ?? '방송 설정을 저장하지 못했습니다.'});
+        setResult({error: reply.reason ?? '방송 설정을 저장할 수 없습니다.'});
       }
     } catch (cause) {
       logFailure(window.llp, 'Could not read the YouTube thumbnail', cause);
-      setResult({error: '미리보기 이미지를 열지 못했습니다.'});
+      setResult({error: '미리보기 이미지를 열 수 없습니다.'});
     } finally {
       setSaving(false);
     }

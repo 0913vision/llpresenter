@@ -230,7 +230,7 @@ describe('outputNoticeChanges, restart limit', () => {
     expect(notice).toMatchObject({
       key: 'output-window:main',
       kind: 'warning',
-      title: '회중 화면 출력 창을 다시 열지 못했습니다.',
+      title: '회중 화면 출력 창을 다시 열 수 없습니다.',
       meta: ['빈 화면으로 표시 중'],
     });
     notice.actions?.[0]?.onSelect();

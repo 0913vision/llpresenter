@@ -3,54 +3,46 @@ import {BUSY_MARK_DELAY} from '@renderer/ui/tiles/BusyMark';
 const work = {
   broadcastSetup: [
     '방송 설정 중',
-    '방송 설정을 완료하지 못했습니다.',
+    '방송 설정을 완료할 수 없습니다.',
     'youtube',
   ],
   broadcastStart: [
     '방송 시작 중',
-    '방송 시작을 완료하지 못했습니다.',
+    '방송 시작을 완료할 수 없습니다.',
     'youtube',
   ],
-  broadcastStop: [
-    '방송 중단 중',
-    '방송 중단을 완료하지 못했습니다.',
-    'youtube',
-  ],
+  broadcastStop: ['방송 중단 중', '방송 중단을 완료할 수 없습니다.', 'youtube'],
   studioSignIn: [
     '스튜디오 로그인 중',
-    '스튜디오 로그인을 완료하지 못했습니다.',
+    '스튜디오 로그인을 완료할 수 없습니다.',
     'youtube',
   ],
   signIn: [
     'Google 계정 로그인 중',
-    'Google 계정 로그인을 완료하지 못했습니다.',
+    'Google 계정 로그인을 완료할 수 없습니다.',
     'youtubePreferences',
   ],
-  serviceOpen: ['예배 여는 중', '예배를 열지 못했습니다.', 'servicePicker'],
-  textImport: [
-    '텍스트 가져오기 중',
-    '텍스트를 가져오지 못했습니다.',
-    'library',
-  ],
+  serviceOpen: ['예배 여는 중', '예배를 열 수 없습니다.', 'servicePicker'],
+  textImport: ['텍스트 가져오기 중', '텍스트를 가져올 수 없습니다.', 'library'],
   powerpoint: [
     'PowerPoint 가져오기 중',
-    'PowerPoint 가져오기를 완료하지 못했습니다.',
+    'PowerPoint 가져오기를 완료할 수 없습니다.',
     'library',
   ],
   powerpointImages: [
     'PowerPoint 이미지 가져오기 중',
-    'PowerPoint 이미지 가져오기를 완료하지 못했습니다.',
+    'PowerPoint 이미지 가져오기를 완료할 수 없습니다.',
     'show',
   ],
   media: [
     '미디어 가져오기 중',
-    '미디어 가져오기를 완료하지 못했습니다.',
+    '미디어 가져오기를 완료할 수 없습니다.',
     'media',
   ],
-  thumbnail: ['썸네일 분석 중', '썸네일 분석을 완료하지 못했습니다.', 'media'],
+  thumbnail: ['썸네일 분석 중', '썸네일 분석을 완료할 수 없습니다.', 'media'],
   library: [
     '라이브러리 불러오는 중',
-    '라이브러리를 불러오지 못했습니다.',
+    '라이브러리를 불러올 수 없습니다.',
     'library',
   ],
 } as const;

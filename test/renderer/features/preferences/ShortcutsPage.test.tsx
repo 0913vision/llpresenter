@@ -373,7 +373,7 @@ describe('ShortcutsPage', () => {
 
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '단축키를 저장하지 못했습니다.'}),
+        expect.objectContaining({title: '단축키를 저장할 수 없습니다.'}),
       ),
     );
   });

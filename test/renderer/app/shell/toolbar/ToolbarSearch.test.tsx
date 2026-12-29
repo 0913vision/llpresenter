@@ -281,7 +281,7 @@ it('replaces a failed verse search warning on timeout and clears it on retry', a
   await act(async () => choose());
   expect(cards).toMatchObject([
     {
-      title: '구절을 불러오지 못했습니다.',
+      title: '구절을 불러올 수 없습니다.',
       detail: '역본을 사용할 수 없습니다.',
     },
   ]);

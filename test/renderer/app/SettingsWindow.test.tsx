@@ -278,5 +278,5 @@ it('opens the YouTube page with the read failure when account data is unavailabl
   await screen.findByText('general');
   push({...shortcuts, page: 'youtube'});
   await screen.findByText('youtube');
-  expect(screen.getByText('유튜브 상태를 불러오지 못했습니다.')).toBeDefined();
+  expect(screen.getByText('YouTube 상태를 불러올 수 없습니다.')).toBeDefined();
 });

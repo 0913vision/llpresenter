@@ -479,7 +479,7 @@ export function OverlaySection(): JSX.Element {
               <AlertDialog
                 icon="history"
                 title="끊긴 곳부터 이어서 하시겠습니까?"
-                meta={['앱이 갑자기 꺼졌습니다.', '10월 25일 오전 11:26']}
+                meta={['10월 25일 오전 11:26']}
                 actions={[
                   {label: '새로 시작', escape: true, onSelect: close},
                   {label: '이어서 하기', primary: true, onSelect: close},

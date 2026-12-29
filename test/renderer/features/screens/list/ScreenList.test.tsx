@@ -250,7 +250,7 @@ describe('screen creation and group outputs', () => {
     );
     fireEvent.click(screen.getByRole('menuitem', {name: '사용'}));
     expect(onProblem).toHaveBeenCalledWith(
-      expect.objectContaining({title: '화면 출력을 변경하지 못했습니다.'}),
+      expect.objectContaining({title: '화면 출력을 변경할 수 없습니다.'}),
     );
     expect(useLive.getState().state?.outputs[MAIN_ID]).toBeUndefined();
   });
@@ -327,7 +327,7 @@ describe('screen creation and group outputs', () => {
     {draft: '', reason: '이름을 입력하십시오.'},
     {
       draft: '방송 화면',
-      reason: '같은 이름의 화면이 있습니다. 다른 이름을 입력하십시오.',
+      reason: '같은 이름의 화면이 이미 있습니다.',
     },
   ])(
     'shows inline draft validation for $reason before committing',
@@ -609,7 +609,7 @@ describe('screen creation and group outputs', () => {
     );
     await userEvent.hover(await screen.findByRole('menuitem', {name: '삭제'}));
     expect((await screen.findByRole('tooltip')).textContent).toBe(
-      '새 버전의 파일이라 바꿀 수 없습니다.',
+      '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
     );
   });
 
@@ -841,7 +841,7 @@ describe('screen creation and group outputs', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     await hoverForTooltip(button);
     expect(screen.getByRole('tooltip').textContent).toContain(
-      '새 버전의 파일이라 바꿀 수 없습니다.',
+      '새 버전의 파일이므로 파일을 변경할 수 없습니다.',
     );
     expect(edit).not.toHaveBeenCalled();
   });

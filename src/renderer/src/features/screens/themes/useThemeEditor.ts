@@ -100,7 +100,9 @@ export function useThemeEditor(
     target === undefined ? '' : `${target.theme.id}:${target.screen.id}`;
   const elementReason =
     reason ??
-    (own?.mode !== 'own' ? '직접 배치로 바꾼 뒤 편집하십시오.' : undefined);
+    (own?.mode !== 'own'
+      ? '직접 배치로 바꾼 뒤 테마를 편집하십시오.'
+      : undefined);
   const selection = useThemeSelection(scope, layout?.elements ?? []);
   const {restoredCut} = writes;
   const restoreSelection = useEffectEvent(() => {

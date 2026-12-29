@@ -60,12 +60,12 @@ describe('StatusBar', () => {
     identity.unavailable = true;
     const {rerender} = render(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe(
-      '모니터 정보를 확인하지 못했습니다.',
+      '모니터 정보를 확인할 수 없습니다.',
     );
     expect(screen.queryByRole('alert')).toBeNull();
     rerender(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe(
-      '모니터 정보를 확인하지 못했습니다.',
+      '모니터 정보를 확인할 수 없습니다.',
     );
     identity.unavailable = false;
     rerender(<StatusBar />);
@@ -136,7 +136,7 @@ describe('StatusBar', () => {
     view.rerender(<StatusBar saveState="failed" />);
     expect(screen.queryByText('저장을 시도하는 중')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(
-      '변경 내용을 저장하지 못했습니다.',
+      '변경 내용을 저장할 수 없습니다.',
     );
     view.rerender(<StatusBar />);
     expect(screen.getByRole('status').textContent).toBe('');
@@ -147,7 +147,7 @@ describe('StatusBar', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     view.rerender(<StatusBar saveState="failed" />);
     expect(screen.getByRole('alert').textContent).toBe(
-      '변경 내용을 저장하지 못했습니다.',
+      '변경 내용을 저장할 수 없습니다.',
     );
   });
 
@@ -211,12 +211,12 @@ describe('StatusBar', () => {
       });
       expect(screen.queryByText('PowerPoint 가져오기 중')).toBeNull();
       const failure = screen.getByRole('button', {
-        name: '방송 설정을 완료하지 못했습니다.',
+        name: '방송 설정을 완료할 수 없습니다.',
       });
       expect(bell.previousElementSibling?.lastElementChild).toBe(failure);
       fireEvent.click(failure);
       expect(open).toHaveBeenCalledExactlyOnceWith('youtube');
-      expect(screen.queryByText('방송 설정을 완료하지 못했습니다.')).toBeNull();
+      expect(screen.queryByText('방송 설정을 완료할 수 없습니다.')).toBeNull();
     } finally {
       vi.useRealTimers();
     }

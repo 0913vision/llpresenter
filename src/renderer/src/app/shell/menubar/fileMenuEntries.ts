@@ -63,7 +63,7 @@ function textImportRow(
           ? undefined
           : clipboard === 'checking'
             ? '확인 중'
-            : '텍스트를 가져오지 못했습니다. 텍스트를 복사한 뒤 다시 가져오십시오.',
+            : '텍스트를 가져올 수 없습니다.',
     ),
     onSelect: () => onImportText?.(source),
   };

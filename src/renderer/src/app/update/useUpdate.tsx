@@ -5,6 +5,7 @@ import {AlertDialog, type AlertAction} from '@renderer/ui/popups/AlertDialog';
 import {noticeTime, type Notice} from '@renderer/ui/popups/notices';
 import {useOutputs} from '@renderer/session/live';
 import {isInProgress, UpdateProgressDialog} from './UpdateProgressDialog';
+import {objectParticle} from '@core/common/korean';
 import {updateChoices, updateFacts, updateTitle} from './updateText';
 import {useUpdateSnapshot} from './useUpdateSnapshot';
 
@@ -84,8 +85,10 @@ export function useUpdate(
   }
   const asNotice = automatic && status.version !== reviewing;
   const title = snapshot.busy
-    ? '업데이트를 확인 중이거나 내려받는 중입니다. 작업이 끝난 뒤 다시 시도하십시오.'
-    : updateTitle(status);
+    ? '업데이트를 확인 중이거나 내려받는 중입니다.'
+    : status.kind === 'downloaded' && outputsOn
+      ? `화면을 끄고 새 버전 ${status.version}${objectParticle(status.version)} 설치하시겠습니까?`
+      : updateTitle(status);
   const facts = updateFacts(status, {outputsOn, asNotice});
   if (asNotice || status.kind === 'checking') {
     return {
@@ -97,7 +100,7 @@ export function useUpdate(
         icon: 'info',
         title:
           status.kind === 'available'
-            ? `새 버전이 있습니다. (${status.version})`
+            ? `새 버전(${status.version})이 있습니다.`
             : title,
         time: noticeTime(),
         meta: facts,

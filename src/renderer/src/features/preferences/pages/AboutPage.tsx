@@ -80,14 +80,14 @@ export function AboutPage(): JSX.Element {
             copied === 'done'
               ? '복사했습니다.'
               : copied === 'failed'
-                ? '복사하지 못했습니다.'
+                ? '복사할 수 없습니다.'
                 : undefined
           }
           onAction={copy}
         />
         <CheckboxRow
           label="자세한 기록"
-          title="앱을 다시 켜면 꺼집니다."
+          title="앱을 다시 켜면 이 설정은 꺼집니다."
           checked={verbose}
           onChange={on => {
             setVerbose(on);

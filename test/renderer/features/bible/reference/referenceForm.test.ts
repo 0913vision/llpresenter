@@ -73,7 +73,7 @@ describe('the reason a passage field shows', () => {
       fieldReason('start', {...base, fields, lookup: {code: 'omitted'}}),
     ).toBe('이 역본에 없는 절');
     expect(fieldReason('start', {...base, fields, lookup: {code: 'io'}})).toBe(
-      '구절을 불러오지 못했습니다.',
+      '구절을 불러올 수 없습니다.',
     );
   });
 

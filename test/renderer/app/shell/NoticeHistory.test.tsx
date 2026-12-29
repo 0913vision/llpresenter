@@ -41,7 +41,7 @@ it('retains a dismissed failure reason in the notice history', () => {
       key: 'save-failed',
       kind: 'warning',
       icon: 'warning',
-      title: '변경 내용을 저장하지 못했습니다.',
+      title: '변경 내용을 저장할 수 없습니다.',
       time: '19:42',
       detail: '다른 프로그램이 파일을 쓰고 있습니다.',
       meta: ['song.llsong'],

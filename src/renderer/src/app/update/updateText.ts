@@ -24,11 +24,13 @@ export function updateTitle(status: UpdateStatus): string {
     case 'latest':
       return `최신 버전 ${status.version}${objectParticle(status.version)} 사용하고 있습니다.`;
     case 'error':
-      if (status.stage === 'download') return '업데이트를 내려받지 못했습니다.';
-      if (status.stage === 'install') {
-        return '업데이트 설치를 준비하지 못했습니다.';
+      if (status.stage === 'download') {
+        return '업데이트를 내려받을 수 없습니다.';
       }
-      return '업데이트를 확인하지 못했습니다.';
+      if (status.stage === 'install') {
+        return '업데이트 설치를 준비할 수 없습니다.';
+      }
+      return '업데이트를 확인할 수 없습니다.';
   }
 }
 
@@ -49,12 +51,8 @@ export function updateFacts(
     facts.push(updateFailureText(status.reasonKind));
     if (status.version !== undefined) facts.push(`버전 ${status.version}`);
   }
-  const takes = status.kind === 'available' || status.kind === 'downloaded';
-  if (status.kind === 'unsupported') {
-    facts.push('설치된 Windows 앱에서 업데이트를 확인하십시오.');
-  }
-  if (takes && outputsOn && !asNotice) {
-    facts.push('업데이트 중 화면이 꺼지고 다시 시작하면 복원됩니다.');
+  if (status.kind === 'available' && outputsOn && !asNotice) {
+    facts.push('업데이트 중에는 화면이 꺼집니다.');
   }
   return facts;
 }

@@ -836,7 +836,7 @@ describe('the list', () => {
             .querySelector(`[data-value="${added}"]`),
         ).toBeNull();
         expect(report).toHaveBeenCalledWith(
-          expect.objectContaining({title: '테마를 저장하지 못했습니다.'}),
+          expect.objectContaining({title: '테마를 저장할 수 없습니다.'}),
         );
         return;
       }
@@ -1068,13 +1068,9 @@ describe('the list', () => {
     await user.click(themeRow(copy.id));
     await user.keyboard('{Delete}');
     const dialog = await screen.findByRole('alertdialog', {
-      name: '테마를 삭제하시겠습니까?',
+      name: '슬라이드 4장이 쓰는 테마를 삭제하시겠습니까?',
     });
-    expect(
-      within(dialog).getByText(
-        '이 테마를 쓰는 슬라이드가 4장 있습니다. 삭제하면 그 슬라이드는 기본 테마로 보입니다.',
-      ),
-    ).toBeDefined();
+    expect(dialog.textContent).toContain('슬라이드 4장이 쓰는 테마');
     expect(document.activeElement).toBe(
       within(dialog).getByRole('button', {name: '취소'}),
     );

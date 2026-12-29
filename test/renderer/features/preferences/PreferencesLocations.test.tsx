@@ -303,7 +303,7 @@ describe('저장 > 폴더 and 백업', () => {
 
     await waitFor(() => expect(onProblem).toHaveBeenCalledOnce());
     expect((await hoverForTooltip(backup))?.textContent).toBe(
-      '폴더를 지정하지 못했습니다. 백업 폴더와 겹치지 않는 폴더를 선택하십시오.',
+      '백업 폴더와 겹치는 폴더는 지정할 수 없습니다.',
     );
     pointAway(backup);
     expect(
@@ -370,7 +370,7 @@ describe('저장 > 폴더 and 백업', () => {
     );
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect((await hoverForTooltip(button))?.textContent).toBe(
-      '화면의 내용을 지운 뒤 다시 시도하십시오.',
+      '화면의 내용을 지우십시오.',
     );
     act(() => useLive.setState({state}));
     expect(button.getAttribute('aria-disabled')).not.toBe('true');
@@ -388,8 +388,7 @@ describe('저장 > 폴더 and 백업', () => {
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
         expect.objectContaining({
-          title:
-            '백업하지 못했습니다. 화면의 내용을 지운 뒤 다시 시도하십시오.',
+          title: '화면에 내용이 표시되어 있으므로 백업할 수 없습니다.',
         }),
       ),
     );
@@ -407,7 +406,7 @@ describe('저장 > 폴더 and 백업', () => {
 
     await waitFor(() =>
       expect(onProblem).toHaveBeenCalledWith(
-        expect.objectContaining({title: '백업하지 못했습니다.'}),
+        expect.objectContaining({title: '백업할 수 없습니다.'}),
       ),
     );
   });

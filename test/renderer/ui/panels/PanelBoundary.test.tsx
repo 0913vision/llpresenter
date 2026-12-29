@@ -31,7 +31,7 @@ describe('a panel that fails to draw', () => {
     );
 
     expect(screen.getByRole('status').textContent).toContain(
-      '슬라이드 패널을 표시하지 못했습니다.',
+      '슬라이드 패널을 표시할 수 없습니다.',
     );
     expect(screen.getByText('순서 목록')).toBeDefined();
     expect(report).toHaveBeenCalledWith('슬라이드', expect.any(Error));
@@ -41,7 +41,7 @@ describe('a panel that fails to draw', () => {
 
     expect(screen.getByText('가사 목록')).toBeDefined();
     expect(
-      screen.queryByText('슬라이드 패널을 표시하지 못했습니다.'),
+      screen.queryByText('슬라이드 패널을 표시할 수 없습니다.'),
     ).toBeNull();
   });
 });

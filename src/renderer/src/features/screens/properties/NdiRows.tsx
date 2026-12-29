@@ -57,9 +57,7 @@ export function NdiRows({
             value={draft ?? source}
             invalid={duplicate}
             invalidReason={
-              duplicate
-                ? '같은 NDI 소스 이름이 있습니다. 다른 이름을 입력하십시오.'
-                : undefined
+              duplicate ? '같은 NDI 소스 이름이 이미 있습니다.' : undefined
             }
             onChange={setDraft}
             onBlur={() => {

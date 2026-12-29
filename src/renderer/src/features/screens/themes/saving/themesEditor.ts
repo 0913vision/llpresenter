@@ -23,7 +23,7 @@ export class ThemesEditor {
         baseRevision: base.revision,
       }),
       report,
-      failureTitle: '테마를 저장하지 못했습니다.',
+      failureTitle: '테마를 저장할 수 없습니다.',
       logMessage: 'Could not save the themes',
     });
   }

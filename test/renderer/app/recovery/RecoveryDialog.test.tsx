@@ -29,7 +29,7 @@ it('asks with the time of the record and every offered row checked', () => {
   const dialog = screen.getByRole('alertdialog', {
     name: '끊긴 곳부터 이어서 하시겠습니까?',
   });
-  expect(dialog.textContent).toContain('앱이 갑자기 꺼졌습니다.');
+  expect(dialog.textContent).not.toContain('앱이 갑자기 꺼졌습니다.');
   expect(dialog.textContent).toContain('10월 25일 오전 11:26');
   const group = screen.getByRole('group', {name: '이어서 할 항목'});
   const boxes = within(group).getAllByRole('checkbox');

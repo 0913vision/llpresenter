@@ -31,14 +31,14 @@ export function usePlaybackNotices(
         const titles = {
           playback:
             source === 'audio'
-              ? '오디오를 재생하지 못했습니다.'
-              : `${name}에서 미디어를 재생하지 못했습니다.`,
+              ? '오디오를 재생할 수 없습니다.'
+              : `${name}에서 미디어를 재생할 수 없습니다.`,
           'device-missing': '오디오 출력 장치 연결이 끊겼습니다.',
-          'device-failed': '오디오 출력 장치를 변경하지 못했습니다.',
-          'theme-missing': `${name}의 테마를 찾지 못했습니다.`,
-          'media-missing': `${name}의 테마 미디어를 찾지 못했습니다.`,
+          'device-failed': '오디오 출력 장치를 변경할 수 없습니다.',
+          'theme-missing': `${name}의 테마를 찾을 수 없습니다.`,
+          'media-missing': `${name}의 테마 미디어를 찾을 수 없습니다.`,
           restarting: '오디오를 다시 시작하고 있습니다.',
-          limited: '오디오를 다시 시작하지 못했습니다.',
+          limited: '오디오를 다시 시작할 수 없습니다.',
         };
         const current: ReadonlyArray<
           PlaybackProblemKind | 'restarting' | 'limited'

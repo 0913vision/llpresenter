@@ -218,10 +218,7 @@ describe('PowerPoint image failures', () => {
       release: async () => true,
     });
     expect(
-      await screen.findByText('PowerPoint 이미지를 가져오지 못했습니다.'),
-    ).toBeDefined();
-    expect(
-      dialog().getByText('그림을 미디어에 저장하지 못했습니다.'),
+      await screen.findByText('그림을 미디어에 저장할 수 없습니다.'),
     ).toBeDefined();
     expect(report).not.toHaveBeenCalled();
     expect(JSON.stringify(write.mock.calls)).toContain('Copy failed');
