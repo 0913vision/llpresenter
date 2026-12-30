@@ -6,7 +6,9 @@ import {
   within,
 } from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
+import userEvent from '@testing-library/user-event';
 import {parseSettingsDocument} from '@core/schema/app/settingsDocuments';
+import {parseMacroId} from '@core/schema/common/ids';
 import {MacroView} from '@renderer/features/tools/macros/MacroView';
 
 const parsed = parseSettingsDocument({
@@ -74,6 +76,44 @@ it.each(['grid', 'list'] as const)(
     expect(screen.getByText('매크로 없음')).toBeDefined();
     rerender(<MacroView {...view} macros={macros} collectionId={undefined} />);
     expect(screen.queryByText('매크로 없음')).toBeNull();
+  },
+);
+
+it.each(['grid', 'list'] as const)(
+  'tabs through one macro and moves to both ends in %s mode',
+  async mode => {
+    const third = parseMacroId('00000000-0000-4000-8000-000000000004');
+    if (!third.ok) throw new Error('Invalid macro ID');
+    const run = vi.fn();
+    render(
+      <MacroView
+        macros={[first, second, {...second, id: third.value, name: '끝'}]}
+        collections={collections}
+        collectionId={undefined}
+        mode={mode}
+        onCollection={vi.fn()}
+        onMode={vi.fn()}
+        onRun={run}
+        onMenu={vi.fn()}
+        onNew={vi.fn()}
+      />,
+    );
+    const list = screen.getByRole('listbox', {name: '매크로'});
+    const options = within(list).getAllByRole('option');
+    const user = userEvent.setup();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText('매크로 모음'));
+    await user.tab();
+    expect(document.activeElement).toBe(options[0]);
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(options[2]);
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(options[0]);
+    await user.tab();
+    expect(list.contains(document.activeElement)).toBe(false);
+    await user.tab({shift: true});
+    expect(document.activeElement).toBe(options[0]);
+    expect(run).not.toHaveBeenCalled();
   },
 );
 

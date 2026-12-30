@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from 'react';
 import {clickFocusProps} from './selection/clickFocus';
+import {listKeyTarget} from './selection/useRowRange';
 import {hasModifier} from '../keys/modifierKeys';
 import {useButtonPress} from '../buttons/press';
 import type {ListWorkspace} from './workspace';
@@ -72,6 +73,8 @@ export interface TileListBaseProps extends TileListPosition {
   /** The list name for assistive technology, such as 슬라이드 or 매크로. */
   readonly label: string;
   readonly moves: TileMoves;
+  /** Home and End move to the first and last tile. */
+  readonly endKeys?: boolean;
   readonly columns: TileColumns;
   readonly spaceKey: TileSpaceKey;
   /**
@@ -298,14 +301,21 @@ export function TileList(props: TileListProps): JSX.Element {
       activate(event.currentTarget, event.target);
     }
   };
-  const moveOnArrow = (event: KeyboardEvent<HTMLDivElement>): void => {
+  const moveOnKey = (event: KeyboardEvent<HTMLDivElement>): void => {
     const move = moves[event.key];
-    if (move === undefined || hasModifier(event)) return;
+    const endpoint =
+      props.endKeys && (event.key === 'Home' || event.key === 'End');
+    if ((!endpoint && move === undefined) || hasModifier(event)) return;
     event.preventDefault();
     const list = event.currentTarget;
     const current = indexOf(list, tileOf(event.target));
-    const target = current + move(columnCount(list, columns));
-    if (current < 0 || target < 0 || target >= tilesOf(list).length) return;
+    const count = tilesOf(list).length;
+    const target = move
+      ? current + move(columnCount(list, columns))
+      : listKeyTarget(event.key, current, count);
+    if (current < 0 || target === undefined || target < 0 || target >= count) {
+      return;
+    }
     moveTo(list, target);
   };
   const space = useSpacePress(spaceKey, activate);
@@ -316,7 +326,7 @@ export function TileList(props: TileListProps): JSX.Element {
     else if (event.key === ENTER && props.gridFocus) event.preventDefault();
     else if (event.key === ENTER) pressOnEnter(event);
     else if (event.key === SPACE) space.onKeyDown(event);
-    else moveOnArrow(event);
+    else moveOnKey(event);
   };
   const onKeyUp = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === SPACE) space.onKeyUp(event);

@@ -2,6 +2,7 @@ import {historyFocusRequest} from '@renderer/platform/undo/historyFocus';
 import {
   useLayoutEffect,
   useRef,
+  useState,
   type JSX,
   type KeyboardEvent,
   type ReactNode,
@@ -12,6 +13,7 @@ import {
   useShowSelected,
 } from '@renderer/ui/lists/selection/useRowRange';
 import {textBoxHasKey} from '@renderer/ui/fields/textEntry';
+import {rovingTabStop} from '@renderer/ui/lists/selection/roving';
 import type {Timer} from '@core/schema/tools/timers';
 import type {LlpApi} from '@contracts/ipc/api';
 import {TimerRow, TimerRowControls} from './TimerRow';
@@ -67,6 +69,7 @@ export function WindowedTimers({
     ((timer: Timer, kind?: Timer['kind']) => void) | undefined;
 }): JSX.Element {
   const count = timers.length + (draftRow?.pending ? 1 : 0);
+  const [currentId, setCurrentId] = useState<Timer['id']>();
   const {viewport, start, end, view, measure, show} = useRowRange({
     count,
     rowHeight,
@@ -79,6 +82,13 @@ export function WindowedTimers({
       : timers.findIndex(timer => timer.id === draftRow.id)
     : -1;
   useShowSelected(editIndex, view.row, show);
+  const mounted = timers.slice(start, end);
+  const tabStop =
+    start +
+    rovingTabStop(
+      mounted.map(() => true),
+      mounted.findIndex(timer => timer.id === currentId),
+    );
   const visible = Array.from(
     {length: end - start},
     (_, offset) => start + offset,
@@ -162,7 +172,7 @@ export function WindowedTimers({
       ref={viewport}
       role="list"
       aria-label="타이머 목록"
-      tabIndex={0}
+      tabIndex={-1}
       onScroll={measure}
       onKeyDown={navigate}
     >
@@ -178,12 +188,16 @@ export function WindowedTimers({
               data-reflow-id={timer?.id}
               role="listitem"
               tabIndex={-1}
+              onFocus={() => {
+                if (timer) setCurrentId(timer.id);
+              }}
               style={{top: index * view.row}}
             >
               {timer ? (
                 <TimerRow
                   api={api}
                   timer={timer}
+                  tabIndex={index === tabStop ? 0 : -1}
                   editable={editable}
                   copyReason={copyReason}
                   onProblem={onProblem}

@@ -234,6 +234,7 @@ export function MacroGrid(props: MacroGridProps): JSX.Element {
       <TileList
         label={props.label}
         moves={gridMoves}
+        endKeys
         columns="auto"
         spaceKey="press"
         arrowsMove="focus"
@@ -260,6 +261,7 @@ export function MacroList(props: MacroListProps): JSX.Element {
     <TileList
       label={props.label}
       moves={rowMoves}
+      endKeys
       columns={ONE_COLUMN}
       spaceKey="press"
       arrowsMove="focus"

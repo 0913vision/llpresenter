@@ -11,6 +11,7 @@ import {
   within,
 } from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
+import userEvent from '@testing-library/user-event';
 import {screensDocument, CAPTIONS_ID} from '@fixtures/core/screenDocuments';
 import {useShowToolTab} from '@renderer/features/tools/showToolTab';
 import {MessageTab} from '@renderer/features/tools/messages/MessageTab';
@@ -67,6 +68,39 @@ afterEach(() => {
   cleanup();
   delete window.llp;
   vi.restoreAllMocks();
+});
+
+it('tabs through only the selected message and its two actions', async () => {
+  messageFixture([
+    first,
+    second,
+    {...second, id: '00000000-0000-4000-8000-000000000023', name: '종료'},
+  ]);
+  render(<MessageTab />);
+  await ready();
+  const list = screen.getByRole('listbox', {name: '메시지'});
+  const [start, middle, last] = within(list).getAllByRole('option');
+  if (!start || !middle || !last) throw new Error('Missing messages');
+  const user = userEvent.setup();
+  act(() => screen.getByLabelText('무대 메시지 보내기').focus());
+  await user.tab();
+  expect(document.activeElement).toBe(start);
+  await user.keyboard('{End}{ArrowUp}');
+  expect(document.activeElement).toBe(middle);
+  const [menu, send] = within(middle).getAllByRole('button');
+  for (const stop of [
+    menu,
+    send,
+    screen.getByRole('button', {name: '새 메시지…'}),
+  ]) {
+    await user.tab();
+    expect(document.activeElement).toBe(stop);
+  }
+  for (const row of [start, last]) {
+    for (const button of within(row).getAllByRole('button')) {
+      expect(button.tabIndex).toBe(-1);
+    }
+  }
 });
 
 it('shows the empty message list until a template arrives', async () => {

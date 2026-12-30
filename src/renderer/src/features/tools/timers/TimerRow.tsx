@@ -21,6 +21,7 @@ export function TimerRowControls({
   reset,
   startReason,
   resetReason,
+  tabIndex = -1,
   children,
 }: {
   readonly running?: boolean;
@@ -28,12 +29,14 @@ export function TimerRowControls({
   readonly reset?: (() => void) | undefined;
   readonly startReason?: string | undefined;
   readonly resetReason?: string | undefined;
+  readonly tabIndex?: 0 | -1;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
     <>
       <IconButton
         className={styles.playIcon}
+        tabIndex={tabIndex}
         icon={running ? 'pause' : 'play'}
         label={running ? timerCommandLabels.pause : timerCommandLabels.start}
         disabled={!toggle || startReason !== undefined}
@@ -43,6 +46,7 @@ export function TimerRowControls({
       {children}
       <IconButton
         className={styles.resetIcon}
+        tabIndex={tabIndex}
         icon="refresh"
         label={timerCommandLabels.reset}
         disabled={!reset || resetReason !== undefined}
@@ -58,6 +62,7 @@ export const TimerRow = memo(
   ({
     api,
     timer,
+    tabIndex,
     editable = false,
     copyReason,
     onProblem,
@@ -67,6 +72,7 @@ export const TimerRow = memo(
   }: {
     readonly api: LlpApi;
     readonly timer: Timer;
+    readonly tabIndex: 0 | -1;
     readonly editable?: boolean;
     readonly copyReason?: string | undefined;
     readonly onProblem?: ((notice: Notice) => void) | undefined;
@@ -120,6 +126,7 @@ export const TimerRow = memo(
         onRemove={onRemove}
         onEdit={kind => onInlineEdit?.(timer, kind)}
         editingInline={editor !== undefined}
+        tabIndex={timer.kind === 'clock' ? tabIndex : -1}
         running={running}
       >
         {name =>
@@ -127,6 +134,7 @@ export const TimerRow = memo(
             fields(name)
           ) : (
             <TimerRowControls
+              tabIndex={tabIndex}
               running={running}
               toggle={toggle}
               reset={reset}

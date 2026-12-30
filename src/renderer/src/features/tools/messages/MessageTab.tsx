@@ -203,6 +203,7 @@ export function MessageTab({
               <EmptyState compact text="메시지 없음" />
             ) : null}
             {templates.map(template => {
+              const tabIndex = template.id === selected?.id ? 0 : -1;
               const shown = active.find(
                 message => message.templateId === template.id,
               );
@@ -224,6 +225,7 @@ export function MessageTab({
                         className={styles.menu}
                         icon="more"
                         label="메시지 메뉴"
+                        tabIndex={tabIndex}
                         menu
                         onClick={event => {
                           openMenu(event.currentTarget, {
@@ -237,6 +239,7 @@ export function MessageTab({
                         }}
                       />
                       <Button
+                        tabIndex={tabIndex}
                         disabled={shown === undefined && reason !== undefined}
                         title={shown === undefined ? reason : undefined}
                         onClick={() => activate(template)}

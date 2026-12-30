@@ -29,6 +29,46 @@ function fixture(timers: readonly object[]) {
 }
 const countdown = {id, name: '설교', kind: 'countdown', duration: 30};
 
+it('tabs directly from the stage timer to the current row controls and add button', async () => {
+  fixture([
+    countdown,
+    {...countdown, id: '00000000-0000-4000-8000-000000000002', name: '중간'},
+    {...countdown, id: '00000000-0000-4000-8000-000000000003', name: '끝'},
+  ]);
+  render(<TimerTab />);
+  const first = await screen.findByRole('group', {name: '설교'});
+  const middle = screen.getByRole('group', {name: '중간'});
+  const last = screen.getByRole('group', {name: '끝'});
+  const user = userEvent.setup();
+  act(() => screen.getByLabelText('무대 타이머').focus());
+  await user.tab();
+  expect(document.activeElement).toBe(
+    within(first).getByRole('button', {name: '시작'}),
+  );
+  await user.keyboard('{ArrowDown}');
+  expect(document.activeElement).toBe(
+    within(middle).getByRole('button', {name: '시작'}),
+  );
+  await user.tab();
+  expect(document.activeElement).toBe(
+    within(middle).getByRole('button', {name: '처음으로'}),
+  );
+  await user.tab();
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', {name: '새 타이머…'}),
+  );
+  for (const row of [first, last]) {
+    for (const button of within(row).getAllByRole('button')) {
+      expect(button.tabIndex).toBe(-1);
+    }
+  }
+  await user.tab({shift: true});
+  await user.keyboard('{End}');
+  expect(last.contains(document.activeElement)).toBe(true);
+  await user.keyboard('{ArrowUp}{Home}');
+  expect(first.contains(document.activeElement)).toBe(true);
+});
+
 function writableTimerFixture() {
   const mock = fixture([countdown]);
   mock.edit.mockImplementation(async edit => {

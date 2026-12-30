@@ -114,6 +114,7 @@ export function TimerRowMenu({
   children,
   onEdit,
   editingInline,
+  tabIndex,
   running,
 }: {
   readonly api: LlpApi;
@@ -126,6 +127,7 @@ export function TimerRowMenu({
   readonly children: ReactNode | ((name: ReactNode) => ReactNode);
   readonly onEdit: (kind?: Timer['kind']) => void;
   readonly editingInline: boolean;
+  readonly tabIndex: 0 | -1;
   readonly running: boolean;
 }): JSX.Element {
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
@@ -202,7 +204,7 @@ export function TimerRowMenu({
       data-rename-row=""
       role="group"
       aria-label={timer.name || '이름 없음'}
-      tabIndex={-1}
+      tabIndex={tabIndex}
       onDoubleClick={event => {
         if (
           !locked &&
