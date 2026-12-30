@@ -1,9 +1,23 @@
-import {useState, type KeyboardEvent, type JSX} from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useState,
+  type KeyboardEvent,
+  type JSX,
+} from 'react';
 import type {MacroActionKind} from '@core/schema/tools/macros';
 import {useShowFieldFocus} from '@renderer/platform/useShowFieldFocus';
 import {isComposing} from '@renderer/ui/fields/ime';
 import {hasModifier} from '@renderer/ui/keys/modifierKeys';
-import {Button} from '@renderer/ui/buttons/Button';
+import {Icon} from '@renderer/ui/Icon';
+import {Tooltip} from '@renderer/ui/popups/Tooltip';
+import {classNames} from '@renderer/ui/classNames';
+import {EmptyState} from '@renderer/ui/lists/EmptyState';
+import {nextPointed} from '@renderer/ui/lists/nextPointed';
+import {ROW_POINTER_CLASS} from '@renderer/ui/lists/rowPointer';
+import rows from '@renderer/ui/lists/PaletteRows.module.css';
+import {MACRO_ACTIONS} from './macroActionCatalog';
 import {IconButton} from '@renderer/ui/buttons/IconButton';
 import {TextField} from '@renderer/ui/fields/TextField';
 import {MACRO_ACTION_MIME, searchMacroPalette} from './macroPaletteCatalog';
@@ -24,6 +38,17 @@ export function MacroPalette({
 }): JSX.Element {
   const [query, setQuery] = useState('');
   const groups = searchMacroPalette(query);
+  const actions = groups.flatMap(group => group.actions);
+  const [pointed, setPointed] = useState(-1);
+  const listId = useId();
+  const rowId = (kind: MacroActionKind) => `${listId}-${kind}`;
+  const active = actions[pointed];
+  const activeId = active ? rowId(active.kind) : undefined;
+  useEffect(() => {
+    if (activeId) {
+      document.getElementById(activeId)?.scrollIntoView({block: 'nearest'});
+    }
+  }, [activeId]);
   const focus = useShowFieldFocus();
   const close = (): void => {
     onClose();
@@ -31,7 +56,14 @@ export function MacroPalette({
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (isComposing(event) || hasModifier(event)) return;
-    if (event.key !== 'Enter' && (event.key !== 'Escape' || query !== '')) {
+    const {key} = event;
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      setPointed(nextPointed(pointed, key, actions.length));
+      return;
+    }
+    if (key !== 'Enter' && (key !== 'Escape' || query !== '')) {
       return;
     }
     event.preventDefault();
@@ -40,8 +72,8 @@ export function MacroPalette({
       close();
       return;
     }
-    const first = groups[0]?.actions[0];
-    if (first && disabledReason === undefined) onChoose(first.kind);
+    const chosen = active ?? actions[0];
+    if (chosen && disabledReason === undefined) onChoose(chosen.kind);
   };
   return (
     <section
@@ -57,37 +89,62 @@ export function MacroPalette({
         aria-label="동작 찾기"
         placeholder="동작 찾기"
         value={query}
-        onChange={setQuery}
-        block
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded
+        aria-controls={listId}
+        aria-activedescendant={activeId}
+        onChange={value => {
+          setQuery(value);
+          setPointed(-1);
+        }}
+        className={styles.field}
         autoFocus
         onKeyDown={onKeyDown}
         clearable
       />
-      {groups.map(group => (
-        <section
-          key={group.label}
-          aria-label={group.label}
-          className={styles.group}
-        >
-          <strong>{group.label}</strong>
-          {group.actions.map(action => (
-            <Button
-              key={action.kind}
-              variant="ghost"
-              disabled={disabledReason !== undefined}
-              title={disabledReason}
-              draggable={disabledReason === undefined}
-              onDragStart={event => {
-                event.dataTransfer.effectAllowed = 'copy';
-                event.dataTransfer.setData(MACRO_ACTION_MIME, action.kind);
-              }}
-              onClick={() => onChoose(action.kind)}
-            >
-              {action.label}…
-            </Button>
-          ))}
-        </section>
-      ))}
+      <div role="listbox" id={listId} aria-label="동작 팔레트">
+        {groups.map(group => (
+          <section role="group" key={group.label} aria-label={group.label}>
+            <div className={rows.group}>{group.label}</div>
+            {group.actions.map(action => {
+              const row = (
+                <button
+                  type="button"
+                  role="option"
+                  id={rowId(action.kind)}
+                  aria-selected={active === action}
+                  aria-disabled={disabledReason !== undefined}
+                  className={classNames(
+                    rows.row,
+                    ROW_POINTER_CLASS,
+                    styles.row,
+                  )}
+                  draggable={disabledReason === undefined}
+                  onDragStart={event => {
+                    event.dataTransfer.effectAllowed = 'copy';
+                    event.dataTransfer.setData(MACRO_ACTION_MIME, action.kind);
+                  }}
+                  onClick={() => {
+                    if (disabledReason === undefined) onChoose(action.kind);
+                  }}
+                >
+                  <Icon name={MACRO_ACTIONS[action.kind].icon} size={16} />
+                  <span>{action.label}…</span>
+                </button>
+              );
+              return disabledReason === undefined ? (
+                <Fragment key={action.kind}>{row}</Fragment>
+              ) : (
+                <Tooltip key={action.kind} text={disabledReason}>
+                  {row}
+                </Tooltip>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+      {groups.length === 0 ? <EmptyState text="검색 결과 없음" /> : null}
     </section>
   );
 }

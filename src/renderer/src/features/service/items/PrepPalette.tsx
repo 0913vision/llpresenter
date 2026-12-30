@@ -26,6 +26,7 @@ import {
 import {OwnTitles} from './OwnTitles';
 import {classNames} from '@renderer/ui/classNames';
 import {ROW_POINTER_CLASS} from '@renderer/ui/lists/rowPointer';
+import rows from '@renderer/ui/lists/PaletteRows.module.css';
 import styles from './PrepPalette.module.css';
 import {type MenuAnchor} from '@renderer/ui/menus/menuModel';
 
@@ -60,7 +61,7 @@ export function PrepPalette({
       type="button"
       key={id}
       {...focus(index)}
-      className={classNames(styles.row, ROW_POINTER_CLASS)}
+      className={classNames(rows.row, ROW_POINTER_CLASS)}
       title={label}
       disabled={palette.disabled}
       draggable={!palette.disabled}
@@ -117,9 +118,9 @@ export function PrepPalette({
       ) : null}
       {!navigating && tab === 'elements' ? (
         <PanelBody tab="elements" variant="flush" className={styles.body}>
-          <div className={styles.group}>순서</div>
+          <div className={rows.group}>순서</div>
           {ORDER_ELEMENTS.map(button)}
-          <div className={styles.group}>타이틀</div>
+          <div className={rows.group}>타이틀</div>
           <div className={styles.chips}>
             <OwnTitles disabled={palette.disabled} insert={palette.insert} />
           </div>

@@ -55,10 +55,8 @@ import {
   bibleSourceFor,
   librarySourceId,
 } from '@renderer/session/show/showLibrary';
-import {
-  nextPointed,
-  ToolbarSearch,
-} from '@renderer/app/shell/toolbar/ToolbarSearch';
+import {nextPointed} from '@renderer/ui/lists/nextPointed';
+import {ToolbarSearch} from '@renderer/app/shell/toolbar/ToolbarSearch';
 import {
   TOOLBAR_SEARCH_LIMIT,
   useToolbarSearch,

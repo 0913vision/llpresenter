@@ -31,7 +31,7 @@ export const MACRO_PALETTE: readonly PaletteGroup[] = MACRO_PALETTE_GROUPS.map(
       kind => MACRO_ACTIONS[kind].paletteGroup === label,
     ).map(kind => ({kind, label: MACRO_ACTIONS[kind].label})),
   }),
-);
+).filter(group => group.actions.length > 0);
 
 /** The 동작 kind that a dragged value names, or undefined when it names none. */
 export function readMacroActionDrag(

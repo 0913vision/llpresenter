@@ -40,34 +40,19 @@ import {
 } from '@renderer/session/service/insertIntoOrder';
 
 const SONG_ICON_SIZE = 16;
-const NO_RESULT = -1;
+import {nextPointed} from '@renderer/ui/lists/nextPointed';
 const WORKSPACE_UNAVAILABLE_TIP =
   '이 작업 공간에서는 검색 결과를 열 수 없습니다.';
 
-type ResultKey = 'ArrowDown' | 'ArrowUp';
-
 function logProblem(notice: Notice): void {
   console.error('Toolbar search failed:', notice.key);
-}
-
-/**
- * Moves the pointed result. Down stops at the last result; Up from no result
- * starts at the last one and stops at the first.
- */
-export function nextPointed(
-  current: number,
-  key: ResultKey,
-  count: number,
-): number {
-  if (key === 'ArrowDown') return Math.min(current + 1, count - 1);
-  return current === NO_RESULT ? count - 1 : Math.max(0, current - 1);
 }
 
 function optionIdOf(listId: string, match: LibrarySearchMatch): string {
   return `${listId}-${match.songId}`;
 }
 
-function isResultKey(code: string): code is ResultKey {
+function isResultKey(code: string): code is 'ArrowDown' | 'ArrowUp' {
   return code === 'ArrowDown' || code === 'ArrowUp';
 }
 

@@ -478,7 +478,7 @@ it('opens the palette and drops an action on the target macro without running it
     effectAllowed: '',
     dropEffect: '',
   };
-  const source = screen.getByRole('button', {
+  const source = screen.getByRole('option', {
     name: '모두 지우기…',
   });
   const palette = source.closest('[data-dragging], [class*="palette"]');
