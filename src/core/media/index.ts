@@ -15,6 +15,7 @@ export {type Crop, coverCrop} from './coverCrop';
 export {type MediaDefaults, importedProps} from './importedProps';
 export {mediaLoops} from './mediaEndRule';
 export {mediaObjectFit} from './objectFit';
+export {playlistLoss} from './playlistLoss';
 export {
   IMPORTED_FOLDER,
   importedSlideFile,

@@ -20,6 +20,7 @@ import {
   macroMissingTargetCard,
   ndiCard,
   protectionWriteCard,
+  playlistFilesMissingCard,
   skippedFilesCard,
   waitingSavesCard,
 } from './problemNotices';
@@ -65,6 +66,7 @@ export function useProblemNotices(
     let stopped = false;
     const pushed = new Set<string>();
     const handled = new Set<number>();
+    const seenScans = new Set<number>();
     const showSkipped = () => {
       const files = [...skipped.values()].sort((a, b) => a.fileId - b.fileId);
       const first = files[0];
@@ -113,6 +115,15 @@ export function useProblemNotices(
         case 'backup-recovered':
           close(BACKUP_FAILED_KEY);
           return;
+        case 'playlist-files-missing':
+          if (seenScans.has(problem.revision)) break;
+          seenScans.add(problem.revision);
+          if (seenScans.size > APP_PROBLEM_LIMITS.listed) {
+            const oldest = seenScans.values().next().value;
+            if (oldest !== undefined) seenScans.delete(oldest);
+          }
+          show(playlistFilesMissingCard(problem));
+          break;
         case 'macro-missing-target':
           show(macroMissingTargetCard(problem, noticeTime()));
           return;

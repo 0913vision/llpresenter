@@ -1,4 +1,6 @@
 import type {BundledPicture} from '../pictures/bundledPicture';
+import {playlistLoss} from '@core/media';
+import type {AppProblem} from '@core/schema/app/appProblem';
 import type {MediaChoice} from '@core/schema/live/live';
 import type {EditRefusalReason} from '@core/schema/services/contentEdit';
 import type {FileError} from '@core/schema/common/fileFormat';
@@ -58,6 +60,7 @@ import {pushUndoStep} from '@core/common/undoHistory';
  * folder, the document files, the log, and optionally the save delay.
  */
 export interface MediaStoreOptions {
+  readonly report?: ((problem: AppProblem) => void) | undefined;
   readonly document: MediaDocument;
   readonly file: string;
   readonly mediaFolder: string;
@@ -488,20 +491,27 @@ export class MediaStore implements MediaLibrary {
    * step of 실행 취소: nobody chose it.
    */
   retire(mediaIds: readonly MediaId[]): Promise<MediaEditResult> {
-    return this.safely(() => {
+    return this.safely(async () => {
       const refusal = this.refusal(undefined);
       if (refusal !== null) return Promise.resolve({ok: false, error: refusal});
-      let value = this.document.value;
+      const before = this.document.value;
+      let value = before;
+      const retired = new Set<MediaId>();
       for (const mediaId of mediaIds) {
         const edit = {type: 'media.delete', mediaId} as const;
         const step = captureMediaDeletion(value, edit);
         const change = editMediaList(value, edit);
         if (step?.kind !== 'item' || !change.ok) continue;
         value = withRecord(change.value.value, step, true);
+        retired.add(mediaId);
       }
-      return value === this.document.value
-        ? Promise.resolve({ok: true, value: null})
-        : this.commit({id: mediaIds[0] ?? '', value}, true);
+      if (retired.size === 0) return {ok: true, value: null};
+      const result = await this.commit({id: mediaIds[0] ?? '', value}, true);
+      if (result.ok || result.error.reason === 'write-failed') {
+        const loss = playlistLoss(before, retired, this.document.revision);
+        if (loss) this.options.report?.(loss);
+      }
+      return result;
     });
   }
 

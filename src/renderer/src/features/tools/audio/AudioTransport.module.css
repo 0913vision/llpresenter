@@ -19,5 +19,32 @@
   width: 100%;
 }
 .controls {
-  flex-wrap: wrap;
+  --volume-min: calc(2 * var(--size-control-sm));
+  --speaker-width: calc(var(--size-icon-14) + var(--space-8));
+  position: relative;
+  column-gap: var(--space-4);
+}
+.controls .volume {
+  min-width: calc(var(--speaker-width) + var(--volume-min));
+  max-width: calc(var(--speaker-width) + var(--size-slider-compact));
+}
+.minimum {
+  position: absolute;
+  visibility: hidden;
+  display: flex;
+  width: max-content;
+  gap: inherit;
+  font: var(--type-label);
+  white-space: nowrap;
+}
+.minimum > span {
+  padding-inline: var(--space-10);
+}
+.minimum::after {
+  content: '';
+  width: calc(var(--speaker-width) + var(--volume-min));
+}
+.controls[data-compact='true'] .transportButton {
+  width: var(--size-control-sm);
+  padding: 0;
 }

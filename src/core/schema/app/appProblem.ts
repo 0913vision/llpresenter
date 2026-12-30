@@ -9,6 +9,7 @@ import {
 } from '../common/ids';
 import {LAUNCH_TASK_IDS, launchTaskIdSchema} from './launch';
 import {parsePayload, plainObject} from '../common/payload';
+import {NAME_LIMIT} from '../common/primitives';
 
 /**
  * Bounds for the problems that main reports to the windows. `listed` is well
@@ -22,9 +23,33 @@ const nameSchema = v.pipe(
 );
 const reasonKind = v.exactOptional(v.picklist(IO_FAILURE_KINDS));
 
+export const PLAYLIST_NOTICE_LIMIT = 3;
+const playlistName = v.pipe(v.string(), v.maxLength(NAME_LIMIT));
+const positiveCount = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
+const playlistFilesMissing = v.pipe(
+  v.object({
+    kind: v.literal('playlist-files-missing'),
+    revision: positiveCount,
+    playlists: v.pipe(
+      v.array(
+        v.object({
+          name: playlistName,
+          first: playlistName,
+          count: positiveCount,
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(PLAYLIST_NOTICE_LIMIT),
+    ),
+    total: positiveCount,
+  }),
+  v.check(({playlists, total}) => total >= playlists.length),
+);
+
 const appProblemSchema = v.pipe(
   plainObject,
   v.variant('kind', [
+    playlistFilesMissing,
     v.object({kind: v.literal('ndi-runtime-missing')}),
     v.object({kind: v.literal('ndi-failed')}),
     v.object({kind: v.literal('ndi-gpu-fallback')}),

@@ -6,11 +6,17 @@ import type {AudioLayer} from '@core/schema/live/live';
 import type {AudioPlaylist, MediaItem} from '@core/schema/media/mediaList';
 import {audioPositionSeconds} from '@core/schema/media/audioState';
 import {Button} from '@renderer/ui/buttons/Button';
+import {Icon} from '@renderer/ui/Icon';
+import {useElementSize} from '@renderer/ui/panels/useElementSize';
 import {Slider} from '@renderer/ui/choices/Slider';
 import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import {durationText} from '@renderer/features/media/mediaEntries';
 import {useTimerNow} from '../timers/useTimerNow';
 import styles from './AudioTransport.module.css';
+
+const PREVIOUS = '이전';
+const NEXT = '다음';
+const FADE_OUT = '페이드 아웃';
 
 /**
  * The play, position and volume controls of the 오디오 tab; `playable` is
@@ -33,6 +39,10 @@ export function AudioTransport({
 }): JSX.Element {
   const playback = audio?.playback;
   const running = playback !== undefined && playback.since !== null;
+  const playLabel = running ? '일시 정지' : '재생';
+  const [watchRow, row] = useElementSize();
+  const [watchMinimum, minimum] = useElementSize();
+  const compact = row && minimum && row.width < minimum.width;
   const now = useTimerNow(api, running);
   const item = items.find(item => item.id === audio?.mediaId);
   const name = item?.name ?? '';
@@ -69,35 +79,56 @@ export function AudioTransport({
         max={duration && duration > 0 ? duration : 1}
         value={duration && duration > 0 ? shown : 0}
       />
-      <div className={styles.controls}>
+      <div ref={watchRow} className={styles.controls} data-compact={compact}>
+        <div
+          ref={watchMinimum}
+          className={styles.minimum}
+          aria-hidden="true"
+          inert
+        >
+          {[PREVIOUS, playLabel, NEXT, FADE_OUT].map(label => (
+            <span key={label}>{label}</span>
+          ))}
+        </div>
         <Button
+          className={styles.transportButton}
+          title={compact ? PREVIOUS : undefined}
+          aria-label={PREVIOUS}
           disabled={!playback}
           onClick={() => api.live.send({type: 'audio.previous'})}
         >
-          이전
+          {compact ? <Icon name="prev" /> : PREVIOUS}
         </Button>
         <Button
+          className={styles.transportButton}
+          title={compact ? playLabel : undefined}
+          aria-label={playLabel}
           disabled={!playback && (!selected?.items.length || !playable)}
           onClick={play}
         >
-          {running ? '일시 정지' : '재생'}
+          {compact ? <Icon name={running ? 'pausef' : 'playf'} /> : playLabel}
         </Button>
         <Button
+          className={styles.transportButton}
+          title={compact ? NEXT : undefined}
+          aria-label={NEXT}
           disabled={!playback}
           onClick={() => api.live.send({type: 'audio.next'})}
         >
-          다음
+          {compact ? <Icon name="next" /> : NEXT}
         </Button>
         <Button
           disabled={!playback}
           onClick={() => api.live.send({type: 'audio.fadeOut'})}
         >
-          페이드 아웃
+          {FADE_OUT}
         </Button>
         <Slider
           label="음량"
+          icon="audio"
           workspace="show"
-          width="compact"
+          width="block"
+          className={styles.volume}
           min={0}
           max={100}
           value={volume}

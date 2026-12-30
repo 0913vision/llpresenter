@@ -83,6 +83,25 @@ function nameWithMore(name: string, count: number): string {
   return count <= 1 ? name : `${name} 외 ${count - 1}개`;
 }
 
+export function playlistFilesMissingCard({
+  playlists,
+  total,
+  revision,
+}: AppProblemOf<'playlist-files-missing'>): Notice {
+  const meta = playlists.map(
+    ({name, first, count}) =>
+      `‘${name || '이름 없는 재생목록'}’ ${nameWithMore(first || '이름 없는 항목', count)}`,
+  );
+  if (total > playlists.length) {
+    meta.push(`외 재생목록 ${total - playlists.length}개`);
+  }
+  return warningNotice(
+    `playlist-files-missing:${revision}`,
+    '파일이 없어 재생목록에서 항목을 뺐습니다.',
+    meta,
+  );
+}
+
 /**
  * The 저장할 수 없음 card for the files that wait in memory: the oldest one's
  * name and how many more, with 다시 시도 (spec 02, "Save failures").

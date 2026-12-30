@@ -142,6 +142,7 @@ export function registerStore({
   const removeSkippedFiles = problems.addStanding(() => skippedFiles.list());
   const lastServiceId = appConfig.lastServiceId;
   const stores = openStores({
+    problems,
     skippedFiles,
     mediaInUse,
     context,
@@ -297,6 +298,7 @@ interface OpenedStores {
  * A store that can't be read is logged and is null.
  */
 function openStores({
+  problems,
   skippedFiles,
   mediaInUse,
   context,
@@ -306,6 +308,7 @@ function openStores({
   saveFailures,
 }: {
   readonly skippedFiles: SkippedFiles;
+  readonly problems: ProblemFeed;
   readonly mediaInUse: StoreRegistration['mediaInUse'];
   readonly context: () => LocationContext;
   readonly appConfig: StoreRegistration['appConfig'];
@@ -349,6 +352,7 @@ function openStores({
         if (store === null) return null;
         const readySettings = await settings;
         const opened = await openMediaStore(store, {
+          report: problem => problems.report(problem),
           pictures: SUNDAY_PICTURES,
           held,
           inUse: mediaInUse,

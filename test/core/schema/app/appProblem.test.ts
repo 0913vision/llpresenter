@@ -234,3 +234,20 @@ it('checks the recoverable document kind and id of a skipped file', () => {
     false,
   );
 });
+it('bounds the playlist loss summary', () => {
+  const problem = {
+    kind: 'playlist-files-missing',
+    revision: 2,
+    playlists: [{name: 'List', first: 'Track', count: 1}],
+    total: 1,
+  };
+  expect(parseAppProblem(problem).ok).toBe(true);
+  expect(parseAppProblem({...problem, playlists: []}).ok).toBe(false);
+  expect(parseAppProblem({...problem, total: 0}).ok).toBe(false);
+  expect(
+    parseAppProblem({
+      ...problem,
+      playlists: [{...problem.playlists[0], count: 0}],
+    }).ok,
+  ).toBe(false);
+});

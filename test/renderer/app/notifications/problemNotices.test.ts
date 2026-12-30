@@ -11,11 +11,27 @@ import {
   macroMissingTargetCard,
   ndiCard,
   protectionWriteCard,
+  playlistFilesMissingCard,
   skippedFilesCard,
   waitingSavesCard,
 } from '@renderer/app/notifications/problemNotices';
 
 const TIME = '11:27';
+
+it('names the affected playlists and counts the missing entries without actions', () => {
+  const card = playlistFilesMissingCard({
+    kind: 'playlist-files-missing',
+    revision: 2,
+    playlists: [
+      {name: '예배 전', first: '첫 곡', count: 2},
+      {name: '영상', first: '안내', count: 1},
+    ],
+    total: 2,
+  });
+  expect(card.title).toBe('파일이 없어 재생목록에서 항목을 뺐습니다.');
+  expect(card.meta).toEqual(['‘예배 전’ 첫 곡 외 1개', '‘영상’ 안내']);
+  expect(card.actions).toBeUndefined();
+});
 const MACRO_ID = expectSuccess(
   parseMacroId('c63a2e74-9a31-4c4d-8e5f-607182930415'),
 );

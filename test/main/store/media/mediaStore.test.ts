@@ -58,7 +58,9 @@ function setup(
     .fn<DocumentFiles['remove']>()
     .mockResolvedValue({ok: true, value: undefined});
   const log = recordingLogger();
+  const report = vi.fn();
   const store = new MediaStore({
+    report,
     file: FILE,
     mediaFolder: typeof inUse === 'object' ? inUse.folder : FOLDER,
     log,
@@ -120,7 +122,7 @@ function setup(
     await store.dispose();
     vi.useRealTimers();
   });
-  return {store, write, remove, log};
+  return {store, write, remove, log, report};
 }
 
 async function saved(result: Promise<MediaEditResult>) {
@@ -136,6 +138,45 @@ async function apply(
 ) {
   return saved(store.apply(edit));
 }
+
+describe('folder scan playlist warnings', () => {
+  it('reports both kinds of playlist once, and stays silent on a repeat or return', async () => {
+    const {store, report} = setup();
+    await saved(store.retire([VIDEO, IMAGE, AUDIO]));
+    expect(report).toHaveBeenCalledExactlyOnceWith({
+      kind: 'playlist-files-missing',
+      revision: 2,
+      playlists: [
+        {name: 'Visuals', first: 'Invented video', count: 2},
+        {name: 'Audio', first: 'Invented audio', count: 1},
+      ],
+      total: 2,
+    });
+    await saved(store.retire([VIDEO, IMAGE, AUDIO]));
+    const revival = store.revive([VIDEO, IMAGE, AUDIO]);
+    if (!revival) throw new Error('Missing retirement records');
+    await saved(revival);
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips unlisted files and explicit deletions', async () => {
+    const {store, report} = setup();
+    await saved(
+      store.add(
+        {
+          baseRevision: 1,
+          items: [
+            {id: NEW, name: 'Loose', kind: 'image', size: 1, file: 'loose.png'},
+          ],
+        },
+        null,
+      ),
+    );
+    await saved(store.retire([NEW]));
+    await apply(store, {type: 'media.delete', mediaId: VIDEO});
+    expect(report).not.toHaveBeenCalled();
+  });
+});
 
 describe('media list edits and saves', () => {
   it('admits and persists an external absolute media reference', async () => {

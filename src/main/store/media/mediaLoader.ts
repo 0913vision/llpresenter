@@ -23,7 +23,7 @@ import {
   settingsLocation,
   type SettingsLocation,
 } from '../settings/settingsFile';
-import {MediaStore} from './mediaStore';
+import {MediaStore, type MediaStoreOptions} from './mediaStore';
 import {recoverMediaImports} from './mediaImportJournal';
 import type {SaveFailureSink} from '../files/saveFailures';
 import type {SettingsProblem} from '../settings/settingsLoader';
@@ -31,6 +31,7 @@ import type {DeletionHold} from '../files/heldDeletions';
 
 /** What the media list opens with besides the loaded data. */
 export interface MediaStoreContext {
+  readonly report?: MediaStoreOptions['report'];
   readonly settings: SettingsReader | null;
   readonly pictures?: readonly BundledPicture[] | undefined;
   readonly inUse?: ((id: string) => boolean) | undefined;
@@ -43,7 +44,7 @@ export interface MediaStoreContext {
 /** Loads the media list independently and creates only a missing file. */
 export async function openMediaStore(
   store: LoadedStore,
-  {settings, log, failures, pictures, held, inUse}: MediaStoreContext,
+  {settings, log, failures, pictures, held, inUse, report}: MediaStoreContext,
 ): Promise<{
   readonly store: MediaStore;
   readonly problems: readonly SettingsProblem[];
@@ -67,6 +68,7 @@ export async function openMediaStore(
   });
   const {document, problems} = await readMediaDocument(location, saver);
   const opened = new MediaStore({
+    report,
     document,
     pictures,
     file: location.file,
