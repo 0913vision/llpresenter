@@ -21,12 +21,21 @@ function isTypingTarget(target: HTMLElement | null): boolean {
   );
 }
 
+export function isShowToolTarget(target: Element | null | undefined): boolean {
+  return Boolean(
+    target?.closest(
+      '[data-resize-panel="show.tools"], [data-resize-panel="media.bin"]',
+    ) && target.closest('[data-workspace-layout="show"]'),
+  );
+}
+
 /** Return from an overlay to the active workspace's normal keyboard target. */
 export function returnFocus(opener: HTMLElement | null): void {
   const show = document.querySelector('[data-workspace-layout="show"]');
   if (
     show !== null &&
-    !opener?.matches('[role="option"], [role="listbox"]') &&
+    (isShowToolTarget(opener) ||
+      !opener?.matches('[role="option"], [role="listbox"]')) &&
     !isTypingTarget(opener) &&
     !opener?.closest('[role="dialog"], [role="alertdialog"]')
   ) {

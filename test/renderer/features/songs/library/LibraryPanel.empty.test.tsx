@@ -11,8 +11,42 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {libraryFixture} from '@fixtures/renderer/features/songs/library/libraryFixture';
 import {setup} from '@fixtures/renderer/features/songs/library/libraryPanelFixtures';
 import {LibraryPanel} from '@renderer/features/songs/library/LibraryPanel';
+import {NewHymnDialog} from '@renderer/features/songs/NewHymnDialog';
+import {useState} from 'react';
+import {PopoverFocus} from '@renderer/ui/popups/Popover';
+import {restoreShowFocus} from '@renderer/platform/restoreWorkspaceFocus';
 
 afterEach(cleanup);
+
+it('returns to the library list on Escape from 새 찬송가 opened on blank space', async () => {
+  function Library() {
+    const [open, setOpen] = useState(false);
+    return (
+      <main data-workspace-layout="show">
+        <PopoverFocus value={restoreShowFocus}>
+          <LibraryPanel
+            api={libraryFixture([]).api}
+            onOpenSong={vi.fn()}
+            onNewHymn={() => setOpen(true)}
+            onProblem={vi.fn()}
+          />
+          {open && (
+            <NewHymnDialog onCancel={() => setOpen(false)} onCreate={vi.fn()} />
+          )}
+        </PopoverFocus>
+      </main>
+    );
+  }
+  render(<Library />);
+  const list = await screen.findByRole('listbox', {name: '라이브러리 곡'});
+  fireEvent.contextMenu(list, {clientX: 40, clientY: 60});
+  await userEvent.click(
+    await screen.findByRole('menuitem', {name: '새 찬송가…'}),
+  );
+  await screen.findByRole('dialog', {name: '새 찬송가'});
+  await userEvent.keyboard('{Escape}');
+  expect(document.activeElement).toBe(list);
+});
 
 it('offers the same song actions in the header and empty space', async () => {
   render(

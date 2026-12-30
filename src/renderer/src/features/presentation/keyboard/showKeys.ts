@@ -26,7 +26,7 @@ import {
 import {clearLayer} from '@renderer/session/show/clear';
 import {canReturnFromQuickPassage} from '@renderer/session/show/quickReturn';
 import {useNumberJumpKeys} from './numberJump';
-import {returnFocus} from '@renderer/ui/keys/returnFocus';
+import {isShowToolTarget, returnFocus} from '@renderer/ui/keys/returnFocus';
 import {withLiveInput} from '@renderer/session/live';
 import {focusSlideGridAfterDraw} from '../focusSlideGrid';
 
@@ -80,8 +80,6 @@ const commands = showCommands.map(command => ({
 const SPACE_CODE = 'Space';
 const PRIMARY_BUTTON = 0;
 const CONTEXT_BUTTON = 2;
-const TOOLS_SELECTOR =
-  '[data-resize-panel="show.tools"], [data-resize-panel="media.bin"]';
 
 const CLICKED_CONTROL_SELECTOR =
   'button, [role="button"], [role="tab"], [role="option"], [tabindex]';
@@ -155,9 +153,7 @@ export function handleShowMouseDown(event: MouseEvent): void {
   pendingClick = null;
   if (!(event.target instanceof Element)) return;
   const context = event.button === CONTEXT_BUTTON;
-  const tools =
-    event.target.closest(TOOLS_SELECTOR) !== null &&
-    event.target.closest('[data-workspace-layout="show"]') !== null;
+  const tools = isShowToolTarget(event.target);
   if (context && !tools) return;
   if (!context && event.button !== PRIMARY_BUTTON) return;
   if (takesShowClickFocus(event.target)) return;

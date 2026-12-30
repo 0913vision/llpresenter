@@ -10,6 +10,7 @@ import type {SelectOpening} from '../choices/Select';
 import {Popover} from '../popups/Popover';
 import type {MenuCloseReason} from './menuKeys';
 import {markMenuTarget, passContextMenu} from './contextMenu';
+import {isShowToolTarget} from '../keys/returnFocus';
 import {menuItems, type MenuEntry, type MenuAnchor} from './menuModel';
 import type {MenuSearch} from './MenuParts';
 import {MenuSurface, type MenuSurfaceProps} from './MenuSurface';
@@ -112,7 +113,13 @@ export function Menu({
     if (returnTo !== undefined) return returnTo;
     if (menubar !== null && anchor.kind === 'element') return anchor.element;
     const target = anchor.focusTarget ?? anchor.target;
-    if (context && target?.matches('[tabindex], button, input')) return target;
+    if (
+      context &&
+      !isShowToolTarget(target) &&
+      target?.matches('[tabindex], button, input')
+    ) {
+      return target;
+    }
     return document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;

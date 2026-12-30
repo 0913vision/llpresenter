@@ -14,6 +14,9 @@ import {afterEach, expect, it, onTestFinished, vi} from 'vitest';
 import {deferred} from '@fixtures/renderer/features/tools/quickTesting';
 import type {EditResult} from '@core/schema/services/contentEdit';
 import {MacroPanel} from '@renderer/features/tools/macros/MacroPanel';
+import {PopoverFocus} from '@renderer/ui/popups/Popover';
+import {restoreShowFocus} from '@renderer/platform/restoreWorkspaceFocus';
+import userEvent from '@testing-library/user-event';
 import {useMacroPalette} from '@renderer/features/tools/macros/actions/useMacroPalette';
 
 import {
@@ -29,6 +32,37 @@ afterEach(() => {
   delete window.llp;
   vi.restoreAllMocks();
 });
+
+it.each(['menu', '색 바꾸기…', '아이콘 바꾸기…'])(
+  'returns to the slides on Escape from the macro %s',
+  async action => {
+    fixture();
+    render(
+      <main data-workspace-layout="show">
+        <div data-show-slide-grid>
+          <div role="listbox" aria-label="슬라이드" tabIndex={0} />
+        </div>
+        <section data-resize-panel="show.tools">
+          <PopoverFocus value={restoreShowFocus}>
+            <MacroPanel />
+          </PopoverFocus>
+        </section>
+      </main>,
+    );
+    const slides = screen.getByRole('listbox', {name: '슬라이드'});
+    const tile = await screen.findByRole('option', {name: '찬양'});
+    slides.focus();
+    fireEvent.contextMenu(tile, {button: 2, clientX: 40, clientY: 60});
+    if (action !== 'menu') {
+      await userEvent.click(
+        await screen.findByRole('menuitem', {name: action}),
+      );
+      await screen.findByRole('dialog');
+    }
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(slides);
+  },
+);
 
 it('keeps macro commands out of the name field', async () => {
   const f = fixture();
