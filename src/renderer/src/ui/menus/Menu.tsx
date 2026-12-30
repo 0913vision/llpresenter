@@ -111,6 +111,8 @@ export function Menu({
   const [opener] = useState(() => {
     if (returnTo !== undefined) return returnTo;
     if (menubar !== null && anchor.kind === 'element') return anchor.element;
+    const target = anchor.focusTarget ?? anchor.target;
+    if (context && target?.matches('[tabindex], button, input')) return target;
     return document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;

@@ -46,7 +46,7 @@ export function MacroColorPopover({
     };
   }, [surface, anchor, workspaceFocus]);
   return (
-    <Popover>
+    <Popover returnTo={anchor}>
       <div className={menuStyles.layer}>
         <div
           ref={surface}

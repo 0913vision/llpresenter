@@ -31,11 +31,21 @@ export function contextMenuTarget(
     : event.currentTarget;
 }
 
+function menuTargets(
+  event: ContextMenuEvent,
+): Pick<MenuAnchor, 'target' | 'focusTarget'> {
+  const target = contextMenuTarget(event);
+  if (target && target !== event.currentTarget) return {target};
+  const list =
+    event.currentTarget.querySelector<HTMLElement>('[role="listbox"]');
+  return {target, focusTarget: list ?? undefined};
+}
+
 /** Opens a menu at the pointer of a right click, marking the row under it. */
 export function pointerMenuAnchor(event: MouseEvent<HTMLElement>): MenuAnchor {
   return {
     kind: 'point',
-    target: contextMenuTarget(event),
+    ...menuTargets(event),
     point: {x: event.clientX, y: event.clientY},
   };
 }
@@ -150,15 +160,18 @@ export function openMenuFromKey(
  * (or the surface) for the Menu key.
  */
 export function contextMenuAnchor(event: ContextMenuEvent): MenuAnchor {
-  const target = contextMenuTarget(event);
   if ('clientX' in event && (event.clientX !== 0 || event.clientY !== 0)) {
-    return {kind: 'point', point: {x: event.clientX, y: event.clientY}, target};
+    return pointerMenuAnchor(event);
   }
   const row =
     event.target instanceof Element
       ? event.target.closest<HTMLElement>('[data-value]')
       : null;
-  return {kind: 'element', element: row ?? event.currentTarget, target};
+  return {
+    kind: 'element',
+    element: row ?? event.currentTarget,
+    ...menuTargets(event),
+  };
 }
 
 /**

@@ -241,6 +241,11 @@ describe('NewServiceDialog', () => {
     expect(
       await screen.findByRole('region', {name: '지난 예배 주일 예배'}),
     ).toBeDefined();
+    expect(
+      screen
+        .getByRole('checkbox', {name: '지난 예배 주일 예배'})
+        .getAttribute('aria-checked'),
+    ).toBe('true');
     const current = screen.getByRole('option', {
       name: '주일 예배',
       selected: true,
@@ -297,6 +302,11 @@ describe('NewServiceDialog', () => {
       await screen.findByRole('treeitem', {name: titles.second}),
     );
     expect(row('찬양').getAttribute('aria-checked')).toBe('mixed');
+    expect(
+      screen
+        .getByRole('checkbox', {name: '템플릿 주일 예배'})
+        .getAttribute('aria-checked'),
+    ).toBe('mixed');
     await userEvent.click(createButton());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(edits).toEqual([

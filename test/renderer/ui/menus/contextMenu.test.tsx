@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 import {Menu} from '@renderer/ui/menus/Menu';
+import {Dialog} from '@renderer/ui/popups/Dialog';
 import {
   contextMenuAnchor,
   isContextMenuKey,
@@ -11,6 +12,70 @@ import {
   takeMenuKey,
 } from '@renderer/ui/menus/contextMenu';
 import {type MenuAnchor} from '@renderer/ui/menus/menuModel';
+
+it.each(['Escape', 'cancel'])(
+  'returns from a context menu dialog to its row or list on %s',
+  async dismiss => {
+    function Surface() {
+      const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
+      const [open, setOpen] = useState(false);
+      return (
+        <main data-workspace-layout="show">
+          <div onContextMenu={event => setAnchor(contextMenuAnchor(event))}>
+            <div role="listbox" aria-label="목록" tabIndex={-1}>
+              <button type="button" role="option" aria-selected={false}>
+                항목
+              </button>
+            </div>
+          </div>
+          {anchor && (
+            <Menu
+              context
+              label="목록 메뉴"
+              anchor={anchor}
+              onClose={() => setAnchor(null)}
+              entries={[
+                {
+                  kind: 'item',
+                  id: 'open',
+                  label: '열기',
+                  onSelect: () => setOpen(true),
+                },
+              ]}
+            />
+          )}
+          {open && (
+            <Dialog
+              title="편집"
+              size="s"
+              onCancel={() => setOpen(false)}
+              primary={{label: '확인', onSelect: () => setOpen(false)}}
+            >
+              내용
+            </Dialog>
+          )}
+        </main>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Surface />);
+    const list = screen.getByRole('listbox');
+    const row = screen.getByRole('option');
+    for (const target of [row, list]) {
+      fireEvent.contextMenu(
+        target === list ? (list.parentElement ?? list) : row,
+        {
+          clientX: 40,
+          clientY: 60,
+        },
+      );
+      await user.click(screen.getByRole('menuitem', {name: '열기'}));
+      if (dismiss === 'Escape') await user.keyboard('{Escape}');
+      else await user.click(screen.getByRole('button', {name: '취소'}));
+      expect(document.activeElement).toBe(target);
+    }
+  },
+);
 
 function Harness() {
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);

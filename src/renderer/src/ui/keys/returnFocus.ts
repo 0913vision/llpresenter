@@ -26,6 +26,7 @@ export function returnFocus(opener: HTMLElement | null): void {
   const show = document.querySelector('[data-workspace-layout="show"]');
   if (
     show !== null &&
+    !opener?.matches('[role="option"], [role="listbox"]') &&
     !isTypingTarget(opener) &&
     !opener?.closest('[role="dialog"], [role="alertdialog"]')
   ) {

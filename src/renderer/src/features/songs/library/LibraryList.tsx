@@ -344,7 +344,7 @@ export function LibraryList({
       <ListBox
         label={score ? '라이브러리 악보' : '라이브러리 곡'}
         selected={selectedId ?? undefined}
-        focusableWhenEmpty={tree.length === 0}
+        focusableWhenEmpty
         multiple={batch.size > 0}
         onSelect={id => {
           cancelHistoryFocus();

@@ -9,6 +9,8 @@ export type MenuAnchor = (
   | {readonly kind: 'point'; readonly point: Point}
 ) & {
   readonly target?: HTMLElement | undefined;
+  /** The list behind a right click on blank space, without a row to mark. */
+  readonly focusTarget?: HTMLElement | undefined;
   readonly targets?: readonly HTMLElement[] | undefined;
 };
 

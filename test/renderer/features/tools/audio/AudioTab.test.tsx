@@ -235,7 +235,10 @@ it('selects a playlist, plays the chosen occurrence and saves repeat', async () 
     type: 'audio.play',
     source: {kind: 'playlist', playlistId: first, position: 1},
   });
-  fireEvent.click(screen.getByRole('checkbox', {name: '반복'}));
+  expect(
+    screen.getByRole('checkbox', {name: '반복'}).getAttribute('aria-checked'),
+  ).toBe('false');
+  await userEvent.click(screen.getByText('반복'));
   await waitFor(() => expect(f.edit).toHaveBeenCalledOnce());
   expect(f.edit).toHaveBeenCalledWith({
     type: 'media.playlist.update',
