@@ -90,23 +90,18 @@ export function ExistingBroadcast({
   const {pending, perform, copied} = actions;
   const busy = connection.busy || pending !== undefined;
   const [confirm, setConfirm] = useState(false);
-  const {lifecycle, startArmed} = state;
+  const {lifecycle} = state;
   const ended = lifecycle === 'complete';
   const link = state.link;
   const transition = (action: 'start' | 'stop'): void => {
     perform(
       action,
-      () =>
-        startArmed && action === 'start'
-          ? request({kind: 'cancelStart', broadcastId})
-          : request({kind: 'transitionBroadcast', broadcastId, action}),
+      () => request({kind: 'transitionBroadcast', broadcastId, action}),
       {
         success:
-          startArmed && action === 'start'
-            ? '방송 시작을 취소했습니다.'
-            : action === 'start'
-              ? '방송 시작을 요청했습니다.'
-              : '방송을 종료했습니다.',
+          action === 'start'
+            ? '방송 시작을 요청했습니다.'
+            : '방송을 종료했습니다.',
       },
     );
   };
@@ -270,12 +265,18 @@ export function ExistingBroadcast({
           {({controlId}) => (
             <div id={controlId} className={styles.actions}>
               <BroadcastButton
-                label={startArmed ? '시작 취소' : '방송 시작'}
+                label="방송 시작"
+                title={
+                  state.signalActive
+                    ? undefined
+                    : '방송 신호가 들어오면 시작할 수 있습니다.'
+                }
                 variant="primary"
                 pending={pending === 'start'}
                 disabled={
                   busy ||
-                  (!startArmed && lifecycle === undefined) ||
+                  !state.signalActive ||
+                  lifecycle === undefined ||
                   lifecycle === 'live' ||
                   lifecycle === 'liveStarting' ||
                   lifecycle === 'testStarting'

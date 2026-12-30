@@ -183,7 +183,6 @@ const command = v.union([
     privacy: youtubePrivacySchema,
   }),
   payloadObject({kind: v.literal('start')}),
-  payloadObject({kind: v.literal('cancelStart'), broadcastId: id}),
   payloadObject({kind: v.literal('test')}),
   payloadObject({kind: v.literal('stop')}),
   payloadObject({
@@ -281,7 +280,6 @@ const state = payloadObject({
   scheduledStart: v.optional(timestamp),
   health: youtubeHealthSchema,
   signalActive: v.optional(v.boolean()),
-  startArmed: v.optional(v.boolean()),
   quotaResetAt: v.exactOptional(
     v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8.64e15)),
   ),

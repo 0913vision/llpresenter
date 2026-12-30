@@ -253,7 +253,7 @@ describe('YouTube account and broadcast', () => {
       'YouTube에서 요청을 거부했습니다.',
     );
   });
-  it('signs in with PKCE, refreshes on 401, and waits for an inactive stream', async () => {
+  it('signs in with PKCE, refreshes on 401, and refuses an inactive stream', async () => {
     let credentials: OAuthCredentials | null = null;
     let refreshes = 0;
     let calls = 0;
@@ -538,8 +538,8 @@ describe('YouTube account and broadcast', () => {
     const result = await controller.command({kind: 'start'});
     expect(bindAttempts).toBe(2);
     expect(result).toMatchObject({
-      ok: true,
-      state: {startArmed: true, signalActive: false},
+      ok: false,
+      state: {signalActive: false},
     });
     controller.dispose();
     let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
@@ -559,7 +559,6 @@ describe('YouTube account and broadcast', () => {
       },
     });
     await restarted.initialize();
-    expect(restarted.get().startArmed).toBeUndefined();
     expect(restarted.get()).toMatchObject({
       broadcastId: 'broadcast',
       serviceId: 'service',

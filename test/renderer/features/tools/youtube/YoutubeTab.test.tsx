@@ -461,26 +461,19 @@ it('copies only the broadcast link for a service without a KakaoTalk template', 
   expect(screen.getByRole('button', {name: '복사했습니다'})).toBeDefined();
 });
 
-it('shows the signal and lets the operator cancel a restored wait', async () => {
-  const {command} = mount({
-    ...CREATED,
-    startArmed: true,
-    signalActive: false,
-    health: 'good',
-  });
-  expect(await screen.findByText('신호 없음')).toBeDefined();
-  expect(screen.getByText('스트림 상태')).toBeDefined();
-  expect(screen.queryByText('방송 신호')).toBeNull();
-  expect(
-    screen.getByText(
-      '방송 신호를 기다리는 중입니다. 신호가 들어오면 방송을 시작합니다.',
-    ),
-  ).toBeDefined();
-  await userEvent.click(screen.getByRole('button', {name: '시작 취소'}));
-  expect(command).toHaveBeenCalledWith({
-    kind: 'cancelStart',
-    broadcastId: 'broadcast',
-  });
+it('enables start only when a ready broadcast receives a signal', async () => {
+  const {command, subscribe} = mount(CREATED);
+  const start = await screen.findByRole('button', {name: '방송 시작'});
+  expect(start.getAttribute('aria-disabled')).toBe('true');
+  const publish = subscribe.mock.calls[0]?.[0];
+  act(() => publish?.({...CREATED, signalActive: false, health: 'good'}));
+  expect(screen.getByText('신호 없음')).toBeDefined();
+  expect(start.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(start);
+  expect(command).not.toHaveBeenCalled();
+  act(() => publish?.({...CREATED, signalActive: true, health: 'good'}));
+  expect(screen.getByText('좋음')).toBeDefined();
+  expect(start.getAttribute('aria-disabled')).toBeNull();
 });
 
 it('shows a received signal and disables start on a live broadcast', async () => {
@@ -491,19 +484,20 @@ it('shows a received signal and disables start on a live broadcast', async () =>
       .getByRole('button', {name: '방송 시작'})
       .getAttribute('aria-disabled'),
   ).toBe('true');
-  expect(screen.queryByRole('button', {name: '시작 취소'})).toBeNull();
 });
 
 it('copies the created link and shows a refused start reason', async () => {
   const user = userEvent.setup();
-  const {command} = mount(CREATED, {
-    ok: false,
-    state: CREATED,
-    reason: '방송 신호가 없습니다.',
-  });
+  const {command} = mount(
+    {...CREATED, signalActive: true, health: 'good'},
+    {
+      ok: false,
+      state: {...CREATED, signalActive: false},
+      reason: '방송 신호가 없습니다.',
+    },
+  );
   await screen.findByText('준비');
-  expect(screen.getByText('신호 없음')).toBeDefined();
-  expect(screen.queryByText('방송 신호')).toBeNull();
+  expect(screen.getByText('좋음')).toBeDefined();
   await user.click(screen.getByRole('button', {name: '링크 복사'}));
   expect(await navigator.clipboard.readText()).toBe(CREATED.link);
   await user.click(screen.getByRole('button', {name: '방송 시작'}));
@@ -757,7 +751,7 @@ it('leaves the create form in place if the chosen broadcast can no longer be att
 });
 
 it('marks the broadcast button busy until start is accepted and shows the new state', async () => {
-  const {command} = mount(CREATED);
+  const {command} = mount({...CREATED, signalActive: true});
   const result = Promise.withResolvers<YoutubeReply>();
   command.mockReturnValue(result.promise);
   const start = await screen.findByRole('button', {name: '방송 시작'});

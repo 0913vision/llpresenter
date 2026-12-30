@@ -1461,168 +1461,26 @@ describe('YouTube controller 방송 시작', () => {
     return context;
   }
 
-  async function waiting() {
-    vi.useFakeTimers();
-    const context = await started();
-    const {controller, client} = context;
+  it('refuses a start without an active signal', async () => {
+    const {controller, client} = await started();
     vi.mocked(client.stream).mockResolvedValueOnce({
       id: 'stream',
       status: {streamStatus: 'inactive'},
     });
-    vi.spyOn(client, 'broadcast').mockResolvedValue(ready('ready', true));
-    vi.spyOn(client, 'transition').mockImplementation(async (_id, status) => ({
-      id: 'broadcast',
-      status: {lifeCycleStatus: status},
-    }));
+    vi.spyOn(client, 'transition');
     const reply = await controller.command({
       kind: 'transitionBroadcast',
       broadcastId: 'broadcast',
       action: 'start',
     });
     expect(reply).toMatchObject({
-      ok: true,
-      state: {startArmed: true, signalActive: false},
+      ok: false,
+      reason:
+        'YouTube에 들어오는 방송 신호가 없으므로 방송을 시작할 수 없습니다.',
+      state: {signalActive: false},
     });
     expect(client.transition).not.toHaveBeenCalled();
-    return context;
-  }
-
-  it('starts once through testing on the first active signal with the tab hidden', async () => {
-    const {controller, client, persistence} = await waiting();
-    try {
-      await vi.advanceTimersByTimeAsync(4999);
-      expect(client.stream).toHaveBeenCalledTimes(1);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(controller.get()).toMatchObject({
-        lifecycle: 'live',
-        signalActive: true,
-      });
-      expect(controller.get().startArmed).toBeFalsy();
-      expect(client.stream).toHaveBeenCalledTimes(2);
-      expect(persistence.writeBroadcast).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(30000);
-      expect(
-        vi.mocked(client.transition).mock.calls.map(([, status]) => status),
-      ).toEqual(['testing', 'live']);
-    } finally {
-      controller.dispose();
-    }
-  });
-
-  it('slows hidden signal checks after ten minutes and still starts on arrival', async () => {
-    const {controller, client} = await waiting();
-    try {
-      const stream = vi.mocked(client.stream);
-      stream.mockResolvedValue({
-        id: 'stream',
-        status: {streamStatus: 'inactive'},
-      });
-      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-      expect(stream).toHaveBeenCalledTimes(121);
-      expect(controller.get().startArmed).toBe(true);
-      stream.mockResolvedValue({
-        id: 'stream',
-        status: {streamStatus: 'active'},
-      });
-      await vi.advanceTimersByTimeAsync(14999);
-      expect(stream).toHaveBeenCalledTimes(121);
-      expect(client.transition).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      expect(stream).toHaveBeenCalledTimes(122);
-      expect(controller.get().startArmed).toBeFalsy();
-      expect(client.transition).toHaveBeenLastCalledWith('broadcast', 'live');
-    } finally {
-      controller.dispose();
-    }
-  });
-
-  it('cancels even when an active signal arrives in an outstanding poll', async () => {
-    const {controller, client} = await waiting();
-    const stream =
-      Promise.withResolvers<Awaited<ReturnType<typeof client.stream>>>();
-    try {
-      vi.mocked(client.stream).mockReturnValueOnce(stream.promise);
-      controller.setBroadcastTabVisible(true);
-      await vi.advanceTimersByTimeAsync(0);
-      expect(client.stream).toHaveBeenCalledTimes(2);
-      const cancel = controller.command({
-        kind: 'cancelStart',
-        broadcastId: 'broadcast',
-      });
-      stream.resolve({id: 'stream', status: {streamStatus: 'active'}});
-      expect((await cancel).ok).toBe(true);
-      expect(controller.get().startArmed).toBeFalsy();
-      expect(client.transition).not.toHaveBeenCalled();
-    } finally {
-      controller.dispose();
-    }
-  });
-
-  it('keeps waiting across tab changes and ignores a stale cancellation', async () => {
-    const {controller, client} = await waiting();
-    try {
-      controller.setBroadcastTabVisible(true);
-      controller.setBroadcastTabVisible(false);
-      expect(
-        (await controller.command({kind: 'cancelStart', broadcastId: 'other'}))
-          .ok,
-      ).toBe(false);
-      expect(controller.get().startArmed).toBe(true);
-      await vi.advanceTimersByTimeAsync(5000);
-      expect(client.transition).toHaveBeenLastCalledWith('broadcast', 'live');
-    } finally {
-      controller.dispose();
-    }
-  });
-
-  it('reports a failed automatic transition without retrying', async () => {
-    const {controller, client} = await waiting();
-    try {
-      vi.mocked(client.transition).mockRejectedValue(
-        new Error('전환에 실패했습니다.'),
-      );
-      controller.setBroadcastTabVisible(true);
-      await vi.advanceTimersByTimeAsync(30000);
-      expect(controller.get().startArmed).toBeFalsy();
-      expect(controller.get().reason).toBe('전환에 실패했습니다.');
-      expect(client.transition).toHaveBeenCalledTimes(1);
-    } finally {
-      controller.dispose();
-    }
-  });
-
-  it.each([
-    'cancelStart',
-    'stop',
-    'signOut',
-    'deleteBroadcast',
-    'dispose',
-    'complete',
-    'missing',
-  ] as const)('disarms on %s', async exit => {
-    const {controller, client, oauth} = await waiting();
-    try {
-      vi.spyOn(oauth, 'signOut').mockResolvedValue(undefined);
-      vi.spyOn(client, 'deleteBroadcast').mockResolvedValue(undefined);
-      if (exit === 'dispose') controller.dispose();
-      else if (exit === 'complete' || exit === 'missing') {
-        vi.mocked(client.broadcast).mockResolvedValue(
-          exit === 'complete' ? ready('complete', true) : undefined,
-        );
-        await vi.advanceTimersByTimeAsync(10000);
-      } else {
-        await controller.command(
-          exit === 'stop' || exit === 'signOut'
-            ? {kind: exit}
-            : {kind: exit, broadcastId: 'broadcast'},
-        );
-      }
-      expect(controller.get().startArmed).toBeFalsy();
-      await vi.advanceTimersByTimeAsync(30000);
-      expect(client.transition).toHaveBeenCalledTimes(exit === 'stop' ? 1 : 0);
-    } finally {
-      controller.dispose();
-    }
+    controller.dispose();
   });
 
   it('goes live through 테스트 when the broadcast keeps a preview', async () => {

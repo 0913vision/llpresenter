@@ -38,7 +38,6 @@ export function broadcastBlocksCreation(
 function broadcastInProgress(state: YoutubeState): boolean {
   if (!state.broadcastId) return false;
   return (
-    state.startArmed === true ||
     state.work?.broadcastStart?.phase === 'running' ||
     state.work?.broadcastStop?.phase === 'running' ||
     state.lifecycle === 'testStarting' ||

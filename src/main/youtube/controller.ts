@@ -146,7 +146,6 @@ export class YoutubeController {
   };
   private timer: ReturnType<typeof setTimeout> | undefined;
   private createdCheckUntil = 0;
-  private startArmedAt: number | undefined;
   private tabVisibleSince: number | undefined;
   private tabRefreshPending = false;
   private pollFailures = 0;
@@ -278,19 +277,11 @@ export class YoutubeController {
     return {
       ...this.state,
       streams: [...this.state.streams],
-      ...(this.startArmedAt !== undefined ? {startArmed: true} : {}),
     };
   }
 
   /** Runs one operator action and returns its result. */
   async command(command: YoutubeCommand): Promise<YoutubeReply> {
-    return this.runCommand(command);
-  }
-
-  private async runCommand(
-    command: YoutubeCommand,
-    signal?: 'active',
-  ): Promise<YoutubeReply> {
     const started = performance.now();
     if (this.disposed) return {ok: false, state: this.get()};
     if (command.kind === 'listCategories') {
@@ -324,16 +315,6 @@ export class YoutubeController {
       };
     }
     this.busy = true;
-    if (
-      command.kind === 'signOut' ||
-      command.kind === 'stop' ||
-      ((command.kind === 'cancelStart' ||
-        (command.kind === 'transitionBroadcast' &&
-          command.action === 'stop')) &&
-        command.broadcastId === this.state.broadcastId)
-    ) {
-      this.disarm();
-    }
     let work =
       command.kind === 'transitionBroadcast' ||
       ((command.kind === 'create' || command.kind === 'attachBroadcast') &&
@@ -366,15 +347,12 @@ export class YoutubeController {
         this.startWork(work);
         this.emit();
       }
-      await this.dispatch(command, started, signal);
+      await this.dispatch(command, started);
       if (work === 'broadcastSetup' && !this.studioSetup) {
         this.finishWork(work, this.setupFailed() ? 'failed' : 'done');
       } else if (work === 'signIn') {
         this.finishWork(work, this.state.signedIn ? 'done' : 'failed');
-      } else if (
-        command.kind === 'transitionBroadcast' &&
-        this.startArmedAt === undefined
-      ) {
+      } else if (command.kind === 'transitionBroadcast') {
         this.watchTransition(command);
       } else if (work === 'broadcastStart' || work === 'broadcastStop') {
         this.finishWork(work, 'done');
@@ -458,7 +436,6 @@ export class YoutubeController {
   /** Releases the polling timer. */
   dispose(): void {
     this.disposed = true;
-    this.startArmedAt = undefined;
     this.cancelStudioSetup('skip');
     this.recentStreamCache = undefined;
     this.cancelTimer();
@@ -477,7 +454,6 @@ export class YoutubeController {
       (command.kind === 'updateBroadcast' ||
         command.kind === 'updatePrivacy' ||
         command.kind === 'transitionBroadcast' ||
-        command.kind === 'cancelStart' ||
         command.kind === 'disableStudioChat') &&
       !this.isEditableBroadcast(command.broadcastId)
     ) {
@@ -498,7 +474,6 @@ export class YoutubeController {
   private async dispatch(
     command: OperatorCommand,
     started: number,
-    signal?: 'active',
   ): Promise<void> {
     switch (command.kind) {
       case 'signIn':
@@ -530,10 +505,8 @@ export class YoutubeController {
         return this.start('testing');
       case 'start':
         return this.start('live');
-      case 'cancelStart':
-        return;
       case 'transitionBroadcast':
-        return this.transitionBroadcast(command.action, signal);
+        return this.transitionBroadcast(command.action);
       case 'stop':
         return this.stop();
       case 'deleteBroadcast':
@@ -1214,7 +1187,6 @@ export class YoutubeController {
       link: watchLink(broadcastId),
     });
     delete this.state.signalActive;
-    this.disarm();
     if (name) this.state.serviceName = name;
     else delete this.state.serviceName;
     this.createdCheckUntil = saved.createdAt
@@ -1371,9 +1343,8 @@ export class YoutubeController {
   /** Starts a broadcast or ends it if testing or live. */
   private async transitionBroadcast(
     action: Action<'transitionBroadcast'>['action'],
-    signal?: 'active',
   ): Promise<void> {
-    if (action === 'start') return this.start('live', signal);
+    if (action === 'start') return this.start('live');
     if (this.state.lifecycle !== 'live' && this.state.lifecycle !== 'testing') {
       throw new YoutubeError(
         '방송 상태가 바뀌었으므로 방송을 종료할 수 없습니다.',
@@ -1392,7 +1363,6 @@ export class YoutubeController {
     await this.options.persistence.writeStream('');
     delete this.state.streamId;
     delete this.state.signalActive;
-    this.disarm();
     delete this.state.streamName;
   }
 
@@ -1579,7 +1549,6 @@ export class YoutubeController {
     const reason = broadcastDeleteReason(fields.lifecycle);
     if (reason) throw new YoutubeError(reason);
     await this.client.deleteBroadcast(id);
-    this.disarm();
     this.deletedBroadcastId = id;
     try {
       await this.forgetBroadcast();
@@ -1590,7 +1559,6 @@ export class YoutubeController {
   }
 
   private async forgetBroadcast(): Promise<void> {
-    this.disarm();
     delete this.state.signalActive;
     this.cancelStudioSetup('skip');
     if (this.saved) await this.clearSavedBroadcast();
@@ -1628,23 +1596,13 @@ export class YoutubeController {
     else delete this.state.thumbnailName;
   }
 
-  private disarm(): void {
-    if (this.startArmedAt === undefined) return;
-    this.startArmedAt = undefined;
-    this.schedule();
-  }
-
   /**
    * Requests a test or live transition when the selected stream is active.
    * YouTube takes a broadcast with a preview (its default) live only from
    * 테스트, so going live from 준비 passes through 테스트 first.
    */
-  private async start(
-    target: 'testing' | 'live',
-    signal?: 'active',
-  ): Promise<void> {
+  private async start(target: 'testing' | 'live'): Promise<void> {
     const id = this.broadcastId();
-    this.disarm();
     if (
       this.state.lifecycle === target ||
       this.state.lifecycle === 'liveStarting'
@@ -1652,19 +1610,9 @@ export class YoutubeController {
       return;
     }
     if (this.saved && !this.saved.bound) await this.bind();
-    if (!signal) await this.readStreamStatus();
+    await this.readStreamStatus();
     if (!this.isCurrent(id)) return;
-    if (!signal && !this.state.signalActive) {
-      if (
-        target === 'live' &&
-        this.state.streamId &&
-        this.state.signedIn &&
-        this.state.lifecycle !== 'complete'
-      ) {
-        this.startArmedAt = Date.now();
-        this.schedule();
-        return;
-      }
+    if (!this.state.signalActive) {
       throw new YoutubeError(
         'YouTube에 들어오는 방송 신호가 없으므로 방송을 시작할 수 없습니다.',
       );
@@ -1873,8 +1821,6 @@ export class YoutubeController {
       health,
       tabVisibleSince: this.tabVisibleSince,
       transitionPending: this.transitionChecks.size > 0,
-      signalWaitMs:
-        this.startArmedAt === undefined ? undefined : now - this.startArmedAt,
       waitingForReady:
         now < this.createdCheckUntil &&
         (this.saved?.bound === false || lifecycle === 'created'),
@@ -1934,23 +1880,8 @@ export class YoutubeController {
     this.refreshPending = false;
     this.tabRefreshPending = false;
     this.polling = this.poll(refresh)
-      .then(async broadcastId => {
+      .then(() => {
         this.polling = undefined;
-        if (
-          broadcastId &&
-          this.startArmedAt !== undefined &&
-          !this.busy &&
-          this.isCurrent(broadcastId)
-        ) {
-          // NOTE(0913vision): Release the poll before the command waits for
-          // it, and consume the wait before any transition can fail.
-          this.disarm();
-          await this.runCommand(
-            {kind: 'transitionBroadcast', action: 'start', broadcastId},
-            'active',
-          );
-          return;
-        }
         this.emit();
         this.schedule();
       })
@@ -1964,16 +1895,16 @@ export class YoutubeController {
       });
   }
 
-  private async poll(refresh: boolean): Promise<string | undefined> {
+  private async poll(refresh: boolean): Promise<void> {
     const id = this.state.broadcastId;
-    if (!id) return undefined;
+    if (!id) return;
     const checkingStop =
       this.transitionChecks.get('broadcastStop')?.broadcastId === id;
     try {
       if (this.deletedBroadcastId === id) {
         await this.forgetBroadcast();
         this.pollFailures = 0;
-        return undefined;
+        return;
       }
       const polledAt = Date.now();
       const broadcast = await this.client
@@ -1982,10 +1913,10 @@ export class YoutubeController {
           this.missedSavedBroadcast = false;
           throw error;
         });
-      if (!this.isCurrent(id)) return undefined;
+      if (!this.isCurrent(id)) return;
       if (await this.forgetMissingBroadcast(id, broadcast, polledAt)) {
         this.pollFailures = 0;
-        return undefined;
+        return;
       }
       if (broadcast) delete this.state.scheduledStart;
       const fields = broadcastState(broadcast);
@@ -1998,13 +1929,6 @@ export class YoutubeController {
         delete this.state.lifecycle;
       }
       Object.assign(this.state, fields);
-      if (
-        lifecycle === 'live' ||
-        lifecycle === 'liveStarting' ||
-        lifecycle === 'complete'
-      ) {
-        this.disarm();
-      }
       const readHealth =
         !checkingStop && (refresh || this.pollingPlan().readHealth);
       this.observeTransitions(id, lifecycle);
@@ -2014,22 +1938,14 @@ export class YoutubeController {
         if (this.saved !== null) await this.clearSavedBroadcast();
       } else if (readHealth) {
         await this.readStreamStatus();
-        if (!this.isCurrent(id)) return undefined;
+        if (!this.isCurrent(id)) return;
       }
       this.pollFailures = 0;
       if (this.state.reason === POLL_FAILURE) delete this.state.reason;
-      if (
-        broadcast &&
-        readHealth &&
-        this.state.signalActive &&
-        this.startArmedAt !== undefined
-      ) {
-        return id;
-      }
     } catch (error) {
       if (error instanceof YoutubeQuotaError) {
         this.pauseForQuota();
-        return undefined;
+        return;
       }
       this.pollFailures += 1;
       this.pollRetryAt = Date.now() + youtubePollBackoff(this.pollFailures);
@@ -2039,7 +1955,6 @@ export class YoutubeController {
       );
       this.state.reason ??= POLL_FAILURE;
     }
-    return undefined;
   }
 
   private async forgetMissingBroadcast(

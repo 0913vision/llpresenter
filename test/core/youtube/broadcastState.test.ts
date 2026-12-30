@@ -37,14 +37,6 @@ describe('broadcast ownership', () => {
     },
   );
 
-  it('protects an armed broadcast until the wait ends', () => {
-    const ready = {...state, lifecycle: 'ready'} as const;
-    expect(broadcastBlocksService({...ready, startArmed: true}, 'other')).toBe(
-      true,
-    );
-    expect(broadcastBlocksService(ready, 'other')).toBe(false);
-  });
-
   it.each(['broadcastStart', 'broadcastStop'] as const)(
     'blocks during running %s work until it settles',
     kind => {

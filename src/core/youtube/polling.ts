@@ -2,7 +2,6 @@ import type {YoutubeState} from '@core/schema/youtube/youtubeIpc';
 
 const FAST_INTERVAL = 5000;
 const REGULAR_INTERVAL = 15_000;
-const FAST_SIGNAL_WINDOW = 10 * 60 * 1000;
 const MAX_BACKOFF_INTERVAL = 5 * 60 * 1000;
 const MAX_BACKOFF_EXPONENT = Math.ceil(
   Math.log2(MAX_BACKOFF_INTERVAL / FAST_INTERVAL),
@@ -18,7 +17,6 @@ interface PollingState {
   readonly lifecycle: YoutubeState['lifecycle'];
   readonly health: YoutubeState['health'];
   readonly transitionPending: boolean;
-  readonly signalWaitMs?: number | undefined;
   readonly waitingForReady: boolean;
   readonly tabVisibleSince: number | undefined;
 }
@@ -28,33 +26,22 @@ export function youtubePolling({
   lifecycle,
   health,
   transitionPending,
-  signalWaitMs,
   waitingForReady,
   tabVisibleSince,
 }: PollingState) {
   const visible = tabVisibleSince !== undefined;
-  const waitingForSignal =
-    signalWaitMs !== undefined && lifecycle !== 'complete';
-  if (
-    !transitionPending &&
-    !waitingForSignal &&
-    (!visible || lifecycle === 'complete')
-  ) {
+  if (!transitionPending && (!visible || lifecycle === 'complete')) {
     return {interval: undefined, readHealth: false};
   }
   const readHealth =
     lifecycle !== 'complete' &&
-    (waitingForSignal ||
-      visible ||
+    (visible ||
       lifecycle === 'testStarting' ||
       lifecycle === 'liveStarting' ||
       lifecycle === 'testing' ||
       lifecycle === 'live' ||
       health !== 'noData');
-  const fast =
-    (waitingForSignal && signalWaitMs < FAST_SIGNAL_WINDOW) ||
-    transitionPending ||
-    (visible && waitingForReady);
+  const fast = transitionPending || (visible && waitingForReady);
   return {interval: fast ? FAST_INTERVAL : REGULAR_INTERVAL, readHealth};
 }
 

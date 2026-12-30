@@ -17,28 +17,12 @@ const hidden = {
 const visible = {...hidden, tabVisibleSince: NOW};
 
 describe('YouTube polling cadence', () => {
-  it('stops polling a completed broadcast even with a stale wait flag', () => {
-    expect(
-      youtubePolling({...visible, lifecycle: 'complete', signalWaitMs: 0}),
-    ).toEqual({
+  it('stops polling a completed broadcast', () => {
+    expect(youtubePolling({...visible, lifecycle: 'complete'})).toEqual({
       interval: undefined,
       readHealth: false,
     });
   });
-
-  it.each([hidden, visible])(
-    'slows signal polling at the ten-minute boundary',
-    tab => {
-      expect(youtubePolling({...tab, signalWaitMs: 599999})).toEqual({
-        interval: 5000,
-        readHealth: true,
-      });
-      expect(youtubePolling({...tab, signalWaitMs: 600000})).toEqual({
-        interval: 15000,
-        readHealth: true,
-      });
-    },
-  );
 
   it.each<YoutubeState['lifecycle']>([
     'created',

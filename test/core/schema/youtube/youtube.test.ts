@@ -32,20 +32,15 @@ const SETTINGS = {
   scheduleTime: '2026-11-29T01:00:00Z',
 };
 
-it('validates transient signal state and broadcast-specific cancellation', () => {
+it('validates transient signal state', () => {
   const state = {
     signedIn: true,
     streams: [],
     health: 'noData',
-    startArmed: true,
     signalActive: false,
   };
   expect(parseYoutubeState(state)).toEqual({ok: true, value: state});
   expect(parseYoutubeState({...state, signalActive: 'active'}).ok).toBe(false);
-  expect(parseYoutubeState({...state, startArmed: 1}).ok).toBe(false);
-  const cancel = {kind: 'cancelStart', broadcastId: 'broadcast'};
-  expect(parseYoutubeCommand(cancel)).toEqual({ok: true, value: cancel});
-  expect(parseYoutubeCommand({...cancel, broadcastId: ''}).ok).toBe(false);
 });
 
 it('validates attach commands and bounded broadcast choices with Studio readings', () => {
