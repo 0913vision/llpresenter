@@ -205,8 +205,14 @@ function BroadcastRows(props: RowsProps): JSX.Element {
             <span role="alert" className={styles.error}>
               {actions.result.text}
             </span>
+          ) : state.startArmed ? (
+            <span role="status">
+              방송 신호를 기다리는 중입니다. 신호가 들어오면 방송을 시작합니다.
+            </span>
           ) : (
-            <span role="status">{actions.result?.text}</span>
+            <span role="status">
+              {props.connection.reason ? undefined : actions.result?.text}
+            </span>
           )}
         </span>
       </PropertyControl>

@@ -90,18 +90,23 @@ export function ExistingBroadcast({
   const {pending, perform, copied} = actions;
   const busy = connection.busy || pending !== undefined;
   const [confirm, setConfirm] = useState(false);
-  const {lifecycle} = state;
+  const {lifecycle, startArmed} = state;
   const ended = lifecycle === 'complete';
   const link = state.link;
   const transition = (action: 'start' | 'stop'): void => {
     perform(
       action,
-      () => request({kind: 'transitionBroadcast', broadcastId, action}),
+      () =>
+        startArmed && action === 'start'
+          ? request({kind: 'cancelStart', broadcastId})
+          : request({kind: 'transitionBroadcast', broadcastId, action}),
       {
         success:
-          action === 'start'
-            ? '방송 시작을 요청했습니다.'
-            : '방송을 종료했습니다.',
+          startArmed && action === 'start'
+            ? '방송 시작을 취소했습니다.'
+            : action === 'start'
+              ? '방송 시작을 요청했습니다.'
+              : '방송을 종료했습니다.',
       },
     );
   };
@@ -252,19 +257,25 @@ export function ExistingBroadcast({
       />
       <PropertyValue
         label="스트림 상태"
-        value={streamHealthLabels[state.health]}
+        value={
+          state.signalActive && state.health === 'noData'
+            ? '방송 신호 수신 중'
+            : streamHealthLabels[
+                state.signalActive === false ? 'noData' : state.health
+              ]
+        }
       />
       {!ended || pending === 'stop' ? (
         <PropertyRow label="동작">
           {({controlId}) => (
             <div id={controlId} className={styles.actions}>
               <BroadcastButton
-                label="방송 시작"
+                label={startArmed ? '시작 취소' : '방송 시작'}
                 variant="primary"
                 pending={pending === 'start'}
                 disabled={
                   busy ||
-                  lifecycle === undefined ||
+                  (!startArmed && lifecycle === undefined) ||
                   lifecycle === 'live' ||
                   lifecycle === 'liveStarting' ||
                   lifecycle === 'testStarting'

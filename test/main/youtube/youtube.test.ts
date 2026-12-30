@@ -253,7 +253,7 @@ describe('YouTube account and broadcast', () => {
       'YouTube에서 요청을 거부했습니다.',
     );
   });
-  it('signs in with PKCE, refreshes on 401, and refuses an inactive stream', async () => {
+  it('signs in with PKCE, refreshes on 401, and waits for an inactive stream', async () => {
     let credentials: OAuthCredentials | null = null;
     let refreshes = 0;
     let calls = 0;
@@ -477,6 +477,8 @@ describe('YouTube account and broadcast', () => {
       changed: () => undefined,
       persistence,
     });
+    await controller.initialize();
+    expect(controller.get().signedIn).toBe(true);
     expect(await controller.command({kind: 'listStreams'})).toMatchObject({
       ok: true,
       state: {streams: [{id: 'stream', title: 'OBS'}]},
@@ -535,10 +537,10 @@ describe('YouTube account and broadcast', () => {
     );
     const result = await controller.command({kind: 'start'});
     expect(bindAttempts).toBe(2);
-    expect(result.ok).toBe(false);
-    expect(result.reason).toBe(
-      'YouTube에 들어오는 방송 신호가 없으므로 방송을 시작할 수 없습니다.',
-    );
+    expect(result).toMatchObject({
+      ok: true,
+      state: {startArmed: true, signalActive: false},
+    });
     controller.dispose();
     let preferences: YoutubePreferences = DEFAULT_BROADCAST_DETAILS;
     const restarted = new YoutubeController(oauth, client, {
@@ -557,6 +559,7 @@ describe('YouTube account and broadcast', () => {
       },
     });
     await restarted.initialize();
+    expect(restarted.get().startArmed).toBeUndefined();
     expect(restarted.get()).toMatchObject({
       broadcastId: 'broadcast',
       serviceId: 'service',

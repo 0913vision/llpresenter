@@ -461,6 +461,39 @@ it('copies only the broadcast link for a service without a KakaoTalk template', 
   expect(screen.getByRole('button', {name: '복사했습니다'})).toBeDefined();
 });
 
+it('shows the signal and lets the operator cancel a restored wait', async () => {
+  const {command} = mount({
+    ...CREATED,
+    startArmed: true,
+    signalActive: false,
+    health: 'good',
+  });
+  expect(await screen.findByText('신호 없음')).toBeDefined();
+  expect(screen.getByText('스트림 상태')).toBeDefined();
+  expect(screen.queryByText('방송 신호')).toBeNull();
+  expect(
+    screen.getByText(
+      '방송 신호를 기다리는 중입니다. 신호가 들어오면 방송을 시작합니다.',
+    ),
+  ).toBeDefined();
+  await userEvent.click(screen.getByRole('button', {name: '시작 취소'}));
+  expect(command).toHaveBeenCalledWith({
+    kind: 'cancelStart',
+    broadcastId: 'broadcast',
+  });
+});
+
+it('shows a received signal and disables start on a live broadcast', async () => {
+  mount({...CREATED, lifecycle: 'live', signalActive: true});
+  expect(await screen.findByText('방송 신호 수신 중')).toBeDefined();
+  expect(
+    screen
+      .getByRole('button', {name: '방송 시작'})
+      .getAttribute('aria-disabled'),
+  ).toBe('true');
+  expect(screen.queryByRole('button', {name: '시작 취소'})).toBeNull();
+});
+
 it('copies the created link and shows a refused start reason', async () => {
   const user = userEvent.setup();
   const {command} = mount(CREATED, {
@@ -469,6 +502,8 @@ it('copies the created link and shows a refused start reason', async () => {
     reason: '방송 신호가 없습니다.',
   });
   await screen.findByText('준비');
+  expect(screen.getByText('신호 없음')).toBeDefined();
+  expect(screen.queryByText('방송 신호')).toBeNull();
   await user.click(screen.getByRole('button', {name: '링크 복사'}));
   expect(await navigator.clipboard.readText()).toBe(CREATED.link);
   await user.click(screen.getByRole('button', {name: '방송 시작'}));
@@ -483,13 +518,20 @@ it('copies the created link and shows a refused start reason', async () => {
 });
 
 it('saves live visibility with the metadata and confirms stopping', async () => {
-  const state: YoutubeState = {...CREATED, lifecycle: 'live', health: 'good'};
+  const state: YoutubeState = {
+    ...CREATED,
+    lifecycle: 'live',
+    health: 'good',
+    signalActive: true,
+  };
   const {command} = mount(state, {
     ok: true,
     state: {...state, privacy: 'private', title: '새 제목'},
   });
   await screen.findByText('라이브');
   expect(screen.getByText('좋음')).toBeDefined();
+  expect(screen.queryByText('방송 신호')).toBeNull();
+  expect(screen.queryByText('방송 신호 수신 중')).toBeNull();
   const title = screen.getByRole('textbox', {name: '방송 제목'});
   fireEvent.change(title, {target: {value: ''}});
   const save = screen.getByRole('button', {name: '저장'});
