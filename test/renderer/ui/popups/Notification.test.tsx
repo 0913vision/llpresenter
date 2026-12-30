@@ -368,3 +368,43 @@ describe('NotificationStack', () => {
     expect(onHeight).toHaveBeenCalledTimes(2);
   });
 });
+
+it.each([0, 1])(
+  'moves to the other close button from notice %i and then returns to the row',
+  async index => {
+    render(
+      <>
+        <button type="button">Row</button>
+        <Stack initial={[lost, back]} />
+      </>,
+    );
+    const row = screen.getByRole('button', {name: 'Row'});
+    const buttons = screen.getAllByRole('button', {name: '알림 닫기'});
+    row.focus();
+    buttons[index]?.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(buttons[1 - index]);
+    await userEvent.keyboard(' ');
+    expect(document.activeElement).toBe(row);
+  },
+);
+
+it('returns to the slide grid when the only notice has no prior focus', async () => {
+  render(
+    <>
+      <button type="button">Slides</button>
+      <NotificationStack
+        notices={[back]}
+        onClose={vi.fn()}
+        fallbackFocus={() =>
+          screen.getByRole('button', {name: 'Slides'}).focus()
+        }
+      />
+    </>,
+  );
+  screen.getByRole('button', {name: '알림 닫기'}).focus();
+  await userEvent.keyboard(' ');
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', {name: 'Slides'}),
+  );
+});

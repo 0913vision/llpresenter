@@ -136,8 +136,10 @@ export function NoticeMeta({
 export function NotificationCard({
   notice,
   onClose,
+  onKeyboardClose,
 }: {
   readonly notice: Notice;
+  readonly onKeyboardClose?: (button: HTMLButtonElement) => void;
   readonly onClose: (key: string) => void;
 }): JSX.Element {
   const titleId = useId();
@@ -194,7 +196,13 @@ export function NotificationCard({
         icon="x"
         label={CLOSE_LABEL}
         className={styles.close}
-        onClick={activate(() => onClose(notice.key))}
+        onClick={event => {
+          if (event.detail === 0) {
+            if (onKeyboardClose) onKeyboardClose(event.currentTarget);
+            else restoreFocus();
+          }
+          onClose(notice.key);
+        }}
       />
     </section>
   );
@@ -235,6 +243,7 @@ function useWarningHeight(
 }
 
 export interface NotificationStackProps {
+  readonly fallbackFocus?: () => void;
   /**
    * The cards, newest first; build the list with `addNotice`. Keep each notice
    * object while its card shows: a new object starts its six seconds again.
@@ -257,18 +266,51 @@ export interface NotificationStackProps {
  */
 export function NotificationStack({
   notices,
+  fallbackFocus,
   compact = false,
   onClose,
   onWarningHeightChange,
 }: NotificationStackProps): JSX.Element {
   const stackRef = useWarningHeight(onWarningHeightChange);
+  const origin = useRef<HTMLElement | null>(null);
+  const focusAfterClose = (button: HTMLButtonElement) => {
+    const stack = button.closest<HTMLElement>(`.${styles.stack}`);
+    const buttons = Array.from(
+      stack?.querySelectorAll<HTMLButtonElement>(`.${styles.close}`) ?? [],
+    );
+    const index = buttons.indexOf(button);
+    const neighbor = buttons[index + 1] ?? buttons[index - 1];
+    if (neighbor) {
+      neighbor.focus({preventScroll: true});
+      return;
+    }
+    if (origin.current?.isConnected) {
+      orderFocusTarget(origin.current).focus({preventScroll: true});
+    }
+    if (document.activeElement === button) fallbackFocus?.();
+  };
   return createPortal(
     <div
       ref={stackRef}
+      onFocusCapture={event => {
+        const prior = event.relatedTarget;
+        if (prior instanceof Node && event.currentTarget.contains(prior)) {
+          return;
+        }
+        origin.current =
+          prior instanceof HTMLElement && prior !== document.body
+            ? prior
+            : null;
+      }}
       className={classNames(styles.stack, compact && styles.compact)}
     >
       {notices.map(notice => (
-        <NotificationCard key={notice.key} notice={notice} onClose={onClose} />
+        <NotificationCard
+          key={notice.key}
+          notice={notice}
+          onClose={onClose}
+          onKeyboardClose={focusAfterClose}
+        />
       ))}
     </div>,
     layerContainer('notification'),

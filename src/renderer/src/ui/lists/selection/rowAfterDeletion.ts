@@ -7,7 +7,7 @@ export function rowAfterDeletion(
   deleted: readonly string[],
   after: ReadonlyArray<{readonly id: string}>,
 ): string | undefined {
-  const index = before.findIndex(row => deleted.includes(row.id));
+  const index = before.findLastIndex(row => deleted.includes(row.id));
   if (index < 0) return undefined;
   const left = new Set(after.map(row => row.id));
   return (

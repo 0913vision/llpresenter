@@ -817,6 +817,75 @@ describe('media view', () => {
     );
   });
 
+  async function setupDeletion(
+    names: readonly string[],
+    beforeReply?: (revision: number) => Promise<void>,
+  ) {
+    let items = names.map((name, index) =>
+      mediaItem(index + 1, {name, kind: 'image', file: `${name}.png`}),
+    );
+    const fixture = mediaFixture(mediaDocument(items));
+    let revision = 1;
+    fixture.edit.mockImplementation(async change => {
+      if (change.type !== 'media.delete') throw new Error('Unexpected edit');
+      items = items.filter(item => item.id !== change.mediaId);
+      revision++;
+      fixture.pushDocument(mediaDocument(items, revision));
+      await beforeReply?.(revision);
+      return {ok: true, value: {id: change.mediaId, revision}};
+    });
+    setup(fixture);
+    const first = await tile('First');
+    first.focus();
+    await userEvent.keyboard('{Home}');
+    return fixture;
+  }
+
+  async function deleteAndCheckNeighbor(name: string) {
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => {
+      const neighbor = screen.getByRole('option', {name});
+      expect(document.activeElement).toBe(neighbor);
+      expect(neighbor.getAttribute('aria-selected')).toBe('true');
+    });
+  }
+
+  it('moves from the replacement tile with End after deletion', async () => {
+    await setupDeletion(['First', 'Second', 'Third']);
+    await deleteAndCheckNeighbor('Second');
+    await userEvent.keyboard('{End}');
+    expect(document.activeElement).toBe(await tile('Third'));
+  });
+
+  it('selects and focuses each neighbor after three successive Delete presses', async () => {
+    const secondReply = Promise.withResolvers<undefined>();
+    const {edit} = await setupDeletion(
+      ['First', 'Second', 'Third', 'Fourth'],
+      async revision => {
+        if (revision === 3) await secondReply.promise;
+      },
+    );
+    await deleteAndCheckNeighbor('Second');
+    try {
+      await deleteAndCheckNeighbor('Third');
+    } finally {
+      secondReply.resolve(undefined);
+    }
+    await deleteAndCheckNeighbor('Fourth');
+    expect(screen.getAllByRole('option')).toEqual([await tile('Fourth')]);
+    expect(edit.mock.calls.map(([change]) => change)).toEqual(
+      [1, 2, 3].map(id => ({type: 'media.delete', mediaId: mediaId(id)})),
+    );
+  });
+
+  it('keeps focus on the empty grid viewport after deleting the only tile', async () => {
+    await setupDeletion(['First']);
+    const viewport = screen.getByRole('listbox').parentElement?.parentElement;
+    await userEvent.keyboard('{Delete}');
+    await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    expect(document.activeElement).toBe(viewport);
+  });
+
   it('undoes and redoes a media deletion from the keyboard without output', async () => {
     const first = mediaItem(1, {name: 'Dawn'});
     const second = mediaItem(2, {
@@ -839,16 +908,18 @@ describe('media view', () => {
     await waitFor(() =>
       expect(screen.queryByRole('option', {name: 'Dawn'})).toBeNull(),
     );
-    const grid = screen.getByRole('listbox', {name: '모든 미디어'});
-    const surface = document.activeElement;
-    expect(surface?.contains(grid)).toBe(true);
-    fireEvent.keyDown(surface ?? document.body, {
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('option', {name: 'Notice'}),
+      ),
+    );
+    fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'z',
       code: 'KeyZ',
       ctrlKey: true,
     });
     await tile('Dawn');
-    fireEvent.keyDown(surface ?? document.body, {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'y',
       code: 'KeyY',
       ctrlKey: true,

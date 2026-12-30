@@ -1,5 +1,5 @@
 import {recordSelection} from '@core/common/undoHistory';
-import {useRef, useState} from 'react';
+import {useState} from 'react';
 import {mediaLoops} from '@core/media';
 import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
@@ -7,10 +7,10 @@ import {rowAfterSelected} from '@renderer/session/service/insertIntoOrder';
 import {sendMediaOutput} from '@renderer/session/show/itemOutput';
 import {useOrderAddReason} from '@renderer/session/service/orderReasons';
 import {deleteSelection} from '@renderer/ui/lists/selection/deleteSelection';
-import {focusHistorySurface} from '@renderer/ui/lists/selection/focusHistorySurface';
 import type {MenuEntry, MenuAnchor} from '@renderer/ui/menus/menuModel';
 import {type Notice, warningNotice} from '@renderer/ui/popups/notices';
 import {useMenuHandoff} from '@renderer/ui/menus/useMenuHandoff';
+import {useMediaDeleteFocus} from './mediaDeleteFocus';
 import {chosenPlaylist, mediaName, type MediaEntry} from '../mediaEntries';
 import {mediaTileMenuEntries, type MediaTileActions} from './mediaMenuEntries';
 import {useMediaView} from '../MediaViewProvider';
@@ -36,10 +36,12 @@ export function useMediaActions({
   picks,
   workspace,
   onProblem,
+  revealTile,
 }: {
   readonly entries: readonly MediaEntry[];
   readonly picks: ReturnType<typeof useMediaPicks>;
   readonly workspace: 'show' | 'prep';
+  readonly revealTile: (id: string | null) => void;
   readonly onProblem: (notice: Notice) => void;
 }) {
   const {
@@ -51,17 +53,14 @@ export function useMediaActions({
   } = useMediaView();
   const addReason = useOrderAddReason();
   const [menu, setMenu] = useState<OpenMenu | null>(null);
-  const menuTarget = useRef<HTMLElement | undefined>(undefined);
   const [renaming, setRenaming] = useState<MediaItem | null>(null);
   const renameAfterMenu = useMenuHandoff(menu !== null, setRenaming);
   const playlist = chosenPlaylist(view.document, choice);
   const missing = (entry: MediaEntry): boolean =>
     entry.kind === 'media' && view.missing.has(entry.item.id);
 
-  const deleteItem = (
-    item: MediaItem,
-    target: HTMLElement | undefined,
-  ): void => {
+  const {viewport, removeFromView} = useMediaDeleteFocus(entries, revealTile);
+  const deleteItem = (item: MediaItem): void => {
     const deleted = picks.picked.has(item.id)
       ? (view.document?.value.items ?? []).filter(({id}) =>
           picks.picked.has(id),
@@ -73,10 +72,6 @@ export function useMediaActions({
         view.document?.access === 'editable' &&
         view.document.value.items.some(value => value.id === item.id),
       () => {
-        focusHistorySurface(
-          target?.closest<HTMLElement>('section[aria-label="미디어 보기"]') ??
-            null,
-        );
         const before = recordSelection(
           entries,
           new Set(
@@ -87,20 +82,29 @@ export function useMediaActions({
           item.id,
         );
         picks.clear();
-        for (const media of deleted) {
-          library
-            .deleteMedia(media.id, mediaName(media), before)
-            .catch((cause: unknown) =>
-              console.error('Deleting media failed:', cause),
+        removeFromView(
+          deleted.map(media => media.id),
+          async () => {
+            const results = await Promise.all(
+              deleted.map(async media => {
+                const removed = await library
+                  .deleteMedia(media.id, mediaName(media), before)
+                  .catch((cause: unknown) => {
+                    console.error('Deleting media failed:', cause);
+                    return false;
+                  });
+                return removed ? [media.id] : [];
+              }),
             );
-        }
+            return results.flat();
+          },
+        ).catch((cause: unknown) =>
+          console.error('Deleting media failed:', cause),
+        );
       },
     );
   };
-  const deleteAfterMenu = useMenuHandoff<{
-    item: MediaItem;
-    target: HTMLElement | undefined;
-  }>(menu !== null, ({item, target}) => deleteItem(item, target));
+  const deleteAfterMenu = useMenuHandoff(menu !== null, deleteItem);
   const relink = (mediaId: MediaId, name: string): void => {
     library.relink(mediaId, name).catch((cause: unknown) => {
       console.error('Media relink failed:', cause);
@@ -189,11 +193,17 @@ export function useMediaActions({
       relink: mediaId => relink(mediaId, entryName(entry)),
       leave: mediaId => {
         if (playlist === null) return;
-        library
-          .removeFromPlaylist(playlist, mediaId, entryName(entry))
-          .catch((cause: unknown) => {
-            console.error('Removing media from a playlist failed:', cause);
-          });
+        removeFromView([mediaId], async () =>
+          (await library.removeFromPlaylist(
+            playlist,
+            mediaId,
+            entryName(entry),
+          ))
+            ? [mediaId]
+            : [],
+        ).catch((cause: unknown) =>
+          console.error('Removing media from a playlist failed:', cause),
+        );
       },
       duplicate: duplicateMedia,
       setProps: (id, change) => {
@@ -202,7 +212,7 @@ export function useMediaActions({
         });
       },
       remove: item => {
-        deleteAfterMenu({item, target: menuTarget.current});
+        deleteAfterMenu(item);
         setMenu(null);
       },
       reveal: mediaId => library.reveal(mediaId),
@@ -225,7 +235,6 @@ export function useMediaActions({
   };
   /** Opens the menu of tile `at`, selecting it unless it is one of the picks. */
   const openMenu = (at: number, anchor: MenuAnchor): void => {
-    menuTarget.current = anchor.target;
     const entry = entries[at];
     if (entry !== undefined && !picks.isChosen(entry.id)) {
       picks.select(entry.id);
@@ -237,6 +246,7 @@ export function useMediaActions({
     if (choices.length > 0) setMenu({entries: choices, anchor});
   };
   return {
+    viewport,
     playlist,
     missing,
     menu,

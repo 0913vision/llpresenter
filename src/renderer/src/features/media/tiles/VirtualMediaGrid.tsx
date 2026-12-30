@@ -109,7 +109,8 @@ export interface VirtualMediaGridProps {
   /** Automatic size may add columns so a whole tile fits the viewport. */
   readonly fitHeight?: boolean;
   readonly selected: number | undefined;
-  readonly historyReveal?: number;
+  readonly viewportRef?: RefObject<HTMLDivElement | null>;
+  readonly historyReveal?: {readonly id: string | null} | undefined;
   /** Read-only grids move focus without changing selection. */
   readonly arrowsMove?: 'selection' | 'focus';
   readonly onSelect: (index: number) => void;
@@ -138,6 +139,7 @@ export function VirtualMediaGrid({
   fitHeight = false,
   selected,
   historyReveal,
+  viewportRef,
   arrowsMove = 'selection',
   onSelect,
   onActivate,
@@ -149,10 +151,13 @@ export function VirtualMediaGrid({
   onDrop,
   workspace = 'prep',
 }: VirtualMediaGridProps): JSX.Element {
-  const viewport = useRef<HTMLDivElement>(null);
-  const focusNext = useRef<{index: number; current: () => boolean} | null>(
-    null,
-  );
+  const localViewport = useRef<HTMLDivElement>(null);
+  const viewport = viewportRef ?? localViewport;
+  const focusNext = useRef<{
+    index: number;
+    id?: string | undefined;
+    current: () => boolean;
+  } | null>(null);
   const measure = useMeasure(viewport);
   const [scrollTop, setScrollTop] = useState(0);
   const grid = mediaGridLayout({
@@ -200,18 +205,26 @@ export function VirtualMediaGrid({
     if (node !== null && selected !== undefined) {
       reveal(node, selected, {columns, stride, inset: measure.inset});
     }
-  }, [selected, columns, stride, measure.inset]);
-  const previousReveal = useRef(historyReveal);
+  }, [viewport, selected, columns, stride, measure.inset]);
+  const previousReveal = useRef<typeof historyReveal>(undefined);
   useLayoutEffect(() => {
-    if (previousReveal.current === historyReveal) return;
+    if (!historyReveal || previousReveal.current === historyReveal) return;
+    // NOTE(0913vision): Consecutive deletes often leave the next tile at the
+    // same index. Wait for the requested identity and its selection to agree.
+    const selectedId = selected === undefined ? null : ids[selected];
+    if (historyReveal.id !== selectedId) return;
     previousReveal.current = historyReveal;
     if (textBoxHasKey(document.activeElement)) return;
     focusNext.current =
       selected === undefined
         ? null
-        : {index: selected, current: historyFocusRequest()};
+        : {
+            index: selected,
+            id: historyReveal.id ?? undefined,
+            current: historyFocusRequest(),
+          };
     if (selected === undefined) viewport.current?.focus({preventScroll: true});
-  }, [historyReveal, selected]);
+  }, [historyReveal, ids, selected, viewport]);
   useLayoutEffect(() => {
     const request = focusNext.current;
     if (!request) return;
@@ -222,9 +235,14 @@ export function VirtualMediaGrid({
     const target = request.index;
     if (target < start || target >= end) return;
     const options = viewport.current?.querySelectorAll<HTMLElement>(OPTION);
-    options?.[target - start]?.focus({preventScroll: true});
-    focusNext.current = null;
-  }, [start, end, selected, historyReveal]);
+    const option = options?.[target - start];
+    if (!option) return;
+    if (request.id !== undefined && option.dataset['reflowId'] !== request.id) {
+      return;
+    }
+    option.focus({preventScroll: true});
+    if (document.activeElement === option) focusNext.current = null;
+  }, [start, end, selected, historyReveal, ids, viewport]);
   const navigate = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (
       textBoxHasKey(event.target) ||

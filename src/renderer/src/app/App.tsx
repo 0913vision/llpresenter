@@ -1,3 +1,4 @@
+import {focusSlideGrid} from '@renderer/features/presentation/focusSlideGrid';
 import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
 import {
   PanelBoundary,
@@ -336,6 +337,7 @@ function ControlApp({
       ) : null}
       <RecoveryPrompt recovery={recovery} />
       <NotificationStack
+        fallbackFocus={focusSlideGrid}
         notices={
           update.notice === null ? notices : addNotice(notices, update.notice)
         }

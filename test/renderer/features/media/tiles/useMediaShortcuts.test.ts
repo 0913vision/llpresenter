@@ -48,7 +48,7 @@ it.each(['prep', 'show'])(
         cancelable: true,
       }),
     );
-    expect(remove).toHaveBeenCalledExactlyOnceWith(ITEM, tile);
+    expect(remove).toHaveBeenCalledExactlyOnceWith(ITEM);
     unmount();
   },
 );

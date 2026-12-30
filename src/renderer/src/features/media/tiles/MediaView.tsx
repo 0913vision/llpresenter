@@ -149,18 +149,22 @@ export function MediaView({
   const {display, columns, changeDisplay, changeColumns} = useMediaLayout();
   const entries = useMemo(() => mediaEntries(view, choice), [view, choice]);
   const picks = useMediaPicks({entries, selected, setSelected});
-  const [reveal, setReveal] = useState(0);
+  const [reveal, setReveal] = useState<{id: string | null}>();
   const [handled, setHandled] = useState<typeof tileFocus>(null);
   if (tileFocus !== handled && tileFocus) {
     setHandled(tileFocus);
-    setReveal(value => value + 1);
+    setReveal({id: selected});
     picks.setPicked(new Set(tileFocus.ids));
   }
+  const revealTile = (id: string | null) => {
+    setReveal({id});
+    picks.select(id);
+  };
   const historyRows = {
     rows: entries,
     selected,
     select: (id: string, ids: readonly string[]) => {
-      setReveal(value => value + 1);
+      setReveal({id});
       setSelected(id);
       picks.setPicked(new Set(ids));
     },
@@ -169,7 +173,13 @@ export function MediaView({
   };
   useHistoryRows(library.history, historyRows);
   useHistoryRows(mediaRenameHistory, historyRows);
-  const actions = useMediaActions({entries, picks, workspace, onProblem});
+  const actions = useMediaActions({
+    entries,
+    picks,
+    workspace,
+    onProblem,
+    revealTile,
+  });
   const {playlist, missing, renaming} = actions;
   const liveId = useLive(state => state.state?.layers.media?.mediaId);
   const title = listName(choice, playlist);
@@ -282,6 +292,7 @@ export function MediaView({
             </div>
           ) : null}
           <VirtualMediaGrid
+            viewportRef={actions.viewport}
             historyReveal={reveal}
             workspace={workspace}
             onDragOver={dragOver}

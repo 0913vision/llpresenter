@@ -22,7 +22,7 @@ export function useMediaShortcuts({
   readonly selected: MediaItem | undefined;
   /** Why the selected media cannot be changed. */
   readonly reason: string | undefined;
-  readonly remove: (item: MediaItem, target: HTMLElement | undefined) => void;
+  readonly remove: (item: MediaItem) => void;
   readonly duplicate: (id: MediaId) => void;
 }): void {
   useUndoKeys(VIEW);
@@ -38,12 +38,9 @@ export function useMediaShortcuts({
       when: event =>
         selected !== undefined && inside(event, `${VIEW} [role="listbox"]`),
       unavailable: () => reason,
-      run: event => {
+      run: () => {
         if (selected && reason === undefined) {
-          remove(
-            selected,
-            event.target instanceof HTMLElement ? event.target : undefined,
-          );
+          remove(selected);
         }
       },
     },

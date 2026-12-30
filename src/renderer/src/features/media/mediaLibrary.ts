@@ -373,15 +373,15 @@ export class MediaLibrary {
     playlist: ChosenPlaylist,
     mediaId: MediaId,
     name: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const document = this.view.document;
     const current = chosenPlaylist(document, playlist);
     if (document === null || !current?.items.includes(mediaId)) {
-      return;
+      return false;
     }
     const items = current.items.filter(id => id !== mediaId);
     if (await this.updatePlaylist(document, playlist, {change: {items}})) {
-      return;
+      return true;
     }
     this.onProblem(
       warningNotice(
@@ -390,6 +390,7 @@ export class MediaLibrary {
         [name],
       ),
     );
+    return false;
   }
 
   /**
