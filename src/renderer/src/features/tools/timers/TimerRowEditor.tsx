@@ -17,7 +17,7 @@ import {
   futureTimerDate,
   parseTimerField,
   stepTimerTime,
-  timerFieldText,
+  durationText,
   type TimerConfiguration,
 } from '@core/timers';
 import styles from './TimerTab.module.css';
@@ -28,9 +28,9 @@ function initialTime(
 ): string {
   switch (kind) {
     case 'countdown':
-      return timer?.kind === kind ? timerFieldText(timer.duration) : '05:00';
+      return timer?.kind === kind ? durationText(timer.duration) : '5:00';
     case 'elapsed':
-      return timer?.kind === kind ? timerFieldText(timer.start) : '00:00';
+      return timer?.kind === kind ? durationText(timer.start) : '0:00';
     case 'countdownTo':
       return timer?.kind === kind ? timer.time : '12:00';
     case 'clock':

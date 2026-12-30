@@ -134,7 +134,7 @@ it('adds an inline timer at the end after validation and discards a pending row 
   act(() => slides.focus());
   fireEvent.click(add);
   const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
-  expect(time.value).toBe('05:00');
+  expect(time.value).toBe('5:00');
   expect(screen.getAllByRole('listitem')[1]?.contains(time)).toBe(true);
   fireEvent.keyDown(screen.getByRole('textbox', {name: '이름'}), {
     key: 'Escape',
@@ -161,14 +161,14 @@ it('adds an inline timer at the end after validation and discards a pending row 
     expect(field.value).toBe('04:59');
   }
   fireEvent.keyDown(field, {key: 'ArrowUp'});
-  expect(field.value).toBe('05:59');
-  expect(field.selectionStart).toBe(1);
+  expect(field.value).toBe('5:59');
+  expect(field.selectionStart).toBe(0);
   fireEvent.wheel(field, {deltaY: 120});
-  expect(field.value).toBe('04:59');
-  expect(field.selectionStart).toBe(1);
-  field.setSelectionRange(4, 4);
+  expect(field.value).toBe('4:59');
+  expect(field.selectionStart).toBe(0);
+  field.setSelectionRange(3, 3);
   fireEvent.keyDown(field, {key: 'ArrowUp'});
-  expect(field.value).toBe('05:00');
+  expect(field.value).toBe('5:00');
   fireEvent.keyDown(field, {key: 'Enter'});
   expect(await screen.findByRole('group', {name: '타이머 1'})).toBeDefined();
   expect(document.activeElement).toBe(slides);
@@ -189,7 +189,7 @@ it('selects both fields on keyboard focus and restores the last readable time on
   const name = screen.getByRole<HTMLInputElement>('textbox', {name: '이름'});
   const time = screen.getByRole<HTMLInputElement>('textbox', {name: '시간'});
   await user.tab();
-  expect([time.selectionStart, time.selectionEnd]).toEqual([0, 5]);
+  expect([time.selectionStart, time.selectionEnd]).toEqual([0, 4]);
   fireEvent.change(time, {target: {value: '01:30'}});
   fireEvent.change(time, {target: {value: '01:300'}});
   fireEvent.keyDown(time, {key: 'Enter'});
@@ -252,7 +252,7 @@ it('opens a fresh timer on an add press during an unreadable draft', async () =>
   fireEvent.click(add);
   expect(
     screen.getByRole<HTMLInputElement>('textbox', {name: '시간'}).value,
-  ).toBe('05:00');
+  ).toBe('5:00');
   expect(mock.edit).not.toHaveBeenCalled();
 });
 
@@ -306,11 +306,11 @@ it('changes kind from the row menu and rejects a negative elapsed start', async 
   const time = await screen.findByRole<HTMLInputElement>('textbox', {
     name: '시간',
   });
-  expect(time.value).toBe('00:00');
+  expect(time.value).toBe('0:00');
   fireEvent.change(time, {target: {value: '-01:00'}});
   fireEvent.keyDown(time, {key: 'Enter'});
   expect(mock.edit).not.toHaveBeenCalled();
-  fireEvent.change(time, {target: {value: '00:15'}});
+  fireEvent.change(time, {target: {value: '0:15'}});
   fireEvent.keyDown(time, {key: 'Enter'});
   await waitFor(() =>
     expect(mock.edit).toHaveBeenCalledExactlyOnceWith({
@@ -437,10 +437,15 @@ it('adds a standalone timer from an empty list, without adding a quick row', asy
     target: {value: '안내 시간'},
   });
   const time = within(editor).getByRole('textbox', {name: '시간'});
-  fireEvent.change(time, {target: {value: '2:30'}});
+  fireEvent.change(time, {target: {value: '150'}});
   fireEvent.keyDown(time, {key: 'Enter'});
-  expect(await screen.findByRole('group', {name: '안내 시간'})).toBeDefined();
+  const row = await screen.findByRole('group', {name: '안내 시간'});
+  expect(row.textContent).toContain('02:30');
   expect(screen.queryByRole('form')).toBeNull();
+  fireEvent.doubleClick(row);
+  expect(
+    screen.getByRole<HTMLInputElement>('textbox', {name: '시간'}).value,
+  ).toBe('2:30');
   expect(f.edit).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({name: 'timers'}),
   );

@@ -236,7 +236,7 @@ function twoDigits(value: number): string {
   return String(value).padStart(TIME_PART_WIDTH, '0');
 }
 
-function durationText(signedSeconds: number): string {
+export function durationText(signedSeconds: number): string {
   const seconds = Math.abs(signedSeconds);
   const sign = signedSeconds < 0 ? '-' : '';
   const hours = Math.floor(seconds / SECONDS_PER_HOUR);

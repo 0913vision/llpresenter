@@ -2,6 +2,7 @@ export {
   type TimerNow,
   countdownRemainingMs,
   countedMs,
+  durationText,
   heldTimer,
   isTimerTicking,
   localDay,
@@ -22,5 +23,4 @@ export {
   parseTimerDuration,
   parseTimerField,
   stepTimerTime,
-  timerFieldText,
 } from './timerTimeField';

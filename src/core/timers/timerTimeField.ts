@@ -4,6 +4,7 @@ import {
   type TimerConfiguration,
 } from './timerConfiguration';
 import {MAX_TIMER_SECONDS} from '@core/schema/tools/timers';
+import {durationText} from './timerClock';
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -12,7 +13,7 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const SECONDS_MAX = SECONDS_PER_MINUTE - 1;
 const MAX_MINUTES = Math.floor(MAX_TIMER_SECONDS / SECONDS_PER_MINUTE);
 const FORMAT_REASON =
-  '시간을 분 단위 숫자, 분:초 또는 시:분:초 형식으로 입력하십시오.';
+  '시간을 초 단위 숫자, 분:초 또는 시:분:초 형식으로 입력하십시오.';
 
 function wholeNumber(text: string, max: number): boolean {
   return (
@@ -50,16 +51,6 @@ export function parseTimerDuration(
     duration:
       minutesReason || secondsReason || totalReason ? undefined : duration,
   };
-}
-
-/** Formats a duration for the row's minutes-and-seconds field. */
-export function timerFieldText(seconds: number): string {
-  return [
-    Math.floor(seconds / SECONDS_PER_MINUTE),
-    seconds % SECONDS_PER_MINUTE,
-  ]
-    .map(part => String(part).padStart(2, '0'))
-    .join(':');
 }
 
 /** Converts the time field into the selected timer configuration. */
@@ -100,7 +91,14 @@ export function parseTimerField(
     return {reason: FORMAT_REASON};
   }
   let totalMinutes = minutes;
-  if (hours !== undefined) {
+  let remainingSeconds = seconds;
+  if (parts.length === 1) {
+    const total = Number(minutes);
+    if (total < 0) return {reason: '초는 0 이상으로 입력하십시오.'};
+    if (total > MAX_TIMER_SECONDS) return {reason: '시간이 너무 깁니다.'};
+    totalMinutes = String(Math.floor(total / SECONDS_PER_MINUTE));
+    remainingSeconds = String(total % SECONDS_PER_MINUTE);
+  } else if (hours !== undefined) {
     if (!/^\d+$/u.test(hours) || !/^\d{2}$/u.test(minutes)) {
       return {reason: FORMAT_REASON};
     }
@@ -114,7 +112,7 @@ export function parseTimerField(
   }
   const result = parseTimerDuration(
     totalMinutes,
-    seconds,
+    remainingSeconds,
     kind === 'elapsed' ? 0 : 1,
   );
   const duration = result.duration;
@@ -141,8 +139,12 @@ export function stepTimerTime(
   field: TimeCaret,
   direction: 1 | -1,
 ): TimeCaret {
-  const separator = field.text.indexOf(':');
-  const left = separator < 0 || field.caret <= separator;
+  const first = field.text.indexOf(':');
+  const last = field.text.lastIndexOf(':');
+  const hours = first !== last && field.caret <= first;
+  const left = first < 0 || field.caret <= last;
+  const separator = hours ? first : last;
+  const minutes = hours ? MINUTES_PER_HOUR : 1;
   const text =
     configuration.kind === 'countdownTo'
       ? stepClockTime(
@@ -151,9 +153,9 @@ export function stepTimerTime(
         )
       : stepDurationTime(
           configuration,
-          left ? direction * SECONDS_PER_MINUTE : direction,
+          left ? direction * minutes * SECONDS_PER_MINUTE : direction,
         );
-  const nextSeparator = text.indexOf(':');
+  const nextSeparator = hours ? text.indexOf(':') : text.lastIndexOf(':');
   const caret = left
     ? Math.max(
         0,
@@ -172,7 +174,7 @@ function stepDurationTime(
   const elapsed = configuration.kind === 'elapsed';
   const current = elapsed ? configuration.start : configuration.duration;
   const next = current + seconds;
-  return timerFieldText(
+  return durationText(
     next < (elapsed ? 0 : 1) || next > MAX_TIMER_SECONDS ? current : next,
   );
 }
@@ -180,5 +182,8 @@ function stepDurationTime(
 function stepClockTime(time: string, minutes: number): string {
   const [hour, minute] = time.split(':').map(Number);
   const total = (hour ?? 0) * MINUTES_PER_HOUR + (minute ?? 0) + minutes;
-  return timerFieldText((total + MINUTES_PER_DAY) % MINUTES_PER_DAY);
+  const wrapped = (total + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return [Math.floor(wrapped / MINUTES_PER_HOUR), wrapped % MINUTES_PER_HOUR]
+    .map(part => String(part).padStart(2, '0'))
+    .join(':');
 }
