@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {OUTPUT_REVEAL_DEADLINE_MS} from '@core/output';
 import {sameRect, type Rect, type Size} from '../displays/rect';
 import type {FrameReadyReport} from '@core/schema/app/ipcPayloads';
@@ -244,40 +245,50 @@ export class OutputWindow {
   }
 
   dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.hangWatch.stop();
-    this.recovery.dispose();
-    this.cancelReveal();
-    this.handle?.destroy();
-    this.handle = null;
-    setPinnedOutputBounds(this, null);
+    const finish = mainStall.busy('output close');
+    try {
+      if (this.disposed) return;
+      this.disposed = true;
+      this.hangWatch.stop();
+      this.recovery.dispose();
+      this.cancelReveal();
+      this.handle?.destroy();
+      this.handle = null;
+      setPinnedOutputBounds(this, null);
+    } finally {
+      finish();
+    }
   }
 
   private show(placement: ShownPlacement): void {
-    const handle = this.ensureHandle();
-    if (!this.visible) {
-      this.recovery.resume();
-      this.prepare(placement);
-      const size = handle.contentSize();
-      if (
-        this.readyVersion !== this.options.liveVersion() ||
-        this.readySize?.width !== size.width ||
-        this.readySize.height !== size.height
-      ) {
-        this.waitToReveal();
+    const finish = mainStall.busy('output open');
+    try {
+      const handle = this.ensureHandle();
+      if (!this.visible) {
+        this.recovery.resume();
+        this.prepare(placement);
+        const size = handle.contentSize();
+        if (
+          this.readyVersion !== this.options.liveVersion() ||
+          this.readySize?.width !== size.width ||
+          this.readySize.height !== size.height
+        ) {
+          this.waitToReveal();
+          return;
+        }
+        this.reveal(placement);
         return;
+      } else if (this.changes(placement)) {
+        this.place(handle, placement);
+      } else if (!!this.applied?.alwaysOnTop !== !!placement.alwaysOnTop) {
+        if (placement.alwaysOnTop) this.protectPinnedOutput(placement);
+        handle.setAlwaysOnTop(placement.alwaysOnTop ?? false);
       }
-      this.reveal(placement);
-      return;
-    } else if (this.changes(placement)) {
-      this.place(handle, placement);
-    } else if (!!this.applied?.alwaysOnTop !== !!placement.alwaysOnTop) {
-      if (placement.alwaysOnTop) this.protectPinnedOutput(placement);
-      handle.setAlwaysOnTop(placement.alwaysOnTop ?? false);
+      this.applied = placement;
+      this.protectPinnedOutput(placement);
+    } finally {
+      finish();
     }
-    this.applied = placement;
-    this.protectPinnedOutput(placement);
   }
 
   private prepare(placement: ShownPlacement): void {
@@ -393,13 +404,18 @@ export class OutputWindow {
   }
 
   private hide(): void {
-    this.cancelReveal();
-    if (!this.visible || this.handle === null) return;
-    this.handle.hide();
-    this.visible = false;
-    setPinnedOutputBounds(this, null);
-    this.options.onSizeChanged?.();
-    this.hangWatch.stop();
+    const finish = mainStall.busy('output close');
+    try {
+      this.cancelReveal();
+      if (!this.visible || this.handle === null) return;
+      this.handle.hide();
+      this.visible = false;
+      setPinnedOutputBounds(this, null);
+      this.options.onSizeChanged?.();
+      this.hangWatch.stop();
+    } finally {
+      finish();
+    }
   }
 
   private reloadPage(): Promise<void> {

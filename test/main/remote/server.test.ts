@@ -8,6 +8,67 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each([1000, 1001])(
+  'warns only over the limit for a %i ms request',
+  async taken => {
+    const warn = vi.fn();
+    const server = new RemoteServer({
+      diagnostics: {warn},
+      handle: async () => {
+        vi.advanceTimersByTime(taken);
+        return {ok: true};
+      },
+      status: () => ({}),
+      subscribe: () => () => undefined,
+      info: vi.fn(),
+      warn: vi.fn(),
+    });
+    servers.push(server);
+    const port = await server.listen(0);
+    vi.useFakeTimers({toFake: ['performance']});
+    const response = await fetch(`http://127.0.0.1:${port}/v1/version`, {
+      headers: {'X-LLP-Client': 'test'},
+    });
+    await response.json();
+    if (taken > 1000) {
+      expect(warn).toHaveBeenCalledWith('slow remote request', {
+        kind: 'version',
+        taken,
+      });
+    } else {
+      expect(warn).not.toHaveBeenCalled();
+    }
+  },
+);
+
+it('reports a pending request when the server closes its connection', async () => {
+  const warn = vi.fn();
+  const server = new RemoteServer({
+    diagnostics: {warn},
+    handle: async () => {
+      server.close();
+      return {ok: true};
+    },
+    status: () => ({}),
+    subscribe: () => () => undefined,
+    info: vi.fn(),
+    warn: vi.fn(),
+  });
+  servers.push(server);
+  const port = await server.listen(0);
+  await expect(
+    fetch(`http://127.0.0.1:${port}/v1/version`, {
+      headers: {'X-LLP-Client': 'test'},
+    }),
+  ).rejects.toThrow();
+  await vi.waitFor(() => {
+    expect(warn).toHaveBeenCalledWith(
+      'remote connection closed with pending request',
+      {kind: 'version'},
+    );
+  });
+});
+
 async function openStatusStream(port: number): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const connection = request(

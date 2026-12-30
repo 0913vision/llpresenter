@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import type {Logger} from '../base/log';
 import {
   numberMonitors,
@@ -112,22 +113,27 @@ export class DisplayRegistry {
    * empty or failed read keeps the last list and tries again later.
    */
   refresh(): void {
-    this.cancelPendingRead();
-    const next = this.read();
-    if (next === null) {
-      this.scheduleRead(DISPLAY_RETRY_MS);
-      return;
+    const finish = mainStall.busy('display');
+    try {
+      this.cancelPendingRead();
+      const next = this.read();
+      if (next === null) {
+        this.scheduleRead(DISPLAY_RETRY_MS);
+        return;
+      }
+      const changed = !sameMonitors(next, this.current);
+      if (!changed && !this.removalPending) return;
+      this.removalPending = false;
+      const topologyChanged = !sameMonitors(
+        withoutIdentity(next),
+        withoutIdentity(this.current),
+      );
+      this.current = next;
+      if (topologyChanged) this.log.info('monitors changed', next);
+      this.notify(next);
+    } finally {
+      finish();
     }
-    const changed = !sameMonitors(next, this.current);
-    if (!changed && !this.removalPending) return;
-    this.removalPending = false;
-    const topologyChanged = !sameMonitors(
-      withoutIdentity(next),
-      withoutIdentity(this.current),
-    );
-    this.current = next;
-    if (topologyChanged) this.log.info('monitors changed', next);
-    this.notify(next);
   }
 
   dispose(): void {

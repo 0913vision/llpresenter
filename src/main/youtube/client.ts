@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {
   parseYoutubeCategory,
   type BroadcastDetails,
@@ -517,6 +518,7 @@ export class YoutubeClient {
     method: ApiMethod,
     {query, body, broadcastId, media, read, reply}: CallOptions<Value>,
   ): Promise<Value> {
+    const finish = mainStall.busy('youtube');
     const entry: CallLog = {operation, broadcastId, outcome: 'failed'};
     try {
       const url = new URL(operation, this.options.baseUrl);
@@ -575,6 +577,7 @@ export class YoutubeClient {
       if (error instanceof MissingItemIdError) entry.reason = MISSING_ITEM_ID;
       throw error;
     } finally {
+      finish();
       this.options.log(entry);
     }
   }

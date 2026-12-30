@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {
   writeFileAtomically,
   type WriteProblem,
@@ -54,11 +55,16 @@ export class Saver {
     target,
     text,
   }: SaveRequest): Promise<WriteResult> {
-    const copied = await this.options.copies.keepPrevious(target);
-    this.options.onCopyResult?.(target.file, copied.ok);
-    if (!copied.ok) {
-      this.options.reportCopyProblem(copied.error);
+    const finish = mainStall.busy('save');
+    try {
+      const copied = await this.options.copies.keepPrevious(target);
+      this.options.onCopyResult?.(target.file, copied.ok);
+      if (!copied.ok) {
+        this.options.reportCopyProblem(copied.error);
+      }
+      return await this.writeText(target.file, text);
+    } finally {
+      finish();
     }
-    return this.writeText(target.file, text);
   }
 }

@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {nativeImage} from 'electron';
 import {coverCrop} from '@core/media';
 import type {PixelSize} from '@core/common/pixelSize';
@@ -17,18 +18,23 @@ export function measureImage(
   file: string,
   thumbnail: PixelSize | null,
 ): MediaFacts | null {
-  const image = nativeImage.createFromPath(file);
-  if (image.isEmpty()) return null;
-  const {width, height} = image.getSize();
-  if (thumbnail === null) return {width, height};
-  const crop = coverCrop({width, height}, thumbnail);
-  const drawn = image
-    .crop({
-      x: Math.round(crop.x),
-      y: Math.round(crop.y),
-      width: Math.max(1, Math.round(crop.width)),
-      height: Math.max(1, Math.round(crop.height)),
-    })
-    .resize({...thumbnail, quality: 'good'});
-  return {width, height, thumbnail: drawn.toJPEG(THUMBNAIL_JPEG_QUALITY)};
+  const finish = mainStall.busy('media image');
+  try {
+    const image = nativeImage.createFromPath(file);
+    if (image.isEmpty()) return null;
+    const {width, height} = image.getSize();
+    if (thumbnail === null) return {width, height};
+    const crop = coverCrop({width, height}, thumbnail);
+    const drawn = image
+      .crop({
+        x: Math.round(crop.x),
+        y: Math.round(crop.y),
+        width: Math.max(1, Math.round(crop.width)),
+        height: Math.max(1, Math.round(crop.height)),
+      })
+      .resize({...thumbnail, quality: 'good'});
+    return {width, height, thumbnail: drawn.toJPEG(THUMBNAIL_JPEG_QUALITY)};
+  } finally {
+    finish();
+  }
 }

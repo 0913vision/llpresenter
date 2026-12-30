@@ -30,6 +30,10 @@ const unavailable: RemoteAnswer = {ok: false, code: 'unavailable'};
 export class RemoteApplication implements RemoteServerPort {
   constructor(private readonly options: RemoteOptions) {}
 
+  get diagnostics(): Logger {
+    return this.options.log;
+  }
+
   readonly subscribe = (listener: () => void): (() => void) => {
     const stopLive = this.options.store.subscribe(listener);
     const stopSettings = this.options.settings.subscribe(listener);

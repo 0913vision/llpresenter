@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {app, type BrowserWindow, type Details} from 'electron';
 import {ShutdownCoordinator} from '../base/shutdown';
 import type {Logger} from '../base/log';
@@ -138,6 +139,7 @@ export function start(
 ): void {
   prepareSoakGarbageCollection();
   const shutdown = new ShutdownCoordinator({app, log});
+  shutdown.add({name: 'stop main stall watch', run: mainStall.start(log)});
   const application = new Application({splash, windowMode, log, shutdown});
   app.on('second-instance', () => application.bringBack());
   app.on('child-process-gone', (_event, details) =>

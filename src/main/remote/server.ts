@@ -1,3 +1,5 @@
+import {mainStall} from '../base/mainStall';
+import type {Logger} from '../base/log';
 import {
   createServer,
   type IncomingMessage,
@@ -9,6 +11,7 @@ import {remoteError, type RemoteErrorCode} from '@core/remote';
 
 /** The application boundary used by the loopback HTTP server. */
 export interface RemoteServerPort {
+  readonly diagnostics?: Pick<Logger, 'warn'>;
   readonly handle: (route: RemoteRoute) => Promise<RemoteAnswer>;
   readonly status: () => unknown;
   readonly subscribe: (listener: () => void) => () => void;
@@ -25,6 +28,7 @@ export type RemoteAnswer =
       readonly message?: string;
     };
 
+const SLOW_MS = 1000;
 const MAX_BODY = 16 * 1024;
 const MAX_CONNECTIONS = 64;
 const INTERVAL = 100;
@@ -96,6 +100,15 @@ export class RemoteServer {
     request: IncomingMessage,
     response: ServerResponse,
   ): Promise<void> {
+    let kind = 'unparsed';
+    response.once('close', () => {
+      if (!response.writableFinished && kind !== 'updates') {
+        this.port.diagnostics?.warn(
+          'remote connection closed with pending request',
+          {kind},
+        );
+      }
+    });
     const path = request.url ?? '';
     const client = request.headers['x-llp-client'];
     const address = this.server.address();
@@ -137,6 +150,7 @@ export class RemoteServer {
         this.bad(response, client, path);
         return;
       }
+      kind = route.kind;
       if (route.kind === 'updates') {
         response.writeHead(200, {
           'Content-Type': 'text/event-stream',
@@ -152,7 +166,7 @@ export class RemoteServer {
         this.writeStatus(response);
         return;
       }
-      const result = await this.port.handle(route);
+      const result = await this.handle(route);
       if (!result.ok) {
         const error = remoteError(result.code, result.message);
         this.json(response, error.status, error.body);
@@ -168,6 +182,21 @@ export class RemoteServer {
     } catch {
       if (!response.headersSent && !response.destroyed) {
         this.bad(response, client, path);
+      }
+    }
+  }
+
+  private async handle(route: RemoteRoute): Promise<RemoteAnswer> {
+    const finish = mainStall.command(`remote:${route.kind}`);
+    try {
+      return await this.port.handle(route);
+    } finally {
+      const taken = finish();
+      if (taken > SLOW_MS) {
+        this.port.diagnostics?.warn('slow remote request', {
+          kind: route.kind,
+          taken: Math.round(taken),
+        });
       }
     }
   }

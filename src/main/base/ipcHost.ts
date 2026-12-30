@@ -1,3 +1,4 @@
+import {mainStall} from './mainStall';
 import {
   BrowserWindow,
   ipcMain,
@@ -160,7 +161,22 @@ export class IpcHost {
     channel: string,
     answer: (event: IpcMainInvokeEvent, value: unknown) => unknown,
   ): void {
-    ipcMain.handle(channel, answer);
+    ipcMain.handle(channel, (event, value: unknown) => {
+      const finish = mainStall.command(channel);
+      try {
+        const result = answer(event, value);
+        if (result instanceof Promise) {
+          // NOTE(0913vision): Coalesced queries share the original promise.
+          void result.then(finish, finish);
+          return result;
+        }
+        finish();
+        return result;
+      } catch (error) {
+        finish();
+        throw error;
+      }
+    });
     this.stops.push(() => {
       ipcMain.removeHandler(channel);
     });
@@ -170,9 +186,17 @@ export class IpcHost {
     channel: string,
     hear: (event: IpcMainEvent, value: unknown) => void,
   ): void {
-    ipcMain.on(channel, hear);
+    const listener = (event: IpcMainEvent, value: unknown): void => {
+      const finish = mainStall.command(channel);
+      try {
+        hear(event, value);
+      } finally {
+        finish();
+      }
+    };
+    ipcMain.on(channel, listener);
     this.stops.push(() => {
-      ipcMain.removeListener(channel, hear);
+      ipcMain.removeListener(channel, listener);
     });
   }
 }

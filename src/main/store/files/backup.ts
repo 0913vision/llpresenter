@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {cp, mkdir, readdir, realpath, rename, rm, stat} from 'node:fs/promises';
 import {basename, dirname, join} from 'node:path';
 import {ioFailureDetails} from '@core/common/ioFailure';
@@ -179,6 +180,7 @@ export class Backups {
     if (!gate.enter()) {
       return {kind: 'skipped', reason: 'running'};
     }
+    const finish = mainStall.busy('backup');
     try {
       const backup = await runBackup({
         locations: this.options.locations,
@@ -191,6 +193,7 @@ export class Backups {
         ? {kind: 'done', backup: backup.value}
         : {kind: 'failed', problem: backup.error};
     } finally {
+      finish();
       gate.leave();
     }
   }

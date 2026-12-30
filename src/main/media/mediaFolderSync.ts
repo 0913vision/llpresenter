@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {realpathSync, watch} from 'node:fs';
 import {readdir, readFile, stat} from 'node:fs/promises';
 import {scanMedia, type MediaScan, type FolderFile} from './mediaScan';
@@ -242,6 +243,15 @@ export class MediaFolderSync {
    * have settled, and a look follows for the ones still settling.
    */
   private async once(): Promise<void> {
+    const finish = mainStall.busy('media scan');
+    try {
+      await this.scanFolder();
+    } finally {
+      finish();
+    }
+  }
+
+  private async scanFolder(): Promise<void> {
     if (this.disposed) return;
     await this.options.store.waitForFiles?.();
     const revision = this.options.store.get().revision;
