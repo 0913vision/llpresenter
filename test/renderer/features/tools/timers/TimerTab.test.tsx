@@ -109,8 +109,12 @@ it('adds an inline timer at the end after validation and discards a pending row 
   fireEvent.change(field, {target: {value: '00:00'}});
   fireEvent.keyDown(field, {key: 'Enter'});
   expect(field.getAttribute('aria-invalid')).toBe('true');
+  expect(document.querySelector('[data-field-bubble]')?.textContent).toBe(
+    '시간을 0보다 크게 지정하십시오.',
+  );
   expect(mock.edit).not.toHaveBeenCalled();
   fireEvent.change(field, {target: {value: '04:59'}});
+  expect(document.querySelector('[data-field-bubble]')).toBeNull();
   field.setSelectionRange(1, 1);
   for (const key of ['ArrowLeft', 'ArrowRight']) {
     expect(fireEvent.keyDown(field, {key})).toBe(true);
@@ -151,7 +155,15 @@ it('selects both fields on keyboard focus and restores the last readable time on
   fireEvent.keyDown(time, {key: 'Enter'});
   expect(document.activeElement).toBe(time);
   expect(time.getAttribute('aria-invalid')).toBe('true');
+  const reason = document.getElementById(
+    time.getAttribute('aria-describedby') ?? '',
+  );
+  expect(reason?.textContent).toBeTruthy();
+  expect(document.querySelector('[data-field-bubble]')?.textContent).toBe(
+    reason?.textContent,
+  );
   await user.tab({shift: true});
+  expect(document.querySelector('[data-field-bubble]')).toBeNull();
   expect([name.selectionStart, name.selectionEnd]).toEqual([
     0,
     name.value.length,

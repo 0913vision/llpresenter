@@ -52,8 +52,9 @@ export interface TextFieldProps extends Omit<
   /**
    * Shows the reason in a bubble under the field at once while it has focus,
    * not only in the tooltip, for fields whose typing is checked as it goes.
+   * Use 'end' to wrap within the field width and align the right edges.
    */
-  readonly reasonBubble?: boolean | undefined;
+  readonly reasonBubble?: boolean | 'end' | undefined;
   /** Tooltip text, such as the reason the field is disabled. */
   readonly title?: string | undefined;
   readonly className?: string | undefined;
@@ -179,6 +180,7 @@ export function TextField({
       title={reason.tooltip}
       inputRef={inputRef}
       bubble={reasonBubble && invalid ? invalidReason : undefined}
+      bubbleAlignment={reasonBubble === 'end' ? 'end' : 'auto'}
     >
       {icon === undefined ? null : <Icon name={icon} size={iconSize[size]} />}
       {affix === undefined ? null : (

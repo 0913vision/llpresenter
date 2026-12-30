@@ -17,6 +17,7 @@ export interface FieldFrameProps {
   readonly inputRef: RefObject<HTMLInputElement | null>;
   /** A reason shown in a bubble under the field while focus is in it. */
   readonly bubble?: string | undefined;
+  readonly bubbleAlignment?: 'auto' | 'end';
   readonly children: ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function FieldFrame({
   title,
   inputRef,
   bubble,
+  bubbleAlignment = 'auto',
   children,
 }: FieldFrameProps): JSX.Element {
   const [frame, setFrame] = useState<HTMLSpanElement | null>(null);
@@ -64,7 +66,11 @@ export function FieldFrame({
     >
       {children}
       {tooltip}
-      <FieldBubble target={frame} text={bubbleText} />
+      <FieldBubble
+        target={frame}
+        text={bubbleText}
+        alignment={bubbleAlignment}
+      />
     </span>
   );
 }

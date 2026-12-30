@@ -250,6 +250,7 @@ export function TimerRowEditor({
           placeholder={kind === 'countdownTo' ? 'HH:mm' : 'mm:ss'}
           invalid={reason !== undefined}
           invalidReason={reason}
+          reasonBubble="end"
           onKeyDown={stepOnKey}
         />
       )}

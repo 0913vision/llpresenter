@@ -24,6 +24,17 @@ describe('placeTooltip', () => {
     expect(placeTooltip(field, {width: 200, height: 26}, viewport).x).toBe(100);
   });
 
+  it('aligns right edges for an end-aligned field bubble', () => {
+    const field = {left: 100, top: 100, width: 134, height: 26};
+    const bubble = {width: 90, height: 26};
+    expect(
+      placeTooltip({...field, alignment: 'end'}, bubble, viewport),
+    ).toEqual({
+      x: 144,
+      y: 132,
+    });
+  });
+
   it('flips above when there is no room below', () => {
     const target = {left: 100, top: 690, width: 26, height: 26};
     expect(placeTooltip(target, {width: 60, height: 26}, viewport).y).toBe(658);

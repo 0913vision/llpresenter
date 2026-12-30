@@ -67,14 +67,16 @@ function belowOrAbove({anchor, height, gap}: Opening, viewport: Size): number {
  * below, and stays 8px inside the window edges.
  */
 export function placeTooltip(
-  target: Box,
+  target: Box & {readonly alignment?: 'auto' | 'end'},
   tooltip: Size,
   viewport: Size,
 ): Point {
   const x =
-    target.width > tooltip.width
-      ? target.left
-      : target.left + (target.width - tooltip.width) / 2;
+    target.alignment === 'end'
+      ? right(target) - tooltip.width
+      : target.width > tooltip.width
+        ? target.left
+        : target.left + (target.width - tooltip.width) / 2;
   return {
     x: keepInside(x, tooltip.width, viewport.width),
     y: belowOrAbove(

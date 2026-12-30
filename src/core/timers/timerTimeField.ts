@@ -11,6 +11,8 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 const SECONDS_MAX = SECONDS_PER_MINUTE - 1;
 const MAX_MINUTES = Math.floor(MAX_TIMER_SECONDS / SECONDS_PER_MINUTE);
+const FORMAT_REASON =
+  '시간을 분 단위 숫자, 분:초 또는 시:분:초 형식으로 입력하십시오.';
 
 function wholeNumber(text: string, max: number): boolean {
   return (
@@ -87,12 +89,31 @@ export function parseTimerField(
           },
         };
   }
-  const [minutes = '', seconds = '00', extra] = text.trim().split(':');
-  if (extra !== undefined || !/^\d{2}$/u.test(seconds)) {
-    return {reason: '시간을 분:초 형식으로 입력하십시오.'};
+  const parts = text.trim().split(':');
+  const hours = parts.length === 3 ? parts.shift() : undefined;
+  const [minutes = '', seconds = '00', extra] = parts;
+  if (
+    extra !== undefined ||
+    !/^-?\d+$/u.test(minutes) ||
+    !/^\d{2}$/u.test(seconds)
+  ) {
+    return {reason: FORMAT_REASON};
+  }
+  let totalMinutes = minutes;
+  if (hours !== undefined) {
+    if (!/^\d+$/u.test(hours) || !/^\d{2}$/u.test(minutes)) {
+      return {reason: FORMAT_REASON};
+    }
+    if (Number(minutes) >= MINUTES_PER_HOUR) {
+      return {reason: '분은 0에서 59 사이로 입력하십시오.'};
+    }
+    totalMinutes = String(Number(hours) * MINUTES_PER_HOUR + Number(minutes));
+    if (Number(totalMinutes) > MAX_MINUTES) {
+      return {reason: '시간이 너무 깁니다.'};
+    }
   }
   const result = parseTimerDuration(
-    minutes,
+    totalMinutes,
     seconds,
     kind === 'elapsed' ? 0 : 1,
   );

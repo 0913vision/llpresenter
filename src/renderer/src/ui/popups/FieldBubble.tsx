@@ -15,14 +15,16 @@ import styles from './Tooltip.module.css';
 export function FieldBubble({
   target,
   text,
+  alignment = 'auto',
 }: {
   readonly target: HTMLElement | null;
+  readonly alignment?: 'auto' | 'end';
   /** The reason; nothing shows when it is `undefined`. */
   readonly text: string | undefined;
 }): JSX.Element | null {
   if (target === null || text === undefined) return null;
   return createPortal(
-    <BubbleSurface target={target} text={text} />,
+    <BubbleSurface target={target} text={text} alignment={alignment} />,
     layerContainer('tooltip'),
   );
 }
@@ -30,17 +32,33 @@ export function FieldBubble({
 function BubbleSurface({
   target,
   text,
+  alignment,
 }: {
   readonly target: HTMLElement;
   readonly text: string;
+  readonly alignment: 'auto' | 'end';
 }): JSX.Element {
   const [overModal] = useState(() => modalStack.isOpen);
   // NOTE(0913vision): A new function each render places the bubble again as
   // the field widens with what is typed.
   const place = (element: HTMLElement | null): void => {
     if (element === null) return;
+    const anchor = target.getBoundingClientRect();
+    if (alignment === 'end') {
+      element.style.maxWidth = `${anchor.width}px`;
+    }
     placeFloating(element, size =>
-      placeTooltip(target.getBoundingClientRect(), size, viewportSize()),
+      placeTooltip(
+        {
+          left: anchor.left,
+          top: anchor.top,
+          width: anchor.width,
+          height: anchor.height,
+          alignment,
+        },
+        size,
+        viewportSize(),
+      ),
     );
   };
   return (
