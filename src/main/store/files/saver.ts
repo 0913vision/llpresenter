@@ -1,3 +1,9 @@
+import {constants} from 'node:fs';
+import {copyFile} from 'node:fs/promises';
+import {extname} from 'node:path';
+import {InTurnByKey} from '@core/common/inTurn';
+import {ioFailureDetails} from '@core/common/ioFailure';
+import {backupFolderName} from './backup';
 import {mainStall} from '../../base/mainStall';
 import {
   writeFileAtomically,
@@ -33,6 +39,8 @@ export interface SaverOptions {
  * is worse than missing one copy.
  */
 export class Saver {
+  private readonly broken = new Set<string>();
+  private readonly preserving = new InTurnByKey<string>();
   private readonly writer = new FileWriter<SaveRequest>((_file, request) =>
     this.copyThenWrite(request),
   );
@@ -46,6 +54,38 @@ export class Saver {
     return this.writer.write(request.target.file, request);
   }
 
+  /** Records a failed primary settings read, independently of recovery preferences. */
+  markBroken(file: string): void {
+    this.broken.add(file);
+  }
+
+  /** Also used before a bundle transaction replaces settings files. */
+  async preserveBroken(file: string): Promise<WriteResult> {
+    if (!this.broken.has(file)) return {ok: true, value: undefined};
+    return this.preserving.run(file, async () => {
+      if (!this.broken.has(file)) return {ok: true, value: undefined};
+      const extension = extname(file);
+      const stamp = backupFolderName(new Date())
+        .replaceAll('-', '')
+        .replace('_', '-');
+      const copy = `${file.slice(0, -extension.length)}.broken-${stamp}${extension}`;
+      try {
+        await copyFile(file, copy, constants.COPYFILE_EXCL);
+        this.broken.delete(file);
+        return {ok: true, value: undefined};
+      } catch (error: unknown) {
+        const reason = error instanceof Error ? error.message : String(error);
+        const problem = {
+          file,
+          message: `Could not preserve ${file} as ${copy}: ${reason}`,
+          ...ioFailureDetails(error),
+        };
+        this.options.reportCopyProblem(problem);
+        return {ok: false, error: problem};
+      }
+    });
+  }
+
   /** Resolves once every save asked for so far has finished. */
   idle(): Promise<void> {
     return this.writer.idle();
@@ -57,6 +97,8 @@ export class Saver {
   }: SaveRequest): Promise<WriteResult> {
     const finish = mainStall.busy('save');
     try {
+      const preserved = await this.preserveBroken(target.file);
+      if (!preserved.ok) return preserved;
       const copied = await this.options.copies.keepPrevious(target);
       this.options.onCopyResult?.(target.file, copied.ok);
       if (!copied.ok) {

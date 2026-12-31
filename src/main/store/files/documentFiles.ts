@@ -42,6 +42,7 @@ export function documentFiles({
 }: DocumentFilesOptions): DocumentFiles {
   return {
     failures,
+    preserveBroken: file => saver.preserveBroken(file),
     // NOTE(0913vision): A save starts at once unless a held file comes back
     // first, so a delete asked for after it still waits for it.
     write: request =>

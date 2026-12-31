@@ -132,6 +132,10 @@ export class MediaStore implements MediaLibrary {
     return {
       file,
       text: text.value,
+      preserve: async () => {
+        const result = await this.options.files.preserveBroken?.(file);
+        if (result && !result.ok) throw new Error(result.error.message);
+      },
       publish: () => {
         this.history.record(this.document, next.value, next.folders ?? []);
         this.document = next;

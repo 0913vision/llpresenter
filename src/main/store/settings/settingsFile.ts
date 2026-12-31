@@ -7,6 +7,7 @@ import type {
 } from '@core/schema/common/fileFormat';
 import type {DataLocations} from '../locations/locations';
 import {listFolder, loadFile, type ParseFile} from '../files/readFiles';
+import type {Saver} from '../files/saver';
 
 const SETTINGS_FILE_EXTENSION = '.json';
 const SETTINGS_COPY_KIND = 'settings';
@@ -61,9 +62,11 @@ export function settingsLocation(
 export async function readSettingsFile<T>(
   location: SettingsLocation,
   parse: ParseFile<T>,
+  saver?: Partial<Pick<Saver, 'markBroken'>>,
 ): Promise<SettingsRead<T>> {
   const loaded = await loadFile(location.file, parse);
   if (!loaded.ok) {
+    saver?.markBroken?.(location.file);
     return runFromCopy(loaded.error, location.copies, parse);
   }
   if (loaded.value === null) {

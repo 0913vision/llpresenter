@@ -1,6 +1,7 @@
-import {readFile, writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
-import {describe, expect, it} from 'vitest';
+import {readdir, readFile, writeFile} from 'node:fs/promises';
+import {dirname, join} from 'node:path';
+import {describe, expect, it, vi} from 'vitest';
+import {Saver} from '@main/store/files/saver';
 import {parseLabels} from '@core/schema/services/labels';
 import {makeTempDir} from '@fixtures/tempDir';
 import {resolveLocations} from '@main/store/locations/locations';
@@ -35,6 +36,91 @@ async function namesIn(location: SettingsLocation) {
   const {data} = await readSettingsFile(location, parseLabels);
   return data?.labels.map(({name}) => name) ?? null;
 }
+
+describe('saving settings after startup', () => {
+  const copyName = 'labels.broken-20261025-091203.json';
+
+  async function prepare(original: string) {
+    const location = await tempLocation();
+    const {file} = location;
+    await writeJson(file, labelsFile('Initial'));
+    await writeFile(file, original);
+    const reportCopyProblem = vi.fn();
+    const saver = new Saver({
+      copies: {keepPrevious: async () => ({ok: true, value: undefined})},
+      reportCopyProblem,
+    });
+    await readSettingsFile(location, parseLabels, saver);
+    const save = (name: string) =>
+      saver.save({
+        target: {file, kind: 'settings', id: 'labels'},
+        text: JSON.stringify(labelsFile(name)),
+      });
+    const folder = dirname(file);
+    return {
+      file,
+      folder,
+      copy: join(folder, copyName),
+      save,
+      reportCopyProblem,
+    };
+  }
+
+  it.each([
+    BROKEN_JSON,
+    JSON.stringify({...labelsFile('Old'), format: 'llsettings.props'}),
+    JSON.stringify({...labelsFile('Old'), labels: 'invalid'}),
+  ])('keeps the exact broken bytes once for %s', async original => {
+    const {file, folder, copy, save} = await prepare(original);
+    expect(await readdir(folder)).toEqual(['labels.json']);
+    vi.useFakeTimers({toFake: ['Date']});
+    try {
+      vi.setSystemTime(new Date(2026, 9, 25, 9, 12, 3));
+      expect(await save('First')).toMatchObject({ok: true});
+      expect(await readFile(copy)).toEqual(Buffer.from(original));
+      vi.setSystemTime(new Date(2026, 9, 25, 9, 12, 4));
+      expect(await save('Second')).toMatchObject({ok: true});
+      expect(await readdir(folder)).toEqual([copyName, 'labels.json']);
+      expect(await readFile(file, 'utf8')).toBe(
+        JSON.stringify(labelsFile('Second')),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('blocks a write when the copy name is occupied and retries safely', async () => {
+    const {file, copy, save, reportCopyProblem} = await prepare(BROKEN_JSON);
+    await writeFile(copy, 'previous');
+    vi.useFakeTimers({toFake: ['Date']});
+    try {
+      vi.setSystemTime(new Date(2026, 9, 25, 9, 12, 3));
+      const result = await save('First');
+      if (result.ok) throw new Error('Expected the copy to fail');
+      expect(result.error.file).toBe(file);
+      expect(result.error.message).toContain('EEXIST');
+      expect(result.error.message).toContain(copy);
+      expect(reportCopyProblem).toHaveBeenCalledWith(
+        expect.objectContaining({file}),
+      );
+      expect(await readFile(file, 'utf8')).toBe(BROKEN_JSON);
+      expect(await readFile(copy, 'utf8')).toBe('previous');
+      vi.setSystemTime(new Date(2026, 9, 25, 9, 12, 4));
+      expect(await save('Retry')).toMatchObject({ok: true});
+      expect(await readFile(copy.replace('1203', '1204'), 'utf8')).toBe(
+        BROKEN_JSON,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('saves a healthy file without a broken copy', async () => {
+    const {folder, save} = await prepare(JSON.stringify(labelsFile('Old')));
+    expect(await save('New')).toMatchObject({ok: true});
+    expect(await readdir(folder)).toEqual(['labels.json']);
+  });
+});
 
 describe('settingsLocation', () => {
   it('puts the file in 설정 and its copies under settings in .recovery', () => {

@@ -158,6 +158,8 @@ export function importContents(
         replace: true,
       });
     }
+    await themeUpdate?.preserve();
+    await mediaUpdate?.preserve();
     await commitFiles(
       writes,
       () => {

@@ -216,6 +216,14 @@ export class SettingsStore implements SettingsReader {
     if (!writes.ok) throw new Error('Invalid settings files');
     return {
       writes: writes.value.requests,
+      preserve: async () => {
+        for (const {target} of writes.value.requests) {
+          const result = await this.options.saving?.files.preserveBroken?.(
+            target.file,
+          );
+          if (result && !result.ok) throw new Error(result.error.message);
+        }
+      },
       publish: () => {
         for (const document of changes) {
           this.documents.set(document.name, document);

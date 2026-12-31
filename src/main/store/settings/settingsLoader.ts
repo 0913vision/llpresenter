@@ -75,9 +75,10 @@ function addDefaultVerseLabel(document: SettingsDocument): SettingsDocument {
 /** The themes: their list, and a file for each one the operator made. */
 async function loadThemes(
   locations: DataLocations,
+  saver: Partial<Pick<Saver, 'markBroken'>>,
 ): Promise<LoadedSettingsArea> {
   const location = settingsLocation(locations, 'themes');
-  const list = await readSettingsFile(location, parseThemeList);
+  const list = await readSettingsFile(location, parseThemeList, saver);
   const own = await readThemes(locations.settings);
   const [error] = [...list.problems, ...own.problems];
   const fallback = defaultDocument('themes');
@@ -110,9 +111,9 @@ interface LoadedSettingsArea {
 export async function loadSettingsArea(
   name: SettingsName,
   locations: DataLocations,
-  saver: Pick<Saver, 'save'>,
+  saver: Pick<Saver, 'save'> & Partial<Pick<Saver, 'markBroken'>>,
 ): Promise<LoadedSettingsArea> {
-  if (name === 'themes') return loadThemes(locations);
+  if (name === 'themes') return loadThemes(locations, saver);
   const location = settingsLocation(locations, name);
   const codec = settingsCodecs[name];
   let fallback: SettingsDocument | null = null;
@@ -128,6 +129,7 @@ export async function loadSettingsArea(
           ? {ok: true, value: {...parsed.value, data: parsed.value}}
           : parsed;
       },
+      saver,
     );
     access = read.problems.some(problem => problem.kind === 'newer')
       ? 'readOnly'

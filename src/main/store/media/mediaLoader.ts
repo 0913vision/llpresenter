@@ -121,6 +121,7 @@ async function readMediaDocument(
           ? {ok: true, value: {...parsed.value, data: parsed.value}}
           : parsed;
       },
+      saver,
     );
     access = read.problems.some(problem => problem.kind === 'newer')
       ? 'readOnly'

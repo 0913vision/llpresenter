@@ -9,6 +9,7 @@ import type {SaveRequest} from '../files/saver';
 
 /** Saves and deletes the files of documents, with recovery copies. */
 export interface DocumentFiles {
+  preserveBroken?(file: string): Promise<WriteResult>;
   write(request: SaveRequest): Promise<WriteResult>;
   remove(target: RecoveryTarget): Promise<WriteResult>;
   /** Hears which files couldn't be written, and which were written again. */
