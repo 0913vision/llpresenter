@@ -338,8 +338,12 @@ export function ContinuousSlideGrid({
             'slideGroup'
           ];
         setFocusedItem(id);
+        // NOTE(0913vision): Only focus arriving from another control enters
+        // the grid. Focus handed back after a scrolled-out tile left the
+        // page has no previous element and must not move the view.
         if (
           event.target.tabIndex === 0 &&
+          event.relatedTarget !== null &&
           !event.currentTarget.contains(event.relatedTarget)
         ) {
           revealEntry();
