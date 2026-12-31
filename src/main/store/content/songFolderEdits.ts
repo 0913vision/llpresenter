@@ -27,7 +27,11 @@ interface SongPaths {
 
 /** Tracks the library's disk folders and applies their edits inside the content queue. */
 export class SongFolderEdits {
-  private readonly folders: Set<string>;
+  private folders: Set<string>;
+
+  follow(folders: readonly string[]): void {
+    this.folders = new Set(folders);
+  }
 
   constructor(
     private readonly root: string,

@@ -90,6 +90,8 @@ const songChangeSchema = v.pipe(
   payloadObject({
     songId: songIdSchema,
     document: v.nullable(songDocumentSchema),
+    external: v.optional(v.literal(true)),
+    conflict: v.optional(v.literal(true)),
   }),
   v.forward(
     v.check(

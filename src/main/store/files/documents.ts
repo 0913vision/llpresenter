@@ -19,6 +19,7 @@ export interface StoredDocument<T> {
  * lives only in memory.
  */
 export class DocumentCollection<T extends {readonly id: string}> {
+  private readonly removedRevisions = new Map<string, Revision>();
   private readonly documents = new Map<string, StoredDocument<T>>();
 
   constructor(loaded: ReadonlyMap<string, StoredFile<T>> = new Map()) {
@@ -48,15 +49,26 @@ export class DocumentCollection<T extends {readonly id: string}> {
       data,
       file,
       access: 'editable',
-      revision: FIRST_REVISION,
+      revision: (this.removedRevisions.get(data.id) ?? 0) + 1,
     };
+    this.removedRevisions.delete(data.id);
     this.documents.set(data.id, added);
     return added;
+  }
+
+  reload(stored: StoredFile<T>): void {
+    const previous = this.get(stored.data.id);
+    const revision =
+      (previous?.revision ?? this.removedRevisions.get(stored.data.id) ?? 0) +
+      1;
+    this.removedRevisions.delete(stored.data.id);
+    this.documents.set(stored.data.id, {...stored, revision});
   }
 
   /** Restores an earlier document with a fresh revision so stale editors cannot write it. */
   restore(previous: StoredDocument<T>, file: string): StoredDocument<T> {
     const restored = {...previous, file, revision: previous.revision + 1};
+    this.removedRevisions.delete(previous.data.id);
     this.documents.set(previous.data.id, restored);
     return restored;
   }
@@ -75,6 +87,8 @@ export class DocumentCollection<T extends {readonly id: string}> {
   }
 
   remove(id: string): void {
+    const previous = this.get(id);
+    if (previous) this.removedRevisions.set(id, previous.revision);
     this.documents.delete(id);
   }
 }

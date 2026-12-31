@@ -72,8 +72,31 @@ export async function scanSongFolders(
     for (const file of songFiles(folder, listed.value, filename)) {
       files.push(file);
     }
+    await nestedSongs(folder, listed.value, {files, problems, filename});
   }
   return {folders, files, problems};
+}
+
+async function nestedSongs(
+  root: string,
+  entries: readonly NamedEntry[],
+  result: {
+    files: string[];
+    problems: FileError[];
+    filename: string | undefined;
+  },
+): Promise<void> {
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const folder = join(root, entry.name);
+    const listed = await readDirectory(folder);
+    if (!listed.ok) {
+      result.problems.push(listed.error);
+      continue;
+    }
+    result.files.push(...songFiles(folder, listed.value, result.filename));
+    await nestedSongs(folder, listed.value, result);
+  }
 }
 
 type NamedEntry = Awaited<ReturnType<typeof readEntries>>[number];

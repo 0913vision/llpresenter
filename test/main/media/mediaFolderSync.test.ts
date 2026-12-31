@@ -1,3 +1,4 @@
+import {FOLDER_SYNC_DELAY_MS} from '@main/base/files/folderWatch';
 import {MediaStore} from '@main/store/media/mediaStore';
 import {mkdir, rename, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -16,7 +17,6 @@ import {recordingLogger} from '@fixtures/main/displays/testing';
 import {makeTempDir} from '@fixtures/tempDir';
 import {
   MediaFolderSync,
-  FOLDER_SYNC_DELAY_MS,
   SETTLE_MS,
   type FolderSyncStore,
 } from '@main/media/mediaFolderSync';

@@ -22,6 +22,7 @@ import type {ProblemFeed} from '../base/problemFeed';
 import type {AppConfigFile} from './locations/appConfigFile';
 import {registerContentChannels} from './content/contentChannels';
 import type {LibraryScanResult} from '@core/schema/songs/libraryScan';
+import {LibraryFolderSync} from './content/libraryFolderSync';
 import {ContentStore} from './content/contentStore';
 import {
   loadStore,
@@ -190,6 +191,26 @@ export function registerStore({
         },
   );
   const stopUpkeep = new AbortController();
+  let follower: LibraryFolderSync | undefined;
+  if (launchIdle) {
+    Promise.all([opened, launchIdle])
+      .then(([ready, idle]) => {
+        if (!ready || !idle || stopUpkeep.signal.aborted) return;
+        const {content} = ready;
+        content.startFollowing();
+        follower = new LibraryFolderSync({
+          roots: content.bundleLocations,
+          log,
+          revision: () => content.libraryRevision,
+          apply: (files, folders, state) =>
+            content.followLibrary(files, folders, state),
+        });
+        follower.start();
+      })
+      .catch((error: unknown) =>
+        log.warn('Could not start following the library', error),
+      );
+  }
   const upkeep = upkeepAtLaunch(upkeepStore, isServiceOnScreen, {
     log,
     ...(launchIdle === undefined ? {} : {launchIdle}),
@@ -219,6 +240,7 @@ export function registerStore({
     subscribeSettingsProblems: settingsChannels.subscribe,
     dispose: async () => {
       stopUpkeep.abort();
+      await follower?.dispose();
       settingsAccess.dispose();
       const serviceClosing = serviceChannels.dispose();
       const mediaClosing = mediaChannels.dispose();

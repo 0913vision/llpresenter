@@ -1,4 +1,4 @@
-import {serviceIdSchema} from '@core/schema/common/ids';
+import {serviceIdSchema, createSongId} from '@core/schema/common/ids';
 import {parseService} from '@core/schema/services/service';
 import {testId} from '@fixtures/core/schema/testHelpers';
 import {slideOf} from '@fixtures/core/slides';
@@ -388,5 +388,88 @@ describe('ContentStore.openService', () => {
     expect((await store.openService(EVENING, publish)).ok).toBe(false);
     expect(store.openServiceId).toBe(SUNDAY);
     expect(publish).not.toHaveBeenCalled();
+  });
+});
+
+describe('Following the library', () => {
+  it('rejects a scan started before a local edit', async () => {
+    const {store, song} = setUp();
+    const revision = store.libraryRevision;
+    await store.apply({
+      type: 'song.update',
+      song: {...song.data, title: 'Edited'},
+      baseRevision: 1,
+    });
+    expect(await store.followLibrary(new Map(), [], {revision})).toBe(false);
+    expect(store.song(SONG)?.song.title).toBe('Edited');
+  });
+  it('adds, reloads and removes songs without saving or changing the service copies', async () => {
+    const {store, song, files, events} = setUp();
+    const changed = {...song, data: {...song.data, title: 'Outside'}};
+    const added = {
+      ...song,
+      file: join(locations.scores, 'new.llsong'),
+      data: {
+        ...song.data,
+        id: createSongId('00000000-0000-4000-8000-000000000042'),
+        score: true as const,
+      },
+    };
+    await store.followLibrary(
+      new Map([
+        [song.file, changed],
+        [added.file, added],
+      ]),
+      [],
+    );
+    expect(store.song(SONG)).toMatchObject({
+      revision: 2,
+      song: {title: 'Outside'},
+    });
+    expect(store.song(added.data.id)?.song).toEqual(added.data);
+    expect(store.songsForService().get(SONG)?.data).toEqual(song.data);
+    await store.followLibrary(new Map([[added.file, added]]), []);
+    expect(store.song(SONG)).toBeNull();
+    expect(store.songsForService().get(SONG)?.data).toEqual(song.data);
+    expect(events.songChanged).toHaveBeenLastCalledWith({
+      songId: SONG,
+      document: null,
+      external: true,
+    });
+    expect(files.written).toEqual([]);
+    expect(files.removed).toEqual([]);
+  });
+  it('ignores invalid replacements and logs a duplicate once, keeping the original path', async () => {
+    const {store, song, log, events} = setUp();
+    const copy = {...song, file: join(locations.songs, 'copy.llsong')};
+    const files = new Map([
+      [copy.file, copy],
+      [song.file, song],
+    ]);
+    await store.followLibrary(files, []);
+    await store.followLibrary(files, []);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(store.storedSongs().get(SONG)?.file).toBe(song.file);
+    await store.followLibrary(new Map([[song.file, null]]), []);
+    expect(store.song(SONG)?.song).toEqual(song.data);
+    expect(events.songChanged).not.toHaveBeenCalled();
+  });
+  it('keeps a pending edit and reports an outside change once', async () => {
+    const {store, song, events} = setUp([], {writeDelayMs: 60000});
+    await store.apply({
+      type: 'song.update',
+      song: {...song.data, title: 'Draft'},
+      baseRevision: 1,
+    });
+    events.songChanged.mockClear();
+    await store.followLibrary(new Map([[song.file, song]]), []);
+    expect(events.songChanged).not.toHaveBeenCalled();
+    await store.followLibrary(new Map(), []);
+    await store.followLibrary(new Map(), []);
+    expect(store.song(SONG)?.song.title).toBe('Draft');
+    expect(events.songChanged).toHaveBeenCalledTimes(1);
+    expect(events.songChanged).toHaveBeenCalledWith(
+      expect.objectContaining({external: true, conflict: true}),
+    );
   });
 });

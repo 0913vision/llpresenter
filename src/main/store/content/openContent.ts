@@ -129,7 +129,9 @@ function createContent(
     events: {
       ...events,
       songChanged: change => {
-        for (const listener of songListeners) listener(change);
+        if (!change.conflict) {
+          for (const listener of songListeners) listener(change);
+        }
         events.songChanged(change);
       },
     },

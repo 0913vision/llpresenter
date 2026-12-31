@@ -34,7 +34,7 @@ export function useLibrarySongSync(onProblem: (notice: Notice) => void): void {
     };
     const stops = [
       api.songs.subscribe(change => {
-        if (change.songId === songId) reload();
+        if (!change.conflict && change.songId === songId) reload();
       }),
       api.settings.subscribe(document => {
         if (document.name === 'labels') reload();

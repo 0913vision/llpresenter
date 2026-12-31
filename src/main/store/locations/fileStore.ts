@@ -10,12 +10,13 @@ import {
   type Service,
   type Template,
 } from '@core/schema/services/service';
-import {parseSong, type Song} from '@core/schema/songs/song';
+import {parseLibrarySong} from '../files/librarySongFile';
+import {type Song} from '@core/schema/songs/song';
 import type {LibraryScanResult} from '@core/schema/songs/libraryScan';
 import type {AppConfigFile} from './appConfigFile';
 import {EMPTY_MEDIA_LIST} from '../settings/defaults';
 import {listFiles, loadFiles, type StoredFile} from '../files/library';
-import {listSongFolders} from '../files/songFolders';
+import {listSongFolders, scanSongFolders} from '../files/songFolders';
 import {
   buildMediaLibrary,
   type MediaLibrary,
@@ -141,12 +142,12 @@ async function readData(
       listSongFolders(locations.songs),
       listFiles(locations.services, SERVICE_EXTENSION),
       listTemplates(locations.templates),
-      listFiles(locations.scores, '.llsong'),
+      scanSongFolders(locations.scores),
     ]);
-  const scorePaths = new Set(scoreFiles.ok ? scoreFiles.value : []);
+  const scorePaths = new Set(scoreFiles.files);
   counter.expect(
     songFiles.files.length +
-      (scoreFiles.ok ? scoreFiles.value.length : 0) +
+      scoreFiles.files.length +
       (serviceFiles.ok ? serviceFiles.value.length : 0) +
       (templateFiles.ok ? templateFiles.value.length : 0),
   );
@@ -154,33 +155,18 @@ async function readData(
     loadFiles(
       {
         ok: true,
-        value: [...songFiles.files, ...(scoreFiles.ok ? scoreFiles.value : [])],
+        value: [...songFiles.files, ...scoreFiles.files],
       },
       {
-        parse: (text, file) => {
-          const parsed = parseSong(text, file);
-          if (
-            !parsed.ok ||
-            Boolean(parsed.value.data.score) === scorePaths.has(file)
-          ) {
-            return parsed;
-          }
-          return {
-            ok: false,
-            error: {
-              kind: 'invalid',
-              reasonKind: 'invalid-content',
-              file,
-              field: 'score',
-              message: 'The score marker does not match the library folder',
-            },
-          };
-        },
+        parse: (text, file) =>
+          parseLibrarySong(text, file, scorePaths.has(file)),
         counter,
       },
     ).then(loaded => {
       scanned(
-        songFiles.problems.length === 0 && scoreFiles.ok ? 'done' : 'failed',
+        songFiles.problems.length === 0 && scoreFiles.problems.length === 0
+          ? 'done'
+          : 'failed',
       );
       return loaded;
     }),
@@ -204,7 +190,7 @@ async function readData(
     media: media.library,
     problems: [
       ...songFiles.problems,
-      ...(scoreFiles.ok ? [] : [scoreFiles.error]),
+      ...scoreFiles.problems,
       ...songs.problems,
       ...services.problems,
       ...templates.problems,

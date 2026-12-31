@@ -99,8 +99,12 @@ export function pushContentEvents(
     };
   };
   const {songs, services, templates} = contentEndpoints;
+  const sendSong = push(songs.changed);
   return {
-    songChanged: pushAndRefresh(songs.changed),
+    songChanged: change => {
+      sendSong(change);
+      if (!change.external) refresh();
+    },
     songsListChanged: push(songs.listChanged),
     songFoldersChanged: push(libraryEndpoints.foldersChanged),
     serviceChanged: pushAndRefresh(services.changed),

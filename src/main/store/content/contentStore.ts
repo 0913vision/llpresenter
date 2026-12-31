@@ -84,6 +84,7 @@ import type {StoredFile} from '../files/library';
 import {FOLDER_NAMES, type DataLocations} from '../locations/locations';
 import type {SettingsStore} from '../settings/settingsStore';
 import {pushUndoStep} from '@core/common/undoHistory';
+import {LibraryDisk} from './libraryDisk';
 import {SongFolderEdits, type SongFolderEdit} from './songFolderEdits';
 
 /**
@@ -148,6 +149,12 @@ async function restoredFile(
  * change. Every change goes to the windows with its revision.
  */
 export class ContentStore {
+  private readonly disk: LibraryDisk;
+  private libraryVersion = 0;
+  private readonly serviceSongs = new Map<string, StoredDocument<Song>>();
+  private readonly observed = new Map<string, StoredFile<Song> | null>();
+  private readonly duplicateFiles = new Set<string>();
+  private readonly conflicts = new Set<string>();
   private readonly songs: DocumentCollection<Song>;
   private readonly folders: SongFolderEdits;
   private readonly services: DocumentCollection<Service>;
@@ -173,6 +180,9 @@ export class ContentStore {
   constructor(private readonly options: ContentStoreOptions) {
     this.currentServiceId = options.openServiceId ?? null;
     this.songs = new DocumentCollection(options.songs);
+    for (const song of this.songs.all()) {
+      this.serviceSongs.set(song.data.id, song);
+    }
     this.folders = new SongFolderEdits(
       options.locations.songs,
       this.songs,
@@ -180,7 +190,9 @@ export class ContentStore {
     );
     this.services = new DocumentCollection(options.services);
     this.templates = new DocumentCollection(options.templates);
+    this.disk = new LibraryDisk(options.songs, id => this.reportConflict(id));
     this.writes = createContentWrites({
+      disk: this.disk,
       songs: this.songs,
       services: this.services,
       templates: this.templates,
@@ -188,6 +200,7 @@ export class ContentStore {
       log: options.log,
       writeDelayMs: options.writeDelayMs,
       onSaved: ({kind, id, file}) => {
+        if (kind === SONG.name) this.libraryVersion++;
         if (kind === SERVICE.name && this.services.markSaved(id, file)) {
           this.announcements.announceList(
             'services',
@@ -204,6 +217,16 @@ export class ContentStore {
         }
       },
     });
+    const events: ContentEvents = {
+      ...options.events,
+      songChanged: change => {
+        this.libraryVersion++;
+        const song = this.songs.get(change.songId);
+        if (song) this.serviceSongs.set(change.songId, song);
+        else this.serviceSongs.delete(change.songId);
+        options.events.songChanged(change);
+      },
+    };
     this.announcements = createContentAnnouncements(
       {
         song: id => this.song(id),
@@ -213,7 +236,7 @@ export class ContentStore {
         serviceList: () => this.serviceList(),
         templateList: () => this.templateList(),
       },
-      options.events,
+      events,
     );
 
     this.commandContext = {
@@ -222,7 +245,7 @@ export class ContentStore {
       templates: this.templates,
       locations: options.locations,
       settings: options.settings,
-      events: options.events,
+      events,
       kinds: {song: SONG, service: SERVICE, template: TEMPLATE},
       flushAutosave: () => this.writes.flushAutosave(),
       newId: () => randomUUID(),
@@ -540,6 +563,7 @@ export class ContentStore {
         });
         return saved.ok ? result : saved;
       } finally {
+        this.libraryVersion++;
         this.announcements.announceList(
           'songs',
           this.songList(),
@@ -769,6 +793,151 @@ export class ContentStore {
   /** Every 예배 순서 as it is now, for the places that use a media item. */
   storedServices(): ReadonlyArray<StoredDocument<Service>> {
     return this.services.all();
+  }
+
+  /** Keeps the service projection on its own copies across disk changes. */
+  songsForService(): ReadonlyMap<string, StoredDocument<Song>> {
+    return this.serviceSongs;
+  }
+
+  get libraryRevision(): number {
+    return this.libraryVersion;
+  }
+
+  startFollowing(): void {
+    this.disk.start();
+  }
+
+  /** Applies a settled scan in the same turn as edits, without saving or recording undo. */
+  followLibrary(
+    files: ReadonlyMap<string, StoredFile<Song> | null>,
+    folders: readonly string[],
+    {
+      settling = false,
+      revision = this.libraryVersion,
+    }: {settling?: boolean; revision?: number | undefined} = {},
+  ): Promise<boolean> {
+    return this.serial(() => {
+      if (revision !== this.libraryVersion) return false;
+      const changed = new Set<SongId>();
+      const previous = new Map(this.observed);
+      this.observed.clear();
+      for (const [file, entry] of files) this.observed.set(file, entry);
+      const candidates = this.libraryCandidates(files);
+      for (const current of this.songs.all()) {
+        const id = current.data.id;
+        const next = candidates.get(id);
+        if (!next && (settling || files.get(current.file) === null)) continue;
+        if (
+          next?.file === current.file &&
+          previous.get(current.file) === next
+        ) {
+          candidates.delete(id);
+          continue;
+        }
+        if (
+          current.access === next?.access &&
+          JSON.stringify(current.data) === JSON.stringify(next.data)
+        ) {
+          if (current.file !== next.file) {
+            this.songs.relocate(current, next.file);
+            changed.add(id);
+          }
+          this.conflicts.delete(id);
+          candidates.delete(id);
+          continue;
+        }
+        if (this.writes.pending(current.file)) {
+          const replacement = files.get(current.file);
+          if (replacement) candidates.delete(replacement.data.id);
+          if (this.disk.matches(current, next)) {
+            candidates.delete(id);
+            continue;
+          }
+          if (!this.conflicts.has(id)) this.reportConflict(id);
+          candidates.delete(id);
+          continue;
+        }
+        this.conflicts.delete(id);
+        if (!next) {
+          this.songs.remove(id);
+          changed.add(id);
+        }
+      }
+      for (const [id, entry] of candidates) {
+        if (this.writes.pending(entry.file)) continue;
+        this.songs.reload(entry);
+        changed.add(id);
+      }
+      for (const songId of changed) {
+        this.disk.record(songId, this.songs.get(songId));
+        this.options.events.songChanged({
+          songId,
+          document: this.song(songId),
+          external: true,
+        });
+      }
+      if (changed.size) {
+        this.announcements.announceList(
+          'songs',
+          this.songList(),
+          this.options.events.songsListChanged,
+        );
+      }
+      const before = this.folderList();
+      this.folders.follow(folders);
+      const push = this.options.events.songFoldersChanged;
+      if (
+        push &&
+        JSON.stringify(before) !== JSON.stringify(this.folderList())
+      ) {
+        this.announcements.announceList(
+          'song-folders',
+          this.folderList(),
+          push,
+        );
+      }
+      return true;
+    });
+  }
+
+  private libraryCandidates(
+    files: ReadonlyMap<string, StoredFile<Song> | null>,
+  ): Map<SongId, StoredFile<Song>> {
+    const duplicates = new Set<string>();
+    const candidates = new Map<SongId, StoredFile<Song>>();
+    for (const entry of files.values()) {
+      if (!entry) continue;
+      const id = entry.data.id;
+      const current = this.songs.get(id);
+      const prior = candidates.get(id);
+      const occupied = current && files.has(current.file);
+      if ((occupied && current.file !== entry.file) || prior) {
+        duplicates.add(entry.file);
+        if (!this.duplicateFiles.has(entry.file)) {
+          this.options.log.warn('Ignored duplicate library id', {
+            file: entry.file,
+            id,
+          });
+        }
+        continue;
+      }
+      candidates.set(id, entry);
+    }
+    this.duplicateFiles.clear();
+    for (const file of duplicates) this.duplicateFiles.add(file);
+    return candidates;
+  }
+
+  private reportConflict(songId: SongId): void {
+    if (this.conflicts.has(songId)) return;
+    this.conflicts.add(songId);
+    this.options.events.songChanged({
+      songId,
+      document: this.song(songId),
+      external: true,
+      conflict: true,
+    });
   }
 
   /** The current songs, for the open 예배 순서 in 진행. */

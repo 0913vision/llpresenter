@@ -13,7 +13,8 @@ export interface OpenServiceSources {
   /** The 예배 순서 that 진행 opened, or `null` for none. */
   readonly serviceId: string | null;
   readonly labels: readonly Label[];
-  readonly content: Pick<ContentStore, 'storedService' | 'storedSongs'>;
+  readonly content: Pick<ContentStore, 'storedService' | 'storedSongs'> &
+    Partial<Pick<ContentStore, 'songsForService'>>;
   readonly hasMedia: (id: string) => boolean;
 }
 
@@ -69,7 +70,7 @@ export class OpenServiceFeed {
       ? null
       : buildShowService({
           service,
-          songs: content.storedSongs(),
+          songs: content.songsForService?.() ?? content.storedSongs(),
           labels,
           revision: FIRST_REVISION,
           hasMedia,

@@ -1,3 +1,4 @@
+import type {LibraryDisk} from './libraryDisk';
 import {basename} from 'node:path';
 import {ioFailureDetails, type IoFailureKind} from '@core/common/ioFailure';
 import type {Logger} from '../../base/log';
@@ -41,6 +42,7 @@ export class ContentPersistence {
     private readonly files: DocumentFiles,
     private readonly log: Logger,
     private readonly callbacks: {
+      readonly disk?: LibraryDisk | undefined;
       readonly nameOf?: ((file: string) => string) | undefined;
       readonly onSaved?: (target: RecoveryTarget) => void;
     } = {},
@@ -118,7 +120,10 @@ export class ContentPersistence {
       this.pending.delete(file);
       this.waiting.delete(file);
       if (operation.kind === 'write') {
+        this.callbacks.disk?.saved(operation.request);
         this.callbacks.onSaved?.(operation.request.target);
+      } else if (operation.target.kind === 'song') {
+        this.callbacks.disk?.removed(operation.target.id);
       }
       this.files.failures?.saved(file);
       return;
@@ -142,6 +147,14 @@ export class ContentPersistence {
     file: string,
   ): Promise<WriteResult> {
     try {
+      if (
+        operation.kind === 'write' &&
+        this.callbacks.disk &&
+        operation.request.target.kind === 'song'
+      ) {
+        const refused = await this.callbacks.disk.check(operation.request);
+        if (refused) return refused;
+      }
       return await (operation.kind === 'write'
         ? this.files.write(operation.request)
         : this.files.remove(operation.target));

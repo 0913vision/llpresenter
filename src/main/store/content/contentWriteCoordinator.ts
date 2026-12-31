@@ -17,6 +17,7 @@ import type {
 import {ContentPersistence, type DocumentFiles} from './contentPersistence';
 import type {DocumentCollection, StoredDocument} from '../files/documents';
 import type {WriteResult} from '../files/fileWriter';
+import type {LibraryDisk} from './libraryDisk';
 import {QueuedSaves} from '../files/queuedSaves';
 import type {RecoveryTarget} from '../files/recoveryCopies';
 
@@ -25,6 +26,7 @@ import type {RecoveryTarget} from '../files/recoveryCopies';
  * ports. Construction does not load documents or register another edit queue.
  */
 export interface ContentWriteOptions {
+  readonly disk?: LibraryDisk;
   readonly songs: DocumentCollection<Song>;
   readonly services: DocumentCollection<Service>;
   readonly templates: DocumentCollection<Template>;
@@ -46,6 +48,7 @@ export interface ContentWritePort extends Pick<
   flushPersistence(): Promise<void>;
   retryPending(): Promise<readonly Written[]>;
   pendingPaths(): readonly string[];
+  pending(file: string): boolean;
   takePending(file: string): (result: WriteResult) => void;
   idle(file: string): Promise<void>;
   dispose(): void;
@@ -60,6 +63,7 @@ class ContentWrites implements ContentWritePort {
     this.persistence = new ContentPersistence(options.files, options.log, {
       nameOf: file => this.nameOfFile(file),
       onSaved: options.onSaved,
+      disk: options.disk,
     });
     this.autosave = new Autosave(
       (key, error) => options.log.error('could not save a file', {key, error}),
@@ -78,6 +82,13 @@ class ContentWrites implements ContentWritePort {
 
   retryPending(): Promise<readonly Written[]> {
     return this.persistence.retryPending();
+  }
+
+  pending(file: string): boolean {
+    return (
+      this.queuedSaves.has(file) ||
+      this.persistence.pendingPaths().includes(file)
+    );
   }
 
   pendingPaths(): readonly string[] {

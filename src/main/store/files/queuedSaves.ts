@@ -33,6 +33,10 @@ export class QueuedSaves {
     return next.result;
   }
 
+  has(file: string): boolean {
+    return this.pending.has(file);
+  }
+
   /** Transfers a waiting save's callers to an explicit write of this file. */
   take(file: string): (result: WriteResult) => void {
     this.autosave.cancelPending(file);

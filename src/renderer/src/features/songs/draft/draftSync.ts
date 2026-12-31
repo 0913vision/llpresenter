@@ -5,7 +5,16 @@ import type {Notice} from '@renderer/ui/popups/notices';
 import {isUnsaved} from '../songDraftModel';
 import {parkSongDraft, show} from './draftOpen';
 import {requestLeaveSong} from './draftQuestions';
-import {connectSongDraft, draftView as view, useSongDraft} from './draftStore';
+import {
+  songProblem,
+  connectSongDraft,
+  draftView as view,
+  useSongDraft,
+} from './draftStore';
+
+function keptMessage(title: string): string {
+  return `‘${title}’ 파일이 외부에서 변경되어 프로그램에 있는 내용을 유지했습니다.`;
+}
 
 /**
  * Follows the library, and asks about the open song before the window closes.
@@ -24,9 +33,18 @@ export function startSongDraftSync(
   };
   const stops = [
     window.songs.subscribeList(accept),
-    window.songs.subscribe(({songId, document}) => {
+    window.songs.subscribe(({songId, document, external, conflict}) => {
+      if (conflict) {
+        if (document) songProblem(keptMessage(document.song.title));
+        return;
+      }
       const {draft} = view();
       if (draft?.document == null || draft.song.id !== songId) return;
+      if (external && isUnsaved(draft)) {
+        songProblem(keptMessage(draft.song.title));
+        useSongDraft.setState({draft: {...draft, document}});
+        return;
+      }
       if (document === null) {
         parkSongDraft();
         return;
