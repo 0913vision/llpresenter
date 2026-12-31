@@ -36,12 +36,21 @@ const UNSUPPORTED = '지원하지 않는 형식이므로 미디어를 가져올 
 const COPY_FAILED = '파일을 복사할 수 없습니다.';
 const NOT_ADDED = '미디어 목록을 저장할 수 없습니다.';
 
-const CANT_PLAY: Readonly<Record<AnalysisFailureReason, string>> = {
-  unsupported: '이 파일을 재생할 수 없습니다.',
-  decode: '이 파일을 재생할 수 없습니다.',
-  network: '파일을 읽을 수 없습니다.',
-  aborted: '파일을 읽을 수 없습니다.',
-};
+function refusalMessage(
+  kind: MediaKind,
+  reason: AnalysisFailureReason,
+): string {
+  switch (reason) {
+    case 'unsupported':
+    case 'decode':
+      return kind === 'image'
+        ? '이 파일을 열 수 없습니다.'
+        : '이 파일을 재생할 수 없습니다.';
+    case 'network':
+    case 'aborted':
+      return '파일을 읽을 수 없습니다.';
+  }
+}
 
 /** What the importer uses of the media store. */
 export interface ImportStore {
@@ -417,7 +426,7 @@ export class MediaImporter {
       reason,
       message,
     });
-    return {phase: 'failed', message: CANT_PLAY[reason]};
+    return {phase: 'failed', message: refusalMessage(job.kind, reason)};
   }
 
   // NOTE(0913vision): The commit boundary. From here the item may already be

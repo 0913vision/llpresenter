@@ -605,24 +605,61 @@ describe('media import boundaries', () => {
     );
   });
 
-  it('fails a file the decoders refuse and removes its copy', async () => {
-    const {importer, reports, items, analyse, media, source, log} =
-      await setup();
-    analyse.mockResolvedValue({
-      kind: 'cant-play',
-      reason: 'unsupported',
-      message: 'Invented demuxer error',
-    });
-    await importer.import(filesOf([await source('Odd.mov')]), signal());
-    await ended(reports, 1);
-    expect(reports.at(-1)).toMatchObject({
-      phase: 'failed',
-      message: '이 파일을 재생할 수 없습니다.',
-    });
-    expect(items).toEqual([]);
-    expect(await readdir(media)).toEqual([]);
-    expect(log.messages('info')).toEqual(['imported media can not play']);
-  });
+  it.each([
+    ['empty.jpg', 'unsupported'],
+    ['text.png', 'decode'],
+  ] as const)(
+    'reports that %s cannot open through both import paths',
+    async (name, reason) => {
+      const chooseFiles = vi.fn<() => Promise<readonly string[]>>();
+      const {importer, reports, analyse, source} = await setup({chooseFiles});
+      const file = await source(name, name === 'empty.jpg' ? '' : 'text');
+      analyse.mockResolvedValue({
+        kind: 'cant-play',
+        reason,
+        message: 'Invalid image',
+      });
+      chooseFiles.mockResolvedValue([file]);
+      await importer.import(filesOf([file]), signal());
+      await ended(reports, 1);
+      await importer.import(
+        {source: {kind: 'dialog'}, playlist: null},
+        signal(),
+      );
+      await ended(reports, 2);
+      expect(reports.filter(report => report.phase === 'failed')).toMatchObject(
+        [
+          {message: '이 파일을 열 수 없습니다.'},
+          {message: '이 파일을 열 수 없습니다.'},
+        ],
+      );
+    },
+  );
+
+  it.each([
+    ['Odd.mov', 'unsupported'],
+    ['Odd.mp3', 'decode'],
+  ] as const)(
+    'reports that %s cannot play and removes its copy',
+    async (name, reason) => {
+      const {importer, reports, items, analyse, media, source, log} =
+        await setup();
+      analyse.mockResolvedValue({
+        kind: 'cant-play',
+        reason,
+        message: 'Invented demuxer error',
+      });
+      await importer.import(filesOf([await source(name)]), signal());
+      await ended(reports, 1);
+      expect(reports.at(-1)).toMatchObject({
+        phase: 'failed',
+        message: '이 파일을 재생할 수 없습니다.',
+      });
+      expect(items).toEqual([]);
+      expect(await readdir(media)).toEqual([]);
+      expect(log.messages('info')).toEqual(['imported media can not play']);
+    },
+  );
 
   it('adds a file analysis could not read without its facts', async () => {
     const {importer, reports, items, analyse, source, log} = await setup();
