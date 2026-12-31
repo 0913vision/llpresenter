@@ -22,7 +22,10 @@ import {liveReturn} from '@renderer/session/show/liveReturn';
 import {useSettingsDocument} from '@renderer/platform/documents/useSettingsDocument';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import styles from './SlidePanel.module.css';
-import {useVisibleSlideItem} from '@renderer/session/show/visibleSlideItem';
+import {
+  usePickedSlideItem,
+  useVisibleSlideItem,
+} from '@renderer/session/show/visibleSlideItem';
 import {useShownItemId} from '@renderer/session/show/shownItem';
 import {useLive} from '@renderer/session/live';
 import {useShow} from '@renderer/session/show/showStore';
@@ -77,18 +80,20 @@ export function SlidePanelBody({
  */
 export function SlidePanelMeta(): JSX.Element | null {
   const visibleItemId = useVisibleSlideItem();
+  const gridPick = usePickedSlideItem();
   const continuous = useSyncExternalStore(liveReturn.subscribe, liveReturn.get);
+  const picked = continuous === 'none' ? null : gridPick;
   const slide = useLive(view => view.state?.layers.slide ?? null);
   const liveCursor = useShow(
     useShallow(view => {
-      if (continuous === 'none') return null;
+      if (continuous === 'none' || picked) return null;
       const cursor = projectedLiveCursor(view, slide);
       return cursor !== null && view.rows.some(row => row.id === cursor.itemId)
         ? cursor
         : null;
     }),
   );
-  const openItemId = liveCursor?.itemId ?? visibleItemId;
+  const openItemId = picked?.id ?? liveCursor?.itemId ?? visibleItemId;
   const source = useShow(view =>
     isLibrarySource(view, openItemId) ? view.librarySong : null,
   );

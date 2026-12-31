@@ -50,6 +50,7 @@ let current: string | null = null;
  * themselves, and only while that slide stays live.
  */
 let picked: PickedSlideItem | null = null;
+let stopWatchingPick: (() => void) | null = null;
 /**
  * The item a grid scrolls to now, until when the items it passes don't count,
  * and the item at the top on the last frame, where the scroll came to rest
@@ -100,7 +101,14 @@ export function revealSlideItem(id: string | null): void {
 
 function setPicked(next: PickedSlideItem | null): void {
   if (picked === next) return;
+  stopWatchingPick?.();
+  stopWatchingPick = null;
   picked = next;
+  if (next !== null) {
+    stopWatchingPick = useLive.subscribe(view => {
+      if (liveSlideKey(view.state?.layers) !== next.liveAt) endGridPick();
+    });
+  }
   for (const listener of listeners) listener();
 }
 

@@ -26,6 +26,7 @@ import {
   endGridPick,
   onScrollGridToItem,
   revealSlideItem,
+  usePickedSlideItem,
 } from '@renderer/session/show/visibleSlideItem';
 import {liveReturn} from '@renderer/session/show/liveReturn';
 import type {SlideGridProps} from './SlideGrid';
@@ -114,6 +115,7 @@ export function ContinuousSlideGrid({
   const cursorIndex = useShow(view => projectedLiveCursor(view, slide)?.index);
   const cursorItem = cursorIndex === undefined ? undefined : slide?.itemId;
   const openItemId = useShow(view => view.openItemId);
+  const picked = usePickedSlideItem();
   const rows = useShow(view => view.rows);
   const tiles = useShow(view => view.tiles);
   const progress = useSlideTransitionProgress();
@@ -179,7 +181,14 @@ export function ContinuousSlideGrid({
   useContinuousAnchor(keeper, layout, scrolling.position);
   const enter = useEffectEvent((behavior: 'smooth' | 'instant') => {
     const viewport = keeper.current?.parentElement;
-    if (!viewport || liveTile === null || viewport.clientHeight <= 0) return;
+    if (
+      picked ||
+      !viewport ||
+      liveTile === null ||
+      viewport.clientHeight <= 0
+    ) {
+      return;
+    }
     if (
       isSlideVisible(liveTile, {
         top: viewport.scrollTop,
@@ -205,7 +214,11 @@ export function ContinuousSlideGrid({
       enter('instant');
     }
   }, [sections, width]);
-  useSlideFollow({keeper, tile: liveTile, scroll: scrolling.toLive});
+  useSlideFollow({
+    keeper,
+    tile: picked ? null : liveTile,
+    scroll: scrolling.toLive,
+  });
   useLayoutEffect(() => {
     const frame = keeper.current ? workspaceFrame(keeper.current) : null;
     return onWorkspaceVisible(frame, () => enter('instant'));
@@ -234,7 +247,13 @@ export function ContinuousSlideGrid({
       revealSlideItem(section.row.id);
     }
   }, [sections, metrics.top]);
-  useEffect(() => () => revealSlideItem(null), []);
+  useEffect(
+    () => () => {
+      endGridPick();
+      revealSlideItem(null);
+    },
+    [],
+  );
   // NOTE(0913vision): The view stays where the user scrolled; 현 위치로 in the
   // footer brings the live slide back to the reading line.
   const returnToLive = useEffectEvent(() => {
@@ -270,7 +289,7 @@ export function ContinuousSlideGrid({
   const target =
     sections.find(
       section =>
-        section.row.id === (cursorItem ?? openItemId) &&
+        section.row.id === (picked?.id ?? cursorItem ?? openItemId) &&
         section.tiles.length > 0,
     ) ?? sections.find(section => section.tiles.length > 0);
   const groups = visible.filter(section => {

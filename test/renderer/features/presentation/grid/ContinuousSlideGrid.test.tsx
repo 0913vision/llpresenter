@@ -7,7 +7,12 @@ import {shownText} from '@fixtures/core/liveSlide';
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {ContinuousSlideGrid} from '@renderer/features/presentation/grid/ContinuousSlideGrid';
-import {applyService, openItem} from '@renderer/session/show/show';
+import {
+  applyService,
+  openItem,
+  openNextItem,
+  openPreviousItem,
+} from '@renderer/session/show/show';
 import {useLive} from '@renderer/session/live';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {emptyLiveState, type LiveSlideMove} from '@core/schema/live/live';
@@ -195,6 +200,9 @@ function measuredViewport({withOrder = false, height = 300} = {}): HTMLElement {
   const {container} = render(
     <>
       {withOrder ? <ServiceOrderList /> : null}
+      <div data-testid="panel-meta">
+        <SlidePanelMeta />
+      </div>
       <ContinuousSlideGrid columns={4} scalePercent={100} />
     </>,
   );
@@ -271,9 +279,10 @@ function applyLongService(): void {
   openItem('a');
 }
 
-it('lands on a distant clicked order item immediately and keeps its position', () => {
+it('lands on a distant clicked order item immediately and keeps its position while another item is live', () => {
   applyLongService();
   const viewport = measuredViewport({withOrder: true});
+  goLive('a', 'grid-click');
   const samples = [viewport.scrollTop];
   viewport.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
     if (typeof options !== 'object' || options.behavior !== 'instant') return;
@@ -283,6 +292,7 @@ it('lands on a distant clicked order item immediately and keeps its position', (
 
   const row = screen.getByRole('option', {name: /Song f/});
   fireEvent.click(row);
+  expect(screen.getByTestId('panel-meta').textContent).toBe('Song f');
   const band = viewport.querySelector('[data-reflow-id="heading:f"]');
   expect(band?.parentElement?.style.top).toBe(`${viewport.scrollTop}px`);
   expect(samples).toHaveLength(2);
@@ -400,6 +410,48 @@ function goLive(
     }),
   );
 }
+
+it('scrolls to each selected item and names it until another slide goes live', () => {
+  applyLongService();
+  const viewport = measuredViewport();
+  goLive('a', 'grid-click');
+  const header = screen.getByTestId('panel-meta');
+  const bandTop = (id: string): number => {
+    const group = viewport.querySelector<HTMLElement>(
+      `[data-slide-group="${id}"]`,
+    );
+    if (!group) throw new Error(`Missing slide group ${id}`);
+    return Number.parseFloat(group.style.top);
+  };
+  const second = bandTop('b');
+  act(() => openNextItem());
+  expect(viewport.scrollTo).toHaveBeenLastCalledWith({
+    top: second,
+    behavior: 'smooth',
+  });
+  expect(header.textContent).toBe('Song b');
+  viewport.scrollTop = second;
+  fireEvent.scroll(viewport);
+  const third = bandTop('c');
+  act(() => openNextItem());
+  expect(viewport.scrollTo).toHaveBeenLastCalledWith({
+    top: third,
+    behavior: 'smooth',
+  });
+  expect(header.textContent).toBe('Song c');
+  viewport.scrollTop = third;
+  fireEvent.scroll(viewport);
+  act(() => openPreviousItem());
+  expect(viewport.scrollTo).toHaveBeenLastCalledWith({
+    top: second,
+    behavior: 'smooth',
+  });
+  expect(header.textContent).toBe('Song b');
+  vi.mocked(viewport.scrollTo).mockClear();
+  goLive('a', 'navigation', {position: 1});
+  expect(viewport.scrollTo).toHaveBeenCalledWith({top: 0, behavior: 'smooth'});
+  expect(header.textContent).toContain('Song a');
+});
 
 it('returns to the live row on the next key after starting by key and looking ahead', () => {
   applyLongService();
