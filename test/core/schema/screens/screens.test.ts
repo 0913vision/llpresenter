@@ -60,6 +60,25 @@ function withScreen(screen: object) {
 }
 
 describe('parseScreens', () => {
+  it('preserves a screen without a message size', () => {
+    expectRoundTrip(codec, withScreen(mainScreen()));
+  });
+
+  it.each([24, 200])('accepts a message size of %i px', messageSize => {
+    expectRoundTrip(codec, withScreen({...mainScreen(), messageSize}));
+  });
+
+  it.each([23, 201, 54.5, '54'])(
+    'rejects an invalid message size of %s',
+    messageSize => {
+      expectInvalidField(
+        codec,
+        withScreen({...mainScreen(), messageSize}),
+        'screens.0.messageSize',
+      );
+    },
+  );
+
   it('round trips additive Windows identity and future nested fields', () => {
     const screen = mainScreen();
     expectRoundTrip(

@@ -12,11 +12,14 @@ export class MessageBandView {
   private readonly text = document.createElement('div');
   private shown: string | null = null;
   private background = '';
+  private scale = 1;
+  private size: number;
 
   constructor(
     parent: HTMLElement,
     private readonly band: MessageBand,
   ) {
+    this.size = band.size;
     this.element.className = classes.band;
     this.text.className = classes.bandText;
     this.setBackground(band.background);
@@ -50,10 +53,18 @@ export class MessageBandView {
     this.element.classList.add(classes.shown);
   }
 
+  setSize(size = this.band.size): void {
+    if (this.size === size) return;
+    this.size = size;
+    this.rescale(this.scale);
+  }
+
   rescale(scale: number): void {
+    this.scale = scale;
     const {band} = this;
-    this.element.style.fontSize = `${band.size * scale}px`;
-    this.element.style.padding = `${band.paddingY * scale}px ${band.paddingX * scale}px`;
+    const paddingScale = (this.size / band.size) * scale;
+    this.element.style.fontSize = `${this.size * scale}px`;
+    this.element.style.padding = `${band.paddingY * paddingScale}px ${band.paddingX * paddingScale}px`;
   }
 
   dispose(): void {

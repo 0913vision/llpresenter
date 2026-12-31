@@ -39,6 +39,8 @@ export interface NumberFieldProps extends Omit<
 > {
   readonly value: number;
   readonly onChange: (value: number) => void;
+  /** Called when an empty draft is committed to clear an optional setting. */
+  readonly onClear?: (() => void) | undefined;
   readonly min: number;
   readonly max: number;
   /** The change for one press of the up or down arrow. Defaults to 1. */
@@ -81,6 +83,7 @@ const arrowSteps: Readonly<Record<string, 1 | -1>> = {
 export function NumberField({
   value,
   onChange,
+  onClear,
   min,
   max,
   step = 1,
@@ -140,6 +143,8 @@ export function NumberField({
     const typed = parseNumberText(draft, suffix);
     if (typed !== undefined) {
       report(clamp(snap(typed), range));
+    } else if (draft.trim() === '') {
+      onClear?.();
     }
     setDraft(null);
   };

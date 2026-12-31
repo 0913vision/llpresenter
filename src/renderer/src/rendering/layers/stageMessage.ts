@@ -1,7 +1,7 @@
 import type {LayerDefinition} from '../layer';
 import {messageTextForScreen} from '@core/overlays';
 
-const SIZE = 56;
+import {STAGE_MESSAGE_SIZE} from '@core/screens';
 const PADDING_X = 48;
 const PADDING_Y = 14;
 const COLOR = '#A3201D';
@@ -52,6 +52,7 @@ export const stageMessageLayer: LayerDefinition = {
     band.hidden = true;
     parent.append(band);
     let scale = 1;
+    let fontSize = STAGE_MESSAGE_SIZE;
     let animation: Animation | null = null;
     const flow = (): void => {
       animation?.cancel();
@@ -75,7 +76,7 @@ export const stageMessageLayer: LayerDefinition = {
       );
     };
     const size = (): void => {
-      track.style.fontSize = `${SIZE * scale}px`;
+      track.style.fontSize = `${fontSize * scale}px`;
       again.style.marginLeft = `${GAP * scale}px`;
       band.style.padding = `${PADDING_Y * scale}px ${PADDING_X * scale}px`;
     };
@@ -88,7 +89,19 @@ export const stageMessageLayer: LayerDefinition = {
               '')
             : '';
         const line = message.trim().replace(/\s*\n\s*/gu, '   ');
-        if (text.textContent === line && band.hidden === (line === '')) return;
+        const nextSize = frame?.screen?.messageSize ?? STAGE_MESSAGE_SIZE;
+        const resized = nextSize !== fontSize;
+        if (resized) {
+          fontSize = nextSize;
+          size();
+        }
+        if (
+          !resized &&
+          text.textContent === line &&
+          band.hidden === (line === '')
+        ) {
+          return;
+        }
         text.textContent = line;
         again.textContent = line;
         band.hidden = line === '';

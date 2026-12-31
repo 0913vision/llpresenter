@@ -29,6 +29,7 @@ export interface RenderScreen {
   readonly name?: string;
   readonly kind: Screen['kind'];
   readonly messageStyleId?: string;
+  readonly messageSize?: number;
   readonly method?: Screen['method'];
   readonly emptyColor?: string;
   /** Configured output dimensions, when known. */

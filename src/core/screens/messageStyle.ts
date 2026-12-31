@@ -16,6 +16,9 @@ export function resolveMessageStyle(
   return styles?.find(style => style.id === id) ?? DEFAULT_MESSAGE_STYLE;
 }
 
+/** The stage band's default text size in reference pixels. */
+export const STAGE_MESSAGE_SIZE = 56;
+
 /**
  * How the built-in 기본 메시지 style draws: a full-width band at the top edge.
  * Sizes are px on a 1920 x 1080 screen and scale with it like every other

@@ -1,12 +1,18 @@
 import {logFailure} from '@renderer/platform/logFailure';
 import {SCREEN_NAME_PROBLEMS, SCREEN_SAVE_FAILED} from '../screenEditor';
-import {type Screen, SCREEN_KIND_ORDER} from '@core/schema/screens/screens';
+import {
+  type Screen,
+  SCREEN_KIND_ORDER,
+  MESSAGE_SIZE_LIMITS,
+} from '@core/schema/screens/screens';
 import {NEWER_FILE_REASON} from '@renderer/platform/problemReasons';
 import {useMemo, type JSX} from 'react';
 import type {MonitorInfo, MonitorList} from '@core/schema/screens/monitors';
 import {
   emptyScreenColor,
   KIND_NAMES,
+  MESSAGE_BAND,
+  STAGE_MESSAGE_SIZE,
   monitorAssignment,
   lastOfKind,
 } from '@core/screens';
@@ -31,7 +37,8 @@ import {ResolutionRow} from './ResolutionRow';
 import {CorrectionRows} from './CorrectionRows';
 import {StabilityRows} from './StabilityRows';
 import {RefreshRateRow} from './RefreshRateRow';
-import {type OnScreenChange} from './screenPropertyParts';
+import {NumberField} from '@renderer/ui/fields/NumberField';
+import {CANVAS_SIZE, type OnScreenChange} from './screenPropertyParts';
 
 const LOAD_TITLE = '화면';
 
@@ -117,6 +124,32 @@ function PropertyRows({
           onProblem={onProblem}
           onChange={messageStyleId => change({messageStyleId})}
         />
+        <PropertyRow label="메시지 크기">
+          {({controlId}) => (
+            <NumberField
+              id={controlId}
+              readOnly={reason !== undefined}
+              aria-disabled={reason !== undefined ? true : undefined}
+              title={reason ?? `${CANVAS_SIZE} 화면 기준 px`}
+              value={
+                screen.messageSize ??
+                (screen.kind === 'stage'
+                  ? STAGE_MESSAGE_SIZE
+                  : MESSAGE_BAND.size)
+              }
+              min={MESSAGE_SIZE_LIMITS.min}
+              max={MESSAGE_SIZE_LIMITS.max}
+              unit="px"
+              updateOn="commit"
+              onChange={messageSize => change({messageSize})}
+              onClear={
+                screen.messageSize === undefined
+                  ? undefined
+                  : () => change({messageSize: null})
+              }
+            />
+          )}
+        </PropertyRow>
       </PropertyGroup>
       <PropertyGroup title="출력">
         <PropertyRow label="방식">

@@ -22,8 +22,16 @@ export const messageLayer: LayerDefinition = {
         const asBand =
           frame?.messageStyle === undefined || frame.messageBand !== undefined;
         band.setBackground((frame?.messageBand ?? MESSAGE_BAND).background);
+        const size = frame?.screen?.messageSize;
+        band.setSize(size);
         band.show(asBand ? shown : null);
-        text.show(asBand ? null : shown, frame?.messageStyle);
+        const style = frame?.messageStyle;
+        text.show(
+          asBand ? null : shown,
+          style === undefined || size === undefined || asBand
+            ? style
+            : {...style, size},
+        );
       },
       rescale: scale => {
         text.rescale(scale);

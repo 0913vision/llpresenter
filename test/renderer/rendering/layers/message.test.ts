@@ -6,7 +6,7 @@ import {MESSAGE_BAND} from '@core/screens/messageStyle';
 import {classes} from '@renderer/rendering/classes';
 import {messageLayer} from '@renderer/rendering/layers/message';
 import type {RenderFrame, RenderLayerOptions} from '@renderer/rendering/layer';
-import {THEME_STAGE} from '@fixtures/core/themeOutput';
+import {THEME_MAIN, THEME_STAGE} from '@fixtures/core/themeOutput';
 
 const LAYERS: LiveLayers = {
   ...emptyLayers(),
@@ -83,6 +83,42 @@ it('suppresses both the default band and saved style on a stage screen', () => {
   expect(band()).toBeNull();
   layer.render(LAYERS, {screen, messageStyle: DEFAULT_MESSAGE_STYLE});
   expect(block()).toBeNull();
+});
+
+it.each([
+  [1920, 1080, {normal: 54, large: 120}],
+  [1280, 720, {normal: 36, large: 80}],
+])(
+  'resizes a visible band at %i × %i without replacing its text',
+  (width, height, {normal, large}) => {
+    const {layer, band} = setUp();
+    const screen = {id: THEME_MAIN, kind: 'audience' as const};
+    layer.rescale?.(Math.min(width / 1920, height / 1080));
+    layer.render(LAYERS, {screen});
+    const shown = band();
+    const text = shown?.firstChild;
+    expect(shown?.style.fontSize).toBe(`${normal}px`);
+    layer.render(LAYERS, {screen: {...screen, messageSize: 120}});
+    expect(band()?.firstChild).toBe(text);
+    expect(shown?.style.fontSize).toBe(`${large}px`);
+    expect(parseFloat(shown?.style.paddingTop ?? '')).toBeCloseTo(large * 0.32);
+    expect(parseFloat(shown?.style.paddingLeft ?? '')).toBeCloseTo(
+      (large * 76.8) / 54,
+    );
+    layer.render(LAYERS, {screen});
+    expect(shown?.style.fontSize).toBe(`${normal}px`);
+  },
+);
+
+it('overrides the size of a saved style on one screen', () => {
+  const {layer, block} = setUp();
+  const messageStyle = {...DEFAULT_MESSAGE_STYLE, size: 80};
+  layer.render(LAYERS, {
+    messageStyle,
+    screen: {id: THEME_MAIN, kind: 'broadcast', messageSize: 120},
+  });
+  expect(block()?.style.fontSize).toBe('120px');
+  expect(messageStyle.size).toBe(80);
 });
 
 it('scales the band with the screen and hides it when the message ends', () => {

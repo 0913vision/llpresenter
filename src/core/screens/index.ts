@@ -5,6 +5,7 @@ export {
 } from './emptyColor';
 export {
   MESSAGE_BAND,
+  STAGE_MESSAGE_SIZE,
   type MessageBand,
   messageBandFor,
   resolveMessageStyle,

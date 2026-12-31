@@ -27,6 +27,9 @@ export function resolveRenderScreen(
     ...(screen.messageStyleId === undefined
       ? {}
       : {messageStyleId: screen.messageStyleId}),
+    ...(screen.messageSize === undefined
+      ? {}
+      : {messageSize: screen.messageSize}),
     method: screen.method,
     emptyColor: emptyScreenColor(screen),
     ...(pictureSize === undefined ? {} : {pictureSize}),

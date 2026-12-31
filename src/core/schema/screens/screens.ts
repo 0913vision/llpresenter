@@ -25,6 +25,9 @@ import {
   wholePixelPosition,
 } from '../common/primitives';
 
+/** Whole reference pixels for a screen's message text. */
+export const MESSAGE_SIZE_LIMITS = {min: 24, max: 200} as const;
+
 const displaySchema = jsonObject({
   identity: v.exactOptional(monitorIdentitySchema),
   id: v.pipe(v.number(), v.integer()),
@@ -93,6 +96,13 @@ export const screenSchema = jsonObject({
   id: screenIdSchema,
   name: v.pipe(v.string(), v.maxLength(NAME_LIMIT)),
   kind: v.picklist(SCREEN_KIND_ORDER),
+  messageSize: v.exactOptional(
+    v.pipe(
+      positiveInteger,
+      v.minValue(MESSAGE_SIZE_LIMITS.min),
+      v.maxValue(MESSAGE_SIZE_LIMITS.max),
+    ),
+  ),
   messageStyleId: v.exactOptional(messageStyleIdSchema),
   method: v.picklist(['fullscreen', 'window', 'capture', 'ndi']),
   emptyColor: v.exactOptional(hexColor),

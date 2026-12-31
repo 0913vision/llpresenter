@@ -24,10 +24,12 @@ export const CAPTURE_RESOLUTIONS = [
  * a `null` message style returns the screen to 기본.
  */
 export type ScreenChange = Partial<
-  Omit<Screen, 'id' | 'offset' | 'messageStyleId'>
+  Omit<Screen, 'id' | 'offset' | 'messageStyleId' | 'messageSize'>
 > & {
   readonly offset?: Partial<NonNullable<Screen['offset']>>;
   /** `null` returns the screen to the built-in 기본 style. */
+  /** Clear the override to use the size of the selected style or stage band. */
+  readonly messageSize?: number | null;
   readonly messageStyleId?: NonNullable<Screen['messageStyleId']> | null;
 };
 
@@ -106,7 +108,7 @@ export function changeScreen(
   }
   return screens.map(screen => {
     if (screen.id !== id) return screen;
-    const {offset, messageStyleId, ...fields} = change;
+    const {offset, messageStyleId, messageSize, ...fields} = change;
     const kind = fields.kind;
     const renamed =
       kind !== undefined &&
@@ -132,8 +134,14 @@ export function changeScreen(
         number => `${NDI_DEFAULT_SOURCE_NAME} (${number})`,
       );
     }
+    const {messageSize: previousSize, ...base} = withMessageStyle(
+      screen,
+      messageStyleId,
+    );
+    const size = messageSize === undefined ? previousSize : messageSize;
     const updated = {
-      ...withMessageStyle(screen, messageStyleId),
+      ...base,
+      ...(size == null ? {} : {messageSize: size}),
       ...fields,
       method,
       ...(method === 'ndi' && screen.method !== 'ndi'

@@ -60,6 +60,24 @@ it('shows the message in one row on 무대 only', () => {
   expect(band.hidden).toBe(true);
 });
 
+it('resizes a visible stage message in one line and restores the default', () => {
+  const {view, band} = message();
+  const current = frame('stage', 'First\nSecond');
+  view.render(emptyLayers(), current);
+  const track = band.firstElementChild;
+  if (!(track instanceof HTMLElement)) throw new Error('No track');
+  expect(track.style.fontSize).toBe('56px');
+  view.render(emptyLayers(), {
+    ...current,
+    screen: {...current.screen, messageSize: 120},
+  });
+  expect(track.style.fontSize).toBe('120px');
+  expect(track.style.whiteSpace).toBe('pre');
+  expect(track.firstChild?.textContent).toBe('First   Second');
+  view.render(emptyLayers(), current);
+  expect(track.style.fontSize).toBe('56px');
+});
+
 it('flows a message that is longer than the band, and stops with it', () => {
   width = 2000;
   const {view, band} = message();

@@ -534,6 +534,37 @@ describe('the screen properties', () => {
     );
   });
 
+  it('sets and clears the message size without saved styles', async () => {
+    const {savedScreens} = setup();
+    const user = userEvent.setup();
+    const field = await screen.findByRole('spinbutton', {
+      name: '메시지 크기',
+    });
+    expect(field.getAttribute('aria-valuenow')).toBe('54');
+    await user.clear(field);
+    await user.type(field, '120{Enter}');
+    await waitFor(() =>
+      expect(field.getAttribute('aria-valuenow')).toBe('120'),
+    );
+    expect(savedScreens()[0]?.messageSize).toBe(120);
+    await user.clear(field);
+    await user.tab();
+    await waitFor(() => expect(field.getAttribute('aria-valuenow')).toBe('54'));
+    expect(savedScreens()[0]).not.toHaveProperty('messageSize');
+  });
+
+  it('locks the stage message size at its default for a read-only screen', async () => {
+    useScreensSelection.setState({selection: {id: STAGE_ID}});
+    const {edits} = setup({access: 'readOnly'});
+    const field = await screen.findByRole('spinbutton', {
+      name: '메시지 크기',
+    });
+    expect(field.getAttribute('aria-valuenow')).toBe('56');
+    expect(field.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.setup().type(field, '{ArrowUp}');
+    expect(edits).toHaveLength(0);
+  });
+
   describe('the 메시지 스타일 row', () => {
     const bigStyle: MessageStyle = {
       ...DEFAULT_MESSAGE_STYLE,
