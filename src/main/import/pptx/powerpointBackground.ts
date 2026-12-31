@@ -32,7 +32,13 @@ function drawnOf(part: PowerPointPart): string {
   for (const shape of descendants(copy, 'cNvPr')) {
     for (const name of ['id', 'name', 'descr']) shape.removeAttribute(name);
   }
-  for (const extra of ['extLst', 'timing', 'transition']) {
+  for (const list of descendants(copy, 'extLst')) {
+    for (const entry of children(list)) {
+      if (!drawsPictureEffect(entry)) list.removeChild(entry);
+    }
+    if (children(list).length === 0) list.parentNode?.removeChild(list);
+  }
+  for (const extra of ['timing', 'transition']) {
     for (const node of descendants(copy, extra)) {
       node.parentNode?.removeChild(node);
     }
@@ -82,7 +88,13 @@ function pictureIn(part: PowerPointPart, fill: Element): string | undefined {
 }
 
 function isEffect(node: Element): boolean {
-  return node.localName !== 'extLst';
+  return node.localName !== 'extLst' || children(node).some(drawsPictureEffect);
+}
+
+function drawsPictureEffect(entry: Element): boolean {
+  return ['imgProps', 'imgLayer', 'imgEffect'].some(
+    name => descendants(entry, name).length > 0,
+  );
 }
 
 /** The picture of the first background among the slide, its layout and its master. */
