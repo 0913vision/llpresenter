@@ -284,7 +284,14 @@ export function NotificationStack({
       neighbor.focus({preventScroll: true});
       return;
     }
-    if (origin.current?.isConnected) {
+    if (
+      origin.current?.isConnected &&
+      !origin.current.closest('[hidden], [inert]') &&
+      !(
+        fallbackFocus &&
+        origin.current.closest('[role="menubar"], [role="menu"]')
+      )
+    ) {
       orderFocusTarget(origin.current).focus({preventScroll: true});
     }
     if (document.activeElement === button) fallbackFocus?.();

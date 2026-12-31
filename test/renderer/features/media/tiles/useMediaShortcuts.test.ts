@@ -29,11 +29,13 @@ it.each(['prep', 'show'])(
     grid.setAttribute('role', 'listbox');
     const tile = grid.appendChild(document.createElement('button'));
     tile.setAttribute('role', 'option');
+    tile.dataset['value'] = ITEM.id;
     const remove = vi.fn();
     const {unmount} = renderHook(() =>
       useMediaShortcuts({
         title: '모든 미디어',
         selected: ITEM,
+        items: [ITEM],
         reason: undefined,
         remove,
         duplicate: vi.fn(),

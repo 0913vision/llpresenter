@@ -2,6 +2,7 @@ import type {MediaId} from '@core/schema/common/ids';
 import type {MediaItem} from '@core/schema/media/mediaList';
 import {useUndoKeys} from '@renderer/platform/undo/useUndoKeys';
 import {useWindowShortcuts} from '@renderer/platform/shortcuts/windowShortcuts';
+import {optionValueAt} from '@renderer/ui/lists/optionValue';
 
 /** The media view, found from the place a key was pressed. */
 const VIEW = 'section[aria-label="미디어 보기"]';
@@ -12,6 +13,7 @@ const VIEW = 'section[aria-label="미디어 보기"]';
  */
 export function useMediaShortcuts({
   title,
+  items,
   selected,
   reason,
   remove,
@@ -19,6 +21,7 @@ export function useMediaShortcuts({
 }: {
   /** The name of the list on screen, which labels its grid. */
   readonly title: string;
+  readonly items: readonly MediaItem[];
   readonly selected: MediaItem | undefined;
   /** Why the selected media cannot be changed. */
   readonly reason: string | undefined;
@@ -28,6 +31,10 @@ export function useMediaShortcuts({
   useUndoKeys(VIEW);
   const inside = (event: KeyboardEvent, selector: string): boolean =>
     event.target instanceof Element && event.target.closest(selector) !== null;
+  const focusedItem = (event: KeyboardEvent): MediaItem | undefined => {
+    const id = optionValueAt(event.target);
+    return items.find(item => item.id === id);
+  };
   useWindowShortcuts([
     {
       id: 'edit.delete',
@@ -36,11 +43,13 @@ export function useMediaShortcuts({
       // its menu shows the key.
       context: 'service',
       when: event =>
-        selected !== undefined && inside(event, `${VIEW} [role="listbox"]`),
+        inside(event, `${VIEW} [role="listbox"]`) &&
+        focusedItem(event) !== undefined,
       unavailable: () => reason,
-      run: () => {
-        if (selected && reason === undefined) {
-          remove(selected);
+      run: event => {
+        const item = focusedItem(event);
+        if (item && reason === undefined) {
+          remove(item);
         }
       },
     },

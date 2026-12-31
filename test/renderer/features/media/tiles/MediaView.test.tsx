@@ -850,6 +850,20 @@ describe('media view', () => {
     });
   }
 
+  it.each([
+    ['First', 'Second'],
+    ['Second', 'Third'],
+    ['Third', 'Second'],
+  ])(
+    'deletes the focused tile %s and selects and focuses %s',
+    async (name, neighbor) => {
+      await setupDeletion(['First', 'Second', 'Third']);
+      (await tile(name)).focus();
+      await deleteAndCheckNeighbor(neighbor);
+      expect(screen.queryByRole('option', {name})).toBeNull();
+    },
+  );
+
   it('moves from the replacement tile with End after deletion', async () => {
     await setupDeletion(['First', 'Second', 'Third']);
     await deleteAndCheckNeighbor('Second');
@@ -878,12 +892,11 @@ describe('media view', () => {
     );
   });
 
-  it('keeps focus on the empty grid viewport after deleting the only tile', async () => {
+  it('focuses the empty grid after deleting the only tile', async () => {
     await setupDeletion(['First']);
-    const viewport = screen.getByRole('listbox').parentElement?.parentElement;
     await userEvent.keyboard('{Delete}');
     await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
-    expect(document.activeElement).toBe(viewport);
+    expect(document.activeElement).toBe(screen.getByRole('listbox'));
   });
 
   it('undoes and redoes a media deletion from the keyboard without output', async () => {

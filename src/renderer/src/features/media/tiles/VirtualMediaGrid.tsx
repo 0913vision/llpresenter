@@ -223,8 +223,12 @@ export function VirtualMediaGrid({
             id: historyReveal.id ?? undefined,
             current: historyFocusRequest(),
           };
-    if (selected === undefined) viewport.current?.focus({preventScroll: true});
-  }, [historyReveal, ids, selected, viewport]);
+    if (selected === undefined) {
+      const grid =
+        viewport.current?.querySelector<HTMLElement>('[role="listbox"]');
+      (count === 0 ? grid : viewport.current)?.focus({preventScroll: true});
+    }
+  }, [count, historyReveal, ids, selected, viewport]);
   useLayoutEffect(() => {
     const request = focusNext.current;
     if (!request) return;

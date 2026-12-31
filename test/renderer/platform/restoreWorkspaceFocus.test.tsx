@@ -4,6 +4,21 @@ import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 
 afterEach(cleanup);
 
+it('returns to the selected screen when the screens workspace has no opener', () => {
+  render(
+    <div role="listbox" aria-label="화면">
+      <button role="option" aria-selected={false}>
+        First
+      </button>
+      <button role="option" aria-selected={true}>
+        Second
+      </button>
+    </div>,
+  );
+  restoreWorkspaceFocus({tab: 'screens'});
+  expect(document.activeElement).toBe(screen.getByText('Second'));
+});
+
 it.each([
   {previous: 1, added: 9, command: 'ArrowDown'},
   {previous: 9, added: 3, command: 'Delete'},

@@ -93,6 +93,7 @@ function EntryTile({
   const parent = mediaParent(item.file);
   return (
     <MediaTile
+      value={item.id}
       view={display}
       nameEditor={nameEditor}
       name={entryName(entry)}
@@ -197,6 +198,7 @@ export function MediaView({
     view.document?.access === 'editable' ? undefined : NEWER_FILE_REASON;
   useMediaShortcuts({
     title,
+    items,
     selected: selectedItem,
     reason: copyReason,
     remove: actions.deleteItem,

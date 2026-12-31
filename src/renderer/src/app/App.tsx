@@ -1,4 +1,5 @@
 import {focusSlideGrid} from '@renderer/features/presentation/focusSlideGrid';
+import {restoreWorkspaceFocus} from '@renderer/platform/restoreWorkspaceFocus';
 import {connectVerseNotices} from '@renderer/features/bible/adjacent/verseLookup';
 import {
   PanelBoundary,
@@ -337,7 +338,11 @@ function ControlApp({
       ) : null}
       <RecoveryPrompt recovery={recovery} />
       <NotificationStack
-        fallbackFocus={focusSlideGrid}
+        fallbackFocus={
+          shownWorkspace === 'show'
+            ? focusSlideGrid
+            : () => restoreWorkspaceFocus({tab: shownWorkspace})
+        }
         notices={
           update.notice === null ? notices : addNotice(notices, update.notice)
         }

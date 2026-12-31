@@ -15,6 +15,34 @@ it('escapes literals and permits a single space only between letters', () => {
 const endpoint = 'http://127.0.0.1:8080';
 const {signal} = new AbortController();
 
+it('sends the instruction, both examples and the input in one user message', async () => {
+  const mockFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(
+    Response.json({
+      choices: [{finish_reason: 'stop', message: {content: '봄이 왔네'}}],
+    }),
+  );
+  vi.stubGlobal('fetch', mockFetch);
+  await spaceLyric({endpoint, line: '봄 이왔네', signal, log: {warn: vi.fn()}});
+  const body = mockFetch.mock.calls[0]?.[1]?.body;
+  if (typeof body !== 'string') throw new Error('Expected a JSON request');
+  expect(JSON.parse(body)).toEqual({
+    messages: [
+      {
+        role: 'user',
+        content: [
+          '다음은 악보에서 읽은 가사 한 줄입니다. 글자는 바꾸지 말고 띄어쓰기만 바르게 고쳐서 그 한 줄만 적으십시오.',
+          '아침에창 문을 열 었네 -> 아침에 창문을 열었네',
+          '작 은새가 나 무에앉 네 -> 작은 새가 나무에 앉네',
+          '봄 이왔네',
+        ].join('\n'),
+      },
+    ],
+    temperature: 0,
+    max_tokens: 12,
+    grammar: spacingGrammar(Array.from('봄이왔네')),
+  });
+});
+
 it.each([
   ['stop', '봄이 왔네', '봄이 왔네'],
   ['stop', '봄이 갔네', '봄 이왔네'],

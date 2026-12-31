@@ -45,14 +45,17 @@ const back: Notice = {
 function Stack({
   initial,
   onWarningHeightChange,
+  fallbackFocus,
 }: {
   readonly initial: readonly Notice[];
   readonly onWarningHeightChange?: (height: number) => void;
+  readonly fallbackFocus?: () => void;
 }): JSX.Element {
   const [notices, setNotices] = useState(initial);
   return (
     <NotificationStack
       notices={notices}
+      {...(fallbackFocus && {fallbackFocus})}
       onClose={key => setNotices(removeNotice(notices, key))}
       onWarningHeightChange={onWarningHeightChange}
     />
@@ -386,6 +389,38 @@ it.each([0, 1])(
     expect(document.activeElement).toBe(buttons[1 - index]);
     await userEvent.keyboard(' ');
     expect(document.activeElement).toBe(row);
+  },
+);
+
+it.each([1, 2])(
+  'returns to the workspace after closing %i notices from the menu bar',
+  async count => {
+    render(
+      <>
+        <div role="menubar">
+          <button type="button">파일</button>
+        </div>
+        <button type="button">Slides</button>
+        <Stack
+          initial={[lost, back].slice(0, count)}
+          fallbackFocus={() =>
+            screen.getByRole('button', {name: 'Slides'}).focus()
+          }
+        />
+      </>,
+    );
+    const [first, second] = screen.getAllByRole('button', {name: '알림 닫기'});
+    screen.getByRole('button', {name: '파일'}).focus();
+    first?.focus();
+    if (second) {
+      await userEvent.keyboard('{Enter}');
+      expect(document.activeElement).toBe(second);
+    }
+    await userEvent.keyboard(' ');
+    expect(screen.queryByRole('button', {name: '알림 닫기'})).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', {name: 'Slides'}),
+    );
   },
 );
 

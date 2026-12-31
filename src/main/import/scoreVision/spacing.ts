@@ -5,10 +5,8 @@ const TIMEOUT_MS = 10_000;
 const PROMPT =
   '다음은 악보에서 읽은 가사 한 줄입니다. 글자는 바꾸지 말고 띄어쓰기만 바르게 고쳐서 그 한 줄만 적으십시오.';
 const EXAMPLES = [
-  {role: 'user', content: '아침에창 문을 열 었네'},
-  {role: 'assistant', content: '아침에 창문을 열었네'},
-  {role: 'user', content: '작 은새가 나 무에앉 네'},
-  {role: 'assistant', content: '작은 새가 나무에 앉네'},
+  '아침에창 문을 열 었네 -> 아침에 창문을 열었네',
+  '작 은새가 나 무에앉 네 -> 작은 새가 나무에 앉네',
 ];
 
 export function spacingGrammar(letters: readonly string[]): string {
@@ -34,9 +32,7 @@ export async function spaceLyric({
       endpoint,
       {
         messages: [
-          {role: 'system', content: PROMPT},
-          ...EXAMPLES,
-          {role: 'user', content: line},
+          {role: 'user', content: [PROMPT, ...EXAMPLES, line].join('\n')},
         ],
         temperature: 0,
         max_tokens: 2 * letters.length + 4,

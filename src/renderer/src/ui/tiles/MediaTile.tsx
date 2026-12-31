@@ -27,6 +27,7 @@ export function copyingText(percent: number): string {
 }
 
 export interface MediaTileProps {
+  readonly value?: string;
   /** The file name without its extension, such as 따뜻한 빛. */
   readonly name: string;
   readonly nameEditor?: ReactNode;
@@ -254,6 +255,7 @@ export const MediaTile = memo((props: MediaTileProps): JSX.Element => {
       id={id}
       type={props.nameEditor ? undefined : 'button'}
       role="option"
+      data-value={props.value}
       aria-label={name}
       aria-selected={selected}
       aria-disabled={copying === undefined ? undefined : true}
@@ -319,6 +321,8 @@ export function MediaGrid(props: MediaGridProps): JSX.Element {
     <TileList
       workspace={props.workspace}
       label={props.label}
+      gridFocus={props.setSize === 0}
+      gridTabIndex={-1}
       moves={gridMoves}
       columns={props.columns}
       spaceKey="pass"

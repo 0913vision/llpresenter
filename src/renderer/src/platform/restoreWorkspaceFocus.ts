@@ -2,6 +2,13 @@ import {focusEntry, listEntry} from './focusEntry';
 import {ORDER_LIST} from '../ui/lists/orderEntry';
 import type {Workspace} from './WorkspaceNavigation';
 
+const WORKSPACE_LIST: Record<Workspace, string> = {
+  show: ORDER_LIST,
+  prep: ORDER_LIST,
+  library: '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]',
+  screens: '[role="listbox"][aria-label="화면"]',
+};
+
 export function restoreShowFocus(previousFocus: HTMLElement | null): void {
   restoreWorkspaceFocus({tab: 'show', previousFocus});
 }
@@ -22,11 +29,9 @@ export function restoreWorkspaceFocus({
   ) {
     return;
   }
-  const selector =
-    tab === 'library'
-      ? '[aria-label="라이브러리 곡"], [aria-label="라이브러리 악보"]'
-      : ORDER_LIST;
-  const list = [...document.querySelectorAll<HTMLElement>(selector)].find(
+  const list = [
+    ...document.querySelectorAll<HTMLElement>(WORKSPACE_LIST[tab]),
+  ].find(
     element =>
       element.matches('[role="listbox"]') &&
       !element.closest('[hidden], [inert]'),
