@@ -353,6 +353,71 @@ it('anchors the visible tile row when a narrower continuous grid reflows', () =>
   );
 });
 
+function liveGrid(): HTMLElement {
+  applyLongService();
+  goLive('a', 'grid-click');
+  return measuredViewport({withOrder: true});
+}
+
+function scrollPastLiveSlide(viewport: HTMLElement): void {
+  vi.mocked(viewport.scrollTo).mockClear();
+  fireEvent.wheel(viewport);
+  viewport.scrollTop = 600;
+  fireEvent.scroll(viewport);
+  expect(viewport.querySelector('[data-slide-group="a"]')).toBeNull();
+}
+
+function gridTabStop(viewport: HTMLElement): HTMLElement {
+  const stop = viewport.querySelector<HTMLElement>(
+    '[role="listbox"][tabindex="0"]',
+  );
+  if (!stop) throw new Error('Missing grid tab stop');
+  return stop;
+}
+
+it('keeps the wheel position and keyboard in the grid when the focused live tile leaves the window', () => {
+  const viewport = liveGrid();
+  const tile = viewport.querySelector<HTMLElement>(
+    '[data-slide-group="a"] [role="option"]',
+  );
+  if (!tile) throw new Error('Missing live tile');
+  act(() => tile.focus());
+  expect(document.activeElement).toBe(tile);
+  scrollPastLiveSlide(viewport);
+  expect(tile.isConnected).toBe(false);
+  expect(viewport.scrollTop).toBe(600);
+  expect(viewport.scrollTo).not.toHaveBeenCalled();
+  expect(viewport.contains(document.activeElement)).toBe(true);
+  expect(document.activeElement?.getAttribute('role')).toBe('listbox');
+});
+
+it('reveals the live group when Tab brings focus from the service order', () => {
+  const viewport = liveGrid();
+  const entryTop = viewport.scrollTop;
+  scrollPastLiveSlide(viewport);
+  const row = screen.getByRole('option', {name: /Song a/});
+  act(() => row.focus());
+  expect(document.activeElement).toBe(row);
+  const stop = gridTabStop(viewport);
+  fireEvent.keyDown(row, {key: 'Tab'});
+  act(() => stop.focus());
+  expect(viewport.scrollTo).toHaveBeenCalledWith({
+    top: entryTop,
+    behavior: 'instant',
+  });
+});
+
+it('keeps the view when a programmatic focus has no previous element', () => {
+  const viewport = liveGrid();
+  scrollPastLiveSlide(viewport);
+  const stop = gridTabStop(viewport);
+  expect(document.activeElement).toBe(document.body);
+  act(() => stop.focus({preventScroll: true}));
+  expect(document.activeElement).toBe(stop);
+  expect(viewport.scrollTo).not.toHaveBeenCalled();
+  expect(viewport.scrollTop).toBe(600);
+});
+
 it('keeps the keyboard in the grid when the band that held it scrolls out of its window', () => {
   applyLongService();
   const viewport = measuredViewport();
