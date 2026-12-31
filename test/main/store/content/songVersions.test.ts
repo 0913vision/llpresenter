@@ -2,11 +2,13 @@ import {expect, it, vi} from 'vitest';
 import {basename, join} from 'node:path';
 import {open, readFile} from 'node:fs/promises';
 import {createSongId} from '@core/schema/common/ids';
+import type {AppProblem} from '@core/schema/app/appProblem';
 import {lyricsSlide} from '@fixtures/core/slides';
 import {
   ask,
   developmentContext,
   mockLog,
+  mockProblems,
   register,
 } from '@fixtures/main/store/registerFixtures';
 import {writeJson} from '@fixtures/main/store/testFiles';
@@ -38,6 +40,7 @@ async function setup(score?: true) {
   const file = join(root, score ? 'Scores' : 'Songs', `${songId}.llsong`);
   const copies = join(root, '.recovery', 'song', songId);
   const log = mockLog();
+  const problems = mockProblems();
   await writeJson(file, song);
   const request = (kind: string, key?: string) =>
     ask(libraryEndpoints.versions.channel, {kind, songId, ...(key && {key})});
@@ -47,7 +50,8 @@ async function setup(score?: true) {
     copies,
     log,
     request,
-    start: () => register(log, context),
+    problems,
+    start: () => register(log, {...context, problems}),
     backups: join(root, '..', BACKUP_FOLDER_NAME),
   };
 }
@@ -113,20 +117,25 @@ it('limits score history to the newest 200 candidates', async () => {
 it.each([undefined, true] as const)(
   'offers the matching daily backup for a damaged library file with score %s',
   async score => {
-    const {song, file, backups, request, start} = await setup(score);
+    const {song, file, backups, request, start, problems} = await setup(score);
     const key = backupFolderName(new Date(2026, 11, 27, 14, 5));
     await writeJson(
       join(backups, key, score ? 'Scores' : 'Songs', basename(file)),
       song,
     );
     await writeJson(file, '{');
+    const skipped = Promise.withResolvers<AppProblem>();
+    problems.push.mockImplementation((problem: AppProblem) => {
+      if (problem.kind === 'file-skipped') skipped.resolve(problem);
+    });
     await start();
-    await vi.waitFor(async () =>
-      expect(await request('list')).toMatchObject({
-        kind: 'list',
-        versions: [{key}],
-      }),
-    );
+    expect(await skipped.promise).toMatchObject({
+      backup: {kind: score ? 'score' : 'song', id: song.id},
+    });
+    expect(await request('list')).toMatchObject({
+      kind: 'list',
+      versions: [{key}],
+    });
     expect(await request('read', key)).toMatchObject({kind: 'read', song});
   },
 );

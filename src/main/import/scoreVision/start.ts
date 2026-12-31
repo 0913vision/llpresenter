@@ -19,7 +19,7 @@ export function startScoreVision({
   readonly subscribe: (changed: () => void) => () => void;
 }) {
   const server = new LlmServer({log, os});
-  const requests = createLlmRequests(server.endpoint);
+  const requests = createLlmRequests(server.endpoint, log);
   let users = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let starting: Promise<void> | undefined;
@@ -127,6 +127,15 @@ export function startScoreVision({
     },
     vision: {
       hold,
+      async spacing(line: string, signal: AbortSignal) {
+        if (!server.getState().available) return line;
+        const done = hold();
+        try {
+          return await requests.spacing(line, signal);
+        } finally {
+          done();
+        }
+      },
       available: (signal: AbortSignal, loading?: (waiting: boolean) => void) =>
         use({reason: 'available', signal, loading}, available => available),
       band: (image: Buffer, signal: AbortSignal) =>

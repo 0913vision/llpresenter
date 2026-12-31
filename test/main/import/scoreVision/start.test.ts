@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   release: vi.fn<() => Promise<void>>(),
   stop: vi.fn<() => Promise<void>>(),
   band: vi.fn(async () => 'text'),
+  spacing: vi.fn(async () => '봄이 왔네'),
   picture: vi.fn(async () => ['text']),
 }));
 
@@ -66,6 +67,16 @@ function setup() {
     },
   };
 }
+
+it('skips spacing while the server is unavailable', async () => {
+  const {vision, stop} = setup();
+  mock.start.mockResolvedValueOnce({available: false, reason: 'missing'});
+  await vision.available(signal);
+  expect(await vision.spacing('봄이왔네', signal)).toBe('봄이왔네');
+  expect(mock.spacing).not.toHaveBeenCalled();
+  expect(mock.start).toHaveBeenCalledOnce();
+  await stop();
+});
 
 it('starts only on demand and shares the wait before reading', async () => {
   const {vision, log, stop} = setup();

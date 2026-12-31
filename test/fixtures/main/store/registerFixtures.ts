@@ -77,6 +77,7 @@ export function mockLog() {
 
 /** Temporary fixture locations, without directory creation. */
 export interface TestFolders {
+  readonly problems?: ReturnType<typeof mockProblems>;
   readonly appDataFolder: string;
   readonly developmentFolder: string;
   readonly documents: string;
@@ -101,7 +102,12 @@ export const disposers: Array<() => Promise<void>> = [];
  */
 export async function register(
   log: Logger,
-  {appDataFolder, developmentFolder, documents}: TestFolders,
+  {
+    appDataFolder,
+    developmentFolder,
+    documents,
+    problems = mockProblems(),
+  }: TestFolders,
   isServiceOnScreen: () => boolean = () => false,
 ): Promise<DataStore> {
   electron.paths.set('userData', appDataFolder);
@@ -110,7 +116,7 @@ export async function register(
     log,
   });
   const store = registerStore({
-    problems: mockProblems(),
+    problems,
     log,
     isServiceOnScreen,
     appConfig,

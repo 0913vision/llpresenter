@@ -82,6 +82,7 @@ function setup() {
   const vision = {
     available: vi.fn(async () => true),
     band: vi.fn(async () => '가나'),
+    spacing: vi.fn(async (text: string) => text),
     picture: vi.fn(async () => ['다라', '마바']),
   };
   return {jobs, request, vision};
@@ -94,6 +95,8 @@ it('caches repeated pictures and uses one whole-picture fallback for failed band
   expect(result.lyrics).toEqual(['다라\n마바', '다라\n마바', '다라\n마바']);
   expect(vision.band).toHaveBeenCalledTimes(4);
   expect(vision.picture).toHaveBeenCalledTimes(2);
+  expect(vision.spacing).toHaveBeenCalledTimes(4);
+  expect(vision.spacing).toHaveBeenCalledWith('다라', request.signal);
   expect(readWindowsScoreOcr).toHaveBeenCalledOnce();
   expect(result.readings).toBeUndefined();
   expect(result.pictures?.[0]).toBe(result.pictures?.[1]);
@@ -107,6 +110,7 @@ it('caches repeated pictures and uses one whole-picture fallback for failed band
 
 it('reads the unread bands in one Windows OCR run after a model failure', async () => {
   const {jobs, request, vision} = setup();
+  vision.spacing.mockImplementation(async text => Array.from(text).join(' '));
   vision.band
     .mockResolvedValueOnce('가나')
     .mockRejectedValueOnce(new Error('offline'));
@@ -115,7 +119,12 @@ it('reads the unread bands in one Windows OCR run after a model failure', async 
     bands: [['가다'], ['다라'], ['마바'], ['사아']],
   });
   const result = await recognizeScorePictures(jobs, request, vision);
-  expect(result.lyrics).toEqual(['가나\n다라', '가나\n다라', '마바\n사아']);
+  expect(result.lyrics).toEqual([
+    '가 나\n다 라',
+    '가 나\n다 라',
+    '마 바\n사 아',
+  ]);
+  expect(vision.spacing).toHaveBeenCalledTimes(4);
   expect(result.readings).toEqual(['가다\n다라', '가다\n다라', '마바\n사아']);
   expect(vision.band).toHaveBeenCalledTimes(2);
   expect(readWindowsScoreOcr).toHaveBeenCalledOnce();

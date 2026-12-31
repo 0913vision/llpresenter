@@ -1,5 +1,6 @@
-import {parseLlmChat} from '@core/schema/scoreVision/llmResponse';
-import {fetchJson} from './http';
+import type {Logger} from '../../base/log';
+import {chat} from './http';
+import {spaceLyric} from './spacing';
 
 export function cleanLyric(text: string): string {
   return text
@@ -23,49 +24,45 @@ export function pictureAnswers(
   return finish !== 'length' && lines.length === count ? lines : [];
 }
 
-export function createVisionReader(endpoint: string) {
+export function createVisionReader(
+  endpoint: string,
+  log: Pick<Logger, 'warn'> = console,
+) {
   async function read(image: Buffer, whole: boolean, signal: AbortSignal) {
-    const body = await fetchJson({
-      url: `${endpoint}/v1/chat/completions`,
-      init: {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image_url',
-                  image_url: {
-                    url: `data:image/png;base64,${image.toString('base64')}`,
-                  },
+    return chat(
+      endpoint,
+      {
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'image_url',
+                image_url: {
+                  url: `data:image/png;base64,${image.toString('base64')}`,
                 },
-                {
-                  type: 'text',
-                  text: whole
-                    ? '이 그림은 찬송가 악보입니다. 오선 아래에 인쇄된 한글 가사를 위에서부터 한 줄씩 그대로 적으십시오. 제목, 절 번호, 음표 기호는 적지 말고 가사만 적으십시오.'
-                    : '이 그림은 찬송가 악보의 가사 한 줄입니다. 보이는 한글 가사를 그대로 적으십시오.',
-                },
-              ],
-            },
-          ],
-          temperature: 0,
-          max_tokens: whole ? 300 : 40,
-          grammar: whole
-            ? 'root ::= line ("\\n" line)*\nline ::= [가-힣 ]+'
-            : 'root ::= [가-힣0-9 .,!?-]+',
-        }),
+              },
+              {
+                type: 'text',
+                text: whole
+                  ? '이 그림은 찬송가 악보입니다. 오선 아래에 인쇄된 한글 가사를 위에서부터 한 줄씩 그대로 적으십시오. 제목, 절 번호, 음표 기호는 적지 말고 가사만 적으십시오.'
+                  : '이 그림은 찬송가 악보의 가사 한 줄입니다. 보이는 한글 가사를 그대로 적으십시오.',
+              },
+            ],
+          },
+        ],
+        temperature: 0,
+        max_tokens: whole ? 300 : 40,
+        grammar: whole
+          ? 'root ::= line ("\\n" line)*\nline ::= [가-힣 ]+'
+          : 'root ::= [가-힣0-9 .,!?-]+',
       },
-      timeoutMs: whole ? 120_000 : 60_000,
-      signal,
-    });
-    const parsed = parseLlmChat(body);
-    const choice = parsed.ok ? parsed.value.choices[0] : undefined;
-    if (!choice) throw new Error('Missing vision response');
-    return choice;
+      {timeoutMs: whole ? 120_000 : 60_000, signal},
+    );
   }
   return {
+    spacing: (line: string, signal: AbortSignal) =>
+      spaceLyric({endpoint, line, signal, log}),
     async band(image: Buffer, signal: AbortSignal) {
       const choice = await read(image, false, signal);
       return bandAnswer(choice.message.content, choice.finish_reason);

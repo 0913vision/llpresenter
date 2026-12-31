@@ -123,6 +123,7 @@ export interface ScoreVision {
     loading?: (waiting: boolean) => void,
   ) => Promise<boolean>;
   readonly band: (image: Buffer, signal: AbortSignal) => Promise<string>;
+  readonly spacing: (line: string, signal: AbortSignal) => Promise<string>;
   readonly picture: (
     image: Buffer,
     count: number,
@@ -159,7 +160,7 @@ async function recognizePicture({
         });
         lyric = whole[index] ?? '';
       }
-      if (lyric) recognized.set(bandIndex, lyric);
+      if (lyric) recognized.set(bandIndex, await vision.spacing(lyric, signal));
     }
     return true;
   } catch (error) {
@@ -302,8 +303,12 @@ export async function recognizeScorePictures(
   const modelRead = recognized.size > 0;
   const other = bands.map((_, index) => bandLyric(reply.bands[index] ?? []));
   for (const [index, text] of other.entries()) {
-    if (!recognized.has(index)) recognized.set(index, text);
+    signal.throwIfAborted();
+    if (!recognized.has(index) && text) {
+      recognized.set(index, vision ? await vision.spacing(text, signal) : text);
+    }
   }
+  signal.throwIfAborted();
   while (completed < numbers.length) onSlide?.(++completed);
   const lyrics = numbers.map(number =>
     (bySlide.get(number) ?? [])
