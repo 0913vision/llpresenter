@@ -45,6 +45,24 @@ describe('parseLabels', () => {
       'defaultVerseLabelVersion',
     );
   });
+  it.each(['auto', '1', '2', '3'])(
+    'accepts menu column setting %s',
+    menuColumns => {
+      expectRoundTrip(codec, {...defaultLabels(), menuColumns});
+    },
+  );
+
+  it.each(['4', 2, null])(
+    'rejects invalid menu column setting %s',
+    menuColumns => {
+      expectInvalidField(
+        codec,
+        {...defaultLabels(), menuColumns},
+        'menuColumns',
+      );
+    },
+  );
+
   it('reads the default 이름표 list', () => {
     expectRoundTrip(codec, defaultLabels());
   });

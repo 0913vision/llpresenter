@@ -13,6 +13,7 @@ import menuStyles from '@renderer/ui/menus/Menu.module.css';
 import {LabelChoices} from './LabelChoices';
 import {LabelManagerDialog} from './LabelManagerDialog';
 import {labelMenuEntries} from './labelMenuEntries';
+import {labelColumnCount, labelGridTarget} from './labelGrid';
 import {useChoicePopup} from '@renderer/ui/choices/useChoicePopup';
 import type {LabelCatalog} from './labelCatalog';
 import styles from './LabelMenu.module.css';
@@ -49,8 +50,16 @@ export function LabelMenu({
   const nameBox = useRef<HTMLInputElement>(null);
   const wasManaging = useRef(false);
   const [typed, setTyped] = useState(selected ?? '');
+  const [filtering, setFiltering] = useState(false);
   const prefix = useId();
   const key = comparisonName(typed);
+  const visibleLabels = filtering
+    ? labels.filter(label => comparisonName(label.name).includes(key))
+    : labels;
+  const columns = labelColumnCount(
+    document?.value.menuColumns ?? 'auto',
+    visibleLabels.length,
+  );
   const index = labels.findIndex(label => comparisonName(label.name) === key);
   const match = labels[index];
   const choiceId = key === '' ? 'none' : match && `label:${match.name}`;
@@ -115,6 +124,42 @@ export function LabelMenu({
                 nameBox.current?.focus();
                 return;
               }
+              if (
+                !isComposing(event) &&
+                !hasModifier(event) &&
+                event.target instanceof HTMLElement &&
+                event.target.dataset.choiceId?.startsWith('label:')
+              ) {
+                const rows = [
+                  ...event.currentTarget.querySelectorAll<HTMLElement>(
+                    '[data-choice-id^="label:"]',
+                  ),
+                ];
+                const index = rows.indexOf(event.target);
+                if (index === 0 && event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  firstRow()?.focus();
+                  return;
+                }
+                if (index === rows.length - 1 && event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  event.currentTarget
+                    .querySelector<HTMLElement>('[data-choice-id="manage"]')
+                    ?.focus();
+                  return;
+                }
+                const next = labelGridTarget({
+                  index,
+                  count: rows.length,
+                  columns,
+                  key: event.key,
+                });
+                if (next !== undefined) {
+                  event.preventDefault();
+                  rows[next]?.focus();
+                  return;
+                }
+              }
               onKeyDown(event);
             }}
             onBlur={event => {
@@ -137,7 +182,10 @@ export function LabelMenu({
                 maxLength={SLIDE_LIMITS.label}
                 defaultValue={selected ?? ''}
                 aria-activedescendant={activeId}
-                onChange={event => setTyped(event.currentTarget.value)}
+                onChange={event => {
+                  setTyped(event.currentTarget.value);
+                  setFiltering(true);
+                }}
                 onKeyDown={event => {
                   if (event.key === 'Escape') return;
                   event.stopPropagation();
@@ -154,8 +202,9 @@ export function LabelMenu({
             </div>
             <LabelChoices
               prefix={prefix}
+              columns={columns}
               entries={labelMenuEntries({
-                labels,
+                labels: visibleLabels,
                 selected,
                 choose,
                 manage: () => setManaging(true),

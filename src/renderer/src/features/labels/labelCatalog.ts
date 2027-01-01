@@ -1,5 +1,5 @@
 import type {LlpApi} from '@contracts/ipc/api';
-import type {Label} from '@core/schema/services/labels';
+import type {Label, LabelColumns} from '@core/schema/services/labels';
 import type {LabelColor} from '@core/labels';
 import type {LabelColorPreview} from '@core/schema/services/labelColorPreview';
 import type {
@@ -103,6 +103,20 @@ export class LabelCatalog {
       ({revision}) => {
         if (revision !== null) onApplied?.(revision);
       },
+    );
+  }
+
+  updateMenuColumns(menuColumns: LabelColumns): Promise<boolean> {
+    const {stored} = this;
+    if (stored === null) return Promise.resolve(false);
+    return this.edit(
+      {
+        type: 'settings.update',
+        name: 'labels',
+        value: {...stored.value, menuColumns},
+        baseRevision: stored.revision,
+      },
+      () => undefined,
     );
   }
 

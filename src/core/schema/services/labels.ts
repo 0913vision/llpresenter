@@ -20,11 +20,15 @@ export const labelSchema = jsonObject({
   color: labelColorSchema,
 });
 
-/** `labels.json` as its file holds it; no two 이름표 share a name. */
+export const labelColumnsSchema = v.picklist(['auto', '1', '2', '3']);
+export type LabelColumns = v.InferOutput<typeof labelColumnsSchema>;
+
+/** The shared label catalog and its menu preference. */
 export const labelsSchema = jsonObject({
   format: v.literal('llsettings.labels'),
   schemaVersion: positiveInteger,
   defaultVerseLabelVersion: v.exactOptional(positiveInteger),
+  menuColumns: v.exactOptional(labelColumnsSchema),
   labels: v.pipe(
     v.array(labelSchema),
     uniqueNames<v.InferOutput<typeof labelSchema>>(

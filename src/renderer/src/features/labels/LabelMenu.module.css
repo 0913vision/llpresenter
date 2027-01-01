@@ -1,5 +1,6 @@
 .popup {
-  width: var(--size-menu-max);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-8));
 }
 
 .popup[hidden] {
@@ -8,6 +9,9 @@
 
 .choice {
   box-sizing: border-box;
+  width: max-content;
+  min-width: calc(100% - 2 * (var(--space-menu-inset) - var(--space-2)));
+  max-width: var(--size-menu-max);
   border: 0;
   background: transparent;
   font: inherit;
@@ -89,4 +93,14 @@
   min-width: 0;
   flex: 1;
   max-width: var(--size-prop-control-max);
+}
+
+.labelScroll {
+  flex: 0 1 auto;
+}
+
+.columns {
+  display: grid;
+  width: max-content;
+  max-width: 100%;
 }

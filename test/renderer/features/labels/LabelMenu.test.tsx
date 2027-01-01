@@ -86,10 +86,55 @@ describe('label menu', () => {
     fireEvent.input(input, {target: {value: '1절 '}});
     expect(row.dataset.pointed).toBe('true');
     fireEvent.input(input, {target: {value: 'new name'}});
-    expect(row.dataset.pointed).toBeUndefined();
+    expect(within(menu).queryByRole('menuitemradio', {name: '1절'})).toBeNull();
     fireEvent.input(input, {target: {value: '1절'}});
     fireEvent.keyDown(input, {key: 'Enter'});
     expect(chosen).toEqual(['1절']);
+  });
+
+  it('recalculates automatic columns when the list is filtered', async () => {
+    const fixture = editorFixture();
+    const catalog = fixture.labels();
+    vi.spyOn(fixture.api.settings, 'get').mockResolvedValue({
+      ...catalog,
+      value: {
+        ...catalog.value,
+        labels: Array.from({length: 18}, (_, index) => ({
+          name: `Label ${index}`,
+          color: 'none' as const,
+        })),
+      },
+    });
+    const {user} = await editorSetup(fixture);
+    const menu = await openMenu(user);
+    expect(
+      menu.querySelector('[data-columns]')?.getAttribute('data-columns'),
+    ).toBe('2');
+    fireEvent.input(within(menu).getByRole('textbox', {name: '이름 적기'}), {
+      target: {value: 'Label 17'},
+    });
+    expect(
+      menu.querySelector('[data-columns]')?.getAttribute('data-columns'),
+    ).toBe('1');
+    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2);
+  });
+
+  it('keeps an explicit column choice when filtering', async () => {
+    const fixture = editorFixture();
+    const catalog = fixture.labels();
+    vi.spyOn(fixture.api.settings, 'get').mockResolvedValue({
+      ...catalog,
+      value: {...catalog.value, menuColumns: '3'},
+    });
+    const {user} = await editorSetup(fixture);
+    const menu = await openMenu(user);
+    fireEvent.input(within(menu).getByRole('textbox', {name: '이름 적기'}), {
+      target: {value: '후렴'},
+    });
+    expect(
+      menu.querySelector('[data-columns]')?.getAttribute('data-columns'),
+    ).toBe('3');
+    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2);
   });
 
   it('opens the manager without arming a global rename and tabs into the first name', async () => {

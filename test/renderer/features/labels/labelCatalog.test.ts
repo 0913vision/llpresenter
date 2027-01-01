@@ -152,6 +152,25 @@ it('changes the 이름표 from the revision it read, and takes one change at a t
   expect(names(catalog)).toEqual(['찬양']);
 });
 
+it('saves the menu columns without changing labels and rejects read-only edits', async () => {
+  const {catalog, settings} = setUp();
+  await vi.waitFor(() => expect(catalog.getSnapshot().status).toBe('ready'));
+  await expect(catalog.updateMenuColumns('3')).resolves.toBe(true);
+  expect(catalog.getSnapshot().labels?.value.menuColumns).toBe('3');
+  expect(names(catalog)).toEqual(['찬양', '말씀']);
+  expect(settings.edit).toHaveBeenCalledWith(
+    expect.objectContaining({type: 'settings.update', baseRevision: 1}),
+  );
+  const readOnly = setUp({...labels(1, []), access: 'readOnly'});
+  await vi.waitFor(() =>
+    expect(readOnly.catalog.getSnapshot().status).toBe('ready'),
+  );
+  await expect(readOnly.catalog.updateMenuColumns('2')).resolves.toBe(false);
+  expect(readOnly.settings.edit).not.toHaveBeenCalled();
+  catalog.dispose();
+  readOnly.catalog.dispose();
+});
+
 it('tells the slides of a rename, and keeps one that was applied but not written for a later retry', async () => {
   const {catalog, notices, saveRetry} = setUp(undefined, async () => ({
     ok: false,
