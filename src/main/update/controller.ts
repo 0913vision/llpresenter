@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import {UPDATE_RETRY_REASON, updateFailureText} from '@core/app';
 import type {
   UpdateAction,
@@ -115,6 +116,7 @@ export class UpdateController {
       this.manual = manual;
       this.set({kind: 'checking'}, manual);
     }
+    const finish = mainStall.busy('update check');
     try {
       const version = await updater.check();
       if (this.isDisposed()) return;
@@ -137,6 +139,7 @@ export class UpdateController {
         this.failed(error);
       }
     } finally {
+      finish();
       this.rechecking = false;
     }
   }
@@ -221,6 +224,7 @@ export class UpdateController {
 
   private async download(version: string): Promise<void> {
     this.set({kind: 'downloading', version, percent: 0}, this.manual);
+    const finish = mainStall.busy('update download');
     try {
       await this.options.updater?.download(percent => {
         if (
@@ -237,11 +241,14 @@ export class UpdateController {
       }
     } catch (error) {
       this.failed(error);
+    } finally {
+      finish();
     }
   }
 
   private async install(version: string): Promise<void> {
     this.set({kind: 'installing', version}, true);
+    const finish = mainStall.busy('update install');
     try {
       const accepted = await this.options.installAfterShutdown(
         () => {
@@ -258,6 +265,8 @@ export class UpdateController {
       }
     } catch (error) {
       this.failed(error);
+    } finally {
+      finish();
     }
   }
 

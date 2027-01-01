@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {constants as fsConstants, existsSync} from 'node:fs';
 import {copyFile, rm, stat} from 'node:fs/promises';
 import {basename, extname, join} from 'node:path';
@@ -97,6 +98,7 @@ export class PowerPointExports {
     await using scope = await PowerPointExportScope.take(this.options);
     if (scope === null) return BUSY;
     this.cancelled = false;
+    const finish = mainStall.busy('powerpoint');
     try {
       const path = chosenPath ?? (await choose());
       if (path === null || this.isStopped()) return NOTHING;
@@ -114,6 +116,8 @@ export class PowerPointExports {
         message: powerPointMessage(error, UNREADABLE),
         ...(failure === undefined ? {} : {failure}),
       };
+    } finally {
+      finish();
     }
   }
 
@@ -152,6 +156,7 @@ export class PowerPointExports {
       });
     };
     let failure: PowerPointFailure | undefined;
+    const finish = mainStall.busy('powerpoint');
     try {
       const folder = await scope.folder();
       const plain = await this.copyPictures(deck, folder, indices);
@@ -173,6 +178,8 @@ export class PowerPointExports {
     } catch (error) {
       log.warn('could not export PowerPoint backgrounds', error);
       return null;
+    } finally {
+      finish();
     }
   }
 

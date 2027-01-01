@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {
   BrowserWindow,
   dialog,
@@ -28,11 +29,16 @@ function folderChooser(contents: WebContents): FolderChooser {
       defaultPath: current,
       properties: ['openDirectory', 'createDirectory'],
     };
-    const answer =
-      parent === null
-        ? await dialog.showOpenDialog(options)
-        : await dialog.showOpenDialog(parent, options);
-    return answer.canceled ? null : (answer.filePaths[0] ?? null);
+    const finish = mainStall.busy('dialog');
+    try {
+      const answer =
+        parent === null
+          ? await dialog.showOpenDialog(options)
+          : await dialog.showOpenDialog(parent, options);
+      return answer.canceled ? null : (answer.filePaths[0] ?? null);
+    } finally {
+      finish();
+    }
   };
 }
 

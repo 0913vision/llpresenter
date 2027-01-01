@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {rm} from 'node:fs/promises';
 import {basename} from 'node:path';
 import {
@@ -124,6 +125,7 @@ export class PowerPointReader {
     if (!turns.startReading()) return BUSY;
     this.cancelled = false;
     this.forget();
+    const finish = mainStall.busy('powerpoint');
     try {
       const path = await choose();
       if (path === null || this.isStopped()) return NOTHING;
@@ -136,6 +138,7 @@ export class PowerPointReader {
       log.warn('could not read PowerPoint', error);
       return {ok: false, message: powerPointMessage(error, UNREADABLE)};
     } finally {
+      finish();
       turns.endReading();
     }
   }

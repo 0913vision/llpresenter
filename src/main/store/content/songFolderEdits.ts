@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {lstat, mkdir, readdir, rename, rmdir} from 'node:fs/promises';
 import type {Stats} from 'node:fs';
 import {basename, dirname, join, relative} from 'node:path';
@@ -50,6 +51,18 @@ export class SongFolderEdits {
   }
 
   async apply(
+    edit: SongFolderEdit,
+    pending: readonly string[],
+  ): Promise<EditResult> {
+    const finish = mainStall.busy('library');
+    try {
+      return await this.applyEdit(edit, pending);
+    } finally {
+      finish();
+    }
+  }
+
+  private async applyEdit(
     edit: SongFolderEdit,
     pending: readonly string[],
   ): Promise<EditResult> {

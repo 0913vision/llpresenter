@@ -1,3 +1,4 @@
+import {mainStall} from '../base/mainStall';
 import type {SettingsReader} from '@core/schema/app/settingsReader';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -67,18 +68,23 @@ function importDialog(
       options.uiState,
       'mediaImportFolder',
     );
-    const chosen = await dialog.showOpenDialog(parent, {
-      defaultPath,
-      properties: ['openFile', 'multiSelections'],
-      filters: mediaDialogFilters(),
-    });
-    if (chosen.canceled) return [];
-    rememberPickerFile(
-      options.uiState,
-      'mediaImportFolder',
-      chosen.filePaths[0],
-    );
-    return chosen.filePaths;
+    const finish = mainStall.busy('dialog');
+    try {
+      const chosen = await dialog.showOpenDialog(parent, {
+        defaultPath,
+        properties: ['openFile', 'multiSelections'],
+        filters: mediaDialogFilters(),
+      });
+      if (chosen.canceled) return [];
+      rememberPickerFile(
+        options.uiState,
+        'mediaImportFolder',
+        chosen.filePaths[0],
+      );
+      return chosen.filePaths;
+    } finally {
+      finish();
+    }
   };
 }
 
@@ -88,18 +94,23 @@ function relinkDialog(
   return async kind => {
     const parent = dialogParent(options, 'relink');
     if (parent === null) return null;
-    const chosen = await dialog.showOpenDialog(parent, {
-      defaultPath: await pickerFolder(options.uiState, 'mediaRelinkFolder'),
-      properties: ['openFile'],
-      filters: mediaDialogFilters([kind]),
-    });
-    if (chosen.canceled) return null;
-    rememberPickerFile(
-      options.uiState,
-      'mediaRelinkFolder',
-      chosen.filePaths[0],
-    );
-    return chosen.filePaths[0] ?? null;
+    const finish = mainStall.busy('dialog');
+    try {
+      const chosen = await dialog.showOpenDialog(parent, {
+        defaultPath: await pickerFolder(options.uiState, 'mediaRelinkFolder'),
+        properties: ['openFile'],
+        filters: mediaDialogFilters([kind]),
+      });
+      if (chosen.canceled) return null;
+      rememberPickerFile(
+        options.uiState,
+        'mediaRelinkFolder',
+        chosen.filePaths[0],
+      );
+      return chosen.filePaths[0] ?? null;
+    } finally {
+      finish();
+    }
   };
 }
 

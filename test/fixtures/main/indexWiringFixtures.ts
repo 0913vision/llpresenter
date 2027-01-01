@@ -98,6 +98,11 @@ const mocks = vi.hoisted(() => {
     playbackProblemsStop: vi.fn<() => void>(),
     appHandlers,
     electron: {
+      BrowserWindow: {getAllWindows: () => []},
+      powerMonitor: {
+        on: vi.fn<(event: string, listener: () => void) => void>(),
+        off: vi.fn<(event: string, listener: () => void) => void>(),
+      },
       dialog: {showErrorBox: vi.fn()},
       ipcMain: {
         handle: vi.fn(),
@@ -123,6 +128,14 @@ const mocks = vi.hoisted(() => {
         exit: vi.fn(),
         on: (event: string, handler: (...args: unknown[]) => void) => {
           appHandlers.set(event, [...(appHandlers.get(event) ?? []), handler]);
+        },
+        off: (event: string, handler: (...args: unknown[]) => void) => {
+          appHandlers.set(
+            event,
+            (appHandlers.get(event) ?? []).filter(
+              listener => listener !== handler,
+            ),
+          );
         },
         once: (event: string, handler: (...args: unknown[]) => void) => {
           const once = (...args: unknown[]): void => {
@@ -546,6 +559,8 @@ beforeEach(async () => {
   mocks.problemsStop.mockReset();
   mocks.playbackProblemsStop.mockReset();
   mocks.appHandlers.clear();
+  mocks.electron.powerMonitor.on.mockClear();
+  mocks.electron.powerMonitor.off.mockClear();
   mocks.opened.control = null;
   mocks.uiDispose.mockReset();
   mocks.zoom.attachControl.mockReset();

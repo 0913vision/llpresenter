@@ -11,6 +11,25 @@ import {PLUGIN_SCHEME} from '@core/schema/plugins/uiMessage';
 import {slideNotesEndpoints} from '@contracts/ipc/slideNotes';
 
 describe('main entry wiring', {timeout: ENTRY_TEST_TIMEOUT_MS}, () => {
+  it('watches window creation and power events only during the session', async () => {
+    await startMain();
+    const {powerMonitor} = mocks.electron;
+    expect(mocks.appHandlers.get('browser-window-created')).toHaveLength(1);
+    expect(powerMonitor.on.mock.calls.map(([event]) => event)).toEqual([
+      'suspend',
+      'resume',
+      'lock-screen',
+      'unlock-screen',
+    ]);
+    expect(powerMonitor.off).not.toHaveBeenCalled();
+    beforeQuit();
+    await vi.waitFor(() =>
+      expect(mocks.electron.app.quit).toHaveBeenCalledOnce(),
+    );
+    expect(mocks.appHandlers.get('browser-window-created')).toHaveLength(0);
+    expect(powerMonitor.off.mock.calls).toEqual(powerMonitor.on.mock.calls);
+  });
+
   it('registers slide notes in the packaged app and disposes their channels', async () => {
     const {ipcMain} = mocks.electron;
     await startMain();

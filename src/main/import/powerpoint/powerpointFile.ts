@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {dialog, type BrowserWindow} from 'electron';
 import {constants as fsConstants} from 'node:fs';
 import {copyFile, rm, stat} from 'node:fs/promises';
@@ -43,15 +44,20 @@ export async function choosePowerPointFile({
   if (windowMode === 'offscreen') {
     return checkedFile(process.env[TEST_IMPORT_FILE_VARIABLE]);
   }
-  const chosen = await dialog.showOpenDialog(control, {
-    defaultPath: await pickerFolder(uiState, 'powerpointImportFolder'),
-    properties: ['openFile'],
-    filters: [{name: 'PowerPoint', extensions: EXTENSIONS}],
-  });
-  if (chosen.canceled) return null;
-  const path = checkedFile(chosen.filePaths[0]);
-  rememberPickerFile(uiState, 'powerpointImportFolder', path);
-  return path;
+  const finish = mainStall.busy('dialog');
+  try {
+    const chosen = await dialog.showOpenDialog(control, {
+      defaultPath: await pickerFolder(uiState, 'powerpointImportFolder'),
+      properties: ['openFile'],
+      filters: [{name: 'PowerPoint', extensions: EXTENSIONS}],
+    });
+    if (chosen.canceled) return null;
+    const path = checkedFile(chosen.filePaths[0]);
+    rememberPickerFile(uiState, 'powerpointImportFolder', path);
+    return path;
+  } finally {
+    finish();
+  }
 }
 
 /** Asks for the score decks to export, in chooser order. */
@@ -63,21 +69,26 @@ export async function chooseScoreFiles({
   if (windowMode === 'offscreen') {
     return [checkedFile(process.env[TEST_IMPORT_FILE_VARIABLE])];
   }
-  const chosen = await dialog.showOpenDialog(control, {
-    defaultPath: await pickerFolder(uiState, 'powerpointImportFolder'),
-    properties: ['openFile', 'multiSelections'],
-    filters: [{name: 'PowerPoint', extensions: EXTENSIONS}],
-  });
-  if (chosen.canceled) return [];
-  if (chosen.filePaths.length > SCORE_IMPORT_FILE_LIMIT) {
-    throw new Error('Too many PowerPoint files');
+  const finish = mainStall.busy('dialog');
+  try {
+    const chosen = await dialog.showOpenDialog(control, {
+      defaultPath: await pickerFolder(uiState, 'powerpointImportFolder'),
+      properties: ['openFile', 'multiSelections'],
+      filters: [{name: 'PowerPoint', extensions: EXTENSIONS}],
+    });
+    if (chosen.canceled) return [];
+    if (chosen.filePaths.length > SCORE_IMPORT_FILE_LIMIT) {
+      throw new Error('Too many PowerPoint files');
+    }
+    const paths = chosen.filePaths.map(checkedFile);
+    const first = paths[0];
+    if (first !== undefined) {
+      rememberPickerFile(uiState, 'powerpointImportFolder', first);
+    }
+    return paths;
+  } finally {
+    finish();
   }
-  const paths = chosen.filePaths.map(checkedFile);
-  const first = paths[0];
-  if (first !== undefined) {
-    rememberPickerFile(uiState, 'powerpointImportFolder', first);
-  }
-  return paths;
 }
 
 function checkedFile(path: string | undefined): string {

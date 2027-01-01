@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {app, dialog, type BrowserWindow, type WebContents} from 'electron';
 import {basename, extname} from 'node:path';
 import {pictureFileName} from '@core/schema/media/mediaPath';
@@ -35,21 +36,26 @@ async function choose(
       name === undefined ? 'LLP_TEST_BUNDLE_IMPORT' : 'LLP_TEST_BUNDLE_EXPORT'
     ];
   }
-  if (name === undefined) {
-    const result = await dialog.showOpenDialog(control.window, {
+  const finish = mainStall.busy('dialog');
+  try {
+    if (name === undefined) {
+      const result = await dialog.showOpenDialog(control.window, {
+        filters,
+        properties: ['openFile'],
+      });
+      return result.canceled ? undefined : result.filePaths[0];
+    }
+    const result = await dialog.showSaveDialog(control.window, {
       filters,
-      properties: ['openFile'],
+      defaultPath: `${safeName(name)}.llbundle`,
     });
-    return result.canceled ? undefined : result.filePaths[0];
+    if (result.canceled || !result.filePath) return undefined;
+    return result.filePath.toLowerCase().endsWith('.llbundle')
+      ? result.filePath
+      : `${result.filePath}.llbundle`;
+  } finally {
+    finish();
   }
-  const result = await dialog.showSaveDialog(control.window, {
-    filters,
-    defaultPath: `${safeName(name)}.llbundle`,
-  });
-  if (result.canceled || !result.filePath) return undefined;
-  return result.filePath.toLowerCase().endsWith('.llbundle')
-    ? result.filePath
-    : `${result.filePath}.llbundle`;
 }
 
 export function registerBundle(
@@ -66,24 +72,29 @@ export function registerBundle(
     const [content, media] = await Promise.all([data.content, data.media]);
     if (!content || !media) return {kind: 'failed', reason: 'file'};
     if (operation.kind === 'import') {
-      const file = await choose(control, windowMode === 'offscreen');
-      if (!file) return {kind: 'cancelled'};
-      const bytes = await readBounded(file, BUNDLE_LIMITS.bytes);
-      let bundle: ReturnType<typeof decodeBundle>;
+      const finish = mainStall.busy('bundle import');
       try {
-        bundle = decodeBundle(
-          bytes,
-          new Set(media.pictures.map(row => row.id)),
-        );
-      } catch (error: unknown) {
-        log.warn('Invalid bundle', error);
-        return {
-          kind: 'failed',
-          reason: error instanceof ZipSizeError ? 'size' : 'invalid',
-        };
+        const file = await choose(control, windowMode === 'offscreen');
+        if (!file) return {kind: 'cancelled'};
+        const bytes = await readBounded(file, BUNDLE_LIMITS.bytes);
+        let bundle: ReturnType<typeof decodeBundle>;
+        try {
+          bundle = decodeBundle(
+            bytes,
+            new Set(media.pictures.map(row => row.id)),
+          );
+        } catch (error: unknown) {
+          log.warn('Invalid bundle', error);
+          return {
+            kind: 'failed',
+            reason: error instanceof ZipSizeError ? 'size' : 'invalid',
+          };
+        }
+        const folder = `가져온 미디어/${safeName(basename(file, extname(file)))}`;
+        return await importContents({content, media}, bundle, folder);
+      } finally {
+        finish();
       }
-      const folder = `가져온 미디어/${safeName(basename(file, extname(file)))}`;
-      return importContents({content, media}, bundle, folder);
     }
     const source = exportContents(content, media, operation);
     const name =

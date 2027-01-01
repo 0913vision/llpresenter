@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {randomUUID} from 'node:crypto';
 import {
   link,
@@ -47,36 +48,41 @@ export class HeldDeletions {
     inPlace = false,
     holdingParent = dirname(file),
   ): Promise<'no-undo' | undefined> {
-    if (this.held.has(file)) {
-      if (this.inPlace(file) || !(await fileExists(file))) return undefined;
-      await this.restore(file);
-    }
-    if (inPlace) {
-      this.held.set(file, file);
-      return undefined;
-    }
-    if (!(await fileExists(file))) return undefined;
-    const at = join(
-      holdingParent,
-      HELD_FOLDER_NAME,
-      LINK_PREFIX + randomUUID(),
-      basename(file),
-    );
-    const linked = await this.keepLink(file, at);
+    const finish = mainStall.busy('library');
     try {
-      await this.options.trash(file);
-    } catch (error: unknown) {
-      this.options.log.warn(
-        'could not send a deleted file to the recycle bin',
-        {file, error},
+      if (this.held.has(file)) {
+        if (this.inPlace(file) || !(await fileExists(file))) return undefined;
+        await this.restore(file);
+      }
+      if (inPlace) {
+        this.held.set(file, file);
+        return undefined;
+      }
+      if (!(await fileExists(file))) return undefined;
+      const at = join(
+        holdingParent,
+        HELD_FOLDER_NAME,
+        LINK_PREFIX + randomUUID(),
+        basename(file),
       );
-      this.held.set(file, file);
-      if (linked) await this.unlink(at);
+      const linked = await this.keepLink(file, at);
+      try {
+        await this.options.trash(file);
+      } catch (error: unknown) {
+        this.options.log.warn(
+          'could not send a deleted file to the recycle bin',
+          {file, error},
+        );
+        this.held.set(file, file);
+        if (linked) await this.unlink(at);
+        return undefined;
+      }
+      if (!linked) return 'no-undo';
+      this.held.set(file, at);
       return undefined;
+    } finally {
+      finish();
     }
-    if (!linked) return 'no-undo';
-    this.held.set(file, at);
-    return undefined;
   }
 
   private async keepLink(file: string, at: string): Promise<boolean> {
@@ -109,8 +115,13 @@ export class HeldDeletions {
   }
 
   async trashFolder(path: string): Promise<void> {
-    if (process.env.LLP_TEST_TRASH === 'remove') await rmdir(path);
-    else await this.options.trash(path);
+    const finish = mainStall.busy('library');
+    try {
+      if (process.env.LLP_TEST_TRASH === 'remove') await rmdir(path);
+      else await this.options.trash(path);
+    } finally {
+      finish();
+    }
   }
 
   /** Whether a deleted file is held for this path. */
@@ -125,22 +136,32 @@ export class HeldDeletions {
 
   /** Puts a held file back where it was deleted from; nothing when none is held there. */
   async restore(file: string): Promise<void> {
-    const at = this.held.get(file);
-    if (at === undefined) return;
-    if (at !== file) {
-      if (!(await fileExists(file))) await link(at, file);
-      await this.unlink(at);
+    const finish = mainStall.busy('library');
+    try {
+      const at = this.held.get(file);
+      if (at === undefined) return;
+      if (at !== file) {
+        if (!(await fileExists(file))) await link(at, file);
+        await this.unlink(at);
+      }
+      this.held.delete(file);
+    } finally {
+      finish();
     }
-    this.held.delete(file);
   }
 
   /** Drops undo links and trashes deferred files at close. */
   async discard(): Promise<void> {
-    const held = [...this.held];
-    this.held.clear();
-    for (const [file, at] of held) {
-      if (file === at) await this.send(file, at);
-      else await this.unlink(at);
+    const finish = mainStall.busy('library');
+    try {
+      const held = [...this.held];
+      this.held.clear();
+      for (const [file, at] of held) {
+        if (file === at) await this.send(file, at);
+        else await this.unlink(at);
+      }
+    } finally {
+      finish();
     }
   }
 

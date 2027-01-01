@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {basename} from 'node:path';
 import {clipboard, dialog, type BrowserWindow} from 'electron';
 import {textImportEndpoints} from '@contracts/ipc/textImport';
@@ -39,18 +40,23 @@ function nativeInputs(options: TextImportRegistration): TextImportInputs {
       if (options.windowMode === 'offscreen' || control.isDestroyed()) {
         throw new Error('The file dialog is unavailable');
       }
-      const selected = await dialog.showOpenDialog(control, {
-        defaultPath: await pickerFolder(options.uiState, 'textImportFolder'),
-        properties: ['openFile'],
-        filters: [{name: '텍스트 파일', extensions: ['txt']}],
-      });
-      if (selected.canceled) return null;
-      rememberPickerFile(
-        options.uiState,
-        'textImportFolder',
-        selected.filePaths[0],
-      );
-      return selected.filePaths[0] ?? null;
+      const finish = mainStall.busy('dialog');
+      try {
+        const selected = await dialog.showOpenDialog(control, {
+          defaultPath: await pickerFolder(options.uiState, 'textImportFolder'),
+          properties: ['openFile'],
+          filters: [{name: '텍스트 파일', extensions: ['txt']}],
+        });
+        if (selected.canceled) return null;
+        rememberPickerFile(
+          options.uiState,
+          'textImportFolder',
+          selected.filePaths[0],
+        );
+        return selected.filePaths[0] ?? null;
+      } finally {
+        finish();
+      }
     },
     readClipboard: () => clipboard.readText(),
   };
@@ -106,6 +112,7 @@ class TextImportSession {
         },
       };
     }
+    const finish = mainStall.busy('text import');
     this.reading = true;
     try {
       if (request.source === 'clipboard') reading(null);
@@ -134,6 +141,7 @@ class TextImportSession {
       }
       return result;
     } finally {
+      finish();
       this.reading = false;
     }
   }

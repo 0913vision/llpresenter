@@ -1,3 +1,4 @@
+import {mainStall} from '../../base/mainStall';
 import {powerpointEndpoints} from '@contracts/ipc/powerpoint';
 import type {
   PowerPointOwnedImagesRequest,
@@ -142,8 +143,13 @@ export function registerPowerPointImport(
   );
   let scores: string[] = [];
   ipc.query(powerpointEndpoints.pickScores, async () => {
-    scores = [...(await chooseScoreFiles(context))];
-    return scores.length;
+    const finish = mainStall.busy('powerpoint');
+    try {
+      scores = [...(await chooseScoreFiles(context))];
+      return scores.length;
+    } finally {
+      finish();
+    }
   });
   ipc.query(powerpointEndpoints.nextScore, caller => {
     const path = scores.shift();
@@ -163,18 +169,23 @@ export function registerPowerPointImport(
   );
   ipc.request(powerpointEndpoints.release, ({path}) => pictures.release(path));
   ipc.request(powerpointEndpoints.storeImages, async request => {
-    const {paths} = request;
-    if (
-      new Set(paths).size !== paths.length ||
-      !paths.every(path => pictures.has(path))
-    ) {
-      return NOT_STORED;
+    const finish = mainStall.busy('powerpoint');
+    try {
+      const {paths} = request;
+      if (
+        new Set(paths).size !== paths.length ||
+        !paths.every(path => pictures.has(path))
+      ) {
+        return NOT_STORED;
+      }
+      const media = await context.media;
+      if (!media || isDisposed()) {
+        return {ok: false, message: '미디어 저장소를 사용할 수 없습니다.'};
+      }
+      return await storePictures(request, media, log);
+    } finally {
+      finish();
     }
-    const media = await context.media;
-    if (!media || isDisposed()) {
-      return {ok: false, message: '미디어 저장소를 사용할 수 없습니다.'};
-    }
-    return storePictures(request, media, log);
   });
   return () => {
     if (disposed) return;

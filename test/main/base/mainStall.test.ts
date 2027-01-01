@@ -8,17 +8,26 @@ it('reports one late tick with the last eight commands and overlapping jobs', ()
   let now = 0;
   const watch = new MainStall(() => now);
   const warn = vi.fn();
-  const stop = watch.start({warn});
+  const context = {
+    windows: [{role: 'control', moving: true}],
+    power: {event: 'resume', ageMs: 50},
+  };
+  const stop = watch.start({warn}, () => context);
   for (let index = 0; index < 9; index++) {
     watch.command(String(index))();
   }
+  watch.command('open');
   const finish = watch.command('remote:version');
   const first = watch.busy('save');
   const second = watch.busy('save');
   first();
+  watch.busy('dialog')();
   now = 2500;
   finish();
   second();
+  for (let index = 0; index < 40; index++) {
+    watch.command('remote:burst')();
+  }
   vi.setSystemTime(2000);
   vi.advanceTimersByTime(500);
   now += 500;
@@ -28,14 +37,17 @@ it('reports one late tick with the last eight commands and overlapping jobs', ()
   expect(warn).toHaveBeenCalledWith('main loop stalled', {
     start: new Date(500).toISOString(),
     taken: 2000,
+    ...context,
     busy: ['save'],
+    after: 40,
     recent: [
-      ...['2', '3', '4', '5', '6', '7', '8'].map(kind => ({
+      {kind: 'remote:version', start: new Date(0).toISOString(), taken: 2500},
+      {kind: 'open', start: new Date(0).toISOString(), taken: null},
+      ...['8', '7', '6', '5', '4', '3'].map(kind => ({
         kind,
         start: new Date(0).toISOString(),
         taken: 0,
       })),
-      {kind: 'remote:version', start: new Date(0).toISOString(), taken: 2500},
     ],
   });
 });
