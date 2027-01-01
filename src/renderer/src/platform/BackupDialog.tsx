@@ -16,6 +16,7 @@ import type {VersionSummary} from '@core/schema/common/versions';
 import styles from './BackupDialog.module.css';
 
 interface Props<T> {
+  readonly openLabel: string;
   readonly name: string;
   readonly busy: boolean;
   readonly onClose: () => void;
@@ -32,6 +33,7 @@ interface Props<T> {
 }
 
 export function BackupDialog<T>({
+  openLabel,
   name,
   busy,
   onClose,
@@ -125,7 +127,7 @@ export function BackupDialog<T>({
         empty
           ? {label: '닫기', onSelect: onClose}
           : {
-              label: '사본으로 열기',
+              label: openLabel,
               disabled: busy || !key || preview?.key !== key,
               onSelect: open,
             }

@@ -57,6 +57,7 @@ export function SongBackupDialog({
   const colors = useLabelColors();
   return (
     <BackupDialog
+      openLabel="사본으로 열기"
       name={song.title}
       busy={busy}
       onClose={onClose}

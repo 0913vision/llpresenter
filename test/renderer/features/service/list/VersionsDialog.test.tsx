@@ -125,6 +125,7 @@ it('selects the newest, previews a different version and opens it on Enter', asy
     screen.getByRole('option', {selected: true}),
   );
   expect(screen.getByRole('dialog', {name: '백업'})).toBeDefined();
+  expect(screen.getByRole('button', {name: '사본으로 열기'})).toBeDefined();
   expect(screen.getByText('항목 0개')).toBeDefined();
   expect(screen.getAllByText('항목 1개')).toHaveLength(2);
   await user.keyboard('{ArrowDown}');

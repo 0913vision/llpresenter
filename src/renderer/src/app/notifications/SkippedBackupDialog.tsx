@@ -87,6 +87,7 @@ function SkippedThemeBackup({
   };
   return (
     <BackupDialog
+      openLabel="복원"
       name={selection.name}
       busy={busy}
       onClose={onClose}

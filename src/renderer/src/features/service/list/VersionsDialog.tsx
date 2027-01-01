@@ -67,6 +67,7 @@ export function VersionsDialog({
   return (
     <>
       <BackupDialog
+        openLabel="사본으로 열기"
         name={name}
         busy={picker.busy}
         onClose={onClose}

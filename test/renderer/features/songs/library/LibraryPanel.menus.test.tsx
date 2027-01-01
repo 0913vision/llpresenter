@@ -294,6 +294,7 @@ describe('library panel in 라이브러리', () => {
     );
     await user.click(screen.getByRole('menuitem', {name: '백업에서 열기…'}));
     await screen.findByRole('img', {name: /Invented words 1/});
+    expect(screen.getByRole('button', {name: '사본으로 열기'})).toBeDefined();
     await user.keyboard('{Enter}');
     const row = await screen.findByRole('option', {
       name: '찬송 10 (12월 27일 14:05)',
