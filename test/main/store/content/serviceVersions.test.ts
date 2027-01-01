@@ -1,11 +1,13 @@
 import {parseService} from '@core/schema/services/service';
-import {expect, it, vi} from 'vitest';
+import type {AppProblem} from '@core/schema/app/appProblem';
+import {expect, it} from 'vitest';
 import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {
   ask,
   developmentContext,
   mockLog,
+  mockProblems,
   register,
 } from '@fixtures/main/store/registerFixtures';
 import {writeJson, itemId} from '@fixtures/main/store/testFiles';
@@ -32,6 +34,7 @@ async function setup() {
     lastServiceId: serviceId,
   });
   const log = mockLog();
+  const problems = mockProblems();
   const request = (kind: string, key?: string) =>
     ask(serviceEndpoints.versions.channel, {
       kind,
@@ -45,7 +48,8 @@ async function setup() {
     copies,
     log,
     request,
-    start: () => register(log, context),
+    problems,
+    start: () => register(log, {...context, problems}),
   };
 }
 
@@ -130,18 +134,23 @@ it('limits the search to the newest 200 files', async () => {
 });
 
 it('opens a readable older copy of a skipped service without replacing its file', async () => {
-  const {current, file, copies, request, start} = await setup();
+  const {current, file, copies, request, start, problems} = await setup();
   const key = copyName(0);
   await writeJson(file, '{');
   await writeJson(join(copies, key), current);
   await writeJson(join(copies, copyName(1000)), '{');
+  const skipped = Promise.withResolvers<AppProblem>();
+  problems.push.mockImplementation((problem: AppProblem) => {
+    if (problem.kind === 'file-skipped') skipped.resolve(problem);
+  });
   await start();
-  await vi.waitFor(async () =>
-    expect(await request('list')).toMatchObject({
-      kind: 'list',
-      versions: [{key}],
-    }),
-  );
+  expect(await skipped.promise).toMatchObject({
+    backup: {kind: 'service', id: current.id},
+  });
+  expect(await request('list')).toMatchObject({
+    kind: 'list',
+    versions: [{key}],
+  });
   expect(await request('copy', key)).toMatchObject({kind: 'copy'});
   expect(await readFile(file, 'utf8')).toBe('{');
 });

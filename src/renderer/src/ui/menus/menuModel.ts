@@ -22,6 +22,8 @@ interface MenuItemContent {
   readonly kind: 'item';
   readonly id: string;
   readonly label: string;
+  /** Shows the full label on hover when it is cut off. */
+  readonly showTruncatedLabel?: boolean | undefined;
   readonly contextGroup?:
     'default' | 'settings' | 'clipboard' | 'library' | 'hide' | 'delete';
   /** An 18px icon before the name. */

@@ -15,6 +15,8 @@
   padding: var(--space-4) var(--panel-inset) var(--space-12);
 }
 .chip {
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   background: var(--bg-control);
@@ -22,6 +24,13 @@
   padding: var(--space-4) var(--space-8);
   font: var(--type-caption);
   cursor: grab;
+}
+
+.titleName {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* NOTE(0913vision): A chip is a control like a button, so the pointer

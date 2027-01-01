@@ -1,7 +1,8 @@
 import {Button} from '@renderer/ui/buttons/Button';
 import {usePaletteFocus} from './usePaletteFocus';
 import {useState, type JSX} from 'react';
-import type {SavedTitle} from '@core/schema/screens/themes';
+import {THEMES_LIMITS, type SavedTitle} from '@core/schema/screens/themes';
+import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import {useThemes} from '@renderer/platform/documents/themes';
 import {Dialog, DialogField} from '@renderer/ui/popups/Dialog';
 import {TextField} from '@renderer/ui/fields/TextField';
@@ -120,13 +121,13 @@ export function OwnTitles({
             }
           }}
         >
-          {section.name}
+          <TruncatedText className={styles.titleName} text={section.name} />
         </button>
       ))}
       <Button
         variant="ghost"
         icon="plus"
-        disabled={!ready || sections.length >= 200}
+        disabled={!ready || sections.length >= THEMES_LIMITS.titles}
         onClick={() => {
           setError('');
           setEditing({id: crypto.randomUUID(), name: '', english: ''});
@@ -189,7 +190,7 @@ export function OwnTitles({
               <TextField
                 aria-label="이름"
                 block
-                maxLength={128}
+                maxLength={THEMES_LIMITS.title}
                 value={editing.name}
                 onChange={name => setEditing({...editing, name})}
               />
@@ -198,7 +199,7 @@ export function OwnTitles({
               <TextField
                 aria-label="영어"
                 block
-                maxLength={256}
+                maxLength={THEMES_LIMITS.title}
                 value={editing.english}
                 onChange={english => setEditing({...editing, english})}
               />

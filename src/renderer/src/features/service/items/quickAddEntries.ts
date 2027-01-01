@@ -108,6 +108,7 @@ export function quickAddEntries(
       kind: 'item',
       id: ownTitleKey(id),
       label: name,
+      showTruncatedLabel: true,
       onSelect: () => onElement(ownTitleKey(id)),
     })),
   };

@@ -15,6 +15,7 @@ import {
 } from './menuModel';
 import {ariaShortcut, titleTooltip, useTooltip} from '../popups/Tooltip';
 import {DelayedBusyMark} from '../tiles/BusyMark';
+import {isTruncated} from '../text/TruncatedText';
 import styles from './Menu.module.css';
 import {
   useInputCompletion,
@@ -96,8 +97,10 @@ export function MenuItemRow({
   const shortcut = useShortcutText(item.command);
   const meta = item.command === undefined ? item.meta : shortcut;
   const key = meta === 'Enter' || meta === 'Ctrl Enter' ? meta : shortcut;
+  const label = useRef<HTMLSpanElement>(null);
+  const fullLabel = item.showTruncatedLabel && item.title === undefined;
   const {targetProps, tooltip, show, hide} = useTooltip(
-    titleTooltip(item.title),
+    titleTooltip(fullLabel ? singleLineName(item.label) : item.title),
   );
   const row = useRef<HTMLDivElement>(null);
   const keyOnOff = pointed && pointedByKeyboard && item.disabled === true;
@@ -138,6 +141,12 @@ export function MenuItemRow({
       data-submenu-highlighted={expanded && submenuHighlighted}
       className={styles.item}
       onPointerEnter={event => {
+        if (
+          fullLabel &&
+          (label.current === null || !isTruncated(label.current))
+        ) {
+          return;
+        }
         targetProps.onPointerEnter(event);
       }}
       onPointerMove={onPoint}
@@ -174,6 +183,7 @@ export function MenuItemRow({
         />
       )}
       <span
+        ref={label}
         className={styles.label}
         data-renaming={item.rename !== undefined || undefined}
       >

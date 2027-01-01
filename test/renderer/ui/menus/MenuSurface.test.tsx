@@ -7,7 +7,7 @@ import {maxPopoverHeight} from '@renderer/ui/popups/placement';
 import {cssRules} from '@fixtures/renderer/ui/cssRules';
 import {Menu} from '@renderer/ui/menus/Menu';
 import {describe, expect, it, vi} from 'vitest';
-import {pointAway} from '@fixtures/renderer/ui/tooltipTesting';
+import {hoverForTooltip, pointAway} from '@fixtures/renderer/ui/tooltipTesting';
 import {
   Harness,
   installMenuTestHooks,
@@ -22,6 +22,37 @@ const MENU_BOX = new DOMRect(0, 0, 200, 120);
 installMenuTestHooks();
 
 describe('MenuSurface', () => {
+  it.each([true, false])(
+    'shows an opted-in label only when cut off (%s)',
+    async cut => {
+      const label = 'A long title'.repeat(10);
+      render(
+        <Menu
+          label="Titles"
+          anchor={{kind: 'point', point: {x: 20, y: 20}}}
+          onClose={vi.fn()}
+          entries={[
+            {
+              kind: 'item',
+              id: 'title',
+              label,
+              showTruncatedLabel: true,
+              onSelect: vi.fn(),
+            },
+          ]}
+        />,
+      );
+      Object.defineProperties(screen.getByText(label), {
+        clientWidth: {value: 160},
+        scrollWidth: {value: cut ? 800 : 160},
+      });
+      const tooltip = await hoverForTooltip(
+        screen.getByRole('menuitem', {name: label}),
+      );
+      expect(tooltip?.textContent).toBe(cut ? label : undefined);
+    },
+  );
+
   it.each(['command', 'date'])(
     'keeps the %s inert during rename, then resumes menu pointing',
     async target => {

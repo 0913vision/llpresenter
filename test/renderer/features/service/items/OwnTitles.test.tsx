@@ -9,6 +9,10 @@ import {titlesAfter} from '@renderer/features/service/items/ownTitleList';
 import {failureReasonLines} from '@renderer/platform/problemReasons';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {themes, themesDocument} from '@fixtures/core/themeOutput';
+import {
+  hoverForTooltip,
+  resetTooltips,
+} from '@fixtures/renderer/ui/tooltipTesting';
 
 const OPENING: SavedTitle = {
   id: '00000000-0000-4000-8000-000000000701',
@@ -25,6 +29,24 @@ beforeEach(() => {
   useThemes.setState({themes: {...themes(), titles: [OPENING]}});
 });
 afterEach(cleanup);
+afterEach(resetTooltips);
+
+it.each([true, false])(
+  'shows the full title only when cut off (%s)',
+  async cut => {
+    const name = '가'.repeat(128);
+    useThemes.setState({themes: {...themes(), titles: [{...OPENING, name}]}});
+    render(<OwnTitles disabled={false} insert={vi.fn()} />);
+    const label = screen.getByText(name);
+    expect(label.closest('button')).toBe(screen.getByRole('button', {name}));
+    Object.defineProperties(label, {
+      clientWidth: {value: 160},
+      scrollWidth: {value: cut ? 800 : 160},
+    });
+    const tooltip = await hoverForTooltip(label);
+    expect(tooltip?.textContent).toBe(cut ? name : undefined);
+  },
+);
 
 it('saves a title in its place, adds a new one at the end, and takes one out', () => {
   const kept = [OPENING, BLESSING];
@@ -61,6 +83,12 @@ it('confirms an existing title and creates a new title', async () => {
   fireEvent.click(screen.getByRole('button', {name: '취소'}));
   fireEvent.click(screen.getByRole('button', {name: '타이틀…'}));
   expect(screen.getByRole('dialog', {name: '새 타이틀'})).toBeDefined();
+  for (const name of ['이름', '영어']) {
+    expect(screen.getByRole('textbox', {name})).toHaveProperty(
+      'maxLength',
+      128,
+    );
+  }
   expect(
     screen.getByRole('button', {name: '만들기'}).getAttribute('aria-disabled'),
   ).toBe('true');
