@@ -59,6 +59,32 @@ describe('slideTiles', () => {
     ]);
   });
 
+  it('names every passage of a sermon on its title slides only', () => {
+    const tiles = slideTiles(
+      [
+        slideOf(1, 'sermonTitle', {texts: {제목: '제목'}}),
+        slideOf(2, 'scripture', {verse: verseOf(1)}),
+        slideOf(3, 'scripture', {
+          verse: verseOf(5),
+          texts: {주소: '로마서 8:1~2'},
+        }),
+        slideOf(4, 'scripture', {
+          verse: verseOf(6),
+          texts: {주소: '로마서 8:1~2'},
+        }),
+        slideOf(5, 'sermonTitle', {texts: {제목: '제목'}}),
+      ],
+      {kind: 'sermon', title: '제목', passage: '창세기 1:1'},
+    );
+    expect(tiles.map(tile => tile.auto[AUTO_TOKENS.passage])).toEqual([
+      '창세기 1:1, 로마서 8:1~2',
+      '창세기 1:1',
+      '창세기 1:1',
+      '창세기 1:1',
+      '창세기 1:1, 로마서 8:1~2',
+    ]);
+  });
+
   it('names the parts of a verse', () => {
     const tiles = slideTiles(
       [

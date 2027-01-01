@@ -15,6 +15,7 @@ import {passageText} from '@renderer/features/bible/passageText';
 import {AlertDialog} from '@renderer/ui/popups/AlertDialog';
 import {BiblePassageDialog} from '@renderer/features/bible/finder/BiblePassageDialog';
 import {makePassageSlides} from '@renderer/features/bible/makePassageSlides';
+import {addedPassageSlides} from '../items/passageItems';
 import {useVerseSplit} from '@renderer/features/bible/split/useVerseSplit';
 import {type SlideDeck} from '@renderer/features/slides/slideDeck';
 import {runEdit, type Report} from '@renderer/session/service/serviceEdit';
@@ -71,7 +72,7 @@ function SongTools({
 type PassageItem = ServiceItemOf<'bible'> | ServiceItemOf<'sermon'>;
 
 /** The verse slides of the passages a sermon had added to its own. */
-function addedPassageSlides(
+function addedSlideIds(
   slides: readonly Slide[],
   original: BibleLookupPassage | null,
 ): ReadonlySet<Slide['id']> {
@@ -161,19 +162,8 @@ async function addPassage(
 ): Promise<void> {
   const api = window.llp;
   if (api === undefined) return;
-  const made = await makePassageSlides(api, passage, {
-    settings: item.passage,
-    ownAddress: true,
-  });
-  if (made === null) return;
-  const address = item.passage.translationName ? undefined : passage.displayRef;
-  const slides =
-    address === undefined
-      ? made
-      : made.map(slide => ({
-          ...slide,
-          texts: {...slide.texts, 주소: address},
-        }));
+  const slides = await addedPassageSlides(api, passage, item.passage);
+  if (slides === null) return;
   runEdit(
     editItem(item.id, current => {
       if (!isItemOfKind(current, 'sermon')) return null;
@@ -240,7 +230,7 @@ function PassageTools({
         if (current !== request.current) return;
         const added =
           item.kind === 'sermon'
-            ? addedPassageSlides(item.slides, original)
+            ? addedSlideIds(item.slides, original)
             : new Set<Slide['id']>();
         const edits = departingEdits(
           item.slides.filter(slide => !added.has(slide.id)),

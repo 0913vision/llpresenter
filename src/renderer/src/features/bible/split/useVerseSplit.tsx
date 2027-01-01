@@ -27,13 +27,17 @@ interface Cut {
   readonly reference: VerseReference;
 }
 
-/** The passage a verse is of: the item's own, or the verse by itself. */
+/**
+ * The passage a verse is of: the item's own, or the verse by itself. A verse of
+ * a passage added to a sermon carries its own address and is read by itself.
+ */
 function passageOf(
   deck: SlideDeck,
   verse: VerseReference | undefined,
+  added: boolean,
 ): Pick<BiblePassage, 'translation' | 'ref'> | undefined {
   const {item} = deck;
-  if (item !== undefined && 'passage' in item) return item.passage;
+  if (item !== undefined && 'passage' in item && !added) return item.passage;
   const book = BIBLE_BOOKS.find(entry => entry.id === verse?.book);
   return verse === undefined || book === undefined
     ? undefined
@@ -63,7 +67,13 @@ export function useVerseSplit(
         : deck.slides.find(entry => entry.id === slideId);
   const verse = slide?.verse;
   const text = usePassageText(
-    deck === null ? undefined : passageOf(deck, verse),
+    deck === null
+      ? undefined
+      : passageOf(
+          deck,
+          verse,
+          deck.item?.kind === 'sermon' && slide?.texts['주소'] !== undefined,
+        ),
   );
   const [cut, setCut] = useState<Cut | null>(null);
   const reason = verseSplitReason(deck, verse, text);

@@ -89,8 +89,8 @@ export function usePaletteInsert(report: Report): {
       'sermon' ? (
       <SermonQuickAdd
         onClose={close}
-        onInsert={(title, passage, defaults) =>
-          add(newSermonItem(title, passage, defaults))
+        onInsert={(title, passages, defaults) =>
+          add(newSermonItem(title, passages, defaults))
         }
       />
     ) : (

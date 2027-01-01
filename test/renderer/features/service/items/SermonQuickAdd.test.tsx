@@ -251,7 +251,56 @@ it('uses the passage dialog and preserves the sermon title for a recent passage'
   await waitFor(() => expect(onInsert).toHaveBeenCalledOnce());
   expect(onInsert).toHaveBeenCalledWith(
     '하나님의 나라',
-    expect.objectContaining({ref: '요한복음 3:16', translation}),
+    [expect.objectContaining({ref: '요한복음 3:16', translation})],
+    expect.objectContaining({translation}),
+  );
+});
+
+it('keeps a passage and asks for the next one while 본문 더 넣기 is on', async () => {
+  const fixture = panelApi();
+  window.llp = fixture.api;
+  onTestFinished(() => {
+    delete window.llp;
+  });
+  const translation = lookupRequest().translation;
+  const document = fixture.document();
+  fixture.push({
+    ...document,
+    revision: 2,
+    value: {
+      ...document.value,
+      recents: [
+        {translation, ref: '요한복음 3:16'},
+        {translation, ref: '요한복음 3:17'},
+      ],
+    },
+  });
+  const onInsert = vi.fn();
+  render(<SermonQuickAdd onClose={vi.fn()} onInsert={onInsert} />);
+  fireEvent.change(screen.getByRole('textbox', {name: '설교 제목'}), {
+    target: {value: '하나님의 나라'},
+  });
+  fireEvent.click(screen.getByRole('checkbox', {name: '본문 더 넣기'}));
+  fireEvent.click(await screen.findByRole('button', {name: /요한복음 3:16/}));
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole('checkbox', {name: '본문 더 넣기'})
+        .getAttribute('aria-checked'),
+    ).toBe('false'),
+  );
+  expect(onInsert).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole<HTMLInputElement>('textbox', {name: '설교 제목'}).value,
+  ).toBe('하나님의 나라');
+  fireEvent.click(await screen.findByRole('button', {name: /요한복음 3:17/}));
+  await waitFor(() => expect(onInsert).toHaveBeenCalledOnce());
+  expect(onInsert).toHaveBeenCalledWith(
+    '하나님의 나라',
+    [
+      expect.objectContaining({ref: '요한복음 3:16'}),
+      expect.objectContaining({ref: '요한복음 3:17'}),
+    ],
     expect.objectContaining({translation}),
   );
 });

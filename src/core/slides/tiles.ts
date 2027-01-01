@@ -44,6 +44,22 @@ function hymnValues(hymn: Hymn | undefined): AutoValues {
       };
 }
 
+/**
+ * The addresses a sermon names on the slides that show no verse: its own
+ * passage, then the passages added to it, each once and in slide order.
+ */
+function sermonPassages(slides: readonly Slide[], own: string): string {
+  const added = slides.flatMap(({verse, texts}) => {
+    const address = texts['주소'];
+    return verse === undefined ||
+      address === undefined ||
+      address.startsWith(own)
+      ? []
+      : [address];
+  });
+  return [own, ...new Set(added)].join(', ');
+}
+
 /** The values a theme can use on each slide of a list. */
 export function autoValues(
   slides: readonly Slide[],
@@ -56,6 +72,10 @@ export function autoValues(
       : (source.hymn ?? undefined);
   const song =
     source.kind === 'song' ? songName(source.title, songHymn) : undefined;
+  const named =
+    source.kind === 'sermon' && source.passage !== undefined
+      ? sermonPassages(slides, source.passage)
+      : source.passage;
   return slides.map((slide, index) => {
     const number = (counts.get(slide.theme) ?? 0) + 1;
     counts.set(slide.theme, number);
@@ -70,7 +90,12 @@ export function autoValues(
         : {[AUTO_TOKENS.newLabel]: label}),
       ...(source.passage === undefined
         ? {}
-        : {[AUTO_TOKENS.passage]: source.passage}),
+        : {
+            [AUTO_TOKENS.passage]:
+              slide.verse === undefined
+                ? (named ?? source.passage)
+                : source.passage,
+          }),
       ...(song === undefined ? {} : {[AUTO_TOKENS.song]: song}),
       ...hymnValues(hymn ?? songHymn),
     };
