@@ -19,10 +19,24 @@ import {
   type SongVersionRequest,
   type SongVersionReply,
 } from '@core/schema/songs/songVersions';
+import {
+  parseThemeVersionRequest,
+  parseThemeVersionReply,
+  type ThemeVersionRequest,
+  type ThemeVersionReply,
+} from '@core/schema/screens/themeVersions';
 import {message, push, query, request, type IpcPort} from './endpoint';
 
 /** The calls that search the 라이브러리 and show its songs. */
 export const libraryEndpoints = {
+  themeVersions: request<ThemeVersionRequest, ThemeVersionReply>(
+    'library:theme-versions',
+    {
+      request: parseThemeVersionRequest,
+      reply: parseThemeVersionReply,
+      refuse: () => ({kind: 'failed'}),
+    },
+  ),
   versions: request<SongVersionRequest, SongVersionReply>('library:versions', {
     request: parseSongVersionRequest,
     reply: parseSongVersionReply,
@@ -52,6 +66,7 @@ export const libraryEndpoints = {
 export function libraryApi(port: IpcPort) {
   const revealSong = port.message(libraryEndpoints.revealSong);
   return {
+    themeVersions: port.request(libraryEndpoints.themeVersions),
     versions: port.request(libraryEndpoints.versions),
     scan: port.query(libraryEndpoints.scan),
     folders: port.query(libraryEndpoints.folders),

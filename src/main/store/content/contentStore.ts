@@ -6,6 +6,12 @@ import type {
   ServiceEntry,
   TemplateEntry,
 } from '@core/schema/services/contentDocuments';
+import type {
+  ThemeVersionRequest,
+  ThemeVersionReply,
+} from '@core/schema/screens/themeVersions';
+import {parseTheme} from '@core/schema/screens/theme';
+import {themeFolder, THEME_EXTENSION} from '../settings/themeFiles';
 import {DocumentVersions} from './documentVersions';
 import type {
   SongVersionReply,
@@ -26,6 +32,7 @@ import {
   type Song,
 } from '@core/schema/songs/song';
 import {
+  parseThemeId,
   parseSongId,
   parseServiceId,
   createServiceId,
@@ -320,9 +327,39 @@ export class ContentStore {
     });
   }
 
+  private themeHistory(filename: string) {
+    return new DocumentVersions(this.options.locations, this.options.log, {
+      kind: 'theme',
+      parse: parseTheme,
+      count: () => 1,
+      backupFiles: root => [
+        join(themeFolder(join(root, FOLDER_NAMES.settings)), filename),
+      ],
+      accepts: file => file.access === 'editable',
+    });
+  }
+
   async skippedBackup(file: string) {
     const filename = basename(file);
     const stem = basename(file, extname(file));
+    if (
+      dirname(file) === themeFolder(this.options.locations.settings) &&
+      extname(file) === THEME_EXTENSION
+    ) {
+      const id = parseThemeId(stem);
+      const current = this.options.settings?.get('themes');
+      if (
+        !id.ok ||
+        current?.name !== 'themes' ||
+        current.value.themes.some(theme => theme.id === id.value)
+      ) {
+        return;
+      }
+      return this.themeHistory(filename).skipped(
+        {id: id.value, kind: 'theme'},
+        theme => theme.name,
+      );
+    }
     if (
       dirname(file) === this.options.locations.services &&
       extname(file) === SERVICE_EXTENSION
@@ -330,10 +367,10 @@ export class ContentStore {
       const id = parseServiceId(stem);
       if (!id.ok) return;
       if (this.services.get(id.value)) return;
-      const data = await this.serviceHistory(filename).newest(id.value);
-      if (!data?.name) return;
-      const backup = {kind: 'service', id: id.value} as const;
-      return {backup, name: data.name};
+      return this.serviceHistory(filename).skipped(
+        {id: id.value, kind: 'service'},
+        service => service.name,
+      );
     }
     if (extname(file) !== SONG_EXTENSION) return;
     const root = this.options.locations.songs;
@@ -349,10 +386,44 @@ export class ContentStore {
     if (this.songs.get(id.value)) return;
     const score =
       dirname(file) === this.options.locations.scores ? true : undefined;
-    const data = await this.songHistory(filename, score).newest(id.value);
-    if (!data?.title) return;
-    const backup = {kind: score ? 'score' : 'song', id: id.value} as const;
-    return {backup, name: data.title};
+    return this.songHistory(filename, score).skipped(
+      {id: id.value, kind: score ? 'score' : 'song'},
+      song => song.title,
+    );
+  }
+
+  themeVersions(request: ThemeVersionRequest): Promise<ThemeVersionReply> {
+    return this.serial(async (): Promise<ThemeVersionReply> => {
+      const {themeId} = request;
+      const settings = this.options.settings;
+      if (!settings || !this.options.skipped?.backupFor(themeId, 'theme')) {
+        return {kind: 'failed'};
+      }
+      const history = this.themeHistory(themeId + THEME_EXTENSION);
+      if (request.kind === 'list') {
+        return {kind: 'list', versions: await history.list(themeId)};
+      }
+      const version = await history.read(themeId, request.key);
+      if (!version) return {kind: 'failed'};
+      if (request.kind === 'read') return {kind: 'read', theme: version.data};
+      const current = settings.get('themes');
+      if (
+        current.name !== 'themes' ||
+        current.value.themes.some(theme => theme.id === themeId)
+      ) {
+        return {kind: 'failed'};
+      }
+      const saved = await settings.apply({
+        type: 'settings.update',
+        name: 'themes',
+        baseRevision: current.revision,
+        value: {
+          ...current.value,
+          themes: [...current.value.themes, version.data],
+        },
+      });
+      return saved.ok ? {kind: 'restore'} : {kind: 'failed'};
+    });
   }
 
   private serviceTarget(id: ServiceId) {

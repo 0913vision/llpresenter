@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
+import {createThemeId} from '@core/schema/common/ids';
 import {APP_PROBLEM_LIMITS, type AppProblem} from '@core/schema/app/appProblem';
 import {recordingLogger} from '@fixtures/main/displays/testing';
 import {
@@ -82,6 +83,29 @@ describe('startSkippedFileProblems', () => {
       {kind: 'file-skipped', fileId: 2, name: 'a1.llsong'},
     ]);
     expect(skipped.list()).toHaveLength(2);
+  });
+
+  it('looks up a theme reported after the content scan finishes', async () => {
+    const feed = settingsFeed();
+    const id = createThemeId('00000000-0000-4000-8000-000000000701');
+    const log = recordingLogger();
+    const announced = Promise.withResolvers<AppProblem>();
+    startSkippedFileProblems({
+      skipped: new SkippedFiles(log),
+      sources: {
+        settings: feed.subscribe,
+        content: Promise.resolve([]),
+        recover: async () => ({name: 'Evening', backup: {kind: 'theme', id}}),
+      },
+      announce: announced.resolve,
+      log,
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    feed.report(`D:/data/Settings/themes/${id}.lltheme`);
+    expect(await announced.promise).toMatchObject({
+      name: 'Evening',
+      backup: {kind: 'theme', id},
+    });
   });
 
   it('stops listening and ignores a late content read after stop', async () => {

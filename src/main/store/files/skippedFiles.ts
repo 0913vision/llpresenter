@@ -6,6 +6,7 @@ import {
   type SkippedBackup,
 } from '@core/schema/app/appProblem';
 import type {IoFailureKind} from '@core/common/ioFailure';
+import {THEME_EXTENSION} from '../settings/themeFiles';
 import type {Logger} from '../../base/log';
 
 /** A data file that couldn't be read, by its path. */
@@ -55,11 +56,11 @@ export class SkippedFiles {
     return problem;
   }
 
-  backupFor(id: string, kind: 'service' | 'song') {
+  backupFor(id: string, kind: 'service' | 'song' | 'theme') {
     for (const {backup} of this.problems.values()) {
       if (
         backup?.id === id &&
-        (backup.kind === 'service' ? 'service' : 'song') === kind
+        (backup.kind === 'score' ? 'song' : backup.kind) === kind
       ) {
         return backup;
       }
@@ -117,16 +118,14 @@ export function startSkippedFileProblems({
   };
   const delayed = new Map<string, SkippedFile>();
   let loading = sources.recover !== undefined;
-  const stopSettings = sources.settings(file => {
-    if (!loading) add(file);
-    else if (delayed.size < APP_PROBLEM_LIMITS.listed) {
-      delayed.set(file.file, file);
-    }
-  });
-  const inspect = async (files: readonly SkippedFile[]) => {
+  const inspect = async (files: readonly SkippedFile[], settings = false) => {
     for (const file of files) {
       if (stopped) return;
-      if (!sources.recover || !skipped.canAdd(file.file)) {
+      if (
+        !sources.recover ||
+        !skipped.canAdd(file.file) ||
+        (settings && !file.file.endsWith(THEME_EXTENSION))
+      ) {
         add(file);
         continue;
       }
@@ -139,14 +138,40 @@ export function startSkippedFileProblems({
       add(file, recovered);
     }
   };
+  // NOTE(0913vision): Keep theme notices in order even when settings finish after the content scan.
+  let late = Promise.resolve();
+  const stopSettings = sources.settings(file => {
+    if (loading) {
+      if (delayed.size < APP_PROBLEM_LIMITS.listed) {
+        delayed.set(file.file, file);
+      }
+    } else if (sources.recover && file.file.endsWith(THEME_EXTENSION)) {
+      late = late
+        .then(() => inspect([file], true))
+        .catch((error: unknown) => {
+          log.error('could not list the skipped settings files', error);
+        });
+    } else {
+      add(file);
+    }
+  });
   sources.content
-    .then(inspect)
+    .then(files => inspect(files))
     .catch((error: unknown) => {
       log.error('could not list the skipped data files', error);
     })
+    .then(async () => {
+      while (!stopped && delayed.size) {
+        const files = [...delayed.values()];
+        delayed.clear();
+        await inspect(files, true);
+      }
+    })
+    .catch((error: unknown) => {
+      log.error('could not list the skipped settings files', error);
+    })
     .finally(() => {
       loading = false;
-      for (const file of delayed.values()) add(file);
       delayed.clear();
     });
   return () => {

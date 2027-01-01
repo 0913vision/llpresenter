@@ -80,7 +80,8 @@ async function loadThemes(
   const location = settingsLocation(locations, 'themes');
   const list = await readSettingsFile(location, parseThemeList, saver);
   const own = await readThemes(locations.settings);
-  const [error] = [...list.problems, ...own.problems];
+  const [error] = list.problems;
+  for (const problem of own.problems) saver.markBroken?.(problem.file);
   const fallback = defaultDocument('themes');
   const document: SettingsDocument = {
     name: 'themes',
@@ -99,10 +100,12 @@ async function loadThemes(
   return {
     document,
     problem: error === undefined ? null : {file: basename(error.file), error},
+    themeProblems: own.problems.map(error => ({file: error.file, error})),
   };
 }
 
 interface LoadedSettingsArea {
+  readonly themeProblems?: readonly SettingsProblem[];
   readonly document: SettingsDocument | null;
   readonly problem: SettingsProblem | null;
 }

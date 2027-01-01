@@ -298,6 +298,7 @@ export function mockLlpApi(overrides: MockLlpApiParts = {}): LlpApi {
       ...overrides.media,
     },
     library: {
+      themeVersions: async () => ({kind: 'failed'}),
       versions: async () => ({kind: 'failed'}),
       scan: () => Promise.resolve('done'),
       folders: () => Promise.resolve([]),

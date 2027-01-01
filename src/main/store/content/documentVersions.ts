@@ -1,3 +1,4 @@
+import type {SkippedBackup} from '@core/schema/app/appProblem';
 import {lstat, open} from 'node:fs/promises';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
@@ -27,7 +28,7 @@ function recoveryTime(key: string): number | null {
 }
 
 interface VersionSource<T> {
-  readonly kind: 'service' | 'song';
+  readonly kind: 'service' | 'song' | 'theme';
   readonly parse: (
     text: string,
     file: string,
@@ -116,6 +117,12 @@ export class DocumentVersions<T extends {readonly id: string}> {
       }
     }
     return null;
+  }
+  async skipped(backup: SkippedBackup, name: (data: T) => string) {
+    const data = await this.newest(backup.id);
+    if (!data) return;
+    const title = name(data);
+    return title ? {backup, name: title} : undefined;
   }
   async newest(id: string): Promise<T | null> {
     for (const candidate of await this.candidates(id)) {

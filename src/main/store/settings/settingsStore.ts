@@ -38,7 +38,8 @@ import {settingsCodecs} from './settingsCodecs';
 import {settingsFileName} from './settingsFile';
 import {loadSettingsArea, type SettingsProblem} from './settingsLoader';
 import {SettingsPersistence} from './settingsPersistence';
-import {themeWrites} from './themeFiles';
+import {APP_PROBLEM_LIMITS} from '@core/schema/app/appProblem';
+import {THEME_EXTENSION, themeWrites} from './themeFiles';
 import {prepareQuickTimerEdit} from './quickTimerEdits';
 import {prepareTimerDeletion} from './timerDeletions';
 import {prepareTimerRename} from './timerRenames';
@@ -138,6 +139,8 @@ function settingsWrites(
 /** The revisioned app-wide settings, their saves, and change subscriptions. */
 export class SettingsStore implements SettingsReader {
   private readonly documents: Map<SettingsName, SettingsDocument>;
+
+  private readonly themeProblemCount: number;
   private readonly problemListeners = new Set<SettingsProblemListener>();
   private readonly problems = new Map<string, SettingsProblem>();
   private readonly listeners = new Set<SettingsListener>();
@@ -148,6 +151,10 @@ export class SettingsStore implements SettingsReader {
 
   constructor(private readonly options: SettingsStoreOptions) {
     this.documents = new Map(options.documents);
+
+    this.themeProblemCount = options.problems.filter(problem =>
+      problem.file.endsWith(THEME_EXTENSION),
+    ).length;
     this.addProblems(options.problems);
     this.saves =
       options.saving === undefined
@@ -295,7 +302,10 @@ export class SettingsStore implements SettingsReader {
     if (this.disposed) return;
     for (const problem of problems) {
       if (this.problems.has(problem.file)) continue;
-      if (this.problems.size >= settingsNames.length + 1) {
+      if (
+        this.problems.size >=
+        settingsNames.length + 1 + this.themeProblemCount
+      ) {
         this.options.log.warn('too many app-wide settings problems', problem);
         continue;
       }
@@ -586,6 +596,9 @@ export async function openSettingsStore(
       if (area.document.name === 'preferences') {
         startupPreferences = withPreferenceDefaults(area.document.value);
       }
+    }
+    if (area.themeProblems) {
+      problems.push(...area.themeProblems.slice(0, APP_PROBLEM_LIMITS.listed));
     }
     if (area.problem !== null) {
       problems.push(area.problem);

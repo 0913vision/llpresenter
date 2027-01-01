@@ -140,6 +140,10 @@ export function createMessageStyleId(uuid: string): MessageStyleId {
   return v.parse(messageStyleIdSchema, uuid);
 }
 
+export function parseThemeId(value: unknown) {
+  return parsePayload(themeIdSchema, value);
+}
+
 export function parseSongId(value: unknown) {
   return parsePayload(songIdSchema, value);
 }

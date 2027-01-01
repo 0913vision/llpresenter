@@ -4,6 +4,7 @@ import {IO_FAILURE_KINDS, type IoFailureKind} from '@core/common/ioFailure';
 import {
   serviceIdSchema,
   songIdSchema,
+  themeIdSchema,
   macroIdSchema,
   type MacroId,
 } from '../common/ids';
@@ -102,6 +103,7 @@ const appProblemSchema = v.pipe(
       backup: v.exactOptional(
         v.variant('kind', [
           v.object({kind: v.literal('service'), id: serviceIdSchema}),
+          v.object({kind: v.literal('theme'), id: themeIdSchema}),
           v.object({kind: v.picklist(['song', 'score']), id: songIdSchema}),
         ]),
       ),

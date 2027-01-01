@@ -12,7 +12,7 @@ import {BUILT_IN_THEMES, builtInTheme} from '@core/theme';
 import {loadFolder} from '../files/library';
 import type {SaveRequest} from '../files/saver';
 
-const THEME_EXTENSION = '.lltheme';
+export const THEME_EXTENSION = '.lltheme';
 
 /** The folder that has a file for each theme the operator made or changed. */
 export function themeFolder(settings: string): string {

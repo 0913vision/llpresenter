@@ -34,9 +34,11 @@ export function backupCard(
 ): Notice {
   const kind = first.backup?.kind;
   const object =
-    kind === 'service'
-      ? '예배를'
-      : songWords(kind === 'score' ? true : undefined).object;
+    kind === 'theme'
+      ? '테마를'
+      : kind === 'service'
+        ? '예배를'
+        : songWords(kind === 'score' ? true : undefined).object;
   return {
     key: SKIPPED_FILES_KEY,
     kind: 'warning',
