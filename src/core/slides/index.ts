@@ -82,6 +82,7 @@ export {
   type CutVerse,
   passageAddress,
   passageSlides,
+  passageVerseKey,
   verseKey,
   verseSlides,
   versesOfPassage,
