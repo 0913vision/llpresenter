@@ -114,7 +114,9 @@ export function TextImportDialog({
   const shownTitle = title ?? preview.draft?.title ?? '';
   // NOTE(0913vision): A new song has no id yet, so every song of the
   // 라이브러리 counts as another one.
-  const reason = songTitleReason(shownTitle, '', library);
+  const reason = preview.emptyFile
+    ? undefined
+    : songTitleReason(shownTitle, '', library);
   const song = useMemo(
     () =>
       draft === null || themes === null ? null : songOf(draft, shownTitle),

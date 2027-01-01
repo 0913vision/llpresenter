@@ -7,9 +7,11 @@ import {TextField} from '@renderer/ui/fields/TextField';
 import {DialogField} from '@renderer/ui/popups/Dialog';
 import {SelectMenu} from '@renderer/ui/choices/SelectMenu';
 import {TEXT_ENCODINGS} from './textEncodings';
+import styles from './TextImportDialog.module.css';
 
 const MAX_UNITS = 1000;
 const MAX_SYMBOL = 32;
+const UNITS = {blankLine: '단락', lineBreak: '줄', symbol: '묶음'} as const;
 const SPLITS = [
   {value: 'blankLine', label: '빈 줄'},
   {value: 'lineBreak', label: '줄 바꿈'},
@@ -52,6 +54,7 @@ export function TextImportChoices({
   readonly onEncoding:
     ((encoding: Preferences['import']['txt']['encoding']) => void) | undefined;
 }): JSX.Element {
+  const unit = UNITS[options.split];
   return (
     <>
       <DialogField label="슬라이드 나누기">
@@ -89,7 +92,7 @@ export function TextImportChoices({
       ) : null}
       <DialogField label="한 슬라이드에">
         <NumberField
-          aria-label="한 슬라이드에"
+          aria-label={`한 슬라이드에 ${unit}`}
           value={options.unitsPerSlide}
           min={1}
           max={MAX_UNITS}
@@ -97,6 +100,7 @@ export function TextImportChoices({
             setOptions(current => ({...current, unitsPerSlide}))
           }
         />
+        <span className={styles.unit}>{unit}</span>
       </DialogField>
       <PropertyCheckRow
         label="이름표 인식"

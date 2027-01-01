@@ -83,6 +83,29 @@ beforeEach(() => {
 });
 
 describe('text import dialog', () => {
+  it('shows and names the per-slide unit for each split choice', async () => {
+    const f = fixture();
+    render(<TextImportDialog {...f.props} />);
+    await screen.findByText('슬라이드 3');
+    const expectUnit = (unit: string): void => {
+      const field = screen.getByRole('spinbutton', {
+        name: `한 슬라이드에 ${unit}`,
+      });
+      expect(field.closest('label')?.lastElementChild?.textContent).toBe(unit);
+    };
+    expectUnit('단락');
+    for (const [choice, unit] of [
+      ['줄 바꿈', '줄'],
+      ['기호', '묶음'],
+    ] as const) {
+      await userEvent.click(
+        screen.getByRole('button', {name: '슬라이드 나누기'}),
+      );
+      await userEvent.click(screen.getByRole('menuitemradio', {name: choice}));
+      expectUnit(unit);
+    }
+  });
+
   it('hands each changed choice on, and offers the encoding only for a file', async () => {
     const f = fixture();
     const onRemember = vi.fn();
@@ -529,9 +552,12 @@ describe('text import dialog', () => {
           .getAttribute('aria-disabled'),
       ).not.toBe('true'),
     );
-    fireEvent.change(screen.getByRole('spinbutton', {name: '한 슬라이드에'}), {
-      target: {value: '1'},
-    });
+    fireEvent.change(
+      screen.getByRole('spinbutton', {name: '한 슬라이드에 줄'}),
+      {
+        target: {value: '1'},
+      },
+    );
     await waitFor(() =>
       expect(f.preview.mock.calls.at(-1)?.[0].options.unitsPerSlide).toBe(1),
     );
@@ -652,6 +678,33 @@ describe('text import dialog', () => {
       expect(f.onEdit).toHaveBeenCalledOnce();
     },
   );
+  it.each(['', ' \n\t\n'])(
+    'reports an empty file once across option changes (%j)',
+    async text => {
+      const f = fixture();
+      render(<TextImportDialog {...f.props} source={{...source, text}} />);
+      await waitFor(() =>
+        expect(f.onProblem).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({title: '파일에 가져올 내용이 없습니다.'}),
+        ),
+      );
+      fireEvent.click(screen.getByRole('checkbox', {name: '이름표 인식'}));
+      await waitFor(() => expect(f.preview).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(
+          screen
+            .getByRole('textbox', {name: '제목'})
+            .getAttribute('aria-invalid'),
+        ).not.toBe('true'),
+      );
+      expect(f.onProblem).toHaveBeenCalledOnce();
+      expect(
+        screen
+          .getByRole('button', {name: '편집'})
+          .getAttribute('aria-disabled'),
+      ).toBe('true');
+    },
+  );
   it.each(['reply', 'rejection'])(
     'reports a failed preview %s and keeps editing unavailable',
     async kind => {
@@ -662,11 +715,17 @@ describe('text import dialog', () => {
       } else {
         f.preview.mockResolvedValue({
           ok: false,
-          error: {reason: 'empty', message: 'Empty fixture'},
+          error: {reason: 'invalid', message: 'Invalid fixture'},
         });
       }
       render(<TextImportDialog {...f.props} />);
-      await waitFor(() => expect(f.onProblem).toHaveBeenCalledOnce());
+      await waitFor(() =>
+        expect(f.onProblem).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            title: '가져올 내용을 미리 볼 수 없습니다.',
+          }),
+        ),
+      );
       expect(
         screen
           .getByRole('button', {name: '편집'})
