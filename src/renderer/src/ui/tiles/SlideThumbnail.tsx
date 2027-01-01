@@ -272,7 +272,6 @@ export function SlideThumbnailBand({
             styles.label,
             versePart !== undefined && styles.split,
           )}
-          data-chip={labelColor !== NO_LABEL_COLOR || undefined}
         >
           {versePart === undefined ? (
             label

@@ -139,6 +139,19 @@ describe('thumbnailName', () => {
 });
 
 describe('SlideThumbnail', () => {
+  it('keeps the label beside the number in the live band ink', () => {
+    const css = readFileSync(
+      'src/renderer/src/ui/tiles/SlideThumbnail.module.css',
+      'utf8',
+    );
+    expect(css).not.toMatch(/\[data-state~='live'\][^{]*\.label\b/);
+    const liveBand = /\[data-state~='live'\] \.band\s*\{([^}]*)\}/.exec(
+      css,
+    )?.[1];
+    expect(liveBand).toContain('color: var(--text-on-fill)');
+    expect(liveBand).not.toMatch(/\b(?:margin|padding|gap)(?:-[\w-]+)?:/);
+  });
+
   it('keeps the verse part outside the shortening reference and reads the whole caption', () => {
     const css = readFileSync(
       'src/renderer/src/ui/tiles/SlideThumbnail.module.css',

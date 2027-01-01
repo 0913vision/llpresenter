@@ -120,18 +120,6 @@
   color: var(--text-on-fill);
 }
 
-.thumb[data-state~='live'] .label[data-chip] {
-  margin-inline-start: auto;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--label-fill);
-  color: var(--label-ink);
-}
-
-.thumb[data-state~='live'] .label[data-chip] + [role='img'] {
-  margin-inline-start: 0;
-}
-
 .number {
   flex: none;
   font-variant-numeric: tabular-nums;

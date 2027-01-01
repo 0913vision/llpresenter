@@ -43,7 +43,7 @@ retain the default ring style.
 ### Default thumbnail
 
 - A slide with its own transition other than `none` shows a filled five-point star at the right end of the band in Show and Prep. In list rows it sits beside the number. Its tooltip and accessible name are `?? ?? ??`. The star and hot key share a 22px badge with a `radius-sm` corner and `scrim-strong` fill. The hot key stays at the top right of the picture.
-- The band keeps the number, caption, colored label and star in that order. The caption truncates before the star. Live uses a 4px outer shadow and a solid red band with white text. A colored label keeps its own ink and fill. The live state takes effect in one frame without changing the tile size.
+- The band keeps the label beside the number and the star at the right end. The label truncates before the star. Live uses a 4px outer shadow and a solid red band with white text for both the number and label. The live state takes effect in one frame without changing the tile size or caption positions.
 - Outer element: `button`. Its corner radius `radius-md` (4px) clips the canvas and the band together (`overflow: hidden`). Rings are outer shadows, so they aren't clipped.
 - Canvas: 16:9, background `output-black`. Don't draw the song's default background (background media such as 따뜻한 빛). Fill only an image or video placed in the 슬라이드 itself, with `object-fit: cover` (a Sunday announcement 슬라이드).
 - Lyrics: text `text-on-fill`, weight 700, line height 1.45, centered, horizontal padding 10%. Keep the line breaks as written in the 슬라이드 (`white-space: pre-line`, `word-break: keep-all`).
@@ -74,7 +74,7 @@ The thumbnail itself has no size variants. Its fixed tile width sets its size; i
 | Default | `output-black`, band `label-*` or `label-none` | `text-on-fill`, band `text-on-label` or `label-gray` | |
 | Hover | Same | Same | Outer 1px `line-control` |
 | Selected in 준비 | Same | Same | `ring-selected` (2px `accent`) |
-| Live | Band `live` | `text-on-fill` with a colored label chip | `ring-thumb-live` (4px `live`). Takes priority over selected |
+| Live | Band `live` | `text-on-fill` for the number and label | `ring-thumb-live` (4px `live`). Takes priority over selected |
 | Focus in 준비 | Same | Same | `outline: 2px solid accent`, `outline-offset: 5px` (outside the live ring) |
 | Focus in 진행 | Same | Same | Plate style: 2px `accent` outline, 2px outside the plate; live picture ring remains |
 | 슬라이드 media file missing, drawn | The 슬라이드 as it goes out: its theme's background               | Its texts; `filex` 16px `warning` on `scrim-strong` at the top left | `ring-warning` (2px `warning`); if live, `ring-thumb-live` instead. The path is in the title tooltip |
