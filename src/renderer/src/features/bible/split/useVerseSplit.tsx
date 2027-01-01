@@ -1,9 +1,14 @@
 import {useState, type JSX} from 'react';
 import {BIBLE_BOOKS, verseLabel} from '@core/bible';
-import {slidesOfVerse, replaceVerse, verseSlides} from '@core/slides';
+import {
+  addedPassageAddress,
+  slidesOfVerse,
+  replaceVerse,
+  verseSlides,
+} from '@core/slides';
 import type {BiblePassage} from '@core/schema/bible/biblePassage';
 import type {SlideId} from '@core/schema/common/ids';
-import type {VerseReference} from '@core/schema/slides/slide';
+import type {Slide, VerseReference} from '@core/schema/slides/slide';
 import {
   selectAdded,
   focusedSlide,
@@ -33,11 +38,15 @@ interface Cut {
  */
 function passageOf(
   deck: SlideDeck,
-  verse: VerseReference | undefined,
-  added: boolean,
+  slide: Slide | undefined,
 ): Pick<BiblePassage, 'translation' | 'ref'> | undefined {
   const {item} = deck;
+  const added =
+    item?.kind === 'sermon' &&
+    slide !== undefined &&
+    addedPassageAddress(slide) !== undefined;
   if (item !== undefined && 'passage' in item && !added) return item.passage;
+  const verse = slide?.verse;
   const book = BIBLE_BOOKS.find(entry => entry.id === verse?.book);
   return verse === undefined || book === undefined
     ? undefined
@@ -67,13 +76,7 @@ export function useVerseSplit(
         : deck.slides.find(entry => entry.id === slideId);
   const verse = slide?.verse;
   const text = usePassageText(
-    deck === null
-      ? undefined
-      : passageOf(
-          deck,
-          verse,
-          deck.item?.kind === 'sermon' && slide?.texts['주소'] !== undefined,
-        ),
+    deck === null ? undefined : passageOf(deck, slide),
   );
   const [cut, setCut] = useState<Cut | null>(null);
   const reason = verseSplitReason(deck, verse, text);

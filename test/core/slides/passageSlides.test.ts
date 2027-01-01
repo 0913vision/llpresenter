@@ -2,7 +2,12 @@ import {describe, expect, it} from 'vitest';
 import {genesisPassage} from '@fixtures/core/passage';
 import {defaultSlideTransitions} from '@core/schema/app/preferences';
 import type {Slide} from '@core/schema/slides/slide';
-import {passageSlides, withVerseSlideIds} from '@core/slides/passageSlides';
+import {
+  addedPassageAddress,
+  passageSlides,
+  withVerseSlideIds,
+} from '@core/slides/passageSlides';
+import {slideOf, verseOf} from '@fixtures/core/slides';
 
 const making = {themes: null, transitions: defaultSlideTransitions};
 const FIRST = '태초에 하나님이 천지를 창조하시니라';
@@ -19,6 +24,26 @@ function whole(text: string) {
 function texts(slides: readonly Slide[]) {
   return slides.map(slide => slide.texts['본문']);
 }
+
+describe('addedPassageAddress', () => {
+  const texts = {주소: '창세기 1:1'};
+  const verse = verseOf(1);
+
+  it('reads the address of an added verse', () => {
+    expect(addedPassageAddress(slideOf(1, 'scripture', {verse, texts}))).toBe(
+      texts.주소,
+    );
+  });
+
+  it('excludes the sermon’s own verse and a title with an address', () => {
+    expect(
+      addedPassageAddress(slideOf(1, 'scripture', {verse})),
+    ).toBeUndefined();
+    expect(
+      addedPassageAddress(slideOf(2, 'sermonTitle', {texts})),
+    ).toBeUndefined();
+  });
+});
 
 describe('passageSlides', () => {
   it('numbers each verse and marks the slides that go on', () => {

@@ -386,6 +386,49 @@ it('changes the passage of an item, cut to fit', async () => {
   expect(slides()[0]?.texts['본문']).toContain('고친 글');
 });
 
+it('keeps an added copy of a verse when replacing the sermon passage', async () => {
+  onTestFinished(
+    installPassageSplitter(
+      new PassageSplitter({themes: themes(), saved: undefined, canvas}),
+    ),
+  );
+  const verse = {translation: SAMPLE, book: 43, chapter: 3, verse: 16};
+  const own = slideOf(1, 'scripture', {
+    verse,
+    texts: {본문: 'Invented book 43, chapter 3, verse 16'},
+  });
+  const added = slideOf(2, 'scripture', {
+    verse,
+    texts: {본문: '고친 글', 주소: '요한복음 3:16'},
+  });
+  const {item, slides} = open({
+    id: ITEM,
+    kind: 'sermon',
+    name: '설교',
+    passage: {
+      translation: SAMPLE,
+      ref: '요한복음 3:16',
+      verseNumbers: false,
+      translationName: false,
+    },
+    slides: [own, added],
+  });
+  await userEvent.click(screen.getByRole('button', {name: '본문 변경…'}));
+  const dialog = within(screen.getByRole('dialog', {name: '성경 구절'}));
+  const start = dialog.getByRole('textbox', {name: '시작절'});
+  const end = dialog.getByRole('textbox', {name: '끝절'});
+  fireEvent.change(start, {target: {value: '17'}});
+  fireEvent.change(end, {target: {value: '18'}});
+  fireEvent.keyDown(end, {key: 'Enter', code: 'Enter'});
+  await waitFor(() =>
+    expect(item(ITEM)).toMatchObject({passage: {ref: '요한복음 3:17-18'}}),
+  );
+  expect(slides().filter(slide => slide.verse?.verse === 16)).toEqual([added]);
+  expect(new Set(slides().map(slide => slide.verse?.verse))).toEqual(
+    new Set([17, 18, 16]),
+  );
+});
+
 it.each(['취소', '남기기', '삭제'])(
   'handles %s before replacing a passage with edited slides',
   async answer => {

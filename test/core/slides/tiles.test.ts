@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {slideTiles, tileCaption} from '@core/slides/tiles';
+import {autoValues, slideTiles, tileCaption} from '@core/slides/tiles';
 import type {Slide} from '@core/schema/slides/slide';
 import {AUTO_TOKENS} from '@core/schema/slides/slideContent';
 import {lyricsSlide, slideOf, verseOf} from '@fixtures/core/slides';
@@ -84,6 +84,35 @@ describe('slideTiles', () => {
       '창세기 1:1, 로마서 8:1~2',
     ]);
   });
+
+  it.each([
+    ['요한복음 3:16', '요한복음 3, 요한복음 3:16'],
+    ['요한복음 3', '요한복음 3'],
+  ])(
+    'lists distinct sermon addresses on titles with added address %s',
+    (address, expected) => {
+      const source = {
+        kind: 'sermon',
+        title: '제목',
+        passage: '요한복음 3',
+      } as const;
+      const slides = [
+        slideOf(1, 'sermonTitle'),
+        slideOf(2, 'scripture', {
+          verse: {...verseOf(16), book: 43, chapter: 3},
+          texts: {주소: address},
+        }),
+        slideOf(3, 'sermonTitle'),
+      ];
+      const passages = [expected, source.passage, expected];
+      expect(
+        autoValues(slides, source).map(auto => auto[AUTO_TOKENS.passage]),
+      ).toEqual(passages);
+      expect(
+        slideTiles(slides, source).map(tile => tile.auto[AUTO_TOKENS.passage]),
+      ).toEqual(passages);
+    },
+  );
 
   it('names the parts of a verse', () => {
     const tiles = slideTiles(

@@ -8,7 +8,7 @@ import {
   replacePassage,
   departingEdits,
   versesOfPassage,
-  passageVerseKey,
+  addedPassageAddress,
 } from '@core/slides';
 import type {Slide} from '@core/schema/slides/slide';
 import {passageText} from '@renderer/features/bible/passageText';
@@ -72,20 +72,10 @@ function SongTools({
 type PassageItem = ServiceItemOf<'bible'> | ServiceItemOf<'sermon'>;
 
 /** The verse slides of the passages a sermon had added to its own. */
-function addedSlideIds(
-  slides: readonly Slide[],
-  original: BibleLookupPassage | null,
-): ReadonlySet<Slide['id']> {
-  if (original === null) return new Set();
-  const own = new Set(
-    versesOfPassage(original).map(({reference}) => passageVerseKey(reference)),
-  );
+function addedSlideIds(slides: readonly Slide[]): ReadonlySet<Slide['id']> {
   return new Set(
     slides
-      .filter(
-        slide =>
-          slide.verse !== undefined && !own.has(passageVerseKey(slide.verse)),
-      )
+      .filter(slide => addedPassageAddress(slide) !== undefined)
       .map(slide => slide.id),
   );
 }
@@ -230,7 +220,7 @@ function PassageTools({
         if (current !== request.current) return;
         const added =
           item.kind === 'sermon'
-            ? addedSlideIds(item.slides, original)
+            ? addedSlideIds(item.slides)
             : new Set<Slide['id']>();
         const edits = departingEdits(
           item.slides.filter(slide => !added.has(slide.id)),

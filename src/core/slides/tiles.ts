@@ -17,7 +17,7 @@ import {
   type AutoValues,
 } from '@core/schema/slides/slideContent';
 import {songSlidesOf, type Song} from '@core/schema/songs/song';
-import {verseKey} from './passageSlides';
+import {addedPassageAddress, verseKey} from './passageSlides';
 
 /** What an item says about its slides beside the slides themselves. */
 export interface SlideSource {
@@ -49,15 +49,12 @@ function hymnValues(hymn: Hymn | undefined): AutoValues {
  * passage, then the passages added to it, each once and in slide order.
  */
 function sermonPassages(slides: readonly Slide[], own: string): string {
-  const added = slides.flatMap(({verse, texts}) => {
-    const address = texts['주소'];
-    return verse === undefined ||
-      address === undefined ||
-      address.startsWith(own)
-      ? []
-      : [address];
-  });
-  return [own, ...new Set(added)].join(', ');
+  const addresses = new Set([own]);
+  for (const slide of slides) {
+    const address = addedPassageAddress(slide);
+    if (address !== undefined) addresses.add(address);
+  }
+  return [...addresses].join(', ');
 }
 
 /** The values a theme can use on each slide of a list. */

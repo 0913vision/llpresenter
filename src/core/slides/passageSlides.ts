@@ -5,6 +5,14 @@ import type {Slide, VerseReference} from '@core/schema/slides/slide';
 import {copySlide, makeSlide, transitionFor, type SlideMaking} from './make';
 import {withHideNext} from './nextText';
 
+/**
+ * A sermon verse slide belongs to an added passage when it carries its own
+ * address. The sermon's own verses and slides without a verse return undefined.
+ */
+export function addedPassageAddress(slide: Slide): string | undefined {
+  return slide.verse === undefined ? undefined : slide.texts['주소'];
+}
+
 /** The verses of a looked-up passage, each with its full reference. */
 export function versesOfPassage(
   passage: BibleLookupPassage,

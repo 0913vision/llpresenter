@@ -80,6 +80,7 @@ export {hidesNext, withHideNext} from './nextText';
 export {continues, withContinued} from './continued';
 export {
   type CutVerse,
+  addedPassageAddress,
   passageAddress,
   passageSlides,
   passageVerseKey,
