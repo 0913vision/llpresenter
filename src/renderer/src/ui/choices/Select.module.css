@@ -11,7 +11,8 @@
   padding: 0 var(--space-8) 0 var(--space-10);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-control);
+  background: var(--draft-box-fill, var(--bg-control));
+  box-shadow: var(--draft-box-ring, none);
   color: var(--text);
   font: var(--type-body);
   text-align: left;
@@ -70,7 +71,7 @@
 
 .chevron {
   margin-left: var(--space-8);
-  color: var(--text-3);
+  color: var(--draft-box-muted, var(--text-3));
 }
 
 .icon {
@@ -110,31 +111,16 @@
     :active,
     [aria-expanded='true']
   ) {
-  background-color: var(--bg-control-hover);
+  background: var(--draft-box-fill, var(--bg-control-hover));
+  box-shadow: var(--draft-box-hover, var(--draft-box-ring, none));
+}
+
+:global(.draft-controls-b) .select:focus-visible {
+  box-shadow: var(--draft-box-hover);
 }
 
 .select[aria-disabled='true'] :is(.icon, .meta, .chevron) {
   color: var(--text-off);
-}
-
-:global(.draft-controls-a) .select,
-:global(.draft-controls-b) .select {
-  background: var(--bg-well);
-}
-
-:global(.draft-controls-b) .select {
-  box-shadow: inset 0 0 0 var(--size-hairline) var(--line-control);
-}
-
-:global(.draft-controls-c) .select {
-  background-image: linear-gradient(var(--line-control), var(--line-control));
-  background-repeat: no-repeat;
-  background-position: right calc(var(--space-12) + var(--size-icon-12)) center;
-  background-size: var(--size-hairline) var(--size-icon-16);
-}
-
-:global(.draft-controls-c) .select.sm {
-  background-position: right calc(var(--space-10) + var(--size-icon-12)) center;
 }
 
 .select[aria-disabled='true'],

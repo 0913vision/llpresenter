@@ -15,6 +15,27 @@
   box-sizing: border-box;
 }
 
+.draft-controls-a,
+.draft-controls-b {
+  --draft-box-fill: var(--bg-well);
+  --draft-box-border: var(--line-strong);
+  --draft-box-ring: inset 0 0 0 var(--size-hairline) var(--draft-box-border);
+}
+
+.draft-controls-b {
+  --draft-box-muted: var(--text-2);
+  --draft-box-hover: inset 0 0 0 var(--size-hairline) var(--line-control);
+}
+
+.draft-controls-c {
+  --draft-box-fill: color-mix(
+    in srgb,
+    var(--bg-control) 33.333%,
+    var(--bg-control-hover)
+  );
+  --draft-box-ring: none;
+}
+
 /* NOTE(0913vision): Chromium's standard thin scrollbar keeps arrow buttons on
    Windows. The WebKit form uses the shared width token without those buttons. */
 ::-webkit-scrollbar {
