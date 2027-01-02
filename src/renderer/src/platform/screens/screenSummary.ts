@@ -2,6 +2,7 @@ import {NDI_DEFAULT_FPS, type Screen} from '@core/schema/screens/screens';
 import type {MonitorList} from '@core/schema/screens/monitors';
 import {
   monitorAssignment,
+  pictureSizeForScreen,
   UNASSIGNED_TARGET,
   targetByMethod,
 } from '@core/screens';
@@ -9,6 +10,7 @@ import type {PreviewTarget} from '@renderer/ui/previews/PreviewFrame';
 
 /** A saved screen as the toolbar, the status bar and the 미리보기 name it. */
 export interface ScreenSummary {
+  readonly pictureSize?: ReturnType<typeof pictureSizeForScreen>;
   readonly id: string;
   readonly icon: string;
   readonly toolbarLabel: string;
@@ -31,6 +33,7 @@ export function summarizeScreens(
   return screens.map(screen => {
     const display = assignment.get(screen.id) ?? screen.display;
     return {
+      pictureSize: pictureSizeForScreen(screen),
       id: screen.id,
       icon:
         screen.method === 'capture' || screen.method === 'ndi'

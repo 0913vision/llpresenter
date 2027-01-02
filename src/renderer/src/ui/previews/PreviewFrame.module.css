@@ -1,6 +1,6 @@
 .monitor {
   --z-slot: 1;
-  --preview-tile-min: 120px;
+  --preview-tile-min: 96px;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   column-gap: var(--space-8);
@@ -14,120 +14,81 @@
 }
 
 .content {
-  grid-template-rows: auto auto;
-  width: min(
-    100cqw,
-    calc(
-      (
-          100cqh - var(--size-control-md) - var(--size-control-sm) -
-            var(--space-12)
-        ) *
-        16 / 9 * var(--preview-slots) / (var(--preview-slots) + 1) +
-        var(--space-8) * (var(--preview-slots) - 1) / (var(--preview-slots) + 1)
-    )
-  );
-  height: auto;
+  --large-caption: var(--size-control-md);
+  --small-caption: var(--size-control-sm);
+  --row-gap: var(--space-12);
+  --large-height: max(0px, calc(100cqh - var(--large-caption)));
+  --small-height: 0px;
   margin-inline: auto;
+  grid-template-rows: calc(var(--large-height) + var(--large-caption)) calc(
+      var(--small-height) + var(--small-caption)
+    );
+  row-gap: var(--row-gap);
+  overflow: visible;
 }
 
 .content.single {
-  width: min(100cqw, calc((100cqh - var(--size-control-md)) * 16 / 9));
+  grid-template-rows: calc(var(--large-height) + var(--large-caption));
 }
 
 .content.withoutLarge {
-  width: max(
-    calc(
-      var(--preview-tile-min) * var(--preview-slots) + var(--space-8) *
-        (var(--preview-slots) - 1)
-    ),
-    min(
-      100cqw,
-      calc(
-        (100cqh - var(--size-control-sm)) * 16 / 9 * var(--preview-slots) +
-          var(--space-8) * (var(--preview-slots) - 1)
-      )
-    )
-  );
-  min-height: calc(var(--preview-tile-min) * 9 / 16 + var(--size-control-sm));
+  grid-template-rows: auto;
 }
 
 .adjustable {
-  --split-space: max(
-    0px,
-    100cqh - var(--size-control-md) - var(--size-control-sm) - var(--space-12)
-  );
-  --split-small-height: max(
-    calc(var(--preview-tile-min) * 9 / 16),
-    var(--split-space) * (1 - var(--preview-ratio))
-  );
-  --split-large-height: max(
-    0px,
-    var(--split-space) - var(--split-small-height)
-  );
-  --split-block-width: max(
-    calc(
-      var(--preview-tile-min) * var(--preview-slots) + var(--space-8) *
-        (var(--preview-slots) - 1)
-    ),
-    min(100cqw, var(--split-large-height) * 16 / 9)
-  );
-  --split-tile-width: max(
-    var(--preview-tile-min),
-    min(
-      calc(var(--split-small-height) * 16 / 9),
-      calc(
-        (
-            var(--split-block-width) - var(--space-8) *
-              (var(--preview-slots) - 1)
-          ) /
-          var(--preview-slots)
-      )
-    )
-  );
-  width: var(--split-block-width);
-  height: 100%;
-  min-height: calc(
-    var(--size-control-md) + var(--space-12) + var(--size-control-sm) +
-      var(--preview-tile-min) * 9 / 16
-  );
   grid-template-rows:
-    minmax(0, calc(var(--split-large-height) + var(--size-control-md)))
-    var(--space-12)
-    minmax(0, calc(var(--split-small-height) + var(--size-control-sm)));
-  column-gap: var(--space-8);
+    calc(var(--large-height) + var(--large-caption))
+    var(--row-gap)
+    calc(var(--small-height) + var(--small-caption));
   row-gap: 0;
-  justify-content: space-between;
-}
-
-.adjustable .main {
-  width: 100%;
-  justify-self: center;
-  align-self: end;
-}
-
-.balanced {
-  --split-block-width: max(
-    calc(
-      var(--preview-tile-min) * var(--preview-slots) + var(--space-8) *
-        (var(--preview-slots) - 1)
-    ),
-    min(
-      100cqw,
-      var(--split-large-height) * 16 / 9,
-      var(--split-small-height) * 16 / 9 * var(--preview-slots) +
-        var(--space-8) * (var(--preview-slots) - 1)
-    )
-  );
 }
 
 .adjustable .small,
 .adjustable .hit {
   grid-row: 3;
-  align-self: start;
 }
 
-.adjustable .hit {
-  height: calc(var(--split-tile-width) * 9 / 16 + var(--size-control-sm));
+.content .main,
+.content .small {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.content .small {
+  scroll-snap-align: end start;
+  min-height: 0;
+}
+
+.content [data-partial],
+.content [data-partial] + .hit {
+  visibility: hidden;
+}
+
+.content .surface,
+.content .main .surface {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.content .frame {
+  width: min(100cqw, 100cqh * var(--preview-aspect));
+  margin-inline: auto;
+}
+
+.content .main {
+  align-self: stretch;
+  justify-self: center;
+  max-width: var(--large-width, 100%);
+}
+
+.content .caption {
+  height: var(--large-caption);
+  overflow: hidden;
+}
+
+.content .small .caption {
+  height: var(--small-caption);
 }
 
 .divider {
@@ -154,7 +115,7 @@
 
 .surface {
   width: 100%;
-  aspect-ratio: var(--aspect-output);
+  aspect-ratio: var(--preview-aspect);
   isolation: isolate;
   pointer-events: none;
 }
@@ -168,7 +129,7 @@
 .frame {
   position: relative;
   width: 100%;
-  aspect-ratio: var(--aspect-output);
+  aspect-ratio: var(--preview-aspect);
   overflow: hidden;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: var(--output-black);
@@ -177,7 +138,7 @@
 }
 
 .fit {
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  width: min(100cqw, calc(100cqh * var(--preview-aspect)));
   margin-inline: auto;
 }
 
@@ -224,9 +185,15 @@
 
 .name {
   overflow: hidden;
+  flex-shrink: 0;
+  max-width: 100%;
   color: var(--text);
   font: var(--type-label-strong);
   text-overflow: ellipsis;
+}
+
+.target[data-cut] {
+  visibility: hidden;
 }
 
 .target {
@@ -234,6 +201,7 @@
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
+  flex: 0 1 auto;
   margin-left: auto;
   color: var(--text-3);
 }
@@ -261,7 +229,7 @@
 }
 
 .small .name {
-  min-width: max-content;
+  min-width: 0;
   color: var(--text-2);
   font: var(--type-caption);
 }

@@ -7,6 +7,7 @@ import {usePreviewRoom} from './usePreviewRoom';
 import styles from './PreviewPanel.module.css';
 import {PreviewSizingContext} from './PreviewSizingContext';
 import {ResizeGap} from '../panels/ResizeGap';
+import {useElementSize} from '../panels/useElementSize';
 import {
   clampPreviewRatio,
   DEFAULT_PREVIEW_RATIO,
@@ -33,11 +34,11 @@ function splitRoom(
     space: Math.max(
       1,
       frame.clientHeight -
-        px('--size-control-md') -
-        px('--size-control-sm') -
-        px('--space-12'),
+        (px('--large-caption') || px('--size-control-md')) -
+        (px('--small-caption') || px('--size-control-sm')) -
+        (px('--row-gap') || px('--space-12')),
     ),
-    smallest: (px('--preview-tile-min') * 9) / 16,
+    smallest: px('--preview-tile-min') / (px('--small-aspect') || 16 / 9),
   };
 }
 
@@ -63,7 +64,7 @@ export function PreviewPanel<Id extends string>({
   readonly children?: ReactNode;
 }): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
+  const [watchFrame, frameSize] = useElementSize();
   const sizing = useContext(PreviewSizingContext);
   const [dragRatio, setDragRatio] = useState<number | null>(null);
   const ratio = clampPreviewRatio(
@@ -119,9 +120,10 @@ export function PreviewPanel<Id extends string>({
           visible && (room || sizing !== null) && !blank ? 'on' : 'off'
         }
       >
-        <div className={styles.frame} ref={frameRef}>
+        <div className={styles.frame} ref={watchFrame}>
           <PreviewFrame
             {...frame}
+            room={frameSize}
             sizing="content"
             largeVisible
             tiles={visible && (room || sizing !== null) && !blank}
@@ -135,7 +137,10 @@ export function PreviewPanel<Id extends string>({
                         name="preview.split"
                         onReset={() => sizing.save(DEFAULT_PREVIEW_RATIO)}
                         begin={() => {
-                          const room = splitRoom(frameRef.current);
+                          const host = root.current?.firstElementChild;
+                          const room = splitRoom(
+                            host instanceof HTMLElement ? host : null,
+                          );
                           if (room === null) return undefined;
                           // NOTE(0913vision): The divider moves with the
                           // pointer only inside the range the rows can show;

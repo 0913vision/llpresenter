@@ -78,6 +78,22 @@ async function openManager(
 }
 
 describe('label menu', () => {
+  it.each([false, true])(
+    'shows the full name only when cut (%s)',
+    async cut => {
+      const {user} = await editorSetup();
+      const menu = await openMenu(user);
+      const name = within(menu).getByText('1절');
+      Object.defineProperties(name, {
+        clientWidth: {value: 60},
+        scrollWidth: {value: cut ? 80 : 60},
+      });
+      expect((await hoverForTooltip(name))?.textContent).toBe(
+        cut ? '1절' : undefined,
+      );
+    },
+  );
+
   it('points only to a matching label as the name changes', async () => {
     const {user} = await editorSetup();
     const menu = await openMenu(user);

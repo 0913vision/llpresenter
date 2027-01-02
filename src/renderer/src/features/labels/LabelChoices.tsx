@@ -3,7 +3,7 @@ import type {JSX} from 'react';
 import {Icon} from '@renderer/ui/Icon';
 import {classNames} from '@renderer/ui/classNames';
 import {menuItemRole, type MenuEntry} from '@renderer/ui/menus/menuModel';
-import {Tooltip} from '@renderer/ui/popups/Tooltip';
+import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import {useButtonPress} from '@renderer/ui/buttons/press';
 import menuStyles from '@renderer/ui/menus/Menu.module.css';
 import styles from './LabelMenu.module.css';
@@ -35,39 +35,35 @@ export function LabelChoices({
     }
     if (entry.kind !== 'item') return null;
     return (
-      <Tooltip
+      <button
         key={entry.id}
-        text={entry.title ?? (entry.id.startsWith('label:') ? entry.label : '')}
+        {...press}
+        type="button"
+        role={menuItemRole(entry)}
+        aria-checked={entry.check ? entry.checked : undefined}
+        aria-disabled={entry.disabled ?? undefined}
+        id={prefix + encodeURIComponent(entry.id)}
+        data-choice
+        data-choice-id={entry.id}
+        tabIndex={-1}
+        className={classNames(menuStyles.item, styles.choice)}
       >
-        <button
-          {...press}
-          type="button"
-          role={menuItemRole(entry)}
-          aria-checked={entry.check ? entry.checked : undefined}
-          aria-disabled={entry.disabled ?? undefined}
-          id={prefix + encodeURIComponent(entry.id)}
-          data-choice
-          data-choice-id={entry.id}
-          tabIndex={-1}
-          className={classNames(menuStyles.item, styles.choice)}
-        >
-          {entry.checked ? (
-            <span className={menuStyles.lead}>
-              <Icon name="check" size={14} />
-            </span>
-          ) : null}
-          {entry.swatch === undefined ? null : (
-            <span
-              className={menuStyles.swatch}
-              data-color={entry.swatch}
-              style={{
-                backgroundColor: labelInk(entry.swatch)['--label-fill'],
-              }}
-            />
-          )}
-          <span className={menuStyles.label}>{entry.label}</span>
-        </button>
-      </Tooltip>
+        {entry.checked ? (
+          <span className={menuStyles.lead}>
+            <Icon name="check" size={14} />
+          </span>
+        ) : null}
+        {entry.swatch === undefined ? null : (
+          <span
+            className={menuStyles.swatch}
+            data-color={entry.swatch}
+            style={{
+              backgroundColor: labelInk(entry.swatch)['--label-fill'],
+            }}
+          />
+        )}
+        <TruncatedText className={menuStyles.label} text={entry.label} />
+      </button>
     );
   };
   const labelEntries = entries.filter(entry => entry.id.startsWith('label:'));

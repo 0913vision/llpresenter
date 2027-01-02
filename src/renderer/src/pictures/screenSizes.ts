@@ -1,4 +1,4 @@
-import {followLatest} from '@core/common/followLatest';
+import {followOutputStatuses} from '@renderer/platform/screens/outputStatusSource';
 import {useSyncExternalStore} from 'react';
 import type {OutputStatuses} from '@core/schema/live/outputStatus';
 
@@ -8,11 +8,13 @@ export interface ScreenSize {
   readonly height: number;
 }
 
-const sizes = new Map<string, ScreenSize>();
+let sizes = new Map<string, ScreenSize>();
 const listeners = new Set<() => void>();
-let following = false;
+let stop: (() => void) | undefined;
 
 function accept(statuses: OutputStatuses): void {
+  const previous = sizes;
+  sizes = new Map(previous);
   let changed = false;
   for (const id of sizes.keys()) {
     if (statuses[id]?.contentSize !== undefined) continue;
@@ -32,26 +34,30 @@ function accept(statuses: OutputStatuses): void {
     changed = true;
   }
   if (changed) for (const listener of listeners) listener();
-}
-
-function follow(): void {
-  const output = window.llp?.output;
-  if (following || output === undefined) return;
-  following = true;
-  // NOTE(0913vision): The sizes are followed for the life of the window.
-  followLatest(
-    {read: output.getStatus, subscribe: output.subscribeStatus},
-    {
-      apply: accept,
-      failed: error => console.error('Could not read the outputs', error),
-    },
-  );
+  else sizes = previous;
 }
 
 function subscribe(listener: () => void): () => void {
-  follow();
+  const output = window.llp?.output;
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  if (stop === undefined && output !== undefined) {
+    stop = followOutputStatuses(output, {
+      apply: accept,
+      failed: error => console.error('Could not read the outputs', error),
+    });
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0) return;
+    stop?.();
+    stop = undefined;
+    sizes = new Map();
+  };
+}
+
+/** A single snapshot for panels that lay out several outputs together. */
+export function useScreenSizes(): ReadonlyMap<string, ScreenSize> {
+  return useSyncExternalStore(subscribe, () => sizes);
 }
 
 /** The size an output really has; its saved size while it is off. */

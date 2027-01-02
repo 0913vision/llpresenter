@@ -76,6 +76,54 @@ function smallNames(): Array<string | null> {
 }
 
 describe('PreviewFrame', () => {
+  it('keeps each output shape when a different screen becomes large', () => {
+    const {container} = render(
+      <PreviewFrame
+        sizing="content"
+        screens={[main, {...stage, pictureSize: {width: 1024, height: 768}}]}
+        big="stage"
+        onBigChange={vi.fn()}
+        renderScreen={() => null}
+      />,
+    );
+    const large = container.querySelector<HTMLElement>('[data-role="large"]');
+    const small = container.querySelector<HTMLElement>('[data-role="small"]');
+    expect(Number(large?.style.getPropertyValue('--preview-aspect'))).toBe(
+      4 / 3,
+    );
+    expect(Number(small?.style.getPropertyValue('--preview-aspect'))).toBe(
+      16 / 9,
+    );
+  });
+
+  it('hides a partial row and reveals the same picture when it fits', () => {
+    type Notify = (entries: ReadonlyArray<{intersectionRatio: number}>) => void;
+    const callbacks = new Map<Element, Notify>();
+    class MockObserver {
+      constructor(readonly callback: Notify) {}
+      observe(element: Element) {
+        callbacks.set(element, this.callback);
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', MockObserver);
+    try {
+      const {container} = render(<Preview sizing="content" />);
+      const cell = container.querySelector('[data-role="small"]');
+      if (!cell) throw Error('Missing tile');
+      const picture = cell.querySelector('[data-preview-picture]');
+      const notify = callbacks.get(cell);
+      if (!notify) throw Error('Missing observer');
+      notify([{intersectionRatio: 0.5}]);
+      expect(cell.hasAttribute('data-partial')).toBe(true);
+      notify([{intersectionRatio: 1}]);
+      expect(cell.hasAttribute('data-partial')).toBe(false);
+      expect(cell.querySelector('[data-preview-picture]')).toBe(picture);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([1, 2, 3])(
     'gives %i small previews equal flexible columns',
     count => {

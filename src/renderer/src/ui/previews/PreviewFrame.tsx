@@ -1,11 +1,20 @@
 import type {TransitionProgress} from '../tiles/transitionProgress';
 import {TransitionProgressFill} from '../tiles/TransitionProgressFill';
-import type {CSSProperties, JSX, ReactNode} from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type JSX,
+  type ReactNode,
+} from 'react';
 import {classNames} from '../classNames';
 import {Icon, type IconSize} from '../Icon';
 import {titleTooltip, useTooltip} from '../popups/Tooltip';
 import {useButtonPress} from '../buttons/press';
 import styles from './PreviewFrame.module.css';
+import {THEME_CANVAS} from '@core/schema/screens/screens';
+import type {BoxSize} from '@core/canvas';
+import {previewLayout} from './previewLayout';
 
 const LARGE_ICON_SIZE: IconSize = 14;
 
@@ -30,6 +39,8 @@ export type PreviewStatus =
 
 /** One output screen in the preview panel. */
 export interface PreviewScreen<Id extends string> {
+  readonly pictureSize?:
+    {readonly width: number; readonly height: number} | undefined;
   readonly id: Id;
   /** 회중 화면, 무대 화면, or 방송 화면. */
   readonly name: string;
@@ -56,6 +67,7 @@ export interface PreviewFrameProps<Id extends string> {
   readonly compact?: boolean | undefined;
   /** Content sizing preserves picture geometry inside a scrolling body. */
   readonly sizing?: 'fill' | 'content';
+  readonly room?: BoxSize | undefined;
   /** Shows the row of small tiles. Without it, only the large picture shows. */
   readonly tiles?: boolean | undefined;
   readonly split?:
@@ -172,6 +184,21 @@ function Caption<Id extends string>({
   readonly custom?: ((screen: PreviewScreen<Id>) => ReactNode) | undefined;
 }): JSX.Element {
   const warning = screen.status.kind === 'warning';
+  const target = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = target.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const fit = (): void => {
+      element.toggleAttribute(
+        'data-cut',
+        element.scrollWidth > element.clientWidth,
+      );
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    fit();
+    return () => observer.disconnect();
+  }, [screen.target?.label, small, custom]);
   if (!small && custom !== undefined) {
     return <div className={styles.caption}>{custom(screen)}</div>;
   }
@@ -198,7 +225,7 @@ function Caption<Id extends string>({
         <PictureIndicator indicator={screen.indicator} />
       )}
       {small || screen.target === undefined ? null : (
-        <span className={styles.target}>
+        <span ref={target} className={styles.target}>
           <TargetIcon
             target={screen.target}
             warning={warning}
@@ -235,6 +262,32 @@ function PictureIndicator({
 
 type PreviewRole = 'large' | 'small';
 
+function aspect(screen: PreviewScreen<string> | undefined): number {
+  const {width, height} = screen?.pictureSize ?? THEME_CANVAS;
+  return width / height;
+}
+
+/** A snapped row can leave part of its neighbor inside the viewport. Keep
+ * that neighbor mounted and reserve its space until the whole cell fits. */
+function useWholeCell() {
+  const cell = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = cell.current;
+    if (!element || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) {
+          element.toggleAttribute('data-partial', entry.intersectionRatio < 1);
+        }
+      },
+      {threshold: 1},
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return cell;
+}
+
 interface ScreenCellProps<Id extends string> {
   readonly screen: PreviewScreen<Id>;
   readonly role: PreviewRole;
@@ -268,9 +321,16 @@ function ScreenCell<Id extends string>({
     onBlur: targetProps.onBlur,
   });
   const large = role === 'large';
+  const cell = useWholeCell();
+  const style: CSSProperties & {'--preview-aspect': number} = {
+    '--preview-aspect': aspect(screen),
+    gridColumn: large ? '1 / -1' : column,
+    display: hidden ? 'none' : undefined,
+  };
   return (
     <>
       <div
+        ref={cell}
         onPointerEnter={large ? targetProps.onPointerEnter : undefined}
         onPointerLeave={large ? targetProps.onPointerLeave : undefined}
         data-state={stateOf(screen.status)}
@@ -278,10 +338,7 @@ function ScreenCell<Id extends string>({
         data-role={role}
         aria-hidden={hidden || undefined}
         className={large ? styles.main : styles.small}
-        style={{
-          gridColumn: large ? '1 / -1' : column,
-          display: hidden ? 'none' : undefined,
-        }}
+        style={style}
       >
         <Frame
           screen={screen}
@@ -319,6 +376,7 @@ export function PreviewFrame<Id extends string>({
   largeVisible = true,
   compact = false,
   sizing = 'fill',
+  room,
   tiles = true,
   split,
   overlay,
@@ -329,15 +387,42 @@ export function PreviewFrame<Id extends string>({
   const others = largeVisible
     ? screens.filter(screen => screen.id !== big)
     : screens;
+  const largeAspect = aspect(screens.find(screen => screen.id === big));
+  const layout =
+    sizing === 'content' && room && room.width > 0 && room.height > 0
+      ? previewLayout(
+          room,
+          {largeAspect, smallAspects: tiles ? others.map(aspect) : []},
+          split?.ratio,
+        )
+      : undefined;
   const gridStyle: CSSProperties & {
     '--preview-slots': number;
     '--preview-ratio': number;
+    '--large-aspect': number;
+    '--small-aspect': number;
   } = {
-    gridTemplateColumns: split
-      ? `repeat(${Math.max(1, others.length)}, minmax(max-content, var(--split-tile-width)))`
-      : `repeat(${Math.max(1, tiles ? others.length : 1)}, minmax(${largeVisible ? '0' : 'max-content'}, 1fr))`,
+    gridTemplateColumns:
+      layout && tiles && others.length > 0
+        ? `repeat(${others.length}, ${layout.tileWidth}px)`
+        : split
+          ? `repeat(${Math.max(1, others.length)}, minmax(var(--preview-tile-min), 1fr))`
+          : `repeat(${Math.max(1, tiles ? others.length : 1)}, minmax(${largeVisible ? '0' : 'max-content'}, 1fr))`,
     '--preview-slots': Math.max(1, others.length),
+    '--large-aspect': largeAspect,
+    '--small-aspect':
+      others.length === 0 ? aspect(undefined) : Math.min(...others.map(aspect)),
     '--preview-ratio': split?.ratio ?? 0.667,
+  };
+  const contentStyle = layout && {
+    width: layout.width,
+    height: 'auto',
+    '--large-width': `${layout.largeWidth}px`,
+    '--large-caption': `${layout.largeCaption}px`,
+    '--small-caption': `${layout.smallCaption}px`,
+    '--row-gap': `${layout.gap}px`,
+    '--large-height': `${layout.largeHeight}px`,
+    '--small-height': `${layout.smallHeight}px`,
   };
   return (
     <div
@@ -345,12 +430,11 @@ export function PreviewFrame<Id extends string>({
         styles.monitor,
         compact && styles.compact,
         sizing === 'content' && styles.content,
-        !tiles && styles.single,
+        (!tiles || others.length === 0) && styles.single,
         !largeVisible && styles.withoutLarge,
         split && styles.adjustable,
-        split?.ratio === 0.667 && styles.balanced,
       )}
-      style={gridStyle}
+      style={{...gridStyle, ...contentStyle}}
     >
       {screens.map(screen => {
         const isBig = largeVisible && screen.id === big;

@@ -1,4 +1,5 @@
 import {logFailure} from '@renderer/platform/logFailure';
+import {useScreenSizes} from '@renderer/pictures/screenSizes';
 import type {JSX} from 'react';
 import {parseScreenId} from '@core/schema/common/ids';
 import type {Screen} from '@core/schema/screens/screens';
@@ -42,7 +43,11 @@ function reportFramesError(message: string, error: unknown): void {
 
 function renderScreen(screen: PreviewScreen<string>): JSX.Element {
   return screen.status.kind === 'on' ? (
-    <OutputMirror screenId={screen.id} targetKind={screen.target?.kind} />
+    <OutputMirror
+      screenId={screen.id}
+      targetKind={screen.target?.kind}
+      cropSize={screen.pictureSize}
+    />
   ) : (
     <ScreenPreview screenId={screen.id} chroma={screen.chroma === true} />
   );
@@ -88,6 +93,7 @@ function PreviewPanelFrame({
   const visible = usePreview(view => view.visible);
   const transitionProgress = useSlideTransitionProgress();
   const outputs = useOutputs();
+  const sizes = useScreenSizes();
   const summaries = useScreenSummaries();
   const kept = useKeptScreenFrames(
     summaries.map(screen => screen.id),
@@ -107,6 +113,7 @@ function PreviewPanelFrame({
   const screens: ReadonlyArray<PreviewScreen<string>> = summaries.map(
     screen => ({
       id: screen.id,
+      pictureSize: sizes.get(screen.id) ?? screen.pictureSize,
       name: screen.statusLabel,
       shortName: shortNameOf(screen.kind ?? 'audience', summaries),
       target: {

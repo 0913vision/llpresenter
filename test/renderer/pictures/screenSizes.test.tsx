@@ -52,6 +52,18 @@ it('gives the size the output really has', async () => {
   );
 });
 
+it('updates the panel snapshot when an output changes size or disappears', async () => {
+  const {useScreenSizes} = await import('@renderer/pictures/screenSizes');
+  const hook = renderHook(useScreenSizes);
+  await waitFor(() => expect(hook.result.current.has('main')).toBe(true));
+  const previous = hook.result.current;
+  act(() => push({main: status({width: 1024, height: 768})}));
+  expect(hook.result.current.get('main')).toEqual({width: 1024, height: 768});
+  expect(previous.get('main')).toEqual({width: 1920, height: 1080});
+  act(() => push({}));
+  expect(hook.result.current.has('main')).toBe(false);
+});
+
 it('gives the saved size while the output reports none, and follows a new size', async () => {
   const hook = await size('stage', {width: 1280, height: 720});
   await waitFor(() =>

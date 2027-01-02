@@ -1,4 +1,4 @@
-import {followLatest} from '@core/common/followLatest';
+import {followOutputStatuses} from '@renderer/platform/screens/outputStatusSource';
 import {logFailure} from '@renderer/platform/logFailure';
 import {useContext, useEffect, useState} from 'react';
 import {LoadReadinessContext} from '@renderer/ui/loadReadiness';
@@ -17,19 +17,16 @@ export function useOutputStatuses(): OutputStatuses {
     const api = window.llp;
     if (api === undefined) return undefined;
     const ready = readiness?.begin();
-    const stop = followLatest(
-      {read: api.output.getStatus, subscribe: api.output.subscribeStatus},
-      {
-        apply: next => {
-          setStatuses(next);
-          ready?.();
-        },
-        failed: cause => {
-          ready?.();
-          logFailure(api, 'Could not read the output statuses', cause);
-        },
+    const stop = followOutputStatuses(api.output, {
+      apply: next => {
+        setStatuses(next);
+        ready?.();
       },
-    );
+      failed: cause => {
+        ready?.();
+        logFailure(api, 'Could not read the output statuses', cause);
+      },
+    });
     return () => {
       ready?.();
       stop();
