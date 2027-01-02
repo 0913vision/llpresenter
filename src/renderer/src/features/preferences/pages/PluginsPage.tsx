@@ -116,6 +116,7 @@ function PluginRow({
   readonly busy: boolean;
   readonly run: (command: PluginCommand) => void;
 }): JSX.Element {
+  const caption = [entry.version, entry.folderName].join(' ').trim();
   const failed = entry.status === 'problem';
   const detail = failed ? '시작하지 못했습니다.' : entry.description?.trim();
   const name = entry.available ? entry.name : (entry.folderName ?? entry.name);
@@ -152,10 +153,8 @@ function PluginRow({
       {detail ? (
         <TruncatedText className={styles.details} text={detail} />
       ) : null}
-      {mode && entry.available ? (
-        <span className={styles.caption}>
-          {entry.version} {entry.folderName}
-        </span>
+      {mode && entry.available && caption ? (
+        <span className={styles.caption}>{caption}</span>
       ) : null}
       {mode && entry.reason ? (
         <span className={styles.reason}>{entry.reason}</span>
