@@ -70,6 +70,48 @@ async function seedSong(
 
 const LYRICS = '[data-slide-deck] textarea[data-slide-box="가사"]';
 
+it('stacks a narrow hymn choice row and restores the columns when it widens', async () => {
+  const app = await offscreenApp();
+  const title = '점검 알파';
+  await seedSong(app.data, {id: FIRST, title, text: title});
+  const page = await app.start();
+  await page.setViewportSize({width: 1280, height: 720});
+  await page.getByRole('tab', {name: '라이브러리', exact: true}).click();
+  await page
+    .locator('[data-workspace-frame="library"]')
+    .getByRole('option', {name: title, exact: true})
+    .dblclick();
+  const track = page.getByRole('radiogroup', {name: '종류', exact: true});
+  await track.waitFor({timeout: WAIT});
+  const layout = (width: number) =>
+    track.evaluate(async (control, width) => {
+      await document.fonts.ready;
+      const row = control.parentElement?.parentElement;
+      const name = row?.querySelector('label');
+      if (!row || !name || !(control instanceof HTMLElement)) {
+        throw new Error('Missing property row');
+      }
+      row.style.width = `${width}px`;
+      return {
+        stacked:
+          control.getBoundingClientRect().top >=
+          name.getBoundingClientRect().bottom,
+        fullWidth: control.offsetWidth === row.offsetWidth,
+        clipped: [...control.querySelectorAll('button span')].some(
+          label => label.scrollWidth > label.clientWidth,
+        ),
+      };
+    }, width);
+  const stacked = {stacked: true, fullWidth: true, clipped: false};
+  expect(await layout(320)).toEqual(stacked);
+  expect(await layout(230)).toEqual(stacked);
+  expect(await layout(480)).toEqual({
+    stacked: false,
+    fullWidth: false,
+    clipped: false,
+  });
+});
+
 it(
   'preserves an edited library song after restart',
   {timeout: 240_000},

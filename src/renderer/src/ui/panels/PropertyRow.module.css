@@ -115,6 +115,53 @@
   max-width: var(--property-control-max);
 }
 
+.row:has(> label + .control > [data-segmented]) {
+  flex-wrap: wrap;
+  row-gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.row > label + .control:has(> [data-segmented]) {
+  flex-basis: max-content;
+}
+
+/* NOTE(0913vision): The grid's intrinsic width reserves the widest choice
+   for every column. The property row wraps before that width is lost. */
+.row > label + .control > [data-segmented] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 100%;
+}
+
+.row > label + .control > [data-segmented] > button {
+  font: var(--type-caption);
+}
+
+.row > label + .control > [data-segmented] > button:has(> span:only-child) {
+  padding-inline: 0;
+  gap: 0;
+}
+
+.row
+  > label
+  + .control
+  > [data-segmented]
+  > button:has(> span:only-child)::before,
+.row
+  > label
+  + .control
+  > [data-segmented]
+  > button:has(> span:only-child)::after {
+  content: '';
+  width: var(--space-8);
+}
+
+.row > label + .control > [data-segmented] > button > span:only-child {
+  flex: none;
+  max-width: 100%;
+}
+
 .checkControl {
   flex-wrap: wrap;
   margin-inline-start: var(--property-control-start);

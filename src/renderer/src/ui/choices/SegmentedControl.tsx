@@ -186,6 +186,7 @@ export function SegmentedControl<T extends string>({
     <div
       {...targetProps}
       id={id}
+      data-segmented={appearance === 'segmented' ? '' : undefined}
       role={groupRole[kind]}
       aria-label={label}
       aria-labelledby={labelledBy}
