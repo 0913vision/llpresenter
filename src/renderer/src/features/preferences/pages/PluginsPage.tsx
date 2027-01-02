@@ -22,10 +22,10 @@ const LABELS: Record<PluginEntry['status'], string> = {
 };
 const MODE_KEY = 'llp.draft.plugins.developer';
 type Draft = 'a' | 'b' | 'c';
-type Actions = {
+interface Actions {
   readonly busy: boolean;
   readonly run: (command: PluginCommand) => void;
-};
+}
 
 function readSetting(key: string): string | null {
   try {
@@ -57,10 +57,15 @@ export function PluginsPage({
   const run = (command: PluginCommand): void => {
     setBusy(true);
     setError(undefined);
-    void runPlugin(command).then(reply => {
-      setError(reply.error);
-      setBusy(false);
-    });
+    runPlugin(command)
+      .then(reply => {
+        setError(reply.error);
+        setBusy(false);
+      })
+      .catch((cause: unknown) => {
+        logFailure(window.llp, 'Could not complete plugin command', cause);
+        setBusy(false);
+      });
   };
   const actions = {busy, run};
   const tools = <PluginTools {...actions} draft={draft} />;
