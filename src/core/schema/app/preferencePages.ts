@@ -11,6 +11,7 @@ export const PREFERENCE_PAGE_IDS = [
   'youtube',
   'plugins',
   'shortcuts',
+  'developer',
   'about',
 ] as const;
 

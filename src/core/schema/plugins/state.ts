@@ -17,6 +17,7 @@ const entry = payloadObject({
   key,
   id: v.exactOptional(pluginId),
   name: pluginName,
+  folderName: v.exactOptional(pluginText),
   version: v.exactOptional(pluginVersion),
   description: v.exactOptional(pluginDescription),
   ui: v.exactOptional(pluginUi),

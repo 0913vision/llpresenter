@@ -96,3 +96,20 @@ it('checks secret operations and replies at the utility process boundary', () =>
     false,
   );
 });
+it('accepts a bounded plugin folder name and rejects oversized names', () => {
+  const entry = {
+    key: 1,
+    name: 'Clock',
+    enabled: false,
+    available: true,
+    status: 'off',
+  };
+  const state = {entries: [{...entry, folderName: 'clock-tools'}], panel: null};
+  expect(parsePluginState(state).ok).toBe(true);
+  expect(
+    parsePluginState({
+      entries: [{...entry, folderName: 'x'.repeat(501)}],
+      panel: null,
+    }).ok,
+  ).toBe(false);
+});

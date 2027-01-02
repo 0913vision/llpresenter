@@ -269,6 +269,7 @@ function describe({
   return {
     key,
     name: manifest?.name ?? folder.name.slice(0, 40),
+    folderName: folder.name,
     ...(manifest ? {id: manifest.id, version: manifest.version} : {}),
     ...(manifest?.description === undefined
       ? {}
