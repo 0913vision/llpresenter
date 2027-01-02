@@ -8,14 +8,18 @@ import {
 import type {AppConfig} from '@core/schema/app/appConfig';
 
 const mocks = vi.hoisted(() => ({
+  primary: {x: 0, y: 0, width: 3440, height: 1440},
   area: {x: 0, y: 0, width: 1920, height: 1080},
 }));
 vi.mock('electron', () => ({
   screen: {
-    getPrimaryDisplay: () => ({workArea: mocks.area}),
-    getDisplayMatching: () => ({workArea: mocks.area}),
+    getPrimaryDisplay: () => ({workArea: mocks.primary}),
+    getDisplayMatching: ({x}: {x: number}) => ({
+      workArea: x >= mocks.primary.width ? mocks.area : mocks.primary,
+    }),
   },
   BrowserWindow: class {
+    readonly getBounds = vi.fn(() => ({...mocks.area}));
     readonly isDestroyed = vi.fn(() => false);
     readonly isMaximized = vi.fn(() => false);
     readonly getNormalBounds = vi.fn(() => ({
@@ -34,7 +38,7 @@ vi.mock('electron', () => ({
 }));
 
 beforeEach(() =>
-  Object.assign(mocks.area, {x: 0, y: 0, width: 1920, height: 1080}),
+  Object.assign(mocks.area, {x: 3440, y: 222, width: 1920, height: 1080}),
 );
 
 function config(screensWindow?: AppConfig['screensWindow']) {
@@ -42,19 +46,22 @@ function config(screensWindow?: AppConfig['screensWindow']) {
 }
 
 describe('screen editor placement in the shared window', () => {
-  it('centers the default editor and clamps its minimums to a small work area', () => {
-    expect(screensBounds(config())).toEqual({
-      x: 160,
-      y: 90,
+  it('centers the first editor on the control window’s second display', () => {
+    expect(screensBounds(config(), new BrowserWindow())).toEqual({
+      x: 3600,
+      y: 312,
       width: 1600,
       height: 900,
       minWidth: 1280,
       minHeight: 720,
     });
+  });
+
+  it('clamps minimums to a small work area', () => {
     Object.assign(mocks.area, {width: 1000, height: 600});
-    expect(screensBounds(config())).toEqual({
-      x: 0,
-      y: 0,
+    expect(screensBounds(config(), new BrowserWindow())).toEqual({
+      x: 3440,
+      y: 222,
       width: 1000,
       height: 600,
       minWidth: 1000,
@@ -62,19 +69,29 @@ describe('screen editor placement in the shared window', () => {
     });
   });
 
-  it('restores saved placement within the matching monitor', () => {
-    Object.assign(mocks.area, {x: 1920});
+  it('restores saved placement on the primary display even with control elsewhere', () => {
+    const saved = {x: 100, y: 80, width: 1400, height: 800, maximized: false};
+    expect(screensBounds(config(saved), new BrowserWindow())).toMatchObject({
+      x: 100,
+      y: 80,
+      width: 1400,
+      height: 800,
+    });
+  });
+
+  it('clamps saved placement within the matching monitor', () => {
     expect(
       screensBounds(
         config({x: 9999, y: -500, width: 1400, height: 800, maximized: false}),
+        new BrowserWindow(),
       ),
-    ).toMatchObject({x: 2440, y: 0, width: 1400, height: 800});
+    ).toMatchObject({x: 3960, y: 222, width: 1400, height: 800});
   });
 
   it('restores resizability and maximization after preferences', () => {
     const win = new BrowserWindow();
     applyScreensBounds(
-      win,
+      {win, control: new BrowserWindow()},
       config({x: 100, y: 80, width: 1400, height: 800, maximized: true}),
       'normal',
     );
@@ -103,7 +120,7 @@ describe('screen editor placement in the shared window', () => {
     placement.setScreensWindow.mockClear();
     rememberScreensWindow(win, placement, 'offscreen');
     applyScreensBounds(
-      win,
+      {win, control: new BrowserWindow()},
       config({x: 100, y: 80, width: 1400, height: 800, maximized: true}),
       'offscreen',
     );

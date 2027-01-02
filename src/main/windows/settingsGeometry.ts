@@ -56,7 +56,7 @@ export class SettingsGeometry {
     this.shownView = view;
     try {
       if (view === 'screens' && screens !== undefined) {
-        applyScreensBounds(win, screens.config, mode);
+        applyScreensBounds({win, control}, screens.config, mode);
       } else {
         this.applyPreferences(win, control, config?.preferencesWindow);
       }

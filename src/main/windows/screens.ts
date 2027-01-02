@@ -13,13 +13,12 @@ const DEFAULT_WIDTH = 1600;
 const DEFAULT_HEIGHT = 900;
 
 /** Restores the screen editor's saved bounds without moving it off its monitor. */
-export function screensBounds(config: ScreensWindowConfig) {
+export function screensBounds(
+  config: ScreensWindowConfig,
+  control: BrowserWindow,
+) {
   const saved = config.screensWindow;
-  const area = (
-    saved === undefined
-      ? screen.getPrimaryDisplay()
-      : screen.getDisplayMatching(saved)
-  ).workArea;
+  const area = screen.getDisplayMatching(saved ?? control.getBounds()).workArea;
   const width = Math.min(
     area.width,
     Math.max(MIN_WIDTH, saved?.width ?? DEFAULT_WIDTH),
@@ -68,12 +67,15 @@ export function rememberScreensWindow(
  * it when it was saved maximized.
  */
 export function applyScreensBounds(
-  win: BrowserWindow,
+  {
+    win,
+    control,
+  }: {readonly win: BrowserWindow; readonly control: BrowserWindow},
   config: ScreensWindowConfig,
   mode: WindowMode,
 ): void {
   const maximized = config.screensWindow?.maximized === true;
-  const {minWidth, minHeight, ...bounds} = screensBounds(config);
+  const {minWidth, minHeight, ...bounds} = screensBounds(config, control);
   if (mode === 'normal' && win.isMaximized()) win.unmaximize();
   win.setResizable(true);
   win.setMaximizable(true);
