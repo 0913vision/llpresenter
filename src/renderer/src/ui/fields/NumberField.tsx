@@ -220,6 +220,11 @@ export function NumberField({
   };
 
   const typedText = useTypedValue(inputRef, draft ?? shown);
+  const inside = document.documentElement.matches(
+    '.draft-controls-a, .draft-controls-b, .draft-controls-c',
+  );
+  const unitLabel =
+    unit === undefined ? null : <span className={styles.unit}>{unit}</span>;
 
   const field = (
     <FieldFrame
@@ -256,15 +261,16 @@ export function NumberField({
           onBlur?.(event);
         }}
       />
+      {inside && unitLabel}
       {reason.element}
     </FieldFrame>
   );
 
-  if (unit === undefined) return field;
+  if (unit === undefined || inside) return field;
   return (
     <span className={styles.numberRow}>
       {field}
-      <span className={styles.unit}>{unit}</span>
+      {unitLabel}
     </span>
   );
 }

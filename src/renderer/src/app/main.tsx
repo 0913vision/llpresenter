@@ -31,6 +31,11 @@ import {installWindowTabCycle} from './useWindowKeyboard';
 
 const root = document.getElementById('root');
 
+const controls = localStorage.getItem('llp.draft.controls');
+if (controls === 'a' || controls === 'b' || controls === 'c') {
+  document.documentElement.classList.add(`draft-controls-${controls}`);
+}
+
 interface WindowPageProps {
   readonly session: ControlSession;
   readonly closeFlush: ControlSession['closeFlush'];

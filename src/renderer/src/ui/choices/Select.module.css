@@ -110,11 +110,31 @@
     :active,
     [aria-expanded='true']
   ) {
-  background: var(--bg-control-hover);
+  background-color: var(--bg-control-hover);
 }
 
 .select[aria-disabled='true'] :is(.icon, .meta, .chevron) {
   color: var(--text-off);
+}
+
+:global(.draft-controls-a) .select,
+:global(.draft-controls-b) .select {
+  background: var(--bg-well);
+}
+
+:global(.draft-controls-b) .select {
+  box-shadow: inset 0 0 0 var(--size-hairline) var(--line-control);
+}
+
+:global(.draft-controls-c) .select {
+  background-image: linear-gradient(var(--line-control), var(--line-control));
+  background-repeat: no-repeat;
+  background-position: right calc(var(--space-12) + var(--size-icon-12)) center;
+  background-size: var(--size-hairline) var(--size-icon-16);
+}
+
+:global(.draft-controls-c) .select.sm {
+  background-position: right calc(var(--space-10) + var(--size-icon-12)) center;
 }
 
 .select[aria-disabled='true'],

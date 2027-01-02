@@ -64,6 +64,10 @@
   box-shadow: var(--ring-field);
 }
 
+:global(.draft-controls-b) .field {
+  box-shadow: inset 0 0 0 var(--size-hairline) var(--line-control);
+}
+
 .number {
   flex-grow: var(--field-grow, 0);
   width: var(--field-number-width);
@@ -140,7 +144,8 @@
   gap: var(--space-8);
 }
 
-.numberRow .input:read-only {
+.numberRow .input:read-only,
+.number:has(> .unit) .input:read-only {
   color: var(--text-3);
 }
 
