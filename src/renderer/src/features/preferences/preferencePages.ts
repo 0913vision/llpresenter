@@ -13,6 +13,7 @@ export const preferencePages = [
   {id: 'youtube', label: '유튜브', icon: 'play'},
   {id: 'plugins', label: '플러그인', icon: 'plug'},
   {id: 'shortcuts', label: '단축키', icon: 'keyboard'},
+  {id: 'developer', label: '개발자', icon: 'gear'},
   {id: 'about', label: '정보', icon: 'info'},
 ] as const satisfies ReadonlyArray<{
   id: PreferencePageId;

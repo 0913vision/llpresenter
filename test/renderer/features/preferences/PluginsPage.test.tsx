@@ -7,7 +7,7 @@ import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
 import {PluginsPage} from '@renderer/features/preferences/pages/PluginsPage';
 import type {PluginState} from '@core/schema/plugins/state';
 
-function renderPlugins(): void {
+function renderPlugins(draft: 'a' | 'b' | 'c' = 'b'): void {
   const css = readFileSync(
     'src/renderer/src/features/preferences/pages/PluginsPage.module.css',
     'utf8',
@@ -18,7 +18,7 @@ function renderPlugins(): void {
   render(
     <>
       <style>{css}</style>
-      <PluginsPage />
+      <PluginsPage draft={draft} />
     </>,
   );
 }
@@ -31,6 +31,7 @@ function expectPageStart(element: HTMLElement): void {
 afterEach(() => {
   cleanup();
   delete window.llp;
+  localStorage.removeItem('llp.draft.plugins.developer');
 });
 
 it('shows the empty state with the folder and refresh actions', async () => {
@@ -50,7 +51,7 @@ it('shows the empty state with the folder and refresh actions', async () => {
   expect(screen.getByRole('button', {name: '새로 고침'})).toBeDefined();
 });
 
-it('shows all states with the version, description, and available actions', async () => {
+it('shows exceptional states and icon actions in draft B', async () => {
   const state: PluginState = {
     entries: [
       {
@@ -103,23 +104,20 @@ it('shows all states with the version, description, and available actions', asyn
   expect(screen.queryByText('플러그인 없음')).toBeNull();
   const [off, on, starting, failed, unavailable] =
     screen.getAllByRole('listitem');
-  expect(off?.textContent).toBe('Off1꺼짐Clock tools');
-  expect(on?.textContent).toBe('On켜짐');
+  expect(off?.textContent).toBe('Off1Clock tools');
+  expect(on?.textContent).toBe('On');
   expect(starting?.textContent).toBe('Starting시작 중');
-  expect(failed?.textContent).toBe('Failed문제다시 시작Stopped');
-  expect(failed?.title).toBe('Failed tools');
-  expect(unavailable?.textContent).toBe('Invalid문제Bad manifest');
+  expect(failed?.textContent).toBe('Failed문제시작하지 못했습니다.');
+  expect(screen.queryByText('Stopped')).toBeNull();
+  expect(unavailable?.textContent).toBe('Invalid');
   if (!off || !failed) throw new Error('Missing plugin rows');
-  const line = within(off).getByText('꺼짐').parentElement;
-  expect(line?.textContent).toBe('Off1꺼짐');
+  const line = within(off).getByText('Off').parentElement;
+  expect(line?.textContent).toBe('Off1');
   const restart = within(failed).getByRole('button', {name: '다시 시작'});
   expect(restart.parentElement).toBe(
     within(failed).getByText('문제').parentElement,
   );
-  const invalid = screen.getByRole('checkbox', {name: 'Invalid'});
-  expect(invalid.getAttribute('aria-disabled')).toBe('true');
-  await user.click(invalid);
-  expect(command).not.toHaveBeenCalled();
+  expect(screen.queryByRole('checkbox', {name: 'Invalid'})).toBeNull();
   await user.click(screen.getByText('Off', {exact: true}));
   expect(command).toHaveBeenLastCalledWith({
     kind: 'enable',
@@ -132,4 +130,21 @@ it('shows all states with the version, description, and available actions', asyn
   expect(command).toHaveBeenLastCalledWith({kind: 'refresh'});
   await user.click(screen.getByRole('button', {name: '플러그인 폴더 열기'}));
   expect(command).toHaveBeenLastCalledWith({kind: 'folder'});
+});
+
+it('remembers developer mode in A and hides its tools in C', async () => {
+  window.llp = mockLlpApi({
+    plugins: {state: async () => ({entries: [], panel: null})},
+  });
+  const user = userEvent.setup();
+  renderPlugins('a');
+  expect(screen.queryByRole('button', {name: '새로 고침'})).toBeNull();
+  await user.click(screen.getByRole('checkbox', {name: '개발자 모드'}));
+  cleanup();
+  renderPlugins('a');
+  expect(screen.getByRole('button', {name: '새로 고침'})).toBeDefined();
+  cleanup();
+  renderPlugins('c');
+  expect(screen.queryByRole('button', {name: '새로 고침'})).toBeNull();
+  expect(screen.queryByRole('checkbox', {name: '개발자 모드'})).toBeNull();
 });

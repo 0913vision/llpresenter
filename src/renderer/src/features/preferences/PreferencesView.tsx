@@ -23,7 +23,7 @@ import {ShowPage} from './pages/ShowPage';
 import {StoragePage} from './pages/StoragePage';
 import {useLibraryLocations} from './useLibraryLocations';
 import {BiblePage} from './pages/BiblePage';
-import {PluginsPage} from './pages/PluginsPage';
+import {PluginsPage, readPluginDraft} from './pages/PluginsPage';
 import type {PreparedYoutubePage} from './pages/prepareYoutubePage';
 import {YoutubePage} from './pages/YoutubePage';
 import {ShortcutsPage} from './shortcuts/ShortcutsPage';
@@ -93,7 +93,13 @@ function PreferencesContent({
   viewRef,
 }: PreferencesViewProps & {readonly readiness: LoadReadiness}): JSX.Element {
   const audioOutputs = useAudioOutputs();
-  const page = request?.page ?? FIRST_PAGE;
+  const [draft] = useState(readPluginDraft);
+  const pages = preferencePages.filter(
+    entry => entry.id !== 'developer' || draft === 'c',
+  );
+  const requested = request?.page ?? FIRST_PAGE;
+  const page =
+    requested === 'developer' && draft !== 'c' ? 'plugins' : requested;
   const pending = useSyncExternalStore(
     readiness.subscribe,
     readiness.getSnapshot,
@@ -149,7 +155,7 @@ function PreferencesContent({
     };
   }, [loaded, onReady, request, readiness, pending]);
   const bible = useBibleEdits(onProblem);
-  const current = preferencePages.find(entry => entry.id === page);
+  const current = pages.find(entry => entry.id === page);
   const choosePage = (next: PreferencePageId): void => {
     stopPendingPage.current?.();
     stopPendingPage.current = null;
@@ -173,13 +179,13 @@ function PreferencesContent({
           label={NAV_LABEL}
           selected={page}
           onSelect={value => {
-            const next = preferencePages.find(entry => entry.id === value);
+            const next = pages.find(entry => entry.id === value);
             if (next !== undefined) {
               choosePage(next.id);
             }
           }}
         >
-          {preferencePages.map(entry => (
+          {pages.map(entry => (
             <ListRow
               key={entry.id}
               value={entry.id}
@@ -190,7 +196,7 @@ function PreferencesContent({
         </ListBox>
       </nav>
       <section className={styles.page} aria-label={current?.label}>
-        {page === 'shortcuts' ? null : (
+        {page === 'shortcuts' || page === 'plugins' ? null : (
           <h1 className={styles.title}>{current?.label}</h1>
         )}
         <div hidden={page !== 'shortcuts'}>
@@ -217,7 +223,13 @@ function PreferencesContent({
             <MediaPage edits={edits} audioOutputs={audioOutputs} />
           ) : null}
           {page === 'bible' ? <BiblePage edits={edits} bible={bible} /> : null}
-          {page === 'plugins' ? <PluginsPage /> : null}
+          {page === 'plugins' || page === 'developer' ? (
+            <PluginsPage
+              key={page}
+              draft={draft}
+              developer={page === 'developer'}
+            />
+          ) : null}
           {page === 'youtube' ? <YoutubePage prepared={youtube} /> : null}
         </Properties>
       </section>
