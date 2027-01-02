@@ -83,6 +83,19 @@ beforeEach(() => {
 });
 
 describe('text import dialog', () => {
+  it('focuses the split choice on open and tabs to the per-slide count', async () => {
+    const f = fixture();
+    render(<TextImportDialog {...f.props} />);
+    await screen.findByText('슬라이드 3');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', {name: '슬라이드 나누기'}),
+    );
+    await userEvent.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('spinbutton', {name: '한 슬라이드에 단락'}),
+    );
+  });
+
   it('shows and names the per-slide unit for each split choice', async () => {
     const f = fixture();
     render(<TextImportDialog {...f.props} />);

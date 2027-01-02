@@ -194,7 +194,7 @@ export function launchFailedCard(
     title: '프로그램 시작 준비를 마칠 수 없습니다.',
     time,
     meta: [tasks.map(launchTaskName).join(', ')],
-    actions: [{icon: 'folder', label: '로그 폴더 열기', onSelect: openLogs}],
+    actions: [{icon: 'folder', label: '기록 폴더 열기', onSelect: openLogs}],
   };
 }
 

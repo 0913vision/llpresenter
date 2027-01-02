@@ -147,6 +147,7 @@ export function TextImportDialog({
     <>
       <Dialog
         title="텍스트 가져오기"
+        initialFocus="first-control"
         size="xl"
         subtitle={{
           icon: 'filetext',

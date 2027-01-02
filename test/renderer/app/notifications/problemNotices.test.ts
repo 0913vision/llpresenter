@@ -155,7 +155,7 @@ it('names what the launch could not prepare, with the log folder', () => {
     kind: 'warning',
     title: '프로그램 시작 준비를 마칠 수 없습니다.',
     meta: ['출력 화면, 슬라이드 배경 그림'],
-    actions: [{label: '로그 폴더 열기'}],
+    actions: [{label: '기록 폴더 열기'}],
   });
   card.actions?.[0]?.onSelect();
   expect(openLogs).toHaveBeenCalledOnce();

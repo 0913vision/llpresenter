@@ -25,7 +25,8 @@ const LIST_ROLES =
 const TOGGLE_ROLES = new Set(['checkbox', 'switch']);
 
 /** Where a modal puts focus when it opens. */
-export type InitialFocus = 'text-field' | 'primary' | 'surface';
+export type InitialFocus =
+  'text-field' | 'primary' | 'surface' | 'first-control';
 
 const PRIMARY_ATTRIBUTE = 'data-modal-primary';
 
@@ -86,7 +87,10 @@ function focusInitial(surface: HTMLElement, initialFocus: InitialFocus): void {
     return;
   }
   const primary = surface.querySelector<HTMLElement>(`[${PRIMARY_ATTRIBUTE}]`);
-  if (!primary?.matches(':disabled, [aria-disabled="true"]')) {
+  if (
+    initialFocus !== 'first-control' &&
+    !primary?.matches(':disabled, [aria-disabled="true"]')
+  ) {
     (primary ?? tabbableElements(surface)[0] ?? surface).focus();
     return;
   }
@@ -94,6 +98,10 @@ function focusInitial(surface: HTMLElement, initialFocus: InitialFocus): void {
     element =>
       !element.matches('[data-modal-close], :disabled, [aria-disabled="true"]'),
   );
+  if (initialFocus === 'first-control') {
+    (candidates[0] ?? surface).focus();
+    return;
+  }
   const list = surface.querySelector(
     '[role="listbox"], [role="tree"], [role="grid"]',
   );
