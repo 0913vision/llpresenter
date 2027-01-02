@@ -24,6 +24,20 @@ function parse(json: unknown) {
 }
 
 describe('parsePreferences', () => {
+  it.each(['developerMode', 'pluginDeveloperMode'])(
+    'defaults %s off and accepts only booleans',
+    field => {
+      expect(withPreferenceDefaults(parse(HEADER)).general).toMatchObject({
+        [field]: false,
+      });
+      expectRoundTrip(codec, {...HEADER, general: {[field]: true}});
+      expectInvalidField(
+        codec,
+        {...HEADER, general: {[field]: 'true'}},
+        'general.' + field,
+      );
+    },
+  );
   it('fills missing screen defaults independently and preserves selected kinds', () => {
     const stored = parse({
       ...HEADER,

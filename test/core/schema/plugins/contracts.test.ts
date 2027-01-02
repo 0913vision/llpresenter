@@ -49,6 +49,20 @@ it.each([
 it('checks state, command, and delivery sessions at the renderer boundary', () => {
   const message = {llp: 2, data: 'valid'};
   expect(parsePluginState({entries: [], panel: null}).ok).toBe(true);
+  const entry = {
+    key: 1,
+    name: 'Clock',
+    enabled: false,
+    available: true,
+    status: 'off',
+  };
+  expect(
+    parsePluginState({entries: [{...entry, folderName: 'clock'}], panel: null})
+      .ok,
+  ).toBe(true);
+  expect(
+    parsePluginState({entries: [{...entry, folderName: 1}], panel: null}).ok,
+  ).toBe(false);
   expect(parsePluginState({entries: [], panel: {key: 1, session: 0}}).ok).toBe(
     false,
   );

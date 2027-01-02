@@ -189,6 +189,8 @@ export const preferencesSchema = jsonObject({
   general: v.exactOptional(
     jsonObject({
       launchAtLogin: optionalBoolean,
+      developerMode: optionalBoolean,
+      pluginDeveloperMode: optionalBoolean,
       startMaximized: optionalBoolean,
       clockPosition: v.exactOptional(v.picklist(['toolbar', 'bottom'])),
     }),
@@ -337,6 +339,8 @@ export const defaultPreferences: Preferences = {
   schemaVersion: 1,
   general: {
     launchAtLogin: false,
+    developerMode: false,
+    pluginDeveloperMode: false,
     startMaximized: true,
     clockPosition: 'toolbar',
   },
