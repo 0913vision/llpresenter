@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import styles from '@renderer/features/preferences/pages/PluginsPage.module.css';
-import {cleanup, render, screen} from '@testing-library/react';
+import {cleanup, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, expect, it, vi} from 'vitest';
 import {mockLlpApi} from '@fixtures/contracts/ipc/mockLlpApi';
@@ -23,10 +23,9 @@ function renderPlugins(): void {
   );
 }
 
-function expectControlColumn(element: HTMLElement): void {
-  expect(getComputedStyle(element).marginInlineStart).toBe(
-    'var(--property-control-start)',
-  );
+function expectPageStart(element: HTMLElement): void {
+  const margin = getComputedStyle(element).marginInlineStart;
+  expect(Number.parseFloat(margin)).toBe(0);
 }
 
 afterEach(() => {
@@ -41,10 +40,10 @@ it('shows the empty state with the folder and refresh actions', async () => {
   renderPlugins();
   const empty = await screen.findByRole('status');
   expect(empty.textContent).toBe('플러그인 없음');
-  expectControlColumn(empty.parentElement ?? empty);
+  expectPageStart(empty.parentElement ?? empty);
   expect(getComputedStyle(empty).paddingInline).toBe('0px');
   const refresh = screen.getByRole('button', {name: '새로 고침'});
-  expectControlColumn(refresh.parentElement ?? refresh);
+  expectPageStart(refresh.parentElement ?? refresh);
   expect(
     screen.getByRole('button', {name: '플러그인 폴더 열기'}),
   ).toBeDefined();
@@ -78,6 +77,7 @@ it('shows all states with the version, description, and available actions', asyn
         available: true,
         status: 'problem',
         reason: 'Stopped',
+        description: 'Failed tools',
       },
       {
         key: 5,
@@ -95,18 +95,27 @@ it('shows all states with the version, description, and available actions', asyn
   const user = userEvent.setup();
   renderPlugins();
   const description = await screen.findByText('Clock tools');
-  const details = getComputedStyle(description.parentElement ?? description);
+  const details = getComputedStyle(description);
   expect(details.wordBreak).toBe('keep-all');
   expect(details.overflowWrap).toBe('anywhere');
   const folder = screen.getByRole('button', {name: '플러그인 폴더 열기'});
-  expectControlColumn(folder.parentElement ?? folder);
+  expectPageStart(folder.parentElement ?? folder);
   expect(screen.queryByText('플러그인 없음')).toBeNull();
-  expect(screen.getByText('1')).toBeDefined();
-  expect(screen.getByText('꺼짐')).toBeDefined();
-  expect(screen.getByText('켜짐')).toBeDefined();
-  expect(screen.getByText('시작 중')).toBeDefined();
-  expect(screen.getAllByText('문제')).toHaveLength(2);
-  expect(screen.getByText('Bad manifest')).toBeDefined();
+  const [off, on, starting, failed, unavailable] =
+    screen.getAllByRole('listitem');
+  expect(off?.textContent).toBe('Off1꺼짐Clock tools');
+  expect(on?.textContent).toBe('On켜짐');
+  expect(starting?.textContent).toBe('Starting시작 중');
+  expect(failed?.textContent).toBe('Failed문제다시 시작Stopped');
+  expect(failed?.title).toBe('Failed tools');
+  expect(unavailable?.textContent).toBe('Invalid문제Bad manifest');
+  if (!off || !failed) throw new Error('Missing plugin rows');
+  const line = within(off).getByText('꺼짐').parentElement;
+  expect(line?.textContent).toBe('Off1꺼짐');
+  const restart = within(failed).getByRole('button', {name: '다시 시작'});
+  expect(restart.parentElement).toBe(
+    within(failed).getByText('문제').parentElement,
+  );
   const invalid = screen.getByRole('checkbox', {name: 'Invalid'});
   expect(invalid.getAttribute('aria-disabled')).toBe('true');
   await user.click(invalid);

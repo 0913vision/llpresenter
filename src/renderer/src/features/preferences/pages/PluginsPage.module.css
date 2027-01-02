@@ -1,6 +1,6 @@
 .empty,
 .actions {
-  margin-inline-start: var(--property-control-start);
+  margin-inline-start: 0;
 }
 
 .empty {
@@ -13,24 +13,40 @@
   padding-inline: 0;
 }
 
-.entry,
+.line,
 .actions {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
 
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .entry {
-  flex: 0 0 100%;
-  padding-inline-start: calc(var(--size-checkbox) + var(--space-10));
-  padding-block-end: var(--space-8);
+  padding-block: var(--space-4);
+  font: var(--type-caption);
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--line);
+}
+
+.check {
+  flex: 1;
+}
+
+.status {
+  color: var(--text-2);
 }
 
 .details {
-  display: grid;
-  flex: 1;
+  display: block;
+  padding-inline-start: calc(var(--size-checkbox) + var(--space-10));
   color: var(--text-2);
-  font: var(--type-caption);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

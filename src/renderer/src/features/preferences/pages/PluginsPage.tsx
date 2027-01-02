@@ -1,5 +1,6 @@
 import {useState, type JSX} from 'react';
 import type {PluginCommand, PluginEntry} from '@core/schema/plugins/state';
+import {CheckRow} from '@renderer/ui/choices/Checkbox';
 import {EmptyState} from '@renderer/ui/lists/EmptyState';
 import {Button} from '@renderer/ui/buttons/Button';
 import {
@@ -7,11 +8,7 @@ import {
   runPlugin,
   usePlugins,
 } from '@renderer/features/plugins/usePlugins';
-import {
-  PropertyCheckRow,
-  PropertyControl,
-  PropertyGroup,
-} from '@renderer/ui/panels/PropertyRow';
+import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
 import styles from './PluginsPage.module.css';
 
 const LABELS: Record<PluginEntry['status'], string> = {
@@ -38,77 +35,94 @@ export function PluginsPage(): JSX.Element {
       });
   };
   return (
-    <PropertyGroup>
-      {entries.length === 0 ? (
-        <div className={styles.empty}>
-          <EmptyState compact text="플러그인 없음" />
-        </div>
-      ) : null}
-      {entries.map(entry => (
-        <PropertyCheckRow
-          key={entry.key}
+    <>
+      <PropertyGroup>
+        {entries.length === 0 ? (
+          <div className={styles.empty}>
+            <EmptyState compact text="플러그인 없음" />
+          </div>
+        ) : (
+          <ul className={styles.list}>
+            {entries.map(entry => (
+              <PluginRow key={entry.key} entry={entry} busy={busy} run={run} />
+            ))}
+          </ul>
+        )}
+      </PropertyGroup>
+      <PropertyGroup>
+        <PropertyControl>
+          <div className={styles.actions}>
+            <Button
+              size="md"
+              disabled={busy}
+              onClick={() => run({kind: 'folder'})}
+            >
+              플러그인 폴더 열기
+            </Button>
+            <Button
+              size="md"
+              disabled={busy}
+              onClick={() => run({kind: 'refresh'})}
+            >
+              새로 고침
+            </Button>
+          </div>
+        </PropertyControl>
+        {error === undefined ? null : (
+          <p role="alert" className={styles.problem}>
+            {error}
+          </p>
+        )}
+      </PropertyGroup>
+    </>
+  );
+}
+
+function PluginRow({
+  entry,
+  busy,
+  run,
+}: {
+  readonly entry: PluginEntry;
+  readonly busy: boolean;
+  readonly run: (command: PluginCommand) => void;
+}): JSX.Element {
+  const reason = entry.reason?.trim() ? entry.reason : undefined;
+  const detail = reason ?? entry.description?.trim();
+  return (
+    <li className={styles.entry} title={entry.description}>
+      <div className={styles.line}>
+        <CheckRow
+          className={styles.check}
           label={entry.name}
+          value={entry.version}
           checked={entry.enabled}
           disabled={busy || !entry.available}
-          title={entry.reason}
+          title={reason}
           onChange={enabled => run({kind: 'enable', key: entry.key, enabled})}
+        />
+        <span
+          className={
+            entry.status === 'problem' ? styles.problem : styles.status
+          }
+          title={
+            reason ??
+            (entry.status === 'starting' ? PLUGIN_STARTING : undefined)
+          }
         >
-          <div className={styles.entry}>
-            <div className={styles.details}>
-              {entry.version === undefined ? null : (
-                <span>{entry.version}</span>
-              )}
-              <span
-                className={
-                  entry.status === 'problem' ? styles.problem : undefined
-                }
-                title={
-                  entry.reason ??
-                  (entry.status === 'starting' ? PLUGIN_STARTING : undefined)
-                }
-              >
-                {LABELS[entry.status]}
-              </span>
-              {entry.reason === undefined ? null : <span>{entry.reason}</span>}
-              {entry.description === undefined ? null : (
-                <span>{entry.description}</span>
-              )}
-            </div>
-            {entry.status === 'problem' && entry.enabled && entry.available ? (
-              <Button
-                size="md"
-                disabled={busy}
-                onClick={() => run({kind: 'restart', key: entry.key})}
-              >
-                다시 시작
-              </Button>
-            ) : null}
-          </div>
-        </PropertyCheckRow>
-      ))}
-      <PropertyControl>
-        <div className={styles.actions}>
+          {LABELS[entry.status]}
+        </span>
+        {entry.status === 'problem' && entry.enabled && entry.available ? (
           <Button
             size="md"
             disabled={busy}
-            onClick={() => run({kind: 'folder'})}
+            onClick={() => run({kind: 'restart', key: entry.key})}
           >
-            플러그인 폴더 열기
+            다시 시작
           </Button>
-          <Button
-            size="md"
-            disabled={busy}
-            onClick={() => run({kind: 'refresh'})}
-          >
-            새로 고침
-          </Button>
-        </div>
-      </PropertyControl>
-      {error === undefined ? null : (
-        <p role="alert" className={styles.problem}>
-          {error}
-        </p>
-      )}
-    </PropertyGroup>
+        ) : null}
+      </div>
+      {detail ? <span className={styles.details}>{detail}</span> : null}
+    </li>
   );
 }
