@@ -665,10 +665,27 @@ describe('PreferencesView', () => {
     });
     afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
 
+    const developer = {...STORED, general: {developerMode: true}};
+    it('hides troubleshooting by default and saves the general switch', async () => {
+      await mount();
+      const mode = screen.getByRole('checkbox', {name: '개발자 모드'});
+      expect(mode.getAttribute('aria-checked')).toBe('false');
+      await openPage('정보');
+      expect(screen.queryByText('문제 해결')).toBeNull();
+      expect(screen.queryByText('자세한 기록')).toBeNull();
+      await openPage('일반');
+      await userEvent.click(
+        screen.getByRole('checkbox', {name: '개발자 모드'}),
+      );
+      await waitFor(() =>
+        expect(written().general).toMatchObject({developerMode: true}),
+      );
+    });
     it('shows the version, opens the log folder, copies the diagnostics, and turns 자세한 기록 on', async () => {
       const openLogFolder = vi.fn();
       const setVerboseLogging = vi.fn();
       await mount({
+        stored: developer,
         window: {
           openLogFolder,
           setVerboseLogging,
@@ -700,7 +717,10 @@ describe('PreferencesView', () => {
     });
 
     it('shows 자세한 기록 on when main says it is on, so a reopened page matches the logger', async () => {
-      await mount({window: {verboseLogging: () => Promise.resolve(true)}});
+      await mount({
+        stored: developer,
+        window: {verboseLogging: () => Promise.resolve(true)},
+      });
       await openPage('정보');
       await waitFor(() =>
         expect(
@@ -713,6 +733,7 @@ describe('PreferencesView', () => {
 
     it('says when the diagnostics could not be copied', async () => {
       await mount({
+        stored: developer,
         window: {diagnostics: () => Promise.reject(new Error('no'))},
       });
       await openPage('정보');
@@ -721,6 +742,19 @@ describe('PreferencesView', () => {
     });
   });
 
+  it('saves the plugin switch independently of the general switch', async () => {
+    await mount({stored: {...STORED, general: {developerMode: true}}});
+    await openPage('플러그인');
+    const mode = screen.getByRole('checkbox', {name: '개발자 모드'});
+    expect(mode.getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(mode);
+    await waitFor(() =>
+      expect(written().general).toMatchObject({
+        developerMode: true,
+        pluginDeveloperMode: true,
+      }),
+    );
+  });
   it('does not offer global slide transitions in output settings', async () => {
     await mount();
     await openPage('출력');

@@ -40,6 +40,7 @@ import {
   type ContinuousRow,
 } from './viewMenuEntries';
 import {
+  developerModeEnabled,
   usePreferenceEdits,
   type PreferenceEdits,
 } from '@renderer/features/preferences/usePreferenceEdits';
@@ -257,7 +258,13 @@ function EntryMenu({
 }
 
 /** The 도움말 menu and the dialog its 버전 정보 row opens. */
-function HelpMenu({control}: {readonly control: MenuControl}): JSX.Element {
+function HelpMenu({
+  control,
+  developerMode,
+}: {
+  readonly control: MenuControl;
+  readonly developerMode: boolean;
+}): JSX.Element {
   useWindowShortcuts([
     {id: 'app.checkUpdate', run: () => window.llp?.update.check()},
   ]);
@@ -274,7 +281,7 @@ function HelpMenu({control}: {readonly control: MenuControl}): JSX.Element {
       <EntryMenu
         label={HELP_MENU}
         control={control}
-        entries={() => helpMenuEntries({showAbout})}
+        entries={() => helpMenuEntries({showAbout, developerMode})}
       />
       {about === null ? null : (
         <AlertDialog
@@ -550,7 +557,10 @@ export function MenuBar({
           control={controlFor(WINDOW_MENU)}
           entries={windowMenuEntries}
         />
-        <HelpMenu control={controlFor(HELP_MENU)} />
+        <HelpMenu
+          developerMode={developerModeEnabled(preferences.preferences)}
+          control={controlFor(HELP_MENU)}
+        />
       </div>
       <HistoryButtons />
       <span className={styles.title}>{singleLineName(title)}</span>

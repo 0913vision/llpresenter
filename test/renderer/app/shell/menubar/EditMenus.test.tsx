@@ -379,7 +379,29 @@ describe('the 창 menu', () => {
 });
 
 describe('the help menu', () => {
+  function enableDeveloperMode() {
+    window.llp = mockLlpApi({
+      settings: {
+        get: async () => ({
+          name: 'preferences',
+          revision: 1,
+          access: 'editable',
+          value: {
+            format: 'llsettings.preferences',
+            schemaVersion: 1,
+            general: {developerMode: true},
+          },
+        }),
+      },
+    });
+  }
+  it('hides the log folder by default', async () => {
+    render(<MenuBar title="" />);
+    const menu = await openMenu(userEvent.setup(), '도움말');
+    expect(within(menu).queryByText('기록 폴더 열기')).toBeNull();
+  });
   it('enables logs, updates and version information', async () => {
+    enableDeveloperMode();
     const user = userEvent.setup();
     render(<MenuBar title="" />);
     const menu = await openMenu(user, '도움말');
@@ -419,7 +441,11 @@ describe('the help menu', () => {
 
   it('opens the log folder', async () => {
     const openLogFolder = vi.fn();
-    window.llp = mockLlpApi({window: {openLogFolder}});
+    enableDeveloperMode();
+    if (!window.llp) throw new Error('Missing mock API');
+    vi.spyOn(window.llp.window, 'openLogFolder').mockImplementation(
+      openLogFolder,
+    );
     const user = userEvent.setup();
     render(<MenuBar title="" />);
     const menu = await openMenu(user, '도움말');

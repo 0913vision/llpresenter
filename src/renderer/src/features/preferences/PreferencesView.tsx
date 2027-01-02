@@ -211,13 +211,13 @@ function PreferencesContent({
             <LabelsPage store={labelStore} managerRef={labelManager} />
           ) : null}
           <div hidden={page !== 'about'}>
-            <AboutPage />
+            <AboutPage edits={edits} />
           </div>
           {page === 'media' ? (
             <MediaPage edits={edits} audioOutputs={audioOutputs} />
           ) : null}
           {page === 'bible' ? <BiblePage edits={edits} bible={bible} /> : null}
-          {page === 'plugins' ? <PluginsPage /> : null}
+          {page === 'plugins' ? <PluginsPage edits={edits} /> : null}
           {page === 'youtube' ? <YoutubePage prepared={youtube} /> : null}
         </Properties>
       </section>

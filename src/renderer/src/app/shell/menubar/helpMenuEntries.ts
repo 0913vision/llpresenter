@@ -16,6 +16,7 @@ export function preferencesEntry(): MenuEntry {
 
 /** The 도움말 menu (spec 11). */
 export function helpMenuEntries(actions: {
+  readonly developerMode: boolean;
   readonly showAbout: () => void;
 }): readonly MenuEntry[] {
   return [
@@ -32,13 +33,17 @@ export function helpMenuEntries(actions: {
       onSelect: () => window.llp?.window.openPreferences('shortcuts'),
     },
     menuSeparator('about'),
-    {
-      kind: 'item',
-      id: 'logs',
-      label: '기록 폴더 열기',
-      command: 'app.openLogs',
-      onSelect: () => window.llp?.window.openLogFolder(),
-    },
+    ...(actions.developerMode
+      ? [
+          {
+            kind: 'item',
+            id: 'logs',
+            label: '기록 폴더 열기',
+            command: 'app.openLogs',
+            onSelect: () => window.llp?.window.openLogFolder(),
+          } as const,
+        ]
+      : []),
     {
       kind: 'item',
       id: 'update',

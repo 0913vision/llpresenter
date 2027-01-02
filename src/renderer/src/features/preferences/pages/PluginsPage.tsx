@@ -8,7 +8,9 @@ import {
   runPlugin,
   usePlugins,
 } from '@renderer/features/plugins/usePlugins';
-import {PropertyControl, PropertyGroup} from '@renderer/ui/panels/PropertyRow';
+import {PropertyGroup} from '@renderer/ui/panels/PropertyRow';
+import type {PageProps} from './pageProps';
+import {TruncatedText} from '@renderer/ui/text/TruncatedText';
 import styles from './PluginsPage.module.css';
 
 const LABELS: Record<PluginEntry['status'], string> = {
@@ -18,7 +20,7 @@ const LABELS: Record<PluginEntry['status'], string> = {
   problem: '문제',
 };
 
-export function PluginsPage(): JSX.Element {
+export function PluginsPage({edits}: PageProps): JSX.Element {
   const {entries} = usePlugins();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -34,23 +36,48 @@ export function PluginsPage(): JSX.Element {
         setBusy(false);
       });
   };
+  const mode = edits.preferences?.general.pluginDeveloperMode ?? false;
+  const visible = entries.filter(entry => entry.available || mode);
   return (
     <>
+      <div className={styles.heading}>
+        <h1>플러그인</h1>
+        <CheckRow
+          label="개발자 모드"
+          checked={mode}
+          disabled={
+            edits.preferences === null || edits.lockedReason !== undefined
+          }
+          title={edits.lockedReason}
+          onChange={pluginDeveloperMode =>
+            edits.change(stored => ({
+              ...stored,
+              general: {...stored.general, pluginDeveloperMode},
+            }))
+          }
+        />
+      </div>
       <PropertyGroup>
-        {entries.length === 0 ? (
+        {visible.length === 0 ? (
           <div className={styles.empty}>
             <EmptyState compact text="플러그인 없음" />
           </div>
         ) : (
           <ul className={styles.list}>
-            {entries.map(entry => (
-              <PluginRow key={entry.key} entry={entry} busy={busy} run={run} />
+            {visible.map(entry => (
+              <PluginRow
+                key={entry.key}
+                entry={entry}
+                mode={mode}
+                busy={busy}
+                run={run}
+              />
             ))}
           </ul>
         )}
       </PropertyGroup>
-      <PropertyGroup>
-        <PropertyControl>
+      {mode ? (
+        <PropertyGroup>
           <div className={styles.actions}>
             <Button
               size="md"
@@ -67,54 +94,54 @@ export function PluginsPage(): JSX.Element {
               새로 고침
             </Button>
           </div>
-        </PropertyControl>
-        {error === undefined ? null : (
-          <p role="alert" className={styles.problem}>
-            {error}
-          </p>
-        )}
-      </PropertyGroup>
+        </PropertyGroup>
+      ) : null}
+      {error === undefined ? null : (
+        <p role="alert" className={styles.problem}>
+          {mode ? error : '플러그인 작업을 완료하지 못했습니다.'}
+        </p>
+      )}
     </>
   );
 }
 
 function PluginRow({
   entry,
+  mode,
   busy,
   run,
 }: {
   readonly entry: PluginEntry;
+  readonly mode: boolean;
   readonly busy: boolean;
   readonly run: (command: PluginCommand) => void;
 }): JSX.Element {
-  const reason = entry.reason?.trim() ? entry.reason : undefined;
-  const detail = reason ?? entry.description?.trim();
+  const failed = entry.status === 'problem';
+  const detail = failed ? '시작하지 못했습니다.' : entry.description?.trim();
+  const name = entry.available ? entry.name : (entry.folderName ?? entry.name);
   return (
-    <li className={styles.entry} title={entry.description}>
+    <li className={styles.entry}>
       <div className={styles.line}>
         <CheckRow
           className={styles.check}
-          label={entry.name}
-          value={entry.version}
+          label={name}
           checked={entry.enabled}
           disabled={busy || !entry.available}
-          title={reason}
+          title={name}
           onChange={enabled => run({kind: 'enable', key: entry.key, enabled})}
         />
-        <span
-          className={
-            entry.status === 'problem' ? styles.problem : styles.status
-          }
-          title={
-            reason ??
-            (entry.status === 'starting' ? PLUGIN_STARTING : undefined)
-          }
-        >
-          {LABELS[entry.status]}
-        </span>
-        {entry.status === 'problem' && entry.enabled && entry.available ? (
+        {entry.status === 'starting' ? (
+          <span className={styles.status} title={PLUGIN_STARTING}>
+            {LABELS.starting}
+          </span>
+        ) : null}
+        {failed ? (
+          <span className={styles.problem}>{LABELS.problem}</span>
+        ) : null}
+        {failed && entry.enabled && entry.available ? (
           <Button
             size="md"
+            variant="ghost"
             disabled={busy}
             onClick={() => run({kind: 'restart', key: entry.key})}
           >
@@ -122,7 +149,17 @@ function PluginRow({
           </Button>
         ) : null}
       </div>
-      {detail ? <span className={styles.details}>{detail}</span> : null}
+      {detail ? (
+        <TruncatedText className={styles.details} text={detail} />
+      ) : null}
+      {mode && entry.available ? (
+        <span className={styles.caption}>
+          {entry.version} {entry.folderName}
+        </span>
+      ) : null}
+      {mode && entry.reason ? (
+        <span className={styles.reason}>{entry.reason}</span>
+      ) : null}
     </li>
   );
 }
