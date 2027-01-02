@@ -34,7 +34,7 @@ describe('parsePreferences', () => {
       expectInvalidField(
         codec,
         {...HEADER, general: {[field]: 'true'}},
-        'general.' + field,
+        `general.${field}`,
       );
     },
   );

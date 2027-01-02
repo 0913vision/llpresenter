@@ -22,7 +22,7 @@ export function AboutPage({edits}: PageProps): JSX.Element {
     const readyLogging = developerMode ? readiness?.begin() : undefined;
     const readyInfo = readiness?.begin();
     let alive = true;
-    if (developerMode)
+    if (developerMode) {
       api.verboseLogging().then(
         value => {
           if (alive) setVerbose(value);
@@ -30,6 +30,7 @@ export function AboutPage({edits}: PageProps): JSX.Element {
         },
         () => readyLogging?.(),
       );
+    }
     api.appInfo().then(
       info => {
         if (alive) setVersion(info.version);
